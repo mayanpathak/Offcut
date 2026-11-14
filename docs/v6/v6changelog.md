@@ -2864,3 +2864,11 @@ The annotated plans are in `~/v6.2-review/p211b/plans/`.
 - 24 and 27: `long_video` is on in production on Groq's free tier;
 - 39: CP 3's points left for the quality pass;
 - known issues 8 ("Planning the edit") and 11 (lavapipe).
+
+## Entry 83 - 2026-11-14 - A top-level README for recruiters (outside a prompt, on `main`)
+
+**What.** `README.md` at the repository root, which had none. It is written for recruiters and engineers reading the public repo: what Offcut does, the architecture (with a diagram), the role of each crate, the engineering highlights, testing, CI/CD, the layout, how to run it, and what is live through `v6.2` against what is still to come.
+
+**Where.** Committed and pushed directly to `main` at the founder's word (2026-11-14). It is a document only, and no code changes.
+
+**Checked.** Every figure and file named was read from the repository on 2026-11-14: about 66,000 lines of Rust and 46,000 of TypeScript, 950 `#[test]` functions, 40 Vitest files, 21 Playwright specs, 328 commits on `main`. Features still planned (V6.3 onwards) are listed under "Next", not as live.
