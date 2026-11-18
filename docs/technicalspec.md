@@ -327,7 +327,9 @@ offcut/
 │   │   │   └── error.rs               ErrorCode, UnsupportedReason, FailureStage (shared code lists)
 │   │   └── tests/
 │   │       ├── ui.rs                  trybuild driver
-│   │       └── ui/bare_ms_rejected.rs
+│   │       ├── ui/bare_ms_rejected.rs
+│   │       ├── ui/source_ms_rejected.rs  (V6.3) SourceMs mixes with no other unit and has no From (§44.1)
+│   │       └── assembly.rs            (V6.3) every refusal, also on read; INV-26 for `whole` (§44.2)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
 │   │   ├── src/

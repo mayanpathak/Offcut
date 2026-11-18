@@ -2935,3 +2935,24 @@ The annotated plans are in `~/v6.2-review/p211b/plans/`.
 **Tests.** Every test that reads `fixtures/.gen` against the regenerated set: `offcut-dsp` (`chain_no_clicks`, `duration_preserved`, `level_only`, `loudness_target`, `program_identity`, `prosody`) and `offcut-mp4` (`demux_fixtures`, `mux_reorder`, `probe_rejections`, `route_probe`): 87 passed, 0 failed, 1 ignored (as before).
 
 **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: batch B2 (P215, P216, P217).
+
+## Entry 87 - 2026-11-18 - P215: `SourceMs` and the Assembly (batch B2)
+
+**What.** A short is a validated list of source parts in play order, with its source's duration; `Assembly::whole` is provably the identity (TS §44.1, §44.2; D-532, D-536, D-537, D-538).
+- `units.rs`: `SourceMs` (the derives and serde of `TimeMs`, `new`/`get`, no `From`). `tests/ui/source_ms_rejected.rs` (new) + its `.stderr`: a `u32`, `TimeMs` or `OutMs` where a `SourceMs` goes, a `SourceMs` where a `TimeMs` goes, and `.into()` between them all fail to compile.
+- `assembly.rs` (new, [ONLY]): `SourceSpan`, `Part`, `PartRole`, `Assembly` (private `source_duration` and `parts`; `Serialize` writes both; `Deserialize` reads a shadow and runs `from_parts`), `AssemblyPos`, `AssemblyError` (+ `Display`), `OpfsPath` (checked by `new` and on read; generated as `string`).
+- `limits.rs`: `MAX_PARTS_PER_SHORT = 8`, `MAX_SHORT_DURATION = 90 000 ms` (`PART_COPY_HANDLE` comes with its user, P216). `LIMITS` in `domain.ts` gains both.
+- `pnpm gen:types`: `domain.ts` +48 lines, additive only (`SourceMs` brand; the six types after every V6.2 type). TS §5 rows for `tests/assembly.rs` and the ui case.
+
+**Differences from the plan.**
+- **`to_recording` at a part's end** (TS says only "None outside every part"): a part holds `s` in `[start, end)`; only when no part holds it does a part's end match, mapping to the end of its stretch. So the round trip is exact over `0..duration` for any assembly, including out-of-order touching parts (where a closed end, as `TimeMap::to_out` has, would answer for the wrong part), and the clip's end maps back when no part starts there. "As read (P215)" under D-532.
+- **Check order in `from_parts`:** none, too many, then each part empty / outside, then overlaps (pairwise, any order; touching allowed), then too long. `is_whole` is about the mapping only (one part over `[0, source_duration]`, any role).
+- **An existing test changed (founder, pre-flight Q2 this batch: "Plan placement, bump counts").** `lib.rs`' `typescript_declares_every_type_and_limit_once` pins the names of `units.rs`/`plan.rs`/…, the unit brands and `limits.rs`' constants. Only its number literals change: names 81 → 82, brands 25 → 26, limits 21 → 23; its per-name checks now also cover `SourceMs` and the two limits. `limits()` returns 23 entries. TS §43.2's "(V6.1, as built)" note that `limits.rs` is "pinned at 21 constants" no longer holds; P240 copies this back.
+
+**DECLARED CHANGE.** `units.rs`, `limits.rs` (additive); `domain.ts` (additive). No REOPENED CONTRACT.
+
+**Tooscut.** `clip-operations.ts` (`splitClip`, `trimClipLeft`, `trimClipRight`, `findOverlappingClips`, `canPlaceClip`, `isClipsSorted`), its "does not consider touching clips as overlapping" case, DESIGN "Clip Structure", "Sorted Clips Invariant", "No Overlapping Clips on Same Track". Adopted: overlap means each starts before the other ends, so touching is allowed (our `SourceSpan::overlaps`, tested in both orders); empty spans refused. Not adopted: keeping clips sorted (our parts are in play order, out of source order by design) and validating per edit (an `Assembly` is checked once, at construction and on read). Ours is a pairwise scan over at most 8 parts, in Offcut's types.
+
+**Tests.** `tests/assembly.rs` (19, new): every refusal; every refusal on read, `OutsideSource` also when only `source_duration` shrinks; touching parts in both orders; out-of-order parts; the round trip's exact JSON; `to_recording(to_source(t).at) == Some(t)` for every ms of a three-part out-of-order assembly; INV-26 for `whole(d)` at every ms of `0..=d` for d in 0, 1, 1 000, 74 705, 90 000; `joins` ascending; `OpfsPath`'s accepted and refused paths, also on read. `cargo test -p offcut-types`: 93 + 19 + ui 1 passed, 0 failed, 1 ignored (the generator). Clippy clean. No snapshot changed; new: `tests/ui/source_ms_rejected.stderr`. Rust 1,166 (floor 1,147 + 19). Vitest and e2e not run (types only; batch end runs Vitest).
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Found, not fixed: none. Next: P216.

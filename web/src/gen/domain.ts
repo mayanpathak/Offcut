@@ -71,6 +71,13 @@ export type EventId = string & { readonly __unit: "EventId" };
 export type WordIdx = number & { readonly __unit: "WordIdx" };
 export type SentenceIdx = number & { readonly __unit: "SentenceIdx" };
 export type JobId = number & { readonly __unit: "JobId" };
+/**
+ * A position in a long source file, in ms (TS §44.1, V6.3). Only an
+ * `Assembly` relates it to a `TimeMs`: there is no `From` between the two,
+ * nor to or from `OutMs`. For a dropped clip (`Assembly::whole`) the two
+ * numbers are equal, as `TimeMs` and `OutMs` are under the identity map.
+ */
+export type SourceMs = number & { readonly __unit: "SourceMs" };
 
 /**
  * A stretch of the timeline. Invariant `start <= end`; build it with [`Span::new`].
@@ -468,6 +475,45 @@ export type Enhance = { voice: VoiceMode,
  */
 motion: boolean, };
 
+/**
+ * A stretch of the source, `start` inclusive, `end` exclusive. An
+ * `Assembly` holds only non-empty spans (`from_parts` refuses an empty one).
+ */
+export type SourceSpan = { start: SourceMs, end: SourceMs, };
+
+/**
+ * What a part does in the short: for the review list and the model's
+ * reasons. `Whole` is the one part of `Assembly::whole`.
+ */
+export type PartRole = "whole" | "hook" | "setup" | "body" | "payoff" | "cta";
+
+/**
+ * One part of a short: a stretch of the source and why it is there.
+ */
+export type Part = { src: SourceSpan, role: PartRole, };
+
+/**
+ * The parts of a short in play order, and the duration of the source they
+ * come from (D-536). Both fields are private: `whole` and `from_parts` are
+ * the constructors, and deserialization runs `from_parts`.
+ */
+export type Assembly = { source_duration: DurMs, parts: Array<Part>, };
+
+/**
+ * Where a recording time of the virtual clip is in the source: the source
+ * time and the index of the part that plays it (D-537; TS §44.2 called it
+ * `SourcePos`).
+ */
+export type AssemblyPos = { at: SourceMs, part: number, };
+
+/**
+ * A path inside the origin-private file system, relative to its root: `/`
+ * separated segments of `[A-Za-z0-9._-]`, none empty, `.` or `..` (D-538).
+ * Rust only checks the shape; the web builds the path (`opfs.ts`' `paths`).
+ * Generated as `string`.
+ */
+export type OpfsPath = string;
+
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
   MAX_FILE_SIZE: 500000000 as Bytes,
@@ -490,6 +536,8 @@ export const LIMITS = {
   ANALYTICS_RETENTION_DAYS: 90,
   MIN_WORDS: 3,
   MAX_RECENT_CLIPS: 5,
+  MAX_PARTS_PER_SHORT: 8,
+  MAX_SHORT_DURATION: 90000 as DurMs,
 } as const;
 
 export const PLAN_FORMAT = 1;

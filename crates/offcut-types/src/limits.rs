@@ -23,3 +23,6 @@ pub const LOUDNESS_TOLERANCE_LU: f32 = 1.0; // PS §20.1
 pub const ANALYTICS_RETENTION_DAYS: u32 = 90; // PS §16
 pub const MIN_WORDS: u32 = 3; // (assumption, E-2) below this → REJECT_NO_SPEECH
 pub const MAX_RECENT_CLIPS: u32 = 5; // (assumption, M2.1)
+// V6.3 (TS §44.2; v6.3 plan §6): what an `Assembly` may hold.
+pub const MAX_PARTS_PER_SHORT: u32 = 8; // TS §44.2
+pub const MAX_SHORT_DURATION: DurMs = DurMs::new(90_000); // TS §44.2, a short is at most a clip's length
