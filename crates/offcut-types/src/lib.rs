@@ -17,6 +17,7 @@ pub mod source;
 pub mod stage;
 pub mod summary;
 pub mod timemap;
+pub mod timemap_error;
 pub mod transcript;
 pub mod units;
 
@@ -37,6 +38,7 @@ pub use source::*;
 pub use stage::*;
 pub use summary::*;
 pub use timemap::*;
+pub use timemap_error::TimeMapError;
 pub use transcript::*;
 pub use units::*;
 

@@ -9,6 +9,7 @@ pub mod from_rules;
 #[cfg(feature = "prompt")]
 pub mod prompt;
 pub mod resolve;
+pub mod timemap;
 pub mod validate;
 pub mod validate_cuts;
 mod validate_params;
