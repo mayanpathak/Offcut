@@ -79,7 +79,14 @@ export async function startPlan(
   const asked = reasonNotToAsk(switchOn) === undefined;
   const requestedAt = Date.now();
   const startedAt = performance.now();
+  // V6.3 (D-521): the card shows "Planning the edit" while a request is out.
+  if (asked) {
+    clipStore.planningEdit("asking");
+  }
   const choice = await planFor({ transcript, prosody, duration, switchOn, signal });
+  if (asked) {
+    clipStore.planningEdit("answered");
+  }
   return { choice, asked, latencyMs: performance.now() - startedAt, requestedAt };
 }
 

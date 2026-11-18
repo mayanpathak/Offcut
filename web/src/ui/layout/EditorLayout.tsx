@@ -14,7 +14,7 @@ import { useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
 import { useUiStore } from "../../state/ui-store";
 import { outcomeAnnouncement } from "../components/ChangeSummary";
-import { STEPS, stepStates } from "../components/ProcessingCard";
+import { shownSteps, stepLabel } from "../components/processing-steps";
 import { ShortcutsSheet } from "../components/ShortcutsSheet";
 import { SignInDialog } from "../components/SignInDialog";
 import { ToastHost } from "../components/ToastHost";
@@ -53,6 +53,7 @@ function ToastSignIn() {
 function Announcement({ view }: { view: StageView }) {
   const stage = useClipStore((state) => state.stage);
   const feed = useClipStore((state) => state.feed);
+  const planning = useClipStore((state) => state.planning);
   const exported = useExportStore((state) => state.status);
   const summary = useExportStore((state) => state.summary);
   const answered = useExportStore((state) => state.answered);
@@ -60,9 +61,9 @@ function Announcement({ view }: { view: StageView }) {
   if (view === "download") {
     text = messages.modelDownload.title;
   } else if (view === "processing") {
-    const states = stepStates(stage, feed);
-    text = STEPS.filter((step) => states[step] === "running")
-      .map((step) => messages.processing.steps[step])
+    text = shownSteps(stage, feed, planning)
+      .filter(({ state }) => state === "running")
+      .map(({ step }) => stepLabel(step))
       .join(", ");
   } else if (exported === "done" && summary !== undefined) {
     text = outcomeAnnouncement(summary, answered);

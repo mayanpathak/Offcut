@@ -75,6 +75,14 @@ export type ClipState = {
   edit: EditState;
   /** The lines of the processing feed, in the order they came. */
   feed: readonly FeedLine[];
+  /**
+   * V6.3 (v6.3implementation D-521, known issue 8): this run asked for an AI
+   * plan, and whether the answer is back. Absent when no plan was asked for
+   * (switch off, signed out, a stored plan), so the card shows its four steps.
+   * Not a feed line: every feed line is drawn as a chip. Each run starts
+   * without it (`acceptedFields` builds from `empty()`).
+   */
+  planning?: "asking" | "answered";
   reject?: RouteReject;
   failure?: AppFailure;
   /**
@@ -156,6 +164,13 @@ export function accepted(info: ClipInfo): void {
 /** importing → rejected: the clip cannot be used, and why. */
 export function rejected(reason: RouteReject): void {
   apply("reject", (current) => ({ ...settled(current), reject: reason }));
+}
+
+/** While processing: a plan request went out (`asking`) or came back in any way (`answered`), D-521. */
+export function planningEdit(planning: "asking" | "answered"): void {
+  if (useClipStore.getState().status === "processing") {
+    useClipStore.setState({ planning });
+  }
 }
 
 /** importing | processing → failed */

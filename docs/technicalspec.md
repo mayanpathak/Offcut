@@ -793,6 +793,7 @@ offcut/
 │   │   │   ├── request-plan.ts        (V6.2) POST /plan and its fallbacks; the only use-case that builds a `PlanRequest`: the heard words, never the person's edits; off, signed out or offline send nothing; 20 s in all (v6.2implementation D-466, D-494, D-498)
 │   │   │   ├── request-plan.test.ts   (V6.2) each outcome; no request when off, signed out or offline; the body; the 20 s timer; never a throw
 │   │   │   ├── choose-plan.ts         (V6.2) which plan a run builds its scene from: the plan kept for the clip (no request), or a model's that keeps an item, else the rules plan; keeps it, tells a fallback once, `plan_result` (v6.2implementation D-467, D-469, D-490)
+│   │   │   ├── choose-plan.test.ts    (V6.3, D-521) `startPlan` marks the clip `planning` only while a request it sends is out
 │   │   │   ├── regenerate-plan.ts     (V6.2) "Regenerate plan": the only request for a clip that has a plan; on success the plan is replaced in the update queue and kept, on failure nothing changes (§8.3)
 │   │   │   ├── regenerate-plan.test.ts  (V6.2) success; each failure leaves the clip as it was; a clip that went; not ready or flag off asks nothing
 │   │   │   ├── set-ai-plan.ts         (V6.2) the settings switch "AI edit plan", for the page and the next visit
@@ -969,6 +970,8 @@ offcut/
 │   │       │   ├── ModelDownloadPanel.tsx
 │   │       │   ├── ProcessingFeed.tsx
 │   │       │   ├── ProcessingCard.tsx     the processing state's card (v4implementation D-188)
+│   │       │   ├── processing-steps.ts  (V6.3, D-521) the card's steps and where each is; "Planning the edit" after the four while a plan is asked for
+│   │       │   ├── processing-steps.test.ts  (V6.3) the four steps unchanged without a plan; the plan's step running, then done
 │   │       │   ├── plan-fallback.ts       (V6.2, D-501) the AI plan's fallback toast; signed out, its "Sign in" opens SignInDialog over the editor
 │   │       │   ├── plan-fallback.test.ts  (V6.2) the toast and its action for each reason
 │   │       │   ├── PreviewPlayer.tsx
