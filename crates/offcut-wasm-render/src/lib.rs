@@ -5,6 +5,8 @@
 //! argument and mapping an error to a code (TS §2).
 
 mod check_api;
+// V6.3 (D-533, P224): the cut entries, beside `scene_api.rs`.
+mod cuts_api;
 mod detect_api;
 mod mux_api;
 mod profile_api;

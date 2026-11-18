@@ -586,6 +586,7 @@ offcut/
 │           ├── lib.rs                 panic hook, init
 │           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer)
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150)
+│           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10)
 │           ├── detect_api.rs          detect, redetect_sentence
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)

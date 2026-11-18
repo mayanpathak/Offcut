@@ -13,6 +13,8 @@ use offcut_render::scene::{Scene, SceneError};
 use offcut_render::scene::ImageSet;
 use offcut_render::{RenderError, Renderer, VideoSources};
 use offcut_types::{Bytes, ClipInfo, ErrorCode, OutMs, Px, TimeMs};
+// V6.3 (P224, TS §44.3): the session's `Assembly`, `whole` until P229's `openSession` gives a short's.
+use offcut_types::Assembly;
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
 use web_sys::{
@@ -159,6 +161,9 @@ pub struct RenderSession {
     pub(crate) sample: Vec<u8>,
     pub(crate) scene: Option<Scene>,
     pub(crate) renderer: Option<Renderer>,
+    /// V6.3 (P224, TS §44.3): what the program plays of the source; its
+    /// joins are the scene's `join_points`. `Assembly::whole` for a dropped clip.
+    pub(crate) assembly: Assembly,
 }
 
 impl RenderSession {
@@ -177,12 +182,14 @@ impl RenderSession {
             };
             failure(code, container_name(error))
         })?;
+        let assembly = Assembly::whole(clip.duration);
         Ok(RenderSession {
             clip,
             demuxer,
             sample: Vec::new(),
             scene: None,
             renderer: None,
+            assembly,
         })
     }
 }

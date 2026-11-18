@@ -5,7 +5,10 @@
 //! as its words; an item whose words are all removed is not drawn, one with
 //! a word left is drawn on program time; `summary()` counts the applied gaps
 //! and the time removed. Two display lists at a join are snapshots
-//! (`cut_map_*`), each read in full before it was accepted.
+//! (`cut_map_*`), each read in full before it was accepted. V6.3 (P224,
+//! D-552): the jump-cut zoom alternates at the map's joins and a short's join
+//! points, none on the identity map; the `Video` command either side of two
+//! join points is a snapshot (`join_points_*`).
 
 #![allow(
     clippy::unwrap_used,
@@ -21,11 +24,11 @@ use std::collections::BTreeMap;
 
 use offcut_plan::timemap::{AppliedCut, CutKind};
 use offcut_scene::captions::words;
-use offcut_scene::{FontSet, Scene, SceneInput, Theme, build_scene};
+use offcut_scene::{DrawCmd, FontSet, JUMP_ZOOM, Scene, SceneInput, Theme, build_scene};
 use offcut_text::{RawWord, normalize_transcript};
 use offcut_types::{
-    BitsPerSec, ClipInfo, CutKey, DurMs, EventKind, ExportProfile, FrameIdx, Hz, Orientation,
-    OutMs, ProfileKind, Px, Rotation, Segment, Span, SrcPos, TimeMap, TimeMs, WordIdx,
+    Assembly, BitsPerSec, ClipInfo, CutKey, DurMs, EventKind, ExportProfile, FrameIdx, Hz,
+    Orientation, OutMs, ProfileKind, Px, Rotation, Segment, Span, SrcPos, TimeMap, TimeMs, WordIdx,
 };
 use scenes::{Case, written};
 
@@ -350,4 +353,87 @@ fn the_display_lists_either_side_of_the_words_join() {
     let last_frame_before = OutMs::new(join.get() - 1);
     insta::assert_json_snapshot!("cut_map_before_join", scene.frame_at(last_frame_before));
     insta::assert_json_snapshot!("cut_map_at_join", scene.frame_at(join));
+}
+
+/// The `Video` command of the frame at `t`.
+fn video(scene: &Scene, t: OutMs) -> DrawCmd {
+    scene.frame_at(t).cmds[0].clone()
+}
+
+#[test]
+fn the_jump_zoom_alternates_at_the_maps_joins_and_never_on_the_identity_map() {
+    let case = case();
+    let identity = scenes::build(&case, 1080);
+    let frames = identity.frame_count();
+    assert!((0..frames).all(|f| identity.jump_at(FrameIdx::new(f).to_out_ms()) == 1.0));
+    assert_eq!(
+        (identity.joins(), identity.join_points()),
+        (Vec::new(), &[][..])
+    );
+    let (removed, _) = cuts(&case);
+    let map = without(&removed, case.length);
+    let scene = scene_on(&case, &map);
+    let joins = scene.joins();
+    assert_eq!(joins, map.joins());
+    let (first, second) = (joins[0], joins[1]);
+    let at = |ms: u32| scene.jump_at(OutMs::new(ms));
+    assert_eq!(at(first.get() - 1), 1.0);
+    assert_eq!(at(first.get()), JUMP_ZOOM);
+    assert_eq!(at(second.get() - 1), JUMP_ZOOM);
+    assert_eq!(at(second.get()), 1.0);
+    // Only `Video.src` changes: the frame before the first join is the
+    // identity scene's frame at the same recording time.
+    assert_ne!(
+        video(&scene, first),
+        video(&scene, OutMs::new(first.get() - 1))
+    );
+    assert_eq!(
+        video(&scene, OutMs::new(0)),
+        video(&identity, OutMs::new(0))
+    );
+}
+
+#[test]
+fn a_shorts_join_points_join_the_alternation_and_whole_has_none() {
+    let case = case();
+    let length = DurMs::new(case.length);
+    let plain = scenes::build(&case, 1080);
+    // `Assembly::whole`: no join point, the scene unchanged.
+    let whole = plain
+        .clone()
+        .with_join_points(&Assembly::whole(length).joins());
+    assert_eq!(whole, plain);
+    let points = [TimeMs::new(6_000), TimeMs::new(3_000)];
+    let short = plain.clone().with_join_points(&points);
+    assert_eq!(short.join_points(), [OutMs::new(3_000), OutMs::new(6_000)]);
+    let at = |ms: u32| short.jump_at(OutMs::new(ms));
+    assert_eq!(
+        (at(2_999), at(3_000), at(5_999), at(6_000)),
+        (1.0, JUMP_ZOOM, JUMP_ZOOM, 1.0)
+    );
+    // On a cut map: a join point the map removed is none; one on a map
+    // join counts once; the rest are on program time.
+    let (removed, _) = cuts(&case);
+    let map = without(&removed, case.length);
+    let cut = scene_on(&case, &map);
+    let inside = TimeMs::new(removed[0].start.get() + 10);
+    let on_join = removed[1].end;
+    let after = TimeMs::new(8_000);
+    let joined = cut.clone().with_join_points(&[inside, on_join, after]);
+    let on_join_out = map.to_out(on_join).unwrap();
+    let after_out = map.to_out(after).unwrap();
+    assert_eq!(joined.join_points(), [on_join_out, after_out]);
+    // Map joins at j0 < j1 = on_join_out, then the point: in, out, in.
+    assert_eq!(joined.jump_at(OutMs::new(after_out.get() - 1)), 1.0);
+    assert_eq!(joined.jump_at(after_out), JUMP_ZOOM);
+}
+
+#[test]
+fn the_video_either_side_of_two_join_points() {
+    let case = case();
+    let short =
+        scenes::build(&case, 1080).with_join_points(&[TimeMs::new(3_000), TimeMs::new(6_000)]);
+    insta::assert_json_snapshot!("join_points_before", video(&short, OutMs::new(2_999)));
+    insta::assert_json_snapshot!("join_points_first", video(&short, OutMs::new(3_000)));
+    insta::assert_json_snapshot!("join_points_second", video(&short, OutMs::new(6_000)));
 }

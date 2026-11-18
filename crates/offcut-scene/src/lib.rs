@@ -32,7 +32,8 @@ use offcut_plan::timemap::{AppliedCut, CutKind};
 use offcut_plan::{ValidItem, ValidPlan};
 use offcut_types::{
     ChangeSummary, ClipInfo, DurMs, EditState, EmphasisSize, EventId, EventParams, ExportProfile,
-    OUTPUT_FPS, OutMs, OutSpan, Span, SrcPos, TimeMap, Transcript, VoiceMode, WordIdx, WordRange,
+    OUTPUT_FPS, OutMs, OutSpan, Span, SrcPos, TimeMap, TimeMs, Transcript, VoiceMode, WordIdx,
+    WordRange,
 };
 use thiserror::Error;
 
@@ -47,6 +48,8 @@ pub use crate::hit::Hit;
 pub use crate::images::ImageSet;
 use crate::styles::StyleSpec;
 pub use crate::theme::{FontRole, Role, Theme};
+// V6.3 (D-552): the jump-cut zoom, for the tests of the joins.
+pub use crate::video::JUMP_ZOOM;
 
 /// Why a scene cannot be built. All are `E_INTERNAL` to the caller: the fonts
 /// are part of the program, and the time map is the program's own.
@@ -106,6 +109,8 @@ pub struct Scene {
     clip_duration: DurMs,
     /// V6.3 (D-542): the applied `Gap` cuts (`with_applied_cuts`).
     pauses_shortened: u32,
+    /// V6.3 (D-552, TS §44.3): a short's join points, on program time.
+    join_points: Vec<OutMs>,
 }
 
 pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
@@ -232,7 +237,8 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
     let scale = width as f32 / safe_area::CANVAS_WIDTH;
     Ok(Scene {
         time_map: map.clone(),
-        video: video_track(crop, &input, map, &tracks),
+        // V6.3 (D-552): the jump-cut zoom at the map's joins (none on the identity map).
+        video: video_track(crop, &input, map, &tracks).with_jumps(map.joins()),
         canvas: (width as f32, height as f32),
         scale,
         style,
@@ -255,6 +261,7 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         voice_cleaned: input.edit.enhance.voice == VoiceMode::Clean,
         clip_duration: input.clip.duration,
         pauses_shortened: 0,
+        join_points: Vec::new(),
     })
 }
 
@@ -484,6 +491,43 @@ impl Scene {
             .count();
         self.pauses_shortened = u32::try_from(gaps).unwrap_or(u32::MAX);
         self
+    }
+
+    /// V6.3 (D-552, TS §44.3, P224): the scene with an `Assembly`'s joins
+    /// (`Assembly::joins`, on the virtual clip's recording clock): each one
+    /// the map plays is a join point at its program time, and the jump-cut
+    /// zoom alternates at the map's joins and these together. None for
+    /// `Assembly::whole`, and the scene is unchanged.
+    #[must_use]
+    pub fn with_join_points(mut self, joins: &[TimeMs]) -> Scene {
+        let mut points: Vec<OutMs> = joins
+            .iter()
+            .filter_map(|join| self.time_map.to_out(*join))
+            .collect();
+        points.sort_unstable();
+        points.dedup();
+        let mut jumps = self.time_map.joins();
+        jumps.extend(points.iter().copied());
+        self.video = self.video.with_jumps(jumps);
+        self.join_points = points;
+        self
+    }
+
+    /// V6.3 (P224): the program times where the map joins two kept parts.
+    pub fn joins(&self) -> Vec<OutMs> {
+        self.time_map.joins()
+    }
+
+    /// V6.3 (P224): a short's join points, on program time; empty for a
+    /// dropped clip.
+    pub fn join_points(&self) -> &[OutMs] {
+        &self.join_points
+    }
+
+    /// V6.3 (D-552): the jump-cut zoom at `t` (1.0 or `JUMP_ZOOM`), before
+    /// the camera and the plan's zooms.
+    pub fn jump_at(&self, t: OutMs) -> f32 {
+        self.video.jump_at(t)
     }
 
     /// V6.3 (D-542): the recording's length less the program's; zero on the

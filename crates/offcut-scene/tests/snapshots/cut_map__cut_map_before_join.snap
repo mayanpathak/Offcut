@@ -8,10 +8,10 @@ expression: scene.frame_at(last_frame_before)
       "Video": {
         "slot": "Main",
         "src": {
-          "x": 0.0,
-          "y": 0.0,
-          "w": 1080.0,
-          "h": 1920.0
+          "x": 40.00003,
+          "y": 71.111145,
+          "w": 999.99994,
+          "h": 1777.7777
         },
         "dst": {
           "x": 0.0,

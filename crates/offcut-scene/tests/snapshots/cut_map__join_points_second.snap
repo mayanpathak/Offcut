@@ -1,0 +1,23 @@
+---
+source: crates/offcut-scene/tests/cut_map.rs
+expression: "video(&short, OutMs::new(6_000))"
+---
+{
+  "Video": {
+    "slot": "Main",
+    "src": {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1080.0,
+      "h": 1920.0
+    },
+    "dst": {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1080.0,
+      "h": 1920.0
+    },
+    "opacity": 1.0,
+    "mask": null
+  }
+}

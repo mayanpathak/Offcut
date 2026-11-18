@@ -365,25 +365,31 @@ fn scene_of(
 
 /// V6.3 (DC-5, founder B3-Q13): whether `map` lasts as long as the program
 /// audio `offcut-dsp::assemble_cuts` makes for these cuts: `clip.duration`
-/// less every applied cut's removed span (`build` applies no two that
-/// overlap). The identity map with no cut is V4's input and always agrees.
+/// less the union of the applied cuts' removed spans (`build` merges spans
+/// that touch and reports each cut's own, so two may overlap; P224). The
+/// identity map with no cut is V4's input and always agrees.
 fn program_length_agrees(map: &TimeMap, applied: &[AppliedCut], clip: &ClipInfo) -> bool {
     if map.is_identity() && applied.is_empty() {
         return true;
     }
-    let removed: u64 = applied
+    let mut spans: Vec<(u32, u32)> = applied
         .iter()
-        .map(|cut| {
-            u64::from(
-                cut.removed
-                    .end
-                    .get()
-                    .saturating_sub(cut.removed.start.get()),
-            )
-        })
-        .sum();
+        .map(|cut| (cut.removed.start.get(), cut.removed.end.get()))
+        .collect();
+    spans.sort_unstable();
+    let (mut removed, mut until) = (0u64, 0u32);
+    for (start, end) in spans {
+        let from = start.max(until);
+        removed += u64::from(end.saturating_sub(from));
+        until = until.max(end);
+    }
     let program = u64::from(clip.duration.get()).checked_sub(removed);
     program == Some(u64::from(map.out_duration().get()))
+}
+
+/// V6.3 (P224): the detail of a refused plan, for `cuts_api.rs`' entries.
+pub(crate) fn refused_name(reason: RejectReason) -> &'static str {
+    reject_name(reason)
 }
 
 /// V6.2 (P211a, D-504): the ids of `input`'s plan items that its validation
@@ -416,6 +422,9 @@ impl RenderSession {
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let (scene, dropped) =
             scene_of(input, &self.clip).map_err(|detail| failure(ErrorCode::Internal, detail))?;
+        // V6.3 (P224, D-552, TS §44.3): the `Assembly`'s joins are the
+        // scene's join points; none for `Assembly::whole`.
+        let scene = scene.with_join_points(&self.assembly.joins());
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };
@@ -940,5 +949,19 @@ mod tests {
         // D-542: zero cut fields are not written.
         assert_eq!(summary.get("pauses_shortened"), None);
         assert_eq!(summary.get("time_removed"), None);
+    }
+
+    #[test]
+    fn applied_cuts_that_overlap_count_their_union_once() {
+        // V6.3 (P224): `build` merges spans that touch and reports each cut's
+        // own, so 1.0-1.8 s and 1.5-2.0 s remove 1.0 s, not 1.3 s.
+        let applied = json!([
+            { "key": "gap:3", "kind": "gap", "removed": { "start": 1_000, "end": 1_800 } },
+            { "key": "words:4", "kind": "words", "removed": { "start": 1_500, "end": 2_000 } },
+            { "key": "trail", "kind": "trail", "removed": { "start": 9_500, "end": 10_000 } },
+        ]);
+        let (scene, _) = scene_of(cut_input(applied), &clip()).unwrap();
+        assert_eq!(scene.duration(), DurMs::new(8_500));
+        assert_eq!(scene.summary().pauses_shortened, 1);
     }
 }
