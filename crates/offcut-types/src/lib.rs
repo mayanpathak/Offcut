@@ -230,6 +230,7 @@ mod typescript {
         v.visit::<OpfsPath>();
         v.visit::<PartFile>();
         v.visit::<crate::assembly::SourceMediaWire>();
+        v.visit::<CutKey>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);
@@ -448,7 +449,7 @@ mod typescript {
             include_str!("error.rs"),
         ];
         let names: Vec<&str> = sources.iter().flat_map(|s| declared_names(s)).collect();
-        assert_eq!(names.len(), 82);
+        assert_eq!(names.len(), 83);
         // Not serialized, so not generated: the binding returns a `SrcPos` as
         // a plain object, and a `SilenceProfile` stays in the workers
         // (v4implementation §6.2).

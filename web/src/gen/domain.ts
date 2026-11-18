@@ -316,7 +316,17 @@ highlight_numbers: boolean,
  * without a choice serializes as V6.1 wrote it, and a record without the
  * field reads as `v5()`.
  */
-enhance?: Enhance, };
+enhance?: Enhance,
+/**
+ * V6.3 (D-541, DC-21): the cuts the user put back, by key. Left out of
+ * the JSON while empty, so a V5 state serializes, hashes and caches as
+ * it did; a record without it reads as empty.
+ */
+cut_restores?: Array<CutKey>,
+/**
+ * V6.3 (D-541): filler-word cuts switched on. Left out while `false`.
+ */
+filler_cuts?: boolean, };
 
 /**
  * One stretch of the program, in program order.
@@ -347,7 +357,15 @@ captions_emphasized: number,
 /**
  * Enabled NumberReveal + ListReveal + FromTo events.
  */
-visual_moments: number, };
+visual_moments: number,
+/**
+ * V6.3 (D-542): the `Gap` cuts applied. Left out while 0.
+ */
+pauses_shortened?: number,
+/**
+ * V6.3 (D-542): everything the time map removed. Left out while 0.
+ */
+time_removed?: DurMs, };
 
 export type PipelineStage = "probe_audio" | "asr" | "audio_chain" | "detect_scene" | "render_encode" | "mux";
 
@@ -527,6 +545,17 @@ export type PartFile = { covers: SourceSpan, starts_at: SourceMs, path: OpfsPath
  * empty (TS §44.8). Read and checked into a `SourceMedia`.
  */
 export type SourceMedia = { files: Array<PartFile>, };
+
+/**
+ * The stable name of a cut (V6.3, v6.3 plan D-540): what it removes, not
+ * where it sits in the plan, so a restore survives a regenerated plan that
+ * proposes the same cut, and a key the new plan lacks is ignored. One of
+ * `lead`, `trail`, `gap:<after>`, `words:<range.start>`, the number in
+ * decimal without leading zeros. Built only by `CutKey::of`; checked on
+ * read; ordered as strings, so Rust's `BTreeSet` and the web's `a < b` sort
+ * agree. Generated as `string`.
+ */
+export type CutKey = string;
 
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,

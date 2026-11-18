@@ -5,6 +5,7 @@
 //! class. Moved from `session.rs` (v4implementation D-150, §11.1).
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use offcut_plan::{Dropped, PlanConfig, RejectReason, from_rules, validate};
 // The scene crate, through the renderer: this crate does not depend on it (D-61).
@@ -13,6 +14,8 @@ use offcut_render::scene::{FontSet, Hit, Rect, Rgba, Scene, SceneInput, Theme, b
 // V6.2 (P209, DC-16): the video mirror.
 use offcut_render::scene::{CropRect, DrawCmd, VideoSlot};
 use offcut_types::Enhance;
+// V6.3 (D-541): the cut restores of the edit.
+use offcut_types::CutKey;
 use offcut_types::{
     CaptionPlacement, ClipInfo, CropOffset, DetectedEvent, EditPlan, EditState, ErrorCode, EventId,
     ExportProfile, OutMs, SrcPos, StyleId, TimeMap, Transcript, WordRange,
@@ -40,6 +43,12 @@ struct EditInput {
     /// V6.2 (D-485): absent in every record before V6.2 and in every `v5()` one.
     #[serde(default = "Enhance::v5")]
     enhance: Enhance,
+    /// V6.3 (D-541): absent in every record before V6.3 and while empty.
+    #[serde(default)]
+    cut_restores: BTreeSet<CutKey>,
+    /// V6.3 (D-541): absent in every record before V6.3 and while `false`.
+    #[serde(default)]
+    filler_cuts: bool,
 }
 
 /// `EditState`'s default for `highlight_numbers`, read from its one home.
@@ -320,6 +329,8 @@ fn scene_of(
         caption_position: input.edit.caption_position,
         highlight_numbers: input.edit.highlight_numbers,
         enhance: input.edit.enhance,
+        cut_restores: input.edit.cut_restores,
+        filler_cuts: input.edit.filler_cuts,
     };
     let (plan, dropped) = validate(
         input.plan,
@@ -792,5 +803,40 @@ mod tests {
             serde_json::to_value(report).unwrap(),
             json!({ "dropped": [], "chunks": [], "kept": [EventId::new(3)] })
         );
+    }
+
+    // V6.3 (D-541): the edit's two cut fields reach `scene_of`.
+
+    #[test]
+    fn an_edit_without_the_cut_fields_reads_them_empty() {
+        let read = input(|_| {});
+        assert!(read.edit.cut_restores.is_empty());
+        assert!(!read.edit.filler_cuts);
+    }
+
+    #[test]
+    fn an_edit_with_restores_and_fillers_reads_them_and_builds_a_scene() {
+        let read = input(|value| {
+            value["edit"]["cut_restores"] = json!(["words:4", "gap:3"]);
+            value["edit"]["filler_cuts"] = json!(true);
+        });
+        let keys: Vec<&str> = read.edit.cut_restores.iter().map(CutKey::as_str).collect();
+        assert_eq!(keys, ["gap:3", "words:4"]);
+        assert!(read.edit.filler_cuts);
+        let (scene, dropped) = scene_of(read, &clip()).unwrap();
+        assert_eq!(dropped, []);
+        assert_eq!(scene.duration(), DurMs::new(10_000));
+    }
+
+    #[test]
+    fn an_edit_with_a_bad_cut_key_is_refused() {
+        let mut value = serde_json::to_value(json!({
+            "word_edits": {}, "event_overrides": {}, "style": "clean", "crop_offset": 0.0,
+            "cut_restores": ["gap:03"],
+        }))
+        .unwrap();
+        assert!(serde_json::from_value::<EditInput>(value.clone()).is_err());
+        value["cut_restores"] = json!(["gap:3"]);
+        assert!(serde_json::from_value::<EditInput>(value).is_ok());
     }
 }

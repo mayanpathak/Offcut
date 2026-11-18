@@ -237,6 +237,63 @@ impl Label {
     }
 }
 
+/// The stable name of a cut (V6.3, v6.3 plan D-540): what it removes, not
+/// where it sits in the plan, so a restore survives a regenerated plan that
+/// proposes the same cut, and a key the new plan lacks is ignored. One of
+/// `lead`, `trail`, `gap:<after>`, `words:<range.start>`, the number in
+/// decimal without leading zeros. Built only by `CutKey::of`; checked on
+/// read; ordered as strings, so Rust's `BTreeSet` and the web's `a < b` sort
+/// agree. Generated as `string`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
+#[serde(transparent)]
+#[ts(type = "string")]
+pub struct CutKey(String);
+
+impl CutKey {
+    /// The key of `cut`; `None` for `KeepGap`, which removes nothing.
+    pub fn of(cut: &Cut) -> Option<CutKey> {
+        let key = match cut {
+            Cut::Lead { .. } => "lead".to_owned(),
+            Cut::Trail { .. } => "trail".to_owned(),
+            Cut::Gap { after, .. } => format!("gap:{}", after.get()),
+            Cut::Words { range, .. } => format!("words:{}", range.start.get()),
+            Cut::KeepGap { .. } => return None,
+        };
+        Some(CutKey(key))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// `s` if it is a key `of` could have made.
+    fn parse(s: &str) -> Option<CutKey> {
+        let index = |n: &str| {
+            let canonical = n == "0" || (!n.is_empty() && !n.starts_with('0'));
+            (canonical && n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u32>().is_ok())
+                .then_some(())
+        };
+        match s {
+            "lead" | "trail" => Some(()),
+            _ => s
+                .strip_prefix("gap:")
+                .or_else(|| s.strip_prefix("words:"))
+                .and_then(index),
+        }
+        .map(|()| CutKey(s.to_owned()))
+    }
+}
+
+impl<'de> Deserialize<'de> for CutKey {
+    /// Refuses any string `CutKey::of` cannot make.
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = String::deserialize(deserializer)?;
+        CutKey::parse(&raw).ok_or_else(|| {
+            <D::Error as serde::de::Error>::custom(format!("not a cut key: {raw:?}"))
+        })
+    }
+}
+
 impl EditPlan {
     /// A plan of the rules with nothing in it, against `catalog`.
     pub fn empty_rules(catalog: u32) -> EditPlan {
