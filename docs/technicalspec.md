@@ -10,7 +10,7 @@
 - Recurring infrastructure cost: 0 USD/month, with no paid fallback (PS A-3, PS A-10), **except the AI provider, allowed with a monthly spend cap from v1.3 (§52).** Every component below runs on a free tier or has no fixed fee; when a free tier stops fitting, the component moves to another free tier, never to a paid one. Free-tier terms are external facts: each is verified by a named experiment (§37), never assumed.
 
 **Timeline principles (v1.2; PS §8 principle 7, PS §9.2.1).** The user provides the take; the edit plan proposes cuts the user can see and restore.
-- **`TIMELINE_INTEGRITY` (INV-5, rewritten in v1.2).** Every removed span of the recording is a validated `Cut` of the clip's stored plan that the user has not restored; no cut starts or ends inside a word; nothing inside a clip's recording is reordered or retimed. (v1.3: a short's parts are chosen and ordered by a validated `Assembly`, §44, which makes the recording that this rule then protects.) Two timelines exist: recording time (`TimeMs`) and program time (`OutMs`), related only by the clip's `TimeMap` (§40.1). With no cuts and no hold (always so in V4-V6, and whenever the AI plan is off), the map is the identity and source time equals output time, as in v1.1.
+- **`TIMELINE_INTEGRITY` (INV-5, rewritten in v1.2).** Every removed span of the recording is a validated `Cut` of the clip's stored plan that the user has not restored; no cut starts or ends inside a word; nothing inside a clip's recording is reordered or retimed. (v1.3: a short's parts are chosen and ordered by a validated `Assembly`, §44, which makes the recording that this rule then protects.) Two timelines exist: recording time (`TimeMs`) and program time (`OutMs`), related only by the clip's `TimeMap` (§40.1). With no cuts and no hold (always so in V4-V6.2; from V6.3 whenever no cut is applied: the `cuts` flag off, or every cut restored), the map is the identity and source time equals output time, as in v1.1. *(v1.6, DC-21: with the AI plan off the rules plan's conservative cuts still apply; the text read "whenever the AI plan is off".)*
 - **`AUDIO_DURATION_PRESERVATION` (INV-10).** The audio enhancement chain does not change the duration of the recording. Only `offcut-dsp::program::assemble` (§40.6) produces audio of another duration, and only as the `TimeMap` states.
 - **Audio enhancement is not audio editing.** Enhancement keeps the timeline and changes signal quality (high-pass, denoise, compression, loudness normalization, limiting): the chain (§18). Editing changes the timeline: `assemble`, driven by the plan's cuts. They stay separate stages.
 
@@ -286,6 +286,7 @@ offcut/
 ├── clippy.toml                        disallowed_types / disallowed_methods (§7)
 ├── deny.toml                          cargo-deny: license allowlist, banned crates
 ├── package.json                       root scripts (§33)
+├── README.md                          a top-level overview of the project (added on main by the README merge, c61c79d; row added in V6.3 Setup)
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
 ├── render.yaml                        Render blueprint: one free web service from GHCR image
@@ -1095,6 +1096,7 @@ offcut/
 │   ├── check-gen-clean.sh
 │   ├── check-file-tree.mjs            fails if a source file is absent from this section
 │   ├── v62-gate.sh                    (V6.2) every prompt's gate in one run, printing failures only (v6.2implementation D-499)
+│   ├── v63-gate.sh                    (V6.3) every prompt's gate in one run: V6.3's frozen list, the additive check, no Tooscut name outside docs/, no CLAUDE.md tracked (v6.3implementation D-527)
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -3975,7 +3977,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | Local LLM for semantics | PS §9.2 (f); P2: a third producer of `EditPlan` (§40) |
 | Cloud transcription for a signed-out person, or of the video | Built for signed-in people only, with the card's On device choice (cloud transcription release; P-1 as revised). Video and frames never leave |
 | The browser calling an AI provider; a provider key in the client; streaming model output to the browser | §40.7: the server is the only caller; the browser's allowlist stays two hosts |
-| Cuts decided by rules (silence thresholds, pause-length rules) without a plan; cuts inside a word; reordering inside a `TimeMap`; speed changes | PS §9.2, §9.2.1: cuts come only from a validated plan and are shortened pauses, lead/trail silence and (opt-in) fillers and false starts. With the plan off, nothing is cut. v1.3: choosing and ordering whole sentences is the `Assembly`'s job (§44, DC-6); a user-asked cut is a chat op (§49.2) |
+| Cuts outside a validated plan (silence thresholds or pause-length rules applied directly to the audio); rules cuts beyond DC-21's (fillers, false starts, pauses under 1.2 s, any cut by level); cuts inside a word; reordering inside a `TimeMap`; speed changes | PS §9.2, §9.2.1: cuts come only from a validated plan and are shortened pauses, lead/trail silence and (opt-in) fillers and false starts. (v1.6, V6.3, DC-21) The rules plan is a validated plan: with the AI plan off it proposes only lead/trail trims and pauses of 1.2 s or more shortened to 0.4 s, each restorable; with the `cuts` flag off nothing is cut without an AI plan. *(Was: "Cuts decided by rules … without a plan … With the plan off, nothing is cut.")* v1.3: choosing and ordering whole sentences is the `Assembly`'s job (§44, DC-6); a user-asked cut is a chat op (§49.2) |
 | Any `TimeMap` constructor other than `TimeMap::identity` and `offcut-plan::timemap::build`; any time conversion outside `TimeMap` | §40.1 (replaces the v1.1 ban on a mapping layer; the map is built in V4 on purpose, TDR-7) |
 | Timeline editor, keyframe UI, sliders | PS §9.2 (d)(f); principle 3 allows toggles, cut and part restores, one crop offset, and from V6.9 chat |
 | Style DNA, three versions, remix, multi-brand | PS §9.2 (d)(a)(e). One brand kit per account is built in V6.10 |
@@ -4141,7 +4143,7 @@ PS experiments (`E-n`) keep their PS pass criteria; the "Method" column states t
 | Precision over recall; at least 90% precision; events below threshold not created (PS §8, PS §20.1) | §17.4, INV-6; `precision_recall.rs` |
 | Voice cleanup (denoise, high-pass, compress, limit) + loudness normalization, P0 (PS §9.5) | §18; M1.2; `loudness_target.rs`; verifier check 7 |
 | Loudness within ±1 LUFS of the target set here (PS §20.1) | `TARGET_LOUDNESS = -14 LUFS` §18.3 |
-| The take is the user's; cuts are plan suggestions the user can see and restore; never inside a word; nothing cut without a plan (PS v1.2 §8 principle 7, §9.2.1, §12.5, §20.1) | Timeline principles (header), §40.1, §40.4 V-7, §40.6, INV-5, INV-10, TDR-7, §36; `duration_preserved.rs`, `program_identity.rs`, `timeline-preserved.spec.ts`, `timemap_build.rs`, `cuts_applied.spec.ts`, verifier checks 5 and 8 |
+| The take is the user's; cuts are plan suggestions the user can see and restore; never inside a word; nothing cut outside a validated plan, and without an AI plan only DC-21's conservative rules cuts (PS v1.6 §8 principle 7, §9.2.1, §12.5, §20.1) | Timeline principles (header), §40.1, §40.4 V-7, §40.6, INV-5, INV-10, TDR-7, §36; `duration_preserved.rs`, `program_identity.rs`, `timeline-preserved.spec.ts`, `timemap_build.rs`, `cuts_applied.spec.ts`, verifier checks 5 and 8 |
 | AI edit plan: catalog, validation, numbers from the transcript, rules fallback, quotas, server never stores the transcript (PS v1.2 §11, §12.8, §17) | §40; INV-21 to INV-24, P-1, P-14; TE-15, E-11 |
 | Music with ducking, cards, furniture, transitions, kinetic presets, video in shapes, brand kit (PS v1.2 §9.5) | §40.2, §40.5, §40.6, §40.10; `buildplan.md` §8A |
 | Animated captions, 3 styles, default Clean (PS §9.5, PS §12.2) | §19.4; M1.4; `display_list_snapshots.rs`, `golden_frames.rs` |
@@ -4631,7 +4633,7 @@ These are the proofs that must pass, unchanged, on every commit of V6, V6.1-V6.1
 
 **Test counts only rise.** The Rust, Vitest, `pnpm e2e` and media counts recorded at each release's close may not fall below the previous release's. The baseline is V5's close: Rust 657 passed, 0 failed, 4 ignored; Vitest 336; `pnpm e2e` 12; verifier self-test 16; media 94 passed, 1 skipped.
 
-**The two-path proof.** From V6.1, CI runs the media suites twice in the release's one full run: all feature flags off, and all flags that have shipped on. Both must pass. A reference clip with flags on and the AI plan off must produce the same frames and samples as with flags off (`flags_identity.spec.ts`).
+**The two-path proof.** From V6.1, CI runs the media suites twice in the release's one full run: all feature flags off, and all flags that have shipped on. Both must pass. A reference clip with flags on and the AI plan off must produce the same frames and samples as with flags off (`flags_identity.spec.ts`). (v1.6, V6.3: with the `cuts` flag on, the AI plan off no longer means no cuts (DC-21); the proof's flags-on clip is also made with no cut applied, and how is DC-22, decided by the founder's F-10 in v6.3implementation §14.3.)
 
 ### 41.2 Declared changes
 
@@ -4658,6 +4660,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-17 | V6.5, flag `speaker_framing` (v1.5) | `FrameKey` gains `layout: FrameLayout { Single, Split { top_cx, bottom_cx } }` (`#[serde(default)]`: `Single`). A `Split` key puts two `Video { Main }` commands in the list, the two faces stacked, from one decoded frame; `composite.rs` gets its second path here (DC-8) | `FramePath::none()` gives V5's crop; a shot with one face gives §46.4's path, unchanged; `is_simple_list` lists take the old path, byte for byte | `framing.rs`, `speaker.rs`, `composite.rs` (simple path identical) |
 | DC-18 | V6.6a, flag `picture` (v1.5) | `DrawCmd::Video` gains `grade: Option<Grade>` (`#[serde(default)]`: `None`). `None` takes the existing video pipeline, byte for byte; `Some` draws through a graded variant of the same pass: one pass, one uniform per frame (§47.4) | Every list with `grade: None`; goldens; `is_simple_list` (a graded `Video` is still simple: no second path) | `golden_frames.rs`, `grade.rs` |
 | DC-19 | V6.7, flag `voice_tune` (v1.5) | Inside "Voice cleanup", the chain gains a measured-need step: the denoiser's wet share set from the measured noise floor, and a bounded three-band voice EQ (§47.1). `out48` changes for clips prepared with it | `Enhance::v5()` runs V5's chain exactly; `program_identity.rs` (`assemble` over any `out48`) | `voice_tune.rs`, `program_identity.rs`, `flags_identity.spec.ts` |
+| DC-21 | V6.3, flag `cuts` (v1.6; founder's F-1 of 2026-11-14, recorded 2026-11-18) | **The rules plan cuts, conservatively.** With `cuts` on and no AI plan (off, signed out, offline, quota spent), `from_rules_cuts` proposes `Lead` (keep 250 ms), `Trail` (keep 400 ms) and `Gap` for every pause of 1,200 ms or more (keep 400 ms); never `Words`. They are validated by V-7, listed in review and restorable like any cut. PS §8 principle 7, §9.2.1, §6's rule-only row, §36's cut row, INV-5's header and §39.1's row were rewritten for it (v6.3implementation D-518, §21.1) | `cuts` off: nothing is cut without an AI plan, exactly V6.2. `from_rules` (no cuts) and every proof that calls it; `validate` (no duration) still drops every cut | `rules_cuts.rs`, `validate_cuts.rs`, `cuts_applied.spec.ts`; `validate_rules_plans.rs`, `plan_from_rules.rs` unchanged |
 
 **(V6.2, as built: D-473, D-440, D-485.)**
 - **DC-8's V6.2 part:** `composite::video_of` accepts `Image` commands after the video; a list without one takes the old path unchanged.
@@ -4972,6 +4975,8 @@ any working state → cancelled | failed; failed → awaiting_file | transcribin
 ---
 
 ## 44. The Assembly: One Short Is One Virtual Clip (V6.3)
+
+> **Note (2026-11-18).** `docs/v6.3/v6.3implementation.md` refines this section and §40.1's `build` after reading the code: `Assembly` serializes its source's duration (D-536); `to_source` returns `AssemblyPos`, not `SourcePos` (D-537); `OpfsPath` is defined there (D-538); `concat_parts` takes each part's handles (D-546); `remux_range` writes to a `MuxSink` through the read-in-place reader and copies `stsd` verbatim (D-512, D-549); a short's record is an optional `ClipRecord.short`, with no IndexedDB structure upgrade (D-547); `prepare-short.ts` takes an `Assembly`, not a `ShortSpec` (§12.5). **Where they differ, the plan binds until P240 copies it back here.**
 
 **Model: a short is a virtual clip. An `Assembly` lists the parts of the source file that make it, in play order. The virtual clip has its own continuous `TimeMs` from 0, its own `pcm48`, its own transcript and its own plan. Everything downstream (detect, plan, cuts, `TimeMap`, `assemble`, scene, preview, export, cache) sees an ordinary clip. Only the two places that read the file ask the `Assembly` where a moment really is. Rejected: stretching `TimeMap` to reorder (its contract is ascending source time, `to_out` is single-valued, and every consumer relies on both), a new timeline type through the scene (a rewrite of proven code), rendering each part and concatenating files (a re-encode per part, no captions across joins).**
 

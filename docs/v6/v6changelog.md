@@ -2872,3 +2872,24 @@ The annotated plans are in `~/v6.2-review/p211b/plans/`.
 **Where.** Committed and pushed directly to `main` at the founder's word (2026-11-14). It is a document only, and no code changes.
 
 **Checked.** Every figure and file named was read from the repository on 2026-11-14: about 66,000 lines of Rust and 46,000 of TypeScript, 950 `#[test]` functions, 40 Vitest files, 21 Playwright specs, 328 commits on `main`. Features still planned (V6.3 onwards) are listed under "Next", not as live.
+
+## Entry 84 - 2026-11-18 - V6.3 Setup: the documents, the gate, the floor
+
+**What.** V6.3 "Cuts and the Assembly" opens on `v6.3-build`, made from `origin/main` at `c61c79d` (D-509). Committed: `docs/v6.3/` (`v6.3implementation.md`, `coding-promptsv6.3.md`, `audit-resolution.md`, and `v6.3plan.md`, the speed plan of 2026-11-14, kept as history under a "superseded" banner), `scripts/v63-gate.sh` (D-527) with its TS §5 row, and the spec edits of 2026-11-18 (plan §21.1).
+
+**How it was decided (2026-11-18, the founder).**
+- The speed plan was dropped for V6.2's careful way (D-520), with Tooscut read in every prompt (D-523). The plan was audited, revised end to end (D-509 to D-552), re-checked and patched; `audit-resolution.md` lists every finding, its check against the code, and its fix. Verdict: ready.
+- F-1 to F-4 as answered on 2026-11-14; F-5 revised (known issue 11 watched, not pre-fixed, D-522); F-6 and F-7 withdrawn; **F-8 A** (prompt v3 only through `PlanRequest.cuts`), **F-9 yes** (two derived fixtures), **F-10 A** (`startAsV5()` turns cuts off; case 2's line in P235, case 3 in P238), **F-11 yes** (the rules' backfill merged into the model plan before it is stored). D-521 ("Planning the edit", known issue 8, in P213); D-529 (open items 35, 24 and 27 left as they are).
+- **Ship in 3 days, in batches** (the founder, later on 2026-11-18): the runner `sh2clips/CLAUDE.md`, outside the repository, runs day batches of up to 3 prompts and two overnight batches of 5 (N1: P218-P222; N2: P231-P235), each after one round of the founder's answers to every decision the batch can foresee. Tests are targeted per prompt and broad once per batch. It replaces only the prompts' "How to use", D-520's session rule and "Think first"'s test-before rule; the prompts' contents do not change. Batch B1: Setup, P213, P214.
+
+**DECLARED CHANGE (spec, DC-21).** The rules plan's conservative cuts with `cuts` on (D-518, F-1): TS §36, INV-5's header, §39.1, §41.1 and §41.2; PS §8 principle 7, §9.2.1, the rule-only row and an acceptance line; BP §2's row: each with a "Was" note. TS §44 carries a note: the plan binds where it refines §44 until P240.
+
+**As read (Setup).**
+- Entry 83 was already taken (the README merge on `main`), so V6.3's first entry is 84; the plan's references were renumbered.
+- The README merge (`c61c79d`) added `README.md` with no TS §5 row, so `check-file-tree.mjs` failed on `main` itself; the row is added here.
+
+**The floor (V6.3's baseline, D1).** Rust: 1,147 passed, 0 failed, 5 ignored (`cargo test --workspace`). Vitest: 767 passed (40 files). `pnpm e2e`: 59 passed (a fresh keyed `build:e2e`; `web/dist` was from 2026-11-14). The build held P213's uncommitted change, which in a flags-off build draws the same four steps, so the count is the baseline's.
+
+**Found, not fixed.** Open item 25 (the render worker configures its decoder with `avcC` only, so an HEVC clip or part file cannot be previewed) names "V6.3, part copies", but the V6.3 plan schedules no prompt for it. V6.3's stitched short and specs use H.264, so nothing in V6.3 fails; HEVC part files are previewed first by V6.4's long path. For the founder: in V6.3 (P230, beside the second decoder) or in V6.4.
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P213 ("Planning the edit"), in batch B1.

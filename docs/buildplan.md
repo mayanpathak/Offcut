@@ -90,7 +90,7 @@ A version is done only when all of these hold:
 
 | Rule | Where it comes from |
 |---|---|
-| Nothing is cut without a validated plan; a cut is a shortened pause, lead/trail silence, an opt-in filler/false start or a user-asked whole sentence in chat (V6.9), never inside a word, never a reorder inside a `TimeMap` or a speed change; every cut can be restored. A short's parts are a validated `Assembly` of whole sentences. Until V6.3 nothing is cut at all | INV-5, INV-10, INV-25, PS §8 principle 7, §9.2.1, §12.9 |
+| Nothing is cut without a validated plan (v1.6, V6.3, DC-21: the rules plan is one; with the AI plan off it proposes only lead/trail trims and pauses of 1.2 s or more, restorable, and only with the `cuts` flag on); a cut is a shortened pause, lead/trail silence, an opt-in filler/false start or a user-asked whole sentence in chat (V6.9), never inside a word, never a reorder inside a `TimeMap` or a speed change; every cut can be restored. A short's parts are a validated `Assembly` of whole sentences. Until V6.3 nothing is cut at all | INV-5, INV-10, INV-25, PS §8 principle 7, §9.2.1, §12.9 |
 | No media, frame, caption text as edited, event or plan parameter or file name leaves the browser; transcript text, sentence text, chat text and asset labels leave only in the bodies of the AI routes while the AI plan is on, and the server never stores or logs them | INV-2, INV-28, P-1, P-14, P-15, PS §15 |
 | `fetch` exists in four files only; the browser contacts two hosts only; only the server calls the AI provider | TS §7, TS §24.1, TS §40.7 |
 | **A clip with flags off is V5, byte for byte; a protected proof changes only by a row of TS §41.2; a feature not worth what it would break goes back to the founder** | INV-26, TS §41 |
