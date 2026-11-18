@@ -3185,3 +3185,28 @@ No code changed; no tests ran (docs only). Gate: ok. **Batch.** B3; pre-answers 
 **Push 1.** `v6.3-build` pushed after this commit; CI is read at P225 (B4-Q7).
 
 **Batch.** B3; pre-answers used: B3-Q6 (not needed), B3-Q13 (the union fix), B4-Q7 (push not waited on). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** `web/` has no `buildTimeMap`, `validateClip`, `joins` or `joinPoints` members yet (P229). Next: B4 (P225).
+
+## Entry 100 - 2026-11-19 - P225: `rebase_transcript` (batch B4)
+
+**What.** `offcut-text/src/rebase.rs` [ONLY] (new; TS §5 row existed) gives a short's transcript from the master's (TS §44.4, §11.1).
+- For each part in play order, it takes the master's words whose **middle** lies in the part's span. It keeps their text and confidence and clamps their times to the part (founder **B4-Q13**), so no word crosses a join. It then shifts them onto the short's clock, where each part starts where the one before ended.
+- Sentences are `segment_sentences` per part, re-indexed to the short's own `WordIdx`. Numbers come from `normalize_transcript`'s own pass (`numbers_by_sentence`, now `pub(crate)` in `normalize.rs`; that is the only change there). So no sentence and no number crosses a join, and a number spoken across one stays two.
+- `model_version` is copied. `Assembly::whole` returns the master itself. `lib.rs` re-exports `rebase_transcript`.
+- **As read (TS §44.4, founder B4-Q12):** the signature is `rebase_transcript(master, assembly)`. TS's third argument, `ranges: &[SentenceRange]`, is V6.4's type (TS §45.1); V6.3 takes words by each part's span, and V6.4 adds the argument when the Director produces ranges. This was asked as a §5 stop (a signature the plan does not settle).
+
+**Tests.** `tests/rebase.rs` (6, new; TS §5 row):
+- `whole` equals the master by `PartialEq`, `Debug` and every confidence's bits.
+- Out-of-order parts (sentence 3 then sentence 1) are read in play order. They are on the short's clock ("Then" at 50 ms, "We" at 4,900), with text and confidence kept, the master's model, the short's own indices, and each part's numbers.
+- "two hundred fifty dollars" (one number in the master) split by a join between "hundred" and "fifty" gives `(2..4)` and `(4..6)`, never one across.
+- Middle-decides-and-clamp at a join inside "grew", both ways; words outside every part are left out.
+- One part equals `normalize_transcript` of its shifted words.
+- A proptest (64 cases) over any disjoint parts, rotated, cut anywhere including inside words: every invariant holds. Those are non-empty ordered words; each word in exactly one sentence, sentences timed by their words; numbers inside one sentence, in order, never overlapping.
+- `cargo test -p offcut-text -p offcut-types`: 200 passed, 0 failed, 1 ignored. Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Found, not fixed:** P225's "Read first" names `transcript.rs`' "invariant checker"; there is none, so `tests/rebase.rs` carries its own `holds_every_invariant`.
+
+**Tooscut.** `render-engine/src/clip-operations.ts` `splitClipWithLinked` (a split applies to a clip and its linked clip together, or to neither) and `sortClipsByStartTime`. Adopted: "edit both or neither", as a word's text, times and number moving together; the numbers are found again per part, never carried over stale. Not adopted: sorting, because play order is the `Assembly`'s, not source time.
+
+**Push 1 CI.** Run 44406590440 is still in progress at P225's start; it is read at B4's end (B4-Q7).
+
+**Batch.** B4; pre-answers used: B4-Q7, B4-Q12, B4-Q13. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P226.

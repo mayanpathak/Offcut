@@ -62,7 +62,7 @@ fn word(raw: RawWord) -> Option<Word> {
 /// The quantities of each sentence on its own, in word order: a quantity
 /// never crosses a sentence (D-104). Tokens are in word order, so each
 /// sentence's tokens are one run of them.
-fn numbers_by_sentence(tokens: &[Token], sentences: &[Sentence]) -> Vec<NormalizedSpan> {
+pub(crate) fn numbers_by_sentence(tokens: &[Token], sentences: &[Sentence]) -> Vec<NormalizedSpan> {
     let mut rest = tokens;
     let mut spans = Vec::new();
     for sentence in sentences {

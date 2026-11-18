@@ -373,7 +373,8 @@ offcut/
 │   │       ├── numbers_table.rs
 │   │       ├── numbers_prop.rs
 │   │       ├── sentences.rs
-│   │       └── sentences_long.rs      (V6.1) 45 minutes of words: none lost, none over 40 words, none across a loop's pause
+│   │       ├── sentences_long.rs      (V6.1) 45 minutes of words: none lost, none over 40 words, none across a loop's pause
+│   │       └── rebase.rs              (V6.3) whole byte for byte, out-of-order parts, a number split by a join, every invariant (proptest)
 │   ├── offcut-detect/
 │   │   ├── Cargo.toml
 │   │   ├── src/
