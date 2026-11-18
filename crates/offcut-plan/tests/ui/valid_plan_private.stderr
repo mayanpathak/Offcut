@@ -8,4 +8,4 @@ error: cannot construct `ValidPlan` with struct literal syntax due to private fi
 10 |         items: Vec::new(),
    |         ----------------- private field
    |
-   = note: ...and other private field `extras` that was not provided
+   = note: ...and other private fields `extras` and `cuts` that were not provided

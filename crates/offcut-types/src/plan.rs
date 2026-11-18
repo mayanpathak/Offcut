@@ -229,6 +229,13 @@ pub enum DropReason {
     // V6.2: V-9's density rule (D-451) and a `HookTitle` without a hook (D-453).
     Density,
     HookMissing,
+    // V6.3: V-7 (v6.3 plan §7.2): a second cut of one key or overlapping
+    // `Words`; a keep under its minimum or an empty span; a `Gap` where the
+    // plan keeps the pause; a `Words` cut over a kept item's anchors.
+    CutDuplicate,
+    CutKeep,
+    CutAtKeepGap,
+    CutOverItem,
 }
 
 impl Label {

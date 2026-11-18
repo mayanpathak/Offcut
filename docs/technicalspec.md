@@ -434,6 +434,7 @@ offcut/
 │   │   │   ├── resolve.rs             QuantityRef -> Quantity over the effective tokens (D-121)
 │   │   │   ├── validate.rs            [ONLY constructor of ValidPlan] the rules V-1 to V-8 (D-121, D-122)
 │   │   │   ├── validate_params.rs     validate.rs's per-kind parameter checks, if it nears 400 lines (v4implementation C.1)
+│   │   │   ├── validate_cuts.rs       [ONLY constructor of ValidCut] (V6.3) V-7, validate_clip (v6.3implementation §7.2, D-543, D-544)
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
@@ -444,6 +445,7 @@ offcut/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── validate.rs            one case per rule
 │   │       ├── validate_v62.rs        (V6.2) the five kinds, the extras, V-3, V-9, D-452, D-453, DC-7 (v6.2implementation §13.1)
+│   │       ├── validate_cuts.rs       (V6.3) V-7: one case per step and reason, the order case (v6.3implementation §7.2)
 │   │       ├── plan_from_rules.rs
 │   │       ├── shorts.rs              one case per rule S-1 to S-10
 │   │       ├── shorts_prompt_snapshot.rs

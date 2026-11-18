@@ -263,7 +263,7 @@ export type MusicCue = { fits: boolean, energy: MusicEnergy, };
  */
 export type Dropped = { kind: EventKind | null, reason: DropReason, };
 
-export type DropReason = "unknown_kind" | "wrong_producer" | "params_mismatch" | "anchors_out_of_range" | "anchor_rule" | "label_too_long" | "label_digits" | "number_unresolved" | "over_limit" | "too_close" | "zone_taken" | "not_in_this_build" | "density" | "hook_missing";
+export type DropReason = "unknown_kind" | "wrong_producer" | "params_mismatch" | "anchors_out_of_range" | "anchor_rule" | "label_too_long" | "label_digits" | "number_unresolved" | "over_limit" | "too_close" | "zone_taken" | "not_in_this_build" | "density" | "hook_missing" | "cut_duplicate" | "cut_keep" | "cut_at_keep_gap" | "cut_over_item";
 
 /**
  * Both values are z-scores against the word's sentence.

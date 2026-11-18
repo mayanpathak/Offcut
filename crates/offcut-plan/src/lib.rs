@@ -10,7 +10,9 @@ pub mod from_rules;
 pub mod prompt;
 pub mod resolve;
 pub mod validate;
+pub mod validate_cuts;
 mod validate_params;
+pub use validate_cuts::{ValidCut, validate_clip};
 
 pub use catalog::{AnchorRule, CATALOG_VERSION, ItemSpec, ParamSpec, ParamTy, Producers, catalog};
 pub use config::PlanConfig;
