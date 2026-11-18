@@ -3117,3 +3117,15 @@ Plus the two uncut WAVs, three annotated transcripts with every pause before →
 **Tooscut.** `audio-engine/src/transition.rs`: `get_cut_point`, `get_transition_range` (a window of the transition's length centred on the cut point), `check_clip`, `get_gain` (outgoing `1 − p`, incoming `p`, eased) and its four tests; `mixer.rs` `calculate_cross_transition_gain`; `types/src/transition.rs` `CrossTransition`, `CrossTransitionType`. Adopted: the window centred on the join. Not adopted: linear gain (two uncorrelated voices dip about 3 dB at the middle; ours is equal power, held to ±1 dB by test 1), and two overlapping clips (our extra is removed audio of one recording, read from `out48`, so no second clip and no mixer).
 
 **Batch.** N1; pre-answers used: N1-Q4 (word times), N1-Q6 (16-bit WAV). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; **CP 1 answer**; the `assemble_cuts` question; P218's `HookTitle` question. Next: B3 (CP 1 answer and any `P222a`, then P223, P224 with push 1).
+
+## Entry 96 - 2026-11-19 - P222: the CP 1 answer (batch B3)
+
+**CP 1, founder (2026-11-19):** "CP 1 everything is fine and it's a go from my end; if it requires quality tuning I will tell." All five CP 1 questions are accepted as built: the joins sound natural; the 400 ms keep stays; the 1.2 s threshold stays; the defaults stay as built (the rules plan when signed out, the model plan with the F-11 backfill for AI); `CUT_XFADE` 20 ms and `CUT_SNAP` 40 ms. **No `P222a`.** Plan §5 row 222 is now `222 ✓`.
+
+**N1's open questions, answered in B3's pre-flight (`batch-answers.md` B3-Q1 to Q4):**
+- **`assemble_cuts` stays** (B3-Q1, option A). `assemble` is unchanged and `program_identity.rs` stays frozen and green; P229's WASM entry calls `assemble_cuts`. TS INV-10 (`technicalspec.md` line 14) now names both `program::assemble` and `program::assemble_cuts` as the only functions that produce audio of another duration. This is a wording change; the invariant itself is unchanged.
+- **`HookTitle` and V-7 step 4** (B3-Q2): the founder chose to exempt `HookTitle`. The fix is `P218a`, the next commit.
+- **The producer share stays a greedy cap** (B3-Q3): cuts are taken in order while the total stays at or under 40% (Entry 92).
+- **Kept as built** (B3-Q4): the note in `tests/ui/valid_plan_private.stderr`, which names `extras` and `cuts`, and the allow scoped to the `mod common;` line in `server/tests/plan_cuts_request.rs`.
+
+No code changed; no tests ran (docs only). Gate: ok. **Batch.** B3; pre-answers used: B3-Q1, B3-Q3, B3-Q4. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P218a.
