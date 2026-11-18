@@ -2912,3 +2912,26 @@ The annotated plans are in `~/v6.2-review/p211b/plans/`.
 **Pre-answers used (B1).** None needed by this prompt.
 
 **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P214 (read before building; the derived fixtures).
+
+## Entry 86 - 2026-11-18 - P214: read before building; the derived fixtures (batch B1)
+
+**What.** Every "P214 confirms" of the plan read from the code, the fixtures and Tooscut; F-9's two fixtures made. No product source changed.
+- `docs/v6.3/tooscut-study.md` (new): every file and routine of the plan's §5 Tooscut column, per prompt, in prose: the problem, the idea, the edge cases its tests cover, adopt or not. No code (the acceptance grep is empty).
+- `docs/v6.3/experiments.md` (new): TE-32, TE-22, TE-17 (part copies) and D-516's rows, empty; the fixtures' reads.
+- `fixtures/manifest-v63.json` (new) and `gen_fixtures.sh` step 6b: `speech/speech_60s_markers.mp4` (the portrait recipe with a keyframe every 4 s, scene cuts off, white frames at 5, 15, ..., 55 s) and `speech/speech_20s_long_pause_4k.mp4` (3840x2160, a keyframe every 4 s). The generator builds, stamps (`v63_manifest_sha256`) and probe-checks the new manifest. All 32 fixtures regenerated in 2 min 24 s; step 8 passed.
+- TS §5 rows: `manifest-v63.json` and the six `docs/v6.3/` files.
+
+**As read (P214)** (pre-answer used: a small mismatch is fixed minimally and recorded; none changed a contract, a proof or the product):
+- **The new fixtures live in their own manifest.** The plan's first try, `manifest-long.json`, failed `route_probe.rs`' `the_long_fixtures_route_as_their_manifest_says`, which pins that manifest at four fixtures; `manifest.json` is read row by row by V5's tests. A third manifest changes no test (under D-531).
+- **The reference recording has its own white frame** (uniform luma 255) at 4.033 s, also in `speech_60s_portrait.mp4`; the markers are uniform luma 235. `stitched.spec.ts` expects it or avoids it (under D-531).
+- **`processPrepared` takes more** than §12.4 named: `run`, `edit` and `startedAt` are used by steps 11 to 14 (under D-550).
+- **No clip restore exists before V7** (`start-app.ts`); `restore-session.ts` is the account session. P234's "restore" is a short's run starting again, from its record and part files (§12.6).
+- **`stsd` and the tables:** `boxes::descend` gives a `BoxHeader { start, body, end }`, so `stsd` is `start..end`; `read_ctts` and `read_elst` are public. `ok_bframes.mp4` and `rej_hevc.mov` have B-frames, `ctts` and an edit list; **only `rej_hdr_hlg.mov` has a `colr` box** (P228 reads it) (under D-512).
+- **The reader:** `fileRandomAccess(file: Blob)` takes any `Blob`, so an OPFS file is read in place the same way (under D-549).
+- Confirmed as planned: every name of §6 is free; `EditState` and `ChangeSummary` have no `deny_unknown_fields` (§15's rollback holds); the labelled set has no clip duration, so §7.3's rule (last word's end plus 1,000 ms) stands; the speech fixtures already carry `.pcm48.f32` (generator step 7), which P222 can read for the pause fixture.
+
+**Tooscut.** Read once for the release, into `tooscut-study.md`. Each prompt still reads its own routines and records adopt or not.
+
+**Tests.** Every test that reads `fixtures/.gen` against the regenerated set: `offcut-dsp` (`chain_no_clicks`, `duration_preserved`, `level_only`, `loudness_target`, `program_identity`, `prosody`) and `offcut-mp4` (`demux_fixtures`, `mux_reorder`, `probe_rejections`, `route_probe`): 87 passed, 0 failed, 1 ignored (as before).
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: batch B2 (P215, P216, P217).

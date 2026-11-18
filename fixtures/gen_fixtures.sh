@@ -1,7 +1,8 @@
 #!/bin/sh
 # fixtures/gen_fixtures.sh - generated and derived fixtures (v3implementation §17, D-76, D-77, D-100, D-111)
 #
-# Builds the 25 fixtures of fixtures/manifest.json into fixtures/.gen/ (git-ignored),
+# Builds the 25 fixtures of fixtures/manifest.json, those of manifest-long.json (V6.1's
+# long path) and manifest-v63.json (V6.3's two derived ones) into fixtures/.gen/ (git-ignored),
 # the PCM of the five speech fixtures, and STAMP last. Run by `pnpm fixtures`.
 # Exit codes: 2 tool version, 3 reference clip, 4 recipe failure, 5 probe mismatch.
 set -eu
@@ -10,6 +11,8 @@ OUT=${OFFCUT_FIXTURES_DIR:-$ROOT/fixtures/.gen}
 MANIFEST=$ROOT/fixtures/manifest.json
 # V6.1: the long-path fixtures, in a manifest of their own (manifest-long.json says why).
 LONG_MANIFEST=$ROOT/fixtures/manifest-long.json
+# V6.3: its derived fixtures, in a manifest of their own (manifest-v63.json says why).
+V63_MANIFEST=$ROOT/fixtures/manifest-v63.json
 SCRIPT=$ROOT/fixtures/gen_fixtures.sh
 hash() { sha256sum "$1" | cut -d' ' -f1; }
 
@@ -53,13 +56,15 @@ esac
 # Step 3: up to date?
 names() { node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); for (const f of m.fixtures) if (process.argv[2]!=="pcm"||f.pcm===true) console.log(f.name);' "$MANIFEST" "${1:-all}"; }
 long_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$LONG_MANIFEST"; }
-COUNT=$(($(names | wc -l | tr -d ' ') + $(long_names | wc -l | tr -d ' ')))
-STAMP_TEXT="{ \"ffmpeg\": \"$FFMPEG_VERSION\", \"script_sha256\": \"$(hash "$SCRIPT")\", \"manifest_sha256\": \"$(hash "$MANIFEST")\", \"long_manifest_sha256\": \"$(hash "$LONG_MANIFEST")\", \"reference_sha256\": \"$REF_SHA\", \"generated\": $COUNT }"
+v63_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$V63_MANIFEST"; }
+COUNT=$(($(names | wc -l | tr -d ' ') + $(long_names | wc -l | tr -d ' ') + $(v63_names | wc -l | tr -d ' ')))
+STAMP_TEXT="{ \"ffmpeg\": \"$FFMPEG_VERSION\", \"script_sha256\": \"$(hash "$SCRIPT")\", \"manifest_sha256\": \"$(hash "$MANIFEST")\", \"long_manifest_sha256\": \"$(hash "$LONG_MANIFEST")\", \"v63_manifest_sha256\": \"$(hash "$V63_MANIFEST")\", \"reference_sha256\": \"$REF_SHA\", \"generated\": $COUNT }"
 if [ -f "$OUT/STAMP" ] && [ "$(cat "$OUT/STAMP")" = "$STAMP_TEXT" ]; then
   complete=yes
   for n in $(names); do [ -f "$OUT/$n" ] || complete=no; done
   for n in $(names pcm); do [ -f "$OUT/$n.pcm48.f32" ] || complete=no; done
   for n in $(long_names); do [ -f "$OUT/$n" ] || complete=no; done
+  for n in $(v63_names); do [ -f "$OUT/$n" ] || complete=no; done
   if [ "$complete" = yes ]; then echo "fixtures are up to date"; exit 0; fi
 fi
 
@@ -173,6 +178,16 @@ FC="$FC[t0][p0][t1][p1][t2][p2][t3][p3][t4][p4][t5]concat=n=11:v=0:a=1[a]"
 enc speech_30s_sparse $GLOBAL -i "$REF" -f lavfi -i "$ROOM" $OUTF -filter_complex "$FC" -map "[v]" -map "[a]" \
   $H264 $FAST $AAC $FS "$OUT/speech/speech_30s_sparse.mp4"
 
+# Step 6b: V6.3's two derived fixtures (v6.3implementation §16.2, D-531, F-9), in
+# manifest-v63.json so V5's manifest, the long manifest and their tests are unchanged. Long GOPs: a
+# keyframe every 120 frames (4 s), scene cuts off so the white frames add none.
+H264_GOP4="-c:v libx264 -bf 0 -g 120 -keyint_min 120 -sc_threshold 0 -pix_fmt yuv420p"
+# The 60 s portrait clip with a white frame at 5, 15, ..., 55 s, so a part can start
+# between keyframes and stitched.spec.ts can check each marker's source time.
+enc speech_60s_markers $GLOBAL -ss 0.960 -i "$REF" $OUTF4 -t 60   -vf "fps=30,crop=ih*9/16:ih,scale=1080:1920:flags=lanczos,$WHITE:enable='eq(n\,150)+eq(n\,450)+eq(n\,750)+eq(n\,1050)+eq(n\,1350)+eq(n\,1650)'"   $H264_GOP4 $FAST $AAC $FS "$OUT/speech/speech_60s_markers.mp4"
+# The long-pause clip at 3840x2160 for TE-22 (accepted with high_res on); its sound as made.
+enc speech_20s_long_pause_4k $GLOBAL -i "$OUT/speech/speech_20s_long_pause.mp4" $OUTF4   -vf "scale=3840:2160:flags=lanczos" $H264_GOP4 $FAST -c:a copy $FS "$OUT/speech/speech_20s_long_pause_4k.mp4"
+
 # Step 5c: V6.1's long-path fixtures (v6.1implementation D-430, §11.6; manifest-long.json).
 # Twelve minutes: one loop is REF's whole sound then 5 s of room tone, nine times, then room
 # tone to 12:00, under a small test pattern. The others are tiny, so CI stays fast (G item 19).
@@ -199,7 +214,7 @@ for n in $(names pcm); do
 done
 rm -rf "$TMP"
 
-# Step 8: every probe field of both manifests, as ffprobe reports it.
+# Step 8: every probe field of the three manifests, as ffprobe reports it.
 probe_check() {
 node -e '
 const { execFileSync } = require("child_process");
@@ -232,6 +247,7 @@ process.exitCode = bad.length === 0 ? 0 : 5;
 }
 probe_check "$MANIFEST"
 probe_check "$LONG_MANIFEST"
+probe_check "$V63_MANIFEST"
 
 # Step 9: the stamp, last, so that an interrupted run leaves none (§17.4).
 printf '%s\n' "$STAMP_TEXT" > "$OUT/STAMP.part"

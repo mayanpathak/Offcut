@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "note": "V6.3's derived fixtures (v6.3implementation §16.2, D-531, F-9), made by gen_fixtures.sh step 6b and probe-checked by its step 8, in a manifest of their own: V5's tests read every entry of manifest.json, and route_probe.rs pins manifest-long.json at its four. expect.v5 / long / high_res name the route as route_probe.rs' outcome does (\"clip\" is accepted as a clip).",
+  "fixtures": [
+    {
+      "name": "speech/speech_60s_markers.mp4",
+      "kind": "derived",
+      "source": "speech_60s_portrait's recipe with a keyframe every 4 s (scene cuts off) and a white frame (uniform luma 235) at 5, 15, 25, 35, 45 and 55 s (frames 150, 450, ..., 1650). The reference recording's own white frame (luma 255) stays at 4.033 s",
+      "expect": { "v5": "clip", "long": "clip", "high_res": "clip" },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1080, "height": 1920, "frames": 1800, "duration_ms": 60000 },
+      "tests": ["remux.rs", "stitched.spec.ts"]
+    },
+    {
+      "name": "speech/speech_20s_long_pause_4k.mp4",
+      "kind": "derived",
+      "source": "speech_20s_long_pause.mp4 scaled to 3840x2160, a keyframe every 4 s (scene cuts off), its sound copied; for TE-22",
+      "expect": { "v5": "REJECT_RESOLUTION", "long": "clip", "high_res": "clip" },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 3840, "height": 2160, "frames": 600, "duration_ms": 20000 },
+      "tests": ["TE-22 (P239)"]
+    }
+  ]
+}

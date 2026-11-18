@@ -1080,6 +1080,7 @@ offcut/
 │   ├── gen_fixtures.sh                generates the synthetic and derived fixtures with the ffmpeg CLI into .gen/ (dev and CI tool)
 │   ├── manifest.json                  fixture name -> recipe kind, expected outcome, probe properties, tests (26 fixtures)
 │   ├── manifest-long.json             (V6.1) the four long-path fixtures, apart from manifest.json (v6.1implementation D-430)
+│   ├── manifest-v63.json              (V6.3) the two derived fixtures of v6.3implementation §16.2 (markers, 4K long-pause), apart from both other manifests (D-531)
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
@@ -1157,6 +1158,12 @@ offcut/
     ├── v6.2/v6.2buildguide.md          step-by-step build guide for V6.2: phases, commands, tiers, checks, the founder's checkpoints
     ├── v6.2/coding-promptsv6.2.md      the V6.2 coding prompts (Setup, 183 to 212), run by hand one at a time
     ├── v6.2/experiments.md             outcome of TE-15, TE-30, TE-31 and E-11 (v6.2implementation section 15)
+    ├── v6.3/v6.3implementation.md      plan for V6.3, cuts and the Assembly (D-509 to D-552; DC-5, DC-6, DC-20 to DC-22); its changelog is v6/v6changelog.md from Entry 84
+    ├── v6.3/coding-promptsv6.3.md      the V6.3 coding prompts (Setup, 213 to 240), run in batches (sh2clips/CLAUDE.md, outside the repository)
+    ├── v6.3/audit-resolution.md        the V6.3 plan's audit and re-check: each finding, its check against the code, its fix
+    ├── v6.3/tooscut-study.md           what V6.3 learns from the study folder, per prompt, in prose (TS §53.4; P214)
+    ├── v6.3/experiments.md             outcome of TE-32, TE-22, TE-17's part copies, D-516's restore time, the fixtures' reads (v6.3implementation section 16)
+    ├── v6.3/v6.3plan.md                the superseded speed plan of 2026-11-14, kept as history
     ├── v5/experiments.md              outcome of every reading V5 takes (v5implementation section 20), from Prompt 136
     └── file-specs/TEMPLATE.md         per-file spec template (§34)
 ```
