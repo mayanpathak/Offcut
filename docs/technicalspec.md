@@ -511,6 +511,7 @@ offcut/
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
 │   │       ├── timemap_identity.rs    the scene on the identity map (S-1)
+│   │       ├── cut_map.rs             (V6.3) the scene on a cut map: removed words, pages at joins, a number split by a join, items, the summary (DC-5, D-542, v6.3implementation §10)
 │   │       ├── catalog_complete.rs    catalog kinds and drawn kinds are one set (INV-23)
 │   │       ├── line_breaks.rs         the line-break table, written before the algorithm (D-167)
 │   │       ├── parity.rs              preview equals export (D-172)

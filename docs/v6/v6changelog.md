@@ -3141,3 +3141,23 @@ No code changed; no tests ran (docs only). Gate: ok. **Batch.** B3; pre-answers 
 **Tooscut.** Not read (a one-line rule fix; no Tooscut line).
 
 **Batch.** B3; pre-answer used: B3-Q2. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: P223.
+
+## Entry 98 - 2026-11-19 - P223: the scene on a cut map (batch B3)
+
+**What.** The scene draws a cut clip and reports what was cut (§10, D-542; TS §40.5, DC-5).
+- **REOPENED CONTRACT (DC-5).** `offcut-wasm-render/src/scene_api.rs` `set_scene` no longer refuses a map that is not the identity. It refuses one, as `TimeMapDuration`, only when `map.out_duration ≠ clip.duration − Σ appliedCuts.removed`. That is the length `assemble_cuts` gives the program audio for those cuts (founder **B3-Q13**: the render session never sees the audio, and the plan names no length field). The identity map with no cut is V4's input and always passes, so today's flows are unchanged. The input gains `appliedCuts` (`#[serde(default)]`, empty when absent), the `AppliedCut`s `timemap::build` reports. `AppliedCut` and `CutKind` (`offcut-plan/src/timemap.rs`) now also derive `Deserialize`; a bad `CutKey` in one is refused. Gate: four ALLOW entries for the removed lines (the D-164 comment, the identity check, `TimeMapNotIdentity`, and the test assertion), each citing DC-5.
+- **Captions** (`offcut-scene/src/captions.rs`). A word with no program time was already not shown, so a removed word is not captioned. New: a number said across a join is shown as its words (`across_a_join`; never on the identity map). `chunk_at_joins` makes a join between two words a hard break, and `chunk_punched` now calls it with no joins, chunk for chunk as before. A page's lead-in starts no earlier than the join before its first word, so the page before is handed over at the join with no blank frame. `keep_within_joins` (after `hold_for_reading`) ends a page no later than the join after its last word. These intervals are half-open: at a join, the page after it shows.
+- **Items** (`lib.rs` `program_span`). An item's span is mapped once. On a cut map, an unplayed end is replaced by the nearest end of a played anchor word, and an item with no played anchor word is not drawn. On the identity map, an unplayed span is still `SceneError::TimeMap`.
+- **Summary (D-542).** `Scene::with_applied_cuts(&[AppliedCut])` counts the applied `Gap` cuts as `pauses_shortened`. `time_removed` is `clip.duration − out_duration`, always 0 on the identity map. `set_scene` passes its `appliedCuts`. `SceneInput` is unchanged (frozen `timemap_identity.rs` builds it).
+
+**Existing tests changed (founder, asked mid-prompt under B3-Q5):**
+- `offcut-scene/src/lib.rs` `an_item_the_program_does_not_play_is_an_error` is now `…_is_not_drawn` (**B3-Q12**). Same hand-made map and input; the scene now builds, its "three" NumberReveal has no track, and the word is not captioned.
+- `scene_api.rs` `a_map_that_is_not_the_identity_and_a_plan_of_another_build_are_refused`: one assertion now expects `TimeMapDuration` (**B3-Q14**); its other three are unchanged.
+
+**Tests.** New: `offcut-scene/tests/cut_map.rs` (7) and `scene_api.rs` (+3), covering a cut map that builds and is summed up, refused lengths, and the identity summary as before.
+- Snapshots: **`cut_map_before_join`** ("felt brutal", "brutal" popped, one millisecond before the words join) and **`cut_map_at_join`** ("everyone." at its entry's first instant, opacity 0). Both were read in full.
+- `cargo test -p offcut-scene -p offcut-wasm-render -p offcut-render -p offcut-plan`: 402 passed, 0 failed, 2 ignored. No existing snapshot or golden changed (`git status`: only the two new `.snap` files). Clippy (all targets), fmt, file tree, gate: ok. TS §5 row for `cut_map.rs`.
+
+**Tooscut.** `render-engine/src/frame-builder.ts`: `isClipVisible` (half-open `start ≤ t < start + duration`), `findFirstPotentiallyVisible` (a binary search on ends), `getVisibleClips`. Adopted: half-open intervals for which side of a join a frame shows (`Chunk::visible_at`, `keep_within_joins`, `to_src`'s `into < len`). Not adopted: the binary search, since a short has a handful of segments and pages and a linear scan is clearer.
+
+**Batch.** B3; pre-answers used: B3-Q5 (stop and ask, which produced Q12 and Q14), B3-Q13, B3-Q6 (not needed: `scene_api.rs` is 493 lines above its tests). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** `web/src/wasm/load-render.ts`' `SceneInput` has no `appliedCuts` yet (P229 generates `AppliedCut`; P235 passes it). Next: P224.

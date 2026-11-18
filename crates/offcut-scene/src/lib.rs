@@ -28,10 +28,11 @@ pub mod theme;
 mod video;
 pub mod watermark;
 
-use offcut_plan::ValidPlan;
+use offcut_plan::timemap::{AppliedCut, CutKind};
+use offcut_plan::{ValidItem, ValidPlan};
 use offcut_types::{
     ChangeSummary, ClipInfo, DurMs, EditState, EmphasisSize, EventId, EventParams, ExportProfile,
-    OUTPUT_FPS, OutMs, SrcPos, TimeMap, Transcript, VoiceMode, WordIdx, WordRange,
+    OUTPUT_FPS, OutMs, OutSpan, Span, SrcPos, TimeMap, Transcript, VoiceMode, WordIdx, WordRange,
 };
 use thiserror::Error;
 
@@ -101,6 +102,10 @@ pub struct Scene {
     /// V6.2 (P211a, D-505): whether the program's voice is the clean chain's;
     /// with Voice cleanup off it is only levelled (D-487).
     voice_cleaned: bool,
+    /// V6.3 (D-542): the recording's length, for `time_removed`.
+    clip_duration: DurMs,
+    /// V6.3 (D-542): the applied `Gap` cuts (`with_applied_cuts`).
+    pauses_shortened: u32,
 }
 
 pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
@@ -140,8 +145,11 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         .filter(|word| words.iter().any(|caption| caption.word == *word))
         .collect();
     let look = (&style, theme, fonts);
-    let mut chunks = captions::chunk_punched(&words, sentences, look, block, &punches)?;
+    // V6.3 (P223): a join is a hard break, and no page is shown across one.
+    let joins = map.joins();
+    let mut chunks = captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?;
     readability::hold_for_reading(&mut chunks, OutMs::new(map.out_duration().get()));
+    captions::keep_within_joins(&mut chunks, &joins);
 
     let mut tracks = Vec::new();
     let mut emphasis = captions_draw::Emphasis {
@@ -154,7 +162,10 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         if !shown(&item.id) {
             continue;
         }
-        let span = map.out_span(item.span).ok_or(SceneError::TimeMap)?;
+        // V6.3 (P223): an item whose words a cut removed is not drawn.
+        let Some(span) = program_span(item, input.transcript, map)? else {
+            continue;
+        };
         let (when, t) = ((span, event_zone), input.transcript);
         let Some(mut track) = events::layout(item, when, t, map, &style, theme, fonts)? else {
             continue;
@@ -242,7 +253,43 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         tracks,
         watermark,
         voice_cleaned: input.edit.enhance.voice == VoiceMode::Clean,
+        clip_duration: input.clip.duration,
+        pauses_shortened: 0,
     })
+}
+
+/// V6.3 (P223, plan §10): `item`'s span in program time, mapped once. When
+/// both ends are played, the span as mapped. On a cut map, an end that is not
+/// played is replaced by the nearest end of a played anchor word; an item
+/// with no played anchor word is not drawn (`None`). On the identity map an
+/// unplayed span is the error it always was (D-164).
+fn program_span(
+    item: &ValidItem,
+    t: &Transcript,
+    map: &TimeMap,
+) -> Result<Option<OutSpan>, SceneError> {
+    if let Some(span) = map.out_span(item.span) {
+        return Ok(Some(span));
+    }
+    if map.is_identity() {
+        return Err(SceneError::TimeMap);
+    }
+    let anchors = item.anchors.start.get()..item.anchors.end.get();
+    let played: Vec<OutSpan> = anchors
+        .filter_map(|i| t.words.get(i as usize))
+        .filter_map(|word| {
+            map.out_span(Span {
+                start: word.start_ms,
+                end: word.end_ms.max(word.start_ms),
+            })
+        })
+        .collect();
+    let (Some(first), Some(last)) = (played.first(), played.last()) else {
+        return Ok(None);
+    };
+    let start = map.to_out(item.span.start).unwrap_or(first.start);
+    let end = map.to_out(item.span.end).unwrap_or(last.end);
+    Ok(OutSpan::new(start, end).or(OutSpan::new(first.start, last.end)))
 }
 
 /// The chunk that shows `word`, and the word's glyph box in it.
@@ -419,8 +466,34 @@ impl Scene {
     pub fn summary(&self) -> ChangeSummary {
         ChangeSummary {
             voice_cleaned: self.voice_cleaned,
+            // V6.3 (D-542): what the cuts did; zero on the identity map.
+            pauses_shortened: self.pauses_shortened,
+            time_removed: self.time_removed(),
             ..summary::change_summary(&self.tracks)
         }
+    }
+
+    /// V6.3 (D-542, P223): the scene with the cuts the map applied, as
+    /// `offcut-plan::timemap::build` reported them: `summary()` counts the
+    /// applied `Gap` cuts as pauses shortened. Nothing drawn changes.
+    #[must_use]
+    pub fn with_applied_cuts(mut self, applied: &[AppliedCut]) -> Scene {
+        let gaps = applied
+            .iter()
+            .filter(|cut| cut.kind == CutKind::Gap)
+            .count();
+        self.pauses_shortened = u32::try_from(gaps).unwrap_or(u32::MAX);
+        self
+    }
+
+    /// V6.3 (D-542): the recording's length less the program's; zero on the
+    /// identity map, whatever its length.
+    fn time_removed(&self) -> DurMs {
+        if self.time_map.is_identity() {
+            return DurMs::new(0);
+        }
+        let program = self.time_map.out_duration().get();
+        DurMs::new(self.clip_duration.get().saturating_sub(program))
     }
 }
 
@@ -961,15 +1034,39 @@ mod tests {
     }
 
     #[test]
-    fn an_item_the_program_does_not_play_is_an_error() {
+    fn an_item_the_program_does_not_play_is_not_drawn() {
         // A map made by hand (D-164: in tests only) that leaves out 1,000 to
         // 1,500 ms of the recording, where the first number is said.
+        // V6.3 (P223, plan §10; founder B3-Q12): an item whose anchors are
+        // all removed is not drawn, and its word is not captioned.
         let cut: TimeMap = serde_json::from_str(
             r#"{"segments":[{"kind":"source","src":{"start":0,"end":1000}},{"kind":"source","src":{"start":1500,"end":10000}}]}"#,
         )
         .unwrap();
-        let result = busy_with(&EditState::default(), &cut);
-        assert_eq!(result.err(), Some(SceneError::TimeMap));
+        let scene = busy_with(&EditState::default(), &cut).unwrap();
+        let identity = busy_with(
+            &EditState::default(),
+            &TimeMap::identity(DurMs::new(10_000)),
+        )
+        .unwrap();
+        let numbers = |scene: &Scene| {
+            let reveals = scene.tracks.iter();
+            reveals
+                .filter(|track| matches!(track, EventTrack::NumberReveal(_)))
+                .count()
+        };
+        assert_eq!(numbers(&scene) + 1, numbers(&identity));
+        let three = WordIdx::new(2);
+        let captioned = |scene: &Scene| {
+            let mut words = scene.chunks.iter().flat_map(|chunk| chunk.words.iter());
+            words.any(|word| word.word == three)
+        };
+        assert!(captioned(&identity) && !captioned(&scene));
+        assert_eq!(
+            identity.tracks.len(),
+            scene.tracks.len() + 1,
+            "only the removed number is not drawn"
+        );
     }
 
     #[test]

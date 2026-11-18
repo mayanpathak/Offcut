@@ -10,7 +10,7 @@ use offcut_types::{
     CUT_XFADE, Cut, CutKey, DurMs, FrameIdx, Segment, SilenceProfile, Span, TimeMap, TimeMs,
     Transcript, WordRange,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::config::PlanConfig;
 use crate::validate_cuts::ValidCut;
@@ -33,7 +33,8 @@ pub struct BuildInput<'a> {
 }
 
 /// The kind of an applied cut (`KeepGap` removes nothing, so it is none).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+/// Read back by `set_scene` (P223), as the page sends what `build` gave.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CutKind {
     Lead,
@@ -43,7 +44,8 @@ pub enum CutKind {
 }
 
 /// A cut as applied: what it removed after snapping, in recording time.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+/// Read back by `set_scene` (P223), as the page sends what `build` gave.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppliedCut {
     pub key: CutKey,
     pub kind: CutKind,

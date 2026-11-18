@@ -93,6 +93,10 @@ ADDITIVE=(
 # Each entry: "<file>|<extended regex matched against the removed line, without its leading ->"  # D-n
 ALLOW=(
   'crates/offcut-mp4/src/route.rs|^fn source_info\(p: &ProbeInfo, detail: &VideoDetail\) -> Option<SourceInfo> \{$'  # D-539: made pub (P216)
+  'crates/offcut-wasm-render/src/scene_api.rs|^    // V4 cuts nothing and holds nothing \(D-164\)\.$'  # DC-5 (P223, B3-Q14)
+  'crates/offcut-wasm-render/src/scene_api.rs|^    if !input\.time_map\.is_identity\(\) \{$'  # DC-5 (P223, B3-Q14)
+  'crates/offcut-wasm-render/src/scene_api.rs|^        return Err\("TimeMapNotIdentity"\);$'  # DC-5 (P223, B3-Q14)
+  'crates/offcut-wasm-render/src/scene_api.rs|^        assert_eq!\(refused\(input\(\|v\| v\["timeMap"\] = cut\)\), "TimeMapNotIdentity"\);$'  # DC-5 (P223, B3-Q14)
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do
