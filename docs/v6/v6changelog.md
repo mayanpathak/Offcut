@@ -2999,3 +2999,15 @@ The annotated plans are in `~/v6.2-review/p211b/plans/`.
 **Tests.** `tests/cut_key.rs` (7, new): every kind; `KeepGap` none; same removal with another `keep`, `why` or end gives the same key; the string round trip; 21 bad strings refused (leading zeros, signs, overflow, a full-width digit, `keep_gap`, `trail:1`, non-strings); the order is the strings' byte order (`gap:10 < gap:100 < gap:9 < lead < trail < words:20 < words:3`), as a sort with `a < b`; a set serializes sorted without duplicates. `edit.rs` inline (+6): a default state's JSON is still V6.1's literal; a record without the fields reads them empty; one restore round-trips to an exact JSON; `filler_cuts: true` round-trips and `false` is dropped; restores come back sorted and a bad key is refused; the TS fields are optional. `summary.rs` inline (+4): no-cut JSON as V6.2; a stored V6.2 summary reads zeros; counts round-trip and only non-zero ones are written; the TS fields are optional. `scene_api.rs` inline (+3): no fields reads empty; restores and fillers read and the scene builds; a bad key is refused. `cargo build --workspace` green. **Batch-end runs (also P217's acceptance):** `cargo test --workspace --no-fail-fast` (with `.env` loaded, Postgres on 9000): **1,203 passed, 0 failed, 5 ignored** (floor 1,147 + P215 19 + P216 17 + P217 20); full Vitest 778 passed in 42 files (unchanged); `tsc --noEmit` for `web` and `tests-e2e`, `cargo fmt --check`, clippy on the four touched crates, `check-copy-codes`: clean. `pnpm e2e` not run (no UI or pipeline change). No snapshot.
 
 **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Found, not fixed: none. Next: batch N1 (P218 to P222; P220's five DeepSeek calls asked before the start; P222 ends with the CP 1 package).
+
+## Entry 90 - 2026-11-18 - `lettre` 0.11.24 for RUSTSEC-2026-0560 to 0565 (outside a prompt, founder's ask)
+
+**Why.** CI failed on Setup's push (`9f8bc4d`) at `cargo deny`: six advisories published after `main`'s last green run (2026-11-14) against `lettre` 0.11.23, the SMTP library of `server/src/mail/smtp_mailer.rs` (Brevo, port 2525, STARTTLS). Every step after `cargo deny` was skipped, so CI had run no V6.3 code. The founder: "apply the lettre fix".
+
+**What.** `cargo update -p lettre`: `Cargo.lock` only, two packages: `lettre` 0.11.23 → 0.11.24 and `email-encoding` 0.4.2 → 0.4.3. No `Cargo.toml` change, no new dependency or service, no code change.
+
+**Tests.** `cargo deny check`: exit 0 (no advisory; the duplicate-crate and unused-wrapper warnings are as before). `offcut-api`: the mailer's unit tests 8, `auth_flow.rs` 29, the whole crate 335 passed, 0 failed (with `.env` loaded, Postgres on 9000).
+
+**Production.** `main` still has 0.11.23. The STARTTLS advisory needs an attacker on the path between the API and Brevo. The founder may merge a fix to `main` sooner; otherwise it ships with the V6.3 merge.
+
+**Push.** Pushed to `v6.3-build` at once, outside the push plan, so CI runs Setup through P217 now rather than at P224 (push 1 stays where it is). Open: as Entry 89. Next: batch N1.
