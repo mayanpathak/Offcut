@@ -415,6 +415,7 @@ offcut/
 │   │       ├── stream_resample.rs     (V6.1) StreamResampler in pieces equals resample_mono, sample for sample (v6.1implementation D-401)
 │   │       ├── prosody.rs
 │   │       ├── level_only.rs          (V6.2) length, loudness at the target, the ceiling, one gain only; run_chain unchanged (D-487)
+│   │       ├── program_splice.rs      (V6.3) assemble_cuts: level ±1 dB on noise, +3.1 dB in phase, no click, the removed side's extra, exact length (v6.3implementation §9)
 │   │       └── program_identity.rs    the program audio equals the cleaned voice (S-6); (V6.2) or the levelled one
 │   ├── offcut-vision/                 (V6.5) pure: shot boundaries, kinds, face tracking; depends only on offcut-types (§46)
 │   │   ├── Cargo.toml

@@ -21,6 +21,7 @@ pub mod silence;
 pub use chain::{ChainOutput, Flow, run_chain};
 pub use config::ChainConfig;
 pub use level::level_only;
+pub use program::assemble_cuts;
 pub use program::{MusicInput, ProgramAudio, ProgramConfig, assemble};
 pub use prosody::measure_prosody;
 pub use silence::silence_profile;
