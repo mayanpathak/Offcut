@@ -228,6 +228,8 @@ mod typescript {
         v.visit::<Assembly>();
         v.visit::<AssemblyPos>();
         v.visit::<OpfsPath>();
+        v.visit::<PartFile>();
+        v.visit::<crate::assembly::SourceMediaWire>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);
@@ -280,7 +282,7 @@ mod typescript {
         };
     }
 
-    fn limits(cfg: &Config) -> [(&'static str, String); 23] {
+    fn limits(cfg: &Config) -> [(&'static str, String); 24] {
         limits![cfg;
             MAX_CLIP_DURATION, MAX_FILE_SIZE, MAX_LONG_SIDE, MAX_INPUT_FPS, INPUT_FPS_TOLERANCE,
             OUTPUT_FPS, CREATOR_WIDTH, CREATOR_HEIGHT, FREE_WIDTH, FREE_HEIGHT,
@@ -288,6 +290,7 @@ mod typescript {
             MIN_DEVICE_MEMORY_GB, CAPABILITY_CHECK_BUDGET, DETECTOR_PRECISION_TARGET,
             PREVIEW_MAX_DRIFT, LOUDNESS_TOLERANCE_LU, ANALYTICS_RETENTION_DAYS, MIN_WORDS,
             MAX_RECENT_CLIPS, MAX_PARTS_PER_SHORT, MAX_SHORT_DURATION,
+            PART_COPY_HANDLE,
         ]
     }
 
@@ -474,7 +477,7 @@ mod typescript {
             .skip(1)
             .map(|rest| rest.split(':').next().unwrap())
             .collect();
-        assert_eq!(limit_names.len(), 23);
+        assert_eq!(limit_names.len(), 24);
         for name in limit_names {
             assert_eq!(ts.matches(&format!("\n  {name}: ")).count(), 1, "{name}");
         }

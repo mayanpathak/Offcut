@@ -158,10 +158,7 @@ impl Assembly {
     /// at least one part; at most `MAX_PARTS_PER_SHORT`; each part non-empty
     /// and inside the source; no two parts sharing an instant, in any order;
     /// at most `MAX_SHORT_DURATION` in all.
-    pub fn from_parts(
-        parts: Vec<Part>,
-        source_duration: DurMs,
-    ) -> Result<Assembly, AssemblyError> {
+    pub fn from_parts(parts: Vec<Part>, source_duration: DurMs) -> Result<Assembly, AssemblyError> {
         if parts.is_empty() {
             return Err(AssemblyError::NoParts);
         }
@@ -264,10 +261,7 @@ impl Assembly {
 
     /// The recording time of `s` in the first part, in play order, whose span
     /// `matches`: the part's offset in the clip plus how far `s` is into it.
-    fn recording_where(
-        &self,
-        matches: impl Fn(&SourceSpan) -> Option<SourceMs>,
-    ) -> Option<TimeMs> {
+    fn recording_where(&self, matches: impl Fn(&SourceSpan) -> Option<SourceMs>) -> Option<TimeMs> {
         let mut offset = 0u32;
         for part in &self.parts {
             if let Some(s) = matches(&part.src) {
@@ -325,9 +319,8 @@ impl OpfsPath {
     /// The path, if it has the shape above; `BadPath` otherwise.
     pub fn new(s: &str) -> Result<OpfsPath, AssemblyError> {
         let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
-        let segment_ok = |seg: &str| {
-            !seg.is_empty() && seg != "." && seg != ".." && seg.chars().all(plain)
-        };
+        let segment_ok =
+            |seg: &str| !seg.is_empty() && seg != "." && seg != ".." && seg.chars().all(plain);
         if s.split('/').all(segment_ok) {
             Ok(OpfsPath(s.to_owned()))
         } else {
@@ -352,4 +345,171 @@ impl<'de> Deserialize<'de> for OpfsPath {
         let raw = String::deserialize(deserializer)?;
         OpfsPath::new(&raw).map_err(D::Error::custom)
     }
+}
+
+/// One file a short reads its media from (TS §44.8): a copy of a stretch of
+/// the source. `covers` is the source range the file holds; `starts_at` is
+/// the source time of its first sample, at or before `covers.start`, so a
+/// source time `s` is `s − starts_at` into the file.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PartFile {
+    pub covers: SourceSpan,
+    pub starts_at: SourceMs,
+    pub path: OpfsPath,
+}
+
+/// The files a short's media comes from, in ascending source order, never
+/// empty (TS §44.8). Only a source time reaches it (INV-27): `to_source`
+/// stays the one door from recording time to source time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceMedia {
+    first: PartFile,
+    rest: Vec<PartFile>,
+}
+
+/// The files a short's media comes from, in ascending source order, never
+/// empty (TS §44.8). Read and checked into a `SourceMedia`.
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(rename = "SourceMedia")]
+pub(crate) struct SourceMediaWire {
+    files: Vec<PartFile>,
+}
+
+impl PartFile {
+    /// True when `s` is inside `covers`, its end included (so the clip's end
+    /// has a file).
+    fn holds(&self, s: SourceMs) -> bool {
+        self.covers.start <= s && s <= self.covers.end
+    }
+
+    fn is_well_formed(&self) -> bool {
+        !self.covers.is_empty() && self.starts_at <= self.covers.start
+    }
+}
+
+impl SourceMedia {
+    /// A dropped clip: its own file, from 0 to `duration`.
+    pub fn whole(path: OpfsPath, duration: DurMs) -> SourceMedia {
+        let covers = SourceSpan {
+            start: SourceMs::new(0),
+            end: SourceMs::new(duration.get()),
+        };
+        SourceMedia {
+            first: PartFile {
+                covers,
+                starts_at: SourceMs::new(0),
+                path,
+            },
+            rest: Vec::new(),
+        }
+    }
+
+    /// The part files of `assembly`, checked: at least one; each covering a
+    /// non-empty range with its first sample at or before it; and every
+    /// part's range widened by `handle` (clamped to the source, as
+    /// `plan_part_files` widens it) inside one file. `BadFiles` otherwise.
+    pub fn from_files(
+        files: Vec<PartFile>,
+        assembly: &Assembly,
+        handle: DurMs,
+    ) -> Result<SourceMedia, AssemblyError> {
+        let media = SourceMedia::from_list(files).ok_or(AssemblyError::BadFiles)?;
+        let covered = assembly.parts().iter().all(|part| {
+            let need = widened(part.src, handle, assembly.source_duration());
+            media
+                .files()
+                .any(|file| file.covers.start <= need.start && need.end <= file.covers.end)
+        });
+        if covered {
+            Ok(media)
+        } else {
+            Err(AssemblyError::BadFiles)
+        }
+    }
+
+    /// The files, in ascending source order.
+    pub fn files(&self) -> impl Iterator<Item = &PartFile> {
+        std::iter::once(&self.first).chain(&self.rest)
+    }
+
+    /// The file that holds source time `s`, and how far into it `s` is. The
+    /// first file in source order whose `covers` holds `s` (end included).
+    /// A time no file holds (a caller's error: `from_files` checked every
+    /// part) gets the last file starting at or before it, or the first file.
+    pub fn file_at(&self, s: SourceMs) -> (&PartFile, DurMs) {
+        let file = self
+            .files()
+            .find(|file| file.holds(s))
+            .or_else(|| self.files().filter(|file| file.covers.start <= s).last())
+            .unwrap_or(&self.first);
+        let into = s.get().saturating_sub(file.starts_at.get());
+        (file, DurMs::new(into))
+    }
+
+    /// Sorted by `covers.start`, then checked; `None` when the list is empty
+    /// or a file is not well formed.
+    fn from_list(mut files: Vec<PartFile>) -> Option<SourceMedia> {
+        if !files.iter().all(PartFile::is_well_formed) {
+            return None;
+        }
+        files.sort_by_key(|file| (file.covers.start, file.covers.end));
+        let mut files = files.into_iter();
+        let first = files.next()?;
+        Some(SourceMedia {
+            first,
+            rest: files.collect(),
+        })
+    }
+}
+
+impl Serialize for SourceMedia {
+    /// As `{ "files": [...] }`.
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let wire = SourceMediaWire {
+            files: self.files().cloned().collect(),
+        };
+        wire.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for SourceMedia {
+    /// The checks that need no `Assembly`: at least one file, each well
+    /// formed. `from_files` is where the parts are checked.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let SourceMediaWire { files } = SourceMediaWire::deserialize(deserializer)?;
+        SourceMedia::from_list(files).ok_or_else(|| D::Error::custom(AssemblyError::BadFiles))
+    }
+}
+
+/// `src` widened by `handle` on each side, clamped to `[0, source]`.
+fn widened(src: SourceSpan, handle: DurMs, source: DurMs) -> SourceSpan {
+    let start = src.start.get().saturating_sub(handle.get());
+    let end = src.end.get().saturating_add(handle.get()).min(source.get());
+    SourceSpan {
+        start: SourceMs::new(start),
+        end: SourceMs::new(end.max(start)),
+    }
+}
+
+/// The source ranges to copy for a short (plan §11.3): each part widened by
+/// `handle` and clamped to the source; widened spans that overlap or touch
+/// merge into one; one file per merged span, in ascending source order. So
+/// two parts close in the source share a file, and parts far apart do not.
+pub fn plan_part_files(assembly: &Assembly, handle: DurMs) -> Vec<SourceSpan> {
+    let mut spans: Vec<SourceSpan> = assembly
+        .parts()
+        .iter()
+        .map(|part| widened(part.src, handle, assembly.source_duration()))
+        .collect();
+    spans.sort_by_key(|span| (span.start, span.end));
+    let mut merged: Vec<SourceSpan> = Vec::with_capacity(spans.len());
+    for span in spans {
+        match merged.last_mut() {
+            Some(last) if span.start <= last.end => last.end = last.end.max(span.end),
+            _ => merged.push(span),
+        }
+    }
+    merged
 }

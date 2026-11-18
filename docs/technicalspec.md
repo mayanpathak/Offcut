@@ -304,7 +304,7 @@ offcut/
 │   │   │   ├── lib.rs
 │   │   │   ├── units.rs               [ONLY] unit newtypes and conversions
 │   │   │   ├── timemap.rs             [ONLY] recording ↔ program time; identity only in V4 (v4implementation D-125)
-│   │   │   ├── assembly.rs            [ONLY] (V6.3) Part, Assembly: a short's parts of its source (§44)
+│   │   │   ├── assembly.rs            [ONLY] (V6.3) Part, Assembly, OpfsPath, PartFile, SourceMedia: a short's parts of its source and their files (§44)
 │   │   │   ├── source.rs              (V6.1, V6.4) SourceInfo, Route, ShortDraft, ShortsPlan, ShortSpec
 │   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath
 │   │   │   ├── vision.rs              (V6.5) Shot, ShotKind, FacePos, ShotSummary
@@ -329,7 +329,8 @@ offcut/
 │   │       ├── ui.rs                  trybuild driver
 │   │       ├── ui/bare_ms_rejected.rs
 │   │       ├── ui/source_ms_rejected.rs  (V6.3) SourceMs mixes with no other unit and has no From (§44.1)
-│   │       └── assembly.rs            (V6.3) every refusal, also on read; INV-26 for `whole` (§44.2)
+│   │       ├── assembly.rs            (V6.3) every refusal, also on read; INV-26 for `whole` (§44.2)
+│   │       └── source_media.rs        (V6.3) SourceMedia, PartFile, plan_part_files: the grouping, file_at (§44.8)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
 │   │   ├── src/
@@ -352,6 +353,7 @@ offcut/
 │   │       ├── probe_rejections.rs
 │   │       ├── mux_roundtrip.rs
 │   │       ├── route_probe.rs         (V6.1) every rule of route_probe from both pages; flags off equals validate_probe
+│   │       ├── short_clip_info.rs     (V6.3) a short's ClipInfo: the assembly's duration, the rest from the source (D-539)
 │   │       └── mux_reorder.rs         real B-frames through the muxer, read by ffprobe and ffmpeg (v5implementation D-212)
 │   ├── offcut-text/
 │   │   ├── Cargo.toml

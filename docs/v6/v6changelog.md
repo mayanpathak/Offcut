@@ -2956,3 +2956,27 @@ The annotated plans are in `~/v6.2-review/p211b/plans/`.
 **Tests.** `tests/assembly.rs` (19, new): every refusal; every refusal on read, `OutsideSource` also when only `source_duration` shrinks; touching parts in both orders; out-of-order parts; the round trip's exact JSON; `to_recording(to_source(t).at) == Some(t)` for every ms of a three-part out-of-order assembly; INV-26 for `whole(d)` at every ms of `0..=d` for d in 0, 1, 1 000, 74 705, 90 000; `joins` ascending; `OpfsPath`'s accepted and refused paths, also on read. `cargo test -p offcut-types`: 93 + 19 + ui 1 passed, 0 failed, 1 ignored (the generator). Clippy clean. No snapshot changed; new: `tests/ui/source_ms_rejected.stderr`. Rust 1,166 (floor 1,147 + 19). Vitest and e2e not run (types only; batch end runs Vitest).
 
 **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Found, not fixed: none. Next: P216.
+
+## Entry 88 - 2026-11-18 - P216: `SourceMedia`, part files, `short_clip_info` (batch B2)
+
+**What.** A source time maps to a file and a time inside it; parts that share media share a file; a short has a `ClipInfo` (TS §44.8, §10.8; plan §11.3; D-539).
+- `assembly.rs`: `PartFile { covers, starts_at, path }`; `SourceMedia` (private, never empty: `whole`, `from_files`, `files`, `file_at`); `plan_part_files`. Kept in `assembly.rs` (522 lines, under D-532's ~550 for a split).
+- `limits.rs`: `PART_COPY_HANDLE = 1 000 ms` (assumption, TS §44.8); `LIMITS` gains it.
+- `offcut-mp4/src/route.rs`: `source_info` made `pub`; `short_clip_info(source, assembly)`: the assembly's duration, every other field from the `SourceInfo`. `Assembly` imported on a line of its own, so the file stays additive.
+- `scripts/v63-gate.sh`: the first `ALLOW` entry, `source_info`'s old signature line (D-539).
+- `pnpm gen:types`: `PartFile`, `SourceMedia` (`{ files: PartFile[] }`), `PART_COPY_HANDLE`; additive. TS §5: `assembly.rs`' row names the new types; rows for `tests/source_media.rs` and `offcut-mp4/tests/short_clip_info.rs`.
+- `cargo fmt` on P215's `assembly.rs` and `tests/assembly.rs` (P215 committed them unformatted; layout only).
+
+**Differences from the plan.**
+- **`SourceMedia` holds its files as a first file and the rest**, so `file_at` returns a `&PartFile` (the plan's signature) with no `Option` and no panic. It serializes as `{ "files": [...] }` through a checked shadow (`SourceMediaWire`, generated as `SourceMedia`). Reading checks what needs no assembly: at least one file; each `covers` non-empty with `starts_at <= covers.start`. `from_files` adds the parts.
+- **`from_files`** sorts by `covers.start` and refuses (`BadFiles`) unless each part's range widened by `handle` and clamped to the source (as `plan_part_files` widens it) lies inside **one** file.
+- **`file_at`**: the first file in source order whose `covers` holds `s`, end included. A time no file holds (a caller's error, since `from_files` checked every part) gets the last file starting at or before it, or else the first. The time inside is `s − starts_at`.
+- **The count test's limits literal** moves 23 → 24 (founder, pre-flight Q2: "Plan placement, bump counts").
+
+**DECLARED CHANGE.** `route.rs`: `source_info` made `pub` (additive, D-539); `limits.rs`, `domain.ts` additive. No REOPENED CONTRACT.
+
+**Tooscut.** `audio-render.worker.ts` `getNeededSourceRegions`; `video-frame-loader.ts` `VideoFrameLoaderManager` (`getExistingLoader`, `disposeLoader`). Adopted: widen each needed range by a padding and clamp it to the source (our `PART_COPY_HANDLE`, clamped to `[0, source_duration]`). Different: Tooscut merges every range of one source into a single hull; we merge only spans that overlap or touch, so parts far apart in a 45-minute source get separate files rather than one copy of everything between them. Not adopted here: the loader cache (one reader per file waits for P230).
+
+**Tests.** `offcut-types/tests/source_media.rs` (14, new): `whole` the identity at every ms (d = 0, 1, 60 000, 90 000); a whole clip's one file; the grouping (overlap shares, widened spans touching merge, touching parts merge, far apart doesn't, source order, clamping at 0 and the end, handle 0); `from_files` accepts in any order, refuses 1 ms short at either end, a missing part, no file, two files that only together cover a group, an empty `covers`, a late first sample; `file_at` at every boundary and between, before and after the files; every time of a three-part short lands inside its file at the right offset; the exact JSON round trip; the checks on read. `offcut-mp4/tests/short_clip_info.rs` (3, new): a 3-part short of a 45-min portrait HEVC source; a landscape H.264 source; on every accepted fixture, `short_clip_info(source_info(p), whole)` equals `validate_probe`'s `ClipInfo`. `cargo test -p offcut-types -p offcut-mp4`: every existing suite unchanged and green (`route_probe` 13, `demux_fixtures` 14, `mux_roundtrip` 20, `probe_rejections` 15, `mux_reorder` 1, units 49 and 93); +17. Clippy clean. Rust 1,183. No snapshot.
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. For P227/P233: `from_files` needs `covers.end >= min(part end + handle, source_duration)`; a source whose `mvhd` duration runs past its last video frame could fail that at the source's end (read it when `remux_range` reports `covers`). Found, not fixed: none. Next: P217.

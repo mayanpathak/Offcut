@@ -14,6 +14,8 @@ use offcut_types::{
     SourceReject, VideoCodec, VideoDetail, VideoTrackInfo,
 };
 
+use offcut_types::Assembly;
+
 use crate::validate::validate_probe;
 
 fn reject(reason: RejectReason) -> Result<Route, RouteReject> {
@@ -63,7 +65,9 @@ fn clip_info(p: &ProbeInfo, detail: &VideoDetail) -> Option<ClipInfo> {
     })
 }
 
-fn source_info(p: &ProbeInfo, detail: &VideoDetail) -> Option<SourceInfo> {
+/// A `SourceInfo` for a probed file of any length (V6.3, D-539: made `pub`
+/// so the dev driver can describe a source; V6.4 gets it from the long path).
+pub fn source_info(p: &ProbeInfo, detail: &VideoDetail) -> Option<SourceInfo> {
     let clip = clip_info(p, detail)?;
     let video = p.video.as_ref()?;
     Some(SourceInfo {
@@ -84,6 +88,24 @@ fn source_info(p: &ProbeInfo, detail: &VideoDetail) -> Option<SourceInfo> {
         audio_track: 0,
         audio_tracks: p.audio_tracks,
     })
+}
+
+/// The `ClipInfo` of a short (TS §10.8, §44; D-539): its duration is the
+/// assembly's, and everything else is the source's, since every part is a
+/// stretch of the same file.
+pub fn short_clip_info(source: &SourceInfo, assembly: &Assembly) -> ClipInfo {
+    ClipInfo {
+        duration: assembly.duration(),
+        display_width: source.display_width,
+        display_height: source.display_height,
+        rotation: source.rotation,
+        orientation: source.orientation,
+        is_vfr: source.is_vfr,
+        video_codec_string: source.video_codec_string.clone(),
+        audio_codec_string: source.audio_codec_string.clone(),
+        audio_sample_rate: source.audio_sample_rate,
+        audio_channels: source.audio_channels,
+    }
 }
 
 /// Routes a probed file. `decode_supported` is the browser's answer for the

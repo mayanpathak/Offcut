@@ -26,3 +26,4 @@ pub const MAX_RECENT_CLIPS: u32 = 5; // (assumption, M2.1)
 // V6.3 (TS §44.2; v6.3 plan §6): what an `Assembly` may hold.
 pub const MAX_PARTS_PER_SHORT: u32 = 8; // TS §44.2
 pub const MAX_SHORT_DURATION: DurMs = DurMs::new(90_000); // TS §44.2, a short is at most a clip's length
+pub const PART_COPY_HANDLE: DurMs = DurMs::new(1_000); // (assumption, V6.3) TS §44.8: room for leads, tails, transitions

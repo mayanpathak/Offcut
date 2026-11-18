@@ -92,6 +92,7 @@ ADDITIVE=(
 )
 # Each entry: "<file>|<extended regex matched against the removed line, without its leading ->"  # D-n
 ALLOW=(
+  'crates/offcut-mp4/src/route.rs|^fn source_info\(p: &ProbeInfo, detail: &VideoDetail\) -> Option<SourceInfo> \{$'  # D-539: made pub (P216)
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

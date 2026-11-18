@@ -3,8 +3,8 @@
 //! the time conversions; INV-26 for `whole`; `OpfsPath`.
 
 use offcut_types::{
-    Assembly, AssemblyError, AssemblyPos, DurMs, MAX_PARTS_PER_SHORT, MAX_SHORT_DURATION,
-    OpfsPath, Part, PartRole, SourceMs, SourceSpan, TimeMs,
+    Assembly, AssemblyError, AssemblyPos, DurMs, MAX_PARTS_PER_SHORT, MAX_SHORT_DURATION, OpfsPath,
+    Part, PartRole, SourceMs, SourceSpan, TimeMs,
 };
 
 fn part(start: u32, end: u32, role: PartRole) -> Part {
@@ -125,7 +125,10 @@ fn refuses_a_short_longer_than_the_limit() {
 #[test]
 fn every_refusal_runs_on_read() {
     let cases = [
-        (r#"{"source_duration":60000,"parts":[]}"#, "at least one part"),
+        (
+            r#"{"source_duration":60000,"parts":[]}"#,
+            "at least one part",
+        ),
         (
             r#"{"source_duration":60000,"parts":[{"src":{"start":5,"end":5},"role":"body"}]}"#,
             "part 0 is empty",
@@ -148,9 +151,18 @@ fn every_refusal_runs_on_read() {
         assert!(err.contains(why), "{json}: {err}");
     }
     let nine: Vec<String> = (0..9)
-        .map(|i| format!(r#"{{"src":{{"start":{},"end":{}}},"role":"body"}}"#, i * 10, i * 10 + 5))
+        .map(|i| {
+            format!(
+                r#"{{"src":{{"start":{},"end":{}}},"role":"body"}}"#,
+                i * 10,
+                i * 10 + 5
+            )
+        })
         .collect();
-    let json = format!(r#"{{"source_duration":60000,"parts":[{}]}}"#, nine.join(","));
+    let json = format!(
+        r#"{{"source_duration":60000,"parts":[{}]}}"#,
+        nine.join(",")
+    );
     assert!(read(&json).unwrap_err().contains("at most 8 parts"));
     // A field missing or unknown is refused too.
     assert!(read(r#"{"parts":[{"src":{"start":0,"end":10},"role":"body"}]}"#).is_err());
@@ -163,7 +175,11 @@ fn outside_source_is_refused_on_read_although_the_parts_alone_are_valid() {
     let json = serde_json::to_string(&assembly).unwrap();
     let shrunk = json.replace(r#""source_duration":600000"#, r#""source_duration":407000"#);
     assert_ne!(json, shrunk);
-    assert!(read(&shrunk).unwrap_err().contains("part 0 ends after the source"));
+    assert!(
+        read(&shrunk)
+            .unwrap_err()
+            .contains("part 0 ends after the source")
+    );
 }
 
 #[test]
@@ -226,7 +242,11 @@ fn to_source_then_to_recording_is_the_identity_over_the_clip() {
     let duration = assembly.duration().get();
     for t in 0..duration {
         let pos = assembly.to_source(TimeMs::new(t));
-        assert_eq!(assembly.to_recording(pos.at), Some(TimeMs::new(t)), "t = {t}");
+        assert_eq!(
+            assembly.to_recording(pos.at),
+            Some(TimeMs::new(t)),
+            "t = {t}"
+        );
     }
     // The clip's end maps to the last part's end, and back.
     let end = assembly.to_source(TimeMs::new(duration));
@@ -261,7 +281,9 @@ fn to_source_names_the_part_and_clamps_past_the_end() {
 #[test]
 fn to_recording_is_none_outside_every_part() {
     let assembly = three_out_of_order().unwrap();
-    for s in [0, 99_999, 112_501, 249_999, 271_126, 399_999, 407_251, 600_000] {
+    for s in [
+        0, 99_999, 112_501, 249_999, 271_126, 399_999, 407_251, 600_000,
+    ] {
         assert_eq!(assembly.to_recording(SourceMs::new(s)), None, "s = {s}");
     }
     // A part's end, where no other part starts, maps to the end of its stretch.
@@ -330,11 +352,29 @@ fn is_whole_is_about_the_mapping_only() {
 
 #[test]
 fn opfs_path_accepts_only_plain_relative_paths() {
-    for good in ["clips/abc/parts/0.mp4", "a", "a-b_c.d/E9", "clips/0123-ab/parts/7.mp4"] {
-        assert_eq!(OpfsPath::new(good).map(|p| p.as_str().to_owned()), Ok(good.to_owned()));
+    for good in [
+        "clips/abc/parts/0.mp4",
+        "a",
+        "a-b_c.d/E9",
+        "clips/0123-ab/parts/7.mp4",
+    ] {
+        assert_eq!(
+            OpfsPath::new(good).map(|p| p.as_str().to_owned()),
+            Ok(good.to_owned())
+        );
     }
     for bad in [
-        "/x", "a//b", "../x", "a/./b", "a b", "", "a/", "a/..", ".", "a\\b", "clips/ä.mp4",
+        "/x",
+        "a//b",
+        "../x",
+        "a/./b",
+        "a b",
+        "",
+        "a/",
+        "a/..",
+        ".",
+        "a\\b",
+        "clips/ä.mp4",
     ] {
         assert_eq!(OpfsPath::new(bad), Err(AssemblyError::BadPath), "{bad:?}");
     }
@@ -346,7 +386,13 @@ fn opfs_path_is_a_string_checked_on_read() {
     let json = serde_json::to_string(&path).unwrap();
     assert_eq!(json, r#""clips/abc/parts/0.mp4""#);
     assert_eq!(serde_json::from_str::<OpfsPath>(&json).unwrap(), path);
-    for bad in [r#""/x""#, r#""a//b""#, r#""../x""#, r#""a/./b""#, r#""a b""#] {
+    for bad in [
+        r#""/x""#,
+        r#""a//b""#,
+        r#""../x""#,
+        r#""a/./b""#,
+        r#""a b""#,
+    ] {
         assert!(serde_json::from_str::<OpfsPath>(bad).is_err(), "{bad}");
     }
 }

@@ -514,6 +514,20 @@ export type AssemblyPos = { at: SourceMs, part: number, };
  */
 export type OpfsPath = string;
 
+/**
+ * One file a short reads its media from (TS §44.8): a copy of a stretch of
+ * the source. `covers` is the source range the file holds; `starts_at` is
+ * the source time of its first sample, at or before `covers.start`, so a
+ * source time `s` is `s − starts_at` into the file.
+ */
+export type PartFile = { covers: SourceSpan, starts_at: SourceMs, path: OpfsPath, };
+
+/**
+ * The files a short's media comes from, in ascending source order, never
+ * empty (TS §44.8). Read and checked into a `SourceMedia`.
+ */
+export type SourceMedia = { files: Array<PartFile>, };
+
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
   MAX_FILE_SIZE: 500000000 as Bytes,
@@ -538,6 +552,7 @@ export const LIMITS = {
   MAX_RECENT_CLIPS: 5,
   MAX_PARTS_PER_SHORT: 8,
   MAX_SHORT_DURATION: 90000 as DurMs,
+  PART_COPY_HANDLE: 1000 as DurMs,
 } as const;
 
 export const PLAN_FORMAT = 1;
