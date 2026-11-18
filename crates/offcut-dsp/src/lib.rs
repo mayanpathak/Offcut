@@ -15,6 +15,8 @@ pub mod limiter;
 pub mod loudness;
 pub mod program;
 pub mod prosody;
+// V6.3 (P226, D-546): a short's audio from its parts.
+pub mod regions;
 pub mod resample;
 pub mod silence;
 
@@ -24,6 +26,7 @@ pub use level::level_only;
 pub use program::assemble_cuts;
 pub use program::{MusicInput, ProgramAudio, ProgramConfig, assemble};
 pub use prosody::measure_prosody;
+pub use regions::{JOIN_XFADE, PartPcm, concat_parts};
 pub use silence::silence_profile;
 
 use thiserror::Error;

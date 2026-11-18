@@ -3210,3 +3210,36 @@ No code changed; no tests ran (docs only). Gate: ok. **Batch.** B3; pre-answers 
 **Push 1 CI.** Run 44406590440 is still in progress at P225's start; it is read at B4's end (B4-Q7).
 
 **Batch.** B4; pre-answers used: B4-Q7, B4-Q12, B4-Q13. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P226.
+
+## Entry 101 - 2026-11-19 - P226: `concat_parts` with handles (batch B4)
+
+**What.** `offcut-dsp/src/regions.rs` [ONLY] (new; TS §5 row existed) gives a short's audio from its parts (TS §44.5, D-546, D-510).
+- `concat_parts(parts: &[PartPcm<'_>], xfade: DurMs) -> Vec<f32>`, with `PartPcm { pcm48, head, body, tail }` (D-546). The signature is D-546's; it refines TS §44.5's `chunks, rate` form, and the TS text follows in the release's doc pass (plan §21).
+- `JOIN_XFADE = 30 ms` (assumption).
+- The output is the bodies in order, exactly `sum(body)` samples; a region shorter than it says reads 0.
+- At each join the window `[join − h, join + h)` is faded with cos/sin gains, the same centred, equal-power shape as `assemble_cuts`. The outgoing part reads on into its tail and the incoming one starts in its head, so the extra is the handles' audio.
+- `h` is half of `xfade`, shortened to the outgoing tail, the incoming head and half of either body, so two windows never meet. A handle of 0 gives a butt join (D-510's source edge), and a short handle gives twice its length.
+- `lib.rs` re-exports `concat_parts`, `PartPcm` and `JOIN_XFADE`.
+
+**Tests.** `tests/regions.rs` (9, new; TS §5 row) covers §11.2's list:
+- the constant;
+- exact length on four part lists and a short region;
+- every 10 ms window across a join of independent noise within ±1.0 dB (two seed pairs);
+- an in-phase 1 kHz tone at most +3.1 dB and above +2.5 dB;
+- no click at four joins of different tones and levels (step ≤ 1.5 × the input's largest), while the same parts butted do click;
+- one part is its body, bit for bit;
+- tail 0 and head 0 give butt joins, bit for bit;
+- a 100-sample tail fades only `[join − 100, join + 100)`;
+- the extra is the handles' audio (silent bodies: the incoming head rising before the join, the outgoing tail falling after).
+
+Every bound held on the first run, so B4-Q9 (stop on a miss) was not needed. `cargo test -p offcut-dsp --release`: 103 passed, 0 failed, 1 ignored. The frozen DSP tests are unchanged (`git status`: only `lib.rs` and the two new files). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Tooscut.**
+- `audio-engine/src/source.rs`: `update_buffer` (extends the last segment in place, skipping overlap), `merge_adjacent_segments` (2-sample tolerance), `find_segment`, and the `test_windowed_*` tests.
+- `workers/audio-render.worker.ts`: `isRangeCovered` (1 ms tolerance) and `addBufferedRange` (merges ranges within 10 ms).
+- `render-engine/src/audio-engine.ts`: `subtractRanges` (the gaps of a wanted range).
+- Adopted for P233 (D-513): covered ranges, so a region is decoded only where not yet covered, and the gaps are what is left to decode.
+- Merge tolerance noted (2 samples, 10 ms). Ours will be exact sample counts on one 48 kHz clock, so no tolerance is needed.
+- Not adopted here: `concat_parts` gets whole decoded regions with their handles and keeps no buffer.
+
+**Batch.** B4; pre-answer used: B4-Q9 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P227.
