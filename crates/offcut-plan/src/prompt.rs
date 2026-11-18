@@ -337,6 +337,114 @@ pub fn output_schema() -> Value {
     })
 }
 
+/// V6.3 (D-519, DC-20): the version of the prompt and schema that ask for
+/// cuts. `system_prompt()` and `output_schema()` stay v2, byte for byte; the
+/// server sends v3 only to a client that asks (`PlanRequest.cuts`, F-8, D-530).
+pub const PROMPT_CUTS_VERSION: u32 = 3;
+
+/// V6.3 (D-519): the cuts paragraph, its limits read from V-7's defaults.
+fn cuts_text() -> String {
+    let cfg = crate::config::PlanConfig::default();
+    let share = cfg.max_cut_share_permille / 10;
+    let join = seconds(cfg.min_join_gap.get());
+    format!(
+        "Cuts (\"cuts\"): you may also shorten silences and remove words said by mistake. Each cut is one object:
+- {{\"kind\": \"lead\", \"keep\": ms}} shortens the silence before the first word to keep milliseconds (at least {lead}).
+- {{\"kind\": \"trail\", \"keep\": ms}} shortens the silence after the last word to keep milliseconds (at least {trail}).
+- {{\"kind\": \"gap\", \"after\": i, \"keep\": ms}} shortens the pause between word i and the next, which a PAUSE line marks, to keep milliseconds (at least {gap}, and shorter than the pause).
+- {{\"kind\": \"keep_gap\", \"after\": i}} marks the pause after word i as meant: a beat that gives the next words weight. Nothing shortens it.
+- {{\"kind\": \"words\", \"range\": a range of words, \"why\": \"filler\" or \"false_start\"}} removes a filler (um, uh, you know) or a false start the speaker said again right after. Never words an item points at.
+At most one cut per pause and per word. Two cuts keep at least {join} s of the clip between them. All cuts together remove at most {share}% of the clip. Cut only what a viewer would not miss; leave a pause that lands a point.
+",
+        lead = cfg.lead_keep_min.get(),
+        trail = cfg.trail_keep_min.get(),
+        gap = cfg.min_keep_gap.get(),
+    )
+}
+
+/// V6.3 (D-519, DC-20): `system_prompt()` with the cuts paragraph before the
+/// rules. Snapshot `system_prompt@v3`.
+pub fn system_prompt_v3() -> String {
+    let v2 = system_prompt();
+    let at = v2
+        .rfind(
+            "
+Rules:
+",
+        )
+        .unwrap_or(v2.len());
+    match v2.split_at_checked(at) {
+        Some((head, tail)) => format!(
+            "{head}
+{}{tail}",
+            cuts_text()
+        ),
+        None => v2,
+    }
+}
+
+/// The JSON Schema of one cut of each kind (D-519).
+fn cut_schemas() -> Vec<Value> {
+    let cfg = crate::config::PlanConfig::default();
+    let object = |kind: &str, required: &[&str], properties: Value| {
+        let mut props = Map::new();
+        props.insert("kind".to_owned(), json!({ "const": kind }));
+        if let Value::Object(more) = properties {
+            props.extend(more);
+        }
+        json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": required,
+            "properties": props
+        })
+    };
+    let index = json!({ "type": "integer", "minimum": 0 });
+    vec![
+        object(
+            "lead",
+            &["kind", "keep"],
+            json!({ "keep": { "type": "integer", "minimum": cfg.lead_keep_min.get() } }),
+        ),
+        object(
+            "trail",
+            &["kind", "keep"],
+            json!({ "keep": { "type": "integer", "minimum": cfg.trail_keep_min.get() } }),
+        ),
+        object(
+            "gap",
+            &["kind", "after", "keep"],
+            json!({
+                "after": index,
+                "keep": { "type": "integer", "minimum": cfg.min_keep_gap.get() }
+            }),
+        ),
+        object("keep_gap", &["kind", "after"], json!({ "after": index })),
+        object(
+            "words",
+            &["kind", "range", "why"],
+            json!({
+                "range": word_range_schema(),
+                "why": { "enum": ["filler", "false_start"] }
+            }),
+        ),
+    ]
+}
+
+/// V6.3 (D-519, DC-20): `output_schema()` whose `cuts` takes the five kinds.
+/// `catalog` stays `CATALOG_VERSION`: the kinds of item are v2's. Snapshot
+/// `output_schema@v3`.
+pub fn output_schema_v3() -> Value {
+    let mut schema = output_schema();
+    if let Some(Value::Object(properties)) = schema.get_mut("properties") {
+        properties.insert(
+            "cuts".to_owned(),
+            json!({ "type": "array", "items": { "oneOf": cut_schemas() } }),
+        );
+    }
+    schema
+}
+
 /// The transcript as the model reads it: the ASR text, never the user's edits
 /// (TS §40.7). `DURATION`, then one line per word, a `PAUSE` line before a
 /// word after a long silence, and a blank line after each sentence.
@@ -499,5 +607,64 @@ mod tests {
         let extras = &schema["properties"]["extras"]["properties"];
         assert_eq!(extras["hook"]["maxLength"], json!(48));
         assert_eq!(extras["hashtags"]["maxItems"], json!(8));
+    }
+
+    /// V6.3 (D-519): one cut of each kind as the v3 schema describes it reads
+    /// as `Cut`s; v2 still allows none; v3 differs from v2 only in the cuts.
+    #[test]
+    fn the_v3_cuts_written_to_the_schema_read_as_an_edit_plan() {
+        let plan = json!({
+            "format": PLAN_FORMAT,
+            "catalog": CATALOG_VERSION,
+            "source": { "kind": "model", "provider": "p", "model": "m" },
+            "cuts": [
+                { "kind": "lead", "keep": 250 },
+                { "kind": "trail", "keep": 400 },
+                { "kind": "gap", "after": 3, "keep": 300 },
+                { "kind": "keep_gap", "after": 7 },
+                { "kind": "words", "range": { "start": 9, "end": 10 }, "why": "filler" },
+                { "kind": "words", "range": { "start": 12, "end": 14 }, "why": "false_start" }
+            ],
+            "items": [], "chapters": [], "extras": {}, "music": null
+        });
+        let read: offcut_types::EditPlan = serde_json::from_value(plan).unwrap();
+        assert_eq!(read.cuts.len(), 6);
+        let v3 = output_schema_v3();
+        let kinds: Vec<&str> = v3["properties"]["cuts"]["items"]["oneOf"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|cut| cut["properties"]["kind"]["const"].as_str().unwrap())
+            .collect();
+        assert_eq!(kinds, ["lead", "trail", "gap", "keep_gap", "words"]);
+        assert_eq!(output_schema()["properties"]["cuts"]["maxItems"], json!(0));
+        let mut back = v3.clone();
+        back["properties"]["cuts"] = output_schema()["properties"]["cuts"].clone();
+        assert_eq!(back, output_schema());
+        assert_eq!(v3["properties"]["catalog"]["const"], json!(CATALOG_VERSION));
+        let prompt = system_prompt_v3();
+        assert!(
+            prompt.starts_with(
+                &system_prompt()[..system_prompt()
+                    .find(
+                        "
+Rules:
+"
+                    )
+                    .unwrap()]
+            )
+        );
+        assert!(
+            prompt.ends_with(
+                &system_prompt()[system_prompt()
+                    .find(
+                        "
+Rules:
+"
+                    )
+                    .unwrap()..]
+            )
+        );
+        assert!(prompt.contains("\"keep_gap\"") && !system_prompt().contains("keep_gap"));
     }
 }

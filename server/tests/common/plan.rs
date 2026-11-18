@@ -86,6 +86,7 @@ pub fn request() -> PlanRequest {
         duration: DurMs::new(4_000),
         words: words.iter().map(|(t, s, e)| word(t, *s, *e)).collect(),
         sentences: vec![range(0, 5), range(5, 8)],
+        cuts: false,
     }
 }
 

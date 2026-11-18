@@ -30,6 +30,17 @@ pub struct PlanRequest {
     pub words: Vec<PlanWord>,
     /// Each sentence's words, in order.
     pub sentences: Vec<WordRange>,
+    /// V6.3 (D-530, F-8): `true` asks for prompt v3, with cuts; `false`, the
+    /// default, is v2. Left out of the body while `false`, so a V6.2 client's
+    /// body is unchanged; `deny_unknown_fields` still refuses any other field.
+    #[serde(default, skip_serializing_if = "is_false")]
+    #[ts(optional, as = "Option<bool>")]
+    pub cuts: bool,
+}
+
+/// The serde skip of `PlanRequest.cuts`: `false` is not written.
+fn is_false(cuts: &bool) -> bool {
+    !*cuts
 }
 
 /// The answer of `POST /plan`: the model's plan as the server read it, not
@@ -55,5 +66,24 @@ mod tests {
         assert!(serde_json::from_str::<PlanRequest>(&edited).is_err());
         let extra_word = good.replace(r#""pitch_z":-0.25"#, r#""pitch_z":-0.25,"hidden":true"#);
         assert!(serde_json::from_str::<PlanRequest>(&extra_word).is_err());
+    }
+
+    /// V6.3 (D-530, F-8): `cuts` reads when given, defaults to `false`, and is
+    /// written only when `true`; a V6.2 body is unchanged byte for byte.
+    #[test]
+    fn the_cuts_field_is_optional_and_written_only_when_true() {
+        let v62 = r#"{"catalog":2,"duration":1000,"words":[],"sentences":[]}"#;
+        let parsed: PlanRequest = serde_json::from_str(v62).unwrap();
+        assert!(!parsed.cuts);
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), v62);
+        let off = v62.replace(r#""sentences":[]"#, r#""sentences":[],"cuts":false"#);
+        let parsed: PlanRequest = serde_json::from_str(&off).unwrap();
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), v62);
+        let on = v62.replace(r#""sentences":[]"#, r#""sentences":[],"cuts":true"#);
+        let parsed: PlanRequest = serde_json::from_str(&on).unwrap();
+        assert!(parsed.cuts);
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), on);
+        let wrong = v62.replace(r#""sentences":[]"#, r#""sentences":[],"cuts":"yes""#);
+        assert!(serde_json::from_str::<PlanRequest>(&wrong).is_err());
     }
 }

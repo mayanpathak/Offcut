@@ -12,6 +12,7 @@ use axum::extract::{FromRequest, FromRequestParts, Request, State};
 use offcut_api_types::{PlanRequest, PlanResponse};
 use offcut_plan::CATALOG_VERSION;
 use offcut_plan::prompt::{PromptInput, output_schema, system_prompt, user_message};
+use offcut_plan::prompt::{output_schema_v3, system_prompt_v3};
 use offcut_types::limits::MAX_CLIP_DURATION;
 use offcut_types::{Confidence, PlanSource, Sentence, Word, WordProsody};
 use time::OffsetDateTime;
@@ -202,6 +203,12 @@ pub async fn plan(
     };
     let user_text = user_message(&input);
     let (system, schema) = (system_prompt(), output_schema());
+    // V6.3 (D-530, F-8): prompt v3, with cuts, only for a client that asks.
+    let (system, schema) = if body.cuts {
+        (system_prompt_v3(), output_schema_v3())
+    } else {
+        (system, schema)
+    };
 
     // 7. The provider; the parse; its one retry with the error appended.
     let deadline = started + PLAN_DEADLINE;
@@ -335,6 +342,7 @@ mod tests {
                 word("won.", 900, 1_400),
             ],
             sentences: vec![range(0, 1), range(1, 3)],
+            cuts: false,
         }
     }
 

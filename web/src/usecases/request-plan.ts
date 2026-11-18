@@ -33,8 +33,13 @@ export type PlanInput = {
  * The body of `POST /plan` (TS §40.7): each word's heard text, timings and
  * prosody, and each sentence's words. Nothing else of the clip or the person.
  */
-export function planRequestOf(transcript: Transcript, prosody: Prosody, duration: DurMs): PlanRequest {
-  return {
+export function planRequestOf(
+  transcript: Transcript,
+  prosody: Prosody,
+  duration: DurMs,
+  o: { cuts: boolean } = { cuts: false },
+): PlanRequest {
+  const body: PlanRequest = {
     catalog: CATALOG_VERSION,
     duration,
     words: transcript.words.map((word, i) => ({
@@ -47,6 +52,8 @@ export function planRequestOf(transcript: Transcript, prosody: Prosody, duration
     })),
     sentences: transcript.sentences.map((sentence) => sentence.words),
   };
+  // V6.3 (D-530, F-8): prompt v3 only when asked; otherwise no `cuts` key, so the body is V6.2's.
+  return o.cuts ? { ...body, cuts: true } : body;
 }
 
 /** The API's own answers, by their code (D-466). */

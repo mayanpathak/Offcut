@@ -8,6 +8,18 @@ What the rules plan (`from_rules_cuts`) and the model (prompt v3, Flash, thinkin
 
 | Date | Transcript | Producer | Proposed (lead/trail/gap/keep_gap/words) | Kept | Dropped by reason | Removed (s) | Share | Tokens in/out | Status |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-11-19 | `a01` (reference clip, 74.7 s; word times per N1-Q4: 116 from the cloud fixture, 41 from the README's sentence spans) | model | 0/1/5/0/0 | 6 (`gap:43`, `59`, `72`, `117`, `126`, `trail`) | none | 7.8 | 10.5% | 7,898 (1,664 cached) / 723; 6.2 s | pass |
+| 2026-11-19 | `a01` | rules | 1/1/4/0/0 | 6 | none | 8.8 | 11.8% | n/a | pass |
+| 2026-11-19 | `w01` (29.8 s, synthesized times; §7.3's duration) | model | 1/1/5/0/0 | 6 | `TooClose` 1 | 1.2 | 4.0% | 6,257 (4,736) / 581; 3.7 s | pass |
+| 2026-11-19 | `w01` | rules | 1/1/0/0/0 | 2 | none | 0.8 | 2.7% | n/a | pass |
+| 2026-11-19 | `w02` (27.0 s) | model | 0/0/0/0/0 | 0 | none | 0 | 0% | 6,062 (4,736) / 459; 3.1 s | pass (no cut proposed) |
+| 2026-11-19 | `w02` | rules | 1/1/0/0/0 | 2 | none | 0.8 | 3.0% | n/a | pass |
+| 2026-11-19 | `w03` (27.9 s) | model | 1/1/0/0/0 | 2 | none | 0.6 | 2.1% | 6,208 (4,736) / 549; 3.7 s | pass |
+| 2026-11-19 | `w03` | rules | 1/1/0/0/0 | 2 | none | 0.8 | 2.9% | n/a | pass |
+| 2026-11-19 | `w04` (24.5 s) | model | 0/0/0/0/0 | 0 | none | 0 | 0% | 6,016 (4,736) / 442; 2.9 s | pass (no cut proposed) |
+| 2026-11-19 | `w04` | rules | 1/1/0/0/0 | 2 | none | 0.8 | 3.3% | n/a | pass |
+
+**P220's five calls (2026-11-19, `d1`).** `deepseek-flash`, thinking off, `json_object`, temperature 0.2, through the server's own adapter and `parse_plan` with prompt v3 (`system_prompt_v3`, `user_message`, `output_schema_v3`), zero prosody (written transcripts). Five calls, no re-ask, no timeout: every plan parsed on the first answer (items skipped 0). Cost at `.env`'s prices: 13,040 micro-USD (about $0.013) for the five. The model proposed no `words` and no `keep_gap` cut (the written transcripts hold no filler or false start); two of five proposed no cut at all, where the rules give a lead and a trail; on `a01` it took `gap:72` (1.1 s, under the rules' 1.2 s) and left the 1.3 s lead the rules cut. Item drops (validation of the items, unchanged from V6.2): `a01` 1 of 10, `w01` 2 of 8, `w02`-`w04` 1 each. Annotated transcripts (model and rules side by side): `~/v6.3-review/cp1/model/`.
 
 ## TE-22 — Preview across a join (P239)
 
