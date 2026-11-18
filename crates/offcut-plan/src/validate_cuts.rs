@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use offcut_types::{
-    Cut, CutKey, DropReason, Dropped, DurMs, EditPlan, PlanSource, Span, TimeMs, Transcript,
-    WordIdx, WordRange,
+    Cut, CutKey, DropReason, Dropped, DurMs, EditPlan, EventKind, PlanSource, Span, TimeMs,
+    Transcript, WordIdx, WordRange,
 };
 
 use crate::config::PlanConfig;
@@ -282,10 +282,13 @@ impl Clip<'_> {
             !at_keep_gap
         });
 
-        // 4. No `Words` cut over the anchors of a kept item.
+        // 4. No `Words` cut over the anchors of a kept item. A `HookTitle`
+        // anchors the whole clip (D-503) and is drawn over the clip, not over
+        // its words, so it never blocks a cut (founder, B3-Q2: P218a).
         kept.retain(|c| {
             let over_item = matches!(&c.cut, Cut::Words { range, .. }
-                if items.iter().any(|i| ranges_overlap(i.anchors, *range)));
+                if items.iter().any(|i| i.kind != EventKind::HookTitle
+                    && ranges_overlap(i.anchors, *range)));
             if over_item {
                 drop_cut(dropped, DropReason::CutOverItem);
             }

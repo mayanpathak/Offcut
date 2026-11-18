@@ -262,6 +262,29 @@ fn step_4_no_words_cut_over_a_kept_item() {
 }
 
 #[test]
+fn step_4_a_hook_title_never_blocks_a_words_cut() {
+    // D-503 gives a model plan with a hook a `HookTitle` over every word;
+    // step 4 skips it (founder, B3-Q2: P218a), and still checks other items.
+    let mut plan = model(vec![words(2, 4), words(6, 7)]);
+    plan.extras.hook =
+        Some(serde_json::from_value(serde_json::json!("A brutal cosmic hook")).unwrap());
+    let (valid, dropped) = run(plan.clone(), &spaced(), SPACED_D).unwrap();
+    let kinds: Vec<EventKind> = valid.items().iter().map(|i| i.kind).collect();
+    assert_eq!(
+        kinds,
+        [EventKind::HookTitle],
+        "the hook is kept: {dropped:?}"
+    );
+    assert_eq!(dropped, []);
+    assert_eq!(keys(&valid), ["words:2", "words:6"]);
+    plan.items = vec![keyword(1, 3)];
+    let (valid, dropped) = run(plan, &spaced(), SPACED_D).unwrap();
+    assert_eq!(valid.items().len(), 2, "hook and keyword kept: {dropped:?}");
+    assert_eq!(reasons(&dropped), [DropReason::CutOverItem]);
+    assert_eq!(keys(&valid), ["words:6"]);
+}
+
+#[test]
 fn step_5_gap_density_from_the_previous_kept_gap_lead_and_trail_exempt() {
     // Given in reverse: density runs in ascending `removes.start`.
     let mut cuts = vec![trail(400)];

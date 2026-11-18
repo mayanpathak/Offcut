@@ -3129,3 +3129,15 @@ Plus the two uncut WAVs, three annotated transcripts with every pause before →
 - **Kept as built** (B3-Q4): the note in `tests/ui/valid_plan_private.stderr`, which names `extras` and `cuts`, and the allow scoped to the `mod common;` line in `server/tests/plan_cuts_request.rs`.
 
 No code changed; no tests ran (docs only). Gate: ok. **Batch.** B3; pre-answers used: B3-Q1, B3-Q3, B3-Q4. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P218a.
+
+## Entry 97 - 2026-11-19 - P218a: a `HookTitle` never blocks a `Words` cut (batch B3)
+
+**What.** V-7 step 4 (§7.2) drops a `Words` cut over the anchors of a kept item. D-503 gives every model plan with a hook a `HookTitle` anchored on words `0..len` (`validate.rs` `hook_item`), so step 4 dropped every `Words` cut in such a plan as `CutOverItem`. Found in P218 (Entry 91). `offcut-plan/src/validate_cuts.rs` step 4 now skips items of kind `HookTitle`. A hook title is drawn over the whole clip, not over particular words, and a cut word only leaves its caption. Every other item still blocks a cut over its anchors. Only step 4 changed: the share, density and ordering steps are untouched, and so is `validate` (no duration).
+
+**Founder (B3-Q2):** "Exempt HookTitle (P218a)". Recorded as **As read (P218a)** under D-503/D-517: step 4's "a kept item" excludes the clip-wide `HookTitle`.
+
+**Tests.** `tests/validate_cuts.rs` gains `step_4_a_hook_title_never_blocks_a_words_cut` (+1). Case 1: a model plan with a hook and the cuts `words(2,4)` and `words(6,7)` keeps its one `HookTitle` item and both cuts, with no drop. Case 2: the same plan with a `KeywordPop` on word 3 keeps both items and drops `words:2` as `CutOverItem`. The existing `step_4_no_words_cut_over_a_kept_item` is unchanged. `cargo test -p offcut-plan`: 124 passed, 0 failed, 0 ignored. Frozen files untouched (`validate.rs`' inline tests, `tests/validate.rs`, `validate_rules_plans.rs`, `plan_from_rules.rs`). Clippy (all targets), fmt, gate: ok. No snapshot.
+
+**Tooscut.** Not read (a one-line rule fix; no Tooscut line).
+
+**Batch.** B3; pre-answer used: B3-Q2. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: P223.
