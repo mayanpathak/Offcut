@@ -11,6 +11,9 @@ pub mod mux;
 mod mux_boxes;
 pub mod probe;
 pub mod reader;
+// V6.3 (P227, D-512): a source's range copied without re-encoding.
+pub mod remux;
+mod remux_boxes;
 pub mod route;
 pub mod sample_table;
 pub mod sps;

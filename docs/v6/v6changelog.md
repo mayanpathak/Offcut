@@ -3243,3 +3243,42 @@ Every bound held on the first run, so B4-Q9 (stop on a miss) was not needed. `ca
 - Not adopted here: `concat_parts` gets whole decoded regions with their handles and keeps no buffer.
 
 **Batch.** B4; pre-answer used: B4-Q9 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P227.
+
+## Entry 102 - 2026-11-19 - P227: `remux_range` for H.264 (batch B4)
+
+**What.** `offcut-mp4/src/remux.rs` [ONLY] (new) copies a range of an H.264 source, B-frames included, without re-encoding into a small MP4, `moov` first (TS §44.8, §11.3, D-512, D-549). Signature (plan §11.3, D-549): `remux_range(src: &mut dyn RandomAccess, span, handle, out: &mut dyn MuxSink) -> Result<PartFileInfo { covers, starts_at, bytes }, RemuxError { Read, Codec, NoSyncSample, Write }>`.
+- It opens the source with `Demuxer::open_source` and chooses by the demuxer's own clip-timeline times. Video runs from the last sync sample shown at or before `start − handle`, in decode order (the first sync sample when none is), to the last sample shown at or before `end + handle`; every sample a B-frame of the range needs lies between.
+- `covers` runs from that sync sample's time to the earliest frame not copied, or the copied frames' end, whichever is sooner. `starts_at` = `covers.start`, the part's time 0.
+- **As read (P227, founder B4-Q10):** when the copy reaches the source's last frame, `covers.end` is the source's own duration as `probe` gives it, so `SourceMedia::from_files`' `covers.end ≥ min(end + handle, source_duration)` holds at the end (tested). An `mvhd` longer than the video does not matter, since `probe` reads the video track.
+- Tables are rebuilt in the source's media timescale: `stts`, `ctts` (offsets shifted to be non-negative, written only when samples are out of order), `stss` (only when not all are sync), `stsz`, one chunk per track in `co64`, and `stsc`. The video edit list starts at the first sync sample's composition time.
+- Audio: P227 copies the AAC samples sounding over `covers`, with an edit list that lines them up with the video, because `validate_probe` needs an AAC track for the part to "read as a clip". P228 adds `AAC_PREROLL` and HEVC; HEVC is `Codec` until then. Any other codec is `Codec`.
+- Each track's `stsd` is the source's, byte for byte (with `avcC`, `esds`, and any `colr` or `pasp`). The video `tkhd` comes from the new `mux_boxes.rs` `tkhd_with_matrix` (additive; `tkhd` is untouched, so exports stay byte-identical; 0 lines removed). There is no `udta`, and creation times are 0.
+- Samples are copied through the source's reader, one at a time, into batches of at most `COPY_BATCH` = 8 MiB written to the `MuxSink`.
+- New `remux_boxes.rs` builds the part's `moov` with the muxer's writers (`TrackOut`, `moov`; 93 lines). `remux.rs` is 326 lines.
+
+**Small additions to existing code (no existing test changed):**
+- `demux.rs`: `Track.stsd` (the header, set in both track readers), `Demuxer::box_bytes` and `video_sample_meta` (`pub(crate)`), 622 lines above its tests.
+- `reader.rs`: `impl RandomAccess for &mut R`, so a `&mut dyn RandomAccess` opens a `Demuxer` (D-549's `ReaderAccess` is passed that way).
+
+**Tests.** `tests/remux.rs` (6, new; TS §5 rows for `remux.rs`, `remux_boxes.rs` and the test). Every part file goes through `check`:
+- It opens with `Demuxer::open`, probes, and passes `validate_probe` as the source's clip: display size, rotation, orientation, codec strings and rate equal, duration = `covers` ±1 ms.
+- It covers `[start − handle, end + handle]`, clamped to the source.
+- Its first video sample is sync.
+- **Every frame the source shows inside `covers` is in the part once, in order, byte for byte, at its source time less `starts_at` (±1 µs), and nothing else is shown there.**
+- The audio sounds from 0 to the end, within one frame.
+- `stsd` is equal byte for byte for both tracks, and there is no `udta`.
+- Writes are ≤ `COPY_BATCH`, through a one-read-at-a-time reader.
+
+Cases:
+- `ok_bframes.mp4` (`-bf 2`, `ctts`, edit list): three ranges, from the keyframe at 1 s, from 0, and with a 150 ms handle.
+- `ok_rotated_90.mov`: rotation kept (it probes `R270` as the source does).
+- `speech_60s_markers.mp4` (F-9): 9-10 s with a 0.5 s handle starts at the 8 s keyframe, and 5-6 s with 1 s starts at 4 s. Each marker frame is therefore the source's frame at its time; this is proven by sample bytes, not by decoding.
+- The source's start (0) and end (`covers.end` = 60,000 = probe's duration).
+- Refusals: MP3 audio and no audio give `Codec`, truncated gives `Read`; a failing sink gives `Write`.
+- `NoSyncSample` has no fixture (a stream without a sync sample does not probe as a clip); its path is the one `ok_or`.
+
+`cargo test -p offcut-mp4`: 122 passed, 0 failed. Every existing demux, mux and probe test is unchanged (B4-Q11 not triggered). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Tooscut.** `video-frame-loader.ts` `detectRotationMismatch`, `sampleToBitmap`, the `needsRotationFix` comments; `DESIGN.md` "Export Pipeline". Not adopted, as the plan expected: Tooscut has no remux. Its rotation fix-up guards a decoder that ignores the container's matrix, while we copy the matrix (`tkhd_with_matrix`) and our probe and renderer apply it. Its export writes `moov` after `mdat`, and ours writes `moov` first, sizes known from the source's `stsz`.
+
+**Batch.** B4; pre-answers used: B4-Q10 (end covered to the source's duration), B4-Q11 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: B5 (P228, push 2).

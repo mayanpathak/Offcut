@@ -25,6 +25,8 @@ pub(crate) struct Track {
     /// The runs of `stts`, which the probe reads in place of the samples.
     pub(crate) stts: Vec<(u32, u32)>,
     pub(crate) table: TrackTable,
+    /// V6.3 (D-512): where the track's `stsd` is, for `remux_range` to copy.
+    pub(crate) stsd: BoxHeader,
 }
 
 pub struct Demuxer<R> {
@@ -358,6 +360,25 @@ impl<R: RandomAccess> Demuxer<R> {
 
     /// V6.1 (additive): an audio sample's times without reading its bytes, so
     /// a region's first sample can be found by a binary search (D-402).
+    /// V6.3 (D-512, P227): a box's bytes, header included, as the file
+    /// holds them: the `stsd` that `remux_range` copies verbatim.
+    pub(crate) fn box_bytes(&mut self, h: &BoxHeader) -> Result<Vec<u8>, ContainerError> {
+        let len = h.end.get().saturating_sub(h.start.get());
+        let mut bytes = vec![0u8; usize::try_from(len).map_err(|_| ContainerError::Truncated)?];
+        self.reader
+            .read_at(h.start, &mut bytes)
+            .map_err(ContainerError::Io)?;
+        Ok(bytes)
+    }
+
+    /// V6.3 (P227): a video sample's times without reading its bytes, so
+    /// `remux_range` can choose a range of a source.
+    pub(crate) fn video_sample_meta(&self, index: u32) -> Option<SampleMeta> {
+        let track = self.video.as_ref().filter(|t| t.table.resolved)?;
+        let sample = track.table.samples.get(usize::try_from(index).ok()?)?;
+        Some(meta(sample, &track.table, self.time_base()))
+    }
+
     pub fn audio_sample_meta(&self, index: u32) -> Option<SampleMeta> {
         let track = self.audio.as_ref().filter(|t| t.table.resolved)?;
         let sample = track.table.samples.get(usize::try_from(index).ok()?)?;
@@ -386,7 +407,8 @@ fn read_track_up_to<R: RandomAccess>(
     let in_stbl = boxes::children(r, &stbl)?;
     let need = |kind: &[u8; 4], name| find(&in_stbl, kind).ok_or(ContainerError::Malformed(name));
 
-    let entry = boxes::read_stsd(r, &need(b"stsd", "stsd")?, handler)?;
+    let stsd = need(b"stsd", "stsd")?;
+    let entry = boxes::read_stsd(r, &stsd, handler)?;
     let stts = tables::read_stts(r, &need(b"stts", "stts")?)?;
     let stsz = tables::read_stsz(r, &need(b"stsz", "stsz")?, max_samples)?;
     let expand = stsz.sample_count <= max_samples;
@@ -427,6 +449,7 @@ fn read_track_up_to<R: RandomAccess>(
         tkhd,
         stts: raw.stts,
         table,
+        stsd,
     })
 }
 
@@ -497,7 +520,8 @@ fn read_track<R: RandomAccess>(
     let in_stbl = boxes::children(r, &stbl)?;
     let need = |kind: &[u8; 4], name| find(&in_stbl, kind).ok_or(ContainerError::Malformed(name));
 
-    let entry = boxes::read_stsd(r, &need(b"stsd", "stsd")?, handler)?;
+    let stsd = need(b"stsd", "stsd")?;
+    let entry = boxes::read_stsd(r, &stsd, handler)?;
     let stts = tables::read_stts(r, &need(b"stts", "stts")?)?;
     let stsz = tables::read_stsz(r, &need(b"stsz", "stsz")?, MAX_RESOLVED_SAMPLES)?;
     // A track that will not be expanded does not have its per-sample tables read.
@@ -539,6 +563,7 @@ fn read_track<R: RandomAccess>(
         tkhd,
         stts: raw.stts,
         table,
+        stsd,
     })
 }
 
