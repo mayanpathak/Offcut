@@ -83,6 +83,51 @@ fn is_words(cut: &Cut) -> bool {
     matches!(cut, Cut::Words { .. })
 }
 
+/// Ascending by what they remove, then by key: the order V-7 reads them in.
+fn sort_ascending(cuts: &mut [ValidCut]) {
+    cuts.sort_by(|a, b| (a.removes.start, &a.key).cmp(&(b.removes.start, &b.key)));
+}
+
+/// D-518's producer side (§7.3): of `cuts` (`Lead`, `Trail`, `Gap`; others
+/// are ignored), the ones V-7's steps 2 and 5 keep; then, in ascending order,
+/// each one that keeps the total within `MAX_CUT_SHARE` (step 6 as a greedy
+/// cap, later ones still tried), so a rules plan never carries a cut that
+/// `validate_clip` would drop. Ascending by what they remove.
+pub(crate) fn producer_cuts(
+    cuts: Vec<Cut>,
+    t: &Transcript,
+    cfg: &PlanConfig,
+    duration: DurMs,
+) -> Vec<Cut> {
+    let clip = Clip {
+        t,
+        cfg,
+        duration,
+        from_rules: true,
+    };
+    let mut candidates: Vec<ValidCut> = cuts
+        .into_iter()
+        .filter(|cut| matches!(cut, Cut::Lead { .. } | Cut::Trail { .. } | Cut::Gap { .. }))
+        .filter_map(|cut| {
+            let removes = clip.removes(&cut)?;
+            let key = CutKey::of(&cut)?;
+            Some(ValidCut { key, cut, removes })
+        })
+        .collect();
+    sort_ascending(&mut candidates);
+    let mut unrecorded = Vec::new();
+    let mut total: u64 = 0;
+    let mut out = Vec::new();
+    for c in clip.gap_density(candidates, &mut unrecorded) {
+        let after = total + span_len(c.removes);
+        if after * 1_000 <= clip.share_limit() {
+            total = after;
+            out.push(c.cut);
+        }
+    }
+    out
+}
+
 impl Clip<'_> {
     fn word_count(&self) -> u32 {
         u32::try_from(self.t.words.len()).unwrap_or(u32::MAX)
@@ -149,6 +194,28 @@ impl Clip<'_> {
             return None;
         }
         Span::new(TimeMs::new(start), TimeMs::new(end))
+    }
+
+    /// Step 5 over cuts sorted ascending: a `Gap` whose kept material since
+    /// the previous kept `Gap` is under `min_join_gap` is dropped `TooClose`.
+    /// `Lead` and `Trail` pass and are never "previous" (they make no join).
+    fn gap_density(&self, cuts: Vec<ValidCut>, dropped: &mut Vec<Dropped>) -> Vec<ValidCut> {
+        let min_join = self.cfg.min_join_gap.get();
+        let mut previous: Option<Span> = None;
+        let mut kept = Vec::with_capacity(cuts.len());
+        for c in cuts {
+            if matches!(c.cut, Cut::Gap { .. }) {
+                if let Some(prev) = previous
+                    && c.removes.start.get().saturating_sub(prev.end.get()) < min_join
+                {
+                    drop_cut(dropped, DropReason::TooClose);
+                    continue;
+                }
+                previous = Some(c.removes);
+            }
+            kept.push(c);
+        }
+        kept
     }
 
     /// The share limit of the clip, in milliseconds × 1000 (so no rounding).
@@ -225,26 +292,13 @@ impl Clip<'_> {
             !over_item
         });
 
-        kept.sort_by(|a, b| (a.removes.start, &a.key).cmp(&(b.removes.start, &b.key)));
-        let (words, mut others): (Vec<ValidCut>, Vec<ValidCut>) =
+        sort_ascending(&mut kept);
+        let (words, others): (Vec<ValidCut>, Vec<ValidCut>) =
             kept.into_iter().partition(|c| is_words(&c.cut));
 
         // 5. Density of the `Gap`s (D-517); `Lead` and `Trail` make no join.
         let min_join = self.cfg.min_join_gap.get();
-        let mut previous: Option<Span> = None;
-        others.retain(|c| {
-            if !matches!(c.cut, Cut::Gap { .. }) {
-                return true;
-            }
-            if let Some(prev) = previous
-                && c.removes.start.get().saturating_sub(prev.end.get()) < min_join
-            {
-                drop_cut(dropped, DropReason::TooClose);
-                return false;
-            }
-            previous = Some(c.removes);
-            true
-        });
+        let mut others = self.gap_density(others, dropped);
 
         // 6. Share of `Lead`, `Trail` and `Gap`: over it, every cut goes.
         let mut total: u64 = others.iter().map(|c| span_len(c.removes)).sum();
@@ -282,7 +336,7 @@ impl Clip<'_> {
             }
         }
 
-        others.sort_by(|a, b| (a.removes.start, &a.key).cmp(&(b.removes.start, &b.key)));
+        sort_ascending(&mut others);
         others
     }
 }
