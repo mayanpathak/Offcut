@@ -25,7 +25,7 @@ import type { FilePosition, Join } from "./source-position";
 
 /** What the decoder is fed through. `RenderSession` of the render bundle is one (D-30); a short's `PartDemuxer` too. */
 export interface DemuxerHandle {
-  /** The raw `avcC` payload. */
+  /** The decoder configuration: the raw `avcC`, or an HEVC track's `hvcC` (V6.3, P233a). */
   video_description(): Uint8Array | undefined;
   video_sample_count(): number;
   /** Sample `index` in decoding order, with its place on the clip's timeline in microseconds. */

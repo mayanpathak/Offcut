@@ -469,3 +469,48 @@ describe("a source across joins (D-514)", () => {
     video.close();
   });
 });
+
+// --- V6.3 (P233a, founder's CP 2a answer): an HEVC short ------------------------------
+
+describe("an HEVC short's decoders (P233a)", () => {
+  beforeEach(() => {
+    FakeDecoder.made = [];
+    liveFrames.count = 0;
+    vi.stubGlobal("VideoDecoder", FakeDecoder);
+    vi.stubGlobal("EncodedVideoChunk", class {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("each run's decoder is configured with the hvcC of the part file it reads, under the source's codec string", () => {
+    // Parts: 4-6.5 s of file p1, then from 1 s of file p0, as the stitch join above.
+    const hvcc1 = new Uint8Array([1, 1, 96, 0, 0, 0, 0xb0]);
+    const hvcc0 = new Uint8Array([1, 1, 96, 0, 0, 0, 0x90]);
+    const p1 = Object.assign(fakeFile(), { video_description: () => hvcc1 });
+    const p0 = Object.assign(fakeFile(), { video_description: () => hvcc0 });
+    const files: Record<string, typeof p1> = { p1, p0 };
+    const media: SourceMediaReader = {
+      position: (t) => (t < 2_500 ? { path: "p1", at: at(t + 4_000) } : { path: "p0", at: at(t - 2_500 + 1_000) }),
+      demuxerOf: (path) => {
+        const file = files[path];
+        if (file === undefined) {
+          throw new Error(`no file ${path}`);
+        }
+        return file;
+      },
+      joins: () => [join(2_500, 2_500)],
+    };
+    const hevc: ClipInfo = { ...INFO, video_codec_string: "hvc1.1.6.L93.90" };
+    const video = new VideoSource(p1, hevc, media);
+    video.frameAt(at(0));
+    video.frameAt(at(600));
+    expect(FakeDecoder.made).toHaveLength(2);
+    const configs = FakeDecoder.made.map((d) => d.config as { codec?: string; description?: Uint8Array });
+    expect(configs.map((c) => c.codec)).toEqual(["hvc1.1.6.L93.90", "hvc1.1.6.L93.90"]);
+    expect(configs[0]?.description).toBe(hvcc1);
+    expect(configs[1]?.description).toBe(hvcc0);
+    video.close();
+  });
+});

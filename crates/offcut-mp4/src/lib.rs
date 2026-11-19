@@ -5,6 +5,8 @@
 pub mod boxes;
 pub mod colr;
 pub mod demux;
+// V6.3 (P233a): the decoder configuration, `avcC` or `hvcC`.
+pub mod decoder_config;
 mod edit_list;
 pub mod hevc;
 pub mod mux;

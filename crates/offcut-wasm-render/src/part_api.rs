@@ -7,6 +7,7 @@
 //! `remux_range`, which the demuxer reads as it reads a clip (TS §44.8).
 
 use js_sys::{Object, Reflect, Uint8Array};
+use offcut_mp4::decoder_config::video_decoder_config;
 use offcut_mp4::demux::Demuxer;
 use offcut_types::{Bytes, ErrorCode, TimeMs};
 use wasm_bindgen::JsValue;
@@ -23,6 +24,8 @@ pub struct PartDemuxer {
     demuxer: Demuxer<JsRandomAccess>,
     /// The bytes of the last sample read, kept so that each read does not allocate.
     sample: Vec<u8>,
+    /// V6.3 (P233a): the decoder configuration, `avcC` or `hvcC`, read once.
+    video_config: Option<Vec<u8>>,
 }
 
 /// Opens the part file behind `source`. A part file that does not open is a
@@ -34,7 +37,7 @@ pub fn open_part_demuxer(source: FileSystemSyncAccessHandle) -> Result<PartDemux
         .get_size()
         .map_err(|_| failure(ErrorCode::StorageIo, "Read"))?;
     let reader = JsRandomAccess::of(source, Bytes::new(size as u64));
-    let demuxer = Demuxer::open(reader).map_err(|error| {
+    let mut demuxer = Demuxer::open(reader).map_err(|error| {
         let code = if matches!(error, offcut_mp4::ContainerError::Io(_)) {
             ErrorCode::StorageIo
         } else {
@@ -42,17 +45,20 @@ pub fn open_part_demuxer(source: FileSystemSyncAccessHandle) -> Result<PartDemux
         };
         failure(code, container_error_name(error))
     })?;
+    let video_config = video_decoder_config(&mut demuxer);
     Ok(PartDemuxer {
         demuxer,
         sample: Vec::new(),
+        video_config,
     })
 }
 
 #[wasm_bindgen]
 impl PartDemuxer {
-    /// The raw `avcC` payload.
+    /// The decoder configuration: the raw `avcC`, or an HEVC part's `hvcC`
+    /// (V6.3, P233a).
     pub fn video_description(&self) -> Option<Vec<u8>> {
-        self.demuxer.video_decoder_description().map(<[u8]>::to_vec)
+        self.video_config.clone()
     }
 
     /// Whether the part's video says it is full-range (v2implementation D-70).
