@@ -4,6 +4,10 @@
 //! the binding takes no configuration (D-110). PCM crosses by copy.
 //! V6.2 (D-487): the levelled voice, `level_only`, and the program on a
 //! chosen voice, `assemble_voice`; the entries above are unchanged.
+//! V6.3 (§12.2, D-545, D-546, P229; additive): `silence_profile` of `out48`,
+//! `concat_parts` (a short's audio from its parts) and `assemble_cuts` (the
+//! program on a map with cuts, founder B3-Q1); the entries above are
+//! unchanged, so `assemble` still refuses a map that is not the identity.
 
 use std::cell::Cell;
 
@@ -13,6 +17,12 @@ use offcut_types::VoiceMode;
 use offcut_types::{ErrorCode, OutSpan, Sentence, TimeMap, Word};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
+
+// V6.3 (P229): what the short's entries add.
+use js_sys::Array;
+use offcut_dsp::PartPcm;
+use offcut_types::DurMs;
+use wasm_bindgen::JsCast;
 
 use crate::{failure, to_js};
 
@@ -121,6 +131,93 @@ pub fn assemble_voice(
     ])
 }
 
+/// V6.3 (D-545): the loudness of `out48` every 10 ms, in dB of full scale
+/// (`SilenceProfile.rms_db_10ms`), in a buffer of its own. Not stored: the
+/// page recomputes it from `out48` when it needs it again.
+#[wasm_bindgen]
+pub fn silence_profile(out48: &[f32]) -> Float32Array {
+    Float32Array::from(offcut_dsp::silence_profile(out48).rms_db_10ms.as_slice())
+}
+
+/// V6.3 (§12.2, D-546): a short's audio from its parts, `sum(body)` samples,
+/// faded over `xfade_ms` at each join (`concat_parts`). `parts` is an array
+/// of `{ pcm48: Float32Array, head, body, tail }`, counts in samples, with
+/// `head + body + tail === pcm48.length`; anything else is `E_INTERNAL`
+/// `Parts`. The answer has a buffer of its own, so the worker can transfer it.
+#[wasm_bindgen]
+pub fn concat_parts(parts: &Array, xfade_ms: u32) -> Result<Float32Array, JsValue> {
+    let mut decoded: Vec<(Vec<f32>, [usize; 3])> = Vec::with_capacity(parts.length() as usize);
+    for part in parts.iter() {
+        let pcm48 = Reflect::get(&part, &JsValue::from_str("pcm48"))
+            .ok()
+            .and_then(|value| value.dyn_into::<Float32Array>().ok())
+            .ok_or_else(|| failure(ErrorCode::Internal, "Parts"))?;
+        let count = |name: &str| {
+            Reflect::get(&part, &JsValue::from_str(name))
+                .ok()
+                .and_then(|value| value.as_f64())
+                .and_then(sample_count)
+                .ok_or_else(|| failure(ErrorCode::Internal, "Parts"))
+        };
+        let counts = [count("head")?, count("body")?, count("tail")?];
+        decoded.push((pcm48.to_vec(), counts));
+    }
+    let parts = part_pcm(&decoded).ok_or_else(|| failure(ErrorCode::Internal, "Parts"))?;
+    let out = offcut_dsp::concat_parts(&parts, DurMs::new(xfade_ms));
+    Ok(Float32Array::from(out.as_slice()))
+}
+
+/// A count of samples as JavaScript gives it: a whole number, not negative.
+fn sample_count(value: f64) -> Option<usize> {
+    let whole = value.is_finite() && value >= 0.0 && value.fract() == 0.0;
+    whole.then_some(value as usize)
+}
+
+/// The parts as `concat_parts` reads them, when each one's counts add up to
+/// its samples.
+fn part_pcm(decoded: &[(Vec<f32>, [usize; 3])]) -> Option<Vec<PartPcm<'_>>> {
+    decoded
+        .iter()
+        .map(|(pcm48, [head, body, tail])| {
+            let total = head.checked_add(*body)?.checked_add(*tail)?;
+            (total == pcm48.len()).then_some(PartPcm {
+                pcm48,
+                head: *head,
+                body: *body,
+                tail: *tail,
+            })
+        })
+        .collect()
+}
+
+/// V6.3 (founder B3-Q1, D-510): `assemble_voice` through `assemble_cuts`, so
+/// a map with cuts is spliced (each join faded over `CUT_XFADE`); on the
+/// identity map the answer is `assemble_voice`'s. Answers as it does.
+#[wasm_bindgen]
+pub fn assemble_cuts(
+    voice48: &[f32],
+    voice: JsValue,
+    time_map: JsValue,
+    speech: JsValue,
+) -> Result<JsValue, JsValue> {
+    let voice: VoiceMode =
+        serde_wasm_bindgen::from_value(voice).map_err(|_| failure(ErrorCode::Internal, "Voice"))?;
+    let map: TimeMap = serde_wasm_bindgen::from_value(time_map)
+        .map_err(|_| failure(ErrorCode::Internal, "TimeMap"))?;
+    let speech: Vec<OutSpan> = serde_wasm_bindgen::from_value(speech)
+        .map_err(|_| failure(ErrorCode::Internal, "Speech"))?;
+    let program = offcut_dsp::assemble_cuts(voice48, &map, &speech, None, &ProgramConfig { voice })
+        .map_err(|error| failure(ErrorCode::Dsp, dsp_detail(error)))?;
+    let prog48 = Float32Array::from(program.samples.as_slice());
+    object(&[
+        ("prog48", prog48.into()),
+        (
+            "loudness",
+            JsValue::from_f64(f64::from(program.loudness.get())),
+        ),
+    ])
+}
+
 /// The variant's name: the `detail` of an `E_DSP` failure.
 fn dsp_detail(error: DspError) -> &'static str {
     match error {
@@ -163,5 +260,24 @@ mod tests {
         assert_eq!(dsp_detail(DspError::Empty), "Empty");
         assert_eq!(dsp_detail(DspError::NonFinite), "NonFinite");
         assert_eq!(dsp_detail(DspError::Unsupported), "Unsupported");
+    }
+
+    #[test]
+    fn a_sample_count_is_a_whole_number_not_negative() {
+        assert_eq!(sample_count(0.0), Some(0));
+        assert_eq!(sample_count(1_440.0), Some(1_440));
+        for bad in [-1.0, 0.5, f64::NAN, f64::INFINITY] {
+            assert_eq!(sample_count(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn parts_whose_counts_do_not_add_up_are_refused() {
+        let good = (vec![0.0f32; 10], [2, 6, 2]);
+        let parts = part_pcm(std::slice::from_ref(&good)).unwrap_or_default();
+        assert_eq!(parts.len(), 1);
+        assert_eq!((parts[0].head, parts[0].body, parts[0].tail), (2, 6, 2));
+        let short = (vec![0.0f32; 9], [2, 6, 2]);
+        assert!(part_pcm(&[good, short]).is_none());
     }
 }

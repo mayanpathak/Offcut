@@ -34,6 +34,8 @@ import type {
 import type { Entry, RouteFlags, RouteReject, SourceErrorCode, SourceInfo } from "../gen/domain";
 // V6.2 (D-487): the voice a program is assembled on.
 import type { VoiceMode } from "../gen/domain";
+// V6.3 (§12.2, P229): the short's types.
+import type { Bytes, PartFile, SourceSpan } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -94,6 +96,23 @@ export interface MediaWorkerApi {
     info: SourceInfo;
     fromSeconds: number;
   }): Promise<{ done: true; levelP95: number } | SourceFailed>;
+  /**
+   * V6.3 (§11.3, D-549, DECLARED CHANGE, additive): `span` of `file`, widened
+   * by `handle`, copied without re-encoding into the short's part file
+   * `part` (`paths.clipPart`), read in place through the same reader as
+   * `routeFile`. A source that cannot be read is a value; a copy that cannot
+   * be made fails `E_MUX`, a full disk `E_STORAGE_QUOTA`, and nothing of it
+   * stays.
+   */
+  remuxRange(p: {
+    file: Blob;
+    span: SourceSpan;
+    handle: DurMs;
+    clipId: ClipId;
+    part: number;
+  }): Promise<{ file: PartFile; bytes: Bytes } | SourceFailed>;
+  /** V6.3 (D-539): the `SourceInfo` of `file`, read in place; `null` without a video and an audio track. */
+  sourceInfo(p: { file: Blob }): Promise<{ info: SourceInfo | null } | { rejected: RejectReason } | SourceFailed>;
 }
 
 /** V6.1: a long source's id (a UUID); `persistence/schema.ts` declares the same brand. */
@@ -134,6 +153,9 @@ export type WindowWord = { text: string; startMs: number; endMs: number; confide
 
 // The audio worker has no method that detects silence or plans a cut. Only
 // `assemble` applies a time map, and in V4 the only map is the identity.
+// V6.3 (§12.2, DECLARED CHANGE, additive): `silenceProfile` measures the
+// voice for the render worker's `buildTimeMap`, which plans the cuts;
+// `assembleCuts` applies a map with cuts; `concatParts` joins a short's parts.
 export interface AudioWorkerApi {
   /**
    * `out48` is kept in the worker; `out48.length === pcm48.length`. V6.2
@@ -160,7 +182,37 @@ export interface AudioWorkerApi {
     timeMap: TimeMap;
     speech: OutSpan[];
   }): Promise<{ prog48: Float32Array; loudness: Lufs }>;
+  /**
+   * V6.3 (D-545): the loudness of `out48` every 10 ms in dBFS
+   * (`SilenceProfile.rms_db_10ms`). `out48` is copied in and not kept; the
+   * profile is transferred out.
+   */
+  silenceProfile(p: { out48: Float32Array }): Promise<{ silence: Float32Array }>;
+  /**
+   * V6.3 (D-546): a short's audio from its parts' decoded regions, the
+   * bodies end to end, faded over `xfade` at each join; `pcm48` is
+   * transferred out and the worker keeps nothing.
+   */
+  concatParts(p: { parts: PartPcm[]; xfade: DurMs }): Promise<{ pcm48: Float32Array }>;
+  /**
+   * V6.3 (founder B3-Q1, D-510): `assembleVoice` on a map with cuts (each
+   * join faded over `CUT_XFADE`); on the identity map it answers as
+   * `assembleVoice`. `voice48` is transferred in and `prog48` out.
+   */
+  assembleCuts(p: {
+    voice48: Float32Array;
+    voice: VoiceMode;
+    timeMap: TimeMap;
+    speech: OutSpan[];
+  }): Promise<{ prog48: Float32Array; loudness: Lufs }>;
 }
+
+/**
+ * V6.3 (D-546): one part's decoded audio, mono 48 kHz: `head` samples before
+ * the part, `body` inside it, `tail` after it; `head + body + tail ===
+ * pcm48.length`.
+ */
+export type PartPcm = { pcm48: Float32Array; head: number; body: number; tail: number };
 
 export interface RenderWorkerApi {
   openSession(p: { clipId: ClipId; clipInfo: ClipInfo }): Promise<void>;

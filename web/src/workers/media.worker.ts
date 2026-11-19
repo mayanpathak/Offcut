@@ -15,6 +15,10 @@ import { type PcmFile, SourceAudioError, writeWholePcm16 } from "./media/audio-r
 import { fileRandomAccess, SourceReadError } from "./media/file-random-access";
 import type { SourceFailed, SourceId } from "./protocol";
 import { CANCELLED, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
+// V6.3 (§12.2, P229): a short's part files.
+import type { DurMs, PartFile, SourceSpan } from "../gen/domain";
+import type { PartSink } from "../wasm/load-core";
+import { OpfsSink } from "./render/opfs-sink";
 
 type Probed = { ok: ClipInfo } | { rejected: RejectReason };
 
@@ -334,12 +338,87 @@ async function extractSourcePcm16(
   }
 }
 
+/** A storage failure as the failure a handler throws; anything else as it was. */
+function storageFailure(thrown: unknown): unknown {
+  if (thrown instanceof OpfsError) {
+    const detail = thrown.cause instanceof Error ? thrown.cause.name : thrown.name;
+    return new WorkerFailure(thrown.kind === "quota" ? "E_STORAGE_QUOTA" : "E_STORAGE_IO", detail);
+  }
+  return thrown;
+}
+
+/**
+ * V6.3 (§11.3, D-549): `span` of `file`, widened by `handle`, copied into the
+ * short's part file `part` through the reader `routeFile` uses, in writes of
+ * at most 8 MiB. The file is complete when this answers; after any failure
+ * nothing of it stays. A source that cannot be read is a value.
+ */
+async function remuxRange(p: {
+  file: Blob;
+  span: SourceSpan;
+  handle: DurMs;
+  clipId: ClipId;
+  part: number;
+}): Promise<{ file: PartFile; bytes: Bytes } | SourceFailed> {
+  const core = await loadCore();
+  const path = paths.clipPart(p.clipId, p.part);
+  let opfs: OpfsSink;
+  try {
+    opfs = await OpfsSink.open(path);
+  } catch (thrown) {
+    throw storageFailure(thrown);
+  }
+  // The module sees a failed write as `Write`; the storage error is kept here.
+  let writeFailure: unknown;
+  const sink: PartSink = {
+    writeAt(offset, data) {
+      try {
+        opfs.writeAt(offset, data);
+      } catch (thrown) {
+        writeFailure = thrown;
+        throw thrown;
+      }
+    },
+  };
+  try {
+    const copy = core.remuxRange(fileRandomAccess(p.file), p.span, p.handle, sink);
+    await opfs.close();
+    return { file: { covers: copy.covers, starts_at: copy.starts_at, path }, bytes: copy.bytes };
+  } catch (thrown) {
+    await opfs.abort();
+    const failed = asSourceFailed(thrown);
+    if (failed !== undefined) {
+      return failed;
+    }
+    throw storageFailure(writeFailure ?? thrown);
+  }
+}
+
+/** V6.3 (D-539): the `SourceInfo` of `file`, read in place. */
+async function sourceInfo(p: { file: Blob }): Promise<{ info: SourceInfo | null } | { rejected: RejectReason } | SourceFailed> {
+  const core = await loadCore();
+  try {
+    return { info: core.sourceInfo(fileRandomAccess(p.file)) };
+  } catch (thrown) {
+    if (typeof thrown === "object" && thrown !== null && "rejected" in thrown) {
+      return thrown as { rejected: RejectReason };
+    }
+    const failed = asSourceFailed(thrown);
+    if (failed !== undefined) {
+      return failed;
+    }
+    throw thrown;
+  }
+}
+
 const handlers: Handlers<MediaWorkerApi> = {
   importAndProbe,
   extractAudio,
   routeFile,
   importAndRoute,
   extractSourcePcm16,
+  remuxRange,
+  sourceInfo,
 };
 
 serveWorker(handlers, { stage: "import", oneWay: [], duringPreview: [] });

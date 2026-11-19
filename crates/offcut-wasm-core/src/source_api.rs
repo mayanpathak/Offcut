@@ -9,6 +9,12 @@
 //! `VideoDetail`, so the same call serves the clip page's OPFS handle and the
 //! long page's reader; and a source opens with `Demuxer::open_source`, which
 //! expands 45 minutes of samples (`open` stops at 20,000, D-60).
+//!
+//! V6.3 (§12.2, D-549, P229; additive): `remux_range` copies a range of a
+//! source through the same reader into any object with `writeAt(offset,
+//! data)` (the media worker's OPFS sink), so the code V6.4 runs on a dropped
+//! 45-minute file is the code V6.3 tests; `source_info` describes a source
+//! read the same way.
 
 use js_sys::{Object, Reflect, Uint8Array};
 use offcut_dsp::resample::StreamResampler;
@@ -24,6 +30,14 @@ use offcut_types::{
 use serde::Serialize;
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
+
+// V6.3 (P229): what `remux_range` and `source_info` add.
+use js_sys::Function;
+use offcut_mp4::mux::MuxSink;
+use offcut_mp4::remux::{PartFileInfo, RemuxError};
+use offcut_mp4::route::source_info as describe;
+use offcut_types::{DurMs, ErrorCode, SourceMs, SourceSpan};
+use wasm_bindgen::JsCast;
 
 use crate::{to_js, to_plain};
 
@@ -66,6 +80,106 @@ impl RandomAccess for ReaderAccess {
         }
         bytes.copy_to(buf);
         Ok(())
+    }
+}
+
+/// The reader of `reader`, its size checked, as `open_demuxer_reader` checks it.
+fn access(reader: JsByteReader) -> Result<ReaderAccess, JsValue> {
+    let size = reader.size();
+    if !size.is_finite() || size < 0.0 {
+        return Err(source_failure(SourceErrorCode::SourceRead, "Size"));
+    }
+    Ok(ReaderAccess {
+        reader,
+        len: Bytes::new(size as u64),
+    })
+}
+
+/// The object a part file is written through: its `writeAt(offset, data)`.
+struct JsMuxSink {
+    sink: JsValue,
+    write_at: Function,
+}
+
+impl MuxSink for JsMuxSink {
+    /// A throw of `writeAt` is a write that failed; the caller keeps what it threw.
+    fn write_at(&mut self, offset: Bytes, data: &[u8]) -> Result<(), IoError> {
+        let offset = JsValue::from_f64(offset.get() as f64);
+        let data = Uint8Array::from(data);
+        self.write_at
+            .call2(&self.sink, &offset, &data)
+            .map(|_| ())
+            .map_err(|_| IoError::Write)
+    }
+}
+
+/// What `remux_range` answers: `PartFileInfo`, as the media worker reads it.
+#[derive(Debug, PartialEq, Serialize)]
+struct PartFileValue {
+    covers: SourceSpan,
+    starts_at: SourceMs,
+    bytes: Bytes,
+}
+
+impl From<PartFileInfo> for PartFileValue {
+    fn from(info: PartFileInfo) -> Self {
+        PartFileValue {
+            covers: info.covers,
+            starts_at: info.starts_at,
+            bytes: info.bytes,
+        }
+    }
+}
+
+/// A copy that failed: the source cannot be read (`E_SOURCE_READ` `Read`), or
+/// the copy cannot be made (`E_MUX`, named by the variant; a `Write` is the
+/// sink's, whose own error the media worker kept).
+fn remux_failure(error: RemuxError) -> JsValue {
+    match error {
+        RemuxError::Read => source_failure(SourceErrorCode::SourceRead, "Read"),
+        RemuxError::Codec => crate::failure(ErrorCode::Mux, "Codec"),
+        RemuxError::NoSyncSample => crate::failure(ErrorCode::Mux, "NoSyncSample"),
+        RemuxError::Write => crate::failure(ErrorCode::Mux, "Write"),
+    }
+}
+
+/// V6.3 (§11.3, D-549): `span` of the source behind `reader`, widened by
+/// `handle_ms` each side, copied without re-encoding into `sink` (an object
+/// with `writeAt(offset, data)`), `moov` first, in writes of at most 8 MiB.
+/// Answers `{ covers, starts_at, bytes }`. `span` is a `SourceSpan`.
+#[wasm_bindgen]
+pub fn remux_range(
+    reader: JsByteReader,
+    span: JsValue,
+    handle_ms: u32,
+    sink: JsValue,
+) -> Result<JsValue, JsValue> {
+    let span: SourceSpan = serde_wasm_bindgen::from_value(span)
+        .map_err(|_| crate::failure(ErrorCode::Internal, "Span"))?;
+    let write_at = Reflect::get(&sink, &JsValue::from_str("writeAt"))
+        .ok()
+        .and_then(|value| value.dyn_into::<Function>().ok())
+        .ok_or_else(|| crate::failure(ErrorCode::Internal, "Sink"))?;
+    let mut source = access(reader)?;
+    let mut out = JsMuxSink { sink, write_at };
+    let info = offcut_mp4::remux::remux_range(&mut source, span, DurMs::new(handle_ms), &mut out)
+        .map_err(remux_failure)?;
+    to_js(&PartFileValue::from(info))
+}
+
+/// V6.3 (D-539): the `SourceInfo` of the file behind `reader`, read in place;
+/// `null` when it has no video or no audio track to describe. Throws as
+/// `open_demuxer_reader` does for a file that does not open.
+#[wasm_bindgen]
+pub fn source_info(reader: JsByteReader) -> Result<JsValue, JsValue> {
+    let source = access(reader)?;
+    let size = source.len;
+    let mut demuxer = Demuxer::open_source(source).map_err(open_failure)?;
+    let probed = probe(&demuxer, size);
+    let detail = video_detail(&mut demuxer);
+    match describe(&probed, &detail) {
+        Some(info) => to_js(&info),
+        None => Ok(JsValue::NULL),
     }
 }
 
@@ -292,6 +406,22 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&hdr).unwrap(),
             r#"{"rejected":"REJECT_HDR"}"#
+        );
+    }
+
+    #[test]
+    fn a_part_file_serializes_as_the_media_worker_reads_it() {
+        let info = PartFileInfo {
+            covers: SourceSpan {
+                start: SourceMs::new(8_000),
+                end: SourceMs::new(15_040),
+            },
+            starts_at: SourceMs::new(8_000),
+            bytes: Bytes::new(1_234),
+        };
+        assert_eq!(
+            serde_json::to_string(&PartFileValue::from(info)).unwrap(),
+            r#"{"covers":{"start":8000,"end":15040},"starts_at":8000,"bytes":1234}"#
         );
     }
 }

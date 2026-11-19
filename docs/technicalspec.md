@@ -896,6 +896,8 @@ offcut/
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients
 │   │   │   ├── media.worker.ts
+│   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
+│   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
 │   │   │   ├── media/import.ts
 │   │   │   ├── media/audio-decode.ts
 │   │   │   ├── media/file-random-access.ts  (V6.1) a dropped File read in place: 1 MiB blocks, 8 kept (v6.1implementation D-400)
@@ -913,6 +915,7 @@ offcut/
 │   │   │   ├── asr/vision-runtime.ts      (V6.5) the face detector session (DC-10)
 │   │   │   ├── asr/person-runtime.ts      (V6.11) the person-matte session (DC-10)
 │   │   │   ├── audio.worker.ts
+│   │   │   ├── audio.worker.test.ts   (V6.3) silenceProfile, concatParts, assembleCuts through serveWorker on the real core module
 │   │   │   ├── render.worker.ts
 │   │   │   ├── render/video-source.ts       demux + VideoDecoder + frame queue
 │   │   │   ├── render/video-source.test.ts  the decoder while a call holds the session (v5implementation D-240)

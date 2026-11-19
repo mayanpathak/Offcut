@@ -23,6 +23,8 @@ import {
   type Word,
 } from "../gen/domain";
 import type { Entry, RouteFlags, RouteReject, SourceInfo, VideoDetail } from "../gen/domain";
+// V6.3 (§12.2, P229): the types of the short's entries.
+import type { DurMs, SourceMs, SourceSpan } from "../gen/domain";
 import initCore, {
   assemble,
   assemble_voice,
@@ -41,6 +43,8 @@ import initCore, {
   run_chain,
   Sha256Stream,
 } from "./pkg/core/offcut_core";
+// V6.3 (§12.2, P229): additive entries.
+import { assemble_cuts, concat_parts, remux_range, silence_profile, source_info } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -96,6 +100,19 @@ export type CoreStreamResampler = {
 export type Routed = { clip: ClipInfo } | { long: SourceInfo } | { rejected: RouteReject };
 
 /**
+ * V6.3 (D-546): one part's decoded audio for `concatParts`, mono 48 kHz:
+ * `head` samples before the part, `body` inside it, `tail` after it, with
+ * `head + body + tail === pcm48.length`.
+ */
+export type PartPcm = { pcm48: Float32Array; head: number; body: number; tail: number };
+
+/** V6.3 (§11.3): what `remuxRange` writes a part file through; a throw is a failed write. */
+export type PartSink = { writeAt(offset: Bytes, data: Uint8Array): void };
+
+/** V6.3 (§11.3): what a part file holds: the source range it covers, the source time of its first frame, its size. */
+export type PartCopy = { covers: SourceSpan; starts_at: SourceMs; bytes: Bytes };
+
+/**
  * What the module offers. A rejection is a value; a failure is thrown as the
  * plain object `{ code, detail }` the module made (TS §11.1, §11.3).
  */
@@ -140,6 +157,31 @@ export type CoreApi = {
   routeProbe(probe: ProbeInfo, detail: VideoDetail, decodeSupported: boolean, entry: Entry, flags: RouteFlags): Routed;
   /** V6.1: a resampler fed in pieces. Throws `E_SOURCE_AUDIO` for a rate of 0. */
   newStreamResampler(from: Hz, to: Hz): CoreStreamResampler;
+  /** V6.3 (D-545): the loudness of `out48` every 10 ms in dBFS (`SilenceProfile.rms_db_10ms`), in a buffer of its own. */
+  silenceProfile(out48: Float32Array): Float32Array<ArrayBuffer>;
+  /**
+   * V6.3 (D-546): a short's audio from its parts, `sum(body)` samples, faded
+   * over `xfade` at each join. Parts whose counts do not add up are thrown
+   * as `E_INTERNAL` `Parts`.
+   */
+  concatParts(parts: readonly PartPcm[], xfade: DurMs): Float32Array<ArrayBuffer>;
+  /** V6.3 (founder B3-Q1): `assembleVoice` through `assemble_cuts`: a map with cuts is spliced; the identity is `assembleVoice`'s. */
+  assembleCuts(
+    voice48: Float32Array,
+    voice: VoiceMode,
+    timeMap: TimeMap,
+    speech: readonly OutSpan[],
+  ): { prog48: Float32Array<ArrayBuffer>; loudness: Lufs };
+  /**
+   * V6.3 (§11.3, D-549): `span` of the file behind `reader`, widened by
+   * `handle`, copied into `sink` without re-encoding. Throws
+   * `E_SOURCE_READ` `Read` when the source cannot be read, `E_MUX` named by
+   * the reason when the copy cannot be made (`Codec`, `NoSyncSample`,
+   * `Write`).
+   */
+  remuxRange(reader: ByteReader, span: SourceSpan, handle: DurMs, sink: PartSink): PartCopy;
+  /** V6.3 (D-539): the `SourceInfo` of the file behind `reader`, read in place; `null` without a video and an audio track. */
+  sourceInfo(reader: ByteReader): SourceInfo | null;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -279,6 +321,12 @@ const api: CoreApi = {
   routeProbe: (probe, detail, decodeSupported, entry, flags) =>
     route_probe(probe, detail, decodeSupported, entry, flags) as Routed,
   newStreamResampler: (from, to) => wrapResampler(new StreamResampler(from, to)),
+  silenceProfile: (out48) => silence_profile(out48) as Float32Array<ArrayBuffer>,
+  concatParts: (parts, xfade) => concat_parts([...parts], xfade) as Float32Array<ArrayBuffer>,
+  assembleCuts: (voice48, voice, timeMap, speech) =>
+    assemble_cuts(voice48, voice, timeMap, [...speech]) as { prog48: Float32Array<ArrayBuffer>; loudness: Lufs },
+  remuxRange: (reader, span, handle, sink) => remux_range(reader, span, handle, sink) as PartCopy,
+  sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
 };
 
 /**
