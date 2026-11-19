@@ -5,15 +5,18 @@
 //! Video: from the sync sample at or before `span.start − handle`, in decode
 //! order, to the last sample shown at or before `span.end + handle`; every
 //! sample a B-frame of the range depends on lies between, so the copy
-//! decodes. Its tables are rebuilt in the source's timescale (`ctts` when
+//! decodes. A frame decoded after the first sync sample but shown before it
+//! (an open GOP's leading picture, as HEVC's RASL after a CRA) is left out:
+//! it needs the GOP before, and no later frame depends on it (P228). Its tables are rebuilt in the source's timescale (`ctts` when
 //! samples are shown out of decode order), and its edit list starts it at
-//! the first sync sample's composition time. Audio (P227: AAC over the
-//! copied range; P228 adds `AAC_PREROLL`) gets an edit list that lines it up
-//! with the video. Each track's `stsd` is the source's, byte for byte, and
-//! the video `tkhd` keeps the source's matrix, so codec configuration,
-//! rotation and colour carry over (D-512). Samples are copied in batches of
-//! at most `COPY_BATCH` bytes through the source's reader, never the whole
-//! part in memory (D-549). H.264 only in P227; HEVC is P228's.
+//! the first sync sample's composition time. Audio: the AAC samples over the
+//! copied range plus `AAC_PREROLL` before it (P228), with an edit list that
+//! lines it up with the video, so the pre-roll samples sit before the part's
+//! time 0 and a decoder primes on them. Each track's `stsd` is the source's,
+//! byte for byte, and the video `tkhd` keeps the source's matrix, so codec
+//! configuration (`avcC` or `hvcC`), rotation and colour carry over (D-512).
+//! Samples are copied in batches of at most `COPY_BATCH` bytes through the
+//! source's reader, never the whole part in memory (D-549).
 
 use offcut_types::{Bytes, DurMs, SourceMs, SourceSpan};
 
@@ -28,6 +31,12 @@ use crate::sample_table::Sample;
 /// The most bytes held in memory while samples are copied (§11.3).
 pub const COPY_BATCH: usize = 8 * 1024 * 1024;
 
+/// The audio copied before a part's first frame, so the first AAC frame that
+/// sounds at the part's time 0 decodes in full (TS §44.8). The same value as
+/// the client's `AAC_PREROLL_MS` (`audio-region.ts`), which starts a decode
+/// that far before a region; a test holds the two equal.
+pub const AAC_PREROLL: DurMs = DurMs::new(100);
+
 /// What a part file holds: the source range every frame of it covers, the
 /// source time of its first presented frame (its time 0), and its size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,7 +50,7 @@ pub struct PartFileInfo {
 pub enum RemuxError {
     /// The source could not be read or parsed, or its tables are too long.
     Read,
-    /// A codec this version does not copy (P227: H.264 video, AAC audio).
+    /// A codec this version does not copy (H.264 or HEVC video, AAC audio).
     Codec,
     /// The video track has no sync sample.
     NoSyncSample,
@@ -49,10 +58,26 @@ pub enum RemuxError {
     Write,
 }
 
-/// One track's choice: the samples copied (decode order) and their times.
+/// The audio samples copied, `first..=last` in decode order.
 struct Chosen {
     first: usize,
     last: usize,
+}
+
+/// The video samples copied, in decode order: from the sync sample `first`
+/// to `last`, less `first`'s leading pictures (P228).
+struct ChosenVideo {
+    copied: Vec<usize>,
+}
+
+impl ChosenVideo {
+    fn first(&self) -> usize {
+        self.copied.first().copied().unwrap_or(0)
+    }
+
+    fn last(&self) -> usize {
+        self.copied.last().copied().unwrap_or(0)
+    }
 }
 
 /// `span` of `src`, widened by `handle` each side, copied into `out` (§11.3).
@@ -65,7 +90,7 @@ pub fn remux_range(
     let file_len = src.len();
     let mut demux = Demuxer::open_source(src).map_err(|_| RemuxError::Read)?;
     let video = demux.video().ok_or(RemuxError::Read)?;
-    if !matches!(&video.entry.fourcc, b"avc1" | b"avc3") {
+    if !matches!(&video.entry.fourcc, b"avc1" | b"avc3" | b"hvc1" | b"hev1") {
         return Err(RemuxError::Codec);
     }
     let audio = demux.audio().ok_or(RemuxError::Codec)?;
@@ -85,8 +110,8 @@ pub fn remux_range(
     let lo = i64::from(span.start.get().saturating_sub(handle.get())) * 1_000;
     let hi = i64::from(span.end.get().saturating_add(handle.get())) * 1_000;
     let v = choose_video(&vmeta, lo, hi)?;
-    let start_us = vmeta.get(v.first).map_or(0, |m| m.pts.get());
-    let reaches_end = v.last + 1 == vmeta.len();
+    let start_us = vmeta.get(v.first()).map_or(0, |m| m.pts.get());
+    let reaches_end = v.last() + 1 == vmeta.len();
     let end_us = covered_until(&vmeta, &v);
     let covers_start = u32::try_from(start_us.max(0) / 1_000).unwrap_or(u32::MAX);
     // As read (P227, founder B4-Q10): a copy that reaches the source's last
@@ -99,8 +124,9 @@ pub fn remux_range(
     };
     let shown = covers_end.saturating_sub(covers_start);
 
-    // The audio over the same range.
-    let a = choose_audio(&ameta, start_us, i64::from(covers_end) * 1_000);
+    // The audio over the same range, from `AAC_PREROLL` before it (P228).
+    let preroll_us = i64::from(AAC_PREROLL.get()) * 1_000;
+    let a = choose_audio(&ameta, start_us - preroll_us, i64::from(covers_end) * 1_000);
 
     let video_out = video_track(
         &video_raw,
@@ -162,7 +188,7 @@ pub fn remux_range(
         batch: Vec::new(),
         sample: Vec::new(),
     };
-    for i in v.first..=v.last {
+    for &i in &v.copied {
         let index = u32::try_from(i).map_err(|_| RemuxError::Read)?;
         demux
             .read_video_sample(index, &mut copier.sample)
@@ -207,35 +233,40 @@ fn metas<R: RandomAccess>(
 
 /// The video samples to copy: from the last sync sample shown at or before
 /// `lo` (the first sync sample when none is), in decode order, to the last
-/// sample shown at or before `hi`.
-fn choose_video(meta: &[SampleMeta], lo: i64, hi: i64) -> Result<Chosen, RemuxError> {
+/// sample shown at or before `hi`, less the frames shown before that sync
+/// sample (its leading pictures; they are outside the copy's range).
+fn choose_video(meta: &[SampleMeta], lo: i64, hi: i64) -> Result<ChosenVideo, RemuxError> {
     let first = meta
         .iter()
         .rposition(|m| m.is_keyframe && m.pts.get() <= lo)
         .or_else(|| meta.iter().position(|m| m.is_keyframe))
         .ok_or(RemuxError::NoSyncSample)?;
+    let sync_pts = meta.get(first).map_or(0, |m| m.pts.get());
     let last = meta
         .get(first..)
         .unwrap_or_default()
         .iter()
         .rposition(|m| m.pts.get() <= hi)
         .map_or(first, |i| first + i);
-    Ok(Chosen { first, last })
+    let copied = (first..=last)
+        .filter(|&i| i == first || meta.get(i).is_some_and(|m| m.pts.get() >= sync_pts))
+        .collect();
+    Ok(ChosenVideo { copied })
 }
 
 /// Until when every frame shown from the first copied one is in the copy:
 /// the earliest frame decoded after the copy, or the end of the latest one
 /// copied, whichever is sooner.
-fn covered_until(meta: &[SampleMeta], v: &Chosen) -> i64 {
-    let copied_end = meta
-        .get(v.first..=v.last)
-        .unwrap_or_default()
+fn covered_until(meta: &[SampleMeta], v: &ChosenVideo) -> i64 {
+    let copied_end = v
+        .copied
         .iter()
+        .filter_map(|&i| meta.get(i))
         .map(|m| m.pts.get() + m.duration.get())
         .max()
         .unwrap_or(0);
     let next_shown = meta
-        .get(v.last + 1..)
+        .get(v.last() + 1..)
         .unwrap_or_default()
         .iter()
         .map(|m| m.pts.get())
@@ -255,13 +286,18 @@ fn choose_audio(meta: &[SampleMeta], from: i64, until: i64) -> Option<Chosen> {
 /// never negative, and an edit that starts at the first sync sample.
 fn video_track(
     raw: &[Sample],
-    v: &Chosen,
+    v: &ChosenVideo,
     stsd: Result<Vec<u8>, crate::ContainerError>,
     tkhd: crate::boxes::Tkhd,
     timescale: u32,
     shown: u32,
 ) -> Result<TrackOut, RemuxError> {
-    let copied = raw.get(v.first..=v.last).ok_or(RemuxError::Read)?;
+    let copied: Vec<Sample> = v
+        .copied
+        .iter()
+        .map(|&i| raw.get(i).copied())
+        .collect::<Option<_>>()
+        .ok_or(RemuxError::Read)?;
     let offset = |s: &Sample| s.pts - s.dts;
     let least = copied.iter().map(offset).min().unwrap_or(0).min(0);
     let offsets: Vec<u32> = copied
@@ -270,12 +306,22 @@ fn video_track(
         .collect();
     let in_order = offsets.iter().all(|o| *o == 0);
     let sync: Vec<u32> = (1u32..)
-        .zip(copied)
+        .zip(&copied)
         .filter(|(_, s)| s.keyframe)
         .map(|(n, _)| n)
         .collect();
     let all_sync = sync.len() == copied.len();
     let media_time = copied.first().map_or(0, |s| offset(s) - least);
+    // Each sample lasts until the next copied one is decoded (the last as in
+    // the source), so a left-out leading picture moves no presentation time.
+    let durations = copied
+        .iter()
+        .zip(copied.iter().skip(1).map(Some).chain([None]))
+        .map(|(s, next)| match next {
+            Some(n) => u32::try_from(n.dts - s.dts).unwrap_or(u32::MAX),
+            None => s.duration,
+        })
+        .collect();
     let size = |fixed: u32| u16::try_from(fixed >> 16).unwrap_or(u16::MAX);
     Ok(TrackOut {
         handler: *b"vide",
@@ -283,7 +329,7 @@ fn video_track(
         matrix: tkhd.matrix,
         size: Some((size(tkhd.width), size(tkhd.height))),
         timescale,
-        durations: copied.iter().map(|s| s.duration).collect(),
+        durations,
         offsets: (!in_order).then_some(offsets),
         sync: (!all_sync).then_some(sync),
         sizes: copied.iter().map(|s| s.size).collect(),

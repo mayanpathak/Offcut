@@ -3282,3 +3282,36 @@ Cases:
 **Tooscut.** `video-frame-loader.ts` `detectRotationMismatch`, `sampleToBitmap`, the `needsRotationFix` comments; `DESIGN.md` "Export Pipeline". Not adopted, as the plan expected: Tooscut has no remux. Its rotation fix-up guards a decoder that ignores the container's matrix, while we copy the matrix (`tkhd_with_matrix`) and our probe and renderer apply it. Its export writes `moov` after `mdat`, and ours writes `moov` first, sizes known from the source's `stsz`.
 
 **Batch.** B4; pre-answers used: B4-Q10 (end covered to the source's duration), B4-Q11 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: B5 (P228, push 2).
+
+## Entry 103 - 2026-11-19 - P228: HEVC, AAC pre-roll and shared part files (batch B5)
+
+**What.** `offcut-mp4/src/remux.rs` (P227's, plan §11.3, TS §44.8, D-512, D-549) now copies HEVC and the audio pre-roll.
+- **HEVC.** `hvc1` and `hev1` are copied as `avc1`/`avc3` are: the source's `stsd` (with its `hvcC`) byte for byte, so the codec string carries over. Any other video codec is still `Codec`.
+- **AAC pre-roll.** New `pub const AAC_PREROLL: DurMs = 100 ms` (TS §44.8; the client's `AAC_PREROLL_MS` in `audio-region.ts`, the same value, held equal by a test that reads that file). The audio copied runs from the AAC frame sounding at `covers.start − AAC_PREROLL` (the source's first frame when none is) to the last sounding before `covers.end`. The audio edit list starts at `covers.start`, so the pre-roll frames sit before the part's time 0 (about −100 ms) and a decoder primes on them. Plan §11.3 writes `[start − handle − AAC_PREROLL, …]`; the copy measures from `covers.start` (the sync sample at or before `start − handle`), which holds that range and lines the pre-roll up with the first frame shown.
+- **Open GOP (found while testing HEVC).** `rej_hevc.mov`'s keyframe at 1 s is a CRA: the two frames decoded after it are shown before it (0.933 and 0.967 s) and need the GOP before. P227's copy took them, and since the demuxer puts a file's time 0 at its earliest frame, the part's time 0 was the 0.933 s frame. The copy now leaves out every frame after the first sync sample that is shown before it (its leading pictures: outside `covers`, and no later frame depends on them, an HEVC rule). Each copied sample's `stts` duration runs to the next copied sample's decode time, so no presentation time moves. H.264 sources with IDR keyframes have no such frames and copy as before.
+- **Shared files.** No code change: P216's `plan_part_files` already merges parts whose handled ranges overlap. A test runs a short through it into `remux_range` and `SourceMedia::from_files`. Each planned span is copied with **no further handle** (it is already widened by `PART_COPY_HANDLE`); P233's `prepare-short.ts` must call `remuxRange` the same way.
+- Read in place (D-549): unchanged from P227; the tests copy through a reader that serves one read at a time, as `source_api.rs`' `ReaderAccess` does. The WASM entry is P229's.
+- `remux.rs` is 372 lines.
+
+**Tests.** `tests/remux.rs` 6 → 10:
+- `check` (every part file): the part's verdict equals its source's on both routes (founder B5-Q4): the clip probe gives the same refusal or a clip, and the high-res route gives a clip with the part's duration, size, rotation and codec strings; plus the HEVC codec string from `video_detail`.
+- `check`'s audio (**founder B5-Q3: one P227 assertion changed**). P227 held that the first audio frame sounds at 0. Now: every source AAC frame from the one sounding `AAC_PREROLL` before the part to the last before its end is in the part, byte for byte, at its source time less `starts_at` (within one audio tick). The first is within one frame before −100 ms (unless the source's first frame is reached), and the last ends within one frame of the part's end. P227's entry announced this change. No pre-V6.3 test changed.
+- New: `an_hevc_range_keeps_its_hvcc_and_its_codec_string` (from the CRA at 1 s, and from 0 with a handle; `Hevc` on the clip probe, `hvc1.1.6.L93.90` on both; the leading pictures left out); `the_audio_starts_one_preroll_before_the_part`; `the_preroll_is_the_clients`; `two_parts_close_in_the_source_share_one_file` (three parts out of source order; two spans, 9-15 s and 29-33 s; `from_files` accepts them; `file_at(10 s)` is 2 s into the file starting on the 8 s keyframe).
+
+`cargo test -p offcut-mp4`: 126 passed (122 + 4). `cargo test --workspace`: 1,307 passed, 0 failed, 5 ignored (B4 ended at 1,303). Vitest unchanged (no `web/` change). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Local reading (founder's `testclips/WIN_*_Pro.mp4`, H.264 1280×720, no rotation tag; never committed; founder B5-Q5).** Five parts with `PART_COPY_HANDLE`, through a temporary `zz_` example (deleted):
+
+| Clip | Range | Covers | Size | Copy | Frames decoded |
+|---|---|---|---|---|---|
+| 16_05_38 (74.7 s) | 10-18 s | 8.991-19.023 s | 10.4 MB | 26 ms | 302 |
+| 16_05_38 | 40-47.5 s | 38.911-48.527 s | 9.7 MB | 44 ms | 289 |
+| 16_05_38 | 70 s-end | 68.847-74.705 s | 5.9 MB | 26 ms | 176 |
+| 16_07_42 (19.3 s) | 3-9 s | 1.776-10.032 s | 5.0 MB | 14 ms | 139 |
+| 16_07_42 | 0-4 s | 0-5.040 s | 3.3 MB | 14 ms | 85 |
+
+Every part probes as H.264 + AAC at 1280×720, keeps the identity matrix (the source's: no rotation), and decodes in full with `ffmpeg` with no decode error. The 16_05_38 parts show ffmpeg's null-muxer "non monotonically increasing dts" warnings; the source itself gives 79 of them (its variable frame rate: nominal 60/1, time base 1/30000), so they are not the copy's. The 16_07_42 source's audio is 0.35 s shorter than its video, so the 0-4 s part's audio is 4.69 s for 5.04 s of video, as the source's. Copies are from memory (`MemReader`); the OPFS reading is P233's. Parts are in `~/v6.3-review/p228/` for the founder to watch (optional).
+
+**Tooscut.** `audio-render.worker.ts` `SOURCE_PADDING` (0.1 s each side of a region) and `getNeededSourceRegions` (one min/max region per source per window); `source.rs` `update_buffer` (skips the part of a new chunk that overlaps the last segment); `mixer.rs` `update_source_sample_rate`. Adopted: the padding idea as `AAC_PREROLL`, before the range only (the end is covered by the handle). Not adopted: the merge into one min/max region per source, because ours merges only overlapping or touching handled ranges (`plan_part_files`) so far-apart parts do not copy the media between them. The overlap skip and the rate correction are noted for P233 (decoded chunks of two parts of one file overlap by the pre-roll; check the decoded rate against the part's declared rate).
+
+**Batch.** B5; pre-answers used: B5-Q3 (P227's audio assertion updated), B5-Q4 (same verdict as the source on both routes), B5-Q5 (local reading, files kept), B5-Q1/Q2 (push 2's CI read in P229). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: P229 (WASM entries; read push 2's CI).
