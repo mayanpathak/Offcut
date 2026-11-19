@@ -22,7 +22,7 @@ import { enqueue, flushOutbox } from "../persistence/receipt-outbox";
 import * as renderCacheRepo from "../persistence/render-cache-repo";
 import type { RenderCacheRecord } from "../persistence/schema";
 import { type BlockerCode, effectiveNow, forExport } from "../state/blockers";
-import { type ClipState, listedItems, useClipStore } from "../state/clip-store";
+import { type ClipState, listedItems, programLength, useClipStore } from "../state/clip-store";
 import { setToken, useEntitlementStore } from "../state/entitlement-store";
 import * as exportStore from "../state/export-store";
 import { EXPORT_MACHINE } from "../state/machines/export-machine";
@@ -291,7 +291,10 @@ async function roomBlocker(profile: ExportProfile): Promise<BlockerCode | null> 
   if (free === null) {
     return null;
   }
-  const durationMs = useClipStore.getState().clipInfo?.duration ?? 0;
+  // V6.3 (P236): on the cuts path the export is as long as the program, the
+  // map's out duration; off it the map is the identity, the clip's duration.
+  const { timeMap, clipInfo, cuts } = useClipStore.getState();
+  const durationMs = cuts === undefined || timeMap === undefined ? (clipInfo?.duration ?? 0) : programLength(timeMap);
   const neededBytes = ((profile.video_bitrate + profile.audio_bitrate) * durationMs) / BITS_MS_PER_BYTE_S;
   return forExport({ freeBytes: free + (await renderCacheRepo.heldBytes()), neededBytes });
 }
@@ -318,11 +321,15 @@ async function renderAndDeliver(
   // The export reads its own copy of the program's audio: a buffer that is
   // handed to a worker is gone from this thread, and the preview keeps its
   // own (D-51; TS §40.9 S-8). V6.2 (D-487, §11): on the clip's voice. `Clean`
-  // is today's read of `prog48.f32`; `Level` assembles `lvl48.f32`.
-  const { edit, timeMap } = useClipStore.getState();
+  // is today's read of `prog48.f32`; `Level` assembles `lvl48.f32`. V6.3
+  // (D-516, P236): on the cuts path, either voice is assembled on the map
+  // the clip holds now, which a restore may have changed since `prog48.f32`.
+  const { edit, timeMap, cuts } = useClipStore.getState();
   const voice = voiceOf(edit.enhance);
   const prog48 =
-    voice === "clean" || timeMap === undefined ? await opfs.readProgram(clipId) : await programOn(clipId, voice, timeMap);
+    timeMap === undefined || (voice === "clean" && cuts === undefined)
+      ? await opfs.readProgram(clipId)
+      : await programOn(clipId, voice, timeMap, cuts?.applied);
   goOn(signal);
 
   const result = await pool.render.exportClip(

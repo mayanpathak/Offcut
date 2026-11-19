@@ -10,7 +10,7 @@
 import { type FeatureFlags, FEATURES } from "../config/features";
 import type { PlanOutcome } from "../gen/api";
 import type { EditPlan, ErrorCode, EventKind, PlanItem } from "../gen/domain";
-import { useClipStore } from "../state/clip-store";
+import { type ClipState, useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { useUiStore } from "../state/ui-store";
 import { crashWorker, exportStages, failEncoderAt, failNextSetScene, hangWorker, imageCheck, startAsV5, videoMirror } from "../usecases/dev-faults";
@@ -23,6 +23,9 @@ import { restoreAllCuts, startWithoutCuts } from "../usecases/dev-faults";
 // V6.3 (P234): the short's id, made the one way the page makes one.
 import type { ClipId } from "../gen/domain";
 import { newClipId } from "../usecases/import-clip";
+// V6.3 (D-516, P236): one cut restored, for checkpoint 2b.
+import type { CutKey } from "../gen/domain";
+import { restoreCut } from "../usecases/edit-cuts";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -84,6 +87,10 @@ export type DevHooks = {
   startWithoutCuts(): Promise<void>;
   /** V6.3 (F-10): every cut the map applied restored, as one review change (P238's case 3). */
   restoreAllCuts(): Promise<void>;
+  /** V6.3 (D-516, P236): the cuts the clip's map applies now; `[]` off the cuts path. */
+  appliedCuts(): NonNullable<ClipState["cuts"]>["applied"];
+  /** V6.3 (D-516, P236): the cut `key` restored, as "Keep this" does: one review change. */
+  restoreCut(key: CutKey): Promise<void>;
   /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only. */
   exportStages(): ReturnType<typeof exportStages>;
   /** V6.2 (P209): the main video's `src` at `at` ms and the clip's crop; `null` before a scene. */
@@ -184,6 +191,8 @@ export function installDevHooks(): void {
     makeShort: (parts) => makeShort(parts, newClipId()),
     startWithoutCuts,
     restoreAllCuts,
+    appliedCuts: () => useClipStore.getState().cuts?.applied ?? [],
+    restoreCut,
     startAsV5,
     videoMirror,
     programSamples: (at) => {

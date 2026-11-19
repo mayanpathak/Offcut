@@ -14,10 +14,27 @@
 // voice differs between the edit before and the new one (the switch, its
 // undo or its redo), the program's audio on the new voice takes the
 // preview's place at the paused position.
+//
+// V6.3 (v6.3implementation §12.8, D-516, P236): on the cuts path a change of
+// the restores, the filler switch, the words or the plan builds the map again
+// from memory (`buildTimeMap`), the scene on it with its applied cuts, and,
+// when the map moved, the program on it; the paused preview then shows the
+// same moment of the recording. Undo and redo snapshot the edit, so they
+// cover restores and the filler switch with no mechanism of their own.
 
 import { track } from "../analytics/client";
 import type { ReviewActionKind } from "../gen/api";
-import type { DetectedEvent, EditPlan, EditState, EventKind, SentenceIdx, Transcript } from "../gen/domain";
+import type {
+  ClipId,
+  DetectedEvent,
+  EditPlan,
+  EditState,
+  EventKind,
+  SentenceIdx,
+  TimeMap,
+  Transcript,
+  VoiceMode,
+} from "../gen/domain";
 import * as editsRepo from "../persistence/edits-repo";
 import { OpfsError } from "../persistence/opfs";
 import * as clipStore from "../state/clip-store";
@@ -25,8 +42,8 @@ import * as history from "../state/history";
 import { usePreviewStore } from "../state/preview-store";
 import { useUiStore } from "../state/ui-store";
 import { type Cancelled, pool, WorkerCallError, whenFree } from "../workers/pool";
-import type { AppFailure } from "../workers/protocol";
-import { pause, play, swapAudio } from "./control-preview";
+import type { AppFailure, AppliedCut } from "../workers/protocol";
+import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 
 /** What `review_action` names a change: one of the server's list, which holds every review control since Prompt 120 (§13). */
@@ -95,6 +112,141 @@ function isModelPlan(plan: EditPlan): boolean {
   return "source" in plan && plan.source.kind === "model";
 }
 
+/** V6.3 (D-516): a map and the cuts it applied; `applied` is absent off the cuts path. */
+type CutMap = { timeMap: TimeMap; applied: readonly AppliedCut[] | undefined };
+
+/** V6.3 (D-541): whether two edits restore other cuts or set the filler switch otherwise. */
+export function cutsDiffer(a: EditState, b: EditState): boolean {
+  const left = a.cut_restores ?? [];
+  const right = b.cut_restores ?? [];
+  const sameRestores = left.length === right.length && left.every((key, i) => key === right[i]);
+  return !sameRestores || (a.filler_cuts === true) !== (b.filler_cuts === true);
+}
+
+/**
+ * V6.3 (D-516, D-551): the map for `plan` and `edit`. On the cuts path, when
+ * `rebuild`, it is built again from what the page holds (the transcript, the
+ * plan, the silence profile): no decode, no new plan. Otherwise the clip's.
+ */
+async function mapFor(
+  clip: clipStore.ClipState,
+  transcript: Transcript,
+  timeMap: TimeMap,
+  plan: EditPlan,
+  edit: EditState,
+  rebuild: boolean,
+): Promise<CutMap> {
+  const { cuts, clipInfo } = clip;
+  if (cuts === undefined || clipInfo === undefined || !rebuild) {
+    return { timeMap, applied: cuts?.applied };
+  }
+  const built = answered(
+    await whenFree(() =>
+      pool.render.buildTimeMap({
+        transcript,
+        plan,
+        wordEdits: edit.word_edits,
+        duration: clipInfo.duration,
+        silence: cuts.silence,
+        restores: edit.cut_restores ?? [],
+        fillers: edit.filler_cuts === true,
+      }),
+    ),
+  );
+  return { timeMap: built.timeMap, applied: built.applied };
+}
+
+/** V6.3 (P223, DC-5): the scene input's applied cuts; none off the cuts path, as V6.2 sends. */
+function appliedOf(map: CutMap): { appliedCuts?: AppliedCut[] } {
+  return map.applied === undefined ? {} : { appliedCuts: [...map.applied] };
+}
+
+/** Whether two maps play the same program. */
+function sameMap(a: TimeMap, b: TimeMap): boolean {
+  return JSON.stringify(a.segments) === JSON.stringify(b.segments);
+}
+
+/** The program on `voice` and `map` when the voice or the map changed (D-488, D-516); `undefined` otherwise. */
+async function programFor(
+  clipId: ClipId,
+  before: VoiceMode,
+  voice: VoiceMode,
+  timeMap: TimeMap,
+  map: CutMap,
+): Promise<Float32Array<ArrayBuffer> | undefined> {
+  if (voice === before && sameMap(timeMap, map.timeMap)) {
+    return undefined;
+  }
+  return map.applied === undefined
+    ? programOn(clipId, voice, map.timeMap)
+    : programOn(clipId, voice, map.timeMap, map.applied);
+}
+
+/** Where a program time `at` of `map` is in the recording; a hold is its frame's time. */
+function recordingAt(map: TimeMap, at: number): number {
+  let out = 0;
+  let last = 0;
+  for (const s of map.segments) {
+    const start = s.kind === "source" ? s.src.start : s.at;
+    const length = s.kind === "source" ? s.src.end - s.src.start : s.dur;
+    if (at < out + length) {
+      return s.kind === "source" ? start + (at - out) : start;
+    }
+    out += length;
+    last = s.kind === "source" ? s.src.end : s.at;
+  }
+  return last;
+}
+
+/** Where the recording's time `t` plays in `map`'s program; a time `map` removed plays at the join after it. */
+function programAt(map: TimeMap, t: number): number {
+  let out = 0;
+  for (const s of map.segments) {
+    if (s.kind === "hold") {
+      out += s.dur;
+      continue;
+    }
+    if (t < s.src.start) {
+      return out;
+    }
+    if (t < s.src.end) {
+      return out + (t - s.src.start);
+    }
+    out += s.src.end - s.src.start;
+  }
+  return out;
+}
+
+/**
+ * V6.3 (D-516): after a map changes, the playhead moves to what it showed:
+ * the program time of `after` that shows what `at` showed in
+ * `before`: the same moment of the recording, or the join where a removed
+ * moment's program goes on.
+ */
+export function sameMoment(before: TimeMap, after: TimeMap, at: number): number {
+  return programAt(after, recordingAt(before, at));
+}
+
+/**
+ * 6b. The clip takes the new map and program (D-488, D-516): the program is
+ * swapped in, then a paused preview is moved to the same moment of the
+ * recording on the new map, so the next play goes on from there.
+ */
+async function commit(before: TimeMap, map: CutMap, prog48: Float32Array<ArrayBuffer> | undefined): Promise<void> {
+  const moved = map.applied !== undefined && !sameMap(before, map.timeMap);
+  if (moved && map.applied !== undefined) {
+    clipStore.setCutMap(map.timeMap, map.applied);
+  }
+  if (prog48 !== undefined) {
+    clipStore.setProgram(prog48);
+    swapAudio(prog48);
+  }
+  const { position } = usePreviewStore.getState();
+  if (moved && position !== undefined) {
+    await scrub(sameMoment(before, map.timeMap, position));
+  }
+}
+
 /** The change in flight, settled however it ended: the next one starts after it (D-147). */
 let inFlight: Promise<void> = Promise.resolve();
 
@@ -136,9 +288,14 @@ async function apply(
         plan = answered(await whenFree(() => pool.render.rulesPlan({ transcript, events: found })));
       }
     }
+    // 4b. V6.3 (D-516): on the cuts path, other restores, the filler switch
+    //     or other words build the map again, from memory.
+    const map = await mapFor(clip, transcript, timeMap, plan, next, mode === "plan" || cutsDiffer(previous, next));
     // 5. The paused preview is drawn again with the new scene (D-173).
     const report = answered(
-      await whenFree(() => pool.render.setScene({ transcript, plan, edit: next, timeMap, profile: "preview" })),
+      await whenFree(() =>
+        pool.render.setScene({ transcript, plan, edit: next, timeMap: map.timeMap, profile: "preview", ...appliedOf(map) }),
+      ),
     );
     clipStore.setChunks(report.chunks);
     // V6.2 (P211a, D-504): the items the list shows.
@@ -147,13 +304,8 @@ async function apply(
       clipStore.setEvents(events);
       clipStore.setPlan(plan);
     }
-    // 5b. V6.2 (D-488): another voice, another program's audio, swapped in where the preview paused.
-    const voice = voiceOf(next.enhance);
-    if (voice !== voiceOf(previous.enhance)) {
-      const prog48 = await programOn(clipId, voice, timeMap);
-      clipStore.setProgram(prog48);
-      swapAudio(prog48);
-    }
+    // 5b. V6.2 (D-488): another voice, another program's audio. V6.3 (D-516): another map, too.
+    const prog48 = await programFor(clipId, voiceOf(previous.enhance), voiceOf(next.enhance), timeMap, map);
     // 6. The save state shows while the write is pending (D-184).
     ui.setSave("saving");
     try {
@@ -162,6 +314,8 @@ async function apply(
       // Written or not, the device holds the edit the clip shows: the new one, or the one before.
       ui.setSave("saved");
     }
+    // 6b. The new map and program, swapped in where the preview paused (D-488, D-516).
+    await commit(timeMap, map, prog48);
   } catch (error) {
     // The clip goes back to the edit before; the preview keeps its last good
     // frame. The card that shows the failure sends `client_error` (D-153).
@@ -228,13 +382,15 @@ export function update(
 export function undoFailedChange(): Promise<void> {
   const run = inFlight.then(async () => {
     const clip = clipStore.useClipStore.getState();
-    const { transcript, plan, timeMap, edit } = clip;
+    const { transcript, plan, timeMap, edit, cuts } = clip;
     if (clip.status !== "ready" || transcript === undefined || plan === undefined || timeMap === undefined) {
       return;
     }
+    // V6.3 (D-516): the map the clip holds, with the cuts it applied.
+    const map: CutMap = { timeMap, applied: cuts?.applied };
     try {
       const report = answered(
-        await whenFree(() => pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview" })),
+        await whenFree(() => pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...appliedOf(map) })),
       );
       clipStore.setChunks(report.chunks);
       // V6.2 (P211a, D-504): the items the list shows.
@@ -277,8 +433,9 @@ export function replacePlan(plan: EditPlan): Promise<boolean> {
 
 async function putPlan(plan: EditPlan): Promise<boolean> {
   const clip = clipStore.useClipStore.getState();
-  const { transcript, timeMap, edit } = clip;
-  if (clip.status !== "ready" || transcript === undefined || timeMap === undefined || usePreviewStore.getState().status === "locked") {
+  const { clipId, transcript, timeMap, edit } = clip;
+  const built = clipId !== undefined && transcript !== undefined && timeMap !== undefined;
+  if (clip.status !== "ready" || !built || usePreviewStore.getState().status === "locked") {
     return false;
   }
   clipStore.editStarted(edit);
@@ -287,13 +444,20 @@ async function putPlan(plan: EditPlan): Promise<boolean> {
     await pause();
   }
   try {
+    // V6.3 (D-516, F-11): on the cuts path the new plan's cuts make the map again.
+    const map = await mapFor(clip, transcript, timeMap, plan, edit, true);
     const report = answered(
-      await whenFree(() => pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview" })),
+      await whenFree(() =>
+        pool.render.setScene({ transcript, plan, edit, timeMap: map.timeMap, profile: "preview", ...appliedOf(map) }),
+      ),
     );
     clipStore.setChunks(report.chunks);
     // V6.2 (P211a, D-504): the items the list shows.
     clipStore.setPlanKept(report.kept);
+    const voice = voiceOf(edit.enhance);
+    const prog48 = await programFor(clipId, voice, voice, timeMap, map);
     clipStore.setPlan(plan);
+    await commit(timeMap, map, prog48);
   } catch (error) {
     const failure = failureOf(error);
     clipStore.editFailed(edit, failure ?? { code: "E_INTERNAL", stage: "preview", retryable: false });

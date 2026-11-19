@@ -318,8 +318,10 @@ export async function processPrepared(
   goOn(signal);
   // 13c. V6.2 (D-487): a clip that starts on the levelled voice previews its
   //      program; `prog48.f32` stays the clean one, as the export reads it.
+  //      V6.3 (D-516, P236): on the cuts path, `Level` is assembled on the
+  //      map with its cuts (`assembleVoice` refuses a map with cuts).
   const voice = voiceOf(edit.enhance);
-  const preview = voice === "clean" ? prog48 : await programOn(clipId, voice, timeMap);
+  const preview = voice === "clean" ? prog48 : await programOn(clipId, voice, timeMap, cuts ? applied : undefined);
   goOn(signal);
 
   // 14.

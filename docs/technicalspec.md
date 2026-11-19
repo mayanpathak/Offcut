@@ -746,6 +746,7 @@ offcut/
 │   │   │   ├── long.ts                (V6.1) the long page's words, REJECT_HDR and the two E_SOURCE_* (v6.1implementation §10.5, D-426)
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
+│   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   └── messages.test.ts
 │   │   ├── net/
 │   │   │   ├── http.ts                [ONLY] fetch to the app origin (/api/v1)
@@ -829,6 +830,9 @@ offcut/
 │   │   │   ├── set-enhance.ts         (V6.2) the Enhance switches: a review change each (one undo step), remembered under `enhanceDefault`; a new clip's start; "Back to recommended" (v6.2implementation §11, D-486, D-488)
 │   │   │   ├── set-enhance.test.ts    (V6.2) undo and redo swap the voice; remembered; flags off ignore the memory; a failed swap restores
 │   │   │   ├── voice-program.ts       (V6.2) the program's audio on a voice: `prog48.f32` for Clean (today's read), `lvl48.f32` assembled for Level (D-487)
+│   │   │   ├── edit-cuts.ts           (V6.3) "Keep this", "Cut this", the filler switch: a new `EditState` each (sorted `cut_restores`, fields left out when empty or false) through the update rule (v6.3implementation §12.8, D-516, D-541)
+│   │   │   ├── edit-cuts.test.ts      (V6.3) the edit's cut fields, a V5 edit unchanged; restore, undo, redo, restore-all's identity, the filler switch, a regenerated plan, Level on the cut map
+│   │   │   ├── pipeline-cuts-level.test.ts  (V6.3) a clip that starts on Level with the cuts path on previews `lvl48` spliced by `assembleCuts`
 │   │   │   ├── prepare-short.ts       (V6.3, V6.4) one ShortSpec → a ready virtual clip (§45.7)
 │   │   │   ├── prepare-short.test.ts  (V6.3) part copies, covered ranges, the short's length, the chain before steps 11-14
 │   │   │   ├── request-shorts.ts      (V6.4) POST /shorts and its fallback
@@ -925,6 +929,7 @@ offcut/
 │   │   │   ├── audio.worker.test.ts   (V6.3) silenceProfile, concatParts, assembleCuts through serveWorker on the real core module
 │   │   │   ├── render.worker.ts
 │   │   │   ├── render.worker.test.ts  (V6.3) the cuts' and the short's entries, openSession with and without a short, on the real render module
+│   │   │   ├── restore-timing.test.ts  (V6.3) D-516: a restore's `buildTimeMap` and `assembleCuts` on a 90 s clip, on the real modules, within a bound
 │   │   │   ├── render/video-source.ts       demux + VideoDecoder + frame queue
 │   │   │   ├── render/video-source.test.ts  the decoder while a call holds the session (v5implementation D-240)
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
@@ -1033,6 +1038,7 @@ offcut/
 │   │       │   ├── ExportProgress.tsx
 │   │       │   ├── SignInDialog.tsx
 │   │       │   ├── ChangeSummary.tsx
+│   │       │   ├── change-summary.test.ts  (V6.3) the cuts' line when the map removed time (D-542)
 │   │       │   ├── PostExportQuestion.tsx
 │   │       │   ├── UpgradePrompt.tsx
 │   │       │   ├── WhatLeavesTable.tsx
@@ -1294,7 +1300,7 @@ everything ─► gen (types only)
 - **Edges added in the cloud transcription release.** `run-pipeline.ts` to `transcribe-cloud.ts` (cloudimplementation D-372): the pipeline hands the clip's sound to the one use-case that sends it.
 - **Edges added in V6.1 (as built, the V6.1 plan §4.1).** `run-source-pipeline.ts` to `transcribe-source.ts`, the second use-case that sends audio (a long source's windows); `import-source.ts` and `continue-source.ts` to `run-source-pipeline.ts`; `import-clip.ts` to `import-source.ts` (the hand-over of a too-long clip's `File`, D-421); `start-app.ts` to `continue-source.ts` (D-419). The UI may name `transcribe-source.ts`' `windowCount` (the long page's progress).
 - **Edges added in V6.2 (V6.2, as built: the V6.2 plan §4.1, D-458, D-487).** `run-pipeline.ts` to `choose-plan.ts`, which asks through `request-plan.ts`, the one use-case that sends transcript text (P-1, P-14); `regenerate-plan.ts` to `request-plan.ts` and to `review-update.ts` ("Regenerate plan" goes through the update rule's queue); `set-enhance.ts` to `review-update.ts` (a switch is a review change, D-488); `run-pipeline.ts` to `set-enhance.ts` (a clip starts on the remembered Enhance); `review-update.ts`, `run-pipeline.ts` and `start-export.ts` to `voice-program.ts` (the program on a voice, made in one place). `offcut-api` depends on `offcut-plan` with its `prompt` feature (as planned above); `offcut-render` gains `png` as a normal dependency, to decode the embedded image bundle (P196).
-- **Edges added in V6.3 (P232, v6.3implementation D-550).** `run-pipeline.ts` to `pipeline-steps.ts`, which holds steps 11 to 14 as `processPrepared`, moved as they were; the edges of those steps to `choose-plan.ts` and `voice-program.ts` move with them (from `pipeline-steps.ts`), and so does the minting helper `recordingTime`. **(P233, P234)** `prepare-short.ts` to `pipeline-steps.ts` (a short runs the chain itself, then steps 11 to 14), and `run-pipeline.ts` to `prepare-short.ts` (Retry of a short starts it again from its record); `prepare-short.ts` mints `DurMs` once (`durationOf`, the copy handle and `JOIN_XFADE`). **(P235)** `dev-faults.ts` to `review-update.ts` (the development hook `restoreAllCuts` is a review change).
+- **Edges added in V6.3 (P232, v6.3implementation D-550).** `run-pipeline.ts` to `pipeline-steps.ts`, which holds steps 11 to 14 as `processPrepared`, moved as they were; the edges of those steps to `choose-plan.ts` and `voice-program.ts` move with them (from `pipeline-steps.ts`), and so does the minting helper `recordingTime`. **(P233, P234)** `prepare-short.ts` to `pipeline-steps.ts` (a short runs the chain itself, then steps 11 to 14), and `run-pipeline.ts` to `prepare-short.ts` (Retry of a short starts it again from its record); `prepare-short.ts` mints `DurMs` once (`durationOf`, the copy handle and `JOIN_XFADE`). **(P235)** `dev-faults.ts` to `review-update.ts` (the development hook `restoreAllCuts` is a review change). **(P236)** `edit-cuts.ts` to `review-update.ts` (a restore and the filler switch are review changes, D-516).
 
 ---
 

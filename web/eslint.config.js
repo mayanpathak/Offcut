@@ -168,7 +168,7 @@ const layerPolicies = [
   // around a change and plays it again after (TS §12.4).
   {
     from: fromFile("usecases", "edit-word.ts", "replace-all.ts", "toggle-event.ts", "set-style.ts",
-      "set-highlight-numbers.ts", "set-caption-position.ts", "set-crop-offset.ts", "undo-redo.ts"),
+      "set-highlight-numbers.ts", "set-caption-position.ts", "set-crop-offset.ts", "undo-redo.ts", "edit-cuts.ts"),
     allow: { to: to("usecases", "review-update.ts") },
   },
   {

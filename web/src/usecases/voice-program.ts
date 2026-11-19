@@ -4,10 +4,18 @@
 // `Level` is `lvl48.f32`, assembled on the clip's time map by the audio
 // worker. The page keeps no second program: a switch, the export and a
 // pipeline that starts on `Level` each ask here.
+//
+// V6.3 (D-516, P236): on the cuts path the map changes in review (a restore,
+// the filler switch), so `prog48.f32`, assembled on the pipeline's map, may
+// be out of date: the program is assembled again from the stored voice on
+// the map the clip holds now, for either voice. A map with cuts is spliced by
+// `assembleCuts`; the identity by `assemble` (`Clean`) or `assembleVoice`
+// (`Level`), as the pipeline does, so "restore all" gives V6.2's program.
 
 import type { ClipId, TimeMap, VoiceMode } from "../gen/domain";
 import * as opfs from "../persistence/opfs";
-import { pool, WorkerCallError } from "../workers/pool";
+import { type Cancelled, pool, WorkerCallError } from "../workers/pool";
+import type { AppliedCut } from "../workers/protocol";
 
 /** A worker's answer in a buffer of its own, which this thread can hand on. */
 function owned(pcm: Float32Array): Float32Array<ArrayBuffer> {
@@ -23,11 +31,47 @@ export function voiceOf(enhance: { voice: VoiceMode } | undefined): VoiceMode {
   return enhance?.voice ?? "clean";
 }
 
+/** A worker's program, or the failure of a call that was cancelled. */
+function program(answer: { prog48: Float32Array } | Cancelled): Float32Array<ArrayBuffer> {
+  if ("cancelled" in answer) {
+    throw new WorkerCallError({ code: "E_INTERNAL", stage: "audio_chain", retryable: true, detail: "Cancelled" });
+  }
+  return owned(answer.prog48);
+}
+
+/** V6.3 (D-516): the program on the cuts path, from the stored voice on `timeMap`, which applied `applied`. */
+async function cutsProgram(
+  clipId: ClipId,
+  voice: VoiceMode,
+  timeMap: TimeMap,
+  applied: readonly AppliedCut[],
+): Promise<Float32Array<ArrayBuffer>> {
+  const voice48 = voice === "clean" ? await opfs.readAudio(clipId) : await opfs.readLevel(clipId);
+  const transfer = { transfer: [voice48.buffer] };
+  if (applied.length > 0) {
+    return program(await pool.audio.assembleCuts({ voice48, voice, timeMap, speech: [] }, transfer));
+  }
+  return program(
+    voice === "clean"
+      ? await pool.audio.assemble({ out48: voice48, timeMap, speech: [] }, transfer)
+      : await pool.audio.assembleVoice({ voice48, voice, timeMap, speech: [] }, transfer),
+  );
+}
+
 /**
  * The program on `voice`, in a buffer of this thread's own. A storage failure
- * is thrown as `OpfsError`, a worker's as `WorkerCallError`.
+ * is thrown as `OpfsError`, a worker's as `WorkerCallError`. V6.3 (D-516):
+ * `applied`, the cuts `timeMap` applied, is given on the cuts path only.
  */
-export async function programOn(clipId: ClipId, voice: VoiceMode, timeMap: TimeMap): Promise<Float32Array<ArrayBuffer>> {
+export async function programOn(
+  clipId: ClipId,
+  voice: VoiceMode,
+  timeMap: TimeMap,
+  applied?: readonly AppliedCut[],
+): Promise<Float32Array<ArrayBuffer>> {
+  if (applied !== undefined) {
+    return cutsProgram(clipId, voice, timeMap, applied);
+  }
   if (voice === "clean") {
     return opfs.readProgram(clipId);
   }

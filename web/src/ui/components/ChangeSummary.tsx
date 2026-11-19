@@ -26,6 +26,10 @@ export function summaryRows(s: ChangeSummary): string[] {
   if (s.visual_moments > 0) {
     rows.push(messages.export.summary.visuals(s.visual_moments));
   }
+  // V6.3 (D-542, P236): the cuts' row, when the map removed time.
+  if ((s.time_removed ?? 0) > 0) {
+    rows.push(messages.cuts.summary(s.pauses_shortened ?? 0, s.time_removed ?? 0));
+  }
   return rows;
 }
 

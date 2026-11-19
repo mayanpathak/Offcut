@@ -174,6 +174,24 @@ export function setCuts(cuts: { silence: Float32Array; applied: readonly Applied
   useClipStore.setState({ cuts });
 }
 
+/**
+ * V6.3 (D-516, P236): the map a review change built again, with the cuts it
+ * applied; the silence profile stays the one the pipeline measured. The
+ * clip's state does not change.
+ */
+export function setCutMap(timeMap: TimeMap, applied: readonly AppliedCut[]): void {
+  useClipStore.setState((current) => (current.cuts === undefined ? { timeMap } : { timeMap, cuts: { ...current.cuts, applied } }));
+}
+
+/**
+ * V6.3 (D-516, P236): how long the program plays, in milliseconds: its
+ * segments end to end, each source span for its length and each hold for its
+ * own. The identity map's is the clip's duration.
+ */
+export function programLength(timeMap: TimeMap): number {
+  return timeMap.segments.reduce((sum, s) => sum + (s.kind === "source" ? s.src.end - s.src.start : s.dur), 0);
+}
+
 /** V6.3 (P234): the clip in work is a short (`prepare-short.ts`). */
 export function markShort(): void {
   useClipStore.setState({ short: true });

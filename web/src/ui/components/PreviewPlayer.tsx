@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DEV_HOOKS } from "../../config/env";
 import { messages } from "../../copy/messages";
-import { useClipStore } from "../../state/clip-store";
+import { programLength, useClipStore } from "../../state/clip-store";
 import { type PreviewState, usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 import { attach, detach, pause, play, scrub, seekDone, seekStart } from "../../usecases/control-preview";
@@ -189,11 +189,15 @@ export function PreviewPlayer() {
  * Under the frame: the one button, where the preview is and the program's
  * length, the scrub bar (D-148), and the badge that says Free exports carry
  * the watermark, unless the device holds a Creator token (D-172). The
- * program is as long as the clip in V4 (the identity time map).
+ * program is as long as the clip in V4 (the identity time map). V6.3 (P236):
+ * on the cuts path, as long as the map, which cuts make shorter.
  */
 export function PreviewTransport() {
   const preview = usePreviewStore();
-  const lengthMs = useClipStore((state) => state.clipInfo?.duration) ?? 0;
+  const lengthMs =
+    useClipStore((state) =>
+      state.cuts === undefined || state.timeMap === undefined ? state.clipInfo?.duration : programLength(state.timeMap),
+    ) ?? 0;
   const creator = useCreator();
   const { label, press } = control(preview);
   const locked = preview.status === "locked";
