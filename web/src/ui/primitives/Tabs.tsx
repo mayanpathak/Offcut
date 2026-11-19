@@ -63,7 +63,7 @@ export function Tabs<T extends string>({ tabs, selected, onSelect, label, disabl
 
   return (
     <div className={styles.tabs}>
-      <div role="tablist" aria-label={label} className={styles.tabList} onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label={label} className={styles.tabList} data-count={tabs.length} onKeyDown={onKeyDown}>
         {tabs.map((tab, index) => {
           const isSelected = tab.id === selected;
           return (
@@ -76,6 +76,8 @@ export function Tabs<T extends string>({ tabs, selected, onSelect, label, disabl
               role="tab"
               id={tabId(tab.id)}
               className={styles.tab}
+              // V6.3 (P237a): with five tabs, the name as a tooltip, for a phone that shows icons only.
+              title={tabs.length > 4 ? tab.label : undefined}
               aria-selected={isSelected}
               aria-controls={panelId}
               aria-disabled={disabled ? true : undefined}

@@ -10,7 +10,7 @@
 
 import { messages } from "../../copy/messages";
 import { type BlockerCode, forImport } from "../../state/blockers";
-import { useClipStore } from "../../state/clip-store";
+import { programLength, useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
 import { useHistoryStore } from "../../state/history";
 import { usePreviewStore } from "../../state/preview-store";
@@ -126,7 +126,10 @@ function AccountLink({ path }: { path: string }) {
 }
 
 export function TopBar({ view, accountPath }: { view: StageView; accountPath: string }) {
-  const lengthMs = useClipStore((state) => state.clipInfo?.duration);
+  // V6.3 (P237a, the founder's CP 3 answer): on the cuts path, the cut video's length.
+  const lengthMs = useClipStore((state) =>
+    state.cuts === undefined || state.timeMap === undefined ? state.clipInfo?.duration : programLength(state.timeMap),
+  );
   const showShortcuts = useUiStore((state) => state.showShortcuts);
   const ready = view === "ready";
   // A clip is on its way or ready: the controls that act on it are shown, disabled until they can.

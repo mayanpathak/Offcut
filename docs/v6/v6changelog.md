@@ -3664,3 +3664,19 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Tooscut.** `workers/waveform.worker.ts` `extractWaveform`, `SAMPLES_PER_SECOND`. Not adopted, as expected (F-3: no waveform in the list): it decodes the whole file into per-bar RMS levels at 30 bars a second (at least 100) to draw one. Ours already measures a 10 ms profile (`silenceProfile`) should a later release want a picture of the cuts.
 
 **Batch.** B6; answers used: B6-Q6 (axe: nothing to record), B6-Q7, P237-Q1, CP3-1..3. **Open.** P237a; 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P237a, then the batch end.
+
+## Entry 118 - 2026-11-20 - P237a: the CP 3 answer: phone tabs, the top bar's length (batch B6)
+
+**What** (the founder's CP 3 answer, CP3-2 and CP3-3):
+- **Icons only on a phone, with five tabs.** `Tabs.tsx` gives its tab list `data-count`, and with more than four tabs each tab gets its name as `title`. `controls.module.css`: under 481 px, the labels of a five-tab list are hidden visually and stay the tab's name for assistive technology. A four-tab list (every cuts-off build) is unchanged: no `title`, labels as before.
+- **The top bar's length** (`TopBar.tsx`): on the cuts path, the program's length (`programLength` of the map), so it matches the player and the export (0:14 for the pause fixture's 15 s cut, where it said 0:20). Off the cuts path, the clip's duration as before.
+
+**Tests.** `cuts-list.spec.ts` +1: at 390×844 the five tabs are visible and named, each label one pixel wide; the top bar names the scrub bar's length (the program's); axe clean. Through `media-flags --grep`: **2 cases green** (+2 setup). `tsc` (web, tests-e2e) and lint clean. The new phone shot is `~/v6.3-review/cp3/cuts_390x844_after_p237a.png`.
+
+**Counts.** Vitest 882 (unchanged); Rust unchanged.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** with `cuts` on, the side panel's tabs are icons only under 481 px, and the top bar shows the cut length.
+
+**Tooscut.** Not read: the founder's answer settles it (TS §53.4).
+
+**Batch.** B6; answers used: CP3-2, CP3-3. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** the editor's phone layout squeezes the video (Entry 117). Next: the batch end, then B7 (P238 with push 4, P239 with CP 4).
