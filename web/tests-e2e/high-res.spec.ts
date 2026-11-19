@@ -19,6 +19,7 @@ import { messages } from "../src/copy/messages";
 import { installFakeApi } from "./helpers/fake-api";
 import {
   dropFile,
+  ensureModelCached,
   expectAllChecks,
   genFixture,
   NO_GPU,
@@ -40,7 +41,11 @@ async function openApp(page: Page): Promise<void> {
   await expect(page.getByTestId("drop-zone")).toBeVisible({ timeout: 30_000 });
 }
 
-test("a 4K file is taken at import (DC-2)", { tag: NO_GPU }, async ({ page }) => {
+test("a 4K file is taken at import (DC-2)", { tag: NO_GPU }, async ({ page, context }) => {
+  // V6.3 (B5, founder B5-Q11): the model on the device first, so "Cleaning
+  // voice" shows at the import, not after a first-run download (the download
+  // panel takes the feed's place while a clip waits for it).
+  await ensureModelCached(context);
   await openApp(page);
   await dropFile(page, genFixture("rej_4k.mp4"));
   await expect(page.getByTestId("feed").getByText(messages.feed.cleaningVoice)).toBeVisible({ timeout: 30_000 });

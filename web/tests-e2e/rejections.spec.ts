@@ -106,6 +106,12 @@ async function expectRefused(page: Page, api: FakeApi, code: RejectReason, file:
  * The clip was taken: the pipeline's first line, "Cleaning voice", shows. The
  * feed alone shows from the import on, before the clip is accepted; this line
  * comes after `clip_accepted` was queued, and needs no graphics processor.
+ * V6.3 (B5, founder B5-Q11): only with the model on the device. While a clip
+ * waits for a first-run download, the download panel takes the feed's place
+ * (`Stage.tsx`), so a case that calls this puts the model there first
+ * (`ensureModelCached`): it tests the import, and `model-download.spec.ts`
+ * the download. Without it the wait was the 210 MB download (31-34 s on CI's
+ * runner against this 30 s).
  */
 async function expectAccepted(page: Page): Promise<void> {
   await expect(page.getByTestId("feed").getByText(messages.feed.cleaningVoice)).toBeVisible({ timeout: 30_000 });
@@ -171,6 +177,7 @@ test("REJECT_NO_SPEECH: a clip without speech is refused after it was heard", as
 });
 
 test("start over: from a refusal back to the drop zone, and a good file is taken", { tag: NO_GPU }, async ({ page, context }) => {
+  await ensureModelCached(context);
   const { api } = await openApp(page, context);
   await dropFile(page, genFixture("rej_4k.mp4"));
   await expect(page.getByTestId("clip-rejected")).toBeVisible({ timeout: 30_000 });
@@ -186,6 +193,7 @@ test("start over: from a refusal back to the drop zone, and a good file is taken
 });
 
 test("an accepted file leaves its record: its size and its D-81 hash, never its name", { tag: NO_GPU }, async ({ page, context }) => {
+  await ensureModelCached(context);
   const { api } = await openApp(page, context);
   const fixture = genFixture("ok_vfr.mp4");
   await dropFile(page, fixture);

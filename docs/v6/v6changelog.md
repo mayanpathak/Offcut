@@ -3402,3 +3402,35 @@ Vitest 812 (801 + 11); `src/workers/render` green; `offcut-wasm-render` 29. `pnp
 **Tooscut.** `video-frame-loader.ts` `readSequentialFrame` and `closeSequentialFrame`, `MediaBunnyAdapter.getImageBitmaps`; `tests/video-frame-loader.test.ts` "iterates over frames in a range", "measures seek performance across video", "measures sequential playback performance". Adopted: one forward reader per ascending run, each frame closed when passed (our `Run`, fed forward from a keyframe; the "forward reads within each run" assertion). Not adopted: their timing tests, which measure a real decoder in a browser (TE-22 and `preview-sync.spec.ts`' join case, P238, measure ours; Vitest has a fake decoder). Ours: starting the next run `JOIN_LEAD_MS` early, where Tooscut resets at the request.
 
 **Batch.** B5; pre-answers used: none needed beyond B5-Q6 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; push 2's CI re-run (B5-Q9). **Found, not fixed:** the render worker's decoder is configured with `video_description()`, which is the `avcC` only, for every clip and now every part file. An HEVC source gets no `hvcC` there: the `hvcC` reaches only the media worker's decode-support check (`media.worker.ts` `decodeSupported`, D-398). This predates V6.3 for a high-res HEVC clip, and an HEVC short would meet it too. Outside P230's list; noted for P233 and CP 2a. Next: N2 (P231-P235).
+
+## Entry 107 - 2026-11-19 - P228a: the import cases seed the model (push 2's media CI) (batch B5)
+
+**Why.** Push 2's `e2e-media` job (run 44480612624) failed on attempts 2 and 3. Attempt 2: `rejections.spec.ts` "start over" failed and "an accepted file leaves its record" passed only on its retry. Attempt 3: `high-res.spec.ts` "a 4K file is taken at import" failed twice, and the record case again passed only on its retry. Each waits 30 s for the feed's "Cleaning voice". The `ci` job was green on attempts 2 and 3 (attempt 1's server-test flake, Entry 104, did not come back). The pushed commit was P228, and P225-P228 changed nothing under `web/`.
+
+**Root cause (not B5's code, not the product).**
+- **The CI snapshot:** both page snapshots at the timeout show "Getting ready … downloading what it needs to write your captions (about 210 MB) … About 5 seconds left", with no feed.
+- **By design** (`Stage.tsx` `useStageView`, since V4), while a clip waits for a first-run model download the download panel takes the processing card's place. So "Cleaning voice" can show only after the 210 MB model has downloaded into the test's fresh browser.
+- **So** these three cases, which mean to test only the import ("the case ends before the model is needed"), have always waited for a full download through Playwright's route. In CI they took 20-28 s against their 30 s on the green runs (run 44354824470: 24.9-27.9 s; push 1: 20.1-20.9 s), and 31-34 s on push 2's runner. Every retry passed in 4-5 s.
+- **Measured locally**, with a temporary timing spec and config (`zz-`, deleted), from the drop:
+
+| CPU | Model | Panel shown | Panel gone | "Cleaning voice" |
+|---|---|---|---|---|
+| this machine | downloaded | 0.4 s | 11.3 s | **11.3 s** |
+| this machine | seeded | never | — | **0.3 s** |
+| 4× slowed (CDP) | downloaded | 1.1 s | 17.0 s | **17.1 s** |
+| 4× slowed (CDP) | seeded | never | — | **0.6 s** |
+
+**Fix (founder B5-Q11; three existing e2e cases changed, with approval).** `await ensureModelCached(context)` before the app opens in `rejections.spec.ts` "start over" and "an accepted file leaves its record" (both builds), and in `high-res.spec.ts` "a 4K file is taken at import" (its callback now takes `context`). The same file's size-limit case already does this. The model is then on the device as a finished download leaves it, the cases test the import only, and `model-download.spec.ts` still tests the download. `expectAccepted`'s comment says why. Nothing else changed.
+
+**Verification (local, HEAD with this change):**
+- The three cases ×5 on both builds: 29 of 29 passed, 4.8-5.6 s each (25-34 s on CI before).
+- `pnpm e2e:media --grep @no-gpu`: 26 passed, 1 skipped (the decode-unsupported case, skipped on CI too). `pnpm e2e:media:flags --grep @no-gpu`: 29 passed, 1 skipped.
+- Every step of `ci.yml` that runs on this machine, in its order:
+  - Rust: `cargo fmt --check`, clippy `-D warnings`, `cargo deny check`, the native GPU backend guard (both targets), `pnpm gen:types` with `check-gen-clean.sh`, the verifier's own test (16), golden frames (33).
+  - Web: `pnpm build:wasm`, ESLint, both `tsc`, file tree, copy codes, Vitest 812, `pnpm build:vite` with `check-hosts.mjs`, the flags-on build, `pnpm e2e` 59 passed.
+  - Not run here: the secret scan, which needs gitleaks. It passed on all of push 2's attempts, and this change holds no secret-like text.
+- `cargo test --workspace`: 1,313 passed, 0 failed, 5 ignored.
+
+**Watched, not changed.** `pipeline-preview.spec.ts` "sample clip" (@no-gpu) has also slowed on CI (21-29 s on the green runs, 34-36 s on push 2). Its waits do not need the download: the feed shows during the import (60 s limit), and the analytics poll (20 s) waits for the 10 s flush. It has wide margins and was not part of B5-Q11.
+
+**Batch.** B5; pre-answers used: B5-Q10 (the media re-run), B5-Q11 (this fix). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none new. Next: push (with the founder's word), then N2.
