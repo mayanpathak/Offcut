@@ -3434,3 +3434,26 @@ Vitest 812 (801 + 11); `src/workers/render` green; `offcut-wasm-render` 29. `pnp
 **Watched, not changed.** `pipeline-preview.spec.ts` "sample clip" (@no-gpu) has also slowed on CI (21-29 s on the green runs, 34-36 s on push 2). Its waits do not need the download: the feed shows during the import (60 s limit), and the analytics poll (20 s) waits for the 10 s flush. It has wide margins and was not part of B5-Q11.
 
 **Batch.** B5; pre-answers used: B5-Q10 (the media re-run), B5-Q11 (this fix). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none new. Next: push (with the founder's word), then N2.
+
+## Entry 108 - 2026-11-19 - P228b: D-522's retry of known issue 11 (batch B5)
+
+**Why.** Push 2b (run 44517618910, `abb4703`) failed twice on **known issue 11**: lavapipe (llvmpipe, LLVM 21.1.8) ended the golden frames' test binary with `signal: 11, SIGSEGV`, partway through, after cases had passed. Attempt 1 crashed in `cargo test --workspace`. Attempt 2, D-522's one re-run (founder B5-Q1), passed that step and crashed in the separate "Golden frames, with their readings". Nothing failed in a test's own assertions. D-522 says that once the issue stops a V6.3 run, "the next prompt gains a step that retries the golden step once when it ends by a signal (exit 139 or `signal: 11`); any other failure fails as today". It struck after B5's last prompt, and the founder wants a green CI before N2, so the step is added now instead of in P231.
+
+**What.** `.github/workflows/ci.yml`, the two steps that run the goldens: `cargo test` and "Golden frames, with their readings".
+- Each runs its command through `tee` into `$RUNNER_TEMP`, with `pipefail`.
+- A run whose log shows `signal: 11`, `SIGSEGV` or `exit code: 139` runs once more, with a `::warning::` that names known issue 11 and D-522.
+- Any other failure fails as before, and a second crash fails the step.
+- Nothing else in the workflow changed.
+
+**Verification.** Each step's script was taken out of `ci.yml` by its indentation (the text GitHub runs) and run under `bash -e` against a fake `cargo` in four cases:
+
+| Case | Exit | `cargo` runs | Warning |
+|---|---|---|---|
+| passes | 0 | 1 | none |
+| crashes, then passes | 0 | 2 | 1 |
+| ordinary failure | 1 | 1 | none |
+| crashes twice | 101 | 2 | 1 |
+
+Both steps behave the same. The run on the push that carries this commit is its real test.
+
+**Batch.** B5; pre-answers used: B5-Q1 (D-522: re-run, then the retry), B5-Q12 (push and wait for green). **Open.** 1, 24, 25, 27, 35, 39; known issue 5; known issue 11 now retried once (D-522). Suggested before (Entry 82), still not done: isolate the golden step, or pin llvmpipe. **Found, not fixed:** none new.
