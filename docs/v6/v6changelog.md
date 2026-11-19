@@ -3457,3 +3457,23 @@ Vitest 812 (801 + 11); `src/workers/render` green; `offcut-wasm-render` 29. `pnp
 Both steps behave the same. The run on the push that carries this commit is its real test.
 
 **Batch.** B5; pre-answers used: B5-Q1 (D-522: re-run, then the retry), B5-Q12 (push and wait for green). **Open.** 1, 24, 25, 27, 35, 39; known issue 5; known issue 11 now retried once (D-522). Suggested before (Entry 82), still not done: isolate the golden step, or pin llvmpipe. **Found, not fixed:** none new.
+
+## Entry 109 - 2026-11-19 - P231: the export loop on part files (batch N2)
+
+**What.** The export reads every frame through the source's one door and sums its stage times (plan §12.3, TS §44.3, D-515, INV-27).
+- **`export-loop.ts`.** Output frame n asks the scene `source_at(t)`; the recording time `recorded(pos)` goes to `VideoSource.frameAtBlocking`, which since P230 asks `source-position.ts` (Rust `RenderSession.source_position`: `Assembly::to_source`, then `SourceMedia::file_at`) for the file and the time inside it. So for a short the frame is the part file's frame at its own time, and its index comes from that file's time; for a dropped clip it is the clip's own file at the same time, as before. The loop itself computes no source time (the file's header now says so, naming `to_source` and `SourceMedia` for P234's `assembly_readers.rs`).
+- **Stage times (D-515), local only.** Each attempt sums `decode` (waiting for `frameAtBlocking`), `draw` (`render_frame`), `encode` (queue wait and `encode`), `audio` (feeding the AAC encoder) and `flush`; `onStages` (optional, new in `ExportArgs`) gets them once, for the attempt that encoded everything, just after `onEncoded`. `export-job.ts` keeps the last one; the render worker answers `devExportStages()` in a development build only (a production build refuses it, as `devImageCheck`); `dev-faults.ts` `exportStages()` and the dev hook `exportStages()` read it for the checkpoints (CP 2a). Nothing reaches `track`: `stageTimings` (`render_encode`, `mux`) are unchanged.
+- `protocol.ts` (additive): `ExportStageTimes` and `devExportStages`. `export-loop.ts` 492 lines.
+
+**Tests.** `export-loop.test.ts`: the 18 existing cases unchanged (identity, the S-8 seam, frame accounting, every restart), +4 with a real `VideoSource`, fake part files whose samples name their file, and a decoder that runs by itself:
+- a stitch (two parts out of order, two files): each of 90 frames is the right file's frame at the time inside that file; file 0 read from its keyframe at 1 s; every file read forward; no decoder left open;
+- a cut (1-4 s removed): the frame after the join is the recording after the cut; decoding restarts at the 4 s keyframe (sample 120) and reads nothing deep inside the cut;
+- the stage times: reported once, six fields, whole non-negative milliseconds, `frames` = 30;
+- an attempt that failed reports none; the one that finished reports once.
+The privacy test is unchanged (no file of it touched).
+
+Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count at the batch end. tsc, ESLint clean. **REOPENED CONTRACT:** none. **DECLARED CHANGE:** `protocol.ts` (`devExportStages`, `ExportStageTimes`), additive; the dev hook `exportStages` (development builds only).
+
+**Tooscut.** `frame-renderer.worker.ts` `renderFrames`, `collectProfileData` (and `getAndResetProfile`); `DESIGN.md` "Export Pipeline". Adopted: summed per-stage times over the frames, read once and reset (ours: one clock per attempt, so a restarted attempt's time is dropped, and `stagesOf` rounds to whole ms; no `fps` field, frames are given). Not adopted: batching decodes by asset across frames and `transferToImageBitmap` for capture (our capture is TE-3's method A, and our source reads one run forward per file); encoding on the main thread (ours stays in the worker, TS §21.3).
+
+**Batch.** N2; pre-answers used: none needed (N2-Q1..Q6 apply to later prompts). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11 (retried once, D-522). **Found, not fixed:** the HEVC `hvcC` gap of Entry 106 stands (N2-Q3: a CP 2a question). Next: P232.

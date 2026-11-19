@@ -6,7 +6,7 @@
 import { setAiPlanSwitch, setEnhanceDefault } from "../persistence/prefs-repo";
 import { setPlanSwitch } from "../state/plan-store";
 import { pool, whenFree } from "../workers/pool";
-import type { ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
+import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -49,6 +49,15 @@ export async function startAsV5(): Promise<void> {
   setPlanSwitch(false);
   await setAiPlanSwitch(false);
   await setEnhanceDefault({ voice: "clean", motion: false });
+}
+
+/** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only, for the checkpoints. */
+export async function exportStages(): Promise<ExportStageTimes | null> {
+  const result = await pool.render.devExportStages();
+  if (result !== null && "cancelled" in result) {
+    throw new Error("the read of the export's stage times was cancelled");
+  }
+  return result;
 }
 
 export async function imageCheck(): Promise<ImageCheckResult> {

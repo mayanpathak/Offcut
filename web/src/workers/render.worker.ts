@@ -29,7 +29,7 @@ import type { FailureStage, PlanCheck, RenderWorkerApi, SceneReport } from "./pr
 // V6.3 (§12.2, P229b): the cuts' and the short's entries.
 import type { Assembly, CutKey, DurMs, Part, SourceInfo, SourceSpan, TimeMs } from "../gen/domain";
 import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } from "./protocol";
-import { exportClip, type SceneState, type Session, type WorkerState } from "./render/export-job";
+import { exportClip, lastExportStages, type SceneState, type Session, type WorkerState } from "./render/export-job";
 import { imageCheck } from "./render/image-check";
 import {
   captionMirror,
@@ -431,6 +431,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   checkAssembly,
   planPartFiles,
   shortClipInfo,
+  // V6.3 (D-515, P231): a development build's read of the last export's stage times.
+  devExportStages: () => (DEV_FAULTS ? Promise.resolve(lastExportStages()) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
 };
 
 serveWorker(handlers, {

@@ -22,6 +22,8 @@ import type { RenderApi, RenderSession } from "../../wasm/load-render";
 import type { FailureStage, StageTiming } from "../protocol";
 // V6.3 (P229b, DC-5): the applied cuts a scene keeps beside its map.
 import type { AppliedCut } from "../protocol";
+// V6.3 (P231, D-515): the export's stage times, local only.
+import type { ExportStageTimes } from "../protocol";
 // V6.3 (P230): where the frames are read from.
 import type { PartDemuxer } from "../../wasm/load-render";
 import type { Join } from "./source-position";
@@ -33,6 +35,14 @@ import { previewProfile } from "./preview-job";
 import type { VideoSource } from "./video-source";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
+
+/** V6.3 (D-515, P231): the stage times of the last export this worker encoded; local only (`devExportStages`). */
+let lastStages: ExportStageTimes | null = null;
+
+/** V6.3 (D-515): what `devExportStages` answers. */
+export function lastExportStages(): ExportStageTimes | null {
+  return lastStages;
+}
 
 // The clip that is open, from `openSession` to `closeSession` (TS §14.3).
 export type Session = {
@@ -138,6 +148,9 @@ async function writeExport(
       ctx.progress({ stage: "mux", done: 0, total: 1 });
     },
     isCancelled: () => ctx.isCancelled(),
+    onStages: (stages) => {
+      lastStages = stages;
+    },
   });
   if ("cancelled" in result) {
     return CANCELLED;

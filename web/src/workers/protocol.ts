@@ -316,7 +316,32 @@ export interface RenderWorkerApi {
   planPartFiles(p: { assembly: Assembly; handle: DurMs }): Promise<SourceSpan[]>;
   /** V6.3 (D-539): a short's `ClipInfo`: the assembly's duration, the source's picture and sound. Stateless. */
   shortClipInfo(p: { source: SourceInfo; assembly: Assembly }): Promise<ClipInfo>;
+  /**
+   * V6.3 (D-515, P231): the stage times of the last export this worker
+   * finished, or `null`. A development build's only; a production build refuses it.
+   */
+  devExportStages(): Promise<ExportStageTimes | null>;
 }
+
+/**
+ * V6.3 (D-515, P231): where an export's time went, each stage summed over its
+ * frames. Local only: a development build's hook and the checkpoints read it;
+ * it is never an event.
+ */
+export type ExportStageTimes = {
+  /** Waiting for each frame of the source, across every join. */
+  decodeMs: DurMs;
+  /** Drawing each frame. */
+  drawMs: DurMs;
+  /** Handing each frame to the video encoder, waiting for its queue too. */
+  encodeMs: DurMs;
+  /** Handing the program's audio to its encoder. */
+  audioMs: DurMs;
+  /** The encoders giving out what they hold, at the end. */
+  flushMs: DurMs;
+  /** The output frames. */
+  frames: number;
+};
 
 /** V6.3 (§12.2): a short's media, for `openSession`: its parts and the files they are read from. */
 export type ShortMedia = { assembly: Assembly; partFiles: PartFile[] };

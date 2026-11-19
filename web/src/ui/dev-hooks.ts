@@ -13,7 +13,7 @@ import type { EditPlan, ErrorCode, EventKind, PlanItem } from "../gen/domain";
 import { useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { useUiStore } from "../state/ui-store";
-import { crashWorker, failEncoderAt, failNextSetScene, hangWorker, imageCheck, startAsV5, videoMirror } from "../usecases/dev-faults";
+import { crashWorker, exportStages, failEncoderAt, failNextSetScene, hangWorker, imageCheck, startAsV5, videoMirror } from "../usecases/dev-faults";
 import { wordAt } from "../usecases/replace-all";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
@@ -66,6 +66,8 @@ export type DevHooks = {
    * as its start and the AI plan switch off, for `flags-identity.spec.ts`.
    */
   startAsV5(): Promise<void>;
+  /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only. */
+  exportStages(): ReturnType<typeof exportStages>;
   /** V6.2 (P209): the main video's `src` at `at` ms and the clip's crop; `null` before a scene. */
   videoMirror(at: number): ReturnType<typeof videoMirror>;
   /** V6.2 (P209): the clip's program audio at these sample indexes, as the preview plays it; `[]` without a clip. */
@@ -160,6 +162,7 @@ export function installDevHooks(): void {
       useClipStore.setState({ planFallback: why });
     },
     imageCheck,
+    exportStages,
     startAsV5,
     videoMirror,
     programSamples: (at) => {
