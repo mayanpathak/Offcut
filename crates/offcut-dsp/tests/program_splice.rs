@@ -9,7 +9,7 @@ use offcut_dsp::{DspError, assemble, assemble_cuts};
 use offcut_types::{DurMs, Lufs, TimeMap};
 
 const RATE: usize = 48_000;
-const HALF: usize = 480; // CUT_XFADE / 2 at 48 kHz
+const HALF: usize = 1_440; // CUT_XFADE / 2 at 48 kHz (60 ms since P236a; 480 at 20 ms)
 
 /// A map of `Source` spans (ms), read as the page would receive one.
 fn map(spans: &[(u32, u32)]) -> Option<TimeMap> {

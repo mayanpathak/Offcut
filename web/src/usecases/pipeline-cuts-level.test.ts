@@ -25,7 +25,7 @@ const m = vi.hoisted(() => {
     media: ["extractAudio"],
     asr: ["load", "transcribe", "unload"],
     audio: ["runChain", "measureProsody", "assemble", "assembleVoice", "assembleCuts", "silenceProfile", "takeLevel"],
-    render: ["openSession", "detect", "rulesPlan", "rulesPlanCuts", "validatePlan", "validateClip", "buildTimeMap", "setScene", "closeSession"],
+    render: ["openSession", "detect", "rulesPlan", "rulesPlanCuts", "validatePlan", "validateClip", "buildTimeMap", "heardTranscript", "setScene", "closeSession"],
   };
   const pool = Object.fromEntries(
     Object.entries(names).map(([worker, list]) => [worker, Object.fromEntries(list.map((n) => [n, method(`${worker}.${n}`)]))]),
@@ -99,6 +99,7 @@ function script(applied: unknown[]): void {
   m.answers.set("render.detect", []);
   m.answers.set("render.rulesPlanCuts", { items: [], cuts: [{ kind: "lead", end: 1_400 }] });
   m.answers.set("render.validateClip", { kept: 0, dropped: [], extras: {}, cuts: [] });
+  m.answers.set("render.heardTranscript", TRANSCRIPT);
   m.answers.set("render.buildTimeMap", { timeMap: applied.length > 0 ? CUT_MAP : IDENTITY, applied, unplaced: [] });
   m.answers.set("render.setScene", { chunks: [] });
   for (const name of ["audio.assemble", "audio.assembleVoice", "audio.assembleCuts"]) {

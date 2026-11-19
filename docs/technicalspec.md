@@ -453,6 +453,7 @@ offcut/
 │   │   │   ├── chat_prompt.rs         (V6.9) the chat prompt and schema (feature "prompt")
 │   │   │   └── from_rules.rs          DetectedEvent[] -> EditPlan, the rules producer; (V6.3) from_rules_cuts (D-518), backfill_rules_cuts (D-535)
 │   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP; the only caller of from_segments (v6.3implementation §8, D-511)
+│   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── validate.rs            one case per rule
@@ -461,6 +462,7 @@ offcut/
 │   │       ├── plan_from_rules.rs
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)
 │   │       ├── timemap_build.rs       (V6.3) §8's cases: grid, drift, kept words, filler, restore, NoQuietJoin, TooShort, the from_segments grep
+│   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
 │   │       ├── shorts.rs              one case per rule S-1 to S-10
 │   │       ├── shorts_prompt_snapshot.rs
@@ -595,6 +597,7 @@ offcut/
 │           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer)
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150)
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10)
+│           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
 │           ├── detect_api.rs          detect, redetect_sentence
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)

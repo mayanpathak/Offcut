@@ -53,6 +53,8 @@ import {
   short_clip_info,
   validate_clip,
 } from "./pkg/render/offcut_render";
+// V6.3 (P236a): the transcript as the voice has it.
+import { heard_transcript } from "./pkg/render/offcut_render";
 // V6.3 (§12.3, P230): a short's part files, demuxed for the video decoder.
 import { open_part_demuxer, type PartDemuxer as ModulePartDemuxer } from "./pkg/render/offcut_render";
 import renderWasmUrl from "./pkg/render/offcut_render_bg.wasm?url";
@@ -255,6 +257,8 @@ export type RenderApi = {
     },
     silence: Float32Array,
   ): BuiltTimeMapValue;
+  /** V6.3 (P236a): `transcript` with its words' edges at the quiet stretches of `silence`. */
+  heardTranscript(input: { transcript: Transcript; duration: DurMs }, silence: Float32Array): Transcript;
   /** V6.3 (D-518): the rules plan with the conservative cuts. */
   rulesPlanCuts(input: { transcript: Transcript; events: readonly DetectedEvent[]; duration: DurMs }): EditPlan;
   /** V6.3 (F-11, D-535): `model` with the rules' cuts it left alone merged in. */
@@ -305,6 +309,7 @@ const api: RenderApi = {
   validateClip: (input) => validate_clip(input) as ClipCheckValue,
   buildTimeMap: (input, silence) =>
     build_time_map({ ...input, restores: [...input.restores] }, silence) as BuiltTimeMapValue,
+  heardTranscript: (input, silence) => heard_transcript(input, silence) as Transcript,
   rulesPlanCuts: (input) => rules_plan_cuts({ ...input, events: [...input.events] }) as EditPlan,
   backfillRulesCuts: (model, rules) => backfill_rules_cuts(model, rules) as EditPlan,
   checkAssembly: (parts, sourceDuration) => check_assembly([...parts], sourceDuration) as AssemblyCheckValue,

@@ -31,7 +31,7 @@ import type { AppFailure, ShortMedia } from "../workers/protocol";
 import { useCutsOffStore } from "../state/plan-store";
 import type { AppliedCut } from "../workers/protocol";
 import { choosePlan, startPlan } from "./choose-plan";
-import { programOn, voiceOf } from "./voice-program";
+import { holdVoice, programOn, voiceOf } from "./voice-program";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -186,10 +186,12 @@ export async function processPrepared(
   run: Run,
   signal: AbortSignal,
 ): Promise<void> {
-  const { transcript, clipInfo, edit, startedAt } = p;
+  const { clipInfo, edit, startedAt } = p;
+  // V6.3 (P236a): the recogniser's transcript, which is measured and stored.
+  const recognised = p.transcript;
   // 11. (D) The prosody, on the cleaned voice; the cleaned voice comes back.
   const measured = answered(
-    await pool.audio.measureProsody({ words: transcript.words, sentences: transcript.sentences }),
+    await pool.audio.measureProsody({ words: recognised.words, sentences: recognised.sentences }),
     run.stage,
     signal,
   );
@@ -199,6 +201,14 @@ export async function processPrepared(
   //      the cleaned voice, which places the cuts; kept in memory, never stored.
   const cuts = cutsOn();
   const silence = cuts ? answered(await pool.audio.silenceProfile({ out48 }), "audio_chain", signal).silence : undefined;
+  // 11a'. V6.3 (P236a, the founder's CP 2b answer): with the cuts path on, the
+  //       words' edges as the voice has them. The plan, the cuts, the scene
+  //       and the captions run on it; the recogniser's is stored, and this is
+  //       made again from it on every run (the profile is made again too).
+  const transcript =
+    cuts && silence !== undefined
+      ? answered(await pool.render.heardTranscript({ transcript: recognised, duration: clipInfo.duration, silence }), run.stage, signal)
+      : recognised;
   // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
   //      awaited at step 12. With it off, nothing of the plan runs.
   //      V6.3 (F-8): with the cuts path on, the request asks for cuts.
@@ -291,12 +301,21 @@ export async function processPrepared(
   run.stage = "storage";
   await opfs.writeAudio(clipId, out48);
   goOn(signal);
+  // V6.3 (P236a, CP2b-3): on the cuts path, a copy held in memory for the
+  //     review's restores, which then read no file.
+  if (cuts) {
+    holdVoice(clipId, "clean", out48.slice());
+  }
   // 13b. V6.2 (D-487): the levelled voice the chain's worker made, beside it.
   if (FEATURES.motion) {
     const { lvl48 } = answered(await pool.audio.takeLevel(), "audio_chain", signal);
     if (lvl48 !== null) {
-      await opfs.writeLevel(clipId, owned(lvl48));
+      const level = owned(lvl48);
+      await opfs.writeLevel(clipId, level);
       goOn(signal);
+      if (cuts) {
+        holdVoice(clipId, "level", level.slice());
+      }
     }
   }
   run.stage = "audio_chain";
@@ -313,7 +332,8 @@ export async function processPrepared(
   run.stage = "storage";
   // A write copies: `prog48` stays this thread's, for the preview.
   await opfs.writeProgram(clipId, prog48);
-  await transcriptRepo.put(clipId, { transcript, prosody });
+  // V6.3 (P236a): the recogniser's transcript, as before; the heard one is made again.
+  await transcriptRepo.put(clipId, { transcript: recognised, prosody });
   await editsRepo.put(clipId, { editState: edit });
   goOn(signal);
   // 13c. V6.2 (D-487): a clip that starts on the levelled voice previews its

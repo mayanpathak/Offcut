@@ -18,7 +18,7 @@ import { restoreAllCuts } from "./dev-faults";
 import { removeCut, restoreCut, setFillerCuts, withFillers, withRestores } from "./edit-cuts";
 import { replacePlan, sameMoment, update } from "./review-update";
 import { redo, undo } from "./undo-redo";
-import { programOn } from "./voice-program";
+import { holdVoice, programOn } from "./voice-program";
 
 const DURATION = 20_000;
 const key = (k: string): CutKey => k;
@@ -50,13 +50,17 @@ const m = vi.hoisted(() => ({
   swapped: [] as Float32Array[],
   scrubbed: [] as number[],
   sceneFails: false,
+  reads: 0,
 }));
 
 vi.mock("../analytics/client", () => ({ track: () => undefined }));
 vi.mock("../persistence/edits-repo", () => ({ put: () => Promise.resolve() }));
 vi.mock("../persistence/opfs", () => ({
   // Each stored voice is marked: out48 1, lvl48 2, prog48 3.
-  readAudio: () => Promise.resolve(new Float32Array(8).fill(1)),
+  readAudio: () => {
+    m.reads += 1;
+    return Promise.resolve(new Float32Array(8).fill(1));
+  },
   readLevel: () => Promise.resolve(new Float32Array(8).fill(2)),
   readProgram: () => Promise.resolve(new Float32Array(8).fill(3)),
   OpfsError: class OpfsError extends Error {
@@ -141,6 +145,7 @@ beforeEach(() => {
   m.swapped.length = 0;
   m.scrubbed.length = 0;
   m.sceneFails = false;
+  m.reads = 0;
   history.clear();
   usePreviewStore.setState({ position: undefined });
 });
@@ -237,6 +242,26 @@ describe("restoring a cut (D-516)", () => {
     expect(clip().timeMap).toEqual(CUT_MAP);
     expect(m.assembled).toEqual([]);
     expect(m.swapped).toEqual([]);
+  });
+});
+
+describe("the voice held in memory (P236a, CP2b-3)", () => {
+  it("restores read the stored voice once; each gets a copy of its own", async () => {
+    // Another clip's voice replaces whatever this clip held.
+    holdVoice("other" as unknown as typeof CLIP, "clean", new Float32Array(8).fill(9));
+    ready();
+    await restoreCut(key("lead"));
+    await restoreCut(key("gap:5000"));
+    await undo();
+    expect(m.reads).toBe(1);
+    expect(m.assembled.map((a) => a.marker)).toEqual([1, 1, 1]);
+  });
+
+  it("a voice the pipeline held is read from memory, not storage", async () => {
+    ready();
+    holdVoice(CLIP, "clean", new Float32Array(8).fill(1));
+    await restoreCut(key("lead"));
+    expect(m.reads).toBe(0);
   });
 });
 

@@ -357,6 +357,12 @@ const buildTimeMap = (p: {
   return stateless((api) => api.buildTimeMap(input, silence));
 };
 
+// V6.3 (P236a): the transcript as the voice has it, for the cuts path.
+const heardTranscript = (p: { transcript: Transcript; duration: DurMs; silence: Float32Array }): Promise<Transcript> => {
+  const { silence, ...input } = p;
+  return stateless((api) => api.heardTranscript(input, silence));
+};
+
 const rulesPlanCuts = (p: { transcript: Transcript; events: DetectedEvent[]; duration: DurMs }): Promise<EditPlan> =>
   stateless((api) => api.rulesPlanCuts(p));
 
@@ -426,6 +432,7 @@ const handlers: Handlers<RenderWorkerApi> = {
   devImageCheck: () => (DEV_FAULTS ? imageCheck() : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
   validateClip,
   buildTimeMap,
+  heardTranscript,
   rulesPlanCuts,
   backfillRulesCuts,
   checkAssembly,

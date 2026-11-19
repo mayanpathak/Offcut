@@ -43,6 +43,8 @@ const m = vi.hoisted(() => {
       "validateClip",
       "backfillRulesCuts",
       "buildTimeMap",
+      // P236a: the heard transcript (answered with the recogniser's unless a case says).
+      "heardTranscript",
       "setScene",
       "closeSession",
     ],
@@ -164,6 +166,7 @@ function script(o: { applied?: unknown[] } = {}): void {
   answer("render.validateClip", { kept: 1, dropped: [], extras: {}, cuts: [] });
   answer("render.backfillRulesCuts", MERGED);
   const applied = o.applied ?? APPLIED;
+  answer("render.heardTranscript", TRANSCRIPT);
   answer("render.buildTimeMap", { timeMap: applied.length > 0 ? CUT_MAP : { segments: [{ kind: "source", src: { start: 0, end: 20_000 } }] }, applied, unplaced: [] });
   answer("render.setScene", { chunks: [] });
   answer("audio.assemble", { prog48: new Float32Array(48), loudness: -14 });
@@ -207,6 +210,18 @@ describe("cuts in the pipeline, the flag on (§12.7)", () => {
     expect(m.calls).not.toContain("audio.assemble");
     expect(first("audio.assembleCuts")).toMatchObject({ voice: "clean", timeMap: CUT_MAP });
     expect(clip()).toMatchObject({ timeMap: CUT_MAP, cuts: { silence: SILENCE, applied: APPLIED } });
+  });
+
+  it("P236a: the heard transcript runs the plan, the cuts and the scene; prosody is measured on the recogniser's", async () => {
+    const heard: Transcript = { ...TRANSCRIPT, model_version: "heard" };
+    answer("render.heardTranscript", heard);
+    await runPipeline(CLIP);
+    expect(first("render.heardTranscript")).toEqual({ transcript: TRANSCRIPT, duration: 20_000, silence: SILENCE });
+    expect(first("audio.measureProsody")).toEqual({ words: TRANSCRIPT.words, sentences: TRANSCRIPT.sentences });
+    for (const call of ["render.detect", "render.rulesPlanCuts", "render.buildTimeMap", "render.setScene"]) {
+      expect(first(call), call).toMatchObject({ transcript: heard });
+    }
+    expect(clip().transcript).toBe(heard);
   });
 
   it("a plan whose cuts place nothing: the identity map, spliced by assemble as V6.2", async () => {
@@ -257,7 +272,7 @@ describe("the whole cuts path off (F-10 A, DC-22)", () => {
       await start();
       await runPipeline(CLIP);
       expect(clip().status).toBe("ready");
-      for (const call of ["audio.silenceProfile", "render.rulesPlanCuts", "render.validateClip", "render.backfillRulesCuts", "render.buildTimeMap", "audio.assembleCuts"]) {
+      for (const call of ["audio.silenceProfile", "render.rulesPlanCuts", "render.validateClip", "render.backfillRulesCuts", "render.buildTimeMap", "audio.assembleCuts", "render.heardTranscript"]) {
         expect(m.calls, call).not.toContain(call);
       }
       expect(m.calls).toContain("render.rulesPlan");

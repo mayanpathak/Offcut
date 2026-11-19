@@ -98,6 +98,8 @@ ALLOW=(
   'crates/offcut-wasm-render/src/scene_api.rs|^        return Err\("TimeMapNotIdentity"\);$'  # DC-5 (P223, B3-Q14)
   'crates/offcut-wasm-render/src/scene_api.rs|^        assert_eq!\(refused\(input\(\|v\| v\["timeMap"\] = cut\)\), "TimeMapNotIdentity"\);$'  # DC-5 (P223, B3-Q14)
   'web/src/workers/protocol.ts|^  openSession\(p: \{ clipId: ClipId; clipInfo: ClipInfo \}\): Promise<void>;$'  # §12.2: openSession gains `short?` (P229b, DECLARED CHANGE)
+  'crates/offcut-types/src/timemap.rs|^pub const CUT_XFADE: DurMs = DurMs::new\(20\);$'  # CP2b-5: 60 ms (P236a)
+  'crates/offcut-plan/src/from_rules.rs|^const RULES_GAP_KEEP_MS: u32 = 400;$'  # CP2b-6: 600 ms (P236a)
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

@@ -39,6 +39,32 @@ function program(answer: { prog48: Float32Array } | Cancelled): Float32Array<Arr
   return owned(answer.prog48);
 }
 
+/**
+ * V6.3 (P236a, the founder's CP 2b answer CP2b-3): the stored voices of one
+ * clip, held in memory on the cuts path so a restore reads no file. A clip
+ * of its own replaces them.
+ */
+let held: { clipId: ClipId; voices: Partial<Record<VoiceMode, Float32Array<ArrayBuffer>>> } | undefined;
+
+/** V6.3 (P236a): `pcm`, the stored voice `voice` of `clipId`, held for the restores; the caller hands over `pcm`. */
+export function holdVoice(clipId: ClipId, voice: VoiceMode, pcm: Float32Array<ArrayBuffer>): void {
+  if (held?.clipId !== clipId) {
+    held = { clipId, voices: {} };
+  }
+  held.voices[voice] = pcm;
+}
+
+/** The stored voice `voice` of `clipId`, in a buffer of its own to hand to a worker: a copy of the one held, else read and then held. */
+async function storedVoice(clipId: ClipId, voice: VoiceMode): Promise<Float32Array<ArrayBuffer>> {
+  const kept = held?.clipId === clipId ? held.voices[voice] : undefined;
+  if (kept !== undefined) {
+    return kept.slice();
+  }
+  const pcm = voice === "clean" ? await opfs.readAudio(clipId) : await opfs.readLevel(clipId);
+  holdVoice(clipId, voice, pcm.slice());
+  return pcm;
+}
+
 /** V6.3 (D-516): the program on the cuts path, from the stored voice on `timeMap`, which applied `applied`. */
 async function cutsProgram(
   clipId: ClipId,
@@ -46,7 +72,7 @@ async function cutsProgram(
   timeMap: TimeMap,
   applied: readonly AppliedCut[],
 ): Promise<Float32Array<ArrayBuffer>> {
-  const voice48 = voice === "clean" ? await opfs.readAudio(clipId) : await opfs.readLevel(clipId);
+  const voice48 = await storedVoice(clipId, voice);
   const transfer = { transfer: [voice48.buffer] };
   if (applied.length > 0) {
     return program(await pool.audio.assembleCuts({ voice48, voice, timeMap, speech: [] }, transfer));

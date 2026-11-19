@@ -322,6 +322,12 @@ export interface RenderWorkerApi {
     restores: CutKey[];
     fillers: boolean;
   }): Promise<BuiltTimeMap>;
+  /**
+   * V6.3 (P236a, the founder's CP 2b answer): `transcript` with its words'
+   * edges where the voice has them (`silenceProfile`'s quiet stretches), for
+   * the cuts path. Stateless; `silence` is copied in.
+   */
+  heardTranscript(p: { transcript: Transcript; duration: DurMs; silence: Float32Array }): Promise<Transcript>;
   /** V6.3 (D-518, DC-21): the rules plan with the conservative cuts. Stateless. */
   rulesPlanCuts(p: { transcript: Transcript; events: DetectedEvent[]; duration: DurMs }): Promise<EditPlan>;
   /** V6.3 (F-11, D-535): `model` with the rules' lead, tail and long-pause cuts it left alone. Stateless. */

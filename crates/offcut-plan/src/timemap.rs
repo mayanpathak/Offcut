@@ -1,7 +1,8 @@
 //! [ONLY] Validated cuts become a `TimeMap` (TS §40.1, v6.3 plan §8, D-510,
 //! D-511): each removed span's edges snapped to the 30 fps program grid at
 //! the quietest allowed point, never in or near a kept word; restores and the
-//! filler switch honoured; no cut → the identity, as in V5. The only caller
+//! filler switch honoured; no cut → the identity, as in V5. V6.3 (P236a):
+//! every join also lies where the voice is quiet over the whole fade. The only caller
 //! of `TimeMap::from_segments`.
 
 use std::collections::BTreeSet;
@@ -13,6 +14,7 @@ use offcut_types::{
 use serde::{Deserialize, Serialize};
 
 use crate::config::PlanConfig;
+use crate::heard::{is_quiet, quiet_db};
 use crate::validate_cuts::ValidCut;
 
 /// How far an edge may move to reach a grid point at a quiet place (D-511;
@@ -112,9 +114,22 @@ fn level(silence: &SilenceProfile, at: u32) -> f32 {
 struct Snapper<'a> {
     input: &'a BuildInput<'a>,
     half_fade: u32,
+    /// V6.3 (P236a): `heard::quiet_db` of the clip's profile.
+    quiet: f32,
 }
 
 impl Snapper<'_> {
+    /// V6.3 (P236a, the founder's CP 2b answer): a join only where the voice
+    /// is quiet over the whole fade, `CUT_XFADE / 2` each side of it. Windows
+    /// past the profile's end are not read: nothing plays there.
+    fn quiet_around(&self, at: u32) -> bool {
+        let measured = u32::try_from(self.input.silence.rms_db_10ms.len()).unwrap_or(u32::MAX);
+        let first = at.saturating_sub(self.half_fade) / 10;
+        let last = (at.saturating_add(self.half_fade).saturating_sub(1) / 10)
+            .min(measured.saturating_sub(1));
+        (first..=last).all(|w| is_quiet(self.input.silence, self.quiet, w.saturating_mul(10)))
+    }
+
     /// D-511: inside no kept word and at least `CUT_XFADE / 2` from each; the
     /// words `removing` (a `Words` cut's own) are not kept.
     fn allowed(&self, at: u32, removing: Option<WordRange>) -> bool {
@@ -136,7 +151,7 @@ impl Snapper<'_> {
     ) -> Option<u32> {
         let mut best: Option<(f32, u32)> = None;
         for x in candidates(at, removed_before, self.input.duration.get()) {
-            if !self.allowed(x, removing) || !extra(x) {
+            if !self.allowed(x, removing) || !self.quiet_around(x) || !extra(x) {
                 continue;
             }
             let db = level(self.input.silence, x);
@@ -154,6 +169,7 @@ pub fn build(input: &BuildInput<'_>) -> BuiltMap {
     let snapper = Snapper {
         input,
         half_fade: CUT_XFADE.get() / 2,
+        quiet: quiet_db(input.silence),
     };
     let duration = input.duration.get();
     let min_keep_gap = PlanConfig::default().min_keep_gap.get();

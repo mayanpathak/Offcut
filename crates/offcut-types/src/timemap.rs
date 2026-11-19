@@ -154,7 +154,8 @@ impl TimeMap {
 /// program audio (`offcut-dsp::program::assemble`); a removed span shorter
 /// than this is not applied, and no join lies within half of it of a kept
 /// word (`offcut-plan::timemap::build`, D-511). Assumption, read at CP 1.
-pub const CUT_XFADE: DurMs = DurMs::new(20);
+/// V6.3 (P236a, the founder's CP 2b answer CP2b-5): 60 ms, from 20.
+pub const CUT_XFADE: DurMs = DurMs::new(60);
 
 impl TimeMap {
     /// V6.3 (D-511): a map from its segments, with the deserializer's checks

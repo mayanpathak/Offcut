@@ -1,6 +1,6 @@
 //! D-518's rules cuts and F-11's backfill (v6.3 plan §7.3, §7.4, D-535,
 //! DC-21): over the 31 labelled transcripts `validate_clip` drops none of the
-//! rules' cuts; the pause fixture's 5 s pause keeps 400 ms; never `Words`;
+//! rules' cuts; the pause fixture's 5 s pause keeps 600 ms (400 before P236a); never `Words`;
 //! density and share are applied by the producer; a model plan gains the
 //! rules' cuts it left alone, and the stored plan reproduces them.
 
@@ -47,6 +47,9 @@ fn pause_fixture() -> Option<Transcript> {
     Some(normalize_transcript(raw, "cloud"))
 }
 const PAUSE_D: u32 = 20_000;
+
+/// `from_rules`' `RULES_GAP_KEEP_MS`: 600 ms since P236a (CP2b-6), 400 before.
+const KEEP: u32 = 600;
 
 /// `n` words of `len` ms with `pause` ms between them, from 1 s.
 fn even(n: u32, len: u32, pause: u32) -> Transcript {
@@ -142,7 +145,7 @@ fn validation_drops_no_rules_cut_of_the_labelled_set() {
 }
 
 #[test]
-fn the_pause_fixture_keeps_400_ms_of_its_5_s_pause() {
+fn the_pause_fixture_keeps_600_ms_of_its_5_s_pause() {
     let t = pause_fixture().unwrap();
     // "…editing by hand." then 5 s of room tone, then "slow part was always…".
     let hand = t.words.iter().position(|w| w.text == "hand.").unwrap();
@@ -152,7 +155,7 @@ fn the_pause_fixture_keeps_400_ms_of_its_5_s_pause() {
 
     let plan = from_rules_cuts(&[], &t, DurMs::new(PAUSE_D));
     assert!(
-        plan.cuts.contains(&gap(hand as u32, 400)),
+        plan.cuts.contains(&gap(hand as u32, KEEP)),
         "{:?}",
         plan.cuts
     );
@@ -163,10 +166,13 @@ fn the_pause_fixture_keeps_400_ms_of_its_5_s_pause() {
         .iter()
         .find(|c| c.key.as_str() == format!("gap:{hand}"))
         .unwrap();
-    // What stays of the pause: 400 ms, 200 on each side.
+    // What stays of the pause: 600 ms, 300 on each side.
     let len = cut.removes.end.get() - cut.removes.start.get();
-    assert_eq!(pause - len, 400);
-    assert_eq!(cut.removes.start.get(), t.words[hand].end_ms.get() + 200);
+    assert_eq!(pause - len, KEEP);
+    assert_eq!(
+        cut.removes.start.get(),
+        t.words[hand].end_ms.get() + KEEP / 2
+    );
     assert!(
         !valid
             .cuts()
@@ -192,7 +198,7 @@ fn pauses_under_1_2_s_are_left_and_the_keeps_are_the_minimums() {
     let mut want = vec![Cut::Lead {
         keep: DurMs::new(250),
     }];
-    want.extend((0..7).map(|k| gap(k, 400)));
+    want.extend((0..7).map(|k| gap(k, KEEP)));
     want.push(Cut::Trail {
         keep: DurMs::new(400),
     });
@@ -243,16 +249,17 @@ fn a_clip_over_the_share_keeps_cuts_up_to_it() {
 
 #[test]
 fn a_clip_near_the_share_stays_under_it_with_every_cut() {
-    // Words of 1,100 ms, pauses of 1,300: each cut removes 900 of every
-    // 2,400 ms; with the lead (750) and the trail (100), 10,750 of 29,000 ms
-    // (37%): every candidate kept, under the 40%.
-    let t = even(12, 1_100, 1_300);
+    // Words of 1,100 ms, pauses of 1,600: each cut removes 1,000 of every
+    // 2,700 ms; with the lead (750) and the trail (100), 11,850 of 32,300 ms
+    // (37%): every candidate kept, under the 40%. (P236a: pauses of 1,300
+    // and 10,750 of 29,000 ms while a pause kept 400 ms.)
+    let t = even(12, 1_100, 1_600);
     let d = end_of(&t) + 500;
     let plan = from_rules_cuts(&[], &t, DurMs::new(d));
     assert_eq!(plan.cuts.len(), 13);
     let (valid, dropped) = check(plan, &t, d).unwrap();
     assert_eq!(dropped, []);
-    assert_eq!(removed(&valid), 10_750);
+    assert_eq!(removed(&valid), 11_850);
     assert!(u64::from(removed(&valid)) * 1_000 <= 400 * u64::from(d));
     assert!(u64::from(removed(&valid)) * 1_000 >= 350 * u64::from(d));
 }
@@ -271,7 +278,7 @@ fn backfill_adds_the_rules_cuts_the_model_left_alone() {
     let merged = backfill_rules_cuts(model(vec![gap(2, 600)]), &rules);
     // The model's cut first, then the rules' in their order, gap:2 skipped.
     let mut want = vec![gap(2, 600)];
-    want.extend(rules.cuts.iter().filter(|c| **c != gap(2, 400)).cloned());
+    want.extend(rules.cuts.iter().filter(|c| **c != gap(2, KEEP)).cloned());
     assert_eq!(merged.cuts, want);
     assert!(matches!(merged.source, PlanSource::Model { .. }));
 }
@@ -287,8 +294,8 @@ fn backfill_a_keep_gap_vetoes_the_rules_gap() {
         }]),
         &rules,
     );
-    assert!(!merged.cuts.contains(&gap(3, 400)));
-    assert!(merged.cuts.contains(&gap(1, 400)));
+    assert!(!merged.cuts.contains(&gap(3, KEEP)));
+    assert!(merged.cuts.contains(&gap(1, KEEP)));
     let (valid, dropped) = check(merged, &t, d).unwrap();
     assert_eq!(dropped, []);
     assert!(!valid.cuts().iter().any(|c| c.key.as_str() == "gap:3"));
@@ -314,7 +321,9 @@ fn backfill_the_models_own_cut_wins_at_a_key() {
 fn backfill_the_stored_plan_reproduces_its_cuts() {
     let t = even(8, 1_500, 2_000);
     let d = end_of(&t) + 1_000;
-    let merged = backfill_rules_cuts(model(vec![gap(4, 300)]), &rules_of(&t, d));
+    // P236a: the model's own cut keeps 700 ms (300 before), so the union
+    // stays under the share now that the rules keep 600 ms of each pause.
+    let merged = backfill_rules_cuts(model(vec![gap(4, 700)]), &rules_of(&t, d));
     let stored = serde_json::to_string(&merged).unwrap();
     let read: EditPlan = serde_json::from_str(&stored).unwrap();
     assert_eq!(read, merged);
@@ -322,19 +331,26 @@ fn backfill_the_stored_plan_reproduces_its_cuts() {
     let (later, later_dropped) = check(read, &t, d).unwrap();
     assert_eq!(now.cuts(), later.cuts());
     assert_eq!(now_dropped, later_dropped);
-    assert!(now.cuts().len() >= 8);
+    assert!(
+        now.cuts().len() >= 8,
+        "{:?} {now_dropped:?}",
+        now.cuts()
+            .iter()
+            .map(|c| c.key.as_str())
+            .collect::<Vec<_>>()
+    );
 }
 
 #[test]
 fn backfill_density_and_share_run_over_the_union() {
-    // Pauses of 2,000 ms between words of 500: neighbouring cuts are 900 ms
+    // Pauses of 2,000 ms between words of 500: neighbouring cuts are 1,100 ms
     // apart, so the rules keep gap:0, gap:2, gap:4, gap:6. The model cuts
     // pause 1 and comes first in the plan; density reads time, not plan
     // order: the rules' gap:0 is earlier, and the model's gap:1 is too close.
     let t = even(8, 500, 2_000);
     let d = end_of(&t) + 1_000;
     let rules = rules_of(&t, d);
-    assert!(rules.cuts.contains(&gap(0, 400)) && !rules.cuts.contains(&gap(1, 400)));
+    assert!(rules.cuts.contains(&gap(0, KEEP)) && !rules.cuts.contains(&gap(1, KEEP)));
     let merged = backfill_rules_cuts(model(vec![gap(1, 400)]), &rules);
     assert_eq!(merged.cuts.first(), Some(&gap(1, 400)), "model cuts first");
     let (valid, dropped) = check(merged, &t, d).unwrap();

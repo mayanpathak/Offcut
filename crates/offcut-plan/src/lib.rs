@@ -6,6 +6,7 @@
 pub mod catalog;
 pub mod config;
 pub mod from_rules;
+pub mod heard;
 #[cfg(feature = "prompt")]
 pub mod prompt;
 pub mod resolve;

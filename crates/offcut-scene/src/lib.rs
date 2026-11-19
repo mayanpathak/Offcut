@@ -269,17 +269,29 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
 /// both ends are played, the span as mapped. On a cut map, an end that is not
 /// played is replaced by the nearest end of a played anchor word; an item
 /// with no played anchor word is not drawn (`None`). On the identity map an
-/// unplayed span is the error it always was (D-164).
+/// unplayed span is the error it always was (D-164). V6.3 (P236a, CP2b-7):
+/// on a cut map the span keeps its recorded length from where it starts.
 fn program_span(
     item: &ValidItem,
     t: &Transcript,
     map: &TimeMap,
 ) -> Result<Option<OutSpan>, SceneError> {
-    if let Some(span) = map.out_span(item.span) {
-        return Ok(Some(span));
-    }
     if map.is_identity() {
-        return Err(SceneError::TimeMap);
+        return map.out_span(item.span).map(Some).ok_or(SceneError::TimeMap);
+    }
+    // V6.3 (P236a, the founder's CP 2b answer CP2b-7): on a cut map an item
+    // keeps its full time: it lasts as long as it does in the recording from
+    // where it starts, carried over any join, never past the program's end.
+    let full_time = |start: OutMs| {
+        let length = item.span.end.get().saturating_sub(item.span.start.get());
+        let end = start
+            .get()
+            .saturating_add(length)
+            .min(map.out_duration().get());
+        OutSpan::new(start, OutMs::new(end))
+    };
+    if let Some(span) = map.out_span(item.span) {
+        return Ok(full_time(span.start).or(Some(span)));
     }
     let anchors = item.anchors.start.get()..item.anchors.end.get();
     let played: Vec<OutSpan> = anchors
@@ -295,8 +307,7 @@ fn program_span(
         return Ok(None);
     };
     let start = map.to_out(item.span.start).unwrap_or(first.start);
-    let end = map.to_out(item.span.end).unwrap_or(last.end);
-    Ok(OutSpan::new(start, end).or(OutSpan::new(first.start, last.end)))
+    Ok(full_time(start).or(OutSpan::new(first.start, last.end)))
 }
 
 /// The chunk that shows `word`, and the word's glyph box in it.
@@ -1146,6 +1157,54 @@ mod tests {
         };
         let ranges = busy_with(&hidden, &identity).unwrap().chunk_ranges();
         assert_eq!(ranges[0].0.start, WordIdx::new(1));
+    }
+
+    /// V6.3 (P236a, the founder's CP 2b answer CP2b-7): an item over two
+    /// words with a pause between them, the pause cut, keeps its full time.
+    #[test]
+    fn on_a_cut_map_an_item_keeps_its_full_time_across_a_join() {
+        let t = transcript(&[
+            word("three", 1_000, 1_300),
+            word("thousand", 2_600, 3_000),
+            word("hours.", 3_050, 3_400),
+        ]);
+        let mut event = number_event(
+            Quantity {
+                value: 3_000.0,
+                unit: Unit::None,
+                display: "3,000".to_owned(),
+            },
+            0,
+            1_000,
+            3_000,
+        );
+        event.anchors.end = WordIdx::new(2);
+        let plan = plan(&t, &[event]);
+        let item = &plan.items()[0];
+        assert_eq!((item.span.start.get(), item.span.end.get()), (1_000, 3_000));
+        let identity = TimeMap::identity(DurMs::new(5_000));
+        let on = |map: &TimeMap| {
+            program_span(item, &t, map)
+                .unwrap()
+                .map(|s| (s.start.get(), s.end.get()))
+        };
+        assert_eq!(on(&identity), Some((1_000, 3_000)));
+        // The pause's middle (1,500-2,400) removed: the item still lasts 2 s,
+        // over the join, where it would have lasted 1.1 s.
+        // Maps as the page sends them (read through `TimeMap`'s checks); only
+        // `timemap::build` makes one in the product.
+        let map_of = |spans: &[(u32, u32)]| -> TimeMap {
+            let segments: Vec<serde_json::Value> = spans
+                .iter()
+                .map(|(s, e)| serde_json::json!({ "kind": "source", "src": { "start": s, "end": e } }))
+                .collect();
+            serde_json::from_value(serde_json::json!({ "segments": segments })).unwrap()
+        };
+        let cut = map_of(&[(0, 1_500), (2_400, 5_000)]);
+        assert_eq!(on(&cut), Some((1_000, 3_000)));
+        // Never past the program's end (1,900 ms here).
+        let late = map_of(&[(0, 1_200), (2_500, 3_200)]);
+        assert_eq!(on(&late), Some((1_000, 1_900)));
     }
 
     #[test]

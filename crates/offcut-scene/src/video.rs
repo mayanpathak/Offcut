@@ -16,7 +16,8 @@ pub const MAX_TOTAL_ZOOM: f32 = 1.35;
 /// V6.3 (D-552): the jump-cut zoom. From the first join the frame is zoomed
 /// in by this, from the second back out, and so on, so each join reads as an
 /// edit (TS §40, assumption; item 29).
-pub const JUMP_ZOOM: f32 = 1.08;
+/// V6.3 (P236a, the founder's CP 2b answer CP2b-4): 4%, from 8%.
+pub const JUMP_ZOOM: f32 = 1.04;
 
 /// The video of a scene: the crop, zoomed about its centre by the scale of
 /// the camera at each time (V6.2, D-477). A scale of 1.0 is the crop itself.

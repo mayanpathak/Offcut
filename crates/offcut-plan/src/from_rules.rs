@@ -14,7 +14,8 @@ use std::collections::BTreeSet;
 /// least this long is shortened, to `RULES_GAP_KEEP_MS`. `Lead` and `Trail`
 /// keep `PlanConfig`'s minimums (250 and 400 ms).
 const RULES_GAP_MIN_MS: u32 = 1_200;
-const RULES_GAP_KEEP_MS: u32 = 400;
+/// V6.3 (P236a, the founder's CP 2b answer CP2b-6): 600 ms, from 400.
+const RULES_GAP_KEEP_MS: u32 = 600;
 
 /// One item per event, in the detector's order. `enabled` is not copied:
 /// every item of V4 starts enabled, and the user's toggles stay in
