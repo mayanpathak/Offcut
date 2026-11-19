@@ -245,6 +245,13 @@ const layerPolicies = [
     from: fromFile("usecases", "run-pipeline.ts"),
     allow: { to: to("usecases", "pipeline-steps.ts") },
   },
+  // V6.3 (§12.5, D-548, P233): a short runs the chain itself, then steps 11 to
+  // 14 (pipeline-steps.ts); its development driver gives the short a clip id
+  // the one way the page makes one (import-clip.ts' newClipId).
+  {
+    from: fromFile("usecases", "prepare-short.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts", "import-clip.ts") },
+  },
 ];
 
 // --- Network access (TS §7, §24.1) -------------------------------------------
@@ -353,6 +360,8 @@ const MINTING = [
   { file: "src/usecases/pipeline-steps.ts", brand: "TimeMs", helper: "recordingTime" },
   { file: "src/persistence/clips-repo.ts", brand: "Bytes", helper: "toBytes" },
   // The review names a sentence and a word by its place in the transcript (D-146, D-175).
+  // V6.3 (P233): a short's media calls take durations (the copy handle, JOIN_XFADE).
+  { file: "src/usecases/prepare-short.ts", brand: "DurMs", helper: "durationOf" },
   { file: "src/usecases/review-update.ts", brand: "SentenceIdx", helper: "sentenceAt" },
   { file: "src/usecases/replace-all.ts", brand: "WordIdx", helper: "wordAt" },
 ];

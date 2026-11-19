@@ -826,6 +826,7 @@ offcut/
 │   │   │   ├── set-enhance.test.ts    (V6.2) undo and redo swap the voice; remembered; flags off ignore the memory; a failed swap restores
 │   │   │   ├── voice-program.ts       (V6.2) the program's audio on a voice: `prog48.f32` for Clean (today's read), `lvl48.f32` assembled for Level (D-487)
 │   │   │   ├── prepare-short.ts       (V6.3, V6.4) one ShortSpec → a ready virtual clip (§45.7)
+│   │   │   ├── prepare-short.test.ts  (V6.3) part copies, covered ranges, the short's length, the chain before steps 11-14
 │   │   │   ├── request-shorts.ts      (V6.4) POST /shorts and its fallback
 │   │   │   ├── open-short.ts          (V6.4) load a short into the editor
 │   │   │   ├── export-shorts.ts       (V6.4) sequential batch export

@@ -252,6 +252,44 @@ export async function decodeAudioRegion(
   return undefined;
 }
 
+// --- V6.3 (P233, D-513): a region of a short's part file ---------------------
+
+/** A chunk as `decodeAudioRegion` hands it on: mono samples, the time of the first in µs, their rate. */
+export type DecodedChunk = { mono: Float32Array; atUs: number; rate: number };
+
+/**
+ * The decoded chunks of a region as one run of samples over exactly
+ * `[fromMs, toMs)` of the file, at the rate the decoder gave, which may
+ * differ from the rate the file declares (TS §43.5; `declaredRate` is used
+ * only when nothing was decoded). What lies before `fromMs` (the AAC
+ * pre-roll) is dropped, and a stretch no chunk reaches is silence. Chunks of
+ * two rates are refused: the region would not be one run.
+ */
+export function regionOf(
+  chunks: readonly DecodedChunk[],
+  fromMs: number,
+  toMs: number,
+  declaredRate: number,
+): { mono: Float32Array; rate: number } {
+  const rate = chunks[0]?.rate ?? declaredRate;
+  if (chunks.some((chunk) => chunk.rate !== rate)) {
+    throw new SourceAudioError("RateChanged");
+  }
+  const length = Math.max(0, Math.round(((toMs - fromMs) * rate) / 1000));
+  const mono = new Float32Array(length);
+  for (const chunk of chunks) {
+    // The chunk's first sample as an index of the region; negative before it.
+    const at = Math.round(((chunk.atUs - fromMs * 1000) * rate) / 1_000_000);
+    const skip = Math.max(0, -at);
+    const into = Math.max(0, at);
+    const take = Math.min(chunk.mono.length - skip, length - into);
+    if (take > 0) {
+      mono.set(chunk.mono.subarray(skip, skip + take), into);
+    }
+  }
+  return { mono, rate };
+}
+
 // --- pcm16.f32 ---------------------------------------------------------------
 
 /** The file the samples are written to, as an OPFS sync handle offers it. */

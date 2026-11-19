@@ -25,10 +25,22 @@ import * as clipStore from "../state/clip-store";
 import { useAuthStore } from "../state/auth-store";
 import { useCloudStore } from "../state/cloud-store";
 import { useModelStore } from "../state/model-store";
-import { pool, WorkerCallError } from "../workers/pool";
+import { pool } from "../workers/pool";
 import type { AppFailure } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
-import { answered, capMs, goOn, owned, processPrepared, type Run, RunCancelled } from "./pipeline-steps";
+import {
+  answered,
+  capMs,
+  failureOf,
+  goOn,
+  owned,
+  processPrepared,
+  releaseAudio,
+  type Run,
+  RunCancelled,
+  settle,
+  type Settled,
+} from "./pipeline-steps";
 import { isV5, startEnhance } from "./set-enhance";
 import { transcribeInCloud } from "./transcribe-cloud";
 
@@ -39,27 +51,6 @@ let importStarted: { clipId: ClipId; at: number } | undefined;
 /** Called by `importClip` as the copy of the file begins: the clip's time is counted from now. */
 export function startTimer(clipId: ClipId): void {
   importStarted = { clipId, at: performance.now() };
-}
-
-/** How a job that runs beside others ended, and when. Never a rejection (D-90). */
-type Settled<T> = { ok: T; at: number } | { failure: unknown; at: number };
-
-function settle<T>(job: Promise<T>): Promise<Settled<T>> {
-  return job.then(
-    (ok) => ({ ok, at: performance.now() }),
-    (failure: unknown) => ({ failure, at: performance.now() }),
-  );
-}
-
-/** What was thrown, as the failure the clip store keeps; `null` for what is a fault of this file. */
-function failureOf(error: unknown): AppFailure | null {
-  if (error instanceof WorkerCallError) {
-    return error.failure;
-  }
-  if (error instanceof opfs.OpfsError) {
-    return { code: error.kind === "quota" ? "E_STORAGE_QUOTA" : "E_STORAGE_IO", stage: "storage", retryable: true };
-  }
-  return null;
 }
 
 // --- The speech model (C-3) --------------------------------------------------
@@ -121,13 +112,6 @@ function modelReady(): Promise<AppFailure | null> {
 }
 
 // --- The pipeline (C-4) ------------------------------------------------------
-
-/** The audio worker lets go of what it holds of this clip (D-128). One-way. */
-function releaseAudio(run: Run): void {
-  if (run.audioStarted) {
-    pool.audio.notify("release", {});
-  }
-}
 
 /**
  * Cloud or device for this run (D-368): cloud only with the flag on, a

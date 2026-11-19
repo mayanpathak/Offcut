@@ -26,6 +26,7 @@ import * as opfs from "../persistence/opfs";
 import * as transcriptRepo from "../persistence/transcript-repo";
 import * as clipStore from "../state/clip-store";
 import { type Cancelled, pool, WorkerCallError } from "../workers/pool";
+import type { AppFailure, ShortMedia } from "../workers/protocol";
 import { choosePlan, startPlan } from "./choose-plan";
 import { programOn, voiceOf } from "./voice-program";
 
@@ -130,15 +131,46 @@ function displayToOf(event: DetectedEvent): string | undefined {
 /** What a run has got to: read when it fails. `audioStarted`: the audio worker may hold the cleaned voice. */
 export type Run = { stage: FailureStage; sessionOpened: boolean; audioStarted: boolean };
 
+// V6.3 (P233): moved from `run-pipeline.ts` as they were, for `prepare-short.ts` too.
+
+/** How a job that runs beside others ended, and when. Never a rejection (D-90). */
+export type Settled<T> = { ok: T; at: number } | { failure: unknown; at: number };
+
+export function settle<T>(job: Promise<T>): Promise<Settled<T>> {
+  return job.then(
+    (ok) => ({ ok, at: performance.now() }),
+    (failure: unknown) => ({ failure, at: performance.now() }),
+  );
+}
+
+/** What was thrown, as the failure the clip store keeps; `null` for what is a fault of this file. */
+export function failureOf(error: unknown): AppFailure | null {
+  if (error instanceof WorkerCallError) {
+    return error.failure;
+  }
+  if (error instanceof opfs.OpfsError) {
+    return { code: error.kind === "quota" ? "E_STORAGE_QUOTA" : "E_STORAGE_IO", stage: "storage", retryable: true };
+  }
+  return null;
+}
+
+/** The audio worker lets go of what it holds of this clip (D-128). One-way. */
+export function releaseAudio(run: Run): void {
+  if (run.audioStarted) {
+    pool.audio.notify("release", {});
+  }
+}
+
 /**
  * Steps 11 to 14 of v3implementation §15.2, on a clip whose voice chain has
  * settled in the audio worker (D-550). `run.stage` is the caller's on entry
  * (`audio_chain` after step 10). A failure is thrown, and a cancel as
- * `RunCancelled`: the caller stores it, as `runPipeline` does.
+ * `RunCancelled`: the caller stores it, as `runPipeline` does. A short
+ * (P233) gives its media, `short`, which its render session reads.
  */
 export async function processPrepared(
   clipId: ClipId,
-  p: { transcript: Transcript; clipInfo: ClipInfo; edit: EditState; startedAt: number },
+  p: { transcript: Transcript; clipInfo: ClipInfo; edit: EditState; startedAt: number; short?: ShortMedia },
   run: Run,
   signal: AbortSignal,
 ): Promise<void> {
@@ -160,7 +192,8 @@ export async function processPrepared(
   clipStore.processing("detect_scene", false);
   const sceneStartedAt = performance.now();
   run.sessionOpened = true;
-  answered(await pool.render.openSession({ clipId, clipInfo }), run.stage, signal);
+  // V6.3 (§12.5, P233): a short's session reads its part files.
+  answered(await pool.render.openSession({ clipId, clipInfo, ...(p.short !== undefined && { short: p.short }) }), run.stage, signal);
   const events = answered(await pool.render.detect({ transcript, prosody }), run.stage, signal);
   for (const event of events) {
     const displayTo = displayToOf(event);

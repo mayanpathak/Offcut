@@ -222,3 +222,14 @@ fn the_extra_audio_is_the_handles() {
             .all(|s| *s <= 0.3 * std::f32::consts::FRAC_1_SQRT_2 + 1e-6)
     );
 }
+
+#[test]
+fn the_join_fade_is_the_clients() {
+    // `prepare-short.ts` reads each part's sound `JOIN_XFADE / 2` either side
+    // and asks `concat_parts` to fade over `JOIN_XFADE`: the same 30 ms (P233).
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../web/src/usecases/prepare-short.ts");
+    let text = std::fs::read_to_string(path).unwrap();
+    let line = format!("export const JOIN_XFADE_MS = {};", JOIN_XFADE.get());
+    assert!(text.contains(&line), "prepare-short.ts lacks `{line}`");
+}

@@ -70,6 +70,8 @@ class MemoryDir {
     }
     const kept = file;
     return Promise.resolve({
+      // V6.3 (P233): `partAudio` opens a part file through its `File`.
+      getFile: () => Promise.resolve(dropped(kept.bytes)),
       createSyncAccessHandle: () =>
         Promise.resolve({
           truncate: (n: number) => {
@@ -295,5 +297,113 @@ describe("rebaseTranscript (§11.1, P229b)", () => {
       ["Body.", 2_200, 2_600],
     ]);
     expect(short.model_version).toBe("test");
+  });
+});
+
+// --- V6.3 (§12.5, D-513, P233): a short's sound, from its part files -------------------
+
+/**
+ * WebCodecs' `AudioDecoder` as far as `decodeAudioRegion` uses it: every
+ * sample of a frame holds the frame's time in seconds, so a test can read
+ * where on the file's clock each output sample came from. It decodes at
+ * `rateTimes` x the configured rate (HE-AAC's doubling, when 2).
+ */
+class FrameTimeDecoder {
+  static rateTimes = 1;
+  state = "unconfigured";
+  decodeQueueSize = 0;
+  readonly #output: (data: unknown) => void;
+  #rate = 48_000;
+
+  constructor(init: { output: (data: unknown) => void }) {
+    this.#output = init.output;
+  }
+
+  configure(config: { sampleRate: number }): void {
+    this.state = "configured";
+    this.#rate = config.sampleRate * FrameTimeDecoder.rateTimes;
+  }
+
+  decode(chunk: { timestamp: number; duration: number }): void {
+    const frames = Math.round((chunk.duration * this.#rate) / 1_000_000);
+    const value = chunk.timestamp / 1_000_000;
+    this.#output({
+      sampleRate: this.#rate,
+      numberOfFrames: frames,
+      numberOfChannels: 1,
+      copyTo: (destination: Float32Array) => {
+        destination.fill(value, 0, frames);
+      },
+      close: () => undefined,
+    });
+  }
+
+  flush(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  close(): void {
+    this.state = "closed";
+  }
+}
+
+class Chunk {
+  readonly timestamp: number;
+  readonly duration: number;
+
+  constructor(init: { timestamp: number; duration: number }) {
+    this.timestamp = init.timestamp;
+    this.duration = init.duration;
+  }
+}
+
+describe("partAudio (§12.5, D-513)", () => {
+  /** A part file of the markers fixture over 8 s to about 10.5 s, and the source's `SourceInfo`. */
+  async function partOf(): Promise<{ path: string; info: SourceInfo }> {
+    const source = await fixture(SPEECH);
+    const copied = await call("remuxRange", { file: dropped(source), span: span(9_000, 10_000), handle: 500 as DurMs, clipId, part: 0 });
+    const described = await call("sourceInfo", { file: dropped(source) });
+    const { info } = described.result as { info: SourceInfo };
+    expect((copied.result as { file: { starts_at: number } }).file.starts_at).toBe(8_000);
+    return { path: "clips/c1/parts/0.mp4", info };
+  }
+
+  /** Where, in seconds of the part file, sample `i` of a read from `fromMs` (source clock, file from 8 s) lies. */
+  const fileSecondsAt = (fromMs: number, i: number) => (fromMs - 8_000 + i / 48) / 1000;
+
+  for (const rateTimes of [1, 2]) {
+    it(`decodes a range of a part file to exactly its 48 kHz samples, each from its own place (decoded at ${String(rateTimes)}x the declared rate)`, async () => {
+      FrameTimeDecoder.rateTimes = rateTimes;
+      vi.stubGlobal("AudioDecoder", FrameTimeDecoder);
+      vi.stubGlobal("EncodedAudioChunk", Chunk);
+      try {
+        const { path, info } = await partOf();
+        const read = { path, startsAt: 8_000 as SourceMs, fromMs: 8_985, toMs: 10_015 };
+        const answer = await call("partAudio", { info, reads: [read] });
+        expect(answer.ok).toBe(true);
+        const [pcm] = (answer.result as { pcm48: Float32Array[] }).pcm48;
+        expect(pcm?.length).toBe((10_015 - 8_985) * 48);
+        // Each sample came from the AAC frame that holds its time: not before
+        // it, and within one frame of it (plus the resampler's reach).
+        const frameSeconds = 1024 / info.audio_sample_rate;
+        for (const i of [0, 480, 24_000, (pcm?.length ?? 1) - 1]) {
+          const at = fileSecondsAt(8_985, i);
+          const value = pcm?.[i] ?? Number.NaN;
+          expect(value).toBeLessThanOrEqual(at + 1e-3);
+          expect(value).toBeGreaterThan(at - 2 * frameSeconds);
+        }
+      } finally {
+        FrameTimeDecoder.rateTimes = 1;
+      }
+    });
+  }
+
+  it("answers a part file that is not there as a storage failure", async () => {
+    const answer = await call("partAudio", {
+      info: {} as SourceInfo,
+      reads: [{ path: "clips/c1/parts/9.mp4", startsAt: 0 as SourceMs, fromMs: 0, toMs: 10 }],
+    });
+    expect(answer.ok).toBe(false);
+    expect(answer.failure?.code).toBe("E_STORAGE_IO");
   });
 });

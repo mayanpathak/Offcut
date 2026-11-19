@@ -37,6 +37,8 @@ import type { VoiceMode } from "../gen/domain";
 // V6.3 (§12.2, P229): the short's types.
 import type { Bytes, PartFile, SourceSpan } from "../gen/domain";
 import type { Assembly, Cut, CutKey, Part, Span } from "../gen/domain";
+// V6.3 (P233): `partAudio`'s reads.
+import type { SourceMs } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -120,7 +122,21 @@ export interface MediaWorkerApi {
    * render module. Stateless.
    */
   rebaseTranscript(p: { master: Transcript; assembly: Assembly }): Promise<Transcript>;
+  /**
+   * V6.3 (§12.5, D-513, P233, DECLARED CHANGE, additive): each of `reads`,
+   * a range of a short's part file on the source's clock, decoded and
+   * resampled to mono 48 kHz, exactly `(toMs − fromMs) × 48` samples, in the
+   * order asked; transferred out. A file whose sound cannot be decoded is a value.
+   */
+  partAudio(p: { info: SourceInfo; reads: PartRead[] }): Promise<{ pcm48: Float32Array[] } | SourceFailed>;
 }
+
+/**
+ * V6.3 (P233): one range `partAudio` decodes: `[fromMs, toMs)` on the
+ * source's clock (whole milliseconds), from the part file at `path`, whose
+ * time 0 is the source's `startsAt`.
+ */
+export type PartRead = { path: string; startsAt: SourceMs; fromMs: number; toMs: number };
 
 /** V6.1: a long source's id (a UUID); `persistence/schema.ts` declares the same brand. */
 export type SourceId = string & { readonly __unit: "SourceId" };

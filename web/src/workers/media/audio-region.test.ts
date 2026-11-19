@@ -255,3 +255,43 @@ describe("LevelHistogram", () => {
     expect(Math.abs(loud.p95() - -40)).toBeLessThanOrEqual(0.11);
   });
 });
+
+// --- V6.3 (P233): a region of a part file as one run of samples -------------------
+
+// Imported apart from the cases' imports above, which stay as they were.
+import { regionOf } from "./audio-region";
+
+describe("regionOf (P233)", () => {
+  const ramp = (from: number, n: number) => Float32Array.from({ length: n }, (_, i) => from + i);
+
+  it("drops the pre-roll before the region and keeps exactly its samples, chunk after chunk", () => {
+    // 1 kHz for easy numbers: sample k of the file is time k ms, value k.
+    const chunks = [
+      { mono: ramp(900, 100), atUs: 900_000, rate: 1_000 },
+      { mono: ramp(1_000, 100), atUs: 1_000_000, rate: 1_000 },
+    ];
+    const { mono, rate } = regionOf(chunks, 950, 1_050, 48_000);
+    expect(rate).toBe(1_000);
+    expect([...mono]).toEqual([...ramp(950, 100)]);
+  });
+
+  it("a stretch no chunk reaches is silence; nothing decoded is the declared rate's silence", () => {
+    const { mono } = regionOf([{ mono: ramp(1, 10), atUs: 0, rate: 1_000 }], 5, 15, 48_000);
+    expect([...mono]).toEqual([6, 7, 8, 9, 10, 0, 0, 0, 0, 0]);
+    expect(regionOf([], 0, 10, 48_000)).toEqual({ mono: new Float32Array(480), rate: 48_000 });
+  });
+
+  it("the decoded rate is the region's, not the declared one (HE-AAC decodes at twice its rate)", () => {
+    const { mono, rate } = regionOf([{ mono: ramp(0, 96), atUs: 0, rate: 96_000 }], 0, 1, 48_000);
+    expect(rate).toBe(96_000);
+    expect(mono.length).toBe(96);
+  });
+
+  it("chunks of two rates are refused", () => {
+    const chunks = [
+      { mono: ramp(0, 48), atUs: 0, rate: 48_000 },
+      { mono: ramp(0, 44), atUs: 1_000, rate: 44_100 },
+    ];
+    expect(() => regionOf(chunks, 0, 2, 48_000)).toThrow(SourceAudioError);
+  });
+});
