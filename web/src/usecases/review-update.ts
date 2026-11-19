@@ -198,25 +198,6 @@ function recordingAt(map: TimeMap, at: number): number {
   return last;
 }
 
-/** Where the recording's time `t` plays in `map`'s program; a time `map` removed plays at the join after it. */
-function programAt(map: TimeMap, t: number): number {
-  let out = 0;
-  for (const s of map.segments) {
-    if (s.kind === "hold") {
-      out += s.dur;
-      continue;
-    }
-    if (t < s.src.start) {
-      return out;
-    }
-    if (t < s.src.end) {
-      return out + (t - s.src.start);
-    }
-    out += s.src.end - s.src.start;
-  }
-  return out;
-}
-
 /**
  * V6.3 (D-516): after a map changes, the playhead moves to what it showed:
  * the program time of `after` that shows what `at` showed in
@@ -224,7 +205,7 @@ function programAt(map: TimeMap, t: number): number {
  * moment's program goes on.
  */
 export function sameMoment(before: TimeMap, after: TimeMap, at: number): number {
-  return programAt(after, recordingAt(before, at));
+  return clipStore.programAt(after, recordingAt(before, at));
 }
 
 /**

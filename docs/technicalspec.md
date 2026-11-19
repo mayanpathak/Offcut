@@ -1042,6 +1042,8 @@ offcut/
 │   │       │   ├── SignInDialog.tsx
 │   │       │   ├── ChangeSummary.tsx
 │   │       │   ├── change-summary.test.ts  (V6.3) the cuts' line when the map removed time (D-542)
+│   │       │   ├── CutsList.tsx           (V6.3) the Cuts tab: a row per applied or kept cut (Keep this / Cut this), the filler switch, the total (P237, v6.3implementation §1.3, §13)
+│   │       │   ├── cuts-list.test.ts      (V6.3) the cuts list's rows (applied, kept, none for a filler off), the total, the row times, its words
 │   │       │   ├── PostExportQuestion.tsx
 │   │       │   ├── UpgradePrompt.tsx
 │   │       │   ├── WhatLeavesTable.tsx
@@ -1056,6 +1058,7 @@ offcut/
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
 │   │           ├── panel.module.css       the side panel and its tabs
+│   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows
 │   │           ├── primitives.module.css  the primitives (D-181)
 │   │           ├── controls.module.css    the primitives that hold a value: Tabs, Switch, SegmentedControl, Slider (v4changelog Entry 19)
 │   │           ├── preview.module.css     the player, its transport and the direct-manipulation chrome
@@ -1096,6 +1099,7 @@ offcut/
 │       ├── flags-identity.spec.ts     (V6.1, as built) one clip on both builds: the same records, render-cache key and export (INV-26)
 │       ├── enhance-panel.spec.ts      (V6.2) the Enhance switches on the flags-on build: Motion off shows the crop, Voice off plays lvl48, the edit budget, undo, the memory, Back to recommended
 │       ├── ai-plan.spec.ts            (V6.2) the AI plan on the flags-on build through the fake /plan: drawn, switched, copied, run again, regenerated; signed out, the switch off, the fallbacks; the network rules (D-468)
+│       ├── cuts-list.spec.ts          (V6.3) the Cuts tab on the flags-on build: rows, the total, Keep this and Undo, the filler switch; axe light and dark (P237)
 │       ├── route-long.spec.ts         (V6.1, as built) the two ways in, the gate, a 12-minute video through the fake windows, the refusals
 │       ├── high-res.spec.ts           (V6.1)
 │       ├── image-parity.spec.ts       (V6.2) TE-30: the browser's image_basic against its golden, D1 only (D-474)

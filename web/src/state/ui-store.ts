@@ -9,7 +9,8 @@ import { create } from "zustand";
 
 import type { WordIdx } from "../gen/domain";
 
-export type Tab = "captions" | "style" | "visuals" | "framing";
+// V6.3 (P237): "cuts", with the `cuts` flag on.
+export type Tab = "captions" | "style" | "visuals" | "framing" | "cuts";
 
 /** A short message at the bottom of the window, with at most one action (D-181). */
 export type ToastItem = {

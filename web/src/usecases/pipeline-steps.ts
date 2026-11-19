@@ -279,7 +279,26 @@ export async function processPrepared(
     );
     timeMap = built.timeMap;
     applied = built.applied;
-    clipStore.setCuts({ silence, applied });
+    // V6.3 (P237): a cut the edit restores still has its row in the cuts
+    //      list: what it removes when cut, from the map with nothing restored.
+    const restored = edit.cut_restores ?? [];
+    const every =
+      restored.length === 0
+        ? applied
+        : answered(
+            await pool.render.buildTimeMap({
+              transcript,
+              plan,
+              wordEdits: edit.word_edits,
+              duration,
+              silence,
+              restores: [],
+              fillers: edit.filler_cuts === true,
+            }),
+            run.stage,
+            signal,
+          ).applied;
+    clipStore.setCuts({ silence, applied, known: clipStore.knownCuts(every, applied) });
   }
   const report = answered(
     await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }) }),

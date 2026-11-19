@@ -3644,3 +3644,23 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Tooscut.** Not read: the founder's answer settles every choice here; no Tooscut idea needed (TS §53.4).
 
 **Batch.** B6; answers used: CP2b-1..7, P236a-Q1, P236a-Q2, CP2b re-run. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** the export's two-frame hold of a source frame (Entry 115). Next: P237.
+
+## Entry 117 - 2026-11-20 - P237: the cuts list; CP 3 (batch B6)
+
+**What.** The person sees every applied or kept cut, can keep any, can switch fillers on, and sees the total (plan §1.3 item 4, §8 step 5, §13; F-3).
+- **Where (founder, P237-Q1):** a fifth side-panel tab, **Cuts** (`SidePanel.tsx`, behind `FEATURES.cuts`; the `Tab` type gains `"cuts"`; new `Scissors` icon). With `cuts` off, the tab bar is V6.2's four. V4's empty `CutsSection` placeholder in the Visuals tab stays empty.
+- **`CutsList.tsx`** (new; TS §5 row) and **`ui/styles/cuts.module.css`** (new; TS §5 row): a row per applied cut and per restored key the clip knows, in recording order. Each row has its program time (a tap pauses and goes there), its kind, its length ("−0.7 s") or "Kept", and **Keep this** / **Cut this** (`edit-cuts.ts`: instant, undoable). Each row is a group named by its kind. Then **Remove filler words** (`Switch`, its hint) and the total in the section's hint ("−1.7 s · 2 cuts"). All controls are disabled while an export locks the preview. No waveform, and no play-across (F-3).
+- **What a kept cut removes:** the clip store's `cuts.known` (`knownCuts`, merged on every rebuild). On a run whose edit already restores cuts, the pipeline builds the map once more with nothing restored to learn them (§8 step 5: "applied plus every restored key the plan holds"). `programAt` moved from `review-update.ts` to `clip-store.ts` (shared with the rows).
+- **`copy/cuts.ts`:** the rest of §13's drafts (title, total, kinds, removed, Keep this / Cut this, Kept, the switch and its hint, the empty line), all approved at CP 3.
+
+**Tests.** `cuts-list.test.ts` 7 (rows: applied, kept in place, none for a filler with the switch off or an unknown key; `knownCuts`; the total and the row times; the words). **`cuts-list.spec.ts`** (new, media-flags, a development-machine case like `ai-plan.spec.ts`; added to `FLAG_SUITES`; TS §5 row): the pause fixture's tab, the total, Keep this (the row says Kept, one cut fewer), Undo, the filler switch, **axe light and dark: no serious violation**, green. Axe first found `<li role="group">` (list semantics broken); the group moved inside the item. `pnpm lint` clean; `tsc` for `web` and `tests-e2e` clean.
+
+**CP 3** (`~/v6.3-review/cp3/`, B6-Q7): the reference clip with its cuts and its end trim kept, at 1280×800 and 390×844, light and dark (the editor is always dark, D-316, so the pairs are the same); axe clean at each; no sideways scroll at phone width. **Founder: layout and every word approved as shown (CP3-1)**; at phone width the tabs show icons only (CP3-2), and the top bar shows the cut length (CP3-3): both are **P237a**. **Found, not fixed:** at phone width the editor squeezes the video beside the panel (the existing phone layout, whatever the tab).
+
+**Counts.** Vitest **882** (53 files; 875 + 7). In the full run `models/download.test.ts` (V2, untouched) timed out twice under machine load (5.7 s and 11 s against 5 s); re-run alone, 16/16 green: a load flake, not this prompt. Rust unchanged (1,328 / 0 / 5).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the flags-on side panel gains a fifth tab, Cuts (with `cuts` on only); `ClipState.cuts.known` (optional).
+
+**Tooscut.** `workers/waveform.worker.ts` `extractWaveform`, `SAMPLES_PER_SECOND`. Not adopted, as expected (F-3: no waveform in the list): it decodes the whole file into per-bar RMS levels at 30 bars a second (at least 100) to draw one. Ours already measures a 10 ms profile (`silenceProfile`) should a later release want a picture of the cuts.
+
+**Batch.** B6; answers used: B6-Q6 (axe: nothing to record), B6-Q7, P237-Q1, CP3-1..3. **Open.** P237a; 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P237a, then the batch end.

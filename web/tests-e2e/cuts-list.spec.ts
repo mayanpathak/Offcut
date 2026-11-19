@@ -1,0 +1,50 @@
+// V6.3 (P237, §1.3 item 4): the Cuts tab on the flags build (`cuts` on).
+// The pause fixture opens cut; its tab lists each cut with "Keep this" and
+// the total; keeping one is a review change (the row says Kept, the total
+// drops), undone by Undo; the filler switch is off and turns on. Axe finds
+// nothing serious on the review page with the tab open, light and dark.
+// Project `media-flags`, on a development machine (no @no-gpu case).
+
+import { expect, test } from "@playwright/test";
+
+import { messages } from "../src/copy/messages";
+import { axe, genFixture, openTab } from "./helpers/fixtures";
+import { openClipSignedIn } from "./helpers/long-windows";
+
+const CLIP = genFixture("speech/speech_20s_long_pause.mp4");
+
+test("the Cuts tab: each cut, the total, Keep this and Undo, the filler switch; axe light and dark", async ({ page }) => {
+  await openClipSignedIn(page, CLIP);
+  await openTab(page, messages.cuts.title);
+  const rows = page.getByTestId("cut-row");
+  await expect(rows.first()).toBeVisible();
+  const count = await rows.count();
+  expect(count).toBeGreaterThan(0);
+  // Every row is cut at first, and the total counts them.
+  await expect(page.locator('[data-testid="cut-row"][data-cut="true"]')).toHaveCount(count);
+  const section = page.getByTestId("cut-rows").locator("xpath=ancestor::section[1]");
+  await expect(section).toContainText(count === 1 ? "1 cut" : `${String(count)} cuts`);
+
+  expect(await axe(page)).toEqual([]);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await axe(page)).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // Keep the first cut: its row says Kept and offers "Cut this"; one cut fewer.
+  const first = rows.first();
+  await first.getByRole("button", { name: messages.cuts.restore }).click();
+  await expect(first).toHaveAttribute("data-cut", "false");
+  await expect(first).toContainText(messages.cuts.kept);
+  await expect(first.getByRole("button", { name: messages.cuts.remove })).toBeVisible();
+  await expect(section).toContainText(count - 1 === 1 ? "1 cut" : `${String(count - 1)} cuts`);
+
+  // Undo puts the cut back.
+  await page.getByRole("button", { name: messages.editor.undo, exact: true }).click();
+  await expect(first).toHaveAttribute("data-cut", "true");
+
+  // The filler switch: off by default, on when pressed.
+  const fillers = page.getByRole("switch", { name: messages.cuts.fillers });
+  await expect(fillers).toHaveAttribute("aria-checked", "false");
+  await fillers.click();
+  await expect(fillers).toHaveAttribute("aria-checked", "true");
+});

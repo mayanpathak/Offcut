@@ -4,7 +4,8 @@
 // kept in the interface store. While the clip is on its way the tabs are
 // disabled and hold a placeholder. On a ready clip each tab has one job:
 // the transcript editor (D-182), the style cards (D-186), the suggested
-// visuals and the framing (D-187).
+// visuals and the framing (D-187). V6.3 (P237): with `cuts` on, a fifth,
+// Cuts: the cuts list and the filler switch (the founder's P237-Q1).
 
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
@@ -18,7 +19,9 @@ import { PlanItemList } from "../components/PlanItemList";
 import { StylePanel } from "../components/StylePanel";
 import { TextExtrasPanel } from "../components/TextExtrasPanel";
 import { UpgradePrompt } from "../components/UpgradePrompt";
-import { Crop, Palette, Sparkles, Type } from "../icons";
+// V6.3 (P237): the Cuts tab.
+import { CutsList } from "../components/CutsList";
+import { Crop, Palette, Scissors, Sparkles, Type } from "../icons";
 import { Skeleton } from "../primitives/Skeleton";
 import { Tabs } from "../primitives/Tabs";
 import styles from "../styles/panel.module.css";
@@ -28,6 +31,8 @@ const TABS = [
   { id: "style", label: messages.panel.style, icon: <Palette /> },
   { id: "visuals", label: messages.panel.visuals, icon: <Sparkles /> },
   { id: "framing", label: messages.panel.framing, icon: <Crop /> },
+  // V6.3 (P237): with `cuts` on.
+  ...(FEATURES.cuts ? [{ id: "cuts" as const, label: messages.cuts.title, icon: <Scissors /> }] : []),
 ] as const;
 
 function assertNever(value: never): never {
@@ -57,6 +62,8 @@ function TabContent({ tab }: { tab: Tab }) {
       );
     case "framing":
       return <FramingPanel />;
+    case "cuts":
+      return <CutsList />;
     default:
       return assertNever(tab);
   }

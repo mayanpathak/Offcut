@@ -93,9 +93,10 @@ export type ClipState = {
   /**
    * V6.3 (D-545, §12.7): with cuts on, the silence profile of `out48` (kept in
    * memory, never stored) and the cuts the map applied, from the last build
-   * of the map. Absent with cuts off.
+   * of the map. Absent with cuts off. V6.3 (P237): `known`, every cut as it
+   * removed when last applied (a restored one too), for the cuts list.
    */
-  cuts?: { silence: Float32Array; applied: readonly AppliedCut[] };
+  cuts?: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[] };
   reject?: RouteReject;
   failure?: AppFailure;
   /**
@@ -170,7 +171,7 @@ export function begin(clipId: ClipId, source: ClipSource): void {
 }
 
 /** V6.3 (§12.7): the silence profile and the applied cuts of the map just built. */
-export function setCuts(cuts: { silence: Float32Array; applied: readonly AppliedCut[] }): void {
+export function setCuts(cuts: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[] }): void {
   useClipStore.setState({ cuts });
 }
 
@@ -180,7 +181,42 @@ export function setCuts(cuts: { silence: Float32Array; applied: readonly Applied
  * clip's state does not change.
  */
 export function setCutMap(timeMap: TimeMap, applied: readonly AppliedCut[]): void {
-  useClipStore.setState((current) => (current.cuts === undefined ? { timeMap } : { timeMap, cuts: { ...current.cuts, applied } }));
+  useClipStore.setState((current) =>
+    current.cuts === undefined
+      ? { timeMap }
+      : { timeMap, cuts: { ...current.cuts, applied, known: knownCuts(current.cuts.known ?? current.cuts.applied, applied) } },
+  );
+}
+
+/** V6.3 (P237): `known` with `applied` in, by key, the latest span winning; in recording order. */
+export function knownCuts(known: readonly AppliedCut[], applied: readonly AppliedCut[]): AppliedCut[] {
+  const byKey = new Map(known.map((cut) => [cut.key, cut]));
+  for (const cut of applied) {
+    byKey.set(cut.key, cut);
+  }
+  return [...byKey.values()].sort((a, b) => a.removed.start - b.removed.start);
+}
+
+/**
+ * V6.3 (P237): where the recording's time `t` plays in `timeMap`'s program;
+ * a time the map removed plays at the join after it.
+ */
+export function programAt(timeMap: TimeMap, t: number): number {
+  let out = 0;
+  for (const s of timeMap.segments) {
+    if (s.kind === "hold") {
+      out += s.dur;
+      continue;
+    }
+    if (t < s.src.start) {
+      return out;
+    }
+    if (t < s.src.end) {
+      return out + (t - s.src.start);
+    }
+    out += s.src.end - s.src.start;
+  }
+  return out;
 }
 
 /**
