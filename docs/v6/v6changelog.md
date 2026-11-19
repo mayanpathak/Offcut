@@ -3343,3 +3343,33 @@ Vitest 792 (781 + 11); `src/workers` 80. `pnpm build:wasm` ok; `check-gen-clean.
 **Found, not fixed.** Push 2's CI (run 44480612624) failed in `cargo test` on one test P228 did not touch, `server/tests/deepseek_adapter.rs` `no_text_of_the_request_or_the_answer_is_logged`: the captured log lacked the expected `plan request failed` line (only hyper's connection lines were in it). It passed in push 1's CI, in P228's local workspace run and 8 times of 8 locally. It reads as a `tracing` race: a thread-local subscriber (`set_default`) misses a callsite whose interest another test, running in parallel without a subscriber, cached as off. Not known issue 11. **Founder (B5-Q9): re-run the failed job once and note it**; the re-run (attempt 2) was running at this commit. The test itself is unchanged (an existing test; fixing it would need the founder).
 
 Next: P229b (render-worker entries, `openSession`'s `short`).
+
+## Entry 105 - 2026-11-19 - P229b: the render worker's entries and a short's session (batch B5)
+
+**What.** The rest of P229 (founder B5-Q7). Plan §12.2, D-518, D-535 (F-11 yes), D-536, D-539, D-551, §11.1, §11.3.
+- **`offcut-wasm-render`** (WASM bindings, **DECLARED CHANGE**, additive):
+  - `cuts_api.rs` gains `rules_plan_cuts({ transcript, events, duration })` (`from_rules_cuts`), `backfill_rules_cuts(model, rules)`, `check_assembly(parts, source_duration)` (`{ ok: Assembly }` or `{ refused: <AssemblyError variant> }`), `plan_part_files(assembly, handle_ms)` and `short_clip_info(source, assembly)`. P224's `validate_clip` and `build_time_map` are now wired to the page.
+  - `RenderSession` gains `use_whole(path)` (`Assembly::whole` + `SourceMedia::whole`, the identity), `use_short(assembly, partFiles)` (`SourceMedia::from_files` with `PART_COPY_HANDLE`, checked once; `E_INTERNAL` `PartFiles` otherwise, the session unchanged) and the getters `assembly()` and `part_files()`.
+  - `session.rs` (additive in the gate) gains the field `media: Option<SourceMedia>`.
+- **`plan_part_files` is an entry though §12.2 does not list it.** P233's `prepare-short.ts` runs it first (§12.5), and P229's objective is "the workers can call everything V6.3 built in Rust".
+- **As read (P229b): `rebaseTranscript` is the media worker's, not the render worker's.** §12.2 lists it under the render worker, but TS §7's crate graph does not let `offcut-wasm-render` depend on `offcut-text` (`check-file-tree.mjs` refuses it), and `offcut-render` has `offcut-text` as a dev-dependency only, so it cannot pass it on as it passes on `offcut-scene` (D-61). TS wins over the plan. `rebase_transcript(master, assembly)` is in the core module's `text_api.rs`, beside `normalize_transcript`, and `MediaWorkerApi.rebaseTranscript({ master, assembly })` serves it. No dependency or crate edge changed.
+- **`protocol.ts`** (**DECLARED CHANGE**, additive):
+  - `openSession(p: { clipId; clipInfo; short?: ShortMedia })`, where `ShortMedia = { assembly, partFiles }`. This is the one line of `protocol.ts` that changed rather than grew: the gate's `ALLOW` list gains it, citing §12.2.
+  - `setScene` gains an optional `appliedCuts` (DC-5; `set_scene` has read it since P223). It is passed only when given, and it is kept in `SceneState`, so the export's and the preview's re-sets carry it.
+  - New `RenderWorkerApi` members: `validateClip`, `buildTimeMap` (`silence` copied in), `rulesPlanCuts`, `backfillRulesCuts`, `checkAssembly`, `planPartFiles`, `shortClipInfo`.
+  - Types: `AppliedCut`, `BuiltTimeMap`, `ClipCheck`, `AssemblyCheck`, `ShortMedia`. `load-render.ts` has the same shapes (`…Value`), as `PlanCheckValue` mirrors `PlanCheck`.
+- **`render.worker.ts`**: without `short`, `openSession` opens the clip's own file as before and calls `use_whole(paths.clipSource(clipId))`. With `short`, it opens the part file that holds the first part (`media/import.ts` `openPartFile`, as `openSource`) and calls `use_short`. A refused short closes the file and keeps no session. P230's `source-position.ts` reads each frame from the file that holds it. The stateless entries share one `stateless()` wrapper (stage `detect_scene`, as `rulesPlan`'s). `worker` is exported for the test (nothing in the app imports a worker file). 387 lines.
+
+**Tests.** `render.worker.test.ts` (8, new; TS §5 row) through `serveWorker` on the **real** `offcut_render.wasm`, with OPFS in memory:
+- `rulesPlanCuts` keeps lead and both pauses and leaves out the trail that would pass `MAX_CUT_SHARE`; `rulesPlan` has no cuts; `backfillRulesCuts` merges them.
+- `validateClip`'s cuts, and `buildTimeMap`'s applied cuts among them. The map plays the clip less what was removed, and restoring every applied key applies none (D-516).
+- `checkAssembly` (play order kept; `Overlap` named); `planPartFiles` (4-8 s and 19-23 s); `shortClipInfo` (4 s, the source's picture).
+- `openSession` without `short`: the clip's file, the whole assembly and one file, no join points. With `short`: the hook's file opened, assembly and part files kept, in source order. Files that miss a part: `E_INTERNAL` `PartFiles`, no session, the file closed.
+
+`media.worker.test.ts` +1 (`rebaseTranscript`: play order, the short's clock, a word outside the parts dropped). Native: `offcut-wasm-render` 28 (+2: `check_assembly`'s refusals by name; part files that must hold every part).
+
+Vitest 801 (792 + 9); `src/workers` 89. `pnpm build:wasm` ok; `check-gen-clean.sh` clean; tsc, ESLint, clippy, fmt, file tree, gate: ok. No existing test changed; the existing session paths (preview, export, `closeSession`) are unchanged.
+
+**Tooscut.** P229's reading (Entry 104) covers this half too; nothing new was read.
+
+**Batch.** B5; pre-answers used: B5-Q7 (the split). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; push 2's CI re-run (B5-Q9). **Found, not fixed:** none new. Next: P230 (`source-position.ts`, the second decoder at every join).

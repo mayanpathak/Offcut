@@ -1,8 +1,15 @@
 //! The export of `offcut-text`: the words a recognizer returned, as a
 //! transcript with its sentences and its numbers.
+//!
+//! V6.3 (§12.2, §11.1, TS §44.4, P229b; additive): `rebase_transcript`, a short's
+//! transcript on its own timeline. As read (P229b): §12.2 puts it on the
+//! render worker, but TS §7 does not let `offcut-wasm-render` depend on
+//! `offcut-text`; it is here, beside `normalize_transcript`, and the media
+//! worker serves it.
 
 use offcut_text::RawWord;
 use offcut_types::ErrorCode;
+use offcut_types::{Assembly, Transcript};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -15,6 +22,18 @@ pub fn normalize_transcript(raw: JsValue, model_version: &str) -> Result<JsValue
     let raw: Vec<RawWord> = serde_wasm_bindgen::from_value(raw)
         .map_err(|_| failure(ErrorCode::Internal, "RawWords"))?;
     to_js(&offcut_text::normalize_transcript(raw, model_version))
+}
+
+/// V6.3 (§11.1, TS §44.4): the transcript of a short on its own timeline, from the
+/// source's `master` (a `Transcript`) and the short's `assembly` (an
+/// `Assembly`; one that `from_parts` refuses is `E_INTERNAL` `Assembly`).
+#[wasm_bindgen]
+pub fn rebase_transcript(master: JsValue, assembly: JsValue) -> Result<JsValue, JsValue> {
+    let master: Transcript = serde_wasm_bindgen::from_value(master)
+        .map_err(|_| failure(ErrorCode::Internal, "Transcript"))?;
+    let assembly: Assembly = serde_wasm_bindgen::from_value(assembly)
+        .map_err(|_| failure(ErrorCode::Internal, "Assembly"))?;
+    to_js(&offcut_text::rebase_transcript(&master, &assembly))
 }
 
 #[cfg(test)]

@@ -16,7 +16,7 @@ import { fileRandomAccess, SourceReadError } from "./media/file-random-access";
 import type { SourceFailed, SourceId } from "./protocol";
 import { CANCELLED, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 // V6.3 (§12.2, P229): a short's part files.
-import type { DurMs, PartFile, SourceSpan } from "../gen/domain";
+import type { Assembly, DurMs, PartFile, SourceSpan, Transcript } from "../gen/domain";
 import type { PartSink } from "../wasm/load-core";
 import { OpfsSink } from "./render/opfs-sink";
 
@@ -411,6 +411,11 @@ async function sourceInfo(p: { file: Blob }): Promise<{ info: SourceInfo | null 
   }
 }
 
+/** V6.3 (§11.1, P229b): a short's transcript on its own timeline. It keeps nothing. */
+async function rebaseTranscript(p: { master: Transcript; assembly: Assembly }): Promise<Transcript> {
+  return (await loadCore()).rebaseTranscript(p.master, p.assembly);
+}
+
 const handlers: Handlers<MediaWorkerApi> = {
   importAndProbe,
   extractAudio,
@@ -419,6 +424,7 @@ const handlers: Handlers<MediaWorkerApi> = {
   extractSourcePcm16,
   remuxRange,
   sourceInfo,
+  rebaseTranscript,
 };
 
 serveWorker(handlers, { stage: "import", oneWay: [], duringPreview: [] });

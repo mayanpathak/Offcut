@@ -24,7 +24,7 @@ import {
 } from "../gen/domain";
 import type { Entry, RouteFlags, RouteReject, SourceInfo, VideoDetail } from "../gen/domain";
 // V6.3 (§12.2, P229): the types of the short's entries.
-import type { DurMs, SourceMs, SourceSpan } from "../gen/domain";
+import type { Assembly, DurMs, SourceMs, SourceSpan } from "../gen/domain";
 import initCore, {
   assemble,
   assemble_voice,
@@ -45,6 +45,7 @@ import initCore, {
 } from "./pkg/core/offcut_core";
 // V6.3 (§12.2, P229): additive entries.
 import { assemble_cuts, concat_parts, remux_range, silence_profile, source_info } from "./pkg/core/offcut_core";
+import { rebase_transcript } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -182,6 +183,12 @@ export type CoreApi = {
   remuxRange(reader: ByteReader, span: SourceSpan, handle: DurMs, sink: PartSink): PartCopy;
   /** V6.3 (D-539): the `SourceInfo` of the file behind `reader`, read in place; `null` without a video and an audio track. */
   sourceInfo(reader: ByteReader): SourceInfo | null;
+  /**
+   * V6.3 (§11.1, TS §44.4, P229b): a short's transcript on its own timeline,
+   * from the source's `master`. Here, not in the render module: TS §7 keeps
+   * `offcut-text` out of it.
+   */
+  rebaseTranscript(master: Transcript, assembly: Assembly): Transcript;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -327,6 +334,7 @@ const api: CoreApi = {
     assemble_cuts(voice48, voice, timeMap, [...speech]) as { prog48: Float32Array<ArrayBuffer>; loudness: Lufs },
   remuxRange: (reader, span, handle, sink) => remux_range(reader, span, handle, sink) as PartCopy,
   sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
+  rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
 };
 
 /**

@@ -97,6 +97,7 @@ ALLOW=(
   'crates/offcut-wasm-render/src/scene_api.rs|^    if !input\.time_map\.is_identity\(\) \{$'  # DC-5 (P223, B3-Q14)
   'crates/offcut-wasm-render/src/scene_api.rs|^        return Err\("TimeMapNotIdentity"\);$'  # DC-5 (P223, B3-Q14)
   'crates/offcut-wasm-render/src/scene_api.rs|^        assert_eq!\(refused\(input\(\|v\| v\["timeMap"\] = cut\)\), "TimeMapNotIdentity"\);$'  # DC-5 (P223, B3-Q14)
+  'web/src/workers/protocol.ts|^  openSession\(p: \{ clipId: ClipId; clipInfo: ClipInfo \}\): Promise<void>;$'  # §12.2: openSession gains `short?` (P229b, DECLARED CHANGE)
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

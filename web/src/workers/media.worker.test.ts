@@ -8,6 +8,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Bytes, ClipId, DurMs, JobId, SourceInfo, SourceMs, SourceSpan } from "../gen/domain";
+import type { Assembly, Confidence, Sentence, TimeMs, Transcript, Word, WordIdx } from "../gen/domain";
 import { loadCore } from "../wasm/load-core";
 import { fileRandomAccess } from "./media/file-random-access";
 import { readTestFile } from "./worker-test-files";
@@ -256,5 +257,43 @@ describe("sourceInfo (D-539)", () => {
   it("answers a file that is not an MP4 as a rejection", async () => {
     const answer = await call("sourceInfo", { file: dropped(new TextEncoder().encode("not a video at all, no boxes")) });
     expect(answer.result).toEqual({ rejected: "REJECT_CONTAINER" });
+  });
+});
+
+describe("rebaseTranscript (§11.1, P229b)", () => {
+  it("gives a short its words in play order on its own clock, and drops the words outside its parts", async () => {
+    const word = (text: string, start: number): Word => ({
+      text,
+      start_ms: start as TimeMs,
+      end_ms: (start + 400) as TimeMs,
+      confidence: 1 as Confidence,
+    });
+    const sentence = (start: number, end: number, from: number, to: number): Sentence => ({
+      words: { start: start as WordIdx, end: end as WordIdx },
+      start_ms: from as TimeMs,
+      end_ms: to as TimeMs,
+    });
+    const master: Transcript = {
+      words: [word("Body.", 5_200), word("Skipped.", 10_000), word("Hook.", 20_500)],
+      sentences: [sentence(0, 1, 5_200, 5_600), sentence(1, 2, 10_000, 10_400), sentence(2, 3, 20_500, 20_900)],
+      numbers: [],
+      model_version: "test",
+    };
+    // The hook (20-22 s) plays first, then the body (5-7 s).
+    const assembly = {
+      source_duration: 60_000,
+      parts: [
+        { src: { start: 20_000, end: 22_000 }, role: "hook" },
+        { src: { start: 5_000, end: 7_000 }, role: "body" },
+      ],
+    } as unknown as Assembly;
+    const answer = await call("rebaseTranscript", { master, assembly });
+    expect(answer.ok).toBe(true);
+    const short = answer.result as Transcript;
+    expect(short.words.map((w) => [w.text, w.start_ms, w.end_ms])).toEqual([
+      ["Hook.", 500, 900],
+      ["Body.", 2_200, 2_600],
+    ]);
+    expect(short.model_version).toBe("test");
   });
 });

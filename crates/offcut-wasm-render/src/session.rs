@@ -15,6 +15,8 @@ use offcut_render::{RenderError, Renderer, VideoSources};
 use offcut_types::{Bytes, ClipInfo, ErrorCode, OutMs, Px, TimeMs};
 // V6.3 (P224, TS §44.3): the session's `Assembly`, `whole` until P229's `openSession` gives a short's.
 use offcut_types::Assembly;
+// V6.3 (P229b, §12.2): where the session's media is.
+use offcut_types::SourceMedia;
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
 use web_sys::{
@@ -164,6 +166,9 @@ pub struct RenderSession {
     /// V6.3 (P224, TS §44.3): what the program plays of the source; its
     /// joins are the scene's `join_points`. `Assembly::whole` for a dropped clip.
     pub(crate) assembly: Assembly,
+    /// V6.3 (P229b, §12.2): the files the media is read from, set once by
+    /// `use_whole` or `use_short` (`cuts_api.rs`); `None` before.
+    pub(crate) media: Option<SourceMedia>,
 }
 
 impl RenderSession {
@@ -190,6 +195,7 @@ impl RenderSession {
             scene: None,
             renderer: None,
             assembly,
+            media: None,
         })
     }
 }

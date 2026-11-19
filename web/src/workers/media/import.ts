@@ -25,6 +25,15 @@ export async function openSource(clipId: ClipId, o: { create: boolean }): Promis
   }
 }
 
+/** V6.3 (§12.2, P229b): a short's part file, open for reading, as `openSource` opens a clip's file. */
+export async function openPartFile(path: string): Promise<FileSystemSyncAccessHandle> {
+  try {
+    return await (await fileHandle(path, { create: false })).createSyncAccessHandle();
+  } catch (error) {
+    throw storageFailure(error);
+  }
+}
+
 /**
  * Writes the file to `clips/<clipId>/source`, byte for byte, and returns the
  * open handle. The cancel flag is read before each chunk; when it is set the

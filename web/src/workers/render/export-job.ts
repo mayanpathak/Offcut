@@ -20,6 +20,8 @@ import type {
 import { move, paths } from "../../persistence/opfs";
 import type { RenderApi, RenderSession } from "../../wasm/load-render";
 import type { FailureStage, StageTiming } from "../protocol";
+// V6.3 (P229b, DC-5): the applied cuts a scene keeps beside its map.
+import type { AppliedCut } from "../protocol";
 import { CANCELLED, type JobContext, WorkerFailure } from "../rpc-worker";
 import { runExport } from "./export-loop";
 import { OpfsSink } from "./opfs-sink";
@@ -43,7 +45,14 @@ export type Session = {
 };
 
 /** What the scene was last built from, without its profile: the export switches to it and back. */
-export type SceneState = { transcript: Transcript; plan: EditPlan; edit: EditState; timeMap: TimeMap };
+export type SceneState = {
+  transcript: Transcript;
+  plan: EditPlan;
+  edit: EditState;
+  timeMap: TimeMap;
+  /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent for a V5 scene. */
+  appliedCuts?: AppliedCut[];
+};
 
 /** The render worker's state as its job files see it. `render.worker.ts` owns it. */
 export type WorkerState = {

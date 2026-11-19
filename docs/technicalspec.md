@@ -917,6 +917,7 @@ offcut/
 │   │   │   ├── audio.worker.ts
 │   │   │   ├── audio.worker.test.ts   (V6.3) silenceProfile, concatParts, assembleCuts through serveWorker on the real core module
 │   │   │   ├── render.worker.ts
+│   │   │   ├── render.worker.test.ts  (V6.3) the cuts' and the short's entries, openSession with and without a short, on the real render module
 │   │   │   ├── render/video-source.ts       demux + VideoDecoder + frame queue
 │   │   │   ├── render/video-source.test.ts  the decoder while a call holds the session (v5implementation D-240)
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)

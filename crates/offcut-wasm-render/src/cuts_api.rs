@@ -5,6 +5,15 @@
 //! duration, and also answers the cuts V-7 kept. A third `#[wasm_bindgen]
 //! impl RenderSession` block gives the page the scene's joins and join points
 //! (`video-source.ts`, P230).
+//!
+//! V6.3 (§12.2, P229b; DECLARED CHANGE, additive): the rest of the render
+//! worker's entries, stateless: `rules_plan_cuts` (D-518), `backfill_rules_cuts`
+//! (F-11, D-535), `check_assembly` (`Assembly::from_parts`),
+//! `plan_part_files` (§11.3) and `short_clip_info` (D-539). As read (P229b):
+//! §12.2 lists `rebaseTranscript` here too, but TS §7 does not let this crate
+//! depend on `offcut-text`, so it is the core module's (`text_api.rs`). The session learns
+//! where its media is with `use_whole` (a dropped clip) or `use_short` (a
+//! short's `Assembly` and part files, checked once into a `SourceMedia`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,6 +21,11 @@ use offcut_plan::timemap::{AppliedCut, BuildInput, Unplaced, build};
 use offcut_plan::{Dropped, PlanConfig, ValidPlan};
 use offcut_types::{
     Cut, CutKey, DurMs, EditPlan, ErrorCode, SilenceProfile, Span, TimeMap, Transcript, WordIdx,
+};
+// V6.3 (P229b): the short's types.
+use offcut_types::limits::PART_COPY_HANDLE;
+use offcut_types::{
+    Assembly, AssemblyError, DetectedEvent, OpfsPath, Part, PartFile, SourceInfo, SourceMedia,
 };
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
@@ -185,6 +199,151 @@ pub fn build_time_map(input: JsValue, silence: &[f32]) -> Result<JsValue, JsValu
     to_js(&answer)
 }
 
+/// What `rules_plan_cuts` takes (D-518): the clip's duration beside
+/// `rules_plan`'s input.
+#[derive(Deserialize)]
+struct RulesCutsInput {
+    transcript: Transcript,
+    events: Vec<DetectedEvent>,
+    duration: DurMs,
+}
+
+/// V6.3 (D-518, DC-21): the rules plan with the conservative cuts
+/// (`from_rules_cuts`). `input` is `{ transcript, events, duration }`.
+#[wasm_bindgen]
+pub fn rules_plan_cuts(input: JsValue) -> Result<JsValue, JsValue> {
+    let input: RulesCutsInput = from_js(input, "RulesCutsInput")?;
+    to_js(&offcut_plan::from_rules_cuts(
+        &input.events,
+        &input.transcript,
+        input.duration,
+    ))
+}
+
+/// V6.3 (F-11, D-535): `model` with the rules' `Lead`, `Trail` and long `Gap`
+/// cuts it left alone merged in (`backfill_rules_cuts`); `rules` is
+/// `rules_plan_cuts`' plan. Both are `EditPlan`s.
+#[wasm_bindgen]
+pub fn backfill_rules_cuts(model: JsValue, rules: JsValue) -> Result<JsValue, JsValue> {
+    let model: EditPlan = from_js(model, "EditPlan")?;
+    let rules: EditPlan = from_js(rules, "EditPlan")?;
+    to_js(&offcut_plan::backfill_rules_cuts(model, &rules))
+}
+
+/// What `check_assembly` answers: the `Assembly`, or why `from_parts`
+/// refused the parts, by name.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+enum AssemblyCheck {
+    Ok { ok: Assembly },
+    Refused { refused: &'static str },
+}
+
+/// The variant's name: what `check_assembly` answers for a refusal.
+fn assembly_refusal(error: AssemblyError) -> &'static str {
+    match error {
+        AssemblyError::NoParts => "NoParts",
+        AssemblyError::EmptyPart { .. } => "EmptyPart",
+        AssemblyError::OutsideSource { .. } => "OutsideSource",
+        AssemblyError::Overlap { .. } => "Overlap",
+        AssemblyError::TooManyParts => "TooManyParts",
+        AssemblyError::TooLong => "TooLong",
+        AssemblyError::BadPath => "BadPath",
+        AssemblyError::BadFiles => "BadFiles",
+    }
+}
+
+fn assembly_check(parts: Vec<Part>, source_duration: DurMs) -> AssemblyCheck {
+    match Assembly::from_parts(parts, source_duration) {
+        Ok(ok) => AssemblyCheck::Ok { ok },
+        Err(error) => AssemblyCheck::Refused {
+            refused: assembly_refusal(error),
+        },
+    }
+}
+
+/// V6.3 (D-536): `parts` (a `Part[]`, in play order) of a source of
+/// `source_duration` ms checked by `Assembly::from_parts`: `{ ok: Assembly }`,
+/// or `{ refused }` with the reason's name.
+#[wasm_bindgen]
+pub fn check_assembly(parts: JsValue, source_duration: u32) -> Result<JsValue, JsValue> {
+    let parts: Vec<Part> = from_js(parts, "Parts")?;
+    to_js(&assembly_check(parts, DurMs::new(source_duration)))
+}
+
+/// V6.3 (§11.3, P216): the source ranges a short's part files copy: each
+/// part of `assembly` widened by `handle_ms` and clamped to the source, those
+/// that overlap or touch merged, ascending (`plan_part_files`); a
+/// `SourceSpan[]`. Each is copied with no further handle.
+#[wasm_bindgen]
+pub fn plan_part_files(assembly: JsValue, handle_ms: u32) -> Result<JsValue, JsValue> {
+    let assembly: Assembly = from_js(assembly, "Assembly")?;
+    to_js(&offcut_types::plan_part_files(
+        &assembly,
+        DurMs::new(handle_ms),
+    ))
+}
+
+/// V6.3 (D-539): the `ClipInfo` of a short: the assembly's duration, the
+/// source's picture and sound (`short_clip_info`).
+#[wasm_bindgen]
+pub fn short_clip_info(source: JsValue, assembly: JsValue) -> Result<JsValue, JsValue> {
+    let source: SourceInfo = from_js(source, "SourceInfo")?;
+    let assembly: Assembly = from_js(assembly, "Assembly")?;
+    to_js(&offcut_mp4::route::short_clip_info(&source, &assembly))
+}
+
+/// A short's media checked (§12.2): its assembly, and part files that hold
+/// every part with its copy handle (`SourceMedia::from_files`).
+fn short_media(
+    assembly: Assembly,
+    files: Vec<PartFile>,
+) -> Result<(Assembly, SourceMedia), &'static str> {
+    let media =
+        SourceMedia::from_files(files, &assembly, PART_COPY_HANDLE).map_err(|_| "PartFiles")?;
+    Ok((assembly, media))
+}
+
+#[wasm_bindgen]
+impl RenderSession {
+    /// V6.3 (§12.2, P229b): a dropped clip's media: its own file at `path`
+    /// (`paths.clipSource`), `Assembly::whole` and `SourceMedia::whole`, the
+    /// identity. `openSession` without `short` calls it.
+    pub fn use_whole(&mut self, path: &str) -> Result<(), JsValue> {
+        let path = OpfsPath::new(path).map_err(|_| failure(ErrorCode::Internal, "Path"))?;
+        self.assembly = Assembly::whole(self.clip.duration);
+        self.media = Some(SourceMedia::whole(path, self.clip.duration));
+        Ok(())
+    }
+
+    /// V6.3 (§12.2, P229b): a short's media: its `Assembly` and its part files
+    /// (`PartFile[]`), checked once into a `SourceMedia`. Files that do not
+    /// hold every part with its handle are `E_INTERNAL` `PartFiles`; the
+    /// session is left as it was.
+    pub fn use_short(&mut self, assembly: JsValue, part_files: JsValue) -> Result<(), JsValue> {
+        let assembly: Assembly = from_js(assembly, "Assembly")?;
+        let files: Vec<PartFile> = from_js(part_files, "PartFiles")?;
+        let (assembly, media) =
+            short_media(assembly, files).map_err(|detail| failure(ErrorCode::Internal, detail))?;
+        self.assembly = assembly;
+        self.media = Some(media);
+        Ok(())
+    }
+
+    /// V6.3 (P229b): the session's `Assembly`, for the page's reading of
+    /// frames (`source-position.ts`, P230).
+    pub fn assembly(&self) -> Result<JsValue, JsValue> {
+        to_js(&self.assembly)
+    }
+
+    /// V6.3 (P229b): the session's part files in source order; `null` before
+    /// `use_whole` or `use_short`.
+    pub fn part_files(&self) -> Result<JsValue, JsValue> {
+        let files: Option<Vec<&PartFile>> = self.media.as_ref().map(|m| m.files().collect());
+        to_js(&files)
+    }
+}
+
 #[wasm_bindgen]
 impl RenderSession {
     /// V6.3 (P224): the program times where the scene's map joins two kept
@@ -211,6 +370,66 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::*;
+
+    fn part(start: u32, end: u32) -> Part {
+        serde_json::from_value(json!({ "src": { "start": start, "end": end }, "role": "body" }))
+            .unwrap()
+    }
+
+    #[test]
+    fn an_assembly_is_checked_by_from_parts_and_a_refusal_named() {
+        let ok = assembly_check(
+            vec![part(20_000, 22_000), part(5_000, 7_000)],
+            DurMs::new(60_000),
+        );
+        let AssemblyCheck::Ok { ok } = ok else {
+            panic!("{ok:?}");
+        };
+        assert_eq!(ok.duration().get(), 4_000);
+        for (parts, why) in [
+            (vec![], "NoParts"),
+            (vec![part(5_000, 7_000), part(6_000, 8_000)], "Overlap"),
+            (vec![part(59_000, 61_000)], "OutsideSource"),
+            (vec![part(7_000, 7_000)], "EmptyPart"),
+        ] {
+            assert_eq!(
+                assembly_check(parts, DurMs::new(60_000)),
+                AssemblyCheck::Refused { refused: why }
+            );
+        }
+        let refusal = serde_json::to_value(AssemblyCheck::Refused { refused: "TooLong" }).unwrap();
+        assert_eq!(refusal, json!({ "refused": "TooLong" }));
+    }
+
+    #[test]
+    fn a_shorts_part_files_must_hold_every_part_with_its_handle() {
+        let assembly = Assembly::from_parts(
+            vec![part(10_000, 12_000), part(30_000, 32_000)],
+            DurMs::new(60_000),
+        )
+        .unwrap();
+        let file = |start: u32, end: u32, n: u32| -> PartFile {
+            serde_json::from_value(json!({
+                "covers": { "start": start, "end": end },
+                "starts_at": start,
+                "path": format!("clips/c1/parts/{n}.mp4"),
+            }))
+            .unwrap()
+        };
+        let (_, media) = short_media(
+            assembly.clone(),
+            vec![file(29_000, 33_000, 1), file(8_000, 13_040, 0)],
+        )
+        .unwrap();
+        let starts: Vec<u32> = media.files().map(|f| f.covers.start.get()).collect();
+        assert_eq!(starts, [8_000, 29_000]);
+        // The second part's handle is not in any file.
+        let short = short_media(
+            assembly,
+            vec![file(8_000, 13_040, 0), file(29_500, 33_000, 1)],
+        );
+        assert_eq!(short.err(), Some("PartFiles"));
+    }
 
     /// Six words, a 2.4 s pause after the third, a 2.3 s one after the fifth;
     /// 12 s long. Three sentences, as `normalize_transcript` would end them.

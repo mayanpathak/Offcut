@@ -36,6 +36,7 @@ import type { Entry, RouteFlags, RouteReject, SourceErrorCode, SourceInfo } from
 import type { VoiceMode } from "../gen/domain";
 // V6.3 (§12.2, P229): the short's types.
 import type { Bytes, PartFile, SourceSpan } from "../gen/domain";
+import type { Assembly, Cut, CutKey, Part, Span } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -113,6 +114,12 @@ export interface MediaWorkerApi {
   }): Promise<{ file: PartFile; bytes: Bytes } | SourceFailed>;
   /** V6.3 (D-539): the `SourceInfo` of `file`, read in place; `null` without a video and an audio track. */
   sourceInfo(p: { file: Blob }): Promise<{ info: SourceInfo | null } | { rejected: RejectReason } | SourceFailed>;
+  /**
+   * V6.3 (§11.1, TS §44.4, P229b): a short's transcript on its own timeline.
+   * Here, not on the render worker: TS §7 keeps `offcut-text` out of the
+   * render module. Stateless.
+   */
+  rebaseTranscript(p: { master: Transcript; assembly: Assembly }): Promise<Transcript>;
 }
 
 /** V6.1: a long source's id (a UUID); `persistence/schema.ts` declares the same brand. */
@@ -215,7 +222,13 @@ export interface AudioWorkerApi {
 export type PartPcm = { pcm48: Float32Array; head: number; body: number; tail: number };
 
 export interface RenderWorkerApi {
-  openSession(p: { clipId: ClipId; clipInfo: ClipInfo }): Promise<void>;
+  /**
+   * V6.3 (§12.2, DECLARED CHANGE, additive): with `short`, the session reads
+   * the short's part files and keeps its `Assembly`, checked once into a
+   * `SourceMedia` (files that do not hold every part fail `E_INTERNAL`
+   * `PartFiles`); without it, the clip's own file, as before.
+   */
+  openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia }): Promise<void>;
   /** With `wordEdits`, the events of the transcript as edited (a replace-all, D-175). */
   detect(p: { transcript: Transcript; prosody: Prosody; wordEdits?: Record<number, string> }): Promise<DetectedEvent[]>;
   redetectSentence(p: { sentence: SentenceIdx; wordEdits: Record<number, string> }): Promise<DetectedEvent[]>;
@@ -234,6 +247,8 @@ export interface RenderWorkerApi {
     edit: EditState;
     timeMap: TimeMap;
     profile: "preview" | { entitlementToken: string };
+    /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent, none. */
+    appliedCuts?: AppliedCut[];
   }): Promise<SceneReport>;
   /** The canvas is transferred. */
   attachPreview(p: { canvas: OffscreenCanvas }): Promise<void>;
@@ -272,7 +287,59 @@ export interface RenderWorkerApi {
    * it back. A development build's check only; a production build refuses it.
    */
   devImageCheck(): Promise<ImageCheckResult>;
+  /**
+   * V6.3 (P224, §12.2): what V-7 keeps of a plan on a clip of `duration`,
+   * with the cuts it kept, before the page chooses it. Stateless.
+   */
+  validateClip(p: { transcript: Transcript; plan: EditPlan; wordEdits: Record<number, string>; duration: DurMs }): Promise<ClipCheck>;
+  /**
+   * V6.3 (D-551): the plan validated on the clip, its cuts placed on
+   * `silence` (`silenceProfile`'s) without `restores`, and the map. Restoring
+   * a cut calls it again (D-516). Stateless; `silence` is copied in.
+   */
+  buildTimeMap(p: {
+    transcript: Transcript;
+    plan: EditPlan;
+    wordEdits: Record<number, string>;
+    duration: DurMs;
+    silence: Float32Array;
+    restores: CutKey[];
+    fillers: boolean;
+  }): Promise<BuiltTimeMap>;
+  /** V6.3 (D-518, DC-21): the rules plan with the conservative cuts. Stateless. */
+  rulesPlanCuts(p: { transcript: Transcript; events: DetectedEvent[]; duration: DurMs }): Promise<EditPlan>;
+  /** V6.3 (F-11, D-535): `model` with the rules' lead, tail and long-pause cuts it left alone. Stateless. */
+  backfillRulesCuts(p: { model: EditPlan; rules: EditPlan }): Promise<EditPlan>;
+  /** V6.3 (D-536): `parts` of a source of `sourceDuration` checked into an `Assembly`, or why not. Stateless. */
+  checkAssembly(p: { parts: Part[]; sourceDuration: DurMs }): Promise<AssemblyCheck>;
+  /** V6.3 (§11.3): the source ranges a short's part files copy, widened by `handle`, merged, ascending. Stateless. */
+  planPartFiles(p: { assembly: Assembly; handle: DurMs }): Promise<SourceSpan[]>;
+  /** V6.3 (D-539): a short's `ClipInfo`: the assembly's duration, the source's picture and sound. Stateless. */
+  shortClipInfo(p: { source: SourceInfo; assembly: Assembly }): Promise<ClipInfo>;
 }
+
+/** V6.3 (§12.2): a short's media, for `openSession`: its parts and the files they are read from. */
+export type ShortMedia = { assembly: Assembly; partFiles: PartFile[] };
+
+/** V6.3 (P223): a cut as `buildTimeMap` applied it: what it removed after snapping, in recording time. */
+export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words"; removed: Span };
+
+/** V6.3 (D-551): what `buildTimeMap` answers; an unplaced cut removed nothing. */
+export type BuiltTimeMap = {
+  timeMap: TimeMap;
+  applied: AppliedCut[];
+  unplaced: { key: CutKey; why: "no_quiet_join" | "too_short" }[];
+};
+
+/** V6.3 (P224): what `validateClip` answers: `validatePlan`'s answer and the cuts V-7 kept, or a refusal. */
+export type ClipCheck =
+  | { kept: number; dropped: Dropped[]; extras: PlanExtras; cuts: { key: CutKey; cut: Cut; removes: Span }[] }
+  | { refused: "PlanFormat" | "PlanCatalog" };
+
+/** V6.3 (D-536): what `checkAssembly` answers: the `Assembly`, or the name of why `from_parts` refused it. */
+export type AssemblyCheck =
+  | { ok: Assembly }
+  | { refused: "NoParts" | "EmptyPart" | "OutsideSource" | "Overlap" | "TooManyParts" | "TooLong" | "BadPath" | "BadFiles" };
 
 /** What the image check read back: RGBA rows from the top-left, and the images' decode time. */
 export type ImageCheckResult = { width: number; height: number; pixels: Uint8Array; decodeMs: number };
