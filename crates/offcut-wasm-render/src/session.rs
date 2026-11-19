@@ -110,6 +110,18 @@ impl RandomAccess for JsRandomAccess {
     }
 }
 
+/// V6.3 (P230): a part file's reader, for `part_api.rs`' `PartDemuxer`.
+impl JsRandomAccess {
+    pub(crate) fn of(handle: FileSystemSyncAccessHandle, len: Bytes) -> Self {
+        Self::new(handle, len)
+    }
+}
+
+/// V6.3 (P230): the variant's name, for `part_api.rs`.
+pub(crate) fn container_error_name(error: ContainerError) -> &'static str {
+    container_name(error)
+}
+
 /// The variant's name: the `detail` of a failure.
 fn container_name(error: ContainerError) -> &'static str {
     match error {

@@ -22,6 +22,10 @@ import type { RenderApi, RenderSession } from "../../wasm/load-render";
 import type { FailureStage, StageTiming } from "../protocol";
 // V6.3 (P229b, DC-5): the applied cuts a scene keeps beside its map.
 import type { AppliedCut } from "../protocol";
+// V6.3 (P230): where the frames are read from.
+import type { PartDemuxer } from "../../wasm/load-render";
+import type { Join } from "./source-position";
+import type { SourceMediaReader } from "./video-source";
 import { CANCELLED, type JobContext, WorkerFailure } from "../rpc-worker";
 import { runExport } from "./export-loop";
 import { OpfsSink } from "./opfs-sink";
@@ -42,6 +46,12 @@ export type Session = {
   detection?: { transcript: Transcript; prosody: Prosody; events: DetectedEvent[] };
   /** The preview draws at 360 x 640 for the rest of this clip (D-149). */
   downscaled?: boolean;
+  /** V6.3 (§12.3, P230): where every source of this clip reads its frames (`source-position.ts`). */
+  media: SourceMediaReader;
+  /** V6.3 (D-514): the scene's joins as the recording sees them, made again at every `setScene`. */
+  joins: Join[];
+  /** V6.3 (P230): a short's other part files, open, by path; their handles are closed with the session. */
+  parts: Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>;
 };
 
 /** What the scene was last built from, without its profile: the export switches to it and back. */

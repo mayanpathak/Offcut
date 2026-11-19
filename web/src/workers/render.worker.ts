@@ -27,7 +27,7 @@ import { loadRender, type RenderSession } from "../wasm/load-render";
 import { openPartFile, openSource } from "./media/import";
 import type { FailureStage, PlanCheck, RenderWorkerApi, SceneReport } from "./protocol";
 // V6.3 (§12.2, P229b): the cuts' and the short's entries.
-import type { Assembly, CutKey, DurMs, Part, SourceInfo, SourceSpan } from "../gen/domain";
+import type { Assembly, CutKey, DurMs, Part, SourceInfo, SourceSpan, TimeMs } from "../gen/domain";
 import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } from "./protocol";
 import { exportClip, type SceneState, type Session, type WorkerState } from "./render/export-job";
 import { imageCheck } from "./render/image-check";
@@ -45,6 +45,9 @@ import {
   videoMirror,
 } from "./render/preview-job";
 import { liveFrames, VideoSource } from "./render/video-source";
+// V6.3 (§12.3, P230): where the frames are read from, and the joins.
+import { joinsOf, sourcePosition } from "./render/source-position";
+import type { PartDemuxer } from "../wasm/load-render";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -91,7 +94,7 @@ function now(): UnixSecs {
  */
 function closeFrames(state: Session): boolean {
   state.source.close();
-  state.source = new VideoSource(state.session, state.clipInfo);
+  state.source = new VideoSource(state.session, state.clipInfo, state.media);
   const none = liveFrames.count === 0;
   liveFrames.count = 0;
   return none;
@@ -113,25 +116,73 @@ function firstPartFile(short: ShortMedia): string {
   return file.path;
 }
 
+/** V6.3 (P230): gives back a short's other part files: their demuxers' memory, then their handles. */
+function closeParts(parts: Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>): void {
+  for (const { demuxer, handle } of parts.values()) {
+    try {
+      demuxer.free();
+    } finally {
+      handle.close();
+    }
+  }
+  parts.clear();
+}
+
 async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia }): Promise<void> {
   // One clip at a time: a session that was left open gives its file back first.
   closeSession();
   try {
     const api = await loadRender();
     const short = p.short;
+    const first = short === undefined ? paths.clipSource(p.clipId) : firstPartFile(short);
     const handle =
-      short === undefined ? await openSource(p.clipId, { create: false }) : await openPartFile(firstPartFile(short));
+      short === undefined ? await openSource(p.clipId, { create: false }) : await openPartFile(first);
     let session: RenderSession | undefined;
+    const parts = new Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>();
     try {
       session = await api.openSession(p.clipInfo, handle);
       // V6.3 (§12.2): where the media is, set once; a dropped clip's is its own file, the identity.
       if (short === undefined) {
-        session.use_whole(paths.clipSource(p.clipId));
+        session.use_whole(first);
       } else {
         session.use_short(short.assembly, short.partFiles);
+        // V6.3 (P230): every other part file, open once, for the decoder of the run that reads it.
+        for (const file of short.partFiles) {
+          if (file.path !== first && !parts.has(file.path)) {
+            const partHandle = await openPartFile(file.path);
+            try {
+              parts.set(file.path, { demuxer: api.openPartDemuxer(partHandle), handle: partHandle });
+            } catch (thrown) {
+              partHandle.close();
+              throw thrown;
+            }
+          }
+        }
       }
-      open = { api, session, handle, clipInfo: p.clipInfo, source: new VideoSource(session, p.clipInfo) };
+      const opened = session;
+      const media = {
+        position: (t: TimeMs) => sourcePosition(opened, t),
+        demuxerOf: (path: string) => {
+          const part = parts.get(path)?.demuxer;
+          if (path !== first && part === undefined) {
+            throw new WorkerFailure("E_INTERNAL", "PartFiles");
+          }
+          return part ?? opened;
+        },
+        joins: () => open?.joins ?? [],
+      };
+      open = {
+        api,
+        session,
+        handle,
+        clipInfo: p.clipInfo,
+        source: new VideoSource(session, p.clipInfo, media),
+        media,
+        joins: [],
+        parts,
+      };
     } catch (thrown) {
+      closeParts(parts);
       session?.free();
       handle.close();
       throw thrown;
@@ -232,6 +283,8 @@ async function setScene(p: {
     const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied };
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
+    // V6.3 (D-514): the joins of the scene just set, for the decoder that starts before each.
+    state.joins = joinsOf(state.session);
   } catch (thrown) {
     throw staged(thrown, "detect_scene");
   }
@@ -264,6 +317,7 @@ function closeSession(): void {
   }
   try {
     state.source.close();
+    closeParts(state.parts);
     state.session.free();
   } finally {
     state.handle.close();

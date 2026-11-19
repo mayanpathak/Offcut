@@ -595,6 +595,7 @@ offcut/
 │           ├── detect_api.rs          detect, redetect_sentence
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)
+│           ├── part_api.rs            (V6.3) PartDemuxer: a short's other part files, demuxed for the video decoder (D-514)
 │           └── mux_api.rs             Mp4MuxerHandle
 ├── server/
 │   ├── Cargo.toml
@@ -922,6 +923,7 @@ offcut/
 │   │   │   ├── render/video-source.test.ts  the decoder while a call holds the session (v5implementation D-240)
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
+│   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
 │   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150)
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)

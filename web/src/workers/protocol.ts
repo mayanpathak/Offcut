@@ -381,6 +381,8 @@ export type PreviewStats = {
   maxDriftMs: DurMs;
   /** The preview was drawn at 360 x 640 (D-149). Always `false` before V4 Prompt 112. */
   downscaled: boolean;
+  /** V6.3 (D-515): times a frame just after a join was not decoded yet; local only. Absent when none. */
+  joinStalls?: number;
 };
 
 /** A box of the canvas, as fractions of its width and height. */

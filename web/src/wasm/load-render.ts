@@ -53,6 +53,8 @@ import {
   short_clip_info,
   validate_clip,
 } from "./pkg/render/offcut_render";
+// V6.3 (§12.3, P230): a short's part files, demuxed for the video decoder.
+import { open_part_demuxer, type PartDemuxer as ModulePartDemuxer } from "./pkg/render/offcut_render";
 import renderWasmUrl from "./pkg/render/offcut_render_bg.wasm?url";
 
 /** What `validate_plan` answers (V6.2); `workers/protocol.ts`' `PlanCheck` is the same. */
@@ -135,7 +137,14 @@ export type RenderSession = Omit<
   | "use_short"
   | "assembly"
   | "part_files"
+  | "source_position"
 > & {
+  /**
+   * V6.3 (§12.3, INV-27, P230): the file the frame of recording time `tMs`
+   * is read from and the time inside it: `to_source`, then `file_at`.
+   * `null` before `use_whole` or `use_short`.
+   */
+  source_position(tMs: TimeMs): { path: string; at: TimeMs } | null;
   /**
    * V6.3 (§12.2, P229b): a short's media, its `Assembly` and part files,
    * checked once; throws `E_INTERNAL` `PartFiles` when the files do not hold
@@ -163,6 +172,15 @@ export type RenderSession = Omit<
   caption_mirror(tOut: OutMs): { text: string; colors: string[] } | null;
   /** V6.2 (P209, DC-16): the main video's `src` at `tOut` and the clip's crop, for development builds' tests. */
   video_mirror(tOut: OutMs): VideoMirror | null;
+};
+
+/**
+ * V6.3 (§12.3, P230): a short's part file other than the session's, open for
+ * its video samples; the same four calls as the session's (D-30). `free()`
+ * gives its memory back; its file handle is the caller's to close.
+ */
+export type PartDemuxer = Omit<ModulePartDemuxer, "read_video_sample"> & {
+  read_video_sample(index: number): VideoSample;
 };
 
 /** V6.2 (P209): what the main video shows; `src` equals `crop` with motion off. Display pixels. */
@@ -247,6 +265,8 @@ export type RenderApi = {
   planPartFiles(assembly: Assembly, handle: DurMs): SourceSpan[];
   /** V6.3 (D-539): a short's `ClipInfo`. */
   shortClipInfo(source: SourceInfo, assembly: Assembly): ClipInfo;
+  /** V6.3 (P230): a part file's demuxer; a file that does not open is `E_DECODE_VIDEO` (`E_STORAGE_IO` unread). */
+  openPartDemuxer(source: FileSystemSyncAccessHandle): PartDemuxer;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -290,6 +310,7 @@ const api: RenderApi = {
   checkAssembly: (parts, sourceDuration) => check_assembly([...parts], sourceDuration) as AssemblyCheckValue,
   planPartFiles: (assembly, handle) => plan_part_files(assembly, handle) as SourceSpan[],
   shortClipInfo: (source, assembly) => short_clip_info(source, assembly) as ClipInfo,
+  openPartDemuxer: (source) => open_part_demuxer(source),
 };
 
 /** Instantiates the compiled module, compiling it first if needed. For the render worker. */

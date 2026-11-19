@@ -277,9 +277,12 @@ describe("openSession (§12.2)", () => {
     expect(session.assembly()).toEqual({ source_duration: 60_000, parts: [{ src: { start: 0, end: 60_000 }, role: "whole" }] });
     expect(session.part_files()).toEqual([{ covers: { start: 0, end: 60_000 }, starts_at: 0, path: "clips/c1/source" }]);
     expect(Array.from(session.join_points())).toEqual([]);
+    // V6.3 (P230): a dropped clip's frames are read from its own file at the recording time.
+    expect(worker.opened().media.position(41_234 as TimeMs)).toEqual({ path: "clips/c1/source", at: 41_234 });
+    expect(worker.opened().media.demuxerOf("clips/c1/source")).toBe(session);
   });
 
-  it("with a short, opens the file of its first part and keeps its assembly and part files", async () => {
+  it("with a short, opens every part file, the first part's for the session, and reads each time from its file", async () => {
     // Stand-ins for two part files: any MP4 the demuxer opens.
     files.set("clips/s1/parts/0.mp4", source);
     files.set("clips/s1/parts/1.mp4", source);
@@ -291,12 +294,25 @@ describe("openSession (§12.2)", () => {
       short: { assembly, partFiles },
     });
     expect(answer.ok).toBe(true);
-    // The hook (20-22 s) plays first: its file is the one the demuxer reads.
-    expect(opened).toEqual(["clips/s1/parts/1.mp4"]);
+    // The hook (20-22 s) plays first: its file is the session's; P230 opens the other for its own decoder.
+    expect(opened).toEqual(["clips/s1/parts/1.mp4", "clips/s1/parts/0.mp4"]);
     const { worker } = await import("./render.worker");
-    const session = worker.opened().session;
+    const state = worker.opened();
+    const session = state.session;
     expect(session.assembly()).toEqual(assembly);
     expect(session.part_files()?.map((f) => f.path)).toEqual(["clips/s1/parts/0.mp4", "clips/s1/parts/1.mp4"]);
+    // V6.3 (P230, INV-27): to_source, then file_at, in Rust. 0.5 s plays 20.5 s, 4 s into file 1 (from 16 s);
+    // 2.5 s plays 5.5 s, 1.5 s into file 0 (from 4 s).
+    expect(state.media.position(500 as TimeMs)).toEqual({ path: "clips/s1/parts/1.mp4", at: 4_500 });
+    expect(state.media.position(2_500 as TimeMs)).toEqual({ path: "clips/s1/parts/0.mp4", at: 1_500 });
+    expect(state.media.demuxerOf("clips/s1/parts/1.mp4")).toBe(session);
+    const other = state.media.demuxerOf("clips/s1/parts/0.mp4");
+    expect(other).not.toBe(session);
+    expect(other.video_sample_count()).toBe(session.video_sample_count());
+    expect(other.read_video_sample(0).isKeyframe).toBe(true);
+    // Every file is given back with the session.
+    await call("closeSession", {});
+    expect([...closed].sort()).toEqual(["clips/s1/parts/0.mp4", "clips/s1/parts/1.mp4"]);
   });
 
   it("refuses a short whose files do not hold every part with its handle, and keeps no session", async () => {

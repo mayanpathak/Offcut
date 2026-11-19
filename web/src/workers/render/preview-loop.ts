@@ -86,5 +86,7 @@ export async function runPreview(
     }
     await nextStep();
   }
-  return stats;
+  // V6.3 (D-515): the join stalls of this play, local only.
+  const joinStalls = source.takeJoinStalls();
+  return joinStalls > 0 ? { ...stats, joinStalls } : stats;
 }

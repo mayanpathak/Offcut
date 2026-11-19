@@ -3373,3 +3373,32 @@ Vitest 801 (792 + 9); `src/workers` 89. `pnpm build:wasm` ok; `check-gen-clean.s
 **Tooscut.** P229's reading (Entry 104) covers this half too; nothing new was read.
 
 **Batch.** B5; pre-answers used: B5-Q7 (the split). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; push 2's CI re-run (B5-Q9). **Found, not fixed:** none new. Next: P230 (`source-position.ts`, the second decoder at every join).
+
+## Entry 106 - 2026-11-19 - P230: `source-position.ts` and a second decoder at every join (batch B5)
+
+**What.** The preview reads every frame through one door and starts the decoder of the next run before each join (plan §12.3, D-514, D-515, TS §44.3, INV-27).
+- **`RenderSession.source_position(t)`** (`cuts_api.rs`) answers `{ path, at }`: `Assembly::to_source(t)` then `SourceMedia::file_at`, in Rust, so recording time reaches source time only through the `Assembly` (INV-27). `null` before `use_whole`/`use_short`. For a dropped clip it is its own file at `t`.
+- **`source-position.ts`** (new; TS §5 row from the plan). `sourcePosition(session, t)` asks it. `joinsOf(session)` turns the scene's `joins()` (cuts) and `join_points()` (stitches), ascending with each time once, into `{ at, next }` on recording time through `source_at`: a cut has `next > at`, a stitch `next = at`. It computes no time itself.
+- **`video-source.ts`**: a run is a decoder and its queue on one file, read forward from a keyframe. **`#next`** (D-514): when the asked time is within **`JOIN_LEAD_MS` = 2,000 ms** (TS §44.3's `JOIN_LEAD`, assumption, homed here) of a join, a second run starts at `keyframe_at_or_before` of the time after the join, in the file `source-position.ts` names. At the join the source swaps to it, with no restart. At most two runs. A seek away closes it, and two joins 1.5 s apart start the second run at the first swap. A time in another file with no run ready opens one there. The export (`frameAtBlocking`) starts no run ahead, as TS §44.3 says ("export ... needs nothing new").
+  - **The stall counter** (D-515, local only): a `frameAt` that has no frame after a join, until a frame of the new run shows. `takeJoinStalls()` reads it, and `runPreview` adds `joinStalls` to `PreviewStats` when there were any (`protocol.ts`, optional field, additive).
+  - With no media given, the source reads its one demuxer at the recording time, as before.
+- **Part files** (beyond the prompt's file list, needed for a stitch to play; no later prompt opens them). New `part_api.rs`: `open_part_demuxer(handle) → PartDemuxer` with the session's four feed calls (D-30). `session.rs` gains, additively, `JsRandomAccess::of` and `container_error_name`, the way `render_error_value` wraps a private item. `openSession` with a short opens every other part file once (≤ `MAX_PARTS_PER_SHORT`) for its run's decoder, and `closeSession` frees them and closes their handles. `Session` (`export-job.ts`) gains `media`, `joins` (made again at every `setScene`) and `parts`; `closeFrames` keeps the media.
+- `video-source.ts` 535 lines; `render.worker.ts` 441.
+
+**Tests.**
+- `video-source.test.ts`: the 8 existing cases are unchanged; 6 new ones with fake decoders, demuxers and positions:
+  - a cut join (the next run from sample 240, the keyframe of 8 s; the frame after the join there at once, no restart, no stall);
+  - a stitch join (a second file, from its keyframe; forward reads in each file);
+  - two joins 1.5 s apart (the third run at the first swap; never more than two decoders live);
+  - stalls counted until a frame of the new run shows;
+  - a seek away closes the next run;
+  - the export starts no run ahead.
+- `source-position.test.ts` (5, new; TS §5 row): the session's answer, a session without media refused, cuts and stitches as recording joins, a time on both lists once.
+- `render.worker.test.ts` (on the real module): a short opens every part file, the first part's for the session. Positions come from Rust: 0.5 s → file 1 at 4.5 s, 2.5 s → file 0 at 1.5 s. The other file's `PartDemuxer` reads samples, and `closeSession` closes both files. A dropped clip reads its own file at `t`. P229b's assertion that only one file opens changed with it (a test of this batch).
+- `cuts_api.rs` +1: `file_position` (a join's instant belongs to the part after it; the dropped clip's identity; the JSON).
+
+Vitest 812 (801 + 11); `src/workers/render` green; `offcut-wasm-render` 29. `pnpm build:wasm` ok; `check-gen-clean.sh` clean; tsc, ESLint, clippy, fmt, file tree, gate: ok. **REOPENED CONTRACT:** none. **DECLARED CHANGE:** `protocol.ts` (`PreviewStats.joinStalls?`), the render bindings (`source_position`, `PartDemuxer`), additive.
+
+**Tooscut.** `video-frame-loader.ts` `readSequentialFrame` and `closeSequentialFrame`, `MediaBunnyAdapter.getImageBitmaps`; `tests/video-frame-loader.test.ts` "iterates over frames in a range", "measures seek performance across video", "measures sequential playback performance". Adopted: one forward reader per ascending run, each frame closed when passed (our `Run`, fed forward from a keyframe; the "forward reads within each run" assertion). Not adopted: their timing tests, which measure a real decoder in a browser (TE-22 and `preview-sync.spec.ts`' join case, P238, measure ours; Vitest has a fake decoder). Ours: starting the next run `JOIN_LEAD_MS` early, where Tooscut resets at the request.
+
+**Batch.** B5; pre-answers used: none needed beyond B5-Q6 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; push 2's CI re-run (B5-Q9). **Found, not fixed:** the render worker's decoder is configured with `video_description()`, which is the `avcC` only, for every clip and now every part file. An HEVC source gets no `hvcC` there: the `hvcC` reaches only the media worker's decode-support check (`media.worker.ts` `decodeSupported`, D-398). This predates V6.3 for a high-res HEVC clip, and an HEVC short would meet it too. Outside P230's list; noted for P233 and CP 2a. Next: N2 (P231-P235).

@@ -9,6 +9,8 @@ mod check_api;
 mod cuts_api;
 mod detect_api;
 mod mux_api;
+// V6.3 (P230, D-514): a short's part files, demuxed for the video decoder.
+mod part_api;
 mod profile_api;
 mod scene_api;
 mod session;

@@ -23,6 +23,7 @@ use offcut_types::{
     Cut, CutKey, DurMs, EditPlan, ErrorCode, SilenceProfile, Span, TimeMap, Transcript, WordIdx,
 };
 // V6.3 (P229b): the short's types.
+use offcut_types::TimeMs;
 use offcut_types::limits::PART_COPY_HANDLE;
 use offcut_types::{
     Assembly, AssemblyError, DetectedEvent, OpfsPath, Part, PartFile, SourceInfo, SourceMedia,
@@ -293,6 +294,22 @@ pub fn short_clip_info(source: JsValue, assembly: JsValue) -> Result<JsValue, Js
     to_js(&offcut_mp4::route::short_clip_info(&source, &assembly))
 }
 
+/// Where recording time `t` is read from (§12.3): the file that holds its
+/// source time, and the time inside that file.
+#[derive(Debug, PartialEq, Serialize)]
+struct FilePosition<'a> {
+    path: &'a str,
+    at: DurMs,
+}
+
+fn file_position<'a>(assembly: &Assembly, media: &'a SourceMedia, t: TimeMs) -> FilePosition<'a> {
+    let (file, into) = media.file_at(assembly.to_source(t).at);
+    FilePosition {
+        path: file.path.as_str(),
+        at: into,
+    }
+}
+
 /// A short's media checked (§12.2): its assembly, and part files that hold
 /// every part with its copy handle (`SourceMedia::from_files`).
 fn short_media(
@@ -334,6 +351,19 @@ impl RenderSession {
     /// frames (`source-position.ts`, P230).
     pub fn assembly(&self) -> Result<JsValue, JsValue> {
         to_js(&self.assembly)
+    }
+
+    /// V6.3 (§12.3, INV-27, P230): where recording time `t_ms` of the clip is
+    /// read from: `to_source` through the session's `Assembly` (the one door
+    /// from recording time to source time), then `file_at` through its
+    /// `SourceMedia`. `{ path, at }`: the part file, and the time inside it in
+    /// ms. `null` before `use_whole` or `use_short`. For a dropped clip `at`
+    /// is `t_ms` and `path` its own file.
+    pub fn source_position(&self, t_ms: u32) -> Result<JsValue, JsValue> {
+        let Some(media) = self.media.as_ref() else {
+            return Ok(JsValue::NULL);
+        };
+        to_js(&file_position(&self.assembly, media, TimeMs::new(t_ms)))
     }
 
     /// V6.3 (P229b): the session's part files in source order; `null` before
@@ -429,6 +459,47 @@ mod tests {
             vec![file(8_000, 13_040, 0), file(29_500, 33_000, 1)],
         );
         assert_eq!(short.err(), Some("PartFiles"));
+    }
+
+    #[test]
+    fn a_recording_time_is_read_from_the_file_that_holds_its_source_time() {
+        // Played: 30-32 s (file 1, from 29 s), then 10-12 s (file 0, from 8 s).
+        let assembly = Assembly::from_parts(
+            vec![part(30_000, 32_000), part(10_000, 12_000)],
+            DurMs::new(60_000),
+        )
+        .unwrap();
+        let file = |start: u32, end: u32, n: u32| -> PartFile {
+            serde_json::from_value(json!({
+                "covers": { "start": start, "end": end },
+                "starts_at": start,
+                "path": format!("clips/s1/parts/{n}.mp4"),
+            }))
+            .unwrap()
+        };
+        let (assembly, media) = short_media(
+            assembly,
+            vec![file(8_000, 13_040, 0), file(29_000, 33_000, 1)],
+        )
+        .unwrap();
+        let at = |t: u32| {
+            let p = file_position(&assembly, &media, TimeMs::new(t));
+            (p.path.to_owned(), p.at.get())
+        };
+        assert_eq!(at(0), ("clips/s1/parts/1.mp4".to_owned(), 1_000));
+        assert_eq!(at(1_999), ("clips/s1/parts/1.mp4".to_owned(), 2_999));
+        // The join's instant belongs to the part after it.
+        assert_eq!(at(2_000), ("clips/s1/parts/0.mp4".to_owned(), 2_000));
+        // A dropped clip: its own file, at the recording time itself.
+        let whole = Assembly::whole(DurMs::new(60_000));
+        let own = SourceMedia::whole(
+            OpfsPath::new("clips/c1/source").unwrap(),
+            DurMs::new(60_000),
+        );
+        let p = file_position(&whole, &own, TimeMs::new(41_234));
+        assert_eq!((p.path, p.at.get()), ("clips/c1/source", 41_234));
+        let json = serde_json::to_value(&p).unwrap();
+        assert_eq!(json, json!({ "path": "clips/c1/source", "at": 41_234 }));
     }
 
     /// Six words, a 2.4 s pause after the third, a 2.3 s one after the fifth;
