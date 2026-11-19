@@ -68,6 +68,7 @@ export async function startPlan(
   prosody: Prosody,
   duration: DurMs,
   signal: AbortSignal,
+  o: { cuts?: boolean } = {},
 ): Promise<Planned> {
   const { switchOn } = usePlanStore.getState();
   if (switchOn) {
@@ -83,7 +84,8 @@ export async function startPlan(
   if (asked) {
     clipStore.planningEdit("asking");
   }
-  const choice = await planFor({ transcript, prosody, duration, switchOn, signal });
+  // V6.3 (§12.7): with the cuts path on, the request asks for cuts (F-8); otherwise V6.2's.
+  const choice = await planFor({ transcript, prosody, duration, switchOn, signal, ...(o.cuts === true && { cuts: true }) });
   if (asked) {
     clipStore.planningEdit("answered");
   }
@@ -102,6 +104,7 @@ export async function choosePlan(
   rules: EditPlan,
   clipId: ClipId,
   check: (plan: EditPlan) => Promise<PlanCheck>,
+  backfill?: (model: EditPlan) => Promise<EditPlan>,
 ): Promise<EditPlan> {
   if ("stored" in planned) {
     if (planned.stored.source === "rules") {
@@ -122,14 +125,18 @@ export async function choosePlan(
   let dropped: readonly Dropped[] = [];
   let items = rules.items.length;
   if (choice.source === "model") {
-    const checked = await check(choice.plan);
+    // V6.3 (F-11, D-535): with the cuts path on, the rules' lead, tail and
+    // long-pause cuts the model left alone join its plan, before it is
+    // checked and kept, so a reload finds the same cuts.
+    const model = backfill === undefined ? choice.plan : await backfill(choice.plan);
+    const checked = await check(model);
     if ("refused" in checked) {
       // DC-7: a plan of a newer catalog than this build's is refused whole.
       outcome = checked.refused === "PlanCatalog" ? "catalog" : "invalid";
     } else if (checked.kept > 0) {
       dropped = checked.dropped;
       outcome = "ok";
-      plan = choice.plan;
+      plan = model;
       items = checked.kept;
       // P194: the panel shows the extras that passed (D-454).
       clipStore.setPlanExtras(checked.extras);

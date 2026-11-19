@@ -27,6 +27,8 @@ export type PlanInput = {
   /** The settings switch (P193). With `ai_plan` off it is not read. */
   switchOn: boolean;
   signal: AbortSignal;
+  /** V6.3 (F-8, §12.7): ask for cuts (prompt v3). Absent: V6.2's body. */
+  cuts?: boolean;
 };
 
 /**
@@ -126,7 +128,7 @@ export async function planFor(input: PlanInput): Promise<PlanChoice> {
     }, PLAN_CLIENT_TIMEOUT_MS);
   });
   try {
-    const body = planRequestOf(input.transcript, input.prosody, input.duration);
+    const body = planRequestOf(input.transcript, input.prosody, input.duration, { cuts: input.cuts === true });
     const sent = await Promise.race([requestPlan(body, signal), timedOut]);
     if (sent === "timeout") {
       return { source: "rules", why: "timeout" };

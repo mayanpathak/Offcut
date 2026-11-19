@@ -27,6 +27,9 @@ import * as transcriptRepo from "../persistence/transcript-repo";
 import * as clipStore from "../state/clip-store";
 import { type Cancelled, pool, WorkerCallError } from "../workers/pool";
 import type { AppFailure, ShortMedia } from "../workers/protocol";
+// V6.3 (§12.7, P235): the cuts path.
+import { useCutsOffStore } from "../state/plan-store";
+import type { AppliedCut } from "../workers/protocol";
 import { choosePlan, startPlan } from "./choose-plan";
 import { programOn, voiceOf } from "./voice-program";
 
@@ -131,6 +134,15 @@ function displayToOf(event: DetectedEvent): string | undefined {
 /** What a run has got to: read when it fails. `audioStarted`: the audio worker may hold the cleaned voice. */
 export type Run = { stage: FailureStage; sessionOpened: boolean; audioStarted: boolean };
 
+/**
+ * V6.3 (§12.7, F-10): whether this run takes the cuts path: the build's `cuts`,
+ * unless a development hook turned the whole path off (`startAsV5`,
+ * `startWithoutCuts`). Off: every call as V6.2.
+ */
+export function cutsOn(): boolean {
+  return FEATURES.cuts === true && !useCutsOffStore.getState().cutsOff;
+}
+
 // V6.3 (P233): moved from `run-pipeline.ts` as they were, for `prepare-short.ts` too.
 
 /** How a job that runs beside others ended, and when. Never a rejection (D-90). */
@@ -183,9 +195,16 @@ export async function processPrepared(
   );
   const { prosody } = measured;
   const out48 = owned(measured.out48);
+  // 11a. V6.3 (§12.7, D-545): with the cuts path on, the silence profile of
+  //      the cleaned voice, which places the cuts; kept in memory, never stored.
+  const cuts = cutsOn();
+  const silence = cuts ? answered(await pool.audio.silenceProfile({ out48 }), "audio_chain", signal).silence : undefined;
   // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
   //      awaited at step 12. With it off, nothing of the plan runs.
-  const planned = FEATURES.ai_plan ? startPlan(clipId, transcript, prosody, clipInfo.duration, signal) : undefined;
+  //      V6.3 (F-8): with the cuts path on, the request asks for cuts.
+  const planned = FEATURES.ai_plan
+    ? startPlan(clipId, transcript, prosody, clipInfo.duration, signal, cuts ? { cuts: true } : {})
+    : undefined;
 
   // 12. (E) The events, their plan, and the scene built from it (D-124).
   run.stage = "detect_scene";
@@ -204,25 +223,56 @@ export async function processPrepared(
       ...(displayTo !== undefined && { displayTo }),
     });
   }
-  const rules = answered(await pool.render.rulesPlan({ transcript, events }), run.stage, signal);
+  // V6.3 (DC-21, D-518): with the cuts path on, the rules plan with its conservative cuts.
+  const duration = clipInfo.duration;
+  const rules = cuts
+    ? answered(await pool.render.rulesPlanCuts({ transcript, events, duration }), run.stage, signal)
+    : answered(await pool.render.rulesPlan({ transcript, events }), run.stage, signal);
   // 12b. V6.2 (D-467): the AI plan asked for at 11b, waited for inside
   //      `detect_scene`, used if it keeps an item against the edited words.
+  //      V6.3 (D-544, F-11): with the cuts path on, V-7 checks it on the
+  //      clip's length, after the rules' cuts it left alone joined it.
   let plan = rules;
   if (planned !== undefined) {
     const started = await planned;
     goOn(signal);
-    plan = await choosePlan(started, rules, clipId, async (candidate) =>
-      answered(
-        await pool.render.validatePlan({ transcript, plan: candidate, wordEdits: edit.word_edits }),
-        run.stage,
-        signal,
-      ),
+    plan = await choosePlan(
+      started,
+      rules,
+      clipId,
+      async (candidate) =>
+        cuts
+          ? answered(await pool.render.validateClip({ transcript, plan: candidate, wordEdits: edit.word_edits, duration }), run.stage, signal)
+          : answered(await pool.render.validatePlan({ transcript, plan: candidate, wordEdits: edit.word_edits }), run.stage, signal),
+      cuts ? async (model) => answered(await pool.render.backfillRulesCuts({ model, rules }), run.stage, signal) : undefined,
     );
   }
   clipStore.setPlan(plan);
-  const timeMap = identityTimeMap(clipInfo.duration);
+  // 12c. V6.3 (D-551, §12.7): with the cuts path on, the plan's cuts placed on
+  //      the silence profile; the map, and what each cut removed. Off: the
+  //      identity, as V6.2.
+  let timeMap = identityTimeMap(duration);
+  let applied: AppliedCut[] = [];
+  if (cuts && silence !== undefined) {
+    const built = answered(
+      await pool.render.buildTimeMap({
+        transcript,
+        plan,
+        wordEdits: edit.word_edits,
+        duration,
+        silence,
+        restores: edit.cut_restores ?? [],
+        fillers: edit.filler_cuts === true,
+      }),
+      run.stage,
+      signal,
+    );
+    timeMap = built.timeMap;
+    applied = built.applied;
+    clipStore.setCuts({ silence, applied });
+  }
   const report = answered(
-    await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview" }),
+    await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }) }),
     run.stage,
     signal,
   );
@@ -250,8 +300,12 @@ export async function processPrepared(
     }
   }
   run.stage = "audio_chain";
+  // V6.3 (founder B3-Q1, D-510): a map with cuts is spliced by `assembleCuts`;
+  // the identity map by `assemble`, as V6.2.
   const program = answered(
-    await pool.audio.assemble({ out48, timeMap, speech: [] }, { transfer: [out48.buffer] }),
+    applied.length > 0
+      ? await pool.audio.assembleCuts({ voice48: out48, voice: "clean", timeMap, speech: [] }, { transfer: [out48.buffer] })
+      : await pool.audio.assemble({ out48, timeMap, speech: [] }, { transfer: [out48.buffer] }),
     run.stage,
     signal,
   );

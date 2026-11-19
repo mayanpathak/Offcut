@@ -21,6 +21,7 @@ import type {
   Transcript,
 } from "../gen/domain";
 import type { AppFailure, FeedLine, PlanExtras, SceneChunk } from "../workers/protocol";
+import type { AppliedCut } from "../workers/protocol";
 import { clear as clearHistory } from "./history";
 import { CLIP_MACHINE, type ClipEvent, type ClipStatus } from "./machines/clip-machine";
 import { transition } from "./machines/transition";
@@ -89,6 +90,12 @@ export type ClipState = {
    * source file of its own; kept across a retry, as the clip's id is.
    */
   short?: true;
+  /**
+   * V6.3 (D-545, §12.7): with cuts on, the silence profile of `out48` (kept in
+   * memory, never stored) and the cuts the map applied, from the last build
+   * of the map. Absent with cuts off.
+   */
+  cuts?: { silence: Float32Array; applied: readonly AppliedCut[] };
   reject?: RouteReject;
   failure?: AppFailure;
   /**
@@ -160,6 +167,11 @@ export function begin(clipId: ClipId, source: ClipSource): void {
   apply("import", () => ({ ...empty(), clipId, source }));
   // The history is of one clip (D-184).
   clearHistory();
+}
+
+/** V6.3 (§12.7): the silence profile and the applied cuts of the map just built. */
+export function setCuts(cuts: { silence: Float32Array; applied: readonly AppliedCut[] }): void {
+  useClipStore.setState({ cuts });
 }
 
 /** V6.3 (P234): the clip in work is a short (`prepare-short.ts`). */

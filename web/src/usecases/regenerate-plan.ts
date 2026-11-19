@@ -11,6 +11,9 @@ import { CATALOG_VERSION } from "../gen/domain";
 import * as plansRepo from "../persistence/plans-repo";
 import { setPlanExtras, useClipStore } from "../state/clip-store";
 import { usePlanStore } from "../state/plan-store";
+// V6.3 (§12.7, F-11): the cuts path.
+import type { EditPlan } from "../gen/domain";
+import { useCutsOffStore } from "../state/plan-store";
 import { pool, whenFree } from "../workers/pool";
 import { planFor } from "./request-plan";
 import { replacePlan } from "./review-update";
@@ -30,12 +33,15 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
     return { ok: false, why: "busy" };
   }
   const requestedAt = Date.now();
+  // V6.3 (§12.7): with the cuts path on, the request asks for cuts (F-8).
+  const cuts = FEATURES.cuts === true && !useCutsOffStore.getState().cutsOff;
   const choice = await planFor({
     transcript,
     prosody,
     duration: clipInfo.duration,
     switchOn: usePlanStore.getState().switchOn,
     signal: new AbortController().signal,
+    ...(cuts && { cuts: true }),
   });
   if (choice.source === "rules") {
     return { ok: false, why: choice.why };
@@ -44,9 +50,21 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
   if (useClipStore.getState().clipId !== clipId) {
     return { ok: false, why: "busy" };
   }
+  // What is kept for the clip: the plan as used.
+  let stored = choice.plan;
   try {
     const wordEdits = useClipStore.getState().edit.word_edits;
-    const checked = await whenFree(() => pool.render.validatePlan({ transcript, plan: choice.plan, wordEdits }));
+    // V6.3 (F-11, D-544): the rules' cuts the model left alone join its plan
+    // before it is checked, used and kept; V-7 checks it on the clip's length.
+    const model = cuts ? await withRulesCuts(choice.plan) : choice.plan;
+    if (model === null) {
+      return { ok: false, why: "busy" };
+    }
+    const checked = await whenFree(() =>
+      cuts
+        ? pool.render.validateClip({ transcript, plan: model, wordEdits, duration: clipInfo.duration })
+        : pool.render.validatePlan({ transcript, plan: model, wordEdits }),
+    );
     if ("cancelled" in checked) {
       return { ok: false, why: "busy" };
     }
@@ -56,9 +74,10 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
     if (checked.kept === 0) {
       return { ok: false, why: "invalid" };
     }
-    if (!(await replacePlan(choice.plan))) {
+    if (!(await replacePlan(model))) {
       return { ok: false, why: "busy" };
     }
+    stored = model;
     // P194: the panel shows the new plan's extras that passed (D-454).
     if (useClipStore.getState().clipId === clipId) {
       setPlanExtras(checked.extras);
@@ -68,6 +87,23 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
     return { ok: false, why: "failed" };
   }
   // A plan that cannot be kept still shows now; a run again would ask for it again.
-  await plansRepo.put(clipId, { plan: choice.plan, source: "model", requestedAt, catalog: CATALOG_VERSION }).catch(() => undefined);
+  await plansRepo.put(clipId, { plan: stored, source: "model", requestedAt, catalog: CATALOG_VERSION }).catch(() => undefined);
   return { ok: true };
+}
+
+/**
+ * V6.3 (F-11): `model` with the rules' lead, tail and long-pause cuts it left
+ * alone, from the clip's events; `null` when the worker was busy.
+ */
+async function withRulesCuts(model: EditPlan): Promise<EditPlan | null> {
+  const { transcript, events, clipInfo } = useClipStore.getState();
+  if (transcript === undefined || clipInfo === undefined) {
+    return null;
+  }
+  const rules = await whenFree(() => pool.render.rulesPlanCuts({ transcript, events: [...events], duration: clipInfo.duration }));
+  if ("cancelled" in rules) {
+    return null;
+  }
+  const merged = await whenFree(() => pool.render.backfillRulesCuts({ model, rules }));
+  return "cancelled" in merged ? null : merged;
 }

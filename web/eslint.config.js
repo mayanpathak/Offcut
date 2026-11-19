@@ -256,6 +256,11 @@ const layerPolicies = [
     from: fromFile("usecases", "run-pipeline.ts"),
     allow: { to: to("usecases", "prepare-short.ts") },
   },
+  // V6.3 (F-10, P235): the development hook `restoreAllCuts` is a review change.
+  {
+    from: fromFile("usecases", "dev-faults.ts"),
+    allow: { to: to("usecases", "review-update.ts") },
+  },
 ];
 
 // --- Network access (TS §7, §24.1) -------------------------------------------

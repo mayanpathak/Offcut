@@ -18,6 +18,8 @@ import { wordAt } from "../usecases/replace-all";
 // V6.3 (D-548, P233): the short's development driver.
 import type { Part } from "../gen/domain";
 import { makeShort } from "../usecases/prepare-short";
+// V6.3 (F-10): the cuts path's hooks.
+import { restoreAllCuts, startWithoutCuts } from "../usecases/dev-faults";
 // V6.3 (P234): the short's id, made the one way the page makes one.
 import type { ClipId } from "../gen/domain";
 import { newClipId } from "../usecases/import-clip";
@@ -78,6 +80,10 @@ export type DevHooks = {
    * and made ready as a new clip. Resolves with the short's id.
    */
   makeShort(parts: Part[]): Promise<ClipId>;
+  /** V6.3 (F-10 A, DC-22): the next clip takes the whole cuts path off and keeps Enhance's defaults. */
+  startWithoutCuts(): Promise<void>;
+  /** V6.3 (F-10): every cut the map applied restored, as one review change (P238's case 3). */
+  restoreAllCuts(): Promise<void>;
   /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only. */
   exportStages(): ReturnType<typeof exportStages>;
   /** V6.2 (P209): the main video's `src` at `at` ms and the clip's crop; `null` before a scene. */
@@ -176,6 +182,8 @@ export function installDevHooks(): void {
     imageCheck,
     exportStages,
     makeShort: (parts) => makeShort(parts, newClipId()),
+    startWithoutCuts,
+    restoreAllCuts,
     startAsV5,
     videoMirror,
     programSamples: (at) => {

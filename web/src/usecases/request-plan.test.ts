@@ -279,4 +279,12 @@ describe("planRequestOf: cuts only when asked (V6.3, D-530, F-8)", () => {
     await planFor(input());
     expect(JSON.stringify(m.send.mock.calls[0]?.[0])).not.toContain('"cuts"');
   });
+
+  // V6.3 (P235, §12.7): the pipeline and "Regenerate plan" pass the cuts path's state.
+  it("planFor with cuts: the request asks for cuts; with cuts false, V6.2's body", async () => {
+    await planFor({ ...input(), cuts: true });
+    expect(m.send.mock.calls[0]?.[0]).toMatchObject({ cuts: true });
+    await planFor({ ...input(), cuts: false });
+    expect(JSON.stringify(m.send.mock.calls[1]?.[0])).not.toContain('"cuts"');
+  });
 });
