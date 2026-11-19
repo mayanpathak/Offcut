@@ -6,7 +6,7 @@
 // an optimization, so a read that fails is a miss and a write that fails is
 // nothing.
 
-import type { DetectedEvent, EditPlan, EditState, ProfileKind, TimeMap, Transcript } from "../gen/domain";
+import type { Assembly, DetectedEvent, EditPlan, EditState, ProfileKind, TimeMap, Transcript } from "../gen/domain";
 import { openDb } from "./db";
 import { OpfsError, size } from "./opfs";
 import { DB_VERSION, type RenderCacheRecord, STORES, type Versioned } from "./schema";
@@ -30,6 +30,11 @@ export type CacheInputs = {
   /** From the token the worker verified, and from nowhere else (D-220, INV-9). */
   profileKind: ProfileKind;
   rendererVersion: string;
+  /**
+   * V6.3 (§12.6, TS §44.7): a short's `Assembly`; absent for a clip, which
+   * `canonicalJson` then leaves out, so a clip's key is V6.2's byte for byte.
+   */
+  assembly?: Assembly;
 };
 
 /** `value` with the keys of every object in order, at every depth. */

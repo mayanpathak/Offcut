@@ -330,6 +330,7 @@ offcut/
 │   │       ├── ui.rs                  trybuild driver
 │   │       ├── ui/bare_ms_rejected.rs
 │   │       ├── ui/source_ms_rejected.rs  (V6.3) SourceMs mixes with no other unit and has no From (§44.1)
+│   │       ├── assembly_readers.rs    (V6.3) a grep test: the door to source time is reached in the four places of §44.3 only (INV-27)
 │   │       ├── assembly.rs            (V6.3) every refusal, also on read; INV-26 for `whole` (§44.2)
 │   │       ├── source_media.rs        (V6.3) SourceMedia, PartFile, plan_part_files: the grouping, file_at (§44.8)
 │   │       ├── timemap_from_segments.rs  (V6.3) the deserializer's checks and words; equal maps (v6.3implementation §8)
@@ -1290,7 +1291,7 @@ everything ─► gen (types only)
 - **Edges added in the cloud transcription release.** `run-pipeline.ts` to `transcribe-cloud.ts` (cloudimplementation D-372): the pipeline hands the clip's sound to the one use-case that sends it.
 - **Edges added in V6.1 (as built, the V6.1 plan §4.1).** `run-source-pipeline.ts` to `transcribe-source.ts`, the second use-case that sends audio (a long source's windows); `import-source.ts` and `continue-source.ts` to `run-source-pipeline.ts`; `import-clip.ts` to `import-source.ts` (the hand-over of a too-long clip's `File`, D-421); `start-app.ts` to `continue-source.ts` (D-419). The UI may name `transcribe-source.ts`' `windowCount` (the long page's progress).
 - **Edges added in V6.2 (V6.2, as built: the V6.2 plan §4.1, D-458, D-487).** `run-pipeline.ts` to `choose-plan.ts`, which asks through `request-plan.ts`, the one use-case that sends transcript text (P-1, P-14); `regenerate-plan.ts` to `request-plan.ts` and to `review-update.ts` ("Regenerate plan" goes through the update rule's queue); `set-enhance.ts` to `review-update.ts` (a switch is a review change, D-488); `run-pipeline.ts` to `set-enhance.ts` (a clip starts on the remembered Enhance); `review-update.ts`, `run-pipeline.ts` and `start-export.ts` to `voice-program.ts` (the program on a voice, made in one place). `offcut-api` depends on `offcut-plan` with its `prompt` feature (as planned above); `offcut-render` gains `png` as a normal dependency, to decode the embedded image bundle (P196).
-- **Edges added in V6.3 (P232, v6.3implementation D-550).** `run-pipeline.ts` to `pipeline-steps.ts`, which holds steps 11 to 14 as `processPrepared`, moved as they were; the edges of those steps to `choose-plan.ts` and `voice-program.ts` move with them (from `pipeline-steps.ts`), and so does the minting helper `recordingTime`.
+- **Edges added in V6.3 (P232, v6.3implementation D-550).** `run-pipeline.ts` to `pipeline-steps.ts`, which holds steps 11 to 14 as `processPrepared`, moved as they were; the edges of those steps to `choose-plan.ts` and `voice-program.ts` move with them (from `pipeline-steps.ts`), and so does the minting helper `recordingTime`. **(P233, P234)** `prepare-short.ts` to `pipeline-steps.ts` (a short runs the chain itself, then steps 11 to 14), and `run-pipeline.ts` to `prepare-short.ts` (Retry of a short starts it again from its record); `prepare-short.ts` mints `DurMs` once (`durationOf`, the copy handle and `JOIN_XFADE`).
 
 ---
 

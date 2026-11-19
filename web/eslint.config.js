@@ -245,12 +245,16 @@ const layerPolicies = [
     from: fromFile("usecases", "run-pipeline.ts"),
     allow: { to: to("usecases", "pipeline-steps.ts") },
   },
-  // V6.3 (§12.5, D-548, P233): a short runs the chain itself, then steps 11 to
-  // 14 (pipeline-steps.ts); its development driver gives the short a clip id
-  // the one way the page makes one (import-clip.ts' newClipId).
+  // V6.3 (§12.5, P233): a short runs the chain itself, then steps 11 to 14
+  // (pipeline-steps.ts). (P234) The pipeline's Retry starts a short again
+  // through prepare-short.ts.
   {
     from: fromFile("usecases", "prepare-short.ts"),
-    allow: { to: to("usecases", "pipeline-steps.ts", "import-clip.ts") },
+    allow: { to: to("usecases", "pipeline-steps.ts") },
+  },
+  {
+    from: fromFile("usecases", "run-pipeline.ts"),
+    allow: { to: to("usecases", "prepare-short.ts") },
   },
 ];
 

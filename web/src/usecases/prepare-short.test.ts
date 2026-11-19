@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Assembly, ClipId, ClipInfo, Part, PartFile, SourceInfo, SourceSpan, Transcript } from "../gen/domain";
 import * as clipStore from "../state/clip-store";
 import type { PartPcm, PartRead } from "../workers/protocol";
-import { coveredReads, JOIN_XFADE_MS, partPcmOf, prepareShort, regionsOf } from "./prepare-short";
+import { coveredReads, JOIN_XFADE_MS, partPcmOf, prepareShort, regionsOf, restartShort } from "./prepare-short";
+import { runPipeline } from "./run-pipeline";
 
 const m = vi.hoisted(() => {
   const calls: string[] = [];
@@ -68,6 +69,29 @@ vi.mock("../persistence/opfs", () => ({
   },
 }));
 vi.mock("./import-clip", () => ({ newClipId: () => "short-1" }));
+// `run-pipeline.ts` is imported for its Retry of a short; it never reaches the model.
+vi.mock("../models/model-manager", () => ({
+  ensureReady: () => Promise.resolve(),
+  cacheInfo: () => Promise.resolve({ modelId: "model", modelVersion: "1", bytes: 0 }),
+  ModelFailure: class ModelFailure extends Error {},
+}));
+// V6.3 (P234): the short's record, and the master a restart reads.
+vi.mock("../persistence/clips-repo", () => ({
+  put: (record: unknown) => {
+    m.calls.push("clipsRepo.put");
+    m.params.set("clipsRepo.put", [record]);
+    return Promise.resolve();
+  },
+  get: () => Promise.resolve(m.params.get("clipsRepo.put")?.[0]),
+  hashPrefix: () => Promise.resolve("source-hash"),
+  toBytes: (n: number) => n,
+}));
+vi.mock("../persistence/transcript-repo", () => ({
+  get: (id: string) => {
+    m.calls.push(`transcriptRepo.get:${id}`);
+    return Promise.resolve({ transcript: words(40) });
+  },
+}));
 vi.mock("./pipeline-steps", async () => {
   const actual = await vi.importActual<typeof import("./pipeline-steps")>("./pipeline-steps");
   return { ...actual, processPrepared: m.processPrepared };
@@ -130,6 +154,7 @@ function idle(): void {
 const input = () => ({
   clipId: SHORT,
   sourceKey: "clip-0",
+  sourceClip: "clip-0" as unknown as NonNullable<clipStore.ClipState["clipId"]>,
   source: new Blob([new Uint8Array(4)]),
   sourceInfo: { duration: SOURCE_DURATION } as unknown as SourceInfo,
   master: words(40),
@@ -271,5 +296,71 @@ describe("the covered ranges (D-513)", () => {
   it("a part no file covers is the app's own fault", () => {
     const assembly = { source_duration: 60_000, parts: [part(20_000, 21_000)] } as unknown as Assembly;
     expect(() => regionsOf(assembly, files)).toThrow();
+  });
+});
+
+describe("the short's record and its restart (§12.6, P234)", () => {
+  beforeEach(() => {
+    m.calls.length = 0;
+    m.answers.clear();
+    m.params.clear();
+    m.events.length = 0;
+    m.processPrepared.mockClear();
+    idle();
+    clipStore.begin(SHORT, "user");
+  });
+
+  afterEach(() => {
+    idle();
+  });
+
+  it("the record holds the short: its source's prefix, its parts, its files; read back, it is the same", async () => {
+    script();
+    await prepareShort(input());
+    const [record] = m.params.get("clipsRepo.put") as Record<string, unknown>[];
+    expect(record).toMatchObject({
+      clipId: SHORT,
+      clipInfo: { duration: DURATION },
+      sourceBytes: 2_000,
+      sourceHashPrefix: "source-hash",
+      short: {
+        sourceKey: "clip-0",
+        sourceClip: "clip-0",
+        sourceInfo: { duration: SOURCE_DURATION },
+        assembly: ASSEMBLY,
+        partFiles: [fileOf(SPANS[0] ?? span(0, 0), 0), fileOf(SPANS[1] ?? span(0, 0), 1)],
+      },
+    });
+    // As IndexedDB stores it: a structured clone, nothing lost.
+    expect(structuredClone(record)).toEqual(record);
+    // Written before any sound is decoded: a run that fails after it can start again.
+    expect(m.calls.indexOf("clipsRepo.put")).toBeLessThan(m.calls.indexOf("media.partAudio"));
+    expect(clipStore.useClipStore.getState().short).toBe(true);
+  });
+
+  it("a failed short starts again from its record and files: nothing copied, the source's transcript rebased again", async () => {
+    script({ chain: () => Promise.reject(new WorkerCallError({ code: "E_DSP", stage: "audio_chain", retryable: true })) });
+    await prepareShort(input());
+    expect(clipStore.useClipStore.getState().status).toBe("failed");
+    m.calls.length = 0;
+    script();
+    await restartShort(SHORT);
+    expect(m.calls).not.toContain("media.remuxRange");
+    expect(m.calls).not.toContain("render.shortClipInfo");
+    expect(m.calls).toContain("transcriptRepo.get:clip-0");
+    const [, prepared] = m.processPrepared.mock.calls[0] ?? [];
+    expect(prepared).toMatchObject({ short: { assembly: ASSEMBLY, partFiles: [fileOf(SPANS[0] ?? span(0, 0), 0), fileOf(SPANS[1] ?? span(0, 0), 1)] } });
+    expect(clipStore.useClipStore.getState().short).toBe(true);
+  });
+
+  it("Retry of a short (runPipeline) goes to its restart, never to a source file of its own", async () => {
+    script({ chain: () => Promise.reject(new WorkerCallError({ code: "E_DSP", stage: "audio_chain", retryable: true })) });
+    await prepareShort(input());
+    m.calls.length = 0;
+    script();
+    await runPipeline(SHORT);
+    expect(m.calls).not.toContain("media.extractAudio");
+    expect(m.calls).toContain("media.partAudio");
+    expect(m.processPrepared).toHaveBeenCalledTimes(1);
   });
 });

@@ -345,6 +345,17 @@ describe("render-cache: the key (S-9)", () => {
     rendererVersion: "version-1",
   };
 
+  // V6.3 (P234, §12.6): the key of a clip, pinned as V6.2 computed it, before
+  // `CacheInputs` gained `assembly`: a V5 key is byte-identical.
+  it("a clip's key is the one V6.2 made, byte for byte; a short's differs by its assembly", async () => {
+    expect(await cacheKey(BASE)).toBe("d0ca529ab0f433aeb97a0a3153390acf695bde5d79c98a8652112d69092c31ed");
+    expect(canonicalJson(BASE)).not.toContain("assembly");
+    const short = { ...BASE, assembly: { source_duration: 60_000, parts: [{ src: { start: 1_000, end: 2_000 }, role: "body" }] } } as unknown as CacheInputs;
+    const other = { ...BASE, assembly: { source_duration: 60_000, parts: [{ src: { start: 1_000, end: 2_500 }, role: "body" }] } } as unknown as CacheInputs;
+    expect(await cacheKey(short)).not.toBe(await cacheKey(BASE));
+    expect(await cacheKey(short)).not.toBe(await cacheKey(other));
+  });
+
   it.each<[string, Partial<CacheInputs>]>([
     ["the source's hash", { sourceHashPrefix: "another" }],
     ["the transcript", { transcript: { ...TRANSCRIPT, model_version: "other" } }],

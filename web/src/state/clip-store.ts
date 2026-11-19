@@ -83,6 +83,12 @@ export type ClipState = {
    * without it (`acceptedFields` builds from `empty()`).
    */
   planning?: "asking" | "answered";
+  /**
+   * V6.3 (§12.6, P234): the clip is a short. Its run starts again from its
+   * record and part files (`prepare-short.ts`' `restartShort`), never from a
+   * source file of its own; kept across a retry, as the clip's id is.
+   */
+  short?: true;
   reject?: RouteReject;
   failure?: AppFailure;
   /**
@@ -156,6 +162,11 @@ export function begin(clipId: ClipId, source: ClipSource): void {
   clearHistory();
 }
 
+/** V6.3 (P234): the clip in work is a short (`prepare-short.ts`). */
+export function markShort(): void {
+  useClipStore.setState({ short: true });
+}
+
 /** importing → accepted */
 export function accepted(info: ClipInfo): void {
   apply("accept", (current) => ({ ...settled(current), clipInfo: info }));
@@ -193,6 +204,7 @@ function acceptedFields(current: Fields): Fields {
     ...(clipId === undefined ? {} : { clipId }),
     ...(source === undefined ? {} : { source }),
     ...(clipInfo === undefined ? {} : { clipInfo }),
+    ...(current.short === undefined ? {} : { short: current.short }),
     edit: current.edit,
   };
 }

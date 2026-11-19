@@ -280,6 +280,8 @@ async function keyOf(clipId: ClipId, profileKind: ProfileKind): Promise<string |
     musicId: null,
     profileKind,
     rendererVersion: renderCacheRepo.RENDERER_VERSION,
+    // V6.3 (§12.6): a short's key holds its parts; a clip's is V6.2's.
+    ...(record.short !== undefined && { assembly: record.short.assembly }),
   });
 }
 

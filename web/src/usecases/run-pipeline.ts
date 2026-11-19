@@ -41,6 +41,7 @@ import {
   settle,
   type Settled,
 } from "./pipeline-steps";
+import { restartShort } from "./prepare-short";
 import { isV5, startEnhance } from "./set-enhance";
 import { transcribeInCloud } from "./transcribe-cloud";
 
@@ -330,6 +331,12 @@ export async function runPipeline(clipId: ClipId): Promise<void> {
   const clip = clipStore.useClipStore.getState();
   if (clip.clipId !== clipId) {
     throw new Error("runPipeline: this is not the clip in work");
+  }
+  // V6.3 (§12.6, P234): a short has no source file of its own: Retry and
+  // "Process again" start it again from its record and part files.
+  if (clip.short === true) {
+    await restartShort(clipId);
+    return;
   }
   // A clip that did not come through `importClip`, or runs again, is timed from here.
   const first = importStarted?.clipId === clipId && clip.status === "accepted" && !clip.cancelled;

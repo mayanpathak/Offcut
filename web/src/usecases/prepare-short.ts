@@ -13,15 +13,16 @@
 
 import { track } from "../analytics/client";
 import { FEATURES } from "../config/features";
-import type { Assembly, ClipId, DurMs, Part, PartFile, SourceInfo, Transcript } from "../gen/domain";
+import type { Assembly, ClipId, ClipInfo, DurMs, Part, PartFile, SourceInfo, Transcript } from "../gen/domain";
 import { LIMITS } from "../gen/domain";
+import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
+import * as transcriptRepo from "../persistence/transcript-repo";
 import * as clipStore from "../state/clip-store";
 import * as exportStore from "../state/export-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import type { PartPcm, PartRead, SourceFailed } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
-import { newClipId } from "./import-clip";
 import {
   answered,
   capMs,
@@ -54,6 +55,8 @@ export type ShortInput = {
   clipId: ClipId;
   /** The source's identity (V6.4's sources store); in V6.3 the source clip's id. */
   sourceKey: string;
+  /** V6.3: the source clip, whose stored transcript is the master a restart reads (P234). */
+  sourceClip: ClipId;
   /** The source file, read in place by `remuxRange` (the long path's `JsByteReader`). */
   source: Blob;
   sourceInfo: SourceInfo;
@@ -165,18 +168,32 @@ function sourceFailure(failed: SourceFailed): WorkerCallError {
   });
 }
 
-/** The steps of §12.5, from the short's `ClipInfo` to "ready". A failure is thrown; `prepareShort` stores it. */
-async function steps(input: ShortInput, startedAt: number, run: Run, signal: AbortSignal): Promise<void> {
+/** What every run of a short starts from, once its part files exist. */
+type Prepared = {
+  clipId: ClipId;
+  clipInfo: ClipInfo;
+  sourceInfo: SourceInfo;
+  master: Transcript;
+  assembly: Assembly;
+  files: PartFile[];
+};
+
+/**
+ * 1, 2. The short's `ClipInfo` (D-539), its part files and its record. Each
+ * span is already widened by the copy handle and is copied with none more
+ * (TS §44.8), into `clips/<id>/parts/<n>.mp4`. The record holds what a run
+ * that starts again needs (D-547): the short reads its part files, never its
+ * source again.
+ */
+async function copyParts(input: ShortInput, run: Run, signal: AbortSignal): Promise<Prepared> {
   const { clipId, assembly } = input;
-  // 1. The short's `ClipInfo`: the assembly's duration, the source's picture and sound (D-539).
   const clipInfo = answered(await pool.render.shortClipInfo({ source: input.sourceInfo, assembly }), run.stage, signal);
   clipStore.accepted(clipInfo);
   clipStore.processing("probe_audio", false);
 
-  // 2. The part files: each span is already widened by the copy handle, and
-  //    is copied with none more (TS §44.8), into `clips/<id>/parts/<n>.mp4`.
   const spans = answered(await pool.render.planPartFiles({ assembly, handle: LIMITS.PART_COPY_HANDLE }), run.stage, signal);
   const files: PartFile[] = [];
+  let bytes = 0;
   for (const [part, span] of spans.entries()) {
     const copied = answered(
       await pool.media.remuxRange({ file: input.source, span, handle: durationOf(0), clipId, part }),
@@ -187,12 +204,39 @@ async function steps(input: ShortInput, startedAt: number, run: Run, signal: Abo
       throw sourceFailure(copied);
     }
     files.push(copied.file);
+    bytes += copied.bytes;
   }
+
+  run.stage = "storage";
+  const now = Date.now();
+  await clipsRepo.put({
+    clipId,
+    createdAt: now,
+    lastOpenedAt: now,
+    clipInfo,
+    sourceBytes: clipsRepo.toBytes(bytes),
+    // A short's prefix is its source's (TS §44.7).
+    sourceHashPrefix: await clipsRepo.hashPrefix(input.source),
+    short: { sourceKey: input.sourceKey, sourceClip: input.sourceClip, sourceInfo: input.sourceInfo, assembly, partFiles: files },
+  });
+  goOn(signal);
+  run.stage = "probe_audio";
+  return { clipId, clipInfo, sourceInfo: input.sourceInfo, master: input.master, assembly, files };
+}
+
+/**
+ * 3 to 9: from the part files to "ready". The part files are the short's
+ * `SourceMedia` (TS §44.3, §44.8): each part's sound is read from the file
+ * that holds it, at the time inside it, and the render session reads the
+ * same files.
+ */
+async function fromParts(p: Prepared, startedAt: number, run: Run, signal: AbortSignal): Promise<void> {
+  const { clipId, clipInfo, assembly, files } = p;
 
   // 3. Every part's sound from its file, a stretch shared by two parts decoded once (D-513).
   const regions = regionsOf(assembly, files);
   const reads = coveredReads(regions);
-  const heard = answered(await pool.media.partAudio({ info: input.sourceInfo, reads }), run.stage, signal);
+  const heard = answered(await pool.media.partAudio({ info: p.sourceInfo, reads }), run.stage, signal);
   if ("failed" in heard) {
     throw sourceFailure(heard);
   }
@@ -212,7 +256,7 @@ async function steps(input: ShortInput, startedAt: number, run: Run, signal: Abo
 
   // 5. The short's words on its own clock (TS §44.4).
   run.stage = "probe_audio";
-  const transcript = answered(await pool.media.rebaseTranscript({ master: input.master, assembly }), run.stage, signal);
+  const transcript = answered(await pool.media.rebaseTranscript({ master: p.master, assembly }), run.stage, signal);
 
   // 6. The voice chain on the short, as the clip path's steps 4 and 5; every
   //    path below waits for it (D-90).
@@ -255,19 +299,16 @@ async function steps(input: ShortInput, startedAt: number, run: Run, signal: Abo
 }
 
 /**
- * Takes the short the clip store holds (`importing`) to `ready`, or to
- * `failed` or `rejected`, as `runPipeline` takes a clip: a failure is stored
- * and reported once, a cancel ends with the short `accepted`.
+ * Runs `prepare` and then `fromParts` as `runPipeline` runs a clip: a failure
+ * is stored on the short and reported once, a cancel ends with it `accepted`,
+ * and the session and the audio worker are let go of.
  */
-export async function prepareShort(input: ShortInput): Promise<void> {
-  if (clipStore.useClipStore.getState().clipId !== input.clipId) {
-    throw new Error("prepareShort: this is not the clip in work");
-  }
+async function runShort(prepare: (run: Run, signal: AbortSignal) => Promise<Prepared>): Promise<void> {
   const startedAt = performance.now();
   const signal = signalFor("pipeline");
   const run: Run = { stage: "probe_audio", sessionOpened: false, audioStarted: false };
   try {
-    await steps(input, startedAt, run, signal);
+    await fromParts(await prepare(run, signal), startedAt, run, signal);
   } catch (error) {
     releaseAudio(run);
     if (run.sessionOpened) {
@@ -287,17 +328,73 @@ export async function prepareShort(input: ShortInput): Promise<void> {
   }
 }
 
+/**
+ * Takes the short the clip store holds (`importing`) to `ready`, or to
+ * `failed` or `rejected`: its part files copied and its record written
+ * first, then its run.
+ */
+export async function prepareShort(input: ShortInput): Promise<void> {
+  if (clipStore.useClipStore.getState().clipId !== input.clipId) {
+    throw new Error("prepareShort: this is not the clip in work");
+  }
+  clipStore.markShort();
+  await runShort((run, signal) => copyParts(input, run, signal));
+}
+
+/**
+ * V6.3 (§12.6, P234): a short's run started again (Retry, "Process again"),
+ * from its record and the part files it holds; nothing is copied again and
+ * its source is not read. The master is its source's transcript, stored
+ * under the source clip's id (`sourceClip`; V6.4's sources store replaces it). The silence profile is made again from the
+ * new `out48` by the run itself (D-545). `runPipeline` sends a short here.
+ */
+export async function restartShort(clipId: ClipId): Promise<void> {
+  const clip = clipStore.useClipStore.getState();
+  if (clip.clipId !== clipId) {
+    throw new Error("restartShort: this is not the clip in work");
+  }
+  // failed → processing, or accepted → processing; the store refuses any other state (INV-16).
+  if (clip.status === "failed") {
+    clipStore.retried();
+  } else {
+    clipStore.processing("probe_audio", false);
+  }
+  if (clipStore.useClipStore.getState().status !== "processing") {
+    return;
+  }
+  await runShort(async () => {
+    const record = await clipsRepo.get(clipId);
+    const short = record?.short;
+    if (record === undefined || short === undefined) {
+      throw internal("NoShortRecord");
+    }
+    const master = (await transcriptRepo.get(short.sourceClip))?.transcript;
+    if (master === undefined) {
+      throw internal("NoMaster");
+    }
+    return {
+      clipId,
+      clipInfo: record.clipInfo,
+      sourceInfo: short.sourceInfo,
+      master,
+      assembly: short.assembly,
+      files: short.partFiles,
+    };
+  });
+}
+
 // --- The development driver (D-548) ------------------------------------------
 
 /**
- * D-548, development builds only (`ui/dev-hooks.ts` installs it): the clip
- * on screen, `ready`, becomes the source of a short of `parts` in play order.
- * Its file `clips/<id>/source` is read in place, its transcript is the
- * master, and the short gets a new clip id. The clip on screen is let go of
- * as "Start over" does, but its files stay: the short is copied from them.
+ * D-548, development builds only (`ui/dev-hooks.ts` installs it, with a new
+ * id made by `import-clip.ts`' `newClipId`): the clip on screen, `ready`,
+ * becomes the source of a short of `parts` in play order. Its file
+ * `clips/<id>/source` is read in place, its transcript is the master. The
+ * clip on screen is let go of as "Start over" does, but its files and records
+ * stay: the short is copied from them, and starts again from its master.
  * Resolves with the short's id once it is ready, failed or rejected.
  */
-export async function makeShort(parts: Part[]): Promise<ClipId> {
+export async function makeShort(parts: Part[], clipId: ClipId): Promise<ClipId> {
   const clip = clipStore.useClipStore.getState();
   if (clip.status !== "ready" || clip.clipId === undefined || clip.clipInfo === undefined || clip.transcript === undefined) {
     throw new Error("makeShort: no ready clip on screen");
@@ -323,8 +420,15 @@ export async function makeShort(parts: Part[]): Promise<ClipId> {
   await pool.render.previewPause().catch(() => undefined);
   await pool.render.closeSession().catch(() => undefined);
 
-  const clipId = newClipId();
   clipStore.begin(clipId, "user");
-  await prepareShort({ clipId, sourceKey: sourceId, source, sourceInfo: described.info, master, assembly: checked.ok });
+  await prepareShort({
+    clipId,
+    sourceKey: sourceId,
+    sourceClip: sourceId,
+    source,
+    sourceInfo: described.info,
+    master,
+    assembly: checked.ok,
+  });
   return clipId;
 }

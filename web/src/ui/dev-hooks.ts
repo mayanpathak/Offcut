@@ -18,6 +18,9 @@ import { wordAt } from "../usecases/replace-all";
 // V6.3 (D-548, P233): the short's development driver.
 import type { Part } from "../gen/domain";
 import { makeShort } from "../usecases/prepare-short";
+// V6.3 (P234): the short's id, made the one way the page makes one.
+import type { ClipId } from "../gen/domain";
+import { newClipId } from "../usecases/import-clip";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -74,7 +77,7 @@ export type DevHooks = {
    * short of `parts` (source spans, in play order), copied into part files
    * and made ready as a new clip. Resolves with the short's id.
    */
-  makeShort(parts: Part[]): ReturnType<typeof makeShort>;
+  makeShort(parts: Part[]): Promise<ClipId>;
   /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only. */
   exportStages(): ReturnType<typeof exportStages>;
   /** V6.2 (P209): the main video's `src` at `at` ms and the clip's crop; `null` before a scene. */
@@ -172,7 +175,7 @@ export function installDevHooks(): void {
     },
     imageCheck,
     exportStages,
-    makeShort,
+    makeShort: (parts) => makeShort(parts, newClipId()),
     startAsV5,
     videoMirror,
     programSamples: (at) => {
