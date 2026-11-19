@@ -212,7 +212,7 @@ const layerPolicies = [
   // use-case that sends transcript text (P-1, P-14); "Regenerate plan" asks
   // through it too and hands the plan to the update rule's queue (D-147).
   {
-    from: fromFile("usecases", "run-pipeline.ts"),
+    from: fromFile("usecases", "pipeline-steps.ts"),
     allow: { to: to("usecases", "choose-plan.ts") },
   },
   {
@@ -236,8 +236,14 @@ const layerPolicies = [
     allow: { to: to("usecases", "set-enhance.ts") },
   },
   {
-    from: fromFile("usecases", "review-update.ts", "run-pipeline.ts", "start-export.ts"),
+    from: fromFile("usecases", "review-update.ts", "pipeline-steps.ts", "start-export.ts"),
     allow: { to: to("usecases", "voice-program.ts") },
+  },
+  // V6.3 (D-550, P232): steps 11 to 14 of the pipeline moved to pipeline-steps.ts
+  // as they were, with their two edges above (choose-plan.ts, voice-program.ts).
+  {
+    from: fromFile("usecases", "run-pipeline.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts") },
   },
 ];
 
@@ -334,8 +340,8 @@ const restrictedSyntax = (...groups) => ["error", ...groups.flat()];
 // named place: the last `return` of its minting helper or, in model-store.ts,
 // the constant that is the zero of the initial state. Every other cast in
 // the file is refused as before. control-preview.ts mints program time
-// (D-126); run-pipeline.ts the two recording times of the identity time map
-// (V4 Prompt 99).
+// (D-126); pipeline-steps.ts the two recording times of the identity time map
+// (V4 Prompt 99; moved from run-pipeline.ts by V6.3 P232).
 const MINTING = [
   { file: "src/persistence/opfs.ts", brand: "Bytes", helper: "toBytes" },
   { file: "src/models/download.ts", brand: "Bytes", helper: "toBytes" },
@@ -344,7 +350,7 @@ const MINTING = [
   { file: "src/usecases/import-clip.ts", brand: "ClipId", helper: "newClipId" },
   { file: "src/usecases/start-export.ts", brand: "ExportId", helper: "newExportId" },
   { file: "src/usecases/control-preview.ts", brand: "OutMs", helper: "toOutMs" },
-  { file: "src/usecases/run-pipeline.ts", brand: "TimeMs", helper: "recordingTime" },
+  { file: "src/usecases/pipeline-steps.ts", brand: "TimeMs", helper: "recordingTime" },
   { file: "src/persistence/clips-repo.ts", brand: "Bytes", helper: "toBytes" },
   // The review names a sentence and a word by its place in the transcript (D-146, D-175).
   { file: "src/usecases/review-update.ts", brand: "SentenceIdx", helper: "sentenceAt" },
