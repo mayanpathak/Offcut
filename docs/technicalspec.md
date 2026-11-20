@@ -452,7 +452,7 @@ offcut/
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
 │   │   │   ├── chat_prompt.rs         (V6.9) the chat prompt and schema (feature "prompt")
 │   │   │   └── from_rules.rs          DetectedEvent[] -> EditPlan, the rules producer; (V6.3) from_rules_cuts (D-518), backfill_rules_cuts (D-535)
-│   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP; the only caller of from_segments (v6.3implementation §8, D-511)
+│   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP, quiet over the fade (P236a), word cuts into the pause beside them (P239a); the only caller of from_segments (v6.3implementation §8, D-511)
 │   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
@@ -1875,6 +1875,8 @@ pub struct EntitlementClaims {
 
 `ErrorCode` (in `error.rs`) lists every `E_*` code of §11.2. `ApiError { code: ApiErrorCode, retry_after_secs: Option<u32> }` lives in `offcut-api-types/src/errors.rs`.
 
+**As built (V6.3, P240).** `CutKey` (`plan.rs`): `lead`, `trail`, `gap:<after>`, `words:<range.start>`, the name a restore survives a regenerated plan by. `EditState` gains `cut_restores: BTreeSet<CutKey>` and `filler_cuts: bool`, each left out while empty or false, so a V5 edit stores, hashes and caches byte for byte as before (D-541). `ChangeSummary` gains `pauses_shortened: u32` and `time_removed: DurMs`, each left out at zero (D-542); "What we changed" says "Shortened N pauses, X s removed" (`copy/cuts.ts`).
+
 ### 10.7 API DTOs (`crates/offcut-api-types`)
 
 ```rust
@@ -1908,6 +1910,8 @@ All request structs use `#[serde(deny_unknown_fields)]`.
 - **Ownership (who may write).** `ClipInfo`: `validate_probe` or `route_probe` (§43.1), and for a short `short_clip_info(&SourceInfo, &Assembly)` in the same file. `SourceInfo`: `route_probe` only. `Assembly`: `Assembly::whole` or `from_parts` only. `ShortSpec`: `validate_shorts` only. `FramePath`: `FramePath::none` or `offcut-vision::tracking` only. `Transcript`: `normalize_transcript` only; user edits never mutate it (they live in `EditState`). `DetectedEvent`: `offcut-detect` only; `enabled` is overlaid from `EditState.event_overrides` in `build_scene`. `EditPlan`: `offcut-plan::from_rules` or the server's `/plan` handler (which sets `source`); `ValidPlan`: `offcut-plan::validate` only. `TimeMap`: `TimeMap::identity` or `offcut-plan::timemap::build` only. `ProgramAudio`: `offcut-dsp::program::assemble` only (v1.2). `EditState`: use-cases through `edits-repo.ts`. `EntitlementClaims`: `server/src/entitlement/issue.rs` only. `ExportProfile`: `offcut-entitlement/src/profile.rs::export_profile` only.
 
 ---
+
+**V6.3 owners (as built, P240).** `CutKey` and `DropReason`'s cut reasons (`CutDuplicate`, `CutKeep`, `CutAtKeepGap`, `CutOverItem`) in `plan.rs`; `ValidCut`, constructed only in `offcut-plan/src/validate_cuts.rs`; `OpfsPath`, `PartFile`, `SourceMedia`, `AssemblyPos` and `plan_part_files` in `assembly.rs`; `short_clip_info` in `offcut-mp4/src/route.rs`; `AppliedCut`, `Unplaced` and `BuiltMap` in `offcut-plan/src/timemap.rs`.
 
 ## 11. Error Architecture
 
@@ -4380,6 +4384,7 @@ impl TimeMap {
 - `timemap::build(cuts, transcript, silence, end_card) -> TimeMap` in `offcut-plan` is the only constructor besides `identity`. Splice points are snapped to the quietest 10 ms window of `SilenceProfile` within `CUT_SNAP = 40 ms` of the planned boundary and never move into a word (assumption, V6.3).
 - V4-V6: every map is `identity(clip.duration)`; `is_identity()` is true; program time equals recording time; INV-5's v1.1 behaviour is the identity case.
 
+- **As built (V6.3, P240).** `timemap::build(&BuildInput { cuts: &[ValidCut], restores, fillers, transcript, silence, duration }) -> BuiltMap { map, applied: Vec<AppliedCut>, unplaced: Vec<(CutKey, Unplaced)> }` (no end card yet); `TimeMap::from_segments` is called only by `build` (a grep test). Each edge snaps to the 30 fps program grid (`FrameIdx::to_out_ms`) at a point inside no kept word and at least `CUT_XFADE / 2` from one (D-511); (P236a, the founder's CP 2b answer) only where every 10 ms window across the fade is quiet (`heard::quiet_db`: 30 dB under the speech's p95, at least 6 dB over the floor's p10 and 12 dB under the speech). `Lead`, `Trail` and `Gap` take the quietest such point within `CUT_SNAP = 40 ms`, ties to the earlier; (P239a, the founder's CP 4 answer) a `Words` cut's edge may also reach into the pause beside its words, up to the pause's middle, and takes the allowed quiet point nearest the word. None: `Unplaced::NoQuietJoin`; a span under `CUT_XFADE`: `TooShort`; an unplaced cut removes nothing and is not listed. `Words` cuts apply only with the filler switch (`EditState.filler_cuts`). On the cuts path the words' edges are the heard ones (`heard_words`: each edge moved to the silence profile's quiet stretches) and plan, cuts, detection, scene and captions run on that transcript; the recogniser's is stored (P236a). A review change rebuilds the map from memory and `setScene` takes it whole (D-516).
 ### 40.2 The plan
 
 ```rust
@@ -4501,6 +4506,8 @@ pub struct KindLimits { pub max_per_clip: u8, pub min_gap: DurMs, pub label_char
   A bad extra is dropped alone (`LabelTooLong`, `LabelDigits`, `ParamsMismatch`, `OverLimit`).
 - **Chapters, cuts and music** stay `NotInThisBuild`.
 
+**As built (V6.3, P240).** `validate` (no duration) still drops every cut `NotInThisBuild`, so its callers are unchanged; the cut path calls `validate_clip(plan, t, word_edits, cfg, duration: DurMs)` (D-544), which runs V-1..V-6 and V-9 as `validate` does, then V-7 in eight steps (v6.3 plan §7.2): shape (a rules plan's `Words` cut `WrongProducer`; out of range `AnchorsOutOfRange`; a second cut of one key, or overlapping `Words`, `CutDuplicate`); keeps (`CutKeep`); no `Gap` at a `KeepGap` (`CutAtKeepGap`); no `Words` over a kept item's anchors, a `HookTitle`'s excepted (`CutOverItem`, P218a); `Gap` density `min_join_gap = 1,500 ms` (`TooClose`, D-517); the share of `Lead`, `Trail` and `Gap` over `MAX_CUT_SHARE` drops every cut (`OverLimit`); then the `Words` cuts' density and share, one at a time. `ValidPlan::cuts()` gives `ValidCut { key, cut, removes }`, ascending. The rules' cuts: `from_rules_cuts(events, t, duration)` (D-518, DC-21): `Lead` keep 250 ms, `Trail` 400 ms, every pause of 1,200 ms or more shortened to `RULES_GAP_KEEP_MS = 600` (the founder's CP 2b answer; was 400); never `Words`. With an AI plan, the rules' lead, tail and long-pause cuts it left alone join it before it is checked (`backfill_rules_cuts`, F-11, D-535).
+
 ### 40.5 Scene and renderer contracts
 
 ```rust
@@ -4553,10 +4560,11 @@ pub fn assemble(out48: &[f32], map: &TimeMap, speech: &[Span], music: Option<Mus
 pub struct ProgramAudio { pub samples: Vec<f32>, pub loudness: Lufs }   // samples.len() == out_duration at 48 kHz
 ```
 
-- **Splices:** an equal-power cross-fade of `CUT_XFADE = 20 ms` centred on every join; a `Hold` segment is silent speech (music continues).
+- **Splices:** an equal-power cross-fade of `CUT_XFADE = 60 ms` (V6.3 as built, the founder's CP 2b answer; was 20 ms) centred on every join; a `Hold` segment is silent speech (music continues).
 - **Music:** looped with a 2 s cross-fade or trimmed; bed at `MUSIC_BED = -20 dB` relative to speech loudness; ducked by `DUCK_DEPTH = -12 dB` while speech is active, attack 80 ms, release 400 ms; faded out over the last 1.5 s or the end card; then the v1.1 loudness stage and limiter run over the mix (all assumption, V6.7, E-2).
 - **Identity case (V4-V6):** `assemble(out48, identity, speech, None, cfg)` returns `out48` sample for sample (`program_identity.rs`). INV-10 now reads: the enhancement chain preserves duration; `assemble` alone produces the program duration.
 - Runs in `audio.worker` behind `AudioWorkerApi.assemble` (added in V4). The preview plays and the export encodes `prog48`; OPFS `clips/<clipId>/prog48.f32` beside `out48.f32`.
+- **As built (V6.3, P240).** `assemble_cuts(out48, map, speech, music, cfg) -> Result<ProgramAudio, DspError>` splices a map with cuts; the identity map (or music) goes to `assemble`, unchanged, so `program_identity.rs` holds. `AudioWorkerApi.assembleCuts`. Each fade of length d covers [join − d/2, join + d/2], its extra sound from the removed side, equal power within ±1 dB (D-510); `JOIN_XFADE = 30 ms` at a short's part joins (§44.5). On the cuts path either voice (Clean or Level) is assembled on the clip's current map (`voice-program.ts`), and the stored voice is held in memory for a restore (D-516: 33 ms on a 90 s clip in Vitest; 71-105 ms in the browser on D1).
 
 ### 40.7 Server: `POST /api/v1/plan` (V6.2)
 
@@ -4647,7 +4655,7 @@ v1.3 reorders them; §42 maps the old numbers. Each row's detail is in the secti
 |---|---|---|---|
 | V6.1 Long source | The long page, `route_probe` with `Entry`, 4K and HEVC input, reading in place, windowed audio, cloud transcription in checkpointed windows, source machine, flags, multi-manifest (v1.4) | §43 | A 45-minute file reaches a resumable master transcript; flags off equals V5 |
 | V6.2 Edit plan | `/plan`, provider adapter, spend cap, quotas, `ai_usage`; `request-plan.ts`, `plans` store, settings switch; `Emphasis`, `IconPop`, `PunchIn`, `Emoji`; `DrawCmd::Image`; text extras panel; (v1.5) `HookTitle` with its lockup, caption glow, punch words, emoji under the keyword, motion by rules, easing curves, the Enhance panel with Voice cleanup and Motion | §40.7, §40.8, §47, §52 | AI plans validate and render on the reference clip; fallback works with the API down; `privacy-network.spec.ts` revised; E-11 instrumentation; TE-15 recorded; `Enhance::v5()` equals V5 (DC-16) |
-| V6.3 Cuts and Assembly | `Cut` arms, `timemap::build`, `assemble` splices, jump-cut alternation (`JUMP_ZOOM = 1.08`, assumption), cuts list, filler switch; `Assembly`, regions, rebase | §40.1, §40.6, §44 | `cuts_applied.spec.ts`; `stitched.spec.ts`: out-of-order parts export correctly |
+| V6.3 Cuts and Assembly | `Cut` arms, `timemap::build`, `assemble` splices, jump-cut alternation (`JUMP_ZOOM = 1.04` as built, the founder's CP 2b answer; was 1.08), cuts list, filler switch; `Assembly`, regions, rebase | §40.1, §40.6, §44 | `cuts_applied.spec.ts`; `stitched.spec.ts`: out-of-order parts export correctly |
 | V6.4 Director | `/shorts`, `validate_shorts`, rules producer, shorts list, batch export | §45 | A long fixture gives 5 exported shorts passing 11 checks, with the API up or down |
 | V6.5 Vision and framing | Coarse and fine passes, `ShotSummary`, `FramePath`; (v1.5) following the speaker, the split of two faces | §46 | A moving speaker stays framed; (v1.5) in a two-person shot the person speaking is on screen (TE-27); the Director reads shot lines; `FramePath::none` equals V5 |
 | V6.6a Picture (v1.5) | The blur pass; automatic exposure, white balance and contrast per shot; camera matching; face light and vignette; the Colour & light switch | §47.4 | Goldens with a grade; `grade: None` lists unchanged; TE-29's panel |
@@ -4719,7 +4727,8 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-17 | V6.5, flag `speaker_framing` (v1.5) | `FrameKey` gains `layout: FrameLayout { Single, Split { top_cx, bottom_cx } }` (`#[serde(default)]`: `Single`). A `Split` key puts two `Video { Main }` commands in the list, the two faces stacked, from one decoded frame; `composite.rs` gets its second path here (DC-8) | `FramePath::none()` gives V5's crop; a shot with one face gives §46.4's path, unchanged; `is_simple_list` lists take the old path, byte for byte | `framing.rs`, `speaker.rs`, `composite.rs` (simple path identical) |
 | DC-18 | V6.6a, flag `picture` (v1.5) | `DrawCmd::Video` gains `grade: Option<Grade>` (`#[serde(default)]`: `None`). `None` takes the existing video pipeline, byte for byte; `Some` draws through a graded variant of the same pass: one pass, one uniform per frame (§47.4) | Every list with `grade: None`; goldens; `is_simple_list` (a graded `Video` is still simple: no second path) | `golden_frames.rs`, `grade.rs` |
 | DC-19 | V6.7, flag `voice_tune` (v1.5) | Inside "Voice cleanup", the chain gains a measured-need step: the denoiser's wet share set from the measured noise floor, and a bounded three-band voice EQ (§47.1). `out48` changes for clips prepared with it | `Enhance::v5()` runs V5's chain exactly; `program_identity.rs` (`assemble` over any `out48`) | `voice_tune.rs`, `program_identity.rs`, `flags_identity.spec.ts` |
-| DC-21 | V6.3, flag `cuts` (v1.6; founder's F-1 of 2026-11-14, recorded 2026-11-18) | **The rules plan cuts, conservatively.** With `cuts` on and no AI plan (off, signed out, offline, quota spent), `from_rules_cuts` proposes `Lead` (keep 250 ms), `Trail` (keep 400 ms) and `Gap` for every pause of 1,200 ms or more (keep 400 ms); never `Words`. They are validated by V-7, listed in review and restorable like any cut. PS §8 principle 7, §9.2.1, §6's rule-only row, §36's cut row, INV-5's header and §39.1's row were rewritten for it (v6.3implementation D-518, §21.1) | `cuts` off: nothing is cut without an AI plan, exactly V6.2. `from_rules` (no cuts) and every proof that calls it; `validate` (no duration) still drops every cut | `rules_cuts.rs`, `validate_cuts.rs`, `cuts_applied.spec.ts`; `validate_rules_plans.rs`, `plan_from_rules.rs` unchanged |
+| DC-20 | V6.3 (founder's F-8 A, 2026-11-18) | **Prompt and schema v3, with cuts.** A plan request that carries `cuts: true` (the build's `cuts` flag on) gets prompt v3, whose output schema has the cuts; without it, prompt v2 exactly as V6.2, which is production's while `cuts` is off. `@v3` snapshots are new | The `@v1` and `@v2` prompt and schema snapshots; V6.2's requests and answers | `catalog_snapshot.rs` (`@v3`), `cuts_applied.spec.ts`' v3 case |
+| DC-21 | V6.3, flag `cuts` (v1.6; founder's F-1 of 2026-11-14, recorded 2026-11-18) | **The rules plan cuts, conservatively.** With `cuts` on and no AI plan (off, signed out, offline, quota spent), `from_rules_cuts` proposes `Lead` (keep 250 ms), `Trail` (keep 400 ms) and `Gap` for every pause of 1,200 ms or more (keep 600 ms as built, the founder's CP 2b answer; was 400 ms); never `Words`. They are validated by V-7, listed in review and restorable like any cut. PS §8 principle 7, §9.2.1, §6's rule-only row, §36's cut row, INV-5's header and §39.1's row were rewritten for it (v6.3implementation D-518, §21.1) | `cuts` off: nothing is cut without an AI plan, exactly V6.2. `from_rules` (no cuts) and every proof that calls it; `validate` (no duration) still drops every cut | `rules_cuts.rs`, `validate_cuts.rs`, `cuts_applied.spec.ts`; `validate_rules_plans.rs`, `plan_from_rules.rs` unchanged |
 | DC-22 | V6.3, flag `cuts` (founder's F-10 A, 2026-11-18; v6.3implementation D-534, §14.3) | **The two-path proof with cuts on.** `flags-identity.spec.ts` changes in two prompts only. **P235:** case 2 runs its flags-on clip through the dev hook `startWithoutCuts()` (one added line, `{ cutsOff: true }`), so it still proves Enhance's defaults alone; `startAsV5()` also turns the whole cuts path off, so case 1 is unchanged. **P238:** a case 3 with the flags' defaults and cuts on: the export has `ceil(out_duration x 30 / 1000)` frames and fewer than flags-off's; every cut restored (`restoreAllCuts()`, one review change) gives the identity map, and the export's audio packets and frame count equal flags-off's. Only the map, the audio and the frames are compared: on the cuts path the captions come from the heard transcript, so the pixels and the cache key may differ. **P239a (founder's CP 4 answer):** `high-res.spec.ts`' 4K export case and `enhance-panel.spec.ts` take their flags-on clip through `startWithoutCuts()` the same way (one line each), as they test the clip's full timeline | Case 1 exactly (records, cache key, audio, frames, PSNR); case 2's assertions; every assertion of the two P239a cases; `timeline-preserved.spec.ts` | `flags-identity.spec.ts` (three cases), `high-res.spec.ts`, `enhance-panel.spec.ts` |
 
 **(V6.2, as built: D-473, D-440, D-485.)**
@@ -5036,7 +5045,7 @@ any working state → cancelled | failed; failed → awaiting_file | transcribin
 
 ## 44. The Assembly: One Short Is One Virtual Clip (V6.3)
 
-> **Note (2026-11-18).** `docs/v6.3/v6.3implementation.md` refines this section and §40.1's `build` after reading the code: `Assembly` serializes its source's duration (D-536); `to_source` returns `AssemblyPos`, not `SourcePos` (D-537); `OpfsPath` is defined there (D-538); `concat_parts` takes each part's handles (D-546); `remux_range` writes to a `MuxSink` through the read-in-place reader and copies `stsd` verbatim (D-512, D-549); a short's record is an optional `ClipRecord.short`, with no IndexedDB structure upgrade (D-547); `prepare-short.ts` takes an `Assembly`, not a `ShortSpec` (§12.5). **Where they differ, the plan binds until P240 copies it back here.**
+> **As built (V6.3, P240).** The plan's refinements of this section (D-536, D-537, D-538, D-546, D-512, D-549, D-547; v6.3implementation §21.2) are written into §44.2, §44.5, §44.7 and §44.8 below. The note of 2026-11-18 that let the plan bind here is removed: this section binds.
 
 **Model: a short is a virtual clip. An `Assembly` lists the parts of the source file that make it, in play order. The virtual clip has its own continuous `TimeMs` from 0, its own `pcm48`, its own transcript and its own plan. Everything downstream (detect, plan, cuts, `TimeMap`, `assemble`, scene, preview, export, cache) sees an ordinary clip. Only the two places that read the file ask the `Assembly` where a moment really is. Rejected: stretching `TimeMap` to reorder (its contract is ascending source time, `to_out` is single-valued, and every consumer relies on both), a new timeline type through the scene (a rewrite of proven code), rendering each part and concatenating files (a re-encode per part, no captions across joins).**
 
@@ -5076,6 +5085,8 @@ impl Assembly {
 
 `from_parts` refuses: no parts; an empty part; a part outside the source; two overlapping parts in any order; more than `MAX_PARTS_PER_SHORT` parts; a sum over `MAX_SHORT_DURATION`. `Serialize` writes the parts; `Deserialize` runs the same checks. **Order is free; overlap is not**, so `to_recording` stays single-valued.
 
+**As built (V6.3, P240).** `Assembly { source_duration: DurMs, parts: Vec<Part> }`, both private; serialized as `{ "source_duration": …, "parts": […] }`, and reading one runs every refusal, `OutsideSource` included (D-536). `to_source` returns `AssemblyPos { at: SourceMs, part: u32 }` (D-537; this section's draft called it `SourcePos`). `OpfsPath` (a relative OPFS path, checked) is defined in `assembly.rs` (D-538).
+
 ### 44.3 What reads it
 
 Exactly four places, in a test-enforced list (`assembly_readers.rs`, a grep test):
@@ -5110,6 +5121,8 @@ pub const JOIN_XFADE: DurMs = DurMs::new(30);      // (assumption, V6.3) equal-p
 
 **Part edges.** A part extends `PART_LEAD = 120 ms` before its first word and `PART_TAIL = 200 ms` after its last word, never past the neighbouring sentence's word (assumptions, E-12). The `Cut` rules then treat lead-in and tail as usual.
 
+**As built (V6.3, P240).** `concat_parts(parts: &[PartPcm<'_>], xfade: DurMs) -> Vec<f32>`, `PartPcm { pcm48, head, body, tail }`: the bodies in order, `sum(body)` samples, each join faded from the parts' own handles (D-546, D-510). `JOIN_XFADE` stays 30 ms (the founder's CP 2a answer). Each part's sound is decoded from its part file (`partAudio` on the media worker), the regions of one file merged first so nothing is decoded twice (D-513).
+
 ### 44.6 Cuts and non-identity maps (the old V6.2 scope, unchanged)
 
 `Cut` arms, `timemap::build` with silence snapping, `assemble` splices with cross-fades, jump-cut alternation, the cuts list with restore and the filler switch all ship in this release as §40.1, §40.6 and §40.10 specify, for dropped clips and for shorts alike. `set_scene` stops refusing a non-identity map (DC-5).
@@ -5120,14 +5133,16 @@ pub const JOIN_XFADE: DurMs = DurMs::new(30);      // (assumption, V6.3) equal-p
 
 The cache key's canonical JSON gains `assembly` and, for a short, `sourceHashPrefix` of the source instead of the clip's. With `Assembly::whole` the key's field is omitted, so a V5 key stays valid. `restore-clip.ts` loads a short by its `clips` row and opens its part files through `SourceMedia` (§44.8, v1.4; v1.3 opened a whole-source copy, which no longer exists).
 
+**As built (V6.3, P240).** No IndexedDB structure upgrade (D-547): a short's facts are `ClipRecord.short?: ShortRecord { sourceKey, sourceInfo, sourceClip, assembly, partFiles }`; `sourceHashPrefix` holds the source's prefix. The cache key gains `assembly` only for a short; a V5 clip's key is pinned unchanged by test. A restart of a short runs the pipeline on its part files through `openSession(…, short)`.
+
 ### 44.8 Part copies: the media a short keeps (v1.4)
 
 A short's parts are copied from the source into OPFS once the Director has chosen them (§43), so the short never needs the original file again.
 
 ```rust
 // offcut-mp4/src/remux.rs  [ONLY]
-pub fn remux_range(src: &mut dyn RandomAccess, probe: &ProbeInfo, span: SourceSpan, handle: DurMs,
-                   out: &mut dyn std::io::Write) -> Result<PartFileInfo, RemuxError>;
+pub fn remux_range(src: &mut dyn RandomAccess, span: SourceSpan, handle: DurMs,
+                   out: &mut dyn MuxSink) -> Result<PartFileInfo, RemuxError>;   // as built (D-549)
 pub struct PartFileInfo { pub covers: SourceSpan, pub starts_at: SourceMs, pub bytes: Bytes }
 
 // offcut-types/src/assembly.rs
@@ -5147,6 +5162,7 @@ impl SourceMedia {
 - `remux_range` writes no `udta`, keeps zero creation times and copies no metadata (P-13).
 - **Adding a part later** (V6.9 chat's `AddSentences`) needs media the short does not have: the request asks for the same file again, copies the new part, and continues (§49.2).
 
+- **As built (V6.3, P240).** The WASM entry reads the source through the same `JsByteReader` as the long path (`source_api.rs`) and writes through `MuxSink` to OPFS, in bounded batches (D-549). Each track's `stsd` is copied verbatim (`avc1`/`hvc1`/`hev1` with `avcC`/`hvcC`, `colr`, `pasp`), and the video `tkhd` keeps the source's matrix (`tkhd_with_matrix`) (D-512). HEVC: open-GOP leading pictures before the first sync sample are left out (P228). `covers` runs from the first copied sync sample to the first frame the source shows that the copy lacks, or to the source's end (P227a: a variable-rate source's last copied frame can end before the next is shown). `prepare-short.ts` asks `plan_part_files(assembly, PART_COPY_HANDLE)` for the spans (handles added, clamped, overlapping or touching ones merged) and copies each with a handle of 0; `SourceMedia::from_files` refuses files that do not hold every handled part (`PartFiles`). TE-17 (D1): about 29 MB per minute of part at 720p, 68 MB at 4K, under 0.15 s a file.
 **Acceptance (V6.3).** `assembly.rs` (every refusal, round trip, property: `to_recording(to_source(t).at) == t`); `assembly_readers.rs`; `rebase.rs`; `regions.rs` (no click across a join; length exact); `remux.rs` (H.264 and HEVC ranges: starts on a sync sample, every sample of the range present, durations exact, the part file passes the clip probe; no metadata copied); `source_media.rs` (`whole` is the identity; `file_at` at every boundary); `stitched.spec.ts`: a fixed `Assembly` with three parts out of order over the 60 s fixture, copied by `remux_range` and exported, passes checks 1-11 with the expected duration, and every white marker frame comes from the source time it should; `cuts_applied.spec.ts`; all §41.1 proofs unchanged.
 
 ---
@@ -5970,6 +5986,21 @@ Clip budgets of §30 do not change. A 4K source is read separately and has no bu
 | (v1.5) Bezier easing per keyframe | §47.2 easing curves, the motion track | A function of time in `frame_at`; no keyframe store |
 | (v1.5) `ZoomIn` and `ZoomOut` transitions | §48.3 | At joins only, on media; text stays above |
 | (v1.5) A three-band EQ of shelves and a peak, as biquads | §47.1 voice tuning | Set automatically against a reference voice curve, bounded to ±3 dB, offline in the chain |
+| Overlap means each starts before the other ends; touching is allowed | §44.2 (`SourceSpan::overlaps`) | Our parts are in play order, never sorted by source time |
+| Widen a needed range by a padding, clamped to the source | §44.8 (`PART_COPY_HANDLE`, `AAC_PREROLL`) | Only overlapping or touching ranges merge, so far-apart parts of a long source get separate files |
+| Refuse a trim that would leave nothing | §40.4 (V-7, `CutKeep`) | We drop the cut and name why, never silently keep the old clip |
+| Act on a pause only when it lasts (a gate's hold) | §40.4 (the rules' 1,200 ms) | Decided from word times, never from level alone |
+| Round-trip and large-count tests of frame conversions | §40.1 (50 cuts with no drift) | 30 fps only, no rational presets |
+| A fade window centred on the cut | §40.6 (D-510) | Equal power, its extra sound from the removed side |
+| Half-open intervals for which side of a join a frame shows | §44.3 | A linear scan over a short's few segments |
+| Edit linked things together or not at all | §44.4 (a word's text, times and number) | Numbers found again per part, never carried over |
+| One forward reader per ascending run, each frame closed when passed | §44.3 (`source-position.ts`) | Per part file, fed from a keyframe |
+| Per-stage times summed over frames, read once and reset | §53.3 (export stage times) | One clock per attempt; a restarted attempt's time is dropped |
+| Decode only what a range needs | §44.5 (D-513) | A file's regions merged before decoding |
+| Replace the timeline whole, never patch it | §40.1 (D-516) | `buildTimeMap` from the plan and the edit; `setScene` takes the map whole |
+| A seek resets what plays from the playhead | D-516 (`sameMoment`) | After a restore the whole program is swapped; a paused preview keeps its moment of the recording |
+| A test frame whose origin is known by its look | `stitched.spec.ts` | A real recording's uniform white frames at known source times, found by their mean |
+| A performance case reports a count and a worst | TE-22 | The player's own statistics in the browser, with a play away from any join to compare |
 | Not adopted | Text drawn last above all layers; slides on media only as a general rule; a 13×13 blur sample per pixel; preview and export through different decoders; a uniform buffer per layer per frame. (v1.5) Log colour spaces, tone mapping, HSL and power-window controls, rotate, flip and wipe transitions, reverb, a noise gate, speed changes | Each would cost us something we already have, or the founder's decisions of 2026-11-09 exclude it |
 
 ### 53.5 Analytics and the crate graph

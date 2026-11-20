@@ -3765,3 +3765,47 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Tooscut.** Not read: the founder's answer settles it (TS §53.4).
 
 **Batch.** B8; answers used: CP4-Q1..Q4, B8-Q1, B8-Q3. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Not pushed** (push 5 is P240). Next: P240 steps 1-3.
+
+## Entry 123 - 2026-11-20 - P240: copy-back and close (batch B8; steps 1-3)
+
+**Steps 1-3 of P240, as the founder asked (2026-11-20): copy-back, the full runs, push 5. Not merged: quality-tuning drills follow the coding. The merge, the live checks, the tag and the closing entry wait for the founder.**
+
+**Copy-back** (plan §21.2):
+- **TS:**
+  - §40.1: `build` as built: `BuildInput` → `BuiltMap`, the grep-limited `from_segments`, D-511 with P236a's quiet fade and P239a's word cuts, the heard transcript, D-516.
+  - §40.4: V-7 as built, with `validate_clip`, the four new drop reasons, `from_rules_cuts` with `RULES_GAP_KEEP_MS = 600`, and the F-11 backfill.
+  - §40.6: `CUT_XFADE = 60 ms` (was 20); `assemble_cuts`, D-510, the voice on the cut map and held for a restore.
+  - §40.10: `JUMP_ZOOM = 1.04` (was 1.08).
+  - §10.6: `CutKey`, D-541's two `EditState` fields, D-542's `ChangeSummary` fields. §10.8: the V6.3 owners.
+  - §44.2: D-536 and D-537's `AssemblyPos`; §44.5: D-546; §44.7: D-547; §44.8: D-512, D-549's built signature, P227a's `covers`, `plan_part_files`, TE-17.
+  - §44's note of 2026-11-18 replaced, so §44 binds.
+  - §41.2: DC-20 added; DC-21's pause keep is now 600 ms (was 400); DC-22 as answered (P238, P239a).
+  - §53.4: 15 rows, one per adopted Tooscut idea (Entries 87-121).
+  - §5: the `timemap.rs` row.
+- **PS §9.2.1** (founder B8-Q5: yes):
+  - "shortened to 0.6 s" (was 0.4 s);
+  - "placed only where the sound is quiet across the whole cross-fade… at the quiet point nearest the word" (was "snapped to the quietest 10 ms around the boundary");
+  - each with its "was" in the line.
+- **BP:** the V6.3 row "as built".
+- **The plan:** D-531's wording, corrected (Entry 119's correction): the white frame is at 4.033 s in the portrait and markers fixtures, and at 4.992 s (and 64.848 s) in the recording itself. §5's row 240 ticked (steps 1-3), and §20's first four items.
+
+**Full runs (D1, 2026-11-20).**
+
+| Run | Result |
+|---|---|
+| `cargo test --workspace` | **1,332 / 0 / 5** (1,328 + 2 `remux.rs` + 2 `timemap_build.rs`) |
+| Vitest | **882** (53 files) |
+| `pnpm e2e` | **59** |
+| `pnpm e2e:media` (flags off, once) | **115 passed, 1 skipped**, 43.5 min; last run's `review-edit` flake did not recur |
+| `pnpm e2e:media:flags` (once) | **54 passed, 1 skipped**, 19.4 min, with `high-res` and `enhance-panel` green (P239a) |
+
+**Push 5** to `v6.3-build`: P227a, P239, P239a and this commit; CI below.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the product spec's §9.2.1, two sentences, as built (the founder's CP 2b and CP 4 answers).
+
+**Tooscut.** Nothing new read (P240). §53.4 now holds every V6.3 idea adopted.
+
+**Batch.** B8; answers used: CP4-Q1..Q4, B8-Q1..Q5. **Open.**
+- **The founder:** the merge (after the quality-tuning drills); then the live checks (`main`'s deploy, healthz's version, `cuts:!1` in the live bundle, the deploy smoke); then the tag `v6.3` and the closing entry.
+- **Items:** 1, 24, 25, 27, 35, 39; known issues 5, 11.
+- **Found, not fixed:** the editor's phone layout squeezes the video (Entry 117); the export's two-frame hold (Entry 115); the markers clip's own seek over 300 ms once (Entry 119).
