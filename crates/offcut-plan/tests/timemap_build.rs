@@ -572,3 +572,74 @@ fn from_segments_is_called_only_by_build() {
     );
     assert!(callers.iter().any(|c| c == allowed[0]), "{callers:?}");
 }
+
+/// V6.3 (P239a, the founder's CP 4 answer): a `Words` cut whose edges are
+/// the heard word edges, with a pause on each side, but no grid point in the
+/// 10 ms where the old 40 ms reach met a fade quiet throughout (30 to 40 ms
+/// before "um" starts at 1,780 and after it ends at 1,925). It is placed now,
+/// in each pause at the grid point nearest the word that is quiet over the
+/// whole fade, never past the pause's middle.
+#[test]
+fn a_word_cut_reaches_into_the_pauses_beside_it_nearest_the_word() {
+    let t = words(&[
+        ("so", 1_000, 1_300),
+        ("um", 1_780, 1_925),
+        ("right.", 2_400, 2_800),
+    ]);
+    let d = 3_200;
+    let filler = Cut::Words {
+        range: WordRange {
+            start: WordIdx::new(1),
+            end: WordIdx::new(2),
+        },
+        why: CutWhy::Filler,
+    };
+    let cuts = valid(model(vec![filler]), &t, d).unwrap();
+    let silence = silence_of(&t, d);
+    let run = Run {
+        cuts: &cuts,
+        t: &t,
+        silence: &silence,
+        d,
+    };
+    let built = run.all();
+    assert_eq!(built.unplaced, []);
+    let a = built.applied.first().unwrap();
+    assert_eq!(a.kind, CutKind::Words);
+    // The nearest grid points quiet over the fade: 1,733 (before "um") and
+    // 1,966 (after it, frame 59); the pauses' middles are 1,540 and 2,162.
+    assert_eq!((a.removed.start.get(), a.removed.end.get()), (1_733, 1_966));
+    assert!(built.map.joins().iter().all(|j| on_grid(*j)));
+    edges_clear_of_kept_words(&built, &t, d).unwrap();
+}
+
+/// V6.3 (P239a): a pause too short to hold a quiet fade beside the word
+/// still leaves the cut unplaced, so nothing is cut into a kept word.
+#[test]
+fn a_word_cut_with_no_quiet_room_beside_it_is_still_unplaced() {
+    let t = words(&[
+        ("so", 1_000, 1_740),
+        ("um", 1_780, 1_925),
+        ("right.", 1_960, 2_400),
+    ]);
+    let d = 3_000;
+    let filler = Cut::Words {
+        range: WordRange {
+            start: WordIdx::new(1),
+            end: WordIdx::new(2),
+        },
+        why: CutWhy::Filler,
+    };
+    let cuts = valid(model(vec![filler]), &t, d).unwrap();
+    let silence = silence_of(&t, d);
+    let built = Run {
+        cuts: &cuts,
+        t: &t,
+        silence: &silence,
+        d,
+    }
+    .all();
+    assert_eq!(built.applied, []);
+    assert_eq!(built.unplaced.len(), 1);
+    assert!(built.map.is_identity());
+}

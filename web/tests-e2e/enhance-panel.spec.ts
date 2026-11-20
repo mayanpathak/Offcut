@@ -87,7 +87,8 @@ const motionSwitch = (page: Page) => page.getByTestId("enhance-motion");
 
 test("the Enhance switches: motion, voice, the budget, undo, the memory and Back to recommended", async ({ page }, testInfo) => {
   test.setTimeout(patient(900_000));
-  await openClipSignedIn(page, CLIP);
+  // V6.3 (P239a, the founder's CP 4 answer; DC-22): the clip without the cuts path, as `flags-identity` case 2.
+  await openClipSignedIn(page, CLIP, { before: (p) => p.evaluate(() => (window as unknown as { __offcutDev: { startWithoutCuts(): Promise<void> } }).__offcutDev.startWithoutCuts()) });
   const [id] = await opfsList(page, "clips");
   const dir = `clips/${id ?? ""}`;
   expect(await opfsList(page, dir)).toEqual(["lvl48.f32", "out48.f32", "prog48.f32", "source"]);

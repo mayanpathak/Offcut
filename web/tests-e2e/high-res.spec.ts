@@ -80,7 +80,8 @@ test("a 4K speech clip is processed and exported at 1080 × 1920, passing all 11
       "-c:a", "copy", clip,
     ]);
     // Creator exports at 1080 × 1920 (Free at 720 × 1280).
-    await openClipSignedIn(page, clip, { picked: true, plan: "creator" });
+    // V6.3 (P239a, the founder's CP 4 answer; DC-22): the clip without the cuts path, as `flags-identity` case 2.
+    await openClipSignedIn(page, clip, { picked: true, plan: "creator", before: (p) => p.evaluate(() => (window as unknown as { __offcutDev: { startWithoutCuts(): Promise<void> } }).__offcutDev.startWithoutCuts()) });
     const arriving = page.waitForEvent("download", { timeout: patient(480_000) });
     await page.getByRole("button", { name: messages.export.button, exact: true }).click();
     const download = await arriving;

@@ -3743,3 +3743,25 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Tooscut.** `tests/video-frame-loader.test.ts` "performance" cases: a random-seek and a sequential-read case, each printing the average and the worst. **Adopted** as TE-22's table shape: per case a count (late frames) and a worst (drift), with a comparison play away from any join. Ours reads the player's own statistics in the browser, not a loader in isolation.
 
 **Batch.** B7; pre-answers 3, 4, 5, 6, 7; B7-Q2 (P227a), B7-Q3 (the local account). **Decided overnight (reversible):** P227a; the "Planning the edit" capture repeated (its first locator matched two elements), the second DeepSeek and third Groq call. **Open.** CP 4 (four questions); 1, 24, 25, 27, 35, 39; known issues 5, 11. **Not pushed.** Next: the founder's CP 4 answer, then `P239a` if any, then P240 (push 5).
+
+## Entry 122 - 2026-11-20 - P239a: the CP 4 answer: word cuts placed in the pause beside them; two flags-build cases without cuts (batch B8)
+
+**The founder's CP 4 answer (2026-11-20):** "a green from me for now": the joins are smooth (CP4-Q1), go (CP4-Q4); word cuts **A** (CP4-Q2), the two flags-build cases **A** (CP4-Q3). Don't merge: quality-tuning drills follow the coding. The white flashes the founder still saw are the recording's own frames (4.992 and 64.848 s), left as they are (B8-Q3).
+
+**What.**
+- **`offcut-plan/src/timemap.rs`** (D-511 refined again): a `Words` cut's edge may still move `CUT_SNAP` (40 ms) into the words it removes, and now also into the pause beside them **up to that pause's middle** (the start edge into the pause before the first removed word, the end edge into the pause after the last). Of the grid points there that are allowed (D-511: none in or within `CUT_XFADE / 2` of a kept word) and quiet over the whole fade (P236a), the one **nearest the word's edge** wins, keeping the most of the pause (B8-Q1); ties to the earlier. New `grid_between`, `Snapper::snap_word`; `build` calls it for `Words` cuts only. `Lead`, `Trail` and `Gap` cuts are unchanged (the quietest point within 40 ms).
+- **`high-res.spec.ts`** (the 4K export case) and **`enhance-panel.spec.ts`**: the flags-on clip through `startWithoutCuts()`, as `flags-identity` case 2 (CP4-Q3, DC-22). Before → after:
+  - `await openClipSignedIn(page, clip, { picked: true, plan: "creator" });` → `await openClipSignedIn(page, clip, { picked: true, plan: "creator", before: (p) => p.evaluate(() => …__offcutDev.startWithoutCuts()) });`
+  - `await openClipSignedIn(page, CLIP);` → `await openClipSignedIn(page, CLIP, { before: (p) => p.evaluate(() => …__offcutDev.startWithoutCuts()) });`
+  
+  Each gains a comment line. No assertion changed. TS §41.2's DC-22 row names them.
+
+**Correction to Entry 119.** "1 single word of 127 can be cut" counted words that no rule can cut quietly: on `speech_60s_portrait.mp4` (the page's silence profile, quiet level −42 dB) only **7 of 125** inner words have 60 ms of quiet on both sides. The old rule placed **1** of those 7; the new one places **all 7**. Words spoken straight into their neighbours, with no silence, still stay unplaced, rather than fade inside a kept word.
+
+**Tests.** `timemap_build.rs` +2 (new; no existing test changed, so B8-Q2 was not needed): a filler with a pause on each side whose 40 ms windows hold no quiet grid point is now placed at 1,733 and 1,966 ms, nearest the word (it **fails on the old rule**, checked by restoring it); a filler with no quiet room beside it is still unplaced. `offcut-plan` **132 / 0** (130 + 2); `offcut-wasm-render` 29 / 0; clippy and fmt clean. `media-flags`: `high-res.spec.ts` (4 cases, with the 4K export, red since P235), `enhance-panel.spec.ts` (red since P235), `cuts_applied.spec.ts` 2/2 and `cuts-list.spec.ts` 2/2: **11 passed** (with the setup).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE** (the founder's CP 4 answer): a `Words` cut's joins may lie in the pause beside its words, up to the pause's middle; DC-22 covers the two flags-build cases.
+
+**Tooscut.** Not read: the founder's answer settles it (TS §53.4).
+
+**Batch.** B8; answers used: CP4-Q1..Q4, B8-Q1, B8-Q3. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Not pushed** (push 5 is P240). Next: P240 steps 1-3.

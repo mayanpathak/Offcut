@@ -2,7 +2,8 @@
 //! D-511): each removed span's edges snapped to the 30 fps program grid at
 //! the quietest allowed point, never in or near a kept word; restores and the
 //! filler switch honoured; no cut → the identity, as in V5. V6.3 (P236a):
-//! every join also lies where the voice is quiet over the whole fade. The only caller
+//! every join also lies where the voice is quiet over the whole fade. V6.3
+//! (P239a): a `Words` cut's edges may reach into the pauses beside it. The only caller
 //! of `TimeMap::from_segments`.
 
 use std::collections::BTreeSet;
@@ -101,6 +102,26 @@ fn candidates(at: u32, removed_before: u32, duration: u32) -> Vec<u32> {
         .collect()
 }
 
+/// V6.3 (P239a): the program grid points between recording times `lo` and
+/// `hi` (both included), as recording times, ascending.
+fn grid_between(lo: u32, hi: u32, removed_before: u32, duration: u32) -> Vec<u32> {
+    let (Some(a), Some(b)) = (
+        lo.max(removed_before).checked_sub(removed_before),
+        hi.checked_sub(removed_before),
+    ) else {
+        return Vec::new();
+    };
+    let first = u64::from(a) * 30 / 1_000;
+    let last = u64::from(b) * 30 / 1_000 + 1;
+    (first..=last)
+        .filter_map(|k| u32::try_from(k).ok())
+        .map(|k| FrameIdx::new(k).to_out_ms().get())
+        .filter(|g| (a..=b).contains(g))
+        .filter_map(|g| g.checked_add(removed_before))
+        .filter(|x| *x <= duration)
+        .collect()
+}
+
 /// The level of the 10 ms window holding `at`; a point past the profile
 /// reads as loud, so any measured point is preferred.
 fn level(silence: &SilenceProfile, at: u32) -> f32 {
@@ -161,6 +182,46 @@ impl Snapper<'_> {
         }
         best.map(|(_, x)| x)
     }
+
+    /// V6.3 (P239a, the founder's CP 4 answer B8-Q1): a `Words` cut's edge.
+    /// It may move `CUT_SNAP` into the words it removes, as before, and into
+    /// the pause beside them up to that pause's middle, so a join quiet over
+    /// the whole fade (P236a) is found where the 40 ms alone held none. Of
+    /// the allowed quiet points passing `extra`, the one nearest the edge
+    /// wins (it keeps the most of the pause); ties to the earlier. `start`:
+    /// the cut's first edge (the pause before it), else its last.
+    fn snap_word(
+        &self,
+        at: u32,
+        removed_before: u32,
+        removing: WordRange,
+        start: bool,
+        extra: impl Fn(u32) -> bool,
+    ) -> Option<u32> {
+        let snap = CUT_SNAP.get();
+        let duration = self.input.duration.get();
+        let words = &self.input.transcript.words;
+        let (lo, hi) = if start {
+            let before = removing
+                .start
+                .get()
+                .checked_sub(1)
+                .and_then(|i| words.get(i as usize))
+                .map_or(0, |w| w.end_ms.get());
+            let middle = before + at.saturating_sub(before) / 2;
+            (at.saturating_sub(snap).min(middle), at.saturating_add(snap))
+        } else {
+            let after = words
+                .get(removing.end.get() as usize)
+                .map_or(duration, |w| w.start_ms.get());
+            let middle = at + after.saturating_sub(at) / 2;
+            (at.saturating_sub(snap), at.saturating_add(snap).max(middle))
+        };
+        grid_between(lo, hi, removed_before, duration)
+            .into_iter()
+            .filter(|&x| self.allowed(x, Some(removing)) && self.quiet_around(x) && extra(x))
+            .min_by_key(|&x| (x.abs_diff(at), x))
+    }
 }
 
 /// §8: the cuts not restored (`Words` only with `fillers`), snapped in
@@ -208,6 +269,9 @@ pub fn build(input: &BuildInput<'_>) -> BuiltMap {
         // The program starts and ends where it does: `Lead` keeps 0, `Trail` the end.
         let snapped_start = if kind == CutKind::Lead {
             Some(0)
+        } else if let Some(range) = removing {
+            // V6.3 (P239a): a `Words` cut's edges reach into the pauses beside it.
+            snapper.snap_word(start, removed_before, range, true, |_| true)
         } else {
             snapper.snap(start, removed_before, removing, |x| {
                 pause.is_none_or(|(word_end, next)| {
@@ -223,6 +287,8 @@ pub fn build(input: &BuildInput<'_>) -> BuiltMap {
         // cut, so the span removed is a whole number of frames.
         let snapped_end = if kind == CutKind::Trail {
             Some(duration)
+        } else if let Some(range) = removing {
+            snapper.snap_word(end, removed_before, range, false, |x| x > s)
         } else {
             snapper.snap(end, removed_before, removing, |x| {
                 x > s
