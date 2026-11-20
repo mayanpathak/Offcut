@@ -26,6 +26,8 @@ import { newClipId } from "../usecases/import-clip";
 // V6.3 (D-516, P236): one cut restored, for checkpoint 2b.
 import type { CutKey } from "../gen/domain";
 import { restoreCut } from "../usecases/edit-cuts";
+// V6.3 (P238): the clip's map, for the specs that compare an export with it.
+import type { TimeMap } from "../gen/domain";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -97,6 +99,8 @@ export type DevHooks = {
   videoMirror(at: number): ReturnType<typeof videoMirror>;
   /** V6.2 (P209): the clip's program audio at these sample indexes, as the preview plays it; `[]` without a clip. */
   programSamples(at: number[]): number[];
+  /** V6.3 (P238): the clip's time map as the preview and the export use it; `null` before one is built. */
+  timeMap(): TimeMap | null;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -199,5 +203,6 @@ export function installDevHooks(): void {
       const { prog48 } = useClipStore.getState();
       return prog48 === null ? [] : at.map((i) => prog48[i] ?? Number.NaN);
     },
+    timeMap: () => useClipStore.getState().timeMap ?? null,
   };
 }

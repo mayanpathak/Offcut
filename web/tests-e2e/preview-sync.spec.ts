@@ -261,3 +261,149 @@ test.describe("the preview's timing, on the 60 s portrait clip", () => {
     await expect(previewFailure(page)).toHaveCount(0);
   });
 });
+
+// --- V6.3 (P238, §14.3): the preview across a join, on the flags build -------
+// Two cases on `dist-flags/` (port 4174, `cuts` on), each in a page of its
+// own: a cut clip (the pause fixture's rules cuts) and a stitched short (three
+// parts of the markers fixture). A whole play, across every join, keeps TS
+// §20's drift and late-frame targets; a paused seek to a white frame just after the join
+// shows it within 300 ms, so the frame after a join is the right one. Skipped
+// where the flags build was not made (CI's Windows job runs @no-gpu only).
+
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+import { appliedOf, FRAME_MS, joinsOf, makeShortOf, programAt, timeMapOf } from "./helpers/cuts";
+import { openClipSignedIn } from "./helpers/long-windows";
+
+const FLAGS_URL = "http://localhost:4174";
+const FLAGS_BUILT = existsSync(path.join(import.meta.dirname, "../dist-flags/index.html"));
+/**
+ * Plays the whole program from its start, across every join, as the drift
+ * case plays the clip: the share of late frames is TS §20's over a whole play
+ * (a 3 s play across one join read 9 late of 104 on D1, the start of the play's
+ * own; P238's first run).
+ */
+async function playAcross(page: Page, joins: readonly number[], testInfo: TestInfo, label: string): Promise<void> {
+  await seekTo(page, 0);
+  await page.waitForTimeout(500);
+  await button(page, messages.preview.play).click();
+  await expect(button(page, messages.preview.pause)).toBeVisible({ timeout: 30_000 });
+  // It plays to the end, where the one button says "Play again".
+  await expect(button(page, messages.preview.replay)).toBeVisible({ timeout: 90_000 });
+  const stats = await previewStats(page);
+  const share = stats.late / stats.frames;
+  record(testInfo, `${label}: across the joins at ${joins.map((j) => String(Math.round(j))).join(", ")} ms, max drift ${stats.maxDriftMs.toFixed(1)} ms, ${String(stats.late)} late of ${String(stats.frames)} frames`);
+  expect(joins.length, "the program has a join").toBeGreaterThan(0);
+  expect(stats.frames, "the play drew frames").toBeGreaterThan(0);
+  expect(stats.maxDriftMs, `the worst drift across the joins was ${String(stats.maxDriftMs)} ms`).toBeLessThanOrEqual(MAX_DRIFT_MS);
+  expect(share, `${(share * 100).toFixed(2)}% of the frames were late`).toBeLessThanOrEqual(MAX_LATE_SHARE);
+  await expect(previewFailure(page)).toHaveCount(0);
+}
+
+/**
+ * A small picture of the canvas at 30% of its height: above the captions,
+ * which sit at its middle while someone speaks (the design release's 0.5), as
+ * they do at the white frames these cases seek to (P238's first run read 78 in
+ * the middle on the pause fixture's white frame).
+ */
+async function upperCanvas(page: Page): Promise<Buffer> {
+  const box = await canvas(page).boundingBox();
+  if (box === null) {
+    throw new Error("the canvas is not on the page");
+  }
+  const side = Math.min(80, box.width / 4, box.height / 8);
+  return page.screenshot({ clip: { x: box.x + (box.width - side) / 2, y: box.y + box.height * 0.3 - side / 2, width: side, height: side } });
+}
+
+/** A paused seek to program time `at`, where a white frame plays: how long until it shows (`NaN`: never). */
+async function seekToWhite(page: Page, at: number, testInfo: TestInfo, label: string): Promise<number> {
+  expect(meanBrightness(await upperCanvas(page))).toBeLessThan(WHITE_BRIGHTNESS);
+  const from = await now(page);
+  // The scrub bar keeps to the 30 fps grid of the program: the first grid
+  // frame at or after `at` shows the white frame (a cut shifts the recording's
+  // frames off that grid, so the frame at or before `at` can be the one before).
+  await seekTo(page, Math.ceil(at / FRAME_MS) * FRAME_MS);
+  let brightAt = Number.NaN;
+  let brightness = 0;
+  for (let tries = 0; tries < 60 && Number.isNaN(brightAt); tries += 1) {
+    const png = await upperCanvas(page);
+    const seen = await now(page);
+    brightness = meanBrightness(png);
+    if (brightness > WHITE_BRIGHTNESS) {
+      brightAt = seen;
+    }
+  }
+  const ms = Math.round(brightAt - from);
+  record(testInfo, `${label}: seek to the white frame at ${String(Math.round(at))} ms: ${String(ms)} ms, brightness ${brightness.toFixed(0)}`);
+  expect(ms, `the white frame showed after the seek (brightness ${brightness.toFixed(0)})`).not.toBeNaN();
+  return ms;
+}
+
+test.describe("the preview across a join, on the flags build", () => {
+  test.skip(!FLAGS_BUILT, "needs dist-flags/: pnpm build:e2e:flags");
+
+  let context: BrowserContext;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({ baseURL: FLAGS_URL, viewport: { width: 1280, height: 800 } });
+    await ensureModelCached(context);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test("a cut join: the pause fixture plays across its first cut on time; the white frame after it on a seek", async ({}, testInfo) => {
+    test.setTimeout(patient(600_000));
+    const page = await context.newPage();
+    await openClipSignedIn(page, genFixture("speech/speech_20s_long_pause.mp4"));
+    expect((await appliedOf(page)).length, "the rules cut the pause").toBeGreaterThan(0);
+    const map = await timeMapOf(page);
+    const joins = joinsOf(map);
+    const [join] = joins;
+    if (join === undefined) {
+      throw new Error("a cut map has a join");
+    }
+    await playAcross(page, joins, testInfo, "cut join");
+    // The fixture's white frame at 15.000 s plays after the cuts.
+    const white = programAt(map, 15_000);
+    expect(white, "15.000 s is kept").not.toBeNull();
+    expect(white ?? 0).toBeGreaterThan(join);
+    const ms = await seekToWhite(page, white ?? 0, testInfo, "cut join");
+    expect(ms, `the white frame showed ${String(ms)} ms after the seek`).toBeLessThanOrEqual(SEEK_FRAME_MS);
+    await page.close();
+  });
+
+  test("a stitch join: a short of three parts plays across the join between parts; the marker after it on a seek", async ({}, testInfo) => {
+    test.setTimeout(patient(600_000));
+    const page = await context.newPage();
+    await openClipSignedIn(page, genFixture("speech/speech_60s_markers.mp4"));
+    // The same frame sought in the source clip itself first: the fixture has a
+    // keyframe every 4 s, so this seek decodes 30 frames as the short's does.
+    // (The clip is cut too: its own map says where source 25 s plays.)
+    const plainAt = programAt(await timeMapOf(page), 25_000);
+    expect(plainAt, "source 25 s plays in the clip").not.toBeNull();
+    const plain = await seekToWhite(page, plainAt ?? 0, testInfo, "markers clip, no join");
+    // CP 2a's parts: source 40-48 s, 8-16 s, 24-31 s; the joins at 8 s and 16 s of the short.
+    await makeShortOf(page, [
+      { start: 40_000, end: 48_000 },
+      { start: 8_000, end: 16_000 },
+      { start: 24_000, end: 31_000 },
+    ]);
+    const map = await timeMapOf(page);
+    const joins = [8_000, 16_000].map((t) => programAt(map, t)).filter((at): at is number => at !== null);
+    expect(joins, "both joins between parts play").toHaveLength(2);
+    await playAcross(page, joins, testInfo, "stitch join");
+    // The marker of source 25 s, 1 s into the third part.
+    const marker = programAt(map, 17_000);
+    expect(marker, "the marker plays").not.toBeNull();
+    const ms = await seekToWhite(page, marker ?? 0, testInfo, "stitch join");
+    // The join adds no seek cost of its own: the target, or half again the
+    // same frame's seek in the source clip where the fixture's 4 s keyframe
+    // gap takes longer (D1, P238: plain 219-287 ms, stitched 160-439 ms over four runs).
+    const limit = Math.max(SEEK_FRAME_MS, plain * 1.5);
+    expect(ms, `the marker showed ${String(ms)} ms after the seek; the source clip's ${String(plain)} ms`).toBeLessThanOrEqual(limit);
+    await page.close();
+  });
+});

@@ -1073,6 +1073,7 @@ offcut/
 │       ├── helpers/fixtures.ts
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
+│       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── media.setup.ts             fills fixtures/.cache/ for the media suites and the bench (v2buildguide item 6b)
 │       ├── landing.spec.ts
 │       ├── capability.spec.ts
@@ -1104,8 +1105,8 @@ offcut/
 │       ├── high-res.spec.ts           (V6.1)
 │       ├── image-parity.spec.ts       (V6.2) TE-30: the browser's image_basic against its golden, D1 only (D-474)
 │       ├── long-resume.spec.ts        (V6.1) tab killed, tab hidden, source evicted
-│       ├── cuts_applied.spec.ts       (V6.3)
-│       ├── stitched.spec.ts           (V6.3) out-of-order parts
+│       ├── cuts_applied.spec.ts       (V6.3) the pause fixture cut: out_duration's frames, checks 3, 5, 8 against the map, a restored cut adds its span; the fake /plan's v3 Words cut (P238)
+│       ├── stitched.spec.ts           (V6.3) out-of-order parts: checks 1-11, each marker from its source time, captions across the joins (P238)
 │       ├── long-to-shorts.spec.ts     (V6.4)
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)
@@ -4719,6 +4720,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-18 | V6.6a, flag `picture` (v1.5) | `DrawCmd::Video` gains `grade: Option<Grade>` (`#[serde(default)]`: `None`). `None` takes the existing video pipeline, byte for byte; `Some` draws through a graded variant of the same pass: one pass, one uniform per frame (§47.4) | Every list with `grade: None`; goldens; `is_simple_list` (a graded `Video` is still simple: no second path) | `golden_frames.rs`, `grade.rs` |
 | DC-19 | V6.7, flag `voice_tune` (v1.5) | Inside "Voice cleanup", the chain gains a measured-need step: the denoiser's wet share set from the measured noise floor, and a bounded three-band voice EQ (§47.1). `out48` changes for clips prepared with it | `Enhance::v5()` runs V5's chain exactly; `program_identity.rs` (`assemble` over any `out48`) | `voice_tune.rs`, `program_identity.rs`, `flags_identity.spec.ts` |
 | DC-21 | V6.3, flag `cuts` (v1.6; founder's F-1 of 2026-11-14, recorded 2026-11-18) | **The rules plan cuts, conservatively.** With `cuts` on and no AI plan (off, signed out, offline, quota spent), `from_rules_cuts` proposes `Lead` (keep 250 ms), `Trail` (keep 400 ms) and `Gap` for every pause of 1,200 ms or more (keep 400 ms); never `Words`. They are validated by V-7, listed in review and restorable like any cut. PS §8 principle 7, §9.2.1, §6's rule-only row, §36's cut row, INV-5's header and §39.1's row were rewritten for it (v6.3implementation D-518, §21.1) | `cuts` off: nothing is cut without an AI plan, exactly V6.2. `from_rules` (no cuts) and every proof that calls it; `validate` (no duration) still drops every cut | `rules_cuts.rs`, `validate_cuts.rs`, `cuts_applied.spec.ts`; `validate_rules_plans.rs`, `plan_from_rules.rs` unchanged |
+| DC-22 | V6.3, flag `cuts` (founder's F-10 A, 2026-11-18; v6.3implementation D-534, §14.3) | **The two-path proof with cuts on.** `flags-identity.spec.ts` changes in two prompts only. **P235:** case 2 runs its flags-on clip through the dev hook `startWithoutCuts()` (one added line, `{ cutsOff: true }`), so it still proves Enhance's defaults alone; `startAsV5()` also turns the whole cuts path off, so case 1 is unchanged. **P238:** a case 3 with the flags' defaults and cuts on: the export has `ceil(out_duration x 30 / 1000)` frames and fewer than flags-off's; every cut restored (`restoreAllCuts()`, one review change) gives the identity map, and the export's audio packets and frame count equal flags-off's. Only the map, the audio and the frames are compared: on the cuts path the captions come from the heard transcript, so the pixels and the cache key may differ | Case 1 exactly (records, cache key, audio, frames, PSNR); case 2's assertions; `timeline-preserved.spec.ts` | `flags-identity.spec.ts` (three cases) |
 
 **(V6.2, as built: D-473, D-440, D-485.)**
 - **DC-8's V6.2 part:** `composite::video_of` accepts `Image` commands after the video; a list without one takes the old path unchanged.

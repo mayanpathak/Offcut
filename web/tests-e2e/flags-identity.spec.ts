@@ -202,3 +202,43 @@ test("with the flags' defaults: the same clip, the same voice and frames, only t
   expect(on.motion.map((m) => m.crop)).toEqual(off.motion.map((m) => m.crop));
   expect(on.motion.filter((m) => JSON.stringify(m.src) !== JSON.stringify(m.crop)).length).toBeGreaterThan(0);
 });
+
+// --- V6.3 (P238, F-10 A, DC-22): the flags' defaults with cuts --------------
+// With `cuts` on, the rules plan cuts the clip (DC-21): the export has
+// `ceil(out_duration × 30 / 1000)` frames and is shorter than flags-off's.
+// Every cut restored (one review change) gives back the identity map, and the
+// export's audio packets and frame count are flags-off's: "restore all" is the
+// recording's timeline. Only the map, the audio and the frames are compared
+// (§14.3): on the cuts path the captions come from the heard transcript, so
+// the pixels and the cache key may differ.
+
+import { appliedOf, exportTo, frameCount, framesFor, outDurationMs, restoreAll, timeMapOf } from "./helpers/cuts";
+
+test("with cuts: out_duration's frames, shorter than flags-off; every cut restored gives the identity map and flags-off's audio and frames", async ({ browser }) => {
+  test.setTimeout(patient(900_000));
+  const off = await offRun(browser);
+  const context = await browser.newContext({ baseURL: FLAGS_ON, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await openClipSignedIn(page, CLIP);
+    expect((await appliedOf(page)).length, "the rules cut the clip").toBeGreaterThan(0);
+    const cutMap = await timeMapOf(page);
+    const cutFile = path.join(scratch, "4174-cut.mp4");
+    await exportTo(page, cutFile);
+    const offFrames = frameCount(off.file);
+    expect(frameCount(cutFile)).toBe(framesFor(outDurationMs(cutMap)));
+    expect(frameCount(cutFile)).toBeLessThan(offFrames);
+
+    await restoreAll(page);
+    const restored = await timeMapOf(page);
+    expect(restored.segments, "the identity map").toHaveLength(1);
+    expect(restored.segments[0]).toMatchObject({ kind: "source", src: { start: 0 } });
+    const allFile = path.join(scratch, "4174-restored.mp4");
+    await exportTo(page, allFile);
+    expect(streams(allFile).audio, "flags-off's audio packets").toBe(streams(off.file).audio);
+    expect(frameCount(allFile), "flags-off's frame count").toBe(offFrames);
+    expect(framesFor(outDurationMs(restored))).toBe(offFrames);
+  } finally {
+    await context.close();
+  }
+});
