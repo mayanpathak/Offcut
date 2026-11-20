@@ -255,8 +255,14 @@ fn choose_video(meta: &[SampleMeta], lo: i64, hi: i64) -> Result<ChosenVideo, Re
 }
 
 /// Until when every frame shown from the first copied one is in the copy:
-/// the earliest frame decoded after the copy, or the end of the latest one
-/// copied, whichever is sooner.
+/// the earliest frame decoded after the copy, which is the first the source
+/// shows that the copy lacks; with none (the copy reaches the source's last
+/// frame), the end of the latest one copied. As read (P239, Entry 120): on a
+/// variable-rate source with B-frames a copied frame's own duration can end
+/// before the next frame is shown (the reference recording: 16,992 ms where
+/// the next frame shows at 17,000.3), while the source still shows that frame
+/// until then; P227's "whichever is sooner" left the copy short of the range
+/// asked for, and `SourceMedia::from_files` refused the short.
 fn covered_until(meta: &[SampleMeta], v: &ChosenVideo) -> i64 {
     let copied_end = v
         .copied
@@ -271,7 +277,7 @@ fn covered_until(meta: &[SampleMeta], v: &ChosenVideo) -> i64 {
         .iter()
         .map(|m| m.pts.get())
         .min();
-    next_shown.map_or(copied_end, |next| next.min(copied_end))
+    next_shown.unwrap_or(copied_end)
 }
 
 /// The audio samples that sound between `from` and `until` (µs).
@@ -368,5 +374,46 @@ impl Copier<'_> {
         self.at += self.batch.len() as u64;
         self.batch.clear();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use offcut_types::Micros;
+
+    use super::*;
+
+    fn frame(pts: i64, duration: i64, is_keyframe: bool) -> SampleMeta {
+        SampleMeta {
+            pts: Micros::new(pts),
+            dts: Micros::new(pts),
+            duration: Micros::new(duration),
+            is_keyframe,
+        }
+    }
+
+    /// P239: the reference recording's case. In decode order a keyframe, a
+    /// P-frame, a B-frame shown before it whose own duration ends 8 ms short
+    /// of the next frame, then the next P-frame. A copy of the first three
+    /// covers until that next frame is shown, not until the B-frame's end.
+    #[test]
+    fn a_copy_covers_until_the_next_frame_shown_not_its_last_duration() {
+        let meta = [
+            frame(16_303_800, 32_133, true),
+            frame(16_975_000, 17_000, false),
+            frame(16_959_800, 32_100, false),
+            frame(17_000_300, 32_000, false),
+        ];
+        let v = choose_video(&meta, 16_303_800, 17_000_000).unwrap();
+        assert_eq!(v.copied, vec![0, 1, 2]);
+        assert_eq!(covered_until(&meta, &v), 17_000_300);
+    }
+
+    /// A copy that reaches the last frame covers to its end, as before.
+    #[test]
+    fn a_copy_to_the_last_frame_covers_its_end() {
+        let meta = [frame(0, 33_333, true), frame(33_333, 33_333, false)];
+        let v = choose_video(&meta, 0, 100_000).unwrap();
+        assert_eq!(covered_until(&meta, &v), 66_666);
     }
 }
