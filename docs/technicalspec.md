@@ -709,6 +709,7 @@ offcut/
 │       ├── groq_adapter.rs            (cloud transcription) the adapter, from fixtures/groq/, against a local mock
 │       ├── fixtures/groq/             real Groq responses for the reference clip's audio, request ids replaced
 │       ├── deepseek_adapter.rs        (V6.2) the plan adapter, from fixtures/deepseek/, against a local mock
+│       ├── deepseek_log.rs            (V6.3, P240a) the adapter's log test, moved from deepseek_adapter.rs to run alone in its binary (P-14, D-464)
 │       ├── fixtures/deepseek/         real DeepSeek answers on the labelled scripts (P188, P188b), ids redacted
 │       ├── fixtures/ogg/              small Ogg Opus files: a tone from ffmpeg and one from the browser's encoder
 │       └── notify_me.rs               /healthz and /notify-me against a real Postgres

@@ -3809,3 +3809,18 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 - **The founder:** the merge (after the quality-tuning drills); then the live checks (`main`'s deploy, healthz's version, `cuts:!1` in the live bundle, the deploy smoke); then the tag `v6.3` and the closing entry.
 - **Items:** 1, 24, 25, 27, 35, 39; known issues 5, 11.
 - **Found, not fixed:** the editor's phone layout squeezes the video (Entry 117); the export's two-frame hold (Entry 115); the markers clip's own seek over 300 ms once (Entry 119).
+
+## Entry 124 - 2026-11-20 - P240a: the adapter's log test alone in its binary (batch B8)
+
+**Why.** Push 5's CI (run 44677582515) was red twice on one test, `server/tests/deepseek_adapter.rs`' `no_text_of_the_request_or_the_answer_is_logged` (V6.2, P-14, D-464); it was red once at push 2 too (B5-Q9), and green 20 of 20 on D1. P238-P240 touch no server code.
+
+**Cause.** The test captures logs with a thread-local subscriber (`set_default`) while the file's other tests run on other threads through the same adapter. On a slow two-core runner, their use of the same log points can leave the adapter's lines unrecorded for this thread. Both CI failures show only `hyper`'s trace lines, none of the adapter's "plan request failed". The test's assertion is right; the run beside it is the trouble.
+
+**Fix (the founder's B8-Q6: an existing-test change, approved).**
+- **`server/tests/deepseek_log.rs`** (new; TS §5 row) holds the test moved **word for word** (checked by a diff against the last commit), with a copy of the file's mock helpers. It is the only test in its binary, so nothing runs beside it.
+- **`deepseek_adapter.rs`** loses that section and its two log imports; its other six tests are unchanged.
+- No assertion changed.
+
+**Tests.** `deepseek_log` 1/1, `deepseek_adapter` 6/6; clippy and fmt clean. Workspace count unchanged (1,332: the test moved).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Tooscut.** Not read. **Batch.** B8; B8-Q6. Next: push 5 again, CI waited on.
