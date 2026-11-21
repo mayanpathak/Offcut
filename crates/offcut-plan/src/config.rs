@@ -75,7 +75,9 @@ impl Default for PlanConfig {
             max_chapters: 6,
             // V6.3 (v6.3 plan §6 constants, D-517): read at CP 1 and CP 2b.
             min_join_gap: DurMs::new(1_500),
-            lead_keep_min: DurMs::new(250),
+            // V6.3 quality drills (QD-2, V6 CL Entry 127): 100 ms, from 250; the
+            // references keep 40-110 ms before the first word. The rules keep 250.
+            lead_keep_min: DurMs::new(100),
             trail_keep_min: DurMs::new(400),
         }
     }

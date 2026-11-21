@@ -39,12 +39,13 @@ Emphasis and emoji: emphasis marks the one word that carries a sentence. Give si
 Text extras, under extras: hook, a title for the short in the speaker's voice, 2 to 9 words and at most 48 characters, with no digit the speaker did not say. Write it always, and always add a hook_title item with it. Its accent is the index of the hook's strongest word, counting the hook's own words from 0, not the transcript's: in "We cut our bill", "bill" is 3, and in a hook of n words the last is n - 1. Its anchors are every word of the transcript: start 0, and end one more than the index of the transcript's last word. post_caption: the text to post with the short, one or two sentences and at most 150 characters. hashtags: at most 8, each # followed by 1 to 30 letters, digits or underscores.
 
 Cuts ("cuts"): you may also shorten silences and remove words said by mistake. Each cut is one object:
-- {"kind": "lead", "keep": ms} shortens the silence before the first word to keep milliseconds (at least 250).
+- {"kind": "lead", "keep": ms} shortens the silence before the first word to keep milliseconds (at least 100).
 - {"kind": "trail", "keep": ms} shortens the silence after the last word to keep milliseconds (at least 400).
 - {"kind": "gap", "after": i, "keep": ms} shortens the pause between word i and the next, which a PAUSE line marks, to keep milliseconds (at least 150, and shorter than the pause).
 - {"kind": "keep_gap", "after": i} marks the pause after word i as meant: a beat that gives the next words weight. Nothing shortens it.
 - {"kind": "words", "range": a range of words, "why": "filler" or "false_start"} removes a filler (um, uh, you know) or a false start the speaker said again right after. Never words an item points at.
 At most one cut per pause and per word. Two cuts keep at least 1.5 s of the clip between them. All cuts together remove at most 40% of the clip. Cut only what a viewer would not miss; leave a pause that lands a point.
+Keep the rhythm of a short: a gap usually keeps 150 to 250 ms and the lead about 100 ms; keep 400 ms or more only for a beat that lands a point.
 
 Rules:
 - Never write a number: point at the words that say it.

@@ -16,6 +16,10 @@ use std::collections::BTreeSet;
 const RULES_GAP_MIN_MS: u32 = 1_200;
 /// V6.3 (P236a, the founder's CP 2b answer CP2b-6): 600 ms, from 400.
 const RULES_GAP_KEEP_MS: u32 = 600;
+/// V6.3 quality drills (V6 CL Entry 127): the rules keep D-518's lead and trail
+/// (250 and 400 ms) while the AI plan's minimums are lowered (QD-2, QD-3).
+const RULES_LEAD_KEEP_MS: u32 = 250;
+const RULES_TRAIL_KEEP_MS: u32 = 400;
 
 /// One item per event, in the detector's order. `enabled` is not copied:
 /// every item of V4 starts enabled, and the user's toggles stay in
@@ -45,6 +49,11 @@ pub fn from_rules(events: &[DetectedEvent], t: &Transcript) -> EditPlan {
 /// `duration` is the clip's (`ClipInfo.duration`, D-544).
 pub fn from_rules_cuts(events: &[DetectedEvent], t: &Transcript, duration: DurMs) -> EditPlan {
     let cfg = PlanConfig::default();
+    let cfg = PlanConfig {
+        lead_keep_min: DurMs::new(RULES_LEAD_KEEP_MS),
+        trail_keep_min: DurMs::new(RULES_TRAIL_KEEP_MS),
+        ..cfg
+    };
     let mut plan = from_rules(events, t);
     let mut cuts = Vec::new();
     if let (Some(first), Some(last)) = (t.words.first(), t.words.last()) {

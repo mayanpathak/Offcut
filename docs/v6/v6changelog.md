@@ -3857,3 +3857,29 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Gate (the founder's gate answer, 2026-11-21: "add a named exception, ship in V6.3").** `scripts/v63-gate.sh` rule 6 (no golden or snapshot of the base changes) now names exactly these 11 files as allowed to be **modified**, never deleted. Every other base golden stays protected: checked by changing `display_list_snapshots__all_kinds_glow_colour.snap`, which the gate failed.
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** the hook title appears at the top of the frame, not the middle (every model plan with a hook; the AI plan is on in production, so this reaches live shorts after the merge). **Tooscut.** Not read. **Batch.** Quality drills; QD-1, QD-9.
+
+## Entry 127 - 2026-11-21 - Quality drills QT3: the short-form rhythm (tight pauses, a 100 ms lead)
+
+**Why (the founder's answer QD-2: "Tight, 150-250 ms").** At the drills, DeepSeek kept 400–600 ms at every pause it shortened, and the clip started 250–590 ms before the first word. The 12 reference shorts (8 creators) keep long pauses at 135–299 ms (90th percentile) and start 40–110 ms before the first word. The reel course cuts every silence; John Hague, Jenny Hoyos and Jack Cole warn against cutting every beat (principles P1, P2, P26, conflict C1).
+
+**Experiment EXP-2** in the real product, 5 clips, same prompt line and minimum as here:
+- Joins per clip went from 3–8 to 7–20. Every join landed in silence; checked against the time map, 0 in sound.
+- The median heard pause went from 340–600 ms to 210–310 ms, and the 90th-percentile pause from 525 to 389 ms.
+- The lead went from 0.38 s to 0.12 s, and clips came out 4–8% shorter.
+- All 4 blind reviewers preferred the experiment on cuts and rhythm, and as the one to post.
+
+**Change.**
+- **The prompt (v3, cuts only):** one line, "Keep the rhythm of a short: a gap usually keeps 150 to 250 ms and the lead about 100 ms; keep 400 ms or more only for a beat that lands a point."
+- **`PlanConfig.lead_keep_min` 250 → 100 ms:** V-7's floor for a `Lead` keep, and the schema's minimum.
+- **The rules path is unchanged:** `from_rules_cuts` keeps D-518's 250 ms lead and 400 ms trail through its own constants and a shadowing config (additive; no line of `from_rules.rs` removed).
+- `MIN_KEEP_GAP` (150 ms) and `min_join_gap` (1.5 s, D-517: the preview decoder's handover at each join, TE-22) are unchanged.
+- The plan doc's constants line is updated, and the gate ALLOWs the one changed `config.rs` line (QD-2).
+
+**Existing tests changed (QD-9, approved).**
+- `validate_cuts.rs` `step_2_…`: the "under the minimum" literal `lead(249)` → `lead(99)`.
+- The v3 snapshots `system_prompt@v3` (the minimum text and the new line) and `output_schema@v3` (`minimum` 250 → 100). Both are V6.3's own, not base files.
+- The v2 prompt is untouched.
+
+**Tests.** `offcut-plan` 132/0 (all binaries). The workspace and e2e runs are cited in the batch's closing entry.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** with cuts on and the AI plan, pauses are shortened to about 150–250 ms and the start to about 100 ms; shorts come out a few percent shorter. The rules path is unchanged. **Tooscut.** Not read. **Batch.** Quality drills; QD-2, QD-9.

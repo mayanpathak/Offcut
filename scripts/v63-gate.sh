@@ -120,6 +120,7 @@ ALLOW=(
   'web/src/workers/protocol.ts|^  openSession\(p: \{ clipId: ClipId; clipInfo: ClipInfo \}\): Promise<void>;$'  # §12.2: openSession gains `short?` (P229b, DECLARED CHANGE)
   'crates/offcut-types/src/timemap.rs|^pub const CUT_XFADE: DurMs = DurMs::new\(20\);$'  # CP2b-5: 60 ms (P236a)
   'crates/offcut-plan/src/from_rules.rs|^const RULES_GAP_KEEP_MS: u32 = 400;$'  # CP2b-6: 600 ms (P236a)
+  'crates/offcut-plan/src/config.rs|^            lead_keep_min: DurMs::new\(250\),$'  # QD-2: 100 ms for the AI plan (quality drills QT3)
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

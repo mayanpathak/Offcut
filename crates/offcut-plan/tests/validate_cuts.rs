@@ -219,7 +219,7 @@ fn step_2_a_keep_under_its_minimum_or_an_empty_span() {
     let cases = [
         gap(0, 149),   // under MIN_KEEP_GAP
         gap(1, 2_000), // not shorter than the real pause
-        lead(249),     // under LEAD_KEEP_MIN
+        lead(99),      // under LEAD_KEEP_MIN (100 since QD-2)
         trail(399),    // under TRAIL_KEEP_MIN
         lead(1_000),   // nothing before the first word left to remove
         trail(3_000),  // nothing after the last word left to remove
