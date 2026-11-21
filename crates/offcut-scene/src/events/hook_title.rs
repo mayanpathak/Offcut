@@ -1,7 +1,8 @@
 //! HookTitle: the plan's hook over the clip's first 2 s, as a lockup that
 //! fills the width (v6.2implementation D-484, TS §47.3). It is laid out in
 //! the safe area above the watermark's band (the catalog's zone "hook"),
-//! each line centred, in the theme's text colour with the accent word in
+//! at its top (V6.3 quality drills, QD-1: off the speaker's eyes), each line
+//! centred across it, in the theme's text colour with the accent word in
 //! the accent, over a soft drop shadow grown with the size. It enters at
 //! 0.9 of its size and reaches all of it in 150 ms on `OUT`, and is shown
 //! over `[0, HOOK_DUR_MS)` of program time, or the whole of a shorter clip;
@@ -30,8 +31,8 @@ pub const HOOK_ENTER_MS: u32 = 150;
 pub const HOOK_SHADOW_EM: f32 = 4.0 / 72.0;
 pub const HOOK_SHADOW_OPACITY: f32 = 0.45;
 
-/// The room the lockup is laid out and centred in: the safe area above the
-/// watermark's band.
+/// The room the lockup is laid out in, at its top and centred across it: the
+/// safe area above the watermark's band.
 pub fn room() -> Rect {
     Rect {
         h: SAFE_AREA.h - WATERMARK_BAND,
@@ -73,7 +74,9 @@ pub fn layout(
     let Some(lockup) = lay_out(text, usize::from(accent), (room.w, room.h), fonts)? else {
         return Ok(None);
     };
-    let top = room.y + (room.h - lockup.height) / 2.0;
+    // V6.3 quality drills (QD-1, V6 CL Entry 126): at the top of the room,
+    // not its middle, so the lockup sits above a talking head's eyes.
+    let top = room.y;
     let mut pieces = Vec::new();
     for line in &lockup.lines {
         let left = room.x + (room.w - line.width) / 2.0;
@@ -163,7 +166,7 @@ mod tests {
     }
 
     #[test]
-    fn the_hook_is_centred_in_the_room_in_its_colours_for_2_s_or_a_shorter_clip() {
+    fn the_hook_is_at_the_top_of_the_room_in_its_colours_for_2_s_or_a_shorter_clip() {
         let hook = track("The one thing nobody tells you", 3, 30_000).unwrap();
         let theme = Theme::default_for(StyleId::Clean);
         assert_eq!(hook.until, OutMs::new(HOOK_DUR_MS));
@@ -184,7 +187,18 @@ mod tests {
         }
         let room = room();
         assert!((hook.centre.0 - (room.x + room.w / 2.0)).abs() < 1e-3);
-        assert!((hook.centre.1 - (room.y + room.h / 2.0)).abs() < 1e-3);
+        // QD-1: the lockup's top on the room's top, so its centre is half its
+        // height below it, in the room's upper half.
+        let lockup = crate::lockup::lay_out(
+            "The one thing nobody tells you",
+            3,
+            (room.w, room.h),
+            &FontSet::embedded(),
+        )
+        .unwrap()
+        .unwrap();
+        assert!((hook.centre.1 - (room.y + lockup.height / 2.0)).abs() < 1e-3);
+        assert!(hook.centre.1 < room.y + room.h / 2.0);
     }
 
     #[test]

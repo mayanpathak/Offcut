@@ -71,8 +71,28 @@ if ! git log --oneline "$BASE"..HEAD | grep -qE 'V6\.3 P235'; then
 fi
 
 # 6. No golden or snapshot that exists at the base is modified or deleted.
-for path in $(git diff --name-only --diff-filter=MD "$BASE" -- '*.snap' '*.png'); do
-  fail "golden or snapshot of the base changed: $path"
+#    Named exception (quality drills QD-1, the founder's gate answer of
+#    2026-11-21, V6 CL Entry 126): the 11 files that lock the hook title's
+#    position, which moved to the top of the frame. Modified only, never deleted.
+GOLDEN_ALLOW=(
+  fixtures/golden/hook_short.png fixtures/golden/hook_long.png
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__all_kinds_glow_hook.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_bold_enter.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_bold_rest.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_clean_enter.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_clean_rest.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_glow_enter.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_glow_rest.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_tech_enter.snap
+  crates/offcut-scene/tests/snapshots/display_list_snapshots__hook_tech_rest.snap
+)
+for path in $(git diff --name-only --diff-filter=D "$BASE" -- '*.snap' '*.png'); do
+  fail "golden or snapshot of the base deleted: $path"
+done
+for path in $(git diff --name-only --diff-filter=M "$BASE" -- '*.snap' '*.png'); do
+  allowed=0
+  for ok in "${GOLDEN_ALLOW[@]}"; do [ "$path" = "$ok" ] && allowed=1; done
+  [ "$allowed" -eq 1 ] || fail "golden or snapshot of the base changed: $path"
 done
 
 # 7. The additive check: a file in ADDITIVE may lose a line only if ALLOW has a

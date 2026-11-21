@@ -507,7 +507,7 @@ offcut/
 │   │   │   ├── events/punch_in.rs     (V6.2) PunchIn: the plan's zoom, Snap or Push, released over 300 ms; drawn by the video track (v6.2implementation D-478)
 │   │   │   ├── events/emoji.rs        (V6.2) Emoji: under its word below the lines, over them without room, or beside its line; placed by its chunk, drawn after the captions (v6.2implementation D-483)
 │   │   │   ├── events/icon_pop.rs     (V6.2) IconPop: an icon on an accent disc in the event zone, centred on its word, leaving with its chunk (D-483)
-│   │   │   ├── events/hook_title.rs   (V6.2) HookTitle: the lockup over the first 2 s in the safe area, entering 0.9 to 1.0; the captions hidden under it (D-484)
+│   │   │   ├── events/hook_title.rs   (V6.2) HookTitle: the lockup over the first 2 s at the top of the safe area (V6.3 QD-1), entering 0.9 to 1.0; the captions hidden under it (D-484)
 │   │   │   ├── events/emphasis.rs     (V6.2) Emphasis: a word, its treatment and program start, handed to the captions, which draw it (v6.2implementation D-481)
 │   │   │   ├── watermark.rs
 │   │   │   ├── framing.rs             [ONLY] crop rectangle from ClipInfo + CropOffset
@@ -5486,7 +5486,7 @@ The benchmark's captions are plainer than expected: one word, or two to four, in
 - **Punch words:** a chunk of their own, in capitals at `PUNCH_SCALE = 1.9`.
 - **Emoji belong to the captions:** placed by their chunk, drawn after them, `Under` (over the lines at Bottom) or `Beside` when the line leaves room.
 - **Icons belong to the event zone:** an accent disc with a `Panel` disc inside and a white icon (D-502). The images are 160 px, embedded like the fonts (`assets/images/`, about 1 MB), drawn in Vello with straight alpha; TE-30's SSIM is 0.9995 on D1 and at least 0.9996 on CI's lavapipe.
-- **The hook (`lockup.rs`):** each line takes its own size, from 140 lp down to 48 in steps of 4, the accent word at twice its line's, over `[0, min(2 s, length))`. No caption is drawn or hit under it, and every model plan with a valid hook shows one (D-503).
+- **The hook (`lockup.rs`):** each line takes its own size, from 140 lp down to 48 in steps of 4, the accent word at twice its line's, over `[0, min(2 s, length))`. The lockup sits at the **top** of the safe area, centred across it (V6.3 quality drills, QD-1, V6 CL Entry 126: centred vertically, it covered a talking head's eyes in 6 of 8 drill clips). No caption is drawn or hit under it, and every model plan with a valid hook shows one (D-503).
 
 ### 47.4 Picture: the blur, colour and light (v1.5, V6.6a, flag `picture`)
 

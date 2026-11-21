@@ -3838,3 +3838,22 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Not changed here (proposals for the founder, in the drills report, `offcut-lab/drills/REPORT.md`, outside the repository):** text over the face (hook title, number and list overlays, captions), filler removal (Groq drops "um"/"uh"; the filler prompt; long silences left around a removed word), tighter pauses (experiment EXP-2), the hook at the top (experiment EXP-3).
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** the export's peak level is 0.5 dB lower at its loudest; loudness unchanged. **Tooscut.** Not read. **Batch.** Quality drills (QT1), decided autonomously (reversible).
+
+## Entry 126 - 2026-11-21 - Quality drills QT2: the hook title at the top of the frame
+
+**Why (the founder's answer QD-1: "Yes, move it up").** In the quality drills (Entry 125), the hook lockup, centred vertically in the safe area, covered the speaker's eyes for its whole 2 s in **6 of 8** clips. Experiment EXP-3 placed it at the top of the safe area. In the real product, the eyes were covered for 0 s in **5 of 5** clips: baseline, pauses, face, speech_scriptA and v3testclip, measured by the local review toolkit (MediaPipe eye keypoints against OCR text boxes). All 4 blind reviewers (2 packs, opposite orders) picked the experiment's hook. In the 12 reference shorts, 5 of the 6 that show a title put it at the top, and none puts text across the eyes. The hooks masterclass says the same: "slap that context right at the top of the screen" (principles P7–P9).
+
+**Change.**
+- `offcut-scene/src/events/hook_title.rs`: the lockup's top is `room().y` (the top of the safe area, 250 lp), not centred in the room. Each line is still centred across the width. Its size, timing, entry, shadow and captions-hidden rule are unchanged.
+- TS §47.3 and the TS §3 tree line say where it sits and why.
+
+**Existing tests changed (QD-9, approved): all lock the hook's position, and nothing else.**
+- The unit test `the_hook_is_centred_in_the_room…` → `the_hook_is_at_the_top_of_the_room_in_its_colours…`. The colour and timing asserts are unchanged; the vertical assert now checks the lockup's top on the room's top.
+- 9 display-list snapshots (`hook_{clean,bold,glow,tech}_{enter,rest}`, `all_kinds_glow_hook`). The diff is numbers only (checked: 0 non-numeric lines), and only the y translation (e.g. 841.85 → 364.72); x is unchanged.
+- 2 golden frames, `fixtures/golden/hook_short.png` and `hook_long.png`, written with `OFFCUT_GOLDEN_UPDATE=1` and reviewed by eye: the lockup sits at the top, inside the safe area.
+
+**Tests.** `offcut-scene` all green (117 unit and every integration binary); `offcut-render --test golden_frames` 33/33; clippy and fmt clean.
+
+**Gate (the founder's gate answer, 2026-11-21: "add a named exception, ship in V6.3").** `scripts/v63-gate.sh` rule 6 (no golden or snapshot of the base changes) now names exactly these 11 files as allowed to be **modified**, never deleted. Every other base golden stays protected: checked by changing `display_list_snapshots__all_kinds_glow_colour.snap`, which the gate failed.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the hook title appears at the top of the frame, not the middle (every model plan with a hook; the AI plan is on in production, so this reaches live shorts after the merge). **Tooscut.** Not read. **Batch.** Quality drills; QD-1, QD-9.
