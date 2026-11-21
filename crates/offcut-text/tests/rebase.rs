@@ -246,6 +246,9 @@ proptest! {
             .map(|(w, _)| (w[0], w[1]))
             .collect();
         prop_assume!(!parts.is_empty());
+        // A short has at most MAX_PARTS_PER_SHORT parts; up to 10 can come out
+        // of the bounds above (CI run 44938087881, quality drills, the founder's OK).
+        prop_assume!(parts.len() <= offcut_types::limits::MAX_PARTS_PER_SHORT as usize);
         let len = parts.len();
         parts.rotate_left(order.index(len));
         let short = rebase_transcript(&m, &assembly(&parts, 15_000));

@@ -3966,3 +3966,15 @@ The self-test's planted tail clip is caught again after a correction.
 - The filler switch's copy is unchanged (QD-6).
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** the ones of Entries 125–128. **Batch.** Quality drills; push once (QD-11).
+
+## Entry 131 - 2026-11-22 - QT7: the rebase property test keeps to the 8-part limit (test only)
+
+**Why.** The push of `7b7f001` (CI run 44938087881) was red on one test: `offcut-text/tests/rebase.rs` `every_invariant_holds_for_any_parts` (P225, Entry 97), with "called `unwrap()` on an `Err` value: TooManyParts".
+- **The cause is the test:** its random bounds (2–11 points) can make up to 10 parts, but `Assembly::from_parts` allows `MAX_PARTS_PER_SHORT` = 8 (TS §44.2). So an unlucky draw fails before the property is even checked.
+- **It's pre-existing:** CI's seed (`cc 3d96fed1…`) reproduces it at `19380a4`, before the quality drills. Earlier CI runs simply never drew such a case.
+
+**Change (the founder's OK, 2026-11-22: "Fix the test, re-push"; an existing-test change).** One line: `prop_assume!(parts.len() <= MAX_PARTS_PER_SHORT as usize)`, so cases a short can't have are skipped. The property and its asserts are unchanged. No product code changes.
+
+**Tests.** `offcut-text` all green, with CI's failing seed replayed locally first (since skipped). The seed file wasn't kept: it isn't in TS §5's tree, and its case is now skipped by construction.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** Quality drills.
