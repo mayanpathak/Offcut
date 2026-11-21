@@ -3824,3 +3824,17 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Tests.** `deepseek_log` 1/1, `deepseek_adapter` 6/6; clippy and fmt clean. Workspace count unchanged (1,332: the test moved).
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Tooscut.** Not read. **Batch.** B8; B8-Q6. Next: push 5 again, CI waited on.
+
+## Entry 125 - 2026-11-21 - Quality drills QT1: the limiter's ceiling for a true peak under -1 dBTP
+
+**Why.** The founder's quality drills (after V6.3's coding, before the merge; the founder's autonomy grant of 2026-11-21: small, obvious fixes without asking). Five new drill recordings and three earlier test clips went through the real product on the local flags build (local API, Groq, DeepSeek), and every export was measured with the local review toolkit (outside the repository). Every export's **true peak** sat at or just over the platforms' usual -1 dBTP: -1.0, -1.0, -0.9, -0.9, -0.9, -0.7 dBTP (the AAC encoder adds a little over the limiter's sample peak). Loudness was on target in all (-14.0 to -14.3 LUFS).
+
+**Change.** `LIMIT_CEILING_DBFS` -1.0 → **-1.5 dBFS** (`crates/offcut-dsp/src/config.rs`; TS §18.3, a constant marked "assumption, tuned"). The chain is unchanged: the same limiter, the same loudness pass and retry.
+- The config's own spec test (`default_is_the_spec`) reads -1.5: a literal of an assumption constant, changed with it.
+- TS §18.3's row says why.
+
+**Tests.** `offcut-dsp` all green (41 unit + 63 integration: loudness target, the ceiling held, the level-only path, length preserved); `offcut-wasm-core` 11/11; clippy and fmt clean. No frozen file touched.
+
+**Not changed here (proposals for the founder, in the drills report, `offcut-lab/drills/REPORT.md`, outside the repository):** text over the face (hook title, number and list overlays, captions), filler removal (Groq drops "um"/"uh"; the filler prompt; long silences left around a removed word), tighter pauses (experiment EXP-2), the hook at the top (experiment EXP-3).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the export's peak level is 0.5 dB lower at its loudest; loudness unchanged. **Tooscut.** Not read. **Batch.** Quality drills (QT1), decided autonomously (reversible).

@@ -2732,7 +2732,7 @@ measure_prosody:
 | Constant | Default | Note |
 |---|---|---|
 | `TARGET_LOUDNESS` | -14.0 LUFS | The target PS §20.1 delegates to this document |
-| `LIMIT_CEILING` | -1.0 dBFS | |
+| `LIMIT_CEILING` | -1.5 dBFS | V6.3 quality drills (V6 CL Entry 125): from -1.0, so the AAC export's true peak stays at or under -1 dBTP |
 | `MAX_GAIN_DB` | 24 dB | Avoids amplifying a near-silent clip |
 | `ABSOLUTE_SILENCE` | -70 LUFS | |
 | `HPF_HZ` | 80 Hz | |
