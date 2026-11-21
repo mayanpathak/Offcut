@@ -3917,3 +3917,52 @@ The scene can't avoid the face without knowing where it is. V6.5 brings the face
 No code. TS §46 is written when V6.5 is planned.
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** none in V6.3. **Batch.** Quality drills; QD-7.
+
+## Entry 130 - 2026-11-22 - Quality drills: verification and close (QT1–QT5)
+
+**What shipped** (`v6.3-build`):
+- QT1 `714919d`: the limiter ceiling at −1.5 dBFS.
+- QT2 `d23a2b4`: the hook at the top of the frame.
+- QT3 `8cd65e0`: tight pauses and a 100 ms lead.
+- QT4 `426b2b6`: a 200 ms trail floor.
+- QT5 `6a2448f`: text off the face, added to V6.5's plan.
+
+The founder's answers are QD-1–QD-12, plus the gate answer of Entry 126.
+
+**Verified in the real product** (the local flags build at `426b2b6`, local API, real Groq and DeepSeek; QD-12: baseline, pauses, speech_scriptA; joins checked against each export's time map):
+
+| | baseline | pauses | scriptA |
+|---|---|---|---|
+| Joins (in sound) | 12 (0) | 10 (0) | 18 (0) |
+| Median heard pause at a join | 230 ms | 260 ms | 250 ms |
+| Silence before the first word | 0.14 s | 0.10 s | 0.17 s |
+| Silence after the last sound | 0.29 s | 0.27 s | 0.25 s (end cut in silence, −97 dB) |
+| Hook over the eyes | 0 s | 0 s | 0 s |
+| True peak | −1.5 dBTP | −1.2 dBTP (QT1 run) | — |
+
+Before, the 5-drill medians were 0.38 s lead, 0.73 s trail and the hook over the eyes for 2.0 s. The references: lead 0.04–0.11 s, trail 0.18–0.55 s.
+
+**Not shipped (experiments; patches in `offcut-lab/experiments/`, outside the repository):**
+- **EXP-1, fillers (QD-5: hold for V6.4).** DeepSeek picked the right fillers, but only 2 of 7 could be placed, and each left 1.1–1.3 s of silence.
+- **EXP-4, fewer zooms: not run.** Measured the references' way (no source, 15% threshold), Offcut's zoom changes are 0.6–1.4 per 10 s, inside the references' 0.5–2.9. The "2–4× too many" was a threshold mismatch in the lab.
+- **EXP-5, keep beats whole.** The model found the right beats, but a whole beat kept 1.3 s of silence.
+- **EXP-5b, shorten a beat to 500–700 ms.** Good beats at about 0.6 s, but in one clip the model then cut only 4 pauses, not 20. Needs more runs before a decision. A/B clips: `offcut-lab/drills/ab/`.
+
+**Tests at the close.**
+- **Workspace:** 1,332 passed / 0 failed / 5 ignored with `.env` loaded for the server's database tests. One golden case failed once with "wgpu error: Out of Memory" while renders ran alongside; `golden_frames` then passed 33/33 on its own.
+- **`pnpm e2e`:** 59: 53 passed in the full run. The 6 `landing.spec.ts` cases failed there with "browser has been closed" under load, then passed 32/32 alone. No `web/` file changed since `19380a4`.
+- **Gate:** ok.
+
+**Lab (outside the repository; the founder's QD-10).** Webcam false alarms are fixed, recorded in `offcut-lab/CHANGELOG.md`:
+- audio on the video's clock;
+- near-zero "cuts" dropped;
+- a "clipped" sound the render still plays isn't a clip.
+
+The self-test's planted tail clip is caught again after a correction.
+
+**Open.**
+- The rules path keeps 250/400 ms lead and trail (lowering them is the founder's call).
+- `min_join_gap` (1.5 s) still leaves some pauses long when two cuts fall close together. The 90th-percentile pause is 360–389 ms against the references' 135–299.
+- The filler switch's copy is unchanged (QD-6).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the ones of Entries 125–128. **Batch.** Quality drills; push once (QD-11).
