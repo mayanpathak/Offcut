@@ -3901,3 +3901,19 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Tests.** `offcut-plan` 132/0. The real-product verification (3 clips, QD-12) and the workspace and e2e runs are cited in the batch's closing entry.
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** with cuts on and the AI plan, a short ends about a quarter second after its last word. **Tooscut.** Not read. **Batch.** Quality drills; QD-3, QD-9.
+
+## Entry 129 - 2026-11-21 - Quality drills QT5: "text off the face" added to V6.5's plan (docs only)
+
+**Why (the founder's answer QD-7: "Yes, add to V6.5").** Offcut's caption block and event zone are fixed bands. The caption block sits at 0.61–0.75 of the frame's height and the event zone at 0.42–0.59, so in a close framing they land on the face. At the drills (webcam, face 0.52–0.61 of the frame's height):
+- Captions covered the mouth 14–27 times per clip.
+- Number and list overlays crossed the eyes ("$12,000", "40 minutes", "How it broke down", "120,000 views").
+
+The scene can't avoid the face without knowing where it is. V6.5 brings the face tracks (TS §46).
+
+**Change.** `docs/buildplan.md` §8A.5 V6.5:
+- a paragraph "Text off the face": the face tracks also place the caption block and the event zone clear of the eyes and mouth, and the hook stays above the eyes;
+- an exit line: no caption or overlay over the eyes or the mouth on the V6.3 drill clips (`text_covers_eyes` and `text_covers_mouth` both 0).
+
+No code. TS §46 is written when V6.5 is planned.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none in V6.3. **Batch.** Quality drills; QD-7.
