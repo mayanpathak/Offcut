@@ -121,6 +121,7 @@ ALLOW=(
   'crates/offcut-types/src/timemap.rs|^pub const CUT_XFADE: DurMs = DurMs::new\(20\);$'  # CP2b-5: 60 ms (P236a)
   'crates/offcut-plan/src/from_rules.rs|^const RULES_GAP_KEEP_MS: u32 = 400;$'  # CP2b-6: 600 ms (P236a)
   'crates/offcut-plan/src/config.rs|^            lead_keep_min: DurMs::new\(250\),$'  # QD-2: 100 ms for the AI plan (quality drills QT3)
+  'crates/offcut-plan/src/config.rs|^            trail_keep_min: DurMs::new\(400\),$'  # QD-3: 200 ms for the AI plan (quality drills QT4)
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

@@ -3883,3 +3883,21 @@ Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count 
 **Tests.** `offcut-plan` 132/0 (all binaries). The workspace and e2e runs are cited in the batch's closing entry.
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** with cuts on and the AI plan, pauses are shortened to about 150–250 ms and the start to about 100 ms; shorts come out a few percent shorter. The rules path is unchanged. **Tooscut.** Not read. **Batch.** Quality drills; QD-2, QD-9.
+
+## Entry 128 - 2026-11-21 - Quality drills QT4: end on the last line (a 200 ms trail floor)
+
+**Why (the founder's answer QD-3: "Yes, end ~0.25 s after").** The drill exports ended 0.65–0.73 s after the last word (median of 5 clips): the trail minimum was 400 ms, and DeepSeek asked for 400–600. The 12 reference shorts end 0.18–0.55 s after it (median 0.26 s). Jenny Hoyos's retention graph: trimming one dead second at the end took a short from 83% to 88% (principle P23).
+
+**Change.**
+- **`PlanConfig.trail_keep_min` 400 → 200 ms:** V-7's floor for a `Trail` keep, and the schema's minimum.
+- **The prompt's rhythm line** (Entry 127) now asks for "the trail about 250 ms, so the clip ends on its last line".
+- **The rules path keeps 400 ms** (its own constant since Entry 127; D-518's conservative cuts). Lowering it too is a reversible follow-up for the founder.
+- The plan doc's constants line is updated, and the gate ALLOWs the changed `config.rs` line (QD-3).
+
+**Existing tests changed (QD-9, approved).**
+- `validate_cuts.rs` `step_2_…`: `trail(399)` → `trail(199)`.
+- The v3 snapshots: the trail's minimum text and the rhythm line in `system_prompt@v3`, and `minimum` 400 → 200 in `output_schema@v3`.
+
+**Tests.** `offcut-plan` 132/0. The real-product verification (3 clips, QD-12) and the workspace and e2e runs are cited in the batch's closing entry.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** with cuts on and the AI plan, a short ends about a quarter second after its last word. **Tooscut.** Not read. **Batch.** Quality drills; QD-3, QD-9.

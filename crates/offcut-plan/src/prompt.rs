@@ -355,7 +355,7 @@ fn cuts_text() -> String {
 - {{\"kind\": \"keep_gap\", \"after\": i}} marks the pause after word i as meant: a beat that gives the next words weight. Nothing shortens it.
 - {{\"kind\": \"words\", \"range\": a range of words, \"why\": \"filler\" or \"false_start\"}} removes a filler (um, uh, you know) or a false start the speaker said again right after. Never words an item points at.
 At most one cut per pause and per word. Two cuts keep at least {join} s of the clip between them. All cuts together remove at most {share}% of the clip. Cut only what a viewer would not miss; leave a pause that lands a point.
-Keep the rhythm of a short: a gap usually keeps 150 to 250 ms and the lead about 100 ms; keep 400 ms or more only for a beat that lands a point.
+Keep the rhythm of a short: a gap usually keeps 150 to 250 ms, the lead about 100 ms and the trail about 250 ms, so the clip ends on its last line; keep 400 ms or more only for a beat that lands a point.
 ",
         lead = cfg.lead_keep_min.get(),
         trail = cfg.trail_keep_min.get(),

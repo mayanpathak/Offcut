@@ -37,7 +37,7 @@ expression: "offcut_plan::prompt::output_schema_v3()"
             "additionalProperties": false,
             "properties": {
               "keep": {
-                "minimum": 400,
+                "minimum": 200,
                 "type": "integer"
               },
               "kind": {

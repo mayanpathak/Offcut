@@ -78,7 +78,9 @@ impl Default for PlanConfig {
             // V6.3 quality drills (QD-2, V6 CL Entry 127): 100 ms, from 250; the
             // references keep 40-110 ms before the first word. The rules keep 250.
             lead_keep_min: DurMs::new(100),
-            trail_keep_min: DurMs::new(400),
+            // V6.3 quality drills (QD-3, V6 CL Entry 128): 200 ms, from 400; the
+            // references end 180-550 ms after the last word. The rules keep 400.
+            trail_keep_min: DurMs::new(200),
         }
     }
 }

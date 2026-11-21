@@ -40,12 +40,12 @@ Text extras, under extras: hook, a title for the short in the speaker's voice, 2
 
 Cuts ("cuts"): you may also shorten silences and remove words said by mistake. Each cut is one object:
 - {"kind": "lead", "keep": ms} shortens the silence before the first word to keep milliseconds (at least 100).
-- {"kind": "trail", "keep": ms} shortens the silence after the last word to keep milliseconds (at least 400).
+- {"kind": "trail", "keep": ms} shortens the silence after the last word to keep milliseconds (at least 200).
 - {"kind": "gap", "after": i, "keep": ms} shortens the pause between word i and the next, which a PAUSE line marks, to keep milliseconds (at least 150, and shorter than the pause).
 - {"kind": "keep_gap", "after": i} marks the pause after word i as meant: a beat that gives the next words weight. Nothing shortens it.
 - {"kind": "words", "range": a range of words, "why": "filler" or "false_start"} removes a filler (um, uh, you know) or a false start the speaker said again right after. Never words an item points at.
 At most one cut per pause and per word. Two cuts keep at least 1.5 s of the clip between them. All cuts together remove at most 40% of the clip. Cut only what a viewer would not miss; leave a pause that lands a point.
-Keep the rhythm of a short: a gap usually keeps 150 to 250 ms and the lead about 100 ms; keep 400 ms or more only for a beat that lands a point.
+Keep the rhythm of a short: a gap usually keeps 150 to 250 ms, the lead about 100 ms and the trail about 250 ms, so the clip ends on its last line; keep 400 ms or more only for a beat that lands a point.
 
 Rules:
 - Never write a number: point at the words that say it.
