@@ -22,11 +22,14 @@ import type {
   Transcript,
   UnixSecs,
 } from "../gen/domain";
-import { OpfsError } from "../persistence/opfs";
+import { OpfsError, paths } from "../persistence/opfs";
 import { loadRender, type RenderSession } from "../wasm/load-render";
-import { openSource } from "./media/import";
+import { openPartFile, openSource } from "./media/import";
 import type { FailureStage, PlanCheck, RenderWorkerApi, SceneReport } from "./protocol";
-import { exportClip, type SceneState, type Session, type WorkerState } from "./render/export-job";
+// V6.3 (§12.2, P229b): the cuts' and the short's entries.
+import type { Assembly, CutKey, DurMs, Part, SourceInfo, SourceSpan, TimeMs } from "../gen/domain";
+import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } from "./protocol";
+import { exportClip, lastExportStages, type SceneState, type Session, type WorkerState } from "./render/export-job";
 import { imageCheck } from "./render/image-check";
 import {
   captionMirror,
@@ -42,6 +45,9 @@ import {
   videoMirror,
 } from "./render/preview-job";
 import { liveFrames, VideoSource } from "./render/video-source";
+// V6.3 (§12.3, P230): where the frames are read from, and the joins.
+import { joinsOf, sourcePosition } from "./render/source-position";
+import type { PartDemuxer } from "../wasm/load-render";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -88,23 +94,95 @@ function now(): UnixSecs {
  */
 function closeFrames(state: Session): boolean {
   state.source.close();
-  state.source = new VideoSource(state.session, state.clipInfo);
+  state.source = new VideoSource(state.session, state.clipInfo, state.media);
   const none = liveFrames.count === 0;
   liveFrames.count = 0;
   return none;
 }
 
-async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo }): Promise<void> {
+/**
+ * V6.3 (§12.2, P229b): the part file that holds the short's first part, the
+ * file the session's demuxer opens; `source-position.ts` (P230) reads each
+ * frame from the file that holds it.
+ */
+function firstPartFile(short: ShortMedia): string {
+  const first = short.assembly.parts[0];
+  const file = short.partFiles.find(
+    (f) => first !== undefined && f.covers.start <= first.src.start && first.src.start <= f.covers.end,
+  );
+  if (file === undefined) {
+    throw new WorkerFailure("E_INTERNAL", "PartFiles");
+  }
+  return file.path;
+}
+
+/** V6.3 (P230): gives back a short's other part files: their demuxers' memory, then their handles. */
+function closeParts(parts: Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>): void {
+  for (const { demuxer, handle } of parts.values()) {
+    try {
+      demuxer.free();
+    } finally {
+      handle.close();
+    }
+  }
+  parts.clear();
+}
+
+async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia }): Promise<void> {
   // One clip at a time: a session that was left open gives its file back first.
   closeSession();
   try {
     const api = await loadRender();
-    const handle = await openSource(p.clipId, { create: false });
+    const short = p.short;
+    const first = short === undefined ? paths.clipSource(p.clipId) : firstPartFile(short);
+    const handle =
+      short === undefined ? await openSource(p.clipId, { create: false }) : await openPartFile(first);
     let session: RenderSession | undefined;
+    const parts = new Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>();
     try {
       session = await api.openSession(p.clipInfo, handle);
-      open = { api, session, handle, clipInfo: p.clipInfo, source: new VideoSource(session, p.clipInfo) };
+      // V6.3 (§12.2): where the media is, set once; a dropped clip's is its own file, the identity.
+      if (short === undefined) {
+        session.use_whole(first);
+      } else {
+        session.use_short(short.assembly, short.partFiles);
+        // V6.3 (P230): every other part file, open once, for the decoder of the run that reads it.
+        for (const file of short.partFiles) {
+          if (file.path !== first && !parts.has(file.path)) {
+            const partHandle = await openPartFile(file.path);
+            try {
+              parts.set(file.path, { demuxer: api.openPartDemuxer(partHandle), handle: partHandle });
+            } catch (thrown) {
+              partHandle.close();
+              throw thrown;
+            }
+          }
+        }
+      }
+      const opened = session;
+      const media = {
+        position: (t: TimeMs) => sourcePosition(opened, t),
+        demuxerOf: (path: string) => {
+          const part = parts.get(path)?.demuxer;
+          if (path !== first && part === undefined) {
+            throw new WorkerFailure("E_INTERNAL", "PartFiles");
+          }
+          return part ?? opened;
+        },
+        joins: () => open?.joins ?? [],
+      };
+      open = {
+        api,
+        session,
+        handle,
+        clipInfo: p.clipInfo,
+        source: new VideoSource(session, p.clipInfo, media),
+        media,
+        joins: [],
+        parts,
+      };
     } catch (thrown) {
+      closeParts(parts);
       session?.free();
       handle.close();
       throw thrown;
@@ -191,6 +269,7 @@ async function setScene(p: {
   edit: EditState;
   timeMap: TimeMap;
   profile: "preview" | { entitlementToken: string };
+  appliedCuts?: AppliedCut[];
 }): Promise<SceneReport> {
   let report: SceneReport;
   try {
@@ -199,9 +278,13 @@ async function setScene(p: {
       p.profile === "preview"
         ? previewProfile(state)
         : state.api.exportProfileFromToken(p.profile.entitlementToken, ENTITLEMENT_PUBLIC_KEYS, now());
-    const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap };
+    // V6.3 (DC-5): the applied cuts go with the map they were applied for; a V5 call has none.
+    const applied = p.appliedCuts === undefined ? {} : { appliedCuts: p.appliedCuts };
+    const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied };
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
+    // V6.3 (D-514): the joins of the scene just set, for the decoder that starts before each.
+    state.joins = joinsOf(state.session);
   } catch (thrown) {
     throw staged(thrown, "detect_scene");
   }
@@ -234,14 +317,73 @@ function closeSession(): void {
   }
   try {
     state.source.close();
+    closeParts(state.parts);
     state.session.free();
   } finally {
     state.handle.close();
   }
 }
 
-/** This worker's state, as the two job files reach it (v4implementation D-150). */
-const worker: WorkerState = {
+/**
+ * V6.3 (§12.2, P229b): the render worker's stateless entries for cuts and
+ * shorts. Each keeps nothing; a failure is of the `detect_scene` stage, as
+ * `rulesPlan`'s and `validatePlan`'s.
+ */
+async function stateless<T>(run: (api: Awaited<ReturnType<typeof loadRender>>) => T): Promise<T> {
+  try {
+    return run(await loadRender());
+  } catch (thrown) {
+    throw staged(thrown, "detect_scene");
+  }
+}
+
+const validateClip = (p: {
+  transcript: Transcript;
+  plan: EditPlan;
+  wordEdits: Record<number, string>;
+  duration: DurMs;
+}): Promise<ClipCheck> => stateless((api) => api.validateClip(p));
+
+const buildTimeMap = (p: {
+  transcript: Transcript;
+  plan: EditPlan;
+  wordEdits: Record<number, string>;
+  duration: DurMs;
+  silence: Float32Array;
+  restores: CutKey[];
+  fillers: boolean;
+}): Promise<BuiltTimeMap> => {
+  const { silence, ...input } = p;
+  return stateless((api) => api.buildTimeMap(input, silence));
+};
+
+// V6.3 (P236a): the transcript as the voice has it, for the cuts path.
+const heardTranscript = (p: { transcript: Transcript; duration: DurMs; silence: Float32Array }): Promise<Transcript> => {
+  const { silence, ...input } = p;
+  return stateless((api) => api.heardTranscript(input, silence));
+};
+
+const rulesPlanCuts = (p: { transcript: Transcript; events: DetectedEvent[]; duration: DurMs }): Promise<EditPlan> =>
+  stateless((api) => api.rulesPlanCuts(p));
+
+const backfillRulesCuts = (p: { model: EditPlan; rules: EditPlan }): Promise<EditPlan> =>
+  stateless((api) => api.backfillRulesCuts(p.model, p.rules));
+
+const checkAssembly = (p: { parts: Part[]; sourceDuration: DurMs }): Promise<AssemblyCheck> =>
+  stateless((api) => api.checkAssembly(p.parts, p.sourceDuration));
+
+const planPartFiles = (p: { assembly: Assembly; handle: DurMs }): Promise<SourceSpan[]> =>
+  stateless((api) => api.planPartFiles(p.assembly, p.handle));
+
+const shortClipInfo = (p: { source: SourceInfo; assembly: Assembly }): Promise<ClipInfo> =>
+  stateless((api) => api.shortClipInfo(p.source, p.assembly));
+
+/**
+ * This worker's state, as the two job files reach it (v4implementation
+ * D-150). Exported for `render.worker.test.ts` (V6.3), which reads the open
+ * session's media; nothing in the app imports a worker file.
+ */
+export const worker: WorkerState = {
   opened,
   open: () => open,
   scene: () => scene,
@@ -288,6 +430,16 @@ const handlers: Handlers<RenderWorkerApi> = {
   // V6.2 (TE-30): a development build's check; a production build folds
   // `DEV_FAULTS` to false and keeps neither the check nor its file.
   devImageCheck: () => (DEV_FAULTS ? imageCheck() : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
+  validateClip,
+  buildTimeMap,
+  heardTranscript,
+  rulesPlanCuts,
+  backfillRulesCuts,
+  checkAssembly,
+  planPartFiles,
+  shortClipInfo,
+  // V6.3 (D-515, P231): a development build's read of the last export's stage times.
+  devExportStages: () => (DEV_FAULTS ? Promise.resolve(lastExportStages()) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
 };
 
 serveWorker(handlers, {

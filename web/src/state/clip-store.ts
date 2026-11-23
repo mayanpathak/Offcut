@@ -21,6 +21,7 @@ import type {
   Transcript,
 } from "../gen/domain";
 import type { AppFailure, FeedLine, PlanExtras, SceneChunk } from "../workers/protocol";
+import type { AppliedCut } from "../workers/protocol";
 import { clear as clearHistory } from "./history";
 import { CLIP_MACHINE, type ClipEvent, type ClipStatus } from "./machines/clip-machine";
 import { transition } from "./machines/transition";
@@ -75,6 +76,27 @@ export type ClipState = {
   edit: EditState;
   /** The lines of the processing feed, in the order they came. */
   feed: readonly FeedLine[];
+  /**
+   * V6.3 (v6.3implementation D-521, known issue 8): this run asked for an AI
+   * plan, and whether the answer is back. Absent when no plan was asked for
+   * (switch off, signed out, a stored plan), so the card shows its four steps.
+   * Not a feed line: every feed line is drawn as a chip. Each run starts
+   * without it (`acceptedFields` builds from `empty()`).
+   */
+  planning?: "asking" | "answered";
+  /**
+   * V6.3 (§12.6, P234): the clip is a short. Its run starts again from its
+   * record and part files (`prepare-short.ts`' `restartShort`), never from a
+   * source file of its own; kept across a retry, as the clip's id is.
+   */
+  short?: true;
+  /**
+   * V6.3 (D-545, §12.7): with cuts on, the silence profile of `out48` (kept in
+   * memory, never stored) and the cuts the map applied, from the last build
+   * of the map. Absent with cuts off. V6.3 (P237): `known`, every cut as it
+   * removed when last applied (a restored one too), for the cuts list.
+   */
+  cuts?: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[] };
   reject?: RouteReject;
   failure?: AppFailure;
   /**
@@ -148,6 +170,69 @@ export function begin(clipId: ClipId, source: ClipSource): void {
   clearHistory();
 }
 
+/** V6.3 (§12.7): the silence profile and the applied cuts of the map just built. */
+export function setCuts(cuts: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[] }): void {
+  useClipStore.setState({ cuts });
+}
+
+/**
+ * V6.3 (D-516, P236): the map a review change built again, with the cuts it
+ * applied; the silence profile stays the one the pipeline measured. The
+ * clip's state does not change.
+ */
+export function setCutMap(timeMap: TimeMap, applied: readonly AppliedCut[]): void {
+  useClipStore.setState((current) =>
+    current.cuts === undefined
+      ? { timeMap }
+      : { timeMap, cuts: { ...current.cuts, applied, known: knownCuts(current.cuts.known ?? current.cuts.applied, applied) } },
+  );
+}
+
+/** V6.3 (P237): `known` with `applied` in, by key, the latest span winning; in recording order. */
+export function knownCuts(known: readonly AppliedCut[], applied: readonly AppliedCut[]): AppliedCut[] {
+  const byKey = new Map(known.map((cut) => [cut.key, cut]));
+  for (const cut of applied) {
+    byKey.set(cut.key, cut);
+  }
+  return [...byKey.values()].sort((a, b) => a.removed.start - b.removed.start);
+}
+
+/**
+ * V6.3 (P237): where the recording's time `t` plays in `timeMap`'s program;
+ * a time the map removed plays at the join after it.
+ */
+export function programAt(timeMap: TimeMap, t: number): number {
+  let out = 0;
+  for (const s of timeMap.segments) {
+    if (s.kind === "hold") {
+      out += s.dur;
+      continue;
+    }
+    if (t < s.src.start) {
+      return out;
+    }
+    if (t < s.src.end) {
+      return out + (t - s.src.start);
+    }
+    out += s.src.end - s.src.start;
+  }
+  return out;
+}
+
+/**
+ * V6.3 (D-516, P236): how long the program plays, in milliseconds: its
+ * segments end to end, each source span for its length and each hold for its
+ * own. The identity map's is the clip's duration.
+ */
+export function programLength(timeMap: TimeMap): number {
+  return timeMap.segments.reduce((sum, s) => sum + (s.kind === "source" ? s.src.end - s.src.start : s.dur), 0);
+}
+
+/** V6.3 (P234): the clip in work is a short (`prepare-short.ts`). */
+export function markShort(): void {
+  useClipStore.setState({ short: true });
+}
+
 /** importing → accepted */
 export function accepted(info: ClipInfo): void {
   apply("accept", (current) => ({ ...settled(current), clipInfo: info }));
@@ -156,6 +241,13 @@ export function accepted(info: ClipInfo): void {
 /** importing → rejected: the clip cannot be used, and why. */
 export function rejected(reason: RouteReject): void {
   apply("reject", (current) => ({ ...settled(current), reject: reason }));
+}
+
+/** While processing: a plan request went out (`asking`) or came back in any way (`answered`), D-521. */
+export function planningEdit(planning: "asking" | "answered"): void {
+  if (useClipStore.getState().status === "processing") {
+    useClipStore.setState({ planning });
+  }
 }
 
 /** importing | processing → failed */
@@ -178,6 +270,7 @@ function acceptedFields(current: Fields): Fields {
     ...(clipId === undefined ? {} : { clipId }),
     ...(source === undefined ? {} : { source }),
     ...(clipInfo === undefined ? {} : { clipInfo }),
+    ...(current.short === undefined ? {} : { short: current.short }),
     edit: current.edit,
   };
 }

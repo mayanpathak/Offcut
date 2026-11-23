@@ -28,10 +28,12 @@ pub mod theme;
 mod video;
 pub mod watermark;
 
-use offcut_plan::ValidPlan;
+use offcut_plan::timemap::{AppliedCut, CutKind};
+use offcut_plan::{ValidItem, ValidPlan};
 use offcut_types::{
     ChangeSummary, ClipInfo, DurMs, EditState, EmphasisSize, EventId, EventParams, ExportProfile,
-    OUTPUT_FPS, OutMs, SrcPos, TimeMap, Transcript, VoiceMode, WordIdx, WordRange,
+    OUTPUT_FPS, OutMs, OutSpan, Span, SrcPos, TimeMap, TimeMs, Transcript, VoiceMode, WordIdx,
+    WordRange,
 };
 use thiserror::Error;
 
@@ -46,6 +48,8 @@ pub use crate::hit::Hit;
 pub use crate::images::ImageSet;
 use crate::styles::StyleSpec;
 pub use crate::theme::{FontRole, Role, Theme};
+// V6.3 (D-552): the jump-cut zoom, for the tests of the joins.
+pub use crate::video::JUMP_ZOOM;
 
 /// Why a scene cannot be built. All are `E_INTERNAL` to the caller: the fonts
 /// are part of the program, and the time map is the program's own.
@@ -101,6 +105,12 @@ pub struct Scene {
     /// V6.2 (P211a, D-505): whether the program's voice is the clean chain's;
     /// with Voice cleanup off it is only levelled (D-487).
     voice_cleaned: bool,
+    /// V6.3 (D-542): the recording's length, for `time_removed`.
+    clip_duration: DurMs,
+    /// V6.3 (D-542): the applied `Gap` cuts (`with_applied_cuts`).
+    pauses_shortened: u32,
+    /// V6.3 (D-552, TS §44.3): a short's join points, on program time.
+    join_points: Vec<OutMs>,
 }
 
 pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
@@ -140,8 +150,11 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         .filter(|word| words.iter().any(|caption| caption.word == *word))
         .collect();
     let look = (&style, theme, fonts);
-    let mut chunks = captions::chunk_punched(&words, sentences, look, block, &punches)?;
+    // V6.3 (P223): a join is a hard break, and no page is shown across one.
+    let joins = map.joins();
+    let mut chunks = captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?;
     readability::hold_for_reading(&mut chunks, OutMs::new(map.out_duration().get()));
+    captions::keep_within_joins(&mut chunks, &joins);
 
     let mut tracks = Vec::new();
     let mut emphasis = captions_draw::Emphasis {
@@ -154,7 +167,10 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         if !shown(&item.id) {
             continue;
         }
-        let span = map.out_span(item.span).ok_or(SceneError::TimeMap)?;
+        // V6.3 (P223): an item whose words a cut removed is not drawn.
+        let Some(span) = program_span(item, input.transcript, map)? else {
+            continue;
+        };
         let (when, t) = ((span, event_zone), input.transcript);
         let Some(mut track) = events::layout(item, when, t, map, &style, theme, fonts)? else {
             continue;
@@ -221,7 +237,8 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
     let scale = width as f32 / safe_area::CANVAS_WIDTH;
     Ok(Scene {
         time_map: map.clone(),
-        video: video_track(crop, &input, map, &tracks),
+        // V6.3 (D-552): the jump-cut zoom at the map's joins (none on the identity map).
+        video: video_track(crop, &input, map, &tracks).with_jumps(map.joins()),
         canvas: (width as f32, height as f32),
         scale,
         style,
@@ -242,7 +259,55 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         tracks,
         watermark,
         voice_cleaned: input.edit.enhance.voice == VoiceMode::Clean,
+        clip_duration: input.clip.duration,
+        pauses_shortened: 0,
+        join_points: Vec::new(),
     })
+}
+
+/// V6.3 (P223, plan §10): `item`'s span in program time, mapped once. When
+/// both ends are played, the span as mapped. On a cut map, an end that is not
+/// played is replaced by the nearest end of a played anchor word; an item
+/// with no played anchor word is not drawn (`None`). On the identity map an
+/// unplayed span is the error it always was (D-164). V6.3 (P236a, CP2b-7):
+/// on a cut map the span keeps its recorded length from where it starts.
+fn program_span(
+    item: &ValidItem,
+    t: &Transcript,
+    map: &TimeMap,
+) -> Result<Option<OutSpan>, SceneError> {
+    if map.is_identity() {
+        return map.out_span(item.span).map(Some).ok_or(SceneError::TimeMap);
+    }
+    // V6.3 (P236a, the founder's CP 2b answer CP2b-7): on a cut map an item
+    // keeps its full time: it lasts as long as it does in the recording from
+    // where it starts, carried over any join, never past the program's end.
+    let full_time = |start: OutMs| {
+        let length = item.span.end.get().saturating_sub(item.span.start.get());
+        let end = start
+            .get()
+            .saturating_add(length)
+            .min(map.out_duration().get());
+        OutSpan::new(start, OutMs::new(end))
+    };
+    if let Some(span) = map.out_span(item.span) {
+        return Ok(full_time(span.start).or(Some(span)));
+    }
+    let anchors = item.anchors.start.get()..item.anchors.end.get();
+    let played: Vec<OutSpan> = anchors
+        .filter_map(|i| t.words.get(i as usize))
+        .filter_map(|word| {
+            map.out_span(Span {
+                start: word.start_ms,
+                end: word.end_ms.max(word.start_ms),
+            })
+        })
+        .collect();
+    let (Some(first), Some(last)) = (played.first(), played.last()) else {
+        return Ok(None);
+    };
+    let start = map.to_out(item.span.start).unwrap_or(first.start);
+    Ok(full_time(start).or(OutSpan::new(first.start, last.end)))
 }
 
 /// The chunk that shows `word`, and the word's glyph box in it.
@@ -419,8 +484,71 @@ impl Scene {
     pub fn summary(&self) -> ChangeSummary {
         ChangeSummary {
             voice_cleaned: self.voice_cleaned,
+            // V6.3 (D-542): what the cuts did; zero on the identity map.
+            pauses_shortened: self.pauses_shortened,
+            time_removed: self.time_removed(),
             ..summary::change_summary(&self.tracks)
         }
+    }
+
+    /// V6.3 (D-542, P223): the scene with the cuts the map applied, as
+    /// `offcut-plan::timemap::build` reported them: `summary()` counts the
+    /// applied `Gap` cuts as pauses shortened. Nothing drawn changes.
+    #[must_use]
+    pub fn with_applied_cuts(mut self, applied: &[AppliedCut]) -> Scene {
+        let gaps = applied
+            .iter()
+            .filter(|cut| cut.kind == CutKind::Gap)
+            .count();
+        self.pauses_shortened = u32::try_from(gaps).unwrap_or(u32::MAX);
+        self
+    }
+
+    /// V6.3 (D-552, TS §44.3, P224): the scene with an `Assembly`'s joins
+    /// (`Assembly::joins`, on the virtual clip's recording clock): each one
+    /// the map plays is a join point at its program time, and the jump-cut
+    /// zoom alternates at the map's joins and these together. None for
+    /// `Assembly::whole`, and the scene is unchanged.
+    #[must_use]
+    pub fn with_join_points(mut self, joins: &[TimeMs]) -> Scene {
+        let mut points: Vec<OutMs> = joins
+            .iter()
+            .filter_map(|join| self.time_map.to_out(*join))
+            .collect();
+        points.sort_unstable();
+        points.dedup();
+        let mut jumps = self.time_map.joins();
+        jumps.extend(points.iter().copied());
+        self.video = self.video.with_jumps(jumps);
+        self.join_points = points;
+        self
+    }
+
+    /// V6.3 (P224): the program times where the map joins two kept parts.
+    pub fn joins(&self) -> Vec<OutMs> {
+        self.time_map.joins()
+    }
+
+    /// V6.3 (P224): a short's join points, on program time; empty for a
+    /// dropped clip.
+    pub fn join_points(&self) -> &[OutMs] {
+        &self.join_points
+    }
+
+    /// V6.3 (D-552): the jump-cut zoom at `t` (1.0 or `JUMP_ZOOM`), before
+    /// the camera and the plan's zooms.
+    pub fn jump_at(&self, t: OutMs) -> f32 {
+        self.video.jump_at(t)
+    }
+
+    /// V6.3 (D-542): the recording's length less the program's; zero on the
+    /// identity map, whatever its length.
+    fn time_removed(&self) -> DurMs {
+        if self.time_map.is_identity() {
+            return DurMs::new(0);
+        }
+        let program = self.time_map.out_duration().get();
+        DurMs::new(self.clip_duration.get().saturating_sub(program))
     }
 }
 
@@ -961,15 +1089,39 @@ mod tests {
     }
 
     #[test]
-    fn an_item_the_program_does_not_play_is_an_error() {
+    fn an_item_the_program_does_not_play_is_not_drawn() {
         // A map made by hand (D-164: in tests only) that leaves out 1,000 to
         // 1,500 ms of the recording, where the first number is said.
+        // V6.3 (P223, plan §10; founder B3-Q12): an item whose anchors are
+        // all removed is not drawn, and its word is not captioned.
         let cut: TimeMap = serde_json::from_str(
             r#"{"segments":[{"kind":"source","src":{"start":0,"end":1000}},{"kind":"source","src":{"start":1500,"end":10000}}]}"#,
         )
         .unwrap();
-        let result = busy_with(&EditState::default(), &cut);
-        assert_eq!(result.err(), Some(SceneError::TimeMap));
+        let scene = busy_with(&EditState::default(), &cut).unwrap();
+        let identity = busy_with(
+            &EditState::default(),
+            &TimeMap::identity(DurMs::new(10_000)),
+        )
+        .unwrap();
+        let numbers = |scene: &Scene| {
+            let reveals = scene.tracks.iter();
+            reveals
+                .filter(|track| matches!(track, EventTrack::NumberReveal(_)))
+                .count()
+        };
+        assert_eq!(numbers(&scene) + 1, numbers(&identity));
+        let three = WordIdx::new(2);
+        let captioned = |scene: &Scene| {
+            let mut words = scene.chunks.iter().flat_map(|chunk| chunk.words.iter());
+            words.any(|word| word.word == three)
+        };
+        assert!(captioned(&identity) && !captioned(&scene));
+        assert_eq!(
+            identity.tracks.len(),
+            scene.tracks.len() + 1,
+            "only the removed number is not drawn"
+        );
     }
 
     #[test]
@@ -1005,6 +1157,54 @@ mod tests {
         };
         let ranges = busy_with(&hidden, &identity).unwrap().chunk_ranges();
         assert_eq!(ranges[0].0.start, WordIdx::new(1));
+    }
+
+    /// V6.3 (P236a, the founder's CP 2b answer CP2b-7): an item over two
+    /// words with a pause between them, the pause cut, keeps its full time.
+    #[test]
+    fn on_a_cut_map_an_item_keeps_its_full_time_across_a_join() {
+        let t = transcript(&[
+            word("three", 1_000, 1_300),
+            word("thousand", 2_600, 3_000),
+            word("hours.", 3_050, 3_400),
+        ]);
+        let mut event = number_event(
+            Quantity {
+                value: 3_000.0,
+                unit: Unit::None,
+                display: "3,000".to_owned(),
+            },
+            0,
+            1_000,
+            3_000,
+        );
+        event.anchors.end = WordIdx::new(2);
+        let plan = plan(&t, &[event]);
+        let item = &plan.items()[0];
+        assert_eq!((item.span.start.get(), item.span.end.get()), (1_000, 3_000));
+        let identity = TimeMap::identity(DurMs::new(5_000));
+        let on = |map: &TimeMap| {
+            program_span(item, &t, map)
+                .unwrap()
+                .map(|s| (s.start.get(), s.end.get()))
+        };
+        assert_eq!(on(&identity), Some((1_000, 3_000)));
+        // The pause's middle (1,500-2,400) removed: the item still lasts 2 s,
+        // over the join, where it would have lasted 1.1 s.
+        // Maps as the page sends them (read through `TimeMap`'s checks); only
+        // `timemap::build` makes one in the product.
+        let map_of = |spans: &[(u32, u32)]| -> TimeMap {
+            let segments: Vec<serde_json::Value> = spans
+                .iter()
+                .map(|(s, e)| serde_json::json!({ "kind": "source", "src": { "start": s, "end": e } }))
+                .collect();
+            serde_json::from_value(serde_json::json!({ "segments": segments })).unwrap()
+        };
+        let cut = map_of(&[(0, 1_500), (2_400, 5_000)]);
+        assert_eq!(on(&cut), Some((1_000, 3_000)));
+        // Never past the program's end (1,900 ms here).
+        let late = map_of(&[(0, 1_200), (2_500, 3_200)]);
+        assert_eq!(on(&late), Some((1_000, 1_900)));
     }
 
     #[test]

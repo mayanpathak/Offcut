@@ -10,11 +10,24 @@
 import { type FeatureFlags, FEATURES } from "../config/features";
 import type { PlanOutcome } from "../gen/api";
 import type { EditPlan, ErrorCode, EventKind, PlanItem } from "../gen/domain";
-import { useClipStore } from "../state/clip-store";
+import { type ClipState, useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { useUiStore } from "../state/ui-store";
-import { crashWorker, failEncoderAt, failNextSetScene, hangWorker, imageCheck, startAsV5, videoMirror } from "../usecases/dev-faults";
+import { crashWorker, exportStages, failEncoderAt, failNextSetScene, hangWorker, imageCheck, startAsV5, videoMirror } from "../usecases/dev-faults";
 import { wordAt } from "../usecases/replace-all";
+// V6.3 (D-548, P233): the short's development driver.
+import type { Part } from "../gen/domain";
+import { makeShort } from "../usecases/prepare-short";
+// V6.3 (F-10): the cuts path's hooks.
+import { restoreAllCuts, startWithoutCuts } from "../usecases/dev-faults";
+// V6.3 (P234): the short's id, made the one way the page makes one.
+import type { ClipId } from "../gen/domain";
+import { newClipId } from "../usecases/import-clip";
+// V6.3 (D-516, P236): one cut restored, for checkpoint 2b.
+import type { CutKey } from "../gen/domain";
+import { restoreCut } from "../usecases/edit-cuts";
+// V6.3 (P238): the clip's map, for the specs that compare an export with it.
+import type { TimeMap } from "../gen/domain";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -66,10 +79,28 @@ export type DevHooks = {
    * as its start and the AI plan switch off, for `flags-identity.spec.ts`.
    */
   startAsV5(): Promise<void>;
+  /**
+   * V6.3 (D-548, P233): the clip on screen, ready, becomes the source of a
+   * short of `parts` (source spans, in play order), copied into part files
+   * and made ready as a new clip. Resolves with the short's id.
+   */
+  makeShort(parts: Part[]): Promise<ClipId>;
+  /** V6.3 (F-10 A, DC-22): the next clip takes the whole cuts path off and keeps Enhance's defaults. */
+  startWithoutCuts(): Promise<void>;
+  /** V6.3 (F-10): every cut the map applied restored, as one review change (P238's case 3). */
+  restoreAllCuts(): Promise<void>;
+  /** V6.3 (D-516, P236): the cuts the clip's map applies now; `[]` off the cuts path. */
+  appliedCuts(): NonNullable<ClipState["cuts"]>["applied"];
+  /** V6.3 (D-516, P236): the cut `key` restored, as "Keep this" does: one review change. */
+  restoreCut(key: CutKey): Promise<void>;
+  /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only. */
+  exportStages(): ReturnType<typeof exportStages>;
   /** V6.2 (P209): the main video's `src` at `at` ms and the clip's crop; `null` before a scene. */
   videoMirror(at: number): ReturnType<typeof videoMirror>;
   /** V6.2 (P209): the clip's program audio at these sample indexes, as the preview plays it; `[]` without a clip. */
   programSamples(at: number[]): number[];
+  /** V6.3 (P238): the clip's time map as the preview and the export use it; `null` before one is built. */
+  timeMap(): TimeMap | null;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -160,11 +191,18 @@ export function installDevHooks(): void {
       useClipStore.setState({ planFallback: why });
     },
     imageCheck,
+    exportStages,
+    makeShort: (parts) => makeShort(parts, newClipId()),
+    startWithoutCuts,
+    restoreAllCuts,
+    appliedCuts: () => useClipStore.getState().cuts?.applied ?? [],
+    restoreCut,
     startAsV5,
     videoMirror,
     programSamples: (at) => {
       const { prog48 } = useClipStore.getState();
       return prog48 === null ? [] : at.map((i) => prog48[i] ?? Number.NaN);
     },
+    timeMap: () => useClipStore.getState().timeMap ?? null,
   };
 }

@@ -20,6 +20,7 @@ use thiserror::Error;
 use crate::catalog::{CAPTION_ZONE, CATALOG_VERSION, spec};
 use crate::config::PlanConfig;
 use crate::resolve::effective_tokens;
+use crate::validate_cuts::ValidCut;
 use crate::validate_params::check_item;
 
 /// How long after its last word a visual of the event zone still holds it
@@ -34,6 +35,8 @@ pub struct ValidPlan {
     source: PlanSource,
     items: Vec<ValidItem>,
     extras: ValidExtras,
+    /// V6.3 (D-543): ascending by `removes.start`; empty unless `validate_clip` made it.
+    cuts: Vec<ValidCut>,
 }
 
 /// The text extras that passed D-454, for the panel and the post (V6.2).
@@ -61,6 +64,17 @@ impl ValidPlan {
     /// The extras that passed (D-454); empty for a plan of the rules.
     pub fn extras(&self) -> &ValidExtras {
         &self.extras
+    }
+
+    /// The cuts V-7 kept, ascending by `removes.start` (D-543); always empty
+    /// from `validate`, which has no duration to judge a cut by (D-544).
+    pub fn cuts(&self) -> &[ValidCut] {
+        &self.cuts
+    }
+
+    /// `validate_clip` only: the plan with the cuts V-7 kept.
+    pub(crate) fn with_cuts(self, cuts: Vec<ValidCut>) -> ValidPlan {
+        ValidPlan { cuts, ..self }
     }
 }
 
@@ -188,6 +202,7 @@ pub fn validate(
             source,
             items: kept,
             extras,
+            cuts: Vec::new(),
         },
         dropped,
     ))

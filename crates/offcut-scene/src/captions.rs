@@ -84,7 +84,8 @@ impl Chunk {
 /// transcribed, no word that was edited to nothing, and one word carrying
 /// the display of a number in place of the words it was spoken in. A number
 /// with an edited word in it is shown as its words. A word with no program
-/// time is not shown.
+/// time is not shown. V6.3 (P223): so a word a cut removed is not shown, and
+/// a number said across a join is shown as its words.
 pub fn words(
     transcript: &Transcript,
     edits: &BTreeMap<WordIdx, String>,
@@ -109,11 +110,13 @@ pub fn words(
                 .words
                 .get(end.saturating_sub(1) as usize)
                 .unwrap_or(first);
-            let display = &number.quantity.display;
             let times = (first.start_ms, last.end_ms);
-            push(&mut out, (display, true), times, index, map);
-            index = end;
-            continue;
+            if !across_a_join(map, times) {
+                let display = &number.quantity.display;
+                push(&mut out, (display, true), times, index, map);
+                index = end;
+                continue;
+            }
         }
         if let Some(word) = first {
             let text = edits.get(&WordIdx::new(index)).unwrap_or(&word.text);
@@ -123,6 +126,22 @@ pub fn words(
         index = index.saturating_add(1);
     }
     out
+}
+
+/// V6.3 (P223): whether the speech from `start` to `end` is not played as
+/// one stretch: the map removed part of it. On the identity map, never.
+fn across_a_join(map: &TimeMap, (start, end): (TimeMs, TimeMs)) -> bool {
+    let spoken = Span {
+        start,
+        end: end.max(start),
+    };
+    match map.out_span(spoken) {
+        Some(shown) => {
+            let played = shown.end.get().saturating_sub(shown.start.get());
+            played != spoken.end.get().saturating_sub(spoken.start.get())
+        }
+        None => !map.is_identity(),
+    }
 }
 
 /// Whether `text` reads as the captions show a number: `parse_quantity`
@@ -257,10 +276,28 @@ pub fn chunk(
 pub fn chunk_punched(
     words: &[CaptionWord],
     sentences: &[Sentence],
-    (style, theme, fonts): (&StyleSpec, &Theme, &FontSet),
+    look: (&StyleSpec, &Theme, &FontSet),
     block: Rect,
     punches: &[WordIdx],
 ) -> Result<Vec<Chunk>, SceneError> {
+    chunk_at_joins(words, sentences, look, block, (punches, &[]))
+}
+
+/// `chunk_punched`, with the program's `joins` (V6.3, P223): a join between
+/// two words is a hard break, so no chunk holds words from both sides of a
+/// cut. With no join it is `chunk_punched`, chunk for chunk.
+pub fn chunk_at_joins(
+    words: &[CaptionWord],
+    sentences: &[Sentence],
+    (style, theme, fonts): (&StyleSpec, &Theme, &FontSet),
+    block: Rect,
+    (punches, joins): (&[WordIdx], &[OutMs]),
+) -> Result<Vec<Chunk>, SceneError> {
+    let joined = |prev: &CaptionWord, next: &CaptionWord| {
+        joins
+            .iter()
+            .any(|join| prev.end <= *join && *join <= next.start)
+    };
     let punch = |word: &CaptionWord| punches.contains(&word.word);
     let limits = Limits {
         per_line: style.max_chars_per_line.max(1),
@@ -290,6 +327,7 @@ pub fn chunk_punched(
                     || to - from >= MAX_SEGMENT_WORDS
                     || punch(prev.word)
                     || punch(next.word)
+                    || joined(prev.word, next.word)
             }
             _ => true,
         };
@@ -329,6 +367,12 @@ pub fn chunk_punched(
         // last, and never while the chunk before it is still shown. The
         // chunk before stays at least until its own last word has ended.
         let mut start = first.word.start.get().saturating_sub(CHUNK_LEAD_MS);
+        // V6.3 (P223): never before the join before its first word, so the
+        // chunk before is handed over at the join, not before it.
+        let join_before = joins.iter().filter(|join| **join <= first.word.start).max();
+        if let Some(join) = join_before {
+            start = start.max(join.get());
+        }
         if let Some(before) = chunks.last_mut() {
             let last_word_end = before.words.last().map_or(0, |word| word.end.get());
             let hand_over = start.max(last_word_end).min(before.show.end.get());
@@ -451,6 +495,31 @@ fn punch_line(
         width,
         scale,
     })
+}
+
+/// V6.3 (P223): each chunk shown only between the joins around its words,
+/// so a page never straddles a join. A chunk's lead-in starts no earlier
+/// than the join before its first word, and its hold ends no later than the
+/// join after its last. Half-open, as `Chunk::visible_at`: at a join the
+/// page of the words after it shows. With no join, nothing changes.
+pub fn keep_within_joins(chunks: &mut [Chunk], joins: &[OutMs]) {
+    for chunk in chunks.iter_mut() {
+        let (Some(first), Some(last)) = (chunk.words.first(), chunk.words.last()) else {
+            continue;
+        };
+        let (from, until) = (first.start, last.end);
+        let before = joins.iter().filter(|join| **join <= from).max();
+        let after = joins.iter().filter(|join| **join >= until).min();
+        if let Some(before) = before {
+            chunk.show.start = chunk.show.start.max(*before);
+        }
+        if let Some(after) = after {
+            chunk.show.end = chunk.show.end.min(*after);
+        }
+        if chunk.show.end < chunk.show.start {
+            chunk.show.end = chunk.show.start;
+        }
+    }
 }
 
 #[cfg(test)]

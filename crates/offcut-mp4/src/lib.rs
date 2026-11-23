@@ -5,12 +5,17 @@
 pub mod boxes;
 pub mod colr;
 pub mod demux;
+// V6.3 (P233a): the decoder configuration, `avcC` or `hvcC`.
+pub mod decoder_config;
 mod edit_list;
 pub mod hevc;
 pub mod mux;
 mod mux_boxes;
 pub mod probe;
 pub mod reader;
+// V6.3 (P227, D-512): a source's range copied without re-encoding.
+pub mod remux;
+mod remux_boxes;
 pub mod route;
 pub mod sample_table;
 pub mod sps;

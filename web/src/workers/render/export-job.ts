@@ -20,6 +20,14 @@ import type {
 import { move, paths } from "../../persistence/opfs";
 import type { RenderApi, RenderSession } from "../../wasm/load-render";
 import type { FailureStage, StageTiming } from "../protocol";
+// V6.3 (P229b, DC-5): the applied cuts a scene keeps beside its map.
+import type { AppliedCut } from "../protocol";
+// V6.3 (P231, D-515): the export's stage times, local only.
+import type { ExportStageTimes } from "../protocol";
+// V6.3 (P230): where the frames are read from.
+import type { PartDemuxer } from "../../wasm/load-render";
+import type { Join } from "./source-position";
+import type { SourceMediaReader } from "./video-source";
 import { CANCELLED, type JobContext, WorkerFailure } from "../rpc-worker";
 import { runExport } from "./export-loop";
 import { OpfsSink } from "./opfs-sink";
@@ -27,6 +35,14 @@ import { previewProfile } from "./preview-job";
 import type { VideoSource } from "./video-source";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
+
+/** V6.3 (D-515, P231): the stage times of the last export this worker encoded; local only (`devExportStages`). */
+let lastStages: ExportStageTimes | null = null;
+
+/** V6.3 (D-515): what `devExportStages` answers. */
+export function lastExportStages(): ExportStageTimes | null {
+  return lastStages;
+}
 
 // The clip that is open, from `openSession` to `closeSession` (TS §14.3).
 export type Session = {
@@ -40,10 +56,23 @@ export type Session = {
   detection?: { transcript: Transcript; prosody: Prosody; events: DetectedEvent[] };
   /** The preview draws at 360 x 640 for the rest of this clip (D-149). */
   downscaled?: boolean;
+  /** V6.3 (§12.3, P230): where every source of this clip reads its frames (`source-position.ts`). */
+  media: SourceMediaReader;
+  /** V6.3 (D-514): the scene's joins as the recording sees them, made again at every `setScene`. */
+  joins: Join[];
+  /** V6.3 (P230): a short's other part files, open, by path; their handles are closed with the session. */
+  parts: Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>;
 };
 
 /** What the scene was last built from, without its profile: the export switches to it and back. */
-export type SceneState = { transcript: Transcript; plan: EditPlan; edit: EditState; timeMap: TimeMap };
+export type SceneState = {
+  transcript: Transcript;
+  plan: EditPlan;
+  edit: EditState;
+  timeMap: TimeMap;
+  /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent for a V5 scene. */
+  appliedCuts?: AppliedCut[];
+};
 
 /** The render worker's state as its job files see it. `render.worker.ts` owns it. */
 export type WorkerState = {
@@ -119,6 +148,9 @@ async function writeExport(
       ctx.progress({ stage: "mux", done: 0, total: 1 });
     },
     isCancelled: () => ctx.isCancelled(),
+    onStages: (stages) => {
+      lastStages = stages;
+    },
   });
   if ("cancelled" in result) {
     return CANCELLED;

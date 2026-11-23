@@ -5,6 +5,7 @@
 //! there is no music, and anything else is refused (D-164).
 
 pub use offcut_types::VoiceMode;
+use offcut_types::{CUT_XFADE, Segment, Span};
 use offcut_types::{Lufs, OutSpan, TimeMap};
 
 use crate::DspError;
@@ -64,6 +65,84 @@ pub fn assemble(
         samples: out48.to_vec(),
         loudness,
     })
+}
+
+/// V6.3 (v6.3 plan §9, D-510): the program on a map with cuts. On the
+/// identity map it is `assemble`, unchanged. On a map of `Source` segments
+/// only, the kept spans of `out48` are laid end to end, and each join is an
+/// equal-power cross-fade of `CUT_XFADE` centred on it whose extra half on
+/// each side is removed audio: the outgoing span plays d/2 past its end, the
+/// incoming one starts d/2 before its start. `samples.len()` is
+/// `out_duration × 48` exactly (missing samples past `out48`'s end read 0).
+/// A `Hold` (V6.6) or music (V6.7) is `Unsupported`.
+///
+/// Why not `assemble` itself: `program_identity.rs` (frozen, §2.7) holds
+/// `assemble` to refusing every map that is not the identity, and no row of
+/// TS §41 lets that proof change; a new entry point leaves it as it is, as
+/// D-544 did for `validate`.
+pub fn assemble_cuts(
+    out48: &[f32],
+    map: &TimeMap,
+    speech: &[OutSpan],
+    music: Option<MusicInput<'_>>,
+    cfg: &ProgramConfig,
+) -> Result<ProgramAudio, DspError> {
+    if map.is_identity() || music.is_some() {
+        return assemble(out48, map, speech, music, cfg);
+    }
+    if out48.is_empty() {
+        return Err(DspError::Empty);
+    }
+    let mut spans = Vec::with_capacity(map.segments().len());
+    for segment in map.segments() {
+        match segment {
+            Segment::Source { src } => spans.push(*src),
+            Segment::Hold { .. } => return Err(DspError::Unsupported),
+        }
+    }
+    let samples = splice(out48, &spans);
+    let loudness = integrated(&samples).unwrap_or(ChainConfig::default().absolute_silence);
+    Ok(ProgramAudio { samples, loudness })
+}
+
+/// Samples per millisecond at 48 kHz.
+const PER_MS: usize = 48;
+
+/// The kept `spans` (ascending, recording time) end to end, an equal-power
+/// cross-fade of `CUT_XFADE` centred on every join (D-510).
+fn splice(out48: &[f32], spans: &[Span]) -> Vec<f32> {
+    let at = |i: usize| out48.get(i).copied().unwrap_or(0.0);
+    let half = CUT_XFADE.get() as usize * PER_MS / 2;
+    // 1. The kept spans laid end to end; each join's program sample and the
+    //    recording samples either side of it.
+    let mut samples = Vec::new();
+    let mut joins = Vec::with_capacity(spans.len());
+    for (n, span) in spans.iter().enumerate() {
+        let start = span.start.get() as usize * PER_MS;
+        let end = span.end.get() as usize * PER_MS;
+        samples.extend((start..end).map(at));
+        if let Some(next) = spans.get(n + 1) {
+            joins.push((samples.len(), end, next.start.get() as usize * PER_MS));
+        }
+    }
+    // 2. Each join's window [join - half, join + half): the outgoing span
+    //    reads on past its end into the removed audio, the incoming one from
+    //    the removed audio before its start; sin/cos gains.
+    for (join, end, next_start) in joins {
+        for i in 0..2 * half {
+            let Some(sample) = (join + i)
+                .checked_sub(half)
+                .and_then(|p| samples.get_mut(p))
+            else {
+                continue;
+            };
+            let outgoing = at((end + i).saturating_sub(half));
+            let incoming = at((next_start + i).saturating_sub(half));
+            let theta = std::f32::consts::FRAC_PI_2 * (i as f32 + 0.5) / (2 * half) as f32;
+            *sample = outgoing * theta.cos() + incoming * theta.sin();
+        }
+    }
+    samples
 }
 
 #[cfg(test)]

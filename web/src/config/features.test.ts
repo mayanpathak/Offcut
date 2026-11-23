@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -20,6 +20,7 @@ describe("feature flags", () => {
       high_res: true,
       ai_plan: false,
       motion: false,
+      cuts: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -27,6 +28,7 @@ describe("feature flags", () => {
       high_res: true,
       ai_plan: false,
       motion: false,
+      cuts: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -38,10 +40,26 @@ describe("feature flags", () => {
       high_res: true,
       ai_plan: true,
       motion: true,
+      cuts: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
     expect(() => featureFlags("ai_plan", "ai_plan")).toThrow("both name ai_plan");
+  });
+
+  // V6.3 (§2.3, DC-21): `cuts` joins, off; `build:e2e:flags` names it with the V6.2 flags.
+  it("V6.3: cuts is a name a build can turn on, alone or with the others", () => {
+    expect(DEFAULTS.cuts).toBe(false);
+    expect(featureFlags("cuts", undefined)).toEqual({ ...DEFAULTS, cuts: true });
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts", undefined)).toEqual({
+      cloud_transcribe: true,
+      long_video: true,
+      high_res: true,
+      ai_plan: true,
+      motion: true,
+      cuts: true,
+    });
+    expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {

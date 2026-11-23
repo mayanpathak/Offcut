@@ -50,7 +50,7 @@ const regenerateWhy = {
 
 /** §12's drafts (P194). `messages.plan`. */
 export const planCopy = {
-  /** `plan.processing`: not shown yet; the wait is inside "Finding visual moments" (V6 CL known issue 8). */
+  /** `plan.processing`: the processing card's fifth step while a plan is asked for (V6.3, D-521; was known issue 8). */
   processing: "Planning the edit",
   fallback,
   /** The signed-out fallback toast's action (P206a, D-501): opens the sign-in dialog over the editor. A draft. */

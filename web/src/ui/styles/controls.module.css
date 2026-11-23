@@ -70,6 +70,19 @@
   white-space: nowrap;
 }
 
+/* V6.3 (P237a, the founder's CP 3 answer): five tabs (Cuts, with `cuts` on)
+   show their icons only on a phone; the label stays for assistive
+   technology. Four tabs are as they were. */
+@media (max-width: 480px) {
+  .tabList[data-count="5"] .tabLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .tab:hover:not([aria-disabled="true"]),
 .tab[aria-selected="true"] {
   color: var(--text);

@@ -11,6 +11,7 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
+use crate::timemap_error::TimeMapError;
 use crate::units::{DurMs, OutMs, OutSpan, Span, TimeMs};
 
 /// One stretch of the program, in program order.
@@ -146,6 +147,50 @@ impl TimeMap {
             out = out.saturating_add(segment.len());
         }
         joins
+    }
+}
+
+/// V6.3 (D-510): the equal-power cross-fade centred on a cut's join, in the
+/// program audio (`offcut-dsp::program::assemble`); a removed span shorter
+/// than this is not applied, and no join lies within half of it of a kept
+/// word (`offcut-plan::timemap::build`, D-511). Assumption, read at CP 1.
+/// V6.3 (P236a, the founder's CP 2b answer CP2b-5): 60 ms, from 20.
+pub const CUT_XFADE: DurMs = DurMs::new(60);
+
+impl TimeMap {
+    /// V6.3 (D-511): a map from its segments, with the deserializer's checks
+    /// (a non-empty list; every `Source` non-empty and starting at or after
+    /// the end of the one before; no empty `Hold`). Called only by
+    /// `offcut-plan::timemap::build` (a grep test there holds it to that).
+    pub fn from_segments(segments: Vec<Segment>) -> Result<TimeMap, TimeMapError> {
+        if segments.is_empty() {
+            return Err(TimeMapError::Empty);
+        }
+        let mut played_until: Option<TimeMs> = None;
+        for segment in &segments {
+            match segment {
+                Segment::Source { src } => {
+                    if src.start >= src.end {
+                        return Err(TimeMapError::EmptySource);
+                    }
+                    if played_until.is_some_and(|until| src.start < until) {
+                        return Err(TimeMapError::OutOfOrder);
+                    }
+                    played_until = Some(src.end);
+                }
+                Segment::Hold { dur, .. } => {
+                    if dur.get() == 0 {
+                        return Err(TimeMapError::EmptyHold);
+                    }
+                }
+            }
+        }
+        Ok(TimeMap { segments })
+    }
+
+    /// V6.3: the segments, in program order.
+    pub fn segments(&self) -> &[Segment] {
+        &self.segments
     }
 }
 

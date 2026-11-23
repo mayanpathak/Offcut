@@ -82,6 +82,20 @@ export function withDroppedItem(): PlanResponse {
   return { ...PLAN_ANSWER, plan: { ...PLAN_ANSWER.plan, items: [...PLAN_ANSWER.plan.items, dropped] } };
 }
 
+/**
+ * V6.3 (P238, F-8 A): the answer to a request that asks for cuts (prompt v3):
+ * the recorded plan with one `Words` cut, "There are" (words 73 and 74),
+ * which the model calls a false start: no item points at those words, and
+ * the map can place both of its joins (D-511 with the whole fade quiet). As
+ * read (P238): on this clip that holds for 3 ranges of up to 5 words and 1
+ * single word of 127; the others are left `NoQuietJoin` (Entry 119).
+ */
+export const MODEL_WORDS_CUT = { start: 73, end: 75 } as const;
+export function withCutsAnswer(): PlanResponse {
+  const cut = { kind: "words", range: MODEL_WORDS_CUT, why: "false_start" } as unknown as PlanResponse["plan"]["cuts"][number];
+  return { ...PLAN_ANSWER, plan: { ...PLAN_ANSWER.plan, cuts: [cut] } };
+}
+
 /** Signed in, the cloud on and answering with `markedAnswer()`, and `/plan` as `plan` says. */
 export function signedInPlan(plan: FakePlan | undefined = { response: PLAN_ANSWER }): FakeApiOptions {
   return {

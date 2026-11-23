@@ -19,6 +19,7 @@ import { messages } from "../src/copy/messages";
 import { installFakeApi } from "./helpers/fake-api";
 import {
   dropFile,
+  ensureModelCached,
   expectAllChecks,
   genFixture,
   NO_GPU,
@@ -40,7 +41,11 @@ async function openApp(page: Page): Promise<void> {
   await expect(page.getByTestId("drop-zone")).toBeVisible({ timeout: 30_000 });
 }
 
-test("a 4K file is taken at import (DC-2)", { tag: NO_GPU }, async ({ page }) => {
+test("a 4K file is taken at import (DC-2)", { tag: NO_GPU }, async ({ page, context }) => {
+  // V6.3 (B5, founder B5-Q11): the model on the device first, so "Cleaning
+  // voice" shows at the import, not after a first-run download (the download
+  // panel takes the feed's place while a clip waits for it).
+  await ensureModelCached(context);
   await openApp(page);
   await dropFile(page, genFixture("rej_4k.mp4"));
   await expect(page.getByTestId("feed").getByText(messages.feed.cleaningVoice)).toBeVisible({ timeout: 30_000 });
@@ -75,7 +80,8 @@ test("a 4K speech clip is processed and exported at 1080 × 1920, passing all 11
       "-c:a", "copy", clip,
     ]);
     // Creator exports at 1080 × 1920 (Free at 720 × 1280).
-    await openClipSignedIn(page, clip, { picked: true, plan: "creator" });
+    // V6.3 (P239a, the founder's CP 4 answer; DC-22): the clip without the cuts path, as `flags-identity` case 2.
+    await openClipSignedIn(page, clip, { picked: true, plan: "creator", before: (p) => p.evaluate(() => (window as unknown as { __offcutDev: { startWithoutCuts(): Promise<void> } }).__offcutDev.startWithoutCuts()) });
     const arriving = page.waitForEvent("download", { timeout: patient(480_000) });
     await page.getByRole("button", { name: messages.export.button, exact: true }).click();
     const download = await arriving;

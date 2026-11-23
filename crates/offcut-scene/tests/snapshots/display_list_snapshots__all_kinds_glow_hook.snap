@@ -64,7 +64,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             66.86719,
-            835.4792
+            336.04166
           ]
         },
         "text": "THE"
@@ -110,7 +110,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             256.1953,
-            835.4792
+            336.04166
           ]
         },
         "text": "EDIT"
@@ -156,7 +156,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             467.34375,
-            835.4792
+            336.04166
           ]
         },
         "text": "THAT"
@@ -202,7 +202,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             719.34375,
-            835.4792
+            336.04166
           ]
         },
         "text": "GAVE"
@@ -238,7 +238,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             62.464844,
-            922.3655
+            422.92795
           ]
         },
         "text": "ME"
@@ -274,7 +274,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             154.60742,
-            922.3655
+            422.92795
           ]
         },
         "text": "MY"
@@ -340,7 +340,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             254.13867,
-            925.25433
+            425.81683
           ]
         },
         "text": "EVENINGS"
@@ -386,7 +386,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             808.2637,
-            922.3655
+            422.92795
           ]
         },
         "text": "BACK"
@@ -428,7 +428,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             66.86719,
-            830.8125
+            331.375
           ]
         },
         "text": "THE"
@@ -474,7 +474,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             256.1953,
-            830.8125
+            331.375
           ]
         },
         "text": "EDIT"
@@ -520,7 +520,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             467.34375,
-            830.8125
+            331.375
           ]
         },
         "text": "THAT"
@@ -566,7 +566,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             719.34375,
-            830.8125
+            331.375
           ]
         },
         "text": "GAVE"
@@ -602,7 +602,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             62.464844,
-            919.47656
+            420.03906
           ]
         },
         "text": "ME"
@@ -638,7 +638,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             154.60742,
-            919.47656
+            420.03906
           ]
         },
         "text": "MY"
@@ -704,7 +704,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             254.13867,
-            919.47656
+            420.03906
           ]
         },
         "text": "EVENINGS"
@@ -750,7 +750,7 @@ expression: "scene.frame_at(OutMs::new(t))"
             0.0,
             1.0,
             808.2637,
-            919.47656
+            420.03906
           ]
         },
         "text": "BACK"

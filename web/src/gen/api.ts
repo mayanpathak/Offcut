@@ -120,7 +120,13 @@ catalog: number, duration: DurMs, words: Array<PlanWord>,
 /**
  * Each sentence's words, in order.
  */
-sentences: Array<WordRange>, };
+sentences: Array<WordRange>,
+/**
+ * V6.3 (D-530, F-8): `true` asks for prompt v3, with cuts; `false`, the
+ * default, is v2. Left out of the body while `false`, so a V6.2 client's
+ * body is unchanged; `deny_unknown_fields` still refuses any other field.
+ */
+cuts?: boolean, };
 
 /**
  * The answer of `POST /plan`: the model's plan as the server read it, not

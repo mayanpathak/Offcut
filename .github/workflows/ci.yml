@@ -352,17 +352,40 @@ jobs:
           sudo apt-get install -y -q mesa-vulkan-drivers
           dpkg -s mesa-vulkan-drivers | grep Version
 
+      # V6.3 (D-522): known issue 11, lavapipe ending a golden frame's test by
+      # a signal (SIGSEGV, exit 139), is run once more; any other failure
+      # fails as before, and so does a second signal.
       - name: cargo test
         env:
           # An unreviewed snapshot fails the job; nothing is written (D-157).
           INSTA_UPDATE: "no"
           CI: "true"
-        run: cargo test --workspace
+        run: |
+          set -u -o pipefail
+          if cargo test --workspace 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"; then
+            exit 0
+          fi
+          if grep -qE 'signal: 11|SIGSEGV|exit code: 139' "$RUNNER_TEMP/cargo-test.log"; then
+            echo "::warning::Known issue 11: a test ended by a signal; cargo test runs once more (D-522)."
+            cargo test --workspace
+          else
+            exit 1
+          fi
 
       # Again, with each golden's similarity and the adapter it was read on in
       # the log: `cargo test` keeps a passing test's output (v4implementation §21.1).
       - name: Golden frames, with their readings
-        run: cargo test -p offcut-render --test golden_frames -- --nocapture
+        run: |
+          set -u -o pipefail
+          if cargo test -p offcut-render --test golden_frames -- --nocapture 2>&1 | tee "$RUNNER_TEMP/golden.log"; then
+            exit 0
+          fi
+          if grep -qE 'signal: 11|SIGSEGV|exit code: 139' "$RUNNER_TEMP/golden.log"; then
+            echo "::warning::Known issue 11: the golden frames ended by a signal; they run once more (D-522)."
+            cargo test -p offcut-render --test golden_frames -- --nocapture
+          else
+            exit 1
+          fi
 
       - name: Keep the frames that differ from their goldens
         if: failure()

@@ -1,6 +1,7 @@
 // The processing card (v4implementation D-188): inside the stage's frame, the
 // four steps in plain words (done ones ticked, the running ones turning, the
-// rest muted), the moments found so far, the line that says where the work
+// rest muted; V6.3, D-521: a fifth, "Planning the edit", while a plan is asked
+// for; the steps live in processing-steps.ts), the moments found so far, the line that says where the work
 // happens, and Cancel. The voice is cleaned while the captions are written,
 // so two steps can run at once. Cancel stops the import or the run (D-152);
 // the cancelled card offers "Process again" and "Start over".
@@ -8,8 +9,7 @@
 import { useEffect, useState } from "react";
 
 import { messages } from "../../copy/messages";
-import type { PipelineStage } from "../../gen/domain";
-import { type ClipState, useClipStore } from "../../state/clip-store";
+import { useClipStore } from "../../state/clip-store";
 import { useUiStore } from "../../state/ui-store";
 import { cancelJob } from "../../usecases/cancel-job";
 import { dismissClip } from "../../usecases/import-clip";
@@ -20,29 +20,9 @@ import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
 import { planFallbackToast } from "./plan-fallback";
 import { ProcessingFeed } from "./ProcessingFeed";
-
-type Step = keyof typeof messages.processing.steps;
-type StepState = "done" | "running" | "waiting";
-
-export const STEPS: readonly Step[] = ["audio", "voice", "captions", "visuals"];
+import { shownSteps, type StepState, stepLabel } from "./processing-steps";
 
 const STEP_CLASS = { done: styles.stepDone, running: styles.stepRunning, waiting: styles.step } as const;
-
-/**
- * Where each step is, from the pipeline's stage and its feed: the audio is
- * ready once the voice is being cleaned; the voice and the captions are done
- * once the visuals are being looked for.
- */
-export function stepStates(stage: PipelineStage | undefined, feed: ClipState["feed"]): Record<Step, StepState> {
-  const voice = feed.some((line) => line.kind === "cleaning_voice");
-  const visuals = stage === "detect_scene";
-  return {
-    audio: voice || stage === "asr" || visuals ? "done" : "running",
-    voice: visuals ? "done" : voice ? "running" : "waiting",
-    captions: visuals ? "done" : stage === "asr" ? "running" : "waiting",
-    visuals: visuals ? "running" : "waiting",
-  };
-}
 
 function StepMark({ state }: { state: StepState }) {
   return (
@@ -139,20 +119,20 @@ export function usePlanFallbackToast(): void {
 export function ProcessingCard({ cancelled }: { cancelled: boolean }) {
   const stage = useClipStore((state) => state.stage);
   const feed = useClipStore((state) => state.feed);
+  const planning = useClipStore((state) => state.planning);
   const importing = useClipStore((state) => state.status === "importing");
   const inCloud = useClipStore((state) => state.asrMode === "cloud");
   if (cancelled) {
     return <Cancelled />;
   }
-  const states = stepStates(stage, feed);
   return (
     <section className={styles.card} aria-busy="true" data-testid="processing">
       <h2 className={styles.cardTitle}>{messages.processing.title}</h2>
       <ol className={styles.steps}>
-        {STEPS.map((step) => (
-          <li key={step} className={STEP_CLASS[states[step]]}>
-            <StepMark state={states[step]} />
-            {messages.processing.steps[step]}
+        {shownSteps(stage, feed, planning).map(({ step, state }) => (
+          <li key={step} className={STEP_CLASS[state]}>
+            <StepMark state={state} />
+            {stepLabel(step)}
           </li>
         ))}
       </ol>

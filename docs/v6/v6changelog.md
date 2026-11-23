@@ -49,7 +49,7 @@ Entries are oldest first. Each states what changed, what differs from the plan, 
 | 4 | **Done in P192 (Entry 54): `requestPlan` makes one attempt (`retry: "none"`), as `transcribeAudio` does; `http.ts` is unchanged.** Was: (P191) `web/src/net/http.ts` reads a 502, 503 or 504 as a waking API and tries again, unless its body's code is in `PROVIDER_FAILURES`. `plan_unavailable` (502, 504) and `plan_invalid` (502) are answers from a running API: `request-plan.ts` must not wait them out as a cold start. Add them to `PROVIDER_FAILURES` with their own `ErrorCode`, or call `/plan` without the waking retry | P192 |
 | 6 | **Done in P193 (Entry 55): (a) `import-clip.ts` clears `plans` behind the flag; (b) a cancelled run sends no `plan_result`.** Was: (P192) Two things the pipeline's wiring must do. (a) `plans-repo.ts`' `clear()` is called where `import-clip.ts` sweeps the clip before (D-40), only with `ai_plan` on, so a past clip's plan does not stay behind. (b) `planFor` reads a cancel by the caller as `unavailable`: `plan_result` is not sent when the run's own signal was aborted, as `transcribe-cloud.ts` does | P193 |
 | 7 | **Done in P194 (Entry 56).** Was: (P193) The plan's interface, with its copy in `copy/plan.ts`: the settings row "AI edit plan" calling `chooseAiPlan` (its help line names DeepSeek, open item 35, wording at CP 3); the "Regenerate plan" control calling `regeneratePlan` and its toast for each reason (`plan.regenerate.failed` for `busy` and `failed`); the fallback line, once, from the clip's `planFallback`, the sign-in line for `signed_out` (D-494). The logic is done and tested; nothing shows it yet | P194 |
-| 8 | **Moved to P211 by P210 (Entry 76):** the fake API answers at once, so no wait can be read here; P211 reads the real API's wait and the founder judges it at CP 4. Was: (P194) `plan.processing` ("Planning the edit") is not shown: the plan's wait sits inside the processing card's "Finding visual moments" step, and the store has no field that says a request is out. Show it with the flags-on run of P210 if the wait reads as a stall | P211 |
+| 8 | **Closed by V6.3 P213 (Entry 85): "Planning the edit" is the card's fifth step while a plan request is out.** Was: **Moved to P211 by P210 (Entry 76):** the fake API answers at once, so no wait can be read here; P211 reads the real API's wait and the founder judges it at CP 4. Was: (P194) `plan.processing` ("Planning the edit") is not shown: the plan's wait sits inside the processing card's "Finding visual moments" step, and the store has no field that says a request is out. Show it with the flags-on run of P210 if the wait reads as a stall | P211 |
 | 9 | **Done in P196 (Entry 58): no dark fringe at 0.5×, 1.37× or 1.5×, read as pixels; Vello premultiplies each texel before it filters.** Was: (P195) Every transparent pixel of the bundle is 0, 0, 0, 0 (straight alpha). P183 read no dark fringe with Vello's straight-alpha image fill on a test disc; `image_basic` must show none on the real files at 0.5×, 1× and 1.5× and at opacity 0.5, read at 200% | P196 |
 | 10 | (P199) `flags-identity.spec.ts` line 130, `expect(on.version).toBe(2)`, fails since P192: with `ai_plan` on, the flags-on build opens the `plans` store at structure version 3 (D-469), as designed. Every other check of the case passes with the pin read as 3 (P199's temporary probe: the same records, the same export). Widen it with D-440 (8)'s edit of the spec: version 3 when the build has `ai_plan`, else 2, declared | P209 |
 | 11 | **The lavapipe SIGSEGV in `golden_frames`** (carried from V5 CL known issue 9 and the cloud release's known issue 2): the test process dies on CI's software GPU partway through the goldens, after the ones read so far passed. Seen in V6.2 at push 1 (run 43185400050 on `6078648`, a server-only commit; not read at the time) and push 3 (run 43329295884 on `1c94d83`, attempt 1: 14 of 33 goldens passed, each 0.9997, then the crash; attempt 2 passed in full). The rule stands: read the log, re-run the failed job once. **Two of V6.2's three pushes so far**, where V5 saw one in 26 runs: if it stops a re-run too, or keeps this rate past push 4, look into it (one thread per golden, or a fresh device per test) | Watch |
@@ -2872,3 +2872,1109 @@ The annotated plans are in `~/v6.2-review/p211b/plans/`.
 **Where.** Committed and pushed directly to `main` at the founder's word (2026-11-14). It is a document only, and no code changes.
 
 **Checked.** Every figure and file named was read from the repository on 2026-11-14: about 66,000 lines of Rust and 46,000 of TypeScript, 950 `#[test]` functions, 40 Vitest files, 21 Playwright specs, 328 commits on `main`. Features still planned (V6.3 onwards) are listed under "Next", not as live.
+
+## Entry 84 - 2026-11-18 - V6.3 Setup: the documents, the gate, the floor
+
+**What.** V6.3 "Cuts and the Assembly" opens on `v6.3-build`, made from `origin/main` at `c61c79d` (D-509). Committed: `docs/v6.3/` (`v6.3implementation.md`, `coding-promptsv6.3.md`, `audit-resolution.md`, and `v6.3plan.md`, the speed plan of 2026-11-14, kept as history under a "superseded" banner), `scripts/v63-gate.sh` (D-527) with its TS §5 row, and the spec edits of 2026-11-18 (plan §21.1).
+
+**How it was decided (2026-11-18, the founder).**
+- The speed plan was dropped for V6.2's careful way (D-520), with Tooscut read in every prompt (D-523). The plan was audited, revised end to end (D-509 to D-552), re-checked and patched; `audit-resolution.md` lists every finding, its check against the code, and its fix. Verdict: ready.
+- F-1 to F-4 as answered on 2026-11-14; F-5 revised (known issue 11 watched, not pre-fixed, D-522); F-6 and F-7 withdrawn; **F-8 A** (prompt v3 only through `PlanRequest.cuts`), **F-9 yes** (two derived fixtures), **F-10 A** (`startAsV5()` turns cuts off; case 2's line in P235, case 3 in P238), **F-11 yes** (the rules' backfill merged into the model plan before it is stored). D-521 ("Planning the edit", known issue 8, in P213); D-529 (open items 35, 24 and 27 left as they are).
+- **Ship in 3 days, in batches** (the founder, later on 2026-11-18): the runner `sh2clips/CLAUDE.md`, outside the repository, runs day batches of up to 3 prompts and two overnight batches of 5 (N1: P218-P222; N2: P231-P235), each after one round of the founder's answers to every decision the batch can foresee. Tests are targeted per prompt and broad once per batch. It replaces only the prompts' "How to use", D-520's session rule and "Think first"'s test-before rule; the prompts' contents do not change. Batch B1: Setup, P213, P214.
+
+**DECLARED CHANGE (spec, DC-21).** The rules plan's conservative cuts with `cuts` on (D-518, F-1): TS §36, INV-5's header, §39.1, §41.1 and §41.2; PS §8 principle 7, §9.2.1, the rule-only row and an acceptance line; BP §2's row: each with a "Was" note. TS §44 carries a note: the plan binds where it refines §44 until P240.
+
+**As read (Setup).**
+- Entry 83 was already taken (the README merge on `main`), so V6.3's first entry is 84; the plan's references were renumbered.
+- The README merge (`c61c79d`) added `README.md` with no TS §5 row, so `check-file-tree.mjs` failed on `main` itself; the row is added here.
+
+**The floor (V6.3's baseline, D1).** Rust: 1,147 passed, 0 failed, 5 ignored (`cargo test --workspace`). Vitest: 767 passed (40 files). `pnpm e2e`: 59 passed (a fresh keyed `build:e2e`; `web/dist` was from 2026-11-14). The build held P213's uncommitted change, which in a flags-off build draws the same four steps, so the count is the baseline's.
+
+**Found, not fixed.** Open item 25 (the render worker configures its decoder with `avcC` only, so an HEVC clip or part file cannot be previewed) names "V6.3, part copies", but the V6.3 plan schedules no prompt for it. V6.3's stitched short and specs use H.264, so nothing in V6.3 fails; HEVC part files are previewed first by V6.4's long path. For the founder: in V6.3 (P230, beside the second decoder) or in V6.4.
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P213 ("Planning the edit"), in batch B1.
+
+## Entry 85 - 2026-11-18 - P213: "Planning the edit" shown (batch B1)
+
+**What changed.** While the AI plan is asked for, the processing card shows a fifth step, "Planning the edit" (`planCopy.processing`, already written in V6.2), turning while the request is out and ticked when it comes back however it ends. A run that asks for no plan shows the four steps exactly as before. Known issue 8 closed.
+- `state/clip-store.ts`: `planning?: "asking" | "answered"`, and `planningEdit()`, which sets it only while the clip is processing. Each run, retry and cancel starts without it (`acceptedFields` builds from `empty()`).
+- `usecases/choose-plan.ts`: `startPlan` sets `asking` before and `answered` after `planFor`, only when it really asks (`reasonNotToAsk` is clear and no plan is kept for the clip).
+- `ui/components/processing-steps.ts` (new): `STEPS`, `stepStates` (moved, unchanged), `shownSteps`, `stepLabel`. `ProcessingCard.tsx` and `EditorLayout.tsx`' screen-reader line draw `shownSteps`.
+
+**Differs from the plan (As read under D-521).** A store field, not two feed lines: `ProcessingFeed.tsx` draws every feed line as a chip, so feed lines would have added a visible chip. The step comes **after** the four, not between captions and visuals, so the four keep their places (`cancel.spec.ts` finds steps by position). The lines sit in `startPlan`, where the request is made, not in `run-pipeline.ts`.
+
+**DECLARED CHANGE.** `ClipState` gains an optional field; `ProcessingCard`'s step list, with `ai_plan` on and signed in only.
+
+**Tooscut.** `frame-renderer.worker.ts`, `RenderProfileData` and `getAndResetProfile`: a worker's counters that the caller pulls and resets, `null` when there is nothing to report. Not adopted: the card subscribes to a store the use-case pushes to. The "nothing to report, so absent" idea matches `planning` being absent when no request is made.
+
+**Tests.** New `processing-steps.test.ts` (5 cases: the four steps for every stage and feed, unchanged; the plan's step running, then done, after the four; the labels) and `choose-plan.test.ts` (6: asked; not asked when off, signed out or offline; a kept plan; a clip no longer processing). Touched modules' tests: 13 files, 283 passed. `tsc --noEmit` and eslint on the touched files clean. The flags-off e2e floor (59 passed) ran with this change in its build.
+
+**Pre-answers used (B1).** None needed by this prompt.
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P214 (read before building; the derived fixtures).
+
+## Entry 86 - 2026-11-18 - P214: read before building; the derived fixtures (batch B1)
+
+**What.** Every "P214 confirms" of the plan read from the code, the fixtures and Tooscut; F-9's two fixtures made. No product source changed.
+- `docs/v6.3/tooscut-study.md` (new): every file and routine of the plan's §5 Tooscut column, per prompt, in prose: the problem, the idea, the edge cases its tests cover, adopt or not. No code (the acceptance grep is empty).
+- `docs/v6.3/experiments.md` (new): TE-32, TE-22, TE-17 (part copies) and D-516's rows, empty; the fixtures' reads.
+- `fixtures/manifest-v63.json` (new) and `gen_fixtures.sh` step 6b: `speech/speech_60s_markers.mp4` (the portrait recipe with a keyframe every 4 s, scene cuts off, white frames at 5, 15, ..., 55 s) and `speech/speech_20s_long_pause_4k.mp4` (3840x2160, a keyframe every 4 s). The generator builds, stamps (`v63_manifest_sha256`) and probe-checks the new manifest. All 32 fixtures regenerated in 2 min 24 s; step 8 passed.
+- TS §5 rows: `manifest-v63.json` and the six `docs/v6.3/` files.
+
+**As read (P214)** (pre-answer used: a small mismatch is fixed minimally and recorded; none changed a contract, a proof or the product):
+- **The new fixtures live in their own manifest.** The plan's first try, `manifest-long.json`, failed `route_probe.rs`' `the_long_fixtures_route_as_their_manifest_says`, which pins that manifest at four fixtures; `manifest.json` is read row by row by V5's tests. A third manifest changes no test (under D-531).
+- **The reference recording has its own white frame** (uniform luma 255) at 4.033 s, also in `speech_60s_portrait.mp4`; the markers are uniform luma 235. `stitched.spec.ts` expects it or avoids it (under D-531).
+- **`processPrepared` takes more** than §12.4 named: `run`, `edit` and `startedAt` are used by steps 11 to 14 (under D-550).
+- **No clip restore exists before V7** (`start-app.ts`); `restore-session.ts` is the account session. P234's "restore" is a short's run starting again, from its record and part files (§12.6).
+- **`stsd` and the tables:** `boxes::descend` gives a `BoxHeader { start, body, end }`, so `stsd` is `start..end`; `read_ctts` and `read_elst` are public. `ok_bframes.mp4` and `rej_hevc.mov` have B-frames, `ctts` and an edit list; **only `rej_hdr_hlg.mov` has a `colr` box** (P228 reads it) (under D-512).
+- **The reader:** `fileRandomAccess(file: Blob)` takes any `Blob`, so an OPFS file is read in place the same way (under D-549).
+- Confirmed as planned: every name of §6 is free; `EditState` and `ChangeSummary` have no `deny_unknown_fields` (§15's rollback holds); the labelled set has no clip duration, so §7.3's rule (last word's end plus 1,000 ms) stands; the speech fixtures already carry `.pcm48.f32` (generator step 7), which P222 can read for the pause fixture.
+
+**Tooscut.** Read once for the release, into `tooscut-study.md`. Each prompt still reads its own routines and records adopt or not.
+
+**Tests.** Every test that reads `fixtures/.gen` against the regenerated set: `offcut-dsp` (`chain_no_clicks`, `duration_preserved`, `level_only`, `loudness_target`, `program_identity`, `prosody`) and `offcut-mp4` (`demux_fixtures`, `mux_reorder`, `probe_rejections`, `route_probe`): 87 passed, 0 failed, 1 ignored (as before).
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: batch B2 (P215, P216, P217).
+
+## Entry 87 - 2026-11-18 - P215: `SourceMs` and the Assembly (batch B2)
+
+**What.** A short is a validated list of source parts in play order, with its source's duration; `Assembly::whole` is provably the identity (TS §44.1, §44.2; D-532, D-536, D-537, D-538).
+- `units.rs`: `SourceMs` (the derives and serde of `TimeMs`, `new`/`get`, no `From`). `tests/ui/source_ms_rejected.rs` (new) + its `.stderr`: a `u32`, `TimeMs` or `OutMs` where a `SourceMs` goes, a `SourceMs` where a `TimeMs` goes, and `.into()` between them all fail to compile.
+- `assembly.rs` (new, [ONLY]): `SourceSpan`, `Part`, `PartRole`, `Assembly` (private `source_duration` and `parts`; `Serialize` writes both; `Deserialize` reads a shadow and runs `from_parts`), `AssemblyPos`, `AssemblyError` (+ `Display`), `OpfsPath` (checked by `new` and on read; generated as `string`).
+- `limits.rs`: `MAX_PARTS_PER_SHORT = 8`, `MAX_SHORT_DURATION = 90 000 ms` (`PART_COPY_HANDLE` comes with its user, P216). `LIMITS` in `domain.ts` gains both.
+- `pnpm gen:types`: `domain.ts` +48 lines, additive only (`SourceMs` brand; the six types after every V6.2 type). TS §5 rows for `tests/assembly.rs` and the ui case.
+
+**Differences from the plan.**
+- **`to_recording` at a part's end** (TS says only "None outside every part"): a part holds `s` in `[start, end)`; only when no part holds it does a part's end match, mapping to the end of its stretch. So the round trip is exact over `0..duration` for any assembly, including out-of-order touching parts (where a closed end, as `TimeMap::to_out` has, would answer for the wrong part), and the clip's end maps back when no part starts there. "As read (P215)" under D-532.
+- **Check order in `from_parts`:** none, too many, then each part empty / outside, then overlaps (pairwise, any order; touching allowed), then too long. `is_whole` is about the mapping only (one part over `[0, source_duration]`, any role).
+- **An existing test changed (founder, pre-flight Q2 this batch: "Plan placement, bump counts").** `lib.rs`' `typescript_declares_every_type_and_limit_once` pins the names of `units.rs`/`plan.rs`/…, the unit brands and `limits.rs`' constants. Only its number literals change: names 81 → 82, brands 25 → 26, limits 21 → 23; its per-name checks now also cover `SourceMs` and the two limits. `limits()` returns 23 entries. TS §43.2's "(V6.1, as built)" note that `limits.rs` is "pinned at 21 constants" no longer holds; P240 copies this back.
+
+**DECLARED CHANGE.** `units.rs`, `limits.rs` (additive); `domain.ts` (additive). No REOPENED CONTRACT.
+
+**Tooscut.** `clip-operations.ts` (`splitClip`, `trimClipLeft`, `trimClipRight`, `findOverlappingClips`, `canPlaceClip`, `isClipsSorted`), its "does not consider touching clips as overlapping" case, DESIGN "Clip Structure", "Sorted Clips Invariant", "No Overlapping Clips on Same Track". Adopted: overlap means each starts before the other ends, so touching is allowed (our `SourceSpan::overlaps`, tested in both orders); empty spans refused. Not adopted: keeping clips sorted (our parts are in play order, out of source order by design) and validating per edit (an `Assembly` is checked once, at construction and on read). Ours is a pairwise scan over at most 8 parts, in Offcut's types.
+
+**Tests.** `tests/assembly.rs` (19, new): every refusal; every refusal on read, `OutsideSource` also when only `source_duration` shrinks; touching parts in both orders; out-of-order parts; the round trip's exact JSON; `to_recording(to_source(t).at) == Some(t)` for every ms of a three-part out-of-order assembly; INV-26 for `whole(d)` at every ms of `0..=d` for d in 0, 1, 1 000, 74 705, 90 000; `joins` ascending; `OpfsPath`'s accepted and refused paths, also on read. `cargo test -p offcut-types`: 93 + 19 + ui 1 passed, 0 failed, 1 ignored (the generator). Clippy clean. No snapshot changed; new: `tests/ui/source_ms_rejected.stderr`. Rust 1,166 (floor 1,147 + 19). Vitest and e2e not run (types only; batch end runs Vitest).
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Found, not fixed: none. Next: P216.
+
+## Entry 88 - 2026-11-18 - P216: `SourceMedia`, part files, `short_clip_info` (batch B2)
+
+**What.** A source time maps to a file and a time inside it; parts that share media share a file; a short has a `ClipInfo` (TS §44.8, §10.8; plan §11.3; D-539).
+- `assembly.rs`: `PartFile { covers, starts_at, path }`; `SourceMedia` (private, never empty: `whole`, `from_files`, `files`, `file_at`); `plan_part_files`. Kept in `assembly.rs` (522 lines, under D-532's ~550 for a split).
+- `limits.rs`: `PART_COPY_HANDLE = 1 000 ms` (assumption, TS §44.8); `LIMITS` gains it.
+- `offcut-mp4/src/route.rs`: `source_info` made `pub`; `short_clip_info(source, assembly)`: the assembly's duration, every other field from the `SourceInfo`. `Assembly` imported on a line of its own, so the file stays additive.
+- `scripts/v63-gate.sh`: the first `ALLOW` entry, `source_info`'s old signature line (D-539).
+- `pnpm gen:types`: `PartFile`, `SourceMedia` (`{ files: PartFile[] }`), `PART_COPY_HANDLE`; additive. TS §5: `assembly.rs`' row names the new types; rows for `tests/source_media.rs` and `offcut-mp4/tests/short_clip_info.rs`.
+- `cargo fmt` on P215's `assembly.rs` and `tests/assembly.rs` (P215 committed them unformatted; layout only).
+
+**Differences from the plan.**
+- **`SourceMedia` holds its files as a first file and the rest**, so `file_at` returns a `&PartFile` (the plan's signature) with no `Option` and no panic. It serializes as `{ "files": [...] }` through a checked shadow (`SourceMediaWire`, generated as `SourceMedia`). Reading checks what needs no assembly: at least one file; each `covers` non-empty with `starts_at <= covers.start`. `from_files` adds the parts.
+- **`from_files`** sorts by `covers.start` and refuses (`BadFiles`) unless each part's range widened by `handle` and clamped to the source (as `plan_part_files` widens it) lies inside **one** file.
+- **`file_at`**: the first file in source order whose `covers` holds `s`, end included. A time no file holds (a caller's error, since `from_files` checked every part) gets the last file starting at or before it, or else the first. The time inside is `s − starts_at`.
+- **The count test's limits literal** moves 23 → 24 (founder, pre-flight Q2: "Plan placement, bump counts").
+
+**DECLARED CHANGE.** `route.rs`: `source_info` made `pub` (additive, D-539); `limits.rs`, `domain.ts` additive. No REOPENED CONTRACT.
+
+**Tooscut.** `audio-render.worker.ts` `getNeededSourceRegions`; `video-frame-loader.ts` `VideoFrameLoaderManager` (`getExistingLoader`, `disposeLoader`). Adopted: widen each needed range by a padding and clamp it to the source (our `PART_COPY_HANDLE`, clamped to `[0, source_duration]`). Different: Tooscut merges every range of one source into a single hull; we merge only spans that overlap or touch, so parts far apart in a 45-minute source get separate files rather than one copy of everything between them. Not adopted here: the loader cache (one reader per file waits for P230).
+
+**Tests.** `offcut-types/tests/source_media.rs` (14, new): `whole` the identity at every ms (d = 0, 1, 60 000, 90 000); a whole clip's one file; the grouping (overlap shares, widened spans touching merge, touching parts merge, far apart doesn't, source order, clamping at 0 and the end, handle 0); `from_files` accepts in any order, refuses 1 ms short at either end, a missing part, no file, two files that only together cover a group, an empty `covers`, a late first sample; `file_at` at every boundary and between, before and after the files; every time of a three-part short lands inside its file at the right offset; the exact JSON round trip; the checks on read. `offcut-mp4/tests/short_clip_info.rs` (3, new): a 3-part short of a 45-min portrait HEVC source; a landscape H.264 source; on every accepted fixture, `short_clip_info(source_info(p), whole)` equals `validate_probe`'s `ClipInfo`. `cargo test -p offcut-types -p offcut-mp4`: every existing suite unchanged and green (`route_probe` 13, `demux_fixtures` 14, `mux_roundtrip` 20, `probe_rejections` 15, `mux_reorder` 1, units 49 and 93); +17. Clippy clean. Rust 1,183. No snapshot.
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. For P227/P233: `from_files` needs `covers.end >= min(part end + handle, source_duration)`; a source whose `mvhd` duration runs past its last video frame could fail that at the source's end (read it when `remux_range` reports `covers`). Found, not fixed: none. Next: P217.
+
+## Entry 89 - 2026-11-18 - P217: `CutKey` and the edit and summary fields (batch B2)
+
+**What.** A cut has a stable name; an edit can restore cuts and switch fillers on; a summary can report cuts; a V5 edit and summary serialize, hash and read exactly as before (D-540, D-541, D-542; TS §10.6).
+- `plan.rs`: `CutKey(String)`, built only by `CutKey::of(&Cut)` (`lead`, `trail`, `gap:<after>`, `words:<range.start>`; `KeepGap` none); `as_str`; serialized as its string, checked on read (decimal, no leading zero, fits `u32`); `Ord` = byte order of the strings. Generated as `string`. The deserializer names serde by path, so the `use` line stays (additive file).
+- `edit.rs`: `EditState.cut_restores: BTreeSet<CutKey>`, `filler_cuts: bool`, each `serde(default, skip_serializing_if)` and `ts(optional)`; `Default` adds them empty and `false` (its output unchanged).
+- `summary.rs`: `ChangeSummary.pauses_shortened: u32`, `time_removed: DurMs`, each skipped while 0, `ts(optional)`. `offcut-scene`'s `change_summary` writes them as 0 until the scene counts its cuts (P223); `Scene::summary` takes them through `..`.
+- `scene_api.rs`: `EditInput` gains both with `serde(default)`; `scene_of` copies them into its `EditState`. Every other `EditState` literal in `crates/` already uses `..`; no other `ChangeSummary` literal outside tests.
+- `pnpm gen:types`: `cut_restores?: Array<CutKey>`, `filler_cuts?: boolean`, `pauses_shortened?: number`, `time_removed?: DurMs`, `CutKey = string`; additive.
+
+**An existing test changed (founder, B2 pre-flight Q1: "Add the 2 zero fields").** `summary.rs`' `change_summary_keeps_rust_field_names` builds a full literal: it gains `pauses_shortened: 0, time_removed: DurMs::new(0)` (the answer named `DurMs::ZERO`, which does not exist; `new(0)` is the same value). Its assertion and expected JSON are byte for byte unchanged. Count test (pre-flight Q2): names 82 → 83.
+
+**DECLARED CHANGE.** `EditState`, `ChangeSummary` (D-541, D-542); `scene_api.rs` (additive); `domain.ts` (additive). No REOPENED CONTRACT.
+
+**Tooscut.** `clip-operations.ts` `linkClips`, `unlinkClip`; DESIGN "Linked Clips". There an edit names what it changes by id, links are mutual ids, and unlinking clears both sides. Not adopted: we name a cut by what it removes (`gap:12`), not by an id or index, so a restore survives a regenerated plan that proposes the same cut, and a key the new plan lacks is simply ignored.
+
+**Tests.** `tests/cut_key.rs` (7, new): every kind; `KeepGap` none; same removal with another `keep`, `why` or end gives the same key; the string round trip; 21 bad strings refused (leading zeros, signs, overflow, a full-width digit, `keep_gap`, `trail:1`, non-strings); the order is the strings' byte order (`gap:10 < gap:100 < gap:9 < lead < trail < words:20 < words:3`), as a sort with `a < b`; a set serializes sorted without duplicates. `edit.rs` inline (+6): a default state's JSON is still V6.1's literal; a record without the fields reads them empty; one restore round-trips to an exact JSON; `filler_cuts: true` round-trips and `false` is dropped; restores come back sorted and a bad key is refused; the TS fields are optional. `summary.rs` inline (+4): no-cut JSON as V6.2; a stored V6.2 summary reads zeros; counts round-trip and only non-zero ones are written; the TS fields are optional. `scene_api.rs` inline (+3): no fields reads empty; restores and fillers read and the scene builds; a bad key is refused. `cargo build --workspace` green. **Batch-end runs (also P217's acceptance):** `cargo test --workspace --no-fail-fast` (with `.env` loaded, Postgres on 9000): **1,203 passed, 0 failed, 5 ignored** (floor 1,147 + P215 19 + P216 17 + P217 20); full Vitest 778 passed in 42 files (unchanged); `tsc --noEmit` for `web` and `tests-e2e`, `cargo fmt --check`, clippy on the four touched crates, `check-copy-codes`: clean. `pnpm e2e` not run (no UI or pipeline change). No snapshot.
+
+**Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Found, not fixed: none. Next: batch N1 (P218 to P222; P220's five DeepSeek calls asked before the start; P222 ends with the CP 1 package).
+
+## Entry 90 - 2026-11-18 - `lettre` 0.11.24 for RUSTSEC-2026-0560 to 0565 (outside a prompt, founder's ask)
+
+**Why.** CI failed on Setup's push (`9f8bc4d`) at `cargo deny`: six advisories published after `main`'s last green run (2026-11-14) against `lettre` 0.11.23, the SMTP library of `server/src/mail/smtp_mailer.rs` (Brevo, port 2525, STARTTLS). Every step after `cargo deny` was skipped, so CI had run no V6.3 code. The founder: "apply the lettre fix".
+
+**What.** `cargo update -p lettre`: `Cargo.lock` only, two packages: `lettre` 0.11.23 → 0.11.24 and `email-encoding` 0.4.2 → 0.4.3. No `Cargo.toml` change, no new dependency or service, no code change.
+
+**Tests.** `cargo deny check`: exit 0 (no advisory; the duplicate-crate and unused-wrapper warnings are as before). `offcut-api`: the mailer's unit tests 8, `auth_flow.rs` 29, the whole crate 335 passed, 0 failed (with `.env` loaded, Postgres on 9000).
+
+**Production.** `main` still has 0.11.23. The STARTTLS advisory needs an attacker on the path between the API and Brevo. The founder may merge a fix to `main` sooner; otherwise it ships with the V6.3 merge.
+
+**Push.** Pushed to `v6.3-build` at once, outside the push plan, so CI runs Setup through P217 now rather than at P224 (push 1 stays where it is). Open: as Entry 89. Next: batch N1.
+
+## Entry 91 - 2026-11-19 - P218: V-7 and `validate_clip` (batch N1)
+
+**What.** With the clip's duration, validation keeps the cuts that obey V-7 and drops the rest with a named reason, deterministically; `validate` without a duration is unchanged (§7.1, §7.2, D-517, D-543, D-544; TS §40.4 V-7).
+- `validate_cuts.rs` (new, 288 lines, `[ONLY constructor of ValidCut]`): `ValidCut { key, cut, removes }`; `validate_clip(plan, t, edits, cfg, duration)` takes the cuts out of the plan, runs `validate` on the rest (so V-1 to V-6 and V-9 are exactly `validate`'s: one shared core, no copy) and then V-7's eight steps in §7.2's order. Kept cuts ascending by `removes.start` (then key).
+- `validate.rs` (additive, +15 lines; 509 non-test lines): `ValidPlan` gains the private `cuts: Vec<ValidCut>`, `cuts()` and a crate-private `with_cuts`; `validate` builds it empty, so its behaviour is unchanged (every cut `NotInThisBuild`).
+- `config.rs`: `PlanConfig.min_join_gap` 1,500 ms (D-517), `lead_keep_min` 250 ms, `trail_keep_min` 400 ms (§6 constants; `min_keep_gap` and `max_cut_share_permille` already existed).
+- `plan.rs`: `DropReason` gains `CutDuplicate`, `CutKeep`, `CutAtKeepGap`, `CutOverItem` at the end; `pnpm gen:types` (`domain.ts`, the union only; `choose-plan.ts`' `Partial<Record<DropReason, number>>` needs nothing).
+
+**Differences from the plan.** (1) `Gap { keep }` removes `[w[k].end + ⌊keep/2⌋, w[k+1].start − ⌈keep/2⌉)`, so exactly `keep` stays when `keep` is odd (§7.1 writes `keep/2` on both sides). (2) An empty `Words` range (`start >= end`) is `AnchorsOutOfRange` (step 1), not `CutKeep`: it names no word. (3) A `KeepGap` outside the transcript is dropped `AnchorsOutOfRange`; a valid one is consumed silently (no cut, no drop).
+
+**Existing tests.** The three named by the prompt call `validate` and pass unchanged: `tests/validate.rs` `case_20_not_in_this_build_each_non_item_field`, `the_non_item_fields_are_dropped_and_the_items_kept`, `validate.rs`' inline test at the `plan.cuts = vec![…]` case. **One existing expected output changed, Decided overnight (reversible):** `tests/ui/valid_plan_private.stderr`, the trybuild proof that `ValidPlan` has no public constructor (INV-21): rustc's note now reads "other private fields `extras` and `cuts`" instead of "other private field `extras`", the direct effect of D-543's private field. The error, the test and what it proves are unchanged. Taken by analogy with B2's standing answer (compile-only change, assertions unchanged). Revert: drop the line and ask for another home for the cuts. The acceptance line "no existing test file changed" is therefore met for every `.rs` file, not for this `.stderr`.
+
+**DECLARED CHANGE.** `DropReason` (four members appended; `domain.ts`); `PlanConfig` (three fields); `ValidPlan` (a private field, an accessor). No REOPENED CONTRACT.
+
+**Tooscut.** `clip-operations.ts` `trimClipLeft`, `trimClipRight`; `tests/clip-operations.test.ts` "prevents negative duration", "prevents zero or negative duration". Tooscut refuses a trim that would leave a duration of zero or less by returning the clips unchanged, silently. Adopted: the minimum (a cut whose span would be empty or whose keep is under its minimum never applies). Differs: we drop the cut and name why (`CutKeep`), so the summary and analytics can count it; nothing is clamped.
+
+**Tests.** `tests/validate_cuts.rs` (18, new): each kind kept with its span; the odd keep; step 1 (`WrongProducer`, `AnchorsOutOfRange` ×6 shapes, `CutDuplicate` by key and by overlapping `Words`); step 2 (six `CutKeep` shapes, the minimums kept, touching words); step 3 (`KeepGap` vetoes, is consumed); step 4 (`CutOverItem`, the item kept); step 5 (from the previous *kept* `Gap`; `Lead`/`Trail` exempt and not "previous"; given in reverse order); the order case (three density drops not counted: 7,750 of 8,000 ms kept, 12,550 if counted); step 6 (11,950 of 12,000 kept; with the trail every cut goes, the `Words` cut too); step 7 (against a kept `Gap`, against `Words`, not against `Lead`); step 8 (one at a time, a later shorter one kept); a `Words` cut never drops a `Gap`; items and drops equal to `validate`'s; `validate` drops all four cut kinds `NotInThisBuild`; determinism; the new reasons' JSON names. `cargo test -p offcut-plan -p offcut-types`: 242 passed, 0 failed, 1 ignored. Clippy (`-D warnings`, all targets), `cargo fmt`, gen-clean, `tsc --noEmit` (web), file tree, gate: ok. Workspace and Vitest at N1's end. No snapshot.
+
+**Found, not fixed (for the founder, morning report).** V-7 step 4 measures `Words` cuts against every kept item's anchors, and D-503's `HookTitle` anchors the whole clip (`0..words.len()`). So read literally, **a model plan with a hook keeps no `Words` cut**. Implemented as written; `Words` cuts are off by default (filler switch) until P236. Question for B3: exempt `HookTitle` from step 4, or keep it?
+
+**Batch.** N1; pre-answers used: none specific to P218 (N1-Q5 flake rule: no flake). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P219.
+
+## Entry 92 - 2026-11-19 - P219: rules cuts and the F-11 backfill (batch N1)
+
+**What.** The rules plan proposes conservative cuts that validation never drops (D-518, DC-21); per F-11 (yes, D-535) a model plan gains the rules' cuts it left alone (§7.3, §7.4).
+- `from_rules.rs` (additive, 89 → 167 lines): `from_rules_cuts(events, t, duration)` = `from_rules` plus `Lead { 250 }` (first word after 250 ms), `Trail { 400 }` (more than 400 ms after the last word), `Gap { k, 400 }` at every pause of 1,200 ms or more; never `Words`. `RULES_GAP_MIN_MS` 1,200 and `RULES_GAP_KEEP_MS` 400 are the file's constants; the lead and trail keeps are `PlanConfig`'s minimums. `from_rules` is unchanged.
+- `backfill_rules_cuts(model, rules)`: appends each rules `Lead`, `Trail`, `Gap` when the model has no cut of that key and no `KeepGap` at that pause; the model's cuts first, and its own cut wins at a key. Returns the model plan (source unchanged), to be stored as is (P235 wires it before `plansRepo.put`; its WASM entry is P229).
+- `validate_cuts.rs`: step 5 is now `Clip::gap_density` (one code for validation and producer), and `producer_cuts` (crate-private) applies steps 2 and 5 and the share for the producer, so a rules plan never carries a cut `validate_clip` would drop.
+
+**Decided overnight (reversible): the producer's share is a greedy cap.** §7.3 says the producer "applies V-7's step 6". Applied literally, step 6 is all or nothing: a pause-heavy clip just over 40% would get **no** rules cut. Instead the producer keeps cuts in ascending order while the total stays within `MAX_CUT_SHARE` (later ones still tried), so the clip keeps cuts up to the limit, and validation still drops none. A clip under the limit is unaffected (every candidate kept). Revert: one loop in `producer_cuts`.
+
+**The pause fixture (N1-Q4's timing source).** No transcript of `speech_20s_long_pause.mp4` exists. `rules_cuts.rs` builds it as the README derives the clip (the reference clip's 9.160–14.160 s, 5 s of tone, its 18.100–28.100 s) from the committed cloud transcript `web/tests-e2e/fixtures/cloud/speech_60s_portrait.json` (+960 ms; a word belongs to a piece when its middle does). The pause after "hand." is 5,620 ms (the 5 s of tone plus the clip's own silence); the rules cut it to 400 ms, 200 ms on each side.
+
+**Existing tests.** `plan_from_rules.rs` (including `no_event_gives_a_valid_empty_plan`) and `validate_rules_plans.rs` are unchanged (frozen; `git diff c61c79d` empty) and pass: they call `from_rules`. `validate_cuts.rs` (P218) passes unchanged after the step-5 refactor.
+
+**DECLARED CHANGE.** `offcut-plan` gains `from_rules_cuts`, `backfill_rules_cuts` (DC-21: the rules plan cuts, behind the `cuts` flag from P235). No REOPENED CONTRACT.
+
+**Tooscut.** `audio-engine/src/effects/noise_gate.rs`: `NoiseGateParams` (threshold, attack, release), `process` (a peak envelope in dB against a threshold, the gate's gain smoothed by attack and release), `time_constant`; its tests "loud signal passes", "quiet signal gated". Adopted as an idea: act on a pause only when it lasts (our 1.2 s minimum, read from word times, is the gate's hold). Not adopted: level gating. A gate closes on any quiet stretch, a breath or a soft word included; we never decide from level, only from the transcript's word times, and keep 400 ms of every pause.
+
+**Tests.** `tests/rules_cuts.rs` (12, new): the 31 labelled transcripts (duration: last word's end + 1,000 ms, §7.3; the loader times written files as the labelled tests do) give items equal to `from_rules`', no `Words`, at least a lead and a trail each, and `validate_clip` drops nothing; the pause fixture; pauses of 1,199 ms left and of exactly 1,200 ms shortened, a trail of 401 ms cut; pauses every 1.6 s keep every other cut (10 of 19), each 1.5 s or more apart; a clip at 62% keeps cuts up to 40% and one more would pass it; a clip at 37% keeps every candidate; F-11: added when left alone (order: model's first), a `KeepGap` vetoes, the model's own cut wins, the stored plan (JSON round trip) validates to the same cuts and drops, density over the union (the model's `gap:1` drops for the rules' earlier `gap:0`: time decides, not plan order), share over the union (a greedy model loses every cut), no rules cuts changes nothing. `cargo test -p offcut-plan`: 110 passed, 0 failed. Clippy, fmt, file tree, gate: ok. No snapshot.
+
+**Batch.** N1; pre-answers used: N1-Q4 (the cloud transcript as the timing source). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Found, not fixed: none new. Next: P220.
+
+## Entry 93 - 2026-11-19 - P220: prompt v3 and the request field; five real calls (batch N1)
+
+**What.** The model is asked for cuts only by a client that asks (F-8 A, D-530), and five real calls show its cuts parse and validate (§7.5, D-519, DC-20).
+- `prompt.rs` (additive): `PROMPT_CUTS_VERSION = 3`; `system_prompt_v3()` = `system_prompt()` with a cuts paragraph before "Rules:" (the five kinds as JSON, V-7's limits read from `PlanConfig::default()`: lead ≥ 250, trail ≥ 400, gap ≥ 150 and under the pause, one cut per pause and word, 1.5 s between cuts, 40% at most; never words an item points at); `output_schema_v3()` = `output_schema()` with `cuts` taking a `oneOf` of the five kinds. `catalog` stays `CATALOG_VERSION` (2): the kinds of item are v2's, so a v3 plan passes V-1. `system_prompt()`, `output_schema()` and `user_message()` are unchanged.
+- `offcut-api-types` `PlanRequest.cuts: bool` (`serde(default, skip_serializing_if)`, `ts(optional, as = "Option<bool>")`); `deny_unknown_fields` kept. `pnpm gen:types`: `cuts?: boolean` in `api.ts`.
+- `server/src/plan/route.rs` (additive): v3 prompt and schema when `body.cuts`, v2 otherwise. A model's cuts already reach the plan through `parse_plan` (serde of `Cut`; an unreadable cut fails the parse and gets the one retry, as an unreadable plan does).
+- `web/src/usecases/request-plan.ts`: `planRequestOf(transcript, prosody, duration, o = { cuts: false })`; `cuts: true` only when `o.cuts`. No caller passes it yet (P235 will, from the flag); `features.ts` untouched.
+
+**Snapshots (new, read in full).** `catalog_snapshot__system_prompt@v3.snap` (v2's text plus the 8-line cuts paragraph, nothing else), `catalog_snapshot__output_schema@v3.snap` (v2's schema with `cuts.items.oneOf` of `lead`, `trail`, `gap`, `keep_gap`, `words`; `maxItems: 0` gone). `@v1`, `@v2` unchanged on disk and in the tests. Two tests added at the end of `catalog_snapshot.rs` (named by `PROMPT_CUTS_VERSION`); its existing tests untouched.
+
+**Existing tests (B2's standing rule: compile-only).** `server/tests/common/plan.rs` `request()` and `route.rs`' inline `body()` gain `cuts: false`; no assertion changed. **Decided overnight (reversible):** `plan_cuts_request.rs` puts `#[allow(clippy::unwrap_used, expect_used, panic, indexing_slicing)]` on its `mod common;` line only: the shared harness uses `unwrap`, and every other file that includes it allows these lints crate-wide; this file's own code keeps them (SAB: no disabled lint in new code).
+
+**DECLARED CHANGE.** `offcut-api-types` (`PlanRequest.cuts`, D-530); DC-20 (prompt and schema v3, sent only when asked). No REOPENED CONTRACT. Production's plans do not change: no client sends `cuts` until P235.
+
+**Real calls (N1-Q1: 5 calls + at most 1 re-ask each; N1-Q2: transport rule).** Five `deepseek-flash` calls, thinking off, `json_object`, temperature 0.2, through the server's `DeepseekProvider` and `parse_plan` from a temporary `zz_` example (deleted): `a01` (the reference clip's transcript with times per N1-Q4: 116 words from the cloud fixture, 41 from the README's sentence spans; duration 74,705 ms), `w01`, `w02`, `w03`, `w04` (synthesized times; duration per §7.3). Inputs: in 7,898 / 6,257 / 6,062 / 6,208 / 6,016 tokens; out 723 / 581 / 459 / 549 / 442; 6.2 / 3.7 / 3.1 / 3.7 / 2.9 s. **Every plan parsed on its first answer; no re-ask, no timeout. Cost 13,040 micro-USD (about $0.013).** `validate_clip` (temporary example, deleted): `a01` 6 proposed, 6 kept (7.8 s, 10.5%); `w01` 7 proposed, 6 kept, `TooClose` 1; `w03` 2 kept; `w02`, `w04` no cut proposed. No `words` or `keep_gap` cut proposed. Neither stop condition met (no double parse failure; the share dropped nothing). TE-32 in `docs/v6.3/experiments.md` with the rules beside the model; annotated transcripts in `~/v6.3-review/cp1/model/` (with `a01.plan.json` and `a01.json`, the timed input, for P222).
+
+**Tooscut.** `DESIGN.md` "Unified Transitions": there one design section describes the transition contract and later changes edit that section in place. Not adopted: ours versions a contract by snapshots on disk (`@v1`, `@v2`, `@v3`), each kept and each still produced where it is still served, so an old prompt cannot change unnoticed.
+
+**Tests.** `server/tests/plan_cuts_request.rs` (4, new): no field → v2 (and the body has no `cuts` key); `false` → v2; `true` → v3 and a v3 answer's cuts come back in the response; an unknown field, or a `cuts` that is not a boolean, is 400 and nothing is sent. `offcut-api-types` inline (+1): the field's default, skip and round trip, a V6.2 body byte for byte. `prompt.rs` inline (+1): each v3 cut kind reads as a `Cut`; v3 equals v2 but for `cuts`; the prompt is v2's plus one paragraph. `catalog_snapshot.rs` (+2). `request-plan.test.ts` (+3): no option or `{ cuts: false }` gives V6.2's body byte for byte (a literal) and no `cuts` key; `{ cuts: true }` appends `"cuts":true`; `planFor` sends no `cuts`. **Acceptance:** `cargo test -p offcut-plan -p offcut-api-types -p offcut-api` (`.env` loaded): 487 passed, 0 failed, 1 ignored; Vitest `request-plan.test.ts` 32 passed; `tsc --noEmit` (web), ESLint on both web files, clippy (three crates, all targets), fmt, gen-clean, file tree, gate: ok.
+
+**Found, not fixed.** One unreadable cut makes the whole answer unreadable (`parse_plan` reads `cuts` with serde, unlike `items`, which are skipped one by one). No call hit it; P239's calls will show whether a lenient read of cuts is worth adding.
+
+**Batch.** N1; pre-answers used: N1-Q1 (5 calls, a re-ask allowed, none needed), N1-Q2 (no transport failure), N1-Q3 (no stop condition met), N1-Q4 (a01's times). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P221.
+
+## Entry 94 - 2026-11-19 - P221: `TimeMap::from_segments` and `timemap::build` (batch N1)
+
+**What.** Validated cuts become a `TimeMap` with joins on the 30 fps grid at the quietest allowed point, never in or near a kept word, with no drift; restores and the filler switch honoured (§8, D-510, D-511; TS §40.1).
+- `offcut-types/src/timemap.rs` (additive): `TimeMap::from_segments` with the deserializer's four checks, `segments()`, and `CUT_XFADE` (20 ms). `timemap_error.rs` (new): `TimeMapError` (`Empty`, `EmptySource`, `OutOfOrder`, `EmptyHold`), its `Display` the deserializer's words. **DECLARED CHANGE** (`TimeMap` gains a constructor).
+- `offcut-plan/src/timemap.rs` (new, 290 lines, `[ONLY]`): `CUT_SNAP` (40 ms), `BuildInput`, `BuiltMap`, `AppliedCut`, `CutKind` (`Lead`, `Trail`, `Gap`, `Words`), `Unplaced` (`NoQuietJoin`, `TooShort`), `build`. Cuts not restored, `Words` only with `fillers`, in ascending order. Each edge snaps to a recording time `x` with `x − removed_before` on the program grid (`FrameIdx::to_out_ms`) within `CUT_SNAP`; allowed only when it is outside every kept word by at least `CUT_XFADE / 2` (a `Words` cut's own words are not kept); the quietest 10 ms window of `SilenceProfile` wins, ties to the earlier; a `Gap` keeps at least `MIN_KEEP_GAP` of its pause. `Lead` keeps 0 and `Trail` the end (no join). Spans that touch merge. No applied cut → `TimeMap::identity(duration)`.
+
+**As read (P221).** (1) "Each edge independently, to a grid point of the program time that edge will have": the start edge's program time is the join; the end edge is snapped as the program would read it without this cut, so every removed span is a whole number of frames and the frames after a join keep their phase. (2) The deserializer's checks are not moved into `from_segments`: `timemap.rs` is additive, so the four checks are written once more and `timemap_from_segments.rs` proves both agree on every list of up to three segments from a set of six, with the same words. (3) `TimeMapError` has its own file: in `timemap.rs` it would raise the count of `lib.rs`' TypeScript test (83) and need a `NOT_GENERATED` entry, a change beyond B2's number-literal rule; in its own file no existing test changes (as `assembly.rs`). (4) `CUT_XFADE` lives in `offcut-types`, the one crate both `offcut-plan` (snapping) and `offcut-dsp` (P222's splices) depend on; a new edge between them would change TS §7's graph. `CUT_SNAP` is `offcut-plan`'s alone.
+
+**Decided overnight (reversible).** The loader of the labelled set moved from `rules_cuts.rs` (P219) into `tests/common/labelled.rs`, included by `#[path]` in `rules_cuts.rs` and `timemap_build.rs`; `rules_cuts.rs`' tests unchanged and passing.
+
+**Tooscut.** `render-engine/tests/frame-rate.test.ts` (all: presets, `frameRateToFloat`, `framesToSeconds`, `secondsToFrames`, round trips, large counts) and `src/types.ts` `framesToSeconds`, `secondsToFrames`, `FRAME_RATE_PRESETS`. Adopted as ideas: a round-trip test of the conversions and a large-count test (ours: 50 joins with every join exactly its start less what was removed before, and the last of INV-5's `ceil(out × 30 / 1000)` frames in the last kept span). Not adopted: rational presets (23.976, 29.97): we output 30 fps only (`OUTPUT_FPS`), and Tooscut converts with floating point where we place every join in integer milliseconds on `FrameIdx::to_out_ms`, absolute, so no error builds up.
+
+**Tests.** `offcut-types/tests/timemap_from_segments.rs` (3, new): a good list equals the deserializer's map (and its `out_duration`, `joins`, `to_out`, `to_src`); each refusal with the deserializer's words; both agree on every short list (over 200). `offcut-plan/tests/timemap_build.rs` (10, new): no cut → identity; every join on the grid, `out_duration` = kept spans, each `Gap` keeps ≥ 150 ms, `to_out`/`to_src` round trip on kept words; 50 cuts with no drift and INV-5's last frame; the 31 labelled transcripts (detector events, edits, `from_rules_cuts`, `validate_clip`): no join in or within 10 ms of a kept word, every join on the grid; a filler touching both neighbours with `fillers` on is placed inside it (both edges in 1,310–1,490 ms) and with `fillers` off nothing is cut; restoring a key removes only it and the six joins stay on the grid; `NoQuietJoin` (a span inside a long kept word; and through V-7, a 160 ms pause the minimum keep leaves no point for); `TooShort` (a trail whose quieter point leaves 10 ms); the quietest point wins and ties go to the earlier; the grep test (`from_segments(` only in the two `timemap.rs` outside `tests/`). **Acceptance:** `cargo test -p offcut-types -p offcut-plan -p offcut-scene`: 476 passed, 0 failed, 3 ignored; `timemap_identity.rs` unchanged (`git diff c61c79d` empty). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Batch.** N1; pre-answers used: none specific (N1-Q5: no flake). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Found, not fixed: none new. Next: P222 (CP 1).
+
+## Entry 95 - 2026-11-19 - P222: program audio splices; checkpoint 1 package (batch N1) — CP 1 answer pending
+
+**What.** A cut clip's program audio is exactly the map's length, with equal-power splices taken from the removed side (§9, D-510; TS §40.6).
+- `offcut-dsp/src/program.rs` (additive): `assemble_cuts(out48, map, speech, music, cfg)`. On the identity map, or with music, it returns `assemble`'s answer (identity: `out48` unchanged; music: `Unsupported`). On a map of `Source` segments it lays the kept spans end to end and writes, at each join, a `CUT_XFADE` (20 ms) window centred on it: the outgoing span read on past its end, the incoming one from before its start (both extras are removed audio; `build` keeps every removed span ≥ 20 ms), gains cos/sin. `samples.len() == out_duration × 48`; samples past `out48`'s end read 0. A `Hold` is `Unsupported` (V6.6). `lib.rs` re-exports it.
+
+**STOP QUESTION, Decided overnight (reversible): `assemble_cuts`, not `assemble`.** §9 and P222 say "`assemble` on a non-identity map". The frozen `program_identity.rs` (§2.7) holds `a_map_that_is_not_the_identity_and_music_are_refused`: `assemble` on a map with a second cut out of the middle must be `Unsupported`. No row of TS §41 covers `assemble` (DC-5 is `set_scene`), and §41 says a new row needs the founder. So `assemble` is unchanged and the frozen proof stays green, and the splice is a new entry point in the same file, as D-544 did for `validate` and `from_rules`. INV-10 names `program::assemble` as the only function that changes length; `assemble_cuts` is in the same `[ONLY place that changes duration]` file. **Founder (B3):** (A) keep `assemble_cuts` (P224/P229's WASM entry calls it; INV-10's wording gains its name), or (B) fold it into `assemble` with a new DC row in TS §41 changing `program_identity.rs`' middle assertion, as `P222a`.
+
+**Tests.** `tests/program_splice.rs` (5, new): independent noise either side (two seeds): every 10 ms window across the fade within ±1.0 dB of the level outside; the same 1 kHz tone in phase: the fade's peak at most +3.1 dB, and above +2.5 dB (equal power, not linear); four joins between different tones: the largest step at each at most 1.5 × the input's largest; silent kept spans with markers and a removed second at 0.3: every marker at full level outside the window, the window's only sound the removed side's, rising before the join and falling after; exact length on four maps (one past the voice's end), identity equal to `assemble`, `assemble` still refusing a cut map, `Hold`, music and empty refused. `cargo test -p offcut-dsp` (release): 94 passed, 0 failed, 1 ignored; `program_identity.rs` and `duration_preserved.rs` unchanged (`git diff c61c79d` empty). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Checkpoint 1 package** (`~/v6.3-review/cp1/`, `README.md` there). No crate decodes AAC, so each clip's sound was extracted with ffmpeg 9.0.2 into the scratchpad (48 kHz mono f32); temporary `zz_` examples (deleted) ran `offcut-dsp`'s chain to `out48` and `silence_profile`, the cuts through `validate_clip` and `timemap::build` (fillers off, no restore), and `assemble_cuts`, and wrote 16-bit 48 kHz mono WAVs (N1-Q6). Word times per N1-Q4 (the reference clip: 116 words from the cloud transcript, 41 from the README's sentence spans; the pause fixture: the cloud words, cut as the fixture is derived). The reference clip's sound is 74.517 s in a 74.705 s container; the program reads 0 past it.
+
+| WAV | Cuts from | Proposed / kept / placed | Length | Removed | Joins |
+|---|---|---|---|---|---|
+| `2_pause_cut_rules` (`speech_20s_long_pause`) | rules | 3 / 3 / 3 | 20.00 → 13.00 s | 7.00 s (35.0%) | 2 |
+| `4_reference_cut_rules` | rules | 6 / 6 / 6 | 74.70 → 65.97 s | 8.74 s (11.7%) | 4 |
+| `5_reference_cut_model` | P220's model plan | 6 / 6 / 6 | 74.70 → 67.03 s | 7.67 s (10.3%) | 5 |
+
+Plus the two uncut WAVs, three annotated transcripts with every pause before → after snapping and each join's time in the cut WAV (the pause fixture's 5.62 s pause → 0.45 s at 0:04.6), the constants, and five questions (the joins by ear; the 400 ms keep; the 1.2 s threshold; rules or model as the default; the 20 ms fade and 40 ms snap). **The founder's CP 1 answer: pending** (B3; changes become `P222a`).
+
+**Tooscut.** `audio-engine/src/transition.rs`: `get_cut_point`, `get_transition_range` (a window of the transition's length centred on the cut point), `check_clip`, `get_gain` (outgoing `1 − p`, incoming `p`, eased) and its four tests; `mixer.rs` `calculate_cross_transition_gain`; `types/src/transition.rs` `CrossTransition`, `CrossTransitionType`. Adopted: the window centred on the join. Not adopted: linear gain (two uncorrelated voices dip about 3 dB at the middle; ours is equal power, held to ±1 dB by test 1), and two overlapping clips (our extra is removed audio of one recording, read from `out48`, so no second clip and no mixer).
+
+**Batch.** N1; pre-answers used: N1-Q4 (word times), N1-Q6 (16-bit WAV). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; **CP 1 answer**; the `assemble_cuts` question; P218's `HookTitle` question. Next: B3 (CP 1 answer and any `P222a`, then P223, P224 with push 1).
+
+## Entry 96 - 2026-11-19 - P222: the CP 1 answer (batch B3)
+
+**CP 1, founder (2026-11-19):** "CP 1 everything is fine and it's a go from my end; if it requires quality tuning I will tell." All five CP 1 questions are accepted as built: the joins sound natural; the 400 ms keep stays; the 1.2 s threshold stays; the defaults stay as built (the rules plan when signed out, the model plan with the F-11 backfill for AI); `CUT_XFADE` 20 ms and `CUT_SNAP` 40 ms. **No `P222a`.** Plan §5 row 222 is now `222 ✓`.
+
+**N1's open questions, answered in B3's pre-flight (`batch-answers.md` B3-Q1 to Q4):**
+- **`assemble_cuts` stays** (B3-Q1, option A). `assemble` is unchanged and `program_identity.rs` stays frozen and green; P229's WASM entry calls `assemble_cuts`. TS INV-10 (`technicalspec.md` line 14) now names both `program::assemble` and `program::assemble_cuts` as the only functions that produce audio of another duration. This is a wording change; the invariant itself is unchanged.
+- **`HookTitle` and V-7 step 4** (B3-Q2): the founder chose to exempt `HookTitle`. The fix is `P218a`, the next commit.
+- **The producer share stays a greedy cap** (B3-Q3): cuts are taken in order while the total stays at or under 40% (Entry 92).
+- **Kept as built** (B3-Q4): the note in `tests/ui/valid_plan_private.stderr`, which names `extras` and `cuts`, and the allow scoped to the `mod common;` line in `server/tests/plan_cuts_request.rs`.
+
+No code changed; no tests ran (docs only). Gate: ok. **Batch.** B3; pre-answers used: B3-Q1, B3-Q3, B3-Q4. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P218a.
+
+## Entry 97 - 2026-11-19 - P218a: a `HookTitle` never blocks a `Words` cut (batch B3)
+
+**What.** V-7 step 4 (§7.2) drops a `Words` cut over the anchors of a kept item. D-503 gives every model plan with a hook a `HookTitle` anchored on words `0..len` (`validate.rs` `hook_item`), so step 4 dropped every `Words` cut in such a plan as `CutOverItem`. Found in P218 (Entry 91). `offcut-plan/src/validate_cuts.rs` step 4 now skips items of kind `HookTitle`. A hook title is drawn over the whole clip, not over particular words, and a cut word only leaves its caption. Every other item still blocks a cut over its anchors. Only step 4 changed: the share, density and ordering steps are untouched, and so is `validate` (no duration).
+
+**Founder (B3-Q2):** "Exempt HookTitle (P218a)". Recorded as **As read (P218a)** under D-503/D-517: step 4's "a kept item" excludes the clip-wide `HookTitle`.
+
+**Tests.** `tests/validate_cuts.rs` gains `step_4_a_hook_title_never_blocks_a_words_cut` (+1). Case 1: a model plan with a hook and the cuts `words(2,4)` and `words(6,7)` keeps its one `HookTitle` item and both cuts, with no drop. Case 2: the same plan with a `KeywordPop` on word 3 keeps both items and drops `words:2` as `CutOverItem`. The existing `step_4_no_words_cut_over_a_kept_item` is unchanged. `cargo test -p offcut-plan`: 124 passed, 0 failed, 0 ignored. Frozen files untouched (`validate.rs`' inline tests, `tests/validate.rs`, `validate_rules_plans.rs`, `plan_from_rules.rs`). Clippy (all targets), fmt, gate: ok. No snapshot.
+
+**Tooscut.** Not read (a one-line rule fix; no Tooscut line).
+
+**Batch.** B3; pre-answer used: B3-Q2. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: P223.
+
+## Entry 98 - 2026-11-19 - P223: the scene on a cut map (batch B3)
+
+**What.** The scene draws a cut clip and reports what was cut (§10, D-542; TS §40.5, DC-5).
+- **REOPENED CONTRACT (DC-5).** `offcut-wasm-render/src/scene_api.rs` `set_scene` no longer refuses a map that is not the identity. It refuses one, as `TimeMapDuration`, only when `map.out_duration ≠ clip.duration − Σ appliedCuts.removed`. That is the length `assemble_cuts` gives the program audio for those cuts (founder **B3-Q13**: the render session never sees the audio, and the plan names no length field). The identity map with no cut is V4's input and always passes, so today's flows are unchanged. The input gains `appliedCuts` (`#[serde(default)]`, empty when absent), the `AppliedCut`s `timemap::build` reports. `AppliedCut` and `CutKind` (`offcut-plan/src/timemap.rs`) now also derive `Deserialize`; a bad `CutKey` in one is refused. Gate: four ALLOW entries for the removed lines (the D-164 comment, the identity check, `TimeMapNotIdentity`, and the test assertion), each citing DC-5.
+- **Captions** (`offcut-scene/src/captions.rs`). A word with no program time was already not shown, so a removed word is not captioned. New: a number said across a join is shown as its words (`across_a_join`; never on the identity map). `chunk_at_joins` makes a join between two words a hard break, and `chunk_punched` now calls it with no joins, chunk for chunk as before. A page's lead-in starts no earlier than the join before its first word, so the page before is handed over at the join with no blank frame. `keep_within_joins` (after `hold_for_reading`) ends a page no later than the join after its last word. These intervals are half-open: at a join, the page after it shows.
+- **Items** (`lib.rs` `program_span`). An item's span is mapped once. On a cut map, an unplayed end is replaced by the nearest end of a played anchor word, and an item with no played anchor word is not drawn. On the identity map, an unplayed span is still `SceneError::TimeMap`.
+- **Summary (D-542).** `Scene::with_applied_cuts(&[AppliedCut])` counts the applied `Gap` cuts as `pauses_shortened`. `time_removed` is `clip.duration − out_duration`, always 0 on the identity map. `set_scene` passes its `appliedCuts`. `SceneInput` is unchanged (frozen `timemap_identity.rs` builds it).
+
+**Existing tests changed (founder, asked mid-prompt under B3-Q5):**
+- `offcut-scene/src/lib.rs` `an_item_the_program_does_not_play_is_an_error` is now `…_is_not_drawn` (**B3-Q12**). Same hand-made map and input; the scene now builds, its "three" NumberReveal has no track, and the word is not captioned.
+- `scene_api.rs` `a_map_that_is_not_the_identity_and_a_plan_of_another_build_are_refused`: one assertion now expects `TimeMapDuration` (**B3-Q14**); its other three are unchanged.
+
+**Tests.** New: `offcut-scene/tests/cut_map.rs` (7) and `scene_api.rs` (+3), covering a cut map that builds and is summed up, refused lengths, and the identity summary as before.
+- Snapshots: **`cut_map_before_join`** ("felt brutal", "brutal" popped, one millisecond before the words join) and **`cut_map_at_join`** ("everyone." at its entry's first instant, opacity 0). Both were read in full.
+- `cargo test -p offcut-scene -p offcut-wasm-render -p offcut-render -p offcut-plan`: 402 passed, 0 failed, 2 ignored. No existing snapshot or golden changed (`git status`: only the two new `.snap` files). Clippy (all targets), fmt, file tree, gate: ok. TS §5 row for `cut_map.rs`.
+
+**Tooscut.** `render-engine/src/frame-builder.ts`: `isClipVisible` (half-open `start ≤ t < start + duration`), `findFirstPotentiallyVisible` (a binary search on ends), `getVisibleClips`. Adopted: half-open intervals for which side of a join a frame shows (`Chunk::visible_at`, `keep_within_joins`, `to_src`'s `into < len`). Not adopted: the binary search, since a short has a handful of segments and pages and a linear scan is clearer.
+
+**Batch.** B3; pre-answers used: B3-Q5 (stop and ask, which produced Q12 and Q14), B3-Q13, B3-Q6 (not needed: `scene_api.rs` is 493 lines above its tests). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** `web/src/wasm/load-render.ts`' `SceneInput` has no `appliedCuts` yet (P229 generates `AppliedCut`; P235 passes it). Next: P224.
+
+## Entry 99 - 2026-11-19 - P224: jump cuts, join points, `cuts_api.rs`; push 1 (batch B3)
+
+**What.**
+- **Jump-cut zoom (D-552).** `offcut-scene/src/video.rs` has `JUMP_ZOOM = 1.08` (assumption, TS item 29; re-exported for tests), `Track::with_jumps` (sorted, each once) and `jump_at`: `JUMP_ZOOM` after an odd number of joins at or before `t`, else 1.0, so in, out, in… from the first join, half-open. `scale_at` = camera × max(plan zoom, jump zoom), and the jump zoom is 1.0 while a `PunchIn` holds the frame (its span). The two never multiply; in a punch's release the stronger wins. Only `Video.src` changes. With no joins the track is bit for bit as before, so every existing snapshot and golden is unchanged.
+- **Join points (TS §44.3).** `build_scene` gives the video the map's joins (none on the identity map). `Scene::with_join_points(&[TimeMs])` takes an `Assembly`'s joins, keeps each one the map plays as a join point on program time (deduplicated with the map's joins), and alternates at both. There are also `Scene::joins()`, `join_points()` and `jump_at()`. `RenderSession` gains `assembly: Assembly` (`Assembly::whole(clip.duration)` until P229's `openSession`). `set_scene` hands `self.assembly.joins()` to the scene; this is the `scene_api.rs` reader of TS §44.3. For `whole` there are none and the scene is unchanged (test).
+- **`cuts_api.rs` (D-533, new; TS §5 row).** `build_time_map(input, silence: Float32Array)` (D-551): `{ transcript, plan, wordEdits, duration, restores, fillers }` → `validate_clip` → `timemap::build` → `{ timeMap, applied, unplaced: { key, why }[] }`. A refused plan is an `E_INTERNAL` failure with its name. **As read (D-551, P224):** `silence` comes as a second `Float32Array` argument, as `run_chain` and `assemble` take samples, not inside the object. `validate_clip(input)`: `validate_plan`'s `{ kept, dropped, extras }` plus the kept `cuts` `{ key, cut, removes }`, or `{ refused }`. `RenderSession::joins()` and `join_points()` (`Uint32Array`) are for P230's `video-source.ts`. `scene_api.rs` gains `refused_name` (`pub(crate)`) for these. `scene_api.rs` is 502 lines above its tests; `cuts_api.rs` 207.
+- **Fix of P223 (As read, P224).** `timemap::build` merges touching spans but reports each cut's own span, so two applied spans may overlap. `set_scene`'s DC-5 check (B3-Q13) now subtracts the **union** of the applied spans, not their sum (test).
+
+**A snapshot of this batch changed.** P223's `cut_map_before_join` (one commit old, made before the jump zoom existed) now has `Video.src` zoomed by 1/1.08. That frame lies between the two joins, so after one join it is zoomed in, as D-552 requires. Only those four numbers changed; its captions are identical. No pre-V6.3 snapshot or golden changed.
+
+**Tests.**
+- `video.rs` +2: the alternation, about the centre, each join once, none unchanged; a punch holding the frame and its release.
+- `tests/cut_map.rs` +3: alternation at the map's joins and never on the identity map; join points with `whole` (none, scene equal), on program time, removed ones dropped, one on a map join counted once; the snapshots.
+- `cuts_api.rs` +5: applies and answers the map; a restore, and restoring all gives the identity; `TooShort` as `{ key: "trail", why: "too_short" }`; refused plan and bad inputs; `validate_clip`'s cuts beside `validate_plan`'s answer.
+- `scene_api.rs` +1: overlapping applied cuts counted once.
+- New snapshots: **`join_points_before`** (the crop), **`join_points_first`** (1000 × 1777.78 at 40, 71.1: 1/1.08 about the centre), **`join_points_second`** (the crop again). All three were read in full.
+- **`cargo test --workspace`** (env loaded, `--no-fail-fast`): **1,281 passed, 0 failed, 5 ignored** (floor 1,259). This is also B3's batch-end run (it touches offcut-plan, offcut-scene and offcut-wasm-render). `cargo check --target wasm32-unknown-unknown -p offcut-wasm-render`: ok. Clippy (all targets), fmt, file tree, gate: ok. Vitest and `pnpm e2e` were not run: no `web/` file changed, and the identity pipeline is unchanged (no cut reaches the page until P235).
+
+**Tooscut.** `render-engine/src/frame-builder.ts` `getVisibleClipsWithTransitions` (pulls the other side of a join into the frame while a cross transition overlaps it); `types/src/transition.rs` `TransitionEffect::calculate` (scale and opacity as functions of progress, e.g. `ZoomOut` 2 → 1). Noted: scale-by-progress. Not adopted: transitions (V6.8, TS §48.3). Our jump cut is a step at the join, with no progress and no second clip, a function of the joins only (D-552).
+
+**Push 1.** `v6.3-build` pushed after this commit; CI is read at P225 (B4-Q7).
+
+**Batch.** B3; pre-answers used: B3-Q6 (not needed), B3-Q13 (the union fix), B4-Q7 (push not waited on). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** `web/` has no `buildTimeMap`, `validateClip`, `joins` or `joinPoints` members yet (P229). Next: B4 (P225).
+
+## Entry 100 - 2026-11-19 - P225: `rebase_transcript` (batch B4)
+
+**What.** `offcut-text/src/rebase.rs` [ONLY] (new; TS §5 row existed) gives a short's transcript from the master's (TS §44.4, §11.1).
+- For each part in play order, it takes the master's words whose **middle** lies in the part's span. It keeps their text and confidence and clamps their times to the part (founder **B4-Q13**), so no word crosses a join. It then shifts them onto the short's clock, where each part starts where the one before ended.
+- Sentences are `segment_sentences` per part, re-indexed to the short's own `WordIdx`. Numbers come from `normalize_transcript`'s own pass (`numbers_by_sentence`, now `pub(crate)` in `normalize.rs`; that is the only change there). So no sentence and no number crosses a join, and a number spoken across one stays two.
+- `model_version` is copied. `Assembly::whole` returns the master itself. `lib.rs` re-exports `rebase_transcript`.
+- **As read (TS §44.4, founder B4-Q12):** the signature is `rebase_transcript(master, assembly)`. TS's third argument, `ranges: &[SentenceRange]`, is V6.4's type (TS §45.1); V6.3 takes words by each part's span, and V6.4 adds the argument when the Director produces ranges. This was asked as a §5 stop (a signature the plan does not settle).
+
+**Tests.** `tests/rebase.rs` (6, new; TS §5 row):
+- `whole` equals the master by `PartialEq`, `Debug` and every confidence's bits.
+- Out-of-order parts (sentence 3 then sentence 1) are read in play order. They are on the short's clock ("Then" at 50 ms, "We" at 4,900), with text and confidence kept, the master's model, the short's own indices, and each part's numbers.
+- "two hundred fifty dollars" (one number in the master) split by a join between "hundred" and "fifty" gives `(2..4)` and `(4..6)`, never one across.
+- Middle-decides-and-clamp at a join inside "grew", both ways; words outside every part are left out.
+- One part equals `normalize_transcript` of its shifted words.
+- A proptest (64 cases) over any disjoint parts, rotated, cut anywhere including inside words: every invariant holds. Those are non-empty ordered words; each word in exactly one sentence, sentences timed by their words; numbers inside one sentence, in order, never overlapping.
+- `cargo test -p offcut-text -p offcut-types`: 200 passed, 0 failed, 1 ignored. Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Found, not fixed:** P225's "Read first" names `transcript.rs`' "invariant checker"; there is none, so `tests/rebase.rs` carries its own `holds_every_invariant`.
+
+**Tooscut.** `render-engine/src/clip-operations.ts` `splitClipWithLinked` (a split applies to a clip and its linked clip together, or to neither) and `sortClipsByStartTime`. Adopted: "edit both or neither", as a word's text, times and number moving together; the numbers are found again per part, never carried over stale. Not adopted: sorting, because play order is the `Assembly`'s, not source time.
+
+**Push 1 CI.** Run 44406590440 is still in progress at P225's start; it is read at B4's end (B4-Q7).
+
+**Batch.** B4; pre-answers used: B4-Q7, B4-Q12, B4-Q13. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P226.
+
+## Entry 101 - 2026-11-19 - P226: `concat_parts` with handles (batch B4)
+
+**What.** `offcut-dsp/src/regions.rs` [ONLY] (new; TS §5 row existed) gives a short's audio from its parts (TS §44.5, D-546, D-510).
+- `concat_parts(parts: &[PartPcm<'_>], xfade: DurMs) -> Vec<f32>`, with `PartPcm { pcm48, head, body, tail }` (D-546). The signature is D-546's; it refines TS §44.5's `chunks, rate` form, and the TS text follows in the release's doc pass (plan §21).
+- `JOIN_XFADE = 30 ms` (assumption).
+- The output is the bodies in order, exactly `sum(body)` samples; a region shorter than it says reads 0.
+- At each join the window `[join − h, join + h)` is faded with cos/sin gains, the same centred, equal-power shape as `assemble_cuts`. The outgoing part reads on into its tail and the incoming one starts in its head, so the extra is the handles' audio.
+- `h` is half of `xfade`, shortened to the outgoing tail, the incoming head and half of either body, so two windows never meet. A handle of 0 gives a butt join (D-510's source edge), and a short handle gives twice its length.
+- `lib.rs` re-exports `concat_parts`, `PartPcm` and `JOIN_XFADE`.
+
+**Tests.** `tests/regions.rs` (9, new; TS §5 row) covers §11.2's list:
+- the constant;
+- exact length on four part lists and a short region;
+- every 10 ms window across a join of independent noise within ±1.0 dB (two seed pairs);
+- an in-phase 1 kHz tone at most +3.1 dB and above +2.5 dB;
+- no click at four joins of different tones and levels (step ≤ 1.5 × the input's largest), while the same parts butted do click;
+- one part is its body, bit for bit;
+- tail 0 and head 0 give butt joins, bit for bit;
+- a 100-sample tail fades only `[join − 100, join + 100)`;
+- the extra is the handles' audio (silent bodies: the incoming head rising before the join, the outgoing tail falling after).
+
+Every bound held on the first run, so B4-Q9 (stop on a miss) was not needed. `cargo test -p offcut-dsp --release`: 103 passed, 0 failed, 1 ignored. The frozen DSP tests are unchanged (`git status`: only `lib.rs` and the two new files). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Tooscut.**
+- `audio-engine/src/source.rs`: `update_buffer` (extends the last segment in place, skipping overlap), `merge_adjacent_segments` (2-sample tolerance), `find_segment`, and the `test_windowed_*` tests.
+- `workers/audio-render.worker.ts`: `isRangeCovered` (1 ms tolerance) and `addBufferedRange` (merges ranges within 10 ms).
+- `render-engine/src/audio-engine.ts`: `subtractRanges` (the gaps of a wanted range).
+- Adopted for P233 (D-513): covered ranges, so a region is decoded only where not yet covered, and the gaps are what is left to decode.
+- Merge tolerance noted (2 samples, 10 ms). Ours will be exact sample counts on one 48 kHz clock, so no tolerance is needed.
+- Not adopted here: `concat_parts` gets whole decoded regions with their handles and keeps no buffer.
+
+**Batch.** B4; pre-answer used: B4-Q9 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P227.
+
+## Entry 102 - 2026-11-19 - P227: `remux_range` for H.264 (batch B4)
+
+**What.** `offcut-mp4/src/remux.rs` [ONLY] (new) copies a range of an H.264 source, B-frames included, without re-encoding into a small MP4, `moov` first (TS §44.8, §11.3, D-512, D-549). Signature (plan §11.3, D-549): `remux_range(src: &mut dyn RandomAccess, span, handle, out: &mut dyn MuxSink) -> Result<PartFileInfo { covers, starts_at, bytes }, RemuxError { Read, Codec, NoSyncSample, Write }>`.
+- It opens the source with `Demuxer::open_source` and chooses by the demuxer's own clip-timeline times. Video runs from the last sync sample shown at or before `start − handle`, in decode order (the first sync sample when none is), to the last sample shown at or before `end + handle`; every sample a B-frame of the range needs lies between.
+- `covers` runs from that sync sample's time to the earliest frame not copied, or the copied frames' end, whichever is sooner. `starts_at` = `covers.start`, the part's time 0.
+- **As read (P227, founder B4-Q10):** when the copy reaches the source's last frame, `covers.end` is the source's own duration as `probe` gives it, so `SourceMedia::from_files`' `covers.end ≥ min(end + handle, source_duration)` holds at the end (tested). An `mvhd` longer than the video does not matter, since `probe` reads the video track.
+- Tables are rebuilt in the source's media timescale: `stts`, `ctts` (offsets shifted to be non-negative, written only when samples are out of order), `stss` (only when not all are sync), `stsz`, one chunk per track in `co64`, and `stsc`. The video edit list starts at the first sync sample's composition time.
+- Audio: P227 copies the AAC samples sounding over `covers`, with an edit list that lines them up with the video, because `validate_probe` needs an AAC track for the part to "read as a clip". P228 adds `AAC_PREROLL` and HEVC; HEVC is `Codec` until then. Any other codec is `Codec`.
+- Each track's `stsd` is the source's, byte for byte (with `avcC`, `esds`, and any `colr` or `pasp`). The video `tkhd` comes from the new `mux_boxes.rs` `tkhd_with_matrix` (additive; `tkhd` is untouched, so exports stay byte-identical; 0 lines removed). There is no `udta`, and creation times are 0.
+- Samples are copied through the source's reader, one at a time, into batches of at most `COPY_BATCH` = 8 MiB written to the `MuxSink`.
+- New `remux_boxes.rs` builds the part's `moov` with the muxer's writers (`TrackOut`, `moov`; 93 lines). `remux.rs` is 326 lines.
+
+**Small additions to existing code (no existing test changed):**
+- `demux.rs`: `Track.stsd` (the header, set in both track readers), `Demuxer::box_bytes` and `video_sample_meta` (`pub(crate)`), 622 lines above its tests.
+- `reader.rs`: `impl RandomAccess for &mut R`, so a `&mut dyn RandomAccess` opens a `Demuxer` (D-549's `ReaderAccess` is passed that way).
+
+**Tests.** `tests/remux.rs` (6, new; TS §5 rows for `remux.rs`, `remux_boxes.rs` and the test). Every part file goes through `check`:
+- It opens with `Demuxer::open`, probes, and passes `validate_probe` as the source's clip: display size, rotation, orientation, codec strings and rate equal, duration = `covers` ±1 ms.
+- It covers `[start − handle, end + handle]`, clamped to the source.
+- Its first video sample is sync.
+- **Every frame the source shows inside `covers` is in the part once, in order, byte for byte, at its source time less `starts_at` (±1 µs), and nothing else is shown there.**
+- The audio sounds from 0 to the end, within one frame.
+- `stsd` is equal byte for byte for both tracks, and there is no `udta`.
+- Writes are ≤ `COPY_BATCH`, through a one-read-at-a-time reader.
+
+Cases:
+- `ok_bframes.mp4` (`-bf 2`, `ctts`, edit list): three ranges, from the keyframe at 1 s, from 0, and with a 150 ms handle.
+- `ok_rotated_90.mov`: rotation kept (it probes `R270` as the source does).
+- `speech_60s_markers.mp4` (F-9): 9-10 s with a 0.5 s handle starts at the 8 s keyframe, and 5-6 s with 1 s starts at 4 s. Each marker frame is therefore the source's frame at its time; this is proven by sample bytes, not by decoding.
+- The source's start (0) and end (`covers.end` = 60,000 = probe's duration).
+- Refusals: MP3 audio and no audio give `Codec`, truncated gives `Read`; a failing sink gives `Write`.
+- `NoSyncSample` has no fixture (a stream without a sync sample does not probe as a clip); its path is the one `ok_or`.
+
+`cargo test -p offcut-mp4`: 122 passed, 0 failed. Every existing demux, mux and probe test is unchanged (B4-Q11 not triggered). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Tooscut.** `video-frame-loader.ts` `detectRotationMismatch`, `sampleToBitmap`, the `needsRotationFix` comments; `DESIGN.md` "Export Pipeline". Not adopted, as the plan expected: Tooscut has no remux. Its rotation fix-up guards a decoder that ignores the container's matrix, while we copy the matrix (`tkhd_with_matrix`) and our probe and renderer apply it. Its export writes `moov` after `mdat`, and ours writes `moov` first, sizes known from the source's `stsz`.
+
+**Batch.** B4; pre-answers used: B4-Q10 (end covered to the source's duration), B4-Q11 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: B5 (P228, push 2).
+
+## Entry 103 - 2026-11-19 - P228: HEVC, AAC pre-roll and shared part files (batch B5)
+
+**What.** `offcut-mp4/src/remux.rs` (P227's, plan §11.3, TS §44.8, D-512, D-549) now copies HEVC and the audio pre-roll.
+- **HEVC.** `hvc1` and `hev1` are copied as `avc1`/`avc3` are: the source's `stsd` (with its `hvcC`) byte for byte, so the codec string carries over. Any other video codec is still `Codec`.
+- **AAC pre-roll.** New `pub const AAC_PREROLL: DurMs = 100 ms` (TS §44.8; the client's `AAC_PREROLL_MS` in `audio-region.ts`, the same value, held equal by a test that reads that file). The audio copied runs from the AAC frame sounding at `covers.start − AAC_PREROLL` (the source's first frame when none is) to the last sounding before `covers.end`. The audio edit list starts at `covers.start`, so the pre-roll frames sit before the part's time 0 (about −100 ms) and a decoder primes on them. Plan §11.3 writes `[start − handle − AAC_PREROLL, …]`; the copy measures from `covers.start` (the sync sample at or before `start − handle`), which holds that range and lines the pre-roll up with the first frame shown.
+- **Open GOP (found while testing HEVC).** `rej_hevc.mov`'s keyframe at 1 s is a CRA: the two frames decoded after it are shown before it (0.933 and 0.967 s) and need the GOP before. P227's copy took them, and since the demuxer puts a file's time 0 at its earliest frame, the part's time 0 was the 0.933 s frame. The copy now leaves out every frame after the first sync sample that is shown before it (its leading pictures: outside `covers`, and no later frame depends on them, an HEVC rule). Each copied sample's `stts` duration runs to the next copied sample's decode time, so no presentation time moves. H.264 sources with IDR keyframes have no such frames and copy as before.
+- **Shared files.** No code change: P216's `plan_part_files` already merges parts whose handled ranges overlap. A test runs a short through it into `remux_range` and `SourceMedia::from_files`. Each planned span is copied with **no further handle** (it is already widened by `PART_COPY_HANDLE`); P233's `prepare-short.ts` must call `remuxRange` the same way.
+- Read in place (D-549): unchanged from P227; the tests copy through a reader that serves one read at a time, as `source_api.rs`' `ReaderAccess` does. The WASM entry is P229's.
+- `remux.rs` is 372 lines.
+
+**Tests.** `tests/remux.rs` 6 → 10:
+- `check` (every part file): the part's verdict equals its source's on both routes (founder B5-Q4): the clip probe gives the same refusal or a clip, and the high-res route gives a clip with the part's duration, size, rotation and codec strings; plus the HEVC codec string from `video_detail`.
+- `check`'s audio (**founder B5-Q3: one P227 assertion changed**). P227 held that the first audio frame sounds at 0. Now: every source AAC frame from the one sounding `AAC_PREROLL` before the part to the last before its end is in the part, byte for byte, at its source time less `starts_at` (within one audio tick). The first is within one frame before −100 ms (unless the source's first frame is reached), and the last ends within one frame of the part's end. P227's entry announced this change. No pre-V6.3 test changed.
+- New: `an_hevc_range_keeps_its_hvcc_and_its_codec_string` (from the CRA at 1 s, and from 0 with a handle; `Hevc` on the clip probe, `hvc1.1.6.L93.90` on both; the leading pictures left out); `the_audio_starts_one_preroll_before_the_part`; `the_preroll_is_the_clients`; `two_parts_close_in_the_source_share_one_file` (three parts out of source order; two spans, 9-15 s and 29-33 s; `from_files` accepts them; `file_at(10 s)` is 2 s into the file starting on the 8 s keyframe).
+
+`cargo test -p offcut-mp4`: 126 passed (122 + 4). `cargo test --workspace`: 1,307 passed, 0 failed, 5 ignored (B4 ended at 1,303). Vitest unchanged (no `web/` change). Clippy (all targets), fmt, file tree, gate: ok. No snapshot.
+
+**Local reading (founder's `testclips/WIN_*_Pro.mp4`, H.264 1280×720, no rotation tag; never committed; founder B5-Q5).** Five parts with `PART_COPY_HANDLE`, through a temporary `zz_` example (deleted):
+
+| Clip | Range | Covers | Size | Copy | Frames decoded |
+|---|---|---|---|---|---|
+| 16_05_38 (74.7 s) | 10-18 s | 8.991-19.023 s | 10.4 MB | 26 ms | 302 |
+| 16_05_38 | 40-47.5 s | 38.911-48.527 s | 9.7 MB | 44 ms | 289 |
+| 16_05_38 | 70 s-end | 68.847-74.705 s | 5.9 MB | 26 ms | 176 |
+| 16_07_42 (19.3 s) | 3-9 s | 1.776-10.032 s | 5.0 MB | 14 ms | 139 |
+| 16_07_42 | 0-4 s | 0-5.040 s | 3.3 MB | 14 ms | 85 |
+
+Every part probes as H.264 + AAC at 1280×720, keeps the identity matrix (the source's: no rotation), and decodes in full with `ffmpeg` with no decode error. The 16_05_38 parts show ffmpeg's null-muxer "non monotonically increasing dts" warnings; the source itself gives 79 of them (its variable frame rate: nominal 60/1, time base 1/30000), so they are not the copy's. The 16_07_42 source's audio is 0.35 s shorter than its video, so the 0-4 s part's audio is 4.69 s for 5.04 s of video, as the source's. Copies are from memory (`MemReader`); the OPFS reading is P233's. Parts are in `~/v6.3-review/p228/` for the founder to watch (optional).
+
+**Tooscut.** `audio-render.worker.ts` `SOURCE_PADDING` (0.1 s each side of a region) and `getNeededSourceRegions` (one min/max region per source per window); `source.rs` `update_buffer` (skips the part of a new chunk that overlaps the last segment); `mixer.rs` `update_source_sample_rate`. Adopted: the padding idea as `AAC_PREROLL`, before the range only (the end is covered by the handle). Not adopted: the merge into one min/max region per source, because ours merges only overlapping or touching handled ranges (`plan_part_files`) so far-apart parts do not copy the media between them. The overlap skip and the rate correction are noted for P233 (decoded chunks of two parts of one file overlap by the pre-roll; check the decoded rate against the part's declared rate).
+
+**Batch.** B5; pre-answers used: B5-Q3 (P227's audio assertion updated), B5-Q4 (same verdict as the source on both routes), B5-Q5 (local reading, files kept), B5-Q1/Q2 (push 2's CI read in P229). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: P229 (WASM entries; read push 2's CI).
+
+## Entry 104 - 2026-11-19 - P229: WASM entries for the audio and media workers (batch B5)
+
+**What.** The first half of P229 (founder B5-Q7: split; the render worker's entries and `openSession`'s `short` are P229b). Plan §12.2, D-545, D-546, D-549; founder B3-Q1 (`assemble_cuts`).
+- **`offcut-wasm-core`** (WASM bindings, **DECLARED CHANGE**, additive; every existing entry unchanged):
+  - `audio_api.rs`: `silence_profile(out48) -> Float32Array` (D-545, `rms_db_10ms`). `concat_parts(parts, xfade_ms)` (D-546): `parts` is `{ pcm48, head, body, tail }[]`; counts that do not add up to the samples are `E_INTERNAL` `Parts`. `assemble_cuts(voice48, voice, timeMap, speech)`: `assemble_voice` through `offcut_dsp::assemble_cuts`. `assemble` and `assemble_voice` are unchanged, so `assemble` still refuses a cut map, as the frozen `program_identity.rs` holds. The founder's B3 answer says "P229's WASM entry calls `assemble_cuts`"; §12.2 does not list the entry, so it is added beside them (additive), and P235's pipeline calls it.
+  - `source_api.rs` (D-549): `remux_range(reader, span, handle_ms, sink)` through the same `JsByteReader` and `ReaderAccess` as `open_demuxer_reader`. Output goes through a `JsMuxSink` (the object's `writeAt`, as `mux_api.rs`' in the render module). It answers `{ covers, starts_at, bytes }`. Failures: `Read` is `E_SOURCE_READ` `Read`; `Codec`, `NoSyncSample` and `Write` are `E_MUX` named by the variant. `source_info(reader)`: `route::source_info` (D-539) over a file read in place, `null` without a video and an audio track, `{ rejected }` for a file that does not open. `open_demuxer_reader` is unchanged (the file is additive-only in the gate); the two new entries check the size as it does (`access()`).
+- **`load-core.ts`**: `CoreApi` gains `silenceProfile`, `concatParts`, `assembleCuts`, `remuxRange`, `sourceInfo`, and the types `PartPcm`, `PartSink`, `PartCopy`.
+- **`protocol.ts`** (**DECLARED CHANGE**, additive): `AudioWorkerApi.silenceProfile({ out48 }) → { silence }` (copied in, not kept, transferred out); `concatParts({ parts, xfade }) → { pcm48 }`; `assembleCuts(…) → { prog48, loudness }`. `MediaWorkerApi.remuxRange({ file, span, handle, clipId, part }) → { file: PartFile, bytes } | SourceFailed` and `sourceInfo({ file }) → { info } | { rejected } | SourceFailed`. Type `PartPcm`. The audio worker's header comment now names the three entries; it still decides nothing.
+- **`media.worker.ts`**: `remuxRange` reads the `Blob` in place (`fileRandomAccess`, the long path's reader) and writes `paths.clipPart(clipId, part)` through `OpfsSink` (the export's sink). The sink's own storage error is kept, so a full disk is `E_STORAGE_QUOTA`, not `E_MUX` `Write`. The file is removed after any failure. `sourceInfo` as `routeFile` reads a file.
+- **`opfs.ts`**: `paths.clipPart(id, n)` = `clips/<id>/parts/<n>.mp4` (§12.5's path), `n` a whole number from 0.
+- `backfillRulesCuts` (F-11 yes) and the other render-worker entries are P229b's.
+
+**Tests.** One Vitest per entry through the worker's own `serveWorker` (a scripted worker scope, requests posted as the page posts them, as `rpc.test.ts` does), on the **real** `offcut_core.wasm`. CI builds it and the fixtures before Vitest, and no Vitest loaded a real module before this. `fetch` is stubbed to serve the built module to `loadCore`, which is otherwise unchanged.
+- `audio.worker.test.ts` (5): `silenceProfile` (−6.02 dB for 0.5, the −100 floor, transferred out, the input untouched); `concatParts` (`sum(body)`, faded only inside the join's window; a bad part `E_INTERNAL` `Parts`); `assembleCuts` (equal to `assembleVoice` on the identity; a cut map spliced to its length, which `assembleVoice` refuses `E_DSP` `Unsupported`).
+- `media.worker.test.ts` (6): `remuxRange` on `speech_60s_markers.mp4` read through `fileRandomAccess` (the `JsByteReader`) into an in-memory OPFS. The part covers from the 8 s keyframe, writes are ≤ 8 MiB, and the written file opens through the same reader and probes as H.264 with audio and the part's duration. An unreadable source is `{ failed: E_SOURCE_READ }`, a full disk `E_STORAGE_QUOTA`, MP3 audio `E_MUX` `Codec`, each leaving no file. `sourceInfo` describes the fixture, and a non-MP4 is `REJECT_CONTAINER`.
+- `worker-test-files.ts` (new, tests only): reads the module and fixtures with `node:fs` through a dynamic import typed `unknown` (`web/` has no Node types; `?inline` does not take `.wasm`).
+- TS §5 rows for the three new files. `offcut-wasm-core` native tests 11 (+3: sample counts, part counts, the part file's JSON).
+
+Vitest 792 (781 + 11); `src/workers` 80. `pnpm build:wasm` ok; `check-gen-clean.sh` clean (no generated type changed); tsc, ESLint, clippy, fmt, file tree, gate: ok.
+
+**Tooscut.** `workers/compositor-api.ts`, `workers/waveform-api.ts` (P214's note): a lazily made worker behind an RPC proxy, heavy buffers transferred. Not adopted, as the plan expected: ours is `protocol.ts` with its own RPC, and PCM is already transferred (`silence`, `pcm48`, `prog48` here).
+
+**Batch.** B5; pre-answers used: B5-Q7 (split into P229 and P229b), B5-Q2 (push 2's CI read before this commit), B5-Q9 (asked mid-batch: re-run the flake once). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11.
+
+**Found, not fixed.** Push 2's CI (run 44480612624) failed in `cargo test` on one test P228 did not touch, `server/tests/deepseek_adapter.rs` `no_text_of_the_request_or_the_answer_is_logged`: the captured log lacked the expected `plan request failed` line (only hyper's connection lines were in it). It passed in push 1's CI, in P228's local workspace run and 8 times of 8 locally. It reads as a `tracing` race: a thread-local subscriber (`set_default`) misses a callsite whose interest another test, running in parallel without a subscriber, cached as off. Not known issue 11. **Founder (B5-Q9): re-run the failed job once and note it**; the re-run (attempt 2) was running at this commit. The test itself is unchanged (an existing test; fixing it would need the founder).
+
+Next: P229b (render-worker entries, `openSession`'s `short`).
+
+## Entry 105 - 2026-11-19 - P229b: the render worker's entries and a short's session (batch B5)
+
+**What.** The rest of P229 (founder B5-Q7). Plan §12.2, D-518, D-535 (F-11 yes), D-536, D-539, D-551, §11.1, §11.3.
+- **`offcut-wasm-render`** (WASM bindings, **DECLARED CHANGE**, additive):
+  - `cuts_api.rs` gains `rules_plan_cuts({ transcript, events, duration })` (`from_rules_cuts`), `backfill_rules_cuts(model, rules)`, `check_assembly(parts, source_duration)` (`{ ok: Assembly }` or `{ refused: <AssemblyError variant> }`), `plan_part_files(assembly, handle_ms)` and `short_clip_info(source, assembly)`. P224's `validate_clip` and `build_time_map` are now wired to the page.
+  - `RenderSession` gains `use_whole(path)` (`Assembly::whole` + `SourceMedia::whole`, the identity), `use_short(assembly, partFiles)` (`SourceMedia::from_files` with `PART_COPY_HANDLE`, checked once; `E_INTERNAL` `PartFiles` otherwise, the session unchanged) and the getters `assembly()` and `part_files()`.
+  - `session.rs` (additive in the gate) gains the field `media: Option<SourceMedia>`.
+- **`plan_part_files` is an entry though §12.2 does not list it.** P233's `prepare-short.ts` runs it first (§12.5), and P229's objective is "the workers can call everything V6.3 built in Rust".
+- **As read (P229b): `rebaseTranscript` is the media worker's, not the render worker's.** §12.2 lists it under the render worker, but TS §7's crate graph does not let `offcut-wasm-render` depend on `offcut-text` (`check-file-tree.mjs` refuses it), and `offcut-render` has `offcut-text` as a dev-dependency only, so it cannot pass it on as it passes on `offcut-scene` (D-61). TS wins over the plan. `rebase_transcript(master, assembly)` is in the core module's `text_api.rs`, beside `normalize_transcript`, and `MediaWorkerApi.rebaseTranscript({ master, assembly })` serves it. No dependency or crate edge changed.
+- **`protocol.ts`** (**DECLARED CHANGE**, additive):
+  - `openSession(p: { clipId; clipInfo; short?: ShortMedia })`, where `ShortMedia = { assembly, partFiles }`. This is the one line of `protocol.ts` that changed rather than grew: the gate's `ALLOW` list gains it, citing §12.2.
+  - `setScene` gains an optional `appliedCuts` (DC-5; `set_scene` has read it since P223). It is passed only when given, and it is kept in `SceneState`, so the export's and the preview's re-sets carry it.
+  - New `RenderWorkerApi` members: `validateClip`, `buildTimeMap` (`silence` copied in), `rulesPlanCuts`, `backfillRulesCuts`, `checkAssembly`, `planPartFiles`, `shortClipInfo`.
+  - Types: `AppliedCut`, `BuiltTimeMap`, `ClipCheck`, `AssemblyCheck`, `ShortMedia`. `load-render.ts` has the same shapes (`…Value`), as `PlanCheckValue` mirrors `PlanCheck`.
+- **`render.worker.ts`**: without `short`, `openSession` opens the clip's own file as before and calls `use_whole(paths.clipSource(clipId))`. With `short`, it opens the part file that holds the first part (`media/import.ts` `openPartFile`, as `openSource`) and calls `use_short`. A refused short closes the file and keeps no session. P230's `source-position.ts` reads each frame from the file that holds it. The stateless entries share one `stateless()` wrapper (stage `detect_scene`, as `rulesPlan`'s). `worker` is exported for the test (nothing in the app imports a worker file). 387 lines.
+
+**Tests.** `render.worker.test.ts` (8, new; TS §5 row) through `serveWorker` on the **real** `offcut_render.wasm`, with OPFS in memory:
+- `rulesPlanCuts` keeps lead and both pauses and leaves out the trail that would pass `MAX_CUT_SHARE`; `rulesPlan` has no cuts; `backfillRulesCuts` merges them.
+- `validateClip`'s cuts, and `buildTimeMap`'s applied cuts among them. The map plays the clip less what was removed, and restoring every applied key applies none (D-516).
+- `checkAssembly` (play order kept; `Overlap` named); `planPartFiles` (4-8 s and 19-23 s); `shortClipInfo` (4 s, the source's picture).
+- `openSession` without `short`: the clip's file, the whole assembly and one file, no join points. With `short`: the hook's file opened, assembly and part files kept, in source order. Files that miss a part: `E_INTERNAL` `PartFiles`, no session, the file closed.
+
+`media.worker.test.ts` +1 (`rebaseTranscript`: play order, the short's clock, a word outside the parts dropped). Native: `offcut-wasm-render` 28 (+2: `check_assembly`'s refusals by name; part files that must hold every part).
+
+Vitest 801 (792 + 9); `src/workers` 89. `pnpm build:wasm` ok; `check-gen-clean.sh` clean; tsc, ESLint, clippy, fmt, file tree, gate: ok. No existing test changed; the existing session paths (preview, export, `closeSession`) are unchanged.
+
+**Tooscut.** P229's reading (Entry 104) covers this half too; nothing new was read.
+
+**Batch.** B5; pre-answers used: B5-Q7 (the split). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; push 2's CI re-run (B5-Q9). **Found, not fixed:** none new. Next: P230 (`source-position.ts`, the second decoder at every join).
+
+## Entry 106 - 2026-11-19 - P230: `source-position.ts` and a second decoder at every join (batch B5)
+
+**What.** The preview reads every frame through one door and starts the decoder of the next run before each join (plan §12.3, D-514, D-515, TS §44.3, INV-27).
+- **`RenderSession.source_position(t)`** (`cuts_api.rs`) answers `{ path, at }`: `Assembly::to_source(t)` then `SourceMedia::file_at`, in Rust, so recording time reaches source time only through the `Assembly` (INV-27). `null` before `use_whole`/`use_short`. For a dropped clip it is its own file at `t`.
+- **`source-position.ts`** (new; TS §5 row from the plan). `sourcePosition(session, t)` asks it. `joinsOf(session)` turns the scene's `joins()` (cuts) and `join_points()` (stitches), ascending with each time once, into `{ at, next }` on recording time through `source_at`: a cut has `next > at`, a stitch `next = at`. It computes no time itself.
+- **`video-source.ts`**: a run is a decoder and its queue on one file, read forward from a keyframe. **`#next`** (D-514): when the asked time is within **`JOIN_LEAD_MS` = 2,000 ms** (TS §44.3's `JOIN_LEAD`, assumption, homed here) of a join, a second run starts at `keyframe_at_or_before` of the time after the join, in the file `source-position.ts` names. At the join the source swaps to it, with no restart. At most two runs. A seek away closes it, and two joins 1.5 s apart start the second run at the first swap. A time in another file with no run ready opens one there. The export (`frameAtBlocking`) starts no run ahead, as TS §44.3 says ("export ... needs nothing new").
+  - **The stall counter** (D-515, local only): a `frameAt` that has no frame after a join, until a frame of the new run shows. `takeJoinStalls()` reads it, and `runPreview` adds `joinStalls` to `PreviewStats` when there were any (`protocol.ts`, optional field, additive).
+  - With no media given, the source reads its one demuxer at the recording time, as before.
+- **Part files** (beyond the prompt's file list, needed for a stitch to play; no later prompt opens them). New `part_api.rs`: `open_part_demuxer(handle) → PartDemuxer` with the session's four feed calls (D-30). `session.rs` gains, additively, `JsRandomAccess::of` and `container_error_name`, the way `render_error_value` wraps a private item. `openSession` with a short opens every other part file once (≤ `MAX_PARTS_PER_SHORT`) for its run's decoder, and `closeSession` frees them and closes their handles. `Session` (`export-job.ts`) gains `media`, `joins` (made again at every `setScene`) and `parts`; `closeFrames` keeps the media.
+- `video-source.ts` 535 lines; `render.worker.ts` 441.
+
+**Tests.**
+- `video-source.test.ts`: the 8 existing cases are unchanged; 6 new ones with fake decoders, demuxers and positions:
+  - a cut join (the next run from sample 240, the keyframe of 8 s; the frame after the join there at once, no restart, no stall);
+  - a stitch join (a second file, from its keyframe; forward reads in each file);
+  - two joins 1.5 s apart (the third run at the first swap; never more than two decoders live);
+  - stalls counted until a frame of the new run shows;
+  - a seek away closes the next run;
+  - the export starts no run ahead.
+- `source-position.test.ts` (5, new; TS §5 row): the session's answer, a session without media refused, cuts and stitches as recording joins, a time on both lists once.
+- `render.worker.test.ts` (on the real module): a short opens every part file, the first part's for the session. Positions come from Rust: 0.5 s → file 1 at 4.5 s, 2.5 s → file 0 at 1.5 s. The other file's `PartDemuxer` reads samples, and `closeSession` closes both files. A dropped clip reads its own file at `t`. P229b's assertion that only one file opens changed with it (a test of this batch).
+- `cuts_api.rs` +1: `file_position` (a join's instant belongs to the part after it; the dropped clip's identity; the JSON).
+
+Vitest 812 (801 + 11); `src/workers/render` green; `offcut-wasm-render` 29. `pnpm build:wasm` ok; `check-gen-clean.sh` clean; tsc, ESLint, clippy, fmt, file tree, gate: ok. **REOPENED CONTRACT:** none. **DECLARED CHANGE:** `protocol.ts` (`PreviewStats.joinStalls?`), the render bindings (`source_position`, `PartDemuxer`), additive.
+
+**Tooscut.** `video-frame-loader.ts` `readSequentialFrame` and `closeSequentialFrame`, `MediaBunnyAdapter.getImageBitmaps`; `tests/video-frame-loader.test.ts` "iterates over frames in a range", "measures seek performance across video", "measures sequential playback performance". Adopted: one forward reader per ascending run, each frame closed when passed (our `Run`, fed forward from a keyframe; the "forward reads within each run" assertion). Not adopted: their timing tests, which measure a real decoder in a browser (TE-22 and `preview-sync.spec.ts`' join case, P238, measure ours; Vitest has a fake decoder). Ours: starting the next run `JOIN_LEAD_MS` early, where Tooscut resets at the request.
+
+**Batch.** B5; pre-answers used: none needed beyond B5-Q6 (not triggered). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11; push 2's CI re-run (B5-Q9). **Found, not fixed:** the render worker's decoder is configured with `video_description()`, which is the `avcC` only, for every clip and now every part file. An HEVC source gets no `hvcC` there: the `hvcC` reaches only the media worker's decode-support check (`media.worker.ts` `decodeSupported`, D-398). This predates V6.3 for a high-res HEVC clip, and an HEVC short would meet it too. Outside P230's list; noted for P233 and CP 2a. Next: N2 (P231-P235).
+
+## Entry 107 - 2026-11-19 - P228a: the import cases seed the model (push 2's media CI) (batch B5)
+
+**Why.** Push 2's `e2e-media` job (run 44480612624) failed on attempts 2 and 3. Attempt 2: `rejections.spec.ts` "start over" failed and "an accepted file leaves its record" passed only on its retry. Attempt 3: `high-res.spec.ts` "a 4K file is taken at import" failed twice, and the record case again passed only on its retry. Each waits 30 s for the feed's "Cleaning voice". The `ci` job was green on attempts 2 and 3 (attempt 1's server-test flake, Entry 104, did not come back). The pushed commit was P228, and P225-P228 changed nothing under `web/`.
+
+**Root cause (not B5's code, not the product).**
+- **The CI snapshot:** both page snapshots at the timeout show "Getting ready … downloading what it needs to write your captions (about 210 MB) … About 5 seconds left", with no feed.
+- **By design** (`Stage.tsx` `useStageView`, since V4), while a clip waits for a first-run model download the download panel takes the processing card's place. So "Cleaning voice" can show only after the 210 MB model has downloaded into the test's fresh browser.
+- **So** these three cases, which mean to test only the import ("the case ends before the model is needed"), have always waited for a full download through Playwright's route. In CI they took 20-28 s against their 30 s on the green runs (run 44354824470: 24.9-27.9 s; push 1: 20.1-20.9 s), and 31-34 s on push 2's runner. Every retry passed in 4-5 s.
+- **Measured locally**, with a temporary timing spec and config (`zz-`, deleted), from the drop:
+
+| CPU | Model | Panel shown | Panel gone | "Cleaning voice" |
+|---|---|---|---|---|
+| this machine | downloaded | 0.4 s | 11.3 s | **11.3 s** |
+| this machine | seeded | never | — | **0.3 s** |
+| 4× slowed (CDP) | downloaded | 1.1 s | 17.0 s | **17.1 s** |
+| 4× slowed (CDP) | seeded | never | — | **0.6 s** |
+
+**Fix (founder B5-Q11; three existing e2e cases changed, with approval).** `await ensureModelCached(context)` before the app opens in `rejections.spec.ts` "start over" and "an accepted file leaves its record" (both builds), and in `high-res.spec.ts` "a 4K file is taken at import" (its callback now takes `context`). The same file's size-limit case already does this. The model is then on the device as a finished download leaves it, the cases test the import only, and `model-download.spec.ts` still tests the download. `expectAccepted`'s comment says why. Nothing else changed.
+
+**Verification (local, HEAD with this change):**
+- The three cases ×5 on both builds: 29 of 29 passed, 4.8-5.6 s each (25-34 s on CI before).
+- `pnpm e2e:media --grep @no-gpu`: 26 passed, 1 skipped (the decode-unsupported case, skipped on CI too). `pnpm e2e:media:flags --grep @no-gpu`: 29 passed, 1 skipped.
+- Every step of `ci.yml` that runs on this machine, in its order:
+  - Rust: `cargo fmt --check`, clippy `-D warnings`, `cargo deny check`, the native GPU backend guard (both targets), `pnpm gen:types` with `check-gen-clean.sh`, the verifier's own test (16), golden frames (33).
+  - Web: `pnpm build:wasm`, ESLint, both `tsc`, file tree, copy codes, Vitest 812, `pnpm build:vite` with `check-hosts.mjs`, the flags-on build, `pnpm e2e` 59 passed.
+  - Not run here: the secret scan, which needs gitleaks. It passed on all of push 2's attempts, and this change holds no secret-like text.
+- `cargo test --workspace`: 1,313 passed, 0 failed, 5 ignored.
+
+**Watched, not changed.** `pipeline-preview.spec.ts` "sample clip" (@no-gpu) has also slowed on CI (21-29 s on the green runs, 34-36 s on push 2). Its waits do not need the download: the feed shows during the import (60 s limit), and the analytics poll (20 s) waits for the 10 s flush. It has wide margins and was not part of B5-Q11.
+
+**Batch.** B5; pre-answers used: B5-Q10 (the media re-run), B5-Q11 (this fix). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none new. Next: push (with the founder's word), then N2.
+
+## Entry 108 - 2026-11-19 - P228b: D-522's retry of known issue 11 (batch B5)
+
+**Why.** Push 2b (run 44517618910, `abb4703`) failed twice on **known issue 11**: lavapipe (llvmpipe, LLVM 21.1.8) ended the golden frames' test binary with `signal: 11, SIGSEGV`, partway through, after cases had passed. Attempt 1 crashed in `cargo test --workspace`. Attempt 2, D-522's one re-run (founder B5-Q1), passed that step and crashed in the separate "Golden frames, with their readings". Nothing failed in a test's own assertions. D-522 says that once the issue stops a V6.3 run, "the next prompt gains a step that retries the golden step once when it ends by a signal (exit 139 or `signal: 11`); any other failure fails as today". It struck after B5's last prompt, and the founder wants a green CI before N2, so the step is added now instead of in P231.
+
+**What.** `.github/workflows/ci.yml`, the two steps that run the goldens: `cargo test` and "Golden frames, with their readings".
+- Each runs its command through `tee` into `$RUNNER_TEMP`, with `pipefail`.
+- A run whose log shows `signal: 11`, `SIGSEGV` or `exit code: 139` runs once more, with a `::warning::` that names known issue 11 and D-522.
+- Any other failure fails as before, and a second crash fails the step.
+- Nothing else in the workflow changed.
+
+**Verification.** Each step's script was taken out of `ci.yml` by its indentation (the text GitHub runs) and run under `bash -e` against a fake `cargo` in four cases:
+
+| Case | Exit | `cargo` runs | Warning |
+|---|---|---|---|
+| passes | 0 | 1 | none |
+| crashes, then passes | 0 | 2 | 1 |
+| ordinary failure | 1 | 1 | none |
+| crashes twice | 101 | 2 | 1 |
+
+Both steps behave the same. The run on the push that carries this commit is its real test.
+
+**Batch.** B5; pre-answers used: B5-Q1 (D-522: re-run, then the retry), B5-Q12 (push and wait for green). **Open.** 1, 24, 25, 27, 35, 39; known issue 5; known issue 11 now retried once (D-522). Suggested before (Entry 82), still not done: isolate the golden step, or pin llvmpipe. **Found, not fixed:** none new.
+
+## Entry 109 - 2026-11-19 - P231: the export loop on part files (batch N2)
+
+**What.** The export reads every frame through the source's one door and sums its stage times (plan §12.3, TS §44.3, D-515, INV-27).
+- **`export-loop.ts`.** Output frame n asks the scene `source_at(t)`; the recording time `recorded(pos)` goes to `VideoSource.frameAtBlocking`, which since P230 asks `source-position.ts` (Rust `RenderSession.source_position`: `Assembly::to_source`, then `SourceMedia::file_at`) for the file and the time inside it. So for a short the frame is the part file's frame at its own time, and its index comes from that file's time; for a dropped clip it is the clip's own file at the same time, as before. The loop itself computes no source time (the file's header now says so, naming `to_source` and `SourceMedia` for P234's `assembly_readers.rs`).
+- **Stage times (D-515), local only.** Each attempt sums `decode` (waiting for `frameAtBlocking`), `draw` (`render_frame`), `encode` (queue wait and `encode`), `audio` (feeding the AAC encoder) and `flush`; `onStages` (optional, new in `ExportArgs`) gets them once, for the attempt that encoded everything, just after `onEncoded`. `export-job.ts` keeps the last one; the render worker answers `devExportStages()` in a development build only (a production build refuses it, as `devImageCheck`); `dev-faults.ts` `exportStages()` and the dev hook `exportStages()` read it for the checkpoints (CP 2a). Nothing reaches `track`: `stageTimings` (`render_encode`, `mux`) are unchanged.
+- `protocol.ts` (additive): `ExportStageTimes` and `devExportStages`. `export-loop.ts` 492 lines.
+
+**Tests.** `export-loop.test.ts`: the 18 existing cases unchanged (identity, the S-8 seam, frame accounting, every restart), +4 with a real `VideoSource`, fake part files whose samples name their file, and a decoder that runs by itself:
+- a stitch (two parts out of order, two files): each of 90 frames is the right file's frame at the time inside that file; file 0 read from its keyframe at 1 s; every file read forward; no decoder left open;
+- a cut (1-4 s removed): the frame after the join is the recording after the cut; decoding restarts at the 4 s keyframe (sample 120) and reads nothing deep inside the cut;
+- the stage times: reported once, six fields, whole non-negative milliseconds, `frames` = 30;
+- an attempt that failed reports none; the one that finished reports once.
+The privacy test is unchanged (no file of it touched).
+
+Vitest: `src/workers/render` 49 (45 + 4), `render.worker.test.ts` 8; full count at the batch end. tsc, ESLint clean. **REOPENED CONTRACT:** none. **DECLARED CHANGE:** `protocol.ts` (`devExportStages`, `ExportStageTimes`), additive; the dev hook `exportStages` (development builds only).
+
+**Tooscut.** `frame-renderer.worker.ts` `renderFrames`, `collectProfileData` (and `getAndResetProfile`); `DESIGN.md` "Export Pipeline". Adopted: summed per-stage times over the frames, read once and reset (ours: one clock per attempt, so a restarted attempt's time is dropped, and `stagesOf` rounds to whole ms; no `fps` field, frames are given). Not adopted: batching decodes by asset across frames and `transferToImageBitmap` for capture (our capture is TE-3's method A, and our source reads one run forward per file); encoding on the main thread (ours stays in the worker, TS §21.3).
+
+**Batch.** N2; pre-answers used: none needed (N2-Q1..Q6 apply to later prompts). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11 (retried once, D-522). **Found, not fixed:** the HEVC `hvcC` gap of Entry 106 stands (N2-Q3: a CP 2a question). Next: P232.
+
+## Entry 110 - 2026-11-19 - P232: the pipeline split, a pure move (batch N2)
+
+**What.** Steps 11 to 14 of a clip's run move out of `run-pipeline.ts` into the new `usecases/pipeline-steps.ts` as `processPrepared`, unchanged (plan §12.4, D-550, D-533).
+- **`processPrepared(clipId, { transcript, clipInfo, edit, startedAt }, run, signal)`**, the signature of D-550's "As read (P214)": the prosody on the cleaned voice (`measureProsody`, which takes `out48` back from the audio worker), the plan asked for (`ai_plan`), the events, the plan and the scene, the stored voice and level, the program's audio, the records, "ready" and `pipeline_done`. It expects the voice chain already settled in the audio worker; `run.stage` is the caller's on entry. The statements are the old lines, cut by line range and pasted, not retyped.
+- **Moved with it**, because both files use them or only steps 11-14 do: `capMs` and the two caps, `recordingTime` and `identityTimeMap`, `RunCancelled`, `goOn`, `answered`, `owned`, the `Run` type (exported for `run-pipeline.ts`), and `displayOf`, `displayToOf`, `assertNever` (step 12 only). N2-Q1 (move the helpers too) was not needed beyond these.
+- **`run-pipeline.ts`** keeps steps 1 to 10 (the import's timer, Enhance's start, cloud or device, the model, `extractAudio`, `runChain` at step 3, ASR, the checks of steps 9 and 10) and calls `processPrepared` after step 10. No new parameter, no new path. **400 lines** (was 605); `pipeline-steps.ts` 252.
+- **`eslint.config.js`** (the moved code keeps its permissions, none added in kind): the `choose-plan.ts` edge and the `voice-program.ts` edge now start from `pipeline-steps.ts` (they started from `run-pipeline.ts`, which no longer imports either); a new edge `run-pipeline.ts` → `pipeline-steps.ts`; the `TimeMs` minting entry (`recordingTime`, V4 Prompt 99) follows its helper to `pipeline-steps.ts`. TS §5 gains the file's row and an "Edges added in V6.3" line.
+
+**Tests.** No test file changed. `src/usecases` 313 passed (14 files), `run-pipeline.test.ts` among them (its mocks are by module path, so they reach `pipeline-steps.ts` the same way). Full Vitest **816** passed, 46 files (812 + P231's 4), no test file changed. `pnpm e2e`: run once at the batch end (CLAUDE.md §4) and cited in P235's entry. tsc and ESLint clean.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none (a move).
+
+**Tooscut.** `render-engine/docs/DESIGN.md` "Architecture Overview": "Stateless Design", "Data Flow". Noted, not adopted: their engine renders each frame from the timeline with no state between frames, so export can run on several workers. Ours keeps its stores (the clip store, the repos, the worker's session) and runs one pipeline per clip in order. What the split keeps from the idea: `processPrepared` takes what it needs as arguments (transcript, `ClipInfo`, edit, start time) and reads no earlier step's locals, so a short can call it with its own (P233).
+
+**Batch.** N2; pre-answers used: N2-Q1 (prepared, not triggered: the move alone reached 400 lines). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none. Next: P233.
+
+## Entry 111 - 2026-11-19 - P233: prepare-short, the part files, the dev driver; checkpoint 2a (batch N2)
+
+**What.** A fixed `Assembly` over the clip on screen becomes a ready short (plan §12.5, TS §44.4, §44.5, §44.8, D-513, D-546, D-548, D-550).
+- **`usecases/prepare-short.ts`** (new; TS §5 row existed, test row added). `prepareShort({ clipId, sourceKey, source, sourceInfo, master, assembly })`: `shortClipInfo` → `planPartFiles` (spans already widened by `PART_COPY_HANDLE`) → `remuxRange` per span with handle 0 into `paths.clipPart(id, n)` → each part's region, `JOIN_XFADE / 2` either side clamped to the source and its file (`regionsOf`) → **D-513's covered ranges** (`coveredReads`: a file's regions merged where they overlap or touch, each stretch decoded once) → `partAudio` → each part cut from its read with head, body, tail (`partPcmOf`) → `concatParts` over `JOIN_XFADE` → exactly `round(duration × 48)` samples (one sample of slack, else `E_INTERNAL ShortLength`) → `rebaseTranscript` → **`runChain` here**, then **step 9** (fewer than `MIN_WORDS` rebased words: rejected once the chain settled, files removed, `clip_rejected`) and **step 10** (the chain's failure) → `processPrepared`. Failures, cancels and the session close as `runPipeline`'s.
+- **`processPrepared` gains an optional `short`**, handed to `openSession` at step 12 (unchanged call when absent: `run-pipeline.test.ts` passes unchanged). *As read (P233):* §12.5 opens the session with `short` before `runChain`; step 12 opens it again, so it is opened once there. **Decided overnight (reversible).**
+- **`partAudio`** (media worker, new entry; `protocol.ts` `PartRead`, additive; **Decided overnight (reversible)**: §12.5 calls `decodeAudioRegion` from the page, which only the media worker can run, and names no entry). Each read: the part file opened in place, `decodeAudioRegion` (the AAC pre-roll primes it, then is dropped), `regionOf` (new in `audio-region.ts`: chunks to one run over exactly the range, at the **decoded** rate, which may differ from the declared one, TS §43.5; two rates refused), resampled to 48 kHz and cut. **Found while testing:** the resampler's filter starts and ends on silence, so a read resampled alone had its first samples faded (0.71 of the level at 2x the rate); reads are now decoded 20 ms wider (`RESAMPLE_MARGIN_MS`) and cut after resampling.
+- **The dev driver** (D-548): `makeShort(parts)` in `prepare-short.ts`, installed as the dev hook `makeShort` (`DEV_HOOKS` builds only): the ready clip on screen is the source (`clips/<id>/source` read in place), its transcript the master, `sourceInfo` of the file, `checkAssembly` of the parts; the clip is let go of as "Start over" does but its files stay; a new clip id (`import-clip.ts`' `newClipId`).
+- `pipeline-steps.ts` takes `failureOf`, `releaseAudio`, `settle` from `run-pipeline.ts` (moved as they were). `JOIN_XFADE_MS = 30` with a Rust test holding it equal to `offcut-dsp`'s `JOIN_XFADE` (`regions.rs` +1). `eslint.config.js`: `prepare-short.ts` → `pipeline-steps.ts`, `import-clip.ts`; one `DurMs` minting helper (`durationOf`) for the copy handle and the fade (**Decided overnight (reversible)**).
+- Lines: `prepare-short.ts` 330, `run-pipeline.ts` 374, `pipeline-steps.ts` 285, `media.worker.ts` 519.
+
+**Tests.** `prepare-short.test.ts` (11, fake workers): the copies (one per span, handle 0, the short's paths); the covered ranges (two touching parts of one file in one read; half a fade either side; clamped at the source's edges; regions apart stay two reads); heads, bodies, tails in play order and the first body sample at each part's source time; the chain's length exactly the short's; the chain before `processPrepared`, which gets the rebased words and the part files; a chain failure and too few words stopping it; an unreadable source failing before any decode. `audio-region.test.ts` +4 (`regionOf`). `media.worker.test.ts` +3 on the real wasm with a stubbed decoder whose samples hold their frame's time: a part file's range is exactly its 48 kHz samples, each from its own place, at the declared rate and at twice it; a missing file is `E_STORAGE_IO` (its memory OPFS gains `getFile`, a fake, no assertion changed). `offcut-dsp` `regions` 10.
+
+**Checkpoint 2a.** On the keyed flags build (`pnpm build:e2e:flags` with the E2E test key of `ci.yml`), a temporary `zz-cp2a.spec.ts` opened `speech_60s_markers.mp4`, called `makeShort` with three parts out of order (40-48 s, 8-16 s, 24-31 s; N2-Q2) and exported with the Export button. Package: `~/v6.3-review/cp2a/` (README, `short.mp4`, `short.wav`, a 2 s WAV around each join, stills either side of each join, `verify.txt`, `run.json`).
+- The short: 23.000 s, 690 frames; `verify_mp4.py` **11 of 11 PASS** at the expected 23,000 ms (check 8 not measured without `--source`); -14.2 LUFS.
+- **Markers** (white frames at source 45, 15, 25 s) found at program **5.000, 15.000, 17.000 s**, as the `Assembly` says. Joins at program 8.000 and 16.000 s.
+- Timings (d1): export 11.7 s for 23 s; stage sums decode 623 ms, draw 1,377, encode 8,840, audio 472, flush 55 (P231's hook).
+- Audio at the joins: largest step within ±10 ms 0.126 at both, against 0.228 for the whole clip (p99 0.073); both joins fall mid-word (the test spans are whole seconds).
+- On the way: the first two runs exported nothing ("Your plan on this device could not be verified"): my local flags build lacked the E2E test key; rebuilt with it. Not the product.
+- **Questions put to the founder** (README): (1) the short plays in order with clean picture joins: accept or changes; (2) the 30 ms join fade: keep, longer or shorter; (3) the HEVC `hvcC` gap: fix now as `P233a`, or leave as a known issue.
+- **CP 2a answer pending** (overnight, CLAUDE.md §5): answered in B6; changes become `P233a`.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** `protocol.ts` (`partAudio`, `PartRead`), additive; the dev hook `makeShort`.
+
+**Tooscut.** `audio-render.worker.ts` the loop after `waitForAck` (`WINDOW_SECONDS` 10, `MAX_BUFFER_SECONDS` 30, `isRangeCovered`); `source.rs` `evict_if_needed`. Adopted: decode only what a range needs and skip what is covered (D-513: ours merges a file's regions before decoding, so nothing is decoded twice, where theirs checks each window against what was buffered). Not adopted: windowed rendering and eviction (a short is at most 90 s, `MAX_SHORT_DURATION`; its parts' sound is held whole for `concatParts`, then handed to the chain); posting chunks with an ack (ours returns each read at once).
+
+**Batch.** N2; pre-answers used: N2-Q2 (markers fixture, parts 40-48 s, 8-16 s, 24-31 s), N2-Q3 (HEVC `hvcC`: a CP 2a question, no code), N2-Q6 (temporary `zz-cp2a.spec.ts` with a `zz-playwright.config.ts`, both deleted). **Open.** CP 2a answer; 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** the render worker's decoder gets `avcC` only (Entry 106), a CP 2a question; `tests-e2e/helpers/fixtures.ts` `trackSaves` reads `document.body.textContent` before the body exists, a page error on every load of a media case (test side, harmless, pre-existing). Next: P234.
+
+## Entry 112 - 2026-11-19 - P234: the short's record, cache key and restart; `assembly_readers.rs`; push 3 (batch N2)
+
+**What.** A short is stored, cached and started again like a clip, with no V5 record or key touched (plan §12.6, D-547, D-545, TS §44.3, §44.7, INV-27).
+- **`ClipRecord.short?: ShortRecord`** (`schema.ts`, additive; D-547): `{ sourceKey, sourceClip, sourceInfo, assembly, partFiles }`. No structure upgrade: `DB_VERSION` and `schemaVersion` unchanged, so the clip path's database stays at structure version 1, and an older build ignores the field. For a short `sourceHashPrefix` is its source's (`clipsRepo.hashPrefix` of the source file). **`sourceClip: ClipId`** is beyond D-547's shape: in V6.3 the master a restart reads is the source clip's stored transcript, and a use-case may not cast `sourceKey` (a string) to a `ClipId` (V6.4's sources store replaces it). **Decided overnight (reversible).** `prepare-short.ts` writes the record once the part files exist, before any sound is decoded.
+- **The cache key** (`render-cache-repo.ts`): `CacheInputs.assembly?`; `start-export.ts`' `keyOf` adds `record.short.assembly` for a short only. A clip's inputs have no `assembly`, which `canonicalJson` leaves out.
+- **Restart** (*As read (P214)*: no clip restore before V7, so "restore" is a short's run starting again). The clip store gains `short?: true` (`markShort`), kept across a retry by `acceptedFields`. `runPipeline` sends a short to **`restartShort(clipId)`** before anything of its own (synchronous check, no new await on the clip path): from the record and the part files, nothing copied, the source not read, the master rebased again; then the same run (`fromParts`). `prepare-short.ts` is restructured into `copyParts` (new short) and `fromParts` (both), under one `runShort`. The silence profile is not stored (D-545): a run makes `out48` again and P235's cuts path computes it from that `out48`.
+- `makeShort(parts, clipId)`: the dev hook passes `newClipId()`, so `prepare-short.ts` no longer imports `import-clip.ts` (which imports `run-pipeline.ts`: no cycle). `eslint.config.js`: `prepare-short.ts` → `pipeline-steps.ts`; `run-pipeline.ts` → `prepare-short.ts`. TS §5: `assembly_readers.rs` row; the V6.3 edges line.
+- **`crates/offcut-types/tests/assembly_readers.rs`** (new; the four readers, a grep test): (1) outside `offcut-types`, the door's calls (`.to_source(`, `.file_at(`, `SourceMedia::whole`/`from_files`) are in `cuts_api.rs` alone; (2) on the page, only `source-position.ts` asks `source_position` (and `load-render.ts` declares it); (3) the page's sources that name `to_source` or `SourceMedia` (whole words) are exactly the three readers `source-position.ts`, `export-loop.ts`, `prepare-short.ts` and the two declarations `load-render.ts`, `protocol.ts`; `cuts_api.rs` and `scene_api.rs` hand the scene `join_points`. Comments and inline tests are not code.
+- Lines: `prepare-short.ts` 434, `run-pipeline.ts` 381.
+
+**Tests.**
+- `start-export.test.ts` +1: `cacheKey(BASE)` is pinned to `d0ca529a…c31ed`, the value **V6.2's code computed before `CacheInputs` changed** (read with a placeholder first), so a clip's key is byte-identical; `canonicalJson(BASE)` has no `assembly`; a short's key differs from the clip's and from another short's.
+- `prepare-short.test.ts` +3 (14): the record (the source's prefix, the parts, the files; a structured clone equal to it; written before `partAudio`; the store's `short`); a failed short started again (no copy, no `shortClipInfo`, the master read under `sourceClip`, `processPrepared` given the record's assembly and files); **Retry through `runPipeline`** goes to the restart (no `extractAudio`). The P233 cases of this file gained the repos' mocks and `sourceClip` (a test of this batch).
+- `assembly_readers.rs` 3. `run-pipeline.test.ts` unchanged and green.
+- **Counts:** `cargo test --workspace` **1,317** passed, 0 failed, 5 ignored (1,313 + `regions` 1 + `assembly_readers` 3); Vitest **838** (47 files; 816 + P233's 18 + P234's 4). The full Vitest and the workspace run are P234's own acceptance and also stand for the batch end.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** `ClipRecord.short` (`schema.ts`, additive, D-547); `CacheInputs.assembly` (absent for a clip).
+
+**Tooscut.** `video-frame-loader.ts` `VideoFrameLoaderManager.disposeLoader`, `disposeAll`. Noted, as expected: a reopened clip lets go of every loader it held (ours: `closeSession` closes the session's file and every part file's handle, P230; a restart opens them again through `openSession` with the record's files). Not adopted: a manager of loaders by asset id (our render worker holds one session, so one set of files).
+
+**Push 3.** Pushed with this commit (P228's D-522 retry in place). Its CI run is read in full, `e2e-media` included, at the start of P235, and recorded in Entry 113.
+
+**Batch.** N2; pre-answers used: N2-Q4 (push 3's CI: one re-run, then investigate and go on). **Open.** CP 2a answer; 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** none new. Next: P235.
+
+## Entry 113 - 2026-11-19 - P235: cuts in the pipeline (batch N2)
+
+**Push 3's CI** (run 44545726395 on `e276696`): **green on attempt 1**, 53 min: `changes`, `ci` (`cargo test`, the goldens, the non-media Playwright 59 passed), `e2e-media` (media 26 passed in 15.2 min, media-flags 29 passed in 3.1 min); the deploy jobs skipped as on every branch run. Read in full: D-522's retry (P228b) did not fire (no known-issue-11 warning; the matches in the log are the step's own script text). The watched `pipeline-preview` "sample clip" case took 23.3 s (36 s on run 44524078676; limits 60 s and 20 s).
+
+**What.** With `cuts` on, a clip is cut by its plan; with it off, or the path turned off, every call is V6.2's (plan §2.3, §12.7, §14.3, D-544, D-545, F-8, F-10 A, F-11, DC-21, DC-22).
+- **The flag** (`features.ts`, additive lines; **DECLARED CHANGE**): `cuts`, default off. **`build:e2e:flags` gains `cuts`** (root `package.json`; **DECLARED CHANGE**).
+- **`processPrepared`** (`pipeline-steps.ts`), with the path on (`cutsOn()`: the build's `cuts` and no dev hook turned it off): 11a `silenceProfile(out48)` (kept in memory in the clip store's `cuts`, never stored, D-545); 11b the request asks for cuts (`startPlan(…, { cuts: true })` → `planFor({ cuts })` → P220's `planRequestOf(…, { cuts })`); 12 `rulesPlanCuts` on the clip's length in place of `rulesPlan`; 12b `choosePlan` checks with `validateClip` (V-7 on the length, D-544) in place of `validatePlan`, and **F-11**: `backfillRulesCuts(model, rules)` joins the model's plan **before** it is checked and `plansRepo.put` stores it (`choosePlan`'s new optional `backfill`); 12c `buildTimeMap` (the plan, the word edits, the length, the silence, `cut_restores`, `filler_cuts`); `setScene` with `appliedCuts`; 13 a map with an applied cut is spliced by **`assembleCuts`** (founder B3-Q1; `voice: "clean"`), the identity by `assemble` as V6.2. **Off: `rulesPlan`, `validatePlan`, no request field, no `buildTimeMap`, the identity map**, exactly the V6.2 calls.
+- **"Regenerate plan"** (`regenerate-plan.ts`): with the path on, the request asks for cuts, `rulesPlanCuts` from the clip's events, `backfillRulesCuts`, `validateClip`, and the merged plan is used and kept (F-11). The scene's map is rebuilt for it by P236's review rebuild (D-516); until then the clip keeps its map.
+- **F-10 (A)** (`dev-faults.ts`, the dev hooks; `plan-store.ts`' `useCutsOffStore`): `startAsV5()` also turns the whole cuts path off for the next clip; new **`startWithoutCuts()`** (the same, Enhance's defaults kept) and **`restoreAllCuts()`** (every applied cut's key into `cut_restores`, sorted, as one review change through `review-update.ts`). *Decided overnight (reversible):* `restoreAllCuts` makes the edit change; the map is built again from it by P236's D-516 rebuild in `review-update.ts`, which P238's case 3 runs after. `eslint.config.js`: `dev-faults.ts` → `review-update.ts`.
+- **`flags-identity.spec.ts`, case 2** (DC-22, F-10 A; the one change the plan allows here): before `const on = await runOn(browser, FLAGS_ON, scratch);`, after `const on = await runOn(browser, FLAGS_ON, scratch, { cutsOff: true });`. For it, `runOn`'s options gain `cutsOff` (it runs the hook `startWithoutCuts` before the drop, as `asV5` runs `startAsV5`), and the spec's `Hooks` type gains `startWithoutCuts`. Case 1 unchanged.
+- **Existing test changed, `features.test.ts`** (**Decided overnight (reversible)**; first in the morning report): the four literals that list every flag gain `cuts: false`, as V6.2's P192 added `ai_plan` and `motion` to them; nothing removed or weakened. New case: `cuts` alone and with the others, and both lists refused.
+- Lines: `pipeline-steps.ts` 339; `regenerate-plan.ts` 109.
+
+**Tests.** `pipeline-cuts.test.ts` (new, 9; TS §5 row): the flag on (silence, `rulesPlanCuts`, the map, `setScene` with the applied cuts, `assembleCuts`, the clip store's map and cuts); a plan placing no cut (the identity, `assemble`); with `ai_plan` (the request's `cuts`, V-7 on the length, F-11's merged plan stored and shown); **a run again from the stored plan builds the same map** (no request, no second backfill); `startWithoutCuts` and `startAsV5` (no cut call at all, `rulesPlan`, `assemble`, no `appliedCuts`, no `cuts` field, the identity); Regenerate on and off. `request-plan.test.ts` +1 (`planFor`'s `cuts`). **`run-pipeline.test.ts`' existing cases unchanged and green** (flag off: every call as V6.2, `assemble` on the identity map). `features.test.ts` 5.
+
+**The two-build suite** (SAB 10: `pnpm build:e2e && pnpm build:e2e:flags`, both with the E2E test key, then `pnpm e2e:media:flags --grep "flags-identity"`): **green**, 2 of 2 (4.7 min with the setup): case 1 unchanged (the flags-on clip as V5 made it, `startAsV5` now with the cuts path off: the same records, cache key and export as flags-off; the database at version 1 off, 3 on), case 2 with its line (`startWithoutCuts`: the same transcript and audio packets, the edit differing by `enhance` alone).
+
+**Other runs.** `timeline-preserved.spec.ts` on `build:e2e` **green** (11 cases + 2 setup). The flags build with `cuts` on, every `@no-gpu` case of `media-flags`: **29 passed, 1 skipped** (the skip as before and as on CI), so no `FLAG_SUITES` case went red (N2-Q5 not triggered). `pnpm e2e` **59** passed (also P232's acceptance run, held for the batch end per CLAUDE.md §4).
+
+**Counts.** Vitest **849** (48 files; 838 + `pipeline-cuts` 9 + `request-plan` 1 + `features` 1); `cargo test --workspace` 1,317 / 0 / 5 (Entry 112; no Rust change since); `pnpm e2e` 59.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** `features.ts` `cuts`; `build:e2e:flags` gains `cuts`; DC-22 (`flags-identity.spec.ts` case 2's line); `PlanInput.cuts`, `startPlan`'s and `choosePlan`'s optional arguments (additive).
+
+**Tooscut.** `mixer.rs` `set_timeline`; `audio-engine.ts` `setTimeline`. Adopted, as expected (D-516): the state is replaced whole, never patched (ours: `buildTimeMap` gives the whole map from the plan and the edit, and `setScene` takes it whole). Not adopted: their per-clip stretcher and effect caches cleared on every timeline (we keep no per-cut state between builds).
+
+**Batch.** N2; pre-answers used: N2-Q4, N2-Q5. **Open.** CP 2a answer; 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** with the path on and a remembered Level voice, step 13c's `programOn` calls `assembleVoice`, which refuses a map with cuts; P236 makes `voice-program.ts` assemble `lvl48` on the cut map (its own item). Next: B6 (CP 2a answer, P236, P237).
+
+## Entry 114 - 2026-11-19 - P233a: the CP 2a answer; HEVC's decoder configuration (before B6)
+
+**CP 2a answer** (founder, 2026-11-19, on the package of Entry 111): (1) **the short is accepted**: the three parts play in order, the picture joins at 8 s and 16 s are clean; the white frames seen near the joins are the markers fixture's own (source 5, 15, 25 … s, D-531), at 5.000, 15.000 and 17.000 s of the short, not at a join (checked again: `join_8.000.png` and `join_16.000.png` show the speaker). (2) **`JOIN_XFADE` stays 30 ms.** The two joins fall mid-word because the test parts start and end on whole seconds (N2-Q2); a short's own parts will start `PART_LEAD` before a word and end `PART_TAIL` after one (V6.4's Director), and cuts inside a clip join only where no kept word is (D-511), with `CUT_XFADE` and the jump-cut zoom (D-552): their smoothness is judged at CP 2b (P236). (3) **The HEVC gap of Entry 106 is fixed now, as this prompt** ("go ahead fix stuff and test and finish everything required before the next batch").
+
+**What.** The render worker's video decoder was configured with `video_description()`, which was the track's `avcC` only (V5's `video_decoder_description`); an HEVC track has none, so its decoder got no `hvcC` and could not decode. Now:
+- **`offcut-mp4/src/decoder_config.rs`** (new; TS §5 row): `video_decoder_config(&mut Demuxer)`: the `avcC` as before; else, for an `hvc1` or `hev1` sample entry, its `hvcC` (read by V6.1's `video_entry_boxes`, D-396); else `None`. `lib.rs` gains the module line.
+- **`RenderSession`** (`session.rs`) and **`PartDemuxer`** (`part_api.rs`): read it once when they open (`video_config`), and `video_description()` returns it. For an H.264 clip or part the bytes are V5's, unchanged. `session.rs` is ADDITIVE (gate): its V5 lines stay (the `avcC` doc line, V5's `video_decoder_description` line as the fallback when nothing was read, `let demuxer = …`), with lines added around them; the browser runs below were on a build before that reshaping, which returns the same bytes in every case. `video-source.ts`' `DemuxerHandle` comment says so; no TypeScript code changed (`frame-decoder.ts` already passes whatever it is given as `description`, under the clip's codec string).
+- Where it matters today: a short whose source is HEVC (a part file keeps its source's `stsd` byte for byte, D-512). The clip page still refuses HEVC (D-427 as read), so V6.2's clips are untouched.
+- Not changed, noted: `video_full_range()` reads an H.264 SPS only; an HEVC track says `false` (limited range), as before. A full-range HEVC source would show slightly flat colours; none of the fixtures is one, and phones record limited range.
+
+**Tests.** `crates/offcut-mp4/tests/decoder_config.rs` (new, 4; TS §5 row): H.264 clips (`ok_60fps.mp4`, the markers fixture) and a part of one give the `avcC` exactly as `video_decoder_description`; `rej_hevc.mov`, where V5's call gives nothing, gives its `hvcC` (version 1, codec string `hvc1.1.6.L93.90`, samples still read after the second walk); two `remux_range` parts of it give the source's `hvcC`; the HLG fixture's `hvcC` parses. `video-source.test.ts` +1 (new `describe`, no existing case touched): an HEVC short's two runs each configure their decoder with the `hvcC` of the part file they read, under the source's codec string. `cargo test -p offcut-mp4 -p offcut-wasm-render` 159 passed, 0 failed; clippy and fmt clean; render Vitest 42 (+1).
+
+**Browser runs** (keyed `pnpm build:e2e`, the new wasm): `pipeline-preview.spec.ts` and `preview-sync.spec.ts` green (drift max 26.6 ms, 0 late of 1,800 frames; edit to preview p90 29 ms); `export-creator.spec.ts` **20 passed** (the 11 verifier checks on the Creator exports). A first run from Git Bash failed its two verifier cases before measuring ("NumPy cannot be imported": msys64's Python came first on `PATH`); re-run with the Windows Python first, green. Together 39 cases, the H.264 decode path unchanged in the browser.
+
+**Counts.** Vitest **850** (48 files; 849 + 1); Rust: `decoder_config` +4 (workspace 1,321 / 0 / 5 by sum; not re-run whole, no other crate changed).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** `video_description()` of the render session and of a part file returns an HEVC track's `hvcC` where it returned nothing (P233a, founder's CP 2a answer).
+
+**Tooscut.** Not read: a demuxer accessor, no idea needed (TS §53.4).
+
+**Batch.** Before B6 (founder: "go ahead fix stuff and test and finish everything required before the next batch"); answers used: CP2a-1, CP2a-2, CP2a-3 (`batch-answers.md`). **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** a local media run from Git Bash takes msys64's Python first, which has no NumPy, so the verifier fails before measuring; run with the Windows Python first on `PATH` (test environment only). Next: B6 (P236 with CP 2b, P237 with CP 3).
+
+## Entry 115 - 2026-11-20 - P236: restore, fillers, undo, the summary line; CP 2b (batch B6)
+
+**What.** Restoring a cut, cutting it again and the filler switch are review changes. Each builds the map again from memory, is one undo step, and "What we changed" reports the cuts (plan §12.8, D-516, D-541, D-542).
+- **`edit-cuts.ts`** (new; TS §5 row): `withRestores` / `withFillers` keep `cut_restores` sorted (`a < b`) with no duplicates, and leave both fields out while they are empty or false (D-541), so a V5 edit is byte for byte unchanged. `restoreCut`, `removeCut` and `setFillerCuts` go through `update(…, "scene", null)`; a no-op change is not sent. There is no `review_action`: the server's list names no cut action. `eslint.config.js`: edge `edit-cuts.ts` → `review-update.ts`.
+- **`review-update.ts`, the D-516 rebuild:** on the cuts path (the clip store holds `cuts`), a change of the restores, the filler switch, the words (mode `plan`) or the plan ("Regenerate", `replacePlan`) calls `buildTimeMap` from memory (transcript, plan, silence profile; no decode, no new plan). `setScene` then gets the map **and its `appliedCuts`**, and every scene call passes them, including `undoFailedChange`. When the map moved, the program is assembled again on it. After the edit is written, the clip takes the map (`setCutMap`), the program and the swapped audio, and a paused preview is moved to the same moment of the recording (`sameMoment`). Off the cuts path, every call is V6.2's (no map build, no `appliedCuts`). Undo and redo snapshot the edit, so they cover restores and the switch with no new mechanism.
+- **`voice-program.ts`:** `programOn(…, applied?)`. On the cuts path, either voice is assembled from the stored voice on the clip's current map: `assembleCuts` with cuts; on the identity map `assemble` (Clean) or `assembleVoice` (Level), so "restore all" gives V6.2's program (P238's case 3). This **fixes P235's Level bug**: `pipeline-steps.ts` step 13c passes the applied cuts. `start-export.ts`: on the cuts path the export's program comes from `programOn` (a restore may have made `prog48.f32` stale), and the room check uses the map's out duration. `PreviewPlayer.tsx`: the scrub bar is the map's length on the cuts path. Off the path, both are unchanged.
+- **The summary line:** `copy/cuts.ts` (new, held by `messages.ts` as `messages.cuts`, as `copy/plan.ts` is; INV-15): `cuts.summary`, "Shortened 3 pauses, 6.4 s removed" ("1 pause"; "1.2 s removed" when no pause). `ChangeSummary.tsx`' `summaryRows` adds it when `time_removed > 0`.
+- Dev hooks `appliedCuts()` and `restoreCut(key)` for CP 2b. `clip-store.ts`: `setCutMap`, `programLength`. Lines: `review-update.ts` 474, `messages.ts` 686, `start-export.ts` 620.
+- **As read (P235's outputs, smallest corrections):** with cuts on, every review change failed (the rebuild sent a cut map without `appliedCuts`, which `set_scene` refuses as `TimeMapDuration`); the scrub bar and the export's room check used the clip's full length.
+
+**Tests.** `edit-cuts.test.ts` 17 (sorting; omission; a V5 edit's `canonicalJson` unchanged; a restore builds the map, the scene with its applied cuts and the program, as one history step; undo and redo; `removeCut`; the paused preview's moment; a failed scene leaves map and edit; **restore-all gives the identity and `assemble`**; the filler switch; Regenerate rebuilds the map; Level on the cut map; off the path no map and no `appliedCuts`; `sameMoment`). `pipeline-cuts-level.test.ts` 2 (**the Level bug**: a clip that starts on Level with cuts previews `lvl48` through `assembleCuts`; it fails without the fix). `change-summary.test.ts` 2. **D-516 timing test** `workers/restore-timing.test.ts` 1: `buildTimeMap` + `assembleCuts` on a 90 s clip, real wasm, **33 ms on D1** (bound 250 ms for CI runners). No existing test changed.
+
+**CP 2b** (`~/v6.3-review/cp2b/`; B6-Q1..Q3): the pause fixture and the reference recording, each uncut and cut, through the flags build's real export (Creator); the reference's longest cut (the 2.8 s end trim) restored and exported. **The restore took 87 ms in the browser** (75 s clip). Per cut: a 2 s WAV, before/after frames, edge loudness, click and gap checks (`analysis.json`). The pause cut's edges are at −75 dB, with no click and no gap. **Defect:** the reference's start trim ends at 1.300 s, but "Last" starts in the sound at 1.27 s (the on-device transcript says 1.56 s), so 30 ms of the word is cut. **Finding:** on-device word times hide pauses (the reference's real 1.34 s and 1.23 s pauses show as ≤ 0.46 s), so only the start and end were trimmed. White frames confirmed with ffmpeg: pause fixture frames 60 (2.000 s) and 450 (15.000 s); reference frames 150 (**4.992 s, not D-531's 4.033 s**) and 1,950 (64.848 s).
+
+**The founder's CP 2b answer (2026-11-20):** the pause join is **not smooth**: the picture jumps, the sound is abrupt, too little pause is left, the overlay vanishes ("the cuts are feeling abrupt sometimes mid speech and mid pronounciation"). **P236a, now (B6-Q5):** joins and trims placed by the sound, pauses measured from the sound (CP2b-2); `JUMP_ZOOM` 1.08 → 1.04 (CP2b-4); `CUT_XFADE` 20 → 60 ms (CP2b-5); `RULES_GAP_KEEP_MS` 400 → 600 (CP2b-6); a graphic keeps its full time across a join (CP2b-7); the voice kept in memory for a faster restore (CP2b-3). D-516 is not yet signed off.
+
+**Counts.** Vitest **872** (52 files; 850 + 22). Rust: no change (1,321 / 0 / 5, Entry 114).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** `messages.cuts`, and the "What we changed" cuts line (`ChangeSummary.time_removed`, D-542). On the cuts path only, the export's program is assembled on the current map.
+
+**Tooscut.** `mixer.rs` `seek`; `audio-engine.ts` `seek`. Adopted, as an idea only: a seek moves the playhead and resets what plays from it. Ours: after a restore, the whole program is swapped, and a paused preview is moved to the same moment of the recording on the new map (`sameMoment`). Not adopted: their per-source stretcher and effect resets (we keep no per-source playback state).
+
+**Batch.** B6; pre-answers used: B6-Q1, Q2, Q3, Q4 (the restore met the time, so no speed-up was needed inside P236; the founder then asked for one, CP2b-3), Q5. **Open.** P236a; 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** the export holds a source frame for two output frames at some times (the pause fixture's white frame shows at 2.000 and 2.033 s in the no-cuts export, which is V6.2's path); D-531's "4.033 s" for the reference's white frame (it is 4.992 s). Next: P236a, then P237.
+
+## Entry 116 - 2026-11-20 - P236a: cuts placed by the sound; the CP 2b answer (batch B6)
+
+**Why.** The founder's CP 2b answer (Entry 115; `batch-answers.md` CP2b-1..7): the pause join is not smooth; place cuts by the sound (both edges and pauses); 4% zoom; 60 ms fade; 600 ms pause kept; a graphic keeps its full time; a faster restore. P236a-Q1: captions use the same corrected times. P236a-Q2: the V6.3 tests and snapshots pinning the changed values may follow them.
+
+**What.**
+- **`offcut-plan/src/heard.rs`** (new; TS §5 row): `heard_words(transcript, silence, duration)`. Each quiet stretch of the silence profile (≥ `HEARD_PAUSE_MIN_MS` 150) becomes the pause at the word boundary it holds, or the nearest within `HEARD_ASSIGN_MAX_MS` 600 (the longest wins). Stretches before the first word's middle and after the last's set the start and end. Words keep at least 50 ms; text, order and indexes are unchanged; sentences follow. `quiet_db`: 30 dB under the speech (p95), at least 6 dB over the floor (p10) and 12 dB under the speech; a profile with less than 12 dB between speech and floor has no speech to tell, so everything is quiet and the transcript alone rules. The thresholds are assumptions, read at the CP 2b re-run.
+- **`timemap::build`** (D-511 refined): a join is also allowed only where every 10 ms window across the fade (`CUT_XFADE / 2` each side) is quiet; windows past the profile are not read.
+- **`offcut-wasm-render/src/heard_api.rs`** (new; TS §5 row): `heard_transcript`. Web: `protocol.ts` (additive) `heardTranscript`, `load-render.ts`, `render.worker.ts`.
+- **`pipeline-steps.ts`** 11a′: on the cuts path, after the silence profile, the heard transcript drives the request (the model's pause lines), detection, `rulesPlanCuts`, V-7, `buildTimeMap`, the scene and captions, and the clip store. Prosody is measured on the recogniser's transcript, and the recogniser's is stored, so the heard one is made again on every run. Off the path, nothing changes.
+- **Constants:** `CUT_XFADE` 20 → **60** ms; `RULES_GAP_KEEP_MS` 400 → **600**; `JUMP_ZOOM` 1.08 → **1.04**. The first two lines are in gate-ADDITIVE files: two `ALLOW` entries in `scripts/v63-gate.sh` (CP2b-5, CP2b-6).
+- **`offcut-scene` `program_span`** (CP2b-7): on a cut map an item keeps its recorded length from where it starts, carried over a join, capped at the program's end. On the identity map the span is as before.
+- **Faster restore** (CP2b-3): `voice-program.ts` `holdVoice` / `storedVoice` keep the clip's stored voice(s) in memory (the pipeline holds them on the cuts path); a restore gets a copy and reads no file.
+
+**Existing tests changed (P236a-Q2), values only, nothing weakened.** `rules_cuts.rs`: `KEEP` = 600 replaces the rules' 400 (the pause fixture keeps 600 ms, 300 per side; the test is renamed `…keeps_600_ms…`). "Near the share" uses pauses of 1,600 (was 1,300) and expects 11,850 removed (was 10,750), still 35-40%. The stored-plan backfill uses a model keep of 700 (was 300) so the union stays under the share. Density comment 900 → 1,100 ms. `program_splice.rs`: `HALF` 480 → 1,440. Snapshots `cut_map__cut_map_before_join`, `cut_map__join_points_first`: the crop at 1/1.04 (1038.5 wide, was 1000), 4 lines each. `pipeline-cuts.test.ts`: the fake render worker gains `heardTranscript`; the off-path case also requires it is not called. `pipeline-cuts-level.test.ts`: the fake gains it. `timemap_build.rs`, `cut_map.rs`' other cases and every V5/V6.2 golden and frozen proof are unchanged.
+
+**New tests.** `heard_cuts.rs` 2: on late, stretched recogniser times the start trim is refused (`NoQuietJoin`) rather than cut into the word, and the pause is missed; on the heard words the trim ends ≥ 30 ms before the voice, the 1.34 s pause keeps ~600 ms, and every join is quiet over the fade. `heard.rs` 4 (incl. the noisy room and the flat profile). Scene: an item keeps its full time across a join and never past the end. `pipeline-cuts.test.ts` +1 (the heard transcript runs plan, cuts, scene; prosody on the recogniser's). `edit-cuts.test.ts` +2 (restores read the voice once; a held voice reads none).
+
+**CP 2b re-run** (`~/v6.3-review/cp2b-r2/`): pause clip, 2 cuts (the hidden 1.34 s pause at 12.27 s is found now), edges −72 dB and below. Reference: the start trim ends at 1.000 s (the voice starts at 1.27 s), the real 1.34 s pause at 20.4 s is shortened to ~0.6 s, the end trimmed; every edge silent, no click. **Restore 71 ms** in the browser (was 87). Two clip facts recorded so they don't read as defects: the pause fixture's 5 s pause is room tone over video of the speaker talking (`fixtures/speech/README.md`), and the "3,000 hours" graphic fades at its own time, the same in the uncut export. **Founder: "Smooth now, accept"**, so CP 2b and D-516 are signed off.
+
+**Counts.** `cargo test --workspace` **1,328 / 0 / 5** (1,321 + 7); clippy and fmt clean. Vitest **875** (52 files). `pnpm e2e`: at the batch end.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE** (the founder's CP 2b answer): `CUT_XFADE` 60, `RULES_GAP_KEEP_MS` 600, `JUMP_ZOOM` 1.04; joins only in quiet sound (D-511 refined); on the cuts path, the heard transcript runs plan, cuts and captions; items keep their full time on a cut map; `protocol.ts` `heardTranscript` (additive).
+
+**Tooscut.** Not read: the founder's answer settles every choice here; no Tooscut idea needed (TS §53.4).
+
+**Batch.** B6; answers used: CP2b-1..7, P236a-Q1, P236a-Q2, CP2b re-run. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** the export's two-frame hold of a source frame (Entry 115). Next: P237.
+
+## Entry 117 - 2026-11-20 - P237: the cuts list; CP 3 (batch B6)
+
+**What.** The person sees every applied or kept cut, can keep any, can switch fillers on, and sees the total (plan §1.3 item 4, §8 step 5, §13; F-3).
+- **Where (founder, P237-Q1):** a fifth side-panel tab, **Cuts** (`SidePanel.tsx`, behind `FEATURES.cuts`; the `Tab` type gains `"cuts"`; new `Scissors` icon). With `cuts` off, the tab bar is V6.2's four. V4's empty `CutsSection` placeholder in the Visuals tab stays empty.
+- **`CutsList.tsx`** (new; TS §5 row) and **`ui/styles/cuts.module.css`** (new; TS §5 row): a row per applied cut and per restored key the clip knows, in recording order. Each row has its program time (a tap pauses and goes there), its kind, its length ("−0.7 s") or "Kept", and **Keep this** / **Cut this** (`edit-cuts.ts`: instant, undoable). Each row is a group named by its kind. Then **Remove filler words** (`Switch`, its hint) and the total in the section's hint ("−1.7 s · 2 cuts"). All controls are disabled while an export locks the preview. No waveform, and no play-across (F-3).
+- **What a kept cut removes:** the clip store's `cuts.known` (`knownCuts`, merged on every rebuild). On a run whose edit already restores cuts, the pipeline builds the map once more with nothing restored to learn them (§8 step 5: "applied plus every restored key the plan holds"). `programAt` moved from `review-update.ts` to `clip-store.ts` (shared with the rows).
+- **`copy/cuts.ts`:** the rest of §13's drafts (title, total, kinds, removed, Keep this / Cut this, Kept, the switch and its hint, the empty line), all approved at CP 3.
+
+**Tests.** `cuts-list.test.ts` 7 (rows: applied, kept in place, none for a filler with the switch off or an unknown key; `knownCuts`; the total and the row times; the words). **`cuts-list.spec.ts`** (new, media-flags, a development-machine case like `ai-plan.spec.ts`; added to `FLAG_SUITES`; TS §5 row): the pause fixture's tab, the total, Keep this (the row says Kept, one cut fewer), Undo, the filler switch, **axe light and dark: no serious violation**, green. Axe first found `<li role="group">` (list semantics broken); the group moved inside the item. `pnpm lint` clean; `tsc` for `web` and `tests-e2e` clean.
+
+**CP 3** (`~/v6.3-review/cp3/`, B6-Q7): the reference clip with its cuts and its end trim kept, at 1280×800 and 390×844, light and dark (the editor is always dark, D-316, so the pairs are the same); axe clean at each; no sideways scroll at phone width. **Founder: layout and every word approved as shown (CP3-1)**; at phone width the tabs show icons only (CP3-2), and the top bar shows the cut length (CP3-3): both are **P237a**. **Found, not fixed:** at phone width the editor squeezes the video beside the panel (the existing phone layout, whatever the tab).
+
+**Counts.** Vitest **882** (53 files; 875 + 7). In the full run `models/download.test.ts` (V2, untouched) timed out twice under machine load (5.7 s and 11 s against 5 s); re-run alone, 16/16 green: a load flake, not this prompt. Rust unchanged (1,328 / 0 / 5).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the flags-on side panel gains a fifth tab, Cuts (with `cuts` on only); `ClipState.cuts.known` (optional).
+
+**Tooscut.** `workers/waveform.worker.ts` `extractWaveform`, `SAMPLES_PER_SECOND`. Not adopted, as expected (F-3: no waveform in the list): it decodes the whole file into per-bar RMS levels at 30 bars a second (at least 100) to draw one. Ours already measures a 10 ms profile (`silenceProfile`) should a later release want a picture of the cuts.
+
+**Batch.** B6; answers used: B6-Q6 (axe: nothing to record), B6-Q7, P237-Q1, CP3-1..3. **Open.** P237a; 1, 24, 25, 27, 35, 39; known issues 5, 11. Next: P237a, then the batch end.
+
+## Entry 118 - 2026-11-20 - P237a: the CP 3 answer: phone tabs, the top bar's length (batch B6)
+
+**What** (the founder's CP 3 answer, CP3-2 and CP3-3):
+- **Icons only on a phone, with five tabs.** `Tabs.tsx` gives its tab list `data-count`, and with more than four tabs each tab gets its name as `title`. `controls.module.css`: under 481 px, the labels of a five-tab list are hidden visually and stay the tab's name for assistive technology. A four-tab list (every cuts-off build) is unchanged: no `title`, labels as before.
+- **The top bar's length** (`TopBar.tsx`): on the cuts path, the program's length (`programLength` of the map), so it matches the player and the export (0:14 for the pause fixture's 15 s cut, where it said 0:20). Off the cuts path, the clip's duration as before.
+
+**Tests.** `cuts-list.spec.ts` +1: at 390×844 the five tabs are visible and named, each label one pixel wide; the top bar names the scrub bar's length (the program's); axe clean. Through `media-flags --grep`: **2 cases green** (+2 setup). `tsc` (web, tests-e2e) and lint clean. The new phone shot is `~/v6.3-review/cp3/cuts_390x844_after_p237a.png`.
+
+**Counts.** Vitest 882 (unchanged); Rust unchanged.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** with `cuts` on, the side panel's tabs are icons only under 481 px, and the top bar shows the cut length.
+
+**Tooscut.** Not read: the founder's answer settles it (TS §53.4).
+
+**Batch.** B6; answers used: CP3-2, CP3-3. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** the editor's phone layout squeezes the video (Entry 117). Next: the batch end, then B7 (P238 with push 4, P239 with CP 4).
+
+## Entry 119 - 2026-11-20 - P238: the specs, DC-22 (batch B7, overnight)
+
+**What.** The cut and stitched paths proven in a browser on the flags build, and the two-path proof with `cuts` on (§14.3, TS §44's acceptance).
+- **`cuts_applied.spec.ts`** (new; TS §5 row filled; `FLAG_SUITES`): (1) the pause fixture, cut by the rules (DC-21), exports `ceil(out_duration × 30 / 1000)` frames, within one frame of `out_duration`; the recording's white frames (2.000, 15.000 s) where the map plays them, ±1 frame; the verifier's checks 3, 5 and 8 pass, check 8 against a reference made by ffmpeg from the map's kept spans (no tags of its own, so check 11 reads nothing of it); one cut restored, the next export is longer by exactly its span, and passes the same checks. (2) Prompt v3 through the fake `/plan`: the request carries `cuts: true`, the model's `Words` cut passes V-7 (`plan_result` ok, no drop), is not applied while the filler switch is off (§8), is applied once it is on, and restoring it grows the map by its span (±1 ms, below).
+- **`stitched.spec.ts`** (new; TS §5 row; `FLAG_SUITES`): CP 2a's three parts of the markers fixture out of order through `makeShort`; all **11 checks** at the map's length, check 8 against the same source spans joined by ffmpeg (3 flashes compared); each white frame of the export is the marker of its source time (5.000, 15.000, 17.000 s ↔ source 45, 15, 25 s), ±1 frame; captions run on across both joins (the stored words are in order on the short's clock, with words on both sides of each join, and the caption mirror shows text 300 ms either side).
+- **`preview-sync.spec.ts`**: two join cases on `dist-flags/` (port 4174), each in its own page, skipped where the flags build is missing (CI): a whole play of the cut pause clip (joins at 5.3, 7.9 s) and of the stitched short (joins at 8, 16 s) keeps TS §20's 80 ms and 5%; a paused seek to the white frame after a join shows it, within 300 ms for the cut clip, and for the short within 300 ms or 1.5× the same frame's seek in its source clip. The four existing cases are untouched.
+- **`fake-api.ts`:** `FakePlan` gains `cutsResponse`, the answer to a request that asks for cuts; `plan-fixtures.ts` `withCutsAnswer()` (the recorded plan plus one `Words` cut, words 73-74). **`helpers/cuts.ts`** (new, TS §5 row; not in the plan's §4: one home for what the four specs share). **`dev-hooks.ts`:** `timeMap()` (the clip's map, test builds only).
+- **`flags-identity.spec.ts` per F-10 A (DC-22): case 3 added; cases 1 and 2 unchanged.** Every changed line, before → after: none changed; added after line 204: a comment block, `import { appliedOf, exportTo, frameCount, framesFor, outDurationMs, restoreAll, timeMapOf } from "./helpers/cuts";` and the test "with cuts: out_duration's frames, shorter than flags-off; every cut restored gives the identity map and flags-off's audio and frames" (flags' defaults with cuts: frames = `framesFor(out_duration)` < flags-off's; `restoreAll` then the map is one source segment from 0, the audio packets' SHA-256 and the frame count equal flags-off's). Only the map, the audio and the frames are compared (§14.3); the heard transcript may change captions, pixels and the cache key. P235's line (case 2, `{ cutsOff: true }`, Entry 113) is the other change. **DC-22 written into TS §41.2** (both prompts' changes). The gate ran as `V63_PROMPT=238`.
+
+**As read (P238), found by the new specs.**
+- **`Words` cuts rarely place since P236a (stop-list check: a product rule, so not changed overnight; first in the morning report, proposed `P239a`).** D-511 snaps a join within `CUT_SNAP` (40 ms) of the cut's edge; P236a requires every 10 ms window across the 60 ms fade to be quiet. A `Words` cut's edges are the heard word edges, where the sound crosses the quiet level, so a join needs a grid point in the 10 ms between 30 and 40 ms past the edge; on a 33 ms grid most edges have none and the cut is left `NoQuietJoin` (it removes nothing and the list does not show it). On `speech_60s_portrait.mp4`, with the page's own silence profile (quiet level −42 dB): **1 single word of 127** can be cut, and 3 ranges of up to 5 words. So the filler switch and the model's false-start cuts would mostly do nothing. "And honestly," (67-68) and "So I added it up." (15-19), between clear silences, were both left unplaced; the spec uses "There are" (73-74), which places.
+- A restored `Words` cut grew the map by 967 ms where its `removed` said 966 (frame-grid rounding; within a frame). The spec allows 1 ms.
+- The scrub bar keeps to the program's 30 fps grid; after a cut the recording's frames sit off it, so the grid point at a white frame's time can show the frame before (the export reads the same, ±1 frame). The spec seeks to the first grid frame at or after it.
+- A 3 s play across one join read 9 late of 104 frames (the play's start); the join cases play the whole program, as the drift case does.
+- The markers fixture's seeks take longer than the portrait clip's (a keyframe every 4 s): a seek to source 25 s in the source clip itself read 219, 287 and 355 ms (D1); the short's 160 to 439 ms.
+
+**Tests and runs (D1).** Each new spec alone with `--max-failures=1`: `cuts_applied` 2/2, `stitched` 1/1, the join cases 2/2. Two-build suite (`build:e2e && build:e2e:flags`, then `media-flags` `flags-identity.spec.ts`): **3/3** (cases 1, 2 and the new 3; 7.2 min). `timeline-preserved.spec.ts` on `build:e2e`: **13/13**, unchanged. Full `pnpm e2e:media` once: **114 passed, 1 failed, 1 skipped** (45 min); the failure, `review-edit.spec.ts` case 9 (`resetClip`'s 15 s wait), passed alone on the re-run (18/18): **a flake, named**. Full `pnpm e2e:media:flags` once: **52 passed, 2 failed, 1 skipped**; both failed again alone (below). Vitest **882** (53 files, unchanged); `pnpm e2e` **59**; Rust untouched (1,328 / 0 / 5, Entry 116).
+
+**Found, not fixed: two flags-build suites red since P235 (stop question for the founder; push 5 held).** With `cuts` in `build:e2e:flags` (P235), the rules cut every clip of the flags build, and two existing `FLAG_SUITES` specs still expect the uncut timeline: `high-res.spec.ts` "a 4K speech clip … passing all 11 checks" (`FAIL 3: 449 frames, expected 450`; `FAIL 8`: the sound 67.5 ms from the source's, the lead trim) and `enhance-panel.spec.ts` (the program samples at fixed indexes moved). Neither runs in CI (no `@no-gpu`); both reproduce alone. P238 cannot cause them (its one product change is a read-only hook). F-10 adapted `flags-identity.spec.ts` alone; changing these two is an existing-test change and needs the founder's OK (recommended: each case's flags-on clip through `startWithoutCuts()`, as case 2 of `flags-identity`, recorded under DC-22).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** DC-22 (TS §41.2). Test builds gain the dev hook `timeMap()`.
+
+**Tooscut.** `render-engine/tests/transition-videos.test.ts` (the fixture approach): scenes are flat colours, so any output frame's origin is known by its look. **Adopted** as an idea for `stitched.spec.ts`: a frame whose source time is known by its look; ours is one uniform white frame of a real recording at known source times (the markers fixture, D-531), found by its 16 × 16 mean (≥ 225, the verifier's flash rule), not a drawn scene. `src/testing/snapshot-tester.ts` (compare and tolerance only): a per-pixel colour threshold and a share of differing pixels. **Not adopted:** our identity proof compares encoded audio packets, frame counts and PSNR (≥ 40 dB, P180), and the markers need only a frame's mean; a pixel-share tolerance adds nothing to either.
+
+**Correction (founder, B7 pre-flight).** Entry 115 says D-531's "4.033 s" is wrong. It is not: 4.033 s is the white frame's time in the portrait and markers fixtures, which start 0.96 s into the recording; in the recording itself it is 4.992 s. D-531 only names the wrong file. The wording is fixed in P240's copy-back.
+
+**Batch.** B7; pre-answers used: 1 (push 4), 2 (the spec runs), B7-Q2 (a bug in B5/B6 code: fixed only within the plan; the `Words` placement is a rule, so reported). **Decided overnight (reversible):** the `Words` fixture cut moved to words 73-74 so the spec proves the v3 path, the finding reported rather than hidden; the shared `helpers/cuts.ts`; the join cases' whole-program play and the short's seek limit. **Open.** The `Words` placement (P239a, the founder's); `high-res` and `enhance-panel` on the flags build (the founder's OK); 1, 24, 25, 27, 35, 39; known issues 5, 11. **Found, not fixed:** the markers clip's own seek over 300 ms (355 ms once); the export's two-frame hold (Entry 115). **Pushed:** push 4 (this commit and the six before it). Next: P239, CP 4; P240 waits for the founder's answer.
+
+## Entry 120 - 2026-11-20 - P227a: a part copy covers its whole range on a variable-rate source (batch B7, overnight)
+
+**Found in P239's readings.** A short of three parts of the reference recording (`testclips/speech_scriptA_landscape_720p.mp4`, the founder's phone recording: H.264 with B-frames, time base 1/30000, 30.07 fps on average, keyframes at irregular times) failed every time with the editor's fault card, `E_INTERNAL · detect_scene · PartFiles`, picked or dropped. The same hook on the markers and the 4K pause fixtures (exact 30 fps) works.
+
+**Cause.** `remux.rs` `covered_until` (P227) ended a copy's `covers` at the sooner of the next frame decoded after the copy and the end of the latest frame copied (`pts + duration`). On this file the part 8-16 s, widened by `PART_COPY_HANDLE` to 7-17 s, copies up to a frame whose own duration ends at 16,992 ms, while the next frame shows at 17,000.3 ms; so `covers` ended at 16,992, short of the 17,000 asked for, and `SourceMedia::from_files` rightly refused the files. A scan of 80 three-second spans: 1 of 80 short on the reference; the generated fixtures' "short" ends are all at the source's own end (correct).
+
+**Fix (Decided overnight, reversible; B7-Q2: a bug found by this batch's runs, inside the plan, no protected proof, frozen or existing test changed).** `covered_until` now gives the earliest frame decoded after the copy, the first the source shows that the copy lacks; only a copy that reaches the source's last frame takes the end of its latest frame. The source shows the last copied frame until that next frame, so the copy holds every frame shown over `covers` (TS §44.8). On a constant-rate source the two rules agree, which is why no fixture showed it. The part file's own length can now be up to one frame shorter than `covers` on a variable-rate source (the existing `tests/remux.rs` check, within 1 ms, runs on constant-rate fixtures and is unchanged).
+
+**Tests.** `remux.rs` inline tests (new): the reference's case built from four frames (the copy covers to 17,000.3 ms; **fails on P227's rule**, checked by restoring it, and passes on the new one); a copy to the last frame covers its end. `offcut-mp4` **132 passed, 0 failed**; clippy and fmt clean. In the browser: the reference short now prepares (no fault card); `stitched.spec.ts` 1/1 again.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none (a fix to P227's reading of a source). **Tooscut.** Not read: a fix to our own copy rule. **Batch.** B7; B7-Q2. **Not pushed** (push 5 waits for the founder, Entry 119). Next: P239.
+
+## Entry 121 - 2026-11-20 - P239: readings and the real product, CP 4 (batch B7, overnight; CP 4 answer pending)
+
+**Readings** (`docs/v6.3/experiments.md`, all `d1`, 2026-11-20; F-9 yes, so 4K too):
+- **TE-22** (the preview across a join): reference recording 720p, a cut join (the rules' `gap:42` at 19.4 s) and a stitch join (a short of three parts, joins at 8 and 16 s); `speech_20s_long_pause_4k.mp4`, a cut join (5.3, 7.9 s) and a stitch join (4, 8 s). **No stall at any join** (0 late frames in each 3 s play across a join; worst drift 10.4-29.3 ms); whole plays 0-8 late of 328-2,133 frames. **Pass** at 720p; 4K recorded, not gating.
+- **TE-17** (part copies): 720p about 29 MB per minute of part file, 41-122 ms a file; 4K about 68 MB per minute, about 145 ms a file. `makeShort` whole: 926 ms (720p, 23 s of parts), 863 ms (4K, 12 s).
+- **TE-32** (the reference clip in the real product): the model (prompt v3) proposed lead, trail and 5 pauses, all 7 kept and placed, 6.6 s (8.9%); the rules on the same clip, 4 cuts, 5.1 s (6.9%); every plan parsed, share under 40%.
+
+**The real product** (the flags build behind a scratch same-origin proxy to the local API with `.env`'s keys; `PLAN_ENABLED` and `TRANSCRIBE_ENABLED` on for the process, the entitlement key the e2e test seed, a made-up webhook secret of the right form; local database only, signed in as a local test address by a magic link written into it (B7-Q3); never `.env.deploy`, the production database or site). **Every real call:** DeepSeek 2 (`deepseek-flash`, prompt v3 with `cuts: true`, the reference clip's transcript only; 8,061 input / 816 and 747 output tokens; 4.8 s in the browser; 12 and 11 items, none skipped, no retry); **$0.0067** for the two at `.env`'s prices, cached input counted in full (cap $0.10). Groq 3 (`whisper-large-v3-turbo`, the reference clip only, 155 words). No other paid service. Pre-answers 3 and 4.
+
+**CP 4** (`~/v6.3-review/cp4/`, built as `cp2b-r2/`; pre-answer 5): a plain README first; the cut export (1:08, 7 cuts) and the export with the 0:19 pause restored (1:09); per join a 2 s WAV, the frames before and after, the loudness either side; the captures "Planning the edit", the editor, the Cuts tab, the tab after "Keep this" (the restore took 105 ms); the clip's own white frames listed (recording 4.992 and 64.848 s, export 4.13 and 60.90 s). **Measured: no defect** (pre-answer 6): every join silent in the source and the export (−88 dB or quieter), the largest sample step at a join 0.0001 (the clip's p99 0.108), the sound 0 ms from the recording at the map's times in all six stretches, no white or black frame but the clip's own. The digital silence (−180 dB) beside some joins is the recording's own (6.7% of its 10 ms windows; within 100 ms of each cut in the source). The verifier: 10 of 11 checks pass on both exports; check 8 read the sound 33 ms off at the end against an ffmpeg-made reference, and the direct measurement shows 0 ms, so that is the reference (a variable-rate video re-timed to 30 fps in six pieces), not the export.
+
+**Found and fixed first:** a short of the reference recording failed (`PartFiles`), fixed as P227a (Entry 120); TE-22 at 720p and TE-17 were read after it.
+
+**CP 4 answer pending.** The README asks: (1) are the five joins smooth (yes / which second); (2) the `Words` cuts (Entry 119): A, a word cut's join may move into the silence next to the word (recommended, `P239a`), B, leave it for V6.4, C, hide the filler switch; (3) `high-res` and `enhance-panel` on the flags build (Entry 119): A, their flags-on clip through `startWithoutCuts()` (recommended); (4) the go.
+
+**Tests.** None new (readings and a scratch driver, deleted). **Counts** unchanged since Entry 120: `offcut-mp4` 132; Rust otherwise as Entry 116; Vitest 882; `pnpm e2e` 59.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none.
+
+**Tooscut.** `tests/video-frame-loader.test.ts` "performance" cases: a random-seek and a sequential-read case, each printing the average and the worst. **Adopted** as TE-22's table shape: per case a count (late frames) and a worst (drift), with a comparison play away from any join. Ours reads the player's own statistics in the browser, not a loader in isolation.
+
+**Batch.** B7; pre-answers 3, 4, 5, 6, 7; B7-Q2 (P227a), B7-Q3 (the local account). **Decided overnight (reversible):** P227a; the "Planning the edit" capture repeated (its first locator matched two elements), the second DeepSeek and third Groq call. **Open.** CP 4 (four questions); 1, 24, 25, 27, 35, 39; known issues 5, 11. **Not pushed.** Next: the founder's CP 4 answer, then `P239a` if any, then P240 (push 5).
+
+## Entry 122 - 2026-11-20 - P239a: the CP 4 answer: word cuts placed in the pause beside them; two flags-build cases without cuts (batch B8)
+
+**The founder's CP 4 answer (2026-11-20):** "a green from me for now": the joins are smooth (CP4-Q1), go (CP4-Q4); word cuts **A** (CP4-Q2), the two flags-build cases **A** (CP4-Q3). Don't merge: quality-tuning drills follow the coding. The white flashes the founder still saw are the recording's own frames (4.992 and 64.848 s), left as they are (B8-Q3).
+
+**What.**
+- **`offcut-plan/src/timemap.rs`** (D-511 refined again): a `Words` cut's edge may still move `CUT_SNAP` (40 ms) into the words it removes, and now also into the pause beside them **up to that pause's middle** (the start edge into the pause before the first removed word, the end edge into the pause after the last). Of the grid points there that are allowed (D-511: none in or within `CUT_XFADE / 2` of a kept word) and quiet over the whole fade (P236a), the one **nearest the word's edge** wins, keeping the most of the pause (B8-Q1); ties to the earlier. New `grid_between`, `Snapper::snap_word`; `build` calls it for `Words` cuts only. `Lead`, `Trail` and `Gap` cuts are unchanged (the quietest point within 40 ms).
+- **`high-res.spec.ts`** (the 4K export case) and **`enhance-panel.spec.ts`**: the flags-on clip through `startWithoutCuts()`, as `flags-identity` case 2 (CP4-Q3, DC-22). Before → after:
+  - `await openClipSignedIn(page, clip, { picked: true, plan: "creator" });` → `await openClipSignedIn(page, clip, { picked: true, plan: "creator", before: (p) => p.evaluate(() => …__offcutDev.startWithoutCuts()) });`
+  - `await openClipSignedIn(page, CLIP);` → `await openClipSignedIn(page, CLIP, { before: (p) => p.evaluate(() => …__offcutDev.startWithoutCuts()) });`
+  
+  Each gains a comment line. No assertion changed. TS §41.2's DC-22 row names them.
+
+**Correction to Entry 119.** "1 single word of 127 can be cut" counted words that no rule can cut quietly: on `speech_60s_portrait.mp4` (the page's silence profile, quiet level −42 dB) only **7 of 125** inner words have 60 ms of quiet on both sides. The old rule placed **1** of those 7; the new one places **all 7**. Words spoken straight into their neighbours, with no silence, still stay unplaced, rather than fade inside a kept word.
+
+**Tests.** `timemap_build.rs` +2 (new; no existing test changed, so B8-Q2 was not needed): a filler with a pause on each side whose 40 ms windows hold no quiet grid point is now placed at 1,733 and 1,966 ms, nearest the word (it **fails on the old rule**, checked by restoring it); a filler with no quiet room beside it is still unplaced. `offcut-plan` **132 / 0** (130 + 2); `offcut-wasm-render` 29 / 0; clippy and fmt clean. `media-flags`: `high-res.spec.ts` (4 cases, with the 4K export, red since P235), `enhance-panel.spec.ts` (red since P235), `cuts_applied.spec.ts` 2/2 and `cuts-list.spec.ts` 2/2: **11 passed** (with the setup).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE** (the founder's CP 4 answer): a `Words` cut's joins may lie in the pause beside its words, up to the pause's middle; DC-22 covers the two flags-build cases.
+
+**Tooscut.** Not read: the founder's answer settles it (TS §53.4).
+
+**Batch.** B8; answers used: CP4-Q1..Q4, B8-Q1, B8-Q3. **Open.** 1, 24, 25, 27, 35, 39; known issues 5, 11. **Not pushed** (push 5 is P240). Next: P240 steps 1-3.
+
+## Entry 123 - 2026-11-20 - P240: copy-back and close (batch B8; steps 1-3)
+
+**Steps 1-3 of P240, as the founder asked (2026-11-20): copy-back, the full runs, push 5. Not merged: quality-tuning drills follow the coding. The merge, the live checks, the tag and the closing entry wait for the founder.**
+
+**Copy-back** (plan §21.2):
+- **TS:**
+  - §40.1: `build` as built: `BuildInput` → `BuiltMap`, the grep-limited `from_segments`, D-511 with P236a's quiet fade and P239a's word cuts, the heard transcript, D-516.
+  - §40.4: V-7 as built, with `validate_clip`, the four new drop reasons, `from_rules_cuts` with `RULES_GAP_KEEP_MS = 600`, and the F-11 backfill.
+  - §40.6: `CUT_XFADE = 60 ms` (was 20); `assemble_cuts`, D-510, the voice on the cut map and held for a restore.
+  - §40.10: `JUMP_ZOOM = 1.04` (was 1.08).
+  - §10.6: `CutKey`, D-541's two `EditState` fields, D-542's `ChangeSummary` fields. §10.8: the V6.3 owners.
+  - §44.2: D-536 and D-537's `AssemblyPos`; §44.5: D-546; §44.7: D-547; §44.8: D-512, D-549's built signature, P227a's `covers`, `plan_part_files`, TE-17.
+  - §44's note of 2026-11-18 replaced, so §44 binds.
+  - §41.2: DC-20 added; DC-21's pause keep is now 600 ms (was 400); DC-22 as answered (P238, P239a).
+  - §53.4: 15 rows, one per adopted Tooscut idea (Entries 87-121).
+  - §5: the `timemap.rs` row.
+- **PS §9.2.1** (founder B8-Q5: yes):
+  - "shortened to 0.6 s" (was 0.4 s);
+  - "placed only where the sound is quiet across the whole cross-fade… at the quiet point nearest the word" (was "snapped to the quietest 10 ms around the boundary");
+  - each with its "was" in the line.
+- **BP:** the V6.3 row "as built".
+- **The plan:** D-531's wording, corrected (Entry 119's correction): the white frame is at 4.033 s in the portrait and markers fixtures, and at 4.992 s (and 64.848 s) in the recording itself. §5's row 240 ticked (steps 1-3), and §20's first four items.
+
+**Full runs (D1, 2026-11-20).**
+
+| Run | Result |
+|---|---|
+| `cargo test --workspace` | **1,332 / 0 / 5** (1,328 + 2 `remux.rs` + 2 `timemap_build.rs`) |
+| Vitest | **882** (53 files) |
+| `pnpm e2e` | **59** |
+| `pnpm e2e:media` (flags off, once) | **115 passed, 1 skipped**, 43.5 min; last run's `review-edit` flake did not recur |
+| `pnpm e2e:media:flags` (once) | **54 passed, 1 skipped**, 19.4 min, with `high-res` and `enhance-panel` green (P239a) |
+
+**Push 5** to `v6.3-build`: P227a, P239, P239a and this commit; CI below.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the product spec's §9.2.1, two sentences, as built (the founder's CP 2b and CP 4 answers).
+
+**Tooscut.** Nothing new read (P240). §53.4 now holds every V6.3 idea adopted.
+
+**Batch.** B8; answers used: CP4-Q1..Q4, B8-Q1..Q5. **Open.**
+- **The founder:** the merge (after the quality-tuning drills); then the live checks (`main`'s deploy, healthz's version, `cuts:!1` in the live bundle, the deploy smoke); then the tag `v6.3` and the closing entry.
+- **Items:** 1, 24, 25, 27, 35, 39; known issues 5, 11.
+- **Found, not fixed:** the editor's phone layout squeezes the video (Entry 117); the export's two-frame hold (Entry 115); the markers clip's own seek over 300 ms once (Entry 119).
+
+## Entry 124 - 2026-11-20 - P240a: the adapter's log test alone in its binary (batch B8)
+
+**Why.** Push 5's CI (run 44677582515) was red twice on one test, `server/tests/deepseek_adapter.rs`' `no_text_of_the_request_or_the_answer_is_logged` (V6.2, P-14, D-464); it was red once at push 2 too (B5-Q9), and green 20 of 20 on D1. P238-P240 touch no server code.
+
+**Cause.** The test captures logs with a thread-local subscriber (`set_default`) while the file's other tests run on other threads through the same adapter. On a slow two-core runner, their use of the same log points can leave the adapter's lines unrecorded for this thread. Both CI failures show only `hyper`'s trace lines, none of the adapter's "plan request failed". The test's assertion is right; the run beside it is the trouble.
+
+**Fix (the founder's B8-Q6: an existing-test change, approved).**
+- **`server/tests/deepseek_log.rs`** (new; TS §5 row) holds the test moved **word for word** (checked by a diff against the last commit), with a copy of the file's mock helpers. It is the only test in its binary, so nothing runs beside it.
+- **`deepseek_adapter.rs`** loses that section and its two log imports; its other six tests are unchanged.
+- No assertion changed.
+
+**Tests.** `deepseek_log` 1/1, `deepseek_adapter` 6/6; clippy and fmt clean. Workspace count unchanged (1,332: the test moved).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Tooscut.** Not read. **Batch.** B8; B8-Q6. Next: push 5 again, CI waited on.
+
+## Entry 125 - 2026-11-21 - Quality drills QT1: the limiter's ceiling for a true peak under -1 dBTP
+
+**Why.** The founder's quality drills (after V6.3's coding, before the merge; the founder's autonomy grant of 2026-11-21: small, obvious fixes without asking). Five new drill recordings and three earlier test clips went through the real product on the local flags build (local API, Groq, DeepSeek), and every export was measured with the local review toolkit (outside the repository). Every export's **true peak** sat at or just over the platforms' usual -1 dBTP: -1.0, -1.0, -0.9, -0.9, -0.9, -0.7 dBTP (the AAC encoder adds a little over the limiter's sample peak). Loudness was on target in all (-14.0 to -14.3 LUFS).
+
+**Change.** `LIMIT_CEILING_DBFS` -1.0 → **-1.5 dBFS** (`crates/offcut-dsp/src/config.rs`; TS §18.3, a constant marked "assumption, tuned"). The chain is unchanged: the same limiter, the same loudness pass and retry.
+- The config's own spec test (`default_is_the_spec`) reads -1.5: a literal of an assumption constant, changed with it.
+- TS §18.3's row says why.
+
+**Tests.** `offcut-dsp` all green (41 unit + 63 integration: loudness target, the ceiling held, the level-only path, length preserved); `offcut-wasm-core` 11/11; clippy and fmt clean. No frozen file touched.
+
+**Not changed here (proposals for the founder, in the drills report, `offcut-lab/drills/REPORT.md`, outside the repository):** text over the face (hook title, number and list overlays, captions), filler removal (Groq drops "um"/"uh"; the filler prompt; long silences left around a removed word), tighter pauses (experiment EXP-2), the hook at the top (experiment EXP-3).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the export's peak level is 0.5 dB lower at its loudest; loudness unchanged. **Tooscut.** Not read. **Batch.** Quality drills (QT1), decided autonomously (reversible).
+
+## Entry 126 - 2026-11-21 - Quality drills QT2: the hook title at the top of the frame
+
+**Why (the founder's answer QD-1: "Yes, move it up").** In the quality drills (Entry 125), the hook lockup, centred vertically in the safe area, covered the speaker's eyes for its whole 2 s in **6 of 8** clips. Experiment EXP-3 placed it at the top of the safe area. In the real product, the eyes were covered for 0 s in **5 of 5** clips: baseline, pauses, face, speech_scriptA and v3testclip, measured by the local review toolkit (MediaPipe eye keypoints against OCR text boxes). All 4 blind reviewers (2 packs, opposite orders) picked the experiment's hook. In the 12 reference shorts, 5 of the 6 that show a title put it at the top, and none puts text across the eyes. The hooks masterclass says the same: "slap that context right at the top of the screen" (principles P7–P9).
+
+**Change.**
+- `offcut-scene/src/events/hook_title.rs`: the lockup's top is `room().y` (the top of the safe area, 250 lp), not centred in the room. Each line is still centred across the width. Its size, timing, entry, shadow and captions-hidden rule are unchanged.
+- TS §47.3 and the TS §3 tree line say where it sits and why.
+
+**Existing tests changed (QD-9, approved): all lock the hook's position, and nothing else.**
+- The unit test `the_hook_is_centred_in_the_room…` → `the_hook_is_at_the_top_of_the_room_in_its_colours…`. The colour and timing asserts are unchanged; the vertical assert now checks the lockup's top on the room's top.
+- 9 display-list snapshots (`hook_{clean,bold,glow,tech}_{enter,rest}`, `all_kinds_glow_hook`). The diff is numbers only (checked: 0 non-numeric lines), and only the y translation (e.g. 841.85 → 364.72); x is unchanged.
+- 2 golden frames, `fixtures/golden/hook_short.png` and `hook_long.png`, written with `OFFCUT_GOLDEN_UPDATE=1` and reviewed by eye: the lockup sits at the top, inside the safe area.
+
+**Tests.** `offcut-scene` all green (117 unit and every integration binary); `offcut-render --test golden_frames` 33/33; clippy and fmt clean.
+
+**Gate (the founder's gate answer, 2026-11-21: "add a named exception, ship in V6.3").** `scripts/v63-gate.sh` rule 6 (no golden or snapshot of the base changes) now names exactly these 11 files as allowed to be **modified**, never deleted. Every other base golden stays protected: checked by changing `display_list_snapshots__all_kinds_glow_colour.snap`, which the gate failed.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the hook title appears at the top of the frame, not the middle (every model plan with a hook; the AI plan is on in production, so this reaches live shorts after the merge). **Tooscut.** Not read. **Batch.** Quality drills; QD-1, QD-9.
+
+## Entry 127 - 2026-11-21 - Quality drills QT3: the short-form rhythm (tight pauses, a 100 ms lead)
+
+**Why (the founder's answer QD-2: "Tight, 150-250 ms").** At the drills, DeepSeek kept 400–600 ms at every pause it shortened, and the clip started 250–590 ms before the first word. The 12 reference shorts (8 creators) keep long pauses at 135–299 ms (90th percentile) and start 40–110 ms before the first word. The reel course cuts every silence; John Hague, Jenny Hoyos and Jack Cole warn against cutting every beat (principles P1, P2, P26, conflict C1).
+
+**Experiment EXP-2** in the real product, 5 clips, same prompt line and minimum as here:
+- Joins per clip went from 3–8 to 7–20. Every join landed in silence; checked against the time map, 0 in sound.
+- The median heard pause went from 340–600 ms to 210–310 ms, and the 90th-percentile pause from 525 to 389 ms.
+- The lead went from 0.38 s to 0.12 s, and clips came out 4–8% shorter.
+- All 4 blind reviewers preferred the experiment on cuts and rhythm, and as the one to post.
+
+**Change.**
+- **The prompt (v3, cuts only):** one line, "Keep the rhythm of a short: a gap usually keeps 150 to 250 ms and the lead about 100 ms; keep 400 ms or more only for a beat that lands a point."
+- **`PlanConfig.lead_keep_min` 250 → 100 ms:** V-7's floor for a `Lead` keep, and the schema's minimum.
+- **The rules path is unchanged:** `from_rules_cuts` keeps D-518's 250 ms lead and 400 ms trail through its own constants and a shadowing config (additive; no line of `from_rules.rs` removed).
+- `MIN_KEEP_GAP` (150 ms) and `min_join_gap` (1.5 s, D-517: the preview decoder's handover at each join, TE-22) are unchanged.
+- The plan doc's constants line is updated, and the gate ALLOWs the one changed `config.rs` line (QD-2).
+
+**Existing tests changed (QD-9, approved).**
+- `validate_cuts.rs` `step_2_…`: the "under the minimum" literal `lead(249)` → `lead(99)`.
+- The v3 snapshots `system_prompt@v3` (the minimum text and the new line) and `output_schema@v3` (`minimum` 250 → 100). Both are V6.3's own, not base files.
+- The v2 prompt is untouched.
+
+**Tests.** `offcut-plan` 132/0 (all binaries). The workspace and e2e runs are cited in the batch's closing entry.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** with cuts on and the AI plan, pauses are shortened to about 150–250 ms and the start to about 100 ms; shorts come out a few percent shorter. The rules path is unchanged. **Tooscut.** Not read. **Batch.** Quality drills; QD-2, QD-9.
+
+## Entry 128 - 2026-11-21 - Quality drills QT4: end on the last line (a 200 ms trail floor)
+
+**Why (the founder's answer QD-3: "Yes, end ~0.25 s after").** The drill exports ended 0.65–0.73 s after the last word (median of 5 clips): the trail minimum was 400 ms, and DeepSeek asked for 400–600. The 12 reference shorts end 0.18–0.55 s after it (median 0.26 s). Jenny Hoyos's retention graph: trimming one dead second at the end took a short from 83% to 88% (principle P23).
+
+**Change.**
+- **`PlanConfig.trail_keep_min` 400 → 200 ms:** V-7's floor for a `Trail` keep, and the schema's minimum.
+- **The prompt's rhythm line** (Entry 127) now asks for "the trail about 250 ms, so the clip ends on its last line".
+- **The rules path keeps 400 ms** (its own constant since Entry 127; D-518's conservative cuts). Lowering it too is a reversible follow-up for the founder.
+- The plan doc's constants line is updated, and the gate ALLOWs the changed `config.rs` line (QD-3).
+
+**Existing tests changed (QD-9, approved).**
+- `validate_cuts.rs` `step_2_…`: `trail(399)` → `trail(199)`.
+- The v3 snapshots: the trail's minimum text and the rhythm line in `system_prompt@v3`, and `minimum` 400 → 200 in `output_schema@v3`.
+
+**Tests.** `offcut-plan` 132/0. The real-product verification (3 clips, QD-12) and the workspace and e2e runs are cited in the batch's closing entry.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** with cuts on and the AI plan, a short ends about a quarter second after its last word. **Tooscut.** Not read. **Batch.** Quality drills; QD-3, QD-9.
+
+## Entry 129 - 2026-11-21 - Quality drills QT5: "text off the face" added to V6.5's plan (docs only)
+
+**Why (the founder's answer QD-7: "Yes, add to V6.5").** Offcut's caption block and event zone are fixed bands. The caption block sits at 0.61–0.75 of the frame's height and the event zone at 0.42–0.59, so in a close framing they land on the face. At the drills (webcam, face 0.52–0.61 of the frame's height):
+- Captions covered the mouth 14–27 times per clip.
+- Number and list overlays crossed the eyes ("$12,000", "40 minutes", "How it broke down", "120,000 views").
+
+The scene can't avoid the face without knowing where it is. V6.5 brings the face tracks (TS §46).
+
+**Change.** `docs/buildplan.md` §8A.5 V6.5:
+- a paragraph "Text off the face": the face tracks also place the caption block and the event zone clear of the eyes and mouth, and the hook stays above the eyes;
+- an exit line: no caption or overlay over the eyes or the mouth on the V6.3 drill clips (`text_covers_eyes` and `text_covers_mouth` both 0).
+
+No code. TS §46 is written when V6.5 is planned.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none in V6.3. **Batch.** Quality drills; QD-7.
+
+## Entry 130 - 2026-11-22 - Quality drills: verification and close (QT1–QT5)
+
+**What shipped** (`v6.3-build`):
+- QT1 `714919d`: the limiter ceiling at −1.5 dBFS.
+- QT2 `d23a2b4`: the hook at the top of the frame.
+- QT3 `8cd65e0`: tight pauses and a 100 ms lead.
+- QT4 `426b2b6`: a 200 ms trail floor.
+- QT5 `6a2448f`: text off the face, added to V6.5's plan.
+
+The founder's answers are QD-1–QD-12, plus the gate answer of Entry 126.
+
+**Verified in the real product** (the local flags build at `426b2b6`, local API, real Groq and DeepSeek; QD-12: baseline, pauses, speech_scriptA; joins checked against each export's time map):
+
+| | baseline | pauses | scriptA |
+|---|---|---|---|
+| Joins (in sound) | 12 (0) | 10 (0) | 18 (0) |
+| Median heard pause at a join | 230 ms | 260 ms | 250 ms |
+| Silence before the first word | 0.14 s | 0.10 s | 0.17 s |
+| Silence after the last sound | 0.29 s | 0.27 s | 0.25 s (end cut in silence, −97 dB) |
+| Hook over the eyes | 0 s | 0 s | 0 s |
+| True peak | −1.5 dBTP | −1.2 dBTP (QT1 run) | — |
+
+Before, the 5-drill medians were 0.38 s lead, 0.73 s trail and the hook over the eyes for 2.0 s. The references: lead 0.04–0.11 s, trail 0.18–0.55 s.
+
+**Not shipped (experiments; patches in `offcut-lab/experiments/`, outside the repository):**
+- **EXP-1, fillers (QD-5: hold for V6.4).** DeepSeek picked the right fillers, but only 2 of 7 could be placed, and each left 1.1–1.3 s of silence.
+- **EXP-4, fewer zooms: not run.** Measured the references' way (no source, 15% threshold), Offcut's zoom changes are 0.6–1.4 per 10 s, inside the references' 0.5–2.9. The "2–4× too many" was a threshold mismatch in the lab.
+- **EXP-5, keep beats whole.** The model found the right beats, but a whole beat kept 1.3 s of silence.
+- **EXP-5b, shorten a beat to 500–700 ms.** Good beats at about 0.6 s, but in one clip the model then cut only 4 pauses, not 20. Needs more runs before a decision. A/B clips: `offcut-lab/drills/ab/`.
+
+**Tests at the close.**
+- **Workspace:** 1,332 passed / 0 failed / 5 ignored with `.env` loaded for the server's database tests. One golden case failed once with "wgpu error: Out of Memory" while renders ran alongside; `golden_frames` then passed 33/33 on its own.
+- **`pnpm e2e`:** 59: 53 passed in the full run. The 6 `landing.spec.ts` cases failed there with "browser has been closed" under load, then passed 32/32 alone. No `web/` file changed since `19380a4`.
+- **Gate:** ok.
+
+**Lab (outside the repository; the founder's QD-10).** Webcam false alarms are fixed, recorded in `offcut-lab/CHANGELOG.md`:
+- audio on the video's clock;
+- near-zero "cuts" dropped;
+- a "clipped" sound the render still plays isn't a clip.
+
+The self-test's planted tail clip is caught again after a correction.
+
+**Open.**
+- The rules path keeps 250/400 ms lead and trail (lowering them is the founder's call).
+- `min_join_gap` (1.5 s) still leaves some pauses long when two cuts fall close together. The 90th-percentile pause is 360–389 ms against the references' 135–299.
+- The filler switch's copy is unchanged (QD-6).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** the ones of Entries 125–128. **Batch.** Quality drills; push once (QD-11).
+
+## Entry 131 - 2026-11-22 - QT7: the rebase property test keeps to the 8-part limit (test only)
+
+**Why.** The push of `7b7f001` (CI run 44938087881) was red on one test: `offcut-text/tests/rebase.rs` `every_invariant_holds_for_any_parts` (P225, Entry 97), with "called `unwrap()` on an `Err` value: TooManyParts".
+- **The cause is the test:** its random bounds (2–11 points) can make up to 10 parts, but `Assembly::from_parts` allows `MAX_PARTS_PER_SHORT` = 8 (TS §44.2). So an unlucky draw fails before the property is even checked.
+- **It's pre-existing:** CI's seed (`cc 3d96fed1…`) reproduces it at `19380a4`, before the quality drills. Earlier CI runs simply never drew such a case.
+
+**Change (the founder's OK, 2026-11-22: "Fix the test, re-push"; an existing-test change).** One line: `prop_assume!(parts.len() <= MAX_PARTS_PER_SHORT as usize)`, so cases a short can't have are skipped. The property and its asserts are unchanged. No product code changes.
+
+**Tests.** `offcut-text` all green, with CI's failing seed replayed locally first (since skipped). The seed file wasn't kept: it isn't in TS §5's tree, and its case is now skipped by construction.
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** Quality drills.

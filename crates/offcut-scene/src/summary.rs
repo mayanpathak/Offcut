@@ -1,6 +1,8 @@
 //! What the scene changed, for "What we changed" (TS §10.6, D-144).
 
 use offcut_types::{ChangeSummary, EventKind};
+// V6.3 (D-542): the cut counts, zero here; `Scene::summary` fills them (P223).
+use offcut_types::DurMs;
 
 use crate::events::EventTrack;
 
@@ -22,6 +24,8 @@ pub fn change_summary(tracks: &[EventTrack]) -> ChangeSummary {
         voice_cleaned: true,
         captions_emphasized: count(true),
         visual_moments: count(false),
+        pauses_shortened: 0,
+        time_removed: DurMs::new(0),
     }
 }
 

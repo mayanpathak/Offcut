@@ -52,6 +52,11 @@ const FLAG_SUITES = [
   "rejections.spec.ts",
   "enhance-panel.spec.ts",
   "ai-plan.spec.ts",
+  // V6.3 (P237): the Cuts tab; on a development machine (no @no-gpu case).
+  "cuts-list.spec.ts",
+  // V6.3 (P238): a cut clip's export against its map, and a stitched short; on a development machine.
+  "cuts_applied.spec.ts",
+  "stitched.spec.ts",
 ];
 const FLAGS_TAKE = /REJECT_RESOLUTION: rej_4k\.mp4 |REJECT_FILE_SIZE: a file over the size limit|start over: from a refusal/;
 // On a machine without a graphics processor a case may take this many times

@@ -5,8 +5,14 @@
 //! argument and mapping an error to a code (TS §2).
 
 mod check_api;
+// V6.3 (D-533, P224): the cut entries, beside `scene_api.rs`.
+mod cuts_api;
 mod detect_api;
+// V6.3 (P236a): the transcript as the voice has it, for the cuts path.
+mod heard_api;
 mod mux_api;
+// V6.3 (P230, D-514): a short's part files, demuxed for the video decoder.
+mod part_api;
 mod profile_api;
 mod scene_api;
 mod session;

@@ -7,9 +7,9 @@
 //! The DeepSeek adapter (v6.2implementation D-500, §7.3) with no network:
 //! real answers recorded in P188 and P188b (`fixtures/deepseek/`, ids
 //! redacted), and a local mock for the request it sends and the failures it
-//! maps. Never a real call.
+//! maps. Never a real call. V6.3 (P240): the log test is in `deepseek_log.rs`,
+//! alone in its binary.
 
-use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -28,7 +28,6 @@ use offcut_api::plan::provider::{PlanProvider, PlanProviderError, ProviderReques
 use offcut_plan::prompt::{output_schema, system_prompt};
 use offcut_types::PlanSource;
 use serde_json::{Value, json};
-use tracing_subscriber::fmt::MakeWriter;
 
 const FLASH_A01: &[u8] = include_bytes!("fixtures/deepseek/flash_a01.response.json");
 const PRO_A01: &[u8] = include_bytes!("fixtures/deepseek/pro_a01.response.json");
@@ -324,67 +323,4 @@ async fn nothing_listening_is_unavailable() {
         deepseek.complete(request("u")).await.unwrap_err(),
         PlanProviderError::Unavailable
     );
-}
-
-// --- The log ---------------------------------------------------------------
-
-#[derive(Clone, Default)]
-struct Captured(Arc<Mutex<Vec<u8>>>);
-
-impl Write for Captured {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> MakeWriter<'a> for Captured {
-    type Writer = Captured;
-
-    fn make_writer(&'a self) -> Captured {
-        self.clone()
-    }
-}
-
-/// Nothing the model or the provider wrote, and nothing of the request,
-/// reaches a log: not on success, not on any failure (P-14, D-464).
-#[tokio::test]
-async fn no_text_of_the_request_or_the_answer_is_logged() {
-    let logs = Captured::default();
-    let subscriber = tracing_subscriber::fmt()
-        .json()
-        .with_max_level(tracing::Level::TRACE)
-        .with_writer(logs.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
-
-    let (state, deepseek) = mock(Duration::from_millis(500)).await;
-    let user = "markerusertranscript";
-    let content = format!(
-        r#"{{"choices":[{{"message":{{"content":"{MARKER_TEXT}"}},"finish_reason":"stop"}}],
-            "usage":{{"prompt_tokens":1,"completion_tokens":1}}}}"#
-    );
-    let error = format!("{{\"error\":{{\"message\":\"{MARKER_TEXT}\"}}}}");
-    for (status, body) in [
-        (200, content.clone()),
-        (429, error.clone()),
-        (500, error),
-        (200, content.replace("\"stop\"", "\"content_filter\"")),
-        (200, format!("{MARKER_TEXT} not json")),
-    ] {
-        *state.answer.lock().unwrap() = Some((status, body.into_bytes(), Duration::ZERO));
-        let _ = deepseek.complete(request(user)).await;
-    }
-    let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
-    assert!(
-        text.contains("plan request failed"),
-        "the failures are logged: {text}"
-    );
-    for marker in [MARKER_TEXT, user, "test-plan-key", "You plan the edit"] {
-        assert!(!text.contains(marker), "{marker} is in the log: {text}");
-    }
 }

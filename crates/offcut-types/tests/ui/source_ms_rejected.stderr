@@ -1,0 +1,63 @@
+error[E0308]: mismatched types
+  --> tests/ui/source_ms_rejected.rs:12:10
+   |
+12 |     seek(5_000_u32);
+   |     ---- ^^^^^^^^^ expected `SourceMs`, found `u32`
+   |     |
+   |     arguments to this function are incorrect
+   |
+note: function defined here
+  --> tests/ui/source_ms_rejected.rs:7:4
+   |
+ 7 | fn seek(_at: SourceMs) {}
+   |    ^^^^ -------------
+
+error[E0308]: mismatched types
+  --> tests/ui/source_ms_rejected.rs:13:10
+   |
+13 |     seek(TimeMs::new(5_000));
+   |     ---- ^^^^^^^^^^^^^^^^^^ expected `SourceMs`, found `TimeMs`
+   |     |
+   |     arguments to this function are incorrect
+   |
+note: function defined here
+  --> tests/ui/source_ms_rejected.rs:7:4
+   |
+ 7 | fn seek(_at: SourceMs) {}
+   |    ^^^^ -------------
+
+error[E0308]: mismatched types
+  --> tests/ui/source_ms_rejected.rs:14:10
+   |
+14 |     seek(OutMs::new(5_000));
+   |     ---- ^^^^^^^^^^^^^^^^^ expected `SourceMs`, found `OutMs`
+   |     |
+   |     arguments to this function are incorrect
+   |
+note: function defined here
+  --> tests/ui/source_ms_rejected.rs:7:4
+   |
+ 7 | fn seek(_at: SourceMs) {}
+   |    ^^^^ -------------
+
+error[E0308]: mismatched types
+  --> tests/ui/source_ms_rejected.rs:15:9
+   |
+15 |     say(SourceMs::new(5_000));
+   |     --- ^^^^^^^^^^^^^^^^^^^^ expected `TimeMs`, found `SourceMs`
+   |     |
+   |     arguments to this function are incorrect
+   |
+note: function defined here
+  --> tests/ui/source_ms_rejected.rs:9:4
+   |
+ 9 | fn say(_at: TimeMs) {}
+   |    ^^^ -----------
+
+error[E0277]: the trait bound `TimeMs: From<SourceMs>` is not satisfied
+  --> tests/ui/source_ms_rejected.rs:16:42
+   |
+16 |     let _: TimeMs = SourceMs::new(5_000).into();
+   |                                          ^^^^ the trait `From<SourceMs>` is not implemented for `TimeMs`
+   |
+   = note: required for `SourceMs` to implement `Into<TimeMs>`

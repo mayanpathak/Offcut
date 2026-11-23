@@ -13,6 +13,12 @@ use crate::events::punch_in;
 /// TS §47.2; assumption).
 pub const MAX_TOTAL_ZOOM: f32 = 1.35;
 
+/// V6.3 (D-552): the jump-cut zoom. From the first join the frame is zoomed
+/// in by this, from the second back out, and so on, so each join reads as an
+/// edit (TS §40, assumption; item 29).
+/// V6.3 (P236a, the founder's CP 2b answer CP2b-4): 4%, from 8%.
+pub const JUMP_ZOOM: f32 = 1.04;
+
 /// The video of a scene: the crop, zoomed about its centre by the scale of
 /// the camera at each time (V6.2, D-477). A scale of 1.0 is the crop itself.
 #[derive(Clone, Debug, PartialEq)]
@@ -23,6 +29,8 @@ pub(crate) struct Track {
     punches: Vec<punch_in::Track>,
     /// The source frame's display size: a zoomed crop never leaves it.
     frame: (f32, f32),
+    /// V6.3 (D-552): the program's joins and join points, ascending.
+    jumps: Vec<OutMs>,
 }
 
 impl Track {
@@ -33,6 +41,7 @@ impl Track {
             camera: CameraTrack::none(),
             punches: Vec::new(),
             frame: (crop.x + crop.w, crop.y + crop.h),
+            jumps: Vec::new(),
         }
     }
 
@@ -43,6 +52,7 @@ impl Track {
             camera,
             punches: Vec::new(),
             frame,
+            jumps: Vec::new(),
         }
     }
 
@@ -51,16 +61,40 @@ impl Track {
         Track { punches, ..self }
     }
 
+    /// V6.3 (D-552): the same track with the jump-cut zoom at `jumps`, the
+    /// program's joins and join points (sorted here, each once). A function
+    /// of the joins only; with none, the track is unchanged.
+    pub fn with_jumps(self, mut jumps: Vec<OutMs>) -> Track {
+        jumps.sort_unstable();
+        jumps.dedup();
+        Track { jumps, ..self }
+    }
+
     /// The scale of the frame at `t`: the camera's drift times the plan's
     /// zoom (the strongest at `t`, should a release touch the next zoom:
     /// two zooms never multiply), capped at `MAX_TOTAL_ZOOM`, never below 1.0.
+    /// V6.3 (D-552): the jump zoom takes the plan's place where no `PunchIn`
+    /// holds the frame; the stronger of the two at a punch's release.
     pub fn scale_at(&self, t: OutMs) -> f32 {
         let punch = self
             .punches
             .iter()
             .map(|p| p.scale_at(t))
             .fold(1.0, f32::max);
-        (self.camera.scale_at(t) * punch).clamp(1.0, MAX_TOTAL_ZOOM)
+        let held = self
+            .punches
+            .iter()
+            .any(|p| p.span.start <= t && t < p.span.end);
+        let jump = if held { 1.0 } else { self.jump_at(t) };
+        (self.camera.scale_at(t) * punch.max(jump)).clamp(1.0, MAX_TOTAL_ZOOM)
+    }
+
+    /// V6.3 (D-552): `JUMP_ZOOM` after an odd number of joins at or before
+    /// `t`, else 1.0: in, out, in… from the first join. Half-open: the frame
+    /// at a join is the one after it.
+    pub fn jump_at(&self, t: OutMs) -> f32 {
+        let passed = self.jumps.partition_point(|join| *join <= t);
+        if passed % 2 == 1 { JUMP_ZOOM } else { 1.0 }
     }
 
     /// The clip's crop: every frame's `src` with motion off (V6.2, DC-16).
@@ -292,5 +326,54 @@ mod tests {
         )]);
         assert_eq!(track.scale_at(OutMs::new(1_000)), MAX_TOTAL_ZOOM);
         assert_eq!(track.scale_at(OutMs::new(3_000)), 1.2);
+    }
+
+    // V6.3 (D-552): the jump-cut zoom.
+    fn at(ms: u32) -> OutMs {
+        OutMs::new(ms)
+    }
+
+    #[test]
+    fn the_jump_zoom_alternates_in_and_out_from_the_first_join() {
+        let track = Track::fixed(CROP).with_jumps(vec![at(3_000), at(1_000), at(5_000)]);
+        let scales: Vec<f32> = [0, 999, 1_000, 2_999, 3_000, 4_999, 5_000, 9_000]
+            .into_iter()
+            .map(|t| track.scale_at(at(t)))
+            .collect();
+        let (i, o) = (JUMP_ZOOM, 1.0);
+        assert_eq!(scales, [o, o, i, i, o, o, i, i]);
+        // Zoomed about the crop's centre, inside it; the crop itself at 1.0.
+        let zoomed = track.src_at(at(1_000));
+        assert_eq!(zoomed.w, CROP.w / JUMP_ZOOM);
+        assert_eq!(zoomed.x + zoomed.w / 2.0, CROP.x + CROP.w / 2.0);
+        assert_eq!(track.src_at(at(3_000)), CROP);
+        // A join given twice counts once.
+        let twice = Track::fixed(CROP).with_jumps(vec![at(1_000), at(1_000), at(3_000)]);
+        assert_eq!(twice, track.clone().with_jumps(vec![at(1_000), at(3_000)]));
+        // No joins: the track as it was, bit for bit.
+        assert_eq!(
+            Track::fixed(CROP).with_jumps(Vec::new()),
+            Track::fixed(CROP)
+        );
+    }
+
+    #[test]
+    fn a_punch_in_holding_the_frame_takes_the_jump_zooms_place() {
+        let span = offcut_types::OutSpan::new(at(1_500), at(2_500)).unwrap();
+        let punch = punch_in::Track {
+            span,
+            scale: punch_in::MILD,
+            motion: offcut_types::ZoomMotion::Snap,
+        };
+        let track = Track::with_camera(CROP, CameraTrack::none(), FRAME)
+            .with_punches(vec![punch])
+            .with_jumps(vec![at(1_000)]);
+        assert_eq!(track.scale_at(at(1_200)), JUMP_ZOOM);
+        // Held by the punch: its scale alone, never the two multiplied.
+        assert_eq!(track.scale_at(at(2_000)), punch_in::MILD);
+        // In its release, the stronger of the two; then the jump zoom again.
+        let release = track.scale_at(at(2_520));
+        assert!(release > JUMP_ZOOM && release < punch_in::MILD, "{release}");
+        assert_eq!(track.scale_at(at(4_000)), JUMP_ZOOM);
     }
 }

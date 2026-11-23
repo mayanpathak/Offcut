@@ -1,6 +1,9 @@
 //! The user's choices for one clip. No field changes audio, duration or timing.
+//! V6.3 (v6.3 plan D-541): except `cut_restores` and `filler_cuts`, which
+//! choose which of the plan's cuts the time map applies.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -8,6 +11,7 @@ use ts_rs::TS;
 
 use crate::enhance::Enhance;
 use crate::ids::{EventId, WordIdx};
+use crate::plan::CutKey;
 
 /// Caption style (PS §12.2).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -105,6 +109,21 @@ pub struct EditState {
     #[serde(default = "Enhance::v5", skip_serializing_if = "Enhance::is_v5")]
     #[ts(optional, as = "Option<Enhance>")]
     pub enhance: Enhance,
+    /// V6.3 (D-541, DC-21): the cuts the user put back, by key. Left out of
+    /// the JSON while empty, so a V5 state serializes, hashes and caches as
+    /// it did; a record without it reads as empty.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[ts(optional, as = "Option<BTreeSet<CutKey>>")]
+    pub cut_restores: BTreeSet<CutKey>,
+    /// V6.3 (D-541): filler-word cuts switched on. Left out while `false`.
+    #[serde(default, skip_serializing_if = "is_off")]
+    #[ts(optional, as = "Option<bool>")]
+    pub filler_cuts: bool,
+}
+
+/// The serde skip of `filler_cuts`: `false` is not written.
+fn is_off(on: &bool) -> bool {
+    !*on
 }
 
 impl Default for EditState {
@@ -119,6 +138,8 @@ impl Default for EditState {
             caption_position: CaptionPlacement::bottom(),
             highlight_numbers: true,
             enhance: Enhance::v5(),
+            cut_restores: BTreeSet::new(),
+            filler_cuts: false,
         }
     }
 }
@@ -369,5 +390,83 @@ mod tests {
     fn edit_state_with_a_bad_crop_offset_is_rejected() {
         let json = r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":3.0}"#;
         assert!(serde_json::from_str::<EditState>(json).is_err());
+    }
+
+    // V6.3 (v6.3 plan D-541): `cut_restores` and `filler_cuts`.
+
+    fn key(cut: &crate::plan::Cut) -> CutKey {
+        CutKey::of(cut).unwrap()
+    }
+
+    #[test]
+    fn a_v5_state_still_serializes_as_v6_1_wrote_it() {
+        let state = EditState::default();
+        assert!(state.cut_restores.is_empty() && !state.filler_cuts);
+        assert_eq!(serde_json::to_string(&state).unwrap(), V61_DEFAULT);
+    }
+
+    #[test]
+    fn a_record_without_the_cut_fields_reads_them_empty() {
+        for json in [
+            V61_DEFAULT,
+            r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":0}"#,
+        ] {
+            let state: EditState = serde_json::from_str(json).unwrap();
+            assert!(state.cut_restores.is_empty(), "{json}");
+            assert!(!state.filler_cuts, "{json}");
+        }
+        assert_eq!(
+            serde_json::from_str::<EditState>(V61_DEFAULT).unwrap(),
+            EditState::default()
+        );
+    }
+
+    #[test]
+    fn a_state_with_one_restore_round_trips() {
+        let gap = crate::plan::Cut::Gap {
+            after: WordIdx::new(12),
+            keep: crate::units::DurMs::new(200),
+        };
+        let state = EditState {
+            cut_restores: BTreeSet::from([key(&gap)]),
+            ..EditState::default()
+        };
+        let json = serde_json::to_string(&state).unwrap();
+        assert_eq!(
+            json,
+            r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":0.0,"caption_position":1.0,"highlight_numbers":true,"cut_restores":["gap:12"]}"#
+        );
+        assert_eq!(serde_json::from_str::<EditState>(&json).unwrap(), state);
+    }
+
+    #[test]
+    fn filler_cuts_on_round_trips_and_off_is_left_out() {
+        let on = EditState {
+            filler_cuts: true,
+            ..EditState::default()
+        };
+        let json = serde_json::to_string(&on).unwrap();
+        assert!(json.ends_with(r#","filler_cuts":true}"#), "{json}");
+        assert_eq!(serde_json::from_str::<EditState>(&json).unwrap(), on);
+        let off = r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":0.0,"caption_position":1.0,"highlight_numbers":true,"filler_cuts":false}"#;
+        let read: EditState = serde_json::from_str(off).unwrap();
+        assert_eq!(serde_json::to_string(&read).unwrap(), V61_DEFAULT);
+    }
+
+    #[test]
+    fn restores_are_kept_sorted_and_a_bad_key_is_refused_on_read() {
+        let json = r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":0,"cut_restores":["words:3","lead","gap:9","gap:10"]}"#;
+        let state: EditState = serde_json::from_str(json).unwrap();
+        let keys: Vec<&str> = state.cut_restores.iter().map(CutKey::as_str).collect();
+        assert_eq!(keys, ["gap:10", "gap:9", "lead", "words:3"]);
+        let bad = r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":0,"cut_restores":["keep_gap:3"]}"#;
+        assert!(serde_json::from_str::<EditState>(bad).is_err());
+    }
+
+    #[test]
+    fn the_typescript_cut_fields_are_optional() {
+        let ts = EditState::decl(&ts_rs::Config::default());
+        assert!(ts.contains("cut_restores?: Array<CutKey>"), "{ts}");
+        assert!(ts.contains("filler_cuts?: boolean"), "{ts}");
     }
 }

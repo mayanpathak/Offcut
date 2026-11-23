@@ -23,6 +23,14 @@ pub struct TimeMs(u32);
 #[serde(transparent)]
 pub struct OutMs(u32);
 
+/// A position in a long source file, in ms (TS §44.1, V6.3). Only an
+/// `Assembly` relates it to a `TimeMs`: there is no `From` between the two,
+/// nor to or from `OutMs`. For a dropped clip (`Assembly::whole`) the two
+/// numbers are equal, as `TimeMs` and `OutMs` are under the identity map.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[serde(transparent)]
+pub struct SourceMs(u32);
+
 /// A length in ms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(transparent)]
@@ -122,6 +130,7 @@ int_unit! {
     TimeMs: u32,
     OutMs: u32,
     DurMs: u32,
+    SourceMs: u32,
     Micros: i64,
     FrameIdx: u32,
     SampleCount: u64,

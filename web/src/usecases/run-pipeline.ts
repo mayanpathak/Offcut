@@ -12,59 +12,38 @@
 // V6.2 (v6.2implementation D-467): with `ai_plan` on, an AI plan is asked for
 // once the prosody is measured (`choose-plan.ts`), and step 12 uses it in
 // place of the rules plan when it keeps an item; with the flag off, as before.
+// V6.3 (D-550, P232): steps 11 to 14 are `processPrepared` in
+// `pipeline-steps.ts`, moved as they were; this file runs steps 1 to 10.
 
 import { track } from "../analytics/client";
 import { FEATURES } from "../config/features";
 import type { DownloadOutcome } from "../gen/api";
-import type {
-  ClipId,
-  DetectedEvent,
-  DurMs,
-  EventKind,
-  FailureStage,
-  TimeMap,
-  TimeMs,
-  Transcript,
-} from "../gen/domain";
+import type { ClipId, Transcript } from "../gen/domain";
 import * as modelManager from "../models/model-manager";
-import * as editsRepo from "../persistence/edits-repo";
 import * as opfs from "../persistence/opfs";
-import * as transcriptRepo from "../persistence/transcript-repo";
 import * as clipStore from "../state/clip-store";
 import { useAuthStore } from "../state/auth-store";
 import { useCloudStore } from "../state/cloud-store";
 import { useModelStore } from "../state/model-store";
-import { type Cancelled, pool, WorkerCallError } from "../workers/pool";
+import { pool } from "../workers/pool";
 import type { AppFailure } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
-import { choosePlan, startPlan } from "./choose-plan";
+import {
+  answered,
+  capMs,
+  failureOf,
+  goOn,
+  owned,
+  processPrepared,
+  releaseAudio,
+  type Run,
+  RunCancelled,
+  settle,
+  type Settled,
+} from "./pipeline-steps";
+import { restartShort } from "./prepare-short";
 import { isV5, startEnhance } from "./set-enhance";
 import { transcribeInCloud } from "./transcribe-cloud";
-import { programOn, voiceOf } from "./voice-program";
-
-// The two caps of TS §22.6. The server refuses a whole batch for one value
-// above them, so no measured value is sent uncapped.
-const MAX_DURATION_MS = 3_600_000;
-const MAX_COUNT = 10_000;
-
-/** A time measured here, as analytics takes it: whole milliseconds, capped. */
-function capMs(ms: number): number {
-  return Math.min(MAX_DURATION_MS, Math.max(0, Math.round(ms)));
-}
-
-/** The one place of this file that turns a number into a time of the recording (v2implementation D-59). */
-function recordingTime(ms: number): TimeMs {
-  return ms as TimeMs;
-}
-
-/**
- * The time map of a clip played as it was recorded: the whole recording,
- * once, so that every program time is its recording time (TS §40.1). This
- * version builds no other map (D-164), and builds this one here only.
- */
-function identityTimeMap(duration: DurMs): TimeMap {
-  return { segments: [{ kind: "source", src: { start: recordingTime(0), end: recordingTime(duration) } }] };
-}
 
 // When the import of a clip began. `probe_audio` and the total are counted
 // from there (D-35), and `importClip` is what knows the moment.
@@ -73,101 +52,6 @@ let importStarted: { clipId: ClipId; at: number } | undefined;
 /** Called by `importClip` as the copy of the file begins: the clip's time is counted from now. */
 export function startTimer(clipId: ClipId): void {
   importStarted = { clipId, at: performance.now() };
-}
-
-/** What a run throws when it sees its signal aborted: it is not a failure. */
-class RunCancelled extends Error {
-  constructor() {
-    super("The run was cancelled.");
-    this.name = "RunCancelled";
-  }
-}
-
-/** Stops the run here if it was cancelled: read after every step that waited. */
-function goOn(signal: AbortSignal): void {
-  if (signal.aborted) {
-    throw new RunCancelled();
-  }
-}
-
-/**
- * The result of a job. A job answers as cancelled only when the run asked
- * for it (cancel-job.ts); one that says so otherwise has gone wrong.
- */
-function answered<T>(result: T | Cancelled, stage: FailureStage, signal: AbortSignal): T {
-  goOn(signal);
-  if (typeof result === "object" && result !== null && "cancelled" in result) {
-    throw new WorkerCallError({ code: "E_INTERNAL", stage, retryable: false, detail: "Cancelled" });
-  }
-  return result;
-}
-
-/** PCM that came from a worker is in a buffer of its own, which can be handed on (TS §14.3). */
-function owned(pcm: Float32Array): Float32Array<ArrayBuffer> {
-  const { buffer } = pcm;
-  if (!(buffer instanceof ArrayBuffer)) {
-    throw new Error("PCM from a worker is not in a buffer of its own");
-  }
-  return new Float32Array(buffer, pcm.byteOffset, pcm.length);
-}
-
-/** How a job that runs beside others ended, and when. Never a rejection (D-90). */
-type Settled<T> = { ok: T; at: number } | { failure: unknown; at: number };
-
-function settle<T>(job: Promise<T>): Promise<Settled<T>> {
-  return job.then(
-    (ok) => ({ ok, at: performance.now() }),
-    (failure: unknown) => ({ failure, at: performance.now() }),
-  );
-}
-
-/** What was thrown, as the failure the clip store keeps; `null` for what is a fault of this file. */
-function failureOf(error: unknown): AppFailure | null {
-  if (error instanceof WorkerCallError) {
-    return error.failure;
-  }
-  if (error instanceof opfs.OpfsError) {
-    return { code: error.kind === "quota" ? "E_STORAGE_QUOTA" : "E_STORAGE_IO", stage: "storage", retryable: true };
-  }
-  return null;
-}
-
-function assertNever(value: never): never {
-  void value;
-  throw new Error("a kind of event this build does not know");
-}
-
-/**
- * What a line of the feed shows of an event: the event's own figure, never a
- * sentence. It stays on the device (TS §14.1). A FromTo shows its first value
- * here and its second in `displayToOf` (D-83).
- */
-function displayOf(event: DetectedEvent, transcript: Transcript): string {
-  const params = event.params;
-  switch (params.kind) {
-    case "number_reveal":
-      return params.value.display;
-    case "from_to":
-      return params.from.display;
-    case "list_reveal":
-      return String(params.count);
-    case "keyword_pop":
-      return transcript.words[params.word]?.text ?? "";
-    // V6.2's kinds (D-446): the detector never makes them, so no line shows one.
-    case "emphasis":
-    case "icon_pop":
-    case "punch_in":
-    case "emoji":
-    case "hook_title":
-      return "";
-    default:
-      return assertNever(params);
-  }
-}
-
-/** The second value of a FromTo's line (D-83); the other kinds have none. */
-function displayToOf(event: DetectedEvent): string | undefined {
-  return event.params.kind === "from_to" ? event.params.to.display : undefined;
 }
 
 // --- The speech model (C-3) --------------------------------------------------
@@ -229,16 +113,6 @@ function modelReady(): Promise<AppFailure | null> {
 }
 
 // --- The pipeline (C-4) ------------------------------------------------------
-
-/** What a run has got to: read when it fails. `audioStarted`: the audio worker may hold the cleaned voice. */
-type Run = { stage: FailureStage; sessionOpened: boolean; audioStarted: boolean };
-
-/** The audio worker lets go of what it holds of this clip (D-128). One-way. */
-function releaseAudio(run: Run): void {
-  if (run.audioStarted) {
-    pool.audio.notify("release", {});
-  }
-}
 
 /**
  * Cloud or device for this run (D-368): cloud only with the flag on, a
@@ -441,112 +315,8 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
     throw c.failure;
   }
 
-  // 11. (D) The prosody, on the cleaned voice; the cleaned voice comes back.
-  const measured = answered(
-    await pool.audio.measureProsody({ words: transcript.words, sentences: transcript.sentences }),
-    run.stage,
-    signal,
-  );
-  const { prosody } = measured;
-  const out48 = owned(measured.out48);
-  // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
-  //      awaited at step 12. With it off, nothing of the plan runs.
-  const planned = FEATURES.ai_plan ? startPlan(clipId, transcript, prosody, clipInfo.duration, signal) : undefined;
-
-  // 12. (E) The events, their plan, and the scene built from it (D-124).
-  run.stage = "detect_scene";
-  clipStore.processing("detect_scene", false);
-  const sceneStartedAt = performance.now();
-  run.sessionOpened = true;
-  answered(await pool.render.openSession({ clipId, clipInfo }), run.stage, signal);
-  const events = answered(await pool.render.detect({ transcript, prosody }), run.stage, signal);
-  for (const event of events) {
-    const displayTo = displayToOf(event);
-    clipStore.pushFeed({
-      kind: "event_found",
-      eventKind: event.kind,
-      display: displayOf(event, transcript),
-      ...(displayTo !== undefined && { displayTo }),
-    });
-  }
-  const rules = answered(await pool.render.rulesPlan({ transcript, events }), run.stage, signal);
-  // 12b. V6.2 (D-467): the AI plan asked for at 11b, waited for inside
-  //      `detect_scene`, used if it keeps an item against the edited words.
-  let plan = rules;
-  if (planned !== undefined) {
-    const started = await planned;
-    goOn(signal);
-    plan = await choosePlan(started, rules, clipId, async (candidate) =>
-      answered(
-        await pool.render.validatePlan({ transcript, plan: candidate, wordEdits: edit.word_edits }),
-        run.stage,
-        signal,
-      ),
-    );
-  }
-  clipStore.setPlan(plan);
-  const timeMap = identityTimeMap(clipInfo.duration);
-  const report = answered(
-    await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview" }),
-    run.stage,
-    signal,
-  );
-  clipStore.setChunks(report.chunks);
-  // V6.2 (P211a, D-504): the items the list shows.
-  clipStore.setPlanKept(report.kept);
-  track({
-    name: "stage_timing",
-    props: { stage: "detect_scene", duration_ms: capMs(performance.now() - sceneStartedAt) },
-  });
-
-  // 13. (F) The cleaned voice, kept for what rebuilds the program later (V6.3,
-  //     V6.7), before it is handed on; then the program's audio from it, on
-  //     the identity map (D-127), which the export will read (TS §40.9 S-8);
-  //     then the clip's records.
-  run.stage = "storage";
-  await opfs.writeAudio(clipId, out48);
-  goOn(signal);
-  // 13b. V6.2 (D-487): the levelled voice the chain's worker made, beside it.
-  if (FEATURES.motion) {
-    const { lvl48 } = answered(await pool.audio.takeLevel(), "audio_chain", signal);
-    if (lvl48 !== null) {
-      await opfs.writeLevel(clipId, owned(lvl48));
-      goOn(signal);
-    }
-  }
-  run.stage = "audio_chain";
-  const program = answered(
-    await pool.audio.assemble({ out48, timeMap, speech: [] }, { transfer: [out48.buffer] }),
-    run.stage,
-    signal,
-  );
-  const prog48 = owned(program.prog48);
-  run.stage = "storage";
-  // A write copies: `prog48` stays this thread's, for the preview.
-  await opfs.writeProgram(clipId, prog48);
-  await transcriptRepo.put(clipId, { transcript, prosody });
-  await editsRepo.put(clipId, { editState: edit });
-  goOn(signal);
-  // 13c. V6.2 (D-487): a clip that starts on the levelled voice previews its
-  //      program; `prog48.f32` stays the clean one, as the export reads it.
-  const voice = voiceOf(edit.enhance);
-  const preview = voice === "clean" ? prog48 : await programOn(clipId, voice, timeMap);
-  goOn(signal);
-
-  // 14.
-  clipStore.ready({ transcript, prosody, events, timeMap, prog48: preview });
-  const count = (kind: EventKind): number =>
-    Math.min(MAX_COUNT, events.filter((event) => event.kind === kind).length);
-  track({
-    name: "pipeline_done",
-    props: {
-      total_ms: capMs(performance.now() - startedAt),
-      n_number: count("number_reveal"),
-      n_list: count("list_reveal"),
-      n_from_to: count("from_to"),
-      n_keyword: count("keyword_pop"),
-    },
-  });
+  // 11 to 14 (D-550): `pipeline-steps.ts`.
+  await processPrepared(clipId, { transcript, clipInfo, edit, startedAt }, run, signal);
 }
 
 /**
@@ -561,6 +331,12 @@ export async function runPipeline(clipId: ClipId): Promise<void> {
   const clip = clipStore.useClipStore.getState();
   if (clip.clipId !== clipId) {
     throw new Error("runPipeline: this is not the clip in work");
+  }
+  // V6.3 (§12.6, P234): a short has no source file of its own: Retry and
+  // "Process again" start it again from its record and part files.
+  if (clip.short === true) {
+    await restartShort(clipId);
+    return;
   }
   // A clip that did not come through `importClip`, or runs again, is timed from here.
   const first = importStarted?.clipId === clipId && clip.status === "accepted" && !clip.cancelled;

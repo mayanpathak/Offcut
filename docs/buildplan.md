@@ -34,7 +34,7 @@
 | **V6** | Accounts, limits, payments: the MVP features complete | M1.7, M1.8 | Week 5, second half: 12-15 Nov | **M1 gate** (Sun 15 Nov): all v1.1 P0 features work |
 | **V6.1** | Long source (v1.4): its own page, 45 minutes read in place, 4K, HEVC, cloud transcription in resumable windows | M1.16 | After V6; dated when V6 closes | Master transcript survives a killed tab; flags off equals V5. **As built:** P171-P182 on `v6.1-build` (2026-11-08/09), merged dark (`long_video` and `high_res` off in production); tag `v6.1` on the merge commit |
 | **V6.2** | AI edit plan (backbone) + emphasis, emoji, text extras; spend cap; (v1.5) hook lockup, caption glow, punch words, motion by rules, the Enhance panel | M1.9 | | AI plans validate and render; fallback works; privacy test revised; `Enhance::v5()` equals V5. **As built:** Setup and P183-P212 (with P183b, P188b-c, P189b, P206a-c, P211a-b) on `v6.2-build` (2026-11-11 to 14), DeepSeek Flash in place of Gemini (D-500), merged dark (`ai_plan` and `motion` off, `PLAN_ENABLED=false`); tag `v6.2` on the merge commit |
-| **V6.3** | Pause and silence cuts; the `Assembly` (stitched parts) | M1.10 | | Cut and stitched exports pass the verifier at the map's duration |
+| **V6.3** | Pause and silence cuts; the `Assembly` (stitched parts) | M1.10 | | Cut and stitched exports pass the verifier at the map's duration. **As built:** P213-P240 on `v6.3-build` (V6 CL Entries 84-123): lead, tail and pause cuts by the AI plan or the rules (DC-21), word cuts with the filler switch, each listed in the Cuts tab and restorable; joins only in quiet sound (60 ms fade, 4% jump zoom, pauses kept to 0.6 s by the rules: the founder's CP 2b answer); stitched shorts through `prepare-short.ts` and part copies (the Director that calls it is V6.4); `cuts` off in production |
 | **V6.4** | Director: a long video becomes 5-10 shorts; list; batch export | M1.17 | | A long fixture gives 5 exported shorts, API up or down. **Private alpha after this** |
 | **V6.5** | Local vision and face-tracked framing; (v1.5) following the speaker in two-person shots | M1.18 | | A moving speaker stays framed; the person speaking is on screen (TE-27); no frame leaves; `FramePath::none` equals V5 |
 | **V6.6a** | (v1.5) Picture: blur, automatic colour and light per shot, camera matching, face light | M1.23 | | `grade: None` lists unchanged; TE-29's panel |
@@ -90,7 +90,7 @@ A version is done only when all of these hold:
 
 | Rule | Where it comes from |
 |---|---|
-| Nothing is cut without a validated plan; a cut is a shortened pause, lead/trail silence, an opt-in filler/false start or a user-asked whole sentence in chat (V6.9), never inside a word, never a reorder inside a `TimeMap` or a speed change; every cut can be restored. A short's parts are a validated `Assembly` of whole sentences. Until V6.3 nothing is cut at all | INV-5, INV-10, INV-25, PS §8 principle 7, §9.2.1, §12.9 |
+| Nothing is cut without a validated plan (v1.6, V6.3, DC-21: the rules plan is one; with the AI plan off it proposes only lead/trail trims and pauses of 1.2 s or more, restorable, and only with the `cuts` flag on); a cut is a shortened pause, lead/trail silence, an opt-in filler/false start or a user-asked whole sentence in chat (V6.9), never inside a word, never a reorder inside a `TimeMap` or a speed change; every cut can be restored. A short's parts are a validated `Assembly` of whole sentences. Until V6.3 nothing is cut at all | INV-5, INV-10, INV-25, PS §8 principle 7, §9.2.1, §12.9 |
 | No media, frame, caption text as edited, event or plan parameter or file name leaves the browser; transcript text, sentence text, chat text and asset labels leave only in the bodies of the AI routes while the AI plan is on, and the server never stores or logs them | INV-2, INV-28, P-1, P-14, P-15, PS §15 |
 | `fetch` exists in four files only; the browser contacts two hosts only; only the server calls the AI provider | TS §7, TS §24.1, TS §40.7 |
 | **A clip with flags off is V5, byte for byte; a protected proof changes only by a row of TS §41.2; a feature not worth what it would break goes back to the founder** | INV-26, TS §41 |
@@ -888,6 +888,8 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Build (TS §46).** `crates/offcut-vision/` (and its row in `ALLOWED_CRATE_DEPS` and TS §7: depends only on `offcut-types`); `offcut-types`: `vision.rs`, `frame_path.rs`; `workers/asr/vision-runtime.ts`; `config/models/face.json`; `media.worker` frame sampling; coarse pass in `run-source-pipeline.ts`; fine pass in `prepare-short.ts`; `ShotLine` in the Director request; `framing.rs` with `FramePath` (DC-9); `offset` as a shift on the path; the 4K note. **(v1.5, TS §46.6, DC-17):** `offcut-vision/src/speaker.rs` (face tracks, mouth activity, the speaker decision), `FrameLayout::Split`, `composite.rs`'s second path for two `Video { Main }` commands (DC-8), `EditState.speaker` and the Framing panel's three choices, `ShotLine.people`, the flag `speaker_framing`.
 
+**Text off the face (V6.3 quality drills, the founder's answer QD-7, 2026-11-21).** The face tracks also place the text: the caption block and the event zone move clear of the speaker's eyes and mouth in every frame, and the hook title stays above the eyes. At the drills, with fixed zones and a close webcam framing (face 0.52–0.61 of the frame's height), captions covered the mouth 14–27 times per clip, and number and list overlays crossed the eyes ("$12,000", "40 minutes", "120,000 views"). Measured by the lab: `text_covers_eyes` and `text_covers_mouth`, both 0 on the drill clips. Evidence is in V6 CL Entry 129.
+
 **Experiment.** TE-23: face detector speed, accuracy and licence. **(v1.5)** TE-27: the right person on screen in 10 real two-person shorts; if it fails, stop and ask.
 
 **Exit.**
@@ -896,6 +898,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 - [ ] (v1.5) `speaker.rs`, `speaker-framing.spec.ts`, `composite.rs` (simple path identical); TE-27 recorded.
 - [ ] `framing.rs`: `FramePath::none` equals V5 on every existing case; goldens unchanged.
 - [ ] `vision-pass.spec.ts`; `privacy-network.spec.ts`: no frame in any request (INV-28).
+- [ ] (QD-7) Text placed off the face: on the V6.3 drill clips, no caption or overlay over the eyes or the mouth.
 - [ ] Coarse pass at most 0.15× the duration (about 7 min on 45 minutes), reading the file in place; fine pass under 20 s per 60 s short on D1, over part files. TE-23 recorded, with its licence. Tagged `v6.5`.
 
 ---

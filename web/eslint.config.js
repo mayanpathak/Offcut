@@ -168,7 +168,7 @@ const layerPolicies = [
   // around a change and plays it again after (TS §12.4).
   {
     from: fromFile("usecases", "edit-word.ts", "replace-all.ts", "toggle-event.ts", "set-style.ts",
-      "set-highlight-numbers.ts", "set-caption-position.ts", "set-crop-offset.ts", "undo-redo.ts"),
+      "set-highlight-numbers.ts", "set-caption-position.ts", "set-crop-offset.ts", "undo-redo.ts", "edit-cuts.ts"),
     allow: { to: to("usecases", "review-update.ts") },
   },
   {
@@ -212,7 +212,7 @@ const layerPolicies = [
   // use-case that sends transcript text (P-1, P-14); "Regenerate plan" asks
   // through it too and hands the plan to the update rule's queue (D-147).
   {
-    from: fromFile("usecases", "run-pipeline.ts"),
+    from: fromFile("usecases", "pipeline-steps.ts"),
     allow: { to: to("usecases", "choose-plan.ts") },
   },
   {
@@ -236,8 +236,30 @@ const layerPolicies = [
     allow: { to: to("usecases", "set-enhance.ts") },
   },
   {
-    from: fromFile("usecases", "review-update.ts", "run-pipeline.ts", "start-export.ts"),
+    from: fromFile("usecases", "review-update.ts", "pipeline-steps.ts", "start-export.ts"),
     allow: { to: to("usecases", "voice-program.ts") },
+  },
+  // V6.3 (D-550, P232): steps 11 to 14 of the pipeline moved to pipeline-steps.ts
+  // as they were, with their two edges above (choose-plan.ts, voice-program.ts).
+  {
+    from: fromFile("usecases", "run-pipeline.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts") },
+  },
+  // V6.3 (§12.5, P233): a short runs the chain itself, then steps 11 to 14
+  // (pipeline-steps.ts). (P234) The pipeline's Retry starts a short again
+  // through prepare-short.ts.
+  {
+    from: fromFile("usecases", "prepare-short.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts") },
+  },
+  {
+    from: fromFile("usecases", "run-pipeline.ts"),
+    allow: { to: to("usecases", "prepare-short.ts") },
+  },
+  // V6.3 (F-10, P235): the development hook `restoreAllCuts` is a review change.
+  {
+    from: fromFile("usecases", "dev-faults.ts"),
+    allow: { to: to("usecases", "review-update.ts") },
   },
 ];
 
@@ -334,8 +356,8 @@ const restrictedSyntax = (...groups) => ["error", ...groups.flat()];
 // named place: the last `return` of its minting helper or, in model-store.ts,
 // the constant that is the zero of the initial state. Every other cast in
 // the file is refused as before. control-preview.ts mints program time
-// (D-126); run-pipeline.ts the two recording times of the identity time map
-// (V4 Prompt 99).
+// (D-126); pipeline-steps.ts the two recording times of the identity time map
+// (V4 Prompt 99; moved from run-pipeline.ts by V6.3 P232).
 const MINTING = [
   { file: "src/persistence/opfs.ts", brand: "Bytes", helper: "toBytes" },
   { file: "src/models/download.ts", brand: "Bytes", helper: "toBytes" },
@@ -344,9 +366,11 @@ const MINTING = [
   { file: "src/usecases/import-clip.ts", brand: "ClipId", helper: "newClipId" },
   { file: "src/usecases/start-export.ts", brand: "ExportId", helper: "newExportId" },
   { file: "src/usecases/control-preview.ts", brand: "OutMs", helper: "toOutMs" },
-  { file: "src/usecases/run-pipeline.ts", brand: "TimeMs", helper: "recordingTime" },
+  { file: "src/usecases/pipeline-steps.ts", brand: "TimeMs", helper: "recordingTime" },
   { file: "src/persistence/clips-repo.ts", brand: "Bytes", helper: "toBytes" },
   // The review names a sentence and a word by its place in the transcript (D-146, D-175).
+  // V6.3 (P233): a short's media calls take durations (the copy handle, JOIN_XFADE).
+  { file: "src/usecases/prepare-short.ts", brand: "DurMs", helper: "durationOf" },
   { file: "src/usecases/review-update.ts", brand: "SentenceIdx", helper: "sentenceAt" },
   { file: "src/usecases/replace-all.ts", brand: "WordIdx", helper: "wordAt" },
 ];

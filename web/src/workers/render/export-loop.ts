@@ -9,9 +9,18 @@
 // straight after the draw. TE-3 chose it over a readback of the pixels, which
 // took 2.8 times as long and wrote full-range brightness into a stream that
 // does not say so. The choice is this file's alone.
+//
+// V6.3 (§12.3, §44.3, P231): a frame is read where the recording time says,
+// through the source's one door (`source-position.ts`): the session's
+// `Assembly::to_source`, then `SourceMedia::file_at`. For a short that is a
+// part file, and the frame is the one of the time inside that file, so its
+// index comes from the part file's own time; for a dropped clip it is the
+// clip's own file at the same time. The loop sums the time each stage takes
+// over its frames (D-515), local only: never an event.
 
-import { type Bytes, type ExportProfile, LIMITS, type OutMs } from "../../gen/domain";
+import { type Bytes, type DurMs, type ExportProfile, LIMITS, type OutMs } from "../../gen/domain";
 import { loadRender, type Mp4MuxerHandle, type RenderSession } from "../../wasm/load-render";
+import type { ExportStageTimes } from "../protocol";
 import { toAppFailure } from "../rpc";
 import { DEV_FAULTS, takeEncoderFault, WorkerFailure } from "../rpc-worker";
 import {
@@ -241,9 +250,37 @@ type ExportArgs = {
   onProgress: (done: number, total: number) => void;
   onEncoded: () => void;
   isCancelled: () => boolean;
+  /** V6.3 (D-515): the stage times of the attempt that encoded everything, once, just after `onEncoded`. */
+  onStages?: (stages: ExportStageTimes) => void;
 };
 
 type ExportResult = { bytes: Bytes } | { cancelled: true };
+
+/** The stages one attempt sums, in milliseconds as `performance.now()` gives them. */
+type StageClock = { decode: number; draw: number; encode: number; audio: number; flush: number };
+
+/** Runs `step` and adds the time it took to `stage` of `clock`, however it ends. */
+async function timed<T>(clock: StageClock, stage: keyof StageClock, step: () => Promise<T> | T): Promise<T> {
+  const started = performance.now();
+  try {
+    return await step();
+  } finally {
+    clock[stage] += performance.now() - started;
+  }
+}
+
+/** What an attempt's clock says, in whole milliseconds. */
+function stagesOf(clock: StageClock, frames: number): ExportStageTimes {
+  const ms = (value: number) => Math.round(value) as DurMs;
+  return {
+    decodeMs: ms(clock.decode),
+    drawMs: ms(clock.draw),
+    encodeMs: ms(clock.encode),
+    audioMs: ms(clock.audio),
+    flushMs: ms(clock.flush),
+    frames,
+  };
+}
 
 /**
  * Renders, encodes and writes the whole clip with this video configuration.
@@ -254,6 +291,7 @@ async function attempt(a: ExportArgs, config: VideoEncoderConfig): Promise<Expor
   const render = await loadRender();
   const total = a.session.frame_count();
   const watch = new Watch();
+  const clock: StageClock = { decode: 0, draw: 0, encode: 0, audio: 0, flush: 0 };
   // Why the sink refused a write is kept: the muxer reports such a write as
   // a failure of its own, without the reason.
   const sink = {
@@ -342,7 +380,7 @@ async function attempt(a: ExportArgs, config: VideoEncoderConfig): Promise<Expor
     encoding("E_ENCODE_AUDIO", () => {
       aenc.configure(AAC_ENCODE_CONFIG);
     });
-    if (!(await feedAudio(Math.min(AUDIO_HEAD_FRAMES, audioFrames)))) {
+    if (!(await timed(clock, "audio", () => feedAudio(Math.min(AUDIO_HEAD_FRAMES, audioFrames))))) {
       return { cancelled: true };
     }
 
@@ -361,21 +399,28 @@ async function attempt(a: ExportArgs, config: VideoEncoderConfig): Promise<Expor
       if (pos === null) {
         throw new WorkerFailure("E_INTERNAL", "NoScene");
       }
-      // The frame stays the source's: it is not closed here.
-      const frame = await a.source.frameAtBlocking(recorded(pos));
-      a.session.render_frame(frame, t);
+      // The recording time `recorded(pos)` goes to the source, which reads it
+      // in the file `to_source` and `SourceMedia::file_at` name, at the time
+      // inside that file (§44.3). The frame stays the source's: it is not
+      // closed here.
+      const frame = await timed(clock, "decode", () => a.source.frameAtBlocking(recorded(pos)));
+      await timed(clock, "draw", () => {
+        a.session.render_frame(frame, t);
+      });
       const vf = encoding("E_ENCODE_VIDEO", () => new VideoFrame(a.canvas, { timestamp, duration: FRAME_DURATION_US }));
       liveFrames.count += 1;
       try {
-        while (venc.encodeQueueSize > ENCODE_QUEUE_MAX) {
-          await watch.woken();
-          watch.check();
-        }
-        if (DEV_FAULTS && takeEncoderFault(n)) {
-          throw new WorkerFailure("E_ENCODE_VIDEO", "DevFault");
-        }
-        encoding("E_ENCODE_VIDEO", () => {
-          venc.encode(vf, { keyFrame: n % KEYFRAME_INTERVAL_FRAMES === 0 });
+        await timed(clock, "encode", async () => {
+          while (venc.encodeQueueSize > ENCODE_QUEUE_MAX) {
+            await watch.woken();
+            watch.check();
+          }
+          if (DEV_FAULTS && takeEncoderFault(n)) {
+            throw new WorkerFailure("E_ENCODE_VIDEO", "DevFault");
+          }
+          encoding("E_ENCODE_VIDEO", () => {
+            venc.encode(vf, { keyFrame: n % KEYFRAME_INTERVAL_FRAMES === 0 });
+          });
         });
       } finally {
         closeFrame(vf);
@@ -383,16 +428,17 @@ async function attempt(a: ExportArgs, config: VideoEncoderConfig): Promise<Expor
       a.onProgress(n + 1, total);
     }
 
-    await flushed("E_ENCODE_VIDEO", venc);
+    await timed(clock, "flush", () => flushed("E_ENCODE_VIDEO", venc));
     watch.check();
-    if (!(await feedAudio(audioFrames))) {
+    if (!(await timed(clock, "audio", () => feedAudio(audioFrames)))) {
       return { cancelled: true };
     }
-    await flushed("E_ENCODE_AUDIO", aenc);
+    await timed(clock, "flush", () => flushed("E_ENCODE_AUDIO", aenc));
     watch.check();
     writer.assertComplete();
 
     a.onEncoded();
+    a.onStages?.(stagesOf(clock, total));
     return { bytes: writer.finalize() };
   } catch (thrown) {
     // The reason is what happened first: a write the sink refused, before the

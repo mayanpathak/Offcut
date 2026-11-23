@@ -20,6 +20,8 @@ export type FeatureFlags = {
   readonly ai_plan: boolean;
   /** V6.2: the camera drift, the Enhance panel and `lvl48` (D-443). */
   readonly motion: boolean;
+  /** V6.3: cuts in the pipeline: the rules' and the model's cuts on a cut map (v6.3implementation §2.3, DC-21). */
+  readonly cuts: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -31,6 +33,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   high_res: false,
   ai_plan: false,
   motion: false,
+  cuts: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -73,6 +76,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     high_res: value("high_res"),
     ai_plan: value("ai_plan"),
     motion: value("motion"),
+    cuts: value("cuts"),
   };
 }
 

@@ -95,6 +95,26 @@ pub(crate) fn tkhd(id: u32, duration: u32, size: Option<(u16, u16)>) -> Vec<u8> 
     full(b"tkhd", 3, &fields)
 }
 
+/// V6.3 (D-512, P227): `tkhd` with the source's `matrix`, for `remux_range`,
+/// so a part keeps its rotation. `tkhd` is untouched: exports stay
+/// byte-identical. `size` is the source's display size, a video track's.
+pub(crate) fn tkhd_with_matrix(
+    id: u32,
+    duration: u32,
+    size: Option<(u16, u16)>,
+    matrix: &[i32; 9],
+) -> Vec<u8> {
+    let mut fields = words(&[0, 0, id, 0, duration, 0, 0]);
+    fields.extend_from_slice(&[0; 4]); // layer, alternate group
+    fields.extend_from_slice(if size.is_some() { &[0, 0] } else { &[1, 0] });
+    fields.extend_from_slice(&[0; 2]);
+    fields.extend(matrix.iter().flat_map(|value| value.to_be_bytes()));
+    let (width, height) = size.unwrap_or((0, 0));
+    fields.extend_from_slice(&words(&[u32::from(width) << 16, u32::from(height) << 16]));
+    // Enabled, and part of the movie.
+    full(b"tkhd", 3, &fields)
+}
+
 /// One edit: the track is shown from `media_time`, in ticks of its own
 /// timescale, for `segment_duration` ticks of the movie timescale.
 pub(crate) fn edts(segment_duration: u32, media_time: u32) -> Vec<u8> {

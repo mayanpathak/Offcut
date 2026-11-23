@@ -4,6 +4,7 @@
 //! scene's exports are in `scene_api.rs` (v4implementation D-150).
 
 use js_sys::{Object, Reflect, Uint8Array};
+use offcut_mp4::decoder_config::video_decoder_config;
 use offcut_mp4::demux::Demuxer;
 use offcut_mp4::reader::RandomAccess;
 use offcut_mp4::{ContainerError, IoError};
@@ -13,6 +14,10 @@ use offcut_render::scene::{Scene, SceneError};
 use offcut_render::scene::ImageSet;
 use offcut_render::{RenderError, Renderer, VideoSources};
 use offcut_types::{Bytes, ClipInfo, ErrorCode, OutMs, Px, TimeMs};
+// V6.3 (P224, TS §44.3): the session's `Assembly`, `whole` until P229's `openSession` gives a short's.
+use offcut_types::Assembly;
+// V6.3 (P229b, §12.2): where the session's media is.
+use offcut_types::SourceMedia;
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
 use web_sys::{
@@ -106,6 +111,18 @@ impl RandomAccess for JsRandomAccess {
     }
 }
 
+/// V6.3 (P230): a part file's reader, for `part_api.rs`' `PartDemuxer`.
+impl JsRandomAccess {
+    pub(crate) fn of(handle: FileSystemSyncAccessHandle, len: Bytes) -> Self {
+        Self::new(handle, len)
+    }
+}
+
+/// V6.3 (P230): the variant's name, for `part_api.rs`.
+pub(crate) fn container_error_name(error: ContainerError) -> &'static str {
+    container_name(error)
+}
+
 /// The variant's name: the `detail` of a failure.
 fn container_name(error: ContainerError) -> &'static str {
     match error {
@@ -159,6 +176,15 @@ pub struct RenderSession {
     pub(crate) sample: Vec<u8>,
     pub(crate) scene: Option<Scene>,
     pub(crate) renderer: Option<Renderer>,
+    /// V6.3 (P224, TS §44.3): what the program plays of the source; its
+    /// joins are the scene's `join_points`. `Assembly::whole` for a dropped clip.
+    pub(crate) assembly: Assembly,
+    /// V6.3 (P229b, §12.2): the files the media is read from, set once by
+    /// `use_whole` or `use_short` (`cuts_api.rs`); `None` before.
+    pub(crate) media: Option<SourceMedia>,
+    /// V6.3 (P233a): the decoder configuration, `avcC` or `hvcC`, read once
+    /// at open (`video_decoder_config`).
+    pub(crate) video_config: Option<Vec<u8>>,
 }
 
 impl RenderSession {
@@ -177,12 +203,19 @@ impl RenderSession {
             };
             failure(code, container_name(error))
         })?;
+        let assembly = Assembly::whole(clip.duration);
+        // V6.3 (P233a): the decoder configuration is read once, here.
+        let mut demuxer = demuxer;
+        let video_config = video_decoder_config(&mut demuxer);
         Ok(RenderSession {
             clip,
             demuxer,
             sample: Vec::new(),
             scene: None,
             renderer: None,
+            assembly,
+            media: None,
+            video_config,
         })
     }
 }
@@ -274,7 +307,12 @@ impl RenderSession {
     // The four calls a video decoder is fed through (D-30).
 
     /// The raw `avcC` payload.
+    /// V6.3 (P233a): or an HEVC track's `hvcC`, as read at open
+    /// (`video_decoder_config`); the `avcC` itself is the same bytes as V5's.
     pub fn video_description(&self) -> Option<Vec<u8>> {
+        if self.video_config.is_some() {
+            return self.video_config.clone();
+        }
         self.demuxer.video_decoder_description().map(<[u8]>::to_vec)
     }
 

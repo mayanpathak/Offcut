@@ -30,7 +30,10 @@ export type FakeApi = {
  * bearer: `response` after `delayMs`, or `failure`. A request without the
  * bearer is 401 whatever this says, as the server answers (D-494).
  */
-export type FakePlan = { response: unknown; delayMs?: number } | { failure: FakeFailure };
+export type FakePlan = { response: unknown; delayMs?: number; cutsResponse?: unknown } | { failure: FakeFailure };
+// V6.3 (P238, F-8 A): `cutsResponse` answers a request that asks for cuts
+// (`cuts: true`, prompt v3), a plan whose `cuts` the model filled; without
+// it, such a request gets `response` as any other.
 
 /** The account the fake holds. `null`: nobody is signed in, and `/auth/refresh` answers 401. */
 export type FakeSession = {
@@ -284,8 +287,10 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
         await route.fulfill({ status: failure.status, contentType: JSON_TYPE, body: JSON.stringify(failure.json) });
       } else {
         await wait(answering.delayMs ?? 0);
+        const v3 = answering.cutsResponse !== undefined && asksForCuts(request.postData());
+        const answer = v3 ? answering.cutsResponse : answering.response;
         // The page may have stopped waiting (its own timer, a cancel).
-        await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(answering.response) }).catch(() => undefined);
+        await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(answer) }).catch(() => undefined);
       }
     } else if (path === "/events") {
       await route.fulfill({ status: 204 });
@@ -325,6 +330,16 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
       plan = next;
     },
   };
+}
+
+/** V6.3 (P238): whether a `POST /plan` body asks for cuts (`PlanRequest.cuts`, F-8 A). */
+function asksForCuts(body: string | null): boolean {
+  try {
+    const parsed: unknown = JSON.parse(body ?? "null");
+    return typeof parsed === "object" && parsed !== null && "cuts" in parsed && parsed.cuts === true;
+  } catch {
+    return false;
+  }
 }
 
 // --- Entitlement tokens ---------------------------------------------------------

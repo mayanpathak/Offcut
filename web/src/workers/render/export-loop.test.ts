@@ -541,3 +541,240 @@ describe("the export loop", () => {
     expect(m.muxers[0]?.finalized).toBe(false);
   });
 });
+
+// --- V6.3 (P231, §12.3, D-515): the export on part files, across joins ---------------------
+
+// Imported apart from the V5 cases' imports above, which stay as they were.
+import type { ClipInfo, TimeMs } from "../../gen/domain";
+import type { FilePosition, Join } from "./source-position";
+import { type SourceMediaReader, VideoSource as Source } from "./video-source";
+
+const FILE_FRAME_US = 33_333;
+
+/** A decoded frame that knows the file it came from: the first byte of its sample. */
+class FileFrame {
+  readonly timestamp: number;
+  readonly file: number;
+  readonly colorSpace = { fullRange: false, matrix: "bt709", primaries: "bt709", transfer: "bt709" };
+
+  constructor(timestamp: number, file: number) {
+    this.timestamp = timestamp;
+    this.file = file;
+  }
+
+  close(): void {
+    // A fake frame holds nothing.
+  }
+}
+
+/** A `VideoDecoder` that gives out each sample's frame on its own, a moment after it is given. */
+class RunningDecoder {
+  static made: RunningDecoder[] = [];
+  state = "unconfigured";
+  decodeQueueSize = 0;
+  readonly #output: (frame: FileFrame) => void;
+  #dequeued: (() => void) | undefined;
+
+  constructor(init: { output: (frame: FileFrame) => void }) {
+    this.#output = init.output;
+    RunningDecoder.made.push(this);
+  }
+
+  addEventListener(_name: string, listener: () => void): void {
+    this.#dequeued = listener;
+  }
+
+  configure(): void {
+    this.state = "configured";
+  }
+
+  decode(chunk: { timestamp: number; data: Uint8Array }): void {
+    this.decodeQueueSize += 1;
+    queueMicrotask(() => {
+      if (this.state === "closed") {
+        return;
+      }
+      this.decodeQueueSize -= 1;
+      this.#output(new FileFrame(chunk.timestamp, chunk.data[0] ?? -1));
+      this.#dequeued?.();
+    });
+  }
+
+  flush(): Promise<void> {
+    return new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  }
+
+  reset(): void {
+    this.decodeQueueSize = 0;
+  }
+
+  close(): void {
+    this.state = "closed";
+  }
+}
+
+/** The chunk as the decoder reads it back. */
+class Chunk {
+  readonly timestamp: number;
+  readonly data: Uint8Array;
+
+  constructor(init: { timestamp: number; data: Uint8Array }) {
+    this.timestamp = init.timestamp;
+    this.data = init.data;
+  }
+}
+
+/** A part file of 30 s, a keyframe every second; each sample says which file it is; its reads, in order. */
+function partFile(id: number) {
+  const file = {
+    reads: [] as number[],
+    video_description: () => undefined,
+    video_sample_count: () => 900,
+    read_video_sample(index: number) {
+      file.reads.push(index);
+      return { data: Uint8Array.of(id), ptsUs: index * FILE_FRAME_US, durationUs: FILE_FRAME_US, isKeyframe: index % 30 === 0 };
+    },
+    keyframe_at_or_before: (tMs: number) => Math.floor(Math.floor((tMs * 1000) / FILE_FRAME_US) / 30) * 30,
+    video_full_range: () => false,
+  };
+  return file;
+}
+
+const CLIP_INFO = { rotation: "r0", display_width: 1280, display_height: 720, video_codec_string: "avc1.640028" } as unknown as ClipInfo;
+
+/** A real source over `files`, read where `position` says. */
+function sourceOver(files: ReturnType<typeof partFile>[], position: (t: number) => FilePosition, joins: Join[]): Source {
+  const media: SourceMediaReader = {
+    position: (t) => position(t),
+    demuxerOf: (path) => {
+      const file = files[Number(path)];
+      if (file === undefined) {
+        throw new Error(`no file ${path}`);
+      }
+      return file;
+    },
+    joins: () => joins,
+  };
+  const first = files[0] ?? partFile(0);
+  return new Source(first, CLIP_INFO, media);
+}
+
+/** The frame a file holds at time `atMs` inside it: the latest sample at or before. */
+const frameOfFileAt = (atMs: number) => Math.floor((atMs * 1000) / FILE_FRAME_US) * FILE_FRAME_US;
+
+/** Exports `frames` through `video`, the scene answering `sourceAt`; what each output frame drew, and the stage times. */
+async function exportThrough(video: Source, frames: number, sourceAt?: (t: number) => Pos) {
+  const t = setup({ frames, ...(sourceAt === undefined ? {} : { sourceAt }) });
+  const session = t.args.session as unknown as { render_frame(frame: unknown, at: number): void };
+  const draw = session.render_frame.bind(session);
+  const seen: { file: number; us: number }[] = [];
+  session.render_frame = (frame, at) => {
+    const drawn = frame as FileFrame;
+    seen.push({ file: drawn.file, us: drawn.timestamp });
+    draw(frame, at);
+  };
+  const stages: unknown[] = [];
+  const result = await runExport({
+    ...t.args,
+    source: video,
+    onStages: (s) => {
+      stages.push(s);
+    },
+  });
+  video.close();
+  return { result, seen, stages, t };
+}
+
+describe("the export on part files (V6.3, P231)", () => {
+  beforeEach(() => {
+    m.muxers = [];
+    m.muxFailAt = undefined;
+    FakeVideoEncoder.made = [];
+    FakeVideoEncoder.failAt = [];
+    FakeVideoEncoder.slow = false;
+    FakeVideoEncoder.peak = 0;
+    FakeVideoEncoder.supported = () => true;
+    FakeAudioEncoder.made = [];
+    FakeAudioEncoder.failAt = [];
+    FakeVideoFrame.open = 0;
+    RunningDecoder.made = [];
+    liveFrames.count = 0;
+    vi.stubGlobal("VideoEncoder", FakeVideoEncoder);
+    vi.stubGlobal("AudioEncoder", FakeAudioEncoder);
+    vi.stubGlobal("VideoFrame", FakeVideoFrame);
+    vi.stubGlobal("AudioData", FakeAudioData);
+    vi.stubGlobal("VideoDecoder", RunningDecoder);
+    vi.stubGlobal("EncodedVideoChunk", Chunk);
+  });
+
+  afterEach(() => {
+    expect(liveFrames.count).toBe(0);
+    expect(FakeVideoFrame.open).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
+  it("a stitch: each frame comes from its part file, at the time inside that file, read forward", async () => {
+    // Recording 0-1.5 s is file 1 from 4 s; 1.5-3 s is file 0 from 1 s (two parts out of order).
+    const files = [partFile(0), partFile(1)];
+    const position = (t: number): FilePosition =>
+      t < 1_500 ? { path: "1", at: (t + 4_000) as TimeMs } : { path: "0", at: (t - 1_500 + 1_000) as TimeMs };
+    const video = sourceOver(files, position, [{ at: 1_500 as TimeMs, next: 1_500 as TimeMs }]);
+    const { result, seen } = await exportThrough(video, 90);
+    expect(result).toEqual({ bytes: 1234 });
+    const expected = Array.from({ length: 90 }, (_, n) => {
+      const t = Math.floor((n * 1000) / 30);
+      const at = position(t);
+      return { file: Number(at.path), us: frameOfFileAt(at.at) };
+    });
+    expect(seen).toEqual(expected);
+    // File 0 was read from its keyframe at 1 s, and each file only forward.
+    expect(files[0]?.reads[0]).toBe(30);
+    for (const file of files) {
+      expect([...file.reads].sort((a, b) => a - b)).toEqual(file.reads);
+    }
+    // The export starts no run ahead of a join, and the source closed every decoder.
+    expect(RunningDecoder.made.filter((d) => d.state !== "closed")).toHaveLength(0);
+  });
+
+  it("a cut: the frame after the join is the recording after the cut, from the keyframe there", async () => {
+    // One file; the scene's map removes 1 to 4 s of the recording.
+    const files = [partFile(0)];
+    const sourceAt = (t: number): Pos => ({ at: t < 1_000 ? t : t + 3_000 });
+    const video = sourceOver(files, (t) => ({ path: "0", at: t as TimeMs }), [{ at: 1_000 as TimeMs, next: 4_000 as TimeMs }]);
+    const { result, seen } = await exportThrough(video, 60, sourceAt);
+    expect(result).toEqual({ bytes: 1234 });
+    const expected = Array.from({ length: 60 }, (_, n) => {
+      const t = Math.floor((n * 1000) / 30);
+      return { file: 0, us: frameOfFileAt(t < 1_000 ? t : t + 3_000) };
+    });
+    expect(seen).toEqual(expected);
+    // Decoding started again at the keyframe of 4 s (sample 120); nothing deep in the cut was read.
+    expect(files[0]?.reads).toContain(120);
+    expect(files[0]?.reads.filter((i) => i > 40 && i < 120)).toEqual([]);
+  });
+
+  it("the stage times: summed once, for the attempt that encoded everything, every stage counted", async () => {
+    const files = [partFile(0)];
+    const video = sourceOver(files, (t) => ({ path: "0", at: t as TimeMs }), []);
+    const { stages } = await exportThrough(video, 30);
+    expect(stages).toHaveLength(1);
+    const [only] = stages as Record<string, number>[];
+    expect(only?.["frames"]).toBe(30);
+    expect(Object.keys(only ?? {}).sort()).toEqual(["audioMs", "decodeMs", "drawMs", "encodeMs", "flushMs", "frames"]);
+    for (const value of Object.values(only ?? {})) {
+      expect(Number.isInteger(value) && value >= 0).toBe(true);
+    }
+  });
+
+  it("the stage times are not reported for an attempt that failed, only for the one that finished", async () => {
+    FakeVideoEncoder.failAt = [3];
+    const files = [partFile(0)];
+    const video = sourceOver(files, (t) => ({ path: "0", at: t as TimeMs }), []);
+    const { result, stages } = await exportThrough(video, 30);
+    expect(result).toEqual({ bytes: 1234 });
+    expect(FakeVideoEncoder.made).toHaveLength(2);
+    expect(stages).toHaveLength(1);
+  });
+});

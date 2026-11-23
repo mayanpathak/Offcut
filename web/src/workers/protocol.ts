@@ -34,6 +34,11 @@ import type {
 import type { Entry, RouteFlags, RouteReject, SourceErrorCode, SourceInfo } from "../gen/domain";
 // V6.2 (D-487): the voice a program is assembled on.
 import type { VoiceMode } from "../gen/domain";
+// V6.3 (§12.2, P229): the short's types.
+import type { Bytes, PartFile, SourceSpan } from "../gen/domain";
+import type { Assembly, Cut, CutKey, Part, Span } from "../gen/domain";
+// V6.3 (P233): `partAudio`'s reads.
+import type { SourceMs } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -94,7 +99,44 @@ export interface MediaWorkerApi {
     info: SourceInfo;
     fromSeconds: number;
   }): Promise<{ done: true; levelP95: number } | SourceFailed>;
+  /**
+   * V6.3 (§11.3, D-549, DECLARED CHANGE, additive): `span` of `file`, widened
+   * by `handle`, copied without re-encoding into the short's part file
+   * `part` (`paths.clipPart`), read in place through the same reader as
+   * `routeFile`. A source that cannot be read is a value; a copy that cannot
+   * be made fails `E_MUX`, a full disk `E_STORAGE_QUOTA`, and nothing of it
+   * stays.
+   */
+  remuxRange(p: {
+    file: Blob;
+    span: SourceSpan;
+    handle: DurMs;
+    clipId: ClipId;
+    part: number;
+  }): Promise<{ file: PartFile; bytes: Bytes } | SourceFailed>;
+  /** V6.3 (D-539): the `SourceInfo` of `file`, read in place; `null` without a video and an audio track. */
+  sourceInfo(p: { file: Blob }): Promise<{ info: SourceInfo | null } | { rejected: RejectReason } | SourceFailed>;
+  /**
+   * V6.3 (§11.1, TS §44.4, P229b): a short's transcript on its own timeline.
+   * Here, not on the render worker: TS §7 keeps `offcut-text` out of the
+   * render module. Stateless.
+   */
+  rebaseTranscript(p: { master: Transcript; assembly: Assembly }): Promise<Transcript>;
+  /**
+   * V6.3 (§12.5, D-513, P233, DECLARED CHANGE, additive): each of `reads`,
+   * a range of a short's part file on the source's clock, decoded and
+   * resampled to mono 48 kHz, exactly `(toMs − fromMs) × 48` samples, in the
+   * order asked; transferred out. A file whose sound cannot be decoded is a value.
+   */
+  partAudio(p: { info: SourceInfo; reads: PartRead[] }): Promise<{ pcm48: Float32Array[] } | SourceFailed>;
 }
+
+/**
+ * V6.3 (P233): one range `partAudio` decodes: `[fromMs, toMs)` on the
+ * source's clock (whole milliseconds), from the part file at `path`, whose
+ * time 0 is the source's `startsAt`.
+ */
+export type PartRead = { path: string; startsAt: SourceMs; fromMs: number; toMs: number };
 
 /** V6.1: a long source's id (a UUID); `persistence/schema.ts` declares the same brand. */
 export type SourceId = string & { readonly __unit: "SourceId" };
@@ -134,6 +176,9 @@ export type WindowWord = { text: string; startMs: number; endMs: number; confide
 
 // The audio worker has no method that detects silence or plans a cut. Only
 // `assemble` applies a time map, and in V4 the only map is the identity.
+// V6.3 (§12.2, DECLARED CHANGE, additive): `silenceProfile` measures the
+// voice for the render worker's `buildTimeMap`, which plans the cuts;
+// `assembleCuts` applies a map with cuts; `concatParts` joins a short's parts.
 export interface AudioWorkerApi {
   /**
    * `out48` is kept in the worker; `out48.length === pcm48.length`. V6.2
@@ -160,10 +205,46 @@ export interface AudioWorkerApi {
     timeMap: TimeMap;
     speech: OutSpan[];
   }): Promise<{ prog48: Float32Array; loudness: Lufs }>;
+  /**
+   * V6.3 (D-545): the loudness of `out48` every 10 ms in dBFS
+   * (`SilenceProfile.rms_db_10ms`). `out48` is copied in and not kept; the
+   * profile is transferred out.
+   */
+  silenceProfile(p: { out48: Float32Array }): Promise<{ silence: Float32Array }>;
+  /**
+   * V6.3 (D-546): a short's audio from its parts' decoded regions, the
+   * bodies end to end, faded over `xfade` at each join; `pcm48` is
+   * transferred out and the worker keeps nothing.
+   */
+  concatParts(p: { parts: PartPcm[]; xfade: DurMs }): Promise<{ pcm48: Float32Array }>;
+  /**
+   * V6.3 (founder B3-Q1, D-510): `assembleVoice` on a map with cuts (each
+   * join faded over `CUT_XFADE`); on the identity map it answers as
+   * `assembleVoice`. `voice48` is transferred in and `prog48` out.
+   */
+  assembleCuts(p: {
+    voice48: Float32Array;
+    voice: VoiceMode;
+    timeMap: TimeMap;
+    speech: OutSpan[];
+  }): Promise<{ prog48: Float32Array; loudness: Lufs }>;
 }
 
+/**
+ * V6.3 (D-546): one part's decoded audio, mono 48 kHz: `head` samples before
+ * the part, `body` inside it, `tail` after it; `head + body + tail ===
+ * pcm48.length`.
+ */
+export type PartPcm = { pcm48: Float32Array; head: number; body: number; tail: number };
+
 export interface RenderWorkerApi {
-  openSession(p: { clipId: ClipId; clipInfo: ClipInfo }): Promise<void>;
+  /**
+   * V6.3 (§12.2, DECLARED CHANGE, additive): with `short`, the session reads
+   * the short's part files and keeps its `Assembly`, checked once into a
+   * `SourceMedia` (files that do not hold every part fail `E_INTERNAL`
+   * `PartFiles`); without it, the clip's own file, as before.
+   */
+  openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia }): Promise<void>;
   /** With `wordEdits`, the events of the transcript as edited (a replace-all, D-175). */
   detect(p: { transcript: Transcript; prosody: Prosody; wordEdits?: Record<number, string> }): Promise<DetectedEvent[]>;
   redetectSentence(p: { sentence: SentenceIdx; wordEdits: Record<number, string> }): Promise<DetectedEvent[]>;
@@ -182,6 +263,8 @@ export interface RenderWorkerApi {
     edit: EditState;
     timeMap: TimeMap;
     profile: "preview" | { entitlementToken: string };
+    /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent, none. */
+    appliedCuts?: AppliedCut[];
   }): Promise<SceneReport>;
   /** The canvas is transferred. */
   attachPreview(p: { canvas: OffscreenCanvas }): Promise<void>;
@@ -220,7 +303,90 @@ export interface RenderWorkerApi {
    * it back. A development build's check only; a production build refuses it.
    */
   devImageCheck(): Promise<ImageCheckResult>;
+  /**
+   * V6.3 (P224, §12.2): what V-7 keeps of a plan on a clip of `duration`,
+   * with the cuts it kept, before the page chooses it. Stateless.
+   */
+  validateClip(p: { transcript: Transcript; plan: EditPlan; wordEdits: Record<number, string>; duration: DurMs }): Promise<ClipCheck>;
+  /**
+   * V6.3 (D-551): the plan validated on the clip, its cuts placed on
+   * `silence` (`silenceProfile`'s) without `restores`, and the map. Restoring
+   * a cut calls it again (D-516). Stateless; `silence` is copied in.
+   */
+  buildTimeMap(p: {
+    transcript: Transcript;
+    plan: EditPlan;
+    wordEdits: Record<number, string>;
+    duration: DurMs;
+    silence: Float32Array;
+    restores: CutKey[];
+    fillers: boolean;
+  }): Promise<BuiltTimeMap>;
+  /**
+   * V6.3 (P236a, the founder's CP 2b answer): `transcript` with its words'
+   * edges where the voice has them (`silenceProfile`'s quiet stretches), for
+   * the cuts path. Stateless; `silence` is copied in.
+   */
+  heardTranscript(p: { transcript: Transcript; duration: DurMs; silence: Float32Array }): Promise<Transcript>;
+  /** V6.3 (D-518, DC-21): the rules plan with the conservative cuts. Stateless. */
+  rulesPlanCuts(p: { transcript: Transcript; events: DetectedEvent[]; duration: DurMs }): Promise<EditPlan>;
+  /** V6.3 (F-11, D-535): `model` with the rules' lead, tail and long-pause cuts it left alone. Stateless. */
+  backfillRulesCuts(p: { model: EditPlan; rules: EditPlan }): Promise<EditPlan>;
+  /** V6.3 (D-536): `parts` of a source of `sourceDuration` checked into an `Assembly`, or why not. Stateless. */
+  checkAssembly(p: { parts: Part[]; sourceDuration: DurMs }): Promise<AssemblyCheck>;
+  /** V6.3 (§11.3): the source ranges a short's part files copy, widened by `handle`, merged, ascending. Stateless. */
+  planPartFiles(p: { assembly: Assembly; handle: DurMs }): Promise<SourceSpan[]>;
+  /** V6.3 (D-539): a short's `ClipInfo`: the assembly's duration, the source's picture and sound. Stateless. */
+  shortClipInfo(p: { source: SourceInfo; assembly: Assembly }): Promise<ClipInfo>;
+  /**
+   * V6.3 (D-515, P231): the stage times of the last export this worker
+   * finished, or `null`. A development build's only; a production build refuses it.
+   */
+  devExportStages(): Promise<ExportStageTimes | null>;
 }
+
+/**
+ * V6.3 (D-515, P231): where an export's time went, each stage summed over its
+ * frames. Local only: a development build's hook and the checkpoints read it;
+ * it is never an event.
+ */
+export type ExportStageTimes = {
+  /** Waiting for each frame of the source, across every join. */
+  decodeMs: DurMs;
+  /** Drawing each frame. */
+  drawMs: DurMs;
+  /** Handing each frame to the video encoder, waiting for its queue too. */
+  encodeMs: DurMs;
+  /** Handing the program's audio to its encoder. */
+  audioMs: DurMs;
+  /** The encoders giving out what they hold, at the end. */
+  flushMs: DurMs;
+  /** The output frames. */
+  frames: number;
+};
+
+/** V6.3 (§12.2): a short's media, for `openSession`: its parts and the files they are read from. */
+export type ShortMedia = { assembly: Assembly; partFiles: PartFile[] };
+
+/** V6.3 (P223): a cut as `buildTimeMap` applied it: what it removed after snapping, in recording time. */
+export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words"; removed: Span };
+
+/** V6.3 (D-551): what `buildTimeMap` answers; an unplaced cut removed nothing. */
+export type BuiltTimeMap = {
+  timeMap: TimeMap;
+  applied: AppliedCut[];
+  unplaced: { key: CutKey; why: "no_quiet_join" | "too_short" }[];
+};
+
+/** V6.3 (P224): what `validateClip` answers: `validatePlan`'s answer and the cuts V-7 kept, or a refusal. */
+export type ClipCheck =
+  | { kept: number; dropped: Dropped[]; extras: PlanExtras; cuts: { key: CutKey; cut: Cut; removes: Span }[] }
+  | { refused: "PlanFormat" | "PlanCatalog" };
+
+/** V6.3 (D-536): what `checkAssembly` answers: the `Assembly`, or the name of why `from_parts` refused it. */
+export type AssemblyCheck =
+  | { ok: Assembly }
+  | { refused: "NoParts" | "EmptyPart" | "OutsideSource" | "Overlap" | "TooManyParts" | "TooLong" | "BadPath" | "BadFiles" };
 
 /** What the image check read back: RGBA rows from the top-left, and the images' decode time. */
 export type ImageCheckResult = { width: number; height: number; pixels: Uint8Array; decodeMs: number };
@@ -262,6 +428,8 @@ export type PreviewStats = {
   maxDriftMs: DurMs;
   /** The preview was drawn at 360 x 640 (D-149). Always `false` before V4 Prompt 112. */
   downscaled: boolean;
+  /** V6.3 (D-515): times a frame just after a join was not decoded yet; local only. Absent when none. */
+  joinStalls?: number;
 };
 
 /** A box of the canvas, as fractions of its width and height. */

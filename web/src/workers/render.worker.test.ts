@@ -1,0 +1,332 @@
+// V6.3 (§12.2, P229b): the render worker's new entries through its own
+// `serveWorker`, on the real `offcut_render.wasm` (CI builds it and the
+// fixtures before Vitest), and `openSession` with and without a short's
+// media. The clip's files live in an origin private file system kept in
+// memory here; nothing is decoded or drawn.
+
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import type {
+  Assembly,
+  ClipId,
+  ClipInfo,
+  Confidence,
+  DurMs,
+  EditPlan,
+  JobId,
+  Part,
+  PartFile,
+  Sentence,
+  SourceInfo,
+  TimeMs,
+  Transcript,
+  Word,
+  WordIdx,
+} from "../gen/domain";
+import type { AssemblyCheck, BuiltTimeMap, ClipCheck } from "./protocol";
+import { readTestFile } from "./worker-test-files";
+
+type Answer = { ok?: boolean; result?: unknown; failure?: { code: string; detail?: string } };
+type Posted = { type: string; jobId?: number } & Answer;
+
+const posted: Posted[] = [];
+let listener: ((e: { data: unknown }) => void) | undefined;
+let nextJob = 1;
+
+async function call(method: string, params: unknown): Promise<Answer> {
+  const jobId = nextJob++ as JobId;
+  listener?.({ data: { type: "req", jobId, method, params } });
+  return vi.waitFor(() => {
+    const hit = posted.find((p) => p.type === "res" && p.jobId === jobId);
+    if (hit === undefined) {
+      throw new Error(`no answer to ${method}`);
+    }
+    return hit;
+  });
+}
+
+/** The answer's result, after checking that the call succeeded. */
+async function ok<T>(method: string, params: unknown): Promise<T> {
+  const answer = await call(method, params);
+  expect(answer.failure).toBeUndefined();
+  return answer.result as T;
+}
+
+// --- Files in memory: as much of OPFS as `opfs.ts` and the session's reader use.
+
+/** The files by path, and which were opened for reading and closed. */
+const files = new Map<string, Uint8Array>();
+const opened: string[] = [];
+const closed: string[] = [];
+
+function dir(prefix: string) {
+  return {
+    getDirectoryHandle: (name: string) => Promise.resolve(dir(`${prefix}${name}/`)),
+    getFileHandle: (name: string) => {
+      const path = `${prefix}${name}`;
+      const bytes = files.get(path);
+      if (bytes === undefined) {
+        return Promise.reject(new DOMException("absent", "NotFoundError"));
+      }
+      return Promise.resolve({
+        createSyncAccessHandle: () => {
+          opened.push(path);
+          return Promise.resolve({
+            getSize: () => bytes.length,
+            read: (buffer: Uint8Array, at: { at: number }) => {
+              const part = bytes.subarray(at.at, at.at + buffer.length);
+              buffer.set(part);
+              return part.length;
+            },
+            close: () => {
+              closed.push(path);
+            },
+          });
+        },
+      });
+    },
+  };
+}
+
+let source: Uint8Array = new Uint8Array(0);
+
+beforeAll(async () => {
+  const wasm = await readTestFile(new URL("../wasm/pkg/render/offcut_render_bg.wasm", import.meta.url));
+  source = await readTestFile(new URL("../../../fixtures/.gen/speech/speech_60s_markers.mp4", import.meta.url));
+  vi.stubGlobal("fetch", () =>
+    Promise.resolve(new Response(wasm, { headers: { "Content-Type": "application/wasm" } })),
+  );
+  vi.stubGlobal("OffscreenCanvas", class {});
+  vi.stubGlobal("ImageBitmap", class {});
+  vi.stubGlobal("navigator", { storage: { getDirectory: () => Promise.resolve(dir("")) } });
+  vi.stubGlobal("self", {
+    postMessage: (message: Posted) => posted.push(message),
+    addEventListener: (_type: string, l: (e: { data: unknown }) => void) => {
+      listener = l;
+    },
+  });
+  await import("./render.worker");
+});
+
+afterEach(async () => {
+  await call("closeSession", {});
+  files.clear();
+  opened.length = 0;
+  closed.length = 0;
+});
+
+const ms = <T extends number>(n: number): T => n as T;
+
+// --- Inputs ------------------------------------------------------------------------------
+
+/** Six words, a 2.4 s pause after the third and a 2.3 s one after the fifth; 12 s long. */
+function transcript(): Transcript {
+  const word = (text: string, start: number): Word => ({
+    text,
+    start_ms: start as TimeMs,
+    end_ms: (start + 400) as TimeMs,
+    confidence: 1 as Confidence,
+  });
+  const sentence = (start: number, end: number, from: number, to: number): Sentence => ({
+    words: { start: start as WordIdx, end: end as WordIdx },
+    start_ms: from as TimeMs,
+    end_ms: to as TimeMs,
+  });
+  return {
+    words: [word("We", 500), word("start", 1_000), word("here.", 1_500), word("Then", 4_300), word("this.", 5_300), word("Done.", 8_000)],
+    sentences: [sentence(0, 3, 500, 1_900), sentence(3, 5, 4_300, 5_700), sentence(5, 6, 8_000, 8_400)],
+    numbers: [],
+    model_version: "test",
+  };
+}
+
+/** One loudness value per 10 ms: −20 dB under a word, −100 dB elsewhere. */
+function silence(t: Transcript, durationMs: number): Float32Array {
+  const out = new Float32Array(durationMs / 10).fill(-100);
+  for (const w of t.words) {
+    out.fill(-20, w.start_ms / 10, w.end_ms / 10);
+  }
+  return out;
+}
+
+/** The fixture's source, as the core module describes it (`speech_60s_markers.mp4`). */
+const SOURCE_INFO = {
+  duration: 60_000,
+  display_width: 1080,
+  display_height: 1920,
+  rotation: "r0",
+  orientation: "portrait",
+  is_vfr: false,
+  is_hdr: false,
+  avg_fps: 30_000,
+  video_codec: "h264",
+  video_codec_string: "avc1.640028",
+  audio_codec_string: "mp4a.40.2",
+  audio_sample_rate: 48_000,
+  audio_channels: 2,
+  audio_track: 0,
+  audio_tracks: 1,
+} as SourceInfo;
+
+const part = (start: number, end: number, role: Part["role"]): Part => ({ src: { start: ms(start), end: ms(end) }, role });
+const HOOK_FIRST: Part[] = [part(20_000, 22_000, "hook"), part(5_000, 7_000, "body")];
+
+const partFile = (start: number, end: number, n: number): PartFile => ({
+  covers: { start: ms(start), end: ms(end) },
+  starts_at: ms(start),
+  path: `clips/s1/parts/${n}.mp4`,
+});
+
+// --- The stateless entries ---------------------------------------------------------------
+
+describe("the cuts' entries", () => {
+  it("rulesPlanCuts adds the conservative cuts that rulesPlan leaves out, and backfillRulesCuts merges them into a model plan", async () => {
+    const t = transcript();
+    const rules = await ok<EditPlan>("rulesPlanCuts", { transcript: t, events: [], duration: 12_000 });
+    // The lead (250 ms) and both pauses (2.0 s, 1.9 s) remove 35% of the clip;
+    // the 3.2 s trail would take it past `MAX_CUT_SHARE` (40%), so the
+    // producer leaves it out (V-7's share, applied in `from_rules_cuts`).
+    expect(rules.cuts.map((c) => c.kind).sort()).toEqual(["gap", "gap", "lead"]);
+    const model = await ok<EditPlan>("rulesPlan", { transcript: t, events: [] });
+    expect(model.cuts).toEqual([]);
+    const merged = await ok<EditPlan>("backfillRulesCuts", { model, rules });
+    expect(merged.cuts).toEqual(rules.cuts);
+  });
+
+  it("validateClip answers the cuts V-7 kept, and buildTimeMap places them on the silence", async () => {
+    const t = transcript();
+    const plan = await ok<EditPlan>("rulesPlanCuts", { transcript: t, events: [], duration: 12_000 });
+    const check = await ok<ClipCheck>("validateClip", { transcript: t, plan, wordEdits: {}, duration: 12_000 });
+    if ("refused" in check) {
+      throw new Error(`refused: ${check.refused}`);
+    }
+    expect(check.cuts.length).toBeGreaterThan(0);
+    const built = await ok<BuiltTimeMap>("buildTimeMap", {
+      transcript: t,
+      plan,
+      wordEdits: {},
+      duration: 12_000,
+      silence: silence(t, 12_000),
+      restores: [],
+      fillers: false,
+    });
+    const kept = check.cuts.map((c) => c.key);
+    expect(built.applied.length).toBeGreaterThan(0);
+    expect(built.applied.every((a) => kept.includes(a.key))).toBe(true);
+    // The map plays what the applied cuts did not remove.
+    const removed = built.applied.reduce((sum, a) => sum + (a.removed.end - a.removed.start), 0);
+    const played = built.timeMap.segments.reduce((sum, s) => sum + (s.kind === "source" ? s.src.end - s.src.start : 0), 0);
+    expect(played).toBe(12_000 - removed);
+    // Restoring every applied cut gives the identity's length back (D-516).
+    const restored = await ok<BuiltTimeMap>("buildTimeMap", {
+      transcript: t,
+      plan,
+      wordEdits: {},
+      duration: 12_000,
+      silence: silence(t, 12_000),
+      restores: built.applied.map((a) => a.key),
+      fillers: false,
+    });
+    expect(restored.applied).toEqual([]);
+  });
+});
+
+describe("the short's entries", () => {
+  it("checkAssembly takes parts in play order and names a refusal", async () => {
+    const check = await ok<AssemblyCheck>("checkAssembly", { parts: HOOK_FIRST, sourceDuration: 60_000 });
+    expect(check).toEqual({ ok: { source_duration: 60_000, parts: HOOK_FIRST } });
+    const overlap = await ok<AssemblyCheck>("checkAssembly", {
+      parts: [part(5_000, 7_000, "body"), part(6_000, 8_000, "payoff")],
+      sourceDuration: 60_000,
+    });
+    expect(overlap).toEqual({ refused: "Overlap" });
+  });
+
+  it("planPartFiles widens each part by the handle and keeps far parts apart, in source order", async () => {
+    const assembly: Assembly = { source_duration: ms(60_000), parts: HOOK_FIRST };
+    const spans = await ok<unknown>("planPartFiles", { assembly, handle: 1_000 as DurMs });
+    expect(spans).toEqual([
+      { start: 4_000, end: 8_000 },
+      { start: 19_000, end: 23_000 },
+    ]);
+  });
+
+  it("shortClipInfo is the source's picture and sound for the assembly's duration", async () => {
+    const assembly: Assembly = { source_duration: ms(60_000), parts: HOOK_FIRST };
+    const info = await ok<ClipInfo>("shortClipInfo", { source: SOURCE_INFO, assembly });
+    expect(info).toMatchObject({ duration: 4_000, display_width: 1080, display_height: 1920, video_codec_string: "avc1.640028" });
+  });
+});
+
+// --- openSession ---------------------------------------------------------------------------
+
+const clipInfo = async (assembly?: Assembly): Promise<ClipInfo> =>
+  ok<ClipInfo>("shortClipInfo", {
+    source: SOURCE_INFO,
+    assembly: assembly ?? { source_duration: ms(60_000), parts: [part(0, 60_000, "whole")] },
+  });
+
+describe("openSession (§12.2)", () => {
+  it("without a short, reads the clip's own file: the whole assembly and one file, as before", async () => {
+    files.set("clips/c1/source", source);
+    const answer = await call("openSession", { clipId: "c1" as ClipId, clipInfo: await clipInfo() });
+    expect(answer.ok).toBe(true);
+    expect(opened).toEqual(["clips/c1/source"]);
+    const { worker } = await import("./render.worker");
+    const session = worker.opened().session;
+    expect(session.assembly()).toEqual({ source_duration: 60_000, parts: [{ src: { start: 0, end: 60_000 }, role: "whole" }] });
+    expect(session.part_files()).toEqual([{ covers: { start: 0, end: 60_000 }, starts_at: 0, path: "clips/c1/source" }]);
+    expect(Array.from(session.join_points())).toEqual([]);
+    // V6.3 (P230): a dropped clip's frames are read from its own file at the recording time.
+    expect(worker.opened().media.position(41_234 as TimeMs)).toEqual({ path: "clips/c1/source", at: 41_234 });
+    expect(worker.opened().media.demuxerOf("clips/c1/source")).toBe(session);
+  });
+
+  it("with a short, opens every part file, the first part's for the session, and reads each time from its file", async () => {
+    // Stand-ins for two part files: any MP4 the demuxer opens.
+    files.set("clips/s1/parts/0.mp4", source);
+    files.set("clips/s1/parts/1.mp4", source);
+    const assembly: Assembly = { source_duration: ms(60_000), parts: HOOK_FIRST };
+    const partFiles = [partFile(16_000, 23_040, 1), partFile(4_000, 8_040, 0)];
+    const answer = await call("openSession", {
+      clipId: "s1" as ClipId,
+      clipInfo: await clipInfo(assembly),
+      short: { assembly, partFiles },
+    });
+    expect(answer.ok).toBe(true);
+    // The hook (20-22 s) plays first: its file is the session's; P230 opens the other for its own decoder.
+    expect(opened).toEqual(["clips/s1/parts/1.mp4", "clips/s1/parts/0.mp4"]);
+    const { worker } = await import("./render.worker");
+    const state = worker.opened();
+    const session = state.session;
+    expect(session.assembly()).toEqual(assembly);
+    expect(session.part_files()?.map((f) => f.path)).toEqual(["clips/s1/parts/0.mp4", "clips/s1/parts/1.mp4"]);
+    // V6.3 (P230, INV-27): to_source, then file_at, in Rust. 0.5 s plays 20.5 s, 4 s into file 1 (from 16 s);
+    // 2.5 s plays 5.5 s, 1.5 s into file 0 (from 4 s).
+    expect(state.media.position(500 as TimeMs)).toEqual({ path: "clips/s1/parts/1.mp4", at: 4_500 });
+    expect(state.media.position(2_500 as TimeMs)).toEqual({ path: "clips/s1/parts/0.mp4", at: 1_500 });
+    expect(state.media.demuxerOf("clips/s1/parts/1.mp4")).toBe(session);
+    const other = state.media.demuxerOf("clips/s1/parts/0.mp4");
+    expect(other).not.toBe(session);
+    expect(other.video_sample_count()).toBe(session.video_sample_count());
+    expect(other.read_video_sample(0).isKeyframe).toBe(true);
+    // Every file is given back with the session.
+    await call("closeSession", {});
+    expect([...closed].sort()).toEqual(["clips/s1/parts/0.mp4", "clips/s1/parts/1.mp4"]);
+  });
+
+  it("refuses a short whose files do not hold every part with its handle, and keeps no session", async () => {
+    files.set("clips/s1/parts/1.mp4", source);
+    const assembly: Assembly = { source_duration: ms(60_000), parts: HOOK_FIRST };
+    const answer = await call("openSession", {
+      clipId: "s1" as ClipId,
+      clipInfo: await clipInfo(assembly),
+      short: { assembly, partFiles: [partFile(16_000, 23_040, 1)] },
+    });
+    expect(answer.failure).toMatchObject({ code: "E_INTERNAL", detail: "PartFiles" });
+    const { worker } = await import("./render.worker");
+    expect(worker.open()).toBeUndefined();
+    // The file it had opened was given back.
+    expect(closed).toEqual(["clips/s1/parts/1.mp4"]);
+  });
+});

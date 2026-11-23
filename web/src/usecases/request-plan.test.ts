@@ -248,3 +248,43 @@ describe("planRequestOf: the body (TS §40.7, P-1)", () => {
     expect(words[2]).toEqual({ text: "fast.", start: 500, end: 900, energy_z: 0, pitch_z: 0 });
   });
 });
+
+describe("planRequestOf: cuts only when asked (V6.3, D-530, F-8)", () => {
+  // The V6.2 body of TRANSCRIPT, byte for byte.
+  const V62_BODY =
+    `{"catalog":${CATALOG_VERSION},"duration":1500,"words":[` +
+    `{"text":"We","start":0,"end":200,"energy_z":0.5,"pitch_z":-0.25},` +
+    `{"text":"grew","start":200,"end":500,"energy_z":1.5,"pitch_z":0},` +
+    `{"text":"fast.","start":500,"end":900,"energy_z":-1,"pitch_z":2},` +
+    `{"text":"Really.","start":1000,"end":1400,"energy_z":0,"pitch_z":0.75}],` +
+    `"sentences":[{"start":0,"end":3},{"start":3,"end":4}]}`;
+
+  it("no option, or cuts false: no cuts key, and the body is V6.2's byte for byte", () => {
+    for (const body of [
+      planRequestOf(TRANSCRIPT, PROSODY, DURATION),
+      planRequestOf(TRANSCRIPT, PROSODY, DURATION, { cuts: false }),
+    ]) {
+      expect("cuts" in body).toBe(false);
+      expect(JSON.stringify(body)).toBe(V62_BODY);
+    }
+  });
+
+  it("cuts true: the same body with cuts: true", () => {
+    const body = planRequestOf(TRANSCRIPT, PROSODY, DURATION, { cuts: true });
+    expect(body.cuts).toBe(true);
+    expect(JSON.stringify(body)).toBe(`${V62_BODY.slice(0, -1)},"cuts":true}`);
+  });
+
+  it("planFor sends no cuts key: no caller asks yet (P235 passes the flag)", async () => {
+    await planFor(input());
+    expect(JSON.stringify(m.send.mock.calls[0]?.[0])).not.toContain('"cuts"');
+  });
+
+  // V6.3 (P235, §12.7): the pipeline and "Regenerate plan" pass the cuts path's state.
+  it("planFor with cuts: the request asks for cuts; with cuts false, V6.2's body", async () => {
+    await planFor({ ...input(), cuts: true });
+    expect(m.send.mock.calls[0]?.[0]).toMatchObject({ cuts: true });
+    await planFor({ ...input(), cuts: false });
+    expect(JSON.stringify(m.send.mock.calls[1]?.[0])).not.toContain('"cuts"');
+  });
+});

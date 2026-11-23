@@ -19,6 +19,9 @@ import type {
   UserId,
 } from "../gen/domain";
 
+// V6.3 (D-547, P234): a short's facts in its clip record.
+import type { Assembly, PartFile } from "../gen/domain";
+
 export const DB_NAME = "offcut";
 export const DB_VERSION = 1;
 
@@ -61,6 +64,26 @@ export type ClipRecord = {
   sourceBytes: Bytes;
   /** SHA-256, in hex, over the first 4 MiB of the source plus its length. */
   sourceHashPrefix: string;
+  /**
+   * V6.3 (D-547, TS §44.7): a short's facts; absent for a dropped clip. For a
+   * short `sourceHashPrefix` is its source's. No structure upgrade: records
+   * stay at `schemaVersion` 1, and an older build ignores the field.
+   */
+  short?: ShortRecord;
+};
+
+/**
+ * V6.3 (D-547): what a short is made of. `sourceKey` is its source's identity
+ * (V6.4's sources store; in V6.3 the source clip's id); `partFiles` the files
+ * its media is read from.
+ */
+export type ShortRecord = {
+  sourceKey: string;
+  /** V6.3: the source clip, whose transcript is the master a restart reads (P234; V6.4's sources store replaces it). */
+  sourceClip: ClipId;
+  sourceInfo: SourceInfo;
+  assembly: Assembly;
+  partFiles: PartFile[];
 };
 
 export type TranscriptRecord = { transcript: Transcript; prosody: Prosody };

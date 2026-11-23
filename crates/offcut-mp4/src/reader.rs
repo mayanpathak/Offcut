@@ -17,6 +17,18 @@ pub trait RandomAccess {
     }
 }
 
+/// V6.3 (P227, D-549): a reader borrowed, so `remux_range` can take
+/// `&mut dyn RandomAccess` and still open a `Demuxer` on it.
+impl<R: RandomAccess + ?Sized> RandomAccess for &mut R {
+    fn len(&self) -> Bytes {
+        (**self).len()
+    }
+
+    fn read_at(&mut self, offset: Bytes, buf: &mut [u8]) -> Result<(), IoError> {
+        (**self).read_at(offset, buf)
+    }
+}
+
 /// A file held in memory. For tests only.
 pub struct MemReader(pub Vec<u8>);
 

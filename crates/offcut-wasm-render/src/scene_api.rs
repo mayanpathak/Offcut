@@ -5,6 +5,7 @@
 //! class. Moved from `session.rs` (v4implementation D-150, §11.1).
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use offcut_plan::{Dropped, PlanConfig, RejectReason, from_rules, validate};
 // The scene crate, through the renderer: this crate does not depend on it (D-61).
@@ -13,6 +14,10 @@ use offcut_render::scene::{FontSet, Hit, Rect, Rgba, Scene, SceneInput, Theme, b
 // V6.2 (P209, DC-16): the video mirror.
 use offcut_render::scene::{CropRect, DrawCmd, VideoSlot};
 use offcut_types::Enhance;
+// V6.3 (D-541): the cut restores of the edit.
+use offcut_types::CutKey;
+// V6.3 (DC-5, P223): the cuts the map applied, and the check of its length.
+use offcut_plan::timemap::AppliedCut;
 use offcut_types::{
     CaptionPlacement, ClipInfo, CropOffset, DetectedEvent, EditPlan, EditState, ErrorCode, EventId,
     ExportProfile, OutMs, SrcPos, StyleId, TimeMap, Transcript, WordRange,
@@ -40,6 +45,12 @@ struct EditInput {
     /// V6.2 (D-485): absent in every record before V6.2 and in every `v5()` one.
     #[serde(default = "Enhance::v5")]
     enhance: Enhance,
+    /// V6.3 (D-541): absent in every record before V6.3 and while empty.
+    #[serde(default)]
+    cut_restores: BTreeSet<CutKey>,
+    /// V6.3 (D-541): absent in every record before V6.3 and while `false`.
+    #[serde(default)]
+    filler_cuts: bool,
 }
 
 /// `EditState`'s default for `highlight_numbers`, read from its one home.
@@ -56,6 +67,10 @@ struct SceneInputValue {
     profile: ExportProfile,
     #[serde(rename = "timeMap")]
     time_map: TimeMap,
+    /// V6.3 (P223): what `offcut-plan::timemap::build` applied to make
+    /// `time_map`; none for the identity map.
+    #[serde(default, rename = "appliedCuts")]
+    applied_cuts: Vec<AppliedCut>,
 }
 
 /// A chunk of the captions as the transcript editor reads it (D-182):
@@ -308,9 +323,10 @@ fn scene_of(
     clip: &ClipInfo,
 ) -> Result<(Scene, Vec<Dropped>), &'static str> {
     let word_edits = word_edits(input.edit.word_edits).ok_or("SceneInput")?;
-    // V4 cuts nothing and holds nothing (D-164).
-    if !input.time_map.is_identity() {
-        return Err("TimeMapNotIdentity");
+    // V6.3 (DC-5, founder B3-Q13): a map is refused only when its length is
+    // not the program audio's, the clip less what its applied cuts removed.
+    if !program_length_agrees(&input.time_map, &input.applied_cuts, clip) {
+        return Err("TimeMapDuration");
     }
     let edit = EditState {
         word_edits,
@@ -320,6 +336,8 @@ fn scene_of(
         caption_position: input.edit.caption_position,
         highlight_numbers: input.edit.highlight_numbers,
         enhance: input.edit.enhance,
+        cut_restores: input.edit.cut_restores,
+        filler_cuts: input.edit.filler_cuts,
     };
     let (plan, dropped) = validate(
         input.plan,
@@ -341,7 +359,37 @@ fn scene_of(
         fonts: &fonts,
     })
     .map_err(scene_error_name)?;
+    let scene = scene.with_applied_cuts(&input.applied_cuts);
     Ok((scene, dropped))
+}
+
+/// V6.3 (DC-5, founder B3-Q13): whether `map` lasts as long as the program
+/// audio `offcut-dsp::assemble_cuts` makes for these cuts: `clip.duration`
+/// less the union of the applied cuts' removed spans (`build` merges spans
+/// that touch and reports each cut's own, so two may overlap; P224). The
+/// identity map with no cut is V4's input and always agrees.
+fn program_length_agrees(map: &TimeMap, applied: &[AppliedCut], clip: &ClipInfo) -> bool {
+    if map.is_identity() && applied.is_empty() {
+        return true;
+    }
+    let mut spans: Vec<(u32, u32)> = applied
+        .iter()
+        .map(|cut| (cut.removed.start.get(), cut.removed.end.get()))
+        .collect();
+    spans.sort_unstable();
+    let (mut removed, mut until) = (0u64, 0u32);
+    for (start, end) in spans {
+        let from = start.max(until);
+        removed += u64::from(end.saturating_sub(from));
+        until = until.max(end);
+    }
+    let program = u64::from(clip.duration.get()).checked_sub(removed);
+    program == Some(u64::from(map.out_duration().get()))
+}
+
+/// V6.3 (P224): the detail of a refused plan, for `cuts_api.rs`' entries.
+pub(crate) fn refused_name(reason: RejectReason) -> &'static str {
+    reject_name(reason)
 }
 
 /// V6.2 (P211a, D-504): the ids of `input`'s plan items that its validation
@@ -367,12 +415,16 @@ impl RenderSession {
     /// the one the session was opened with. Validates the plan against the
     /// transcript as edited, builds the scene and keeps it in place of the
     /// one before, and answers `{ dropped }`. The renderer is not touched.
+    /// V6.3 (P223, DC-5): the input also has `appliedCuts`, empty when absent.
     pub fn set_scene(&mut self, input: JsValue) -> Result<JsValue, JsValue> {
         // V6.2 (P211a, D-504): the input is read twice, so `scene_of` stays as it was.
         let kept = kept_ids(from_js(input.clone(), "SceneInput")?);
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let (scene, dropped) =
             scene_of(input, &self.clip).map_err(|detail| failure(ErrorCode::Internal, detail))?;
+        // V6.3 (P224, D-552, TS §44.3): the `Assembly`'s joins are the
+        // scene's join points; none for `Assembly::whole`.
+        let scene = scene.with_join_points(&self.assembly.joins());
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };
@@ -451,6 +503,8 @@ impl RenderSession {
 mod tests {
     use offcut_types::{BitsPerSec, DurMs, Hz, Orientation, ProfileKind, Px, Rotation};
     use serde_json::{Value, json};
+    // V6.3 (P223): the cut map's source positions.
+    use offcut_types::TimeMs;
 
     use super::*;
 
@@ -537,7 +591,9 @@ mod tests {
             { "kind": "source", "src": { "start": 0, "end": 1_000 } },
             { "kind": "source", "src": { "start": 2_000, "end": 10_000 } },
         ] });
-        assert_eq!(refused(input(|v| v["timeMap"] = cut)), "TimeMapNotIdentity");
+        // V6.3 (DC-5, founder B3-Q14): refused only when its length is not
+        // the program's; with its applied cut it builds (see the test below).
+        assert_eq!(refused(input(|v| v["timeMap"] = cut)), "TimeMapDuration");
         assert_eq!(
             refused(input(|v| v["plan"]["format"] = json!(2))),
             "PlanFormat"
@@ -792,5 +848,120 @@ mod tests {
             serde_json::to_value(report).unwrap(),
             json!({ "dropped": [], "chunks": [], "kept": [EventId::new(3)] })
         );
+    }
+
+    // V6.3 (D-541): the edit's two cut fields reach `scene_of`.
+
+    #[test]
+    fn an_edit_without_the_cut_fields_reads_them_empty() {
+        let read = input(|_| {});
+        assert!(read.edit.cut_restores.is_empty());
+        assert!(!read.edit.filler_cuts);
+    }
+
+    #[test]
+    fn an_edit_with_restores_and_fillers_reads_them_and_builds_a_scene() {
+        let read = input(|value| {
+            value["edit"]["cut_restores"] = json!(["words:4", "gap:3"]);
+            value["edit"]["filler_cuts"] = json!(true);
+        });
+        let keys: Vec<&str> = read.edit.cut_restores.iter().map(CutKey::as_str).collect();
+        assert_eq!(keys, ["gap:3", "words:4"]);
+        assert!(read.edit.filler_cuts);
+        let (scene, dropped) = scene_of(read, &clip()).unwrap();
+        assert_eq!(dropped, []);
+        assert_eq!(scene.duration(), DurMs::new(10_000));
+    }
+
+    #[test]
+    fn an_edit_with_a_bad_cut_key_is_refused() {
+        let mut value = serde_json::to_value(json!({
+            "word_edits": {}, "event_overrides": {}, "style": "clean", "crop_offset": 0.0,
+            "cut_restores": ["gap:03"],
+        }))
+        .unwrap();
+        assert!(serde_json::from_value::<EditInput>(value.clone()).is_err());
+        value["cut_restores"] = json!(["gap:3"]);
+        assert!(serde_json::from_value::<EditInput>(value).is_ok());
+    }
+
+    /// V6.3 (P223, DC-5): a map that removes 1-2 s and 9.5-10 s, and the
+    /// applied cuts `build` reports for it.
+    fn cut_input(applied: Value) -> SceneInputValue {
+        input(|v| {
+            v["timeMap"] = json!({ "segments": [
+                { "kind": "source", "src": { "start": 0, "end": 1_000 } },
+                { "kind": "source", "src": { "start": 2_000, "end": 9_500 } },
+            ] });
+            v["appliedCuts"] = applied;
+        })
+    }
+
+    #[test]
+    fn a_cut_map_whose_length_is_the_programs_builds_and_is_summed_up() {
+        let applied = json!([
+            { "key": "gap:3", "kind": "gap", "removed": { "start": 1_000, "end": 2_000 } },
+            { "key": "trail", "kind": "trail", "removed": { "start": 9_500, "end": 10_000 } },
+        ]);
+        let (scene, dropped) = scene_of(cut_input(applied), &clip()).unwrap();
+        assert_eq!(dropped, []);
+        assert_eq!(scene.duration(), DurMs::new(8_500));
+        assert_eq!(
+            scene.source_at(OutMs::new(999)),
+            SrcPos::At(TimeMs::new(999))
+        );
+        assert_eq!(
+            scene.source_at(OutMs::new(1_000)),
+            SrcPos::At(TimeMs::new(2_000))
+        );
+        let summary = serde_json::to_value(scene.summary()).unwrap();
+        assert_eq!(summary["pauses_shortened"], json!(1));
+        assert_eq!(summary["time_removed"], json!(1_500));
+    }
+
+    #[test]
+    fn a_map_whose_length_is_not_the_programs_is_refused() {
+        // One applied cut missing, one too many, and a cut on the identity map.
+        let gap =
+            json!({ "key": "gap:3", "kind": "gap", "removed": { "start": 1_000, "end": 2_000 } });
+        assert_eq!(refused(cut_input(json!([gap.clone()]))), "TimeMapDuration");
+        let extra = json!({ "key": "lead", "kind": "lead", "removed": { "start": 0, "end": 400 } });
+        let trail = json!({ "key": "trail", "kind": "trail", "removed": { "start": 9_500, "end": 10_000 } });
+        assert_eq!(
+            refused(cut_input(json!([gap.clone(), trail, extra]))),
+            "TimeMapDuration"
+        );
+        let identity = input(|v| v["appliedCuts"] = json!([gap]));
+        assert_eq!(refused(identity), "TimeMapDuration");
+        // A bad key in an applied cut is not an input.
+        let bad =
+            json!({ "key": "gap:03", "kind": "gap", "removed": { "start": 1_000, "end": 2_000 } });
+        let value = json!({ "appliedCuts": [bad] });
+        assert!(serde_json::from_value::<Vec<AppliedCut>>(value["appliedCuts"].clone()).is_err());
+    }
+
+    #[test]
+    fn without_applied_cuts_the_identity_scene_is_summed_up_as_before() {
+        let read = input(|_| {});
+        assert!(read.applied_cuts.is_empty());
+        let (scene, _) = scene_of(read, &clip()).unwrap();
+        let summary = serde_json::to_value(scene.summary()).unwrap();
+        // D-542: zero cut fields are not written.
+        assert_eq!(summary.get("pauses_shortened"), None);
+        assert_eq!(summary.get("time_removed"), None);
+    }
+
+    #[test]
+    fn applied_cuts_that_overlap_count_their_union_once() {
+        // V6.3 (P224): `build` merges spans that touch and reports each cut's
+        // own, so 1.0-1.8 s and 1.5-2.0 s remove 1.0 s, not 1.3 s.
+        let applied = json!([
+            { "key": "gap:3", "kind": "gap", "removed": { "start": 1_000, "end": 1_800 } },
+            { "key": "words:4", "kind": "words", "removed": { "start": 1_500, "end": 2_000 } },
+            { "key": "trail", "kind": "trail", "removed": { "start": 9_500, "end": 10_000 } },
+        ]);
+        let (scene, _) = scene_of(cut_input(applied), &clip()).unwrap();
+        assert_eq!(scene.duration(), DurMs::new(8_500));
+        assert_eq!(scene.summary().pauses_shortened, 1);
     }
 }

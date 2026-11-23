@@ -60,6 +60,8 @@ type MirrorAt = { at: number; src: unknown; crop: unknown };
 type Hooks = {
   flags(): { ai_plan: boolean };
   startAsV5(): Promise<void>;
+  /** V6.3 (F-10 A, DC-22): the whole cuts path off for the next clip, Enhance's defaults kept. */
+  startWithoutCuts(): Promise<void>;
   videoMirror(at: number): Promise<{ src: unknown; crop: unknown } | null>;
 };
 
@@ -89,7 +91,7 @@ function minPsnr(a: string, b: string): number {
 }
 
 /** The clip processed and exported on one build: what it stored, and where its export is. */
-async function runOn(browser: Browser, baseURL: string, scratch: string, o: { asV5?: boolean } = {}): Promise<Run> {
+async function runOn(browser: Browser, baseURL: string, scratch: string, o: { asV5?: boolean; cutsOff?: boolean } = {}): Promise<Run> {
   const context = await browser.newContext({ baseURL, acceptDownloads: true });
   try {
     const page = await context.newPage();
@@ -97,7 +99,11 @@ async function runOn(browser: Browser, baseURL: string, scratch: string, o: { as
     const before = async (p: Page): Promise<void> => {
       await p.evaluate(() => (window as unknown as { __offcutDev: Hooks }).__offcutDev.startAsV5());
     };
-    await openClipSignedIn(page, CLIP, o.asV5 === true ? { before } : {});
+    // V6.3 (F-10 A, DC-22): case 2's flags-on clip without the cuts path.
+    const withoutCuts = async (p: Page): Promise<void> => {
+      await p.evaluate(() => (window as unknown as { __offcutDev: Hooks }).__offcutDev.startWithoutCuts());
+    };
+    await openClipSignedIn(page, CLIP, o.asV5 === true ? { before } : o.cutsOff === true ? { before: withoutCuts } : {});
     const aiPlan = await page.evaluate(() => (window as unknown as { __offcutDev: Hooks }).__offcutDev.flags().ai_plan);
     const motion: MirrorAt[] = [];
     for (const at of MIRROR_TIMES) {
@@ -176,7 +182,7 @@ test("one clip on both builds: the same stored records and the same export as re
 test("with the flags' defaults: the same clip, the same voice and frames, only the video's src moves", async ({ browser }) => {
   test.setTimeout(patient(900_000));
   const off = await offRun(browser);
-  const on = await runOn(browser, FLAGS_ON, scratch);
+  const on = await runOn(browser, FLAGS_ON, scratch, { cutsOff: true });
   const records = (run: Run) => run.records as { clip: unknown; transcript: unknown; edits: { value: Record<string, unknown> }; renderCacheKeys: string[] };
   const [a, b] = [records(off), records(on)];
   expect(b.clip).toEqual(a.clip);
@@ -195,4 +201,44 @@ test("with the flags' defaults: the same clip, the same voice and frames, only t
   }
   expect(on.motion.map((m) => m.crop)).toEqual(off.motion.map((m) => m.crop));
   expect(on.motion.filter((m) => JSON.stringify(m.src) !== JSON.stringify(m.crop)).length).toBeGreaterThan(0);
+});
+
+// --- V6.3 (P238, F-10 A, DC-22): the flags' defaults with cuts --------------
+// With `cuts` on, the rules plan cuts the clip (DC-21): the export has
+// `ceil(out_duration × 30 / 1000)` frames and is shorter than flags-off's.
+// Every cut restored (one review change) gives back the identity map, and the
+// export's audio packets and frame count are flags-off's: "restore all" is the
+// recording's timeline. Only the map, the audio and the frames are compared
+// (§14.3): on the cuts path the captions come from the heard transcript, so
+// the pixels and the cache key may differ.
+
+import { appliedOf, exportTo, frameCount, framesFor, outDurationMs, restoreAll, timeMapOf } from "./helpers/cuts";
+
+test("with cuts: out_duration's frames, shorter than flags-off; every cut restored gives the identity map and flags-off's audio and frames", async ({ browser }) => {
+  test.setTimeout(patient(900_000));
+  const off = await offRun(browser);
+  const context = await browser.newContext({ baseURL: FLAGS_ON, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await openClipSignedIn(page, CLIP);
+    expect((await appliedOf(page)).length, "the rules cut the clip").toBeGreaterThan(0);
+    const cutMap = await timeMapOf(page);
+    const cutFile = path.join(scratch, "4174-cut.mp4");
+    await exportTo(page, cutFile);
+    const offFrames = frameCount(off.file);
+    expect(frameCount(cutFile)).toBe(framesFor(outDurationMs(cutMap)));
+    expect(frameCount(cutFile)).toBeLessThan(offFrames);
+
+    await restoreAll(page);
+    const restored = await timeMapOf(page);
+    expect(restored.segments, "the identity map").toHaveLength(1);
+    expect(restored.segments[0]).toMatchObject({ kind: "source", src: { start: 0 } });
+    const allFile = path.join(scratch, "4174-restored.mp4");
+    await exportTo(page, allFile);
+    expect(streams(allFile).audio, "flags-off's audio packets").toBe(streams(off.file).audio);
+    expect(frameCount(allFile), "flags-off's frame count").toBe(offFrames);
+    expect(framesFor(outDurationMs(restored))).toBe(offFrames);
+  } finally {
+    await context.close();
+  }
 });

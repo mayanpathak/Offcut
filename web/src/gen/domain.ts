@@ -71,6 +71,13 @@ export type EventId = string & { readonly __unit: "EventId" };
 export type WordIdx = number & { readonly __unit: "WordIdx" };
 export type SentenceIdx = number & { readonly __unit: "SentenceIdx" };
 export type JobId = number & { readonly __unit: "JobId" };
+/**
+ * A position in a long source file, in ms (TS §44.1, V6.3). Only an
+ * `Assembly` relates it to a `TimeMs`: there is no `From` between the two,
+ * nor to or from `OutMs`. For a dropped clip (`Assembly::whole`) the two
+ * numbers are equal, as `TimeMs` and `OutMs` are under the identity map.
+ */
+export type SourceMs = number & { readonly __unit: "SourceMs" };
 
 /**
  * A stretch of the timeline. Invariant `start <= end`; build it with [`Span::new`].
@@ -256,7 +263,7 @@ export type MusicCue = { fits: boolean, energy: MusicEnergy, };
  */
 export type Dropped = { kind: EventKind | null, reason: DropReason, };
 
-export type DropReason = "unknown_kind" | "wrong_producer" | "params_mismatch" | "anchors_out_of_range" | "anchor_rule" | "label_too_long" | "label_digits" | "number_unresolved" | "over_limit" | "too_close" | "zone_taken" | "not_in_this_build" | "density" | "hook_missing";
+export type DropReason = "unknown_kind" | "wrong_producer" | "params_mismatch" | "anchors_out_of_range" | "anchor_rule" | "label_too_long" | "label_digits" | "number_unresolved" | "over_limit" | "too_close" | "zone_taken" | "not_in_this_build" | "density" | "hook_missing" | "cut_duplicate" | "cut_keep" | "cut_at_keep_gap" | "cut_over_item";
 
 /**
  * Both values are z-scores against the word's sentence.
@@ -309,7 +316,17 @@ highlight_numbers: boolean,
  * without a choice serializes as V6.1 wrote it, and a record without the
  * field reads as `v5()`.
  */
-enhance?: Enhance, };
+enhance?: Enhance,
+/**
+ * V6.3 (D-541, DC-21): the cuts the user put back, by key. Left out of
+ * the JSON while empty, so a V5 state serializes, hashes and caches as
+ * it did; a record without it reads as empty.
+ */
+cut_restores?: Array<CutKey>,
+/**
+ * V6.3 (D-541): filler-word cuts switched on. Left out while `false`.
+ */
+filler_cuts?: boolean, };
 
 /**
  * One stretch of the program, in program order.
@@ -340,7 +357,15 @@ captions_emphasized: number,
 /**
  * Enabled NumberReveal + ListReveal + FromTo events.
  */
-visual_moments: number, };
+visual_moments: number,
+/**
+ * V6.3 (D-542): the `Gap` cuts applied. Left out while 0.
+ */
+pauses_shortened?: number,
+/**
+ * V6.3 (D-542): everything the time map removed. Left out while 0.
+ */
+time_removed?: DurMs, };
 
 export type PipelineStage = "probe_audio" | "asr" | "audio_chain" | "detect_scene" | "render_encode" | "mux";
 
@@ -468,6 +493,70 @@ export type Enhance = { voice: VoiceMode,
  */
 motion: boolean, };
 
+/**
+ * A stretch of the source, `start` inclusive, `end` exclusive. An
+ * `Assembly` holds only non-empty spans (`from_parts` refuses an empty one).
+ */
+export type SourceSpan = { start: SourceMs, end: SourceMs, };
+
+/**
+ * What a part does in the short: for the review list and the model's
+ * reasons. `Whole` is the one part of `Assembly::whole`.
+ */
+export type PartRole = "whole" | "hook" | "setup" | "body" | "payoff" | "cta";
+
+/**
+ * One part of a short: a stretch of the source and why it is there.
+ */
+export type Part = { src: SourceSpan, role: PartRole, };
+
+/**
+ * The parts of a short in play order, and the duration of the source they
+ * come from (D-536). Both fields are private: `whole` and `from_parts` are
+ * the constructors, and deserialization runs `from_parts`.
+ */
+export type Assembly = { source_duration: DurMs, parts: Array<Part>, };
+
+/**
+ * Where a recording time of the virtual clip is in the source: the source
+ * time and the index of the part that plays it (D-537; TS §44.2 called it
+ * `SourcePos`).
+ */
+export type AssemblyPos = { at: SourceMs, part: number, };
+
+/**
+ * A path inside the origin-private file system, relative to its root: `/`
+ * separated segments of `[A-Za-z0-9._-]`, none empty, `.` or `..` (D-538).
+ * Rust only checks the shape; the web builds the path (`opfs.ts`' `paths`).
+ * Generated as `string`.
+ */
+export type OpfsPath = string;
+
+/**
+ * One file a short reads its media from (TS §44.8): a copy of a stretch of
+ * the source. `covers` is the source range the file holds; `starts_at` is
+ * the source time of its first sample, at or before `covers.start`, so a
+ * source time `s` is `s − starts_at` into the file.
+ */
+export type PartFile = { covers: SourceSpan, starts_at: SourceMs, path: OpfsPath, };
+
+/**
+ * The files a short's media comes from, in ascending source order, never
+ * empty (TS §44.8). Read and checked into a `SourceMedia`.
+ */
+export type SourceMedia = { files: Array<PartFile>, };
+
+/**
+ * The stable name of a cut (V6.3, v6.3 plan D-540): what it removes, not
+ * where it sits in the plan, so a restore survives a regenerated plan that
+ * proposes the same cut, and a key the new plan lacks is ignored. One of
+ * `lead`, `trail`, `gap:<after>`, `words:<range.start>`, the number in
+ * decimal without leading zeros. Built only by `CutKey::of`; checked on
+ * read; ordered as strings, so Rust's `BTreeSet` and the web's `a < b` sort
+ * agree. Generated as `string`.
+ */
+export type CutKey = string;
+
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
   MAX_FILE_SIZE: 500000000 as Bytes,
@@ -490,6 +579,9 @@ export const LIMITS = {
   ANALYTICS_RETENTION_DAYS: 90,
   MIN_WORDS: 3,
   MAX_RECENT_CLIPS: 5,
+  MAX_PARTS_PER_SHORT: 8,
+  MAX_SHORT_DURATION: 90000 as DurMs,
+  PART_COPY_HANDLE: 1000 as DurMs,
 } as const;
 
 export const PLAN_FORMAT = 1;

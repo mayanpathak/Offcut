@@ -11,10 +11,17 @@
 // with `motion` on), `runChain` also makes the levelled voice `lvl48` from the
 // same `pcm48` (loudness and the limiter only), kept until `takeLevel` hands
 // it over; `assembleVoice` builds the program on the voice it is told.
+//
+// V6.3 (§12.2, P229): `silenceProfile` measures a voice it is given and keeps
+// nothing (the render worker plans the cuts from it, D-545); `assembleCuts`
+// applies a map with cuts (founder B3-Q1); `concatParts` joins a short's
+// parts (D-546). None of them decides anything.
 
 import type { Lufs, OutSpan, Prosody, Sentence, TimeMap, VoiceMode, Word } from "../gen/domain";
+import type { DurMs } from "../gen/domain";
 import { loadCore } from "../wasm/load-core";
 import type { AudioWorkerApi } from "./protocol";
+import type { PartPcm } from "./protocol";
 import { CANCELLED, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
 // The cleaned voice of the clip in work, from `runChain` until `measureProsody` hands it over.
@@ -95,6 +102,39 @@ async function assembleVoice(p: {
   return core.assembleVoice(p.voice48, p.voice, p.timeMap, p.speech);
 }
 
-const handlers: Handlers<AudioWorkerApi> = { runChain, measureProsody, assemble, release, takeLevel, assembleVoice };
+/** V6.3 (D-545): the loudness of `out48` every 10 ms. Nothing is kept: `silence` is transferred out. */
+async function silenceProfile(p: { out48: Float32Array }): Promise<{ silence: Float32Array<ArrayBuffer> }> {
+  const core = await loadCore();
+  return { silence: core.silenceProfile(p.out48) };
+}
+
+/** V6.3 (D-546): a short's audio from its parts. Nothing is kept: `pcm48` is transferred out. */
+async function concatParts(p: { parts: PartPcm[]; xfade: DurMs }): Promise<{ pcm48: Float32Array<ArrayBuffer> }> {
+  const core = await loadCore();
+  return { pcm48: core.concatParts(p.parts, p.xfade) };
+}
+
+/** V6.3 (founder B3-Q1): the program on a map with cuts. Nothing is kept: `prog48` is transferred out. */
+async function assembleCuts(p: {
+  voice48: Float32Array;
+  voice: VoiceMode;
+  timeMap: TimeMap;
+  speech: OutSpan[];
+}): Promise<{ prog48: Float32Array<ArrayBuffer>; loudness: Lufs }> {
+  const core = await loadCore();
+  return core.assembleCuts(p.voice48, p.voice, p.timeMap, p.speech);
+}
+
+const handlers: Handlers<AudioWorkerApi> = {
+  runChain,
+  measureProsody,
+  assemble,
+  release,
+  takeLevel,
+  assembleVoice,
+  silenceProfile,
+  concatParts,
+  assembleCuts,
+};
 
 serveWorker(handlers, { stage: "audio_chain", oneWay: ["release"], duringPreview: [] });

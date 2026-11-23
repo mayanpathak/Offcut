@@ -6,15 +6,20 @@
 pub mod catalog;
 pub mod config;
 pub mod from_rules;
+pub mod heard;
 #[cfg(feature = "prompt")]
 pub mod prompt;
 pub mod resolve;
+pub mod timemap;
 pub mod validate;
+pub mod validate_cuts;
 mod validate_params;
+pub use validate_cuts::{ValidCut, validate_clip};
 
 pub use catalog::{AnchorRule, CATALOG_VERSION, ItemSpec, ParamSpec, ParamTy, Producers, catalog};
 pub use config::PlanConfig;
 pub use from_rules::from_rules;
+pub use from_rules::{backfill_rules_cuts, from_rules_cuts};
 pub use validate::{
     DropReason, Dropped, PlanRejected, RejectReason, ValidExtras, ValidItem, ValidPlan, validate,
 };

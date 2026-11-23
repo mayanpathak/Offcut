@@ -27,14 +27,21 @@ export type PlanInput = {
   /** The settings switch (P193). With `ai_plan` off it is not read. */
   switchOn: boolean;
   signal: AbortSignal;
+  /** V6.3 (F-8, §12.7): ask for cuts (prompt v3). Absent: V6.2's body. */
+  cuts?: boolean;
 };
 
 /**
  * The body of `POST /plan` (TS §40.7): each word's heard text, timings and
  * prosody, and each sentence's words. Nothing else of the clip or the person.
  */
-export function planRequestOf(transcript: Transcript, prosody: Prosody, duration: DurMs): PlanRequest {
-  return {
+export function planRequestOf(
+  transcript: Transcript,
+  prosody: Prosody,
+  duration: DurMs,
+  o: { cuts: boolean } = { cuts: false },
+): PlanRequest {
+  const body: PlanRequest = {
     catalog: CATALOG_VERSION,
     duration,
     words: transcript.words.map((word, i) => ({
@@ -47,6 +54,8 @@ export function planRequestOf(transcript: Transcript, prosody: Prosody, duration
     })),
     sentences: transcript.sentences.map((sentence) => sentence.words),
   };
+  // V6.3 (D-530, F-8): prompt v3 only when asked; otherwise no `cuts` key, so the body is V6.2's.
+  return o.cuts ? { ...body, cuts: true } : body;
 }
 
 /** The API's own answers, by their code (D-466). */
@@ -119,7 +128,7 @@ export async function planFor(input: PlanInput): Promise<PlanChoice> {
     }, PLAN_CLIENT_TIMEOUT_MS);
   });
   try {
-    const body = planRequestOf(input.transcript, input.prosody, input.duration);
+    const body = planRequestOf(input.transcript, input.prosody, input.duration, { cuts: input.cuts === true });
     const sent = await Promise.race([requestPlan(body, signal), timedOut]);
     if (sent === "timeout") {
       return { source: "rules", why: "timeout" };

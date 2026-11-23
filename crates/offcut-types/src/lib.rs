@@ -1,5 +1,6 @@
 //! Shared domain types for Offcut: units, ids, limits and every cross-boundary type.
 
+pub mod assembly;
 pub mod assets;
 pub mod edit;
 pub mod enhance;
@@ -16,9 +17,11 @@ pub mod source;
 pub mod stage;
 pub mod summary;
 pub mod timemap;
+pub mod timemap_error;
 pub mod transcript;
 pub mod units;
 
+pub use assembly::*;
 pub use assets::*;
 pub use edit::*;
 pub use enhance::*;
@@ -35,6 +38,7 @@ pub use source::*;
 pub use stage::*;
 pub use summary::*;
 pub use timemap::*;
+pub use timemap_error::TimeMapError;
 pub use transcript::*;
 pub use units::*;
 
@@ -140,6 +144,8 @@ mod typescript {
         v.visit::<WordIdx>();
         v.visit::<SentenceIdx>();
         v.visit::<JobId>();
+        // V6.3: after every earlier unit so their order is unchanged.
+        v.visit::<SourceMs>();
     }
 
     /// Every other type, in module order.
@@ -217,6 +223,16 @@ mod typescript {
         v.visit::<EmojiId>();
         v.visit::<VoiceMode>();
         v.visit::<Enhance>();
+        // V6.3: the Assembly (assembly.rs), after every V6.2 type.
+        v.visit::<SourceSpan>();
+        v.visit::<PartRole>();
+        v.visit::<Part>();
+        v.visit::<Assembly>();
+        v.visit::<AssemblyPos>();
+        v.visit::<OpfsPath>();
+        v.visit::<PartFile>();
+        v.visit::<crate::assembly::SourceMediaWire>();
+        v.visit::<CutKey>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);
@@ -269,14 +285,15 @@ mod typescript {
         };
     }
 
-    fn limits(cfg: &Config) -> [(&'static str, String); 21] {
+    fn limits(cfg: &Config) -> [(&'static str, String); 24] {
         limits![cfg;
             MAX_CLIP_DURATION, MAX_FILE_SIZE, MAX_LONG_SIDE, MAX_INPUT_FPS, INPUT_FPS_TOLERANCE,
             OUTPUT_FPS, CREATOR_WIDTH, CREATOR_HEIGHT, FREE_WIDTH, FREE_HEIGHT,
             FREE_EXPORTS_PER_MONTH, CREATOR_FAIR_USE_PER_MONTH, ENTITLEMENT_OFFLINE_TTL_SECS,
             MIN_DEVICE_MEMORY_GB, CAPABILITY_CHECK_BUDGET, DETECTOR_PRECISION_TARGET,
             PREVIEW_MAX_DRIFT, LOUDNESS_TOLERANCE_LU, ANALYTICS_RETENTION_DAYS, MIN_WORDS,
-            MAX_RECENT_CLIPS,
+            MAX_RECENT_CLIPS, MAX_PARTS_PER_SHORT, MAX_SHORT_DURATION,
+            PART_COPY_HANDLE,
         ]
     }
 
@@ -434,7 +451,7 @@ mod typescript {
             include_str!("error.rs"),
         ];
         let names: Vec<&str> = sources.iter().flat_map(|s| declared_names(s)).collect();
-        assert_eq!(names.len(), 81);
+        assert_eq!(names.len(), 83);
         // Not serialized, so not generated: the binding returns a `SrcPos` as
         // a plain object, and a `SilenceProfile` stays in the workers
         // (v4implementation §6.2).
@@ -453,7 +470,7 @@ mod typescript {
             let declarations = ts.matches(&format!("\nexport type {name} = ")).count();
             assert_eq!(declarations, 1, "{name} is declared {declarations} times");
         }
-        assert_eq!(ts.matches("readonly __unit: ").count(), 25);
+        assert_eq!(ts.matches("readonly __unit: ").count(), 26);
         assert!(ts.contains("\nexport const PLAN_FORMAT = 1;\n"));
         // V6.2 (D-448): the catalog of the five new kinds.
         assert!(ts.contains("\nexport const CATALOG_VERSION = 2;\n"));
@@ -463,7 +480,7 @@ mod typescript {
             .skip(1)
             .map(|rest| rest.split(':').next().unwrap())
             .collect();
-        assert_eq!(limit_names.len(), 21);
+        assert_eq!(limit_names.len(), 24);
         for name in limit_names {
             assert_eq!(ts.matches(&format!("\n  {name}: ")).count(), 1, "{name}");
         }

@@ -29,6 +29,12 @@ pub struct PlanConfig {
     pub max_cut_share_permille: u32,
     /// At most this many chapters (post-launch, TS §42).
     pub max_chapters: u32,
+    /// The least kept material between two joins (V6.3, D-517, V-7 steps 5 and 7).
+    pub min_join_gap: DurMs,
+    /// A `Lead` cut keeps at least this much silence before the first word (V6.3).
+    pub lead_keep_min: DurMs,
+    /// A `Trail` cut keeps at least this much silence after the last word (V6.3).
+    pub trail_keep_min: DurMs,
 }
 
 /// The longest label among the params of a kind, ignoring the header.
@@ -67,6 +73,14 @@ impl Default for PlanConfig {
             min_keep_gap: DurMs::new(150),
             max_cut_share_permille: 400,
             max_chapters: 6,
+            // V6.3 (v6.3 plan §6 constants, D-517): read at CP 1 and CP 2b.
+            min_join_gap: DurMs::new(1_500),
+            // V6.3 quality drills (QD-2, V6 CL Entry 127): 100 ms, from 250; the
+            // references keep 40-110 ms before the first word. The rules keep 250.
+            lead_keep_min: DurMs::new(100),
+            // V6.3 quality drills (QD-3, V6 CL Entry 128): 200 ms, from 400; the
+            // references end 180-550 ms after the last word. The rules keep 400.
+            trail_keep_min: DurMs::new(200),
         }
     }
 }

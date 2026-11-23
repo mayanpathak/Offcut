@@ -80,3 +80,24 @@ fn the_user_message_on_a01() {
     };
     insta::assert_snapshot!(name("user_message"), user_message(&input));
 }
+
+/// V6.3 (D-519, DC-20): prompt v3, sent only when a request asks for cuts.
+/// Named by `PROMPT_CUTS_VERSION`, not `CATALOG_VERSION` (the kinds are v2's);
+/// the `@v2` files above stay as they are.
+#[test]
+fn the_system_prompt_with_cuts() {
+    let name = format!(
+        "system_prompt@v{}",
+        offcut_plan::prompt::PROMPT_CUTS_VERSION
+    );
+    insta::assert_snapshot!(name, offcut_plan::prompt::system_prompt_v3());
+}
+
+#[test]
+fn the_output_schema_with_cuts() {
+    let name = format!(
+        "output_schema@v{}",
+        offcut_plan::prompt::PROMPT_CUTS_VERSION
+    );
+    insta::assert_json_snapshot!(name, offcut_plan::prompt::output_schema_v3());
+}

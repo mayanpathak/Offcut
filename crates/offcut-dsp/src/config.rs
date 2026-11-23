@@ -12,7 +12,9 @@ use offcut_types::{Dbfs, Hz, Lufs};
 pub const SAMPLE_RATE: Hz = Hz::new(48_000); // TS §18 (derived)
 pub const BLOCK_SAMPLES: usize = 48_000; // 1 s blocks (TS §18.2)
 pub const TARGET_LOUDNESS: f32 = -14.0; // LUFS (TS §18.3, PS §20.1)
-pub const LIMIT_CEILING_DBFS: f32 = -1.0;
+// V6.3 quality drills (Entry 125): -1.5, so that the encoded export's true peak
+// stays at or under -1 dBTP (at -1.0 the exports measured -1.0 to -0.7 dBTP).
+pub const LIMIT_CEILING_DBFS: f32 = -1.5;
 pub const MAX_GAIN_DB: f32 = 24.0;
 pub const ABSOLUTE_SILENCE_LUFS: f32 = -70.0;
 pub const LOUDNESS_RETRY_LU: f32 = 0.5; // TS §18.2 step 6
@@ -105,7 +107,7 @@ mod tests {
         assert_eq!(c.hpf.get(), 80);
         assert_eq!(c.denoise_mix, 0.85);
         assert_eq!(c.target.get(), -14.0);
-        assert_eq!(c.ceiling.get(), -1.0);
+        assert_eq!(c.ceiling.get(), -1.5);
         assert_eq!(c.max_gain_db, 24.0);
         assert_eq!(c.absolute_silence.get(), -70.0);
     }

@@ -15,6 +15,13 @@ import { type PcmFile, SourceAudioError, writeWholePcm16 } from "./media/audio-r
 import { fileRandomAccess, SourceReadError } from "./media/file-random-access";
 import type { SourceFailed, SourceId } from "./protocol";
 import { CANCELLED, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
+// V6.3 (§12.2, P229): a short's part files.
+import type { Assembly, DurMs, PartFile, SourceSpan, Transcript } from "../gen/domain";
+import type { PartSink } from "../wasm/load-core";
+import { OpfsSink } from "./render/opfs-sink";
+// V6.3 (§12.5, P233): a short's sound, from its part files.
+import { decodeAudioRegion, type DecodedChunk, regionOf } from "./media/audio-region";
+import type { PartRead } from "./protocol";
 
 type Probed = { ok: ClipInfo } | { rejected: RejectReason };
 
@@ -334,12 +341,179 @@ async function extractSourcePcm16(
   }
 }
 
+/** A storage failure as the failure a handler throws; anything else as it was. */
+function storageFailure(thrown: unknown): unknown {
+  if (thrown instanceof OpfsError) {
+    const detail = thrown.cause instanceof Error ? thrown.cause.name : thrown.name;
+    return new WorkerFailure(thrown.kind === "quota" ? "E_STORAGE_QUOTA" : "E_STORAGE_IO", detail);
+  }
+  return thrown;
+}
+
+/**
+ * V6.3 (§11.3, D-549): `span` of `file`, widened by `handle`, copied into the
+ * short's part file `part` through the reader `routeFile` uses, in writes of
+ * at most 8 MiB. The file is complete when this answers; after any failure
+ * nothing of it stays. A source that cannot be read is a value.
+ */
+async function remuxRange(p: {
+  file: Blob;
+  span: SourceSpan;
+  handle: DurMs;
+  clipId: ClipId;
+  part: number;
+}): Promise<{ file: PartFile; bytes: Bytes } | SourceFailed> {
+  const core = await loadCore();
+  const path = paths.clipPart(p.clipId, p.part);
+  let opfs: OpfsSink;
+  try {
+    opfs = await OpfsSink.open(path);
+  } catch (thrown) {
+    throw storageFailure(thrown);
+  }
+  // The module sees a failed write as `Write`; the storage error is kept here.
+  let writeFailure: unknown;
+  const sink: PartSink = {
+    writeAt(offset, data) {
+      try {
+        opfs.writeAt(offset, data);
+      } catch (thrown) {
+        writeFailure = thrown;
+        throw thrown;
+      }
+    },
+  };
+  try {
+    const copy = core.remuxRange(fileRandomAccess(p.file), p.span, p.handle, sink);
+    await opfs.close();
+    return { file: { covers: copy.covers, starts_at: copy.starts_at, path }, bytes: copy.bytes };
+  } catch (thrown) {
+    await opfs.abort();
+    const failed = asSourceFailed(thrown);
+    if (failed !== undefined) {
+      return failed;
+    }
+    throw storageFailure(writeFailure ?? thrown);
+  }
+}
+
+/** V6.3 (D-539): the `SourceInfo` of `file`, read in place. */
+async function sourceInfo(p: { file: Blob }): Promise<{ info: SourceInfo | null } | { rejected: RejectReason } | SourceFailed> {
+  const core = await loadCore();
+  try {
+    return { info: core.sourceInfo(fileRandomAccess(p.file)) };
+  } catch (thrown) {
+    if (typeof thrown === "object" && thrown !== null && "rejected" in thrown) {
+      return thrown as { rejected: RejectReason };
+    }
+    const failed = asSourceFailed(thrown);
+    if (failed !== undefined) {
+      return failed;
+    }
+    throw thrown;
+  }
+}
+
+/** V6.3 (§11.1, P229b): a short's transcript on its own timeline. It keeps nothing. */
+async function rebaseTranscript(p: { master: Transcript; assembly: Assembly }): Promise<Transcript> {
+  return (await loadCore()).rebaseTranscript(p.master, p.assembly);
+}
+
+/**
+ * Decoded either side of a read and cut off after resampling: the
+ * resampler's filter starts and ends on silence, which would fade the read's
+ * first and last samples (P233).
+ */
+const RESAMPLE_MARGIN_MS = 20;
+
+/** One read of `partAudio`: the file opened in place, its region decoded, resampled to 48 kHz and cut. */
+async function readPartAudio(
+  core: CoreApi,
+  info: SourceInfo,
+  read: PartRead,
+  ctx: JobContext,
+): Promise<{ pcm48: Float32Array } | SourceFailed | typeof CANCELLED> {
+  let file: File;
+  try {
+    file = await (await fileHandle(read.path, { create: false })).getFile();
+  } catch (thrown) {
+    throw storageFailure(thrown);
+  }
+  const d = openInPlace(core, file);
+  if ("failed" in d) {
+    return d;
+  }
+  if ("rejected" in d) {
+    return { failed: "E_SOURCE_READ", detail: "PartFile" };
+  }
+  // The file's time 0 is the source's `startsAt` (TS §44.8).
+  const fromMs = read.fromMs - read.startsAt;
+  const toMs = read.toMs - read.startsAt;
+  const lo = Math.max(0, fromMs - RESAMPLE_MARGIN_MS);
+  const hi = toMs + RESAMPLE_MARGIN_MS;
+  const chunks: DecodedChunk[] = [];
+  try {
+    const done = await decodeAudioRegion(
+      d,
+      info,
+      lo,
+      hi,
+      (mono, atUs, rate) => {
+        chunks.push({ mono, atUs, rate });
+      },
+      () => ctx.isCancelled(),
+    );
+    if (done === CANCELLED) {
+      return CANCELLED;
+    }
+    const region = regionOf(chunks, lo, hi, info.audio_sample_rate);
+    const at48 = region.rate === 48_000 ? region.mono : core.resample(region.mono, region.rate as Hz, 48_000 as Hz);
+    const skip = (fromMs - lo) * 48;
+    return { pcm48: fit(at48.slice(skip, skip + (toMs - fromMs) * 48), (toMs - fromMs) * 48) };
+  } catch (thrown) {
+    const failed = asSourceFailed(thrown);
+    if (failed !== undefined) {
+      return failed;
+    }
+    throw thrown;
+  } finally {
+    d.free();
+  }
+}
+
+/**
+ * V6.3 (§12.5, D-513, P233): the sound of each read, a range on the source's
+ * clock of one of a short's part files, as mono 48 kHz: exactly
+ * `(toMs − fromMs) × 48` samples each, in the order asked. The caller merges
+ * the ranges of one file first (D-513). A file whose sound cannot be decoded
+ * is a value, as on the long path.
+ */
+async function partAudio(
+  p: { info: SourceInfo; reads: PartRead[] },
+  ctx: JobContext,
+): Promise<{ pcm48: Float32Array[] } | SourceFailed | typeof CANCELLED> {
+  const core = await loadCore();
+  const pcm48: Float32Array[] = [];
+  for (const read of p.reads) {
+    const one = await readPartAudio(core, p.info, read, ctx);
+    if (one === CANCELLED || "failed" in one) {
+      return one;
+    }
+    pcm48.push(one.pcm48);
+  }
+  return { pcm48 };
+}
+
 const handlers: Handlers<MediaWorkerApi> = {
   importAndProbe,
   extractAudio,
   routeFile,
   importAndRoute,
   extractSourcePcm16,
+  remuxRange,
+  sourceInfo,
+  rebaseTranscript,
+  partAudio,
 };
 
 serveWorker(handlers, { stage: "import", oneWay: [], duringPreview: [] });

@@ -21,6 +21,14 @@ function toBytes(n: number): Bytes {
   return n as Bytes;
 }
 
+/** A part file's number is a whole number from 0: it is the file's name. */
+function partNumber(n: number): number {
+  if (!Number.isSafeInteger(n) || n < 0) {
+    throw new Error("a part file's number is a whole number from 0");
+  }
+  return n;
+}
+
 /** A model file name is one path segment: it may not leave its directory. */
 function modelName(name: string): string {
   if (name === "" || name.includes("/") || name.includes("..")) {
@@ -37,6 +45,8 @@ export const paths = {
   clipProg48: (id: ClipId): string => `clips/${id}/prog48.f32`,
   /** V6.2 (D-487): the levelled voice, beside `out48.f32`, with `motion` on. */
   clipLvl48: (id: ClipId): string => `clips/${id}/lvl48.f32`,
+  /** V6.3 (§12.5): a short's part file `n` (from 0), a copy of a stretch of its source (TS §44.8). */
+  clipPart: (id: ClipId, n: number): string => `clips/${id}/parts/${partNumber(n)}.mp4`,
   exportsRoot: (): string => "exports",
   exportTmp: (id: ExportId): string => `exports/tmp/${id}.mp4`,
   exportFinal: (id: ExportId): string => `exports/${id}.mp4`,
