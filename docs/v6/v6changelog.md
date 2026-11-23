@@ -3978,3 +3978,16 @@ The self-test's planted tail clip is caught again after a correction.
 **Tests.** `offcut-text` all green, with CI's failing seed replayed locally first (since skipped). The seed file wasn't kept: it isn't in TS §5's tree, and its case is now skipped by construction.
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** Quality drills.
+
+## Entry 132 - 2026-11-24 - The url crate to 2.5.9 for RUSTSEC-2026-0592 (lockfile only)
+
+**Why.** The founder merged V6.3 (PR #20, `ae34a67`, 2026-11-23). The `main` run 45287150360 was red in one step, `cargo deny`: advisory RUSTSEC-2026-0592 (stack overflow in `Url::origin()` on nested `blob:` URLs) against `url` 2.5.8, published after the last green run (44940311077, 2026-11-21). So `e2e-media`, `deploy-web` and `deploy-api` were skipped: nothing was deployed, production stayed on V6.2.
+- `url` reaches only the server (`offcut-api`, via `reqwest`, `sqlx-core` and `lettre`). Offcut never calls `Url::origin()` on user input, but `deny.toml` treats every advisory as an error, and ignoring it was not chosen.
+
+**Change (the founder's OK, 2026-11-24: "Bump url").** `cargo update -p url --precise 2.5.9`: `Cargo.lock` only, `url` 2.5.8 -> 2.5.9 and `form_urlencoded` 1.2.2 -> 1.2.3 (its own dependency). No `Cargo.toml`, no new crate, no code change. `deny.toml` unchanged.
+
+**Tests.** `cargo test -p offcut-api` 339 / 0 / 0; `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**Next.** The founder merges again; then the `main` run, the live checks (healthz version, `cuts:!1` in the live bundle, deploy smoke), the `v6.3` tag (founder's word given, 2026-11-24: tag after the checks pass) and the closing entry (133).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** B8 finish.
