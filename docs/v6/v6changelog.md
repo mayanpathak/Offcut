@@ -3991,3 +3991,23 @@ The self-test's planted tail clip is caught again after a correction.
 **Next.** The founder merges again; then the `main` run, the live checks (healthz version, `cuts:!1` in the live bundle, deploy smoke), the `v6.3` tag (founder's word given, 2026-11-24: tag after the checks pass) and the closing entry (133).
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** B8 finish.
+
+## Entry 133 - 2026-11-24 - V6.3 closed: merged, deployed, checked, tagged (B8 finish)
+
+**Merge.** The founder merged pull request 20 as `ae34a67` (2026-11-23). Its `main` run, 45287150360, was red only in `cargo deny` (RUSTSEC-2026-0592, Entry 132), so nothing deployed. The fix went out as pull request 21, CI 45289341767 green (`ci`, `e2e-media`), and the agent merged it as `29cc97d` at the founder's word (2026-11-24: "do all the required steps from here merge").
+
+**The `main` run, 45298167036.** Green on the first attempt in every job: `ci`, `e2e-media`, `deploy-api`, `deploy-web` (headers, smoke). No lavapipe crash (known issue 11).
+
+**Live checks (2026-11-24).**
+- `/api/v1/healthz` through the site reads version `29cc97d` (`cloud_transcribe` true);
+- the live bundle's production flags read `long_video:!0, high_res:!0, ai_plan:!0, motion:!0, cuts:!1`: cuts ship off (DC-22, F-10), the four V6.2 flags stay on as the founder set them on 2026-11-14;
+- `check-headers`: ok, 7 headers value for value;
+- the deploy smoke: 1 passed.
+
+**Tag.** Annotated `v6.3` ("V6.3: Cuts and the Assembly") on `29cc97d`, pushed by the agent (founder's word, 2026-11-24: tag after the checks pass).
+
+**Plan.** §20's last line ticked; every §20 line is now ticked.
+
+**Still open (unchanged by V6.3).** Open item 35 (privacy page / DeepSeek) and items 24/27 (Groq limits), as the founder left them; known issue 11 watched (D-522); the rules path's 250/400 ms lead and trail (Entry 130) is the founder's call; text off the face is in V6.5's plan (QT5). Turning `cuts` on in production is a separate founder decision (Vercel `OFFCUT_FEATURES_ON`).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** B8 finish (overnight; pre-answers: re-run flakes / no tag on a failed check / closing PR left unmerged).
