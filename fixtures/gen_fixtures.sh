@@ -2,7 +2,8 @@
 # fixtures/gen_fixtures.sh - generated and derived fixtures (v3implementation §17, D-76, D-77, D-100, D-111)
 #
 # Builds the 25 fixtures of fixtures/manifest.json, those of manifest-long.json (V6.1's
-# long path) and manifest-v63.json (V6.3's two derived ones) into fixtures/.gen/ (git-ignored),
+# long path), manifest-v63.json (V6.3's two derived ones) and manifest-v64.json (V6.4's Opus
+# fixtures) into fixtures/.gen/ (git-ignored),
 # the PCM of the five speech fixtures, and STAMP last. Run by `pnpm fixtures`.
 # Exit codes: 2 tool version, 3 reference clip, 4 recipe failure, 5 probe mismatch.
 set -eu
@@ -13,6 +14,8 @@ MANIFEST=$ROOT/fixtures/manifest.json
 LONG_MANIFEST=$ROOT/fixtures/manifest-long.json
 # V6.3: its derived fixtures, in a manifest of their own (manifest-v63.json says why).
 V63_MANIFEST=$ROOT/fixtures/manifest-v63.json
+# V6.4: its Opus fixtures, in a manifest of their own (manifest-v64.json says why).
+V64_MANIFEST=$ROOT/fixtures/manifest-v64.json
 SCRIPT=$ROOT/fixtures/gen_fixtures.sh
 hash() { sha256sum "$1" | cut -d' ' -f1; }
 
@@ -57,14 +60,16 @@ esac
 names() { node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); for (const f of m.fixtures) if (process.argv[2]!=="pcm"||f.pcm===true) console.log(f.name);' "$MANIFEST" "${1:-all}"; }
 long_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$LONG_MANIFEST"; }
 v63_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$V63_MANIFEST"; }
-COUNT=$(($(names | wc -l | tr -d ' ') + $(long_names | wc -l | tr -d ' ') + $(v63_names | wc -l | tr -d ' ')))
-STAMP_TEXT="{ \"ffmpeg\": \"$FFMPEG_VERSION\", \"script_sha256\": \"$(hash "$SCRIPT")\", \"manifest_sha256\": \"$(hash "$MANIFEST")\", \"long_manifest_sha256\": \"$(hash "$LONG_MANIFEST")\", \"v63_manifest_sha256\": \"$(hash "$V63_MANIFEST")\", \"reference_sha256\": \"$REF_SHA\", \"generated\": $COUNT }"
+v64_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$V64_MANIFEST"; }
+COUNT=$(($(names | wc -l | tr -d ' ') + $(long_names | wc -l | tr -d ' ') + $(v63_names | wc -l | tr -d ' ') + $(v64_names | wc -l | tr -d ' ')))
+STAMP_TEXT="{ \"ffmpeg\": \"$FFMPEG_VERSION\", \"script_sha256\": \"$(hash "$SCRIPT")\", \"manifest_sha256\": \"$(hash "$MANIFEST")\", \"long_manifest_sha256\": \"$(hash "$LONG_MANIFEST")\", \"v63_manifest_sha256\": \"$(hash "$V63_MANIFEST")\", \"v64_manifest_sha256\": \"$(hash "$V64_MANIFEST")\", \"reference_sha256\": \"$REF_SHA\", \"generated\": $COUNT }"
 if [ -f "$OUT/STAMP" ] && [ "$(cat "$OUT/STAMP")" = "$STAMP_TEXT" ]; then
   complete=yes
   for n in $(names); do [ -f "$OUT/$n" ] || complete=no; done
   for n in $(names pcm); do [ -f "$OUT/$n.pcm48.f32" ] || complete=no; done
   for n in $(long_names); do [ -f "$OUT/$n" ] || complete=no; done
   for n in $(v63_names); do [ -f "$OUT/$n" ] || complete=no; done
+  for n in $(v64_names); do [ -f "$OUT/$n" ] || complete=no; done
   if [ "$complete" = yes ]; then echo "fixtures are up to date"; exit 0; fi
 fi
 
@@ -208,13 +213,45 @@ enc rej_hdr_hlg $GLOBAL $(src 640 360 30 1) $OUTF \
   -c:v libx265 -tag:v hvc1 -g 30 -pix_fmt yuv420p10le -x265-params log-level=error $AAC \
   -movflags +faststart+write_colr "$OUT/rej_hdr_hlg.mov"
 
+# Step 5d: V6.4's Opus fixtures (v6.4implementation §16.2, §7.2, A-13, A-14), in manifest-v64.json
+# so the other manifests and their tests are unchanged. No MOV: ffmpeg 9.0 refuses Opus in MOV.
+# The sound is timed by its sample count (asettb, asetpts), so every Opus packet but the last is
+# 960 samples; a `_webm_remux` file is the sound encoded into WebM, then copied into MP4 with the
+# video, which reproduces yt-dlp's structure (edit list 336, a first stts delta of 1008).
+OPUS="-c:a libopus -b:a 128k -ac 2"
+RETIME="aresample=48000,asettb=1/48000,asetpts=N"
+enc speech_60s_opus $GLOBAL -i "$OUT/speech/speech_60s_portrait.mp4" $OUTF -map 0:v -map 0:a -c:v copy \
+  -af "$RETIME" $OPUS $FS "$OUT/speech/speech_60s_opus.mp4"
+enc speech_60s_opus_webm_remux $GLOBAL -i "$OUT/speech/speech_60s_portrait.mp4" $OUTF -vn -af "$RETIME" $OPUS "$TMP/speech_opus.webm"
+enc speech_60s_opus_webm_remux $GLOBAL -i "$OUT/speech/speech_60s_portrait.mp4" -i "$TMP/speech_opus.webm" $OUTF \
+  -map 0:v -map 1:a -c copy $FS "$OUT/speech/speech_60s_opus_webm_remux.mp4"
+# TE-33's twins: one 48 kHz mono signal, room-tone-level noise with a 1 ms click every 997 ms
+# (47,856 samples, so no two clicks share a phase with a 20 ms Opus frame), under 60 s of
+# testsrc2; Opus at 96k, AAC at 128k, and the Opus again through WebM.
+CLICKS="aevalsrc=exprs=0.001*(2*random(0)-1)+0.5*lt(mod(n\,47856)\,48):s=48000:c=mono:d=60"
+enc opus_clicks $GLOBAL -f lavfi -i "$CLICKS" $OUTF -c:a pcm_f32le "$TMP/clicks.wav"
+enc opus_clicks $GLOBAL $(video 320 180 30 60) -i "$TMP/clicks.wav" $OUTF $H264 $FAST -c:a libopus -b:a 96k $FS \
+  "$OUT/speech/opus_clicks.mp4"
+enc aac_clicks $GLOBAL $(video 320 180 30 60) -i "$TMP/clicks.wav" $OUTF $H264 $FAST -c:a aac -b:a 128k -ar 48000 $FS \
+  "$OUT/speech/aac_clicks.mp4"
+enc opus_clicks_webm_remux $GLOBAL -i "$TMP/clicks.wav" $OUTF -c:a libopus -b:a 96k "$TMP/clicks_opus.webm"
+enc opus_clicks_webm_remux $GLOBAL -i "$OUT/speech/opus_clicks.mp4" -i "$TMP/clicks_opus.webm" $OUTF \
+  -map 0:v -map 1:a -c copy $FS "$OUT/speech/opus_clicks_webm_remux.mp4"
+# long_12min.mp4 with its sound in Opus: the long path's Opus case (P268).
+enc long_12min_opus $GLOBAL -i "$OUT/long_12min.mp4" $OUTF -map 0:v -map 0:a -c:v copy -af "$RETIME" $OPUS $FS \
+  "$OUT/long_12min_opus.mp4"
+# Six channels (5.1), mapping family 1: refused as AudioCodec::Other.
+enc rej_opus_surround $GLOBAL $(video 320 180 30 1) \
+  -f lavfi -i "aevalsrc=exprs=sin(440*2*PI*t)|sin(550*2*PI*t)|sin(660*2*PI*t)|0.1*sin(60*2*PI*t)|sin(770*2*PI*t)|sin(880*2*PI*t):s=48000:c=5.1:d=1" \
+  $OUTF $H264 -preset ultrafast -c:a libopus -mapping_family 1 -b:a 256k $FS "$OUT/rej_opus_surround.mp4"
+
 # Step 7: PCM of the speech fixtures, for the Rust DSP tests (Rust has no AAC decoder, D-77).
 for n in $(names pcm); do
   enc "$n.pcm48.f32" $GLOBAL -i "$OUT/$n" -map 0:a:0 -ac 1 -ar 48000 -f f32le "$OUT/$n.pcm48.f32"
 done
 rm -rf "$TMP"
 
-# Step 8: every probe field of the three manifests, as ffprobe reports it.
+# Step 8: every probe field of the four manifests, as ffprobe reports it.
 probe_check() {
 node -e '
 const { execFileSync } = require("child_process");
@@ -248,6 +285,7 @@ process.exitCode = bad.length === 0 ? 0 : 5;
 probe_check "$MANIFEST"
 probe_check "$LONG_MANIFEST"
 probe_check "$V63_MANIFEST"
+probe_check "$V64_MANIFEST"
 
 # Step 9: the stamp, last, so that an interrupted run leaves none (§17.4).
 printf '%s\n' "$STAMP_TEXT" > "$OUT/STAMP.part"

@@ -1130,6 +1130,7 @@ offcut/
 │   ├── manifest.json                  fixture name -> recipe kind, expected outcome, probe properties, tests (26 fixtures)
 │   ├── manifest-long.json             (V6.1) the four long-path fixtures, apart from manifest.json (v6.1implementation D-430)
 │   ├── manifest-v63.json              (V6.3) the two derived fixtures of v6.3implementation §16.2 (markers, 4K long-pause), apart from both other manifests (D-531)
+│   ├── manifest-v64.json              (V6.4) the Opus fixtures of v6.4implementation §16.2 (MP4 and yt-dlp-structured WebM remuxes, TE-33's click twins, the long and surround cases), apart from the other manifests
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
