@@ -15,6 +15,7 @@ Each section: the file and the functions read; the problem it solves; the idea; 
 - **Tests.** None named in these sections.
 - **V6.4.** Setup notes it; P243 uses "Fallback Path" (the browser's own decode as an independent reference for TE-33); P265 uses "Key Design Decisions" (the folder delivery, D-590).
 - **Adopted?** *The fallback as a reference*: adopted for measurement only. TE-33 compares our WebCodecs decode against an independent decode (the AAC twin, and ffmpeg), never as a product path: Offcut's decode stays exact-on-time through its own demuxer (D-563), and `audio-decode.ts` is frozen. *Streaming to a chosen file*: adopted in spirit for D-590. Ours writes each **finished** export (already one file in `exports/`, D-40) into the chosen folder, then the next export starts; we do not stream the muxer into the folder, because the export path, its checks and the one-export rule stay as they are. *Windowed audio*: not adopted; Offcut decodes regions and parts into its own PCM stores (§43, §44), which already bound memory per short.
+- **Measured (P243).** As a reference for Opus in MP4 the browser's whole-file decode is wrong in Chrome 158: `decodeAudioData` trims the pre-skip twice (312 samples early); for AAC it agrees with our decode exactly. Kept out of the product, now also for that reason.
 
 ## `render-engine/src/audio-engine.ts`: `registerAudioSource` (P242, P244)
 
@@ -31,6 +32,7 @@ Each section: the file and the functions read; the problem it solves; the idea; 
 - **Tests.** Mono to stereo, interpolation, out-of-bounds silence; windowed: insert then sample, clear, miss counter, eviction by distance from the last read, merging adjacent segments, an overlapping chunk replacing, sequential extension.
 - **V6.4.** P243 (TE-33): the question is whether Chromium's decoder drops Opus's pre-skip itself, and whether our placement should come from the decoder's timestamps or from counting samples from the edit list.
 - **Adopted?** The question is adopted, the answer is measured: TE-33 records, for the whole file, a region at 30 s and a part file, the decoder's first output timestamp and frame count against the AAC twin, and D-563/D-566 follow the measurement. Offcut keeps integer sample positions (no floating-point times), so the drift Tooscut guards against does not arise; the eviction scheme is not adopted.
+- **Measured (P243).** Counting samples from the container's time is right: with no description Chrome's decoder trims nothing and our placement matches the AAC twin within 24 samples; with an `OpusHead` it trims 312 samples at every `configure`, which a placement trusting the decoder's first timestamp would partly hide (the whole-file first timestamp moved to 0, the region's did not).
 
 ## `render-engine/src/video-frame-loader.ts`: `MediaBunnyAdapter.fromSource`, `VideoFrameLoaderManager.disposeLoader`, `disposeAll` (P244, P257, P262)
 
