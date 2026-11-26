@@ -6,7 +6,7 @@
 //! of them (P-14). `shots` (V6.5) and `memory` (V6.10) join later as optional
 //! fields with `#[serde(default)]`.
 
-use offcut_types::ShortsPlan;
+use offcut_types::{DurMs, ShortsPlan};
 // The request is built by `offcut-plan` (D-602), which may not depend on this
 // crate (TS §7), so it is defined in `offcut-types` and re-exported here (P251).
 pub use offcut_types::{SHORTS_MAX_SENTENCES, SHORTS_WANT, ShortsRequest, ShortsSentence};
@@ -24,13 +24,16 @@ pub struct ShortsResponse {
 }
 
 /// The body of `POST /shorts/allowance`: the client's SHA-256 of the source's
-/// `sourceHashPrefix`, 64 lower-case hex characters. The server keys its grant
-/// by `SHA-256(user_id ‖ prefix_hash ‖ duration_ms)` (D-599) and never stores
-/// this value as it is.
+/// `sourceHashPrefix`, 64 lower-case hex characters, and the source's
+/// duration. The server keys its grant by `SHA-256(user_id ‖ prefix_hash ‖
+/// duration_ms)` (D-599), so the allowance needs the duration to find the
+/// same key (P252, as read: D-580's struct had the hash alone), and never
+/// stores the hash as it is.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct ShortsAllowanceRequest {
     pub prefix_hash: String,
+    pub duration: DurMs,
 }
 
 /// The answer of `POST /shorts/allowance` (D-580), asked before any work: no AI.
@@ -50,7 +53,7 @@ mod tests {
         ShortDraft, ShortStyle,
     };
 
-    use offcut_types::{DurMs, SourceMs};
+    use offcut_types::SourceMs;
 
     use super::*;
 
@@ -93,7 +96,7 @@ mod tests {
         let mut v = serde_json::to_value(request()).unwrap();
         v["sentences"][0]["pitch_z"] = serde_json::json!(0.0);
         assert!(serde_json::from_value::<ShortsRequest>(v).is_err());
-        let allowance = serde_json::json!({ "prefix_hash": "ab", "duration": 3 });
+        let allowance = serde_json::json!({ "prefix_hash": "ab", "duration": 3, "size": 9 });
         assert!(serde_json::from_value::<ShortsAllowanceRequest>(allowance).is_err());
     }
 
@@ -129,6 +132,7 @@ mod tests {
 
         let ask = ShortsAllowanceRequest {
             prefix_hash: "0".repeat(64),
+            duration: DurMs::new(1_500_000),
         };
         let json = serde_json::to_string(&ask).unwrap();
         assert_eq!(

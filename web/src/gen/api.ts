@@ -206,7 +206,7 @@ export type ApiError = { code: ApiErrorCode, retry_after_secs: number | null, };
  * `payload_too_large`, `rate_limited` and `internal`. The other seven are
  * defined now so V6 adds handlers, not enum members (D-3).
  */
-export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "unsupported_media_type" | "payload_too_large" | "rate_limited" | "link_invalid" | "link_expired" | "session_expired" | "email_unavailable" | "billing_unavailable" | "transcribe_unavailable" | "plan_quota" | "plan_catalog" | "plan_unavailable" | "plan_invalid" | "internal";
+export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "unsupported_media_type" | "payload_too_large" | "rate_limited" | "link_invalid" | "link_expired" | "session_expired" | "email_unavailable" | "billing_unavailable" | "transcribe_unavailable" | "plan_quota" | "plan_catalog" | "plan_unavailable" | "plan_invalid" | "shorts_quota" | "internal";
 
 export const ANALYTICS_EVENT_DOCS = [
   { name: "landing_view", description: "That the landing page was opened, and which of our headlines it showed." },

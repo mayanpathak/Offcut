@@ -29,9 +29,11 @@ const MEDIA_TYPES: [&str; 5] = [
 /// The POST routes that read a body. Each one must refuse more than 64 kB. A new
 /// POST route fails `every_post_route_refuses_a_body_over_the_limit` until it
 /// is named here or in `IGNORE_BODY`.
-const READ_BODY: [&str; 8] = [
+const READ_BODY: [&str; 9] = [
     // V6.2 (D-460): its own limit is 64 kB, the most this test sends refused.
     "/plan",
+    // V6.4 (D-580): the Director's allowance, 1 kB.
+    "/shorts/allowance",
     "/billing/checkout",
     "/billing/webhook",
     "/auth/magic-link",
@@ -45,6 +47,16 @@ const IGNORE_BODY: [&str; 3] = ["/auth/refresh", "/auth/logout", "/account/delet
 /// DC-14: the one route that takes media, the one type it takes, and its own
 /// body limit. Every other media type still gets 415 there.
 const AUDIO_BODY: [(&str, &str, usize); 1] = [("/transcribe", "audio/ogg", 1024 * 1024)];
+/// V6.4, DC-15 as revised by AQ-4: the one JSON route whose limit is above
+/// 64 kB, and that limit. It still refuses every media type (above).
+const JSON_BODY: [(&str, usize); 1] = [("/shorts", 256 * 1024)];
+
+fn json_route(path: &str) -> Option<usize> {
+    JSON_BODY
+        .iter()
+        .find(|(route, _)| *route == path)
+        .map(|(_, limit)| *limit)
+}
 
 fn audio_route(path: &str) -> Option<(&'static str, usize)> {
     AUDIO_BODY
@@ -184,6 +196,22 @@ async fn every_post_route_refuses_a_body_over_the_limit() {
             let body: ApiError = response.json().await.unwrap();
             assert_eq!(body.code, ApiErrorCode::PayloadTooLarge, "{path}");
             assert!(limit <= 1024 * 1024, "{path}: DC-14 allows at most 1 MiB");
+        } else if let Some(limit) = json_route(&path) {
+            // DC-15: its own limit, JSON only, read from a signed-in person.
+            let beyond = format!("{{\"x\":\"{}\"}}", "a".repeat(limit));
+            let response = app
+                .client
+                .post(url)
+                .bearer_auth(&access)
+                .header("content-type", "application/json")
+                .body(beyond)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE, "{path}");
+            let body: ApiError = response.json().await.unwrap();
+            assert_eq!(body.code, ApiErrorCode::PayloadTooLarge, "{path}");
+            assert!(limit <= 256 * 1024, "{path}: DC-15 allows at most 256 kB");
         } else if READ_BODY.contains(&path.as_str()) {
             let response = app
                 .client

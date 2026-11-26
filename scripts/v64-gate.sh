@@ -115,6 +115,9 @@ ALLOW=(
   "crates/offcut-mp4/src/route.rs|^    if audio\.codec != AudioCodec::Aac \{$"  # D-562 (P244): rule 8 widened to Opus with both answers
   "web/src/workers/protocol.ts|^  routeFile\(p: \{ file: File; entry: Entry; flags: RouteFlags \}\)"  # D-562 (P244): gains optional accept (a worker reads no flag)
   "web/src/workers/protocol.ts|^  importAndRoute\(p: \{ clipId: ClipId; file: File; flags: RouteFlags \}\)"  # D-562 (P244): gains optional accept
+  "crates/offcut-api-types/src/errors.rs|^    const CODES: \[&str; 18\] = \[$"  # D-603 (P252, F-13): 18 -> 19 members, shorts_quota
+  "crates/offcut-api-types/src/errors.rs|^            ApiErrorCode::Internal => 17,$"  # D-603 (P252, F-13): internal moves to 18
+  "crates/offcut-api-types/src/errors.rs|^    fn api_error_code_has_18_snake_case_members\(\) \{$"  # D-603 (P252, F-13): the test's name, 18 -> 19
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

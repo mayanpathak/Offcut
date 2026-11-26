@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::plan::route::MAX_PLAN_BODY;
+use crate::plan::shorts_route::MAX_SHORTS_BODY;
 use crate::rate_limit::{RouteGroup, by_ip};
 use crate::state::AppState;
 use crate::transcribe::route::{AUDIO_TYPE, MAX_AUDIO_BYTES};
@@ -94,6 +95,17 @@ pub fn build(state: AppState) -> Router {
         .route(
             "/plan",
             post(plan::route::plan).layer((body(MAX_PLAN_BODY), ip(RouteGroup::PlanIp))),
+        )
+        // V6.4 (D-579, DC-15 as revised by AQ-4): the Director, JSON up to 256 kB.
+        // `ShortsUser` is checked in its handler, after the bearer.
+        .route(
+            "/shorts",
+            post(plan::shorts_route::shorts).layer(body(MAX_SHORTS_BODY)),
+        )
+        // V6.4 (D-580): the long videos left; `ShortsAllowance` in its handler.
+        .route(
+            "/shorts/allowance",
+            post(plan::shorts_route::allowance).layer(body(KB)),
         )
         // These two are limited per user in their handlers.
         .route(

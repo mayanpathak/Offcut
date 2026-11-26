@@ -51,6 +51,11 @@ pub enum RouteGroup {
     PlanIp,
     /// V6.2: `POST /plan`, per user, checked in its handler after the bearer (assumption).
     PlanUser,
+    /// V6.4 (D-579): `POST /shorts`, per user, checked in its handler after the bearer.
+    ShortsUser,
+    /// V6.4 (D-580): `POST /shorts/allowance`, per user, in its handler (the gate asks it
+    /// once a source; assumption).
+    ShortsAllowance,
 }
 
 /// `capacity` requests per `window`.
@@ -89,6 +94,8 @@ impl RouteGroup {
             Self::TranscribeWindowUser => per(120, DAY),
             Self::TranscribeWindowIp => per(200, HOUR),
             Self::PlanIp | Self::PlanUser => per(10, MINUTE),
+            Self::ShortsUser => per(6, MINUTE),
+            Self::ShortsAllowance => per(30, MINUTE),
         }
     }
 }

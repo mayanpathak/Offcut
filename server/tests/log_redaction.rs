@@ -9,6 +9,8 @@
 //! test, as a log subscriber is process-wide.
 
 mod common;
+#[path = "common/shorts.rs"]
+mod shorts_common;
 
 use std::io::Write;
 use std::sync::atomic::Ordering;
@@ -310,6 +312,34 @@ async fn no_flow_writes_a_secret_or_a_person_to_the_log() {
     }
     assert!(app.plan.received.lock().unwrap()[0].1.contains(plan_word));
 
+    // V6.4 (D-579, P-14): the Director. A sentence of the request, the model's
+    // text (a title and a why), a parse error that quotes it, and the source's
+    // hash never reach the log; its line holds counts.
+    let shorts_sentence = "markershortssentence";
+    let shorts_title = "markershortstitle";
+    let shorts_field = "markershortsfield";
+    let shorts_source = "ab".repeat(32);
+    markers.push(("a sentence of a shorts request", shorts_sentence.to_owned()));
+    markers.push(("a short's title", shorts_title.to_owned()));
+    markers.push((
+        "the model's text in a shorts parse error",
+        shorts_field.to_owned(),
+    ));
+    markers.push(("the source's hash", shorts_source.clone()));
+    let shorts_answer = shorts_common::answer(1).replace("The claim and its proof", shorts_title);
+    app.plan
+        .answers
+        .lock()
+        .unwrap()
+        .extend([Ok(format!("{{\"{shorts_field}\": [")), Ok(shorts_answer)]);
+    let mut shorts_request = shorts_common::request();
+    shorts_request.sentences[1].text = format!("And {shorts_sentence} here.");
+    let response =
+        shorts_common::post_shorts(&app, Some(&access), Some(&shorts_source), &shorts_request)
+            .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(response.text().await.unwrap().contains(shorts_title));
+
     // Deleting the account.
     app.billing.fail.store(false, Ordering::SeqCst);
     let request = app.client.post(url("/account/delete")).bearer_auth(&access);
@@ -341,6 +371,11 @@ async fn no_flow_writes_a_secret_or_a_person_to_the_log() {
     assert!(
         text.contains("\"input_tokens\":10930"),
         "two calls' tokens: {text}"
+    );
+    // V6.4: the Director's lines are there, with counts.
+    assert!(
+        text.contains("/api/v1/shorts") && text.contains("\"shorts_skipped\":0"),
+        "{text}"
     );
     assert_eq!(
         text.matches("ai spend passed 80% of the monthly cap")

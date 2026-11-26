@@ -678,6 +678,9 @@ offcut/
 │   │   │   ├── parse.rs               (V6.2) the model's answer to an EditPlan, item by item; the server sets format, catalog, source
 │   │   │   ├── route.rs               POST /plan
 │   │   │   ├── shorts.rs              POST /shorts
+│   │   │   ├── shorts_route.rs        (V6.4) POST /shorts and /shorts/allowance: checks before the provider, X-Offcut-Source, the 70 s deadline and one retry, counts-only log (D-579, D-580)
+│   │   │   ├── shorts_quota.rs        (V6.4) long videos a month as ai_shorts_grants rows, D-599's keyed hash, the grant under the person's row lock (D-580, D-599)
+│   │   │   ├── shorts_parse.rs        (V6.4) the model's answer to a ShortsPlan, short by short; the server sets format and source
 │   │   │   ├── chat.rs                POST /chat-edit
 │   │   │   ├── quota.rs               ai_usage, grants, in-memory anonymous bucket
 │   │   │   └── spend.rs               [ONLY] AI_MONTHLY_CAP_USD and ai_spend
@@ -696,6 +699,7 @@ offcut/
 │   └── tests/
 │       ├── common/mod.rs              test app, fake Mailer, fake BillingProvider
 │       ├── common/plan.rs             (V6.2) the plan tests' person, Creator, request and month's counts
+│       ├── common/shorts.rs           (V6.4) the Director's tests' request, answer, calls and grants (#[path])
 │       ├── auth_flow.rs
 │       ├── entitlement_rules.rs
 │       ├── usage_receipts.rs

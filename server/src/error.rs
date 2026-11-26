@@ -36,6 +36,8 @@ pub enum AppError {
     PlanTimeout,
     /// The model's answer did not read as a plan after one retry.
     PlanInvalid,
+    /// V6.4 (D-603): the month's long videos are used up (429).
+    ShortsQuota,
     Db(sqlx::Error),
     Internal,
 }
@@ -95,6 +97,11 @@ impl IntoResponse for AppError {
                 None,
             ),
             Self::PlanInvalid => (StatusCode::BAD_GATEWAY, ApiErrorCode::PlanInvalid, None),
+            Self::ShortsQuota => (
+                StatusCode::TOO_MANY_REQUESTS,
+                ApiErrorCode::ShortsQuota,
+                None,
+            ),
             Self::Db(error) => {
                 // The kind only. The error's own text can hold values from the query.
                 tracing::error!(kind = db_error_kind(&error), "database error");
@@ -236,6 +243,18 @@ mod tests {
                 serde_json::json!({ "code": code, "retry_after_secs": null })
             );
         }
+    }
+
+    /// V6.4 (D-603): the Director's quota, beside the plan's.
+    #[tokio::test]
+    async fn the_shorts_quota_maps_to_429_shorts_quota() {
+        let (got, retry_after, body) = parts(AppError::ShortsQuota).await;
+        assert_eq!(got.as_u16(), 429);
+        assert_eq!(retry_after, None);
+        assert_eq!(
+            body,
+            serde_json::json!({ "code": "shorts_quota", "retry_after_secs": null })
+        );
     }
 
     #[tokio::test]

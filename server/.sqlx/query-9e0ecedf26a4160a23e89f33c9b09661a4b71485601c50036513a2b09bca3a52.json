@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_shorts_grants (user_id, month, prefix_hash) VALUES ($1, $2, $3)\n         ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9e0ecedf26a4160a23e89f33c9b09661a4b71485601c50036513a2b09bca3a52"
+}

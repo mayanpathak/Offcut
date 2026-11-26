@@ -26,6 +26,11 @@ pub const SCHEMA_LEAD: &str = "Answer with one JSON object that matches this JSO
 const TEMPERATURE: f32 = 0.2;
 /// Far above any plan TE-15 read (at most 1,591 output tokens).
 const MAX_TOKENS: u32 = 8_000;
+/// V6.4 (D-579): a Director call's limit, inside the route's 70 s deadline.
+pub const SHORTS_UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60);
+/// V6.4: a Director call's output, thinking included (F-8: thinking on). Ten
+/// shorts are about 2,000 tokens; the rest is room for the thinking.
+const SHORTS_MAX_TOKENS: u32 = 32_000;
 
 pub struct DeepseekProvider {
     client: reqwest::Client,
@@ -67,7 +72,8 @@ pub fn system_message(request: &ProviderRequest) -> String {
 struct Body<'a> {
     model: &'a str,
     messages: [Message<'a>; 2],
-    /// Always off (D-500): with it on, Flash took 35 s and Pro 145 s.
+    /// Off for `/plan` (D-500: with it on, Flash took 35 s and Pro 145 s); on
+    /// for `/shorts` (V6.4, F-8).
     thinking: Kind,
     response_format: Kind,
     temperature: f32,
@@ -102,6 +108,31 @@ impl PlanProvider for DeepseekProvider {
         &self,
         request: ProviderRequest,
     ) -> Result<ProviderOutput, PlanProviderError> {
+        self.send(request, Call::Plan).await
+    }
+
+    /// V6.4 (F-8, D-579): thinking on, `SHORTS_UPSTREAM_TIMEOUT`, `SHORTS_MAX_TOKENS`.
+    async fn complete_shorts(
+        &self,
+        request: ProviderRequest,
+    ) -> Result<ProviderOutput, PlanProviderError> {
+        self.send(request, Call::Shorts).await
+    }
+}
+
+/// Which route a call is for: how it is made.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Call {
+    Plan,
+    Shorts,
+}
+
+impl DeepseekProvider {
+    async fn send(
+        &self,
+        request: ProviderRequest,
+        call: Call,
+    ) -> Result<ProviderOutput, PlanProviderError> {
         let system = system_message(&request);
         let body = Body {
             model: &self.model,
@@ -115,12 +146,22 @@ impl PlanProvider for DeepseekProvider {
                     content: &request.user,
                 },
             ],
-            thinking: Kind { kind: "disabled" },
+            thinking: Kind {
+                kind: if call == Call::Shorts {
+                    "enabled"
+                } else {
+                    "disabled"
+                },
+            },
             response_format: Kind {
                 kind: "json_object",
             },
             temperature: TEMPERATURE,
-            max_tokens: MAX_TOKENS,
+            max_tokens: if call == Call::Shorts {
+                SHORTS_MAX_TOKENS
+            } else {
+                MAX_TOKENS
+            },
         };
         let timed_out = |error: reqwest::Error| {
             if error.is_timeout() {
@@ -130,14 +171,16 @@ impl PlanProvider for DeepseekProvider {
                 failed("network", 0)
             }
         };
-        let response = self
+        let mut builder = self
             .client
             .post(&self.url)
             .bearer_auth(&self.key)
-            .json(&body)
-            .send()
-            .await
-            .map_err(timed_out)?;
+            .json(&body);
+        if call == Call::Shorts {
+            // Replaces the client's `/plan` timeout for this request alone.
+            builder = builder.timeout(SHORTS_UPSTREAM_TIMEOUT);
+        }
+        let response = builder.send().await.map_err(timed_out)?;
         let status = response.status().as_u16();
         if !response.status().is_success() {
             // 429 is never retried (D-459); 402 is an empty balance. The body is dropped unread.
