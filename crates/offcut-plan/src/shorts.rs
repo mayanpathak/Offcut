@@ -288,7 +288,7 @@ fn spans_of(
 }
 
 /// The words of `ranges`, in play order.
-fn words_of<'t>(ranges: &[SentenceRange], t: &'t Transcript) -> Vec<&'t Word> {
+pub(crate) fn words_of<'t>(ranges: &[SentenceRange], t: &'t Transcript) -> Vec<&'t Word> {
     let mut out = Vec::new();
     for r in ranges {
         let (Some(first), Some(last)) = (
@@ -313,17 +313,18 @@ fn words_of<'t>(ranges: &[SentenceRange], t: &'t Transcript) -> Vec<&'t Word> {
 
 /// S-6b's words: lower case, letters and digits only, fillers left out (D-597).
 pub(crate) fn normalised(words: &[&Word]) -> BTreeSet<String> {
-    words
-        .iter()
-        .map(|w| {
-            w.text
-                .chars()
-                .filter(|c| c.is_alphanumeric())
-                .flat_map(char::to_lowercase)
-                .collect::<String>()
-        })
-        .filter(|w| !w.is_empty() && !FILLERS.contains(&w.as_str()))
-        .collect()
+    words.iter().filter_map(|w| normal_word(&w.text)).collect()
+}
+
+/// One word as S-6b compares it; `None` for a filler or a word of no letter
+/// or digit.
+pub(crate) fn normal_word(text: &str) -> Option<String> {
+    let word: String = text
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect();
+    (!word.is_empty() && !FILLERS.contains(&word.as_str())).then_some(word)
 }
 
 /// True when the Jaccard similarity of `a` and `b` is at least `permille`
@@ -370,7 +371,7 @@ fn title_of(title: Label, said: &[&Word]) -> Label {
 
 /// The short's first words, at most `SHORT_TITLE_MAX_CHARS`, cut at a word
 /// (a first word longer than that is cut at the limit).
-fn first_words(said: &[&Word]) -> String {
+pub(crate) fn first_words(said: &[&Word]) -> String {
     let mut out = String::new();
     for word in said.iter().flat_map(|w| w.text.split_whitespace()) {
         let len = out.chars().count() + usize::from(!out.is_empty()) + word.chars().count();

@@ -4292,3 +4292,29 @@ The self-test's planted tail clip is caught again after a correction.
 **Open:** S-7 checks the title only; `why` is not V-4-checked (no rule names it; a replacement text would be user copy, which Rust does not hold). For B4 to settle if wanted.
 
 **Found, not fixed:** none.
+
+## Entry 144 - 2026-11-27 - P250: shorts_from_rules
+
+**What changed.** The offline list of shorts (D-576, TS §45.6, plan §8.4): deterministic, honest, never empty while speech can make a short.
+- **`offcut-plan/src/shorts_rules.rs` (new): `shorts_from_rules(t, events, energy, profile, cfg) -> ShortsPlan`** (§6's signature) and **`rules_top_up(...)`**, the same call as `validate_shorts`' S-10 closure (the wiring P249 left open: a caller passes `rules_top_up(t, events, energy, profile, cfg)`).
+  - Candidates: runs of consecutive whole sentences (no joins, no reorder) whose part span lasts **25-75 s** (`RULES_RUN_MIN`, `RULES_RUN_MAX`) and that hold at least `cfg.min_words`. Score: +1 for each of `ListReveal`, `NumberReveal`, `FromTo` held wholly inside the run, plus the run's mean `energy_z` (one per sentence; missing or not finite is 0).
+  - Greedy by score, then earlier start, then earlier end; a run is skipped when it shares over 20% of the shorter's time with a chosen run (S-6) or its normalised words have Jaccard ≥ 0.6 with one (S-6b, D-597, the same `normal_word` as `validate_shorts`); at most **5** (`RULES_MAX_SHORTS`).
+  - Title: the run's first words, at most 60 characters, cut at a word (spoken: V-4 holds). `why` = `RULES_WHY` ("Picked without AI"). `source = Rules`. One `Body` part.
+  - ***As read (P250):*** D-576 names no style: `Listicle` when a list is inside, `Explainer` for a number or a from-to, otherwise `Story`. When no run lasts 25-75 s, the runs `validate_shorts` accepts (15-90 s) are listed instead, so a 20 s talk still gives one short; a talk with no speech gives none.
+- **TE-36 (`experiments.md`): first version over the line, fixed, now a pass.** Asking `part_span` for every sentence cost 3.3-3.5 s release and 36-39 s debug, because each call runs `heard_words` (V6.3, frozen), which sorts and scans the whole 45-minute profile. The fix stays in `shorts_rules.rs`:
+  - runs are listed and ranked by the recogniser's times (the estimate: word start less `PART_LEAD`, end plus `PART_TAIL`; 0 and the source's end at the two ends), from `min + 320 ms`, since an exact span is at most `PART_LEAD + PART_TAIL` shorter;
+  - S-6b on interned word ids, then a safe S-6 bound on the estimate (it skips only runs over the line whatever the exact edges, 1 s slack each edge);
+  - `part_span` is asked once per sentence, lazily, only for runs that pass; each run is kept by its exact span (duration and S-6).
+  - **Reading (D1, synthetic 9,000 words, 1,187 sentences, 45:00): 286-406 ms debug, 31-38 ms release**; `detect` 160 ms debug, 12 ms release. **No per-window fallback needed** (Q5, N1 pre-flight: "build it if over 2 s"; it is not over, and `detect` is not the cost). The timing test was a temporary `zz_te36.rs`, deleted.
+- `shorts.rs`: `normal_word` (one word as S-6b compares it); `words_of`, `first_words` made `pub(crate)` for the rules. `lib.rs` re-exports the new names.
+
+**Proof.** `tests/shorts_rules.rs` (new, 6 cases).
+- **`long_12min.mp4`'s fake transcript** (the reference clip's Groq answer, its 127 words within 60 s, in nine loops at `n × 79.517 s + 0.960 s`, as `long-windows.ts`; 1,143 words): at most 5 shorts, **no two sharing ≥ 60% of their words**, titles spoken and ≤ 60 characters, every short kept by `validate_shorts`.
+- **Planted list, number and from-to** (the detector's own sentences from `rules_table.rs`, found by `detect` with a neutral `Prosody`): the number and from-to run first (`Explainer`), the list next (`Listicle`). *As measured:* a second run holding the number and from-to ranks before the list, sharing 19.6% of its time with the first (S-6 allows 20%).
+- Ties go to the earlier start (flat energy, shorts in start order, all `Story`); loud sentences 30-45 come first; the same input twice gives the same plan; the 20 s talk; the top-up of an empty model plan gives 3 shorts, all `Rules`.
+
+**Counts.** `offcut-plan` 163 test cases in all (+6). `cargo test -p offcut-plan` green; `cargo clippy -p offcut-plan --all-targets -D warnings` clean. No real call. No Tooscut (the prompt names none). **Batch.** N1; pre-answers used: Q5 (the fallback; not needed).
+
+**Open:** the rules list on the founder's real videos (P253's CP 2 package shows it beside the AI's).
+
+**Found, not fixed:** `heard_words` (V6.3, frozen) sorts the whole profile on each call; `part_span` inherits that (2.4 ms release a call on 45 minutes). It only matters where many spans are asked for, which the rules producer now avoids.
