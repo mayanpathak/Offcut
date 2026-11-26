@@ -12,6 +12,9 @@ pub mod part_edges;
 pub mod prompt;
 pub mod resolve;
 pub mod shorts;
+#[cfg(feature = "prompt")]
+pub mod shorts_prompt;
+pub mod shorts_request;
 pub mod shorts_rules;
 pub mod timemap;
 pub mod validate;
@@ -25,6 +28,7 @@ pub use from_rules::from_rules;
 pub use from_rules::{backfill_rules_cuts, from_rules_cuts};
 pub use part_edges::part_span;
 pub use shorts::{SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts};
+pub use shorts_request::{sentence_energy, shorts_request_of};
 pub use shorts_rules::{
     RULES_MAX_SHORTS, RULES_RUN_MAX, RULES_RUN_MIN, RULES_WHY, rules_top_up, shorts_from_rules,
 };

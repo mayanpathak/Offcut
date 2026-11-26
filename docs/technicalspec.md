@@ -455,6 +455,7 @@ offcut/
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
+│   │   │   ├── shorts_request.rs      (V6.4) shorts_request_of, sentence_energy: the one builder of POST /shorts' body (D-572, D-602)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
 │   │   │   ├── chat_prompt.rs         (V6.9) the chat prompt and schema (feature "prompt")
 │   │   │   └── from_rules.rs          DetectedEvent[] -> EditPlan, the rules producer; (V6.3) from_rules_cuts (D-518), backfill_rules_cuts (D-535)
@@ -476,6 +477,7 @@ offcut/
 │   │       ├── shorts.rs              one case per rule S-1 to S-10
 │   │       ├── shorts_prompt_snapshot.rs
 │   │       ├── shorts_rules.rs
+│   │       ├── shorts_request.rs      (V6.4) the request builder on a fixture; the size proof at 256 kB (2,000 sentences / 11,250 words; 1,000 / 9,000 of 9 characters), bytes per sentence printed (D-574)
 │   │       ├── plan_ops.rs            each op: apply, refuse, undo
 │   │       ├── chat_prompt_snapshot.rs
 │   │       ├── validate_rules_plans.rs  no rules plan of fixtures/labeled/ loses an item (D-165)
@@ -589,6 +591,7 @@ offcut/
 │   │       ├── usage.rs
 │   │       ├── transcribe.rs          (cloud transcription) TranscribeResponse, CloudWord, HealthResponse
 │   │       ├── plan.rs                (V6.2) PlanRequest, PlanWord, PlanResponse (v6.2implementation §7.1)
+│   │       ├── shorts.rs              (V6.4) ShortsResponse, ShortsAllowanceRequest, ShortsAllowanceResponse; re-exports offcut-types' ShortsRequest, ShortsSentence, SHORTS_WANT, SHORTS_MAX_SENTENCES (D-573; defined there for offcut-plan, TS §7); not yet in api.ts (P254)
 │   │       ├── analytics.rs           [ONLY] analytics allowlist: event names and prop types
 │   │       └── errors.rs              ApiError, ApiErrorCode
 │   ├── offcut-wasm-core/

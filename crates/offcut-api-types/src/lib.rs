@@ -6,6 +6,7 @@ pub mod auth;
 pub mod billing;
 pub mod errors;
 pub mod plan;
+pub mod shorts;
 pub mod transcribe;
 pub mod usage;
 
@@ -15,6 +16,7 @@ pub use auth::*;
 pub use billing::*;
 pub use errors::*;
 pub use plan::*;
+pub use shorts::*;
 pub use transcribe::*;
 pub use usage::*;
 

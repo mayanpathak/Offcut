@@ -10,7 +10,7 @@ use ts_rs::TS;
 use crate::assembly::{Assembly, PartRole};
 use crate::ids::SentenceIdx;
 use crate::plan::{Label, PlanSource};
-use crate::units::{Bytes, DurMs, Px};
+use crate::units::{Bytes, DurMs, Px, SourceMs};
 
 /// The shorts plan's wire format (TS §45.1).
 pub const SHORTS_FORMAT: u16 = 1;
@@ -211,4 +211,40 @@ pub enum DropShortReason {
 pub struct DroppedShort {
     pub index: u32,
     pub reason: DropShortReason,
+}
+
+// ── The request of `POST /shorts` (D-573, D-602) ────────────────────────────
+// Built by `offcut-plan::shorts_request_of` and re-exported by
+// `offcut-api-types::shorts`: `offcut-plan` may not depend on the API crate
+// (TS §7), so the request is defined here (P251, as read).
+
+/// How many shorts the request asks for (D-573; the prompt asks for 5-10).
+pub const SHORTS_WANT: u8 = 8;
+/// The route's most sentences (D-579, §10.1): 45 minutes of short sentences.
+pub const SHORTS_MAX_SENTENCES: usize = 2_000;
+
+/// One sentence of the master transcript, with how it was said (D-572).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct ShortsSentence {
+    /// Its words' text as transcribed, joined with single spaces.
+    pub text: String,
+    /// Its first word's start, in source time.
+    pub start: SourceMs,
+    /// Its last word's end, in source time.
+    pub end: SourceMs,
+    /// Its mean level against the source's sentences, in standard deviations, to 2 decimals.
+    pub energy_z: f32,
+    /// The silence since the previous sentence's last word (0 for the first).
+    pub pause_before: DurMs,
+}
+
+/// The body of `POST /shorts`: one long source's sentences, in order; a
+/// sentence's index is its place in `sentences`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct ShortsRequest {
+    pub duration: DurMs,
+    pub sentences: Vec<ShortsSentence>,
+    pub want: u8,
 }

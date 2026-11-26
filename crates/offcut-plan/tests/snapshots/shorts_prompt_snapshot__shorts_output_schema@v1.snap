@@ -1,0 +1,83 @@
+---
+source: crates/offcut-plan/tests/shorts_prompt_snapshot.rs
+assertion_line: 36
+expression: shorts_output_schema()
+---
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "shorts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "parts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "end": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "role": {
+                  "enum": [
+                    "hook",
+                    "setup",
+                    "body",
+                    "payoff",
+                    "cta"
+                  ]
+                },
+                "start": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "role"
+              ],
+              "type": "object"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          },
+          "style": {
+            "enum": [
+              "hook",
+              "story",
+              "listicle",
+              "explainer",
+              "quote",
+              "reaction",
+              "trivia"
+            ]
+          },
+          "title": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "style",
+          "why",
+          "parts"
+        ],
+        "type": "object"
+      },
+      "maxItems": 10,
+      "type": "array"
+    }
+  },
+  "required": [
+    "shorts"
+  ],
+  "title": "Shorts",
+  "type": "object"
+}
