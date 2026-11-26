@@ -460,6 +460,7 @@ offcut/
 │   │   │   └── from_rules.rs          DetectedEvent[] -> EditPlan, the rules producer; (V6.3) from_rules_cuts (D-518), backfill_rules_cuts (D-535)
 │   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP, quiet over the fade (P236a), word cuts into the pause beside them (P239a); the only caller of from_segments (v6.3implementation §8, D-511)
 │   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
+│   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── validate.rs            one case per rule
@@ -469,6 +470,7 @@ offcut/
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)
 │   │       ├── timemap_build.rs       (V6.3) §8's cases: grid, drift, kept words, filler, restore, NoQuietJoin, TooShort, the from_segments grep
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
+│   │       ├── part_edges.rs          (V6.4) the reference clip's and the pause fixture's sound with Groq's times shifted -100..+100 ms (starts) and -90..+130 ms (ends): no edge in a sounding word, spans in their gaps, rebase_transcript holds the ranges' words; the edge rules on synthetic sound
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
 │   │       ├── shorts.rs              one case per rule S-1 to S-10
 │   │       ├── shorts_prompt_snapshot.rs

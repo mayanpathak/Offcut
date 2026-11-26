@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod config;
 pub mod from_rules;
 pub mod heard;
+pub mod part_edges;
 #[cfg(feature = "prompt")]
 pub mod prompt;
 pub mod resolve;
@@ -20,6 +21,7 @@ pub use catalog::{AnchorRule, CATALOG_VERSION, ItemSpec, ParamSpec, ParamTy, Pro
 pub use config::PlanConfig;
 pub use from_rules::from_rules;
 pub use from_rules::{backfill_rules_cuts, from_rules_cuts};
+pub use part_edges::part_span;
 pub use validate::{
     DropReason, Dropped, PlanRejected, RejectReason, ValidExtras, ValidItem, ValidPlan, validate,
 };

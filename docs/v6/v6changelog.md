@@ -4214,3 +4214,54 @@ The self-test's planted tail clip is caught again after a correction.
 **Tooscut** (`render-engine/src/clip-operations.ts` `findOverlappingClips`, `canPlaceClip`; re-read). The overlap is strict (`a.start < b.end && b.start < a.end`), so touching clips do not overlap; placing skips the clip being updated. **Adopted** as the half-open `SentenceRange`: ranges `3..5` and `5..8` share no sentence. S-5 and S-6 use exactly this in P249, with a touching case in their tests. Not adopted: the per-track grouping and the cross-transition exceptions (Offcut's parts have no tracks, and joins never overlap).
 
 **Counts.** `offcut-types` +8 (lib 104, `shorts_types` 7); `offcut-plan` +1 (trybuild `ui`, 1 run, 2 files). The Rust workspace total is at the batch end. Vitest 887 (no web logic changed). No real call. **Batch.** B3; pre-answers used: Q1 (C-1, `Label::new`), Q3 (C-3 dropped), Q10 (a count literal would stop: none moved), Q11 (`from_validated` + the caller test). **Push 1's CI** is read in the next entry. **Open:** none. **Found, not fixed:** TS §5's `offcut-plan/tests` already lists `shorts.rs`, `shorts_prompt_snapshot.rs` and `shorts_rules.rs` (P249-P251's files, rows written ahead).
+
+## Entry 142 - 2026-11-27 - P248: part edges by the sound
+
+**What changed.** A sentence range becomes a source span whose edges lie in the quiet between words, from a whole-source `SilenceProfile` (D-571, §9).
+- **`offcut-plan/src/part_edges.rs` (new): `part_span(range, t, profile) -> Option<SourceSpan>`.** The signature is §6's.
+  - **Heard edges.** V6.3's `heard_words` (reused, not copied) finds, by the sound, the edges of the part's first and last words and of the neighbours (`prev`, `next`). It reads the transcript **3 s either side** of the part with the whole profile, so a 45-minute transcript is not re-read per part. A pause is assigned within 600 ms, so the slice gives the whole transcript's edges; an inline test holds this for every 1-, 2- and 4-sentence range of a 400-word source with recogniser times off by ±120 ms.
+  - **A gap of 60 ms or more:** the quietest 10 ms window of `W`. A start is at most `PART_LEAD` before the first word and `CLEAR` (30 ms, half of `CUT_XFADE`) clear of it; an end is at most `PART_TAIL` after the last word and `CLEAR` clear of it. Ties go to the window farther from the part's word.
+  - **The one tight-gap rule (under 60 ms, or touching):** the quietest window around the boundary, so both parts meeting there cut at the same point. With even sound, the boundary itself.
+  - **The source's first and last sentences** clamp to 0 and to the profile's length (at most 9 ms over the source; P249's `validate_shorts` holds `cfg.source_duration`).
+- ***As read (P248), under D-571:***
+  - **(a) Where the recogniser's words overlap or touch, "tight" is also judged on the recogniser's own times, and the quiet is looked for ±130 ms around the recogniser's boundary (A-7's largest error), never past either word's far end.** The case: the reference clip's "result." and "If" overlap by 200 ms in Groq's answer, while the voice dips for 40 ms at 49.385 s. And when an end overruns into the next pause, `heard.rs` (V6.3, unchanged) gives that pause to the wrong boundary. The centred look is Tooscut's centred window, as the study adopted it.
+  - **(b) The test's "sounding" line is the product's own join line, `quiet_db`** (30 dB under the speech, at least 6 dB over the room; −47.1 dB on the reference clip), on the edge's 10 ms window and the one inside it. The plan's "floor + 12 dB" (−54 dB) flags the decay of a word that ends cleanly into a breath at every shift pattern, Groq's own times included (0:30.0).
+- **D-594: not needed (P241: 0 of 144 sentences over 25 s, 0%).** P253 reads the founder's real videos before this is final (`experiments.md`).
+- `heard.rs` and `rebase.rs` are unchanged, and so are their tests. `lib.rs`: `pub mod part_edges`, `pub use part_edges::part_span`.
+
+**Proof.** `tests/part_edges.rs` (new, 7 cases) and the inline case.
+- **Real sound:**
+  - the reference clip with its real Groq answer (Groq's invented "Thank you." after the 60 s left out, as P241 did);
+  - the pause fixture, whose words are the same answer's at its pieces' times (partial words clamped to their pieces);
+  - 16 shift patterns: Groq's own times, the four corners of −100..+100 ms (starts) and −90..+130 ms (ends), an alternating one, and 10 seeded draws (a small LCG; no new dependency);
+  - every sentence alone, in pairs and whole: no edge sounds above the line, every edge lies between the neighbouring words' middles, and the first and last sentences clamp;
+  - **the property:** assemblies of every 2nd and 3rd sentence (at most `MAX_DIRECTOR_PARTS` parts, in order and reversed) give `rebase_transcript` exactly the ranges' words.
+  - **512 spans** checked on the reference clip, **160** on the pause fixture. **With Groq's own times, zero faults on both.**
+- **Pinned, as measured (the founder's B3 answer, "pin the 2 cases"):**
+  - Reference clip **0:30.0**: "back." into a 350 ms breath (−40 dB), then 80 ms of silence before "And". With the recogniser about 100 ms off, an edge lands in the breath or within 15 ms of "And"'s onset, at most **7.05 dB** over the line (bound 7.1 dB, edges within 29.99-30.47 s), in patterns 1-7, 9-12.
+  - Reference clip **0:49.4**: with "If" said early (patterns 1 and 7), the cut is in the 40 ms dip, but `rebase_transcript` (V6.3, by the recogniser's middles) files "If" under the previous part. Exactly the word "If" is allowed to be lost, nothing else.
+  - **48** pinned faults met on the reference clip. On the pause fixture, **40** are excluded as the fixture's own cuts inside words (0 s, 5.0 s, within 150 ms).
+  - **Any other fault fails.**
+- **Synthetic rules (5 cases):**
+  - a 40 ms gap: both parts cut at its quietest window;
+  - touching words: their boundary;
+  - a 600 ms pause: start and end at the quietest windows of `W`, and ties to the far side;
+  - clamps to 0 and to the end;
+  - ranges outside or empty give `None`;
+  - late recogniser times: the heard edges are the voice's.
+- `cargo test -p offcut-plan -p offcut-text` green; `cargo clippy -p offcut-plan --all-targets -D warnings` clean.
+
+**Tooscut** (`audio-engine/src/transition.rs`, the centred window, re-read; `effects/noise_gate.rs` `process`). **Adopted:** the centred window, as the search around a tight boundary (±130 ms, a symmetric reach either side of where the recogniser puts it). Offcut's join cross-fade stays `CUT_XFADE`, and `CLEAR` is half of it, as the transition's half-length either side of the cut. **Not adopted:** the gate's peak envelope with fast attack and slow release. Offcut already has the 10 ms RMS `SilenceProfile` and `heard.rs`' heard edges, the measure D-571 names.
+
+**Batch end (B3).**
+- `cargo test --workspace` (`.env` loaded): **1,379 passed**, 0 failed, 5 ignored (1,363 + 16: P247 +8, P248 +8).
+- Vitest **887** (53 files).
+- Keyed `pnpm build:e2e`, then `pnpm e2e` **59 passed** (no flake).
+- The two-build suite in P246 (Entry 140). The gate: ok.
+- **Push 1's CI** (run 45887530734, `fa9e829`): `changes` pass; `ci` **pass** (26m44s, no known issue 11); `e2e-media` **pass** (22m46s); `deploy-api` and `deploy-web` skipped (a pull request); run conclusion **success**.
+
+**Counts.** `offcut-plan` +8 (`part_edges` 7, inline 1). No real call. **Batch.** B3; pre-answers used: the P248 answer (pin the 2 cases); D-594 noted. **Open:**
+- the two pinned cases, for CP 2's real videos (N1): a breath-aware edge, and `rebase_transcript` on heard times (V6.3's file: a declared change if taken);
+- `part_span`'s end may be up to 9 ms past the source (P249 clamps).
+
+**Found, not fixed:** `heard.rs` gives a pause to the wrong boundary when a recogniser's end overruns into the next word's following pause (V6.3 behaviour, frozen).
