@@ -125,11 +125,18 @@ impl<R: RandomAccess> Demuxer<R> {
             .and_then(|track| track.entry.config.as_deref())
     }
 
-    /// The `AudioSpecificConfig`.
+    /// The `AudioSpecificConfig`. `None` for Opus, which is decoded with no
+    /// description (V6.4, D-563): its `dOps` is in `audio_opus_config`.
     pub fn audio_decoder_description(&self) -> Option<&[u8]> {
         self.audio
             .as_ref()
             .and_then(|track| track.entry.config.as_deref())
+    }
+
+    /// V6.4 (D-561): the audio track's `dOps`, when the track is `Opus` and
+    /// its `dOps` is well formed (whether V6.4 decodes it or not).
+    pub fn audio_opus_config(&self) -> Option<crate::opus::OpusConfig> {
+        self.audio.as_ref().and_then(|track| track.entry.opus)
     }
 
     pub fn video_sample_count(&self) -> u32 {
@@ -443,7 +450,9 @@ fn read_track_up_to<R: RandomAccess>(
     if let Some(elst) = boxes::descend(r, trak, &[*b"edts", *b"elst"])? {
         raw.elst = tables::read_elst(r, &elst)?;
     }
-    let table = tables::resolve_up_to(&raw, max_samples)?;
+    let mut table = tables::resolve_up_to(&raw, max_samples)?;
+    // V6.4 (D-564): an Opus track with no edit list starts at minus its pre-skip.
+    crate::opus::place_without_edit_list(&mut table, &entry, !raw.elst.is_empty());
     Ok(Track {
         entry,
         tkhd,
@@ -557,7 +566,9 @@ fn read_track<R: RandomAccess>(
     if let Some(elst) = boxes::descend(r, trak, &[*b"edts", *b"elst"])? {
         raw.elst = tables::read_elst(r, &elst)?;
     }
-    let table = tables::resolve(&raw)?;
+    let mut table = tables::resolve(&raw)?;
+    // V6.4 (D-564): an Opus track with no edit list starts at minus its pre-skip.
+    crate::opus::place_without_edit_list(&mut table, &entry, !raw.elst.is_empty());
     Ok(Track {
         entry,
         tkhd,

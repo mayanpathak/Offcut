@@ -353,6 +353,7 @@ offcut/
 │   │   │   ├── validate.rs            [ONLY] validate_probe(): PS §9.4 limits -> RejectReason
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
+│   │   │   ├── opus.rs                (V6.4) dOps (OpusConfig), and an Opus track's start with no edit list (v6.4implementation D-561, D-563, D-564)
 │   │   │   ├── remux.rs               [ONLY] (V6.3) remux_range: a source's range copied without re-encoding, moov first (§44.8, D-512, D-549)
 │   │   │   └── remux_boxes.rs         (V6.3) a part file's moov: the source's stsd and matrix, rebuilt tables, the edit
 │   │   └── tests/
@@ -362,6 +363,7 @@ offcut/
 │   │       ├── route_probe.rs         (V6.1) every rule of route_probe from both pages; flags off equals validate_probe
 │   │       ├── short_clip_info.rs     (V6.3) a short's ClipInfo: the assembly's duration, the rest from the source (D-539)
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
+│   │       ├── demux_opus.rs          (V6.4) Opus in MP4: codec string, dOps, placement with edit list 312, 336 (yt-dlp) and none; no description; family 1 refused
 │   │       ├── mux_reorder.rs         real B-frames through the muxer, read by ffprobe and ffmpeg (v5implementation D-212)
 │   │       └── remux.rs               (V6.3) H.264 ranges: B-frames, rotation, between keyframes, start and end, stsd byte for byte, no udta, batches, one read at a time
 │   ├── offcut-text/
