@@ -8,6 +8,7 @@
 // `OFFCUT_FEATURES_OFF=cloud_transcribe` removes the cloud card and path. The
 // V6.x flags default off, so a merge ships them dark (BP §8A.0 step 5).
 // V6.2 adds `ai_plan` and `motion` (v6.2implementation D-443).
+// V6.4 adds `opus_audio` (v6.4implementation D-562, F-2), off by default.
 
 export type FeatureFlags = {
   /** The transcription card in the drop zone, and the cloud path of `run-pipeline.ts`. */
@@ -22,6 +23,8 @@ export type FeatureFlags = {
   readonly motion: boolean;
   /** V6.3: cuts in the pipeline: the rules' and the model's cuts on a cut map (v6.3implementation §2.3, DC-21). */
   readonly cuts: boolean;
+  /** V6.4: an MP4 with Opus sound routes like AAC where the browser can decode it (v6.4implementation D-562, DC-23). */
+  readonly opus_audio: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -34,6 +37,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   ai_plan: false,
   motion: false,
   cuts: false,
+  opus_audio: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -77,6 +81,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     ai_plan: value("ai_plan"),
     motion: value("motion"),
     cuts: value("cuts"),
+    opus_audio: value("opus_audio"),
   };
 }
 

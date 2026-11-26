@@ -111,7 +111,11 @@ ADDITIVE=(
   web/src/persistence/db.ts web/src/persistence/schema.ts web/src/config/features.ts
 )
 # Each entry: "<file>|<extended regex matched against the removed line, without its leading ->"  # D-n
-ALLOW=()
+ALLOW=(
+  "crates/offcut-mp4/src/route.rs|^    if audio\.codec != AudioCodec::Aac \{$"  # D-562 (P244): rule 8 widened to Opus with both answers
+  "web/src/workers/protocol.ts|^  routeFile\(p: \{ file: File; entry: Entry; flags: RouteFlags \}\)"  # D-562 (P244): gains optional accept (a worker reads no flag)
+  "web/src/workers/protocol.ts|^  importAndRoute\(p: \{ clipId: ClipId; file: File; flags: RouteFlags \}\)"  # D-562 (P244): gains optional accept
+)
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do
     [ -z "$line" ] && continue

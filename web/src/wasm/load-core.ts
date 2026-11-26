@@ -46,6 +46,8 @@ import initCore, {
 // V6.3 (§12.2, P229): additive entries.
 import { assemble_cuts, concat_parts, remux_range, silence_profile, source_info } from "./pkg/core/offcut_core";
 import { rebase_transcript } from "./pkg/core/offcut_core";
+// V6.4 (D-562, P244): the routing entry with the Opus answer.
+import { route_probe_with } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -189,6 +191,19 @@ export type CoreApi = {
    * `offcut-text` out of it.
    */
   rebaseTranscript(master: Transcript, assembly: Assembly): Transcript;
+  /**
+   * V6.4 (D-562, DC-23): `route_probe_with`: `routeProbe` with the browser's
+   * answer for an Opus track (D-567) and the build's acceptance of Opus
+   * (`FEATURES.opus_audio`). With `accept.opus` false it is `routeProbe`.
+   */
+  routeProbeWith(
+    probe: ProbeInfo,
+    detail: VideoDetail,
+    answers: { video: boolean; opus: boolean },
+    entry: Entry,
+    flags: RouteFlags,
+    accept: { opus: boolean },
+  ): Routed;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -335,6 +350,8 @@ const api: CoreApi = {
   remuxRange: (reader, span, handle, sink) => remux_range(reader, span, handle, sink) as PartCopy,
   sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
+  routeProbeWith: (probe, detail, answers, entry, flags, accept) =>
+    route_probe_with(probe, detail, answers.video, answers.opus, entry, flags, accept.opus) as Routed,
 };
 
 /**

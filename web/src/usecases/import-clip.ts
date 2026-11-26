@@ -180,6 +180,8 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
         clipId,
         file,
         flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: false },
+        // V6.4 (D-562): the build's acceptance of Opus; the worker reads no flag.
+        accept: { opus: FEATURES.opus_audio },
       });
     } else {
       probed = await pool.media.importAndProbe({ clipId, file });

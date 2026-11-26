@@ -86,9 +86,14 @@ export interface MediaWorkerApi {
   /** Both arrays are transferred. */
   extractAudio(p: { clipId: ClipId }): Promise<{ pcm48: Float32Array; pcm16: Float32Array }>;
   /** V6.1 (§6.4): which path a dropped file takes, read in place; nothing is copied. */
-  routeFile(p: { file: File; entry: Entry; flags: RouteFlags }): Promise<Routed | SourceFailed>;
+  routeFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed>;
   /** V6.1 (D-427): `importAndProbe` for the clip page with `high_res` on: copy, then `route_probe`. */
-  importAndRoute(p: { clipId: ClipId; file: File; flags: RouteFlags }): Promise<{ ok: ClipInfo } | { rejected: RouteReject }>;
+  importAndRoute(p: {
+    clipId: ClipId;
+    file: File;
+    flags: RouteFlags;
+    accept?: AudioAccept;
+  }): Promise<{ ok: ClipInfo } | { rejected: RouteReject }>;
   /**
    * V6.1 (§7.2): the source's sound as `sources/<id>/pcm16.f32`, from `fromSeconds` on. Progress is
    * `{ stage: "import", done, total }` in milliseconds of sound; `done` is flushed to disk.
@@ -447,3 +452,10 @@ export type CaptionMirror = { text: string; colors: string[] };
 export type VideoMirror = { src: { x: number; y: number; w: number; h: number }; crop: { x: number; y: number; w: number; h: number } };
 
 export type StageTiming = { stage: PipelineStage; durationMs: DurMs };
+
+/**
+ * V6.4 (D-562, DC-23, P244): the audio a build accepts beyond AAC, which the
+ * page gives the media worker's routing calls (`FEATURES.opus_audio`: a
+ * worker reads no feature flag). Absent is `{ opus: false }`.
+ */
+export type AudioAccept = { opus: boolean };

@@ -6,6 +6,10 @@
 //! `ProbeInfo` (HDR and the HEVC string, which `ProbeInfo` cannot hold without
 //! changing V5's literals) and refuses with a `RouteReject` (`REJECT_HDR` is
 //! not a `RejectReason`, whose list V5's tests pin). See `offcut-types/src/source.rs`.
+//!
+//! V6.4 (D-562, DC-23): `route_probe_with` adds the browser's answer for an
+//! Opus track and the build's acceptance (`opus_audio`); `route_probe` is it
+//! with Opus refused, so every V6.1 caller and test is unchanged.
 
 use offcut_types::limits::{INPUT_FPS_TOLERANCE, MAX_CLIP_DURATION, MAX_INPUT_FPS, MAX_LONG_SIDE};
 use offcut_types::{
@@ -118,6 +122,49 @@ pub fn route_probe(
     entry: Entry,
     flags: RouteFlags,
 ) -> Result<Route, RouteReject> {
+    route_probe_with(
+        p,
+        detail,
+        DecodeAnswers {
+            video: decode_supported,
+            opus: false,
+        },
+        entry,
+        flags,
+        AudioAccept { opus: false },
+    )
+}
+
+/// V6.4 (D-562): the browser's answers for one file. `video` is what
+/// `route_probe` calls `decode_supported`; `opus` is `AudioDecoder`'s answer
+/// for the file's Opus track (D-567), `false` for any other track.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DecodeAnswers {
+    pub video: bool,
+    pub opus: bool,
+}
+
+/// V6.4 (D-562): the audio the build accepts beyond AAC; `opus` is
+/// `FEATURES.opus_audio` (off by default).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AudioAccept {
+    pub opus: bool,
+}
+
+/// V6.4 (D-562): `route_probe` with the Opus answer and the build's
+/// acceptance. Rule 8 reads "the first audio track is AAC, or it is Opus and
+/// both `accept.opus` and `answers.opus` hold"; every other rule, and their
+/// order, is `route_probe`'s. Rule 1 (`validate_probe`, `high_res` off) still
+/// refuses Opus.
+pub fn route_probe_with(
+    p: &ProbeInfo,
+    detail: &VideoDetail,
+    answers: DecodeAnswers,
+    entry: Entry,
+    flags: RouteFlags,
+    accept: AudioAccept,
+) -> Result<Route, RouteReject> {
+    let decode_supported = answers.video;
     // The long page does not exist with its flag off; a call from it is a clip's.
     let entry = if flags.long_video { entry } else { Entry::Clip };
     // 1: exact V5.
@@ -151,7 +198,9 @@ pub fn route_probe(
         return reject(RejectReason::NoAudio);
     };
     // 8: the first audio track's codec.
-    if audio.codec != AudioCodec::Aac {
+    // V6.4 (D-562): Opus only with the build's acceptance and the browser's answer.
+    let opus = audio.codec == AudioCodec::Opus && accept.opus && answers.opus;
+    if audio.codec != AudioCodec::Aac && !opus {
         return reject(RejectReason::AudioCodec);
     }
     // 9: the size as shown, after the rotation.

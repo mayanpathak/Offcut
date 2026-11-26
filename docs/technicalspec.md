@@ -349,7 +349,7 @@ offcut/
 │   │   │   ├── hevc.rs                (V6.1) hvcC and the HEVC codec string (v6.1implementation D-396)
 │   │   │   ├── decoder_config.rs      (V6.3, P233a) video_decoder_config(): the decoder's configuration, avcC or an HEVC track's hvcC
 │   │   │   ├── colr.rs                (V6.1) the colour box; is_hdr from nclx or nclc (D-397)
-│   │   │   ├── route.rs               (V6.1) route_probe(): which path a file takes (§43.1, D-395); re-exported by validate.rs
+│   │   │   ├── route.rs               (V6.1) route_probe(): which path a file takes (§43.1, D-395); re-exported by validate.rs; (V6.4) route_probe_with: the browser's Opus answer and the build's acceptance (D-562)
 │   │   │   ├── validate.rs            [ONLY] validate_probe(): PS §9.4 limits -> RejectReason
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
@@ -361,6 +361,7 @@ offcut/
 │   │       ├── probe_rejections.rs
 │   │       ├── mux_roundtrip.rs
 │   │       ├── route_probe.rs         (V6.1) every rule of route_probe from both pages; flags off equals validate_probe
+│   │       ├── route_opus.rs          (V6.4) route_probe_with: Opus only with opus_audio and the browser's answer; rule 1 still refuses it; closed, it is route_probe on every fixture (D-562, DC-23)
 │   │       ├── short_clip_info.rs     (V6.3) a short's ClipInfo: the assembly's duration, the rest from the source (D-539)
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
 │   │       ├── demux_opus.rs          (V6.4) Opus in MP4: codec string, dOps, placement with edit list 312, 336 (yt-dlp) and none; no description; family 1 refused
@@ -588,7 +589,7 @@ offcut/
 │   │   └── src/
 │   │       ├── lib.rs                 panic hook, init
 │   │       ├── media_api.rs           open_demuxer, probe_and_validate, resample; the DemuxerHandle probe and audio-sample methods, validate (v2implementation D-53)
-│   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399)
+│   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
 │   │       ├── text_api.rs            normalize_transcript
 │   │       ├── audio_api.rs           run_chain, measure_prosody
 │   │       └── hash_api.rs            Sha256Stream
@@ -4735,6 +4736,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-20 | V6.3 (founder's F-8 A, 2026-11-18) | **Prompt and schema v3, with cuts.** A plan request that carries `cuts: true` (the build's `cuts` flag on) gets prompt v3, whose output schema has the cuts; without it, prompt v2 exactly as V6.2, which is production's while `cuts` is off. `@v3` snapshots are new | The `@v1` and `@v2` prompt and schema snapshots; V6.2's requests and answers | `catalog_snapshot.rs` (`@v3`), `cuts_applied.spec.ts`' v3 case |
 | DC-21 | V6.3, flag `cuts` (v1.6; founder's F-1 of 2026-11-14, recorded 2026-11-18) | **The rules plan cuts, conservatively.** With `cuts` on and no AI plan (off, signed out, offline, quota spent), `from_rules_cuts` proposes `Lead` (keep 250 ms), `Trail` (keep 400 ms) and `Gap` for every pause of 1,200 ms or more (keep 600 ms as built, the founder's CP 2b answer; was 400 ms); never `Words`. They are validated by V-7, listed in review and restorable like any cut. PS §8 principle 7, §9.2.1, §6's rule-only row, §36's cut row, INV-5's header and §39.1's row were rewritten for it (v6.3implementation D-518, §21.1) | `cuts` off: nothing is cut without an AI plan, exactly V6.2. `from_rules` (no cuts) and every proof that calls it; `validate` (no duration) still drops every cut | `rules_cuts.rs`, `validate_cuts.rs`, `cuts_applied.spec.ts`; `validate_rules_plans.rs`, `plan_from_rules.rs` unchanged |
 | DC-22 | V6.3, flag `cuts` (founder's F-10 A, 2026-11-18; v6.3implementation D-534, §14.3) | **The two-path proof with cuts on.** `flags-identity.spec.ts` changes in two prompts only. **P235:** case 2 runs its flags-on clip through the dev hook `startWithoutCuts()` (one added line, `{ cutsOff: true }`), so it still proves Enhance's defaults alone; `startAsV5()` also turns the whole cuts path off, so case 1 is unchanged. **P238:** a case 3 with the flags' defaults and cuts on: the export has `ceil(out_duration x 30 / 1000)` frames and fewer than flags-off's; every cut restored (`restoreAllCuts()`, one review change) gives the identity map, and the export's audio packets and frame count equal flags-off's. Only the map, the audio and the frames are compared: on the cuts path the captions come from the heard transcript, so the pixels and the cache key may differ. **P239a (founder's CP 4 answer):** `high-res.spec.ts`' 4K export case and `enhance-panel.spec.ts` take their flags-on clip through `startWithoutCuts()` the same way (one line each), as they test the clip's full timeline | Case 1 exactly (records, cache key, audio, frames, PSNR); case 2's assertions; every assertion of the two P239a cases; `timeline-preserved.spec.ts` | `flags-identity.spec.ts` (three cases), `high-res.spec.ts`, `enhance-panel.spec.ts` |
+| DC-23 | V6.4, flag `opus_audio` (founder's F-2 A, 2026-11-26; v6.4implementation D-562, D-567, D-568, AQ-1) | **Opus accepted at the route.** With `opus_audio` on, an MP4 whose first audio track is Opus (`dOps` family 0, one or two channels) routes like AAC on both pages where the browser's `AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels })` says yes (`route_probe_with`, rule 8 widened; the page gives the worker the build's acceptance); "no" is `REJECT_AUDIO_CODEC`. Decoded with no description (TE-33). **`REJECT_AUDIO_CODEC`'s words are unchanged in V6.4** on both builds (AQ-1): they change, statically, in the release that turns `opus_audio` on. F-4 A: `REJECT_CONTAINER`'s and `REJECT_VIDEO_CODEC`'s actions gain one static line, "Save or export it as MP4 with H.264 video." | `validate_probe` (rule 1: with `high_res` off Opus stays refused), `route_probe` and every V6.1 caller, `rej_mp3_audio.mp4`, `probe_rejections.rs`, every rejection and its words on both builds; with the flag off every Opus file is refused as before | `route_opus.rs`; `opus-audio.spec.ts` (P245, P246); `rejections.spec.ts` unchanged and green on both builds |
 
 **(V6.2, as built: D-473, D-440, D-485.)**
 - **DC-8's V6.2 part:** `composite::video_of` accepts `Image` commands after the video; a list without one takes the old path unchanged.

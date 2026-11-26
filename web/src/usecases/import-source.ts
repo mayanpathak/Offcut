@@ -96,7 +96,8 @@ export async function dropSource(file: File): Promise<DropOutcome> {
   let routed: Awaited<ReturnType<typeof pool.media.routeFile>>;
   try {
     hash = await clipsRepo.hashPrefix(file);
-    routed = await pool.media.routeFile({ file, entry: "long", flags: flags() });
+    // V6.4 (D-562): the build's acceptance of Opus; the worker reads no flag.
+    routed = await pool.media.routeFile({ file, entry: "long", flags: flags(), accept: { opus: FEATURES.opus_audio } });
   } catch (error) {
     const failure = error instanceof WorkerCallError ? error.failure : undefined;
     useSourceStore.getState().patch({ failure: { code: failure?.code ?? "E_SOURCE_READ" } });

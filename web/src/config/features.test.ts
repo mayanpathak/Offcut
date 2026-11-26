@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -21,6 +21,7 @@ describe("feature flags", () => {
       ai_plan: false,
       motion: false,
       cuts: false,
+      opus_audio: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -29,6 +30,7 @@ describe("feature flags", () => {
       ai_plan: false,
       motion: false,
       cuts: false,
+      opus_audio: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -41,6 +43,7 @@ describe("feature flags", () => {
       ai_plan: true,
       motion: true,
       cuts: false,
+      opus_audio: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -58,8 +61,25 @@ describe("feature flags", () => {
       ai_plan: true,
       motion: true,
       cuts: true,
+      opus_audio: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
+  });
+
+  // V6.4 (D-562, F-2): `opus_audio` joins, off; `build:e2e:flags` names it with the V6.3 flags.
+  it("V6.4: opus_audio is a name a build can turn on, alone or with the others", () => {
+    expect(DEFAULTS.opus_audio).toBe(false);
+    expect(featureFlags("opus_audio", undefined)).toEqual({ ...DEFAULTS, opus_audio: true });
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio", undefined)).toEqual({
+      cloud_transcribe: true,
+      long_video: true,
+      high_res: true,
+      ai_plan: true,
+      motion: true,
+      cuts: true,
+      opus_audio: true,
+    });
+    expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {
