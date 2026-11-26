@@ -4136,3 +4136,43 @@ The self-test's planted tail clip is caught again after a correction.
 **Tooscut** (`workers/audio-render.worker.ts` `SOURCE_PADDING`, `getNeededSourceRegions`). Decoding a margin before the needed point is adopted as D-565 says, as it already was for AAC (V6.1's `AAC_PREROLL_MS`): Tooscut pads every needed source region by 0.1 s on both sides; Offcut pads only before it (100 ms, which covers Opus's 80 ms), since nothing primes a decoder at a region's end, and the samples before the region are dropped by position, never by the decoder's timestamps (TE-33).
 
 **Counts.** `offcut-mp4` 158 → **163** (+5); Rust workspace 1,358 → **1,363**; Vitest 883 → **887** (53 files; the full run is the batch end's); media-flags cases: **+3** (`opus-audio.spec.ts`). `cargo clippy -p offcut-mp4 --all-targets` clean; `tsc` (app and e2e) and ESLint on the changed files clean. No real call, no spend. **Batch.** B2; pre-answers used: Q2 ((a): no description, so no pre-skip or edit-list change in parts), Q3 (the two-build run as named), Q4. **Open:** C-1 to C-3 (Entry 135, for B3). **Found, not fixed:** none.
+
+## Entry 140 - 2026-11-27 - P246: Opus end to end, CP 1
+
+**What changed.** The tester's kind of file works in the real product, and the founder heard it (CP 1). Push 1.
+- **`web/tests-e2e/opus-audio.spec.ts` completed per §14.3** (5 new cases; the P245 three unchanged):
+  - **On `dist-flags/`:** the AAC twin `speech_60s_portrait.mp4`, then `speech_60s_opus.mp4` (ffmpeg's structure) and `speech_60s_opus_webm_remux.mp4` (yt-dlp's), each processed through `openClipSignedIn` (Creator), exported, and checked against **the 11 checks** (`expectAllChecks`) at its map's `out_duration`. Check 8's reference is the source's kept spans, joined by `referenceOf`, as in `cuts_applied.spec.ts`: the flags build applies the rules' cuts.
+  - **Lip-sync:** each Opus export's sound against the AAC twin's export, at the same recording times. Windows of 3 s centred at 10-50 s are found in each export through its own map, kept whole by both. They are cross-correlated sample by sample (±20 ms, parabolic peak); each must be within 5 ms, and at least 3 windows are compared.
+  - **Surround refused:** `rej_opus_surround.mp4` gives `REJECT_AUDIO_CODEC` with the copy's words.
+  - **On `dist/` (flag off):** `speech_60s_opus.mp4` gives `REJECT_AUDIO_CODEC`, with **today's words held as literals** (AQ-1). The case opens `http://localhost:4173` (playwright.config's `PREVIEW_URL`) from the `media-flags` project. It is skipped against a deployment.
+- No product code changed; no protected proof touched. `rejections.spec.ts` and `export-creator.spec.ts` are unchanged.
+
+**Proof.**
+- **Two-build suite** (keyed `pnpm build:e2e && pnpm build:e2e:flags`, then `opus-audio.spec.ts rejections.spec.ts` on each; Chrome 158.0.8127.88):
+  - `media` (dist): `rejections.spec.ts` **17 passed, 1 skipped** (its own `test.fixme`, 4:4:4, D-78).
+  - `media-flags`: **22 passed, 1 skipped**: `opus-audio.spec.ts` 8/8, `rejections.spec.ts` 12 + the fixme, and `media-setup`'s 2.
+  - **Lip-sync readings:** ffmpeg's structure **0.00 ms** at 10, 30, 40 and 50 s; yt-dlp's **−0.50 ms** at each (TE-33's 24 samples); r 1.00. The 20 s window is skipped: a rules cut lies in it. yt-dlp's export plays 59,234 ms in 2 kept spans; check 8 reads 1.8 ms and 1.0 ms.
+- `pnpm --filter web exec vitest run` (full): **887 passed** (53 files). `cargo test -p offcut-mp4 -p offcut-wasm-core`: **174 passed** (163 + 11). `tsc -p tests-e2e` and ESLint on the spec clean.
+
+**CP 1 (D-556 format).** The package is `~/v6.4-review/cp1/` (`CP1-facts.md`, the export, `verify.txt`).
+- **The run.** The tester's file (`Nomis Solutions Vignette [rXl5yfBDzr4].mp4`, read in place) ran on the local real stack:
+  - the flags build behind the 4175 proxy, and the local API with real Groq;
+  - the AI plan off: no DeepSeek, and no sentence text left the device;
+  - the local Free account, so the export is 720×1280 with the watermark.
+- **Facts:**
+  - **Verifier 11/11.**
+  - **Audio offset against `ffmpeg -i <source> -vn -ac 1 -ar 48000`, cross-correlated over 9 windows at source 10-50 s: median −0.02 ms, worst −0.12 ms.**
+  - **Loudness −14.1 LUFS**, LRA 6.9 LU, true peak −1.4 dBTP.
+  - The rules cut the silent 7.2 s lead (digital silence until 7.4 s) and an 8.4 s trail, so the export is 48.767 s.
+  - Ready 3.5 s after the drop; the export took 14.5 s (D1).
+- **The founder's answers:**
+  - 0:21, lips in sync: **yes**.
+  - 0:28-0:40, voice clean: **yes**.
+  - 0:00-0:01, first captions match the speech: **no; note it for QT**. About 10 words are timed inside the first second, the first six most likely Groq's words for the silent intro.
+  - 0:48, a lone "." caption on the end card: **yes, small; note it for QT**.
+- **No `P246a`.**
+- **Real calls:** **2 Groq transcriptions** (free tier, $0; each 200 in under 1 s, `whisper-large-v3-turbo`, 111 words). The first run's driver did not press "Export it" on the Free account's "last free export this month" dialog; the founder allowed the second call. No DeepSeek.
+
+**Push 1** to `v6.4-build` (`0b85979`..this commit). Its CI is read and recorded in Entry 141. No early merge (F-3 B).
+
+**Counts.** Rust workspace **1,363** (unchanged); `offcut-mp4` 163; `offcut-wasm-core` 11; Vitest **887**; media-flags cases **+5** (`opus-audio.spec.ts` 8). **Batch.** B3; pre-answers used: Q4 (one Groq call; Q12, a second), Q5 (push), Q6 (stop if off by more than 5 ms: not needed), Q7 (the two-build suite as named), Q9 (`REJECT_CONTAINER` kept). **Open:** QT notes, the opening captions over a silent intro and a punctuation-only caption. **Found, not fixed:** those two (caption text and timing, not Opus).

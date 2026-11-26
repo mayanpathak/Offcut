@@ -8,14 +8,30 @@
 // a 1 ms click every 47,856 samples at 48 kHz; each click is found by a
 // matched filter on its 1 ms. Project `media-flags`, on a development
 // machine (no @no-gpu case).
+//
+// P246 (§14.3): end to end on the flags build. The AAC twin
+// (`speech_60s_portrait.mp4`), then both Opus structures (ffmpeg's and
+// yt-dlp's), each dropped, processed, exported and put through the 11 checks
+// against its own kept spans; lip-sync: each Opus export's sound against the
+// AAC twin's export at the same recording times (through each clip's map),
+// cross-correlated, within 5 ms. `rej_opus_surround.mp4` is refused here;
+// on `dist/` (the flag off) `speech_60s_opus.mp4` is refused with
+// `REJECT_AUDIO_CODEC`'s words of today (AQ-1).
 
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { messages } from "../src/copy/messages";
+import type { RejectReason, TimeMap } from "../src/gen/domain";
+import { exportTo, keptSpans, outDurationMs, programAt, referenceOf, timeMapOf } from "./helpers/cuts";
 import { installFakeApi } from "./helpers/fake-api";
-import { genFixture } from "./helpers/fixtures";
+import { dropClip, expectAllChecks, genFixture, patient, rejectCodeOf, routeAssets, verifyMp4 } from "./helpers/fixtures";
+import { openClipSignedIn } from "./helpers/long-windows";
 
 const OPUS_WEBM = genFixture("speech/opus_clicks_webm_remux.mp4");
 const OPUS_FFMPEG = genFixture("speech/opus_clicks.mp4");
@@ -194,4 +210,172 @@ test.describe("Opus beyond import (P245)", () => {
     expect(aac.samples).toBe(Math.round(aac.durationMs * 16));
     expect(Math.abs(opus.levelP95 - aac.levelP95), `${String(opus.levelP95)} vs ${String(aac.levelP95)} dBFS`).toBeLessThanOrEqual(1);
   });
+});
+
+// --- P246: end to end -----------------------------------------------------------
+
+const AAC_TWIN = genFixture("speech/speech_60s_portrait.mp4");
+const OPUS_60 = genFixture("speech/speech_60s_opus.mp4");
+const OPUS_60_WEBM = genFixture("speech/speech_60s_opus_webm_remux.mp4");
+const SURROUND = genFixture("rej_opus_surround.mp4");
+/** `dist/` (the flag off), served beside `dist-flags/` by playwright.config.ts (its PREVIEW_URL). */
+const DIST_URL = "http://localhost:4173";
+/** The plan's lip-sync line (§14.3). */
+const SYNC_LINE_MS = 5;
+/** How far either way the lip-sync search looks: 20 ms at 48 kHz. */
+const SYNC_REACH = 960;
+/** Each lip-sync window: 3 s of the recording, inside a kept span of both maps. */
+const SYNC_WINDOW_MS = 3_000;
+/** The recording times whose windows are compared, where both maps keep them whole. */
+const SYNC_CENTRES_MS = [10_000, 20_000, 30_000, 40_000, 50_000];
+/** At least this many windows are compared. */
+const SYNC_WINDOWS_MIN = 3;
+/** `REJECT_AUDIO_CODEC`'s words today (AQ-1: they change in the release that turns `opus_audio` on). */
+const AUDIO_CODEC_TODAY = {
+  title: "This audio format is not supported",
+  body: "Offcut reads AAC audio, and this file uses another format.",
+  action: "Export the clip with AAC audio, then drop it again.",
+};
+
+type Exported = { file: string; map: TimeMap };
+
+/** The export's sound, mono at 48 kHz, as ffmpeg decodes it. */
+function exportPcm(file: string): Float32Array {
+  const out = execFileSync("ffmpeg", ["-v", "error", "-nostdin", "-i", file, "-map", "0:a:0", "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], {
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return new Float32Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength - (out.byteLength % 4)));
+}
+
+/**
+ * Where `theirs` (from sample `at`) lies against `ours` (from sample `from`),
+ * over `n` samples: the lag of the highest normalised correlation, with a
+ * parabola's fraction, in samples; and that correlation.
+ */
+function lagOf(ours: Float32Array, from: number, theirs: Float32Array, at: number, n: number): { lag: number; fit: number } {
+  let oo = 0;
+  for (let i = 0; i < n; i += 1) {
+    oo += (ours[from + i] ?? 0) ** 2;
+  }
+  const scores: number[] = [];
+  for (let lag = -SYNC_REACH; lag <= SYNC_REACH; lag += 1) {
+    let ot = 0;
+    let tt = 0;
+    for (let i = 0; i < n; i += 1) {
+      const t = theirs[at + lag + i] ?? 0;
+      ot += (ours[from + i] ?? 0) * t;
+      tt += t * t;
+    }
+    scores.push(oo > 0 && tt > 0 ? ot / Math.sqrt(oo * tt) : 0);
+  }
+  const best = scores.indexOf(Math.max(...scores));
+  const [before, peak, after] = [scores[best - 1], scores[best] ?? 0, scores[best + 1]];
+  let fraction = 0;
+  if (before !== undefined && after !== undefined && before - 2 * peak + after < 0) {
+    fraction = (before - after) / (2 * (before - 2 * peak + after));
+  }
+  return { lag: best - SYNC_REACH + fraction, fit: peak };
+}
+
+/** Each compared window's offset of `theirs` against the AAC twin's export, in ms, at the same recording times. */
+function lipSync(twin: Exported, theirs: Exported): { centre: number; ms: number; fit: number }[] {
+  const ours = exportPcm(twin.file);
+  const other = exportPcm(theirs.file);
+  const found: { centre: number; ms: number; fit: number }[] = [];
+  for (const centre of SYNC_CENTRES_MS) {
+    const [start, end] = [centre - SYNC_WINDOW_MS / 2, centre + SYNC_WINDOW_MS / 2];
+    const whole = (map: TimeMap): number | null => {
+      const [a, b] = [programAt(map, start), programAt(map, end - 1)];
+      return a !== null && b !== null && b - a === SYNC_WINDOW_MS - 1 ? a : null;
+    };
+    const [a, b] = [whole(twin.map), whole(theirs.map)];
+    if (a === null || b === null) {
+      continue;
+    }
+    const { lag, fit } = lagOf(ours, Math.round(a * 48), other, Math.round(b * 48), SYNC_WINDOW_MS * 48);
+    found.push({ centre, ms: lag / 48, fit });
+  }
+  return found;
+}
+
+/** The page shows `code`'s refusal with `words`. */
+async function expectRefusedWith(page: Page, code: RejectReason, words: { title: string; body: string; action: string }): Promise<void> {
+  const panel = page.getByTestId("clip-rejected");
+  await expect(panel).toBeVisible({ timeout: 60_000 });
+  expect(await rejectCodeOf(page)).toBe(code);
+  await expect(panel.getByRole("heading")).toHaveText(words.title);
+  await expect(panel).toContainText(words.body);
+  await expect(panel).toContainText(words.action);
+}
+
+test.describe("Opus end to end (P246)", () => {
+  test.describe.configure({ mode: "serial" });
+
+  const scratch = mkdtempSync(path.join(tmpdir(), "offcut-opus-"));
+  const exported = new Map<string, Exported>();
+  test.afterAll(() => {
+    rmSync(scratch, { recursive: true, force: true });
+  });
+
+  /** `fixture` processed on the flags build, exported, and put through the 11 checks against its kept spans. */
+  async function exportChecked(page: Page, fixture: string): Promise<Exported> {
+    await openClipSignedIn(page, fixture, { plan: "creator" });
+    const map = await timeMapOf(page);
+    const name = path.basename(fixture, ".mp4");
+    const file = path.join(scratch, `${name}.mp4`);
+    await exportTo(page, file);
+    const reference = path.join(scratch, `${name}-reference.mp4`);
+    referenceOf(fixture, keptSpans(map), reference);
+    const verdict = verifyMp4(file, "creator", outDurationMs(map), reference);
+    const sync = verdict.output.match(/INFO 8: window at [^\n]*/g) ?? [];
+    process.stdout.write(`      ${name}: ${String(outDurationMs(map))} ms out, ${String(keptSpans(map).length)} kept span(s); ${sync.join("; ")}\n`);
+    expectAllChecks(verdict);
+    return { file, map };
+  }
+
+  test("the AAC twin: ready, exported, the 11 checks", async ({ page }) => {
+    test.setTimeout(patient(600_000));
+    exported.set("aac", await exportChecked(page, AAC_TWIN));
+  });
+
+  for (const [label, fixture] of [
+    ["ffmpeg's structure", OPUS_60],
+    ["yt-dlp's structure", OPUS_60_WEBM],
+  ] as const) {
+    test(`Opus, ${label}: ready, exported, the 11 checks, and in sync with the AAC twin's export within 5 ms`, async ({ page }) => {
+      test.setTimeout(patient(600_000));
+      const twin = exported.get("aac");
+      if (twin === undefined) {
+        throw new Error("the AAC twin's export is missing");
+      }
+      const opus = await exportChecked(page, fixture);
+      const sync = lipSync(twin, opus);
+      const line = sync.map((w) => `${String(w.centre / 1000)} s ${w.ms.toFixed(2)} ms (r ${w.fit.toFixed(2)})`).join(", ");
+      process.stdout.write(`      ${path.basename(fixture)} lip-sync vs the AAC twin: ${line}\n`);
+      expect(sync.length, "windows kept whole by both maps").toBeGreaterThanOrEqual(SYNC_WINDOWS_MIN);
+      for (const w of sync) {
+        expect(Math.abs(w.ms), `${String(w.centre)} ms: ${JSON.stringify(sync)}`).toBeLessThanOrEqual(SYNC_LINE_MS);
+      }
+    });
+  }
+});
+
+test("rej_opus_surround.mp4 (six channels, family 1) is refused on the flags build", async ({ page }) => {
+  await installFakeApi(page);
+  await routeAssets(page);
+  await page.goto("/app");
+  await expect(page.getByTestId("drop-zone")).toBeVisible({ timeout: 30_000 });
+  await dropClip(page, SURROUND);
+  await expectRefusedWith(page, "REJECT_AUDIO_CODEC", messages.rejections.REJECT_AUDIO_CODEC);
+});
+
+test("on dist/ (opus_audio off) speech_60s_opus.mp4 is refused with REJECT_AUDIO_CODEC's words of today", async ({ page }, testInfo) => {
+  test.skip(testInfo.config.metadata.deployed === true, "dist/ is served beside dist-flags/ only locally");
+  await installFakeApi(page);
+  await routeAssets(page);
+  await page.goto(`${DIST_URL}/app`);
+  await expect(page.getByTestId("drop-zone")).toBeVisible({ timeout: 30_000 });
+  await dropClip(page, OPUS_60);
+  expect(messages.rejections.REJECT_AUDIO_CODEC).toEqual(AUDIO_CODEC_TODAY);
+  await expectRefusedWith(page, "REJECT_AUDIO_CODEC", AUDIO_CODEC_TODAY);
 });
