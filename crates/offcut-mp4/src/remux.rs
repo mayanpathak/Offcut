@@ -17,6 +17,9 @@
 //! configuration (`avcC` or `hvcC`), rotation and colour carry over (D-512).
 //! Samples are copied in batches of at most `COPY_BATCH` bytes through the
 //! source's reader, never the whole part in memory (D-549).
+//!
+//! V6.4 (v6.4implementation D-566, P245): Opus audio is copied the same way
+//! (`copies_audio`); every other codec is still `RemuxError::Codec`.
 
 use offcut_types::{Bytes, DurMs, SourceMs, SourceSpan};
 
@@ -94,7 +97,7 @@ pub fn remux_range(
         return Err(RemuxError::Codec);
     }
     let audio = demux.audio().ok_or(RemuxError::Codec)?;
-    if &audio.entry.fourcc != b"mp4a" || audio.entry.object_type != Some(0x40) {
+    if !copies_audio(&audio.entry) {
         return Err(RemuxError::Codec);
     }
     let (video_raw, audio_raw) = (video.table.samples.clone(), audio.table.samples.clone());
@@ -217,6 +220,18 @@ pub fn remux_range(
 }
 
 const IDENTITY: [i32; 9] = [0x1_0000, 0, 0, 0, 0x1_0000, 0, 0, 0, 0x4000_0000];
+
+/// The audio a part copies: AAC (`mp4a`, object type 0x40) and, from V6.4,
+/// Opus with a `dOps` V6.4 decodes (D-561, D-566). Opus is copied as AAC
+/// is: the `stsd` verbatim (with `dOps`, no byte rewritten), the samples
+/// from `AAC_PREROLL` before the part (at least Opus's 80 ms, D-565), and
+/// an edit list that places them; TE-33 (P243) found no pre-skip change
+/// needed, since the decoder is given no description and trims nothing.
+fn copies_audio(entry: &crate::boxes::SampleEntry) -> bool {
+    let aac = &entry.fourcc == b"mp4a" && entry.object_type == Some(0x40);
+    let opus = &entry.fourcc == b"Opus" && entry.opus.is_some_and(|c| c.is_supported());
+    aac || opus
+}
 
 /// Every sample's times on the source's clip timeline, as the demuxer gives
 /// them; `Read` when a track was left unresolved.

@@ -57,6 +57,8 @@ const FLAG_SUITES = [
   // V6.3 (P238): a cut clip's export against its map, and a stitched short; on a development machine.
   "cuts_applied.spec.ts",
   "stitched.spec.ts",
+  // V6.4 (P245, P246): Opus in parts, regions and pcm16 on the real worker; on a development machine.
+  "opus-audio.spec.ts",
 ];
 const FLAGS_TAKE = /REJECT_RESOLUTION: rej_4k\.mp4 |REJECT_FILE_SIZE: a file over the size limit|start over: from a refusal/;
 // On a machine without a graphics processor a case may take this many times

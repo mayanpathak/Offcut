@@ -28,6 +28,10 @@ import type { CutKey } from "../gen/domain";
 import { restoreCut } from "../usecases/edit-cuts";
 // V6.3 (P238): the clip's map, for the specs that compare an export with it.
 import type { TimeMap } from "../gen/domain";
+// V6.4 (P245): the long path's sound on any file, for `opus-audio.spec.ts`.
+import type { DurMs, SourceSpan } from "../gen/domain";
+import { partSound, sourcePcm16 } from "../usecases/dev-faults";
+import { newSourceId } from "../usecases/import-source";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -101,6 +105,10 @@ export type DevHooks = {
   programSamples(at: number[]): number[];
   /** V6.3 (P238): the clip's time map as the preview and the export use it; `null` before one is built. */
   timeMap(): TimeMap | null;
+  /** V6.4 (P245): `span` of `file` copied by `remux_range`, then `reads` (source clock) through `partAudio`: 48 kHz mono each. */
+  partSound(file: File, span: SourceSpan, handle: DurMs, reads: { fromMs: number; toMs: number }[]): ReturnType<typeof partSound>;
+  /** V6.4 (P245): `file`'s sound written as a source's `pcm16.f32` from `fromSeconds`, read back, with the level measured. */
+  sourcePcm16(file: File, fromSeconds: number): ReturnType<typeof sourcePcm16>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -204,5 +212,7 @@ export function installDevHooks(): void {
       return prog48 === null ? [] : at.map((i) => prog48[i] ?? Number.NaN);
     },
     timeMap: () => useClipStore.getState().timeMap ?? null,
+    partSound: (file, span, handle, reads) => partSound(file, span, handle, reads, newClipId()),
+    sourcePcm16: (file, fromSeconds) => sourcePcm16(file, fromSeconds, newSourceId()),
   };
 }

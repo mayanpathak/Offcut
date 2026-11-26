@@ -15,6 +15,14 @@ const BATCH = 32;
 const QUEUE_HIGH_WATER = 256;
 /** How much earlier than a region's start decoding begins, so AAC's overlap is primed (D-403). */
 export const AAC_PREROLL_MS = 100;
+/**
+ * V6.4 (v6.4implementation D-565): what an Opus decoder needs before a point
+ * to converge (RFC 7845 §4.6). `AAC_PREROLL_MS` is used for Opus unchanged,
+ * and a test holds it at least this. An Opus track is decoded with the
+ * demuxer's description, which is none (TE-33, D-563): the decoder trims
+ * nothing, so its output is placed from the first sample's time as AAC's is.
+ */
+export const OPUS_PREROLL_MS = 80;
 /** The most decoded audio one chunk holds (D-402). */
 export const CHUNK_SECONDS = 10;
 /** The rate of `pcm16.f32`. */
