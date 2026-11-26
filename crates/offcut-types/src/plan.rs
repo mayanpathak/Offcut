@@ -239,6 +239,13 @@ pub enum DropReason {
 }
 
 impl Label {
+    /// V6.4 (C-1): a label the rules write (`shorts_from_rules`' titles and
+    /// reasons, S-7's replaced title). Any text, as deserializing allows;
+    /// `validate`'s V-4 checks it where it is shown.
+    pub fn new(text: String) -> Label {
+        Label(text)
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }

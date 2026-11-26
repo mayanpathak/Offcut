@@ -4176,3 +4176,41 @@ The self-test's planted tail clip is caught again after a correction.
 **Push 1** to `v6.4-build` (`0b85979`..this commit). Its CI is read and recorded in Entry 141. No early merge (F-3 B).
 
 **Counts.** Rust workspace **1,363** (unchanged); `offcut-mp4` 163; `offcut-wasm-core` 11; Vitest **887**; media-flags cases **+5** (`opus-audio.spec.ts` 8). **Batch.** B3; pre-answers used: Q4 (one Groq call; Q12, a second), Q5 (push), Q6 (stop if off by more than 5 ms: not needed), Q7 (the two-build suite as named), Q9 (`REJECT_CONTAINER` kept). **Open:** QT notes, the opening captions over a silent intro and a punctuation-only caption. **Found, not fixed:** those two (caption text and timing, not Opus).
+
+## Entry 141 - 2026-11-27 - P247: the Director's types and limits
+
+**What changed.** The types of TS §45.1 exist where D-569 places them, and a `ShortSpec` can be built only by `validate_shorts` (INV-25).
+- **`offcut-types/src/shorts.rs` (new, D-569).** It holds:
+  - `ShortId`: a `u32`, generated as a plain `number` (no brand).
+  - `SentenceRange`: half-open; its `Deserialize` refuses `start >= end` and unknown fields.
+  - `ShortStyle`: seven styles, `snake_case`.
+  - `PartDraft`, `ShortDraft` and `ShortsPlan`: `deny_unknown_fields`.
+  - **`ShortSpec`:** `Serialize` + `TS` only; seven private fields with accessors.
+  - `DropShortReason` (11 reasons, `Duplicate` included), `DroppedShort`, and `SHORTS_FORMAT = 1`.
+  - **The V6.4 limits:** `MIN_SHORTS_PER_SOURCE` 3, `MAX_SHORTS_PER_SOURCE` 10, `MIN_SHORT_DURATION` 15 s, `MAX_DIRECTOR_PARTS` 4, `MIN_WORDS_PER_SHORT` 25, `SHORT_SHARE_MAX_PERMILLE` 200, `SHORT_WORDS_JACCARD_MAX_PERMILLE` 600, `PART_LEAD` 120 ms, `PART_TAIL` 200 ms, `FREE_LONG_VIDEOS_PER_MONTH` 1, `SHORTS_BODY_LIMIT` 262,144 B, `POSTER_WIDTH` 360 px. They are generated as **`SHORTS_LIMITS`** with `SHORTS_FORMAT`, after `SOURCE_LIMITS` (`shorts_ts` in `lib.rs`' generator). `MAX_SHORT_DURATION` and `MAX_PARTS_PER_SHORT` stay in `limits.rs`.
+- **`ShortSpec`'s one constructor (the founder's B3 answer on INV-25).** Rust cannot limit a public function to one other crate. So:
+  - `ShortSpec::from_validated` is `#[doc(hidden)]`.
+  - A test reads every product source of the workspace (each crate's `src/`, and `server/src`) and fails if any file but `offcut-types/src/shorts.rs` and `offcut-plan/src/shorts.rs` (P249) names it.
+  - The struct literal is refused by a trybuild case.
+- **DECLARED CHANGE `plan.rs` (C-1, the founder's B3 answer):** `Label::new(String)`, additive. `Label` holds no invariant a constructor could bypass: deserializing accepts any text, and V-4 checks it where it is shown. Used by P250's titles and S-7.
+- **`lib.rs`:** `pub mod shorts` / `pub use shorts::*`, plus nine `v.visit` lines in `declared`, after `CutKey` (a non-test edit).
+  - **The count test is unchanged and green:** `names.len() == 83`, `limit_names.len() == 24`, `__unit` 26. No count literal moved, as D-569 said.
+  - New generator test `typescript_declares_the_director_after_v6_3`: each new type declared once, after V6.3's; `ShortId = number`; the limits' values; 12 `SHORTS_LIMITS` lines; `SHORTS_FORMAT = 1`.
+- **`web/src/gen/domain.ts`** is regenerated: +64 lines, all appended after V6.3's; `LIMITS` and `SOURCE_LIMITS` are untouched.
+- **C-3 (the founder's B3 answer):** D-560's declared `pub(crate)` in `offcut-plan/src/validate.rs` is dropped as not needed (`label_digits_ok` is already `pub(crate)` in `resolve.rs`); `validate.rs` is untouched.
+
+**Proof.**
+- **`tests/shorts_types.rs`** (new, 7 cases):
+  - the plan and drafts round-trip, wire form included;
+  - unknown fields are refused;
+  - empty and reversed ranges are refused on read, also inside a plan;
+  - a `ShortSpec` serializes with its assembly and ranges;
+  - every `DropShortReason` round-trips;
+  - the limits: `MAX_DIRECTOR_PARTS <= MAX_PARTS_PER_SHORT` and 3 more as compile-time `const` assertions (clippy's `assertions_on_constants`), and `MAX_SHORT_DURATION == MAX_CLIP_DURATION`;
+  - only `offcut-plan/src/shorts.rs` calls `from_validated`.
+- **`offcut-plan/tests/ui/short_spec_private.rs`** (new; `.stderr` beside it): E0451, the seven private fields, and no missing import.
+- `cargo test -p offcut-types -p offcut-plan` green. `cargo clippy -p offcut-types -p offcut-plan --all-targets -D warnings` is clean. `pnpm gen:types` then `check-gen-clean.sh` is clean once committed. `tsc` (web) is clean.
+
+**Tooscut** (`render-engine/src/clip-operations.ts` `findOverlappingClips`, `canPlaceClip`; re-read). The overlap is strict (`a.start < b.end && b.start < a.end`), so touching clips do not overlap; placing skips the clip being updated. **Adopted** as the half-open `SentenceRange`: ranges `3..5` and `5..8` share no sentence. S-5 and S-6 use exactly this in P249, with a touching case in their tests. Not adopted: the per-track grouping and the cross-transition exceptions (Offcut's parts have no tracks, and joins never overlap).
+
+**Counts.** `offcut-types` +8 (lib 104, `shorts_types` 7); `offcut-plan` +1 (trybuild `ui`, 1 run, 2 files). The Rust workspace total is at the batch end. Vitest 887 (no web logic changed). No real call. **Batch.** B3; pre-answers used: Q1 (C-1, `Label::new`), Q3 (C-3 dropped), Q10 (a count literal would stop: none moved), Q11 (`from_validated` + the caller test). **Push 1's CI** is read in the next entry. **Open:** none. **Found, not fixed:** TS §5's `offcut-plan/tests` already lists `shorts.rs`, `shorts_prompt_snapshot.rs` and `shorts_rules.rs` (P249-P251's files, rows written ahead).

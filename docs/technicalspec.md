@@ -306,7 +306,8 @@ offcut/
 │   │   │   ├── timemap.rs             [ONLY] recording ↔ program time; identity only in V4 (v4implementation D-125)
 │   │   │   ├── timemap_error.rs       (V6.3) TimeMapError: why from_segments refuses a list (v6.3implementation §6)
 │   │   │   ├── assembly.rs            [ONLY] (V6.3) Part, Assembly, OpfsPath, PartFile, SourceMedia: a short's parts of its source and their files (§44)
-│   │   │   ├── source.rs              (V6.1, V6.4) SourceInfo, Route, ShortDraft, ShortsPlan, ShortSpec
+│   │   │   ├── source.rs              (V6.1) SourceInfo, Route
+│   │   │   ├── shorts.rs              (V6.4) ShortId, SentenceRange, ShortStyle, PartDraft, ShortDraft, ShortsPlan, ShortSpec (Serialize only, private fields), DropShortReason, DroppedShort, SHORTS_FORMAT, the V6.4 limits generated as SHORTS_LIMITS (v6.4implementation D-569)
 │   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath
 │   │   │   ├── vision.rs              (V6.5) Shot, ShotKind, FacePos, ShotSummary
 │   │   │   ├── assets.rs              (V6.2) IconId, EmojiId, the bundle's closed names (v6.2 D-447); (V6.8) AssetId, AssetMeta, AssetRef
@@ -334,7 +335,8 @@ offcut/
 │   │       ├── assembly.rs            (V6.3) every refusal, also on read; INV-26 for `whole` (§44.2)
 │   │       ├── source_media.rs        (V6.3) SourceMedia, PartFile, plan_part_files: the grouping, file_at (§44.8)
 │   │       ├── timemap_from_segments.rs  (V6.3) the deserializer's checks and words; equal maps (v6.3implementation §8)
-│   │       └── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
+│   │       ├── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
+│   │       └── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
 │   │   ├── src/
@@ -476,6 +478,7 @@ offcut/
 │   │       ├── validate_rules_plans.rs  no rules plan of fixtures/labeled/ loses an item (D-165)
 │   │       ├── ui.rs                  trybuild driver
 │   │       ├── ui/valid_plan_private.rs  ValidPlan has no public constructor (INV-21); its .stderr beside it
+│   │       ├── ui/short_spec_private.rs  (V6.4) ShortSpec's struct literal does not compile outside offcut-types (INV-25); its .stderr beside it
 │   │       └── snapshots/             insta snapshot files
 │   ├── offcut-scene/
 │   │   ├── Cargo.toml

@@ -13,6 +13,7 @@ pub mod params;
 pub mod plan;
 pub mod profile;
 pub mod prosody;
+pub mod shorts;
 pub mod source;
 pub mod stage;
 pub mod summary;
@@ -34,6 +35,7 @@ pub use params::*;
 pub use plan::*;
 pub use profile::*;
 pub use prosody::*;
+pub use shorts::*;
 pub use source::*;
 pub use stage::*;
 pub use summary::*;
@@ -233,6 +235,16 @@ mod typescript {
         v.visit::<PartFile>();
         v.visit::<crate::assembly::SourceMediaWire>();
         v.visit::<CutKey>();
+        // V6.4: the Director (shorts.rs, D-569), after every V6.3 type.
+        v.visit::<ShortId>();
+        v.visit::<SentenceRange>();
+        v.visit::<ShortStyle>();
+        v.visit::<PartDraft>();
+        v.visit::<ShortDraft>();
+        v.visit::<ShortsPlan>();
+        v.visit::<ShortSpec>();
+        v.visit::<DropShortReason>();
+        v.visit::<DroppedShort>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);
@@ -332,6 +344,7 @@ mod typescript {
         code_array::<RejectReason>(&mut out, &cfg, "REJECT_REASONS");
         code_array::<UnsupportedReason>(&mut out, &cfg, "UNSUPPORTED_REASONS");
         source_ts(&mut out, &cfg);
+        shorts_ts(&mut out, &cfg);
         without_trailing_spaces(&out)
     }
 
@@ -353,6 +366,73 @@ mod typescript {
         out.push_str("} as const;\n");
         code_array::<SourceReject>(out, cfg, "SOURCE_REJECT_REASONS");
         code_array::<SourceErrorCode>(out, cfg, "SOURCE_ERROR_CODES");
+    }
+
+    /// V6.4's limits and format (shorts.rs, D-569), after V6.1's, so
+    /// `LIMITS` and `SOURCE_LIMITS` stay exactly as they were.
+    fn shorts_ts(out: &mut String, cfg: &Config) {
+        out.push_str("\nexport const SHORTS_LIMITS = {\n");
+        let lines = [
+            ("MIN_SHORTS_PER_SOURCE", MIN_SHORTS_PER_SOURCE.ts(cfg)),
+            ("MAX_SHORTS_PER_SOURCE", MAX_SHORTS_PER_SOURCE.ts(cfg)),
+            ("MIN_SHORT_DURATION", MIN_SHORT_DURATION.ts(cfg)),
+            ("MAX_DIRECTOR_PARTS", MAX_DIRECTOR_PARTS.ts(cfg)),
+            ("MIN_WORDS_PER_SHORT", MIN_WORDS_PER_SHORT.ts(cfg)),
+            ("SHORT_SHARE_MAX_PERMILLE", SHORT_SHARE_MAX_PERMILLE.ts(cfg)),
+            (
+                "SHORT_WORDS_JACCARD_MAX_PERMILLE",
+                SHORT_WORDS_JACCARD_MAX_PERMILLE.ts(cfg),
+            ),
+            ("PART_LEAD", PART_LEAD.ts(cfg)),
+            ("PART_TAIL", PART_TAIL.ts(cfg)),
+            (
+                "FREE_LONG_VIDEOS_PER_MONTH",
+                FREE_LONG_VIDEOS_PER_MONTH.ts(cfg),
+            ),
+            ("SHORTS_BODY_LIMIT", SHORTS_BODY_LIMIT.ts(cfg)),
+            ("POSTER_WIDTH", POSTER_WIDTH.ts(cfg)),
+        ];
+        for (name, value) in lines {
+            let _ = writeln!(out, "  {name}: {value},");
+        }
+        out.push_str("} as const;\n");
+        let _ = writeln!(out, "\nexport const SHORTS_FORMAT = {SHORTS_FORMAT};");
+    }
+
+    #[test]
+    fn typescript_declares_the_director_after_v6_3() {
+        let ts = domain_ts();
+        for name in [
+            "ShortId",
+            "SentenceRange",
+            "ShortStyle",
+            "PartDraft",
+            "ShortDraft",
+            "ShortsPlan",
+            "ShortSpec",
+            "DropShortReason",
+            "DroppedShort",
+        ] {
+            assert_eq!(
+                ts.matches(&format!("\nexport type {name} = ")).count(),
+                1,
+                "{name}"
+            );
+        }
+        let v63_end = ts.find("\nexport type CutKey = ").unwrap();
+        assert!(ts.find("\nexport type ShortId = ").unwrap() > v63_end);
+        // A plain number: no brand (D-569).
+        assert!(ts.contains("\nexport type ShortId = number;\n"));
+        assert!(ts.contains("\n  MIN_SHORT_DURATION: 15000 as DurMs,\n"));
+        assert!(ts.contains("\n  MAX_DIRECTOR_PARTS: 4,\n"));
+        assert!(ts.contains("\n  SHORTS_BODY_LIMIT: 262144 as Bytes,\n"));
+        assert!(ts.contains("\n  POSTER_WIDTH: 360 as Px,\n"));
+        assert!(ts.contains("\nexport const SHORTS_FORMAT = 1;\n"));
+        let shorts = ts.split("export const SHORTS_LIMITS = {\n").nth(1).unwrap();
+        assert_eq!(
+            shorts.split("} as const;").next().unwrap().lines().count(),
+            12
+        );
     }
 
     #[test]

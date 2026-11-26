@@ -557,6 +557,53 @@ export type SourceMedia = { files: Array<PartFile>, };
  */
 export type CutKey = string;
 
+/**
+ * A short's place in the validated list. Generated as a plain `number`
+ * (no brand), so the brands' count stays as it is (D-569).
+ */
+export type ShortId = number;
+
+/**
+ * Sentences `start..end`: half-open and never empty. Reading refuses an
+ * empty or reversed range.
+ */
+export type SentenceRange = { start: SentenceIdx, end: SentenceIdx, };
+
+export type ShortStyle = "hook" | "story" | "listicle" | "explainer" | "quote" | "reaction" | "trivia";
+
+/**
+ * One part of a drafted short: whole sentences and what they do.
+ */
+export type PartDraft = { sentences: SentenceRange, role: PartRole, };
+
+/**
+ * A short as the model or the rules draft it; nothing reads one before `validate_shorts`.
+ */
+export type ShortDraft = { title: Label, style: ShortStyle, parts: Array<PartDraft>, why: Label, };
+
+/**
+ * The drafted shorts of one source. `source` is set by the server or the
+ * rules producer, never by the model, as for `EditPlan`.
+ */
+export type ShortsPlan = { format: number, source: PlanSource, shorts: Array<ShortDraft>, };
+
+/**
+ * A validated short (INV-25). `Serialize` only: Rust never reads one back
+ * (the shorts row stores it as data; D-569). Its fields are private, and
+ * `offcut-plan`'s `validate_shorts` is its one constructor.
+ */
+export type ShortSpec = { id: ShortId, title: Label, style: ShortStyle, why: Label, assembly: Assembly, ranges: Array<SentenceRange>, source: PlanSource, };
+
+/**
+ * Why `validate_shorts` (or `shorts_from_rules`) dropped a drafted short.
+ */
+export type DropShortReason = "outside_transcript" | "empty" | "too_short" | "too_long" | "too_many_parts" | "overlap" | "shared_too_much" | "duplicate" | "too_few_words" | "over_limit" | "assembly";
+
+/**
+ * A dropped short: its index in the plan as drafted, and why.
+ */
+export type DroppedShort = { index: number, reason: DropShortReason, };
+
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
   MAX_FILE_SIZE: 500000000 as Bytes,
@@ -667,3 +714,20 @@ export const SOURCE_ERROR_CODES = [
   "E_SOURCE_READ",
   "E_SOURCE_AUDIO",
 ] as const;
+
+export const SHORTS_LIMITS = {
+  MIN_SHORTS_PER_SOURCE: 3,
+  MAX_SHORTS_PER_SOURCE: 10,
+  MIN_SHORT_DURATION: 15000 as DurMs,
+  MAX_DIRECTOR_PARTS: 4,
+  MIN_WORDS_PER_SHORT: 25,
+  SHORT_SHARE_MAX_PERMILLE: 200,
+  SHORT_WORDS_JACCARD_MAX_PERMILLE: 600,
+  PART_LEAD: 120 as DurMs,
+  PART_TAIL: 200 as DurMs,
+  FREE_LONG_VIDEOS_PER_MONTH: 1,
+  SHORTS_BODY_LIMIT: 262144 as Bytes,
+  POSTER_WIDTH: 360 as Px,
+} as const;
+
+export const SHORTS_FORMAT = 1;

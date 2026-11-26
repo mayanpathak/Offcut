@@ -1,0 +1,19 @@
+error[E0451]: fields `id`, `title`, `style`, `why`, `assembly`, `ranges` and `source` of struct `ShortSpec` are private
+  --> tests/ui/short_spec_private.rs:10:9
+   |
+ 9 |     let _spec = ShortSpec {
+   |                 --------- in this type
+10 |         id: ShortId::new(0),
+   |         ^^ private field
+11 |         title: Label::new(String::new()),
+   |         ^^^^^ private field
+12 |         style: ShortStyle::Hook,
+   |         ^^^^^ private field
+13 |         why: Label::new(String::new()),
+   |         ^^^ private field
+14 |         assembly: Assembly::whole(DurMs::new(60_000)),
+   |         ^^^^^^^^ private field
+15 |         ranges: Vec::new(),
+   |         ^^^^^^ private field
+16 |         source: PlanSource::Rules,
+   |         ^^^^^^ private field
