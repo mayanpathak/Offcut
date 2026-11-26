@@ -472,6 +472,7 @@ offcut/
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
 │   │       ├── part_edges.rs          (V6.4) the reference clip's and the pause fixture's sound with Groq's times shifted -100..+100 ms (starts) and -90..+130 ms (ends): no edge in a sounding word, spans in their gaps, rebase_transcript holds the ranges' words; the edge rules on synthetic sound
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
+│   │       ├── common/talk.rs         (V6.4) a synthetic talk (letter-only words sounding exactly over their times) for shorts.rs and shorts_rules.rs (#[path])
 │   │       ├── shorts.rs              one case per rule S-1 to S-10
 │   │       ├── shorts_prompt_snapshot.rs
 │   │       ├── shorts_rules.rs

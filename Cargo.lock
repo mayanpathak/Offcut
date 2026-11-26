@@ -1833,6 +1833,7 @@ dependencies = [
  "offcut-detect",
  "offcut-text",
  "offcut-types",
+ "proptest",
  "serde",
  "serde_json",
  "thiserror",

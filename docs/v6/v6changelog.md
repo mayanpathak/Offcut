@@ -4265,3 +4265,30 @@ The self-test's planted tail clip is caught again after a correction.
 - `part_span`'s end may be up to 9 ms past the source (P249 clamps).
 
 **Found, not fixed:** `heard.rs` gives a pause to the wrong boundary when a recogniser's end overruns into the next word's following pause (V6.3 behaviour, frozen).
+
+## Entry 143 - 2026-11-27 - P249: validate_shorts
+
+**What changed.** The only door to a `ShortSpec` (INV-25, D-575, D-578, D-597; TS §45.5, plan §8.3).
+- **`offcut-plan/src/shorts.rs` (new):** `ShortsConfig` (§6's fields; `ShortsConfig::new(source_duration)` gives the product's limits), `ShortsRejected` (S-1: `Format { found }`), `SHORT_TITLE_MAX_CHARS = 60`, and `validate_shorts`, the one caller of `ShortSpec::from_validated`.
+  - **D-578's order:** S-1 (whole plan) → per short: S-2 (no part, an empty range → `Empty`; past the transcript → `OutsideTranscript`), S-3 (the type), S-5 on the ranges, D-571's spans, S-5 on the spans, S-4 (`MAX_DIRECTOR_PARTS`, then the spans' total against 15 s and 90 s), S-8 (25 words), `Assembly::from_parts` (`Assembly` on refusal) → S-6 (time shared over 20% of the shorter) → **S-6b** (Jaccard ≥ 0.6 → `Duplicate`) → S-7 → S-9 (`OverLimit`) → S-10.
+  - **S-6b's words:** lower case, letters and digits only, `offcut_detect::config::FILLERS` (16) left out.
+  - **S-7 never drops:** a title empty, over 60 characters, or with a digit run not spoken in the short's own words (through `resolve.rs`' `label_digits_ok`, already `pub(crate)`) becomes the short's first words in play order, cut at a word.
+  - **Spans:** `part_span`, the end held at `cfg.source_duration` (P248's open item, closed). Where one part's range starts where another's ends (hook moved first, or touching parts), the later-in-source part starts where the other's span ends, so they meet and never overlap.
+- **As read (P249), under D-575:** S-10's top-up is a function argument, as the prompt says: `validate_shorts(plan, t, profile, cfg, top_up: impl FnOnce() -> ShortsPlan)`. It is called once, only when fewer than `min_shorts` survive; its shorts pass the same rules against the kept ones until `min_shorts`; each kept is `source = Rules`. A top-up short that fails is not one of the plan's drops and is not listed. D-575's four arguments plus this one; TS §45.5's older signature (no profile) is superseded by D-575.
+- **C-3 (B3's answer): D-560's declared change dropped (C-3).** `validate.rs` is untouched; the digit check was already `pub(crate)` in `resolve.rs`.
+- **C-2 (B3's answer): `offcut-detect` is a normal dependency of `offcut-plan`** for `FILLERS` (a workspace crate on `offcut-types` and `offcut-text`; no cycle, no new external crate). The dev-dependency line stays.
+- **Q9 (N1 pre-flight, "Add as dev-dependency"): `proptest`** (workspace, `std`) is a dev-dependency of `offcut-plan`; already in `Cargo.lock`, used by four crates.
+- `lib.rs`: `pub mod shorts`; `pub use shorts::{SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts}`.
+
+**Proof.** `tests/shorts.rs` (new, 17 cases) and `tests/common/talk.rs` (new: a synthetic talk, words sounding exactly over their recogniser times; shared with P250).
+- One case per rule: S-1, S-2 (three ways), S-3 (the rebased transcript holds exactly the range's words), S-4 (too short, too long, five parts; five sentences measure 15-17 s on their spans), S-5 (a shared sentence), S-6 (a third shared dropped, a sixth kept), S-6b (the same passage again 30 sentences later, upper case, commas, "Um" and "basically" added: `Duplicate`; half of it again: kept), S-7 (an unspoken "7", 65 characters, blank: replaced; a spoken "3": kept), S-8 (20 slow words over 15 s), S-9 (11 → 10, index 10 `OverLimit`), S-10 (topped up past a duplicate and a too-short candidate, marked `Rules`; three kept never call the rules), `Assembly` (a 100 s short under a 200 s config).
+- Stitched (claim at 3:01, proof at 8:03) kept; hook moved first kept, in play order, rebased words in play order; touching parts kept and meeting.
+- **Property (proptest, 48 cases):** random talks (30-70 sentences, 3-14 words, words 150-400 ms) and plans (0-12 shorts, 1-5 parts): every kept short is whole sentences (rebased words equal), each part inside its gaps and the source, 15-90 s, ≤ 4 parts, ≥ 25 words, pairwise ≤ 20% shared time and < 60% Jaccard; kept + dropped = drafted.
+
+**Tooscut** (`render-engine/src/clip-operations.ts` `isClipsSorted`; `tests/clip-operations.test.ts` the overlap cases). **Adopted:** touching is not overlapping (half-open spans, as `SourceSpan::overlaps` already says), tested on parts that touch. **Not adopted:** a sortedness check. A short's parts are in play order, which may differ from source order (a hook moved first), so order is never required; only overlap is refused.
+
+**Counts.** `offcut-plan` +17 (`tests/shorts.rs`). `cargo test -p offcut-plan` green; `-p offcut-types --test shorts_types` (the caller scan) green; `cargo clippy -p offcut-plan --all-targets -D warnings` clean. No real call. **Batch.** N1; pre-answers used: C-2, C-3, Q9.
+
+**Open:** S-7 checks the title only; `why` is not V-4-checked (no rule names it; a replacement text would be user copy, which Rust does not hold). For B4 to settle if wanted.
+
+**Found, not fixed:** none.

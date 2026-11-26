@@ -11,6 +11,7 @@ pub mod part_edges;
 #[cfg(feature = "prompt")]
 pub mod prompt;
 pub mod resolve;
+pub mod shorts;
 pub mod timemap;
 pub mod validate;
 pub mod validate_cuts;
@@ -22,6 +23,7 @@ pub use config::PlanConfig;
 pub use from_rules::from_rules;
 pub use from_rules::{backfill_rules_cuts, from_rules_cuts};
 pub use part_edges::part_span;
+pub use shorts::{SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts};
 pub use validate::{
     DropReason, Dropped, PlanRejected, RejectReason, ValidExtras, ValidItem, ValidPlan, validate,
 };
