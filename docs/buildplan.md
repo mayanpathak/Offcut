@@ -857,7 +857,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 | `offcut-plan`: `shorts.rs`, `shorts_prompt.rs`, `shorts_rules.rs` | Validator S-1 to S-10, prompt, offline list |
 | `offcut-api-types/src/ai.rs`; `server/src/plan/shorts.rs`; grants in `quota.rs` | `POST /shorts` |
 | `usecases/request-shorts.ts`; `run-source-pipeline.ts` complete, with `copying_parts` (v1.4, TS §44.8); `prepare-short.ts` complete; `open-short.ts`; `export-shorts.ts` | The flow |
-| Server: `SHORTS_BODY_LIMIT = 160 kB` on `/shorts` (DC-15) | 45-minute requests |
+| Server: `SHORTS_BODY_LIMIT = 256 kB` on `/shorts` (DC-15; was 160 kB, raised by AQ-4 2026-11-26) | 45-minute requests |
 | `state/shorts-store.ts`; `persistence/shorts-repo.ts` | The list |
 | `ui/pages/ShortsPage.tsx`, `ui/components/ShortCard.tsx`; a parts list in `CutsSection`; "Back to all shorts" | The UI. The editor itself is unchanged |
 | `analytics`: the events of TS §45.9 | E-13 |
@@ -872,7 +872,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 - [ ] `shorts.rs`, `shorts_prompt_snapshot.rs`, `shorts_rules.rs`, `shorts_route.rs`, `ai_quota.rs`, `log_redaction.rs` (shorts).
 - [ ] `run-source-pipeline.test.ts`: each failure kind ends with a usable list.
 - [ ] `long-to-shorts.spec.ts` with a fake provider: 5 exported shorts, 11 checks each. API down: the rules list.
-- [ ] A worst-case 45-minute request fits in 160 kB; `no_media_routes.rs` passes with DC-15's exception and nothing else changed.
+- [ ] A worst-case 45-minute request fits in 256 kB (was 160 kB; AQ-4, 2026-11-26); `no_media_routes.rs` passes with DC-15's exception and nothing else changed.
 - [ ] TE-19 at or above its line, or the founder has decided. Tagged `v6.4`.
 - [ ] `long_video`, `assembly`, `director` flags on in production only after the alpha reading.
 
