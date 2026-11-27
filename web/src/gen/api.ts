@@ -14,6 +14,7 @@ import type {
   PipelineStage,
   Plan,
   RejectReason,
+  ShortsPlan,
   StyleId,
   TimeMs,
   UnixSecs,
@@ -207,6 +208,39 @@ export type ApiError = { code: ApiErrorCode, retry_after_secs: number | null, };
  * defined now so V6 adds handlers, not enum members (D-3).
  */
 export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "unsupported_media_type" | "payload_too_large" | "rate_limited" | "link_invalid" | "link_expired" | "session_expired" | "email_unavailable" | "billing_unavailable" | "transcribe_unavailable" | "plan_quota" | "plan_catalog" | "plan_unavailable" | "plan_invalid" | "shorts_quota" | "internal";
+
+/**
+ * The answer of `POST /shorts`: the model's shorts as the server read them,
+ * not yet validated (the client runs `validate_shorts`, INV-25).
+ */
+export type ShortsResponse = { plan: ShortsPlan,
+/**
+ * Long videos left this month on a quota that blocks (Free); `None` on Creator.
+ */
+long_videos_remaining: number | null, };
+
+/**
+ * The body of `POST /shorts/allowance`: the client's SHA-256 of the source's
+ * `sourceHashPrefix`, 64 lower-case hex characters, and the source's
+ * duration. The server keys its grant by `SHA-256(user_id ‖ prefix_hash ‖
+ * duration_ms)` (D-599), so the allowance needs the duration to find the
+ * same key (P252, as read: D-580's struct had the hash alone), and never
+ * stores the hash as it is.
+ */
+export type ShortsAllowanceRequest = { prefix_hash: string, duration: DurMs, };
+
+/**
+ * The answer of `POST /shorts/allowance` (D-580), asked before any work: no AI.
+ */
+export type ShortsAllowanceResponse = {
+/**
+ * Long videos left this month (Free); `None` on Creator.
+ */
+long_videos_remaining: number | null,
+/**
+ * This source already has its grant this month, so it costs none.
+ */
+this_source_granted: boolean, };
 
 export const ANALYTICS_EVENT_DOCS = [
   { name: "landing_view", description: "That the landing page was opened, and which of our headlines it showed." },

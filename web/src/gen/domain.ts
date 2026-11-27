@@ -604,6 +604,37 @@ export type DropShortReason = "outside_transcript" | "empty" | "too_short" | "to
  */
 export type DroppedShort = { index: number, reason: DropShortReason, };
 
+/**
+ * One sentence of the master transcript, with how it was said (D-572).
+ */
+export type ShortsSentence = {
+/**
+ * Its words' text as transcribed, joined with single spaces.
+ */
+text: string,
+/**
+ * Its first word's start, in source time.
+ */
+start: SourceMs,
+/**
+ * Its last word's end, in source time.
+ */
+end: SourceMs,
+/**
+ * Its mean level against the source's sentences, in standard deviations, to 2 decimals.
+ */
+energy_z: number,
+/**
+ * The silence since the previous sentence's last word (0 for the first).
+ */
+pause_before: DurMs, };
+
+/**
+ * The body of `POST /shorts`: one long source's sentences, in order; a
+ * sentence's index is its place in `sentences`.
+ */
+export type ShortsRequest = { duration: DurMs, sentences: Array<ShortsSentence>, want: number, };
+
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
   MAX_FILE_SIZE: 500000000 as Bytes,

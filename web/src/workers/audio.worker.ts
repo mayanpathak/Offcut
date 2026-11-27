@@ -12,6 +12,10 @@
 // same `pcm48` (loudness and the limiter only), kept until `takeLevel` hands
 // it over; `assembleVoice` builds the program on the voice it is told.
 //
+// V6.4 (D-585, P254): `adoptVoice` holds a prepared short's stored voice
+// (and its levelled voice) as `runChain`'s output, so `measureProsody` and
+// `takeLevel` give them back without a chain.
+//
 // V6.3 (§12.2, P229): `silenceProfile` measures a voice it is given and keeps
 // nothing (the render worker plans the cuts from it, D-545); `assembleCuts`
 // applies a map with cuts (founder B3-Q1); `concatParts` joins a short's
@@ -91,6 +95,22 @@ function takeLevel(): Promise<{ lvl48: Float32Array<ArrayBuffer> | null }> {
   return Promise.resolve({ lvl48 });
 }
 
+/**
+ * V6.4 (D-585): a prepared short's stored `out48` (and `lvl48`, when stored),
+ * transferred in and held as `runChain` holds its output; anything a clip
+ * left before is replaced, as `runChain` replaces it (D-90).
+ */
+function adoptVoice(p: { out48: Float32Array; lvl48?: Float32Array }): Promise<void> {
+  kept = owned(p.out48);
+  keptLevel = p.lvl48 === undefined ? null : owned(p.lvl48);
+  return Promise.resolve();
+}
+
+/** `a` itself when its memory is an `ArrayBuffer` (a transferred array's is), else a copy. */
+function owned(a: Float32Array): Float32Array<ArrayBuffer> {
+  return a.buffer instanceof ArrayBuffer ? (a as Float32Array<ArrayBuffer>) : new Float32Array(a);
+}
+
 /** V6.2 (D-487): the program on the voice `voice` names. Nothing is kept: `prog48` is transferred out. */
 async function assembleVoice(p: {
   voice48: Float32Array;
@@ -131,6 +151,7 @@ const handlers: Handlers<AudioWorkerApi> = {
   assemble,
   release,
   takeLevel,
+  adoptVoice,
   assembleVoice,
   silenceProfile,
   concatParts,

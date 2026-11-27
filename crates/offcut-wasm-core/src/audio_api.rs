@@ -8,6 +8,8 @@
 //! `concat_parts` (a short's audio from its parts) and `assemble_cuts` (the
 //! program on a map with cuts, founder B3-Q1); the entries above are
 //! unchanged, so `assemble` still refuses a map that is not the identity.
+//! V6.4 (D-571, P254; additive): `silence_profile_16k`, a long source's
+//! `pcm16.f32` in 10 ms windows.
 
 use std::cell::Cell;
 
@@ -137,6 +139,18 @@ pub fn assemble_voice(
 #[wasm_bindgen]
 pub fn silence_profile(out48: &[f32]) -> Float32Array {
     Float32Array::from(offcut_dsp::silence_profile(out48).rms_db_10ms.as_slice())
+}
+
+/// V6.4 (D-571, P254): `silence_profile` of 16 kHz samples, a long source's
+/// `pcm16.f32` read in whole windows; the media worker joins the reads into
+/// the whole source's profile.
+#[wasm_bindgen]
+pub fn silence_profile_16k(pcm16: &[f32]) -> Float32Array {
+    Float32Array::from(
+        offcut_dsp::silence_profile_16k(pcm16)
+            .rms_db_10ms
+            .as_slice(),
+    )
 }
 
 /// V6.3 (§12.2, D-546): a short's audio from its parts, `sum(body)` samples,

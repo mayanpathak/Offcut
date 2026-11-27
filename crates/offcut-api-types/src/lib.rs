@@ -88,6 +88,10 @@ mod typescript {
         v.visit::<EventsBatch>();
         v.visit::<ApiError>();
         v.visit::<ApiErrorCode>();
+        // V6.4 (P254, D-573, D-580): the Director's route.
+        v.visit::<ShortsResponse>();
+        v.visit::<ShortsAllowanceRequest>();
+        v.visit::<ShortsAllowanceResponse>();
     }
 
     struct Declarations<'a>(&'a mut String, &'a Config);
@@ -198,13 +202,15 @@ mod typescript {
             include_str!("plan.rs"),
             include_str!("analytics.rs"),
             include_str!("errors.rs"),
+            include_str!("shorts.rs"),
         ];
         let names: Vec<&str> = sources.iter().flat_map(|s| declared_names(s)).collect();
         // 45 types cross the API (the cloud transcription release adds four, V6.2's
         // plan three). `EventDoc` does not: its table is written as a constant.
         // V6.2's `plan_result` adds three prop enums (P193, D-440 (15) widened),
         // and `export_done`'s `enhance_off` one (P208, D-440 (15) again).
-        assert_eq!(names.len(), 50);
+        // V6.4's route adds three (P254; its request is `offcut-types`').
+        assert_eq!(names.len(), 53);
         for name in names.into_iter().filter(|name| *name != "EventDoc") {
             let declarations = ts.matches(&format!("\nexport type {name} = ")).count();
             assert_eq!(declarations, 1, "{name} is declared {declarations} times");
@@ -212,7 +218,7 @@ mod typescript {
 
         let imports = domain_imports(&Config::default());
         // V6.2's plan types add DurMs, EditPlan, TimeMs and WordRange.
-        // V6.2's `plan_result` adds DropReason.
+        // V6.2's `plan_result` adds DropReason. V6.4's `ShortsResponse` adds ShortsPlan.
         let expected = [
             "AnonId",
             "DropReason",
@@ -226,6 +232,7 @@ mod typescript {
             "PipelineStage",
             "Plan",
             "RejectReason",
+            "ShortsPlan",
             "StyleId",
             "TimeMs",
             "UnixSecs",

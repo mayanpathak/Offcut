@@ -24,6 +24,8 @@ import { decodeAudioRegion, type DecodedChunk, regionOf } from "./media/audio-re
 import type { PartRead } from "./protocol";
 // V6.4 (D-562, D-567, P244): Opus behind `opus_audio` (the page's `accept`), asked of the browser per file.
 import type { AudioAccept } from "./protocol";
+// V6.4 (D-571, P254): the whole source's profile, for the Director.
+import { silenceOfPcm16 } from "./media/source-silence";
 
 /** The rate an Opus decoder always outputs (RFC 7845 §4.2; `opus.rs`' `OPUS_RATE`). */
 const OPUS_RATE = 48_000;
@@ -547,6 +549,27 @@ async function partAudio(
   return { pcm48 };
 }
 
+/**
+ * V6.4 (D-571, P254): the whole source's loudness every 10 ms, from
+ * `sources/<id>/pcm16.f32` read 10 s at a time (`silenceOfPcm16`); the file
+ * is opened for reading, never made. Transferred out.
+ */
+async function sourceSilence(p: { sourceId: SourceId }): Promise<{ silence: Float32Array<ArrayBuffer> }> {
+  const core = await loadCore();
+  let handle: FileSystemSyncAccessHandle;
+  try {
+    handle = await (await fileHandle(paths.sourcePcm16(p.sourceId), { create: false })).createSyncAccessHandle();
+  } catch (error) {
+    throw new WorkerFailure("E_STORAGE_IO", error instanceof Error ? error.name : "Error");
+  }
+  try {
+    const file = { getSize: () => handle.getSize(), read: (into: Float32Array, at: number) => handle.read(into, { at }) };
+    return { silence: silenceOfPcm16(file, (pcm16) => core.silenceProfile16k(pcm16)) };
+  } finally {
+    handle.close();
+  }
+}
+
 const handlers: Handlers<MediaWorkerApi> = {
   importAndProbe,
   extractAudio,
@@ -557,6 +580,7 @@ const handlers: Handlers<MediaWorkerApi> = {
   sourceInfo,
   rebaseTranscript,
   partAudio,
+  sourceSilence,
 };
 
 serveWorker(handlers, { stage: "import", oneWay: [], duringPreview: [] });

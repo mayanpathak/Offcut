@@ -125,3 +125,35 @@ describe("assembleCuts (founder B3-Q1)", () => {
     expect(voice.answer.failure).toMatchObject({ code: "E_DSP", detail: "Unsupported" });
   });
 });
+
+describe("adoptVoice (D-585)", () => {
+  it("holds a stored voice as a chain's output: takeLevel and measureProsody give it back", async () => {
+    const out48 = flat(4_800, 0.25);
+    const lvl48 = flat(4_800, 0.5);
+    const adopted = await call("adoptVoice", { out48, lvl48 });
+    expect(adopted.answer.ok).toBe(true);
+
+    const level = await call("takeLevel", {});
+    const { lvl48: back } = level.answer.result as { lvl48: Float32Array | null };
+    expect(back).toEqual(flat(4_800, 0.5));
+    expect(level.transfer).toEqual([back?.buffer]);
+
+    const measured = await call("measureProsody", { words: [], sentences: [] });
+    expect(measured.answer.ok).toBe(true);
+    const { out48: voice } = measured.answer.result as { out48: Float32Array };
+    expect(voice).toEqual(flat(4_800, 0.25));
+    // Handed over once, as after a chain: the worker keeps no audio after.
+    const again = await call("takeLevel", {});
+    expect((again.answer.result as { lvl48: null }).lvl48).toBeNull();
+    const none = await call("measureProsody", { words: [], sentences: [] });
+    expect(none.answer.failure).toMatchObject({ code: "E_INTERNAL", detail: "NoAudio" });
+  });
+
+  it("without lvl48, takeLevel gives null, as after a chain run without level", async () => {
+    await call("adoptVoice", { out48: flat(480, 0.1) });
+    const level = await call("takeLevel", {});
+    expect((level.answer.result as { lvl48: null }).lvl48).toBeNull();
+    const measured = await call("measureProsody", { words: [], sentences: [] });
+    expect((measured.answer.result as { out48: Float32Array }).out48).toEqual(flat(480, 0.1));
+  });
+});

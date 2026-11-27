@@ -27,7 +27,7 @@ pub use program::assemble_cuts;
 pub use program::{MusicInput, ProgramAudio, ProgramConfig, assemble};
 pub use prosody::measure_prosody;
 pub use regions::{JOIN_XFADE, PartPcm, concat_parts};
-pub use silence::silence_profile;
+pub use silence::{silence_profile, silence_profile_16k};
 
 use thiserror::Error;
 

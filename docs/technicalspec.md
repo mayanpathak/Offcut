@@ -615,6 +615,7 @@ offcut/
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)
 │           ├── part_api.rs            (V6.3) PartDemuxer: a short's other part files, demuxed for the video decoder (D-514)
+│           ├── shorts_api.rs          (V6.4) shorts_request_of, validate_shorts (with the rules' top-up), shorts_from_rules: the Director's stateless entries (D-602, P254)
 │           └── mux_api.rs             Mp4MuxerHandle
 ├── server/
 │   ├── Cargo.toml
@@ -936,6 +937,8 @@ offcut/
 │   │   │   ├── media/file-random-access.test.ts  (V6.1) reads across blocks, the cache, NotReadableError
 │   │   │   ├── media/audio-region.ts  (V6.1) decodeAudioRegion, writeWholePcm16, the level histogram (§7.2, D-402 to D-404)
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
+│   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
+│   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── asr.worker.ts
 │   │   │   ├── asr/whisper-runtime.ts
 │   │   │   ├── asr/model-cache-adapter.ts   serves model files from OPFS; blocks remote loads

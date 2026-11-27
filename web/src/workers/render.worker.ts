@@ -29,6 +29,9 @@ import type { FailureStage, PlanCheck, RenderWorkerApi, SceneReport } from "./pr
 // V6.3 (§12.2, P229b): the cuts' and the short's entries.
 import type { Assembly, CutKey, DurMs, Part, SourceInfo, SourceSpan, TimeMs } from "../gen/domain";
 import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } from "./protocol";
+// V6.4 (D-602, P254): the Director's entries.
+import type { ShortsPlan, ShortsRequest } from "../gen/domain";
+import type { ShortsCheck, ShortsInput } from "./protocol";
 import { exportClip, lastExportStages, type SceneState, type Session, type WorkerState } from "./render/export-job";
 import { imageCheck } from "./render/image-check";
 import {
@@ -378,6 +381,20 @@ const planPartFiles = (p: { assembly: Assembly; handle: DurMs }): Promise<Source
 const shortClipInfo = (p: { source: SourceInfo; assembly: Assembly }): Promise<ClipInfo> =>
   stateless((api) => api.shortClipInfo(p.source, p.assembly));
 
+// V6.4 (D-602, P254): the Director's request, its validation and the list without AI.
+const shortsRequestOf = (p: { master: Transcript; silence: Float32Array }): Promise<ShortsRequest> =>
+  stateless((api) => api.shortsRequestOf(p.master, p.silence));
+
+const validateShorts = (p: ShortsInput & { plan: ShortsPlan }): Promise<ShortsCheck> => {
+  const { silence, ...input } = p;
+  return stateless((api) => api.validateShorts(input, silence));
+};
+
+const shortsFromRules = (p: ShortsInput): Promise<ShortsPlan> => {
+  const { silence, ...input } = p;
+  return stateless((api) => api.shortsFromRules(input, silence));
+};
+
 /**
  * This worker's state, as the two job files reach it (v4implementation
  * D-150). Exported for `render.worker.test.ts` (V6.3), which reads the open
@@ -440,6 +457,9 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortClipInfo,
   // V6.3 (D-515, P231): a development build's read of the last export's stage times.
   devExportStages: () => (DEV_FAULTS ? Promise.resolve(lastExportStages()) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
+  shortsRequestOf,
+  validateShorts,
+  shortsFromRules,
 };
 
 serveWorker(handlers, {

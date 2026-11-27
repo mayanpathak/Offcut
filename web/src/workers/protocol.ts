@@ -39,6 +39,8 @@ import type { Bytes, PartFile, SourceSpan } from "../gen/domain";
 import type { Assembly, Cut, CutKey, Part, Span } from "../gen/domain";
 // V6.3 (P233): `partAudio`'s reads.
 import type { SourceMs } from "../gen/domain";
+// V6.4 (D-602, P254): the Director's types.
+import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -134,6 +136,14 @@ export interface MediaWorkerApi {
    * order asked; transferred out. A file whose sound cannot be decoded is a value.
    */
   partAudio(p: { info: SourceInfo; reads: PartRead[] }): Promise<{ pcm48: Float32Array[] } | SourceFailed>;
+  /**
+   * V6.4 (D-571, P254, DECLARED CHANGE, additive): the whole source's loudness
+   * every 10 ms (`SilenceProfile.rms_db_10ms`), measured from
+   * `sources/<id>/pcm16.f32` read in 10 s windows, never whole (about 1 MB
+   * out for 45 minutes); transferred out. A missing or short file fails
+   * `E_STORAGE_IO`.
+   */
+  sourceSilence(p: { sourceId: SourceId }): Promise<{ silence: Float32Array }>;
 }
 
 /**
@@ -203,6 +213,13 @@ export interface AudioWorkerApi {
    * worker keeps nothing after.
    */
   takeLevel(): Promise<{ lvl48: Float32Array | null }>;
+  /**
+   * V6.4 (D-585, P254, DECLARED CHANGE, additive): a prepared short's stored
+   * voice, held as `runChain`'s output: `measureProsody` then gives `out48`
+   * back and `takeLevel` gives `lvl48` (or `null` without one), as after a
+   * chain. Both are transferred in; no chain runs.
+   */
+  adoptVoice(p: { out48: Float32Array; lvl48?: Float32Array }): Promise<void>;
   /** V6.2 (D-487): `assemble` on the voice `voice` names; `voice48` is transferred in and `prog48` out. */
   assembleVoice(p: {
     voice48: Float32Array;
@@ -348,7 +365,29 @@ export interface RenderWorkerApi {
    * finished, or `null`. A development build's only; a production build refuses it.
    */
   devExportStages(): Promise<ExportStageTimes | null>;
+  /**
+   * V6.4 (D-602, P254, DECLARED CHANGE, additive): the body of `POST /shorts`
+   * for the master transcript, each sentence's energy and pause from the whole
+   * source's `silence` (`sourceSilence`'s). Called only with the AI switch on
+   * (D-595). Stateless; `silence` is copied in.
+   */
+  shortsRequestOf(p: { master: Transcript; silence: Float32Array }): Promise<ShortsRequest>;
+  /**
+   * V6.4 (TS §45.5, P254): what S-1 to S-10 and S-6b keep of `plan` (ids
+   * `0..`), topped up from the rules (S-10), with the drafted shorts dropped;
+   * or the whole plan refused. The limits are the product's for a source of
+   * `duration`. Stateless; `silence` is copied in.
+   */
+  validateShorts(p: ShortsInput & { plan: ShortsPlan }): Promise<ShortsCheck>;
+  /** V6.4 (P250, P254): the list without AI, a `ShortsPlan` for `validateShorts`. Stateless. */
+  shortsFromRules(p: ShortsInput): Promise<ShortsPlan>;
 }
+
+/** V6.4 (P254): what the Director's entries read: the master transcript, its events, the source's length and profile. */
+export type ShortsInput = { transcript: Transcript; events: DetectedEvent[]; duration: DurMs; silence: Float32Array };
+
+/** V6.4 (P254): what `validateShorts` answers: the shorts kept and those dropped, or the plan refused (S-1). */
+export type ShortsCheck = { shorts: ShortSpec[]; dropped: DroppedShort[] } | { refused: "Format" };
 
 /**
  * V6.3 (D-515, P231): where an export's time went, each stage summed over its

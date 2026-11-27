@@ -245,6 +245,10 @@ mod typescript {
         v.visit::<ShortSpec>();
         v.visit::<DropShortReason>();
         v.visit::<DroppedShort>();
+        // V6.4 (P254, D-602): the body of `POST /shorts`, which `shortsRequestOf`
+        // answers; defined in this crate (P251, TS §7), so generated here.
+        v.visit::<ShortsSentence>();
+        v.visit::<ShortsRequest>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);

@@ -29,6 +29,8 @@ import type {
 } from "../gen/domain";
 // V6.3 (§12.2, P229b): the cuts' and the short's types.
 import type { Assembly, Cut, CutKey, DurMs, Part, PartFile, SourceInfo, SourceSpan, Span } from "../gen/domain";
+// V6.4 (D-602, P254): the Director's types.
+import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 import initRender, {
   check_source,
   detect,
@@ -57,6 +59,7 @@ import {
 import { heard_transcript } from "./pkg/render/offcut_render";
 // V6.3 (§12.3, P230): a short's part files, demuxed for the video decoder.
 import { open_part_demuxer, type PartDemuxer as ModulePartDemuxer } from "./pkg/render/offcut_render";
+import { shorts_from_rules, shorts_request_of, validate_shorts } from "./pkg/render/offcut_render";
 import renderWasmUrl from "./pkg/render/offcut_render_bg.wasm?url";
 
 /** What `validate_plan` answers (V6.2); `workers/protocol.ts`' `PlanCheck` is the same. */
@@ -271,7 +274,19 @@ export type RenderApi = {
   shortClipInfo(source: SourceInfo, assembly: Assembly): ClipInfo;
   /** V6.3 (P230): a part file's demuxer; a file that does not open is `E_DECODE_VIDEO` (`E_STORAGE_IO` unread). */
   openPartDemuxer(source: FileSystemSyncAccessHandle): PartDemuxer;
+  /** V6.4 (D-602): the body of `POST /shorts` for `master`, from the whole source's `silence` (16 kHz, 10 ms). */
+  shortsRequestOf(master: Transcript, silence: Float32Array): ShortsRequest;
+  /** V6.4 (S-1 to S-10, S-6b): what `validate_shorts` keeps of `input.plan`, topped up from the rules. */
+  validateShorts(input: ShortsInput & { plan: ShortsPlan }, silence: Float32Array): ShortsCheckValue;
+  /** V6.4 (P250): the list without AI, for `validateShorts` like any plan. */
+  shortsFromRules(input: ShortsInput, silence: Float32Array): ShortsPlan;
 };
+
+/** V6.4: what the Director's entries read beside the profile: the master transcript, its events, the source's length. */
+export type ShortsInput = { transcript: Transcript; events: readonly DetectedEvent[]; duration: DurMs };
+
+/** V6.4: `validateShorts`' answer: the shorts kept and the drafted ones dropped, or the whole plan refused (S-1). */
+export type ShortsCheckValue = { shorts: ShortSpec[]; dropped: DroppedShort[] } | { refused: "Format" };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
 let loaded: Promise<RenderApi> | undefined;
@@ -316,6 +331,10 @@ const api: RenderApi = {
   planPartFiles: (assembly, handle) => plan_part_files(assembly, handle) as SourceSpan[],
   shortClipInfo: (source, assembly) => short_clip_info(source, assembly) as ClipInfo,
   openPartDemuxer: (source) => open_part_demuxer(source),
+  shortsRequestOf: (master, silence) => shorts_request_of(master, silence) as ShortsRequest,
+  validateShorts: (input, silence) =>
+    validate_shorts({ ...input, events: [...input.events] }, silence) as ShortsCheckValue,
+  shortsFromRules: (input, silence) => shorts_from_rules({ ...input, events: [...input.events] }, silence) as ShortsPlan,
 };
 
 /** Instantiates the compiled module, compiling it first if needed. For the render worker. */
