@@ -180,6 +180,12 @@ const layerPolicies = [
     from: fromFile("usecases", "edit-parts.ts"),
     allow: { to: to("usecases", "review-update.ts") },
   },
+  // V6.4 (D-589, D-590, P265): "Export kept shorts" opens each short, exports it
+  // through the one export path, and hands the file over by the batch's delivery.
+  {
+    from: fromFile("usecases", "export-shorts.ts"),
+    allow: { to: [to("usecases", "open-short.ts"), to("usecases", "start-export.ts"), to("usecases", "export-delivery.ts")] },
+  },
 
   // The blockers ask what the plan allows through the one place that says (TS §12.5, v6implementation D-309).
   {

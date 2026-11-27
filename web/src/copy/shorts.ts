@@ -65,4 +65,23 @@ export const shortsCopy = {
       return `${what}${shortened}: ${(removedMs / 1000).toFixed(1)} s in all`;
     },
   },
+  // P265 (§13; D-589, D-590, AQ-6): "Export kept shorts".
+  export: {
+    /** The button on the list, with the kept shorts' count; also the Free confirm's title. */
+    button: (count: number): string => `Export kept shorts (${String(count)})`,
+    /** Under it on Free, before the click (INV-14). */
+    free: (left: number): string => `Free: ${String(left)} ${left === 1 ? "export" : "exports"} left this month`,
+    /** While the folder picker is open (Chrome and Edge, B6 Q6). */
+    folder: "Choose a folder for your shorts",
+    /** The one confirm of a Free batch (D-589). */
+    confirmFree: (n: number, left: number): string => `This uses ${String(n)} of your ${String(left)} exports this month. Export now?`,
+    /** No folder: the batch waits for this click before the next export (AQ-6). */
+    download: (n: number, m: number): string => `Download short ${String(n)} of ${String(m)}`,
+    /** While a short exports (not in the plan's drafts; asked at B6's live round). */
+    progress: (n: number, m: number): string => `Exporting short ${String(n)} of ${String(m)}`,
+    /** The summary: how many were exported, and how many failed. */
+    summary: (done: number, failed: number): string => `${String(done)} exported${failed > 0 ? `, ${String(failed)} failed` : ""}`,
+    /** With a folder, where the files are (not in the plan's drafts; asked at B6's live round). */
+    savedIn: (folder: string): string => `Saved in “${folder}”`,
+  },
 };

@@ -22,6 +22,8 @@ import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import shorts from "../styles/shorts.module.css";
 import { ShortCard } from "../components/ShortCard";
+// V6.4 (P265): "Export kept shorts" above the list.
+import { ExportShortsBar } from "../components/ExportShortsBar";
 
 /** The lines above the list, from the source's stage and the queue (tested without a page). */
 export type PageLines = {
@@ -60,7 +62,14 @@ export function ShortsPage({ appPath }: { appPath: string }) {
   const lines = pageLines(status, rows, queue);
   const working = status === "copying_parts" || status === "preparing_shorts";
 
+  // V6.4 (P265): while "Export kept shorts" runs, the batch has the shorts: no Open, no Start over.
+  const exporting = useShortsStore((state) => state.exporting);
+  const busy = exporting !== null && exporting.phase !== "confirm" && exporting.phase !== "done";
+
   const open = (row: ListedShort): void => {
+    if (busy) {
+      return;
+    }
     setOpening(row.shortId);
     void openShort(row.shortId)
       .then((outcome) => {
@@ -89,6 +98,7 @@ export function ShortsPage({ appPath }: { appPath: string }) {
         </p>
       ) : null}
       {lines.paused ? <p className={long.hint}>{shortsCopy.paused}</p> : null}
+      <ExportShortsBar />
       <ul className={shorts.list} data-testid="shorts-list">
         {rows.map((row) => (
           <ShortCard key={row.shortId} row={row} onOpen={open} opening={opening === row.shortId} />
@@ -97,6 +107,7 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       <div className={styles.cardActions}>
         <Button
           variant="secondary"
+          disabled={busy}
           onClick={() => {
             if (working) {
               void cancelSource().finally(() => {

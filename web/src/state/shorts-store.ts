@@ -30,6 +30,27 @@ export type ListedShort = {
  */
 export type ShortsQueueState = "idle" | "running" | "paused" | "done";
 
+/**
+ * V6.4 (D-589, D-590, P265): "Export kept shorts", while it runs and after:
+ * the one Free confirm, the folder being chosen, a short exporting, the pause
+ * for "Download short n of m" (AQ-6), and the summary.
+ */
+export type ExportBatch = {
+  phase: "confirm" | "choosing" | "running" | "waiting" | "done";
+  /** The shorts the batch exports, in list order (on Free, as many as are left). */
+  shortIds: ShortId[];
+  /** Kept shorts not exported: Free had no export left for them (D-589). */
+  skipped: number;
+  /** Free: the exports left this month before the batch; absent on Creator. */
+  left?: number;
+  /** The folder chosen, by name; absent: a click per short. */
+  folder?: string;
+  /** The short exporting or waiting, from 1. */
+  at: number;
+  done: number;
+  failed: ShortId[];
+};
+
 export type ShortsState = {
   /** The source the rows are of; `null` with no list. */
   sourceId: SourceId | null;
@@ -38,17 +59,20 @@ export type ShortsState = {
   queue: ShortsQueueState;
   /** The short open as a clip, by its id in the list; `null` on the list itself. */
   open: ShortId | null;
+  /** V6.4 (P265): the export of the kept shorts; `null` when none. */
+  exporting: ExportBatch | null;
   /** The list, as `shorts-repo.ts` gives it. */
   setRows(sourceId: SourceId, rows: readonly ListedShort[]): void;
   /** One row changed: replaced where its `shortId` is, added otherwise, the list kept in order. */
   putRow(row: ListedShort): void;
   setQueue(queue: ShortsQueueState): void;
   setOpen(open: ShortId | null): void;
+  setExporting(exporting: ExportBatch | null): void;
   /** No list: a new source, a cancel, a replace. */
   clear(): void;
 };
 
-const EMPTY: Pick<ShortsState, "sourceId" | "queue" | "open"> = { sourceId: null, queue: "idle", open: null };
+const EMPTY: Pick<ShortsState, "sourceId" | "queue" | "open" | "exporting"> = { sourceId: null, queue: "idle", open: null, exporting: null };
 
 export const useShortsStore = create<ShortsState>()((set, get) => ({
   ...EMPTY,
@@ -69,6 +93,9 @@ export const useShortsStore = create<ShortsState>()((set, get) => ({
   },
   setOpen(open) {
     set({ open });
+  },
+  setExporting(exporting) {
+    set({ exporting });
   },
   clear() {
     set({ ...EMPTY, rows: [] });
