@@ -7,14 +7,16 @@
 // the first short not ready; with the list shown, the same list comes back,
 // kept marks and all. And DC-24: the development hook `directorOff()` holds
 // across a reload (a session key, A-12), so a job ends at `transcribed`.
-// The fake API answers `/transcribe` from `helpers/long-windows.ts` and
+// Every case runs on a development machine (none is @no-gpu): CI's flags-on
+// build is a production build with V6.2's flags, without `director` or the
+// development hooks (P268b). The fake API answers `/transcribe` from `helpers/long-windows.ts` and
 // `/shorts` with three shorts of distinct passages (three, so the list is the
 // Director's alone: S-10 tops a shorter list up to three); nothing reaches Groq or the AI.
 
 import { expect, type Page, test } from "@playwright/test";
 
 import { messages } from "../src/copy/messages";
-import { axe, dropFile, genFixture, NO_GPU, patient } from "./helpers/fixtures";
+import { axe, dropFile, genFixture, patient } from "./helpers/fixtures";
 import { keptWindows, openLong, signedInCloud, sourceRecord } from "./helpers/long-windows";
 
 const LONG = genFixture("long_12min.mp4");
@@ -144,7 +146,7 @@ test("one job, reloaded in directing, copying_parts, preparing_shorts and with t
   expect(await axe(page)).toEqual([]);
 });
 
-test("DC-24: directorOff() holds across a reload mid-job, so the job ends at transcribed and asks no Director", { tag: NO_GPU }, async ({ page }) => {
+test("DC-24: directorOff() holds across a reload mid-job, so the job ends at transcribed and asks no Director", async ({ page }) => {
   const api = await openLong(page, { ...signedInCloud(1_500), shorts: { response: ANSWER } });
   await page.evaluate(() => (window as unknown as { __offcutDev: { directorOff(): Promise<void> } }).__offcutDev.directorOff());
   await start(page);

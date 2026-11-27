@@ -59,7 +59,8 @@ const FLAG_SUITES = [
   "stitched.spec.ts",
   // V6.4 (P245, P246): Opus in parts, regions and pcm16 on the real worker; on a development machine.
   "opus-audio.spec.ts",
-  // V6.4 (P267): the Director's stages across a reload; its DC-24 case is @no-gpu, the rest on a development machine.
+  // V6.4 (P267): the Director's stages across a reload; on a development machine (P268b: no @no-gpu case,
+  // CI's flags-on build has neither `director` nor the development hooks).
   "long-shorts-resume.spec.ts",
   // V6.4 (P268): the Director's whole path, the fake API up and down; on a development machine.
   "long-to-shorts.spec.ts",

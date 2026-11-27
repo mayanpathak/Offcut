@@ -4751,3 +4751,15 @@ The self-test's planted tail clip is caught again after a correction.
 **Push 4.** After this commit, `git push origin v6.4-build` from `1f3b403`: P263, P263a, P264, P265, P266, P267 and P268. Its CI run is read in B7's report and recorded in N3's first entry (as push 3's was in Entry 159). Known issue 11 handled per D-522 (one re-run, recorded).
 
 **Open:** N3 (P269, the CP 4 package; P270 day 1). **Found, not fixed:** a short opened and exported from the editor sends no `from_short` (Entry 163); `.gitignore` covers `web/dist/` and `web/dist-flags/` only.
+
+## Entry 166 - 2026-11-28 - P268b: push 4's CI read; the DC-24 case on a development machine
+
+**Push 4's CI** (run 46071306930, `1f3b403..589120c`, P263 to P268): `changes` ok, **`ci` ok (26 min)**, **`e2e-media` failed (16 min)**: the media suites 26 passed and 1 skipped; media-flags 29 passed, 1 skipped, **1 failed twice** (its retry too): `long-shorts-resume.spec.ts`' DC-24 case, `page.evaluate: TypeError: Cannot read properties of undefined (reading 'directorOff')`. **Not known issue 11** (no crash): the case was tagged @no-gpu, so CI ran it, but CI's `web-dist-flags` (`ci.yml`, "Build the web app with the V6.1 flags on") is a **production-mode build with V6.2's flags** (`long_video,high_res,ai_plan,motion`): it has no development hooks and no `director`, so `window.__offcutDev` is absent and "Make shorts from it" could never show. `route-long.spec.ts` and `long-resume.spec.ts` passed there: with `director` off their jobs end at `transcribed` anyway, and `directorOff(page)`'s setter simply never fires. `landing.spec.ts` L-6 passed in `ci`'s `pnpm e2e`.
+
+**The fix (in plan; the founder's rule for a red run that is not known issue 11: a small fix as `P268b`, one more push, both recorded).** The DC-24 case loses its @no-gpu tag (and `NO_GPU` its import): like the rest of `long-shorts-resume.spec.ts`, `long-to-shorts.spec.ts`, `stitched.spec.ts`, `cuts-list.spec.ts` and `opus-audio.spec.ts`, it runs on a development machine. The spec's header and the `FLAG_SUITES` comment say why. No assertion changes. `pnpm e2e:media:flags long-shorts-resume.spec.ts` on the batch end's builds: **4 passed** (2 setup; the serial case 35.3 s, the DC-24 case). Plan §5 gains the `268b` row.
+
+**Batch.** B7 (day); the rule used: the founder's N2 Q7 / B7 message (a red CI run not known issue 11: diagnose; small in-plan fix as P268b, one more push). No real call, no spend.
+
+**Counts.** As Entry 165's batch end (no source file changed since: only a test tag and two comments); this spec re-run as above; gate ok.
+
+**Found, not fixed:** CI's flags-on build names V6.2's flags only, so no V6.3 or V6.4 flag suite (cuts, Opus, the Director) runs in CI; they run on the development machine before a merge (`ci.yml` lines 446-453; a `ci.yml` change is outside V6.4's declared changes). **Open:** push 4b's CI (read in B7's report and recorded in N3's first entry).
