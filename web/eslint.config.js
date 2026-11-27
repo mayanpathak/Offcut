@@ -252,6 +252,13 @@ const layerPolicies = [
     from: fromFile("usecases", "run-source-pipeline.ts"),
     allow: { to: to("usecases", "direct-source.ts") },
   },
+  // V6.4 (D-591, D-595, D-600, P266): the gate and "Make shorts from it" read
+  // the month's long video through request-shorts.ts' gateAllowance, which
+  // checks the AI switch as `/shorts` does (it sends no sentence text).
+  {
+    from: fromFile("usecases", "import-source.ts", "continue-source.ts"),
+    allow: { to: to("usecases", "request-shorts.ts"), dependency: { specifiers: ["gateAllowance"] } },
+  },
   // V6.4 (D-583, A-21, P259): the parts are copied in copy-short-parts.ts,
   // V6.3's copyParts taken out of prepare-short.ts without its clip-store
   // calls; it reads its worker answers with pipeline-steps.ts' helpers. The long

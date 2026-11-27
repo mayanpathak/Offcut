@@ -91,6 +91,9 @@ vi.mock("../persistence/sources-repo", () => ({
   },
 }));
 
+// V6.4 (P266, D-592): what the directing stage sends.
+const sent = vi.hoisted(() => ({ events: [] as { name: string; props?: Record<string, unknown> }[] }));
+vi.mock("../analytics/client", () => ({ track: (event: { name: string; props?: Record<string, unknown> }) => sent.events.push(event) }));
 const { directSource } = await import("./direct-source");
 const { WorkerCallError } = await import("../workers/pool");
 const { useShortsStore } = await import("../state/shorts-store");
@@ -209,5 +212,69 @@ describe("direct-source.ts sends nothing itself (P-15, D-595)", () => {
     for (const word of ["requestShorts", "api-client", "fetch(", "shortsAllowance"]) {
       expect(text, word).not.toContain(word);
     }
+  });
+});
+
+describe("director_result (P266, D-592, D-595, D-597)", () => {
+  beforeEach(() => {
+    sent.events.length = 0;
+  });
+
+  it("the Director's list: ok, its shorts, the joined ones, and the check's drops by reason", async () => {
+    fake.check = (plan) => ({
+      shorts: [
+        { id: 0, style: "hook", ranges: [{}], source: { kind: plan.source.kind } },
+        { id: 1, style: "story", ranges: [{}, {}], source: { kind: plan.source.kind } },
+        { id: 2, style: "quote", ranges: [{}, {}, {}], source: { kind: plan.source.kind } },
+      ],
+      dropped: [
+        { index: 3, reason: "duplicate" },
+        { index: 4, reason: "too_short" },
+        { index: 5, reason: "duplicate" },
+      ],
+    });
+    await directSource(RECORD, MASTER, new AbortController().signal);
+    expect(sent.events).toEqual([
+      {
+        name: "director_result",
+        props: { source: "model", outcome: "ok", shorts: 3, dropped_by_reason: { duplicate: 2, too_short: 1 }, joined_shorts: 2 },
+      },
+    ]);
+  });
+
+  it.each(["off", "unavailable", "quota", "invalid", "timeout", "offline", "signed_out", "too_large"])(
+    "the rules' list (%s): the rules as source and the reason as outcome",
+    async (why) => {
+      fake.choice = { outcome: "rules", why, plan: RULES };
+      await directSource(RECORD, MASTER, new AbortController().signal);
+      expect(sent.events.map((e) => [e.name, e.props?.source, e.props?.outcome, e.props?.shorts])).toEqual([["director_result", "rules", why, 3]]);
+    },
+  );
+
+  it("a refused model plan: the rules, invalid; an empty list still says so (0 shorts)", async () => {
+    fake.check = (plan) => (plan.source.kind === "model" ? { refused: "Format" } : specs("rules", 0));
+    await directSource(RECORD, MASTER, new AbortController().signal);
+    expect(sent.events).toEqual([
+      { name: "director_result", props: { source: "rules", outcome: "invalid", shorts: 0, dropped_by_reason: {}, joined_shorts: 0 } },
+    ]);
+  });
+
+  it("a cancel or a failure sends nothing", async () => {
+    fake.silence = new WorkerCallError({ code: "E_STORAGE_IO", stage: "storage", retryable: true });
+    await directSource(RECORD, MASTER, new AbortController().signal);
+    const controller = new AbortController();
+    fake.silence = undefined;
+    fake.check = (plan) => {
+      controller.abort();
+      return specs(plan.source.kind, 3);
+    };
+    await directSource(RECORD, MASTER, controller.signal);
+    expect(sent.events).toEqual([]);
+  });
+
+  it("each count of drops is at most 99, as the server caps it", async () => {
+    fake.check = () => ({ shorts: [], dropped: Array.from({ length: 120 }, (_, index) => ({ index, reason: "overlap" })) });
+    await directSource(RECORD, MASTER, new AbortController().signal);
+    expect(sent.events[0]?.props?.dropped_by_reason).toEqual({ overlap: 99 });
   });
 });

@@ -14,7 +14,7 @@ import { shortsCopy } from "../../copy/shorts";
 import { type ListedShort, type ShortsQueueState, useShortsStore } from "../../state/shorts-store";
 import type { SourceStatus } from "../../state/machines/source-machine";
 import { useSourceStore } from "../../state/source-store";
-import { openShort } from "../../usecases/open-short";
+import { openShortFromList } from "../../usecases/open-short";
 import { cancelSource } from "../../usecases/run-source-pipeline";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
@@ -71,7 +71,7 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       return;
     }
     setOpening(row.shortId);
-    void openShort(row.shortId)
+    void openShortFromList(row.shortId)
       .then((outcome) => {
         if (outcome !== "ignored") {
           void navigate(appPath);

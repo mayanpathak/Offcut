@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ShortsPlan, ShortsRequest, SourceInfo, Transcript } from "../gen/domain";
 import { useAuthStore } from "../state/auth-store";
-import { bodyBytes, prefixHashOf, type ShortsAsk, shortsFor, type ShortsRender } from "./request-shorts";
+import { bodyBytes, GATE_ALLOWANCE_WAIT_MS, gateAllowance, prefixHashOf, type ShortsAsk, shortsFor, type ShortsRender } from "./request-shorts";
 
 const m = vi.hoisted(() => ({
   flags: { cloud_transcribe: true, long_video: true, high_res: false, ai_plan: true, motion: false },
@@ -196,6 +196,64 @@ describe("every failure is the rules list with its reason", () => {
     expect(seen?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(await pending).toEqual({ outcome: "rules", why: "timeout", plan: RULES });
+    expect(seen?.aborted).toBe(true);
+  });
+});
+
+describe("the gate's line on the month's long video (P266, D-591, D-595)", () => {
+  it.each([
+    ["Free, one left", { long_videos_remaining: 1, this_source_granted: false }, { kind: "free", left: 1 }],
+    ["this video already counted", { long_videos_remaining: 0, this_source_granted: true }, { kind: "counted" }],
+    ["none left", { long_videos_remaining: 0, this_source_granted: false }, { kind: "none" }],
+    ["Creator: no count", { long_videos_remaining: null, this_source_granted: false }, null],
+    ["Creator, counted or not: still no count", { long_videos_remaining: null, this_source_granted: true }, null],
+  ])("%s", async (_name, data, line) => {
+    m.allowance.mockResolvedValue(ok(data));
+    expect(await gateAllowance("abc", DURATION, true)).toEqual(line);
+    // Only the source's hash and length are sent, never its words.
+    expect(m.allowance).toHaveBeenCalledTimes(1);
+    expect(m.allowance.mock.calls[0]?.[0]).toEqual({ prefix_hash: SHA256_ABC, duration: DURATION });
+    expect(m.send).not.toHaveBeenCalled();
+  });
+
+  it("the AI switch off, or ai_plan off: the switch's line and no request at all (D-595)", async () => {
+    expect(await gateAllowance("abc", DURATION, false)).toEqual({ kind: "switch_off" });
+    m.flags.ai_plan = false;
+    expect(await gateAllowance("abc", DURATION, true)).toEqual({ kind: "switch_off" });
+    nothingLeft();
+  });
+
+  it("signed out or offline: no line and no request", async () => {
+    useAuthStore.setState({ status: "anonymous", email: null, accessToken: null });
+    expect(await gateAllowance("abc", DURATION, true)).toBeNull();
+    useAuthStore.setState({ status: "signed_in", email: "a@example.invalid", accessToken: "token" });
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(await gateAllowance("abc", DURATION, true)).toBeNull();
+    nothingLeft();
+  });
+
+  it("an error or a throw: no line, never a throw (Start still works; /shorts decides)", async () => {
+    m.allowance.mockResolvedValue(failed("E_API_5XX"));
+    expect(await gateAllowance("abc", DURATION, true)).toBeNull();
+    m.allowance.mockRejectedValue(new Error("network"));
+    expect(await gateAllowance("abc", DURATION, true)).toBeNull();
+  });
+
+  it("waits at most GATE_ALLOWANCE_WAIT_MS: the read is aborted, and no line", async () => {
+    let seen: AbortSignal | undefined;
+    m.allowance.mockImplementation((_body: unknown, signal: AbortSignal) => {
+      seen = signal;
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => {
+          reject(new Error("aborted"));
+        });
+      });
+    });
+    vi.useFakeTimers();
+    vi.stubGlobal("crypto", { subtle: { digest: () => Promise.resolve(new ArrayBuffer(32)) } });
+    const pending = gateAllowance("abc", DURATION, true);
+    await vi.advanceTimersByTimeAsync(GATE_ALLOWANCE_WAIT_MS);
+    expect(await pending).toBeNull();
     expect(seen?.aborted).toBe(true);
   });
 });

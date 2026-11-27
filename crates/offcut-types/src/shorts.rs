@@ -189,7 +189,8 @@ impl ShortSpec {
 }
 
 /// Why `validate_shorts` (or `shorts_from_rules`) dropped a drafted short.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+/// Ordered (V6.4 P266) so that `director_result` counts drops in a map.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum DropShortReason {
     OutsideTranscript,

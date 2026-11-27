@@ -8,7 +8,9 @@
 // Every outcome ends with a list of at least one short, or with none at all
 // (`shorts.empty`): a model plan the check refuses falls back to the rules'.
 
-import type { DetectedEvent, ShortsPlan, ShortSpec, Transcript } from "../gen/domain";
+import { track } from "../analytics/client";
+import type { DirectorOutcome } from "../gen/api";
+import type { DetectedEvent, DroppedShort, DropShortReason, ShortsPlan, ShortSpec, Transcript } from "../gen/domain";
 import { OpfsError } from "../persistence/opfs";
 import type { ShortRow, SourceRecord } from "../persistence/schema";
 import * as shortsRepo from "../persistence/shorts-repo";
@@ -55,13 +57,37 @@ function failedWith(error: unknown, fallback: string): DirectOutcome {
   return { kind: "failed", code: fallback };
 }
 
-/** The shorts `validateShorts` keeps of `plan`, or `undefined` when it refuses the plan or cannot check it. */
-async function kept(input: ShortsInput, plan: ShortsPlan): Promise<ShortSpec[] | undefined> {
+/** What `validateShorts` keeps of `plan` and drops, or `undefined` when it refuses the plan or cannot check it. */
+async function checked(input: ShortsInput, plan: ShortsPlan): Promise<{ shorts: ShortSpec[]; dropped: DroppedShort[] } | undefined> {
   const check = await answer(pool.render.validateShorts({ ...input, plan })).catch(() => undefined);
   if (check === undefined || "refused" in check) {
     return undefined;
   }
-  return check.shorts;
+  return { shorts: check.shorts, dropped: check.dropped };
+}
+
+/**
+ * V6.4 (D-592, D-595, D-597): whose list the source got and why, how many
+ * shorts, how many of several parts, and the check's drops by reason (each
+ * at most 99, as the server caps them). Enums and counts only.
+ */
+export function directorResult(directedBy: DirectedBy, specs: readonly ShortSpec[], dropped: readonly DroppedShort[]) {
+  const outcome: DirectorOutcome = directedBy.by === "model" ? "ok" : directedBy.why;
+  const byReason: Partial<Record<DropShortReason, number>> = {};
+  for (const drop of dropped) {
+    byReason[drop.reason] = Math.min((byReason[drop.reason] ?? 0) + 1, 99);
+  }
+  return {
+    name: "director_result" as const,
+    props: {
+      source: directedBy.by,
+      outcome,
+      shorts: specs.length,
+      dropped_by_reason: byReason,
+      // One sentence range per part (`validate_shorts`): a joined short has several.
+      joined_shorts: specs.filter((spec) => spec.ranges.length > 1).length,
+    },
+  };
 }
 
 /**
@@ -106,19 +132,20 @@ export async function directSource(record: SourceRecord, master: Transcript, sig
   }
 
   let directedBy: DirectedBy = choice.outcome === "model" ? { by: "model" } : { by: "rules", why: choice.why };
-  let specs = await kept(input, choice.plan);
-  if (specs === undefined && choice.outcome === "model") {
+  let check = await checked(input, choice.plan);
+  if (check === undefined && choice.outcome === "model") {
     // A model plan the check refuses (S-1) still ends with a list: the rules'.
     directedBy = { by: "rules", why: "invalid" };
     const rules = await answer(pool.render.shortsFromRules(input)).catch(() => undefined);
-    specs = rules === undefined ? undefined : await kept(input, rules);
+    check = rules === undefined ? undefined : await checked(input, rules);
   }
   if (signal.aborted) {
     return STOPPED;
   }
-  if (specs === undefined) {
+  if (check === undefined) {
     return { kind: "failed", code: "E_INTERNAL", detail: "ShortsCheck" };
   }
+  const specs = check.shorts;
 
   const rows: ShortRow[] = specs.map((spec) => ({
     sourceId: record.sourceId,
@@ -140,5 +167,6 @@ export async function directSource(record: SourceRecord, master: Transcript, sig
     return signal.aborted ? STOPPED : failedWith(error, "E_STORAGE_IO");
   }
   useShortsStore.getState().setRows(record.sourceId, rows);
+  track(directorResult(directedBy, specs, check.dropped));
   return rows.length === 0 ? { kind: "empty", directedBy } : { kind: "directed", rows, directedBy };
 }

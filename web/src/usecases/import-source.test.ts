@@ -34,6 +34,16 @@ vi.mock("./run-source-pipeline", () => ({
   },
 }));
 
+// V6.4 (P266, D-591, D-592): what a drop sends, and the gate's line on the month's long video.
+type P266 = { events: { name: string; props?: Record<string, unknown> }[]; asked: { hash: string; duration: number; switchOn: boolean }[]; line: unknown };
+const p266: P266 = vi.hoisted((): P266 => ({ events: [], asked: [], line: null }));
+vi.mock("../analytics/client", () => ({ track: (event: { name: string; props?: Record<string, unknown> }) => p266.events.push(event) }));
+vi.mock("./request-shorts", () => ({
+  gateAllowance: (hash: string, duration: number, switchOn: boolean) => {
+    p266.asked.push({ hash, duration, switchOn });
+    return Promise.resolve(p266.line);
+  },
+}));
 const { dropSource, recheckGate, startSource, takeHandOff, neededBytes } = await import("./import-source");
 const { useSourceStore } = await import("../state/source-store");
 const { useAuthStore } = await import("../state/auth-store");
@@ -124,5 +134,78 @@ describe("import-source", () => {
       useSourceStore.setState({ status });
       expect(forImport()).toBeNull();
     }
+  });
+});
+
+describe("import-source, V6.4 (P266)", () => {
+  const LONG = { duration: 1_500_000, display_width: 1920, display_height: 1080, video_codec: "h264", video_codec_string: "avc1.640028" } as unknown as SourceInfo;
+  const flags = async () => (await import("../config/features")).FEATURES as Record<string, boolean>;
+
+  beforeEach(async () => {
+    fake.routed = { long: LONG };
+    fake.free = 100e9;
+    fake.cloud = "available";
+    fake.calls.length = 0;
+    p266.events.length = 0;
+    p266.asked.length = 0;
+    p266.line = { kind: "free", left: 1 };
+    (await flags()).director = true;
+    useSourceStore.setState({ status: "idle" });
+    useSourceStore.getState().clear();
+    useCapabilityStore.setState({ status: "supported" });
+    useClipStore.setState({ status: "idle" });
+    signedIn(true);
+  });
+
+  it("a long video routed: long_source_accepted at the drop, in buckets, never its name or codec string (B7 Q8)", async () => {
+    await dropSource(file);
+    expect(p266.events).toEqual([{ name: "long_source_accepted", props: { duration_bucket: "lt30m", resolution_bucket: "p1080", codec: "h264" } }]);
+    expect(JSON.stringify(p266.events)).not.toContain("never-read");
+    expect(JSON.stringify(p266.events)).not.toContain("avc1");
+  });
+
+  it("a short file handed over, a refusal or a failure: nothing sent", async () => {
+    fake.routed = { clip: {} };
+    await dropSource(file);
+    fake.routed = { rejected: "REJECT_HDR" };
+    await dropSource(file);
+    expect(p266.events).toEqual([]);
+  });
+
+  it("the line is read once the gate is ready, with the source's hash and length, and shown; Start clears it (B7 Q2)", async () => {
+    await dropSource(file);
+    await Promise.resolve();
+    expect(p266.asked).toEqual([{ hash: "hash", duration: 1_500_000, switchOn: true }]);
+    expect(useSourceStore.getState().allowance).toEqual({ kind: "free", left: 1 });
+    await startSource();
+    expect(useSourceStore.getState().allowance).toBeNull();
+  });
+
+  it("not read before the gate is ready; read after a sign-in makes it ready", async () => {
+    signedIn(false);
+    await dropSource(file);
+    expect(p266.asked).toEqual([]);
+    signedIn(true);
+    await recheckGate();
+    await Promise.resolve();
+    expect(p266.asked).toHaveLength(1);
+  });
+
+  it("without director: no read and no line, as V6.1", async () => {
+    (await flags()).director = false;
+    await dropSource(file);
+    await Promise.resolve();
+    expect(p266.asked).toEqual([]);
+    expect(useSourceStore.getState().allowance).toBeNull();
+  });
+
+  it("none left: Start (Pick shorts without AI) still starts the job (F-12 A)", async () => {
+    p266.line = { kind: "none" };
+    await dropSource(file);
+    await Promise.resolve();
+    expect(useSourceStore.getState().allowance).toEqual({ kind: "none" });
+    await startSource();
+    expect(fake.calls).toEqual(["removeAll", "put", "run"]);
+    (await flags()).director = false;
   });
 });

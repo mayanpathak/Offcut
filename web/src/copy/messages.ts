@@ -482,6 +482,11 @@ export const messages = {
       local_data_cleared: "Local data cleared",
       asr_cloud: "Cloud transcription result",
       plan_result: "AI edit plan result",
+      // V6.4 (D-592): the Director's events.
+      long_source_accepted: "Long video accepted",
+      source_stage_timing: "Shorts step timing",
+      director_result: "Shorts list result",
+      short_action: "Action on a short",
     } satisfies Record<EventName, string>,
   },
 

@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 const ANON_ID: &str = "11111111-1111-4111-8111-111111111111";
 
 /// One valid event of each of the 19 kinds, as the client sends it.
+/// (V6.2 adds plan_result; V6.4 the Director's four: 25 in all.)
 fn one_of_each() -> Vec<Value> {
     vec![
         json!({"name": "landing_view", "props": {"hero_variant": "outcome"}}),
@@ -56,6 +57,16 @@ fn one_of_each() -> Vec<Value> {
         json!({"name": "plan_result", "props": {
             "source": "model", "outcome": "ok", "latency_bucket": "lt5", "items": 7,
             "dropped_by_reason": {"density": 2, "too_close": 1}}}),
+        // V6.4 (D-592; F-13 as the founder added it in B7, Q4).
+        json!({"name": "long_source_accepted", "props": {
+            "duration_bucket": "lt30m", "resolution_bucket": "p1080", "codec": "h264"}}),
+        json!({"name": "source_stage_timing", "props": {
+            "stage": "preparing_shorts", "ms_bucket": "lt30s", "resumed": false}}),
+        json!({"name": "director_result", "props": {
+            "source": "model", "outcome": "ok", "shorts": 6,
+            "dropped_by_reason": {"duplicate": 2, "too_short": 1}, "joined_shorts": 2}}),
+        json!({"name": "short_action", "props": {
+            "action": "part_deleted", "style": "story", "parts_bucket": "three"}}),
     ]
 }
 
@@ -135,7 +146,8 @@ async fn one_valid_event_of_each_kind_is_stored_as_sent() {
 
     let stored = rows(&app).await;
     // V6.2: 21 with plan_result (P193).
-    assert_eq!(stored.len(), 21);
+    // V6.4: 25 with the Director's four (P266, D-592; F-13, B7 Q4).
+    assert_eq!(stored.len(), 25);
     let docs = offcut_api_types::ANALYTICS_EVENT_DOCS;
     for ((sent, (name, props)), doc) in events.iter().zip(&stored).zip(docs) {
         assert_eq!(
@@ -212,7 +224,8 @@ async fn a_free_text_prop_is_rejected_on_any_event() {
     bodies.push(batch(&[json!({"name": "model_download", "props": {
         "outcome": "ok", "duration_ms": 1, "resumed": text}})]));
     // V6.2: one more event, plan_result (P193).
-    assert_eq!(bodies.len(), 23);
+    // V6.4: four more, the Director's (P266; F-13, B7 Q14).
+    assert_eq!(bodies.len(), 27);
     assert_all_rejected(&app, &bodies).await;
 }
 
@@ -469,4 +482,33 @@ async fn a_plan_result_is_stored_as_sent_and_its_counts_are_capped() {
     assert_eq!(stored.len(), 1);
     assert_eq!(stored[0].0, "plan_result");
     assert_eq!(stored[0].1["dropped_by_reason"], json!({"density": 99}));
+}
+
+#[tokio::test]
+async fn a_director_result_is_stored_as_sent_and_its_counts_are_capped() {
+    // V6.4 (D-592): a drop count is at most 99, the shorts and the joined ones at most 10,000.
+    let app = TestApp::spawn().await;
+    let director = |shorts: u64, joined: u64, duplicate: u64| {
+        json!({"name": "director_result", "props": {
+            "source": "model", "outcome": "ok", "shorts": shorts,
+            "dropped_by_reason": {"duplicate": duplicate}, "joined_shorts": joined}})
+    };
+    let bodies = [
+        batch(&[director(1, 0, 100)]),
+        batch(&[director(10_001, 0, 0)]),
+        batch(&[director(1, 10_001, 0)]),
+        batch(&[json!({"name": "director_result", "props": {
+            "source": "rules", "outcome": "off", "shorts": 1,
+            "dropped_by_reason": {"the words": 1}, "joined_shorts": 0}})]),
+        batch(&[json!({"name": "short_action", "props": {
+            "action": "opened", "style": "hook", "parts_bucket": "one", "title": "My short"}})]),
+    ];
+    assert_all_rejected(&app, &bodies).await;
+
+    let at_caps = batch(&[director(10_000, 10_000, 99)]);
+    assert_eq!(post(&app, &at_caps).await.status(), StatusCode::NO_CONTENT);
+    let stored = rows(&app).await;
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].0, "director_result");
+    assert_eq!(stored[0].1["dropped_by_reason"], json!({"duplicate": 99}));
 }

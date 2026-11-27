@@ -470,10 +470,11 @@ function enhanceOff(clip: ClipState): EnhanceRow[] {
 }
 
 /** The export is over and its file was handed over: analytics says so. */
-function exportDone(values: ReturnType<typeof editValues>, profile: ExportedAs, startedAt: number, fromCache: boolean): void {
+function exportDone(values: ReturnType<typeof editValues>, profile: ExportedAs, startedAt: number, fromCache: boolean, fromShort: boolean): void {
   track({
     name: "export_done",
-    props: { ...values, total_ms: capMs(performance.now() - startedAt), profile, from_cache: fromCache },
+    // V6.4 (D-589, D-592): `from_short` only for a short exported from the shorts page.
+    props: { ...values, total_ms: capMs(performance.now() - startedAt), profile, from_cache: fromCache, ...(fromShort && { from_short: true }) },
   });
 }
 
@@ -485,8 +486,9 @@ function exportDone(values: ReturnType<typeof editValues>, profile: ExportedAs, 
  * its partial nor its finished file left (D-152). A blocked one ends `idle`
  * with its reason in the store, and nothing on the device touched (D-231).
  * V6.4 (D-590): `deliver`, a batch's hand-over of the file (`export-delivery.ts`).
+ * (D-592) `fromShort`: `export_done` says the export was a short of the shorts page.
  */
-export async function startExport(clipId: ClipId, options: { lastConfirmed?: boolean; deliver?: Deliver } = {}): Promise<void> {
+export async function startExport(clipId: ClipId, options: { lastConfirmed?: boolean; deliver?: Deliver; fromShort?: true } = {}): Promise<void> {
   // 1, 2. The gate (v6implementation §12).
   if (useClipStore.getState().clipId !== clipId || !(await passGate(options.lastConfirmed === true))) {
     return;
@@ -534,7 +536,7 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
       started = true;
       await deliverStored(clipId, hit, options.deliver);
       unlockAfterExport();
-      exportDone(values, exportedAs, startedAt, true);
+      exportDone(values, exportedAs, startedAt, true, options.fromShort === true);
       if (exportedAs === "free") {
         offerUpgrade();
       }
@@ -603,7 +605,7 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
   await writeReceipt(exportId, exportedAs, claims.sub);
   exportStore.saved(summary, false, partsRemoved());
   unlockAfterExport();
-  exportDone(values, exportedAs, startedAt, false);
+  exportDone(values, exportedAs, startedAt, false, options.fromShort === true);
   if (exportedAs === "free") {
     offerUpgrade();
   }

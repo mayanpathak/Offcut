@@ -9,6 +9,8 @@
 // chain, no recognition. "Back to all shorts" lets go of the short and the
 // queue goes on.
 
+import { shortActionProps } from "../analytics/buckets";
+import { track } from "../analytics/client";
 import { FEATURES } from "../config/features";
 import type { ShortId } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
@@ -108,6 +110,20 @@ export async function openShort(shortId: ShortId): Promise<OpenOutcome> {
     }
     return "failed";
   }
+}
+
+/**
+ * V6.4 (D-592): "Open" on a card of the list, which counts as `short_action`
+ * "opened" once it is open. A batch's export opens its shorts with
+ * `openShort` itself and counts them as exported instead.
+ */
+export async function openShortFromList(shortId: ShortId): Promise<OpenOutcome> {
+  const outcome = await openShort(shortId);
+  const row = useShortsStore.getState().rows.find((r) => r.shortId === shortId);
+  if (outcome === "opened" && row !== undefined) {
+    track({ name: "short_action", props: shortActionProps("opened", row.spec) });
+  }
+  return outcome;
 }
 
 /**

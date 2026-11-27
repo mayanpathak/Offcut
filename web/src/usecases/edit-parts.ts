@@ -7,9 +7,12 @@
 // while it is empty, so an edit without a removal stores, hashes and caches
 // byte for byte as before. A short keeps at least one part.
 
+import { shortActionProps } from "../analytics/buckets";
+import { track } from "../analytics/client";
 import type { EditState } from "../gen/domain";
 import { useClipStore } from "../state/clip-store";
 import { removedOf } from "../state/short-parts";
+import { useShortsStore } from "../state/shorts-store";
 import { update } from "./review-update";
 
 /** `edit` with `parts` as its removed parts: sorted, each once, the field left out when there is none (D-587). */
@@ -35,6 +38,12 @@ export function canRemovePart(index: number): boolean {
 export function removePart(index: number): Promise<void> {
   if (!canRemovePart(index)) {
     return Promise.resolve();
+  }
+  // V6.4 (D-592, TS §45.9): a part removed is counted with its short's style and parts.
+  const { open, rows } = useShortsStore.getState();
+  const row = rows.find((r) => r.shortId === open);
+  if (row !== undefined) {
+    track({ name: "short_action", props: shortActionProps("part_deleted", row.spec) });
   }
   return update((edit) => withPartRemovals(edit, [...(edit.part_removals ?? []), index]), "scene", null);
 }

@@ -231,3 +231,26 @@ describe("removing a part (D-587, D-516)", () => {
     expect(m.built).toEqual([{ removedParts: { assembly: ASSEMBLY, parts: [1] } }]);
   });
 });
+
+describe("what removing a part sends (P266, D-592)", () => {
+  it("short_action part_deleted, with the open short's style and parts; restoring sends nothing", async () => {
+    const { useShortsStore } = await import("../state/shorts-store");
+    const client = await import("../analytics/client");
+    const tracked = vi.spyOn(client, "track");
+    const row = { sourceId: "s1", shortId: 4, clipId: "short-4", state: "ready", kept: false, deleted: false, spec: { style: "explainer", ranges: [{}, {}, {}] } };
+    useShortsStore.getState().setRows(row.sourceId as never, [row as never]);
+    useShortsStore.getState().setOpen(4);
+    ready();
+    await removePart(1);
+    await restorePart(1);
+    expect(tracked.mock.calls.map(([event]) => event)).toEqual([
+      { name: "short_action", props: { action: "part_deleted", style: "explainer", parts_bucket: "three" } },
+    ]);
+    // A part that cannot be removed (the last one kept, or one removed already) sends nothing.
+    tracked.mockClear();
+    await removePart(9);
+    expect(tracked).not.toHaveBeenCalled();
+    useShortsStore.getState().clear();
+    tracked.mockRestore();
+  });
+});

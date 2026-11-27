@@ -76,6 +76,11 @@ vi.mock("./request-shorts", () => ({
     fake.directCalls.push({ switchOn: ask.switchOn });
     return Promise.resolve(fake.choice);
   },
+  // P266 (D-591): the line above "Make shorts from it".
+  gateAllowance: (hash: string, duration: number) => {
+    sent.allowanceAsked.push({ hash, duration });
+    return Promise.resolve({ kind: "counted" });
+  },
 }));
 vi.mock("./import-clip", () => ({ newClipId: () => `clip-${String(fake.puts.length)}` }));
 vi.mock("../persistence/shorts-repo", () => ({
@@ -195,6 +200,9 @@ const RECORD: SourceRecord = {
   windowsTotal: 0,
 };
 
+// V6.4 (P266, D-592): what the Director's stages send.
+const sent = vi.hoisted(() => ({ events: [] as { name: string; props?: Record<string, unknown> }[], allowanceAsked: [] as { hash: string; duration: number }[] }));
+vi.mock("../analytics/client", () => ({ track: (event: { name: string; props?: Record<string, unknown> }) => sent.events.push(event) }));
 const { runSourcePipeline, cancelSource } = await import("./run-source-pipeline");
 const { useSourceStore } = await import("../state/source-store");
 const TRANSCRIPT = { words: [] } as unknown as Transcript;
@@ -625,5 +633,80 @@ describe("run-source-pipeline, the preparing stage (P260)", () => {
     await cancelSource();
     expect(useSourceStore.getState().status).toBe("cancelled");
     expect(fake.removed).toEqual(["s1"]);
+  });
+});
+
+describe("run-source-pipeline, the Director's stage timings (P266, D-592, TS §53.5)", () => {
+  const GATE = { ...RECORD, direct: true as const };
+  const timings = () => sent.events.filter((e) => e.name === "source_stage_timing").map((e) => [e.props?.stage, e.props?.resumed, typeof e.props?.ms_bucket]);
+
+  beforeEach(async () => {
+    fake.extract = { done: true, levelP95: -21 };
+    fake.transcribe = { done: true, transcript: MASTER };
+    fake.updates.length = 0;
+    fake.director = true;
+    fake.choice = { outcome: "model", plan: MODEL_PLAN, longVideosRemaining: 0 };
+    fake.check = (plan) => kept(plan.source.kind);
+    fake.puts.length = 0;
+    fake.remuxCalls = 0;
+    fake.remuxFails = false;
+    fake.rowUpdates.length = 0;
+    fake.removedRows.length = 0;
+    sent.events.length = 0;
+    Object.defineProperty(navigator, "storage", { configurable: true, value: undefined });
+    useSourceStore.setState({ status: "extracting_audio", sourceId: "s1" as SourceId, paused: null, failure: null, transcript: null, differentFile: false });
+    const { useCapabilityStore } = await import("../state/capability-store");
+    useCapabilityStore.setState({ status: "supported" });
+  });
+
+  it("a job from the gate: directing, then copying, each once, not resumed; and the Director's result", async () => {
+    await runSourcePipeline(GATE, file);
+    expect(timings()).toEqual([
+      ["directing", false, "string"],
+      ["copying_parts", false, "string"],
+    ]);
+    expect(sent.events.map((e) => e.name)).toContain("director_result");
+  });
+
+  it("a reload in directing: the directing timing says resumed", async () => {
+    useSourceStore.setState({ status: "directing", transcript: null });
+    await runSourcePipeline({ ...GATE, stage: "transcribed" }, undefined);
+    expect(timings()[0]).toEqual(["directing", true, "string"]);
+  });
+
+  it("without the flag: no Director event at all, as V6.1", async () => {
+    fake.director = false;
+    await runSourcePipeline(GATE, file);
+    expect(sent.events.filter((e) => e.name === "source_stage_timing" || e.name === "director_result")).toEqual([]);
+  });
+});
+
+describe("the line above 'Make shorts from it' (P266, D-591, D-600; B7 Q3)", () => {
+  beforeEach(async () => {
+    fake.director = true;
+    sent.allowanceAsked.length = 0;
+    const { useCapabilityStore } = await import("../state/capability-store");
+    useCapabilityStore.setState({ status: "supported" });
+    useSourceStore.setState({ status: "transcribed", sourceId: "s1" as SourceId, transcript: MASTER, allowance: null });
+  });
+
+  it("read once for the transcribed source, with its hash and length, and shown; the click clears it", async () => {
+    const { readMakeShortsAllowance, makeShortsFrom } = await import("./continue-source");
+    await readMakeShortsAllowance();
+    await readMakeShortsAllowance();
+    expect(sent.allowanceAsked).toEqual([{ hash: RECORD.sourceHashPrefix, duration: RECORD.sourceInfo.duration }]);
+    expect(useSourceStore.getState().allowance).toEqual({ kind: "counted" });
+    await makeShortsFrom();
+    expect(useSourceStore.getState().allowance).toBeNull();
+  });
+
+  it("without director, or not transcribed: no read", async () => {
+    const { readMakeShortsAllowance } = await import("./continue-source");
+    fake.director = false;
+    await readMakeShortsAllowance();
+    fake.director = true;
+    useSourceStore.setState({ status: "directing" });
+    await readMakeShortsAllowance();
+    expect(sent.allowanceAsked).toEqual([]);
   });
 });

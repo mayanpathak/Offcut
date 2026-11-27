@@ -56,6 +56,10 @@ vi.mock("../persistence/shorts-repo", () => ({
 }));
 
 const { allowShorts, nextToPrepare, pauseShorts, prepareShorts, retryShort } = await import("./prepare-shorts");
+// V6.4 (P266, D-592, D-598): what the queue and the cards send.
+const sent = vi.hoisted(() => ({ events: [] as { name: string; props?: Record<string, unknown> }[] }));
+vi.mock("../analytics/client", () => ({ track: (event: { name: string; props?: Record<string, unknown> }) => sent.events.push(event) }));
+const { markShortRow } = await import("./prepare-shorts");
 
 const SOURCE = "s1" as SourceId;
 const row = (shortId: number, state: ListedShort["state"]): ListedShort =>
@@ -171,5 +175,49 @@ describe("prepareShorts (D-584)", () => {
       ["ready", undefined],
     ]);
     expect(m.updates.find((u) => u.shortId === 0 && u.change.state === "ready")?.change).toEqual({ state: "ready", posterPath: "sources/s1/thumbs/0.jpg" });
+  });
+});
+
+describe("what the queue and the cards send (P266, D-592, D-598)", () => {
+  beforeEach(() => {
+    sent.events.length = 0;
+  });
+
+  it("one source_stage_timing per short prepared or failed, in buckets; a short a reload left preparing is resumed; no clip event", async () => {
+    m.outcomes.set("clip-1", { kind: "failed", code: "E_INTERNAL" });
+    useShortsStore.getState().setRows(SOURCE, [row(0, "preparing"), row(1, "copied"), row(2, "copied")]);
+    expect(await prepareShorts(SOURCE, signal())).toBe("done");
+    expect(sent.events.map((e) => [e.name, e.props?.stage, e.props?.resumed])).toEqual([
+      ["source_stage_timing", "preparing_shorts", true],
+      ["source_stage_timing", "preparing_shorts", false],
+      ["source_stage_timing", "preparing_shorts", false],
+    ]);
+    for (const event of sent.events) {
+      expect(Object.keys(event.props ?? {}).sort()).toEqual(["ms_bucket", "resumed", "stage"]);
+      expect(event.props?.ms_bucket).toBe("lt5s");
+    }
+  });
+
+  it("a short a cancel stops sends nothing", async () => {
+    const controller = new AbortController();
+    m.during = () => {
+      controller.abort();
+    };
+    useShortsStore.getState().setRows(SOURCE, [row(0, "copied")]);
+    expect(await prepareShorts(SOURCE, controller.signal)).toBe("stopped");
+    expect(sent.events).toEqual([]);
+  });
+
+  it("Keep and Delete send short_action with the short's style and parts; taking either back sends nothing", async () => {
+    const spec = { style: "listicle", ranges: [{}, {}] };
+    useShortsStore.getState().setRows(SOURCE, [{ ...row(0, "ready"), spec } as unknown as ListedShort]);
+    await markShortRow(0, { kept: true });
+    await markShortRow(0, { kept: false });
+    await markShortRow(0, { deleted: true });
+    await markShortRow(0, { deleted: false });
+    expect(sent.events).toEqual([
+      { name: "short_action", props: { action: "kept", style: "listicle", parts_bucket: "two" } },
+      { name: "short_action", props: { action: "deleted", style: "listicle", parts_bucket: "two" } },
+    ]);
   });
 });

@@ -9,6 +9,14 @@ function day(at: number): string {
 export const shortsCopy = {
   /** At the gate, above Start, when a new video would replace the shorts on this device (D-581, F-11). */
   replace: (count: number, since: number): string => `This replaces your ${String(count)} shorts from ${day(since)}.`,
+  // P266 (§13, D-591, D-595, F-12 A): the gate's line on the month's long video.
+  gate: {
+    free: (left: number): string => `Free: 1 long video a month (${String(left)} left)`,
+    counted: "This video is already counted this month.",
+    none: "You have used this month's long video.",
+    rules: "Pick shorts without AI",
+    switchOff: "Your shorts will be picked without AI: the AI switch is off.",
+  },
   /** No short came out of the directing stage (P258). */
   empty: "No short could be made from this video. Try a video with more speech.",
   // P263 (§13, CP 3): the list and its cards.

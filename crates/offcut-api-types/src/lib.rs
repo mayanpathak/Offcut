@@ -84,6 +84,14 @@ mod typescript {
         v.visit::<PlanOutcome>();
         v.visit::<LatencyBucket>();
         v.visit::<EnhanceRow>();
+        // V6.4 (D-592): the Director's events' prop enums.
+        v.visit::<LongDurationBucket>();
+        v.visit::<ResolutionBucket>();
+        v.visit::<SourceTimingStage>();
+        v.visit::<MsBucket>();
+        v.visit::<DirectorOutcome>();
+        v.visit::<ShortActionKind>();
+        v.visit::<PartsBucket>();
         v.visit::<AnalyticsEvent>();
         v.visit::<EventsBatch>();
         v.visit::<ApiError>();
@@ -210,7 +218,8 @@ mod typescript {
         // V6.2's `plan_result` adds three prop enums (P193, D-440 (15) widened),
         // and `export_done`'s `enhance_off` one (P208, D-440 (15) again).
         // V6.4's route adds three (P254; its request is `offcut-types`').
-        assert_eq!(names.len(), 53);
+        // V6.4's events add seven prop enums (P266, D-592; F-13 as the founder added it in B7, Q4).
+        assert_eq!(names.len(), 60);
         for name in names.into_iter().filter(|name| *name != "EventDoc") {
             let declarations = ts.matches(&format!("\nexport type {name} = ")).count();
             assert_eq!(declarations, 1, "{name} is declared {declarations} times");
@@ -219,9 +228,11 @@ mod typescript {
         let imports = domain_imports(&Config::default());
         // V6.2's plan types add DurMs, EditPlan, TimeMs and WordRange.
         // V6.2's `plan_result` adds DropReason. V6.4's `ShortsResponse` adds ShortsPlan.
+        // V6.4's events (P266) add DropShortReason, ShortStyle and VideoCodec.
         let expected = [
             "AnonId",
             "DropReason",
+            "DropShortReason",
             "DurMs",
             "EditPlan",
             "ErrorCode",
@@ -232,11 +243,13 @@ mod typescript {
             "PipelineStage",
             "Plan",
             "RejectReason",
+            "ShortStyle",
             "ShortsPlan",
             "StyleId",
             "TimeMs",
             "UnixSecs",
             "UnsupportedReason",
+            "VideoCodec",
             "WordRange",
         ];
         assert_eq!(imports, expected);
@@ -246,7 +259,8 @@ mod typescript {
             .nth(1)
             .unwrap();
         let docs = docs.split("] as const;").next().unwrap();
-        assert_eq!(docs.lines().count(), 21);
+        // V6.4 (P266, D-592): four events more.
+        assert_eq!(docs.lines().count(), 25);
         assert!(ts.ends_with("\nexport const MAX_EVENTS_PER_BATCH = 50;\n"));
     }
 }

@@ -606,6 +606,7 @@ export type ShortSpec = { id: ShortId, title: Label, style: ShortStyle, why: Lab
 
 /**
  * Why `validate_shorts` (or `shorts_from_rules`) dropped a drafted short.
+ * Ordered (V6.4 P266) so that `director_result` counts drops in a map.
  */
 export type DropShortReason = "outside_transcript" | "empty" | "too_short" | "too_long" | "too_many_parts" | "overlap" | "shared_too_much" | "duplicate" | "too_few_words" | "over_limit" | "assembly";
 

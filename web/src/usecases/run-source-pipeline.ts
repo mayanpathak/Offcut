@@ -13,6 +13,8 @@
 // time without the file (`prepare-shorts.ts`, D-584), and the source is
 // `shorts_ready` when none is left to prepare.
 
+import { msBucket } from "../analytics/buckets";
+import { track } from "../analytics/client";
 import { FEATURES } from "../config/features";
 import type { ShortId, SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
@@ -166,7 +168,8 @@ async function transcribe(record: SourceRecord, signal: AbortSignal): Promise<vo
  * store (or, after a reload, from the source stores), the list chosen and
  * kept, then on to copying (P259 copies the parts), or the empty list.
  */
-async function direct(record: SourceRecord, signal: AbortSignal): Promise<void> {
+async function direct(record: SourceRecord, signal: AbortSignal, resumed: boolean): Promise<void> {
+  const startedAt = performance.now();
   const master = store().transcript ?? (await sources.getMaster(record.sourceId).catch(() => undefined));
   if (master === undefined) {
     fail("E_STORAGE_IO", "NoMaster");
@@ -182,6 +185,8 @@ async function direct(record: SourceRecord, signal: AbortSignal): Promise<void> 
     return;
   }
   settle();
+  // V6.4 (D-592): how long the directing took; `resumed` when a reload ran it again.
+  track({ name: "source_stage_timing", props: { stage: "directing", ms_bucket: msBucket(performance.now() - startedAt), resumed } });
   store().send(outcome.kind === "empty" ? "no_shorts" : "directed");
 }
 
@@ -199,7 +204,8 @@ function askForFile(): void {
  * failure only; a file that can no longer be read is asked for again. Then
  * the stage `parts_copied`, on to preparing (P260).
  */
-async function copy(record: SourceRecord, signal: AbortSignal): Promise<void> {
+async function copy(record: SourceRecord, signal: AbortSignal, resumed: boolean): Promise<void> {
+  const startedAt = performance.now();
   const file = inHand;
   if (file === undefined) {
     askForFile();
@@ -225,6 +231,8 @@ async function copy(record: SourceRecord, signal: AbortSignal): Promise<void> {
     return;
   }
   settle();
+  // V6.4 (D-592): how long the copying took; `resumed` after a reload or a pause (the file asked for again).
+  track({ name: "source_stage_timing", props: { stage: "copying_parts", ms_bucket: msBucket(performance.now() - startedAt), resumed } });
   store().send("parts_copied");
 }
 
@@ -307,6 +315,8 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
     }
   });
   let current: SourceRecord | undefined = record;
+  // V6.4 (D-592, TS §53.5): the stage this run starts in went on after a reload or a pause.
+  const entered = store().status;
   if (store().status === "extracting_audio") {
     file ??= inHand;
     if (file === undefined) {
@@ -330,10 +340,10 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
     }
   }
   if (store().status === "directing" && FEATURES.director) {
-    await direct(current, signal);
+    await direct(current, signal, entered === "directing");
   }
   if (store().status === "copying_parts" && FEATURES.director) {
-    await copy(current, signal);
+    await copy(current, signal, entered === "copying_parts");
   }
   if (store().status === "preparing_shorts" && FEATURES.director) {
     await prepare(current, signal);

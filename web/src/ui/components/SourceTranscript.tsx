@@ -1,14 +1,17 @@
 // V6.1's end screen (v6.1implementation §10.4): the video is transcribed,
 // with its length and its sentences at their times, on screen only. V6.4
 // replaces it with the list of shorts; until then, with `director` on, a
-// source a V6.1-era job left here gets "Make shorts from it" (D-600).
+// source a V6.1-era job left here gets "Make shorts from it" (D-600), with
+// the gate's line on the month's long video above it (D-591, P266).
 
-import { useId } from "react";
+import { useEffect, useId } from "react";
 
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { useSourceStore } from "../../state/source-store";
-import { makeShortsFrom } from "../../usecases/continue-source";
+import { shortsCopy } from "../../copy/shorts";
+import { makeShortsFrom, readMakeShortsAllowance } from "../../usecases/continue-source";
+import { AllowanceOffers, AllowanceText } from "./AllowanceLine";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
@@ -17,8 +20,16 @@ export function SourceTranscript() {
   const transcript = useSourceStore((state) => state.transcript);
   const info = useSourceStore((state) => state.info);
   const transcribed = useSourceStore((state) => state.status === "transcribed");
+  const allowance = useSourceStore((state) => state.allowance);
   const copy = messages.long.done;
   const heading = useId();
+  const offered = FEATURES.director && transcribed;
+  const noneLeft = offered && allowance?.kind === "none";
+  useEffect(() => {
+    if (offered) {
+      void readMakeShortsAllowance();
+    }
+  }, [offered]);
   if (transcript === null) {
     return null;
   }
@@ -43,16 +54,18 @@ export function SourceTranscript() {
         ))}
       </ol>
       <p className={long.hint}>{copy.next}</p>
+      {offered ? <AllowanceText line={allowance} /> : null}
+      {noneLeft ? <AllowanceOffers /> : null}
       <div className={styles.cardActions}>
-        {FEATURES.director && transcribed ? (
+        {offered ? (
           <Button
-            variant="primary"
+            variant={noneLeft ? "secondary" : "primary"}
             onClick={() => {
               void makeShortsFrom();
             }}
             data-testid="source-make-shorts"
           >
-            {messages.long.makeShorts}
+            {noneLeft ? shortsCopy.gate.rules : messages.long.makeShorts}
           </Button>
         ) : null}
         <Button

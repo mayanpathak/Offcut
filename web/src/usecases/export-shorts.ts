@@ -9,8 +9,10 @@
 // for in the click that starts the batch (the founder's B6 Q6); with none, the
 // batch waits for one click per short (AQ-6). A short that fails is recorded
 // and the next starts; the summary at the end offers "Try again" for the
-// failed ones (B6 Q7). `export_done.from_short` comes with P266.
+// failed ones (B6 Q7). P266 (D-592): each export says `from_short`, and each
+// short exported sends `short_action` "exported".
 
+import { shortActionProps } from "../analytics/buckets";
 import { track } from "../analytics/client";
 import type { ShortId } from "../gen/domain";
 import { canChooseFolder, chooseFolder, type SaveFolder } from "../platform/save-folder";
@@ -151,10 +153,14 @@ async function runBatch(confirmed: boolean): Promise<void> {
       continue;
     }
     const deliver = folder !== null ? intoFolder(folder, startedAt, n) : afterClick(startedAt, n, () => setBatch({ phase: "waiting", at: n }));
-    await startExport(clipId, { lastConfirmed: confirmed, deliver });
+    await startExport(clipId, { lastConfirmed: confirmed, deliver, fromShort: true });
     const outcome = outcomeOf();
     if (outcome === "done") {
       done += 1;
+      const row = useShortsStore.getState().rows.find((r) => r.shortId === shortId);
+      if (row !== undefined) {
+        track({ name: "short_action", props: shortActionProps("exported", row.spec) });
+      }
     } else if (outcome === "limit") {
       // The count ran out under the batch: this short and the rest are not exported.
       skipped += ids.length - i;

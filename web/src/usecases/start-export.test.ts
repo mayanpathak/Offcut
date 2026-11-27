@@ -1309,3 +1309,16 @@ describe("the deliver option (D-590)", () => {
     expect(anchors).toEqual([]);
   });
 });
+
+describe("export_done's from_short (P266, D-589, D-592)", () => {
+  it("a short of the shorts page says so, on a miss and on a hit; any other export has no such key", async () => {
+    m.events.length = 0;
+    await startExport(CLIP, { fromShort: true });
+    expect(named("export_done")[0]?.props?.from_short).toBe(true);
+    m.events.length = 0;
+    await startExport(CLIP, { fromShort: true });
+    expect(named("export_done")[0]?.props).toMatchObject({ from_cache: true, from_short: true });
+    await exportNow();
+    expect(named("export_done")[0]?.props).not.toHaveProperty("from_short");
+  });
+});

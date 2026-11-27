@@ -281,3 +281,33 @@ describe("a failure (D-589, B6 Q7)", () => {
     expect(batch()).toMatchObject({ phase: "done", done: 2, failed: [], shortIds: [2, 5] });
   });
 });
+
+describe("what a batch says (P266, D-589, D-592)", () => {
+  it("each export says from_short; each short exported sends short_action exported, with its style and parts", async () => {
+    const exporter = await import("./start-export");
+    const client = await import("../analytics/client");
+    const started = vi.spyOn(exporter, "startExport");
+    const tracked = vi.spyOn(client, "track");
+    useShortsStore
+      .getState()
+      .setRows(SOURCE, [
+        row(1, { spec: { style: "trivia", ranges: [{}, {}] } as unknown as ShortSpec }),
+        row(2, { spec: { style: "hook", ranges: [{}] } as unknown as ShortSpec }),
+      ]);
+    await clickThrough(beginExport());
+    expect(started.mock.calls.map(([, o]) => o?.fromShort)).toEqual([true, true]);
+    expect(tracked.mock.calls.map(([event]) => event)).toEqual([
+      { name: "short_action", props: { action: "exported", style: "trivia", parts_bucket: "two" } },
+      { name: "short_action", props: { action: "exported", style: "hook", parts_bucket: "one" } },
+    ]);
+  });
+
+  it("a short that failed to export sends no short_action", async () => {
+    const client = await import("../analytics/client");
+    const tracked = vi.spyOn(client, "track");
+    m.exportFails.add(1);
+    useShortsStore.getState().setRows(SOURCE, [row(1)]);
+    await clickThrough(beginExport());
+    expect(tracked.mock.calls.filter(([event]) => event.name === "short_action")).toEqual([]);
+  });
+});

@@ -122,6 +122,9 @@ ALLOW=(
   "web/src/persistence/schema.ts|^export type SourceStage = \"extracting_audio\" \| \"transcribing\" \| \"transcribed\";$"  # D-582 (P256, DECLARED CHANGE): SourceStage gains directed, parts_copied, shorts_ready
   "web/src/persistence/schema.ts|^  sourceClip: ClipId;$"  # D-583 (P259, the founder's N2 Q3): optional, absent on a short of a long source
   "web/src/workers/protocol.ts|^export type AppliedCut = \{ key: CutKey; kind: \"lead\" \| \"trail\" \| \"gap\" \| \"words\"; removed: Span \};$"  # D-587 (P264, the founder's B6 Q9): the kind gains "part"
+  "crates/offcut-api-types/src/analytics.rs|^    const SAMPLES: \[&str; 21\] = \[$"  # D-592 (P266, F-13): 21 -> 25 samples, the Director's four events
+  "crates/offcut-api-types/src/analytics.rs|^        assert_eq!\(table\.len\(\), 21\);$"  # D-592 (P266, F-13): 21 -> 28 prop enums
+  "crates/offcut-api-types/src/analytics.rs|^    doc\(\"export_done\", \"That an export finished, "  # D-592 (P266, the founder's live yes): the description names from_short
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

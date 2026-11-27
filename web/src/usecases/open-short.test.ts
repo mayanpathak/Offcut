@@ -229,3 +229,19 @@ describe("backToShorts (F-5 A)", () => {
     expect(useShortsStore.getState().open).toBeNull();
   });
 });
+
+describe("openShortFromList (P266, D-592)", () => {
+  it("Open on a card: the short opens as openShort opens it, then short_action opened with its style and parts", async () => {
+    const { openShortFromList } = await import("./open-short");
+    useShortsStore.getState().setRows(SOURCE, [{ ...row(0, "ready"), spec: { style: "reaction", ranges: [{}] } } as unknown as ListedShort]);
+    expect(await openShortFromList(0)).toBe("opened");
+    expect(m.events).toEqual([{ name: "short_action", props: { action: "opened", style: "reaction", parts_bucket: "one" } }]);
+  });
+
+  it("a short not ready is not opened, and nothing is sent", async () => {
+    const { openShortFromList } = await import("./open-short");
+    useShortsStore.getState().setRows(SOURCE, [row(0, "preparing")]);
+    expect(await openShortFromList(0)).toBe("ignored");
+    expect(m.events).toEqual([]);
+  });
+});

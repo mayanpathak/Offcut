@@ -5,6 +5,8 @@
 // of at most 90 s is handed to the clip page. The `File` lives in memory only:
 // never in a store, a URL or a log, and its name is never read (P-11).
 
+import { longDurationBucket, resolutionBucket } from "../analytics/buckets";
+import { track } from "../analytics/client";
 import { FEATURES } from "../config/features";
 import type { RouteFlags, SourceInfo } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
@@ -15,9 +17,11 @@ import * as sources from "../persistence/sources-repo";
 import { useAuthStore } from "../state/auth-store";
 import { forSource } from "../state/blockers";
 import { settledAvailability } from "../state/cloud-store";
+import { usePlanStore } from "../state/plan-store";
 import { useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import { releaseClipIfOpen } from "./cancel-job";
+import { gateAllowance } from "./request-shorts";
 import { runSourcePipeline } from "./run-source-pipeline";
 
 /** How long the gate waits for an API that has not said whether it transcribes (CT D-374). */
@@ -80,6 +84,22 @@ async function gateReason(info: SourceInfo): Promise<{ reason: "signed_out" | "u
   return { reason: "ready" };
 }
 
+/**
+ * V6.4 (D-591, the founder's B7 Q2): the gate's line on the month's long
+ * video, read once the gate is ready (a director build only). The answer is
+ * kept only while the same video is still at the gate; Start never waits for it.
+ */
+async function readAllowance(hash: string, info: SourceInfo): Promise<void> {
+  if (!FEATURES.director || useSourceStore.getState().allowance !== null) {
+    return;
+  }
+  const line = await gateAllowance(hash, info.duration, usePlanStore.getState().switchOn);
+  const state = useSourceStore.getState();
+  if (pending?.hash === hash && state.status === "gated" && state.gate?.reason === "ready") {
+    state.patch({ allowance: line });
+  }
+}
+
 /** The outcome of a drop, for the page: where it went. */
 export type DropOutcome = "gated" | "rejected" | "handed_over" | "failed" | "blocked";
 
@@ -128,6 +148,16 @@ export async function dropSource(file: File): Promise<DropOutcome> {
     return "handed_over";
   }
   pending = { file, info: routed.long, hash };
+  // V6.4 (D-592, the founder's B7 Q8): a long video accepted, at the drop, as a clip's is.
+  const accepted = routed.long;
+  track({
+    name: "long_source_accepted",
+    props: {
+      duration_bucket: longDurationBucket(accepted.duration),
+      resolution_bucket: resolutionBucket(accepted.display_width, accepted.display_height),
+      codec: accepted.video_codec,
+    },
+  });
   useSourceStore.getState().patch({ info: routed.long });
   // V6.4 (D-581, F-11): a new video replaces the old one's shorts, so the gate
   // says so above Start; nothing is removed before Start.
@@ -136,6 +166,9 @@ export async function dropSource(file: File): Promise<DropOutcome> {
   const gate = await gateReason(routed.long);
   useSourceStore.getState().patch({ gate });
   useSourceStore.getState().send("gate");
+  if (gate.reason === "ready") {
+    void readAllowance(hash, routed.long);
+  }
   return "gated";
 }
 
@@ -146,9 +179,13 @@ export async function recheckGate(): Promise<void> {
     return;
   }
   state.send("ungate");
-  const gate = await gateReason(pending.info);
+  const { hash, info } = pending;
+  const gate = await gateReason(info);
   useSourceStore.getState().patch({ gate });
   useSourceStore.getState().send("gate");
+  if (gate.reason === "ready") {
+    void readAllowance(hash, info);
+  }
 }
 
 /** Start, from the gate's last line: the previous source goes (D-415), this one is made and runs. */
@@ -190,7 +227,7 @@ export async function startSource(): Promise<void> {
     return;
   }
   useSourceStore.getState().send("ungate");
-  useSourceStore.getState().patch({ sourceId, gate: null, replaces: null });
+  useSourceStore.getState().patch({ sourceId, gate: null, replaces: null, allowance: null });
   useSourceStore.getState().send("accept");
   await runSourcePipeline(record, file);
 }

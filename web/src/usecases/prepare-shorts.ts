@@ -10,6 +10,8 @@
 // the founder's N2 Q5: C is not built); "Back to all shorts" resumes it.
 // A reload resumes from the first short not ready.
 
+import { msBucket, shortActionProps } from "../analytics/buckets";
+import { track } from "../analytics/client";
 import type { ShortId } from "../gen/domain";
 import * as shortsRepo from "../persistence/shorts-repo";
 import type { SourceId } from "../persistence/schema";
@@ -60,6 +62,9 @@ async function letGo(): Promise<void> {
 
 /** One short, from its part files to ready (or failed), then let go of. `undefined`: stopped. */
 async function prepareOne(row: ListedShort, signal: AbortSignal, whileOpen: WhileOpen | undefined): Promise<ListedShort | undefined> {
+  const startedAt = performance.now();
+  // A short a reload or a cancel left preparing is prepared again: the stage went on (TS §53.5).
+  const resumed = row.state === "preparing";
   const preparing = await mark(row, { state: "preparing" });
   clipStore.begin(row.clipId, "user");
   let outcome: Awaited<ReturnType<typeof prepareCopied>>;
@@ -80,6 +85,10 @@ async function prepareOne(row: ListedShort, signal: AbortSignal, whileOpen: Whil
   await letGo();
   if (signal.aborted) {
     return undefined;
+  }
+  if (change.state !== "copied") {
+    // D-598: the queue's own timing, once per short, instead of the clip's events.
+    track({ name: "source_stage_timing", props: { stage: "preparing_shorts", ms_bucket: msBucket(performance.now() - startedAt), resumed } });
   }
   return mark(preparing, change);
 }
@@ -151,6 +160,13 @@ export async function markShortRow(shortId: ShortId, change: { kept?: boolean; d
   const row = shorts().rows.find((r) => r.shortId === shortId);
   if (row !== undefined) {
     await mark(row, change);
+    // V6.4 (D-592, TS §45.9): Keep and Delete are counted; taking either back is not.
+    if (change.kept === true) {
+      track({ name: "short_action", props: shortActionProps("kept", row.spec) });
+    }
+    if (change.deleted === true) {
+      track({ name: "short_action", props: shortActionProps("deleted", row.spec) });
+    }
   }
 }
 

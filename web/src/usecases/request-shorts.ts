@@ -12,6 +12,7 @@ import type { ApiErrorCode } from "../gen/api";
 import type { DetectedEvent, DurMs, ErrorCode, ShortsPlan, ShortsRequest, Transcript } from "../gen/domain";
 import { SHORTS_LIMITS } from "../gen/domain";
 import { requestShorts, SHORTS_CLIENT_TIMEOUT_MS, shortsAllowance } from "../net/api-client";
+import type { AllowanceLine } from "../state/source-store";
 import type { ShortsInput as RenderShortsInput } from "../workers/protocol";
 import { reasonNotToAsk } from "./request-plan";
 
@@ -151,6 +152,52 @@ async function asked(ask: ShortsAsk, render: ShortsRender): Promise<ShortsChoice
   } finally {
     clearTimeout(timer);
     // The request, if it is still out, is not wanted any more.
+    stop.abort();
+  }
+}
+
+/** How long the gate's line waits for the allowance (D-591); Start never waits for it. */
+export const GATE_ALLOWANCE_WAIT_MS = 15_000;
+
+/**
+ * V6.4 (D-591, D-595; the founder's B7 Q2): the gate's line, read once when
+ * the gate is ready. With the AI switch (or `ai_plan`) off, the switch's
+ * line and no request; signed out or offline, no line; otherwise one
+ * `POST /shorts/allowance` (the source's hash and length, never its words).
+ * Creator, an error or a slow answer: no line, and `/shorts` decides.
+ */
+export async function gateAllowance(sourceHashPrefix: string, duration: DurMs, switchOn: boolean): Promise<AllowanceLine | null> {
+  const notAsked = reasonNotToAsk(switchOn);
+  if (notAsked === "off") {
+    return { kind: "switch_off" };
+  }
+  if (notAsked !== undefined) {
+    return null;
+  }
+  const stop = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => {
+      resolve("timeout");
+    }, GATE_ALLOWANCE_WAIT_MS);
+  });
+  try {
+    const source = await prefixHashOf(sourceHashPrefix);
+    const read = await Promise.race([shortsAllowance({ prefix_hash: source, duration }, stop.signal), timedOut]);
+    if (read === "timeout" || !read.ok || read.data.long_videos_remaining === null) {
+      return null;
+    }
+    if (read.data.this_source_granted) {
+      return { kind: "counted" };
+    }
+    const left = read.data.long_videos_remaining;
+    return left === 0 ? { kind: "none" } : { kind: "free", left };
+  } catch {
+    // A read that failed: the gate shows no count.
+    return null;
+  } finally {
+    clearTimeout(timer);
+    // A read still out after the wait is not wanted any more.
     stop.abort();
   }
 }

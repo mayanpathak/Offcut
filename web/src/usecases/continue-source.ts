@@ -14,9 +14,11 @@ import type { SourceRecord } from "../persistence/schema";
 import * as shortsRepo from "../persistence/shorts-repo";
 import * as sources from "../persistence/sources-repo";
 import { forSource } from "../state/blockers";
+import { usePlanStore } from "../state/plan-store";
 import { useShortsStore } from "../state/shorts-store";
 import { useSourceStore } from "../state/source-store";
 import { keepCopiedOnly } from "./copy-short-parts";
+import { gateAllowance } from "./request-shorts";
 import { fileInHand, runSourcePipeline } from "./run-source-pipeline";
 
 function store() {
@@ -92,7 +94,8 @@ async function restoreDirected(newest: SourceRecord): Promise<void> {
 /**
  * V6.4 (D-600): "Make shorts from it" on a transcribed source a V6.1-era job
  * left: the source is marked as directing (so a reload goes on), then directs.
- * P266 shows the gate's allowance line before this.
+ * P266 (D-591, the founder's B7 Q3): the gate's allowance line is shown
+ * above the button first (`readMakeShortsAllowance`); one click directs.
  */
 export async function makeShortsFrom(): Promise<void> {
   if (!FEATURES.director || store().status !== "transcribed" || forSource() !== null) {
@@ -102,9 +105,29 @@ export async function makeShortsFrom(): Promise<void> {
   if (row === undefined) {
     return;
   }
+  store().patch({ allowance: null });
   const marked = (await sources.update(row.sourceId, { direct: true }).catch(() => undefined)) ?? { ...row, direct: true as const };
   store().send("direct");
   await runSourcePipeline(marked, undefined);
+}
+
+/**
+ * V6.4 (D-591, D-600; B7 Q3): the line above "Make shorts from it", read
+ * once when the transcript screen shows the button: the same line, and the
+ * same single read, as the gate's.
+ */
+export async function readMakeShortsAllowance(): Promise<void> {
+  if (!FEATURES.director || store().status !== "transcribed" || store().allowance !== null) {
+    return;
+  }
+  const row = await record();
+  if (row === undefined) {
+    return;
+  }
+  const line = await gateAllowance(row.sourceHashPrefix, row.sourceInfo.duration, usePlanStore.getState().switchOn);
+  if (store().status === "transcribed" && store().sourceId === row.sourceId) {
+    store().patch({ allowance: line });
+  }
 }
 
 /** "Continue your video": transcription goes on at once; extraction waits for the file (D-419). */

@@ -8,6 +8,10 @@ use offcut_types::{
     AnonId, DropReason, ErrorCode, EventKind, FailureStage, Orientation, PipelineStage,
     RejectReason, StyleId, UnsupportedReason,
 };
+// V6.4 (D-592): `director_result` counts drops by the Director's reasons, and
+// `long_source_accepted` names the video's codec; `short_action` the short's
+// style (TS §50.2: creator memory counts by `ShortStyle`).
+use offcut_types::{DropShortReason, ShortStyle, VideoCodec};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -54,6 +58,13 @@ prop_enums! {
     PlanOutcome: Ok, Off, SignedOut, Offline, Quota, Unavailable, Invalid, Timeout, Catalog;
     LatencyBucket: Lt2, Lt5, Lt10, Lt20, Gte20;
     EnhanceRow: Voice, Motion;
+    LongDurationBucket: Lt5m, Lt15m, Lt30m, Lte45m;
+    ResolutionBucket: Lt720, P720, P1080, P1440, P2160;
+    SourceTimingStage: Directing, CopyingParts, PreparingShorts;
+    MsBucket: Lt5s, Lt15s, Lt30s, Lt60s, Lt120s, Gte120s;
+    DirectorOutcome: Ok, Off, SignedOut, Offline, Quota, Unavailable, Invalid, Timeout, TooLarge;
+    ShortActionKind: Opened, Kept, Deleted, PartDeleted, Exported;
+    PartsBucket: One, Two, Three, FourPlus;
 }
 
 /// One variant per row of TS §22.6. A variant without props serializes as
@@ -130,6 +141,10 @@ pub enum AnalyticsEvent {
         /// on; each at most once.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         enhance_off: Option<Vec<EnhanceRow>>,
+        /// V6.4 (D-589, D-592): `true` for a short exported from the shorts
+        /// page; absent from any other export, which is sent as before.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from_short: Option<bool>,
     },
     ExportFailed {
         error_code: ErrorCode,
@@ -174,6 +189,37 @@ pub enum AnalyticsEvent {
         items: u32,
         dropped_by_reason: BTreeMap<DropReason, u32>,
     },
+    /// V6.4 (D-592, TS §45.9): a long video routed to the long page, at the
+    /// drop (B7 Q8): its rough length, its rough size (the short side) and codec.
+    LongSourceAccepted {
+        duration_bucket: LongDurationBucket,
+        resolution_bucket: ResolutionBucket,
+        codec: VideoCodec,
+    },
+    /// V6.4 (D-592, D-598): how long one of the Director's stages took; the
+    /// queue sends `preparing_shorts` once per short. `resumed` when the stage
+    /// went on after a reload or a pause (TS §53.5).
+    SourceStageTiming {
+        stage: SourceTimingStage,
+        ms_bucket: MsBucket,
+        resumed: bool,
+    },
+    /// V6.4 (D-592, D-595, D-597): whose list a source got and why, its shorts,
+    /// those of several parts, and what the check left out by reason, each
+    /// count at most `MAX_DROPPED`.
+    DirectorResult {
+        source: PlanResultSource,
+        outcome: DirectorOutcome,
+        shorts: u32,
+        dropped_by_reason: BTreeMap<DropShortReason, u32>,
+        joined_shorts: u32,
+    },
+    /// V6.4 (D-592, TS §45.9): what was done to a short, its style and its parts.
+    ShortAction {
+        action: ShortActionKind,
+        style: ShortStyle,
+        parts_bucket: PartsBucket,
+    },
 }
 
 impl AnalyticsEvent {
@@ -201,6 +247,10 @@ impl AnalyticsEvent {
             Self::LocalDataCleared => "local_data_cleared",
             Self::AsrCloud { .. } => "asr_cloud",
             Self::PlanResult { .. } => "plan_result",
+            Self::LongSourceAccepted { .. } => "long_source_accepted",
+            Self::SourceStageTiming { .. } => "source_stage_timing",
+            Self::DirectorResult { .. } => "director_result",
+            Self::ShortAction { .. } => "short_action",
         }
     }
 }
@@ -237,7 +287,7 @@ pub const ANALYTICS_EVENT_DOCS: &[EventDoc] = &[
     doc("preview_played", "That the preview was played."),
     doc("review_action", "That you changed something while reviewing, and what kind of change it was, never the words themselves."),
     doc("export_started", "That an export started, and whether it was a free or a Creator export."),
-    doc("export_done", "That an export finished, with how long it took, how many words you edited, how many visual moments you kept or turned off, the caption style, whether you moved the crop, and which Enhance switches you turned off."),
+    doc("export_done", "That an export finished, with how long it took, how many words you edited, how many visual moments you kept or turned off, the caption style, whether you moved the crop, which Enhance switches you turned off, and whether it was a short made from a long video."),
     doc("export_failed", "That an export failed, with the error code and the stage it failed in."),
     doc("job_cancelled", "That you cancelled a job, and at which stage."),
     doc("post_export_answer", "Your answer to the one question we ask after an export."),
@@ -248,6 +298,10 @@ pub const ANALYTICS_EVENT_DOCS: &[EventDoc] = &[
     doc("local_data_cleared", "That you cleared the data Offcut keeps in this browser."),
     doc("asr_cloud", "Whether cloud transcription of a clip worked or why it fell back to this device, and how long it took, never the words."),
     doc("plan_result", "Whether a clip used an AI-planned edit or the built-in rules and why, roughly how long the plan took, and how many visual moments it kept or left out by reason, never the words."),
+    doc("long_source_accepted", "That a long video was accepted, with its rough length, its rough size and its video format."),
+    doc("source_stage_timing", "Roughly how long each step of making shorts from a long video took, and whether it went on after a pause."),
+    doc("director_result", "Whether a long video's shorts were picked by AI or by the built-in rules and why, how many there were, how many join several parts and how many were left out by reason, never the words."),
+    doc("short_action", "That you opened, kept, deleted or exported a short, or removed one of its parts, with the kind of short it is and roughly how many parts it has."),
 ];
 
 #[cfg(test)]
@@ -255,7 +309,7 @@ mod tests {
     use super::*;
 
     /// One sample per variant, in enum order, exactly as the client sends it.
-    const SAMPLES: [&str; 21] = [
+    const SAMPLES: [&str; 25] = [
         r#"{"name":"landing_view","props":{"hero_variant":"outcome"}}"#,
         r#"{"name":"capability_check","props":{"result":"fail","unsupported_reason":"UNSUPPORTED_WEBGPU","gpu_vendor":"intel","memory_bucket":"gb8plus","platform":"windows"}}"#,
         r#"{"name":"clip_accepted","props":{"duration_bucket":"lt60","orientation":"portrait","source":"user"}}"#,
@@ -278,6 +332,11 @@ mod tests {
         r#"{"name":"asr_cloud","props":{"outcome":"limited","duration_ms":1200}}"#,
         // V6.2 (D-490, D-440 (5)).
         r#"{"name":"plan_result","props":{"source":"model","outcome":"ok","latency_bucket":"lt5","items":7,"dropped_by_reason":{"too_close":1,"density":2}}}"#,
+        // V6.4 (D-592, F-13 as the plan's §2.8 lists it: 21 -> 25 samples).
+        r#"{"name":"long_source_accepted","props":{"duration_bucket":"lt30m","resolution_bucket":"p1080","codec":"h264"}}"#,
+        r#"{"name":"source_stage_timing","props":{"stage":"preparing_shorts","ms_bucket":"lt30s","resumed":false}}"#,
+        r#"{"name":"director_result","props":{"source":"model","outcome":"ok","shorts":6,"dropped_by_reason":{"too_short":1,"duplicate":2},"joined_shorts":2}}"#,
+        r#"{"name":"short_action","props":{"action":"part_deleted","style":"story","parts_bucket":"three"}}"#,
     ];
 
     fn parse(json: &str) -> serde_json::Result<AnalyticsEvent> {
@@ -414,8 +473,16 @@ mod tests {
             (LatencyBucket::inline(&cfg), "lt2, lt5, lt10, lt20, gte20"),
             // V6.2 P208 (D-490, D-440 (5)): `export_done`'s `enhance_off`.
             (EnhanceRow::inline(&cfg), "voice, motion"),
+            // V6.4 (D-592; the founder's B7 Q5, Q6, Q7).
+            (LongDurationBucket::inline(&cfg), "lt5m, lt15m, lt30m, lte45m"),
+            (ResolutionBucket::inline(&cfg), "lt720, p720, p1080, p1440, p2160"),
+            (SourceTimingStage::inline(&cfg), "directing, copying_parts, preparing_shorts"),
+            (MsBucket::inline(&cfg), "lt5s, lt15s, lt30s, lt60s, lt120s, gte120s"),
+            (DirectorOutcome::inline(&cfg), "ok, off, signed_out, offline, quota, unavailable, invalid, timeout, too_large"),
+            (ShortActionKind::inline(&cfg), "opened, kept, deleted, part_deleted, exported"),
+            (PartsBucket::inline(&cfg), "one, two, three, four_plus"),
         ];
-        assert_eq!(table.len(), 21);
+        assert_eq!(table.len(), 28);
         for (union, values) in table {
             assert_eq!(union.replace('"', "").replace(" | ", ", "), values);
         }
@@ -518,5 +585,42 @@ mod tests {
         // A row this build does not know is refused, as any unknown value is.
         let colour = new.replace(r#"["voice","motion"]"#, r#"["colour"]"#);
         assert!(serde_json::from_str::<AnalyticsEvent>(&colour).is_err());
+    }
+
+    /// V6.4 (D-592): a short's export says so; any other export is sent as
+    /// before, without the key.
+    #[test]
+    fn export_done_carries_from_short_only_for_a_short() {
+        let short = r#"{"name":"export_done","props":{"total_ms":88000,"profile":"free","word_edits":0,"events_kept":4,"events_disabled":1,"style":"glow","crop_adjusted":false,"from_cache":false,"from_short":true}}"#;
+        let event = parse(short).unwrap();
+        assert_eq!(serde_json::to_string(&event).unwrap(), short);
+        let AnalyticsEvent::ExportDone { from_short, .. } = event else {
+            panic!("not an export_done: {event:?}");
+        };
+        assert_eq!(from_short, Some(true));
+        assert!(parse(&short.replace("true}}", r#""yes"}}"#)).is_err());
+    }
+
+    /// V6.4 (D-592, D-595, D-597): the Director's events take only their
+    /// enums and counts; text, unknown values and a missing count are refused.
+    #[test]
+    fn the_director_events_refuse_anything_off_their_lists() {
+        let off = r#"{"name":"director_result","props":{"source":"rules","outcome":"off","shorts":3,"dropped_by_reason":{},"joined_shorts":0}}"#;
+        assert_eq!(serde_json::to_string(&parse(off).unwrap()).unwrap(), off);
+        for bad in [
+            r#"{"name":"director_result","props":{"source":"rules","outcome":"off","shorts":3,"dropped_by_reason":{"because the words":1},"joined_shorts":0}}"#,
+            r#"{"name":"director_result","props":{"source":"rules","outcome":"catalog","shorts":3,"dropped_by_reason":{},"joined_shorts":0}}"#,
+            r#"{"name":"director_result","props":{"source":"rules","outcome":"off","shorts":3,"dropped_by_reason":{}}}"#,
+            r#"{"name":"short_action","props":{"action":"unkeep","style":"hook","parts_bucket":"one"}}"#,
+            r#"{"name":"short_action","props":{"action":"opened","style":"hook","parts_bucket":5}}"#,
+            r#"{"name":"short_action","props":{"action":"opened","style":"hook","parts_bucket":"one","title":"My short"}}"#,
+            r#"{"name":"short_action","props":{"action":"kept","style":"bold","parts_bucket":"one"}}"#,
+            r#"{"name":"source_stage_timing","props":{"stage":"transcribing","ms_bucket":"lt5s","resumed":false}}"#,
+            r#"{"name":"source_stage_timing","props":{"stage":"directing","ms_bucket":4200,"resumed":false}}"#,
+            r#"{"name":"long_source_accepted","props":{"duration_bucket":"lt60","resolution_bucket":"p1080","codec":"h264"}}"#,
+            r#"{"name":"long_source_accepted","props":{"duration_bucket":"lt5m","resolution_bucket":"1080p","codec":"h264"}}"#,
+        ] {
+            assert!(parse(bad).is_err(), "{bad} was accepted");
+        }
     }
 }
