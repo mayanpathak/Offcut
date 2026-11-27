@@ -35,9 +35,11 @@ use crate::state::AppState;
 pub const MAX_SHORTS_BODY: usize = SHORTS_BODY_LIMIT.get() as usize;
 /// The largest answer it sends; a larger one is `E_PLAN_INVALID` (D-579).
 pub const MAX_SHORTS_RESPONSE: usize = 32 * 1024;
-/// The whole request's time with the provider (D-579: a 60 s call inside 70 s).
-pub const SHORTS_DEADLINE: Duration = Duration::from_secs(70);
-/// The parse failure's one retry is made only with this much left (D-579).
+/// The whole request's time with the provider (D-579 as answered in B4: a
+/// 100 s call inside 105 s; the client waits 110 s).
+pub const SHORTS_DEADLINE: Duration = Duration::from_secs(105);
+/// The parse failure's one retry is made only with this much left (D-579);
+/// with 105 s, a retry follows a first answer of at most 90 s.
 pub const SHORTS_MIN_RETRY_LEFT: Duration = Duration::from_secs(15);
 /// The client's hash of the source's `sourceHashPrefix` (D-599): 64 lower-case
 /// hex characters, read beside the body as `X-Offcut-Window` is.

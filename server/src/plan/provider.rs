@@ -78,8 +78,8 @@ pub trait PlanProvider: Send + Sync {
     /// One call: the model's answer, or why there is none.
     async fn complete(&self, request: ProviderRequest)
     -> Result<ProviderOutput, PlanProviderError>;
-    /// V6.4 (D-579, F-8): one call of the Director (`POST /shorts`), which the
-    /// provider may make otherwise (DeepSeek: thinking on, a longer timeout).
+    /// V6.4 (D-579, P253a): one call of the Director (`POST /shorts`), which the
+    /// provider may make otherwise (DeepSeek: a longer timeout and token limit).
     /// By default, `complete`.
     async fn complete_shorts(
         &self,

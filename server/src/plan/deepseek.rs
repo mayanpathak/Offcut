@@ -26,10 +26,13 @@ pub const SCHEMA_LEAD: &str = "Answer with one JSON object that matches this JSO
 const TEMPERATURE: f32 = 0.2;
 /// Far above any plan TE-15 read (at most 1,591 output tokens).
 const MAX_TOKENS: u32 = 8_000;
-/// V6.4 (D-579): a Director call's limit, inside the route's 70 s deadline.
-pub const SHORTS_UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60);
-/// V6.4: a Director call's output, thinking included (F-8: thinking on). Ten
-/// shorts are about 2,000 tokens; the rest is room for the thinking.
+/// V6.4 (D-579 as answered in B4, option A): a Director call's limit, inside
+/// the route's 105 s deadline and the client's 110 s, all under Vercel's 120 s
+/// for a proxied request. P253 cut 5 of 7 thinking-on calls at 60 s; with
+/// thinking off (B4) a call answers in about 5 s, so this is an upper bound.
+pub const SHORTS_UPSTREAM_TIMEOUT: Duration = Duration::from_secs(100);
+/// V6.4: a Director call's output. Kept from P252 (thinking on) as an upper
+/// bound: with thinking off (B4) eight shorts are about 600 tokens.
 const SHORTS_MAX_TOKENS: u32 = 32_000;
 
 pub struct DeepseekProvider {
@@ -111,7 +114,9 @@ impl PlanProvider for DeepseekProvider {
         self.send(request, Call::Plan).await
     }
 
-    /// V6.4 (F-8, D-579): thinking on, `SHORTS_UPSTREAM_TIMEOUT`, `SHORTS_MAX_TOKENS`.
+    /// V6.4 (D-579, P253a): thinking off, as `/plan` (the founder's B4 answer:
+    /// thinking on answered 4 of 14 real calls within the limits, in 46-88 s;
+    /// off, 3 of 3 in about 5 s), `SHORTS_UPSTREAM_TIMEOUT`, `SHORTS_MAX_TOKENS`.
     async fn complete_shorts(
         &self,
         request: ProviderRequest,
@@ -146,13 +151,9 @@ impl DeepseekProvider {
                     content: &request.user,
                 },
             ],
-            thinking: Kind {
-                kind: if call == Call::Shorts {
-                    "enabled"
-                } else {
-                    "disabled"
-                },
-            },
+            // Off for both calls (V6.4 P253a). TE-19's second candidate (F-8,
+            // P270) is thinking on, asked by its own driver, not by the route.
+            thinking: Kind { kind: "disabled" },
             response_format: Kind {
                 kind: "json_object",
             },

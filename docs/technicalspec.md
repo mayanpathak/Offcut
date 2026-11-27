@@ -5233,7 +5233,8 @@ Prosody here is per sentence (`energy_z` averaged), read cheaply from `pcm16`; t
 | Route | `POST /api/v1/shorts`, bearer **required**, 256 kB (DC-15 as revised by AQ-4, 2026-11-26; was 160 kB; v1.3: 64 kB), 6/min per user |
 | Response | `ShortsResponse { plan: ShortsPlan, long_videos_remaining: Option<u32> }`, at most 32 kB |
 | Errors | `E_SHORTS_QUOTA` (429), `E_PLAN_UNAVAILABLE` (502/504, or at the spend cap §52), `E_PLAN_INVALID` (502 after one retry) |
-| Timeout | `SHORTS_UPSTREAM_TIMEOUT = 60 s` (assumption, TE-15), client 75 s |
+| Timeout | `SHORTS_UPSTREAM_TIMEOUT = 100 s` inside the route's `SHORTS_DEADLINE = 105 s`, client 110 s, all under Vercel's 120 s for a proxied request (V6.4 B4, D-579 as answered: 60 s / 70 s / 75 s cut 5 of P253's 7 thinking-on calls) |
+| Thinking | **Off**, as `/plan`'s (V6.4 P253a, the founder's B4 answer: thinking on answered 4 of 14 real calls within the limits, in 46-88 s; off, 3 of 3 in about 5 s). TE-19's second candidate (F-8) is thinking on, asked by P270's own driver |
 | Storage and logs | As §40.7: body never stored or logged; `log_redaction.rs` gains the route |
 | Prompt | `offcut-plan::shorts_prompt` (feature `prompt`), snapshot-tested with `SHORTS_PROMPT_VERSION` |
 | Retry of a source | A second call for the same `sourceHashPrefix` in a month does not use another grant (the client sends the prefix's hash; the server keeps `(user, month, prefix_hash)`), so a failed run is not charged twice |
