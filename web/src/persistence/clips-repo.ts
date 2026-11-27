@@ -83,3 +83,38 @@ export async function clear(): Promise<void> {
 export function toBytes(n: number): Bytes {
   return n as Bytes;
 }
+
+/** V6.4 (D-581): every record this build can read (a newer `schemaVersion` is left out), for the sweep. */
+export async function all(): Promise<ClipRecord[]> {
+  try {
+    const db = await openDb();
+    const stored = await db.getAll(STORES.clips);
+    return stored.filter((s) => s.schemaVersion <= DB_VERSION).map((s) => s.value);
+  } catch (error) {
+    throw storageError(error);
+  }
+}
+
+/** V6.4 (D-581): one clip's record, gone; another clip's stay. Nothing stored is not an error. */
+export async function remove(clipId: ClipId): Promise<void> {
+  try {
+    const db = await openDb();
+    await db.delete(STORES.clips, clipId);
+  } catch (error) {
+    throw storageError(error);
+  }
+}
+
+/** V6.4 (D-581): every record but those of `keep`, gone: the sweep that keeps a source's shorts. */
+export async function keepOnly(keep: readonly ClipId[]): Promise<void> {
+  try {
+    const db = await openDb();
+    for (const key of await db.getAllKeys(STORES.clips)) {
+      if (!keep.includes(key)) {
+        await db.delete(STORES.clips, key);
+      }
+    }
+  } catch (error) {
+    throw storageError(error);
+  }
+}

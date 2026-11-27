@@ -769,6 +769,8 @@ offcut/
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
+│   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
+│   │   │   ├── shorts.test.ts         (V6.4) the replace line's day ("26 Nov") and the plan's words
 │   │   │   └── messages.test.ts
 │   │   ├── net/
 │   │   │   ├── http.ts                [ONLY] fetch to the app origin (/api/v1)
@@ -818,6 +820,7 @@ offcut/
 │   │   ├── usecases/
 │   │   │   ├── start-app.ts
 │   │   │   ├── import-clip.ts
+│   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
 │   │   │   ├── run-pipeline.test.ts
 │   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550)
@@ -837,6 +840,7 @@ offcut/
 │   │   │   ├── review-update.ts       (V4) the shared update rule of an edit: pause, queue, setScene, restore, undo (D-147)
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
+│   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable
 │   │   │   ├── continue-source.ts     (V6.1) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
@@ -908,6 +912,7 @@ offcut/
 │   │   │   ├── quota.ts
 │   │   │   ├── clips-repo.ts
 │   │   │   ├── transcript-repo.ts
+│   │   │   ├── source-shorts.ts       (V6.4) the current source's shorts among the clips: the sweep that keeps them, one short's removal, a source's shorts removed (v6.4implementation §11.3, D-581)
 │   │   │   ├── edits-repo.ts
 │   │   │   ├── plans-repo.ts          (V6.2) the plans store at structure version 3, its only reader and writer and the only caller of `openPlansDb` (v6.2implementation D-469)
 │   │   │   ├── plans-repo.test.ts     (V6.2) 1 → 3 and 2 → 3 keep every record; the clip path still opens 1 and the long path 2; records, the newer-schemaVersion rule, the sweep

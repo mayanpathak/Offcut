@@ -55,3 +55,27 @@ export async function clear(): Promise<void> {
     throw storageError(error);
   }
 }
+
+/** V6.4 (D-581): one clip's edit state, gone; another clip's stay. Nothing stored is not an error. */
+export async function remove(clipId: ClipId): Promise<void> {
+  try {
+    const db = await openDb();
+    await db.delete(STORES.edits, clipId);
+  } catch (error) {
+    throw storageError(error);
+  }
+}
+
+/** V6.4 (D-581): every edit state but those of `keep`, gone: the sweep that keeps a source's shorts. */
+export async function keepOnly(keep: readonly ClipId[]): Promise<void> {
+  try {
+    const db = await openDb();
+    for (const key of await db.getAllKeys(STORES.edits)) {
+      if (!keep.includes(key)) {
+        await db.delete(STORES.edits, key);
+      }
+    }
+  } catch (error) {
+    throw storageError(error);
+  }
+}

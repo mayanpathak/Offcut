@@ -9,6 +9,7 @@ import { FEATURES } from "../config/features";
 import type { RouteFlags, SourceInfo } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
+import { currentShorts, removeReplacedShorts } from "../persistence/source-shorts";
 import type { SourceId, SourceRecord } from "../persistence/schema";
 import * as sources from "../persistence/sources-repo";
 import { useAuthStore } from "../state/auth-store";
@@ -16,6 +17,7 @@ import { forSource } from "../state/blockers";
 import { settledAvailability } from "../state/cloud-store";
 import { useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
+import { releaseClipIfOpen } from "./cancel-job";
 import { runSourcePipeline } from "./run-source-pipeline";
 
 /** How long the gate waits for an API that has not said whether it transcribes (CT D-374). */
@@ -127,6 +129,10 @@ export async function dropSource(file: File): Promise<DropOutcome> {
   }
   pending = { file, info: routed.long, hash };
   useSourceStore.getState().patch({ info: routed.long });
+  // V6.4 (D-581, F-11): a new video replaces the old one's shorts, so the gate
+  // says so above Start; nothing is removed before Start.
+  const replaced = await currentShorts().catch(() => null);
+  useSourceStore.getState().patch({ replaces: replaced === null ? null : { count: replaced.clips.length, since: replaced.source.createdAt } });
   const gate = await gateReason(routed.long);
   useSourceStore.getState().patch({ gate });
   useSourceStore.getState().send("gate");
@@ -168,6 +174,10 @@ export async function startSource(): Promise<void> {
     windowsDone: 0,
     windowsTotal: 0,
   };
+  // V6.4 (D-581): the old source's shorts go with it, as the gate said. A
+  // failure leaves them to the next clip import's sweep, which keeps only the
+  // current source's: it does not stop the new video.
+  await removeReplacedShorts({ rows: false, release: releaseClipIfOpen }).catch(() => undefined);
   try {
     await sources.removeAll();
     await sources.put(record);
@@ -178,7 +188,7 @@ export async function startSource(): Promise<void> {
     return;
   }
   useSourceStore.getState().send("ungate");
-  useSourceStore.getState().patch({ sourceId, gate: null });
+  useSourceStore.getState().patch({ sourceId, gate: null, replaces: null });
   useSourceStore.getState().send("accept");
   await runSourcePipeline(record, file);
 }

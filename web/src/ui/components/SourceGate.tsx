@@ -4,6 +4,7 @@
 // one primary button is shown at a time.
 
 import { messages } from "../../copy/messages";
+import { shortsCopy } from "../../copy/shorts";
 import { useSourceStore } from "../../state/source-store";
 import { startSource } from "../../usecases/import-source";
 import { AlertTriangle } from "../icons";
@@ -13,6 +14,7 @@ import styles from "../styles/components.module.css";
 
 export function SourceGate({ onSignIn }: { onSignIn: () => void }) {
   const gate = useSourceStore((state) => state.gate);
+  const replaces = useSourceStore((state) => state.replaces);
   const copy = messages.long.gate;
   const reason = gate?.reason ?? "checking";
   return (
@@ -48,6 +50,12 @@ export function SourceGate({ onSignIn }: { onSignIn: () => void }) {
       {reason === "ready" ? (
         <>
           <p className={styles.cardText}>{copy.sends}</p>
+          {/* V6.4 (D-581, F-11): Start replaces the shorts on this device; it says so first. */}
+          {replaces === null ? null : (
+            <p className={styles.cardText} data-testid="source-replaces">
+              {shortsCopy.replace(replaces.count, replaces.since)}
+            </p>
+          )}
           <div className={styles.cardActions}>
             <Button
               variant="primary"

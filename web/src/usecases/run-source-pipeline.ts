@@ -8,9 +8,11 @@
 import type { SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
 import type { SourceRecord } from "../persistence/schema";
+import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
+import { releaseClipIfOpen } from "./cancel-job";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
 
 /** A checkpoint is whole seconds of written sound, in steps of 10 (D-403). */
@@ -198,6 +200,8 @@ export async function cancelSource(): Promise<void> {
   }
   inHand = undefined;
   if (sourceId !== null) {
+    // V6.4 (D-581): its shorts too (D-415's "nothing of it is left").
+    await removeShortsOf(sourceId, { rows: false, release: releaseClipIfOpen }).catch(() => undefined);
     await sources.removeSource(sourceId).catch(() => undefined);
   }
 }

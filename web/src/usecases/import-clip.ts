@@ -15,6 +15,7 @@ import * as editsRepo from "../persistence/edits-repo";
 import * as opfs from "../persistence/opfs";
 import * as plansRepo from "../persistence/plans-repo";
 import * as renderCacheRepo from "../persistence/render-cache-repo";
+import { currentShorts, shortClips, sweepKeeping } from "../persistence/source-shorts";
 import * as transcriptRepo from "../persistence/transcript-repo";
 import { forImport } from "../state/blockers";
 import * as clipStore from "../state/clip-store";
@@ -64,7 +65,9 @@ function sessionOpened(clip: clipStore.ClipState): boolean {
 /**
  * "Start over": lets go of the clip that is here, and of what it left on this
  * device. Nothing happens while a clip is being imported or processed, or
- * while an export runs: there is no way back to `idle` from there.
+ * while an export runs: there is no way back to `idle` from there. V6.4
+ * (D-581, DECLARED CHANGE): a short's session is closed the same way, but its
+ * folder is kept: it is one of the source's list, which it goes back to.
  */
 export async function dismissClip(): Promise<void> {
   const clip = clipStore.useClipStore.getState();
@@ -88,7 +91,7 @@ export async function dismissClip(): Promise<void> {
     await pool.render.previewPause().catch(() => undefined);
     await pool.render.closeSession().catch(() => undefined);
   }
-  if (clip.clipId !== undefined) {
+  if (clip.clipId !== undefined && clip.short !== true) {
     await opfs.remove(opfs.paths.clipDir(clip.clipId)).catch(() => undefined);
   }
 }
@@ -108,7 +111,10 @@ async function importFailed(clipId: ClipId, failure: AppFailure): Promise<void> 
 async function importCancelled(clipId: ClipId): Promise<void> {
   // A media worker restarted by the cancel may hold the copy a moment (D-152).
   await whenReleased(() => opfs.remove(opfs.paths.clipDir(clipId))).catch(() => undefined);
-  await clipsRepo.clear().catch(() => undefined);
+  // V6.4 (D-581, DECLARED CHANGE): only this clip's record goes, so the
+  // source's shorts keep theirs; with no short on the device, as before.
+  const shortsHere = (await shortClips().catch(() => [])).length > 0;
+  await (shortsHere ? clipsRepo.remove(clipId) : clipsRepo.clear()).catch(() => undefined);
   clipStore.cancelledImport();
 }
 
@@ -142,12 +148,19 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
   //    cached export with them, or the same file dropped again would hit it
   //    (v5implementation D-228). A failure is ignored: step 7 reports a full
   //    disk, step 9 a database that fails.
-  await opfs.remove(opfs.paths.clipsRoot()).catch(() => undefined);
-  await Promise.all([clipsRepo.clear(), transcriptRepo.clear(), editsRepo.clear(), renderCacheRepo.clear()]).catch(() => undefined);
-  // V6.2 (D-469): the plan the clip before kept, only in a build that may have
-  // kept one: with `ai_plan` off the database is never upgraded to hold it.
-  if (FEATURES.ai_plan) {
-    await plansRepo.clear().catch(() => undefined);
+  //    V6.4 (D-581, DECLARED CHANGE): the current source's shorts are kept,
+  //    whatever the flag; with no short on the device the sweep is today's.
+  const keep = ((await currentShorts().catch(() => null))?.clips ?? []).map((short) => short.clipId);
+  if (keep.length > 0) {
+    await sweepKeeping(keep).catch(() => undefined);
+  } else {
+    await opfs.remove(opfs.paths.clipsRoot()).catch(() => undefined);
+    await Promise.all([clipsRepo.clear(), transcriptRepo.clear(), editsRepo.clear(), renderCacheRepo.clear()]).catch(() => undefined);
+    // V6.2 (D-469): the plan the clip before kept, only in a build that may have
+    // kept one: with `ai_plan` off the database is never upgraded to hold it.
+    if (FEATURES.ai_plan) {
+      await plansRepo.clear().catch(() => undefined);
+    }
   }
 
   // 5. `probe_audio` and the total are counted from here (D-35).

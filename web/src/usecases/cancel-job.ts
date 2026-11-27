@@ -15,8 +15,8 @@
 // `client_error` once.
 
 import { track } from "../analytics/client";
-import type { FailureStage } from "../gen/domain";
-import { type ClipState, useClipStore } from "../state/clip-store";
+import type { ClipId, FailureStage } from "../gen/domain";
+import { type ClipState, reset as resetClip, useClipStore } from "../state/clip-store";
 import { type ExportState, useExportStore } from "../state/export-store";
 import { type ModelState, useModelStore } from "../state/model-store";
 import { pool } from "../workers/pool";
@@ -170,4 +170,21 @@ export function failureShown(failure: AppFailure): void {
   }
   shown.add(failure);
   track({ name: "client_error", props: { error_code: failure.code, stage: failure.stage } });
+}
+
+/**
+ * V6.4 (D-581): the clip on the page is let go of when it is one of `clipIds`
+ * (a short whose source is cancelled or replaced): the page leaves it at once,
+ * then its session closes, before its files are removed. Any other clip, or
+ * none, is left as it is. A failure to close is ignored, as "Start over" does.
+ */
+export async function releaseClipIfOpen(clipIds: readonly ClipId[]): Promise<void> {
+  const open = useClipStore.getState().clipId;
+  if (open === undefined || !clipIds.includes(open)) {
+    return;
+  }
+  resetClip();
+  // The worker does one thing at a time: a preview that still plays would refuse the close.
+  await pool.render.previewPause().catch(() => undefined);
+  await pool.render.closeSession().catch(() => undefined);
 }

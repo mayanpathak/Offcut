@@ -34,6 +34,8 @@ export type SourceState = {
   resumable: { sourceId: SourceId; stage: "extracting_audio" | "transcribing" } | null;
   /** "This is a different file" was the last answer to a drop while awaiting the file. */
   differentFile: boolean;
+  /** V6.4 (D-581): the shorts a new video's Start replaces, said at the gate: how many, and the day their source was made. */
+  replaces: { count: number; since: number } | null;
   send(event: SourceEvent): void;
   patch(change: Partial<Omit<SourceState, "status" | "send" | "patch" | "clear">>): void;
   /** Back to `idle` with nothing held, through the machine's `reset` where it allows one. */
@@ -51,6 +53,7 @@ const EMPTY = {
   transcript: null,
   resumable: null,
   differentFile: false,
+  replaces: null,
 } as const;
 
 export const useSourceStore = create<SourceState>()((set, get) => ({
