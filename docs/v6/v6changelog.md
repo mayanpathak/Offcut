@@ -4411,3 +4411,20 @@ The self-test's planted tail clip is caught again after a correction.
 **Open.** (1) TE-19's thinking-on candidate (P270): 4 of 14 such calls finished within 100 s, so P270's driver needs a longer local limit or a direct call: a question for N3's pre-flight. (2) Title wording (B copies titles from the speech): for the drills (QT). (3) A client's stop does not stop the server's call (it ran on and was billed): a question for the drills or V6.5 (cancel the provider call when the client goes).
 
 **Found, not fixed:** a call cut off by the deadline is not in the spend ledger (B4 Q5: note only; Entry 147).
+
+## Entry 149 - 2026-11-27 - P253b: the rules list at real sentence edges
+
+**What happened.** CP 2's fact "8 of the 15 rules shorts start in lower case" fixed in `shorts_from_rules`, as the founder answered in B4's pre-flight (Q1: "Fix as P253b"; the alternative was to leave it to the quality drills).
+- **Why it happened:** the recogniser's sentences split at every 700 ms pause (V2's rule), and the rules producer started and ended its runs at any of those splits, so many runs began mid-thought.
+- **`shorts_rules.rs`:** `real_edges(t)` marks, once per call and in one pass, each edge between two sentences as real when the sentence before ends in `.`, `?` or `!` (after any closing quote or bracket; not a trailing `..`) and the next starts with a capital or a digit, **or** comes after at least `RULES_EDGE_PAUSE = 1 s` of silence; the transcript's two ends are real. `shorts_from_rules` chooses first among runs from real edge to real edge (25-75 s, then `cfg.min_duration`-`cfg.max_duration` as before when none). When that gives fewer than S-10's minimum (`cfg.min_shorts`, 3), runs at any edge are added, **up to 3 only**, against every short already chosen (S-6, S-6b). When it gives none (a transcript with no punctuation or no capitals), the list is exactly as before. `choose` now appends to one list under an `Ask { edges, limit }`; `runs` skips starts and ends that are not edges. Still lazy (TE-36): `part_span` is asked only for runs that pass S-6b and S-6's safe bound.
+- **TE-36 again** (the same 9,000 words over 45:00, 1,187 sentences, 210 events, a temporary `zz_te36.rs`, deleted): **30-45 ms release, 322-659 ms debug** (P250: 31-38 ms and 286-406 ms; the line is 2 s). `experiments.md`.
+- **On CP 2's three videos** (the B4 driver's `analyse` step, no call): 5, 5 and 5 rules shorts; **mid-sentence starts 8 of 15 before, 0 of 15 after**; every short ends where a sentence ends. The lists, with links, are appended to `~/v6.4-review/cp2/addendum-p253a.md` (facts; no question).
+- **New tests** (`tests/shorts_rules.rs`, 6 → 9): `rules_runs_start_and_end_where_a_sentence_really_ends` (every fourth sentence capitalised: every short starts and ends there and its title opens with a capital; the same talk in lower case gives the list as before, which starts off those edges), `a_lower_case_sentence_after_a_long_pause_is_an_edge`, `too_few_real_edges_are_filled_to_the_minimum_only` (one real edge inside: 0..14 first, then filled to exactly 3). **P250's 6 tests unchanged and green**; every short of the new tests passes `validate_shorts`.
+- Docs: TS §45.6 (the rule, `RULES_EDGE_PAUSE`); plan D-576's *As answered* note and the §5 row `253b`.
+- No snapshot, no `@v1` change, no real call, no spend.
+
+**Counts.** `offcut-plan` 170 → **173** (all green); `shorts` 17 and `shorts_rules` 9 green. `cargo clippy -p offcut-plan --all-targets` clean. Rust workspace expected **1,437** (the batch end's run). Vitest, `pnpm e2e`: not touched. Gate: ok.
+
+**Batch.** B4; pre-answers used: Q1 (this fix, its tests, TE-36 re-checked, the addendum's rules list refreshed with no calls, P250's tests unchanged).
+
+**Open:** none new. **Found, not fixed:** none.

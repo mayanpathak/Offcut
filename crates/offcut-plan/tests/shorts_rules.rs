@@ -2,6 +2,7 @@
 //! `long_12min.mp4`'s fake transcript gives distinct passages only (S-6b),
 //! planted lists and numbers are picked, ties go to the earlier start, the
 //! same input gives the same plan, and every short passes `validate_shorts`.
+//! V6.4 (P253b): runs start and end where a sentence really ends.
 
 #![allow(
     clippy::unwrap_used,
@@ -312,4 +313,125 @@ fn the_rules_top_up_validate_shorts() {
     assert!(dropped.is_empty());
     assert_eq!(kept.len(), 3);
     assert!(kept.iter().all(|s| *s.source() == PlanSource::Rules));
+}
+
+// --- V6.4 P253b: runs at real sentence edges (the founder's B4 answer) ---------
+
+/// `n` sentences of eight letter words, each ending in a full stop; those
+/// `capital(i)` names start with a capital letter, and `pause(i)` ms of
+/// silence come before sentence `i` (after the first).
+fn edged(n: u32, capital: impl Fn(u32) -> bool, pause: impl Fn(u32) -> u32) -> Talk {
+    let mut raw = Vec::new();
+    let mut at = 1_000u32;
+    for (s, words) in (0u32..).zip(plain(n, 8)) {
+        if s > 0 {
+            at += pause(s);
+        }
+        let last = words.len() - 1;
+        for (k, word) in words.iter().enumerate() {
+            let mut text = word.clone();
+            if k == 0 && capital(s) {
+                text = text.to_uppercase();
+            }
+            if k == last {
+                text.push('.');
+            }
+            raw.push(RawWord {
+                text,
+                start_ms: at,
+                end_ms: at + 250,
+                confidence: 1.0,
+            });
+            at += if k == last { 250 } else { 300 };
+        }
+    }
+    let duration = at + 1_000;
+    let mut rms = vec![-90.0f32; (duration / 10) as usize];
+    for w in &raw {
+        for k in (w.start_ms / 10)..(w.end_ms / 10) {
+            rms[k as usize] = -20.0;
+        }
+    }
+    Talk {
+        t: normalize_transcript(raw, "test"),
+        profile: SilenceProfile { rms_db_10ms: rms },
+        duration: DurMs::new(duration),
+    }
+}
+
+fn rules_of(talk: &Talk) -> ShortsPlan {
+    let energy = vec![0.0f32; talk.t.sentences.len()];
+    let cfg = ShortsConfig::new(talk.duration);
+    shorts_from_rules(&talk.t, &[], &energy, &talk.profile, &cfg)
+}
+
+/// Every short starts at a sentence `at(i)` holds and ends before one (or at the end).
+fn at_edges(talk: &Talk, plan: &ShortsPlan, at: impl Fn(u32) -> bool) -> bool {
+    let n = u32::try_from(talk.t.sentences.len()).unwrap();
+    ranges(plan).iter().all(|r| {
+        let (start, end) = (r.start.get(), r.end.get());
+        at(start) && (end == n || at(end))
+    })
+}
+
+#[test]
+fn rules_runs_start_and_end_where_a_sentence_really_ends() {
+    // Every fourth sentence opens with a capital; the others carry on in
+    // lower case after a 400 ms pause, as the recogniser's 700 ms splits do.
+    let talk = edged(72, |s| s % 4 == 0, |_| 400);
+    assert_eq!(talk.t.sentences.len(), 72);
+    let plan = rules_of(&talk);
+    assert!(plan.shorts.len() >= 3, "{}", plan.shorts.len());
+    assert!(
+        at_edges(&talk, &plan, |s| s % 4 == 0),
+        "{:?}",
+        ranges(&plan)
+    );
+    for short in &plan.shorts {
+        let first = short.title.as_str().chars().next().unwrap();
+        assert!(first.is_uppercase(), "{}", short.title.as_str());
+    }
+    all_pass(&talk, &plan);
+
+    // The same talk without the capitals: no edge is real, so the list is as
+    // before P253b, and it starts mid-thought somewhere.
+    let flat = edged(72, |_| false, |_| 400);
+    let before = rules_of(&flat);
+    assert!(!before.shorts.is_empty());
+    assert!(
+        !at_edges(&flat, &before, |s| s % 4 == 0),
+        "{:?}",
+        ranges(&before)
+    );
+}
+
+#[test]
+fn a_lower_case_sentence_after_a_long_pause_is_an_edge() {
+    let talk = edged(72, |_| false, |s| if s % 4 == 0 { 1_200 } else { 400 });
+    let plan = rules_of(&talk);
+    assert!(plan.shorts.len() >= 3, "{}", plan.shorts.len());
+    assert!(
+        at_edges(&talk, &plan, |s| s % 4 == 0),
+        "{:?}",
+        ranges(&plan)
+    );
+    all_pass(&talk, &plan);
+}
+
+#[test]
+fn too_few_real_edges_are_filled_to_the_minimum_only() {
+    // One real edge inside the talk (before sentence 14): the only run from
+    // edge to edge is 0..14; the rest come from any edge, up to S-10's three.
+    let talk = edged(72, |s| s == 14, |_| 400);
+    let plan = rules_of(&talk);
+    let cfg = ShortsConfig::new(talk.duration);
+    assert_eq!(
+        plan.shorts.len(),
+        cfg.min_shorts as usize,
+        "{:?}",
+        ranges(&plan)
+    );
+    let first = plan.shorts[0].parts[0].sentences;
+    assert_eq!((first.start.get(), first.end.get()), (0, 14));
+    all_pass(&talk, &plan);
 }

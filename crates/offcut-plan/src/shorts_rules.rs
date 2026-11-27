@@ -28,6 +28,10 @@ pub const RULES_RUN_MAX: DurMs = DurMs::new(75_000);
 pub const RULES_MAX_SHORTS: usize = 5;
 /// Every rules short's `why` (D-576); the card says "Picked without AI".
 pub const RULES_WHY: &str = "Picked without AI";
+/// V6.4 (P253b, the founder's B4 answer): after a sentence that ends in
+/// `.`, `?` or `!`, a next sentence in lower case still starts a new thought
+/// when at least this much silence comes first.
+pub const RULES_EDGE_PAUSE: DurMs = DurMs::new(1_000);
 
 /// How far a part span's edge may lie from its estimate (the recogniser's
 /// word time less `PART_LEAD`, plus `PART_TAIL`; 0 and the source's end for
@@ -49,6 +53,22 @@ struct Run {
     to_ms: u32,
     kinds: u8,
     score: f64,
+}
+
+/// Which sentence edges a run may start and end at (P253b).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Edges {
+    /// Only real sentence edges (`real_edges`).
+    Real,
+    /// Any edge between the recogniser's sentences.
+    Any,
+}
+
+/// One pass of `choose`: its edges, and how many chosen runs it stops at.
+#[derive(Clone, Copy)]
+struct Ask {
+    edges: Edges,
+    limit: usize,
 }
 
 /// A chosen run: its exact span and its words (membership by word id).
@@ -77,6 +97,15 @@ struct Chosen {
 /// runs `validate_shorts` accepts (`cfg.min_duration` to `cfg.max_duration`)
 /// are taken instead, so the list is never empty while a run of speech can
 /// make a short.
+///
+/// V6.4 (P253b, the founder's B4 answer to CP 2's "8 of 15 start
+/// mid-sentence"): a run starts and ends at a real sentence edge first: the
+/// sentence before ends in `.`, `?` or `!` (not `..`), and the one after
+/// starts with a capital or a digit, or after `RULES_EDGE_PAUSE`; the
+/// transcript's two ends are edges. The recogniser splits sentences at every
+/// 700 ms pause, so many of its sentences start mid-thought. Only when those
+/// runs give fewer than `cfg.min_shorts` are runs at any sentence edge
+/// added, up to `cfg.min_shorts`; when they give none, the list is as before.
 pub fn shorts_from_rules(
     t: &Transcript,
     events: &[DetectedEvent],
@@ -85,9 +114,30 @@ pub fn shorts_from_rules(
     cfg: &ShortsConfig,
 ) -> ShortsPlan {
     let mut pick = Picker::new(t, profile, cfg);
-    let mut chosen = pick.choose(t, events, energy, RULES_RUN_MIN, RULES_RUN_MAX);
-    if chosen.is_empty() {
-        chosen = pick.choose(t, events, energy, cfg.min_duration, cfg.max_duration);
+    let mut chosen = Vec::new();
+    for edges in [Edges::Real, Edges::Any] {
+        let limit = if chosen.is_empty() {
+            RULES_MAX_SHORTS
+        } else {
+            usize::try_from(cfg.min_shorts).unwrap_or(RULES_MAX_SHORTS)
+        };
+        if chosen.len() >= limit {
+            break;
+        }
+        let first_pass = chosen.is_empty();
+        let ask = Ask { edges, limit };
+        pick.choose(
+            &mut chosen,
+            t,
+            events,
+            energy,
+            (RULES_RUN_MIN, RULES_RUN_MAX),
+            ask,
+        );
+        if chosen.is_empty() && first_pass {
+            let bounds = (cfg.min_duration, cfg.max_duration);
+            pick.choose(&mut chosen, t, events, energy, bounds, ask);
+        }
     }
     ShortsPlan {
         format: SHORTS_FORMAT,
@@ -127,6 +177,8 @@ struct Picker<'a> {
     exact: Vec<Option<Option<(u32, u32)>>>,
     stamp: Vec<u32>,
     generation: u32,
+    /// `real[i]`: the edge before sentence `i` is a real sentence edge (P253b).
+    real: Vec<bool>,
 }
 
 impl<'a> Picker<'a> {
@@ -174,6 +226,7 @@ impl<'a> Picker<'a> {
             exact: vec![None; t.sentences.len()],
             stamp: vec![0; vocab],
             generation: 0,
+            real: real_edges(t),
         }
     }
 
@@ -216,16 +269,18 @@ impl<'a> Picker<'a> {
         out
     }
 
-    /// The greedy choice among the runs lasting `min..=max`.
+    /// The greedy choice among the runs lasting `min..=max` at `ask.edges`,
+    /// added to `chosen` (each against all chosen before) until `ask.limit`.
     fn choose(
         &mut self,
+        chosen: &mut Vec<Chosen>,
         t: &Transcript,
         events: &[DetectedEvent],
         energy: &[f32],
-        min: DurMs,
-        max: DurMs,
-    ) -> Vec<Chosen> {
-        let mut runs = self.runs(t, events, energy, min, max);
+        (min, max): (DurMs, DurMs),
+        ask: Ask,
+    ) {
+        let mut runs = self.runs(t, events, energy, (min, max), ask.edges);
         runs.sort_by(|a, b| {
             b.score
                 .total_cmp(&a.score)
@@ -234,9 +289,8 @@ impl<'a> Picker<'a> {
         });
         let permille = u64::from(self.cfg.share_max_permille);
         let jaccard = u64::from(self.cfg.words_jaccard_max_permille);
-        let mut chosen: Vec<Chosen> = Vec::new();
         for run in runs {
-            if chosen.len() >= RULES_MAX_SHORTS {
+            if chosen.len() >= ask.limit.min(RULES_MAX_SHORTS) {
                 break;
             }
             // S-6, surely over on the estimate whatever the exact edges.
@@ -294,7 +348,6 @@ impl<'a> Picker<'a> {
                 count: size,
             });
         }
-        chosen
     }
 
     /// Every run whose estimated span lasts `min + PART_LEAD + PART_TAIL` to
@@ -310,9 +363,10 @@ impl<'a> Picker<'a> {
         t: &Transcript,
         events: &[DetectedEvent],
         energy: &[f32],
-        min: DurMs,
-        max: DurMs,
+        (min, max): (DurMs, DurMs),
+        edges: Edges,
     ) -> Vec<Run> {
+        let at_edge = |i: usize| edges == Edges::Any || self.real.get(i).copied().unwrap_or(false);
         let n = t.sentences.len();
         let lo = min
             .get()
@@ -356,6 +410,9 @@ impl<'a> Picker<'a> {
             let Some((from_ms, _)) = self.estimate.get(s).copied() else {
                 continue;
             };
+            if !at_edge(s) {
+                continue;
+            }
             let mut kinds = 0u8;
             for e in (s + 1)..=n {
                 let Some((_, to_ms)) = self.estimate.get(e - 1).copied() else {
@@ -374,7 +431,7 @@ impl<'a> Picker<'a> {
                     .get(e)
                     .zip(words_before.get(s))
                     .map_or(0, |(b, a)| b.saturating_sub(*a));
-                if dur < lo || words < self.cfg.min_words {
+                if dur < lo || words < self.cfg.min_words || !at_edge(e) {
                     continue;
                 }
                 let mean = match (prefix.get(e), prefix.get(s)) {
@@ -393,6 +450,48 @@ impl<'a> Picker<'a> {
         }
         runs
     }
+}
+
+/// `real[i]` for each of the `n + 1` edges of the transcript's sentences:
+/// whether the edge before sentence `i` is a real sentence edge (P253b). The
+/// first and the last edges are.
+fn real_edges(t: &Transcript) -> Vec<bool> {
+    let n = t.sentences.len();
+    let mut real = vec![true; n + 1];
+    for (i, pair) in t.sentences.windows(2).enumerate() {
+        let [before, after] = pair else {
+            continue;
+        };
+        let last = before
+            .words
+            .end
+            .get()
+            .checked_sub(1)
+            .and_then(|w| t.words.get(w as usize));
+        let first = t.words.get(after.words.start.get() as usize);
+        let pause = after.start_ms.get().saturating_sub(before.end_ms.get());
+        let ended = last.is_some_and(|w| ends_sentence(&w.text));
+        let opens =
+            first.is_some_and(|w| opens_sentence(&w.text)) || pause >= RULES_EDGE_PAUSE.get();
+        if let Some(edge) = real.get_mut(i + 1) {
+            *edge = ended && opens;
+        }
+    }
+    real
+}
+
+/// A word that ends a sentence: `.`, `?` or `!` last, before any closing
+/// quote or bracket, and not a trailing-off `..`.
+fn ends_sentence(text: &str) -> bool {
+    let core = text.trim_end_matches(['"', '\'', ')', ']', '\u{201d}', '\u{2019}']);
+    !core.ends_with("..") && core.ends_with(['.', '?', '!'])
+}
+
+/// A word that opens a sentence: its first letter or digit is a capital or a digit.
+fn opens_sentence(text: &str) -> bool {
+    text.chars()
+        .find(|c| c.is_alphanumeric())
+        .is_some_and(|c| c.is_uppercase() || c.is_ascii_digit())
 }
 
 fn span_len(from: u32, to: u32) -> u32 {
