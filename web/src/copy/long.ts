@@ -68,7 +68,20 @@ export const longErrors = {
     body: "You have used this month's long video.",
     action: "Pick shorts without AI",
   },
-} satisfies Record<"E_SOURCE_READ" | "E_SOURCE_AUDIO" | "E_SHORTS_QUOTA", Card>;
+  // V6.4 (D-603, P259): the plan's `long.error.partCopy`, on that short's card only; the title the
+  // founder chose (N2 Q1); no action (Try again shows only where a retry exists).
+  E_SOURCE_PART_COPY: {
+    title: "One short could not be kept",
+    body: "One short could not be kept from your video. The others are fine.",
+    action: "",
+  },
+} satisfies Record<"E_SOURCE_READ" | "E_SOURCE_AUDIO" | "E_SHORTS_QUOTA" | "E_SOURCE_PART_COPY", Card>;
+
+/**
+ * V6.4 (D-593, P259; the founder's N2 Q2): too little room to keep the chosen parts. The body is
+ * V6.1's gate line (`messages.blockers.B_STORAGE_LOW`), which the page shows under this title.
+ */
+export const longStorageLowTitle = "There is not enough room on this device";
 
 /** The V6.1 rejection (TS §43.1), in `messages.rejections` with V5's. */
 export const longRejections = {

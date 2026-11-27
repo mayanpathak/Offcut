@@ -90,3 +90,11 @@ export function removeBySource(id: SourceId): Promise<void> {
     await db.delete(SHORT_STORES.shorts, sourceRange(id));
   });
 }
+
+/** V6.4 (D-601, P259): one row gone ("Continue with the shorts already kept" drops the uncopied); the others stay. */
+export function removeRow(id: SourceId, shortId: ShortId): Promise<void> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    await db.delete(SHORT_STORES.shorts, [id, shortId]);
+  });
+}

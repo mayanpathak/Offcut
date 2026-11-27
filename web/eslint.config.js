@@ -241,6 +241,23 @@ const layerPolicies = [
     from: fromFile("usecases", "run-source-pipeline.ts"),
     allow: { to: to("usecases", "direct-source.ts") },
   },
+  // V6.4 (D-583, A-21, P259): the parts are copied in copy-short-parts.ts,
+  // V6.3's copyParts taken out of prepare-short.ts without its clip-store
+  // calls; it reads its worker answers with pipeline-steps.ts' helpers. The long
+  // job runs the copying stage there, prepareShort copies through it, and "Continue
+  // with the shorts already kept" (D-601) drops the uncopied rows there.
+  {
+    from: fromFile("usecases", "copy-short-parts.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["answered", "goOn", "Run"] } },
+  },
+  {
+    from: fromFile("usecases", "prepare-short.ts", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "copy-short-parts.ts") },
+  },
+  {
+    from: fromFile("usecases", "continue-source.ts"),
+    allow: { to: to("usecases", "copy-short-parts.ts"), dependency: { specifiers: ["keepCopiedOnly"] } },
+  },
   {
     from: fromFile("usecases", "regenerate-plan.ts"),
     allow: { to: to("usecases", "review-update.ts") },
@@ -393,6 +410,8 @@ const MINTING = [
   // The review names a sentence and a word by its place in the transcript (D-146, D-175).
   // V6.3 (P233): a short's media calls take durations (the copy handle, JOIN_XFADE).
   { file: "src/usecases/prepare-short.ts", brand: "DurMs", helper: "durationOf" },
+  // V6.4 (D-583, P259): the part copies take the copy's handle, none beyond the planned one.
+  { file: "src/usecases/copy-short-parts.ts", brand: "DurMs", helper: "durationOf" },
   { file: "src/usecases/review-update.ts", brand: "SentenceIdx", helper: "sentenceAt" },
   { file: "src/usecases/replace-all.ts", brand: "WordIdx", helper: "wordAt" },
 ];

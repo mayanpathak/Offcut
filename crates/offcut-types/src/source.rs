@@ -124,6 +124,10 @@ pub enum SourceErrorCode {
     /// `shorts_quota`); the shorts are picked without AI.
     #[serde(rename = "E_SHORTS_QUOTA")]
     ShortsQuota,
+    /// V6.4 (D-603, P259): one short's part could not be copied from the
+    /// source; that short only, the others are kept.
+    #[serde(rename = "E_SOURCE_PART_COPY")]
+    SourcePartCopy,
 }
 
 #[cfg(test)]
@@ -208,7 +212,7 @@ mod tests {
         );
         assert_eq!(
             SourceErrorCode::inline(&ts_rs::Config::default()),
-            "\"E_SOURCE_READ\" | \"E_SOURCE_AUDIO\" | \"E_SHORTS_QUOTA\""
+            "\"E_SOURCE_READ\" | \"E_SOURCE_AUDIO\" | \"E_SHORTS_QUOTA\" | \"E_SOURCE_PART_COPY\""
         );
     }
 

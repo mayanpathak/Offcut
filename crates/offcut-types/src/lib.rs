@@ -467,7 +467,7 @@ mod typescript {
             ts.contains("export const SOURCE_REJECT_REASONS = [\n  \"REJECT_HDR\",\n] as const;")
         );
         assert!(ts.contains(
-            "export const SOURCE_ERROR_CODES = [\n  \"E_SOURCE_READ\",\n  \"E_SOURCE_AUDIO\",\n  \"E_SHORTS_QUOTA\",\n] as const;"
+            "export const SOURCE_ERROR_CODES = [\n  \"E_SOURCE_READ\",\n  \"E_SOURCE_AUDIO\",\n  \"E_SHORTS_QUOTA\",\n  \"E_SOURCE_PART_COPY\",\n] as const;"
         ));
         assert!(ts.contains("export type RouteReject = RejectReason | SourceReject;"));
     }

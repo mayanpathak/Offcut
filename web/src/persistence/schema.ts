@@ -83,7 +83,8 @@ export type ClipRecord = {
 export type ShortRecord = {
   sourceKey: string;
   /** V6.3: the source clip, whose transcript is the master a restart reads (P234; V6.4's sources store replaces it). */
-  sourceClip: ClipId;
+  // V6.4 (D-583, the founder's N2 Q3): absent on a short of a long source, whose master is the source's.
+  sourceClip?: ClipId;
   sourceInfo: SourceInfo;
   assembly: Assembly;
   partFiles: PartFile[];

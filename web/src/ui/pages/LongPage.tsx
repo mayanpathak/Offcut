@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { messages } from "../../copy/messages";
-import { longErrors, longPageDuration } from "../../copy/long";
+import { longErrors, longPageDuration, longStorageLowTitle } from "../../copy/long";
 import { shortsCopy } from "../../copy/shorts";
 import { useShortsStore } from "../../state/shorts-store";
 import { useAuthStore } from "../../state/auth-store";
@@ -35,6 +35,10 @@ type Card = { title: string; body: string; action: string };
 function errorCard(code: string): Card | undefined {
   if (code === "E_SOURCE_READ" || code === "E_SOURCE_AUDIO") {
     return longErrors[code];
+  }
+  // V6.4 (D-593, P259): the copying stage's disk check, in V6.1's gate words.
+  if (code === "B_STORAGE_LOW") {
+    return { title: longStorageLowTitle, body: messages.blockers.B_STORAGE_LOW, action: "" };
   }
   const errors: Partial<Record<string, Card>> = messages.errors;
   const rejections: Partial<Record<string, Card>> = messages.rejections;

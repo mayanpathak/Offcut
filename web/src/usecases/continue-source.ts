@@ -5,6 +5,8 @@
 // another is refused with "This is a different file". V6.4 (D-582, D-600):
 // with `director` on, a reload goes on with the Director's stages, and "Make
 // shorts from it" directs a source a V6.1-era job left at `transcribed`.
+// (P259) A source waiting for its file to copy the shorts' parts goes on with
+// the same file (`copy_again`), or with the shorts already copied (D-601).
 
 import { FEATURES } from "../config/features";
 import * as clipsRepo from "../persistence/clips-repo";
@@ -14,6 +16,7 @@ import * as sources from "../persistence/sources-repo";
 import { forSource } from "../state/blockers";
 import { useShortsStore } from "../state/shorts-store";
 import { useSourceStore } from "../state/source-store";
+import { keepCopiedOnly } from "./copy-short-parts";
 import { fileInHand, runSourcePipeline } from "./run-source-pipeline";
 
 function store() {
@@ -144,8 +147,34 @@ export async function dropSameFile(file: File): Promise<"continued" | "different
     return "different";
   }
   store().patch({ differentFile: false, failure: null });
-  store().send("file_again");
+  // V6.4 (P259): a source that waits to copy its shorts' parts copies them; one that was extracting extracts.
+  store().send(FEATURES.director && row.stage === "directed" ? "copy_again" : "file_again");
   await runSourcePipeline(row, file);
+  return "continued";
+}
+
+/**
+ * V6.4 (D-601, P259): "Continue with the shorts already kept": while the
+ * source waits for its file to copy, the shorts not yet copied are dropped
+ * and preparing starts on the others. Not offered, and nothing done, with
+ * none copied.
+ */
+export async function continueWithKept(): Promise<"continued" | "ignored"> {
+  if (!FEATURES.director || store().status !== "awaiting_file" || forSource() !== null) {
+    return "ignored";
+  }
+  const row = await record();
+  if (row?.stage !== "directed") {
+    return "ignored";
+  }
+  const kept = await keepCopiedOnly(row.sourceId).catch(() => 0);
+  if (kept === 0 || store().status !== "awaiting_file") {
+    return "ignored";
+  }
+  const written = (await sources.update(row.sourceId, { stage: "parts_copied" }).catch(() => undefined)) ?? { ...row, stage: "parts_copied" as const };
+  store().patch({ differentFile: false, failure: null });
+  store().send("keep_copied");
+  await runSourcePipeline(written, undefined);
   return "continued";
 }
 
@@ -174,6 +203,17 @@ export async function continueSource(): Promise<void> {
   }
   if (state.status === "failed") {
     store().patch({ failure: null });
+    // V6.4 (D-593, P259): a failure while copying (too little room) checks again: with the file in
+    // hand at once, without it the file is asked for.
+    if (FEATURES.director && row.stage === "directed") {
+      store().send("retry_copying");
+      const file = fileInHand();
+      if (file !== undefined) {
+        store().send("copy_again");
+        await runSourcePipeline(row, file);
+      }
+      return;
+    }
     // V6.4 (D-582): a failure while directing goes back to directing, without the file.
     if (FEATURES.director && row.stage === "transcribed" && row.direct === true) {
       store().send("retry_directing");

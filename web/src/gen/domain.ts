@@ -448,7 +448,7 @@ export type RouteReject = RejectReason | SourceReject;
 /**
  * The error codes the long path adds (TS §43.9), serialized as their `E_*` codes.
  */
-export type SourceErrorCode = "E_SOURCE_READ" | "E_SOURCE_AUDIO" | "E_SHORTS_QUOTA";
+export type SourceErrorCode = "E_SOURCE_READ" | "E_SOURCE_AUDIO" | "E_SHORTS_QUOTA" | "E_SOURCE_PART_COPY";
 
 /**
  * How an `Emphasis` marks its word in the caption (TS §47.3).
@@ -745,6 +745,7 @@ export const SOURCE_ERROR_CODES = [
   "E_SOURCE_READ",
   "E_SOURCE_AUDIO",
   "E_SHORTS_QUOTA",
+  "E_SOURCE_PART_COPY",
 ] as const;
 
 export const SHORTS_LIMITS = {

@@ -23,6 +23,7 @@ import * as exportStore from "../state/export-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import type { PartPcm, PartRead, SourceFailed } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
+import { copyShortParts } from "./copy-short-parts";
 import {
   answered,
   capMs,
@@ -187,41 +188,19 @@ type Prepared = {
  */
 async function copyParts(input: ShortInput, run: Run, signal: AbortSignal): Promise<Prepared> {
   const { clipId, assembly } = input;
-  const clipInfo = answered(await pool.render.shortClipInfo({ source: input.sourceInfo, assembly }), run.stage, signal);
-  clipStore.accepted(clipInfo);
-  clipStore.processing("probe_audio", false);
-
-  const spans = answered(await pool.render.planPartFiles({ assembly, handle: LIMITS.PART_COPY_HANDLE }), run.stage, signal);
-  const files: PartFile[] = [];
-  let bytes = 0;
-  for (const [part, span] of spans.entries()) {
-    const copied = answered(
-      await pool.media.remuxRange({ file: input.source, span, handle: durationOf(0), clipId, part }),
-      run.stage,
-      signal,
-    );
-    if ("failed" in copied) {
-      throw sourceFailure(copied);
-    }
-    files.push(copied.file);
-    bytes += copied.bytes;
-  }
-
-  run.stage = "storage";
-  const now = Date.now();
-  await clipsRepo.put({
-    clipId,
-    createdAt: now,
-    lastOpenedAt: now,
-    clipInfo,
-    sourceBytes: clipsRepo.toBytes(bytes),
-    // A short's prefix is its source's (TS §44.7).
-    sourceHashPrefix: await clipsRepo.hashPrefix(input.source),
-    short: { sourceKey: input.sourceKey, sourceClip: input.sourceClip, sourceInfo: input.sourceInfo, assembly, partFiles: files },
+  // V6.4 (D-583, A-21): the copy is `copy-short-parts.ts`'; the clip-store calls stay here, around it.
+  const copied = await copyShortParts(input, input.source, clipId, {
+    run,
+    signal,
+    onInfo: (clipInfo) => {
+      clipStore.accepted(clipInfo);
+      clipStore.processing("probe_audio", false);
+    },
   });
-  goOn(signal);
-  run.stage = "probe_audio";
-  return { clipId, clipInfo, sourceInfo: input.sourceInfo, master: input.master, assembly, files };
+  if ("failed" in copied) {
+    throw sourceFailure(copied);
+  }
+  return { clipId, clipInfo: copied.clipInfo, sourceInfo: input.sourceInfo, master: input.master, assembly, files: copied.files };
 }
 
 /**
@@ -368,7 +347,8 @@ export async function restartShort(clipId: ClipId): Promise<void> {
     if (record === undefined || short === undefined) {
       throw internal("NoShortRecord");
     }
-    const master = (await transcriptRepo.get(short.sourceClip))?.transcript;
+    // V6.4 (D-583): a short of a long source has no source clip; `prepareCopied` (P260) reads its master.
+    const master = short.sourceClip === undefined ? undefined : (await transcriptRepo.get(short.sourceClip))?.transcript;
     if (master === undefined) {
       throw internal("NoMaster");
     }

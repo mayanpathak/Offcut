@@ -7,6 +7,9 @@
 // D-600): with `director` on, a job started at the gate (its record's `direct`
 // mark) goes on from `transcribed` to the directing stage (`direct-source.ts`),
 // also after a reload; without the flag it ends at `transcribed` as before.
+// (P259) Then the copying stage (`copy-short-parts.ts`) while the file is in
+// hand: without it, or when it can no longer be read, the page asks for it
+// (`awaiting_file`, D-601).
 
 import { FEATURES } from "../config/features";
 import type { SourceInfo } from "../gen/domain";
@@ -18,6 +21,7 @@ import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import { releaseClipIfOpen } from "./cancel-job";
+import { copySourceShorts } from "./copy-short-parts";
 import { directSource } from "./direct-source";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
 
@@ -177,6 +181,49 @@ async function direct(record: SourceRecord, signal: AbortSignal): Promise<void> 
   store().send(outcome.kind === "empty" ? "no_shorts" : "directed");
 }
 
+/** Copying with no file to copy from: the page asks for it (`awaiting_file`), as a reload does (D-582). */
+function askForFile(): void {
+  settle();
+  store().send("fail");
+  store().send("retry_copying");
+}
+
+/**
+ * V6.4 (D-593, D-601, D-603, P259): the copying stage, with the file in hand.
+ * Too little room fails with `B_STORAGE_LOW` and the amount (the founder's N2
+ * Q2), and Continue checks again; a short whose copy fails is that short's
+ * failure only; a file that can no longer be read is asked for again. Then
+ * the stage `parts_copied`, on to preparing (P260).
+ */
+async function copy(record: SourceRecord, signal: AbortSignal): Promise<void> {
+  const file = inHand;
+  if (file === undefined) {
+    askForFile();
+    return;
+  }
+  store().patch({ progress: null });
+  const outcome = await copySourceShorts(record, file, signal);
+  if (signal.aborted || outcome.kind === "stopped" || store().status !== "copying_parts") {
+    return;
+  }
+  if (outcome.kind === "storage_low") {
+    fail("B_STORAGE_LOW", String(outcome.neededBytes));
+    return;
+  }
+  if (outcome.kind === "file_unreadable") {
+    inHand = undefined;
+    askForFile();
+    return;
+  }
+  const written = await sources.update(record.sourceId, { stage: "parts_copied" }).catch(() => undefined);
+  if (written === undefined) {
+    fail("E_STORAGE_IO", "SourceStage");
+    return;
+  }
+  settle();
+  store().send("parts_copied");
+}
+
 /** D-600: whether this job goes on to the Director after `transcribed`: a director build, and a job started at the gate (or by the button). */
 function directs(record: SourceRecord): boolean {
   return FEATURES.director && record.direct === true;
@@ -227,6 +274,9 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
   if (store().status === "directing" && FEATURES.director) {
     await direct(current, signal);
   }
+  if (store().status === "copying_parts" && FEATURES.director) {
+    await copy(current, signal);
+  }
 }
 
 /** Stops the job and removes the source: nothing of it is left (D-415). */
@@ -240,7 +290,7 @@ export async function cancelSource(): Promise<void> {
   controller?.abort();
   settle();
   store().send("cancel");
-  if (status === "extracting_audio") {
+  if (status === "extracting_audio" || status === "copying_parts") {
     await pool.cancel("media").catch(() => undefined);
   }
   inHand = undefined;
