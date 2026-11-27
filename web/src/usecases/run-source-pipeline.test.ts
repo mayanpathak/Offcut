@@ -8,7 +8,7 @@
 // copying stage: the disk check, the file asked for, the same file, D-601.
 // (P260) The preparing stage, with the queue faked (`prepare-shorts.test.ts`).
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SourceInfo, Transcript } from "../gen/domain";
 import type { SourceId, SourceRecord } from "../persistence/schema";
@@ -708,5 +708,58 @@ describe("the line above 'Make shorts from it' (P266, D-591, D-600; B7 Q3)", () 
     useSourceStore.setState({ status: "directing" });
     await readMakeShortsAllowance();
     expect(sent.allowanceAsked).toEqual([]);
+  });
+});
+
+describe("DC-24: the development hook directorOff (P267)", () => {
+  const GATE = { ...RECORD, direct: true as const };
+
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+    });
+    fake.extract = { done: true, levelP95: -21 };
+    fake.transcribe = { done: true, transcript: MASTER };
+    fake.updates.length = 0;
+    fake.director = true;
+    fake.directCalls.length = 0;
+    fake.puts.length = 0;
+    useSourceStore.setState({ status: "extracting_audio", sourceId: "s1" as SourceId, paused: null, failure: null, transcript: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("a gate job of a director build ends at transcribed as V6.1's, and never directs, once the hook was called", async () => {
+    const { directorOff } = await import("./dev-faults");
+    const { directs } = await import("./run-source-pipeline");
+    expect(directs(GATE)).toBe(true);
+    await directorOff();
+    expect(directs(GATE)).toBe(false);
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("transcribed");
+    expect(fake.directCalls).toEqual([]);
+    expect(fake.puts).toEqual([]);
+  });
+
+  it("the mark is the tab's session's, not the page's memory: a key written before a reload holds after it", async () => {
+    const { DIRECTOR_OFF_KEY } = await import("../state/plan-store");
+    const { directs } = await import("./run-source-pipeline");
+    // What a reload keeps: the session's storage, with nothing of the page's memory.
+    sessionStorage.setItem(DIRECTOR_OFF_KEY, "1");
+    expect(directs(GATE)).toBe(false);
+  });
+
+  it("storage that cannot be read is no hook: the job directs as it would", async () => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: () => {
+        throw new DOMException("denied", "SecurityError");
+      },
+    });
+    const { directs } = await import("./run-source-pipeline");
+    expect(directs(GATE)).toBe(true);
   });
 });

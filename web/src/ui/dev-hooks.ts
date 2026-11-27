@@ -20,6 +20,8 @@ import type { Part } from "../gen/domain";
 import { makeShort } from "../usecases/prepare-short";
 // V6.3 (F-10): the cuts path's hooks.
 import { restoreAllCuts, startWithoutCuts } from "../usecases/dev-faults";
+// V6.4 (DC-24, P267): the long job ends at transcribed.
+import { directorOff } from "../usecases/dev-faults";
 // V6.3 (P234): the short's id, made the one way the page makes one.
 import type { ClipId } from "../gen/domain";
 import { newClipId } from "../usecases/import-clip";
@@ -93,6 +95,8 @@ export type DevHooks = {
   startWithoutCuts(): Promise<void>;
   /** V6.3 (F-10): every cut the map applied restored, as one review change (P238's case 3). */
   restoreAllCuts(): Promise<void>;
+  /** V6.4 (DC-24, P267): this tab's long jobs end at transcribed, as V6.1's, also across reloads (a session key). */
+  directorOff(): Promise<void>;
   /** V6.3 (D-516, P236): the cuts the clip's map applies now; `[]` off the cuts path. */
   appliedCuts(): NonNullable<ClipState["cuts"]>["applied"];
   /** V6.3 (D-516, P236): the cut `key` restored, as "Keep this" does: one review change. */
@@ -203,6 +207,7 @@ export function installDevHooks(): void {
     makeShort: (parts) => makeShort(parts, newClipId()),
     startWithoutCuts,
     restoreAllCuts,
+    directorOff,
     appliedCuts: () => useClipStore.getState().cuts?.applied ?? [],
     restoreCut,
     startAsV5,

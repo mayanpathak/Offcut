@@ -8,6 +8,8 @@ import { setPlanSwitch } from "../state/plan-store";
 // V6.3 (F-10): the cuts path off; every cut restored.
 import { useClipStore } from "../state/clip-store";
 import { setCutsOff } from "../state/plan-store";
+// V6.4 (DC-24, P267): the long job ends at transcribed on the flags build.
+import { setDirectorOff } from "../state/plan-store";
 import { update } from "./review-update";
 import { pool, whenFree } from "../workers/pool";
 import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
@@ -76,6 +78,16 @@ export async function exportStages(): Promise<ExportStageTimes | null> {
  */
 export function startWithoutCuts(): Promise<void> {
   setCutsOff(true);
+  return Promise.resolve();
+}
+
+/**
+ * V6.4 (DC-24, P267): long jobs of this tab end at `transcribed`, as V6.1's
+ * did, even with `director` on and across reloads (the key is the session's):
+ * `route-long.spec.ts` and `long-resume.spec.ts` on the flags build.
+ */
+export function directorOff(): Promise<void> {
+  setDirectorOff();
   return Promise.resolve();
 }
 

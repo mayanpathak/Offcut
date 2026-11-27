@@ -15,12 +15,14 @@
 
 import { msBucket } from "../analytics/buckets";
 import { track } from "../analytics/client";
+import { DEV_HOOKS } from "../config/env";
 import { FEATURES } from "../config/features";
 import type { ShortId, SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
 import type { SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
+import { directorOffInSession } from "../state/plan-store";
 import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
@@ -290,9 +292,14 @@ export async function retryShortAt(shortId: ShortId): Promise<void> {
   }
 }
 
-/** D-600: whether this job goes on to the Director after `transcribed`: a director build, and a job started at the gate (or by the button). */
-function directs(record: SourceRecord): boolean {
-  return FEATURES.director && record.direct === true;
+/**
+ * D-600: whether this job goes on to the Director after `transcribed`: a
+ * director build, and a job started at the gate (or by the button). DC-24
+ * (P267): not in a tab where the development hook `directorOff` was called;
+ * a production build never reads it (`DEV_HOOKS` is false there).
+ */
+export function directs(record: Pick<SourceRecord, "direct">): boolean {
+  return FEATURES.director && record.direct === true && !(DEV_HOOKS && directorOffInSession());
 }
 
 /**

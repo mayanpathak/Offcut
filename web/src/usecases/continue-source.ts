@@ -19,7 +19,7 @@ import { useShortsStore } from "../state/shorts-store";
 import { useSourceStore } from "../state/source-store";
 import { keepCopiedOnly } from "./copy-short-parts";
 import { gateAllowance } from "./request-shorts";
-import { fileInHand, runSourcePipeline } from "./run-source-pipeline";
+import { directs, fileInHand, runSourcePipeline } from "./run-source-pipeline";
 
 function store() {
   return useSourceStore.getState();
@@ -45,7 +45,8 @@ export async function restoreSource(): Promise<void> {
   }
   // V6.4 (D-582, D-600): with `director` on, a source past `transcribed`, or one
   // a job started at the gate left there, goes on with the Director's stages.
-  if (FEATURES.director && (newest.stage !== "transcribed" || newest.direct === true)) {
+  // DC-24 (P267): `directs` also holds the development hook `directorOff` back.
+  if (FEATURES.director && (newest.stage !== "transcribed" || directs(newest))) {
     if (newest.stage !== "extracting_audio" && newest.stage !== "transcribing") {
       await restoreDirected(newest);
       return;
