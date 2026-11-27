@@ -269,6 +269,11 @@ const layerPolicies = [
     from: fromFile("usecases", "prepare-shorts.ts"),
     allow: { to: to("usecases", "prepare-short.ts"), dependency: { specifiers: ["prepareCopied"] } },
   },
+  // V6.4 (D-586, P261): the queue's poster of each ready short, drawn while its session is open.
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "short-poster.ts"), dependency: { specifiers: ["drawShortPoster"] } },
+  },
   {
     from: fromFile("usecases", "regenerate-plan.ts"),
     allow: { to: to("usecases", "review-update.ts") },

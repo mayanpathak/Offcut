@@ -1,0 +1,50 @@
+// V6.4: a short's poster (v6.4implementation D-586). At the end of a short's
+// preparation, while its render session is open, the render worker draws the
+// program frame at its first spoken word plus 0.5 s, with its captions and
+// hook title, 360 px wide, as a JPEG at 0.8; it is written to
+// `sources/<sourceId>/thumbs/<shortId>.jpg` (TS §43.4) and the row keeps its
+// path. The queue calls it before it closes the session (`prepare-shorts.ts`'
+// `whileOpen`). A poster that cannot be made leaves the card without one.
+
+import type { TimeMap, Transcript } from "../gen/domain";
+import * as opfs from "../persistence/opfs";
+import * as clipStore from "../state/clip-store";
+import type { ListedShort } from "../state/shorts-store";
+import { pool } from "../workers/pool";
+
+/** D-586: the poster's width; its height is the preview's shape. */
+export const POSTER_WIDTH = 360;
+/** D-586: after the first spoken word starts, so the face is mid-sentence, not mid-blink. */
+export const POSTER_LEAD_MS = 500;
+/** The last frame the poster may take: one output frame before the program's end. */
+const LAST_FRAME_MS = 34;
+
+/**
+ * Where the poster is taken, on the program's clock: the first word's start
+ * plus `POSTER_LEAD_MS`, through the short's time map, within the program.
+ * No word: the program's start plus the lead.
+ */
+export function posterAtMs(transcript: Pick<Transcript, "words">, timeMap: TimeMap): number {
+  const first = transcript.words[0];
+  const at = clipStore.programAt(timeMap, (first?.start_ms ?? 0) + POSTER_LEAD_MS);
+  return Math.max(0, Math.min(at, clipStore.programLength(timeMap) - LAST_FRAME_MS));
+}
+
+/**
+ * Draws and writes the poster of `row`, the short the clip store holds
+ * ready with its session open. Resolves with the row's new `posterPath`, or
+ * with nothing when the poster could not be made (the card shows none).
+ */
+export async function drawShortPoster(row: ListedShort): Promise<{ posterPath?: string }> {
+  const clip = clipStore.useClipStore.getState();
+  if (clip.clipId !== row.clipId || clip.status !== "ready" || clip.transcript === undefined || clip.timeMap === undefined) {
+    return {};
+  }
+  const answer = await pool.render.drawPoster({ atMs: posterAtMs(clip.transcript, clip.timeMap), width: POSTER_WIDTH });
+  if ("cancelled" in answer) {
+    return {};
+  }
+  const path = opfs.paths.sourceThumb(row.sourceId, row.shortId);
+  await opfs.writePoster(path, answer);
+  return { posterPath: path };
+}

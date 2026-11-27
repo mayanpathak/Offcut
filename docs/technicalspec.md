@@ -850,6 +850,8 @@ offcut/
 │   │   │   ├── prepare-shorts.test.ts  (V6.4) order, one at a time, a failure in the third, the pause and Back to all shorts, a reload from the first not ready, Try again, a cancel
 │   │   │   ├── prepare-copied.test.ts  (V6.4) `prepareCopied`: the master from the sources store, nothing copied, no clip event in the background (D-583, D-598)
 │   │   │   ├── pipeline-options.test.ts  (V6.4) `processPrepared`'s options: a clip's run sends exactly today's events; a background run none (D-598); `opened` (P262, D-585)
+│   │   │   ├── short-poster.ts        (V6.4) a short's poster: the first spoken word + 0.5 s on the program's clock, 360 px, JPEG 0.8, `sources/<id>/thumbs/<shortId>.jpg` (D-586)
+│   │   │   ├── short-poster.test.ts   (V6.4) the time, the width, the path, drawn then written; nothing when not ready or cancelled
 │   │   │   ├── continue-source.ts     (V6.1) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)
@@ -975,12 +977,13 @@ offcut/
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
-│   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150)
+│   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
 │   │   │   ├── render/preview-loop.ts
 │   │   │   ├── render/export-loop.ts
 │   │   │   ├── render/export-loop.test.ts   the loop with fake WebCodecs: frames, program time, restarts (v5implementation D-219)
+│   │   │   ├── render/poster.test.ts        (V6.4) `drawPoster` with a fake session: its own canvas, 360 px in the preview's shape, JPEG 0.8, nothing restored (D-586)
 │   │   │   ├── render/encoders.ts           [ONLY] WebCodecs encoder configs and ladder
 │   │   │   └── render/opfs-sink.ts
 │   │   └── ui/
@@ -1349,7 +1352,7 @@ everything ─► gen (types only)
 - **Edges added in V6.1 (as built, the V6.1 plan §4.1).** `run-source-pipeline.ts` to `transcribe-source.ts`, the second use-case that sends audio (a long source's windows); `import-source.ts` and `continue-source.ts` to `run-source-pipeline.ts`; `import-clip.ts` to `import-source.ts` (the hand-over of a too-long clip's `File`, D-421); `start-app.ts` to `continue-source.ts` (D-419). The UI may name `transcribe-source.ts`' `windowCount` (the long page's progress).
 - **Edges added in V6.2 (V6.2, as built: the V6.2 plan §4.1, D-458, D-487).** `run-pipeline.ts` to `choose-plan.ts`, which asks through `request-plan.ts`, the one use-case that sends transcript text (P-1, P-14); `regenerate-plan.ts` to `request-plan.ts` and to `review-update.ts` ("Regenerate plan" goes through the update rule's queue); `set-enhance.ts` to `review-update.ts` (a switch is a review change, D-488); `run-pipeline.ts` to `set-enhance.ts` (a clip starts on the remembered Enhance); `review-update.ts`, `run-pipeline.ts` and `start-export.ts` to `voice-program.ts` (the program on a voice, made in one place). `offcut-api` depends on `offcut-plan` with its `prompt` feature (as planned above); `offcut-render` gains `png` as a normal dependency, to decode the embedded image bundle (P196).
 - **Edges added in V6.3 (P232, v6.3implementation D-550).** `run-pipeline.ts` to `pipeline-steps.ts`, which holds steps 11 to 14 as `processPrepared`, moved as they were; the edges of those steps to `choose-plan.ts` and `voice-program.ts` move with them (from `pipeline-steps.ts`), and so does the minting helper `recordingTime`. **(P233, P234)** `prepare-short.ts` to `pipeline-steps.ts` (a short runs the chain itself, then steps 11 to 14), and `run-pipeline.ts` to `prepare-short.ts` (Retry of a short starts it again from its record); `prepare-short.ts` mints `DurMs` once (`durationOf`, the copy handle and `JOIN_XFADE`). **(P235)** `dev-faults.ts` to `review-update.ts` (the development hook `restoreAllCuts` is a review change). **(P236)** `edit-cuts.ts` to `review-update.ts` (a restore and the filler switch are review changes, D-516).
-- **Edges added in V6.4 (P259, v6.4implementation D-583).** `copy-short-parts.ts` to `pipeline-steps.ts` (`answered`, `goOn`, `Run`); `prepare-short.ts` and `run-source-pipeline.ts` to `copy-short-parts.ts` (the copy taken out of `prepare-short.ts`, and the copying stage); `continue-source.ts` to `copy-short-parts.ts` (`keepCopiedOnly`, D-601). `copy-short-parts.ts` mints `DurMs` once (`durationOf`, the copy's handle). **(P260, D-584)** `run-source-pipeline.ts` to `prepare-shorts.ts` (the preparing stage), and `prepare-shorts.ts` to `prepare-short.ts` (`prepareCopied`, the clip pipeline run in the background).
+- **Edges added in V6.4 (P259, v6.4implementation D-583).** `copy-short-parts.ts` to `pipeline-steps.ts` (`answered`, `goOn`, `Run`); `prepare-short.ts` and `run-source-pipeline.ts` to `copy-short-parts.ts` (the copy taken out of `prepare-short.ts`, and the copying stage); `continue-source.ts` to `copy-short-parts.ts` (`keepCopiedOnly`, D-601). `copy-short-parts.ts` mints `DurMs` once (`durationOf`, the copy's handle). **(P260, D-584)** `run-source-pipeline.ts` to `prepare-shorts.ts` (the preparing stage), and `prepare-shorts.ts` to `prepare-short.ts` (`prepareCopied`, the clip pipeline run in the background). **(P261, D-586)** `run-source-pipeline.ts` to `short-poster.ts` (`drawShortPoster`, the queue's poster while the session is open).
 
 ---
 

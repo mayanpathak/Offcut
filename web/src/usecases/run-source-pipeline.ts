@@ -25,6 +25,7 @@ import { pool, WorkerCallError } from "../workers/pool";
 import { cancelJob, releaseClipIfOpen } from "./cancel-job";
 import { copySourceShorts } from "./copy-short-parts";
 import { allowShorts, prepareShorts, retryShort, shortsRunning } from "./prepare-shorts";
+import { drawShortPoster } from "./short-poster";
 import { directSource } from "./direct-source";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
 
@@ -235,7 +236,8 @@ async function copy(record: SourceRecord, signal: AbortSignal): Promise<void> {
  */
 async function prepare(record: SourceRecord, signal: AbortSignal): Promise<void> {
   store().patch({ progress: null });
-  const outcome = await prepareShorts(record.sourceId, signal);
+  // P261 (D-586): each ready short's poster, while its session is open.
+  const outcome = await prepareShorts(record.sourceId, signal, drawShortPoster);
   if (signal.aborted || outcome === "stopped" || store().status !== "preparing_shorts") {
     return;
   }
@@ -269,7 +271,7 @@ export async function resumeShorts(): Promise<void> {
     }
   } else if (status === "shorts_ready") {
     controller = new AbortController();
-    await prepareShorts(sourceId, controller.signal);
+    await prepareShorts(sourceId, controller.signal, drawShortPoster);
   }
 }
 

@@ -272,6 +272,50 @@ export async function styleThumbnails(
   return bitmaps;
 }
 
+/** V6.4 (D-586): JPEG at this quality. */
+const POSTER_QUALITY = 0.8;
+
+/**
+ * V6.4 (D-586, P261): a short's poster, the program frame at `atMs` drawn
+ * as `styleThumbnails` draws one (its scene: captions and hook title), at
+ * `width` and the preview's shape, on a canvas of its own (no preview canvas
+ * exists while the queue prepares), then encoded JPEG at 0.8 through a 2D
+ * canvas. Nothing is restored: the session is closed after it.
+ */
+export async function drawPoster(p: { atMs: number; width: number }, w: WorkerState): Promise<Blob> {
+  const state = w.opened();
+  const scene = w.scene();
+  if (scene === undefined) {
+    throw new WorkerFailure("E_INTERNAL", "NoScene");
+  }
+  const t = frameTime(state, p.atMs as OutMs);
+  const pos = state.session.source_at(t);
+  if (pos === null) {
+    throw new WorkerFailure("E_INTERNAL", "NoScene");
+  }
+  const frame = await state.source.frameAtBlocking(recorded(pos));
+  const shape = previewProfile(state);
+  const width = Math.max(2, Math.round(p.width / 2) * 2);
+  const height = Math.max(2, Math.round((width * shape.height) / shape.width / 2) * 2);
+  const profile = { ...shape, width: width as Px, height: height as Px };
+  const canvas = new OffscreenCanvas(width, height);
+  await state.source.whileSessionHeld(() => state.session.attach_canvas(canvas, profile.width, profile.height));
+  state.session.set_scene({ ...scene, profile });
+  state.session.render_frame(frame, t);
+  const bitmap = canvas.transferToImageBitmap();
+  try {
+    const jpeg = new OffscreenCanvas(width, height);
+    const context = jpeg.getContext("2d");
+    if (context === null) {
+      throw new WorkerFailure("E_INTERNAL", "NoContext");
+    }
+    context.drawImage(bitmap, 0, 0);
+    return await jpeg.convertToBlob({ type: "image/jpeg", quality: POSTER_QUALITY });
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** What `closeSession` does to the preview: the loop is told to stop, and the clock and the position are forgotten. */
 export function previewForget(): void {
   stopPreview = true;

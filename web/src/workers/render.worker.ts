@@ -45,6 +45,7 @@ import {
   previewProfile,
   previewSeek,
   styleThumbnails,
+  drawPoster,
   videoMirror,
 } from "./render/preview-job";
 import { liveFrames, VideoSource } from "./render/video-source";
@@ -447,6 +448,7 @@ const handlers: Handlers<RenderWorkerApi> = {
   captionMirror: (p: Parameters<typeof captionMirror>[0]) => captionMirror(p, worker),
   videoMirror: (p: Parameters<typeof videoMirror>[0]) => videoMirror(p, worker),
   styleThumbnails: (p: Parameters<typeof styleThumbnails>[0]) => styleThumbnails(p, worker),
+  drawPoster: (p: Parameters<typeof drawPoster>[0]) => drawPoster(p, worker),
   exportProfile,
   exportClip: (p: Parameters<typeof exportClip>[0], ctx: JobContext) => exportClip(p, ctx, worker),
   closeSession,

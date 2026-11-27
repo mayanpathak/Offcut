@@ -157,4 +157,19 @@ describe("prepareShorts (D-584)", () => {
     expect(m.calls.filter((c) => c.startsWith("prepareCopied"))).toHaveLength(1);
     expect(states()).toEqual(["preparing", "copied"]);
   });
+
+  it("P261: the poster is drawn while the short's session is open, after it is ready; a failed poster leaves it ready without one", async () => {
+    useShortsStore.getState().setRows(SOURCE, [row(0, "copied"), row(1, "copied")]);
+    const whileOpen = (r: ListedShort) => {
+      m.calls.push(`poster:${r.clipId}:${clipStore.useClipStore.getState().status}`);
+      return r.shortId === 0 ? Promise.resolve({ posterPath: `sources/s1/thumbs/${String(r.shortId)}.jpg` }) : Promise.reject(new Error("no frame"));
+    };
+    expect(await prepareShorts(SOURCE, signal(), whileOpen)).toBe("done");
+    expect(m.calls.slice(0, 4)).toEqual(["prepareCopied:clip-0:background", "poster:clip-0:ready", "render.closeSession", "audio.notify:release"]);
+    expect(useShortsStore.getState().rows.map((r) => [r.state, r.posterPath])).toEqual([
+      ["ready", "sources/s1/thumbs/0.jpg"],
+      ["ready", undefined],
+    ]);
+    expect(m.updates.find((u) => u.shortId === 0 && u.change.state === "ready")?.change).toEqual({ state: "ready", posterPath: "sources/s1/thumbs/0.jpg" });
+  });
 });

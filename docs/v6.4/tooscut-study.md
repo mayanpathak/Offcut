@@ -79,6 +79,7 @@ Each section: the file and the functions read; the problem it solves; the idea; 
 - **Edges noticed.** The thumbnail is scaled to the requested size with no aspect check; the not-ready case throws.
 - **V6.4.** P254 (the WASM entries and generated types for the Director: D-602), P261 (posters: D-586).
 - **Adopted?** *Types derived from one definition*: adopted as Offcut already does it (Rust types generated to TypeScript, `pnpm gen:types`), so the WASM entries and their types cannot drift; no messaging library is added. *The poster*: adopted in outline: draw the short's first frame at its own aspect onto Offcut's own `OffscreenCanvas` (as `styleThumbnails` does), then encode a small image; ours keeps the 9:16 aspect explicitly and never stretches.
+- **Read (P261), `captureThumbnail` in both files.** The worker renders a frame to pixels, puts them on a full-size 2D canvas, scales it down on a second canvas and encodes JPEG at 0.7; the API refuses when not ready. **Adopted:** render, scale and encode in the worker, so only a small JPEG crosses to the page. Ours differs: the program frame is drawn **at the poster's size directly** (the session renders onto a 360 px canvas in the preview's shape: no full-size read-back, no aspect drift), then through one 2D canvas to JPEG at **0.8** (D-586); our time is the first spoken word + 0.5 s, our frame carries the captions and hook title. No scene → a `WorkerFailure`, as Tooscut throws when not ready.
 
 ## `render-engine/tests/transition-videos.test.ts`: the fixture approach (P268)
 

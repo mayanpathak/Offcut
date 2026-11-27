@@ -307,6 +307,13 @@ export interface RenderWorkerApi {
    * is as it was when it answers.
    */
   styleThumbnails(p: { at: OutMs; width: number; height: number }): Promise<ImageBitmap[]>;
+  /**
+   * V6.4 (D-586, P261, additive): the short's poster, the program frame at
+   * `atMs` with its captions and hook title, `width` wide in the preview's
+   * shape, as a JPEG at quality 0.8. Drawn on a canvas of its own; the
+   * session is not restored (the queue closes it next).
+   */
+  drawPoster(p: { atMs: number; width: number }): Promise<Blob>;
   /** The caption shown at `at` as drawn; asked by development and test builds only (D-155). */
   captionMirror(p: { at: OutMs }): Promise<CaptionMirror | null>;
   /** V6.2 (P209, DC-16): the main video's `src` at `at` and the clip's crop; asked by development and test builds only. */
