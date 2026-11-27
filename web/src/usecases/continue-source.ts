@@ -34,7 +34,9 @@ export async function restoreSource(): Promise<void> {
   if (newest === undefined) {
     return;
   }
-  if (newest.stage === "transcribed") {
+  // V6.4 (D-582, As read P256): the Director's stages come after `transcribed`; until
+  // P258 restores them, such a source shows its transcript, as a transcribed one does.
+  if (newest.stage !== "extracting_audio" && newest.stage !== "transcribing") {
     const transcript = await sources.getMaster(newest.sourceId).catch(() => undefined);
     if (transcript !== undefined && store().status === "idle") {
       store().patch({ sourceId: newest.sourceId, info: newest.sourceInfo, transcript });

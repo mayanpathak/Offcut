@@ -787,7 +787,8 @@ offcut/
 │   │   │   ├── model-store.ts
 │   │   │   ├── clip-store.ts
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
-│   │   │   ├── shorts-store.ts        (V6.4) the list of shorts
+│   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256)
+│   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
 │   │   │   ├── chat-store.ts          (V6.9) the conversation of the open short
 │   │   │   ├── queue-store.ts         (V6.10) queued sources; holds File objects in memory only
 │   │   │   ├── preview-store.ts
@@ -912,7 +913,8 @@ offcut/
 │   │   │   ├── plans-repo.test.ts     (V6.2) 1 → 3 and 2 → 3 keep every record; the clip path still opens 1 and the long path 2; records, the newer-schemaVersion rule, the sweep
 │   │   │   ├── sources-repo.ts        (V6.1) sources, checkpoints, master transcripts
 │   │   │   ├── sources-repo.test.ts   (V6.1) records, compound window keys, the newer-schemaVersion rule, removal and the sweep
-│   │   │   ├── shorts-repo.ts         (V6.4)
+│   │   │   ├── shorts-repo.ts         (V6.4) the shorts store at structure version 4, keyed `[sourceId, shortId]`: put, list by source, update state, remove by source; the only caller of `openShortsDb` (v6.4implementation D-582)
+│   │   │   ├── shorts-repo.test.ts    (V6.4) 1, 2 and 3 → 4 keep every record; the clip, long and plan paths still open 1, 2 and 3; `VersionError`; the rows, the newer-schemaVersion rule
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
 │   │   │   ├── render-cache-repo.ts

@@ -8,9 +8,12 @@ import {
   DB_VERSION,
   type OffcutDb,
   type OffcutPlansDb,
+  type OffcutShortsDb,
   type OffcutSourcesDb,
   PLAN_STORES,
   PLANS_STRUCTURE_VERSION,
+  SHORT_STORES,
+  SHORTS_STRUCTURE_VERSION,
   SOURCE_STORES,
   STORES,
   type Versioned,
@@ -39,6 +42,11 @@ const UPGRADES: readonly Upgrade[] = [
   // Opened from 1, upgrade 2 runs first, so the source stores exist, empty.
   (db) => {
     (db as unknown as IDBPDatabase<OffcutPlansDb>).createObjectStore(PLAN_STORES.plans);
+  },
+  // 4 (V6.4, D-582): the `shorts` store, made only when `shorts-repo.ts` first opens it.
+  // Opened from 1, 2 or 3, the upgrades before it run first, so their stores exist.
+  (db) => {
+    (db as unknown as IDBPDatabase<OffcutShortsDb>).createObjectStore(SHORT_STORES.shorts);
   },
 ];
 
@@ -168,6 +176,48 @@ async function openPlans(): Promise<IDBPDatabase<OffcutPlansDb>> {
     });
   try {
     return await at(PLANS_STRUCTURE_VERSION);
+  } catch (error) {
+    if (isVersionError(error)) {
+      return at(undefined);
+    }
+    throw error;
+  }
+}
+
+let openedShorts: Promise<IDBPDatabase<OffcutShortsDb>> | undefined;
+
+/**
+ * V6.4 (D-582): the database at structure version 4, with the `shorts` store,
+ * upgraded on first use, as the plan path opens version 3. Only
+ * `shorts-repo.ts` calls this, and only where shorts exist or `director` is on,
+ * so a build with the flag off never upgrades anyone's database. A connection
+ * another path holds closes itself when asked (`blocking`); a database newer
+ * than 4 is opened as it is (`VersionError`), as the three openers above do.
+ */
+export function openShortsDb(): Promise<IDBPDatabase<OffcutShortsDb>> {
+  openedShorts ??= openShorts().catch((error: unknown) => {
+    openedShorts = undefined;
+    throw error;
+  });
+  return openedShorts;
+}
+
+async function openShorts(): Promise<IDBPDatabase<OffcutShortsDb>> {
+  const at = (version: number | undefined) =>
+    openDB<OffcutShortsDb>(DB_NAME, version, {
+      upgrade(db, oldVersion, newVersion) {
+        runUpgrades(db as unknown as IDBPDatabase<OffcutSourcesDb>, oldVersion, newVersion);
+      },
+      blocking(_currentVersion, _blockedVersion, event) {
+        (event.target as IDBDatabase).close();
+        openedShorts = undefined;
+      },
+      terminated() {
+        openedShorts = undefined;
+      },
+    });
+  try {
+    return await at(SHORTS_STRUCTURE_VERSION);
   } catch (error) {
     if (isVersionError(error)) {
       return at(undefined);

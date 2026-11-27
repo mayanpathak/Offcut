@@ -119,6 +119,7 @@ ALLOW=(
   "crates/offcut-api-types/src/errors.rs|^            ApiErrorCode::Internal => 17,$"  # D-603 (P252, F-13): internal moves to 18
   "crates/offcut-api-types/src/errors.rs|^    fn api_error_code_has_18_snake_case_members\(\) \{$"  # D-603 (P252, F-13): the test's name, 18 -> 19
   "crates/offcut-types/src/lib.rs|^ +\"export const SOURCE_ERROR_CODES = \[\\\\n  \\\\\"E_SOURCE_READ\\\\\","  # D-603 (P255, P259; F-13 as the founder added it in B4, Q11): the literal gains E_SHORTS_QUOTA, then E_SOURCE_PART_COPY
+  "web/src/persistence/schema.ts|^export type SourceStage = \"extracting_audio\" \| \"transcribing\" \| \"transcribed\";$"  # D-582 (P256, DECLARED CHANGE): SourceStage gains directed, parts_copied, shorts_ready
 )
 for file in "${ADDITIVE[@]}"; do
   while IFS= read -r line; do

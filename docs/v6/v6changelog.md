@@ -4471,3 +4471,22 @@ The self-test's planted tail clip is caught again after a correction.
 **Batch.** B4; pre-answers used: the founder's D-579 A (client 110 s), Q11 (asked here). No real call, no spend.
 
 **Open:** none new. **Found, not fixed:** none.
+
+## Entry 152 - 2026-11-27 - P256: the shorts store
+
+**B4's batch end (recorded here, as B4's report asked).** Rust workspace **1,440 passed / 0 failed / 5 ignored** (`.env` loaded; the "handler panicked" line in the log is `router::tests`' deliberate panic route); Vitest **909 (55 files)**; keyed `pnpm build:e2e` ok; `pnpm e2e` **59 passed**; gate ok.
+
+**What happened.** The list survives a reload, and no one's database upgrades with `director` off (D-582).
+- **`persistence/schema.ts` (DECLARED CHANGE, additive but for one line):** `SHORTS_STRUCTURE_VERSION = 4`, `SHORT_STORES = { shorts: "shorts" }`, `ShortRow` exactly as plan §6 (`sourceId, shortId, spec: ShortSpec, clipId, state, kept, deleted, posterPath?, failure?`; `ShortRowState` names the five states), `OffcutShortsDb` (key `[SourceId, ShortId]`). **`SourceStage` gains `directed`, `parts_copied`, `shorts_ready`** (D-582): the one changed line is allowed in `scripts/v64-gate.sh` by a new `ALLOW` pattern under D-582. `DB_VERSION` (every record's `schemaVersion`) stays 1.
+- **`persistence/db.ts` (additive):** upgrade 4 in `UPGRADES` creates the `shorts` store; `openShortsDb()` opens at 4 exactly as `openPlansDb()` opens at 3 (once, `blocking` closes it for a newer tab, `VersionError` opens the stored version as it is).
+- **`persistence/shorts-repo.ts` (new):** `put(row)`, `listBySource(id)` (list order by `shortId`; a row of a newer `schemaVersion` is absent and removed, TS §23.3), `updateState(id, shortId, change)` (state, `kept`, `deleted`, `posterPath`, `failure`; `undefined` and nothing written when there is no row), `removeBySource(id)` (the key range `[id, 0]..[id, MAX]`, as `sources-repo.ts`' windows). The only caller of `openShortsDb`. Failures are `OpfsError` quota/io (D-103).
+- **`state/shorts-store.ts` (new, zustand):** the rows in list order, the queue's state (`idle | running | paused | done`), the open short. *As read (P256):* the architecture lint forbids `state/` → `persistence/`, so the store declares `ListedShort` with `ShortRow`'s fields (`SourceId` from `workers/protocol.ts`, as `source-store.ts` does); a row read by `shorts-repo.ts` is assignable to it.
+- **`usecases/continue-source.ts`, As read (P256):** widening `SourceStage` made `restoreSource`'s `resumable.stage` ill-typed; a source at any stage after `transcribed` shows its transcript as a transcribed one does, until P258 restores the Director's stages. No record holds those stages yet, so nothing behaves differently.
+- **Tests (new):** `shorts-repo.test.ts` (11): the real `db.ts` over the version-keeping in-memory `openDB` of `plans-repo.test.ts`, with key ranges: **1 → 4, 2 → 4 and 3 → 4 keep every record** (the plans too) and make only the missing stores; the clip path opens 1, the long path 2, the plan path 3, and **none makes `shorts`**; on a database at 4 each of the three is refused (`VersionError`) and opens it as it is; a database at 5 is opened as it is; the rows, the update, removal by source leaving the other, the newer-schemaVersion rule, quota/io; **only `db.ts` and `shorts-repo.ts` name `openShortsDb`, and only `schema.ts` and `db.ts` name `SHORTS_STRUCTURE_VERSION`**. `shorts-store.test.ts` (3). **No existing test changed**; `plans-repo.test.ts`' own naming test (openers of 3) still holds. `flags-identity.spec.ts` untouched: the clip path still opens at 1 (above).
+- TS §5: rows for `shorts-repo.test.ts`, `shorts-store.test.ts`; the existing `shorts-repo.ts` and `shorts-store.ts` rows describe them.
+
+**Counts.** Vitest `src/persistence`, `src/state`, `continue-source`, `import-source`: 14 files, **247 passed** (+14). `tsc` (app and e2e) and ESLint on the touched files clean; `check-file-tree.mjs` ok. Gate: ok. Full Vitest, the workspace and `pnpm e2e`: the batch end's runs.
+
+**Batch.** B5; pre-answers used: none needed for P256 (the batch's answers are in P257's and P258's entries). No real call, no spend.
+
+**Open:** none. **Found, not fixed:** none.
