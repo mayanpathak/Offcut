@@ -4637,3 +4637,17 @@ The self-test's planted tail clip is caught again after a correction.
 **Batch.** N2 (overnight); pre-answers used: Q9 (the capture build and driver), Q10 (`ShortsPage` + `ShortCard`), Q11 (Back in the editor's bar), Q12 (CP 3's scope); B5 Q6 (the copy files). No real call, no spend.
 
 **Open:** CP 3's answer → `P263a`. P264 adds the parts list; P265 export; P266 the gate's allowance line and the analytics events (incl. `source_stage_timing { preparing_shorts }`, N2 Q4); P267 `director` in `build:e2e:flags`; P268 the WebGPU proof (posters present, an opened short equal to its preparation). **Found, not fixed:** `.gitignore` covers `web/dist/` and `web/dist-flags/` only, so a `dist-zz/` capture build shows as untracked (deleted here); a later prompt may widen it to `web/dist*/` (not changed: not in N2's scope).
+
+## Entry 160 - 2026-11-27 - P263a: CP 3's answer
+
+**What happened.** The founder answered CP 3's list part on 2026-11-27, verbatim: **"yes for all recomendations ok"**. Read as: every recommended answer in `C:\Users\Mayan\v6.4-review\cp3\README.md` stands, so **CP 3's answer (list part): yes for all recommendations; Q4 B**.
+- **Q4 (the one A/B, the file's note):** B. `copy/long.ts` `longCopy.stage.copyingNote` was "After this, the original file is no longer needed." (the plan's §13 draft) and is now **"Your original video file is no longer needed."** `ShortsPage.tsx`' doc comment on the line quotes the new words. Plan §13's `long.stage.copyingNote` row gains an *As answered (CP 3, 2026-11-27, Q4 B)* note with the new words; the draft is kept.
+- **Unchanged (the other 19 answers, yes as captured):** "Choosing shorts"; "Keep this tab open" until preparing ends; "Preparing shorts N of M"; "Preparing…"; "Your shorts"; "N shorts from your video" / "1 short from your video"; "17 s · 1 part"; the poster left on a computer and above on a phone; Open + Delete on one row with Keep as a switch under them; the dashed deleted card with Restore; the count leaves out deleted shorts; "Back to all shorts" in the editor's bar in place of Start over; "Continue with the shorts already kept"; V6.1's "Drop the same video to continue…" also during copying; "Picked without AI"; "This short could not be prepared." + "Try again"; the part-copy text with no Try again; "Preparing the rest when you go back to all shorts."; "There is not enough room on this device".
+- **Tests:** none changed. `short-card.test.ts` reads the string through `messages.long.stage.copyingNote` (`git grep copyingNote`: `copy/long.ts`, `ShortsPage.tsx` only), so it follows the copy. Vitest `src/ui/components/short-card.test.ts src/copy` green; ESLint and `tsc` on the touched files ok.
+- Plan §5: row 263 now reads `263 ✓` (was `263 ✓ (CP 3 answer pending)`).
+
+**Batch.** B6 (day); pre-answers used: CP 3's answer (the founder's B6 message: "Q4 = B … all other strings stay as drafted"). No real call, no spend. Nothing pushed (push 4 is P268's, B7).
+
+**Counts.** No count falls: Vitest as Entry 159 (1,071 / 69 files; the touched files re-run green); Rust untouched (1,440 / 0 / 5, P262). Gate ok.
+
+**Open:** CP 3's parts part (P264, live in B6). **Found, not fixed:** none.

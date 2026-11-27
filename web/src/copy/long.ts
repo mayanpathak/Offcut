@@ -32,7 +32,7 @@ export const longCopy = {
     copying: "Keeping the chosen parts",
     preparing: (done: number, total: number): string => `Preparing shorts ${String(done)} of ${String(total)}`,
     /** P263 (A-35): shown from the end of copying, apart from "Keep this tab open". */
-    copyingNote: "After this, the original file is no longer needed.",
+    copyingNote: "Your original video file is no longer needed.",
   },
   /** P263 (D-601): while the file is asked for again during copying, with at least one short copied. */
   continueKept: "Continue with the shorts already kept",

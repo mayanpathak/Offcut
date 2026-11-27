@@ -32,7 +32,7 @@ export type PageLines = {
   count?: string;
   /** "Keep this tab open", until preparing ends (A-35). */
   keepOpen: boolean;
-  /** "After this, the original file is no longer needed.", from the end of copying while preparing. */
+  /** "Your original video file is no longer needed." (CP 3, Q4 B), from the end of copying while preparing. */
   fileNote: boolean;
   /** The queue waits for "Back to all shorts" (F-5 A). */
   paused: boolean;
