@@ -9,10 +9,12 @@
 // also after a reload; without the flag it ends at `transcribed` as before.
 // (P259) Then the copying stage (`copy-short-parts.ts`) while the file is in
 // hand: without it, or when it can no longer be read, the page asks for it
-// (`awaiting_file`, D-601).
+// (`awaiting_file`, D-601). (P260) Then the shorts are prepared one at a
+// time without the file (`prepare-shorts.ts`, D-584), and the source is
+// `shorts_ready` when none is left to prepare.
 
 import { FEATURES } from "../config/features";
-import type { SourceInfo } from "../gen/domain";
+import type { ShortId, SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
 import type { SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
@@ -20,8 +22,9 @@ import * as sources from "../persistence/sources-repo";
 import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
-import { releaseClipIfOpen } from "./cancel-job";
+import { cancelJob, releaseClipIfOpen } from "./cancel-job";
 import { copySourceShorts } from "./copy-short-parts";
+import { allowShorts, prepareShorts, retryShort, shortsRunning } from "./prepare-shorts";
 import { directSource } from "./direct-source";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
 
@@ -224,6 +227,59 @@ async function copy(record: SourceRecord, signal: AbortSignal): Promise<void> {
   store().send("parts_copied");
 }
 
+/**
+ * V6.4 (D-584, P260): the preparing stage, without the file: the queue
+ * prepares the shorts one at a time; paused (a short open, F-5 A) the source
+ * stays `preparing_shorts` and lets go of the screen; with none left, the
+ * stage `shorts_ready`.
+ */
+async function prepare(record: SourceRecord, signal: AbortSignal): Promise<void> {
+  store().patch({ progress: null });
+  const outcome = await prepareShorts(record.sourceId, signal);
+  if (signal.aborted || outcome === "stopped" || store().status !== "preparing_shorts") {
+    return;
+  }
+  settle();
+  if (outcome === "paused") {
+    return;
+  }
+  const written = await sources.update(record.sourceId, { stage: "shorts_ready" }).catch(() => undefined);
+  if (written === undefined) {
+    fail("E_STORAGE_IO", "SourceStage");
+    return;
+  }
+  store().send("prepared");
+}
+
+/**
+ * V6.4 (F-5 A, P260): the queue goes on ("Back to all shorts", Try again):
+ * while the source is still preparing, the job runs on from there; once the
+ * list is ready, a pass prepares what Try again put back.
+ */
+export async function resumeShorts(): Promise<void> {
+  allowShorts();
+  const { status, sourceId } = store();
+  if (!FEATURES.director || sourceId === null || shortsRunning()) {
+    return;
+  }
+  if (status === "preparing_shorts") {
+    const row = await sources.get(sourceId).catch(() => undefined);
+    if (row !== undefined) {
+      await runSourcePipeline(row, undefined);
+    }
+  } else if (status === "shorts_ready") {
+    controller = new AbortController();
+    await prepareShorts(sourceId, controller.signal);
+  }
+}
+
+/** V6.4 (D-584, P260): Try again on a failed short's card: prepared again by the queue. */
+export async function retryShortAt(shortId: ShortId): Promise<void> {
+  if (await retryShort(shortId)) {
+    await resumeShorts();
+  }
+}
+
 /** D-600: whether this job goes on to the Director after `transcribed`: a director build, and a job started at the gate (or by the button). */
 function directs(record: SourceRecord): boolean {
   return FEATURES.director && record.direct === true;
@@ -277,6 +333,9 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
   if (store().status === "copying_parts" && FEATURES.director) {
     await copy(current, signal);
   }
+  if (store().status === "preparing_shorts" && FEATURES.director) {
+    await prepare(current, signal);
+  }
 }
 
 /** Stops the job and removes the source: nothing of it is left (D-415). */
@@ -292,6 +351,10 @@ export async function cancelSource(): Promise<void> {
   store().send("cancel");
   if (status === "extracting_audio" || status === "copying_parts") {
     await pool.cancel("media").catch(() => undefined);
+  }
+  // V6.4 (D-584): the short being prepared runs as the clip pipeline's job.
+  if (status === "preparing_shorts") {
+    await cancelJob("pipeline").catch(() => undefined);
   }
   inHand = undefined;
   if (sourceId !== null) {

@@ -82,6 +82,8 @@ async function restoreDirected(newest: SourceRecord): Promise<void> {
     store().send("restore_copying");
   } else if (newest.stage === "parts_copied") {
     store().send("restore_preparing");
+    // P260: preparing goes on at once, from the first short not ready.
+    await runSourcePipeline(newest, undefined);
   } else {
     store().send("restore_shorts_ready");
   }

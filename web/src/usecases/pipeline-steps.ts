@@ -174,6 +174,14 @@ export function releaseAudio(run: Run): void {
 }
 
 /**
+ * V6.4: how a run of steps 11 to 14 is made. `background` (D-598, P260): a
+ * short the queue prepares while nobody watches it as a clip: no clip events
+ * (`stage_timing`, `pipeline_done`, the plan's `plan_result`) and no notice
+ * (`planFellBack`). Absent: today's run, every event and notice as before.
+ */
+export type PreparedOptions = { background?: boolean };
+
+/**
  * Steps 11 to 14 of v3implementation §15.2, on a clip whose voice chain has
  * settled in the audio worker (D-550). `run.stage` is the caller's on entry
  * (`audio_chain` after step 10). A failure is thrown, and a cancel as
@@ -185,8 +193,11 @@ export async function processPrepared(
   p: { transcript: Transcript; clipInfo: ClipInfo; edit: EditState; startedAt: number; short?: ShortMedia },
   run: Run,
   signal: AbortSignal,
+  o: PreparedOptions = {},
 ): Promise<void> {
   const { clipInfo, edit, startedAt } = p;
+  // V6.4 (D-598): a background run sends none of a clip's events.
+  const quiet = o.background === true;
   // V6.3 (P236a): the recogniser's transcript, which is measured and stored.
   const recognised = p.transcript;
   // 11. (D) The prosody, on the cleaned voice; the cleaned voice comes back.
@@ -255,6 +266,7 @@ export async function processPrepared(
           ? answered(await pool.render.validateClip({ transcript, plan: candidate, wordEdits: edit.word_edits, duration }), run.stage, signal)
           : answered(await pool.render.validatePlan({ transcript, plan: candidate, wordEdits: edit.word_edits }), run.stage, signal),
       cuts ? async (model) => answered(await pool.render.backfillRulesCuts({ model, rules }), run.stage, signal) : undefined,
+      ...(quiet ? [{ background: true }] : []),
     );
   }
   clipStore.setPlan(plan);
@@ -308,10 +320,12 @@ export async function processPrepared(
   clipStore.setChunks(report.chunks);
   // V6.2 (P211a, D-504): the items the list shows.
   clipStore.setPlanKept(report.kept);
-  track({
-    name: "stage_timing",
-    props: { stage: "detect_scene", duration_ms: capMs(performance.now() - sceneStartedAt) },
-  });
+  if (!quiet) {
+    track({
+      name: "stage_timing",
+      props: { stage: "detect_scene", duration_ms: capMs(performance.now() - sceneStartedAt) },
+    });
+  }
 
   // 13. (F) The cleaned voice, kept for what rebuilds the program later (V6.3,
   //     V6.7), before it is handed on; then the program's audio from it, on
@@ -367,6 +381,9 @@ export async function processPrepared(
   clipStore.ready({ transcript, prosody, events, timeMap, prog48: preview });
   const count = (kind: EventKind): number =>
     Math.min(MAX_COUNT, events.filter((event) => event.kind === kind).length);
+  if (quiet) {
+    return;
+  }
   track({
     name: "pipeline_done",
     props: {

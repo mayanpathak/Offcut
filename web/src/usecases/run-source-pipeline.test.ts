@@ -6,6 +6,7 @@
 // for a job started at the gate with `director` on (D-600), and every failure
 // kind of the stage ends in a usable list (BP §8A.4's exit line). (P259) The
 // copying stage: the disk check, the file asked for, the same file, D-601.
+// (P260) The preparing stage, with the queue faked (`prepare-shorts.test.ts`).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +35,9 @@ type Fake = {
   remuxFails: boolean;
   rowUpdates: { shortId: number; state?: string }[];
   removedRows: number[];
+  // V6.4 (P260): the queue's fake.
+  queue: "done" | "paused" | "stopped";
+  queueCalls: number;
 };
 const fake: Fake = vi.hoisted((): Fake => ({
   extract: undefined,
@@ -55,6 +59,8 @@ const fake: Fake = vi.hoisted((): Fake => ({
   remuxFails: false,
   rowUpdates: [] as { shortId: number; state?: string }[],
   removedRows: [] as number[],
+  queue: "done",
+  queueCalls: 0,
 }));
 
 vi.mock("../config/features", async (actual) => {
@@ -87,6 +93,18 @@ vi.mock("../persistence/shorts-repo", () => ({
     fake.removedRows.push(shortId);
     return Promise.resolve();
   },
+  // V6.4 (P260): the rows a reload reads.
+  listBySource: () => Promise.resolve([]),
+}));
+// V6.4 (P260): the queue, faked: how its pass ends (its own cases are prepare-shorts.test.ts').
+vi.mock("./prepare-shorts", () => ({
+  prepareShorts: () => {
+    fake.queueCalls += 1;
+    return Promise.resolve(fake.queue);
+  },
+  allowShorts: () => undefined,
+  retryShort: () => Promise.resolve(true),
+  shortsRunning: () => false,
 }));
 // V6.4 (P259): each short's record, written once its parts are copied.
 vi.mock("../persistence/clips-repo", () => ({
@@ -139,6 +157,8 @@ vi.mock("../persistence/sources-repo", () => ({
   // V6.4 (P258): the master after a reload, and the record Continue reads.
   getMaster: () => Promise.resolve(MASTER),
   get: () => Promise.resolve({ ...RECORD, stage: "transcribed", direct: true }),
+  // V6.4 (P260): the newest source a reload reads (none unless a case says).
+  newest: () => Promise.resolve(undefined),
 }));
 vi.mock("./transcribe-source", () => ({
   windowCount: () => 9,
@@ -311,7 +331,7 @@ describe("run-source-pipeline, the directing stage (P258)", () => {
 
   it("D-600: with the flag, a job started at the gate directs: the rows kept 'queued', the stage directed, on to copying", async () => {
     await runSourcePipeline(GATE, file);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     expect(fake.puts).toEqual([
       { shortId: 0, state: "queued" },
       { shortId: 1, state: "queued" },
@@ -332,7 +352,7 @@ describe("run-source-pipeline, the directing stage (P258)", () => {
     useSourceStore.setState({ status: "transcribed", transcript: MASTER });
     await makeShortsFrom();
     expect(fake.extractCalls).toBe(0);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     expect(fake.updates).toContainEqual({ direct: true });
   });
 
@@ -341,7 +361,7 @@ describe("run-source-pipeline, the directing stage (P258)", () => {
     await runSourcePipeline({ ...GATE, stage: "transcribed" }, undefined);
     expect(fake.extractCalls).toBe(0);
     expect(useSourceStore.getState().transcript).toBe(MASTER);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
   });
 
   // BP §8A.4's exit line: every failure kind of the stage ends in a usable list.
@@ -357,21 +377,21 @@ describe("run-source-pipeline, the directing stage (P258)", () => {
   ])("%s: the rules' list, kept", async (_kind, choice) => {
     fake.choice = choice;
     await runSourcePipeline(GATE, file);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     expect(fake.puts.length).toBeGreaterThanOrEqual(1);
   });
 
   it("the Director's plan refused by the check: the rules' list instead", async () => {
     fake.check = (plan) => (plan.source.kind === "model" ? { refused: "Format" } : kept("rules"));
     await runSourcePipeline(GATE, file);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     expect(fake.puts).toHaveLength(2);
   });
 
   it("the detector's events failing: a list all the same (energy alone)", async () => {
     fake.eventsFail = true;
     await runSourcePipeline(GATE, file);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     expect(fake.puts).toHaveLength(2);
   });
 
@@ -403,7 +423,7 @@ describe("run-source-pipeline, the directing stage (P258)", () => {
     const before = fake.extractCalls;
     await continueSource();
     expect(fake.extractCalls).toBe(before);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     expect(fake.puts).toHaveLength(2);
   });
 
@@ -456,8 +476,8 @@ describe("run-source-pipeline, the copying stage (P259)", () => {
       { shortId: 0, state: "copied" },
       { shortId: 1, state: "copied" },
     ]);
-    expect(fake.updates.at(-1)).toEqual({ stage: "parts_copied" });
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(fake.updates).toContainEqual({ stage: "parts_copied" });
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
   });
 
   it("D-593: too little room fails with B_STORAGE_LOW and the amount; Continue checks again and copies", async () => {
@@ -476,7 +496,7 @@ describe("run-source-pipeline, the copying stage (P259)", () => {
     expect(useShortsStore.getState().rows).toHaveLength(2);
     await continueSource();
     expect(fake.remuxCalls).toBe(2);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
   });
 
   it("a file that can no longer be read asks for it; the same file copies on (copy_again), another is refused", async () => {
@@ -496,7 +516,7 @@ describe("run-source-pipeline, the copying stage (P259)", () => {
     expect(await dropSameFile(file)).toBe("continued");
     // The sound is not read again: the same file goes on copying.
     expect(fake.extractCalls).toBe(extracted);
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     expect(fake.rowUpdates.map((u) => u.state)).toEqual(["copied", "copied"]);
     vi.mocked(sources.get).mockRestore();
   });
@@ -529,8 +549,81 @@ describe("run-source-pipeline, the copying stage (P259)", () => {
     expect(await continueWithKept()).toBe("continued");
     expect(fake.removedRows).toEqual([1]);
     expect(useShortsStore.getState().rows.map((r) => r.shortId)).toEqual([0, 2]);
-    expect(fake.updates.at(-1)).toEqual({ stage: "parts_copied" });
-    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(fake.updates).toContainEqual({ stage: "parts_copied" });
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
     vi.mocked(sources.get).mockRestore();
+  });
+});
+
+describe("run-source-pipeline, the preparing stage (P260)", () => {
+  const GATE = { ...RECORD, direct: true as const };
+
+  beforeEach(async () => {
+    fake.extract = { done: true, levelP95: -21 };
+    fake.transcribe = { done: true, transcript: MASTER };
+    fake.updates.length = 0;
+    fake.director = true;
+    fake.choice = { outcome: "model", plan: MODEL_PLAN, longVideosRemaining: 0 };
+    fake.check = (plan) => kept(plan.source.kind);
+    fake.puts.length = 0;
+    fake.remuxFails = false;
+    fake.queue = "done";
+    fake.queueCalls = 0;
+    fake.held = 0;
+    fake.released = 0;
+    useSourceStore.setState({ status: "extracting_audio", sourceId: "s1" as SourceId, paused: null, failure: null, transcript: null, differentFile: false });
+    const { useCapabilityStore } = await import("../state/capability-store");
+    useCapabilityStore.setState({ status: "supported" });
+  });
+
+  it("after copying, the queue prepares the shorts; with none left the stage shorts_ready, the screen let go of", async () => {
+    await runSourcePipeline(GATE, file);
+    expect(fake.queueCalls).toBe(1);
+    expect(fake.updates.at(-1)).toEqual({ stage: "shorts_ready" });
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
+    expect(fake.released).toBeGreaterThanOrEqual(1);
+  });
+
+  it("F-5 A: a queue paused (a short open) leaves the source preparing and lets go of the screen; resumeShorts goes on", async () => {
+    fake.queue = "paused";
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("preparing_shorts");
+    expect(fake.updates).not.toContainEqual({ stage: "shorts_ready" });
+    const held = fake.held;
+    expect(fake.released).toBeGreaterThanOrEqual(1);
+    fake.queue = "done";
+    const { resumeShorts } = await import("./run-source-pipeline");
+    await resumeShorts();
+    expect(fake.queueCalls).toBe(2);
+    expect(fake.held).toBe(held + 1);
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
+  });
+
+  it("a reload in parts_copied prepares at once, without the file (restoreDirected sends restore_preparing, then runs the job)", async () => {
+    useSourceStore.setState({ status: "preparing_shorts" });
+    const extracted = fake.extractCalls;
+    const copied = fake.remuxCalls;
+    await runSourcePipeline({ ...GATE, stage: "parts_copied" }, undefined);
+    expect(fake.queueCalls).toBe(1);
+    expect(fake.extractCalls).toBe(extracted);
+    expect(fake.remuxCalls).toBe(copied);
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
+  });
+
+  it("Try again once the list is ready prepares again, the source staying shorts_ready", async () => {
+    await runSourcePipeline(GATE, file);
+    const { retryShortAt } = await import("./run-source-pipeline");
+    await retryShortAt(0);
+    expect(fake.queueCalls).toBe(2);
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
+  });
+
+  it("a cancel while preparing removes the source, and nothing of the list is kept", async () => {
+    fake.queue = "paused";
+    await runSourcePipeline(GATE, file);
+    fake.removed.length = 0;
+    await cancelSource();
+    expect(useSourceStore.getState().status).toBe("cancelled");
+    expect(fake.removed).toEqual(["s1"]);
   });
 });

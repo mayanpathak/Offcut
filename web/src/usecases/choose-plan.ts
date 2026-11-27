@@ -105,6 +105,8 @@ export async function choosePlan(
   clipId: ClipId,
   check: (plan: EditPlan) => Promise<PlanCheck>,
   backfill?: (model: EditPlan) => Promise<EditPlan>,
+  // V6.4 (D-598, P260): a short the queue prepares: no fallback notice, no `plan_result`.
+  o: { background?: boolean } = {},
 ): Promise<EditPlan> {
   if ("stored" in planned) {
     if (planned.stored.source === "rules") {
@@ -154,6 +156,9 @@ export async function choosePlan(
     const record: PlanRecord = { plan, source, requestedAt, catalog: CATALOG_VERSION };
     // A plan that cannot be kept is still this run's: a later run asks again.
     await plansRepo.put(clipId, record).catch(() => undefined);
+  }
+  if (o.background === true) {
+    return plan;
   }
   if (outcome !== "ok" && outcome !== "off") {
     clipStore.planFellBack(outcome);

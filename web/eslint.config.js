@@ -258,6 +258,17 @@ const layerPolicies = [
     from: fromFile("usecases", "continue-source.ts"),
     allow: { to: to("usecases", "copy-short-parts.ts"), dependency: { specifiers: ["keepCopiedOnly"] } },
   },
+  // V6.4 (D-584, D-598, P260): the long job prepares its shorts in
+  // prepare-shorts.ts, which makes each ready through prepare-short.ts'
+  // prepareCopied (the clip pipeline, run in the background).
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "prepare-shorts.ts") },
+  },
+  {
+    from: fromFile("usecases", "prepare-shorts.ts"),
+    allow: { to: to("usecases", "prepare-short.ts"), dependency: { specifiers: ["prepareCopied"] } },
+  },
   {
     from: fromFile("usecases", "regenerate-plan.ts"),
     allow: { to: to("usecases", "review-update.ts") },
