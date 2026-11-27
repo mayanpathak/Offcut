@@ -120,6 +120,10 @@ pub enum SourceErrorCode {
     /// The file's sound cannot be decoded.
     #[serde(rename = "E_SOURCE_AUDIO")]
     SourceAudio,
+    /// V6.4 (D-603, P255): this month's long video is used (the API's
+    /// `shorts_quota`); the shorts are picked without AI.
+    #[serde(rename = "E_SHORTS_QUOTA")]
+    ShortsQuota,
 }
 
 #[cfg(test)]
@@ -204,7 +208,7 @@ mod tests {
         );
         assert_eq!(
             SourceErrorCode::inline(&ts_rs::Config::default()),
-            "\"E_SOURCE_READ\" | \"E_SOURCE_AUDIO\""
+            "\"E_SOURCE_READ\" | \"E_SOURCE_AUDIO\" | \"E_SHORTS_QUOTA\""
         );
     }
 

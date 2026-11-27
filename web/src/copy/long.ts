@@ -44,7 +44,7 @@ export const longCopy = {
   },
 } as const;
 
-/** The two V6.1 error codes (TS §43.9). */
+/** The two V6.1 error codes (TS §43.9), and V6.4's quota (D-603). */
 export const longErrors = {
   E_SOURCE_READ: {
     title: "The video could not be read",
@@ -56,7 +56,13 @@ export const longErrors = {
     body: "The sound of this video could not be read.",
     action: "Export it again with AAC audio, then drop it.",
   },
-} satisfies Record<"E_SOURCE_READ" | "E_SOURCE_AUDIO", Card>;
+  // V6.4 (D-603, P255): the plan's `shorts.error.quota` and `shorts.gate.rules`.
+  E_SHORTS_QUOTA: {
+    title: "This month's long video is used",
+    body: "You have used this month's long video.",
+    action: "Pick shorts without AI",
+  },
+} satisfies Record<"E_SOURCE_READ" | "E_SOURCE_AUDIO" | "E_SHORTS_QUOTA", Card>;
 
 /** The V6.1 rejection (TS §43.1), in `messages.rejections` with V5's. */
 export const longRejections = {

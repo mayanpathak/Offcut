@@ -858,6 +858,7 @@ offcut/
 │   │   │   ├── prepare-short.ts       (V6.3, V6.4) one ShortSpec → a ready virtual clip (§45.7)
 │   │   │   ├── prepare-short.test.ts  (V6.3) part copies, covered ranges, the short's length, the chain before steps 11-14
 │   │   │   ├── request-shorts.ts      (V6.4) POST /shorts and its fallback
+│   │   │   ├── request-shorts.test.ts  (V6.4) no request with the AI switch off (D-595); the allowance; each failure to the rules list; 110 s; too_large (P255)
 │   │   │   ├── open-short.ts          (V6.4) load a short into the editor
 │   │   │   ├── export-shorts.ts       (V6.4) sequential batch export
 │   │   │   ├── add-asset.ts           (V6.8)
@@ -5062,7 +5063,7 @@ any working state → cancelled | failed; failed → awaiting_file | transcribin
 
 `E_SOURCE_READ` (the file could not be read in place, for example because it was moved or deleted mid-job), `E_SOURCE_AUDIO`, `E_SOURCE_PART_COPY` (V6.4) and `E_SHORTS_QUOTA` join `ErrorCode` and `messages.ts`, each with a `.persistent` variant (`check-copy-codes.mjs`). The four pause reasons of §43.6 and `awaiting_file` have their own copy keys. Every string comes from `messages.ts` (INV-15).
 
-**(V6.1, as built.)** `E_SOURCE_READ`, `E_SOURCE_AUDIO` and `REJECT_HDR`, the four pause reasons, `wake_lost`, `awaiting_file` and every word of the long page are in `copy/long.ts`, which `messages.ts` holds as `messages.long` (D-426); `check-copy-codes.mjs` reads both files. The two source errors are shown only on the long page's card, so they have no `.persistent` variant. `E_SOURCE_PART_COPY` and `E_SHORTS_QUOTA` come with V6.4.
+**(V6.1, as built.)** `E_SOURCE_READ`, `E_SOURCE_AUDIO` and `REJECT_HDR`, the four pause reasons, `wake_lost`, `awaiting_file` and every word of the long page are in `copy/long.ts`, which `messages.ts` holds as `messages.long` (D-426); `check-copy-codes.mjs` reads both files. The two source errors are shown only on the long page's card, so they have no `.persistent` variant. `E_SOURCE_PART_COPY` and `E_SHORTS_QUOTA` come with V6.4. **(V6.4, as built, P255.)** `E_SHORTS_QUOTA` joins `SourceErrorCode` (generated as `SOURCE_ERROR_CODES`), so `ERROR_CODES` stays 29 (v6.4implementation D-603); its card is in `copy/long.ts`' `longErrors` ("You have used this month's long video."; "Pick shorts without AI"), with no `.persistent` variant.
 
 **Acceptance (V6.1).** `route_probe.rs` (one case per rule from both pages, and rule 1's exact equality with `validate_probe` on every existing fixture); `demux_fixtures.rs` (hvcC); `audio_region.rs`; `transcribe-source.test.ts` (windows, checkpoints, each pause reason, no device fallback); `route-long.spec.ts` (both pages, the hand-over of a short file, the clip page's new action), with `fake-api.ts`'s cloud option of the cloud transcription release and its `windows` option (V6.1); `high-res.spec.ts`; `long-resume.spec.ts` (a kill during transcription resumes without the file; a kill during audio extraction asks for it); `flags-identity.spec.ts`. Peak memory read on a 45-minute 4K file. TE-17, TE-18, TE-20, TE-21 recorded.
 

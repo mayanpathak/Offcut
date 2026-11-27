@@ -219,6 +219,13 @@ const layerPolicies = [
     from: fromFile("usecases", "choose-plan.ts", "regenerate-plan.ts"),
     allow: { to: to("usecases", "request-plan.ts") },
   },
+  // V6.4 (D-595, P255): the Director's request checks the AI switch with
+  // `/plan`'s own `reasonNotToAsk`, so the two cannot disagree on when
+  // sentence text may leave (P-15).
+  {
+    from: fromFile("usecases", "request-shorts.ts"),
+    allow: { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["reasonNotToAsk"] } },
+  },
   {
     from: fromFile("usecases", "regenerate-plan.ts"),
     allow: { to: to("usecases", "review-update.ts") },

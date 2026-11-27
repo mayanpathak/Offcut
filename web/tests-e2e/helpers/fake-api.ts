@@ -23,6 +23,23 @@ export type FakeApi = {
   transcribeBodies: Buffer[];
   /** V6.2 (P210): how `POST /plan` answers from now on; `undefined`: 404, as without the option. */
   setPlan(plan: FakePlan | undefined): void;
+  /**
+   * V6.4 (P255, D-595): the `X-Offcut-Source` of every `POST /shorts` that
+   * arrived, in order: empty when no request for shorts reached the fake.
+   */
+  shortsSources: string[];
+  /** V6.4 (P255): how `POST /shorts` and its allowance answer from now on; `undefined`: 404. */
+  setShorts(shorts: FakeShorts | undefined): void;
+};
+
+/**
+ * V6.4 (P255): how `POST /shorts` answers a request that carries the fake's
+ * bearer: `response` after `delayMs`, or `failure`, as `FakePlan`; and what
+ * `POST /shorts/allowance` answers (absent: a Creator's, nothing counted).
+ * A request without the bearer is 401, as the server answers.
+ */
+export type FakeShorts = ({ response: unknown; delayMs?: number } | { failure: FakeFailure }) & {
+  allowance?: { long_videos_remaining: number | null; this_source_granted: boolean };
 };
 
 /**
@@ -78,6 +95,8 @@ export type FakeApiOptions = {
    * rules plan, as before (v6.2implementation D-444).
    */
   plan?: FakePlan;
+  /** V6.4 (P255): how `POST /shorts` and its allowance answer. Absent by default: 404, as before. */
+  shorts?: FakeShorts;
   /** Signed in from the start. The default is nobody: `/auth/refresh` answers 401 (v6implementation §15.4). */
   session?: FakeSession;
   /** Another page's `api.account`, in place of a new one. */
@@ -243,6 +262,8 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
   const notifyMe = options.notifyMe ?? { status: 204 };
   const account: FakeAccount = options.account ?? { session: options.session === undefined ? null : { ...options.session }, receipts: new Set<string>() };
   let plan = options.plan;
+  let shorts = options.shorts;
+  const shortsSources: string[] = [];
 
   await page.route(`**${API_PREFIX}/**`, async (route) => {
     const request = route.request();
@@ -292,6 +313,25 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
         // The page may have stopped waiting (its own timer, a cancel).
         await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(answer) }).catch(() => undefined);
       }
+    } else if ((path === "/shorts" || path === "/shorts/allowance") && shorts !== undefined) {
+      // V6.4 (P255): the bearer before anything else, as `shorts_route.rs` reads it.
+      const answering = shorts;
+      if (path === "/shorts") {
+        shortsSources.push(request.headers()["x-offcut-source"] ?? "");
+      }
+      if (request.headers().authorization !== `Bearer ${FAKE_ACCESS_TOKEN}`) {
+        await route.fulfill({ status: 401, contentType: JSON_TYPE, body: JSON.stringify({ code: "unauthorized", retry_after_secs: null }) });
+      } else if (path === "/shorts/allowance") {
+        const allowance = answering.allowance ?? { long_videos_remaining: null, this_source_granted: false };
+        await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(allowance) });
+      } else if ("failure" in answering) {
+        const failure = errorAnswer(answering.failure.status, answering.failure.code, answering.failure.retryAfterSecs);
+        await route.fulfill({ status: failure.status, contentType: JSON_TYPE, body: JSON.stringify(failure.json) });
+      } else {
+        await wait(answering.delayMs ?? 0);
+        // The page may have stopped waiting (its own timer, a cancel).
+        await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(answering.response) }).catch(() => undefined);
+      }
     } else if (path === "/events") {
       await route.fulfill({ status: 204 });
     } else if (path === "/notify-me") {
@@ -324,10 +364,15 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
     forget: () => {
       requests.length = 0;
       transcribeBodies.length = 0;
+      shortsSources.length = 0;
     },
     transcribeBodies,
     setPlan: (next) => {
       plan = next;
+    },
+    shortsSources,
+    setShorts: (next) => {
+      shorts = next;
     },
   };
 }
