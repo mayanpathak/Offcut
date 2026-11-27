@@ -146,6 +146,14 @@ export async function retryShort(shortId: ShortId): Promise<boolean> {
   return true;
 }
 
+/** V6.4 (P263, §1.3 step 4): a card's Keep, Delete or Restore, kept with its row. */
+export async function markShortRow(shortId: ShortId, change: { kept?: boolean; deleted?: boolean }): Promise<void> {
+  const row = shorts().rows.find((r) => r.shortId === shortId);
+  if (row !== undefined) {
+    await mark(row, change);
+  }
+}
+
 /** Whether a pass runs now. */
 export function shortsRunning(): boolean {
   return running !== undefined;

@@ -71,12 +71,12 @@ function Announcement({ view }: { view: StageView }) {
   return <span className={styles.srOnly}>{text}</span>;
 }
 
-export function EditorLayout({ view, accountPath }: { view: StageView; accountPath: string }) {
+export function EditorLayout({ view, accountPath, longPath }: { view: StageView; accountPath: string; longPath?: string }) {
   useShortcuts();
   const panel = view === "download" || view === "processing" || view === "cancelled" || view === "ready";
   return (
     <div data-theme="dark" className={panel ? styles.editorWithPanel : styles.editor} data-testid="editor">
-      <TopBar view={view} accountPath={accountPath} />
+      <TopBar view={view} accountPath={accountPath} {...(longPath === undefined ? {} : { longPath })} />
       <Stage view={view} />
       {panel ? (
         <aside className={styles.panel}>

@@ -1,0 +1,115 @@
+// V6.4: the list of shorts (v6.4implementation §1.3 steps 3-5, §13). While
+// the parts are copied and the shorts prepared, the stage's line, "Keep this
+// tab open" until preparing ends (PS L3, A-35) and, from the end of copying,
+// the note that the original file is no longer needed; the cards as they
+// come; once ready, "Your shorts" and their count. Opening a short pauses
+// the queue (F-5 A) and takes the editor; "Back to all shorts" brings it
+// back here.
+
+import { useState } from "react";
+import { useNavigate } from "react-router";
+
+import { messages } from "../../copy/messages";
+import { shortsCopy } from "../../copy/shorts";
+import { type ListedShort, type ShortsQueueState, useShortsStore } from "../../state/shorts-store";
+import type { SourceStatus } from "../../state/machines/source-machine";
+import { useSourceStore } from "../../state/source-store";
+import { openShort } from "../../usecases/open-short";
+import { cancelSource } from "../../usecases/run-source-pipeline";
+import { Button } from "../primitives/Button";
+import { Spinner } from "../primitives/Spinner";
+import styles from "../styles/components.module.css";
+import long from "../styles/long.module.css";
+import shorts from "../styles/shorts.module.css";
+import { ShortCard } from "../components/ShortCard";
+
+/** The lines above the list, from the source's stage and the queue (tested without a page). */
+export type PageLines = {
+  /** The stage's line with its spinner, while working. */
+  stage?: string;
+  /** "Your shorts" and the count, once every short is prepared. */
+  title?: string;
+  count?: string;
+  /** "Keep this tab open", until preparing ends (A-35). */
+  keepOpen: boolean;
+  /** "After this, the original file is no longer needed.", from the end of copying while preparing. */
+  fileNote: boolean;
+  /** The queue waits for "Back to all shorts" (F-5 A). */
+  paused: boolean;
+};
+
+export function pageLines(status: SourceStatus, rows: readonly ListedShort[], queue: ShortsQueueState): PageLines {
+  const copy = messages.long.stage;
+  const ready = rows.filter((row) => row.state === "ready").length;
+  if (status === "copying_parts") {
+    return { stage: copy.copying, keepOpen: true, fileNote: false, paused: false };
+  }
+  if (status === "preparing_shorts") {
+    return { stage: copy.preparing(ready, rows.length), keepOpen: true, fileNote: true, paused: queue === "paused" };
+  }
+  const listed = rows.filter((row) => !row.deleted).length;
+  return { title: shortsCopy.title, count: shortsCopy.count(listed), keepOpen: false, fileNote: false, paused: false };
+}
+
+export function ShortsPage({ appPath }: { appPath: string }) {
+  const navigate = useNavigate();
+  const status = useSourceStore((state) => state.status);
+  const rows = useShortsStore((state) => state.rows);
+  const queue = useShortsStore((state) => state.queue);
+  const [opening, setOpening] = useState<number | null>(null);
+  const lines = pageLines(status, rows, queue);
+  const working = status === "copying_parts" || status === "preparing_shorts";
+
+  const open = (row: ListedShort): void => {
+    setOpening(row.shortId);
+    void openShort(row.shortId)
+      .then((outcome) => {
+        if (outcome !== "ignored") {
+          void navigate(appPath);
+        }
+      })
+      .finally(() => {
+        setOpening(null);
+      });
+  };
+
+  return (
+    <section className={styles.card} data-testid="shorts-page" data-status={status}>
+      {lines.title === undefined ? null : <h2 className={styles.cardTitle}>{lines.title}</h2>}
+      {lines.count === undefined ? null : <p className={long.hint}>{lines.count}</p>}
+      {lines.stage === undefined ? null : (
+        <p className={styles.cardText} role="status" data-testid="shorts-stage">
+          <Spinner /> {lines.stage}
+        </p>
+      )}
+      {lines.keepOpen ? <p className={long.hint}>{messages.long.keepOpen}</p> : null}
+      {lines.fileNote ? (
+        <p className={long.hint} data-testid="shorts-file-note">
+          {messages.long.stage.copyingNote}
+        </p>
+      ) : null}
+      {lines.paused ? <p className={long.hint}>{shortsCopy.paused}</p> : null}
+      <ul className={shorts.list} data-testid="shorts-list">
+        {rows.map((row) => (
+          <ShortCard key={row.shortId} row={row} onOpen={open} opening={opening === row.shortId} />
+        ))}
+      </ul>
+      <div className={styles.cardActions}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            if (working) {
+              void cancelSource().finally(() => {
+                useSourceStore.getState().clear();
+              });
+            } else {
+              useSourceStore.getState().clear();
+            }
+          }}
+        >
+          {messages.editor.startOver}
+        </Button>
+      </div>
+    </section>
+  );
+}

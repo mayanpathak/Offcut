@@ -22,7 +22,7 @@ if (DEV_HOOKS) {
   installDevHooks();
 }
 
-export function EditorPage({ accountPath }: { accountPath: string }) {
+export function EditorPage({ accountPath, longPath }: { accountPath: string; longPath?: string }) {
   const view = useStageView();
   // V6.1 (D-421): a short file dropped on the long page opens here, as a clip.
   useEffect(() => {
@@ -32,5 +32,5 @@ export function EditorPage({ accountPath }: { accountPath: string }) {
       void importClip(file, "user");
     }
   }, []);
-  return <EditorLayout view={view} accountPath={accountPath} />;
+  return <EditorLayout view={view} accountPath={accountPath} {...(longPath === undefined ? {} : { longPath })} />;
 }

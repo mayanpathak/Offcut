@@ -22,6 +22,7 @@ import { DropZone } from "../components/DropZone";
 import { SignInDialog } from "../components/SignInDialog";
 import { SourceGate } from "../components/SourceGate";
 import { SourceProgress } from "../components/SourceProgress";
+import { ShortsPage } from "./ShortsPage";
 import { SourceTranscript } from "../components/SourceTranscript";
 import { AlertTriangle } from "../icons";
 import { LongLayout } from "../layout/LongLayout";
@@ -86,7 +87,7 @@ function Problem({ card, code, retry }: { card: Card | undefined; code: string; 
   );
 }
 
-/** V6.4 (D-582): the Director's working stages, as one line; Start over cancels the source. */
+/** V6.4 (D-582): the Director's working stages, as one line; Start over cancels the source. (P263) The list replaces it from copying on. */
 function DirectorWork({ status, done, total }: { status: "directing" | "copying_parts" | "preparing_shorts"; done: number; total: number }) {
   const stage = messages.long.stage;
   const line = status === "directing" ? stage.directing : status === "copying_parts" ? stage.copying : stage.preparing(done, total);
@@ -95,6 +96,8 @@ function DirectorWork({ status, done, total }: { status: "directing" | "copying_
       <p className={styles.cardText} role="status">
         <Spinner /> {line}
       </p>
+      {/* P263 (PS L3, A-35): until preparing ends. */}
+      <p className={long.hint}>{messages.long.keepOpen}</p>
       <div className={styles.cardActions}>
         <Button
           variant="secondary"
@@ -142,6 +145,12 @@ function announcement(status: string, paused: string | undefined): string {
   }
   if (status === "directing") {
     return messages.long.stage.directing;
+  }
+  if (status === "copying_parts") {
+    return messages.long.stage.copying;
+  }
+  if (status === "shorts_ready") {
+    return shortsCopy.title;
   }
   return "";
 }
@@ -211,12 +220,15 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
     content = <SourceProgress onSignIn={() => setSigningIn(true)} />;
   } else if (status === "transcribed") {
     content = <SourceTranscript />;
-  } else if (status === "directing" || status === "copying_parts" || status === "preparing_shorts") {
+  } else if (status === "directing") {
     const ready = shortRows.filter((row) => row.state === "ready").length;
     content = <DirectorWork status={status} done={ready} total={shortRows.length} />;
+  } else if (status === "copying_parts" || status === "preparing_shorts") {
+    // P263 (§1.3 steps 3-5): the list as it comes, with the stage's line.
+    content = <ShortsPage appPath={appPath} />;
   } else if (status === "shorts_ready") {
-    // P264's list replaces the transcript here; with no short, the empty line.
-    content = shortRows.length === 0 ? <NoShorts /> : <SourceTranscript />;
+    // P263: the list replaces the transcript; with no short, the empty line.
+    content = shortRows.length === 0 ? <NoShorts /> : <ShortsPage appPath={appPath} />;
   } else {
     content = (
       <>

@@ -39,7 +39,8 @@ export const router = createBrowserRouter([
     path: ROUTES.app,
     element: (
       <CapabilityGate>
-        <EditorPage accountPath={ROUTES.account} />
+        {/* V6.4 (P263): "Back to all shorts" leads to the long page. */}
+        <EditorPage accountPath={ROUTES.account} longPath={ROUTES.long} />
       </CapabilityGate>
     ),
   },

@@ -31,6 +31,15 @@ export function posterAtMs(transcript: Pick<Transcript, "words">, timeMap: TimeM
 }
 
 /**
+ * V6.4 (P263): a poster's address for the card, made from its file; `undefined`
+ * when it cannot be read (the card shows none). The caller revokes it.
+ */
+export async function posterUrl(path: string): Promise<string | undefined> {
+  const file = await opfs.getFile(path).catch(() => undefined);
+  return file === undefined ? undefined : URL.createObjectURL(file);
+}
+
+/**
  * Draws and writes the poster of `row`, the short the clip store holds
  * ready with its session open. Resolves with the row's new `posterPath`, or
  * with nothing when the poster could not be made (the card shows none).

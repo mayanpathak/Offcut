@@ -1076,6 +1076,7 @@ offcut/
 │   │       │   ├── SourceGate.tsx     (V6.1) signed out, cloud checking or off, disk, then Start (§10.2)
 │   │       │   ├── SourceTranscript.tsx  (V6.1) the end screen: the sentences at their times (§10.4)
 │   │       │   ├── ShortCard.tsx      (V6.4) poster, title, length, reason, keep or delete
+│   │       │   ├── short-card.test.ts  (V6.4) the card's and the page's lines from the rows: length, parts, rules, preparing, failed, Try again, Open; Keep this tab open and the file's note (P263)
 │   │       │   ├── AssetBox.tsx       (V6.8)
 │   │       │   ├── ChatPanel.tsx      (V6.9)
 │   │       │   ├── QueuePanel.tsx     (V6.10)
@@ -1099,6 +1100,7 @@ offcut/
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
+│   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)
 │   │           ├── panel.module.css       the side panel and its tabs
 │   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows
 │   │           ├── primitives.module.css  the primitives (D-181)
