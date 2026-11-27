@@ -97,6 +97,13 @@ export type DevHooks = {
   restoreAllCuts(): Promise<void>;
   /** V6.4 (DC-24, P267): this tab's long jobs end at transcribed, as V6.1's, also across reloads (a session key). */
   directorOff(): Promise<void>;
+  /**
+   * V6.4 (P268, D-585, A-8): each time a clip was ready (prepared in the
+   * background, opened, or edited), its id, plan, map and the SHA-256 of its
+   * program sound, in order, so `long-to-shorts.spec.ts` compares an opened
+   * short with the short as it was prepared, on the real workers.
+   */
+  readySnapshots(): ReadySnapshot[];
   /** V6.3 (D-516, P236): the cuts the clip's map applies now; `[]` off the cuts path. */
   appliedCuts(): NonNullable<ClipState["cuts"]>["applied"];
   /** V6.3 (D-516, P236): the cut `key` restored, as "Keep this" does: one review change. */
@@ -160,7 +167,36 @@ declare global {
   }
 }
 
+/** One moment a clip was ready, for `readySnapshots` (P268). */
+export type ReadySnapshot = { clipId: string; plan: EditPlan | null; timeMap: TimeMap; prog48: string };
+
+const readyLog: ReadySnapshot[] = [];
+
+/** The hex SHA-256 of a program sound, copied first (the store's array may be handed to a worker after). */
+async function programHash(prog48: Float32Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new Float32Array(prog48));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Records the clip each time it becomes ready, or its map, plan or program changes while ready. */
+function recordReady(): void {
+  useClipStore.subscribe((state, before) => {
+    const { status, clipId, plan, timeMap, prog48 } = state;
+    if (status !== "ready" || clipId === undefined || timeMap === undefined || prog48 === null) {
+      return;
+    }
+    const same = before.status === "ready" && before.clipId === clipId && before.timeMap === timeMap && before.prog48 === prog48 && before.plan === plan;
+    if (same) {
+      return;
+    }
+    void programHash(prog48).then((hash) => {
+      readyLog.push({ clipId, plan: plan ?? null, timeMap, prog48: hash });
+    });
+  });
+}
+
 export function installDevHooks(): void {
+  recordReady();
   window.__offcutDev = {
     openWordField: (i) => {
       if (i < 0 || i >= (useClipStore.getState().transcript?.words.length ?? 0)) {
@@ -208,6 +244,7 @@ export function installDevHooks(): void {
     startWithoutCuts,
     restoreAllCuts,
     directorOff,
+    readySnapshots: () => readyLog,
     appliedCuts: () => useClipStore.getState().cuts?.applied ?? [],
     restoreCut,
     startAsV5,
