@@ -842,6 +842,8 @@ offcut/
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable
+│   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
+│   │   │   ├── direct-source.test.ts  (V6.4) each request-shorts outcome ends with rows or the empty list; a refused model plan; no file needed; a cancel writes nothing; it sends nothing itself
 │   │   │   ├── continue-source.ts     (V6.1) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)

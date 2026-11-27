@@ -173,11 +173,13 @@ export async function startSource(): Promise<void> {
     levelP95: null,
     windowsDone: 0,
     windowsTotal: 0,
+    // V6.4 (D-600, B5 Q3): a job started at the gate of a director build directs after `transcribed`.
+    ...(FEATURES.director ? { direct: true as const } : {}),
   };
   // V6.4 (D-581): the old source's shorts go with it, as the gate said. A
   // failure leaves them to the next clip import's sweep, which keeps only the
   // current source's: it does not stop the new video.
-  await removeReplacedShorts({ rows: false, release: releaseClipIfOpen }).catch(() => undefined);
+  await removeReplacedShorts({ rows: FEATURES.director, release: releaseClipIfOpen }).catch(() => undefined);
   try {
     await sources.removeAll();
     await sources.put(record);

@@ -30,6 +30,24 @@ const EVENTS: readonly SourceEvent[] = [
   "retry_audio",
   "retry_transcribe",
   "reset",
+  // V6.4 (D-582, D-600, D-601; F-13 as the founder added it in B5, Q1).
+  "direct",
+  "directed",
+  "no_shorts",
+  "parts_copied",
+  "prepared",
+  "continue_directing",
+  "continue_copying",
+  "continue_preparing",
+  "restore_directing",
+  "restore_copying",
+  "restore_preparing",
+  "restore_shorts_ready",
+  "copy_again",
+  "keep_copied",
+  "retry_directing",
+  "retry_copying",
+  "retry_preparing",
 ];
 
 /** §9.4, row by row. */
@@ -67,6 +85,34 @@ const LEGAL: readonly [SourceStatus, SourceEvent, SourceStatus][] = [
   ["failed", "retry_transcribe", "transcribing"],
   ["failed", "cancel", "cancelled"],
   ["failed", "reset", "idle"],
+  // V6.4 (v6.4implementation §11.1; F-13 as the founder added it in B5, Q1).
+  ["transcribed", "direct", "directing"],
+  ["idle", "restore_directing", "directing"],
+  ["idle", "restore_copying", "awaiting_file"],
+  ["idle", "restore_preparing", "preparing_shorts"],
+  ["idle", "restore_shorts_ready", "shorts_ready"],
+  ["directing", "directed", "copying_parts"],
+  ["directing", "no_shorts", "shorts_ready"],
+  ["directing", "pause", "paused"],
+  ["directing", "cancel", "cancelled"],
+  ["directing", "fail", "failed"],
+  ["copying_parts", "parts_copied", "preparing_shorts"],
+  ["copying_parts", "pause", "paused"],
+  ["copying_parts", "cancel", "cancelled"],
+  ["copying_parts", "fail", "failed"],
+  ["preparing_shorts", "prepared", "shorts_ready"],
+  ["preparing_shorts", "pause", "paused"],
+  ["preparing_shorts", "cancel", "cancelled"],
+  ["preparing_shorts", "fail", "failed"],
+  ["shorts_ready", "reset", "idle"],
+  ["paused", "continue_directing", "directing"],
+  ["paused", "continue_copying", "copying_parts"],
+  ["paused", "continue_preparing", "preparing_shorts"],
+  ["awaiting_file", "copy_again", "copying_parts"],
+  ["awaiting_file", "keep_copied", "preparing_shorts"],
+  ["failed", "retry_directing", "directing"],
+  ["failed", "retry_copying", "awaiting_file"],
+  ["failed", "retry_preparing", "preparing_shorts"],
 ];
 
 describe("source machine", () => {
@@ -76,7 +122,24 @@ describe("source machine", () => {
 
   it("has every state of §9.4 and nothing more", () => {
     expect(STATES.sort()).toEqual(
-      ["awaiting_file", "cancelled", "extracting_audio", "failed", "gated", "idle", "paused", "probing", "rejected", "transcribed", "transcribing"].sort(),
+      [
+        "awaiting_file",
+        "cancelled",
+        "extracting_audio",
+        "failed",
+        "gated",
+        "idle",
+        "paused",
+        "probing",
+        "rejected",
+        "transcribed",
+        "transcribing",
+        // V6.4 (§11.1; F-13 as the founder added it in B5, Q1).
+        "directing",
+        "copying_parts",
+        "preparing_shorts",
+        "shorts_ready",
+      ].sort(),
     );
   });
 
@@ -125,5 +188,47 @@ describe("source machine", () => {
     expect(state.status).toBe("idle");
     expect(state.sourceId).toBeNull();
     expect(state.differentFile).toBe(false);
+  });
+});
+
+// V6.4 (v6.4implementation §11.1, D-582, D-600, D-601): the pairs the Director's stages must never allow.
+describe("source machine, the Director's stages", () => {
+  it("directs only from transcribed, and a restored transcribed source waits for the button (D-600)", () => {
+    for (const from of ["idle", "probing", "extracting_audio", "transcribing", "paused", "awaiting_file", "failed", "shorts_ready"] as const) {
+      expect(() => transition("source", SOURCE_MACHINE, from, "direct"), from).toThrow(IllegalTransitionError);
+    }
+    expect(transition("source", SOURCE_MACHINE, "idle", "restore_transcribed")).toBe("transcribed");
+  });
+
+  it("asks for the file again only for copying; directing and preparing restore without it (D-582)", () => {
+    expect(transition("source", SOURCE_MACHINE, "idle", "restore_copying")).toBe("awaiting_file");
+    expect(transition("source", SOURCE_MACHINE, "idle", "restore_directing")).toBe("directing");
+    expect(transition("source", SOURCE_MACHINE, "idle", "restore_preparing")).toBe("preparing_shorts");
+    for (const [from, event] of [
+      ["directing", "file_again"],
+      ["preparing_shorts", "copy_again"],
+      ["extracting_audio", "copy_again"],
+      ["transcribing", "keep_copied"],
+    ] as const) {
+      expect(() => transition("source", SOURCE_MACHINE, from, event)).toThrow(IllegalTransitionError);
+    }
+  });
+
+  it("keeps the order: no copying before directing, no list before preparing, nothing after the list but reset", () => {
+    for (const [from, event] of [
+      ["transcribed", "directed"],
+      ["transcribed", "parts_copied"],
+      ["directing", "parts_copied"],
+      ["directing", "prepared"],
+      ["copying_parts", "prepared"],
+      ["copying_parts", "no_shorts"],
+      ["shorts_ready", "pause"],
+      ["shorts_ready", "cancel"],
+      ["shorts_ready", "fail"],
+      ["paused", "directed"],
+      ["cancelled", "restore_directing"],
+    ] as const) {
+      expect(() => transition("source", SOURCE_MACHINE, from, event)).toThrow(IllegalTransitionError);
+    }
   });
 });

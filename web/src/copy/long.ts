@@ -10,6 +10,8 @@ type Card = { title: string; body: string; action: string };
 export const longCopy = {
   linkFromClip: "Got a long video? Make shorts from it",
   makeShortsInstead: "Make shorts from it",
+  /** V6.4 (D-600): on a transcribed source a V6.1-era job left (plan §13 `long.makeShorts`). */
+  makeShorts: "Make shorts from it",
   dropTitle: "Drop a video (up to 45 minutes, English, one speaker).",
   dropHint: "The video stays on your computer. Its sound is sent to write the transcript.",
   shortHandOver: "This one is short, so it opens as a clip.",
@@ -25,6 +27,10 @@ export const longCopy = {
   stage: {
     audio: "Reading the sound",
     transcribe: (done: number, total: number): string => `Transcribing ${String(done)} of ${String(total)}`,
+    /** V6.4 (plan §13): the Director's stages. */
+    directing: "Choosing shorts",
+    copying: "Keeping the chosen parts",
+    preparing: (done: number, total: number): string => `Preparing shorts ${String(done)} of ${String(total)}`,
   },
   keepOpen: "You can use your computer. Keep this tab open.",
   paused: {

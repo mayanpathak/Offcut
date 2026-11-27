@@ -164,6 +164,12 @@ export type SourceRecord = {
   levelP95: number | null;
   windowsDone: number;
   windowsTotal: number;
+  /**
+   * V6.4 (D-600; the founder's B5 Q3): the job was started at the gate with `director` on, or by
+   * "Make shorts from it": after `transcribed` it directs, also after a reload. Absent on a V6.1-era
+   * source, which waits for the button. Optional, so records stay at `schemaVersion` 1.
+   */
+  direct?: true;
 };
 
 /** One cloud window's words, relative to the window, not yet merged (D-406). */

@@ -26,6 +26,8 @@ vi.mock("../config/features", () => ({ FEATURES: { cloud_transcribe: true, long_
 vi.mock("../analytics/client", () => ({ track: () => undefined }));
 vi.mock("../state/cloud-store", () => ({ settledAvailability: () => Promise.resolve("available") }));
 vi.mock("../platform/wake-lock", () => ({ holdAwake: () => ({ release: () => undefined }), showProgressInTitle: () => undefined }));
+// The directing stage is P258's and has its own tests; these paths never reach it.
+vi.mock("./direct-source", () => ({ directSource: () => Promise.resolve({ kind: "stopped" }) }));
 vi.mock("./transcribe-source", () => ({ transcribeSourceWindows: () => Promise.resolve({ cancelled: true }), windowCount: () => 1 }));
 vi.mock("../workers/pool", () => ({
   pool: {

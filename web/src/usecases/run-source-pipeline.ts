@@ -3,16 +3,22 @@
 // windows, then the master transcript. Each stage records how far it got, so a
 // reload continues: transcription without the file, extraction from its last
 // checkpoint once the same file is dropped again. The wake lock and the tab's
-// title follow the work. A cancel removes the source (D-415).
+// title follow the work. A cancel removes the source (D-415). V6.4 (D-582,
+// D-600): with `director` on, a job started at the gate (its record's `direct`
+// mark) goes on from `transcribed` to the directing stage (`direct-source.ts`),
+// also after a reload; without the flag it ends at `transcribed` as before.
 
+import { FEATURES } from "../config/features";
 import type { SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
 import type { SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
+import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import { releaseClipIfOpen } from "./cancel-job";
+import { directSource } from "./direct-source";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
 
 /** A checkpoint is whole seconds of written sound, in steps of 10 (D-403). */
@@ -148,9 +154,39 @@ async function transcribe(record: SourceRecord, signal: AbortSignal): Promise<vo
 }
 
 /**
+ * V6.4 (D-582): the directing stage, without the file: the master from the
+ * store (or, after a reload, from the source stores), the list chosen and
+ * kept, then on to copying (P259 copies the parts), or the empty list.
+ */
+async function direct(record: SourceRecord, signal: AbortSignal): Promise<void> {
+  const master = store().transcript ?? (await sources.getMaster(record.sourceId).catch(() => undefined));
+  if (master === undefined) {
+    fail("E_STORAGE_IO", "NoMaster");
+    return;
+  }
+  store().patch({ transcript: master, progress: null });
+  const outcome = await directSource(record, master, signal);
+  if (signal.aborted || outcome.kind === "stopped" || store().status !== "directing") {
+    return;
+  }
+  if (outcome.kind === "failed") {
+    fail(outcome.code, outcome.detail);
+    return;
+  }
+  settle();
+  store().send(outcome.kind === "empty" ? "no_shorts" : "directed");
+}
+
+/** D-600: whether this job goes on to the Director after `transcribed`: a director build, and a job started at the gate (or by the button). */
+function directs(record: SourceRecord): boolean {
+  return FEATURES.director && record.direct === true;
+}
+
+/**
  * Runs the job from the stage the store is in: `extracting_audio` (with the
  * file) or `transcribing` (without it). Resolves when the job ends, pauses,
- * fails or is cancelled; the store says which.
+ * fails or is cancelled; the store says which. V6.4: then `directing`, for a
+ * job `directs` lets (D-600), or from `directing` itself after a reload.
  */
 export async function runSourcePipeline(record: SourceRecord, file: File | undefined): Promise<void> {
   inHand = file ?? inHand;
@@ -183,13 +219,22 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
   }
   if (store().status === "transcribing") {
     await transcribe(current, signal);
+    // The mark is the job's, as it was started (the record given to this run).
+    if (!signal.aborted && store().status === "transcribed" && directs(record)) {
+      store().send("direct");
+    }
+  }
+  if (store().status === "directing" && FEATURES.director) {
+    await direct(current, signal);
   }
 }
 
 /** Stops the job and removes the source: nothing of it is left (D-415). */
 export async function cancelSource(): Promise<void> {
   const { status, sourceId } = store();
-  if (status !== "extracting_audio" && status !== "transcribing" && status !== "paused" && status !== "awaiting_file" && status !== "failed") {
+  // V6.4 (D-582): and the Director's working stages.
+  const director = status === "directing" || status === "copying_parts" || status === "preparing_shorts";
+  if (!director && status !== "extracting_audio" && status !== "transcribing" && status !== "paused" && status !== "awaiting_file" && status !== "failed") {
     return;
   }
   controller?.abort();
@@ -201,7 +246,8 @@ export async function cancelSource(): Promise<void> {
   inHand = undefined;
   if (sourceId !== null) {
     // V6.4 (D-581): its shorts too (D-415's "nothing of it is left").
-    await removeShortsOf(sourceId, { rows: false, release: releaseClipIfOpen }).catch(() => undefined);
+    await removeShortsOf(sourceId, { rows: FEATURES.director, release: releaseClipIfOpen }).catch(() => undefined);
     await sources.removeSource(sourceId).catch(() => undefined);
   }
+  useShortsStore.getState().clear();
 }

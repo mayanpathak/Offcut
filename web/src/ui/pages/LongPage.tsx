@@ -2,12 +2,17 @@
 // video". What the page shows is where the source is: the drop zone (with
 // "Continue your video" when a reload left one), the gate, the work, a
 // refusal, a failure, or the transcript. A file of at most 90 s goes to `/app`.
+// V6.4 (D-582, D-600, DECLARED CHANGE): with `director` on, the Director's
+// stages and, when no short could be made, `shorts.empty`; the list itself
+// replaces the transcript screen in P264.
 
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { messages } from "../../copy/messages";
 import { longErrors, longPageDuration } from "../../copy/long";
+import { shortsCopy } from "../../copy/shorts";
+import { useShortsStore } from "../../state/shorts-store";
 import { useAuthStore } from "../../state/auth-store";
 import { useSourceStore } from "../../state/source-store";
 import { continueSource, resumeSource } from "../../usecases/continue-source";
@@ -21,6 +26,7 @@ import { SourceTranscript } from "../components/SourceTranscript";
 import { AlertTriangle } from "../icons";
 import { LongLayout } from "../layout/LongLayout";
 import { Button } from "../primitives/Button";
+import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 
@@ -76,6 +82,50 @@ function Problem({ card, code, retry }: { card: Card | undefined; code: string; 
   );
 }
 
+/** V6.4 (D-582): the Director's working stages, as one line; Start over cancels the source. */
+function DirectorWork({ status, done, total }: { status: "directing" | "copying_parts" | "preparing_shorts"; done: number; total: number }) {
+  const stage = messages.long.stage;
+  const line = status === "directing" ? stage.directing : status === "copying_parts" ? stage.copying : stage.preparing(done, total);
+  return (
+    <section className={styles.card} data-testid="source-directing" data-status={status}>
+      <p className={styles.cardText} role="status">
+        <Spinner /> {line}
+      </p>
+      <div className={styles.cardActions}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void cancelSource().finally(() => {
+              useSourceStore.getState().clear();
+            });
+          }}
+        >
+          {messages.editor.startOver}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** V6.4 (P258): no short could be made from the video. */
+function NoShorts() {
+  return (
+    <section className={styles.card} data-testid="shorts-empty">
+      <p className={styles.cardText}>{shortsCopy.empty}</p>
+      <div className={styles.cardActions}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            useSourceStore.getState().clear();
+          }}
+        >
+          {messages.editor.startOver}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 function announcement(status: string, paused: string | undefined): string {
   if (status === "extracting_audio") {
     return messages.long.stage.audio;
@@ -85,6 +135,9 @@ function announcement(status: string, paused: string | undefined): string {
   }
   if (status === "transcribed") {
     return messages.long.done.title;
+  }
+  if (status === "directing") {
+    return messages.long.stage.directing;
   }
   return "";
 }
@@ -103,6 +156,7 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
   const resumable = useSourceStore((state) => state.resumable);
   const paused = useSourceStore((state) => state.paused);
   const signedIn = useAuthStore((state) => state.status === "signed_in");
+  const shortRows = useShortsStore((state) => state.rows);
   const [signingIn, setSigningIn] = useState(false);
 
   const take = (file: File): void => {
@@ -153,6 +207,12 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
     content = <SourceProgress onSignIn={() => setSigningIn(true)} />;
   } else if (status === "transcribed") {
     content = <SourceTranscript />;
+  } else if (status === "directing" || status === "copying_parts" || status === "preparing_shorts") {
+    const ready = shortRows.filter((row) => row.state === "ready").length;
+    content = <DirectorWork status={status} done={ready} total={shortRows.length} />;
+  } else if (status === "shorts_ready") {
+    // P264's list replaces the transcript here; with no short, the empty line.
+    content = shortRows.length === 0 ? <NoShorts /> : <SourceTranscript />;
   } else {
     content = (
       <>

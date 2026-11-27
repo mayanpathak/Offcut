@@ -226,6 +226,21 @@ const layerPolicies = [
     from: fromFile("usecases", "request-shorts.ts"),
     allow: { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["reasonNotToAsk"] } },
   },
+  // V6.4 (D-595, D-600, P258): the long job directs in direct-source.ts, which
+  // asks through request-shorts.ts, the one use-case that sends sentence text
+  // to /shorts (P-15), and names its rows' clips with import-clip.ts' newClipId,
+  // the one place that makes a clip's id (D-59).
+  {
+    from: fromFile("usecases", "direct-source.ts"),
+    allow: [
+      { to: to("usecases", "request-shorts.ts"), dependency: { specifiers: ["shortsFor", "ShortsFallback"] } },
+      { to: to("usecases", "import-clip.ts"), dependency: { specifiers: ["newClipId"] } },
+    ],
+  },
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "direct-source.ts") },
+  },
   {
     from: fromFile("usecases", "regenerate-plan.ts"),
     allow: { to: to("usecases", "review-update.ts") },

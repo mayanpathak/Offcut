@@ -9,6 +9,7 @@
 // V6.x flags default off, so a merge ships them dark (BP §8A.0 step 5).
 // V6.2 adds `ai_plan` and `motion` (v6.2implementation D-443).
 // V6.4 adds `opus_audio` (v6.4implementation D-562, F-2), off by default.
+// V6.4 adds `director` (v6.4implementation §2.3, D-588), off by default; it needs `cuts`.
 
 export type FeatureFlags = {
   /** The transcription card in the drop zone, and the cloud path of `run-pipeline.ts`. */
@@ -25,6 +26,8 @@ export type FeatureFlags = {
   readonly cuts: boolean;
   /** V6.4: an MP4 with Opus sound routes like AAC where the browser can decode it (v6.4implementation D-562, DC-23). */
   readonly opus_audio: boolean;
+  /** V6.4: the Director's stages on `/app/long`: a job started at the gate chooses its shorts (v6.4implementation §2.3, D-600). Needs `cuts` (D-588). */
+  readonly director: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -38,6 +41,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   motion: false,
   cuts: false,
   opus_audio: false,
+  director: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -74,6 +78,10 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     }
   }
   const value = (name: FeatureName): boolean => (turnOn.has(name) ? true : turnOff.has(name) ? false : DEFAULTS[name]);
+  // V6.4 (D-588): shorts take the cuts path, so a build with `director` and without `cuts` stops, as an unknown name does.
+  if (value("director") && !value("cuts")) {
+    throw new Error("director needs cuts: a build that turns director on must have cuts on (D-588)");
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -82,6 +90,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     motion: value("motion"),
     cuts: value("cuts"),
     opus_audio: value("opus_audio"),
+    director: value("director"),
   };
 }
 

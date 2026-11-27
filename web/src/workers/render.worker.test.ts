@@ -28,6 +28,8 @@ import type { AssemblyCheck, BuiltTimeMap, ClipCheck } from "./protocol";
 import type { ShortsPlan, ShortsRequest } from "../gen/domain";
 import type { ShortsCheck } from "./protocol";
 import { readTestFile } from "./worker-test-files";
+// V6.4 (P258): the master's events.
+import type { DetectedEvent } from "../gen/domain";
 
 type Answer = { ok?: boolean; result?: unknown; failure?: { code: string; detail?: string } };
 type Posted = { type: string; jobId?: number } & Answer;
@@ -400,5 +402,31 @@ describe("the Director's entries (P254)", () => {
     expect(kept.every((s) => s.source.kind === "rules")).toBe(true);
     const refused = await ok<ShortsCheck>("validateShorts", { ...input, plan: { ...empty, format: 99 } });
     expect(refused).toEqual({ refused: "Format" });
+  });
+});
+
+describe("sourceEvents (P258, the founder's B5 Q2)", () => {
+  it("is the detector with a neutral prosody, and leaves an open clip's detection as it was", async () => {
+    files.set("clips/c1/source", source);
+    expect((await call("openSession", { clipId: "c1" as ClipId, clipInfo: await clipInfo() })).ok).toBe(true);
+    const own = transcript();
+    const clipEvents = await ok<DetectedEvent[]>("detect", {
+      transcript: own,
+      prosody: { per_word: own.words.map(() => ({ energy_z: 1.5, pitch_z: -0.5 })) },
+    });
+    const { worker } = await import("./render.worker");
+    const before = worker.open()?.detection;
+    expect(before?.events).toEqual(clipEvents);
+
+    const { transcript: master } = talk(20);
+    const events = await ok<DetectedEvent[]>("sourceEvents", { transcript: master });
+    // The clip's own detection is untouched: the same object, its transcript the clip's.
+    expect(worker.open()?.detection).toBe(before);
+    expect(worker.open()?.detection?.transcript).toBe(own);
+
+    // And the events are `detect`'s with every z-score 0, once no session is open.
+    expect((await call("closeSession", {})).ok).toBe(true);
+    const neutral = { per_word: master.words.map(() => ({ energy_z: 0, pitch_z: 0 })) };
+    expect(await ok<DetectedEvent[]>("detect", { transcript: master, prosody: neutral })).toEqual(events);
   });
 });

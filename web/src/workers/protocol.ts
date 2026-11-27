@@ -381,6 +381,14 @@ export interface RenderWorkerApi {
   validateShorts(p: ShortsInput & { plan: ShortsPlan }): Promise<ShortsCheck>;
   /** V6.4 (P250, P254): the list without AI, a `ShortsPlan` for `validateShorts`. Stateless. */
   shortsFromRules(p: ShortsInput): Promise<ShortsPlan>;
+  /**
+   * V6.4 (P258, the founder's B5 Q2; D-576 as read; DECLARED CHANGE, additive):
+   * the detector's events on the master transcript with a neutral prosody
+   * (every `energy_z` and `pitch_z` 0: a long source has no per-word prosody),
+   * for the rules list and the top-up. Stateless: unlike `detect`, it never
+   * writes into an open session, so a clip left open on `/app` keeps its own.
+   */
+  sourceEvents(p: { transcript: Transcript }): Promise<DetectedEvent[]>;
 }
 
 /** V6.4 (P254): what the Director's entries read: the master transcript, its events, the source's length and profile. */

@@ -2,13 +2,17 @@
 // pause, after a failure, after a reload ("Continue your video"), and when the
 // same file is dropped again for a source that was still extracting. A file is
 // the same when its size and its hash prefix both match the record (D-81);
-// another is refused with "This is a different file".
+// another is refused with "This is a different file". V6.4 (D-582, D-600):
+// with `director` on, a reload goes on with the Director's stages, and "Make
+// shorts from it" directs a source a V6.1-era job left at `transcribed`.
 
 import { FEATURES } from "../config/features";
 import * as clipsRepo from "../persistence/clips-repo";
 import type { SourceRecord } from "../persistence/schema";
+import * as shortsRepo from "../persistence/shorts-repo";
 import * as sources from "../persistence/sources-repo";
 import { forSource } from "../state/blockers";
+import { useShortsStore } from "../state/shorts-store";
 import { useSourceStore } from "../state/source-store";
 import { fileInHand, runSourcePipeline } from "./run-source-pipeline";
 
@@ -34,8 +38,15 @@ export async function restoreSource(): Promise<void> {
   if (newest === undefined) {
     return;
   }
-  // V6.4 (D-582, As read P256): the Director's stages come after `transcribed`; until
-  // P258 restores them, such a source shows its transcript, as a transcribed one does.
+  // V6.4 (D-582, D-600): with `director` on, a source past `transcribed`, or one
+  // a job started at the gate left there, goes on with the Director's stages.
+  if (FEATURES.director && (newest.stage !== "transcribed" || newest.direct === true)) {
+    if (newest.stage !== "extracting_audio" && newest.stage !== "transcribing") {
+      await restoreDirected(newest);
+      return;
+    }
+  }
+  // Any later stage with `director` off shows the transcript, as a transcribed source does (the kill switch, §2.3).
   if (newest.stage !== "extracting_audio" && newest.stage !== "transcribing") {
     const transcript = await sources.getMaster(newest.sourceId).catch(() => undefined);
     if (transcript !== undefined && store().status === "idle") {
@@ -45,6 +56,50 @@ export async function restoreSource(): Promise<void> {
     return;
   }
   store().patch({ resumable: { sourceId: newest.sourceId, stage: newest.stage }, info: newest.sourceInfo });
+}
+
+/**
+ * V6.4 (D-582): a reload of a director build's source past `transcribed`:
+ * directing and preparing go on at once without the file; copying waits for
+ * it (`awaiting_file`, P259); a finished list is shown. The list's rows come
+ * from the shorts store.
+ */
+async function restoreDirected(newest: SourceRecord): Promise<void> {
+  const transcript = await sources.getMaster(newest.sourceId).catch(() => undefined);
+  if (transcript === undefined || store().status !== "idle") {
+    return;
+  }
+  const rows = await shortsRepo.listBySource(newest.sourceId).catch(() => []);
+  useShortsStore.getState().setRows(newest.sourceId, rows);
+  store().patch({ sourceId: newest.sourceId, info: newest.sourceInfo, transcript });
+  if (newest.stage === "transcribed") {
+    store().send("restore_directing");
+    await runSourcePipeline(newest, undefined);
+  } else if (newest.stage === "directed") {
+    store().send("restore_copying");
+  } else if (newest.stage === "parts_copied") {
+    store().send("restore_preparing");
+  } else {
+    store().send("restore_shorts_ready");
+  }
+}
+
+/**
+ * V6.4 (D-600): "Make shorts from it" on a transcribed source a V6.1-era job
+ * left: the source is marked as directing (so a reload goes on), then directs.
+ * P266 shows the gate's allowance line before this.
+ */
+export async function makeShortsFrom(): Promise<void> {
+  if (!FEATURES.director || store().status !== "transcribed" || forSource() !== null) {
+    return;
+  }
+  const row = await record();
+  if (row === undefined) {
+    return;
+  }
+  const marked = (await sources.update(row.sourceId, { direct: true }).catch(() => undefined)) ?? { ...row, direct: true as const };
+  store().send("direct");
+  await runSourcePipeline(marked, undefined);
 }
 
 /** "Continue your video": transcription goes on at once; extraction waits for the file (D-419). */
@@ -119,6 +174,12 @@ export async function continueSource(): Promise<void> {
   }
   if (state.status === "failed") {
     store().patch({ failure: null });
+    // V6.4 (D-582): a failure while directing goes back to directing, without the file.
+    if (FEATURES.director && row.stage === "transcribed" && row.direct === true) {
+      store().send("retry_directing");
+      await runSourcePipeline(row, undefined);
+      return;
+    }
     if (row.stage === "extracting_audio") {
       store().send("retry_audio");
       return;

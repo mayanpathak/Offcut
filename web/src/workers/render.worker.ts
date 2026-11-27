@@ -395,6 +395,12 @@ const shortsFromRules = (p: ShortsInput): Promise<ShortsPlan> => {
   return stateless((api) => api.shortsFromRules(input, silence));
 };
 
+// V6.4 (P258, B5 Q2): the master's events with a neutral prosody; no session is read or written.
+const sourceEvents = (p: { transcript: Transcript }): Promise<DetectedEvent[]> => {
+  const prosody: Prosody = { per_word: p.transcript.words.map(() => ({ energy_z: 0, pitch_z: 0 })) };
+  return stateless((api) => api.detect(p.transcript, prosody, {}));
+};
+
 /**
  * This worker's state, as the two job files reach it (v4implementation
  * D-150). Exported for `render.worker.test.ts` (V6.3), which reads the open
@@ -460,6 +466,7 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortsRequestOf,
   validateShorts,
   shortsFromRules,
+  sourceEvents,
 };
 
 serveWorker(handlers, {

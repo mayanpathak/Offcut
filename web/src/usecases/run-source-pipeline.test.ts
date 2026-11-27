@@ -2,7 +2,9 @@
 // The long job (v6.1implementation §9.5, §11.3): the stages in order, a resume
 // from transcribing without the file, extracting without the file asks for it,
 // the pauses, the wake lock taken and let go, the tab's title, and a cancel
-// that removes the source.
+// that removes the source. V6.4 (P258): the directing stage after it, only
+// for a job started at the gate with `director` on (D-600), and every failure
+// kind of the stage ends in a usable list (BP §8A.4's exit line).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,6 +20,14 @@ type Fake = {
   released: number;
   titles: string[];
   extractCalls: number;
+  // V6.4 (P258): the directing stage's fakes.
+  director: boolean;
+  choice: unknown;
+  check: (plan: { source: { kind: string } }) => unknown;
+  silenceFails: boolean;
+  eventsFail: boolean;
+  directCalls: { switchOn: boolean }[];
+  puts: { shortId: number; state: string }[];
 };
 const fake: Fake = vi.hoisted((): Fake => ({
   extract: undefined,
@@ -28,6 +38,36 @@ const fake: Fake = vi.hoisted((): Fake => ({
   released: 0,
   titles: [] as string[],
   extractCalls: 0,
+  director: false,
+  choice: undefined,
+  check: () => ({ shorts: [], dropped: [] }),
+  silenceFails: false,
+  eventsFail: false,
+  directCalls: [] as { switchOn: boolean }[],
+  puts: [] as { shortId: number; state: string }[],
+}));
+
+vi.mock("../config/features", async (actual) => {
+  const real = await actual<typeof import("../config/features")>();
+  return {
+    ...real,
+    // Every other flag as the defaults; `director` as each case sets it.
+    FEATURES: Object.defineProperty({ ...real.FEATURES }, "director", { get: () => fake.director }),
+  };
+});
+vi.mock("./request-shorts", () => ({
+  shortsFor: (ask: { switchOn: boolean }) => {
+    fake.directCalls.push({ switchOn: ask.switchOn });
+    return Promise.resolve(fake.choice);
+  },
+}));
+vi.mock("./import-clip", () => ({ newClipId: () => `clip-${String(fake.puts.length)}` }));
+vi.mock("../persistence/shorts-repo", () => ({
+  removeBySource: () => Promise.resolve(),
+  put: (row: { shortId: number; state: string }) => {
+    fake.puts.push({ shortId: row.shortId, state: row.state });
+    return Promise.resolve();
+  },
 }));
 
 vi.mock("../workers/pool", () => ({
@@ -38,6 +78,15 @@ vi.mock("../workers/pool", () => ({
         o?.onProgress?.({ done: 30_000 });
         return Promise.resolve(fake.extract);
       },
+      // V6.4 (P258): the whole source's profile.
+      sourceSilence: () => (fake.silenceFails ? Promise.reject(new Error("no pcm16")) : Promise.resolve({ silence: new Float32Array(4) })),
+    },
+    // V6.4 (P258): the Director's stateless entries.
+    render: {
+      sourceEvents: () => (fake.eventsFail ? Promise.reject(new Error("detector")) : Promise.resolve([])),
+      shortsRequestOf: () => Promise.resolve({}),
+      shortsFromRules: () => Promise.resolve(RULES_PLAN),
+      validateShorts: (p: { plan: { source: { kind: string } } }) => Promise.resolve(fake.check(p.plan)),
     },
     cancel: () => Promise.resolve("cancelled"),
   },
@@ -52,6 +101,9 @@ vi.mock("../persistence/sources-repo", () => ({
     fake.removed.push(id);
     return Promise.resolve();
   },
+  // V6.4 (P258): the master after a reload, and the record Continue reads.
+  getMaster: () => Promise.resolve(MASTER),
+  get: () => Promise.resolve({ ...RECORD, stage: "transcribed", direct: true }),
 }));
 vi.mock("./transcribe-source", () => ({
   windowCount: () => 9,
@@ -174,5 +226,161 @@ describe("run-source-pipeline", () => {
     await cancelSource();
     expect(useSourceStore.getState().status).toBe("cancelled");
     expect(fake.removed).toEqual(["s1"]);
+  });
+});
+
+// --- V6.4 (P258): the directing stage ------------------------------------------
+
+const MASTER = { words: [], sentences: [], numbers: [], model_version: "m" } as unknown as Transcript;
+const RULES_PLAN = { format: 1, source: { kind: "rules" }, shorts: [] };
+const MODEL_PLAN = { format: 1, source: { kind: "model", provider: "deepseek", model: "m" }, shorts: [] };
+/** Two validated shorts, as `validateShorts` keeps them. */
+function kept(kind: string): unknown {
+  const spec = (id: number) => ({ id, title: "T", style: "clean", why: "W", assembly: {}, ranges: [], source: { kind } });
+  return { shorts: [spec(0), spec(1)], dropped: [] };
+}
+
+describe("run-source-pipeline, the directing stage (P258)", () => {
+  beforeEach(() => {
+    fake.extract = { done: true, levelP95: -21 };
+    fake.transcribe = { done: true, transcript: MASTER };
+    fake.updates.length = 0;
+    fake.director = true;
+    fake.choice = { outcome: "model", plan: MODEL_PLAN, longVideosRemaining: 0 };
+    fake.check = (plan) => kept(plan.source.kind);
+    fake.silenceFails = false;
+    fake.eventsFail = false;
+    fake.directCalls.length = 0;
+    fake.puts.length = 0;
+    fake.extractCalls = 0;
+    useSourceStore.setState({ status: "extracting_audio", sourceId: "s1" as SourceId, paused: null, failure: null, transcript: null });
+  });
+
+  /** Continue and the button ask the blockers first: a supported browser, no clip at work. */
+  async function supported(): Promise<void> {
+    const { useCapabilityStore } = await import("../state/capability-store");
+    useCapabilityStore.setState({ status: "supported" });
+  }
+
+  /** A job started at the gate of a director build (D-600, B5 Q3). */
+  const GATE = { ...RECORD, direct: true as const };
+
+  it("D-600: without the flag, a job started at the gate ends at transcribed exactly as today", async () => {
+    fake.director = false;
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("transcribed");
+    expect(fake.directCalls).toEqual([]);
+    expect(fake.puts).toEqual([]);
+    expect(fake.updates.at(-1)).toEqual({ stage: "transcribed" });
+  });
+
+  it("D-600: with the flag, a job started at the gate directs: the rows kept 'queued', the stage directed, on to copying", async () => {
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("copying_parts");
+    expect(fake.puts).toEqual([
+      { shortId: 0, state: "queued" },
+      { shortId: 1, state: "queued" },
+    ]);
+    expect(fake.updates.at(-1)).toEqual({ stage: "directed" });
+  });
+
+  it("D-600: with the flag, a job a V6.1-era build started (no mark) ends at transcribed and never directs by itself", async () => {
+    useSourceStore.setState({ status: "transcribing" });
+    await runSourcePipeline({ ...RECORD, stage: "transcribing", levelP95: -21 }, undefined);
+    expect(useSourceStore.getState().status).toBe("transcribed");
+    expect(fake.directCalls).toEqual([]);
+  });
+
+  it("D-600: 'Make shorts from it' directs a transcribed source, without the file", async () => {
+    await supported();
+    const { makeShortsFrom } = await import("./continue-source");
+    useSourceStore.setState({ status: "transcribed", transcript: MASTER });
+    await makeShortsFrom();
+    expect(fake.extractCalls).toBe(0);
+    expect(useSourceStore.getState().status).toBe("copying_parts");
+    expect(fake.updates).toContainEqual({ direct: true });
+  });
+
+  it("a reload in directing resumes without the file, from the stored master", async () => {
+    useSourceStore.setState({ status: "directing", transcript: null });
+    await runSourcePipeline({ ...GATE, stage: "transcribed" }, undefined);
+    expect(fake.extractCalls).toBe(0);
+    expect(useSourceStore.getState().transcript).toBe(MASTER);
+    expect(useSourceStore.getState().status).toBe("copying_parts");
+  });
+
+  // BP §8A.4's exit line: every failure kind of the stage ends in a usable list.
+  it.each([
+    ["the Director unavailable", { outcome: "rules", why: "unavailable", plan: RULES_PLAN }],
+    ["the AI switch off", { outcome: "rules", why: "off", plan: RULES_PLAN }],
+    ["the month's long video used", { outcome: "rules", why: "quota", plan: RULES_PLAN }],
+    ["the Director too slow", { outcome: "rules", why: "timeout", plan: RULES_PLAN }],
+    ["offline", { outcome: "rules", why: "offline", plan: RULES_PLAN }],
+    ["signed out", { outcome: "rules", why: "signed_out", plan: RULES_PLAN }],
+    ["the body too large", { outcome: "rules", why: "too_large", plan: RULES_PLAN }],
+    ["the Director's answer invalid", { outcome: "rules", why: "invalid", plan: RULES_PLAN }],
+  ])("%s: the rules' list, kept", async (_kind, choice) => {
+    fake.choice = choice;
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("copying_parts");
+    expect(fake.puts.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("the Director's plan refused by the check: the rules' list instead", async () => {
+    fake.check = (plan) => (plan.source.kind === "model" ? { refused: "Format" } : kept("rules"));
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("copying_parts");
+    expect(fake.puts).toHaveLength(2);
+  });
+
+  it("the detector's events failing: a list all the same (energy alone)", async () => {
+    fake.eventsFail = true;
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("copying_parts");
+    expect(fake.puts).toHaveLength(2);
+  });
+
+  it("the AI switch's state is read from the plan store, as /plan reads it (D-595)", async () => {
+    const { usePlanStore } = await import("../state/plan-store");
+    usePlanStore.setState({ switchOn: false });
+    fake.choice = { outcome: "rules", why: "off", plan: RULES_PLAN };
+    await runSourcePipeline(GATE, file);
+    expect(fake.directCalls).toEqual([{ switchOn: false }]);
+    usePlanStore.setState({ switchOn: true });
+  });
+
+  it("no short could be made: the list is empty and shown so (shorts.empty), the stage shorts_ready", async () => {
+    fake.check = () => ({ shorts: [], dropped: [{ index: 0, reason: "TooShort" }] });
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
+    expect(fake.puts).toEqual([]);
+    expect(fake.updates.at(-1)).toEqual({ stage: "shorts_ready" });
+  });
+
+  it("the source's profile unreadable: failed with Continue, which directs again without the file and ends in a list", async () => {
+    fake.silenceFails = true;
+    await runSourcePipeline(GATE, file);
+    expect(useSourceStore.getState().status).toBe("failed");
+    expect(useSourceStore.getState().failure?.code).toBe("E_STORAGE_IO");
+    fake.silenceFails = false;
+    await supported();
+    const { continueSource } = await import("./continue-source");
+    const before = fake.extractCalls;
+    await continueSource();
+    expect(fake.extractCalls).toBe(before);
+    expect(useSourceStore.getState().status).toBe("copying_parts");
+    expect(fake.puts).toHaveLength(2);
+  });
+
+  it("a cancel while directing removes the source, and nothing of the list is kept", async () => {
+    const { useShortsStore } = await import("../state/shorts-store");
+    await runSourcePipeline(GATE, file);
+    expect(useShortsStore.getState().rows).toHaveLength(2);
+    useSourceStore.setState({ status: "directing" });
+    fake.removed.length = 0;
+    await cancelSource();
+    expect(useSourceStore.getState().status).toBe("cancelled");
+    expect(fake.removed).toEqual(["s1"]);
+    expect(useShortsStore.getState().rows).toEqual([]);
   });
 });
