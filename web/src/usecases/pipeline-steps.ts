@@ -30,6 +30,8 @@ import type { AppFailure, ShortMedia } from "../workers/protocol";
 // V6.3 (§12.7, P235): the cuts path.
 import { useCutsOffStore } from "../state/plan-store";
 import type { AppliedCut } from "../workers/protocol";
+// V6.4 (D-587, P264): a short's removed parts, as `buildTimeMap` takes them.
+import { removedPartsOf } from "../state/short-parts";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 
@@ -294,6 +296,7 @@ export async function processPrepared(
         silence,
         restores: edit.cut_restores ?? [],
         fillers: edit.filler_cuts === true,
+        ...removedPartsOf(edit, p.short?.assembly),
       }),
       run.stage,
       signal,
@@ -315,11 +318,12 @@ export async function processPrepared(
               silence,
               restores: [],
               fillers: edit.filler_cuts === true,
+              ...removedPartsOf(edit, p.short?.assembly),
             }),
             run.stage,
             signal,
           ).applied;
-    clipStore.setCuts({ silence, applied, known: clipStore.knownCuts(every, applied) });
+    clipStore.setCuts({ silence, applied, known: clipStore.knownCuts(every, applied), ...(p.short && { assembly: p.short.assembly }) });
   }
   const report = answered(
     await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }) }),

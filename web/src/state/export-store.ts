@@ -31,6 +31,8 @@ export type ExportState = {
   blocker?: BlockerCode;
   /** What this export changed, once it is done. */
   summary?: ChangeSummary;
+  /** V6.4 (D-587): the short's parts the exported edit removed, for "What we changed"; absent, none. */
+  partsRemoved?: number;
   /** Whether this export's question has been answered (D-234). */
   answered: boolean;
 };
@@ -111,8 +113,8 @@ export function finalized(): void {
 }
 
 /** saving → done, with what was changed. */
-export function saved(summary: ChangeSummary, alreadyAnswered: boolean): void {
-  apply("saved", (current) => ({ ...current, summary, answered: alreadyAnswered }));
+export function saved(summary: ChangeSummary, alreadyAnswered: boolean, partsRemoved = 0): void {
+  apply("saved", (current) => ({ ...current, summary, answered: alreadyAnswered, partsRemoved }));
 }
 
 /** The question was answered for this export (D-234). Not a change of state. */

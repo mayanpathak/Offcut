@@ -82,3 +82,25 @@ describe("the words (drafts for CP 3)", () => {
     expect(copy.kind.gap).toBe("Pause shortened");
   });
 });
+
+// V6.4 (D-587, P264): a short's removed part is an applied cut of kind
+// "part"; the parts list shows it, so the cuts list has no row for it, nor
+// for a kept cut inside it, and its count leaves it out.
+describe("a short's removed parts (D-587)", () => {
+  const PART = cut("part:1", "part", 5_000, 11_000);
+
+  it("no row for a removed part, nor for a kept cut inside it", () => {
+    const rows = cutRows([LEAD, PART, LATE], [LEAD, GAP, PART, LATE], keys("gap:4", "lead"));
+    expect(rows.map((r) => [r.key, r.cut])).toEqual([
+      ["lead", true],
+      ["gap:9", true],
+    ]);
+    // Without the part, the kept pause has its row again.
+    const back = cutRows([LEAD, LATE], [LEAD, GAP, PART, LATE], keys("gap:4"));
+    expect(back.map((r) => [r.key, r.cut])).toEqual([
+      ["lead", true],
+      ["gap:4", false],
+      ["gap:9", true],
+    ]);
+  });
+});

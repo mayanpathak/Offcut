@@ -32,6 +32,8 @@ import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } f
 // V6.4 (D-602, P254): the Director's entries.
 import type { ShortsPlan, ShortsRequest } from "../gen/domain";
 import type { ShortsCheck, ShortsInput } from "./protocol";
+// V6.4 (D-587, P264): a short's removed parts.
+import type { RemovedParts } from "./protocol";
 import { exportClip, lastExportStages, type SceneState, type Session, type WorkerState } from "./render/export-job";
 import { imageCheck } from "./render/image-check";
 import {
@@ -356,6 +358,7 @@ const buildTimeMap = (p: {
   silence: Float32Array;
   restores: CutKey[];
   fillers: boolean;
+  removedParts?: RemovedParts;
 }): Promise<BuiltTimeMap> => {
   const { silence, ...input } = p;
   return stateless((api) => api.buildTimeMap(input, silence));

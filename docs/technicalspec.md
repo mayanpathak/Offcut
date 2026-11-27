@@ -460,6 +460,7 @@ offcut/
 │   │   │   ├── chat_prompt.rs         (V6.9) the chat prompt and schema (feature "prompt")
 │   │   │   └── from_rules.rs          DetectedEvent[] -> EditPlan, the rules producer; (V6.3) from_rules_cuts (D-518), backfill_rules_cuts (D-535)
 │   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP, quiet over the fade (P236a), word cuts into the pause beside them (P239a); the only caller of from_segments (v6.3implementation §8, D-511)
+│   │   │   ├── timemap/removals.rs    (V6.4) build_with_removals, removed_parts: a short's removed parts as forced removals (`CutKind::Part`, `part:<index>`), each edge from the join toward the part, the quietest allowed point when none is quiet; build untouched (v6.4implementation D-587, P264)
 │   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
 │   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
 │   │   └── tests/
@@ -471,6 +472,7 @@ offcut/
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)
 │   │       ├── timemap_build.rs       (V6.3) §8's cases: grid, drift, kept words, filler, restore, NoQuietJoin, TooShort, the from_segments grep
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
+│   │       ├── timemap_removals.rs    (V6.4) every part of every fixture short removable, none NoQuietJoin, its words gone and kept words clear; restoring gives build's map; cuts before the part as build places them; a noisy room (D-587, P264)
 │   │       ├── part_edges.rs          (V6.4) the reference clip's and the pause fixture's sound with Groq's times shifted -100..+100 ms (starts) and -90..+130 ms (ends): no edge in a sounding word, spans in their gaps, rebase_transcript holds the ranges' words; the edge rules on synthetic sound
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
 │   │       ├── common/talk.rs         (V6.4) a synthetic talk (letter-only words sounding exactly over their times) for shorts.rs and shorts_rules.rs (#[path])
@@ -791,6 +793,8 @@ offcut/
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
 │   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
+│   │   │   ├── short-parts.ts         (V6.4) a short's parts from its assembly: spans, the parts list's rows, the removed parts as buildTimeMap takes them (v6.4implementation D-587, P264)
+│   │   │   ├── short-parts.test.ts    (V6.4) spans end to end, rows with word edits, removed parts, inside a removed part
 │   │   │   ├── chat-store.ts          (V6.9) the conversation of the open short
 │   │   │   ├── queue-store.ts         (V6.10) queued sources; holds File objects in memory only
 │   │   │   ├── preview-store.ts
@@ -871,6 +875,8 @@ offcut/
 │   │   │   ├── voice-program.ts       (V6.2) the program's audio on a voice: `prog48.f32` for Clean (today's read), `lvl48.f32` assembled for Level (D-487)
 │   │   │   ├── edit-cuts.ts           (V6.3) "Keep this", "Cut this", the filler switch: a new `EditState` each (sorted `cut_restores`, fields left out when empty or false) through the update rule (v6.3implementation §12.8, D-516, D-541)
 │   │   │   ├── edit-cuts.test.ts      (V6.3) the edit's cut fields, a V5 edit unchanged; restore, undo, redo, restore-all's identity, the filler switch, a regenerated plan, Level on the cut map
+│   │   │   ├── edit-parts.ts          (V6.4) "Remove part", "Restore part": a new `EditState` each (sorted `part_removals`, left out when empty) through the update rule; at least one part kept (v6.4implementation D-587, P264)
+│   │   │   ├── edit-parts.test.ts     (V6.4) the edit's field, a V5 edit unchanged; remove, undo, redo, restore, the last part kept, a dropped clip, a cut change keeping the removals
 │   │   │   ├── pipeline-cuts-level.test.ts  (V6.3) a clip that starts on Level with the cuts path on previews `lvl48` spliced by `assembleCuts`
 │   │   │   ├── prepare-short.ts       (V6.3, V6.4) one ShortSpec → a ready virtual clip (§45.7)
 │   │   │   ├── prepare-short.test.ts  (V6.3) part copies, covered ranges, the short's length, the chain before steps 11-14
@@ -1087,6 +1093,8 @@ offcut/
 │   │       │   ├── change-summary.test.ts  (V6.3) the cuts' line when the map removed time (D-542)
 │   │       │   ├── CutsList.tsx           (V6.3) the Cuts tab: a row per applied or kept cut (Keep this / Cut this), the filler switch, the total (P237, v6.3implementation §1.3, §13)
 │   │       │   ├── cuts-list.test.ts      (V6.3) the cuts list's rows (applied, kept, none for a filler off), the total, the row times, its words
+│   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
+│   │       │   ├── parts-list.test.ts     (V6.4) a part's row: label, words or Removed, the button, the last part's reason
 │   │       │   ├── PostExportQuestion.tsx
 │   │       │   ├── UpgradePrompt.tsx
 │   │       │   ├── WhatLeavesTable.tsx
@@ -1356,7 +1364,7 @@ everything ─► gen (types only)
 - **Edges added in V6.1 (as built, the V6.1 plan §4.1).** `run-source-pipeline.ts` to `transcribe-source.ts`, the second use-case that sends audio (a long source's windows); `import-source.ts` and `continue-source.ts` to `run-source-pipeline.ts`; `import-clip.ts` to `import-source.ts` (the hand-over of a too-long clip's `File`, D-421); `start-app.ts` to `continue-source.ts` (D-419). The UI may name `transcribe-source.ts`' `windowCount` (the long page's progress).
 - **Edges added in V6.2 (V6.2, as built: the V6.2 plan §4.1, D-458, D-487).** `run-pipeline.ts` to `choose-plan.ts`, which asks through `request-plan.ts`, the one use-case that sends transcript text (P-1, P-14); `regenerate-plan.ts` to `request-plan.ts` and to `review-update.ts` ("Regenerate plan" goes through the update rule's queue); `set-enhance.ts` to `review-update.ts` (a switch is a review change, D-488); `run-pipeline.ts` to `set-enhance.ts` (a clip starts on the remembered Enhance); `review-update.ts`, `run-pipeline.ts` and `start-export.ts` to `voice-program.ts` (the program on a voice, made in one place). `offcut-api` depends on `offcut-plan` with its `prompt` feature (as planned above); `offcut-render` gains `png` as a normal dependency, to decode the embedded image bundle (P196).
 - **Edges added in V6.3 (P232, v6.3implementation D-550).** `run-pipeline.ts` to `pipeline-steps.ts`, which holds steps 11 to 14 as `processPrepared`, moved as they were; the edges of those steps to `choose-plan.ts` and `voice-program.ts` move with them (from `pipeline-steps.ts`), and so does the minting helper `recordingTime`. **(P233, P234)** `prepare-short.ts` to `pipeline-steps.ts` (a short runs the chain itself, then steps 11 to 14), and `run-pipeline.ts` to `prepare-short.ts` (Retry of a short starts it again from its record); `prepare-short.ts` mints `DurMs` once (`durationOf`, the copy handle and `JOIN_XFADE`). **(P235)** `dev-faults.ts` to `review-update.ts` (the development hook `restoreAllCuts` is a review change). **(P236)** `edit-cuts.ts` to `review-update.ts` (a restore and the filler switch are review changes, D-516).
-- **Edges added in V6.4 (P259, v6.4implementation D-583).** `copy-short-parts.ts` to `pipeline-steps.ts` (`answered`, `goOn`, `Run`); `prepare-short.ts` and `run-source-pipeline.ts` to `copy-short-parts.ts` (the copy taken out of `prepare-short.ts`, and the copying stage); `continue-source.ts` to `copy-short-parts.ts` (`keepCopiedOnly`, D-601). `copy-short-parts.ts` mints `DurMs` once (`durationOf`, the copy's handle). **(P260, D-584)** `run-source-pipeline.ts` to `prepare-shorts.ts` (the preparing stage), and `prepare-shorts.ts` to `prepare-short.ts` (`prepareCopied`, the clip pipeline run in the background). **(P261, D-586)** `run-source-pipeline.ts` to `short-poster.ts` (`drawShortPoster`, the queue's poster while the session is open). **(P262, D-585)** `open-short.ts` to `pipeline-steps.ts` (`processPrepared` with `opened`, and its helpers), to `prepare-shorts.ts` (`pauseShorts`) and to `run-source-pipeline.ts` (`resumeShorts`).
+- **Edges added in V6.4 (P259, v6.4implementation D-583).** `copy-short-parts.ts` to `pipeline-steps.ts` (`answered`, `goOn`, `Run`); `prepare-short.ts` and `run-source-pipeline.ts` to `copy-short-parts.ts` (the copy taken out of `prepare-short.ts`, and the copying stage); `continue-source.ts` to `copy-short-parts.ts` (`keepCopiedOnly`, D-601). `copy-short-parts.ts` mints `DurMs` once (`durationOf`, the copy's handle). **(P260, D-584)** `run-source-pipeline.ts` to `prepare-shorts.ts` (the preparing stage), and `prepare-shorts.ts` to `prepare-short.ts` (`prepareCopied`, the clip pipeline run in the background). **(P261, D-586)** `run-source-pipeline.ts` to `short-poster.ts` (`drawShortPoster`, the queue's poster while the session is open). **(P262, D-585)** `open-short.ts` to `pipeline-steps.ts` (`processPrepared` with `opened`, and its helpers), to `prepare-shorts.ts` (`pauseShorts`) and to `run-source-pipeline.ts` (`resumeShorts`). **(P264, D-587)** `edit-parts.ts` to `review-update.ts` (removing or restoring a short's part is a review change, as a cut is).
 
 ---
 

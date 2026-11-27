@@ -381,11 +381,16 @@ async function renderAndDeliver(
 }
 
 /** A hit (D-227): the stored file, under today's name and its own id. No render, no `export_started`, no `stage_timing`. */
+/** V6.4 (D-587): how many of a short's parts the exported edit removed (the edit is the export's: its key holds it). */
+function partsRemoved(): number {
+  return (useClipStore.getState().edit.part_removals ?? []).length;
+}
+
 async function deliverStored(clipId: ClipId, hit: RenderCacheRecord): Promise<void> {
   exportStore.cacheHit(hit.exportId);
   deliver(await opfs.getFile(hit.opfsPath));
   delivered = { clipId, path: hit.opfsPath };
-  exportStore.saved(hit.summary, exportStore.hasAnswered(hit.exportId));
+  exportStore.saved(hit.summary, exportStore.hasAnswered(hit.exportId), partsRemoved());
 }
 
 /**
@@ -577,7 +582,7 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
 
   // 12. A new render is what a receipt counts: a hit, a cancel or a failure writes none (C-12).
   await writeReceipt(exportId, exportedAs, claims.sub);
-  exportStore.saved(summary, false);
+  exportStore.saved(summary, false, partsRemoved());
   unlockAfterExport();
   exportDone(values, exportedAs, startedAt, false);
   if (exportedAs === "free") {

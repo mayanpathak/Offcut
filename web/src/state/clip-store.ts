@@ -22,6 +22,8 @@ import type {
 } from "../gen/domain";
 import type { AppFailure, FeedLine, PlanExtras, SceneChunk } from "../workers/protocol";
 import type { AppliedCut } from "../workers/protocol";
+// V6.4 (D-587, P264): a short's assembly, beside its cuts.
+import type { Assembly } from "../gen/domain";
 import { clear as clearHistory } from "./history";
 import { CLIP_MACHINE, type ClipEvent, type ClipStatus } from "./machines/clip-machine";
 import { transition } from "./machines/transition";
@@ -95,8 +97,10 @@ export type ClipState = {
    * memory, never stored) and the cuts the map applied, from the last build
    * of the map. Absent with cuts off. V6.3 (P237): `known`, every cut as it
    * removed when last applied (a restored one too), for the cuts list.
+   * V6.4 (D-587, P264): `assembly`, a short's, whose parts the parts list
+   * shows and `EditState.part_removals` removes; absent for a dropped clip.
    */
-  cuts?: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[] };
+  cuts?: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[]; assembly?: Assembly };
   reject?: RouteReject;
   failure?: AppFailure;
   /**
@@ -171,7 +175,7 @@ export function begin(clipId: ClipId, source: ClipSource): void {
 }
 
 /** V6.3 (§12.7): the silence profile and the applied cuts of the map just built. */
-export function setCuts(cuts: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[] }): void {
+export function setCuts(cuts: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[]; assembly?: Assembly }): void {
   useClipStore.setState({ cuts });
 }
 

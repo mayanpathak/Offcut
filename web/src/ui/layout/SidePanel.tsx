@@ -21,6 +21,7 @@ import { TextExtrasPanel } from "../components/TextExtrasPanel";
 import { UpgradePrompt } from "../components/UpgradePrompt";
 // V6.3 (P237): the Cuts tab.
 import { CutsList } from "../components/CutsList";
+import { PartsList } from "../components/PartsList";
 import { Crop, Palette, Scissors, Sparkles, Type } from "../icons";
 import { Skeleton } from "../primitives/Skeleton";
 import { Tabs } from "../primitives/Tabs";
@@ -63,7 +64,13 @@ function TabContent({ tab }: { tab: Tab }) {
     case "framing":
       return <FramingPanel />;
     case "cuts":
-      return <CutsList />;
+      // V6.4 (D-587, the founder's B6 Q10): a short's parts above its cuts.
+      return (
+        <>
+          <PartsList />
+          <CutsList />
+        </>
+      );
     default:
       return assertNever(tab);
   }

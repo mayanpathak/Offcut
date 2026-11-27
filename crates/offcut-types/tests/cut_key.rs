@@ -169,3 +169,15 @@ fn a_set_of_keys_serializes_sorted_without_duplicates() {
         r#"["gap:10","gap:9"]"#
     );
 }
+
+/// V6.4 (D-587, the founder's B6 Q9): a short's removed part is named
+/// `part:<index>`; it reads back, and a malformed one is refused like any key.
+#[test]
+fn a_removed_part_has_its_own_key() {
+    assert_eq!(CutKey::part(0).as_str(), "part:0");
+    assert_eq!(CutKey::part(12).as_str(), "part:12");
+    assert_eq!(read(r#""part:3""#).unwrap(), CutKey::part(3));
+    for bad in [r#""part:""#, r#""part:01""#, r#""part:-1""#, r#""parts:1""#] {
+        assert!(read(bad).is_err(), "{bad}");
+    }
+}

@@ -44,3 +44,12 @@
 .action {
   flex: none;
 }
+
+/* V6.4 (P264): a part's first words, on one line. */
+.words {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

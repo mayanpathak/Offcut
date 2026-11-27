@@ -175,6 +175,11 @@ const layerPolicies = [
     from: fromFile("usecases", "review-update.ts"),
     allow: { to: to("usecases", "control-preview.ts") },
   },
+  // V6.4 (D-587, P264): removing or restoring a short's part is a review change, as a cut is.
+  {
+    from: fromFile("usecases", "edit-parts.ts"),
+    allow: { to: to("usecases", "review-update.ts") },
+  },
 
   // The blockers ask what the plan allows through the one place that says (TS §12.5, v6implementation D-309).
   {

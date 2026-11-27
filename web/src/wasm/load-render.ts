@@ -85,7 +85,8 @@ export type SceneInput = {
 };
 
 /** V6.3 (P223): a cut as applied (`timemap.rs`' `AppliedCut`); `workers/protocol.ts`' is the same. */
-export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words"; removed: Span };
+// V6.4 (D-587): and `kind: "part"`, a short's removed part.
+export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words" | "part"; removed: Span };
 
 /** V6.3 (D-551): what `build_time_map` answers; `workers/protocol.ts`' `BuiltTimeMap` is the same. */
 export type BuiltTimeMapValue = {
@@ -257,6 +258,8 @@ export type RenderApi = {
       duration: DurMs;
       restores: readonly CutKey[];
       fillers: boolean;
+      /** V6.4 (D-587): a short's removed parts and its assembly; absent, none. */
+      removedParts?: { assembly: Assembly; parts: readonly number[] };
     },
     silence: Float32Array,
   ): BuiltTimeMapValue;

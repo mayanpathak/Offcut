@@ -26,3 +26,17 @@ describe("What we changed (D-542)", () => {
     expect(summaryRows({ ...base, pauses_shortened: 0, time_removed: 1_200 } as ChangeSummary)[1]).toBe("1.2 s removed");
   });
 });
+
+// V6.4 (D-587, §12, P264): with a short's parts removed, the cuts' row counts
+// them; without, it is V6.3's row.
+describe("What we changed counts removed parts (D-587)", () => {
+  const base = { voice_cleaned: false, captions_emphasized: 0, visual_moments: 0 } as unknown as ChangeSummary;
+
+  it("names the parts, then the pauses, then all the time removed", () => {
+    const cut = { ...base, pauses_shortened: 2, time_removed: 18_300 } as ChangeSummary;
+    expect(summaryRows(cut, 1)).toEqual(["Removed 1 part, shortened 2 pauses: 18.3 s in all"]);
+    expect(summaryRows({ ...cut, pauses_shortened: 0 }, 2)).toEqual(["Removed 2 parts: 18.3 s in all"]);
+    expect(summaryRows(cut, 0)).toEqual(["Shortened 2 pauses, 18.3 s removed"]);
+    expect(summaryRows(cut)).toEqual(["Shortened 2 pauses, 18.3 s removed"]);
+  });
+});

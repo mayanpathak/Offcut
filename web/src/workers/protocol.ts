@@ -350,6 +350,8 @@ export interface RenderWorkerApi {
     silence: Float32Array;
     restores: CutKey[];
     fillers: boolean;
+    /** V6.4 (D-587): a short's removed parts (`EditState.part_removals`) and its assembly; absent, none. */
+    removedParts?: RemovedParts;
   }): Promise<BuiltTimeMap>;
   /**
    * V6.3 (P236a, the founder's CP 2b answer): `transcript` with its words'
@@ -427,8 +429,12 @@ export type ExportStageTimes = {
 /** V6.3 (§12.2): a short's media, for `openSession`: its parts and the files they are read from. */
 export type ShortMedia = { assembly: Assembly; partFiles: PartFile[] };
 
+/** V6.4 (D-587): `buildTimeMap`'s removed parts: their indexes in `assembly` (play order). */
+export type RemovedParts = { assembly: Assembly; parts: number[] };
+
 /** V6.3 (P223): a cut as `buildTimeMap` applied it: what it removed after snapping, in recording time. */
-export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words"; removed: Span };
+// V6.4 (D-587, the founder's B6 Q9): a short's removed part is applied as `kind: "part"`, key `part:<index>`.
+export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words" | "part"; removed: Span };
 
 /** V6.3 (D-551): what `buildTimeMap` answers; an unplaced cut removed nothing. */
 export type BuiltTimeMap = {

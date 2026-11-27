@@ -258,6 +258,7 @@ impl Label {
 /// decimal without leading zeros. Built only by `CutKey::of`; checked on
 /// read; ordered as strings, so Rust's `BTreeSet` and the web's `a < b` sort
 /// agree. Generated as `string`.
+/// V6.4 (D-587): also `part:<index>`, a short's removed part (`CutKey::part`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[serde(transparent)]
 #[ts(type = "string")]
@@ -276,6 +277,14 @@ impl CutKey {
         Some(CutKey(key))
     }
 
+    /// V6.4 (D-587, the founder's B6 Q9): the key of a short's removed part,
+    /// `part:<index>` (its index in the short's assembly). Not a cut of the
+    /// plan: `timemap::build_with_removals` reports it among the applied
+    /// cuts, so the length check and the program audio count it.
+    pub fn part(index: u32) -> CutKey {
+        CutKey(format!("part:{index}"))
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -292,6 +301,7 @@ impl CutKey {
             _ => s
                 .strip_prefix("gap:")
                 .or_else(|| s.strip_prefix("words:"))
+                .or_else(|| s.strip_prefix("part:"))
                 .and_then(index),
         }
         .map(|()| CutKey(s.to_owned()))

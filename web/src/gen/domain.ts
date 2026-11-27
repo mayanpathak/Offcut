@@ -326,7 +326,16 @@ cut_restores?: Array<CutKey>,
 /**
  * V6.3 (D-541): filler-word cuts switched on. Left out while `false`.
  */
-filler_cuts?: boolean, };
+filler_cuts?: boolean,
+/**
+ * V6.4 (D-587, F-10; DECLARED CHANGE): the parts of a short the user
+ * removed, by their index in the short's fixed assembly (play order).
+ * Each becomes a forced removal through `timemap::build_with_removals`,
+ * so no word index moves. Left out of the JSON while empty, so a V5 and
+ * a V6.3 state serialize, hash and cache as they did; a record without
+ * it reads as empty.
+ */
+part_removals?: Array<number>, };
 
 /**
  * One stretch of the program, in program order.
@@ -554,6 +563,7 @@ export type SourceMedia = { files: Array<PartFile>, };
  * decimal without leading zeros. Built only by `CutKey::of`; checked on
  * read; ordered as strings, so Rust's `BTreeSet` and the web's `a < b` sort
  * agree. Generated as `string`.
+ * V6.4 (D-587): also `part:<index>`, a short's removed part (`CutKey::part`).
  */
 export type CutKey = string;
 
