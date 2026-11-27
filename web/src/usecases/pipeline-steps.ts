@@ -30,7 +30,7 @@ import type { AppFailure, ShortMedia } from "../workers/protocol";
 // V6.3 (§12.7, P235): the cuts path.
 import { useCutsOffStore } from "../state/plan-store";
 import type { AppliedCut } from "../workers/protocol";
-import { choosePlan, startPlan } from "./choose-plan";
+import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
@@ -178,8 +178,12 @@ export function releaseAudio(run: Run): void {
  * short the queue prepares while nobody watches it as a clip: no clip events
  * (`stage_timing`, `pipeline_done`, the plan's `plan_result`) and no notice
  * (`planFellBack`). Absent: today's run, every event and notice as before.
+ * `opened` (D-585, P262): a prepared short opened from the list: its voice
+ * adopted from its stored files (`open-short.ts`), and this run **writes
+ * nothing** (`out48`, `lvl48`, `prog48`, the transcript, the edit), sends no
+ * clip event, and asks for no plan: the stored one under the switch rule.
  */
-export type PreparedOptions = { background?: boolean };
+export type PreparedOptions = { background?: boolean; opened?: boolean };
 
 /**
  * Steps 11 to 14 of v3implementation §15.2, on a clip whose voice chain has
@@ -197,7 +201,9 @@ export async function processPrepared(
 ): Promise<void> {
   const { clipInfo, edit, startedAt } = p;
   // V6.4 (D-598): a background run sends none of a clip's events.
-  const quiet = o.background === true;
+  // (D-585) An opened short neither: it writes nothing and asks for nothing either.
+  const opened = o.opened === true;
+  const quiet = o.background === true || opened;
   // V6.3 (P236a): the recogniser's transcript, which is measured and stored.
   const recognised = p.transcript;
   // 11. (D) The prosody, on the cleaned voice; the cleaned voice comes back.
@@ -223,8 +229,11 @@ export async function processPrepared(
   // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
   //      awaited at step 12. With it off, nothing of the plan runs.
   //      V6.3 (F-8): with the cuts path on, the request asks for cuts.
+  //      V6.4 (D-585): an opened short asks for nothing: its stored plan under the switch rule.
   const planned = FEATURES.ai_plan
-    ? startPlan(clipId, transcript, prosody, clipInfo.duration, signal, cuts ? { cuts: true } : {})
+    ? opened
+      ? storedPlanOnly(clipId)
+      : startPlan(clipId, transcript, prosody, clipInfo.duration, signal, cuts ? { cuts: true } : {})
     : undefined;
 
   // 12. (E) The events, their plan, and the scene built from it (D-124).
@@ -332,7 +341,9 @@ export async function processPrepared(
   //     the identity map (D-127), which the export will read (TS §40.9 S-8);
   //     then the clip's records.
   run.stage = "storage";
-  await opfs.writeAudio(clipId, out48);
+  if (!opened) {
+    await opfs.writeAudio(clipId, out48);
+  }
   goOn(signal);
   // V6.3 (P236a, CP2b-3): on the cuts path, a copy held in memory for the
   //     review's restores, which then read no file.
@@ -344,7 +355,9 @@ export async function processPrepared(
     const { lvl48 } = answered(await pool.audio.takeLevel(), "audio_chain", signal);
     if (lvl48 !== null) {
       const level = owned(lvl48);
-      await opfs.writeLevel(clipId, level);
+      if (!opened) {
+        await opfs.writeLevel(clipId, level);
+      }
       goOn(signal);
       if (cuts) {
         holdVoice(clipId, "level", level.slice());
@@ -364,10 +377,13 @@ export async function processPrepared(
   const prog48 = owned(program.prog48);
   run.stage = "storage";
   // A write copies: `prog48` stays this thread's, for the preview.
-  await opfs.writeProgram(clipId, prog48);
-  // V6.3 (P236a): the recogniser's transcript, as before; the heard one is made again.
-  await transcriptRepo.put(clipId, { transcript: recognised, prosody });
-  await editsRepo.put(clipId, { editState: edit });
+  // V6.4 (D-585): an opened short's files and records are its preparation's, unchanged.
+  if (!opened) {
+    await opfs.writeProgram(clipId, prog48);
+    // V6.3 (P236a): the recogniser's transcript, as before; the heard one is made again.
+    await transcriptRepo.put(clipId, { transcript: recognised, prosody });
+    await editsRepo.put(clipId, { editState: edit });
+  }
   goOn(signal);
   // 13c. V6.2 (D-487): a clip that starts on the levelled voice previews its
   //      program; `prog48.f32` stays the clean one, as the export reads it.

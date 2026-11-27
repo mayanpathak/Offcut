@@ -93,6 +93,22 @@ export async function startPlan(
 }
 
 /**
+ * V6.4 (D-585, P262): an opened short's plan, with no request. With the AI
+ * switch on, the plan its preparation kept (as `startPlan` finds a stored
+ * plan); with it off, or none kept, the rules plan, as a clip's run would
+ * use with the switch off. Nothing is asked for and nothing is written.
+ */
+export async function storedPlanOnly(clipId: ClipId): Promise<Planned> {
+  if (usePlanStore.getState().switchOn) {
+    const stored = await plansRepo.get(clipId).catch(() => undefined);
+    if (stored !== undefined) {
+      return { stored };
+    }
+  }
+  return { choice: { source: "rules", why: "off" }, asked: false, latencyMs: 0, requestedAt: Date.now() };
+}
+
+/**
  * Step 12b: the plan the scene is built from (D-467). `check` is the render
  * worker's `validatePlan` with the clip's word edits, as the pipeline calls
  * it. A plan asked for now is kept for this clip, the rules plan too when the

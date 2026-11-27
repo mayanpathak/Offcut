@@ -228,6 +228,11 @@ export function programLength(timeMap: TimeMap): number {
   return timeMap.segments.reduce((sum, s) => sum + (s.kind === "source" ? s.src.end - s.src.start : s.dur), 0);
 }
 
+/** V6.4 (D-585, P262): an opened short's stored edit, set while it is `accepted`, before its run reads it. */
+export function restoreEdit(edit: EditState): void {
+  useClipStore.setState({ edit });
+}
+
 /** V6.3 (P234): the clip in work is a short (`prepare-short.ts`). */
 export function markShort(): void {
   useClipStore.setState({ short: true });

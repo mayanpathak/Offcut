@@ -87,7 +87,7 @@ function processingClip(): void {
   clipStore.processing("audio_chain", false);
 }
 
-async function runSteps(o?: { background?: boolean }): Promise<void> {
+async function runSteps(o?: { background?: boolean; opened?: boolean }): Promise<void> {
   const run: Run = { stage: "audio_chain", sessionOpened: false, audioStarted: true };
   const p = { transcript: TRANSCRIPT, clipInfo: INFO, edit: EDIT, startedAt: performance.now() };
   await (o === undefined ? processPrepared(CLIP, p, run, new AbortController().signal) : processPrepared(CLIP, p, run, new AbortController().signal, o));
@@ -127,5 +127,13 @@ describe("processPrepared's run options", () => {
     processingClip();
     await runSteps();
     expect(background).toEqual(m.calls);
+  });
+
+  it("D-585 (P262): an opened short sends no clip event and no notice, and keeps no plan (it asked for none)", async () => {
+    await runSteps({ opened: true });
+    expect(m.events).toEqual([]);
+    expect(clipStore.useClipStore.getState().planFallback).toBeUndefined();
+    expect(m.planPuts).toBe(0);
+    expect(clipStore.useClipStore.getState().status).toBe("ready");
   });
 });

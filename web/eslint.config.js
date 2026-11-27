@@ -269,6 +269,17 @@ const layerPolicies = [
     from: fromFile("usecases", "prepare-shorts.ts"),
     allow: { to: to("usecases", "prepare-short.ts"), dependency: { specifiers: ["prepareCopied"] } },
   },
+  // V6.4 (D-585, F-5 A, P262): a prepared short opens through steps 11 to 14
+  // with `opened` (pipeline-steps.ts), after the queue paused (prepare-shorts.ts);
+  // "Back to all shorts" lets the long job's queue go on (run-source-pipeline.ts).
+  {
+    from: fromFile("usecases", "open-short.ts"),
+    allow: [
+      { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["answered", "failureOf", "processPrepared", "releaseAudio", "Run"] } },
+      { to: to("usecases", "prepare-shorts.ts"), dependency: { specifiers: ["pauseShorts"] } },
+      { to: to("usecases", "run-source-pipeline.ts"), dependency: { specifiers: ["resumeShorts"] } },
+    ],
+  },
   // V6.4 (D-586, P261): the queue's poster of each ready short, drawn while its session is open.
   {
     from: fromFile("usecases", "run-source-pipeline.ts"),
