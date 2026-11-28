@@ -855,7 +855,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 | Create or change | Purpose |
 |---|---|
 | `offcut-plan`: `shorts.rs`, `shorts_prompt.rs`, `shorts_rules.rs` | Validator S-1 to S-10, prompt, offline list |
-| `offcut-api-types/src/ai.rs`; `server/src/plan/shorts.rs`; grants in `quota.rs` | `POST /shorts` |
+| `offcut-api-types/src/ai.rs`; `server/src/plan/shorts.rs`; grants in `quota.rs` | `POST /shorts`. **As built (V6.4):** the types in `offcut-types/src/shorts.rs` and `offcut-api-types/src/shorts.rs`, the request built by `offcut-plan/src/shorts_request.rs`; the route in `server/src/plan/shorts_route.rs`, the grants in `shorts_quota.rs`, `POST /shorts/allowance` beside it (TS §45.2-§45.3) |
 | `usecases/request-shorts.ts`; `run-source-pipeline.ts` complete, with `copying_parts` (v1.4, TS §44.8); `prepare-short.ts` complete; `open-short.ts`; `export-shorts.ts` | The flow |
 | Server: `SHORTS_BODY_LIMIT = 256 kB` on `/shorts` (DC-15; was 160 kB, raised by AQ-4 2026-11-26) | 45-minute requests |
 | `state/shorts-store.ts`; `persistence/shorts-repo.ts` | The list |
@@ -869,12 +869,13 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Exit.**
 
-- [ ] `shorts.rs`, `shorts_prompt_snapshot.rs`, `shorts_rules.rs`, `shorts_route.rs`, `ai_quota.rs`, `log_redaction.rs` (shorts).
-- [ ] `run-source-pipeline.test.ts`: each failure kind ends with a usable list.
-- [ ] `long-to-shorts.spec.ts` with a fake provider: 5 exported shorts, 11 checks each. API down: the rules list.
-- [ ] A worst-case 45-minute request fits in 256 kB (was 160 kB; AQ-4, 2026-11-26); `no_media_routes.rs` passes with DC-15's exception and nothing else changed.
-- [ ] TE-19 at or above its line, or the founder has decided. Tagged `v6.4`.
-- [ ] `long_video`, `assembly`, `director` flags on in production only after the alpha reading.
+- [x] `shorts.rs`, `shorts_prompt_snapshot.rs`, `shorts_rules.rs`, `shorts_route.rs`, `ai_quota.rs`, `log_redaction.rs` (shorts). (V6.4 P271: green, with `part_edges.rs`.)
+- [x] `run-source-pipeline.test.ts`: each failure kind ends with a usable list. **As written (V6.4):** `run-source-pipeline.test.ts` holds the stages (the Director's plan refused, the events failing, no short possible, the profile unreadable, each ending in a list or a Continue; copying's file and room cases; preparing's queue), and `direct-source.test.ts` each of `request-shorts`' outcomes (the model, the rules for each fallback reason, an invalid plan), each ending with at least one row queued.
+- [x] `long-to-shorts.spec.ts` with a fake provider: 5 exported shorts, 11 checks each. API down: the rules list. **As built (V6.4 P268):** six shorts over distinct passages of `long_12min.mp4`, two kept (one stitched) exported by the batch with all 11 checks each; `/shorts` down gives the rules list. *(Was: 5 exported: a 16-sentence loop cannot give five 25-word shorts with no sentence shared; the founder's B7 Q16.)*
+- [x] A worst-case 45-minute request fits in 256 kB (was 160 kB; AQ-4, 2026-11-26); `no_media_routes.rs` passes with DC-15's exception and nothing else changed.
+- [x] TE-19 at or above its line, or the founder has decided. (V6.4 P270b, 2026-11-28: passed on the founder's overall verdict after CP 5's blind ratings; the ≥ 60% line was not counted; thinking stays off.)
+- [ ] Tagged `v6.4` (after the quality drills and the founder's merge).
+- [ ] `long_video`, `director` (with `cuts`, which it requires) flags on in production only after the alpha reading and open item 35 (AQ-2); `opus_audio` in the release that changes `REJECT_AUDIO_CODEC`'s words (AQ-1). *(Was: `long_video`, `assembly`, `director`: no `assembly` flag was built.)*
 
 ---
 
@@ -1059,6 +1060,8 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 **v1.5.** E-16's result comes first. The default preset, motion drift, sound levels, grade bounds and the quality check's limits are set here from the benchmark, since most people never open settings. The Creator export bitrate (8 Mb/s, TS §21.2) is re-read against the benchmark under TE-4, as constant motion is harder to encode; a change needs its §41.2 row.
 
 **What changes.** Presets, timings, theme values, prompt text and catalog limits, inside the existing contracts. A new item kind or a new render path is a stop-and-ask (TS §41.4). Every §41.1 proof holds; a golden that moves needs a row of TS §41.2.
+
+**Deferred here from V6.4 (the founder's B9 answer of 2026-11-28; PS §10.1):** L8 (what changed per short; post captions and hashtags to copy) and L3's user Pause button on the long page.
 
 **Exit.** E-15 (PS §19): every row fixed, tuned or knowingly accepted by the founder. Its length is the founder's; V7 starts after it.
 
