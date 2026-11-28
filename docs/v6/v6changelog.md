@@ -4831,3 +4831,21 @@ The self-test's planted tail clip is caught again after a correction.
 
 **Open:** the stray-reply rule and the 8.2% of edges past a middle → QT part edges; E/H2 → QT stitches; G → V6.5 QD-7.
 **Found, not fixed:** `part_edges.rs`' doc says the tight look stops at "either word's middle"; the code reaches the neighbour's far end (`far`), as P248's "As read" chose: recorded for QT, not changed (changing it clips this case).
+
+## Entry 171 - 2026-11-28 - P270b: CP 5 closed, TE-19 on the founder's verdict, thinking stays off
+
+**What happened.** TE-19 and CP 5 closed (plan §16.1 TE-19, §18.2 CP 5; TS §53.1; PS E-13) on Entry 168's material. No source or test changed; no real call.
+- **CP 5, the founder's answer (2026-11-28, after browsing `~/v6.4-review/cp5/index.html`):** "I've seen most of the shorts in the html page, most look fine, but I would still not be completely satisfied until I see finished shorts… anything I say would be either yeah good fine but nothing conclusive." **No per-short yes/no was given** (no `cp5-answers.json`). The founder's further words (the shorts are a person talking under animated captions, less engaging than Submagic's) were acted on in spec v1.7 (Entry 169) and are not reopened here.
+- **How it closes (B8 Q1, the founder: "A: verdict, keep off"):** **TE-19 passed on the founder's overall verdict, with no per-short count: the ≥ 60% "rated postable" line was not counted.** The judging of quality moves to the QT drills, on finished shorts (hooks, endings, titles, stitches: plan §19), as the founder asked that checkpoints judging quality show finished shorts.
+- **The candidate kept: thinking off**, `/shorts` as shipped (`deepseek-flash`, thinking off, hard-coded in `server/src/plan/deepseek.rs` since P253a; D-579's 100 s upstream / 105 s route / 110 s client). **No code or configuration changed** (it is already the default; configuration is the founder's). Why: 10 of 10 answered in 3.6-6.0 s against the route's 100 s, where thinking on took 45-90 s (and was cut 5 of 7 times in B4), at about a third of the cost a call; the marked-moment overlap is level. F-8's thinking-on stays a measured alternative only. No prompt change, so **no `P270a`**.
+- **The key, opened after the founder's answer** (`n3-kit/cp5-key.json` → `cp5/key.json`), so the lists were blind: List A was **thinking on** for `hk-QcuoOgv2LI0`, `us-v-U35n9L3h4`, `us-f1NNmiz547U`, `us-cc5C8hRblBY`, `us-gvgZfrIBT4s`, and **thinking off** for `tar-CPDUw2ZZkT0`, `tar-auBiZ41TBRQ`, `hk-0v1MKQDr7d8`, `us-EF3R5tkxrwo`, `tar-3ZA5J0Ohz2o` (List B the other each time).
+- **The tally, facts only** (`n3-kit/tally.py` over the 10 videos, B8's run in `b8-kit/tally-b8.json`, the same as N3's): **off** 10 of 10 calls, 68 shorts (all the model's, no rules top-up), 26 on a marked moment (38.2%, mean overlap 0.366), median 30.8 s; **on** 10 of 10, 79 shorts, 30 on a moment (38.0%, 0.364), median 36.7 s; rated 0 and 0. (The moments are the agent's, at the founder's instruction: a fact, not the verdict.) In B4 the founder preferred the thinking-on list's titles; P269 found a thinking-off title that is a fragment of speech: both go to QT's titles drill.
+- `experiments.md` TE-19: the decision written into the row.
+
+**Real calls and cost:** none. V6.4 about $0.82 of F-9's $3 (Entry 170's).
+
+**Batch.** B8 (day); pre-answers used: B8 Q1 (close on the verdict, keep thinking off, tally for the facts only).
+
+**Counts.** No source or test changed: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate ok.
+
+**Open:** TE-19's counted line was not measured: QT's drills judge finished shorts (titles: thinking-off fragments vs the thinking-on titles the founder preferred).
