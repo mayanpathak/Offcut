@@ -911,11 +911,11 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Goal.** Every shot looks graded and every camera matches, without the person touching a control, and a good picture is left alone. The blur that later layouts and cards need is built once, here. What an engine on the computer can do that a server tool like Submagic does not.
 
-**Demo.** A dim, warm webcam shot comes out with the face lit and neutral whites. A two-camera podcast's angles match in colour. A shot that was already good shows no change, and the Enhance panel says "Your picture already looks right". Switch "Colour & light" off: the original returns at once. A `Full` layout test frame shows the landscape shot over a blurred copy of itself.
+**Demo.** A dim, warm webcam shot comes out with the face lit and neutral whites. A two-camera podcast's angles match in colour. A shot that was already good shows no change, and the Enhance panel says "Your picture already looks right". Switch "Colour & light" off: the original returns at once. A `Full` layout test frame shows the landscape shot over a blurred copy of itself. **(v1.7)** Every short opens with a blur-zoom into its first frame over 300–500 ms, landing as the hook appears; switch "Motion" off and the first frame is the source's own.
 
 **Depends on.** V6.5 (shots, faces, colour statistics from the fine pass).
 
-**Build (TS §47.4, DC-8, DC-18).** `offcut-render/src/blur.rs` and its use in `composite.rs`'s second path; `offcut-types/src/grade.rs`; `offcut-vision/src/grade.rs` (`shot_grades`, camera matching, face light, vignette); the fine pass's colour statistics; `Video.grade` and the graded variant of the video pass; `Enhance.picture` and the panel's "Colour & light" row; the flag `picture`.
+**Build (TS §47.4, DC-8, DC-18).** `offcut-render/src/blur.rs` and its use in `composite.rs`'s second path; `offcut-types/src/grade.rs`; `offcut-vision/src/grade.rs` (`shot_grades`, camera matching, face light, vignette); the fine pass's colour statistics; `Video.grade` and the graded variant of the video pass; `Enhance.picture` and the panel's "Colour & light" row; the flag `picture`. **(v1.7)** The opening reveal: a blur-zoom into the first frame over `REVEAL_MS` (300–500 ms), on the blur and `composite.rs`'s second path, under the Enhance panel's "Motion" switch (TS §47.4).
 
 **Experiment.** TE-29: the founder's side-by-side panel on 20 shots; the frame budget on D1. If it fails: narrower bounds, then camera matching only, then ask.
 
@@ -923,6 +923,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 - [ ] `grade.rs` (each step's bound; an already-good shot gives `None`; a grade changes only at a shot boundary), `blur.rs`, goldens with a grade and with the blur; `golden_frames.rs` and `composite.rs`: every `grade: None` list and every simple list unchanged.
 - [ ] `enhance.rs`: Colour & light off equals no grade. TE-29 recorded. Tagged `v6.6a`.
+- [ ] **(v1.7, the founder's decision of 2026-11-28) The opening reveal (TS §47.4):** goldens at 0, 200 and 400 ms of a short's start; every frame from `REVEAL_MS` on equals the list without the reveal, byte for byte; the map, the program sound and the duration unchanged; Motion off draws none. `REVEAL_MS` (300–500 ms) chosen by the founder on finished shorts at TE-29's panel.
 
 #### 8A.6b V6.6b - Graphics (M1.12, M1.13, M1.14)
 
@@ -931,12 +932,12 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 | Part | Build | Exit, besides goldens per kind and style |
 |---|---|---|
 | **A** Core visuals | `ListBuilder`, `NumberMoment`, `QuoteCard`, `Versus`; V-9 density rule; (v1.5) the glass treatment over V6.6a's blur | V-5 cases for each number-bearing kind |
-| **C** Kinetic captions (v1.5: before B, as the benchmark weighs captions above cards) | `CaptionMotion` rows, per-glyph animation; **(v1.5, TS §47.3)** four OFL display fonts (TE-28), six presets with our own names, word pages of one word and one to three words. v1.4's caption families: the lockup is built in V6.2; the mixed-font pair beside the head is a cost check by name | `frame_at` within budget at the heaviest preset on D1; TE-28 recorded |
+| **C** Kinetic captions (v1.5: before B, as the benchmark weighs captions above cards) | `CaptionMotion` rows, per-glyph animation; **(v1.5, TS §47.3)** four OFL display fonts (TE-28), six presets with our own names, word pages of one word and one to three words. v1.4's caption families: the lockup is built in V6.2; the mixed-font pair beside the head is a cost check by name. **(v1.7, the founder's decision of 2026-11-28, TS §47.3)** Big emoji that stay: the emoji images re-derived at 512 px, `EmojiPlace::Big` at about 4.5 × the cap height clear of the face (the default for model emoji), on screen for the whole sentence (1.5–4 s) with a pop in, an idle motion and a fade out | `frame_at` within budget at the heaviest preset on D1; TE-28 recorded; (v1.7) big-emoji goldens (entry, hold, exit); the size and hold chosen by the founder on finished shorts |
 | **E** Furniture | `ProgressBar`, `EndCard` with a `Hold` segment | End-card export duration equals the map's |
 | **B** More cards | `DefinitionCard`, `StepTracker`, `Timeline`, `Checklist` | Same as A |
 | **D** Shapes | `Video.mask` in the renderer's second path; `ShapeFrame`; shape `Transition` at topic shifts | **`composite.rs`: a simple list takes the old path, byte for byte (DC-8)**; render budget held |
 
-**Demo.** Switch between the six new presets live; a one-word-at-a-time preset; "three reasons" builds item by item; "from 800 ms to 120 ms" becomes two bars; a quote on glass; the speaker framed in a circle; a shape wipe between two topics; a progress bar and an end card.
+**Demo.** Switch between the six new presets live; a one-word-at-a-time preset; (v1.7) a big emoji beside the speaker that stays for its whole sentence; "three reasons" builds item by item; "from 800 ms to 120 ms" becomes two bars; a quote on glass; the speaker framed in a circle; a shape wipe between two topics; a progress bar and an end card.
 
 **Depends on.** V6.2 for the catalog; V6.3 for `EndCard`'s map; V6.6a for the blur and the second path. Parts A, C and E may ship before B and D.
 
