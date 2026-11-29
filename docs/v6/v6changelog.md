@@ -4876,3 +4876,39 @@ The self-test's planted tail clip is caught again after a correction.
 **Counts.** Rust workspace 1,455 / 0 / 5; Vitest 1,163 (78 files); `pnpm e2e` 59; media 115 + 1; media-flags 68 + 1 (above). Changed: `docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`, the plan (§5 row 271, §20), this changelog. Gate ok.
 
 **Open:** the QT drills in plan §19's order, judged on finished shorts (part edges first, from Entry 170's diagnosis: the stray-reply rule and the 8.2% of edges past a neighbour's middle; then endings, hooks, stitches E/H2, titles, …); G → V6.5 QD-7; `opus_audio` live only with `REJECT_AUDIO_CODEC`'s new words (AQ-1); `director` + `cuts` live after the alpha and open item 35 (AQ-2); AQ-10; open items 24 and 27 (Groq's free tier); AQ-9's report is in `sh2clips/reports/` (no product change). **Found, not fixed:** `part_edges.rs`' doc vs its code (Entry 170), unchanged.
+
+## Entry 173 - 2026-11-29 - QT-1 answered: QT1-QT6 added to the plan; push 5's CI
+
+**What happened.** QT-1 ran overnight on 2026-11-29, measurement only and with no code (the founder's instruction). It made 78 finished shorts from 12 long videos through the real product. Report: `~/v6.4-review/qt1/gap-report-v2.md`; review page `qt1/review/round1.html`. The founder watched the shorts and answered (F-16): yes to all seven recommendations, read with the founder's own review. This entry writes that answer into the plan and the prompts. No product source or test changed; no real call.
+
+**The founder's review (F-16, in the founder's words, lightly edited):** the shorts are good enough to post; the hooks, and starting from a sentence, are good ("I would keep watching after 3 seconds"); the endings do not finish the thought ("I would rather watch a 45-second reel than be disappointed by a 30-second one"); the framing is wrong on slides and presentations with the speaker's window at the bottom (no active-speaker detection); music and motion graphics will make the shorts far more watchable.
+
+**Plan (`docs/v6.4/v6.4implementation.md`).**
+- §2.2: **F-16**. Existing tests that may change: only those §19.1 names, each quoted. Any other, or any golden, is a stop.
+- §5: rows QT1-QT6; push 6 in QT5. §5.1: QT-1 ✓, then QT-2 (QT1-QT3), QT-3 (QT4, QT5), N4 (QT6, the round-2 page), and QT-4… for the remaining drills.
+- §19: QT hooks passed on the founder's verdict; QT endings failed on it and go to QT4; QT lengths' pass line is now a median of 40-55 s (*was:* 30-60 s).
+- New **§19.1**, decisions **D-604 to D-611**:
+  - D-604: `split_long` splits near the middle, prefers a comma, and leaves no piece under 8 words.
+  - D-605: Groq's punctuation, investigated first, with a fixed punctuated `prompt`.
+  - D-606: `/plan` gets the heard word times.
+  - D-607: the batch-export stall, fixed before the merge.
+  - D-608: endings lengthened to the finished thought, `FINISH_MAX` 75 s, the aim 40-60 s with prompt `@v2`, `LAST_PART_TAIL` 250 ms.
+  - D-609: T1, kept only if no hook gets worse.
+  - D-610: round 2.
+  - D-611: hand-over.
+- §20: an exit line for QT1-QT6 and push 6.
+- §22: to V6.5's scope:
+  - **framing screen sources**: a split for slides with a speaker window (the founder's case), fit for faceless screens, and the blur-first question;
+  - **speaker turns** from `speaker.rs`, as an optional request field.
+
+  Music (V6.7) and motion graphics (V6.6b) are noted as the founder's priority, with two questions for the founder before V6.5's plan: does V6.7 move ahead of V6.6, and does "own music only" still stand?
+
+**Prompts (`docs/v6.4/coding-promptsv6.4.md`).** Prompt blocks QT1 to QT6 under "Quality drills", each with Read first, Do, Stop and ask, and Acceptance taken from §19.1's pass lines.
+
+**Push 5's CI** (run 46181003962, `6b0e9df..0a9d46e`): **green** (ci 29 m, e2e-media 24 m), as Entry 172 expected.
+
+**Spend.** QT-1: $0.59 of the $0.80 the founder allowed (server ledger 438,428 → 816,819 micro-USD, plus direct experiment calls $0.21). V6.4 ≈ $1.41 of F-9's $3. QT2, QT4 and QT6 together are estimated at about $1.00.
+
+**Open.** Two parts of QT-1's page stay unanswered, the 14 joins by ear and the 11 blind pairs; both are asked again on QT6's round-2 page. Next: `Run QT-2`.
+
+---

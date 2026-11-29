@@ -814,6 +814,146 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 **Effort: High each.** One drill per session, each `V6.4 QT<n>: <title>` with its entry. **Each drill takes its material, metric and pass line from plan §19's table** (no drill runs without them). For each drill: measure (offcut-lab and the `video-review` skill), change one thing, A/B, ask the founder only viewer questions (D-556), commit what is better; **at most 3 iterations**, then, if the pass line is still not met, a written proposal and a stop on that drill. A drill that passes on its first measurement is recorded and closed with no change. Autonomy as V6.3's drills: small and medium obvious fixes without asking; a promise change, a big refactor, an existing-test change beyond the plan, or spend beyond F-9: a proposal and a stop on that thread. Order: part edges → endings → hooks → stitches → lengths → duplicates → titles (with the card title vs the hook title, A-29) → captions at joins → fillers (V6.3 QD-5) → posters → rules list → Opus. The drills end with a verification entry (as Entry 130) listing each drill's measurement against its pass line.
 
+**After QT-1 (F-16, plan §19.1): QT1 to QT6 run first**, as prompts (below), in batches QT-2, QT-3 and N4. Each holds one decision of §19.1 and its pass line, and each is its own commit `V6.4 QT<n>: <title>`, with its entry. The remaining drills of §19's table follow QT6 in their order. For every QT prompt: the material is QT-1's 12 videos (`corpus/long/`, the stored transcripts) and its kit (`~/v6.4-review/qt1-kit/`: the replay driver, `resegment.py`, `join_check.py`, `make_pack.py`, `gen_review.py`; outside the repo, never staged). Spend is inside F-9's $3, with the pre-flight setting each batch's cap. The existing tests that may change are **only** those §19.1 names for that decision, each quoted before and after.
+
+---
+
+## Prompt QT1 — Sentences split near the middle; Groq's missing punctuation
+
+**Effort: High.** **Depends on:** P271, F-16.
+
+**Objective.** No transcript falls apart into one-word sentences, and the reason Groq drops punctuation on some videos is known (D-604, D-605).
+
+**Read first.** Plan §19.1 D-604, D-605; `crates/offcut-text/src/sentences.rs` (`segment_sentences`, `split_long`, their tests); how the cloud path builds Groq's request (`git grep -n "prompt\|response_format" -- crates/offcut-api`); QT-1's `resegment.py`.
+
+**Do.**
+
+1. Establish whether sentences are stored with a transcript or derived on read (`git grep -n "segment_sentences("`). **If they are stored, stop and ask**: the change would reach stored transcripts.
+2. `split_long` per D-604: a ≥ 250 ms gap first; then a word ending in `,` `;` or `:` nearest the middle; then the middle; no piece under 8 words. New unit tests cover the touching-times case (all gaps 0), the comma case and the 8-word floor. `split_long`'s existing tests change only as needed, each quoted.
+3. Measure on the 12 videos' stored words: one-word sentences per video, before and after. The product's sentences must equal `resegment.py` (updated to the rule) on 4 videos.
+4. D-605: transcribe hk-0v1 and hk-Qcuo again (free tier; AQ-3's limits), once with today's request and once with the fixed punctuated `prompt`; check us-f1N as the control. The pre-flight asks whether to ship it if D-605's three conditions hold. Ship or record as answered.
+
+**Stop and ask.** A golden or any test outside D-604/D-605's list moves; sentences are stored; Groq's terms or behaviour make the `prompt` field send anything but Offcut's fixed sentence.
+
+**Acceptance.**
+
+- [ ] One-word sentences ≤ 1% on each of the 12 videos (before/after table in the entry); the 4-video equality.
+- [ ] D-605 measured (sentence ends per 100 words, word drift, language), and shipped or recorded.
+- [ ] `cargo test -p offcut-text` and the tests of every crate that calls `segment_sentences`; gate ok; commit `V6.4 QT1: sentences split near the middle`.
+
+---
+
+## Prompt QT2 — `/plan` sees the speaker's pauses
+
+**Effort: High.** **Depends on:** QT1.
+
+**Objective.** A short's pause removal works on Groq's touching word times (D-606).
+
+**Read first.** Plan §19.1 D-606; `web/src/usecases/pipeline-steps.ts` around `heardTranscript`; where a short's `/plan` request is built (`git grep -n "requestPlan\|/plan" -- web/src/usecases`).
+
+**Do.**
+
+1. The short's `/plan` request takes the heard word times (the same `heardTranscript` output the cuts path uses), computed once per short and reused. Same fields; a Vitest case proves the request carries the heard times, with no recogniser times.
+2. Measure: the 12 videos' shorts with real `/plan` calls (about $0.25). Count shorts with ≥ 3 pause cuts and a one-segment map, and the share removed, before (QT-1) and after.
+
+**Stop and ask.** The heard times would need a new request field or a server change.
+
+**Acceptance.**
+
+- [ ] 0 shorts with ≥ 3 pause cuts and a one-segment map; the 17's median share in 2-4%.
+- [ ] Tests of the changed modules; gate ok; commit `V6.4 QT2: /plan sees the speaker's pauses`.
+
+---
+
+## Prompt QT3 — The "Export kept shorts" stall
+
+**Effort: High.** **Depends on:** P271. **Before the merge.**
+
+**Objective.** Batch export into a folder never stalls, and exporting again after a reload works (D-607).
+
+**Read first.** Plan §19.1 D-607; `web/src/usecases/export-shorts.ts` (`runBatch`), `open-short.ts`, `start-export.ts`; QT-1's `qt1/evidence/stall-driver.log` and `stall-card3-1.png`.
+
+**Do.**
+
+1. Reproduce with QT-1's replay driver (no spend), with breadcrumbs at each await in `runBatch`. Find the await that never settles and the 3-second failure after a reload.
+2. Fix the cause. A timeout that only hides it is not a fix. A Vitest case with fakes reproduces the cause and passes. Keep any breadcrumb that stays as a development-only log.
+3. 5 runs in a row of all 8 shorts on us-f1N into a folder; the editor's own Export once.
+
+**Stop and ask.** The cause lies in the render session or the worker protocol in a way that changes a stored format or a frozen file (§2.8).
+
+**Acceptance.**
+
+- [ ] 5/5 runs: 8 exported, 0 stalled, 0 failed; a re-export after a reload exports.
+- [ ] The cause stated in the entry; the Vitest case; `pnpm e2e:media` for the export specs (keyed build); gate ok; commit `V6.4 QT3: the batch export stall`.
+
+---
+
+## Prompt QT4 — Endings that finish the thought; about 45 s; the last part's tail
+
+**Effort: High.** **Depends on:** QT1.
+
+**Objective.** A hooked viewer gets the end of the thought; shorts run about 45 s (the founder, F-16; D-608).
+
+**Read first.** Plan §19.1 D-608, D-571, D-575, D-578; `crates/offcut-plan/src/shorts_prompt.rs` (`AIM_SECONDS`, rule 2) and its snapshot test; `validate_shorts` and `part_edges` (`git grep -n "fn part_edges\|fn validate_shorts"`); `PART_TAIL` in `offcut-types/src/shorts.rs`.
+
+**Do.**
+
+1. (a) The finish-the-thought extension inside `validate_shorts`, after D-571's spans and before S-6. It extends by whole sentences up to a statement end, within `FINISH_MAX` = 75 s, `MAX_SHORT_DURATION` and S-6. Unit tests: a trailing connective, a missing full stop, a trailing question answered by the next sentence, the cap reached (short kept as it was), and a collision with another short.
+2. (b) `AIM_SECONDS` to (40, 60) and the "finish the thought" wording; the snapshot to `@v2`, quoted.
+3. (c) `LAST_PART_TAIL` = 250 ms on the last part only, bounded by the next word's sound. `part_edges`' tail tests change only as needed, each quoted.
+4. Measure on the 12 videos (real Director calls with the server's own request; replay for the rest): the length distribution, unfinished endings, and the tail P50/P10 against QT-1. Put tar-CPDU's "hero" short and us-f1N's "washout" short into blind pairs. At most 3 iterations (D-608).
+
+**Stop and ask.** The extension needs the speaker's identity to be right (that is V6.5's speaker turns); a golden moves.
+
+**Acceptance.**
+
+- [ ] Median 40-55 s, none under 15 or over 90; tail P50 ≥ 0.24 s, ≤ 3/30 under 0.18 s; the two pairs judged.
+- [ ] Tests of `offcut-plan`, `offcut-types` and the callers; gate ok; commit `V6.4 QT4: endings that finish the thought`.
+
+---
+
+## Prompt QT5 — A leading connective trimmed at the hook (T1); push 6
+
+**Effort: High.** **Depends on:** QT1, QT4.
+
+**Objective.** "And/But/So/Because/Also" no longer open a short where the sound allows a clean start, and no hook gets worse (D-609).
+
+**Read first.** Plan §19.1 D-609, D-571; QT-1's gap report §7 (T1, and why its render failed: the word-cut path); the spans code from QT4.
+
+**Do.**
+
+1. The trim: the first part's span starts after the closed-list word when D-571's heard edge is clean (the word's sound ends before the next word begins). Captions and the hook title start at the next word. Unit tests: a trimmed opener, an untrimmable one (touching sound), and a word outside the list.
+2. Render the 17 openings (QT-1's list) and build blind pairs against the baseline (2 fresh judges). Revert on D-609's line.
+3. Batch end: the runner's §4 runs; **push 6**; read the CI.
+
+**Stop and ask.** The trim would need the word-cut path (fillers on, V-7) rather than the span.
+
+**Acceptance.**
+
+- [ ] The pairs' verdicts in the entry; T1 kept or reverted per D-609.
+- [ ] The batch-end runs green; push 6's CI read; commit `V6.4 QT5: a leading connective trimmed at the hook`.
+
+---
+
+## Prompt QT6 — Round 2: the 12 videos again, measured (overnight N4)
+
+**Effort: High.** **Depends on:** QT5.
+
+**Objective.** The founder judges finished shorts with QT1-QT5 in, against QT-1's baseline (D-610).
+
+**Read first.** Plan §19.1 D-610; QT-1's kit and `gen_review.py`; D-556 (the founder's checkpoint format: facts first, then only viewer questions, each with a recommended answer).
+
+**Do.**
+
+1. The 12 videos through the real product (real Director and `/plan` calls, about $0.50; Groq only if QT1 shipped D-605). Export every short.
+2. Measure with QT-1's tools: one-word sentences, one-segment maps, lengths, tails, unfinished endings, part edges and joins.
+3. Build `~/v6.4-review/qt2/review/round2.html`: endings 20; joins by ear (QT-1's 14 plus the new edges); blind pairs, baseline against round 2 (≥ 10); the facts first. Commit the entry, "round 2 answer pending".
+
+**Acceptance.**
+
+- [ ] Every short rendered and on the page; the measurements against each pass line in the entry.
+- [ ] Commit `V6.4 QT6: round 2 (answer pending)`.
+
 ---
 
 # Close — merge, live checks, tag
