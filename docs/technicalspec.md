@@ -5787,7 +5787,7 @@ pub struct AssetRef { pub id: AssetId, pub start_in_asset: DurMs }
 | Limits | At most 50 assets, 10 GB, per browser (assumptions) |
 | Label | The user types a label ("my office", "product demo") and an optional note, at most `ASSET_NOTE_CHARS = 120`. **Label and note leave the device in plan requests while the AI plan is on, and the settings table says so.** The asset's pixels and audio never do |
 | Placement by plan | The plan request lists `AssetLine { id, kind, label, note, duration_bucket }`, and `stock: bool` (§48.6). The model places `Broll` items pointing at words where they fit |
-| Placement by the person (v1.4) | **By hand, from V6.8:** a word in the caption editor, then "Add B-roll here", then one of the person's assets or a stock search (§48.6) and, for a video, which part of it to use. Stored as `PlanOp::PlaceAsset` in `EditState.plan_ops` through `effective_plan` (§49.2; V6.8 builds the op log with `PlaceAsset` and `RemoveAsset` only), so it is one undo step and passes the same validator. From V6.9, also by chat ("use my office clip when I say headquarters"). The review still toggles what the plan placed |
+| Placement by the person (v1.4) | **By hand, from V6.8:** a word in the caption editor, then "Add B-roll here", then one of the person's assets or a stock search (§48.6) and, for a video, which part of it to use. Stored as `PlanOp::PlaceAsset` in `EditState.plan_ops` (v1.8: its `at` is an `Anchor`, written as `Words` here, §49.5) through `effective_plan` (§49.2; V6.8 builds the op log with `PlaceAsset` and `RemoveAsset` only), so it is one undo step and passes the same validator. From V6.9, also by chat ("use my office clip when I say headquarters"). The review still toggles what the plan placed |
 | Choosing the part (v1.4) | For a video asset, a strip of its frames with a window as long as the anchored words; dragging the window sets `AssetRef.start_in_asset`. It is the one direct control besides the crop offset (PS §8 principle 3, v1.4), and it is not a timeline |
 | Rights (v1.4) | The Terms of Service say the person must hold the rights to clips they add (for example a lecture they did not film). Stock clips carry Pixabay's licence (§48.6) |
 | Audio | `keep_audio` is off by default; speech stays on top, ducked like music |
@@ -5817,13 +5817,13 @@ download  client → GET video_url on cdn.pixabay.com → assets/<assetId>/sourc
 
 **Placed by the plan.** The model may write `Broll { source: Stock { query } }` on words that name something visual when none of the person's assets fits. `usecases/resolve-stock.ts` runs after the plan returns and before `validate`: for each `Stock` item it searches, takes the first result long enough for the anchors, downloads it into the asset store and rewrites the item to `Asset(AssetRef)`. An item it cannot resolve is dropped. The renderer only ever sees local assets. **Placed by hand.** "Add B-roll here" offers the person's assets and a stock search box filled with the anchored words.
 
-**Acceptance (V6.8).** `composite.rs` (simple path identical), `layers_goldens` (B-roll cover, contain, picture-in-picture, split, full), `handles.rs`, `join_transition.spec.ts`, `asset-box.spec.ts` (including placing by hand on a word, choosing the part, and undo), `plan_ops.rs` (`PlaceAsset` and `RemoveAsset`: apply, refuse, undo equals before), `broll_search_route.rs` (bearer, limits, the cache keyed by hash), `log_redaction.rs` (a marker word in a search query), `resolve-stock.test.ts`, `stock-broll.spec.ts` (a fake provider and a fake CDN; the switch off sends nothing), verifier 11/11 on an export with own and stock B-roll and transitions, memory read at three decoders (TE-14 re-read). TE-26 recorded.
+**Acceptance (V6.8).** `composite.rs` (simple path identical), `layers_goldens` (B-roll cover, contain, picture-in-picture, split, full), `handles.rs`, `join_transition.spec.ts`, `asset-box.spec.ts` (including placing by hand on a word, choosing the part, and undo), `plan_ops.rs` (`PlaceAsset` and `RemoveAsset`: apply, refuse, undo equals before), `broll_search_route.rs` (bearer, limits, the cache keyed by hash), `log_redaction.rs` (a marker word in a search query), `resolve-stock.test.ts`, `stock-broll.spec.ts` (a fake provider and a fake CDN; the switch off sends nothing), verifier 11/11 on an export with own and stock B-roll and transitions, memory read at three decoders (TE-14 re-read). TE-26 recorded. (v1.8) §49.5's V6.8 acceptance: `anchor.rs`, and the `Source` cases of `plan_ops.rs`.
 
 ---
 
 ## 49. Chat Editing (V6.9)
 
-**Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation contains a timestamp or a shown number. Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
+**Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation the model writes contains a timestamp or a shown number (v1.8: the person's own operations may anchor on the source's clock, §49.5). Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
 
 ### 49.1 Operations
 
@@ -5833,7 +5833,7 @@ pub enum PlanOp {
     SetStyle { style: StyleId },
     SetItemEnabled { id: EventId, enabled: bool },
     RemoveItem { id: EventId },
-    AddItem { item: PlanItem },                                // the same catalog rules as any plan item
+    AddItem { item: PlanItem, at: Option<Anchor> },            // the same catalog rules as any plan item; v1.8: `at` (#[serde(default)]: None, the item's words), §49.5
     SetLabel { id: EventId, field: LabelField, text: Label },
     SetHook { text: Option<Label> },
     RestoreCut { key: CutKey },
@@ -5843,7 +5843,7 @@ pub enum PlanOp {
     AddSentences { range: SentenceRange, position: u32 },       // from the master transcript; shorts only
     MovePart { from: u32, to: u32 },
     SetMusic { on: bool, energy: Option<MusicEnergy> },
-    PlaceAsset { asset: AssetRef, words: WordRange, fit: BrollFit },   // v1.4: built in V6.8 for placing by hand (§48.5)
+    PlaceAsset { asset: AssetRef, at: Anchor, fit: BrollFit },         // v1.4: built in V6.8 for placing by hand (§48.5); v1.8: `at` is an Anchor, §49.5
     RemoveAsset { id: EventId },
     SetLayout { from_word: WordIdx, kind: LayoutKind },
     SetCaptionPosition { snap: CaptionSnap },
@@ -5887,7 +5887,28 @@ pub fn validate_ops(ops: &[PlanOp], ctx: &OpContext) -> Vec<OpVerdict>;  // each
 
 **Failure.** Chat offline or over quota never blocks review: the panel shows why, and every control still works.
 
-**Acceptance (V6.9).** `plan_ops.rs` (each op: apply, refuse, undo equals before; property: `validate` output for any op list contains no unspoken number), `chat_prompt_snapshot.rs`, `chat_route.rs`, `log_redaction.rs` (marker in a chat message), `privacy-network.spec.ts` (chat on and off), `chat-edit.spec.ts` with a fake provider, edit-to-preview budget held for non-part ops.
+**Acceptance (V6.9).** `plan_ops.rs` (each op: apply, refuse, undo equals before; property: `validate` output for any op list contains no unspoken number), `chat_prompt_snapshot.rs`, `chat_route.rs`, `log_redaction.rs` (marker in a chat message), `privacy-network.spec.ts` (chat on and off), `chat-edit.spec.ts` with a fake provider, edit-to-preview budget held for non-part ops. (v1.8) `validate_ops` refuses a `Source` anchor from chat (`TimeFromModel`), and `chat_prompt_snapshot.rs` shows `Anchor::Words` as the only anchor the model may write (§49.5).
+
+### 49.5 Anchors on time (v1.8; the founder's decision of 2026-11-30)
+
+**Why.** After launch, Offcut is planned to grow an "Edit videos" page: a full editor where the person places things where nothing is said (footage without speech, a beat, a still stretch). Everything below the plan already works in time (`ValidItem.span`, `Scene`, the renderer). Only the plan layer points at words. The op log is a new stored format in V6.8, so it is built from the start with an anchor that can also point at a time, and the later editor extends it instead of migrating it. **At launch nothing changes in what the model writes or what the person sees.**
+
+```rust
+// offcut-types/src/anchor.rs  [ONLY]   (V6.8)
+pub enum Anchor { Words(WordRange), Source(SourceSpan) }   // serde-tagged; at launch every interface and model writes Words
+```
+
+| Rule | Value |
+|---|---|
+| Clock | `Source` uses the long file's clock (§44.1), not `TimeMs` or `OutMs`. Like a word, it survives `MovePart`, `RemovePart` and cuts, and the `Assembly` alone converts it (`to_recording`). It must lie inside one part; otherwise the op is refused with `OutsideParts` |
+| Who may write it | Only an op with `origin: Person` or `QualityFix` (rules over measured signals). **Chat ops and every model plan still anchor on words only:** `validate_ops` refuses a `Source` anchor from `Chat` with `TimeFromModel`, and the chat schema offers `Words` only. §49's rule stands: no operation the model writes contains a timestamp |
+| Which kinds | A catalog flag `ItemSpec.time_ok`. In V6.8 it is on only for `Broll` and `PunchIn`, which show no spoken words or numbers. It is off for every number, list, quote, label and word-parameter kind, which stay tied to spoken words (INV-21). A later kind sets its own flag when it is built |
+| `PlanItem` | The stored plan format is unchanged: `anchors: WordRange` stays for model and rules plans. An op-added item carries its time in the op (`AddItem.at`, `PlaceAsset.at`) |
+| Ids | A `Source`-anchored item's id is `event_id_at(kind, span)`: FNV-1a 64 over a tag byte `0xFF`, the kind as `u8`, then `start` and `end` as little-endian `u32` milliseconds. §17.1's word layout is unchanged, so every stored id survives, and the tag byte keeps the two from colliding |
+| Validation | V-3 reads `Source`: non-empty, inside one part, at least `MIN_TIME_ANCHOR = 300 ms` (assumption). V-6's gaps and zones are read on the item's `span`, as now. V-7's `CutOverItem` treats a `Source` item as covering the words inside its span |
+| Interface at launch | None. The caption editor still places by word ("Add B-roll here"), and PS §8 principle 3 (no timeline) stands for launch. The post-launch editor page is what writes `Source` by hand |
+
+**Acceptance (V6.8).** `anchor.rs`: serde round trip of both arms. `plan_ops.rs`: `PlaceAsset` and `AddItem` with a `Source` anchor apply, refuse (`OutsideParts`, a kind without `time_ok`, below `MIN_TIME_ANCHOR`) and undo to equal; a `Source` anchor still points at the same frames after `MovePart` and after a cut. `event_id_at` never equals `event_id` on a corpus of both, and every stored word id is unchanged.
 
 ---
 

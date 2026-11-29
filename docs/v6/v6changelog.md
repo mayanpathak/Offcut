@@ -4912,3 +4912,16 @@ The self-test's planted tail clip is caught again after a correction.
 **Open.** Two parts of QT-1's page stay unanswered, the 14 joins by ear and the 11 blind pairs; both are asked again on QT6's round-2 page. Next: `Run QT-2`.
 
 ---
+
+## Entry 174 - 2026-11-30 - Spec v1.8: time anchors in the op log (V6.8, V6.9)
+
+**What happened.** The founder asked whether, after V6.11, a full "Edit videos" page (an AI editor in Cardboard's lane, with Tooscut-level manual control) would be small. Reading BP §8A.5–8A.11: V6.11 brings the AI half and most of the render and effects half. It does not bring a free, time-anchored timeline, because the plan layer points only at words (TS §40, §49; `tooscut-study.md`'s "Ours differs at the root"). The renderer already works in time (`ValidItem.span`). The op log (`EditState.plan_ops`) is a new stored format in V6.8, so letting it also anchor on time now avoids a migration later. **The founder's decision of 2026-11-30, verbatim:** "add it".
+- **TS §49.5 (new), "Anchors on time":** `Anchor { Words(WordRange), Source(SourceSpan) }` in `offcut-types/src/anchor.rs`, on the source's clock (§44.1), so it survives part moves and cuts. Only `Person` and `QualityFix` ops may write `Source`. Chat ops and model plans stay on words (`TimeFromModel`), so §49's rule that no operation the model writes contains a timestamp stands. `ItemSpec.time_ok` is on for `Broll` and `PunchIn` only; number, list, quote and label kinds stay on spoken words (INV-21). `event_id_at` hashes with a `0xFF` tag byte, so §17.1's stored word ids are unchanged. V-3/V-6/V-7 read a `Source` item's span. `MIN_TIME_ANCHOR = 300 ms` (assumption). There is no interface at launch.
+- **TS §49 model line, §49.1:** `PlaceAsset { at: Anchor }` (was `words: WordRange`), `AddItem { item, at: Option<Anchor> }`. **§48.5 and §48.6:** pointers to §49.5. **§49.4 acceptance:** the chat refusal and the words-only schema.
+- **BP §8A.8:** a build line and an exit box. **BP §8A.9:** a build note and an exit box.
+
+**Not changed:** V6.4's plan and prompts; `PlanItem`'s stored format; PS §8 principle 3 (no timeline at launch); PS; no code, test or protected proof.
+
+**Counts.** Docs only: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate below.
+
+---
