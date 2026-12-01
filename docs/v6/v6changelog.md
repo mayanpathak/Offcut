@@ -5033,3 +5033,40 @@ Language: English in every window.
 **Counts:** no code; Rust, Vitest and e2e as Entry 176.
 
 ---
+
+## Entry 178 - 2026-12-02 - QT3: the batch export stall was a GPU device per short (D-607)
+
+**Batch:** QT-2 (day). Pre-answers used: Q6 routine; Q7 scope (the founder answered the out-of-scope fix during the day, Q10: "quality tuning is about the resulting video; as long as users get their videos we are fine; don't overcomplicate; do what you deem fit, quickly"); Q11 "Real-browser runs + session test".
+
+**Reproduced** with QT-1's driver extended by a mode that runs N batches of all 8 kept shorts into the stub folder in one page (`~/v6.4-review/qt2-kit/zz-qt1.spec.ts`, `QT_BATCH_ALL`). us-f1N, the recorded answers replayed, $0.
+- Before: **4 of 5 batches stalled** (at shorts 3, 6, 8 and 5).
+- The fifth ended "4 exported, 4 failed" in 70 s.
+
+**Found** (temporary breadcrumbs at every await, from `runBatch` into the worker; all removed):
+- Neither of `runBatch`'s awaits is the cause. Inside `startExport`, `renderAndDeliver` sent `exportClip`, and the worker's `writeExport` never came back from its first `attach_canvas`. A successful attach takes 25-60 ms.
+- A batch opens each short in a new render session, and on the list page no preview canvas is attached. So each export's attach builds a `Renderer`: a new adapter and a new GPU device.
+- `closeSession` frees the session, but wgpu's web backend leaves a dropped device to the garbage collector. After 2 to 7 shorts in one page, the next `requestDevice` never answered.
+- The fast failures after a reload are `E_STORAGE_IO` / `NoModificationAllowedError` at `detect_scene`: files the hung worker still held.
+- QT-1's "the editor's Export works" was measured with a page reload between shorts, so one device per page.
+
+**What changed.**
+- `offcut-render/src/gpu.rs`: `impl Drop for Gpu`, browser build only, calls `device.destroy()` when the session that made the device is freed. The lost-device flag is the `Gpu`'s own, so nothing reads it after the drop. A native (headless) `Gpu` is dropped as before.
+- No frozen file, stored format or worker protocol changed. No timeout was added.
+
+**Proof** (a fake cannot reproduce a browser GPU leak; the founder's Q11):
+- Real runs on the fixed build: 11 batches of 8 (exp1 3, final 5, diagnostic 3), **0 stalls**. The final 5: 8, 8, 8, 7 + 1 failed, 8 exported. The after-reload export works every time (15 s). The editor's own Export of card 3: 15 s, saved.
+- New Vitest `shorts opened one after another never hold two sessions at once (the batch export)` (`open-short.test.ts`).
+
+**Pass line:** no stall in 5 of 5. 39 of 40 shorts exported in the final 5 (one short failed once, in 6 s, without a recorded cause). The 3 diagnostic batches after it with failure breadcrumbs exported 24 of 24. The batch's summary offers "Try again" for a failed short. Recorded under the founder's Q10.
+
+**Counts (the batch-end runs, also for Entries 175-177):**
+- Rust workspace 1,459 / 0 / 5 (Entry 175's 1,458 + QT2's test).
+- Vitest 1,164 (78 files, +1).
+- `pnpm e2e` 59.
+- Media on the keyed build: `export-creator` + `export-free` 32 passed.
+- Media-flags: `long-to-shorts` + `long-shorts-resume` 8 passed.
+- QT-2 spend: $0.295 (QT2); V6.4 ≈ $1.71 of F-9's $3.
+
+**Found, not fixed:** the one fast failure (1 of 88 shorts after the fix). Its cause was not captured: no console error and no breadcrumb on that path in that run.
+
+---

@@ -183,6 +183,28 @@ describe("openShort (D-585)", () => {
     expect(clipStore.useClipStore.getState().edit.style).toBe("bold");
   });
 
+  // V6.4 (QT3, D-607): "Export kept shorts" opens one short after another in one page. Each open
+  // closes the session before it opens the next, so one render session, and with it one GPU device
+  // (destroyed when the session is freed, `offcut-render/src/gpu.rs`), is alive at a time.
+  it("shorts opened one after another never hold two sessions at once (the batch export)", async () => {
+    useShortsStore.getState().setRows(SOURCE, [row(0, "ready"), row(1, "ready")]);
+    expect(await openShort(0)).toBe("opened");
+    expect(await openShort(1)).toBe("opened");
+    let live = 0;
+    let most = 0;
+    for (const call of m.calls) {
+      if (call === "render.openSession") {
+        live += 1;
+        most = Math.max(most, live);
+      } else if (call === "render.closeSession") {
+        live = Math.max(0, live - 1);
+      }
+    }
+    expect(m.calls.filter((c) => c === "render.openSession")).toHaveLength(2);
+    expect(most).toBe(1);
+    expect(m.calls.lastIndexOf("render.closeSession")).toBeLessThan(m.calls.lastIndexOf("render.openSession"));
+  });
+
   it("lvl48 is given back by takeLevel, as after a chain; without a stored one, none", async () => {
     await openShort(0);
     expect(m.adopted?.lvl48?.[0]).toBe(0.5);

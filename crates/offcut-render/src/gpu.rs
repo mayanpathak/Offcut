@@ -154,6 +154,19 @@ fn image_target(device: &wgpu::Device, width: u32, height: u32) -> Target {
     Target::Image { texture, readback }
 }
 
+/// V6.4 (QT3, D-607): in the browser, the device is destroyed when the
+/// session that made it is freed. wgpu's web backend leaves a dropped device
+/// to the garbage collector, and "Export kept shorts" opens a session (so a
+/// device) per short in one page: after 2 to 7, `requestDevice` for the next
+/// export's canvas never answered, and the batch stalled. A native `Gpu`
+/// (the tests' headless one) is dropped as before.
+#[cfg(target_arch = "wasm32")]
+impl Drop for Gpu {
+    fn drop(&mut self) {
+        self.device.destroy();
+    }
+}
+
 impl Gpu {
     pub async fn new(canvas: OffscreenCanvas, width: u32, height: u32) -> Result<Gpu, RenderError> {
         // A build without a graphics backend for its platform has no adapter.
