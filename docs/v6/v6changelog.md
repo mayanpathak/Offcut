@@ -5001,3 +5001,35 @@ The self-test's planted tail clip is caught again after a correction.
 **Found, not fixed:** the model plans `Gap` cuts whose keep is at or over the pause (most `CutKeep` drops). Harmless, but noise in the plan; a prompt line for V6.5.
 
 ---
+
+## Entry 177 - 2026-12-02 - QT1b: Groq's punctuation prompt measured, not shipped (D-605)
+
+**Batch:** QT-2 (day). Pre-answers used: Q2 "Ship if all 3 hold"; Q5 "Scratch script, the server's exact request".
+
+**How it was measured.** An out-of-tree script (`~/v6.4-review/qt2-kit/groq_d605.py`) sent `groq.rs`' exact request: `whisper-large-v3-turbo`, `verbose_json`, word timestamps, `language=en`, `temperature=0`, `audio.ogg`. It used the page's windows (90 s with 10 s overlap; Ogg Opus at 32 kbit/s, 16 kHz mono). Each window was sent once as today's request and once with `prompt` = "Hi, welcome back. In this video, we talk about what works, why it matters, and how to use it." The key was read from the environment and never printed.
+- Five passes, paced over about 1.5 h: hk-0v1 ×2, hk-Qcuo ×2, us-f1N ×1 with the prompt.
+- 99 windows, about 2.5 h of audio (the overlap included). 7 "busy" answers of a few seconds each, continued (AQ-3).
+- Cost $0 (free tier).
+
+**Measured** (sentence ends per 100 words from the segments' text; drift = aligned word differences against the stored transcript inside each window, 5 s off each edge):
+
+| Video | Stored | Today's request | With the prompt |
+|---|---|---|---|
+| hk-0v1 | 1.92 | 1.65 (drift 6.4%) | **5.01** (drift 10.3%) |
+| hk-Qcuo | 3.96 | 4.29 (5.1%) | 4.53 (11.3%; 5% fewer words) |
+| us-f1N | 5.83 | — | 5.40 (**2.3%**) |
+
+Language: English in every window.
+
+**The three conditions:**
+1. Ends at least half of us-f1N's rate (2.9): met.
+2. us-f1N's words within 1% of its stored transcript: **2.3%, not met**.
+3. Language unchanged: met.
+
+**Decision (Q2's rule): not shipped.** The server's Groq request and its field test are unchanged. TS is unchanged. D-604 stands alone. Plan D-605 carries the result.
+
+**A caution for later:** even today's request differs 5-6% from the stored hk transcripts (run-to-run variation plus the page's window merge and silent-word drop), so 1% is tight against that noise. The prompt's doubling of the hk drift says it changes the words as well as the punctuation (Whisper copies the prompt's clean style). Worth a proper A/B with a no-prompt us-f1N pass in V6.5 if punctuation matters again.
+
+**Counts:** no code; Rust, Vitest and e2e as Entry 176.
+
+---
