@@ -4925,3 +4925,34 @@ The self-test's planted tail clip is caught again after a correction.
 **Counts.** Docs only: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate below.
 
 ---
+
+## Entry 175 - 2026-12-02 - QT1: sentences split near the middle (D-604)
+
+**Batch:** QT-2 (day). Pre-answers used (`~/v6.4-review/qt2-kit/batch-answers.md`): Q1 "New ones only" (sentences are stored); Q2 D-605 "Ship if all 3 hold"; Q5 scratch script for Groq; Q8 (asked during the day) "Pass on fragments, keep replies".
+
+**What changed.** `split_long` (`offcut-text/src/sentences.rs`) now uses `split_point` (D-604). Neither piece is shorter than `SPLIT_MIN_WORDS = 8`. Among the allowed splits it takes the longest gap if that gap is at least `SPLIT_GAP = 250 ms`; otherwise after the word ending in `,` `;` or `:` nearest the middle; otherwise the middle. Ties go nearest the middle, then to the earlier split. Where a sentence ends (`.` `?` `!`, 700 ms) does not change. TS §17.2 carries the rule with a *Was* note.
+
+**Stop met at Do 1, answered.** Sentences are **stored** with the transcript (`normalize_transcript` runs at transcription; the `masterTranscripts` and `transcripts` stores hold them). The founder: new transcripts only. The stored format is unchanged, and saved transcripts keep their sentences. Plan D-604 gains an "As read (QT1)" note.
+
+**Measured** (the 12 videos' stored words through the product's `segment_sentences`, one-word sentences before → after): hk-0v1 1,466 → 0; hk-JV 541 → 65; hk-Qcuo 1,018 → 3; tar-3ZA5 102 → 1; tar-CPDU 140 → 2; tar-auBi 189 → 1; us-CZ5W 251 → 1; us-EF3 320 → 1; us-cc5C 201 → 1; us-f1N 46 → 9; us-gvgZ 42 → 5; us-v-U35 251 → 43.
+- **One-word pieces made by the split: 0 on all 12.** Every one left is a real sentence Groq ended with a full stop: "Yeah." 40, "Okay." 23, "Yes." 9, "Right." 7, and so on.
+- On the line's literal reading, 4 videos stay over 1%: hk-JV 12.3%, us-v-U35 10.3%, us-f1N 2.8%, us-gvgZ 2.0%. The founder chose to pass on fragments and keep the replies (Q8): a reply standing alone lets the Director avoid opening a short on it (P269a's stray "Yeah").
+- **Equality:** the product's sentences equal QT-1's `resegment.py` (updated to D-604, `qt2-kit/seg_d604.py`) on **all 12** videos (the line asked for 4).
+
+**Existing tests changed (F-16, `split_long`'s own only):**
+- `sentences.rs` inline `a_sentence_over_40_words_is_split_at_its_longest_gap`, the equal-gaps case. Before: `expected = vec![1; 50]` then `40`. After: `[22, 23, 22, 23]`.
+- `tests/sentences.rs` `forty_one_words_with_equal_gaps_split_after_the_first`, `[(0, 1), (1, 41)]`. After: `forty_one_words_with_equal_gaps_split_at_the_middle`, `[(0, 20), (20, 41)]`.
+- No golden moved.
+
+**New tests:** `touching_words_split_near_the_middle_never_into_single_words`, `a_comma_near_the_middle_is_where_a_long_sentence_splits` (250 ms beats a comma; 249 ms does not), `no_piece_of_a_split_is_shorter_than_8_words`.
+
+**D-605** (Groq's punctuation with a fixed `prompt`) is being measured on the free tier (5 passes, paced) and closes as **QT1b**.
+
+**Real calls:** none for D-604 ($0).
+
+**Counts:** Rust workspace 1,458 / 0 / 5 (+3); Vitest and `pnpm e2e` untouched (1,163; 59); batch-end runs in QT3's entry.
+- Flake, recorded: `no_media_routes::every_post_route_refuses_a_body_over_the_limit` failed once on a connection reset while sending an over-limit body. It passed on the re-run (3/3) and is not this change (Q6).
+
+**Found, not fixed:** "Dr." ends a sentence (us-f1N; an abbreviation read as a full stop). Rare; left for the transcript rules.
+
+---
