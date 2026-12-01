@@ -301,6 +301,22 @@ fn step_5_gap_density_from_the_previous_kept_gap_lead_and_trail_exempt() {
     );
 }
 
+/// V6.4 (QT2, QT-1's us-f1N first short): a `Gap` that removes less than
+/// `CUT_XFADE` never blocks the real pause beside it; it is kept only at
+/// least `min_join_gap` from every kept `Gap`.
+#[test]
+fn step_5_a_gap_under_the_crossfade_never_blocks_a_real_pause() {
+    // Pauses of 400 ms: gap:0 and gap:6 remove 30 ms each, gap:1 removes
+    // 200 ms, 785 ms after gap:0 (it was dropped `TooClose` behind it).
+    let t = transcript(1_000, 900, 500);
+    let cuts = vec![gap(0, 370), gap(1, 200), gap(6, 370)];
+    let (valid, dropped) = run(model(cuts), &t, 9_000).unwrap();
+    assert_eq!(reasons(&dropped), [DropReason::TooClose]);
+    assert_eq!(keys(&valid), ["gap:1", "gap:6"]);
+    assert_eq!(Some(valid.cuts()[0].removes), span(2_500, 2_700));
+    assert_eq!(Some(valid.cuts()[1].removes), span(7_085, 7_115));
+}
+
 #[test]
 fn a_density_drop_is_not_counted_in_the_share() {
     // Kept: 750 + 4 × 1,600 + 600 = 7,750 ms of the 8,000 allowed (40% of

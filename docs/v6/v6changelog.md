@@ -4956,3 +4956,48 @@ The self-test's planted tail clip is caught again after a correction.
 **Found, not fixed:** "Dr." ends a sentence (us-f1N; an abbreviation read as a full stop). Rare; left for the transcript rules.
 
 ---
+
+## Entry 176 - 2026-12-02 - QT2: a small pause cut no longer blocks a real one (D-606, as read)
+
+**Batch:** QT-2 (day). Pre-answers used: Q3 "Diagnose and fix the real cause"; Q4 $0.50 cap; Q9 (asked during the day) "Commit fix, close on real cause".
+
+**The premise did not hold.** D-606 said a short's `/plan` request carried the recogniser's times. It does not: with the cuts path on, `processPrepared` (`pipeline-steps.ts` step 11a') sends the heard times.
+- QT-1's captured requests open 12-17% of word gaps against 2.5-4% in the recogniser's.
+- On tar-CPDU, the requests match the audio itself: 0-2 quiet stretches of 250 ms or more per short, measured on the 16 kHz source with `quiet_db`'s rule.
+- So `heard_words` works; that video has almost no pauses.
+
+**The measured cause.** V-7 run natively on QT-1's recorded plans (an out-of-tree test). Step 5 (`gap_density`) read the cuts in order:
+- A `Gap` that removed 30 ms (a 430 ms pause kept at 400) became "previous" and dropped the real 190 ms cut 1.5 s later as `TooClose`.
+- The time map then refused the 30 ms one as `TooShort` (under `CUT_XFADE`, 60 ms).
+- us-f1N's first short exported with every pause kept.
+
+**What changed** (`offcut-plan/src/validate_cuts.rs`, `gap_density`):
+- A `Gap` that removes less than `CUT_XFADE` is read after the others. It is never "previous", and it is kept only at least `min_join_gap` from every `Gap` kept before it.
+- With no such small `Gap`, the step is exactly as before: same keeps, same drops, same order.
+- TS §40 (V-7's "As built") carries it with a *Was* note.
+- `producer_cuts` (rules) shares the step; rules cuts remove 600 ms or more, so they are unaffected.
+
+**New test:** `step_5_a_gap_under_the_crossfade_never_blocks_a_real_pause` (`tests/validate_cuts.rs`, not frozen), from us-f1N's case.
+
+**Existing tests changed:** none. A first try that dropped small gaps at step 2 moved frozen `timemap_build.rs::no_allowed_point_is_no_quiet_join`; it was withdrawn and the fix moved to step 5.
+
+**Measured** (12 videos, QT-1's driver, `/transcribe` answered from the stored masters, real `/shorts` and `/plan`; `~/v6.4-review/qt2/runs/qt2`, 80 shorts):
+
+| | QT-1 (before) | QT2 (after) |
+|---|---|---|
+| One-segment time map with ≥ 3 gap cuts | 13 of 78 | **9 of 80** |
+| us-f1N's shorts with no cut applied | 1 | 0 |
+| Median share removed | 1.7% | 1.6% |
+
+- All 9 come from sources whose audio barely pauses: tar-CPDU 4, tar-3ZA5 2, tar-auBi 1, us-CZ5W 1, us-EF3 1, each with 0-2 heard gaps of 250 ms or more (the others' median: 4).
+- On those, the model plans `keep: 200` at gaps of 0-240 ms, which remove nothing (`CutKeep`).
+- The founder closed QT2 on its real cause (Q9). The pass line's second part (the 17's median share) has no population left to read.
+- Getting the 9 to 0 needs the `/plan` prompt to change, and its snapshots are frozen; not in V6.4.
+
+**Real calls:** 12 `/shorts` + 80 `/plan` on the local server, December ledger 0 → 295,197 micro-USD (**$0.295**; cap $0.50). V6.4 ≈ $1.71 of F-9's $3.
+
+**Counts:** Rust `offcut-plan` all green (+1 test); workspace at the batch end (QT3's entry).
+
+**Found, not fixed:** the model plans `Gap` cuts whose keep is at or over the pause (most `CutKeep` drops). Harmless, but noise in the plan; a prompt line for V6.5.
+
+---

@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use offcut_types::{
-    Cut, CutKey, DropReason, Dropped, DurMs, EditPlan, EventKind, PlanSource, Span, TimeMs,
-    Transcript, WordIdx, WordRange,
+    CUT_XFADE, Cut, CutKey, DropReason, Dropped, DurMs, EditPlan, EventKind, PlanSource, Span,
+    TimeMs, Transcript, WordIdx, WordRange,
 };
 
 use crate::config::PlanConfig;
@@ -199,21 +199,51 @@ impl Clip<'_> {
     /// Step 5 over cuts sorted ascending: a `Gap` whose kept material since
     /// the previous kept `Gap` is under `min_join_gap` is dropped `TooClose`.
     /// `Lead` and `Trail` pass and are never "previous" (they make no join).
+    ///
+    /// V6.4 (QT2): a `Gap` that removes less than `CUT_XFADE` (the least the
+    /// time map places) is read after the others: it is never "previous", and
+    /// it is kept only at least `min_join_gap` from every `Gap` kept before
+    /// it. *Was:* read in order like the others, so a 30 ms removal made
+    /// step 5 drop the real 190 ms pause beside it, and was then dropped
+    /// itself by the time map (QT-1: us-f1N's first short exported with no
+    /// cut). With no such small `Gap`, nothing changes.
     fn gap_density(&self, cuts: Vec<ValidCut>, dropped: &mut Vec<Dropped>) -> Vec<ValidCut> {
         let min_join = self.cfg.min_join_gap.get();
+        let is_gap = |c: &ValidCut| matches!(c.cut, Cut::Gap { .. });
+        let small = |c: &ValidCut| is_gap(c) && span_len(c.removes) < u64::from(CUT_XFADE.get());
+        let mut keep = vec![true; cuts.len()];
+        let mut placed: Vec<Span> = Vec::new();
         let mut previous: Option<Span> = None;
-        let mut kept = Vec::with_capacity(cuts.len());
-        for c in cuts {
-            if matches!(c.cut, Cut::Gap { .. }) {
-                if let Some(prev) = previous
-                    && c.removes.start.get().saturating_sub(prev.end.get()) < min_join
-                {
-                    drop_cut(dropped, DropReason::TooClose);
-                    continue;
-                }
-                previous = Some(c.removes);
+        for (c, k) in cuts.iter().zip(keep.iter_mut()) {
+            if !is_gap(c) || small(c) {
+                continue;
             }
-            kept.push(c);
+            if let Some(prev) = previous
+                && c.removes.start.get().saturating_sub(prev.end.get()) < min_join
+            {
+                *k = false;
+                continue;
+            }
+            previous = Some(c.removes);
+            placed.push(c.removes);
+        }
+        for (c, k) in cuts.iter().zip(keep.iter_mut()) {
+            if !small(c) {
+                continue;
+            }
+            if placed.iter().any(|s| distance(*s, c.removes) < min_join) {
+                *k = false;
+            } else {
+                placed.push(c.removes);
+            }
+        }
+        let mut kept = Vec::with_capacity(cuts.len());
+        for (c, k) in cuts.into_iter().zip(keep) {
+            if k {
+                kept.push(c);
+            } else {
+                drop_cut(dropped, DropReason::TooClose);
+            }
         }
         kept
     }
