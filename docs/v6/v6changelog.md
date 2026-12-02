@@ -5359,3 +5359,23 @@ Language: English in every window.
 **Spend:** V6.4 ≈ $2.50 of F-9's $3. **Counts:** docs only (plan §2.2 F-17, §5, §20; this entry); Entry 180's counts stand (Rust 1,471/0/5, Vitest 1,164, e2e 59, media 32, media-flags 8). Gate ok. **Push 7** follows this commit.
 
 ---
+
+## Entry 187 - 2026-12-02 - Close a: the merge's `main` run, and pin-project-lite 0.2.19 (yanked 0.2.17)
+
+**Push 7 and the merge.**
+- Push 7 (`a73f9bd..1dda5ed`) started no pull-request run: GitHub created none in 20 minutes, while the PR's mergeability still read "unknown". The 5 commits were docs only, and the last green PR run was `a73f9bd`'s.
+- The founder merged PR #23: `main` is `5ab0cd6`.
+- **`main` run 46935593068 failed at `cargo deny`**: "detected yanked crate (try `cargo update -p pin-project-lite`)". `changes` passed; `e2e-media`, `deploy-api` and `deploy-web` were skipped, so **nothing deployed**, and production is still V6.3.
+- `pin-project-lite` 0.2.17 was yanked upstream after this morning's green run. No commit touched a dependency.
+
+**What changed:** `Cargo.lock` only. `cargo update -p pin-project-lite` moves it from 0.2.17 to 0.2.19 (a patch release). Nothing else in the lock moved, no crate was added and `Cargo.toml` is unchanged: not a new dependency (TS §41 / SAB 6), the same kind of fix as QT5b (Entry 181).
+
+**Tests:**
+- `cargo deny check`: advisories ok, bans ok, licenses ok, sources ok.
+- `cargo test -p offcut-api`: 362 passed, 0 failed.
+- `cargo check` of `offcut-wasm-render` and `offcut-wasm-core` for `wasm32-unknown-unknown`: ok.
+- Gate ok. The other counts are Entry 180's: the crate is a macro-only dependency of the async stack, and no code changed.
+
+**Next:** this commit goes to `main` through a new PR from `v6.4-build`, which the founder merges. Then come the `main` run, the live checks with F-17's flags, the tag at the founder's word, and the closing entry.
+
+---
