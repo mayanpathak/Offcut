@@ -1,6 +1,7 @@
 //! The user's choices for one clip. No field changes audio, duration or timing.
 //! V6.3 (v6.3 plan D-541): except `cut_restores` and `filler_cuts`, which
 //! choose which of the plan's cuts the time map applies.
+//! V6.4 (D-587): and `part_removals`, the parts of a short the map removes.
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
@@ -119,6 +120,15 @@ pub struct EditState {
     #[serde(default, skip_serializing_if = "is_off")]
     #[ts(optional, as = "Option<bool>")]
     pub filler_cuts: bool,
+    /// V6.4 (D-587, F-10; DECLARED CHANGE): the parts of a short the user
+    /// removed, by their index in the short's fixed assembly (play order).
+    /// Each becomes a forced removal through `timemap::build_with_removals`,
+    /// so no word index moves. Left out of the JSON while empty, so a V5 and
+    /// a V6.3 state serialize, hash and cache as they did; a record without
+    /// it reads as empty.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[ts(optional, as = "Option<BTreeSet<u32>>")]
+    pub part_removals: BTreeSet<u32>,
 }
 
 /// The serde skip of `filler_cuts`: `false` is not written.
@@ -140,6 +150,7 @@ impl Default for EditState {
             enhance: Enhance::v5(),
             cut_restores: BTreeSet::new(),
             filler_cuts: false,
+            part_removals: BTreeSet::new(),
         }
     }
 }
@@ -468,5 +479,38 @@ mod tests {
         let ts = EditState::decl(&ts_rs::Config::default());
         assert!(ts.contains("cut_restores?: Array<CutKey>"), "{ts}");
         assert!(ts.contains("filler_cuts?: boolean"), "{ts}");
+    }
+
+    // V6.4 (D-587): `part_removals`.
+
+    /// A V6.3 state with a restore and the filler switch, as V6.3 wrote it.
+    const V63_EDIT: &str = r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":0.0,"caption_position":1.0,"highlight_numbers":true,"cut_restores":["gap:12"],"filler_cuts":true}"#;
+
+    #[test]
+    fn a_v5_and_a_v6_3_edit_serialize_and_hash_unchanged() {
+        assert!(EditState::default().part_removals.is_empty());
+        assert_eq!(
+            serde_json::to_string(&EditState::default()).unwrap(),
+            V61_DEFAULT
+        );
+        let v63: EditState = serde_json::from_str(V63_EDIT).unwrap();
+        assert!(v63.part_removals.is_empty());
+        assert_eq!(serde_json::to_string(&v63).unwrap(), V63_EDIT);
+    }
+
+    #[test]
+    fn part_removals_round_trip_sorted_and_empty_is_left_out() {
+        let state = EditState {
+            part_removals: BTreeSet::from([2, 0]),
+            ..EditState::default()
+        };
+        let json = serde_json::to_string(&state).unwrap();
+        assert!(json.ends_with(r#","part_removals":[0,2]}"#), "{json}");
+        assert_eq!(serde_json::from_str::<EditState>(&json).unwrap(), state);
+        let empty = r#"{"word_edits":{},"event_overrides":{},"style":"clean","crop_offset":0.0,"caption_position":1.0,"highlight_numbers":true,"part_removals":[]}"#;
+        let read: EditState = serde_json::from_str(empty).unwrap();
+        assert_eq!(serde_json::to_string(&read).unwrap(), V61_DEFAULT);
+        let ts = EditState::decl(&ts_rs::Config::default());
+        assert!(ts.contains("part_removals?: Array<number>"), "{ts}");
     }
 }

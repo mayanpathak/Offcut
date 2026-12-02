@@ -20,6 +20,8 @@ import type { Part } from "../gen/domain";
 import { makeShort } from "../usecases/prepare-short";
 // V6.3 (F-10): the cuts path's hooks.
 import { restoreAllCuts, startWithoutCuts } from "../usecases/dev-faults";
+// V6.4 (DC-24, P267): the long job ends at transcribed.
+import { directorOff } from "../usecases/dev-faults";
 // V6.3 (P234): the short's id, made the one way the page makes one.
 import type { ClipId } from "../gen/domain";
 import { newClipId } from "../usecases/import-clip";
@@ -28,6 +30,10 @@ import type { CutKey } from "../gen/domain";
 import { restoreCut } from "../usecases/edit-cuts";
 // V6.3 (P238): the clip's map, for the specs that compare an export with it.
 import type { TimeMap } from "../gen/domain";
+// V6.4 (P245): the long path's sound on any file, for `opus-audio.spec.ts`.
+import type { DurMs, SourceSpan } from "../gen/domain";
+import { partSound, sourcePcm16 } from "../usecases/dev-faults";
+import { newSourceId } from "../usecases/import-source";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -89,6 +95,15 @@ export type DevHooks = {
   startWithoutCuts(): Promise<void>;
   /** V6.3 (F-10): every cut the map applied restored, as one review change (P238's case 3). */
   restoreAllCuts(): Promise<void>;
+  /** V6.4 (DC-24, P267): this tab's long jobs end at transcribed, as V6.1's, also across reloads (a session key). */
+  directorOff(): Promise<void>;
+  /**
+   * V6.4 (P268, D-585, A-8): each time a clip was ready (prepared in the
+   * background, opened, or edited), its id, plan, map and the SHA-256 of its
+   * program sound, in order, so `long-to-shorts.spec.ts` compares an opened
+   * short with the short as it was prepared, on the real workers.
+   */
+  readySnapshots(): ReadySnapshot[];
   /** V6.3 (D-516, P236): the cuts the clip's map applies now; `[]` off the cuts path. */
   appliedCuts(): NonNullable<ClipState["cuts"]>["applied"];
   /** V6.3 (D-516, P236): the cut `key` restored, as "Keep this" does: one review change. */
@@ -101,6 +116,10 @@ export type DevHooks = {
   programSamples(at: number[]): number[];
   /** V6.3 (P238): the clip's time map as the preview and the export use it; `null` before one is built. */
   timeMap(): TimeMap | null;
+  /** V6.4 (P245): `span` of `file` copied by `remux_range`, then `reads` (source clock) through `partAudio`: 48 kHz mono each. */
+  partSound(file: File, span: SourceSpan, handle: DurMs, reads: { fromMs: number; toMs: number }[]): ReturnType<typeof partSound>;
+  /** V6.4 (P245): `file`'s sound written as a source's `pcm16.f32` from `fromSeconds`, read back, with the level measured. */
+  sourcePcm16(file: File, fromSeconds: number): ReturnType<typeof sourcePcm16>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -148,7 +167,36 @@ declare global {
   }
 }
 
+/** One moment a clip was ready, for `readySnapshots` (P268). */
+export type ReadySnapshot = { clipId: string; plan: EditPlan | null; timeMap: TimeMap; prog48: string };
+
+const readyLog: ReadySnapshot[] = [];
+
+/** The hex SHA-256 of a program sound, copied first (the store's array may be handed to a worker after). */
+async function programHash(prog48: Float32Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new Float32Array(prog48));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Records the clip each time it becomes ready, or its map, plan or program changes while ready. */
+function recordReady(): void {
+  useClipStore.subscribe((state, before) => {
+    const { status, clipId, plan, timeMap, prog48 } = state;
+    if (status !== "ready" || clipId === undefined || timeMap === undefined || prog48 === null) {
+      return;
+    }
+    const same = before.status === "ready" && before.clipId === clipId && before.timeMap === timeMap && before.prog48 === prog48 && before.plan === plan;
+    if (same) {
+      return;
+    }
+    void programHash(prog48).then((hash) => {
+      readyLog.push({ clipId, plan: plan ?? null, timeMap, prog48: hash });
+    });
+  });
+}
+
 export function installDevHooks(): void {
+  recordReady();
   window.__offcutDev = {
     openWordField: (i) => {
       if (i < 0 || i >= (useClipStore.getState().transcript?.words.length ?? 0)) {
@@ -195,6 +243,8 @@ export function installDevHooks(): void {
     makeShort: (parts) => makeShort(parts, newClipId()),
     startWithoutCuts,
     restoreAllCuts,
+    directorOff,
+    readySnapshots: () => readyLog,
     appliedCuts: () => useClipStore.getState().cuts?.applied ?? [],
     restoreCut,
     startAsV5,
@@ -204,5 +254,7 @@ export function installDevHooks(): void {
       return prog48 === null ? [] : at.map((i) => prog48[i] ?? Number.NaN);
     },
     timeMap: () => useClipStore.getState().timeMap ?? null,
+    partSound: (file, span, handle, reads) => partSound(file, span, handle, reads, newClipId()),
+    sourcePcm16: (file, fromSeconds) => sourcePcm16(file, fromSeconds, newSourceId()),
   };
 }

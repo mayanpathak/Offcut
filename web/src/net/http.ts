@@ -30,6 +30,11 @@ export type HttpRequest = {
   rawBody?: { bytes: Uint8Array<ArrayBuffer>; contentType: "audio/ogg" };
   /** V6.1 (D-411, D-413): a window of a long source, sent as `X-Offcut-Window: <index>/<total>`. */
   window?: { index: number; total: number };
+  /**
+   * V6.4 (D-599): the client's SHA-256 of a long source's `sourceHashPrefix`
+   * (64 lower-case hex), sent as `X-Offcut-Source` with `POST /shorts`.
+   */
+  source?: string;
   /** How long one attempt may take. The default is `API_TIMEOUT_MS`. */
   attemptTimeoutMs?: number;
   /** `"cold-start"` keeps trying while the API may be waking; `"none"` makes one attempt. */
@@ -109,6 +114,8 @@ const API_ERROR_CODES: Record<ApiErrorCode, true> = {
   plan_catalog: true,
   plan_unavailable: true,
   plan_invalid: true,
+  // V6.4 (D-603): the month's long videos are used up.
+  shorts_quota: true,
   internal: true,
 };
 
@@ -208,6 +215,9 @@ export function createHttp(deps: HttpDeps): { request<T>(req: HttpRequest): Prom
     }
     if (req.window !== undefined) {
       headers["X-Offcut-Window"] = `${req.window.index}/${req.window.total}`;
+    }
+    if (req.source !== undefined) {
+      headers["X-Offcut-Source"] = req.source;
     }
     if (Object.keys(headers).length > 0) {
       init.headers = headers;

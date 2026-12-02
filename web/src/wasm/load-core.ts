@@ -45,7 +45,11 @@ import initCore, {
 } from "./pkg/core/offcut_core";
 // V6.3 (§12.2, P229): additive entries.
 import { assemble_cuts, concat_parts, remux_range, silence_profile, source_info } from "./pkg/core/offcut_core";
+// V6.4 (D-571, P254): a long source's `pcm16.f32` in 10 ms windows.
+import { silence_profile_16k } from "./pkg/core/offcut_core";
 import { rebase_transcript } from "./pkg/core/offcut_core";
+// V6.4 (D-562, P244): the routing entry with the Opus answer.
+import { route_probe_with } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -160,6 +164,8 @@ export type CoreApi = {
   newStreamResampler(from: Hz, to: Hz): CoreStreamResampler;
   /** V6.3 (D-545): the loudness of `out48` every 10 ms in dBFS (`SilenceProfile.rms_db_10ms`), in a buffer of its own. */
   silenceProfile(out48: Float32Array): Float32Array<ArrayBuffer>;
+  /** V6.4 (D-571, P254): `silenceProfile` of 16 kHz samples (160 a window); reads split at whole windows join up. */
+  silenceProfile16k(pcm16: Float32Array): Float32Array<ArrayBuffer>;
   /**
    * V6.3 (D-546): a short's audio from its parts, `sum(body)` samples, faded
    * over `xfade` at each join. Parts whose counts do not add up are thrown
@@ -189,6 +195,19 @@ export type CoreApi = {
    * `offcut-text` out of it.
    */
   rebaseTranscript(master: Transcript, assembly: Assembly): Transcript;
+  /**
+   * V6.4 (D-562, DC-23): `route_probe_with`: `routeProbe` with the browser's
+   * answer for an Opus track (D-567) and the build's acceptance of Opus
+   * (`FEATURES.opus_audio`). With `accept.opus` false it is `routeProbe`.
+   */
+  routeProbeWith(
+    probe: ProbeInfo,
+    detail: VideoDetail,
+    answers: { video: boolean; opus: boolean },
+    entry: Entry,
+    flags: RouteFlags,
+    accept: { opus: boolean },
+  ): Routed;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -329,12 +348,15 @@ const api: CoreApi = {
     route_probe(probe, detail, decodeSupported, entry, flags) as Routed,
   newStreamResampler: (from, to) => wrapResampler(new StreamResampler(from, to)),
   silenceProfile: (out48) => silence_profile(out48) as Float32Array<ArrayBuffer>,
+  silenceProfile16k: (pcm16) => silence_profile_16k(pcm16) as Float32Array<ArrayBuffer>,
   concatParts: (parts, xfade) => concat_parts([...parts], xfade) as Float32Array<ArrayBuffer>,
   assembleCuts: (voice48, voice, timeMap, speech) =>
     assemble_cuts(voice48, voice, timeMap, [...speech]) as { prog48: Float32Array<ArrayBuffer>; loudness: Lufs },
   remuxRange: (reader, span, handle, sink) => remux_range(reader, span, handle, sink) as PartCopy,
   sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
+  routeProbeWith: (probe, detail, answers, entry, flags, accept) =>
+    route_probe_with(probe, detail, answers.video, answers.opus, entry, flags, accept.opus) as Routed,
 };
 
 /**

@@ -326,7 +326,16 @@ cut_restores?: Array<CutKey>,
 /**
  * V6.3 (D-541): filler-word cuts switched on. Left out while `false`.
  */
-filler_cuts?: boolean, };
+filler_cuts?: boolean,
+/**
+ * V6.4 (D-587, F-10; DECLARED CHANGE): the parts of a short the user
+ * removed, by their index in the short's fixed assembly (play order).
+ * Each becomes a forced removal through `timemap::build_with_removals`,
+ * so no word index moves. Left out of the JSON while empty, so a V5 and
+ * a V6.3 state serialize, hash and cache as they did; a record without
+ * it reads as empty.
+ */
+part_removals?: Array<number>, };
 
 /**
  * One stretch of the program, in program order.
@@ -448,7 +457,7 @@ export type RouteReject = RejectReason | SourceReject;
 /**
  * The error codes the long path adds (TS §43.9), serialized as their `E_*` codes.
  */
-export type SourceErrorCode = "E_SOURCE_READ" | "E_SOURCE_AUDIO";
+export type SourceErrorCode = "E_SOURCE_READ" | "E_SOURCE_AUDIO" | "E_SHORTS_QUOTA" | "E_SOURCE_PART_COPY";
 
 /**
  * How an `Emphasis` marks its word in the caption (TS §47.3).
@@ -554,8 +563,88 @@ export type SourceMedia = { files: Array<PartFile>, };
  * decimal without leading zeros. Built only by `CutKey::of`; checked on
  * read; ordered as strings, so Rust's `BTreeSet` and the web's `a < b` sort
  * agree. Generated as `string`.
+ * V6.4 (D-587): also `part:<index>`, a short's removed part (`CutKey::part`).
  */
 export type CutKey = string;
+
+/**
+ * A short's place in the validated list. Generated as a plain `number`
+ * (no brand), so the brands' count stays as it is (D-569).
+ */
+export type ShortId = number;
+
+/**
+ * Sentences `start..end`: half-open and never empty. Reading refuses an
+ * empty or reversed range.
+ */
+export type SentenceRange = { start: SentenceIdx, end: SentenceIdx, };
+
+export type ShortStyle = "hook" | "story" | "listicle" | "explainer" | "quote" | "reaction" | "trivia";
+
+/**
+ * One part of a drafted short: whole sentences and what they do.
+ */
+export type PartDraft = { sentences: SentenceRange, role: PartRole, };
+
+/**
+ * A short as the model or the rules draft it; nothing reads one before `validate_shorts`.
+ */
+export type ShortDraft = { title: Label, style: ShortStyle, parts: Array<PartDraft>, why: Label, };
+
+/**
+ * The drafted shorts of one source. `source` is set by the server or the
+ * rules producer, never by the model, as for `EditPlan`.
+ */
+export type ShortsPlan = { format: number, source: PlanSource, shorts: Array<ShortDraft>, };
+
+/**
+ * A validated short (INV-25). `Serialize` only: Rust never reads one back
+ * (the shorts row stores it as data; D-569). Its fields are private, and
+ * `offcut-plan`'s `validate_shorts` is its one constructor.
+ */
+export type ShortSpec = { id: ShortId, title: Label, style: ShortStyle, why: Label, assembly: Assembly, ranges: Array<SentenceRange>, source: PlanSource, };
+
+/**
+ * Why `validate_shorts` (or `shorts_from_rules`) dropped a drafted short.
+ * Ordered (V6.4 P266) so that `director_result` counts drops in a map.
+ */
+export type DropShortReason = "outside_transcript" | "empty" | "too_short" | "too_long" | "too_many_parts" | "overlap" | "shared_too_much" | "duplicate" | "too_few_words" | "over_limit" | "assembly";
+
+/**
+ * A dropped short: its index in the plan as drafted, and why.
+ */
+export type DroppedShort = { index: number, reason: DropShortReason, };
+
+/**
+ * One sentence of the master transcript, with how it was said (D-572).
+ */
+export type ShortsSentence = {
+/**
+ * Its words' text as transcribed, joined with single spaces.
+ */
+text: string,
+/**
+ * Its first word's start, in source time.
+ */
+start: SourceMs,
+/**
+ * Its last word's end, in source time.
+ */
+end: SourceMs,
+/**
+ * Its mean level against the source's sentences, in standard deviations, to 2 decimals.
+ */
+energy_z: number,
+/**
+ * The silence since the previous sentence's last word (0 for the first).
+ */
+pause_before: DurMs, };
+
+/**
+ * The body of `POST /shorts`: one long source's sentences, in order; a
+ * sentence's index is its place in `sentences`.
+ */
+export type ShortsRequest = { duration: DurMs, sentences: Array<ShortsSentence>, want: number, };
 
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
@@ -666,4 +755,23 @@ export const SOURCE_REJECT_REASONS = [
 export const SOURCE_ERROR_CODES = [
   "E_SOURCE_READ",
   "E_SOURCE_AUDIO",
+  "E_SHORTS_QUOTA",
+  "E_SOURCE_PART_COPY",
 ] as const;
+
+export const SHORTS_LIMITS = {
+  MIN_SHORTS_PER_SOURCE: 3,
+  MAX_SHORTS_PER_SOURCE: 10,
+  MIN_SHORT_DURATION: 15000 as DurMs,
+  MAX_DIRECTOR_PARTS: 4,
+  MIN_WORDS_PER_SHORT: 25,
+  SHORT_SHARE_MAX_PERMILLE: 200,
+  SHORT_WORDS_JACCARD_MAX_PERMILLE: 600,
+  PART_LEAD: 120 as DurMs,
+  PART_TAIL: 200 as DurMs,
+  FREE_LONG_VIDEOS_PER_MONTH: 1,
+  SHORTS_BODY_LIMIT: 262144 as Bytes,
+  POSTER_WIDTH: 360 as Px,
+} as const;
+
+export const SHORTS_FORMAT = 1;

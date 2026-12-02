@@ -60,3 +60,23 @@ export function clear(): Promise<void> {
     await db.clear(PLAN_STORES.plans);
   });
 }
+
+/** V6.4 (D-581): one clip's plan, gone; another clip's stay. */
+export function remove(clipId: ClipId): Promise<void> {
+  return guarded(async () => {
+    const db = await openPlansDb();
+    await db.delete(PLAN_STORES.plans, clipId);
+  });
+}
+
+/** V6.4 (D-581): every plan but those of `keep`, gone: the sweep that keeps a source's shorts. */
+export function keepOnly(keep: readonly ClipId[]): Promise<void> {
+  return guarded(async () => {
+    const db = await openPlansDb();
+    for (const key of await db.getAllKeys(PLAN_STORES.plans)) {
+      if (!keep.includes(key)) {
+        await db.delete(PLAN_STORES.plans, key);
+      }
+    }
+  });
+}

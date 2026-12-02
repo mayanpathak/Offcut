@@ -1,18 +1,25 @@
 // The gate before a long video's work (v6.1implementation §10.2): one reason
 // at a time, in order: signed out (Sign in), the cloud being checked or off,
 // too little room on the disk, then the line on what is sent and Start. Only
-// one primary button is shown at a time.
+// one primary button is shown at a time. V6.4 (D-591, D-595, F-12 A): with
+// `director` on, the month's long video above Start; with none left, V6's
+// offers and "Pick shorts without AI" in its place.
 
 import { messages } from "../../copy/messages";
+import { shortsCopy } from "../../copy/shorts";
 import { useSourceStore } from "../../state/source-store";
 import { startSource } from "../../usecases/import-source";
 import { AlertTriangle } from "../icons";
+import { AllowanceOffers, AllowanceText } from "./AllowanceLine";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
 
 export function SourceGate({ onSignIn }: { onSignIn: () => void }) {
   const gate = useSourceStore((state) => state.gate);
+  const replaces = useSourceStore((state) => state.replaces);
+  const allowance = useSourceStore((state) => state.allowance);
+  const noneLeft = allowance?.kind === "none";
   const copy = messages.long.gate;
   const reason = gate?.reason ?? "checking";
   return (
@@ -48,15 +55,24 @@ export function SourceGate({ onSignIn }: { onSignIn: () => void }) {
       {reason === "ready" ? (
         <>
           <p className={styles.cardText}>{copy.sends}</p>
+          {/* V6.4 (D-581, F-11): Start replaces the shorts on this device; it says so first. */}
+          {replaces === null ? null : (
+            <p className={styles.cardText} data-testid="source-replaces">
+              {shortsCopy.replace(replaces.count, replaces.since)}
+            </p>
+          )}
+          <AllowanceText line={allowance} />
+          {noneLeft ? <AllowanceOffers /> : null}
           <div className={styles.cardActions}>
+            {/* F-12 A: with none left the work goes on with the rules' pick, which uses no grant. */}
             <Button
-              variant="primary"
+              variant={noneLeft ? "secondary" : "primary"}
               onClick={() => {
                 void startSource();
               }}
-              data-testid="source-start"
+              data-testid={noneLeft ? "source-pick-rules" : "source-start"}
             >
-              {copy.start}
+              {noneLeft ? shortsCopy.gate.rules : copy.start}
             </Button>
           </div>
         </>

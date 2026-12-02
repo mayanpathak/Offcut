@@ -22,6 +22,9 @@ import type {
 // V6.3 (D-547, P234): a short's facts in its clip record.
 import type { Assembly, PartFile } from "../gen/domain";
 
+// V6.4 (D-582, P256): a short of the list, in the `shorts` store.
+import type { ShortId, ShortSpec } from "../gen/domain";
+
 export const DB_NAME = "offcut";
 export const DB_VERSION = 1;
 
@@ -80,7 +83,8 @@ export type ClipRecord = {
 export type ShortRecord = {
   sourceKey: string;
   /** V6.3: the source clip, whose transcript is the master a restart reads (P234; V6.4's sources store replaces it). */
-  sourceClip: ClipId;
+  // V6.4 (D-583, the founder's N2 Q3): absent on a short of a long source, whose master is the source's.
+  sourceClip?: ClipId;
   sourceInfo: SourceInfo;
   assembly: Assembly;
   partFiles: PartFile[];
@@ -142,7 +146,8 @@ export const SOURCE_STORES = {
 export type SourceId = string & { readonly __unit: "SourceId" };
 
 /** Where a source's work stands; `transcribed` is V6.1's end (D-417). */
-export type SourceStage = "extracting_audio" | "transcribing" | "transcribed";
+// V6.4 (D-582, DECLARED CHANGE, additive): the Director's three, each written when its stage ends.
+export type SourceStage = "extracting_audio" | "transcribing" | "transcribed" | "directed" | "parts_copied" | "shorts_ready";
 
 /** No file name and no path: the source is known by its id, its size and its hash prefix. */
 export type SourceRecord = {
@@ -160,6 +165,12 @@ export type SourceRecord = {
   levelP95: number | null;
   windowsDone: number;
   windowsTotal: number;
+  /**
+   * V6.4 (D-600; the founder's B5 Q3): the job was started at the gate with `director` on, or by
+   * "Make shorts from it": after `transcribed` it directs, also after a reload. Absent on a V6.1-era
+   * source, which waits for the button. Optional, so records stay at `schemaVersion` 1.
+   */
+  direct?: true;
 };
 
 /** One cloud window's words, relative to the window, not yet merged (D-406). */
@@ -208,4 +219,43 @@ export type PlanRecord = {
 /** Structure version 3: every store of version 2, and `plans`, keyed by the clip. */
 export interface OffcutPlansDb extends OffcutSourcesDb {
   plans: { key: ClipId; value: Versioned<PlanRecord> };
+}
+
+// --- V6.4: the Director's shorts (v6.4implementation §11.2, D-582) -------------
+
+/**
+ * Structure version 4 adds the `shorts` store. Only `shorts-repo.ts` opens it,
+ * and only where shorts exist or `director` is on, so a build with the flag off
+ * never upgrades anyone's database (D-582). The clip path still opens version
+ * 1, the long path 2 and the plan path 3.
+ */
+export const SHORTS_STRUCTURE_VERSION = 4;
+
+/** The store of structure version 4. Kept apart from the stores of 1, 2 and 3. */
+export const SHORT_STORES = { shorts: "shorts" } as const;
+
+/** Where a short of the list stands (§11.1): chosen, its parts copied, being prepared, ready, or failed. */
+export type ShortRowState = "queued" | "copied" | "preparing" | "ready" | "failed";
+
+/**
+ * One short of a source's list (§6), under `[sourceId, shortId]`. `clipId` is
+ * the clip it opens as; `kept` and `deleted` are the person's marks on its card.
+ */
+export type ShortRow = {
+  sourceId: SourceId;
+  shortId: ShortId;
+  spec: ShortSpec;
+  clipId: ClipId;
+  state: ShortRowState;
+  kept: boolean;
+  deleted: boolean;
+  /** The poster's OPFS path, once the short is prepared. */
+  posterPath?: string;
+  /** Why the short failed: an `E_*` code. */
+  failure?: string;
+};
+
+/** Structure version 4: every store of version 3, and `shorts`, keyed by the source and the short. */
+export interface OffcutShortsDb extends OffcutPlansDb {
+  shorts: { key: [SourceId, ShortId]; value: Versioned<ShortRow> };
 }

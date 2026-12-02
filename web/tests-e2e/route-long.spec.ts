@@ -16,6 +16,7 @@ import { installFakeApi } from "./helpers/fake-api";
 import { axe, dropClip, dropFile, ensureModelCached, genFixture, NO_GPU, patient, routeAssets } from "./helpers/fixtures";
 import {
   capture,
+  directorOff,
   firstSentence,
   LONG_12MIN_WORDS,
   openLong,
@@ -29,6 +30,7 @@ const LONG = genFixture("long_12min.mp4");
 /** From the drop to the transcript: about 40 s on D1, the audio step most of it; a runner is slower. */
 const TRANSCRIBED_TIMEOUT_MS = patient(300_000);
 const copy = messages.long;
+test.beforeEach(({ page }) => directorOff(page)); // DC-24 (P267): with director on, the job ends at transcribed, as V6.1's.
 
 const gate = (page: Page) => page.getByTestId("source-gate");
 const problem = (page: Page) => page.getByTestId("source-problem");

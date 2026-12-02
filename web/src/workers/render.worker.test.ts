@@ -24,7 +24,12 @@ import type {
   WordIdx,
 } from "../gen/domain";
 import type { AssemblyCheck, BuiltTimeMap, ClipCheck } from "./protocol";
+// V6.4 (P254): the Director's entries.
+import type { ShortsPlan, ShortsRequest } from "../gen/domain";
+import type { ShortsCheck } from "./protocol";
 import { readTestFile } from "./worker-test-files";
+// V6.4 (P258): the master's events.
+import type { DetectedEvent } from "../gen/domain";
 
 type Answer = { ok?: boolean; result?: unknown; failure?: { code: string; detail?: string } };
 type Posted = { type: string; jobId?: number } & Answer;
@@ -328,5 +333,100 @@ describe("openSession (§12.2)", () => {
     expect(worker.open()).toBeUndefined();
     // The file it had opened was given back.
     expect(closed).toEqual(["clips/s1/parts/1.mp4"]);
+  });
+});
+
+// --- V6.4 (D-602, P254): the Director's entries ------------------------------------------
+
+/**
+ * `n` sentences of eight 400 ms words, 500 ms apart, 5 s a sentence; each
+ * opens with a capital and ends with a full stop; and its profile.
+ */
+function talk(n: number): { transcript: Transcript; silence: Float32Array; duration: DurMs } {
+  const words: Word[] = [];
+  const sentences: Sentence[] = [];
+  for (let s = 0; s < n; s++) {
+    const first = words.length;
+    for (let w = 0; w < 8; w++) {
+      const at = s * 5_000 + w * 500;
+      const text = w === 0 ? `Open${s}x` : w === 7 ? `end${s}x.` : `word${s}x${w}`;
+      words.push({ text, start_ms: at as TimeMs, end_ms: (at + 400) as TimeMs, confidence: 1 as Confidence });
+    }
+    sentences.push({
+      words: { start: first as WordIdx, end: (first + 8) as WordIdx },
+      start_ms: (s * 5_000) as TimeMs,
+      end_ms: (s * 5_000 + 3_900) as TimeMs,
+    });
+  }
+  const transcript: Transcript = { words, sentences, numbers: [], model_version: "test" };
+  return { transcript, silence: silence(transcript, n * 5_000), duration: ms(n * 5_000) };
+}
+
+describe("the Director's entries (P254)", () => {
+  it("shortsRequestOf: one sentence each, its words, times and pause, energy from the profile", async () => {
+    const t = transcript();
+    const request = await ok<ShortsRequest>("shortsRequestOf", { master: t, silence: silence(t, 12_000) });
+    expect(request.duration).toBe(12_000);
+    expect(request.want).toBe(8);
+    expect(request.sentences.map((s) => s.text)).toEqual(["We start here.", "Then this.", "Done."]);
+    expect(request.sentences.map((s) => [s.start, s.end, s.pause_before])).toEqual([
+      [500, 1_900, 0],
+      [4_300, 5_700, 2_400],
+      [8_000, 8_400, 2_300],
+    ]);
+    // Z-scores over the source's sentences, to 2 decimals: they sum to about 0.
+    const z = request.sentences.map((s) => s.energy_z);
+    // (f32 values, so to within f32's precision.)
+    expect(z.every((v) => Number.isFinite(v) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-4)).toBe(true);
+    expect(Math.abs(z.reduce((a, b) => a + b, 0))).toBeLessThan(0.02);
+  });
+
+  it("shortsFromRules gives the list without AI, and validateShorts keeps all of it", async () => {
+    const { transcript: t, silence: profile, duration } = talk(60);
+    const input = { transcript: t, events: [], duration, silence: profile };
+    const plan = await ok<ShortsPlan>("shortsFromRules", input);
+    expect(plan.source).toEqual({ kind: "rules" });
+    expect(plan.shorts.length).toBeGreaterThan(0);
+    const checked = await ok<ShortsCheck>("validateShorts", { ...input, plan });
+    expect("shorts" in checked && checked.shorts.length).toBe(plan.shorts.length);
+    expect("dropped" in checked && checked.dropped).toEqual([]);
+  });
+
+  it("validateShorts tops an empty model plan up from the rules, and refuses another format by name", async () => {
+    const { transcript: t, silence: profile, duration } = talk(60);
+    const input = { transcript: t, events: [], duration, silence: profile };
+    const empty: ShortsPlan = { format: 1, source: { kind: "model", provider: "deepseek", model: "m" }, shorts: [] };
+    const topped = await ok<ShortsCheck>("validateShorts", { ...input, plan: empty });
+    const kept = "shorts" in topped ? topped.shorts : [];
+    expect(kept.length).toBeGreaterThanOrEqual(3);
+    expect(kept.every((s) => s.source.kind === "rules")).toBe(true);
+    const refused = await ok<ShortsCheck>("validateShorts", { ...input, plan: { ...empty, format: 99 } });
+    expect(refused).toEqual({ refused: "Format" });
+  });
+});
+
+describe("sourceEvents (P258, the founder's B5 Q2)", () => {
+  it("is the detector with a neutral prosody, and leaves an open clip's detection as it was", async () => {
+    files.set("clips/c1/source", source);
+    expect((await call("openSession", { clipId: "c1" as ClipId, clipInfo: await clipInfo() })).ok).toBe(true);
+    const own = transcript();
+    const clipEvents = await ok<DetectedEvent[]>("detect", {
+      transcript: own,
+      prosody: { per_word: own.words.map(() => ({ energy_z: 1.5, pitch_z: -0.5 })) },
+    });
+    const { worker } = await import("./render.worker");
+    const before = worker.open()?.detection;
+    expect(before?.events).toEqual(clipEvents);
+
+    const { transcript: master } = talk(20);
+    const events = await ok<DetectedEvent[]>("sourceEvents", { transcript: master });
+    // The clip's own detection is untouched: the same object, its transcript the clip's.
+    expect(worker.open()?.detection).toBe(before);
+    expect(worker.open()?.detection?.transcript).toBe(own);
+
+    // And the events are `detect`'s with every z-score 0, once no session is open.
+    expect((await call("closeSession", {})).ok).toBe(true);
+    const neutral = { per_word: master.words.map(() => ({ energy_z: 0, pitch_z: 0 })) };
+    expect(await ok<DetectedEvent[]>("detect", { transcript: master, prosody: neutral })).toEqual(events);
   });
 });

@@ -1273,3 +1273,52 @@ describe("the export's voice and export_done's V6.2 fields", () => {
     setPlanKept(undefined);
   });
 });
+
+// V6.4 (D-590, DECLARED CHANGE, P265): a batch's `deliver` takes the anchor's
+// place, for a miss and for a hit; the export is done only once it resolved.
+// Without it, today's download, as every case above.
+describe("the deliver option (D-590)", () => {
+  it("a miss hands the finished file to `deliver` in the anchor's place, and is done after it", async () => {
+    const given: number[] = [];
+    let release = (): void => undefined;
+    const deliver = (file: File) =>
+      new Promise<void>((resolve) => {
+        given.push(file.size);
+        release = resolve;
+      });
+    m.calls.length = 0;
+    const run = startExport(CLIP, { deliver });
+    await until(() => given.length === 1);
+    expect(store().status).not.toBe("done");
+    release();
+    await run;
+    expect(given).toEqual([FILE_BYTES]);
+    expect(has("deliver")).toBe(false);
+    expect(anchors).toEqual([]);
+    expect(store().status).toBe("done");
+  });
+
+  it("a hit hands the stored file to `deliver` too", async () => {
+    await exportNow();
+    anchors.length = 0;
+    const given: number[] = [];
+    m.calls.length = 0;
+    await startExport(CLIP, { deliver: (file) => Promise.resolve(void given.push(file.size)) });
+    expect(has("render.exportClip")).toBe(false);
+    expect(given).toEqual([FILE_BYTES]);
+    expect(anchors).toEqual([]);
+  });
+});
+
+describe("export_done's from_short (P266, D-589, D-592)", () => {
+  it("a short of the shorts page says so, on a miss and on a hit; any other export has no such key", async () => {
+    m.events.length = 0;
+    await startExport(CLIP, { fromShort: true });
+    expect(named("export_done")[0]?.props?.from_short).toBe(true);
+    m.events.length = 0;
+    await startExport(CLIP, { fromShort: true });
+    expect(named("export_done")[0]?.props).toMatchObject({ from_cache: true, from_short: true });
+    await exportNow();
+    expect(named("export_done")[0]?.props).not.toHaveProperty("from_short");
+  });
+});

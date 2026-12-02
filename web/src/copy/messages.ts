@@ -482,6 +482,11 @@ export const messages = {
       local_data_cleared: "Local data cleared",
       asr_cloud: "Cloud transcription result",
       plan_result: "AI edit plan result",
+      // V6.4 (D-592): the Director's events.
+      long_source_accepted: "Long video accepted",
+      source_stage_timing: "Shorts step timing",
+      director_result: "Shorts list result",
+      short_action: "Action on a short",
     } satisfies Record<EventName, string>,
   },
 
@@ -617,7 +622,8 @@ export const messages = {
     REJECT_CONTAINER: {
       title: "Offcut cannot open this kind of file",
       body: "Offcut takes MP4 and MOV files with H.264 video and AAC audio.",
-      action: "Save or export the clip as an MP4, then drop it again.",
+      // V6.4 (F-4 A, D-568): one static line of advice, the same on both builds.
+      action: "Save or export the clip as an MP4, then drop it again. Save or export it as MP4 with H.264 video.",
     },
     REJECT_CORRUPT: {
       title: "This file looks damaged",
@@ -637,7 +643,8 @@ export const messages = {
     REJECT_VIDEO_CODEC: {
       title: "This video format is not supported",
       body: "Offcut reads H.264 video, and this file uses another format.",
-      action: "Export the clip as H.264, then drop it again.",
+      // V6.4 (F-4 A, D-568): one static line of advice, the same on both builds.
+      action: "Export the clip as H.264, then drop it again. Save or export it as MP4 with H.264 video.",
     },
     REJECT_NO_AUDIO: {
       title: "This video has no sound",

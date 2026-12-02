@@ -39,6 +39,8 @@ pub enum ApiErrorCode {
     PlanUnavailable,
     /// The model's answer did not read as a plan after one retry (502).
     PlanInvalid,
+    /// V6.4 (D-603, TS §45.3): the month's long videos are used up (429).
+    ShortsQuota,
     Internal,
 }
 
@@ -47,7 +49,7 @@ mod tests {
     use super::*;
 
     /// v1implementation §7.6, in its order; V6.2 adds the four plan codes before `internal`.
-    const CODES: [&str; 18] = [
+    const CODES: [&str; 19] = [
         "bad_request",
         "unauthorized",
         "forbidden",
@@ -65,6 +67,7 @@ mod tests {
         "plan_catalog",
         "plan_unavailable",
         "plan_invalid",
+        "shorts_quota",
         "internal",
     ];
 
@@ -89,12 +92,13 @@ mod tests {
             ApiErrorCode::PlanCatalog => 14,
             ApiErrorCode::PlanUnavailable => 15,
             ApiErrorCode::PlanInvalid => 16,
-            ApiErrorCode::Internal => 17,
+            ApiErrorCode::ShortsQuota => 17,
+            ApiErrorCode::Internal => 18,
         }
     }
 
     #[test]
-    fn api_error_code_has_18_snake_case_members() {
+    fn api_error_code_has_19_snake_case_members() {
         for (i, code) in CODES.iter().enumerate() {
             let json = format!("\"{code}\"");
             let parsed: ApiErrorCode = serde_json::from_str(&json).unwrap();

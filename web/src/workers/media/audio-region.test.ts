@@ -13,6 +13,8 @@ import {
   SourceAudioError,
   writeWholePcm16,
 } from "./audio-region";
+// V6.4 (P245): the Opus cases' names.
+import { AAC_PREROLL_MS, OPUS_PREROLL_MS } from "./audio-region";
 
 const FRAMES = 1024;
 
@@ -293,5 +295,127 @@ describe("regionOf (P233)", () => {
       { mono: ramp(0, 44), atUs: 1_000, rate: 44_100 },
     ];
     expect(() => regionOf(chunks, 0, 2, 48_000)).toThrow(SourceAudioError);
+  });
+});
+
+// V6.4 (v6.4implementation D-563, D-565, P245): Opus through the same decode,
+// configured as TE-33 chose (no description) and placed from its first
+// sample's time: ffmpeg's edit list puts packet 0 at −6,500 µs (312 samples).
+describe("Opus (V6.4)", () => {
+  const OPUS_FRAMES = 960;
+  const OPUS_RATE = 48_000;
+  const PRE_SKIP = 312;
+
+  /** `packets` Opus packets of 20 ms, packet i presented at (960 i − 312) / 48 kHz. */
+  function opusDemuxer(packets: number): RegionDemuxer {
+    const time = (i: number) => ((i * OPUS_FRAMES - PRE_SKIP) * 1e6) / OPUS_RATE;
+    return {
+      audioSampleCount: () => packets,
+      audioSampleTimeUs: (i) => (i >= 0 && i < packets ? time(i) : undefined),
+      // The demuxer gives no description for Opus (P242, TE-33).
+      audioDescription: () => undefined,
+      readAudioSample: (i) => ({ data: new Uint8Array(new Uint32Array([i]).buffer), ptsUs: time(i), durationUs: 20_000 }),
+    };
+  }
+
+  /** A decoder that trims nothing: packet i is 960 frames of `wave` from source sample 960 i − 312; `configs` records each configure. */
+  function opusDecoding(configs: AudioDecoderConfig[], decoded: number[] = []): DecodingDeps {
+    return {
+      decoder(output) {
+        let closed = false;
+        return {
+          configure: (config) => {
+            configs.push(config);
+          },
+          decode(chunk) {
+            const i = new Uint32Array(chunk.data.slice().buffer)[0] ?? 0;
+            decoded.push(i);
+            output({
+              sampleRate: OPUS_RATE,
+              numberOfFrames: OPUS_FRAMES,
+              numberOfChannels: 2,
+              copyTo(dest) {
+                for (let k = 0; k < OPUS_FRAMES; k += 1) {
+                  dest[k] = wave(i * OPUS_FRAMES - PRE_SKIP + k);
+                }
+              },
+              close: () => undefined,
+            });
+          },
+          flush: () => Promise.resolve(),
+          close: () => {
+            closed = true;
+          },
+          decodeQueueSize: 0,
+          get state() {
+            return closed ? "closed" : "configured";
+          },
+        };
+      },
+    };
+  }
+
+  function opusInfo(durationMs: number): SourceInfo {
+    return { ...info(durationMs, OPUS_RATE), audio_codec_string: "opus" };
+  }
+
+  it("the AAC pre-roll covers Opus's 80 ms (D-565)", () => {
+    expect(OPUS_PREROLL_MS).toBe(80);
+    expect(AAC_PREROLL_MS).toBeGreaterThanOrEqual(OPUS_PREROLL_MS);
+  });
+
+  it("configures the decoder as TE-33 chose: opus at 48 kHz with the track's channels and no description; AAC keeps its own", async () => {
+    const opus: AudioDecoderConfig[] = [];
+    await decodeAudioRegion(opusDemuxer(100), opusInfo(2_000), 0, 1_000, () => undefined, never, opusDecoding(opus));
+    expect(opus).toEqual([{ codec: "opus", sampleRate: 48_000, numberOfChannels: 2 }]);
+    expect(opus[0] !== undefined && "description" in opus[0]).toBe(false);
+
+    const aac: AudioDecoderConfig[] = [];
+    const recording: DecodingDeps = {
+      decoder(output, error) {
+        const inner = decoding(() => 16_000).decoder(output, error);
+        return { ...inner, configure: (config) => aac.push(config) };
+      },
+    };
+    await decodeAudioRegion(demuxer(20, 16_000), info(1_000, 16_000), 0, 1_000, () => undefined, never, recording);
+    expect(aac).toEqual([{ codec: "mp4a.40.2", sampleRate: 16_000, numberOfChannels: 2, description: new Uint8Array([0x11, 0x90]) }]);
+  });
+
+  it("a region from 30 s starts the pre-roll early and is placed sample-exact from the packets' times", async () => {
+    const decoded: number[] = [];
+    const chunks: { mono: Float32Array; atUs: number; rate: number }[] = [];
+    await decodeAudioRegion(
+      opusDemuxer(1_600),
+      opusInfo(32_000),
+      30_000,
+      31_000,
+      (mono, atUs, rate) => chunks.push({ mono: mono.slice(), atUs, rate }),
+      never,
+      opusDecoding([], decoded),
+    );
+    // The first packet decoded is presented at or before 30 s less the pre-roll, and the one before it is not needed.
+    const first = decoded[0] ?? -1;
+    expect(((first * OPUS_FRAMES - PRE_SKIP) * 1e6) / OPUS_RATE).toBeLessThanOrEqual((30_000 - AAC_PREROLL_MS) * 1000);
+    expect((((first + 1) * OPUS_FRAMES - PRE_SKIP) * 1e6) / OPUS_RATE).toBeGreaterThan((30_000 - AAC_PREROLL_MS) * 1000);
+    const region = regionOf(chunks, 30_000, 31_000, OPUS_RATE);
+    expect(region.mono.length).toBe(48_000);
+    for (const n of [0, 1, 959, 960, 12_345, 47_999]) {
+      expect(region.mono[n]).toBe(Math.fround(wave(30 * OPUS_RATE + n)));
+    }
+  });
+
+  it("pcm16 drops the 312 samples before time 0 and keeps round(duration × 16) samples", async () => {
+    const file = memoryFile();
+    const durationMs = 5_000;
+    await writeWholePcm16(file, opusDemuxer(260), opusInfo(durationMs), 0, () => undefined, () => undefined, never, {
+      decoding: opusDecoding([]),
+      resampler: fakeResampler(),
+    });
+    const pcm = file.samples();
+    expect(pcm.length).toBe(Math.round(durationMs * 16));
+    // The fake keeps every third 48 kHz sample: pcm16 sample m is source sample 3m.
+    for (const m of [0, 1, 1_000, 79_999]) {
+      expect(pcm[m]).toBe(Math.fround(wave(3 * m)));
+    }
   });
 });

@@ -43,6 +43,8 @@ import { usePreviewStore } from "../state/preview-store";
 import { useUiStore } from "../state/ui-store";
 import { type Cancelled, pool, WorkerCallError, whenFree } from "../workers/pool";
 import type { AppFailure, AppliedCut } from "../workers/protocol";
+// V6.4 (D-587, P264): a short's removed parts, as `buildTimeMap` takes them.
+import { removedPartsOf } from "../state/short-parts";
 import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 
@@ -120,7 +122,14 @@ export function cutsDiffer(a: EditState, b: EditState): boolean {
   const left = a.cut_restores ?? [];
   const right = b.cut_restores ?? [];
   const sameRestores = left.length === right.length && left.every((key, i) => key === right[i]);
-  return !sameRestores || (a.filler_cuts === true) !== (b.filler_cuts === true);
+  return !sameRestores || (a.filler_cuts === true) !== (b.filler_cuts === true) || !sameParts(a, b);
+}
+
+/** V6.4 (D-587): whether two edits remove the same parts of a short. */
+function sameParts(a: EditState, b: EditState): boolean {
+  const left = a.part_removals ?? [];
+  const right = b.part_removals ?? [];
+  return left.length === right.length && left.every((n, i) => n === right[i]);
 }
 
 /**
@@ -150,6 +159,7 @@ async function mapFor(
         silence: cuts.silence,
         restores: edit.cut_restores ?? [],
         fillers: edit.filler_cuts === true,
+        ...removedPartsOf(edit, cuts.assembly),
       }),
     ),
   );

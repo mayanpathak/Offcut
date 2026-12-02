@@ -12,6 +12,7 @@ import type { FakeApiOptions } from "./helpers/fake-api";
 import { axe, dropFile, genFixture, NO_GPU, patient } from "./helpers/fixtures";
 import {
   capture,
+  directorOff,
   keptWindows,
   LONG_12MIN_WORDS,
   openLong,
@@ -24,6 +25,7 @@ import {
 const LONG = genFixture("long_12min.mp4");
 const TRANSCRIBED_TIMEOUT_MS = patient(300_000);
 const copy = messages.long;
+test.beforeEach(({ page }) => directorOff(page)); // DC-24 (P267): with director on, the job ends at transcribed, as V6.1's.
 
 /** The `X-Offcut-Window` index of every `/transcribe` request the context sends, in order. */
 function windowsSent(context: BrowserContext): number[] {

@@ -57,6 +57,8 @@ export const paths = {
   sourcesRoot: (): string => "sources",
   sourceDir: (id: string): string => `sources/${id}`,
   sourcePcm16: (id: string): string => `sources/${id}/pcm16.f32`,
+  // V6.4 (D-586, TS §43.4, the founder's N2 Q6): a short's poster, beside its source's files.
+  sourceThumb: (id: string, shortId: number): string => `sources/${id}/thumbs/${String(shortId)}.jpg`,
 };
 
 function isNamed(error: unknown, name: string): boolean {
@@ -237,6 +239,14 @@ export async function freeBytes(): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+/** V6.4 (D-586, P261): a short's poster, as the render worker encoded it (JPEG). */
+export function writePoster(path: string, jpeg: Blob): Promise<void> {
+  return guarded(async () => {
+    const handle = await fileHandle(path, { create: true });
+    await write(handle, false, (writable) => writable.write(jpeg));
+  });
 }
 
 /** Raw little-endian 32-bit floats, 48 kHz mono. */

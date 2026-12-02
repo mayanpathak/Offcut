@@ -67,11 +67,13 @@ fn a_gap_of_exactly_700_ms_ends_a_sentence_and_699_ms_does_not() {
     assert_eq!(ranges(&segment_sentences(&at_699)), [(0, 2)]);
 }
 
+/// V6.4 (D-604, F-16): equal gaps under 250 ms split at the middle. *Was:*
+/// `forty_one_words_with_equal_gaps_split_after_the_first`, `[(0, 1), (1, 41)]`.
 #[test]
-fn forty_one_words_with_equal_gaps_split_after_the_first() {
+fn forty_one_words_with_equal_gaps_split_at_the_middle() {
     assert_eq!(
         ranges(&segment_sentences(&spaced(41, 0, 100))),
-        [(0, 1), (1, 41)]
+        [(0, 20), (20, 41)]
     );
 }
 

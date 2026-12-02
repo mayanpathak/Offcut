@@ -78,6 +78,15 @@ pub trait PlanProvider: Send + Sync {
     /// One call: the model's answer, or why there is none.
     async fn complete(&self, request: ProviderRequest)
     -> Result<ProviderOutput, PlanProviderError>;
+    /// V6.4 (D-579, P253a): one call of the Director (`POST /shorts`), which the
+    /// provider may make otherwise (DeepSeek: a longer timeout and token limit).
+    /// By default, `complete`.
+    async fn complete_shorts(
+        &self,
+        request: ProviderRequest,
+    ) -> Result<ProviderOutput, PlanProviderError> {
+        self.complete(request).await
+    }
 }
 
 /// The provider when `PLAN_ENABLED=false`: the route refuses, and nothing is

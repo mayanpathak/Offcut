@@ -36,6 +36,9 @@ fixtures/.gen/
 corpus/.clips/
 corpus/.results/
 
+# The labelled long set: the founder's videos, transcripts and marked moments (v6.4implementation D-596); never committed.
+corpus/long/
+
 # Long local fixtures, D1 only (v6.1implementation D-430); never committed.
 fixtures/.gen-local/
 

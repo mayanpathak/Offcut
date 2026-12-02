@@ -24,6 +24,28 @@ export function setCutsOff(cutsOff: boolean): void {
   useCutsOffStore.setState({ cutsOff });
 }
 
+/**
+ * V6.4 (DC-24, P267): the long job ends at `transcribed` as V6.1's did, for
+ * `route-long.spec.ts` and `long-resume.spec.ts` on the flags build. The
+ * development hook `directorOff` writes it in the tab's session, so it
+ * survives the reloads those specs make mid-job (A-12: a store in memory
+ * would be lost). Read only where `DEV_HOOKS` holds; no person can reach it.
+ */
+export const DIRECTOR_OFF_KEY = "offcut.dev.directorOff";
+
+export function setDirectorOff(): void {
+  sessionStorage.setItem(DIRECTOR_OFF_KEY, "1");
+}
+
+/** Whether `directorOff` was called in this tab; storage that cannot be read is "no". */
+export function directorOffInSession(): boolean {
+  try {
+    return sessionStorage.getItem(DIRECTOR_OFF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function setPlanSwitch(switchOn: boolean): void {
   usePlanStore.setState({ switchOn });
 }

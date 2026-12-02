@@ -22,6 +22,9 @@ import type {
   VerifyRequest,
 } from "../gen/api";
 import type { ErrorCode } from "../gen/domain";
+// V6.4 (D-579, D-580): the Director's route.
+import type { ShortsAllowanceRequest, ShortsAllowanceResponse, ShortsResponse } from "../gen/api";
+import type { ShortsRequest } from "../gen/domain";
 import { http, type HttpRequest, type HttpResult } from "./http";
 
 /** Inside the 30 s the server honours a rotated token: a later retry would read as reuse (D-297). */
@@ -219,6 +222,35 @@ export function requestPlan(body: PlanRequest, signal: AbortSignal): Promise<Htt
     attemptTimeoutMs: PLAN_CLIENT_TIMEOUT_MS,
     signal,
   });
+}
+
+/**
+ * V6.4 (D-579 as answered in B4, option A): how long the whole Director
+ * request may take: the route's 105 s deadline and a little more, under
+ * Vercel's 120 s for a proxied request.
+ */
+export const SHORTS_CLIENT_TIMEOUT_MS = 110_000;
+
+/**
+ * V6.4 (D-579): `POST /shorts`, a long source's sentences, the model's
+ * shorts back (not yet validated). One attempt, as `requestPlan`; `source`
+ * is the client's hash of the source's prefix (D-599). A 401 refreshes once.
+ */
+export function requestShorts(body: ShortsRequest, source: string, signal: AbortSignal): Promise<HttpResult<ShortsResponse>> {
+  return authed<ShortsResponse>({
+    method: "POST",
+    path: "/shorts",
+    body,
+    source,
+    retry: "none",
+    attemptTimeoutMs: SHORTS_CLIENT_TIMEOUT_MS,
+    signal,
+  });
+}
+
+/** V6.4 (D-580): `POST /shorts/allowance`: what is left this month and whether this source is counted. No AI. */
+export function shortsAllowance(req: ShortsAllowanceRequest, signal: AbortSignal): Promise<HttpResult<ShortsAllowanceResponse>> {
+  return authed<ShortsAllowanceResponse>({ method: "POST", path: "/shorts/allowance", body: req, retry: "none", signal });
 }
 
 /** `POST /auth/logout`. It answers 204 for any cookie. */

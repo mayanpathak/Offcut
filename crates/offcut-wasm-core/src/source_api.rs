@@ -359,6 +359,37 @@ pub fn route_probe(
     )))
 }
 
+/// V6.4 (D-562, DC-23; additive): `route_probe_with`, with the browser's
+/// answers for the video and for an Opus track (D-567), and the build's
+/// acceptance of Opus (`FEATURES.opus_audio`).
+#[wasm_bindgen]
+pub fn route_probe_with(
+    probe: JsValue,
+    detail: JsValue,
+    video_supported: bool,
+    opus_supported: bool,
+    entry: JsValue,
+    flags: JsValue,
+    accept_opus: bool,
+) -> Result<JsValue, JsValue> {
+    let bad = |_| crate::failure(offcut_types::ErrorCode::Internal, "Argument");
+    let probe: ProbeInfo = serde_wasm_bindgen::from_value(probe).map_err(bad)?;
+    let detail: VideoDetail = serde_wasm_bindgen::from_value(detail).map_err(bad)?;
+    let entry: Entry = serde_wasm_bindgen::from_value(entry).map_err(bad)?;
+    let flags: RouteFlags = serde_wasm_bindgen::from_value(flags).map_err(bad)?;
+    to_js(&routed(offcut_mp4::route::route_probe_with(
+        &probe,
+        &detail,
+        offcut_mp4::route::DecodeAnswers {
+            video: video_supported,
+            opus: opus_supported,
+        },
+        entry,
+        flags,
+        offcut_mp4::route::AudioAccept { opus: accept_opus },
+    )))
+}
+
 /// `StreamResampler` for JavaScript (D-401): `push` a decoded chunk, get what
 /// it completes; `finish` with the total input count once every chunk is in.
 #[wasm_bindgen(js_name = StreamResampler)]

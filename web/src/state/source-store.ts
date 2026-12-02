@@ -16,6 +16,14 @@ export type PauseReason = "unavailable" | "busy" | "signed_out" | "offline" | "w
 /** Why a dropped file waits before any work (§10.2); `ready` is the last line, on what is sent, with Start. */
 export type GateReason = "signed_out" | "checking" | "unavailable" | "storage_low" | "ready";
 
+/**
+ * V6.4 (D-591, D-595, F-12 A): the gate's line on the month's long video:
+ * how many are left (Free), this video already counted, none left (then
+ * "Upgrade" or "Pick shorts without AI"), or the AI switch off. Absent on
+ * Creator, before the allowance is read, and when it cannot be.
+ */
+export type AllowanceLine = { kind: "free"; left: number } | { kind: "counted" } | { kind: "none" } | { kind: "switch_off" };
+
 /** Where a stage stands; `done` and `total` in the stage's own unit (ms of sound, windows). */
 export type SourceProgress = { stage: "audio" | "transcribe"; done: number; total: number; startedAt: number };
 
@@ -34,6 +42,10 @@ export type SourceState = {
   resumable: { sourceId: SourceId; stage: "extracting_audio" | "transcribing" } | null;
   /** "This is a different file" was the last answer to a drop while awaiting the file. */
   differentFile: boolean;
+  /** V6.4 (D-581): the shorts a new video's Start replaces, said at the gate: how many, and the day their source was made. */
+  replaces: { count: number; since: number } | null;
+  /** V6.4 (D-591): the gate's line on the month's long video, at the gate and above "Make shorts from it". */
+  allowance: AllowanceLine | null;
   send(event: SourceEvent): void;
   patch(change: Partial<Omit<SourceState, "status" | "send" | "patch" | "clear">>): void;
   /** Back to `idle` with nothing held, through the machine's `reset` where it allows one. */
@@ -51,6 +63,8 @@ const EMPTY = {
   transcript: null,
   resumable: null,
   differentFile: false,
+  replaces: null,
+  allowance: null,
 } as const;
 
 export const useSourceStore = create<SourceState>()((set, get) => ({

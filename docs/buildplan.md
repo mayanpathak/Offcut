@@ -855,9 +855,9 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 | Create or change | Purpose |
 |---|---|
 | `offcut-plan`: `shorts.rs`, `shorts_prompt.rs`, `shorts_rules.rs` | Validator S-1 to S-10, prompt, offline list |
-| `offcut-api-types/src/ai.rs`; `server/src/plan/shorts.rs`; grants in `quota.rs` | `POST /shorts` |
+| `offcut-api-types/src/ai.rs`; `server/src/plan/shorts.rs`; grants in `quota.rs` | `POST /shorts`. **As built (V6.4):** the types in `offcut-types/src/shorts.rs` and `offcut-api-types/src/shorts.rs`, the request built by `offcut-plan/src/shorts_request.rs`; the route in `server/src/plan/shorts_route.rs`, the grants in `shorts_quota.rs`, `POST /shorts/allowance` beside it (TS §45.2-§45.3) |
 | `usecases/request-shorts.ts`; `run-source-pipeline.ts` complete, with `copying_parts` (v1.4, TS §44.8); `prepare-short.ts` complete; `open-short.ts`; `export-shorts.ts` | The flow |
-| Server: `SHORTS_BODY_LIMIT = 160 kB` on `/shorts` (DC-15) | 45-minute requests |
+| Server: `SHORTS_BODY_LIMIT = 256 kB` on `/shorts` (DC-15; was 160 kB, raised by AQ-4 2026-11-26) | 45-minute requests |
 | `state/shorts-store.ts`; `persistence/shorts-repo.ts` | The list |
 | `ui/pages/ShortsPage.tsx`, `ui/components/ShortCard.tsx`; a parts list in `CutsSection`; "Back to all shorts" | The UI. The editor itself is unchanged |
 | `analytics`: the events of TS §45.9 | E-13 |
@@ -869,12 +869,13 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Exit.**
 
-- [ ] `shorts.rs`, `shorts_prompt_snapshot.rs`, `shorts_rules.rs`, `shorts_route.rs`, `ai_quota.rs`, `log_redaction.rs` (shorts).
-- [ ] `run-source-pipeline.test.ts`: each failure kind ends with a usable list.
-- [ ] `long-to-shorts.spec.ts` with a fake provider: 5 exported shorts, 11 checks each. API down: the rules list.
-- [ ] A worst-case 45-minute request fits in 160 kB; `no_media_routes.rs` passes with DC-15's exception and nothing else changed.
-- [ ] TE-19 at or above its line, or the founder has decided. Tagged `v6.4`.
-- [ ] `long_video`, `assembly`, `director` flags on in production only after the alpha reading.
+- [x] `shorts.rs`, `shorts_prompt_snapshot.rs`, `shorts_rules.rs`, `shorts_route.rs`, `ai_quota.rs`, `log_redaction.rs` (shorts). (V6.4 P271: green, with `part_edges.rs`.)
+- [x] `run-source-pipeline.test.ts`: each failure kind ends with a usable list. **As written (V6.4):** `run-source-pipeline.test.ts` holds the stages (the Director's plan refused, the events failing, no short possible, the profile unreadable, each ending in a list or a Continue; copying's file and room cases; preparing's queue), and `direct-source.test.ts` each of `request-shorts`' outcomes (the model, the rules for each fallback reason, an invalid plan), each ending with at least one row queued.
+- [x] `long-to-shorts.spec.ts` with a fake provider: 5 exported shorts, 11 checks each. API down: the rules list. **As built (V6.4 P268):** six shorts over distinct passages of `long_12min.mp4`, two kept (one stitched) exported by the batch with all 11 checks each; `/shorts` down gives the rules list. *(Was: 5 exported: a 16-sentence loop cannot give five 25-word shorts with no sentence shared; the founder's B7 Q16.)*
+- [x] A worst-case 45-minute request fits in 256 kB (was 160 kB; AQ-4, 2026-11-26); `no_media_routes.rs` passes with DC-15's exception and nothing else changed.
+- [x] TE-19 at or above its line, or the founder has decided. (V6.4 P270b, 2026-11-28: passed on the founder's overall verdict after CP 5's blind ratings; the ≥ 60% line was not counted; thinking stays off.)
+- [ ] Tagged `v6.4` (after the quality drills and the founder's merge).
+- [ ] `long_video`, `director` (with `cuts`, which it requires) flags on in production only after the alpha reading and open item 35 (AQ-2); `opus_audio` in the release that changes `REJECT_AUDIO_CODEC`'s words (AQ-1). *(Was: `long_video`, `assembly`, `director`: no `assembly` flag was built.)*
 
 ---
 
@@ -911,11 +912,11 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Goal.** Every shot looks graded and every camera matches, without the person touching a control, and a good picture is left alone. The blur that later layouts and cards need is built once, here. What an engine on the computer can do that a server tool like Submagic does not.
 
-**Demo.** A dim, warm webcam shot comes out with the face lit and neutral whites. A two-camera podcast's angles match in colour. A shot that was already good shows no change, and the Enhance panel says "Your picture already looks right". Switch "Colour & light" off: the original returns at once. A `Full` layout test frame shows the landscape shot over a blurred copy of itself.
+**Demo.** A dim, warm webcam shot comes out with the face lit and neutral whites. A two-camera podcast's angles match in colour. A shot that was already good shows no change, and the Enhance panel says "Your picture already looks right". Switch "Colour & light" off: the original returns at once. A `Full` layout test frame shows the landscape shot over a blurred copy of itself. **(v1.7)** Every short opens with a blur-zoom into its first frame over 300–500 ms, landing as the hook appears; switch "Motion" off and the first frame is the source's own.
 
 **Depends on.** V6.5 (shots, faces, colour statistics from the fine pass).
 
-**Build (TS §47.4, DC-8, DC-18).** `offcut-render/src/blur.rs` and its use in `composite.rs`'s second path; `offcut-types/src/grade.rs`; `offcut-vision/src/grade.rs` (`shot_grades`, camera matching, face light, vignette); the fine pass's colour statistics; `Video.grade` and the graded variant of the video pass; `Enhance.picture` and the panel's "Colour & light" row; the flag `picture`.
+**Build (TS §47.4, DC-8, DC-18).** `offcut-render/src/blur.rs` and its use in `composite.rs`'s second path; `offcut-types/src/grade.rs`; `offcut-vision/src/grade.rs` (`shot_grades`, camera matching, face light, vignette); the fine pass's colour statistics; `Video.grade` and the graded variant of the video pass; `Enhance.picture` and the panel's "Colour & light" row; the flag `picture`. **(v1.7)** The opening reveal: a blur-zoom into the first frame over `REVEAL_MS` (300–500 ms), on the blur and `composite.rs`'s second path, under the Enhance panel's "Motion" switch (TS §47.4).
 
 **Experiment.** TE-29: the founder's side-by-side panel on 20 shots; the frame budget on D1. If it fails: narrower bounds, then camera matching only, then ask.
 
@@ -923,6 +924,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 - [ ] `grade.rs` (each step's bound; an already-good shot gives `None`; a grade changes only at a shot boundary), `blur.rs`, goldens with a grade and with the blur; `golden_frames.rs` and `composite.rs`: every `grade: None` list and every simple list unchanged.
 - [ ] `enhance.rs`: Colour & light off equals no grade. TE-29 recorded. Tagged `v6.6a`.
+- [ ] **(v1.7, the founder's decision of 2026-11-28) The opening reveal (TS §47.4):** goldens at 0, 200 and 400 ms of a short's start; every frame from `REVEAL_MS` on equals the list without the reveal, byte for byte; the map, the program sound and the duration unchanged; Motion off draws none. `REVEAL_MS` (300–500 ms) chosen by the founder on finished shorts at TE-29's panel.
 
 #### 8A.6b V6.6b - Graphics (M1.12, M1.13, M1.14)
 
@@ -931,12 +933,12 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 | Part | Build | Exit, besides goldens per kind and style |
 |---|---|---|
 | **A** Core visuals | `ListBuilder`, `NumberMoment`, `QuoteCard`, `Versus`; V-9 density rule; (v1.5) the glass treatment over V6.6a's blur | V-5 cases for each number-bearing kind |
-| **C** Kinetic captions (v1.5: before B, as the benchmark weighs captions above cards) | `CaptionMotion` rows, per-glyph animation; **(v1.5, TS §47.3)** four OFL display fonts (TE-28), six presets with our own names, word pages of one word and one to three words. v1.4's caption families: the lockup is built in V6.2; the mixed-font pair beside the head is a cost check by name | `frame_at` within budget at the heaviest preset on D1; TE-28 recorded |
+| **C** Kinetic captions (v1.5: before B, as the benchmark weighs captions above cards) | `CaptionMotion` rows, per-glyph animation; **(v1.5, TS §47.3)** four OFL display fonts (TE-28), six presets with our own names, word pages of one word and one to three words. v1.4's caption families: the lockup is built in V6.2; the mixed-font pair beside the head is a cost check by name. **(v1.7, the founder's decision of 2026-11-28, TS §47.3)** Big emoji that stay: the emoji images re-derived at 512 px, `EmojiPlace::Big` at about 4.5 × the cap height clear of the face (the default for model emoji), on screen for the whole sentence (1.5–4 s) with a pop in, an idle motion and a fade out | `frame_at` within budget at the heaviest preset on D1; TE-28 recorded; (v1.7) big-emoji goldens (entry, hold, exit); the size and hold chosen by the founder on finished shorts |
 | **E** Furniture | `ProgressBar`, `EndCard` with a `Hold` segment | End-card export duration equals the map's |
 | **B** More cards | `DefinitionCard`, `StepTracker`, `Timeline`, `Checklist` | Same as A |
 | **D** Shapes | `Video.mask` in the renderer's second path; `ShapeFrame`; shape `Transition` at topic shifts | **`composite.rs`: a simple list takes the old path, byte for byte (DC-8)**; render budget held |
 
-**Demo.** Switch between the six new presets live; a one-word-at-a-time preset; "three reasons" builds item by item; "from 800 ms to 120 ms" becomes two bars; a quote on glass; the speaker framed in a circle; a shape wipe between two topics; a progress bar and an end card.
+**Demo.** Switch between the six new presets live; a one-word-at-a-time preset; (v1.7) a big emoji beside the speaker that stays for its whole sentence; "three reasons" builds item by item; "from 800 ms to 120 ms" becomes two bars; a quote on glass; the speaker framed in a circle; a shape wipe between two topics; a progress bar and an end card.
 
 **Depends on.** V6.2 for the catalog; V6.3 for `EndCard`'s map; V6.6a for the blur and the second path. Parts A, C and E may ship before B and D.
 
@@ -968,7 +970,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Depends on.** V6.6b part D (masks), V6.6a (the blur), V6.5 (regions, and the second render path, v1.5).
 
-**Build (TS §48).** `VideoSlot`, `Scene::asset_at`, `VideoSources`; `composite.rs` runs up to `RUNS_PER_FRAME`; decoder limit of three; `offcut-types/src/assets.rs`, `AssetRef`, `AssetOrigin`; `persistence/assets-repo.ts`; `usecases/add-asset.ts`, `remove-asset.ts`; `ui/components/AssetBox.tsx`; `Broll` (with `BrollSource`), `JoinTransition`, `Layout` kinds; `Part.handle`; `AssetLine` and `stock` in plan requests; `keep_audio` in `MixInput`; "What leaves" rows for labels and stock search. **v1.4:** `plan_ops` with `PlaceAsset` and `RemoveAsset`, `effective_plan`, `validate_ops` (TS §49.2, the rest in V6.9); "Add B-roll here" in the caption editor; the part picker; `server/src/broll/` (`StockProvider`, `PixabayProvider`, the hashed 24 h cache, `POST /broll/search`); `net/stock-fetch.ts`, `usecases/resolve-stock.ts`, the search panel; `cdn.pixabay.com` in `allowlist-hosts.ts`, CSP and `check-hosts.mjs`; the flag `stock_broll` and the settings switch; `PIXABAY_API_KEY` in Render before the deploy that reads it; one Terms of Service line on the rights to added clips. **(v1.5, TS §47.6, §48.3):** `ZoomIn` and `ZoomOut`; motion on B-roll; `offcut-scene/src/quality.rs` and the fixes in `prepare-short.ts` as `PlanOp::AddItem` with `origin: QualityFix`; `quality_corpus.rs` in CI.
+**Build (TS §48).** `VideoSlot`, `Scene::asset_at`, `VideoSources`; `composite.rs` runs up to `RUNS_PER_FRAME`; decoder limit of three; `offcut-types/src/assets.rs`, `AssetRef`, `AssetOrigin`; `persistence/assets-repo.ts`; `usecases/add-asset.ts`, `remove-asset.ts`; `ui/components/AssetBox.tsx`; `Broll` (with `BrollSource`), `JoinTransition`, `Layout` kinds; `Part.handle`; `AssetLine` and `stock` in plan requests; `keep_audio` in `MixInput`; "What leaves" rows for labels and stock search. **v1.4:** `plan_ops` with `PlaceAsset` and `RemoveAsset`, `effective_plan`, `validate_ops` (TS §49.2, the rest in V6.9); "Add B-roll here" in the caption editor; the part picker; `server/src/broll/` (`StockProvider`, `PixabayProvider`, the hashed 24 h cache, `POST /broll/search`); `net/stock-fetch.ts`, `usecases/resolve-stock.ts`, the search panel; `cdn.pixabay.com` in `allowlist-hosts.ts`, CSP and `check-hosts.mjs`; the flag `stock_broll` and the settings switch; `PIXABAY_API_KEY` in Render before the deploy that reads it; one Terms of Service line on the rights to added clips. **(v1.5, TS §47.6, §48.3):** `ZoomIn` and `ZoomOut`; motion on B-roll; `offcut-scene/src/quality.rs` and the fixes in `prepare-short.ts` as `PlanOp::AddItem` with `origin: QualityFix`; `quality_corpus.rs` in CI. **(v1.8, the founder's decision of 2026-11-30, TS §49.5):** `offcut-types/src/anchor.rs` (`Anchor { Words, Source }`), so the op log can anchor on the source's clock for the post-launch editor page; `PlaceAsset.at` and `AddItem.at`; `ItemSpec.time_ok` (on for `Broll` and `PunchIn`); `event_id_at`. No interface writes `Source` at launch.
 
 **Experiment (v1.4).** TE-26: Pixabay's terms re-read, relevance of plan-written queries, the browser fetch under COEP.
 
@@ -979,6 +981,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 - [ ] `plan_ops.rs` (`PlaceAsset`, `RemoveAsset`), `broll_search_route.rs`, `resolve-stock.test.ts`, `stock-broll.spec.ts`, `log_redaction.rs` (a search query).
 - [ ] Verifier 11/11 on an export with own and stock B-roll and transitions; TE-14 re-read at three decoders.
 - [ ] (v1.5) `quality.rs` (each rule Q-1 to Q-5 on a fixture), `plan_ops.rs` (`AddItem` applies, refuses and undoes), `quality_corpus.rs` recording each rule's failure count as the baseline for later releases.
+- [ ] (v1.8, TS §49.5) `anchor.rs` (both arms round-trip); `plan_ops.rs` with a `Source` anchor (applies, refuses, undoes; the same frames after `MovePart` and a cut); `event_id_at` never equals a word id, and every stored id is unchanged.
 - [ ] `privacy-network.spec.ts`: labels only in AI bodies; search words only in `POST /broll/search`; `cdn.pixabay.com` only with the switch on; no asset bytes. TE-26 recorded. Tagged `v6.8`.
 
 **E-16, then the founding release, right after `v6.8` (v1.5: the founder's decision of 2026-11-09; v1.3 put it after V6.6; moved from V9, TS §22.5, E-5).** First the blind test (PS §19 E-16): 3 source videos through Submagic's defaults and Offcut's defaults, 20 viewers; its result is recorded in the changelog, and a loss puts its reasons at the top of E-15's list and goes to the founder. Then the founding release: no new version number, a deploy with its own commits on the branch of V6.9. It adds no product feature. Early paying strangers test the price directly. With it come the first public demos made with the product.
@@ -1001,12 +1004,13 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Depends on.** V6.4, V6.8 (`PlaceAsset`). Ops for later kinds are added with their kinds.
 
-**Build (TS §49).** `offcut-types/src/plan_ops.rs` and `offcut-plan/src/plan_ops.rs` (v1.4: started in V6.8 with `PlaceAsset` and `RemoveAsset`; this release adds the other operations), `chat_prompt.rs`; `EditState.plan_ops` (from V6.8); `AddSentences` asking for the original file to copy the new part (TS §44.8); `server/src/plan/chat.rs`; `usecases/send-chat-edit.ts`, `state/chat-store.ts`; `ui/components/ChatPanel.tsx`; settings row for chat text; `chat_edit` analytics (enums only: `ops`, `refused`, `outcome`).
+**Build (TS §49).** `offcut-types/src/plan_ops.rs` and `offcut-plan/src/plan_ops.rs` (v1.4: started in V6.8 with `PlaceAsset` and `RemoveAsset`; this release adds the other operations), `chat_prompt.rs`; `EditState.plan_ops` (from V6.8); `AddSentences` asking for the original file to copy the new part (TS §44.8); `server/src/plan/chat.rs`; `usecases/send-chat-edit.ts`, `state/chat-store.ts`; `ui/components/ChatPanel.tsx`; settings row for chat text; `chat_edit` analytics (enums only: `ops`, `refused`, `outcome`). **(v1.8, TS §49.5)** chat ops anchor on words only: `validate_ops` refuses a `Source` anchor from chat (`TimeFromModel`).
 
 **Exit.**
 
 - [ ] `plan_ops.rs`: each op applies, refuses, and undoes to equal; the property that no unspoken number reaches the scene.
 - [ ] `chat_prompt_snapshot.rs`, `chat_route.rs`, `log_redaction.rs` (a marker in a chat message), `chat-edit.spec.ts`.
+- [ ] (v1.8) `plan_ops.rs`: a `Source` anchor from chat is refused (`TimeFromModel`); `chat_prompt_snapshot.rs` offers `Anchor::Words` only (TS §49.5).
 - [ ] `privacy-network.spec.ts`: chat on and off. Non-part ops stay within the 150 ms edit budget. Tagged `v6.9`.
 
 ---
@@ -1058,6 +1062,8 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 **v1.5.** E-16's result comes first. The default preset, motion drift, sound levels, grade bounds and the quality check's limits are set here from the benchmark, since most people never open settings. The Creator export bitrate (8 Mb/s, TS §21.2) is re-read against the benchmark under TE-4, as constant motion is harder to encode; a change needs its §41.2 row.
 
 **What changes.** Presets, timings, theme values, prompt text and catalog limits, inside the existing contracts. A new item kind or a new render path is a stop-and-ask (TS §41.4). Every §41.1 proof holds; a golden that moves needs a row of TS §41.2.
+
+**Deferred here from V6.4 (the founder's B9 answer of 2026-11-28; PS §10.1):** L8 (what changed per short; post captions and hashtags to copy) and L3's user Pause button on the long page.
 
 **Exit.** E-15 (PS §19): every row fixed, tuned or knowingly accepted by the founder. Its length is the founder's; V7 starts after it.
 

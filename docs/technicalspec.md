@@ -43,7 +43,7 @@
 
 **v1.4 (founder decisions of 2026-11-08, `docs/v6/v6changelog.md` Entries 21 and 22) reshapes the long path before any of it is built.**
 
-- **Changed.** Two entry pages: the person chooses "Make shorts from a long video" (`/app/long`) or "Edit a clip" (`/app`); duration no longer routes (§43.1, DC-1). Long sources up to **45 minutes**, with no file-size limit (§43.2). **The dropped file is read in place, never copied whole;** only the parts the Director picks are copied, as small MP4s (§43.3, §44.8). **A long video is transcribed in the cloud only,** in checkpointed windows of at most 90 s, and pauses with Continue instead of falling back to the device (§43.6). `/shorts` takes up to 160 kB (DC-15). Clip-page file size moves to the `high_res` flag (DC-3). INV-3, INV-4, INV-28, P-1, P-5, P-15, TE-17, TE-18, TE-20, §52's cost model, §53.3's budgets.
+- **Changed.** Two entry pages: the person chooses "Make shorts from a long video" (`/app/long`) or "Edit a clip" (`/app`); duration no longer routes (§43.1, DC-1). Long sources up to **45 minutes**, with no file-size limit (§43.2). **The dropped file is read in place, never copied whole;** only the parts the Director picks are copied, as small MP4s (§43.3, §44.8). **A long video is transcribed in the cloud only,** in checkpointed windows of at most 90 s, and pauses with Continue instead of falling back to the device (§43.6). `/shorts` takes up to 256 kB (DC-15; was 160 kB, AQ-4 2026-11-26). Clip-page file size moves to the `high_res` flag (DC-3). INV-3, INV-4, INV-28, P-1, P-5, P-15, TE-17, TE-18, TE-20, §52's cost model, §53.3's budgets.
 - **Added.** `PunchIn`'s `motion` (auto zoom, §47.2) and the quality bar against the founder's Submagic benchmark; Pixabay stock B-roll (§48.6, P-17, INV-32, TE-26, flag `stock_broll`, browser host 4); B-roll placed by hand on a word with a part picker, through `plan_ops` built in V6.8 (§48.5, §49.2); `remux_range` and `SourceMedia` (§44.8).
 - **Removed.** The whole-source copy, `MAX_SOURCE_FILE_SIZE`, device transcription of a source and its two-pass seam.
 - **Unchanged.** The clip path and the compatibility contract (§41). Tooscut stays a study source only (§53.4).
@@ -306,7 +306,8 @@ offcut/
 │   │   │   ├── timemap.rs             [ONLY] recording ↔ program time; identity only in V4 (v4implementation D-125)
 │   │   │   ├── timemap_error.rs       (V6.3) TimeMapError: why from_segments refuses a list (v6.3implementation §6)
 │   │   │   ├── assembly.rs            [ONLY] (V6.3) Part, Assembly, OpfsPath, PartFile, SourceMedia: a short's parts of its source and their files (§44)
-│   │   │   ├── source.rs              (V6.1, V6.4) SourceInfo, Route, ShortDraft, ShortsPlan, ShortSpec
+│   │   │   ├── source.rs              (V6.1) SourceInfo, Route
+│   │   │   ├── shorts.rs              (V6.4) ShortId, SentenceRange, ShortStyle, PartDraft, ShortDraft, ShortsPlan, ShortSpec (Serialize only, private fields), DropShortReason, DroppedShort, SHORTS_FORMAT, the V6.4 limits generated as SHORTS_LIMITS (v6.4implementation D-569)
 │   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath
 │   │   │   ├── vision.rs              (V6.5) Shot, ShotKind, FacePos, ShotSummary
 │   │   │   ├── assets.rs              (V6.2) IconId, EmojiId, the bundle's closed names (v6.2 D-447); (V6.8) AssetId, AssetMeta, AssetRef
@@ -334,7 +335,8 @@ offcut/
 │   │       ├── assembly.rs            (V6.3) every refusal, also on read; INV-26 for `whole` (§44.2)
 │   │       ├── source_media.rs        (V6.3) SourceMedia, PartFile, plan_part_files: the grouping, file_at (§44.8)
 │   │       ├── timemap_from_segments.rs  (V6.3) the deserializer's checks and words; equal maps (v6.3implementation §8)
-│   │       └── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
+│   │       ├── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
+│   │       └── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
 │   │   ├── src/
@@ -349,20 +351,24 @@ offcut/
 │   │   │   ├── hevc.rs                (V6.1) hvcC and the HEVC codec string (v6.1implementation D-396)
 │   │   │   ├── decoder_config.rs      (V6.3, P233a) video_decoder_config(): the decoder's configuration, avcC or an HEVC track's hvcC
 │   │   │   ├── colr.rs                (V6.1) the colour box; is_hdr from nclx or nclc (D-397)
-│   │   │   ├── route.rs               (V6.1) route_probe(): which path a file takes (§43.1, D-395); re-exported by validate.rs
+│   │   │   ├── route.rs               (V6.1) route_probe(): which path a file takes (§43.1, D-395); re-exported by validate.rs; (V6.4) route_probe_with: the browser's Opus answer and the build's acceptance (D-562)
 │   │   │   ├── validate.rs            [ONLY] validate_probe(): PS §9.4 limits -> RejectReason
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
-│   │   │   ├── remux.rs               [ONLY] (V6.3) remux_range: a source's range copied without re-encoding, moov first (§44.8, D-512, D-549)
+│   │   │   ├── opus.rs                (V6.4) dOps (OpusConfig), and an Opus track's start with no edit list (v6.4implementation D-561, D-563, D-564)
+│   │   │   ├── remux.rs               [ONLY] (V6.3) remux_range: a source's range copied without re-encoding, moov first (§44.8, D-512, D-549); (V6.4) Opus with a dOps V6.4 decodes, copied as AAC (v6.4implementation D-566)
 │   │   │   └── remux_boxes.rs         (V6.3) a part file's moov: the source's stsd and matrix, rebuilt tables, the edit
 │   │   └── tests/
 │   │       ├── demux_fixtures.rs
 │   │       ├── probe_rejections.rs
 │   │       ├── mux_roundtrip.rs
 │   │       ├── route_probe.rs         (V6.1) every rule of route_probe from both pages; flags off equals validate_probe
+│   │       ├── route_opus.rs          (V6.4) route_probe_with: Opus only with opus_audio and the browser's answer; rule 1 still refuses it; closed, it is route_probe on every fixture (D-562, DC-23)
 │   │       ├── short_clip_info.rs     (V6.3) a short's ClipInfo: the assembly's duration, the rest from the source (D-539)
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
+│   │       ├── demux_opus.rs          (V6.4) Opus in MP4: codec string, dOps, placement with edit list 312, 336 (yt-dlp) and none; no description; family 1 refused
 │   │       ├── mux_reorder.rs         real B-frames through the muxer, read by ffprobe and ffmpeg (v5implementation D-212)
+│   │       ├── remux_opus.rs          (V6.4) Opus parts of ffmpeg's MP4 and yt-dlp's structure: sync start, every sample of the range and the pre-roll byte for byte, the edit list, stsd with dOps verbatim, the clip probe; family 1 refused (D-565, D-566)
 │   │       └── remux.rs               (V6.3) H.264 ranges: B-frames, rotation, between keyframes, start and end, stsd byte for byte, no udta, batches, one read at a time
 │   ├── offcut-text/
 │   │   ├── Cargo.toml
@@ -449,11 +455,14 @@ offcut/
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
+│   │   │   ├── shorts_request.rs      (V6.4) shorts_request_of, sentence_energy: the one builder of POST /shorts' body (D-572, D-602)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
 │   │   │   ├── chat_prompt.rs         (V6.9) the chat prompt and schema (feature "prompt")
 │   │   │   └── from_rules.rs          DetectedEvent[] -> EditPlan, the rules producer; (V6.3) from_rules_cuts (D-518), backfill_rules_cuts (D-535)
 │   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP, quiet over the fade (P236a), word cuts into the pause beside them (P239a); the only caller of from_segments (v6.3implementation §8, D-511)
+│   │   │   ├── timemap/removals.rs    (V6.4) build_with_removals, removed_parts: a short's removed parts as forced removals (`CutKind::Part`, `part:<index>`), each edge from the join toward the part, the quietest allowed point when none is quiet; build untouched (v6.4implementation D-587, P264)
 │   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
+│   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── validate.rs            one case per rule
@@ -463,15 +472,20 @@ offcut/
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)
 │   │       ├── timemap_build.rs       (V6.3) §8's cases: grid, drift, kept words, filler, restore, NoQuietJoin, TooShort, the from_segments grep
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
+│   │       ├── timemap_removals.rs    (V6.4) every part of every fixture short removable, none NoQuietJoin, its words gone and kept words clear; restoring gives build's map; cuts before the part as build places them; a noisy room (D-587, P264)
+│   │       ├── part_edges.rs          (V6.4) the reference clip's and the pause fixture's sound with Groq's times shifted -100..+100 ms (starts) and -90..+130 ms (ends): no edge in a sounding word, spans in their gaps, rebase_transcript holds the ranges' words; the edge rules on synthetic sound
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
+│   │       ├── common/talk.rs         (V6.4) a synthetic talk (letter-only words sounding exactly over their times) for shorts.rs and shorts_rules.rs (#[path])
 │   │       ├── shorts.rs              one case per rule S-1 to S-10
 │   │       ├── shorts_prompt_snapshot.rs
 │   │       ├── shorts_rules.rs
+│   │       ├── shorts_request.rs      (V6.4) the request builder on a fixture; the size proof at 256 kB (2,000 sentences / 11,250 words; 1,000 / 9,000 of 9 characters), bytes per sentence printed (D-574)
 │   │       ├── plan_ops.rs            each op: apply, refuse, undo
 │   │       ├── chat_prompt_snapshot.rs
 │   │       ├── validate_rules_plans.rs  no rules plan of fixtures/labeled/ loses an item (D-165)
 │   │       ├── ui.rs                  trybuild driver
 │   │       ├── ui/valid_plan_private.rs  ValidPlan has no public constructor (INV-21); its .stderr beside it
+│   │       ├── ui/short_spec_private.rs  (V6.4) ShortSpec's struct literal does not compile outside offcut-types (INV-25); its .stderr beside it
 │   │       └── snapshots/             insta snapshot files
 │   ├── offcut-scene/
 │   │   ├── Cargo.toml
@@ -579,6 +593,7 @@ offcut/
 │   │       ├── usage.rs
 │   │       ├── transcribe.rs          (cloud transcription) TranscribeResponse, CloudWord, HealthResponse
 │   │       ├── plan.rs                (V6.2) PlanRequest, PlanWord, PlanResponse (v6.2implementation §7.1)
+│   │       ├── shorts.rs              (V6.4) ShortsResponse, ShortsAllowanceRequest, ShortsAllowanceResponse; re-exports offcut-types' ShortsRequest, ShortsSentence, SHORTS_WANT, SHORTS_MAX_SENTENCES (D-573; defined there for offcut-plan, TS §7); not yet in api.ts (P254)
 │   │       ├── analytics.rs           [ONLY] analytics allowlist: event names and prop types
 │   │       └── errors.rs              ApiError, ApiErrorCode
 │   ├── offcut-wasm-core/
@@ -586,7 +601,7 @@ offcut/
 │   │   └── src/
 │   │       ├── lib.rs                 panic hook, init
 │   │       ├── media_api.rs           open_demuxer, probe_and_validate, resample; the DemuxerHandle probe and audio-sample methods, validate (v2implementation D-53)
-│   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399)
+│   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
 │   │       ├── text_api.rs            normalize_transcript
 │   │       ├── audio_api.rs           run_chain, measure_prosody
 │   │       └── hash_api.rs            Sha256Stream
@@ -602,6 +617,7 @@ offcut/
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)
 │           ├── part_api.rs            (V6.3) PartDemuxer: a short's other part files, demuxed for the video decoder (D-514)
+│           ├── shorts_api.rs          (V6.4) shorts_request_of, validate_shorts (with the rules' top-up), shorts_from_rules: the Director's stateless entries (D-602, P254)
 │           └── mux_api.rs             Mp4MuxerHandle
 ├── server/
 │   ├── Cargo.toml
@@ -665,6 +681,9 @@ offcut/
 │   │   │   ├── parse.rs               (V6.2) the model's answer to an EditPlan, item by item; the server sets format, catalog, source
 │   │   │   ├── route.rs               POST /plan
 │   │   │   ├── shorts.rs              POST /shorts
+│   │   │   ├── shorts_route.rs        (V6.4) POST /shorts and /shorts/allowance: checks before the provider, X-Offcut-Source, the 70 s deadline and one retry, counts-only log (D-579, D-580)
+│   │   │   ├── shorts_quota.rs        (V6.4) long videos a month as ai_shorts_grants rows, D-599's keyed hash, the grant under the person's row lock (D-580, D-599)
+│   │   │   ├── shorts_parse.rs        (V6.4) the model's answer to a ShortsPlan, short by short; the server sets format and source
 │   │   │   ├── chat.rs                POST /chat-edit
 │   │   │   ├── quota.rs               ai_usage, grants, in-memory anonymous bucket
 │   │   │   └── spend.rs               [ONLY] AI_MONTHLY_CAP_USD and ai_spend
@@ -683,6 +702,7 @@ offcut/
 │   └── tests/
 │       ├── common/mod.rs              test app, fake Mailer, fake BillingProvider
 │       ├── common/plan.rs             (V6.2) the plan tests' person, Creator, request and month's counts
+│       ├── common/shorts.rs           (V6.4) the Director's tests' request, answer, calls and grants (#[path])
 │       ├── auth_flow.rs
 │       ├── entitlement_rules.rs
 │       ├── usage_receipts.rs
@@ -751,6 +771,8 @@ offcut/
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
+│   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
+│   │   │   ├── shorts.test.ts         (V6.4) the replace line's day ("26 Nov") and the plan's words
 │   │   │   └── messages.test.ts
 │   │   ├── net/
 │   │   │   ├── http.ts                [ONLY] fetch to the app origin (/api/v1)
@@ -763,13 +785,18 @@ offcut/
 │   │   │   ├── capability.test.ts
 │   │   │   ├── simd-probe.ts
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)
+│   │   │   ├── save-folder.ts         (V6.4) chooseFolder (showDirectoryPicker, feature-detected: Chrome and Edge, PS §9.3), saveInto; a cancel or refusal is no folder (v6.4implementation D-590, P265)
+│   │   │   ├── save-folder.test.ts    (V6.4) no picker, chosen, cancelled or refused, a write closed, a failed write aborted
 │   │   │   └── broadcast.ts           BroadcastChannel "offcut-auth"
 │   │   ├── state/
 │   │   │   ├── capability-store.ts
 │   │   │   ├── model-store.ts
 │   │   │   ├── clip-store.ts
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
-│   │   │   ├── shorts-store.ts        (V6.4) the list of shorts
+│   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256)
+│   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
+│   │   │   ├── short-parts.ts         (V6.4) a short's parts from its assembly: spans, the parts list's rows, the removed parts as buildTimeMap takes them (v6.4implementation D-587, P264)
+│   │   │   ├── short-parts.test.ts    (V6.4) spans end to end, rows with word edits, removed parts, inside a removed part
 │   │   │   ├── chat-store.ts          (V6.9) the conversation of the open short
 │   │   │   ├── queue-store.ts         (V6.10) queued sources; holds File objects in memory only
 │   │   │   ├── preview-store.ts
@@ -799,6 +826,7 @@ offcut/
 │   │   ├── usecases/
 │   │   │   ├── start-app.ts
 │   │   │   ├── import-clip.ts
+│   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
 │   │   │   ├── run-pipeline.test.ts
 │   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550)
@@ -818,7 +846,20 @@ offcut/
 │   │   │   ├── review-update.ts       (V4) the shared update rule of an edit: pause, queue, setScene, restore, undo (D-147)
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
+│   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable
+│   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
+│   │   │   ├── direct-source.test.ts  (V6.4) each request-shorts outcome ends with rows or the empty list; a refused model plan; no file needed; a cancel writes nothing; it sends nothing itself
+│   │   │   ├── copy-short-parts.ts    (V6.4) the copying stage: the disk check (D-593), each short's parts copied from the file in hand with no clip-store call (D-583, A-21), a failed copy on that short only (`E_SOURCE_PART_COPY`, D-603), "Continue with the shorts already kept" (D-601)
+│   │   │   ├── copy-short-parts.test.ts  (V6.4) the calls in order, no clip-store call, the record keyed by the source, the room asked for, a failed copy, a file no longer readable, a cancel, D-601
+│   │   │   ├── prepare-shorts.ts      (V6.4) the queue: each copied short made ready in list order, one at a time, in the background (D-584, D-598); the session and audio let go of between two; Try again; F-5 A's pause at a boundary
+│   │   │   ├── prepare-shorts.test.ts  (V6.4) order, one at a time, a failure in the third, the pause and Back to all shorts, a reload from the first not ready, Try again, a cancel
+│   │   │   ├── prepare-copied.test.ts  (V6.4) `prepareCopied`: the master from the sources store, nothing copied, no clip event in the background (D-583, D-598)
+│   │   │   ├── pipeline-options.test.ts  (V6.4) `processPrepared`'s options: a clip's run sends exactly today's events; a background run none (D-598); `opened` (P262, D-585)
+│   │   │   ├── short-poster.ts        (V6.4) a short's poster: the first spoken word + 0.5 s on the program's clock, 360 px, JPEG 0.8, `sources/<id>/thumbs/<shortId>.jpg` (D-586)
+│   │   │   ├── short-poster.test.ts   (V6.4) the time, the width, the path, drawn then written; nothing when not ready or cancelled
+│   │   │   ├── open-short.ts          (V6.4) a prepared short opened without redoing its work: the queue paused, `adoptVoice` from the stored files, steps 11 to 14 `opened`; "Back to all shorts" (D-585, F-5 A)
+│   │   │   ├── open-short.test.ts     (V6.4) the calls in order, `lvl48` given back by `takeLevel`, no plan request, no chain, nothing written, no clip event; Back to all shorts
 │   │   │   ├── continue-source.ts     (V6.1) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)
@@ -836,12 +877,18 @@ offcut/
 │   │   │   ├── voice-program.ts       (V6.2) the program's audio on a voice: `prog48.f32` for Clean (today's read), `lvl48.f32` assembled for Level (D-487)
 │   │   │   ├── edit-cuts.ts           (V6.3) "Keep this", "Cut this", the filler switch: a new `EditState` each (sorted `cut_restores`, fields left out when empty or false) through the update rule (v6.3implementation §12.8, D-516, D-541)
 │   │   │   ├── edit-cuts.test.ts      (V6.3) the edit's cut fields, a V5 edit unchanged; restore, undo, redo, restore-all's identity, the filler switch, a regenerated plan, Level on the cut map
+│   │   │   ├── edit-parts.ts          (V6.4) "Remove part", "Restore part": a new `EditState` each (sorted `part_removals`, left out when empty) through the update rule; at least one part kept (v6.4implementation D-587, P264)
+│   │   │   ├── edit-parts.test.ts     (V6.4) the edit's field, a V5 edit unchanged; remove, undo, redo, restore, the last part kept, a dropped clip, a cut change keeping the removals
 │   │   │   ├── pipeline-cuts-level.test.ts  (V6.3) a clip that starts on Level with the cuts path on previews `lvl48` spliced by `assembleCuts`
 │   │   │   ├── prepare-short.ts       (V6.3, V6.4) one ShortSpec → a ready virtual clip (§45.7)
 │   │   │   ├── prepare-short.test.ts  (V6.3) part copies, covered ranges, the short's length, the chain before steps 11-14
 │   │   │   ├── request-shorts.ts      (V6.4) POST /shorts and its fallback
+│   │   │   ├── request-shorts.test.ts  (V6.4) no request with the AI switch off (D-595); the allowance; each failure to the rules list; 110 s; too_large (P255)
 │   │   │   ├── open-short.ts          (V6.4) load a short into the editor
 │   │   │   ├── export-shorts.ts       (V6.4) sequential batch export
+│   │   │   ├── export-shorts.test.ts  (V6.4) list order; one Free confirm as lastConfirmed, no confirm_last stall; Free stop and skipped; a failure skipped and retried; the folder; the click per short; one export on disk
+│   │   │   ├── export-delivery.ts     (V6.4) a batch's deliveries: into the folder, or held for "Download short n of m"; the batch's file names (D-590, AQ-6)
+│   │   │   ├── export-delivery.test.ts  (V6.4) the names, the folder write, the wait for the click and its download
 │   │   │   ├── add-asset.ts           (V6.8)
 │   │   │   ├── remove-asset.ts        (V6.8)
 │   │   │   ├── send-chat-edit.ts      (V6.9) POST /chat-edit; validates and applies ops
@@ -853,7 +900,7 @@ offcut/
 │   │   │   ├── start-export.ts
 │   │   │   ├── start-export.test.ts
 │   │   │   ├── cancel-job.ts
-│   │   │   ├── dev-faults.ts          (V4) development builds only: crash, hang, fail a call on purpose (v4implementation D-155, G 14.5)
+│   │   │   ├── dev-faults.ts          (V4) development builds only: crash, hang, fail a call on purpose (v4implementation D-155, G 14.5); (V6.4) partSound, sourcePcm16: the long path's sound on any file, for opus-audio.spec.ts
 │   │   │   ├── restore-clip.ts
 │   │   │   ├── restore-session.ts     (V6) C-1's session step; hands `net` and the outbox what they may not import
 │   │   │   ├── restore-session.test.ts
@@ -876,6 +923,8 @@ offcut/
 │   │   ├── analytics/
 │   │   │   ├── client.ts              track(), batching, flush
 │   │   │   ├── client.test.ts
+│   │   │   ├── buckets.ts             (V6.4) the Director's events' rough values: ms, parts, length, size; short_action's props (D-592, P266)
+│   │   │   ├── buckets.test.ts        (V6.4) each bucket's edges; no title or reason in short_action
 │   │   │   └── events.types.test.ts   type-level: no free-text props
 │   │   ├── models/
 │   │   │   ├── model-manager.ts
@@ -888,12 +937,14 @@ offcut/
 │   │   │   ├── quota.ts
 │   │   │   ├── clips-repo.ts
 │   │   │   ├── transcript-repo.ts
+│   │   │   ├── source-shorts.ts       (V6.4) the current source's shorts among the clips: the sweep that keeps them, one short's removal, a source's shorts removed (v6.4implementation §11.3, D-581)
 │   │   │   ├── edits-repo.ts
 │   │   │   ├── plans-repo.ts          (V6.2) the plans store at structure version 3, its only reader and writer and the only caller of `openPlansDb` (v6.2implementation D-469)
 │   │   │   ├── plans-repo.test.ts     (V6.2) 1 → 3 and 2 → 3 keep every record; the clip path still opens 1 and the long path 2; records, the newer-schemaVersion rule, the sweep
 │   │   │   ├── sources-repo.ts        (V6.1) sources, checkpoints, master transcripts
 │   │   │   ├── sources-repo.test.ts   (V6.1) records, compound window keys, the newer-schemaVersion rule, removal and the sweep
-│   │   │   ├── shorts-repo.ts         (V6.4)
+│   │   │   ├── shorts-repo.ts         (V6.4) the shorts store at structure version 4, keyed `[sourceId, shortId]`: put, list by source, update state, remove by source; the only caller of `openShortsDb` (v6.4implementation D-582)
+│   │   │   ├── shorts-repo.test.ts    (V6.4) 1, 2 and 3 → 4 keep every record; the clip, long and plan paths still open 1, 2 and 3; `VersionError`; the rows, the newer-schemaVersion rule
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
 │   │   │   ├── render-cache-repo.ts
@@ -919,6 +970,8 @@ offcut/
 │   │   │   ├── media/file-random-access.test.ts  (V6.1) reads across blocks, the cache, NotReadableError
 │   │   │   ├── media/audio-region.ts  (V6.1) decodeAudioRegion, writeWholePcm16, the level histogram (§7.2, D-402 to D-404)
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
+│   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
+│   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── asr.worker.ts
 │   │   │   ├── asr/whisper-runtime.ts
 │   │   │   ├── asr/model-cache-adapter.ts   serves model files from OPFS; blocks remote loads
@@ -939,12 +992,13 @@ offcut/
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
-│   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150)
+│   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
 │   │   │   ├── render/preview-loop.ts
 │   │   │   ├── render/export-loop.ts
 │   │   │   ├── render/export-loop.test.ts   the loop with fake WebCodecs: frames, program time, restarts (v5implementation D-219)
+│   │   │   ├── render/poster.test.ts        (V6.4) `drawPoster` with a fake session: its own canvas, 360 px in the preview's shape, JPEG 0.8, nothing restored (D-586)
 │   │   │   ├── render/encoders.ts           [ONLY] WebCodecs encoder configs and ladder
 │   │   │   └── render/opfs-sink.ts
 │   │   └── ui/
@@ -1033,8 +1087,13 @@ offcut/
 │   │       │   ├── ToastHost.tsx
 │   │       │   ├── SourceProgress.tsx  (V6.1) the long job's stages, pause and continue
 │   │       │   ├── SourceGate.tsx     (V6.1) signed out, cloud checking or off, disk, then Start (§10.2)
+│   │       │   ├── AllowanceLine.tsx  (V6.4) the month's long video at the gate and above "Make shorts from it"; V6's offers at none left (D-591, D-595, F-12 A, P266)
+│   │       │   ├── allowance-line.test.ts  (V6.4) the line's words for each state
 │   │       │   ├── SourceTranscript.tsx  (V6.1) the end screen: the sentences at their times (§10.4)
 │   │       │   ├── ShortCard.tsx      (V6.4) poster, title, length, reason, keep or delete
+│   │       │   ├── ExportShortsBar.tsx  (V6.4) "Export kept shorts": the count left on Free, the one confirm, the folder, progress, the click per short, the summary (D-589, D-590, P265)
+│   │       │   ├── export-shorts-bar.test.ts  (V6.4) the bar's words and its line for each phase
+│   │       │   ├── short-card.test.ts  (V6.4) the card's and the page's lines from the rows: length, parts, rules, preparing, failed, Try again, Open; Keep this tab open and the file's note (P263)
 │   │       │   ├── AssetBox.tsx       (V6.8)
 │   │       │   ├── ChatPanel.tsx      (V6.9)
 │   │       │   ├── QueuePanel.tsx     (V6.10)
@@ -1045,6 +1104,8 @@ offcut/
 │   │       │   ├── change-summary.test.ts  (V6.3) the cuts' line when the map removed time (D-542)
 │   │       │   ├── CutsList.tsx           (V6.3) the Cuts tab: a row per applied or kept cut (Keep this / Cut this), the filler switch, the total (P237, v6.3implementation §1.3, §13)
 │   │       │   ├── cuts-list.test.ts      (V6.3) the cuts list's rows (applied, kept, none for a filler off), the total, the row times, its words
+│   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
+│   │       │   ├── parts-list.test.ts     (V6.4) a part's row: label, words or Removed, the button, the last part's reason
 │   │       │   ├── PostExportQuestion.tsx
 │   │       │   ├── UpgradePrompt.tsx
 │   │       │   ├── WhatLeavesTable.tsx
@@ -1058,6 +1119,7 @@ offcut/
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
+│   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)
 │   │           ├── panel.module.css       the side panel and its tabs
 │   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows
 │   │           ├── primitives.module.css  the primitives (D-181)
@@ -1075,6 +1137,7 @@ offcut/
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
+│       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
 │       ├── media.setup.ts             fills fixtures/.cache/ for the media suites and the bench (v2buildguide item 6b)
 │       ├── landing.spec.ts
 │       ├── capability.spec.ts
@@ -1108,7 +1171,9 @@ offcut/
 │       ├── long-resume.spec.ts        (V6.1) tab killed, tab hidden, source evicted
 │       ├── cuts_applied.spec.ts       (V6.3) the pause fixture cut: out_duration's frames, checks 3, 5, 8 against the map, a restored cut adds its span; the fake /plan's v3 Words cut (P238)
 │       ├── stitched.spec.ts           (V6.3) out-of-order parts: checks 1-11, each marker from its source time, captions across the joins (P238)
-│       ├── long-to-shorts.spec.ts     (V6.4)
+│       ├── opus-audio.spec.ts         (V6.4) Opus on the real worker: a remux_range part over 20-40 s and a region from 30 s against the AAC twin, pcm16 from 30 s, a 12-minute source's pcm16 length and level (P245; P246 adds the rest)
+│       ├── long-to-shorts.spec.ts     (V6.4) long_12min.mp4 to six shorts: posters; two kept exported (11 checks each); opening equality (plan, TimeMap, prog48 hash); a part removed and exported shorter; a reload without the file; /shorts down, the AI switch off (no /shorts request), the Opus source, each to the list (P268)
+│       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)
 │       ├── join_transition.spec.ts    (V6.8)
@@ -1130,6 +1195,7 @@ offcut/
 │   ├── manifest.json                  fixture name -> recipe kind, expected outcome, probe properties, tests (26 fixtures)
 │   ├── manifest-long.json             (V6.1) the four long-path fixtures, apart from manifest.json (v6.1implementation D-430)
 │   ├── manifest-v63.json              (V6.3) the two derived fixtures of v6.3implementation §16.2 (markers, 4K long-pause), apart from both other manifests (D-531)
+│   ├── manifest-v64.json              (V6.4) the Opus fixtures of v6.4implementation §16.2 (MP4 and yt-dlp-structured WebM remuxes, TE-33's click twins, the long and surround cases), apart from the other manifests
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
@@ -1150,6 +1216,7 @@ offcut/
 │   ├── check-file-tree.mjs            fails if a source file is absent from this section
 │   ├── v62-gate.sh                    (V6.2) every prompt's gate in one run, printing failures only (v6.2implementation D-499)
 │   ├── v63-gate.sh                    (V6.3) every prompt's gate in one run: V6.3's frozen list, the additive check, no Tooscut name outside docs/, no CLAUDE.md tracked (v6.3implementation D-527)
+│   ├── v64-gate.sh                    (V6.4) every prompt's gate in one run: V6.4's frozen list (§2.8), validate.rs' inline tests, DC-24's P267 guard, the additive check, corpus/long/ ignored and never staged, no Tooscut name outside docs/ (v6.4implementation D-558, D-596)
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -1310,6 +1377,7 @@ everything ─► gen (types only)
 - **Edges added in V6.1 (as built, the V6.1 plan §4.1).** `run-source-pipeline.ts` to `transcribe-source.ts`, the second use-case that sends audio (a long source's windows); `import-source.ts` and `continue-source.ts` to `run-source-pipeline.ts`; `import-clip.ts` to `import-source.ts` (the hand-over of a too-long clip's `File`, D-421); `start-app.ts` to `continue-source.ts` (D-419). The UI may name `transcribe-source.ts`' `windowCount` (the long page's progress).
 - **Edges added in V6.2 (V6.2, as built: the V6.2 plan §4.1, D-458, D-487).** `run-pipeline.ts` to `choose-plan.ts`, which asks through `request-plan.ts`, the one use-case that sends transcript text (P-1, P-14); `regenerate-plan.ts` to `request-plan.ts` and to `review-update.ts` ("Regenerate plan" goes through the update rule's queue); `set-enhance.ts` to `review-update.ts` (a switch is a review change, D-488); `run-pipeline.ts` to `set-enhance.ts` (a clip starts on the remembered Enhance); `review-update.ts`, `run-pipeline.ts` and `start-export.ts` to `voice-program.ts` (the program on a voice, made in one place). `offcut-api` depends on `offcut-plan` with its `prompt` feature (as planned above); `offcut-render` gains `png` as a normal dependency, to decode the embedded image bundle (P196).
 - **Edges added in V6.3 (P232, v6.3implementation D-550).** `run-pipeline.ts` to `pipeline-steps.ts`, which holds steps 11 to 14 as `processPrepared`, moved as they were; the edges of those steps to `choose-plan.ts` and `voice-program.ts` move with them (from `pipeline-steps.ts`), and so does the minting helper `recordingTime`. **(P233, P234)** `prepare-short.ts` to `pipeline-steps.ts` (a short runs the chain itself, then steps 11 to 14), and `run-pipeline.ts` to `prepare-short.ts` (Retry of a short starts it again from its record); `prepare-short.ts` mints `DurMs` once (`durationOf`, the copy handle and `JOIN_XFADE`). **(P235)** `dev-faults.ts` to `review-update.ts` (the development hook `restoreAllCuts` is a review change). **(P236)** `edit-cuts.ts` to `review-update.ts` (a restore and the filler switch are review changes, D-516).
+- **Edges added in V6.4 (P259, v6.4implementation D-583).** `copy-short-parts.ts` to `pipeline-steps.ts` (`answered`, `goOn`, `Run`); `prepare-short.ts` and `run-source-pipeline.ts` to `copy-short-parts.ts` (the copy taken out of `prepare-short.ts`, and the copying stage); `continue-source.ts` to `copy-short-parts.ts` (`keepCopiedOnly`, D-601). `copy-short-parts.ts` mints `DurMs` once (`durationOf`, the copy's handle). **(P260, D-584)** `run-source-pipeline.ts` to `prepare-shorts.ts` (the preparing stage), and `prepare-shorts.ts` to `prepare-short.ts` (`prepareCopied`, the clip pipeline run in the background). **(P261, D-586)** `run-source-pipeline.ts` to `short-poster.ts` (`drawShortPoster`, the queue's poster while the session is open). **(P262, D-585)** `open-short.ts` to `pipeline-steps.ts` (`processPrepared` with `opened`, and its helpers), to `prepare-shorts.ts` (`pauseShorts`) and to `run-source-pipeline.ts` (`resumeShorts`). **(P264, D-587)** `edit-parts.ts` to `review-update.ts` (removing or restoring a short's part is a review change, as a cut is). **(P265, D-589, D-590)** `export-shorts.ts` to `open-short.ts`, `start-export.ts` and `export-delivery.ts` (each kept short opened, exported through the one export path, handed over by the batch's delivery). **(P266, D-591, D-595, D-600)** `import-source.ts` and `continue-source.ts` to `request-shorts.ts` (`gateAllowance`: the gate's line on the month's long video, and the one above "Make shorts from it", checked against the AI switch as `/shorts` is; no sentence text).
 
 ---
 
@@ -2409,6 +2477,8 @@ validate_probe(p, decode_supported):      // first failing rule wins
   else Ok(ClipInfo)
 ```
 
+**(V6.4, as built: D-561, D-562, D-567, flag `opus_audio`, off by default.)** Rule 7 widens in `route_probe_with` only (a new routing entry; `validate_probe` and `route_probe` are unchanged, so with the flag off every Opus file is refused as before): with `opus_audio` on, **Opus in MP4** (sample entry `Opus` with a `dOps` box, channel mapping family 0, one or two channels, decoded by WebCodecs at 48 kHz with no description: TE-33) routes like AAC on both pages where the browser's `AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels })` says yes, asked once per file by the media worker. **Not in MOV:** QuickTime's `wave` path is not read for Opus (ffmpeg refuses to write Opus into MOV, so there is nothing to prove it on); a file named `.mov` with an ISO brand is probed by its content, as before. Family 1 or 255, more than two channels, a missing or malformed `dOps`, or the browser's "no": `AudioCodec`. MP3, PCM and every other codec stay refused. *(Was: rule 7 refuses every non-AAC track.)*
+
 ### 15.3 Rejections (PS §9.4)
 
 Each message is specific and actionable and lives in `messages.ts`; each fires `clip_rejected {reject_reason}` and nothing else (no file name, no content).
@@ -2425,7 +2495,7 @@ Each message is specific and actionable and lives in `messages.ts`; each fires `
 | `REJECT_VIDEO_CODEC` | other non-H.264 | export as H.264 | `rej_av1.mp4` | same |
 | `REJECT_NO_AUDIO` | no audio track | needs speech audio | `rej_no_audio.mp4` | same |
 | `REJECT_MULTI_AUDIO_TRACK` | more than 1 audio track | one audio track only | `rej_two_audio.mp4` | same |
-| `REJECT_AUDIO_CODEC` | non-AAC audio | export with AAC audio | `rej_mp3_audio.mp4` | same |
+| `REJECT_AUDIO_CODEC` | non-AAC audio (V6.4, `opus_audio` on: neither AAC nor a decodable Opus in MP4; was: non-AAC) | export with AAC audio: **the words are unchanged in V6.4 on both builds** (AQ-1: "Offcut reads AAC audio, and this file uses another format."; they change, statically, in the release that turns `opus_audio` on) | `rej_mp3_audio.mp4` | same |
 | `REJECT_DURATION` | longer than 90 s | the 90 s limit, trim advice (PS §9.4 copy, with the limit in place of the measured duration) | `rej_too_long_91s.mp4` | same |
 | `REJECT_RESOLUTION` | long side > 1920 px | PS §9.4 4K copy | `rej_4k.mp4` | same |
 | `REJECT_FRAME_RATE` | average above 60 fps | record at 60 fps or lower | `rej_120fps.mp4` | same |
@@ -2565,7 +2635,7 @@ The event-id hash input is 9 bytes: the kind as `u8` (NumberReveal 0, ListReveal
 
 ### 17.2 Normalization
 
-- **Sentences.** A boundary after terminal punctuation (`.`, `?`, `!`) or a gap of at least `SENTENCE_GAP = 700 ms`; a sentence longer than `SENTENCE_MAX_WORDS = 40` is split at its longest internal gap, the earliest of equal gaps, each half checked again (assumptions, E-10; the tie-break makes one-word sentences when every gap is equal, v3implementation §23 item 28, open).
+- **Sentences.** A boundary after terminal punctuation (`.`, `?`, `!`) or a gap of at least `SENTENCE_GAP = 700 ms`; a sentence longer than `SENTENCE_MAX_WORDS = 40` is split in two, each half checked again (assumptions, E-10). **V6.4 (v6.4implementation D-604, QT1):** neither half is shorter than `SPLIT_MIN_WORDS = 8`; among those splits, the longest internal gap if it is at least `SPLIT_GAP = 250 ms`, else after a word ending in `,` `;` or `:`, else the middle; ties go to the split nearest the middle, then the earlier. Sentences are stored with the transcript, so the rule reaches new transcripts only (the founder, 2026-12-02); a real one-word sentence ("Yeah.") is kept. *Was:* the longest internal gap, the earliest of equal gaps, which made one-word sentences when every gap is equal (v3implementation §23 item 28; with Groq's touching word times, 1,466 of one video's 1,605 sentences).
 - **Numbers (`numbers.rs`).** Parses: digit forms with separators and decimals; spelled cardinals from zero to trillions ("ten thousand" → 10,000, PS §9.6; the grammar is in `cardinals.rs`, v3implementation D-92); "point" decimals; magnitude suffixes k, m, b, "grand"; currency symbols and words (USD, EUR, GBP, INR); percent; multipliers ("3x", "ten times"); units from `units_lex.rs` (time, data size, count nouns). Not parsed: fractions in words, ranges, dates, ordinals, Indian digit grouping ("2,00,000": the number is not shown rather than misread; v3implementation §23 item 16, open), terabytes (`Unit` has no variant; item 17, open).
   - **Word lists** (v3implementation D-84). The unit, currency, magnitude, percent and count-noun lists and `COMPARATIVES` are the sorted `const` slices of `offcut-text/src/units_lex.rs` (v3implementation §8.4), all (assumption, M1.3), re-checked by E-7, matched against whole lower-cased tokens, never read from a file at run time. `units_lex` is public only because `offcut-detect` reads `COMPARATIVES`.
   - **A wider `Digits` token.** After at most one leading currency symbol (`$ € £ ₹`), at most one trailing sign or suffix (`% k m b x`) and thousands separators are removed, the rest parses as a decimal: `10k`, `$1.5m`, `3x`, `€500` are one `Digits` token each. A clock time (`10:30`) and a range (`5-10`) stay words.
@@ -3138,13 +3208,13 @@ All routes are under `/api/v1`, JSON only, `Cache-Control: no-store`. Default bo
 | `POST /notify-me` | none | Waitlist / unsupported-platform email | 1 kB | 5/h per IP | Primary key (email, wanted) |
 | `POST /transcribe` (cloud transcription release) | bearer | One clip's compressed sound (`audio/ogg`, Opus, mono, at most 92 s) to its words with times, from the transcription provider; checks before the body is read; never stored or logged (P-16) | **1 MiB** (DC-14) | 20 per 24 h per user; 60/h per IP; a global audio budget of 7,000 s an hour and 27,000 s a day (`transcribe/budget.rs`). **v1.4, windows of a long source** (header `X-Offcut-Window: <index>/<total>`, §43.6): instead of the 20, `LONG_AUDIO_PER_USER_DAY = 3 h` of audio per user per 24 h, and 200/h per IP (assumptions; the founder sets them). A client that marks clips as windows gains at most that budget. The global budget's values come from `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S`, defaulting to the values above, so the Dev tier raises them without a code change (§52). **(V6.1, as built: D-411, D-412.)** `0 ≤ index < total ≤ MAX_SOURCE_WINDOWS = 35`; a malformed header is 400 before the body is read. A request with the header is counted by `TranscribeWindowUser` (120 windows per 24 h, at most 3 hours of 90 s windows) and `TranscribeWindowIp` (200/h); one without it by `TranscribeUser` and `TranscribeIp` as before. The IP check moved from the route's layer into the handler, at the same place (before the body is read; an unauthenticated request still spends the address's token), so the header chooses the group. The log line gains `window: true/false`, never the index. `config::transcribe_budget()` reads the two budget variables apart from `Config`; `budget.rs`' constants stay the defaults | None; each success counts against the budget |
 | `POST /plan` (v1.2, V6.2) | bearer optional; **(V6.2, as built: D-494) bearer required, a request without one is 401 before its body is read** | Edit plan: forward the transcript to the AI provider, return `PlanResponse` (§40.7); body never stored or logged | 64 kB | 10/min per IP; plan quotas of §40.7 | None; each success counts once against the quota |
-| `POST /shorts` (v1.3, V6.4) | bearer | Director: sentences → `ShortsPlan` (§45.3); body never stored or logged | **160 kB** (DC-15, v1.4) | 6/min per user | A repeat for the same prefix in a month uses no new grant |
+| `POST /shorts` (v1.3, V6.4) | bearer | Director: sentences → `ShortsPlan` (§45.3); body never stored or logged | **256 kB** (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26) | 6/min per user | A repeat for the same prefix in a month uses no new grant |
 | `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min per user; 90 per 60 s for the whole server | Cached 24 h by query hash |
 | `POST /chat-edit` (v1.3, V6.9) | bearer | Chat: message and context → `ChatReply` (§49.3); body never stored or logged | 64 kB | 30/min per user | none |
 | `POST /account/delete` | bearer | Delete account (§22.7) | 0 | 3/h per user | Idempotent |
 | `GET /account/export` | bearer | `AccountExport` JSON | none | 6/h per user | n/a |
 
-`server/tests/no_media_routes.rs` walks the router and asserts: no route has a body limit above 64 kB; `multipart/*`, `application/octet-stream`, `video/*` and `audio/*` requests receive 415 on every route. **The two exceptions:** `POST /transcribe` takes `audio/ogg` with a 1 MiB limit (DC-14), its other media types still getting 415; and `POST /shorts` takes JSON up to 160 kB (DC-15, v1.4), with every media type still getting 415.
+`server/tests/no_media_routes.rs` walks the router and asserts: no route has a body limit above 64 kB; `multipart/*`, `application/octet-stream`, `video/*` and `audio/*` requests receive 415 on every route. **The two exceptions:** `POST /transcribe` takes `audio/ogg` with a 1 MiB limit (DC-14), its other media types still getting 415; and `POST /shorts` takes JSON up to 256 kB (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26), with every media type still getting 415.
 
 ### 22.2 Sessions and CSRF
 
@@ -4009,7 +4079,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | INV-1 | The browser contacts no host outside `config/allowlist-hosts.ts` | `privacy-network.spec.ts` (1); `check-hosts.mjs`; CSP |
 | INV-2 | No request URL, header or body contains media bytes, caption text as edited, event or plan parameters, or a file name; transcript text appears only in the body of `POST /api/v1/plan`, and never while "AI edit plan" is off (v1.2) | `privacy-network.spec.ts` (3, 4b) |
 | INV-3 | Import, processing, preview and review complete with the API unreachable. Processing waits on the API only in cloud mode, at most 45 s for a waking API and one 30 s request, and completes on the device when it cannot (cloud transcription release, D-375). **v1.4: the long path is the exception.** It needs a session and cloud transcription, says so before the work, and with the API unreachable mid-job it pauses with Continue, losing nothing (§43.6); a short, once prepared, opens, previews and exports with the API unreachable | `api-cold-start.spec.ts`; `transcribe-cloud.test.ts`; `cloud-transcribe.spec.ts` (fallbacks) |
-| INV-4 | The server has no route that accepts more than 64 kB or a media content type, except `POST /transcribe`: `audio/ogg` only, at most 1 MiB, bearer only (DC-14); and `POST /shorts`: JSON only, at most 160 kB, bearer only (DC-15, v1.4) | `no_media_routes.rs` |
+| INV-4 | The server has no route that accepts more than 64 kB or a media content type, except `POST /transcribe`: `audio/ogg` only, at most 1 MiB, bearer only (DC-14); and `POST /shorts`: JSON only, at most 256 kB, bearer only (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26) | `no_media_routes.rs` |
 | INV-5 | `TIMELINE_INTEGRITY` (v1.2). Every removed span is a validated, unrestored `Cut` of the stored plan; no cut starts or ends inside a word; nothing is reordered or retimed; the export has `ceil(time_map.out_duration x 30 / 1000)` frames. With the identity map (V4-V6, and whenever the plan has no applied cuts) source time equals output time and the export has `ceil(source duration x 30 / 1000)` frames | `timeline-preserved.spec.ts` (identity); `timemap_build.rs`, `cuts_applied.spec.ts` (V6.3); `verify_mp4.py` (3, 5, 8) |
 | INV-6 | No `DetectedEvent` exists with confidence below its kind's threshold | `rules_table.rs`; assertion in `precision_recall.rs` |
 | INV-7 | Equal scene inputs and renderer version give byte-identical display lists for every frame | `offcut-scene/tests/determinism.rs` |
@@ -4149,7 +4219,7 @@ PS experiments (`E-n`) keep their PS pass criteria; the "Method" column states t
 
 **TDR-22 (v1.3). A short is a virtual clip behind an `Assembly`.** Chosen over stretching `TimeMap` and over a new timeline through the scene. Why: every proven stage keeps its contract; reordering costs nothing (§44); the founder's rule against needless breakage. Cost: a third clock and a second decode session at joins. Reversal: none needed; `Assembly::whole` is V5.
 
-**TDR-23 (v1.3). Sentence-level selection for the Director.** Chosen over word-level. Why: mid-sentence cuts become impossible by type, and the body stays small (under 64 kB for 20 minutes; v1.4: about 115 kB for 45 minutes, inside DC-15's 160 kB, where a word-level body would pass 400 kB). Cost: depends on sentence segmentation (`sentences_long.rs`); a sentence cannot be split by the model. Reversal: `SentenceRange` becomes a word range with a validator rule; not planned.
+**TDR-23 (v1.3). Sentence-level selection for the Director.** Chosen over word-level. Why: mid-sentence cuts become impossible by type, and the body stays small (under 64 kB for 20 minutes; v1.4: about 115 kB for 45 minutes, inside DC-15's 160 kB (256 kB since AQ-4, 2026-11-26), where a word-level body would pass 400 kB). Cost: depends on sentence segmentation (`sentences_long.rs`); a sentence cannot be split by the model. Reversal: `SentenceRange` becomes a word range with a validator rule; not planned.
 
 **TDR-24 (v1.3). Chat returns typed operations.** Chosen over a whole new plan and over scripts. Why: small requests stay small, undo is the existing history, the validator stays the only gate. Cost: a request with no op fitting it gets "I can't do that yet". Reversal: more ops.
 
@@ -4507,7 +4577,7 @@ pub struct KindLimits { pub max_per_clip: u8, pub min_gap: DurMs, pub label_char
   A bad extra is dropped alone (`LabelTooLong`, `LabelDigits`, `ParamsMismatch`, `OverLimit`).
 - **Chapters, cuts and music** stay `NotInThisBuild`.
 
-**As built (V6.3, P240).** `validate` (no duration) still drops every cut `NotInThisBuild`, so its callers are unchanged; the cut path calls `validate_clip(plan, t, word_edits, cfg, duration: DurMs)` (D-544), which runs V-1..V-6 and V-9 as `validate` does, then V-7 in eight steps (v6.3 plan §7.2): shape (a rules plan's `Words` cut `WrongProducer`; out of range `AnchorsOutOfRange`; a second cut of one key, or overlapping `Words`, `CutDuplicate`); keeps (`CutKeep`); no `Gap` at a `KeepGap` (`CutAtKeepGap`); no `Words` over a kept item's anchors, a `HookTitle`'s excepted (`CutOverItem`, P218a); `Gap` density `min_join_gap = 1,500 ms` (`TooClose`, D-517); the share of `Lead`, `Trail` and `Gap` over `MAX_CUT_SHARE` drops every cut (`OverLimit`); then the `Words` cuts' density and share, one at a time. `ValidPlan::cuts()` gives `ValidCut { key, cut, removes }`, ascending. The rules' cuts: `from_rules_cuts(events, t, duration)` (D-518, DC-21): `Lead` keep 250 ms, `Trail` 400 ms, every pause of 1,200 ms or more shortened to `RULES_GAP_KEEP_MS = 600` (the founder's CP 2b answer; was 400); never `Words`. With an AI plan, the rules' lead, tail and long-pause cuts it left alone join it before it is checked (`backfill_rules_cuts`, F-11, D-535).
+**As built (V6.3, P240).** `validate` (no duration) still drops every cut `NotInThisBuild`, so its callers are unchanged; the cut path calls `validate_clip(plan, t, word_edits, cfg, duration: DurMs)` (D-544), which runs V-1..V-6 and V-9 as `validate` does, then V-7 in eight steps (v6.3 plan §7.2): shape (a rules plan's `Words` cut `WrongProducer`; out of range `AnchorsOutOfRange`; a second cut of one key, or overlapping `Words`, `CutDuplicate`); keeps (`CutKeep`); no `Gap` at a `KeepGap` (`CutAtKeepGap`); no `Words` over a kept item's anchors, a `HookTitle`'s excepted (`CutOverItem`, P218a); `Gap` density `min_join_gap = 1,500 ms` (`TooClose`, D-517; **V6.4, QT2:** a `Gap` that removes less than `CUT_XFADE`, which the time map never places, is read after the others: it never blocks a real pause beside it and is kept only `min_join_gap` from every kept `Gap`. *Was:* read in order, so a 30 ms removal dropped the 190 ms pause beside it and was then dropped itself by the time map); the share of `Lead`, `Trail` and `Gap` over `MAX_CUT_SHARE` drops every cut (`OverLimit`); then the `Words` cuts' density and share, one at a time. `ValidPlan::cuts()` gives `ValidCut { key, cut, removes }`, ascending. The rules' cuts: `from_rules_cuts(events, t, duration)` (D-518, DC-21): `Lead` keep 250 ms, `Trail` 400 ms, every pause of 1,200 ms or more shortened to `RULES_GAP_KEEP_MS = 600` (the founder's CP 2b answer; was 400); never `Words`. With an AI plan, the rules' lead, tail and long-pause cuts it left alone join it before it is checked (`backfill_rules_cuts`, F-11, D-535).
 
 ### 40.5 Scene and renderer contracts
 
@@ -4723,7 +4793,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-12 | V6 | `export-creator.spec.ts`, the case "no token" only: what the person is told changes from "accounts are not open yet" to the sign-in dialog with the limits. Founder's yes of 2026-11-02, "carefully": its title and one assertion change, and one line closes the dialog | Every other assertion of that case, and every other case of the file, unchanged: no download, no `export_started`, nothing in `exports`, the button still enabled. No exported file changes | The spec's diff read in P147; the file's other cases passing unchanged; `verify_mp4.py`'s 11 checks |
 | DC-13 | Design release | Caption lines below the middle of the band are lowered in the caption block instead of centred: by a share of the room under centred lines (to the block's bottom less the style's vertical decoration, `StyleSpec::decoration_height`: Clean 6.5 lp, Bold 9, Mono 32) that rises evenly from 0 at the band's middle to `BOTTOM_LINE_DROP` = 0.5 at Bottom (`placement::line_drop`). At Bottom a one-line caption moves 36-45 lp lower (Clean 45, Bold 40, Mono 36), a two-line one 15-23 lp, and the Middle snap (0.55) about 4 lp. Clips saved at Bottom render their captions lower on reopening. Goldens and display-list snapshots of placements below the middle are regenerated; their diffs are only glyph runs', pills' and panels' `y`. The e2e helper `dragCaptions` takes the block at its centre on `data-hit` "captions" or "word" (it named "block", a kind the page never reports, so it matched only a word). Founder's choice, 2026-11-05: option A's mechanism, but "a little bit low", as the apps draw their own UI at the bottom (designchangelog Entry 16) | The block, event zone, safe area, watermark, hit regions, `CaptionPlacement` values and their storage; every frame at placements 0 to 0.5, bit for bit; the export's 11 checks | `layout_safe_area.rs`, `display_list_snapshots.rs` (40 files, every diff a `y`), `golden_frames.rs` (14 of 16 regenerated), `export-*.spec.ts`, `preview-sync.spec.ts`, `review-edit.spec.ts`, `pipeline-preview.spec.ts` |
 | DC-14 | Cloud transcription | `media_guard` admits exactly `POST /api/v1/transcribe` with `audio/ogg`; that route's body limit is 1 MiB. `no_media_routes.rs` names it as the one exception (`AUDIO_BODY`): its other media types get 415, `audio/ogg` passes the guard (401 without a bearer, 413 over 1 MiB with one). `/healthz`'s body gains `cloud_transcribe` (`notify_me.rs`'s exact-body assertion gains the field). Founder's decision of 2026-11-06 | Every other route: 415 for every media type, no body over 64 kB, the same assertions. The device path, its frames, samples, transcripts and exports: with the fake's `/healthz` (no field) every protected suite runs on the device | `no_media_routes.rs`, `router.rs`'s unit tests, `transcribe_route.rs`, `cloud-transcribe.spec.ts` (identity); every §41.1 proof unchanged |
-| DC-15 | V6.4 (v1.4) | `POST /shorts` takes a JSON body of up to `SHORTS_BODY_LIMIT = 160 kB`, for a 45-minute source (§45.2). `no_media_routes.rs` names it as the second exception to "no body above 64 kB", for size only: it still answers 415 to every media type. Founder's decision of 2026-11-08 (45-minute sources) | Every other route's 64 kB and 415s; DC-14's exception | `no_media_routes.rs`, `shorts_route.rs` |
+| DC-15 | V6.4 (v1.4) | `POST /shorts` takes a JSON body of up to `SHORTS_BODY_LIMIT = 256 kB`, for a 45-minute source (§45.2). **Was:** 160 kB (v1.4); raised to 256 kB by the founder's answer AQ-4 of 2026-11-26 (v6.4implementation D-574, D-579: the worst case at the route's maximum exceeds 160 kB). `no_media_routes.rs` names it as the second exception to "no body above 64 kB", for size only: it still answers 415 to every media type. Founder's decision of 2026-11-08 (45-minute sources) | Every other route's 64 kB and 415s; DC-14's exception | `no_media_routes.rs`, `shorts_route.rs` |
 | DC-16 | V6.2, flag `motion`; each later field of `Enhance` (v1.5) | **The Enhance settings (§47.5).** A new clip's `EditState.enhance` takes `Enhance::defaults(flags)`, the person's remembered choice if any. With `motion` on, a talking-head frame's `Video` command takes the motion track's scale (§47.2), so its display list differs from V5's in `Video.src` only. `flags_identity.spec.ts` sets `Enhance::v5()` through the dev hook and keeps its assertion (flags on, AI plan off and `v5()` give V5's frames and samples); a second case reads the defaults and asserts that the lists differ only in `Video.src` (V6.6a adds `Video.grade`; V6.7 adds the sound cues in `prog48`). A stored clip without the field reads `Enhance::v5()`, so it reopens as it was saved | Every frame and sample under `Enhance::v5()`; every stored clip; goldens | `flags_identity.spec.ts`, `enhance.rs`, `motion.rs` |
 | DC-17 | V6.5, flag `speaker_framing` (v1.5) | `FrameKey` gains `layout: FrameLayout { Single, Split { top_cx, bottom_cx } }` (`#[serde(default)]`: `Single`). A `Split` key puts two `Video { Main }` commands in the list, the two faces stacked, from one decoded frame; `composite.rs` gets its second path here (DC-8) | `FramePath::none()` gives V5's crop; a shot with one face gives §46.4's path, unchanged; `is_simple_list` lists take the old path, byte for byte | `framing.rs`, `speaker.rs`, `composite.rs` (simple path identical) |
 | DC-18 | V6.6a, flag `picture` (v1.5) | `DrawCmd::Video` gains `grade: Option<Grade>` (`#[serde(default)]`: `None`). `None` takes the existing video pipeline, byte for byte; `Some` draws through a graded variant of the same pass: one pass, one uniform per frame (§47.4) | Every list with `grade: None`; goldens; `is_simple_list` (a graded `Video` is still simple: no second path) | `golden_frames.rs`, `grade.rs` |
@@ -4731,15 +4801,23 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-20 | V6.3 (founder's F-8 A, 2026-11-18) | **Prompt and schema v3, with cuts.** A plan request that carries `cuts: true` (the build's `cuts` flag on) gets prompt v3, whose output schema has the cuts; without it, prompt v2 exactly as V6.2, which is production's while `cuts` is off. `@v3` snapshots are new | The `@v1` and `@v2` prompt and schema snapshots; V6.2's requests and answers | `catalog_snapshot.rs` (`@v3`), `cuts_applied.spec.ts`' v3 case |
 | DC-21 | V6.3, flag `cuts` (v1.6; founder's F-1 of 2026-11-14, recorded 2026-11-18) | **The rules plan cuts, conservatively.** With `cuts` on and no AI plan (off, signed out, offline, quota spent), `from_rules_cuts` proposes `Lead` (keep 250 ms), `Trail` (keep 400 ms) and `Gap` for every pause of 1,200 ms or more (keep 600 ms as built, the founder's CP 2b answer; was 400 ms); never `Words`. They are validated by V-7, listed in review and restorable like any cut. PS §8 principle 7, §9.2.1, §6's rule-only row, §36's cut row, INV-5's header and §39.1's row were rewritten for it (v6.3implementation D-518, §21.1) | `cuts` off: nothing is cut without an AI plan, exactly V6.2. `from_rules` (no cuts) and every proof that calls it; `validate` (no duration) still drops every cut | `rules_cuts.rs`, `validate_cuts.rs`, `cuts_applied.spec.ts`; `validate_rules_plans.rs`, `plan_from_rules.rs` unchanged |
 | DC-22 | V6.3, flag `cuts` (founder's F-10 A, 2026-11-18; v6.3implementation D-534, §14.3) | **The two-path proof with cuts on.** `flags-identity.spec.ts` changes in two prompts only. **P235:** case 2 runs its flags-on clip through the dev hook `startWithoutCuts()` (one added line, `{ cutsOff: true }`), so it still proves Enhance's defaults alone; `startAsV5()` also turns the whole cuts path off, so case 1 is unchanged. **P238:** a case 3 with the flags' defaults and cuts on: the export has `ceil(out_duration x 30 / 1000)` frames and fewer than flags-off's; every cut restored (`restoreAllCuts()`, one review change) gives the identity map, and the export's audio packets and frame count equal flags-off's. Only the map, the audio and the frames are compared: on the cuts path the captions come from the heard transcript, so the pixels and the cache key may differ. **P239a (founder's CP 4 answer):** `high-res.spec.ts`' 4K export case and `enhance-panel.spec.ts` take their flags-on clip through `startWithoutCuts()` the same way (one line each), as they test the clip's full timeline | Case 1 exactly (records, cache key, audio, frames, PSNR); case 2's assertions; every assertion of the two P239a cases; `timeline-preserved.spec.ts` | `flags-identity.spec.ts` (three cases), `high-res.spec.ts`, `enhance-panel.spec.ts` |
+| DC-23 | V6.4, flag `opus_audio` (founder's F-2 A, 2026-11-26; v6.4implementation D-562, D-567, D-568, AQ-1) | **Opus accepted at the route.** With `opus_audio` on, an MP4 whose first audio track is Opus (`dOps` family 0, one or two channels) routes like AAC on both pages where the browser's `AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels })` says yes (`route_probe_with`, rule 8 widened; the page gives the worker the build's acceptance); "no" is `REJECT_AUDIO_CODEC`. Decoded with no description (TE-33). **`REJECT_AUDIO_CODEC`'s words are unchanged in V6.4** on both builds (AQ-1): they change, statically, in the release that turns `opus_audio` on. F-4 A: `REJECT_CONTAINER`'s and `REJECT_VIDEO_CODEC`'s actions gain one static line, "Save or export it as MP4 with H.264 video." | `validate_probe` (rule 1: with `high_res` off Opus stays refused), `route_probe` and every V6.1 caller, `rej_mp3_audio.mp4`, `probe_rejections.rs`, every rejection and its words on both builds; with the flag off every Opus file is refused as before | `route_opus.rs`; `opus-audio.spec.ts` (P245, P246); `rejections.spec.ts` unchanged and green on both builds |
+| DC-24 | V6.4, flag `director` in `build:e2e:flags` (v6.4implementation §2.3, §2.8, P267; F-13) | **The two long specs stay proofs of V6.1's path with `director` on.** `route-long.spec.ts` and `long-resume.spec.ts` each gain the helper's name in their import list and one `test.beforeEach(({ page }) => directorOff(page));`: `helpers/long-windows.ts`' `directorOff(page)` calls the development hook `window.__offcutDev.directorOff()` as the page installs its hooks, which writes a `sessionStorage` key (`DIRECTOR_OFF_KEY`, `state/plan-store.ts`) that `run-source-pipeline.ts`' `directs` reads at `transcribed` (and `restoreSource` after a reload), only where `DEV_HOOKS` holds. A session key, not a store in memory, so it survives the reloads `long-resume.spec.ts` makes mid-job (A-12). Their other assertions unchanged. The Director's own path: `long-to-shorts.spec.ts`, `long-shorts-resume.spec.ts` |
 
 **(V6.2, as built: D-473, D-440, D-485.)**
 - **DC-8's V6.2 part:** `composite::video_of` accepts `Image` commands after the video; a list without one takes the old path unchanged.
 - **DC-16:** `EditState.enhance` is skipped when it equals `Enhance::v5()`, so a V5 edit stores and hashes as at `b73fea5` (`flags-identity.spec.ts` case 1). The page leaves it out too (P209).
 - **Existing tests changed** (24 entries, each widened, none deleted): listed in the V6.2 plan's D-440. The release's only ignore (`catalog_complete.rs`) was removed in P206.
 
+**(V6.4, as built: v6.4implementation §2.8, D-562, D-567, D-568, AQ-1, AQ-4, F-13.)**
+- **DC-15** at 256 kB (AQ-4), with the Rust test of the two worst cases (§45.2); `no_media_routes.rs` names `/shorts` as the second size exception and still answers 415 to every media type.
+- **DC-23** as written: `route_probe_with` (a new routing entry; `route_probe`, `validate_probe` and their callers unchanged), the media worker asking `AudioDecoder.isConfigSupported` per file, `REJECT_AUDIO_CODEC`'s words unchanged on both builds; proved by `route_opus.rs`, `opus-audio.spec.ts` and `rejections.spec.ts` unchanged and green on both builds.
+- **DC-24** as written: `route-long.spec.ts` and `long-resume.spec.ts` each gained the import and one `beforeEach(directorOff)`, their other assertions unchanged (the founder's B7 Q15); the DC-24 case of `long-shorts-resume.spec.ts` runs on a development machine (not `@no-gpu`), as the rest of that file does.
+- **Existing tests changed:** exactly F-13's list (v6.4implementation §2.8), each quoted before and after in its V6 CL entry (134-171), with the two `SourceErrorCode` literals the founder added to it (B4 Q11). No existing golden or snapshot changed (the new ones are the three `shorts_prompt_snapshot` `@v1` files); the frozen list of §2.8 is green.
+
 ### 41.3 How each release is made safe
 
-1. **Flag first.** New behaviour sits behind a flag in `web/src/config/features.ts` (`FeatureFlags`, read from a Vite `define`, never from the network). Flags: `cloud_transcribe` (built in the cloud transcription release, with `features.ts`; `OFFCUT_FEATURES_OFF` names the flags a build turns off), `high_res`, `long_video`, `ai_plan`, `motion` (v1.5, §47.2), `cuts`, `assembly`, `director`, `vision`, `framing`, `speaker_framing` (v1.5, §46.6), `picture` (v1.5, §47.4), `finished_look`, `music`, `voice_tune` (v1.5, §47.1), `layers`, `stock_broll` (v1.4, §48.6), `chat`, `brand_kit`, `creator_memory`, `queue`, `person_mask`. Production turns a flag on only after that release's proofs pass on `main`. **(V6.1, as built: D-393, D-394.)** Each flag has a default, and the V6.x flags default to off: `DEFAULTS = { cloud_transcribe: true, long_video: false, high_res: false }`; a build turns flags on with `OFFCUT_FEATURES_ON` (a comma list) beside `OFFCUT_FEATURES_OFF`, and an unknown name, or a name in both, stops the build. So "every flag is on unless the build names it" (the cloud release) becomes "every flag takes its default unless the build names it". Two e2e builds: `pnpm build:e2e` (production's flags) into `dist/`, and `pnpm build:e2e:flags` (`long_video,high_res` on) into `dist-flags/`, served on a second port to the Playwright project `media-flags`, which runs `FLAG_SUITES`; CI builds and runs both. Production sets `OFFCUT_FEATURES_ON` in Vercel only to turn a flag on, after the release (the V6.1 plan's §12.3).
+1. **Flag first.** New behaviour sits behind a flag in `web/src/config/features.ts` (`FeatureFlags`, read from a Vite `define`, never from the network). Flags: `cloud_transcribe` (built in the cloud transcription release, with `features.ts`; `OFFCUT_FEATURES_OFF` names the flags a build turns off), `high_res`, `long_video`, `ai_plan`, `motion` (v1.5, §47.2), `cuts`, `assembly`, `director`, `vision`, `framing`, `speaker_framing` (v1.5, §46.6), `picture` (v1.5, §47.4), `finished_look`, `music`, `voice_tune` (v1.5, §47.1), `layers`, `stock_broll` (v1.4, §48.6), `chat`, `brand_kit`, `creator_memory`, `queue`, `person_mask`. Production turns a flag on only after that release's proofs pass on `main`. **(V6.1, as built: D-393, D-394.)** Each flag has a default, and the V6.x flags default to off: `DEFAULTS = { cloud_transcribe: true, long_video: false, high_res: false }`; a build turns flags on with `OFFCUT_FEATURES_ON` (a comma list) beside `OFFCUT_FEATURES_OFF`, and an unknown name, or a name in both, stops the build. So "every flag is on unless the build names it" (the cloud release) becomes "every flag takes its default unless the build names it". Two e2e builds: `pnpm build:e2e` (production's flags) into `dist/`, and `pnpm build:e2e:flags` (`long_video,high_res` on) into `dist-flags/`, served on a second port to the Playwright project `media-flags`, which runs `FLAG_SUITES`; CI builds and runs both. Production sets `OFFCUT_FEATURES_ON` in Vercel only to turn a flag on, after the release (the V6.1 plan's §12.3). **(V6.4, as built: D-562, D-588, §2.3.)** V6.4 adds **`opus_audio`** and **`director`**, both off by default; **there is no `assembly` flag** (none was built in V6.3; the `Assembly` is reached through `director`); **`director` requires `cuts`**: a build that turns `director` on without `cuts` stops ("director needs cuts", thrown where an unknown name throws). `build:e2e:flags` turns on `long_video,high_res,ai_plan,motion,cuts,opus_audio,director`. `opus_audio` goes on in production in the release that changes `REJECT_AUDIO_CODEC`'s words (AQ-1); `director` and `cuts` after the alpha and open item 35 (AQ-2), each at the founder's word. *(Was: the list above names an `assembly` flag, and nothing tied `director` to `cuts`.)*
 2. **Baseline read first.** Before a release's first code commit, read the protected proofs and record them in its changelog.
 3. **Additive data.** A new field on a stored or sent type has `#[serde(default)]` and a default that means "the V5 behaviour". A new IndexedDB store comes through a numbered migration. A server migration stays compatible with the previously deployed binary (§23.3). The plan's wire format stays `PLAN_FORMAT = 1`; new kinds take new codes (§40.2).
 4. **Old callers keep their function.** `transcribe`, `decodeAudio`, `importClip`, `run-pipeline.ts` and `validate_probe` keep their signatures. New paths call new functions, which call shared stages.
@@ -4938,7 +5016,7 @@ A short's `out48.f32` and `prog48.f32` live in `clips/<clipId>/` exactly as a cl
 | `sources` | `sourceId` | `{ sourceId, createdAt, lastOpenedAt, sourceInfo, sourceBytes, sourceHashPrefix, stage, windowsDone, windowsTotal }`. No name, no path (P-11) |
 | `sourceTranscripts` | `[sourceId, window]` | `{ words }` of one cloud window, the checkpoint |
 | `masterTranscripts` | `sourceId` | `{ transcript, shotSummary }` |
-| `shorts` | `[sourceId, shortId]` | `{ spec: ShortSpec, clipId, state }` |
+| `shorts` | `[sourceId, shortId]` | `{ spec: ShortSpec, clipId, state }`. **(V6.4, as built: D-581, P256.)** `ShortRow { sourceId, shortId, spec, clipId, state, kept, deleted, posterPath?, failure? }`, created by upgrade 4 (`SHORTS_STRUCTURE_VERSION = 4`, `SHORT_STORES`); only `persistence/shorts-repo.ts` opens it (put, list by source in list order, `updateState`, `removeBySource`). *(Was: `{ spec, clipId, state }`.)* |
 | `plans` | `clipId` | `{ plan, opLog }`, V6.2 (§40.8) with the op log of V6.8 and V6.9 (§49) |
 | `assets` | `assetId` | V6.8 |
 | `creatorMemory` | `"current"` | V6.10 |
@@ -5034,11 +5112,25 @@ idle → transcribing | transcribed (a reload later on)
 any working state → cancelled | failed; failed → awaiting_file | transcribing (Continue)
 ```
 
+**(V6.4, as built: D-582, D-600, D-601.)** With `director` on, the machine leads on from `transcribed`:
+
+```text
+transcribed → (direct) → directing → (directed) → copying_parts → (parts_copied) → preparing_shorts → (prepared) → shorts_ready
+directing → (no_shorts) → shorts_ready                       // no short could be made: the list says so
+directing | copying_parts | preparing_shorts → paused (Continue: continue_*) | cancelled | failed (Continue: retry_*)
+copying_parts, a file that can no longer be read or a reload → awaiting_file
+awaiting_file → (copy_again: the same file) → copying_parts | (keep_copied) → preparing_shorts   // D-601
+idle → directing | awaiting_file | preparing_shorts | shorts_ready (restore_*: a reload)
+shorts_ready → (reset) → idle
+```
+
+`directing` and `preparing_shorts` work without the file; `copying_parts` needs it (the same-file check by size and hash prefix, as the audio step's). `SourceStage` gains `directed`, `parts_copied` and `shorts_ready` (additive). **Directing starts from a fresh job, never by surprise (D-600):** a job started at the gate (Start) in a `director` build writes the mark `SourceRecord.direct: true` and runs on into `directing`; a source a V6.1-era job left at `transcribed` does not direct by itself after a reload: its transcript screen offers **"Make shorts from it"**, with the gate's allowance line above it, which writes the mark and directs. Records stay at `schemaVersion` 1. **No stuck copy (D-601):** in `awaiting_file` during copying the page also offers **"Continue with the shorts already kept"** (`keep_copied`): the shorts not yet copied are dropped and preparing starts on the others; with none copied it is not offered. With `director` off the job ends at `transcribed` exactly as V6.1's (DC-24). There is no user Pause button yet (PS §10.1). *(Was: `directing → copying_parts → preparing_shorts → shorts_ready` with `gated_signin` and `scanning` in the line, and a user pause; `scanning` comes with V6.5.)*
+
 ### 43.9 Errors and copy
 
 `E_SOURCE_READ` (the file could not be read in place, for example because it was moved or deleted mid-job), `E_SOURCE_AUDIO`, `E_SOURCE_PART_COPY` (V6.4) and `E_SHORTS_QUOTA` join `ErrorCode` and `messages.ts`, each with a `.persistent` variant (`check-copy-codes.mjs`). The four pause reasons of §43.6 and `awaiting_file` have their own copy keys. Every string comes from `messages.ts` (INV-15).
 
-**(V6.1, as built.)** `E_SOURCE_READ`, `E_SOURCE_AUDIO` and `REJECT_HDR`, the four pause reasons, `wake_lost`, `awaiting_file` and every word of the long page are in `copy/long.ts`, which `messages.ts` holds as `messages.long` (D-426); `check-copy-codes.mjs` reads both files. The two source errors are shown only on the long page's card, so they have no `.persistent` variant. `E_SOURCE_PART_COPY` and `E_SHORTS_QUOTA` come with V6.4.
+**(V6.1, as built.)** `E_SOURCE_READ`, `E_SOURCE_AUDIO` and `REJECT_HDR`, the four pause reasons, `wake_lost`, `awaiting_file` and every word of the long page are in `copy/long.ts`, which `messages.ts` holds as `messages.long` (D-426); `check-copy-codes.mjs` reads both files. The two source errors are shown only on the long page's card, so they have no `.persistent` variant. `E_SOURCE_PART_COPY` and `E_SHORTS_QUOTA` come with V6.4. **(V6.4, as built, P255.)** `E_SHORTS_QUOTA` joins `SourceErrorCode` (generated as `SOURCE_ERROR_CODES`), so `ERROR_CODES` stays 29 (v6.4implementation D-603); its card is in `copy/long.ts`' `longErrors` ("You have used this month's long video."; "Pick shorts without AI"), with no `.persistent` variant. **(V6.4, as built, P259; D-603.)** `E_SOURCE_PART_COPY` (a part copy that failed) joins `SourceErrorCode` the same way (`SourceErrorCode::SourcePartCopy`, `pnpm gen:types`), with its card in `longErrors` and no `.persistent` variant; `E_SHORTS_QUOTA` is also the API's `shorts_quota` (`ApiErrorCode`, 429). So both V6.4 codes are source errors shown on the long page, `ERROR_CODES` stays 29, and `check-copy-codes.mjs` holds them through `copy/long.ts`. *(Was, the first paragraph above: both join `ErrorCode` and `messages.ts`, each with a `.persistent` variant.)*
 
 **Acceptance (V6.1).** `route_probe.rs` (one case per rule from both pages, and rule 1's exact equality with `validate_probe` on every existing fixture); `demux_fixtures.rs` (hvcC); `audio_region.rs`; `transcribe-source.test.ts` (windows, checkpoints, each pause reason, no device fallback); `route-long.spec.ts` (both pages, the hand-over of a short file, the clip page's new action), with `fake-api.ts`'s cloud option of the cloud transcription release and its `windows` option (V6.1); `high-res.spec.ts`; `long-resume.spec.ts` (a kill during transcription resumes without the file; a kill during audio extraction asks for it); `flags-identity.spec.ts`. Peak memory read on a 45-minute 4K file. TE-17, TE-18, TE-20, TE-21 recorded.
 
@@ -5170,6 +5262,8 @@ impl SourceMedia {
 
 ## 45. The Director: From a Long Video to a List of Shorts (V6.4)
 
+> **As built (V6.4, P271, 2026-11-28).** The plan's refinements of this section (v6.4implementation D-569 to D-603 and §21) are written into §45.1 to §45.9 below, each changed promise with its "Was" note. The note of 2026-11-26 that let the plan bind here is removed: this section binds. *(Was: "Where `docs/v6.4/v6.4implementation.md` refines this section, the plan binds until P271 copies it back.")*
+
 **Model: one LLM request per source reads the master transcript by sentence and returns a `ShortsPlan`: which sentences make each short, in what order, and why. A validator checks it like a plan. Each accepted short becomes a virtual clip, then gets its own ordinary `/plan`. If the service fails, local rules produce a smaller list, so no job dead-ends. Rejected: one giant call that also writes every short's visuals (a word-level body is several times the route's limit, 400 kB or more for 45 minutes, and a failed part loses everything), word-level selection (allows the mid-sentence cuts users complain about in other tools), a virality score (unverifiable; `why` is shown instead).**
 
 ### 45.1 Types
@@ -5188,6 +5282,8 @@ pub struct ShortSpec { pub id: ShortId, pub title: Label, pub style: ShortStyle,
 
 `source` is set by the server or the rules producer, never by the model, as for `EditPlan`.
 
+**(V6.4, as built: D-569, D-570, D-577.)** The Director's types live in a file of their own, **`offcut-types/src/shorts.rs`**: `ShortId`, `SentenceRange`, `ShortStyle`, `PartDraft`, `ShortDraft`, `ShortsPlan`, `ShortSpec`, `DroppedShort { index, reason: DropShortReason }` (`OutsideTranscript`, `Empty`, `TooShort`, `TooLong`, `TooManyParts`, `Overlap`, `SharedTooMuch`, `Duplicate`, `TooFewWords`, `OverLimit`, `Assembly`), `SHORTS_FORMAT = 1` and the V6.4 limits (`SHORTS_LIMITS`, generated as its own object). `ShortId` is generated as a plain `number`. **`ShortSpec` is `Serialize` only, its fields are private, and it carries `source: PlanSource`** (each short says whether the model or the rules chose it; S-10's top-up marks its own): Rust never reads a spec back (the shorts row stores it as data), and its one constructor is `ShortSpec::from_validated`, which only `validate_shorts` calls (INV-25: `offcut-plan/tests/ui/short_spec_private.rs` and `offcut-types/tests/shorts_types.rs`). **Two part limits:** the Director's rule is `MAX_DIRECTOR_PARTS = 4` (S-4); the `Assembly`'s structural limit stays `MAX_PARTS_PER_SHORT = 8` (V6.3), and a test holds the first at most the second. *(Was: the types in `offcut-types/src/source.rs`; `ShortSpec` with public fields and no `source`; S-4 on `MAX_PARTS_PER_SHORT`.)*
+
 ### 45.2 Request
 
 ```rust
@@ -5199,21 +5295,29 @@ pub struct ShortsSentence { pub text: String, pub start: SourceMs, pub end: Sour
 pub struct ShotLine { pub start: SentenceIdx, pub kind: ShotKind, pub face: FacePos }   // §46; empty until V6.5
 ```
 
-Size (v1.4, 45 minutes): at 200 words a minute, 9,000 words, about 54 kB of text; about 700 sentences at about 80 B of JSON each beside their text, 56 kB; 225 shot lines at 16 B, 3.6 kB; the total is about 115 kB. **`POST /shorts` therefore takes up to `SHORTS_BODY_LIMIT = 160 kB`** (DC-15, the second exception to INV-4's 64 kB, JSON only); every other JSON route keeps 64 kB. **A body above the limit is trimmed by the client:** shot lines first, then `energy_z`; a test proves a 45-minute worst case fits.
+Size (v1.4, 45 minutes): at 200 words a minute, 9,000 words, about 54 kB of text; about 700 sentences at about 80 B of JSON each beside their text, 56 kB; 225 shot lines at 16 B, 3.6 kB; the total is about 115 kB. **`POST /shorts` therefore takes up to `SHORTS_BODY_LIMIT = 256 kB`** (**was:** 160 kB; AQ-4, 2026-11-26: the worst case at the route's maximum, 2,000 sentences and 11,250 words, exceeds 160 kB) (DC-15, the second exception to INV-4's 64 kB, JSON only); every other JSON route keeps 64 kB. **A body above the limit is trimmed by the client:** shot lines first, then `energy_z`; a test proves a 45-minute worst case fits.
 
 Prosody here is per sentence (`energy_z` averaged), read cheaply from `pcm16`; the word-level pass stays per short.
+
+**(V6.4, as built: D-572, D-573, D-574, D-602.)** The request is **`ShortsRequest { duration, sentences, want }`** (`deny_unknown_fields`, `want = SHORTS_WANT = 8`, at most `SHORTS_MAX_SENTENCES = 2,000` sentences), defined in `offcut-types/src/shorts.rs` (so `offcut-plan` can build it, TS §7) and re-exported by **`offcut-api-types/src/shorts.rs`**, which holds `ShortsResponse`, `ShortsAllowanceRequest` and `ShortsAllowanceResponse`. **`shots` (V6.5) and `memory` (V6.10) are not in V6.4**; they join later as optional fields with `#[serde(default)]`. One builder, in Rust: `offcut-plan::shorts_request_of(master, profile)` (`shorts_request.rs`, through the render WASM's `shorts_request_of`), so a native driver and the product send the same bytes; `energy_z` is the sentence's mean 10 ms RMS dB from the whole-source `SilenceProfile` (§45.7), z-scored over the source's sentences and rounded to 2 decimals; `pause_before` is the gap from the previous sentence's last word (0 for the first); `pcm16` is not read again. **A body above 256 kB is never trimmed or sent:** the client refuses it locally (`too_large`) and uses the rules list. A Rust test proves two worst cases fit untrimmed with margin (the route's maximum, 2,000 sentences with 11,250 five-character words, about 210 kB; and 1,000 sentences with 9,000 nine-character words, about 164 kB) and prints the bytes per sentence. *(Was: the request in `offcut-api-types/src/ai.rs` with `shots` and `memory`; a body above the limit trimmed by the client, shot lines first, then `energy_z`; about 115 kB for 45 minutes, which assumed 700 sentences of shorter words and was low.)*
 
 ### 45.3 Route
 
 | Item | Value |
 |---|---|
-| Route | `POST /api/v1/shorts`, bearer **required**, 160 kB (DC-15; v1.3: 64 kB), 6/min per user |
+| Route | `POST /api/v1/shorts`, bearer **required**, 256 kB (DC-15 as revised by AQ-4, 2026-11-26; was 160 kB; v1.3: 64 kB), 6/min per user |
 | Response | `ShortsResponse { plan: ShortsPlan, long_videos_remaining: Option<u32> }`, at most 32 kB |
 | Errors | `E_SHORTS_QUOTA` (429), `E_PLAN_UNAVAILABLE` (502/504, or at the spend cap §52), `E_PLAN_INVALID` (502 after one retry) |
-| Timeout | `SHORTS_UPSTREAM_TIMEOUT = 60 s` (assumption, TE-15), client 75 s |
+| Timeout | `SHORTS_UPSTREAM_TIMEOUT = 100 s` inside the route's `SHORTS_DEADLINE = 105 s`, client 110 s, all under Vercel's 120 s for a proxied request (V6.4 B4, D-579 as answered: 60 s / 70 s / 75 s cut 5 of P253's 7 thinking-on calls) |
+| Thinking | **Off**, as `/plan`'s (V6.4 P253a, the founder's B4 answer: thinking on answered 4 of 14 real calls within the limits, in 46-88 s; off, 3 of 3 in about 5 s). TE-19's second candidate (F-8) is thinking on, asked by P270's own driver |
 | Storage and logs | As §40.7: body never stored or logged; `log_redaction.rs` gains the route |
 | Prompt | `offcut-plan::shorts_prompt` (feature `prompt`), snapshot-tested with `SHORTS_PROMPT_VERSION` |
 | Retry of a source | A second call for the same `sourceHashPrefix` in a month does not use another grant (the client sends the prefix's hash; the server keeps `(user, month, prefix_hash)`), so a failed run is not charged twice |
+| Order of checks (V6.4, D-579) | The bearer and the person's rate (`RouteGroup` "ShortsUser"); the body (256 kB, JSON, `deny_unknown_fields`); the source header, duration ≤ 45 minutes, sentences non-empty and ascending; the month's quota; `PLAN_ENABLED` and the spend cap, all **before** the provider; then the answer's size, then the grant; one retry on a parse failure only if `SHORTS_MIN_RETRY_LEFT = 15 s` remain; an answer above 32 kB is `E_PLAN_INVALID` |
+| The grant's key (V6.4, D-599) | The client sends **`X-Offcut-Source: <SHA-256 of sourceHashPrefix>`** (64 hex characters, required). The server stores **`SHA-256(user_id ‖ client_hash ‖ duration_ms)`** in `ai_shorts_grants.prefix_hash` (the existing column, no migration), so a stored hash links no file across users and a replayed hash with another duration is a new video. The grant is written by a conditional insert inside the quota check's transaction, **on success only**, so two tabs cannot both pass on the last grant (D-580) *(was: the server keeps the client's prefix hash as it is)* |
+| Allowance (V6.4, D-580, D-591) | **`POST /api/v1/shorts/allowance { prefix_hash, duration }` → `{ long_videos_remaining: Option<u32>, this_source_granted: bool }`**, bearer required, no AI, the same key; read by the gate (L1) and above "Make shorts from it" before any work. Free: 1 long video a month; Creator: no count (a log line above 200, refused at 600) |
+| The AI switch (V6.4, D-595) | **Sentence text leaves only with the AI switch on.** With the person's AI switch off, `ai_plan` off, or signed out, no `/shorts` request is made: the rules list is used, the outcome is `off`, no grant is used, and the gate says so before the work. The check is `/plan`'s (`choose-plan.ts`' `reasonNotToAsk`) |
+| TE-19 (V6.4, P270b) | **Passed on the founder's overall verdict** (CP 5, blind, 2026-11-28; the ≥ 60% per-short line was not counted). On the labelled set of 10 videos: thinking off 68 shorts, 38.2% on a marked moment, median 30.8 s; thinking on 79 shorts, 38.0%, 36.7 s. **The route stays thinking off** (hard-coded in `server/src/plan/deepseek.rs`) |
 
 **Why sign-in is required.** PS §10 keeps the AHA before sign-in for clips. A long video costs the user several minutes, is transcribed in the cloud (§43.6, which needs a session) and costs money per call, and a limit must be shown before the work (PS §8 principle 5). So the long path gates at the drop (`gated_signin`), not after the transcript. Anonymous users keep the whole clip path.
 
@@ -5222,7 +5326,7 @@ Prosody here is per sentence (`energy_z` averaged), read cheaply from `pcm16`; t
 Generated text, in `shorts_prompt.rs`, snapshot-tested. Its content rules:
 
 1. Choose moments that stand alone for a viewer who never saw the video. A short opens with a hook in its first sentence, delivers one idea, and ends on a payoff. Do not end on a setup.
-2. Prefer whole thoughts over a fixed length. Target 30-60 seconds; allow 15-90.
+2. Prefer whole thoughts over a fixed length. Target 45-60 seconds, ending where the speaker finishes the thought (a short under 30 seconds rarely holds a whole thought); allow 15-90. **(V6.4 QT4, D-608 (b): was 30-60; `SHORTS_PROMPT_VERSION` 2.)**
 3. A short may join up to 4 runs of sentences from anywhere in the video when that makes one complete point: a claim from minute 3 with its proof from minute 8. Do not join sentences whose meaning changes when moved. Do not create a claim the speaker did not make.
 4. A hook may be moved to the front only if it still means the same out of its place.
 5. Vary the styles. Do not reuse a sentence across shorts unless asked.
@@ -5251,9 +5355,24 @@ pub fn validate_shorts(plan: ShortsPlan, t: &Transcript, cfg: &ShortsConfig) -> 
 
 `ShortSpec` has no public constructor besides this function (INV-25, `tests/ui.rs`).
 
+**(V6.4 QT4, D-608.)** After S-6, S-9 and S-10, a kept short whose last sentence leaves its thought open (no `.` or `!` at its end, a question the next sentence answers (it opens on yes, yeah, no, right, exactly, … or "That's right"; a question it does not answer is the speaker's payoff and stays), or a last word of and/but/so/because/or) has its last part (in play order) lengthened by the fewest whole following sentences that end one, within `FINISH_MAX` = 75 s, S-2 to S-5, S-8 and the assembly, and only where the lengthening adds no time shared with another kept short; otherwise it stays as drafted. Done after the list is settled, so a lengthening never costs another short its place. A short's last part ends `LAST_PART_TAIL` = 250 ms after its last heard word (`last_part_span`), at least `CLEAR` before the next word's sound and never earlier than `part_span`'s end; the other parts keep `PART_TAIL`. The rules producer (§45.6) measures its one-part runs with `last_part_span`, so its S-6 is validation's.
+
+**(V6.4 QT5, D-609.)** A short whose first part (in play order) opens on And, But, So, Because or Also (`LEADING_CONNECTIVES`) starts that part after the word (`start_after_first_word`) where the sound gives a clean edge: the word's heard sound and the next word's lie at least `2 × CLEAR` apart, and the start falls after the word's middle and at or before the next word's (by the recogniser's times), so the short's transcript, its captions and S-7's first-words title start at the next word. The part's `SentenceRange` is unchanged (S-3); otherwise nothing changes.
+
+**(V6.4, as built: D-575, D-578, D-597.)** The signature is
+
+```rust
+pub fn validate_shorts(plan: ShortsPlan, t: &Transcript, profile: &SilenceProfile, cfg: &ShortsConfig,
+                       top_up: impl FnOnce() -> ShortsPlan) -> Result<(Vec<ShortSpec>, Vec<DroppedShort>), ShortsRejected>;
+```
+
+`profile` is the whole-source `SilenceProfile` (§45.7): durations are measured on the **part spans** placed by the sound, not on the sentences' word times, and `ShortSpec.assembly` is `Assembly::from_parts` over those spans with the draft's `PartRole`s; a short whose assembly `from_parts` refuses is dropped (`Assembly`). S-4 reads `MAX_DIRECTOR_PARTS = 4`. `top_up` is S-10's rules list, called only when fewer than the minimum survive; its shorts are marked `source = Rules` each. **S-6b (added, AQ-5):** a later short whose set of normalised words (lower case; punctuation and `offcut_detect::config::FILLERS` removed) has a Jaccard similarity of **≥ 0.6** with a kept short's is dropped as `Duplicate`; it catches a speaker repeating a point at another minute, which S-6's time overlap cannot see (`offcut-detect` became a normal dependency of `offcut-plan` for its filler list). **Order:** S-1 (whole plan) → per short in plan order: S-2, S-3, the part spans, S-5, S-4, S-8, the assembly → S-6 and S-6b against the shorts already kept → S-7 (labels, never drops) → S-9 → S-10. Each drop has its `DropShortReason` for `director_result.dropped_by_reason`. *(Was: `validate_shorts(plan, t, cfg)`; S-4 on `MAX_PARTS_PER_SHORT`; no S-6b; S-10's top-up not an argument.)*
+
 ### 45.6 The rules producer
 
-`offcut-plan::shorts_from_rules(&Transcript, &[DetectedEvent], &[ShotLine]) -> ShortsPlan` gives the offline answer with the rules' honesty: single runs of sentences (no joins, no reorder) of 25-75 s that contain a detected list, a number or a from-to, or the highest mean energy, ranked, at most 5, labelled "Picked without AI". Deterministic and unit-tested. It is used when the request fails, is over the cap, or is refused. **A failed plan service never blocks a long video (INV-24 extended).** A signed-in Free user over the monthly grant is told before the job starts; the rules producer does not replace a spent grant silently.
+`offcut-plan::shorts_from_rules(&Transcript, &[DetectedEvent], &[ShotLine]) -> ShortsPlan` gives the offline answer with the rules' honesty: single runs of sentences (no joins, no reorder) of 25-75 s that contain a detected list, a number or a from-to, or the highest mean energy, ranked, at most 5, labelled "Picked without AI". **(V6.4 P253b, the founder's B4 answer to CP 2.)** A run starts and ends where a sentence really ends: the sentence before ends in `.`, `?` or `!` (not `..`), and the next starts with a capital or a digit or after `RULES_EDGE_PAUSE = 1 s` of silence; the recogniser's 700 ms splits otherwise start many runs mid-thought (CP 2: 8 of 15; after: 0 of 15). Runs at any edge fill in only up to S-10's minimum, and give the whole list when no edge is real. Deterministic and unit-tested. It is used when the request fails, is over the cap, or is refused. **A failed plan service never blocks a long video (INV-24 extended).** A signed-in Free user over the monthly grant is told before the job starts; the rules producer does not replace a spent grant silently.
+
+**(V6.4, as built: D-576, D-597, D-600.)** The signature is `shorts_from_rules(t: &Transcript, events: &[DetectedEvent], energy: &[f32], profile: &SilenceProfile, cfg: &ShortsConfig) -> ShortsPlan`: runs of 25-75 s are measured by the part spans (§45.7); a run scores +1 for each of a `ListReveal`, a `NumberReveal` or a `FromTo` inside it, plus its mean `energy_z`; greedy by score, then earlier start, skipping a run that overlaps a chosen one by more than 20% in time **or shares ≥ 60% of its words with one (S-6b)**; at most 5; titles are the run's first words (V-4 holds: spoken); `source = Rules`. The events come from the render WASM's stateless `sourceEvents({ transcript })` (the detector with a neutral prosody), which never writes into an open clip session. **`&[ShotLine]` joins in V6.5.** *(Was: `shorts_from_rules(&Transcript, &[DetectedEvent], &[ShotLine])`.)*
 
 ### 45.7 From specs to ready shorts
 
@@ -5272,6 +5391,27 @@ usecases/prepare-short.ts (one short)
 - `audio.worker` runs one at a time. ASR is unloaded before any render session (INV-12). The list needs posters only; a render session opens when a short is opened.
 - Preparing does not render or encode. **Only what the user keeps is encoded.**
 
+**(V6.4, as built: D-571, D-581 to D-586, D-598, D-600, D-601.)** The flow as built:
+
+```text
+usecases/run-source-pipeline.ts   transcribed → directing → copying_parts → preparing_shorts → shorts_ready (§43.8)
+  direct-source.ts      the whole-source SilenceProfile → shorts_request_of → request-shorts.ts (/shorts, or the rules
+                        list with its reason) → validate_shorts → the shorts store's rows, 'queued'
+  copy-short-parts.ts   copyShortParts(spec, source, clipId): remux_range for each short's part files (§44.8), all shorts
+                        first, with the file in hand; each ClipRecord.short written; no clip-store call
+  prepare-shorts.ts     the queue: one short at a time through prepare-short.ts' prepareCopied(clipId) (the clip
+                        pipeline, one render session, its own /plan), then the poster, then the session closed
+  open-short.ts         a prepared short opened without redoing its work (stored out48, lvl48, transcript, edit, plan)
+```
+
+- **Part edges by the sound (D-571).** One whole-source `SilenceProfile` (10 ms RMS dB windows of `pcm16.f32`, about 1 MB for 45 minutes) is computed after transcription and again from `pcm16.f32` after a reload, never stored. `heard.rs`' `heard_words` finds the edges of four words (the part's first and last, the previous sentence's last, the next sentence's first) by the sound; the start is the centre of the quietest 10 ms window in `[max(prev end, first start − PART_LEAD), first start − 30 ms]` (`PART_LEAD = 120 ms`), the end likewise up to `PART_TAIL = 200 ms` after the last word; when that window is empty, the quietest window of the whole gap, or the boundary between touching words (`offcut-plan/src/part_edges.rs`). The same profile gives the request's `energy_z` and the rules' spans.
+- **`rebase_transcript(master, assembly)` has no `ranges` argument** (`offcut-text/src/rebase.rs`): the part spans of D-571 already hold exactly the ranges' words. *(Was: §44.4's `ranges` argument, which P225's note expected V6.4 to add.)*
+- **One short is prepared at a time, each through one render session that closes after its poster** (D-584, D-586). *(Was: "The list needs posters only; a render session opens when a short is opened.")* Opening a short pauses the queue at the next short boundary; "Back to all shorts" resumes it. A short that fails is marked failed with Retry and the list goes on.
+- **Background preparation is quiet** (D-598): the queue runs the clip pipeline with a `background` option: no toasts, no clip events (`pipeline_done`, `stage_timing`, `plan_result`); `source_stage_timing { stage: preparing_shorts }` per short instead.
+- **Posters** (D-586): at the end of a short's preparation, while its session is open, the render worker draws the program frame at the short's first spoken word + 0.5 s (captions and hook title as the export draws them) on its own `OffscreenCanvas`, 360 px wide, JPEG at quality 0.8, written to `sources/<sourceId>/thumbs/<shortId>.jpg` (`short-poster.ts`). V6.5 redraws them when it frames a short.
+- **Opening** (D-585): `adoptVoice({ out48, lvl48? })` gives the audio worker the stored voice, then `processPrepared` runs with the `opened: true` option, which skips its five writes and two clip events; with the AI switch on the stored plan is used with no request, with it off the rules plan (as a clip). Opening gives the prepared short's plan, `TimeMap` and `prog48` hash exactly (`long-to-shorts.spec.ts`).
+- **One source and its shorts are kept on the device** (D-581): a clip import keeps every `ClipRecord` whose `short.sourceKey` is the current source and its folder; `dismissClip()` on a short returns to the list without removing its folder; `importCancelled()` removes only its own clip; a new long video replaces the old source and its shorts after a confirm. With no short on the device all three behave as before.
+
 ### 45.8 Reviewing and exporting
 
 | UI | Behaviour |
@@ -5282,9 +5422,19 @@ usecases/prepare-short.ts (one short)
 | `usecases/export-shorts.ts` | "Export kept shorts": sequential, one `start-export` at a time, each with its own `ExportId`, each counted as one export. Free users see "3 exports left" before the click (INV-14). A failure skips to the next and reports at the end |
 | Downloads | One file per short through the existing download path (`offcut-<yyyymmdd-hhmm>-<n>.mp4`). No zip at launch |
 
+**(V6.4, as built: D-587, D-588, D-589, D-590.)**
+- **Removing a part is an edit, not a rebuild.** `EditState.part_removals: BTreeSet<u32>` (part indexes; `#[serde(default, skip_serializing_if = empty)]`, left out when empty, as `cut_restores`). Each removed part's recording span becomes a forced removal through **`timemap::build_with_removals(input, removed: &[RemovedPart])`** (`offcut-plan/src/timemap/removals.rs`); `timemap::build`, `BuildInput` and their tests are untouched. Each of a removal's two edges is snapped inside its join's silence, searching toward the removed part, so a grid point always exists and no part of a fixture short ends `NoQuietJoin`. Captions, plan items, cuts and undo/redo work through V6.3's cut machinery, a restore is instant, **no transcript is rebased and no word index moves**; at least one part stays. The list is `ui/components/PartsList.tsx` in the Cuts tab (`usecases/edit-parts.ts`). *(Was: "Deleting a part rebuilds the virtual clip without re-requesting the plan: the plan's items outside it are dropped by V-3", which would rebase the transcript and shift every `WordIdx` the plan, the word edits and the cut keys hold.)*
+- **Shorts take the cuts path:** a build with `director` on and `cuts` off stops (`features.ts`, "director needs cuts"); `cutsOn()` is unchanged.
+- **Export kept shorts** (`export-shorts.ts`): each kept, ready short in list order goes `openShort` → `startExport` (one `ExportId`, one count, the entitlement check) → delivery → close, one at a time. Free sees the count left before the click, with **one confirm for the whole batch** passed to every export as `lastConfirmed`; at 0 left the rest are skipped with the upgrade line; a failure is recorded and the next short starts; a summary at the end ("4 exported, 1 failed", with Retry).
+- **Delivery** (`export-delivery.ts`, F-6 A, AQ-6): **"Choose a folder for your shorts" once per batch** (`showDirectoryPicker`, Chrome and Edge); each finished export is written there as `offcut-<yyyymmdd-hhmm>-<n>.mp4` (`platform/save-folder.ts`' `saveInto`) **before** the next export clears `exports/` (D-40's one-export rule kept). With no folder (cancelled or refused), the batch pauses after each export on **"Download short n of m"**, one click per file, so Chrome never shows its multiple-downloads prompt. `startExport` gains a `deliver` option (today's download by default); `export-creator.spec.ts` and `export-free.spec.ts` are unchanged. **The real folder picker passed live** on CP 4's video (V6.4 P269a, 2026-11-28: the file landed in the chosen folder; the batch ended "1 exported" with the folder named). *(Was: one file per short through the existing download path only.)*
+
 ### 45.9 Analytics (enum and count properties only)
 
 `long_source_accepted { duration_bucket, resolution_bucket, codec }`, `source_stage_timing { stage, ms_bucket }`, `director_result { source, outcome, shorts, dropped_by_reason, joined_shorts }`, `short_action { action: opened | kept | deleted | part_deleted | exported, style, parts_bucket }`. `export_done` gains `from_short: bool`. The E-12 and E-13 readings need these.
+
+**(V6.4, as built: D-592, P266.)** Seven property enums: `LongDurationBucket` (lt5m, lt15m, lt30m, lte45m), `ResolutionBucket` (the short side: lt720, p720, p1080, p1440, p2160), `SourceTimingStage` (`directing`, `copying_parts`, `preparing_shorts`; V6.1's stages stay open item 26), `MsBucket` (lt5s, lt15s, lt30s, lt60s, lt120s, gte120s), `DirectorOutcome` (ok and the eight fallbacks: off, unavailable, quota, invalid, timeout, offline, signed_out, too_large), `ShortActionKind` (the five above), `PartsBucket` (one, two, three, four_plus); `codec` is `VideoCodec`, `director_result.source` is `PlanResultSource`, `dropped_by_reason` counts by `DropShortReason` (`duplicate` included). **`short_action.style` is the short's `ShortStyle`**, not the caption style. `source_stage_timing` carries `resumed` (§53.5). `opened` is sent only from the list's Open; a batch's opens count as `exported`. `export_done.from_short` is sent only by `export-shorts.ts`. A short prepared in the background sends no clip events (D-598). Server allowlist and generated union additive.
+
+**(V6.4, as built: the acceptance.)** `shorts.rs` (one case per rule, S-6b included), `shorts_prompt_snapshot.rs` (`@v1`), `shorts_rules.rs`, `part_edges.rs`, `server/tests/shorts_route.rs`, `ai_quota.rs`, `log_redaction.rs` and `no_media_routes.rs` (DC-15); `run-source-pipeline.test.ts` (each stage's failure ends in a list or a Continue) with `direct-source.test.ts` (each of `request-shorts`' outcomes ends with at least one row queued); **`long-to-shorts.spec.ts`** on `long_12min.mp4` with the fake Director and the fake transcription: the gate's allowance line, six shorts in order with their posters, **two kept (one stitched) exported by the batch, each file's frame count its own map's duration and all 11 checks passing**, the opened short equal to its prepared snapshot, a part removed and exported at the shorter duration, a reload with no file in hand, `/shorts` down (every card "Picked without AI"), the AI switch off (no `/shorts` request), and `long_12min_opus.mp4` to the list; `long-shorts-resume.spec.ts` (a reload at every stage); the 45-minute worst case under 256 kB. *(Was: "5 exported shorts": a 12-minute loop of 16 sentences cannot give five shorts of 25 words with no sentence shared, so the fake Director gives six over distinct passages and the batch exports two; the founder's B7 Q16.)*
 
 **Acceptance (V6.4).** `shorts.rs` (one case per rule), `shorts_prompt_snapshot.rs`, `shorts_rules.rs`, `shorts_route.rs`, `ai_quota.rs`, `run-source-pipeline.test.ts` (each failure kind ends in a usable list), `long-to-shorts.spec.ts`: a 12-minute fixture with a fake provider and the fake transcription goes to 5 exported shorts, each passing all 11 checks, and the shorts reopen after the file is gone (part copies, §44.8); a 45-minute worst-case request fits `SHORTS_BODY_LIMIT`; `no_media_routes.rs` with DC-15. E-13 instrumentation live.
 
@@ -5476,6 +5626,7 @@ The benchmark's captions are plainer than expected: one word, or two to four, in
 | **Word pages** | V6.6b | `StyleSpec.paging: Lines(u8) \| Words { max: u8 }` (`#[serde(default)]`: the style's lines). `Words { max: 1 }` and `Words { max: 3 }` break at punctuation and at pauses of at least 250 ms and keep §17's reading floor; words swap hard, with no transition unless the preset names one |
 | **Display fonts** | V6.6b | Four OFL fonts join the registry, subset to Latin (at most 400 kB together, assumption): a heavy geometric sans (Montserrat Black class), a condensed (Anton or Bebas Neue class), a comic display (Bangers class), and an italic serif for mixed pairs. TE-28 picks each and records its licence |
 | **Presets** | V6.6b | Six new presets, beside Clean, Bold and Mono: rows of `StyleSpec` data on the four fonts, glow, paging and the kinetic rows of part C. **Named by us,** never after a creator. The benchmark sets which is the default for new clips (the quality pass) |
+| **Big emoji that stay (v1.7)** | V6.6b part C | **The founder's decision of 2026-11-28 (after CP 5: "the emojis just flash once and disappear… they should be big").** As built in V6.2 an emoji is 1.6 × the cap height and lives only while its caption chunk is on screen (about a second). From part C: (1) **bigger images**: the bundle's emoji are re-derived from the same pinned source (Fluent Emoji 3D, MIT) at **512 px** (was 160 px), each still listed in the manifest with its SHA-256 and licence; the drawn size never exceeds the image's own pixels at 1080 × 1920; (2) **a larger size**: `EmojiPlace::Big`, drawn at about **4.5 × the cap height** (assumption, tuned at part C's checkpoint by the founder on finished shorts), in the event zone clear of the speaker's face (V6.5's face tracks, QD-7), never over the captions or the hook; (3) **it stays for the whole sentence**: from its word to the end of the sentence that holds it (at least 1.5 s, at most 4 s, assumption), entering with the `Pop` (0.6 → 1.0 over 120 ms), a gentle idle motion while it holds, and leaving with a 150 ms scale-and-fade. `Big` becomes the default place for model emoji; `Under` and `Beside` stay. V-9's density rule still holds (one visual item in any 2.5 s window). Download size is secondary to the look (the founder's CP 2b rule): whether the larger images are embedded or fetched on first use and cached is decided in V6.6b's plan. V6.7's pop sound lands on its entry |
 
 **(V6.2, as built: D-480 to D-484, D-502, D-503.)**
 - **Glow:** `StyleId::Glow` is a fourth style, appended; the default stays Clean. It is Inter 800 white with a glow of 4 layers, 6 lp spread and 0.16 alpha, each word glowing in its own colour, the keyword in the accent.
@@ -5517,6 +5668,12 @@ pub fn shot_grades(stats: &[ShotColour], reference: usize, faces: &FramePath) ->
 - **Drawing (DC-18).** The video pass gains a graded variant: the same draw, one uniform per frame holding the shot's `Grade`. It is still one pass, so a graded list stays simple. Budget: at most 1 ms more per frame at 1080 × 1920 on D1 (TE-29).
 - **Learned from Tooscut's colour grading** (`color_grading_uniforms.rs`: lift, gamma and gain wheels, slope, offset and power): the grading model. Ours fills the values automatically from measurements, has no user controls, and is written in Offcut's types.
 - **Switch.** The Enhance panel's "Colour & light" (§47.5). When every shot is `None`, the panel says the picture already looks right.
+
+**The opening reveal (v1.7, V6.6a; the founder's decision of 2026-11-28, after CP 5: "before starting of the short the first frame starts with a blurred zoom").** Every short opens with a blur-zoom into its first frame: over the first `REVEAL_MS` (**300–500 ms**; 400 ms as an assumption, tuned by the founder on finished shorts at TE-29's panel), the picture goes from the blur (this section's `blur.rs`, at full strength) and a scale of about 1.15 to sharp and 1.0, on an ease-out curve (§47.2's bezier easing), and the hook lockup's entrance (§47.3) lands as the reveal ends. Contract:
+- **Only the picture moves.** The map, the program sound and the export's duration are unchanged; no frame is added and no word is delayed.
+- **Only those frames change.** The reveal frames take `composite.rs`'s second path (DC-8); from `REVEAL_MS` on, every frame equals the same list without the reveal, byte for byte (a golden at 0, 200 and 400 ms, and one after it).
+- **Switch.** It belongs to the Enhance panel's "Motion" row (§47.5): Motion off, no reveal, and the first frame is the source's own. V6.7's riser, when "Sound effects" is on, ends on it.
+- **Opened from the editor or exported, the same.** The preview and the export draw the same reveal, from the same scene at the same `OutMs`.
 
 ### 47.5 The Enhance panel: every enhancement measured, and each one switchable (v1.5, from V6.2)
 
@@ -5634,7 +5791,7 @@ pub struct AssetRef { pub id: AssetId, pub start_in_asset: DurMs }
 | Limits | At most 50 assets, 10 GB, per browser (assumptions) |
 | Label | The user types a label ("my office", "product demo") and an optional note, at most `ASSET_NOTE_CHARS = 120`. **Label and note leave the device in plan requests while the AI plan is on, and the settings table says so.** The asset's pixels and audio never do |
 | Placement by plan | The plan request lists `AssetLine { id, kind, label, note, duration_bucket }`, and `stock: bool` (§48.6). The model places `Broll` items pointing at words where they fit |
-| Placement by the person (v1.4) | **By hand, from V6.8:** a word in the caption editor, then "Add B-roll here", then one of the person's assets or a stock search (§48.6) and, for a video, which part of it to use. Stored as `PlanOp::PlaceAsset` in `EditState.plan_ops` through `effective_plan` (§49.2; V6.8 builds the op log with `PlaceAsset` and `RemoveAsset` only), so it is one undo step and passes the same validator. From V6.9, also by chat ("use my office clip when I say headquarters"). The review still toggles what the plan placed |
+| Placement by the person (v1.4) | **By hand, from V6.8:** a word in the caption editor, then "Add B-roll here", then one of the person's assets or a stock search (§48.6) and, for a video, which part of it to use. Stored as `PlanOp::PlaceAsset` in `EditState.plan_ops` (v1.8: its `at` is an `Anchor`, written as `Words` here, §49.5) through `effective_plan` (§49.2; V6.8 builds the op log with `PlaceAsset` and `RemoveAsset` only), so it is one undo step and passes the same validator. From V6.9, also by chat ("use my office clip when I say headquarters"). The review still toggles what the plan placed |
 | Choosing the part (v1.4) | For a video asset, a strip of its frames with a window as long as the anchored words; dragging the window sets `AssetRef.start_in_asset`. It is the one direct control besides the crop offset (PS §8 principle 3, v1.4), and it is not a timeline |
 | Rights (v1.4) | The Terms of Service say the person must hold the rights to clips they add (for example a lecture they did not film). Stock clips carry Pixabay's licence (§48.6) |
 | Audio | `keep_audio` is off by default; speech stays on top, ducked like music |
@@ -5664,13 +5821,13 @@ download  client → GET video_url on cdn.pixabay.com → assets/<assetId>/sourc
 
 **Placed by the plan.** The model may write `Broll { source: Stock { query } }` on words that name something visual when none of the person's assets fits. `usecases/resolve-stock.ts` runs after the plan returns and before `validate`: for each `Stock` item it searches, takes the first result long enough for the anchors, downloads it into the asset store and rewrites the item to `Asset(AssetRef)`. An item it cannot resolve is dropped. The renderer only ever sees local assets. **Placed by hand.** "Add B-roll here" offers the person's assets and a stock search box filled with the anchored words.
 
-**Acceptance (V6.8).** `composite.rs` (simple path identical), `layers_goldens` (B-roll cover, contain, picture-in-picture, split, full), `handles.rs`, `join_transition.spec.ts`, `asset-box.spec.ts` (including placing by hand on a word, choosing the part, and undo), `plan_ops.rs` (`PlaceAsset` and `RemoveAsset`: apply, refuse, undo equals before), `broll_search_route.rs` (bearer, limits, the cache keyed by hash), `log_redaction.rs` (a marker word in a search query), `resolve-stock.test.ts`, `stock-broll.spec.ts` (a fake provider and a fake CDN; the switch off sends nothing), verifier 11/11 on an export with own and stock B-roll and transitions, memory read at three decoders (TE-14 re-read). TE-26 recorded.
+**Acceptance (V6.8).** `composite.rs` (simple path identical), `layers_goldens` (B-roll cover, contain, picture-in-picture, split, full), `handles.rs`, `join_transition.spec.ts`, `asset-box.spec.ts` (including placing by hand on a word, choosing the part, and undo), `plan_ops.rs` (`PlaceAsset` and `RemoveAsset`: apply, refuse, undo equals before), `broll_search_route.rs` (bearer, limits, the cache keyed by hash), `log_redaction.rs` (a marker word in a search query), `resolve-stock.test.ts`, `stock-broll.spec.ts` (a fake provider and a fake CDN; the switch off sends nothing), verifier 11/11 on an export with own and stock B-roll and transitions, memory read at three decoders (TE-14 re-read). TE-26 recorded. (v1.8) §49.5's V6.8 acceptance: `anchor.rs`, and the `Source` cases of `plan_ops.rs`.
 
 ---
 
 ## 49. Chat Editing (V6.9)
 
-**Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation contains a timestamp or a shown number. Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
+**Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation the model writes contains a timestamp or a shown number (v1.8: the person's own operations may anchor on the source's clock, §49.5). Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
 
 ### 49.1 Operations
 
@@ -5680,7 +5837,7 @@ pub enum PlanOp {
     SetStyle { style: StyleId },
     SetItemEnabled { id: EventId, enabled: bool },
     RemoveItem { id: EventId },
-    AddItem { item: PlanItem },                                // the same catalog rules as any plan item
+    AddItem { item: PlanItem, at: Option<Anchor> },            // the same catalog rules as any plan item; v1.8: `at` (#[serde(default)]: None, the item's words), §49.5
     SetLabel { id: EventId, field: LabelField, text: Label },
     SetHook { text: Option<Label> },
     RestoreCut { key: CutKey },
@@ -5690,7 +5847,7 @@ pub enum PlanOp {
     AddSentences { range: SentenceRange, position: u32 },       // from the master transcript; shorts only
     MovePart { from: u32, to: u32 },
     SetMusic { on: bool, energy: Option<MusicEnergy> },
-    PlaceAsset { asset: AssetRef, words: WordRange, fit: BrollFit },   // v1.4: built in V6.8 for placing by hand (§48.5)
+    PlaceAsset { asset: AssetRef, at: Anchor, fit: BrollFit },         // v1.4: built in V6.8 for placing by hand (§48.5); v1.8: `at` is an Anchor, §49.5
     RemoveAsset { id: EventId },
     SetLayout { from_word: WordIdx, kind: LayoutKind },
     SetCaptionPosition { snap: CaptionSnap },
@@ -5734,7 +5891,28 @@ pub fn validate_ops(ops: &[PlanOp], ctx: &OpContext) -> Vec<OpVerdict>;  // each
 
 **Failure.** Chat offline or over quota never blocks review: the panel shows why, and every control still works.
 
-**Acceptance (V6.9).** `plan_ops.rs` (each op: apply, refuse, undo equals before; property: `validate` output for any op list contains no unspoken number), `chat_prompt_snapshot.rs`, `chat_route.rs`, `log_redaction.rs` (marker in a chat message), `privacy-network.spec.ts` (chat on and off), `chat-edit.spec.ts` with a fake provider, edit-to-preview budget held for non-part ops.
+**Acceptance (V6.9).** `plan_ops.rs` (each op: apply, refuse, undo equals before; property: `validate` output for any op list contains no unspoken number), `chat_prompt_snapshot.rs`, `chat_route.rs`, `log_redaction.rs` (marker in a chat message), `privacy-network.spec.ts` (chat on and off), `chat-edit.spec.ts` with a fake provider, edit-to-preview budget held for non-part ops. (v1.8) `validate_ops` refuses a `Source` anchor from chat (`TimeFromModel`), and `chat_prompt_snapshot.rs` shows `Anchor::Words` as the only anchor the model may write (§49.5).
+
+### 49.5 Anchors on time (v1.8; the founder's decision of 2026-11-30)
+
+**Why.** After launch, Offcut is planned to grow an "Edit videos" page: a full editor where the person places things where nothing is said (footage without speech, a beat, a still stretch). Everything below the plan already works in time (`ValidItem.span`, `Scene`, the renderer). Only the plan layer points at words. The op log is a new stored format in V6.8, so it is built from the start with an anchor that can also point at a time, and the later editor extends it instead of migrating it. **At launch nothing changes in what the model writes or what the person sees.**
+
+```rust
+// offcut-types/src/anchor.rs  [ONLY]   (V6.8)
+pub enum Anchor { Words(WordRange), Source(SourceSpan) }   // serde-tagged; at launch every interface and model writes Words
+```
+
+| Rule | Value |
+|---|---|
+| Clock | `Source` uses the long file's clock (§44.1), not `TimeMs` or `OutMs`. Like a word, it survives `MovePart`, `RemovePart` and cuts, and the `Assembly` alone converts it (`to_recording`). It must lie inside one part; otherwise the op is refused with `OutsideParts` |
+| Who may write it | Only an op with `origin: Person` or `QualityFix` (rules over measured signals). **Chat ops and every model plan still anchor on words only:** `validate_ops` refuses a `Source` anchor from `Chat` with `TimeFromModel`, and the chat schema offers `Words` only. §49's rule stands: no operation the model writes contains a timestamp |
+| Which kinds | A catalog flag `ItemSpec.time_ok`. In V6.8 it is on only for `Broll` and `PunchIn`, which show no spoken words or numbers. It is off for every number, list, quote, label and word-parameter kind, which stay tied to spoken words (INV-21). A later kind sets its own flag when it is built |
+| `PlanItem` | The stored plan format is unchanged: `anchors: WordRange` stays for model and rules plans. An op-added item carries its time in the op (`AddItem.at`, `PlaceAsset.at`) |
+| Ids | A `Source`-anchored item's id is `event_id_at(kind, span)`: FNV-1a 64 over a tag byte `0xFF`, the kind as `u8`, then `start` and `end` as little-endian `u32` milliseconds. §17.1's word layout is unchanged, so every stored id survives, and the tag byte keeps the two from colliding |
+| Validation | V-3 reads `Source`: non-empty, inside one part, at least `MIN_TIME_ANCHOR = 300 ms` (assumption). V-6's gaps and zones are read on the item's `span`, as now. V-7's `CutOverItem` treats a `Source` item as covering the words inside its span |
+| Interface at launch | None. The caption editor still places by word ("Add B-roll here"), and PS §8 principle 3 (no timeline) stands for launch. The post-launch editor page is what writes `Source` by hand |
+
+**Acceptance (V6.8).** `anchor.rs`: serde round trip of both arms. `plan_ops.rs`: `PlaceAsset` and `AddItem` with a `Source` anchor apply, refuse (`OutsideParts`, a kind without `time_ok`, below `MIN_TIME_ANCHOR`) and undo to equal; a `Source` anchor still points at the same frames after `MovePart` and after a cut. `event_id_at` never equals `event_id` on a corpus of both, and every stored word id is unchanged.
 
 ---
 
@@ -6002,7 +6180,19 @@ Clip budgets of §30 do not change. A 4K source is read separately and has no bu
 | A seek resets what plays from the playhead | D-516 (`sameMoment`) | After a restore the whole program is swapped; a paused preview keeps its moment of the recording |
 | A test frame whose origin is known by its look | `stitched.spec.ts` | A real recording's uniform white frames at known source times, found by their mean |
 | A performance case reports a count and a worst | TE-22 | The player's own statistics in the browser, with a play away from any join to compare |
-| Not adopted | Text drawn last above all layers; slides on media only as a general rule; a 13×13 blur sample per pixel; preview and export through different decoders; a uniform buffer per layer per frame. (v1.5) Log colour spaces, tone mapping, HSL and power-window controls, rotate, flip and wipe transitions, reverb, a noise gate, speed changes | Each would cost us something we already have, or the founder's decisions of 2026-11-09 exclude it |
+| (V6.4, read 2026-11-26 to 11-28) Ask each track whether it can be decoded before any work | §15.2 rule 7 (`route_probe_with`, D-567) | Asked once at the route; an undecodable audio track refuses the file by name (`REJECT_AUDIO_CODEC`), never dropped silently, since a clip without its sound has no captions |
+| (V6.4) Take the audio rate from the codec, not the container's field | §15.2 (Opus in MP4) | Opus is 48 kHz by its codec; `dOps`' input rate is informational and ignored; channels from `dOps` |
+| (V6.4) Decode a margin before the needed point | §43.5, §44.8 (D-565) | 100 ms before a region only (covers Opus's 80 ms), as `AAC_PREROLL_MS`; the extra samples dropped by position, never by the decoder's timestamps (TE-33) |
+| (V6.4) Write exports straight into a place the person chose | §45.8 delivery (D-590) | A folder chosen once per batch, each finished file written there (`saveInto`) before the next export; no stream into one file, and D-40's one-export rule is kept |
+| (V6.4) Half-open ranges: touching is not overlapping | §45.1 `SentenceRange`, S-5, S-6 | Ranges of sentences, tested on parts that touch |
+| (V6.4) A window centred on a boundary | §45.7 part edges (P248) | The search around a tight boundary reaches the same distance either side; the join's cross-fade stays `CUT_XFADE` |
+| (V6.4) Prepare one item, let go of it, then the next; read a pause or a cancel at the boundary | §45.7, `prepare-shorts.ts` | The boundary is the short's own end, not a page message; a cancel aborts the short through the clip pipeline's job and its row goes back to copied |
+| (V6.4) Render, scale and encode a thumbnail in the worker | §45.7 posters (D-586) | Drawn at the poster's size directly on its own canvas, JPEG 0.8, at the first spoken word + 0.5 s, captions and hook title included |
+| (V6.4) A checklist of what to release when the open item changes | §45.8, "Back to all shorts" and opening over another short | Preview paused, session closed with its part-file readers and frames, audio released, clip store emptied, a run still processing cancelled first |
+| (V6.4) A change is a new value, never a mutation | §45.8 part removal (D-587) | A new `EditState` per removal through the one update rule |
+| (V6.4) Fixtures made inside the test setup, facts checked at known points | `long-to-shorts.spec.ts` | Derived fixtures (`long_12min.mp4` and its Opus twin); each export's frame count against its own map, the 11 checks against a reference cut, the opened short against its prepared snapshot |
+| (V6.4) Each stage's time beside its budget | P269's timings, PS §20.2A | The budget scaled to the source, and per minute of source |
+| Not adopted | Text drawn last above all layers; slides on media only as a general rule; a 13×13 blur sample per pixel; preview and export through different decoders; a uniform buffer per layer per frame. (v1.5) Log colour spaces, tone mapping, HSL and power-window controls, rotate, flip and wipe transitions, reverb, a noise gate, speed changes | Each would cost us something we already have, or the founder's decisions of 2026-11-09 exclude it (V6.4) The browser's whole-file audio decode as a fallback (a measurement reference only: TE-33 found it wrong for Opus in MP4); trusting a decoder's timestamps at discontinuities (we count samples from the container's time); windowed audio for the whole file (region and part PCM already bound memory); padding after a region; one hull over every range of a source across shorts (each short copies its own part files, TS §44.8); per-track grouping and cross-transition exceptions (parts have no tracks, joins never overlap). |
 
 ### 53.5 Analytics and the crate graph
 

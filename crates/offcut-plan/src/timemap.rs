@@ -18,6 +18,10 @@ use crate::config::PlanConfig;
 use crate::heard::{is_quiet, quiet_db};
 use crate::validate_cuts::ValidCut;
 
+// V6.4 (D-587): a short's removed parts, in a child module so `build` stays untouched.
+mod removals;
+pub use removals::{RemovedPart, build_with_removals, removed_parts};
+
 /// How far an edge may move to reach a grid point at a quiet place (D-511;
 /// assumption, read at CP 1).
 pub const CUT_SNAP: DurMs = DurMs::new(40);
@@ -44,6 +48,9 @@ pub enum CutKind {
     Trail,
     Gap,
     Words,
+    /// V6.4 (D-587, the founder's B6 Q9): a short's removed part, reported by
+    /// `build_with_removals` with the key `part:<index>`.
+    Part,
 }
 
 /// A cut as applied: what it removed after snapping, in recording time.
@@ -371,4 +378,34 @@ pub fn build(input: &BuildInput<'_>) -> BuiltMap {
             },
         }
     }
+}
+
+/// V6.4 (D-587): the map of what `spans` (ascending, not touching, inside
+/// `[0, duration]`) leave, made as `build` makes its own, for
+/// `build_with_removals`; so this file stays the only caller of the map's
+/// constructor. `None` where a check fails (nothing is then cut).
+fn kept_map(spans: &[(u32, u32)], duration: DurMs) -> Option<TimeMap> {
+    let end = duration.get();
+    let mut segments = Vec::with_capacity(spans.len() + 1);
+    let mut at = 0u32;
+    for (s, e) in spans {
+        if *s > at {
+            segments.push(Segment::Source {
+                src: Span {
+                    start: TimeMs::new(at),
+                    end: TimeMs::new(*s),
+                },
+            });
+        }
+        at = *e;
+    }
+    if at < end {
+        segments.push(Segment::Source {
+            src: Span {
+                start: TimeMs::new(at),
+                end: TimeMs::new(end),
+            },
+        });
+    }
+    TimeMap::from_segments(segments).ok()
 }

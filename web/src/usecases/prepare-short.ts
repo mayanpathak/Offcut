@@ -17,18 +17,21 @@ import type { Assembly, ClipId, ClipInfo, DurMs, Part, PartFile, SourceInfo, Tra
 import { LIMITS } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
+import * as sources from "../persistence/sources-repo";
 import * as transcriptRepo from "../persistence/transcript-repo";
 import * as clipStore from "../state/clip-store";
 import * as exportStore from "../state/export-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import type { PartPcm, PartRead, SourceFailed } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
+import { copyShortParts } from "./copy-short-parts";
 import {
   answered,
   capMs,
   failureOf,
   goOn,
   owned,
+  type PreparedOptions,
   processPrepared,
   releaseAudio,
   type Run,
@@ -187,41 +190,19 @@ type Prepared = {
  */
 async function copyParts(input: ShortInput, run: Run, signal: AbortSignal): Promise<Prepared> {
   const { clipId, assembly } = input;
-  const clipInfo = answered(await pool.render.shortClipInfo({ source: input.sourceInfo, assembly }), run.stage, signal);
-  clipStore.accepted(clipInfo);
-  clipStore.processing("probe_audio", false);
-
-  const spans = answered(await pool.render.planPartFiles({ assembly, handle: LIMITS.PART_COPY_HANDLE }), run.stage, signal);
-  const files: PartFile[] = [];
-  let bytes = 0;
-  for (const [part, span] of spans.entries()) {
-    const copied = answered(
-      await pool.media.remuxRange({ file: input.source, span, handle: durationOf(0), clipId, part }),
-      run.stage,
-      signal,
-    );
-    if ("failed" in copied) {
-      throw sourceFailure(copied);
-    }
-    files.push(copied.file);
-    bytes += copied.bytes;
-  }
-
-  run.stage = "storage";
-  const now = Date.now();
-  await clipsRepo.put({
-    clipId,
-    createdAt: now,
-    lastOpenedAt: now,
-    clipInfo,
-    sourceBytes: clipsRepo.toBytes(bytes),
-    // A short's prefix is its source's (TS §44.7).
-    sourceHashPrefix: await clipsRepo.hashPrefix(input.source),
-    short: { sourceKey: input.sourceKey, sourceClip: input.sourceClip, sourceInfo: input.sourceInfo, assembly, partFiles: files },
+  // V6.4 (D-583, A-21): the copy is `copy-short-parts.ts`'; the clip-store calls stay here, around it.
+  const copied = await copyShortParts(input, input.source, clipId, {
+    run,
+    signal,
+    onInfo: (clipInfo) => {
+      clipStore.accepted(clipInfo);
+      clipStore.processing("probe_audio", false);
+    },
   });
-  goOn(signal);
-  run.stage = "probe_audio";
-  return { clipId, clipInfo, sourceInfo: input.sourceInfo, master: input.master, assembly, files };
+  if ("failed" in copied) {
+    throw sourceFailure(copied);
+  }
+  return { clipId, clipInfo: copied.clipInfo, sourceInfo: input.sourceInfo, master: input.master, assembly, files: copied.files };
 }
 
 /**
@@ -230,8 +211,10 @@ async function copyParts(input: ShortInput, run: Run, signal: AbortSignal): Prom
  * that holds it, at the time inside it, and the render session reads the
  * same files.
  */
-async function fromParts(p: Prepared, startedAt: number, run: Run, signal: AbortSignal): Promise<void> {
+async function fromParts(p: Prepared, startedAt: number, run: Run, signal: AbortSignal, o: PreparedOptions = {}): Promise<void> {
   const { clipId, clipInfo, assembly, files } = p;
+  // V6.4 (D-598): a short the queue prepares sends none of a clip's events.
+  const quiet = o.background === true;
 
   // 3. Every part's sound from its file, a stretch shared by two parts decoded once (D-513).
   const regions = regionsOf(assembly, files);
@@ -268,7 +251,7 @@ async function fromParts(p: Prepared, startedAt: number, run: Run, signal: Abort
       .runChain({ pcm48, ...(FEATURES.motion && { level: true }) }, { transfer: [pcm48.buffer] })
       .then((r) => answered(r, "audio_chain", signal)),
   ).then((c) => {
-    if ("ok" in c) {
+    if ("ok" in c && !quiet) {
       track({ name: "stage_timing", props: { stage: "audio_chain", duration_ms: capMs(c.at - chainAt) } });
     }
     return c;
@@ -280,7 +263,9 @@ async function fromParts(p: Prepared, startedAt: number, run: Run, signal: Abort
     await chain;
     releaseAudio(run);
     clipStore.noSpeech();
-    track({ name: "clip_rejected", props: { reject_reason: "REJECT_NO_SPEECH" } });
+    if (!quiet) {
+      track({ name: "clip_rejected", props: { reject_reason: "REJECT_NO_SPEECH" } });
+    }
     await opfs.remove(opfs.paths.clipDir(clipId)).catch(() => undefined);
     return;
   }
@@ -295,7 +280,8 @@ async function fromParts(p: Prepared, startedAt: number, run: Run, signal: Abort
 
   // 9. Steps 11 to 14 (D-550), the render session reading the part files.
   const { edit } = clipStore.useClipStore.getState();
-  await processPrepared(clipId, { transcript, clipInfo, edit, startedAt, short: { assembly, partFiles: files } }, run, signal);
+  const media = { transcript, clipInfo, edit, startedAt, short: { assembly, partFiles: files } };
+  await (quiet ? processPrepared(clipId, media, run, signal, o) : processPrepared(clipId, media, run, signal));
 }
 
 /**
@@ -303,12 +289,12 @@ async function fromParts(p: Prepared, startedAt: number, run: Run, signal: Abort
  * is stored on the short and reported once, a cancel ends with it `accepted`,
  * and the session and the audio worker are let go of.
  */
-async function runShort(prepare: (run: Run, signal: AbortSignal) => Promise<Prepared>): Promise<void> {
+async function runShort(prepare: (run: Run, signal: AbortSignal) => Promise<Prepared>, o: PreparedOptions = {}): Promise<void> {
   const startedAt = performance.now();
   const signal = signalFor("pipeline");
   const run: Run = { stage: "probe_audio", sessionOpened: false, audioStarted: false };
   try {
-    await fromParts(await prepare(run, signal), startedAt, run, signal);
+    await fromParts(await prepare(run, signal), startedAt, run, signal, o);
   } catch (error) {
     releaseAudio(run);
     if (run.sessionOpened) {
@@ -321,7 +307,10 @@ async function runShort(prepare: (run: Run, signal: AbortSignal) => Promise<Prep
     const failure = failureOf(error);
     const shown = failure ?? { code: "E_INTERNAL", stage: run.stage, retryable: false };
     clipStore.failed(shown);
-    failureShown(shown);
+    // V6.4 (D-598): the queue's short keeps its failure on its card; no clip event is sent.
+    if (o.background !== true) {
+      failureShown(shown);
+    }
     if (failure === null) {
       throw error;
     }
@@ -362,25 +351,79 @@ export async function restartShort(clipId: ClipId): Promise<void> {
   if (clipStore.useClipStore.getState().status !== "processing") {
     return;
   }
-  await runShort(async () => {
-    const record = await clipsRepo.get(clipId);
-    const short = record?.short;
-    if (record === undefined || short === undefined) {
-      throw internal("NoShortRecord");
-    }
-    const master = (await transcriptRepo.get(short.sourceClip))?.transcript;
-    if (master === undefined) {
-      throw internal("NoMaster");
-    }
-    return {
-      clipId,
-      clipInfo: record.clipInfo,
-      sourceInfo: short.sourceInfo,
-      master,
-      assembly: short.assembly,
-      files: short.partFiles,
-    };
-  });
+  await runShort(() => copiedOf(clipId));
+}
+
+/**
+ * What a short with its part files starts from: its record, and its master,
+ * the V6.3 source clip's transcript (`sourceClip`), or (V6.4, D-583) its long
+ * source's master transcript, from the sources store, when the record has no
+ * source clip and its `sourceKey` is the source on this device (D-415).
+ */
+async function copiedOf(clipId: ClipId): Promise<Prepared> {
+  const record = await clipsRepo.get(clipId);
+  const short = record?.short;
+  if (record === undefined || short === undefined) {
+    throw internal("NoShortRecord");
+  }
+  let master: Transcript | undefined;
+  if (short.sourceClip === undefined) {
+    const source = await sources.newest();
+    master = source?.sourceId === short.sourceKey ? await sources.getMaster(source.sourceId) : undefined;
+  } else {
+    master = (await transcriptRepo.get(short.sourceClip))?.transcript;
+  }
+  if (master === undefined) {
+    throw internal("NoMaster");
+  }
+  return {
+    clipId,
+    clipInfo: record.clipInfo,
+    sourceInfo: short.sourceInfo,
+    master,
+    assembly: short.assembly,
+    files: short.partFiles,
+  };
+}
+
+/** How `prepareCopied` ended, as the clip store holds it afterwards. */
+export type CopiedOutcome = { kind: "ready" } | { kind: "failed"; code: string } | { kind: "rejected" } | { kind: "cancelled" };
+
+/**
+ * V6.4 (D-583, D-584, D-598, P260): a short whose parts are copied, made
+ * ready from its record and part files, as `restartShort` does: the clip
+ * store holds it (`importing`, from `begin`), nothing is copied, its source
+ * is not read. With `background` (the queue), no clip event and no notice.
+ * Its session and audio stay held, as after any run; the caller lets go.
+ * An error that is not an `AppFailure` is thrown, as `runShort` throws it.
+ */
+export async function prepareCopied(clipId: ClipId, o: PreparedOptions = {}): Promise<CopiedOutcome> {
+  const clip = clipStore.useClipStore.getState();
+  if (clip.clipId !== clipId || clip.status !== "importing") {
+    throw new Error("prepareCopied: this is not the clip in work");
+  }
+  clipStore.markShort();
+  const record = await clipsRepo.get(clipId).catch(() => undefined);
+  if (record?.short === undefined) {
+    const failure = internal("NoShortRecord").failure;
+    clipStore.failed(failure);
+    return { kind: "failed", code: failure.code };
+  }
+  clipStore.accepted(record.clipInfo);
+  clipStore.processing("probe_audio", false);
+  // An error that is not a failure is thrown on (the clip store holds it as failed): the caller's.
+  await runShort(() => copiedOf(clipId), o);
+  const after = clipStore.useClipStore.getState();
+  if (after.status === "ready") {
+    return { kind: "ready" };
+  }
+  if (after.status === "rejected") {
+    return { kind: "rejected" };
+  }
+  if (after.status === "failed") {
+    return { kind: "failed", code: after.failure?.code ?? "E_INTERNAL" };
+  }
+  return { kind: "cancelled" };
 }
 
 // --- The development driver (D-548) ------------------------------------------

@@ -175,6 +175,17 @@ const layerPolicies = [
     from: fromFile("usecases", "review-update.ts"),
     allow: { to: to("usecases", "control-preview.ts") },
   },
+  // V6.4 (D-587, P264): removing or restoring a short's part is a review change, as a cut is.
+  {
+    from: fromFile("usecases", "edit-parts.ts"),
+    allow: { to: to("usecases", "review-update.ts") },
+  },
+  // V6.4 (D-589, D-590, P265): "Export kept shorts" opens each short, exports it
+  // through the one export path, and hands the file over by the batch's delivery.
+  {
+    from: fromFile("usecases", "export-shorts.ts"),
+    allow: { to: [to("usecases", "open-short.ts"), to("usecases", "start-export.ts"), to("usecases", "export-delivery.ts")] },
+  },
 
   // The blockers ask what the plan allows through the one place that says (TS §12.5, v6implementation D-309).
   {
@@ -218,6 +229,79 @@ const layerPolicies = [
   {
     from: fromFile("usecases", "choose-plan.ts", "regenerate-plan.ts"),
     allow: { to: to("usecases", "request-plan.ts") },
+  },
+  // V6.4 (D-595, P255): the Director's request checks the AI switch with
+  // `/plan`'s own `reasonNotToAsk`, so the two cannot disagree on when
+  // sentence text may leave (P-15).
+  {
+    from: fromFile("usecases", "request-shorts.ts"),
+    allow: { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["reasonNotToAsk"] } },
+  },
+  // V6.4 (D-595, D-600, P258): the long job directs in direct-source.ts, which
+  // asks through request-shorts.ts, the one use-case that sends sentence text
+  // to /shorts (P-15), and names its rows' clips with import-clip.ts' newClipId,
+  // the one place that makes a clip's id (D-59).
+  {
+    from: fromFile("usecases", "direct-source.ts"),
+    allow: [
+      { to: to("usecases", "request-shorts.ts"), dependency: { specifiers: ["shortsFor", "ShortsFallback"] } },
+      { to: to("usecases", "import-clip.ts"), dependency: { specifiers: ["newClipId"] } },
+    ],
+  },
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "direct-source.ts") },
+  },
+  // V6.4 (D-591, D-595, D-600, P266): the gate and "Make shorts from it" read
+  // the month's long video through request-shorts.ts' gateAllowance, which
+  // checks the AI switch as `/shorts` does (it sends no sentence text).
+  {
+    from: fromFile("usecases", "import-source.ts", "continue-source.ts"),
+    allow: { to: to("usecases", "request-shorts.ts"), dependency: { specifiers: ["gateAllowance"] } },
+  },
+  // V6.4 (D-583, A-21, P259): the parts are copied in copy-short-parts.ts,
+  // V6.3's copyParts taken out of prepare-short.ts without its clip-store
+  // calls; it reads its worker answers with pipeline-steps.ts' helpers. The long
+  // job runs the copying stage there, prepareShort copies through it, and "Continue
+  // with the shorts already kept" (D-601) drops the uncopied rows there.
+  {
+    from: fromFile("usecases", "copy-short-parts.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["answered", "goOn", "Run"] } },
+  },
+  {
+    from: fromFile("usecases", "prepare-short.ts", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "copy-short-parts.ts") },
+  },
+  {
+    from: fromFile("usecases", "continue-source.ts"),
+    allow: { to: to("usecases", "copy-short-parts.ts"), dependency: { specifiers: ["keepCopiedOnly"] } },
+  },
+  // V6.4 (D-584, D-598, P260): the long job prepares its shorts in
+  // prepare-shorts.ts, which makes each ready through prepare-short.ts'
+  // prepareCopied (the clip pipeline, run in the background).
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "prepare-shorts.ts") },
+  },
+  {
+    from: fromFile("usecases", "prepare-shorts.ts"),
+    allow: { to: to("usecases", "prepare-short.ts"), dependency: { specifiers: ["prepareCopied"] } },
+  },
+  // V6.4 (D-585, F-5 A, P262): a prepared short opens through steps 11 to 14
+  // with `opened` (pipeline-steps.ts), after the queue paused (prepare-shorts.ts);
+  // "Back to all shorts" lets the long job's queue go on (run-source-pipeline.ts).
+  {
+    from: fromFile("usecases", "open-short.ts"),
+    allow: [
+      { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["answered", "failureOf", "processPrepared", "releaseAudio", "Run"] } },
+      { to: to("usecases", "prepare-shorts.ts"), dependency: { specifiers: ["pauseShorts"] } },
+      { to: to("usecases", "run-source-pipeline.ts"), dependency: { specifiers: ["resumeShorts"] } },
+    ],
+  },
+  // V6.4 (D-586, P261): the queue's poster of each ready short, drawn while its session is open.
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "short-poster.ts"), dependency: { specifiers: ["drawShortPoster"] } },
   },
   {
     from: fromFile("usecases", "regenerate-plan.ts"),
@@ -371,6 +455,8 @@ const MINTING = [
   // The review names a sentence and a word by its place in the transcript (D-146, D-175).
   // V6.3 (P233): a short's media calls take durations (the copy handle, JOIN_XFADE).
   { file: "src/usecases/prepare-short.ts", brand: "DurMs", helper: "durationOf" },
+  // V6.4 (D-583, P259): the part copies take the copy's handle, none beyond the planned one.
+  { file: "src/usecases/copy-short-parts.ts", brand: "DurMs", helper: "durationOf" },
   { file: "src/usecases/review-update.ts", brand: "SentenceIdx", helper: "sentenceAt" },
   { file: "src/usecases/replace-all.ts", brand: "WordIdx", helper: "wordAt" },
 ];

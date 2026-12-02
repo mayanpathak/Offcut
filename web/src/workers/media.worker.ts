@@ -22,6 +22,13 @@ import { OpfsSink } from "./render/opfs-sink";
 // V6.3 (§12.5, P233): a short's sound, from its part files.
 import { decodeAudioRegion, type DecodedChunk, regionOf } from "./media/audio-region";
 import type { PartRead } from "./protocol";
+// V6.4 (D-562, D-567, P244): Opus behind `opus_audio` (the page's `accept`), asked of the browser per file.
+import type { AudioAccept } from "./protocol";
+// V6.4 (D-571, P254): the whole source's profile, for the Director.
+import { silenceOfPcm16 } from "./media/source-silence";
+
+/** The rate an Opus decoder always outputs (RFC 7845 §4.2; `opus.rs`' `OPUS_RATE`). */
+const OPUS_RATE = 48_000;
 
 type Probed = { ok: ClipInfo } | { rejected: RejectReason };
 
@@ -129,7 +136,7 @@ async function extractAudio(
 // --- V6.1: the long path (v6.1implementation §6.4, §7.2) ---------------------
 
 /** The demuxer calls routing needs; both demuxers have them. */
-type Routable = Pick<CoreSourceDemuxer, "probe" | "videoDetail" | "hevcDescription" | "videoDescription">;
+type Routable = Pick<CoreSourceDemuxer, "probe" | "videoDetail" | "hevcDescription" | "videoDescription" | "audioDescription">;
 
 /** The browser's answer for the video: H.264 with its `avcC`, HEVC with its `hvcC` (D-398). */
 async function decodeSupported(d: Routable, probe: ProbeInfo, detail: VideoDetail): Promise<boolean> {
@@ -160,10 +167,48 @@ async function decodeSupported(d: Routable, probe: ProbeInfo, detail: VideoDetai
   }
 }
 
-async function routeOpened(core: CoreApi, d: Routable, size: Bytes, entry: Entry, flags: RouteFlags): Promise<Routed> {
+/**
+ * V6.4 (D-567): the browser's answer for an Opus track, asked with the
+ * demuxer's description, which is none for Opus (TE-33, D-563). Any other
+ * track is `false`: rule 8 decides it.
+ */
+async function opusSupported(d: Pick<CoreSourceDemuxer, "audioDescription">, probe: ProbeInfo): Promise<boolean> {
+  const audio = probe.audio;
+  if (audio?.codec !== "opus") {
+    return false;
+  }
+  const description = d.audioDescription();
+  try {
+    const answer = await AudioDecoder.isConfigSupported({
+      codec: "opus",
+      sampleRate: OPUS_RATE,
+      numberOfChannels: audio.channels,
+      ...(description === undefined ? {} : { description }),
+    });
+    return answer.supported === true;
+  } catch {
+    // A config the browser cannot even read is one it cannot decode.
+    return false;
+  }
+}
+
+async function routeOpened(
+  core: CoreApi,
+  d: Routable,
+  size: Bytes,
+  entry: Entry,
+  flags: RouteFlags,
+  given: AudioAccept | undefined,
+): Promise<Routed> {
   const probe = d.probe(size);
   const detail = d.videoDetail();
-  return core.routeProbe(probe, detail, await decodeSupported(d, probe, detail), entry, flags);
+  // V6.4 (D-562): the build's acceptance; the browser is asked only when the build accepts Opus.
+  const accept = { opus: given?.opus === true };
+  const answers = {
+    video: await decodeSupported(d, probe, detail),
+    opus: accept.opus && (await opusSupported(d, probe)),
+  };
+  return core.routeProbeWith(probe, detail, answers, entry, flags, accept);
 }
 
 /** A thrown source failure as the value the long path returns (`protocol.ts`, `SourceFailed`). */
@@ -196,14 +241,14 @@ function openInPlace(core: CoreApi, file: File): CoreSourceDemuxer | { rejected:
   }
 }
 
-async function routeFile(p: { file: File; entry: Entry; flags: RouteFlags }): Promise<Routed | SourceFailed> {
+async function routeFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed> {
   const core = await loadCore();
   const d = openInPlace(core, p.file);
   if ("rejected" in d || "failed" in d) {
     return d;
   }
   try {
-    return await routeOpened(core, d, p.file.size as Bytes, p.entry, p.flags);
+    return await routeOpened(core, d, p.file.size as Bytes, p.entry, p.flags, p.accept);
   } catch (thrown) {
     const failed = asSourceFailed(thrown);
     if (failed !== undefined) {
@@ -216,7 +261,7 @@ async function routeFile(p: { file: File; entry: Entry; flags: RouteFlags }): Pr
 }
 
 async function importAndRoute(
-  p: { clipId: ClipId; file: File; flags: RouteFlags },
+  p: { clipId: ClipId; file: File; flags: RouteFlags; accept?: AudioAccept },
   ctx: JobContext,
 ): Promise<{ ok: ClipInfo } | { rejected: RouteReject } | typeof CANCELLED> {
   // The size rule comes before any copy; 16 GB with `high_res` on (DC-3).
@@ -248,7 +293,7 @@ async function importAndRoute(
       if (d.probe(byteSize(handle)).video?.codec === "hevc") {
         return { rejected: "REJECT_HEVC" };
       }
-      const routed = await routeOpened(core, d, byteSize(handle), "clip", p.flags);
+      const routed = await routeOpened(core, d, byteSize(handle), "clip", p.flags, p.accept);
       if ("clip" in routed) {
         accepted = { clipId: p.clipId, info: routed.clip };
         return { ok: routed.clip };
@@ -504,6 +549,27 @@ async function partAudio(
   return { pcm48 };
 }
 
+/**
+ * V6.4 (D-571, P254): the whole source's loudness every 10 ms, from
+ * `sources/<id>/pcm16.f32` read 10 s at a time (`silenceOfPcm16`); the file
+ * is opened for reading, never made. Transferred out.
+ */
+async function sourceSilence(p: { sourceId: SourceId }): Promise<{ silence: Float32Array<ArrayBuffer> }> {
+  const core = await loadCore();
+  let handle: FileSystemSyncAccessHandle;
+  try {
+    handle = await (await fileHandle(paths.sourcePcm16(p.sourceId), { create: false })).createSyncAccessHandle();
+  } catch (error) {
+    throw new WorkerFailure("E_STORAGE_IO", error instanceof Error ? error.name : "Error");
+  }
+  try {
+    const file = { getSize: () => handle.getSize(), read: (into: Float32Array, at: number) => handle.read(into, { at }) };
+    return { silence: silenceOfPcm16(file, (pcm16) => core.silenceProfile16k(pcm16)) };
+  } finally {
+    handle.close();
+  }
+}
+
 const handlers: Handlers<MediaWorkerApi> = {
   importAndProbe,
   extractAudio,
@@ -514,6 +580,7 @@ const handlers: Handlers<MediaWorkerApi> = {
   sourceInfo,
   rebaseTranscript,
   partAudio,
+  sourceSilence,
 };
 
 serveWorker(handlers, { stage: "import", oneWay: [], duringPreview: [] });

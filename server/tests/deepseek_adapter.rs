@@ -324,3 +324,26 @@ async fn nothing_listening_is_unavailable() {
         PlanProviderError::Unavailable
     );
 }
+
+/// V6.4 (P253a, the founder's B4 answer): the Director's call is the recorded
+/// request, thinking off as `/plan`'s, with its own token limit.
+#[tokio::test]
+async fn a_shorts_call_is_the_recorded_request_with_its_own_token_limit() {
+    let (state, deepseek) = mock(Duration::from_secs(5)).await;
+    deepseek
+        .complete_shorts(request("the user message"))
+        .await
+        .unwrap();
+
+    let received = state.received.lock().unwrap();
+    let sent: Value = serde_json::from_slice(&received[0].1).unwrap();
+    let mut recorded: Value = serde_json::from_str(REQUEST).unwrap();
+    let mut sent_rest = sent.clone();
+    for value in [&mut recorded, &mut sent_rest] {
+        value.as_object_mut().unwrap().remove("messages");
+    }
+    assert_eq!(sent_rest["thinking"], json!({ "type": "disabled" }));
+    assert_eq!(sent_rest["max_tokens"], 32_000);
+    recorded["max_tokens"] = json!(32_000);
+    assert_eq!(sent_rest, recorded);
+}

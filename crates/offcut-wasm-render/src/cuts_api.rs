@@ -18,6 +18,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use offcut_plan::timemap::{AppliedCut, BuildInput, Unplaced, build};
+// V6.4 (D-587): a short's removed parts.
+use offcut_plan::timemap::{build_with_removals, removed_parts};
 use offcut_plan::{Dropped, PlanConfig, ValidPlan};
 use offcut_types::{
     Cut, CutKey, DurMs, EditPlan, ErrorCode, SilenceProfile, Span, TimeMap, Transcript, WordIdx,
@@ -59,6 +61,17 @@ struct TimeMapInput {
     restores: BTreeSet<CutKey>,
     /// `EditState.filler_cuts`: `Words` cuts apply only when on.
     fillers: bool,
+    /// V6.4 (D-587): a short's removed parts (`EditState.part_removals`) and
+    /// its assembly, whose joins give each part's span; absent, none.
+    #[serde(default, rename = "removedParts")]
+    removed_parts: Option<RemovedPartsInput>,
+}
+
+/// V6.4 (D-587): `build_time_map`'s optional `removedParts`.
+#[derive(Deserialize)]
+struct RemovedPartsInput {
+    assembly: Assembly,
+    parts: BTreeSet<u32>,
 }
 
 /// A cut V-7 kept, as the page reads it.
@@ -160,14 +173,22 @@ fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'
     let silence = SilenceProfile {
         rms_db_10ms: silence.to_vec(),
     };
-    let built = build(&BuildInput {
+    let build_input = BuildInput {
         cuts: plan.cuts(),
         restores: &input.restores,
         fillers: input.fillers,
         transcript: &input.transcript,
         silence: &silence,
         duration: input.duration,
-    });
+    };
+    // V6.4 (D-587): with parts removed, `build_with_removals`; else `build`, as V6.3.
+    let built = match &input.removed_parts {
+        Some(r) if !r.parts.is_empty() => build_with_removals(
+            &build_input,
+            &removed_parts(&r.assembly, &r.parts, input.duration),
+        ),
+        _ => build(&build_input),
+    };
     let unplaced = built.unplaced.into_iter();
     Ok(TimeMapAnswer {
         time_map: built.map,
@@ -189,7 +210,9 @@ pub fn validate_clip(input: JsValue) -> Result<JsValue, JsValue> {
 }
 
 /// V6.3 (D-551): `input` is `{ transcript, plan, wordEdits, duration,
-/// restores, fillers }` and `silence` the clip's silence profile; the answer
+/// restores, fillers }` (V6.4, D-587: and an optional `removedParts: {
+/// assembly, parts }`, applied as `kind: "part"`, key `part:<index>`) and
+/// `silence` the clip's silence profile; the answer
 /// `{ timeMap, applied, unplaced: { key, why }[] }`, which `set_scene` takes
 /// as `timeMap` and `appliedCuts`.
 #[wasm_bindgen]
@@ -575,6 +598,53 @@ mod tests {
         let json = serde_json::to_value(&answer).unwrap();
         assert!(json.get("timeMap").is_some() && json.get("applied").is_some());
         assert_eq!(json.pointer("/applied/0/kind"), Some(&json!("gap")));
+    }
+
+    /// V6.4 (D-587): the test transcript as a short of three parts, joined
+    /// at 3,000 and 7,000; part 1 holds "Then this.".
+    fn three_parts(parts: Value) -> Value {
+        let part =
+            |start: u32, end: u32| json!({ "src": { "start": start, "end": end }, "role": "body" });
+        json!({
+            "assembly": {
+                "source_duration": 30_000,
+                "parts": [part(0, 3_000), part(10_000, 14_000), part(20_000, 25_000)],
+            },
+            "parts": parts,
+        })
+    }
+
+    #[test]
+    fn removed_parts_are_applied_as_part_cuts_and_an_empty_list_is_v6_3s_map() {
+        let one = input(vec![gap(2), gap(4)], |v| {
+            v["removedParts"] = three_parts(json!([1]))
+        });
+        let answer = time_map_of(one, &QUIET).unwrap();
+        // Both gaps touch part 1, so they remove nothing more.
+        let keys: Vec<&str> = answer.applied.iter().map(|c| c.key.as_str()).collect();
+        assert_eq!(keys, ["part:1"]);
+        let removed = answer.applied[0].removed;
+        assert!(
+            removed.start.get() <= 4_300 && removed.end.get() >= 5_700,
+            "{removed:?}"
+        );
+        assert_eq!(
+            answer.time_map.out_duration(),
+            DurMs::new(12_000 - (removed.end.get() - removed.start.get()))
+        );
+        assert_eq!(answer.time_map.to_out(TimeMs::new(5_000)), None);
+        let json = serde_json::to_value(&answer).unwrap();
+        assert_eq!(json.pointer("/applied/0/kind"), Some(&json!("part")));
+        // No part, or no `removedParts` at all: V6.3's map exactly.
+        let plain = time_map_of(input(vec![gap(2), gap(4)], |_| {}), &QUIET).unwrap();
+        let empty = input(vec![gap(2), gap(4)], |v| {
+            v["removedParts"] = three_parts(json!([]))
+        });
+        let empty = time_map_of(empty, &QUIET).unwrap();
+        assert_eq!(
+            (empty.time_map, empty.applied),
+            (plain.time_map, plain.applied)
+        );
     }
 
     #[test]

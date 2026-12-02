@@ -4,6 +4,7 @@
 import type {
   AnonId,
   DropReason,
+  DropShortReason,
   DurMs,
   EditPlan,
   ErrorCode,
@@ -14,10 +15,13 @@ import type {
   PipelineStage,
   Plan,
   RejectReason,
+  ShortStyle,
+  ShortsPlan,
   StyleId,
   TimeMs,
   UnixSecs,
   UnsupportedReason,
+  VideoCodec,
   WordRange,
 } from "./domain";
 
@@ -180,6 +184,20 @@ export type LatencyBucket = "lt2" | "lt5" | "lt10" | "lt20" | "gte20";
 
 export type EnhanceRow = "voice" | "motion";
 
+export type LongDurationBucket = "lt5m" | "lt15m" | "lt30m" | "lte45m";
+
+export type ResolutionBucket = "lt720" | "p720" | "p1080" | "p1440" | "p2160";
+
+export type SourceTimingStage = "directing" | "copying_parts" | "preparing_shorts";
+
+export type MsBucket = "lt5s" | "lt15s" | "lt30s" | "lt60s" | "lt120s" | "gte120s";
+
+export type DirectorOutcome = "ok" | "off" | "signed_out" | "offline" | "quota" | "unavailable" | "invalid" | "timeout" | "too_large";
+
+export type ShortActionKind = "opened" | "kept" | "deleted" | "part_deleted" | "exported";
+
+export type PartsBucket = "one" | "two" | "three" | "four_plus";
+
 /**
  * One variant per row of TS §22.6. A variant without props serializes as
  * `{"name":"preview_played"}`, with no `props` key.
@@ -195,7 +213,12 @@ items_kept?: number | null, items_disabled?: number | null,
  * V6.2 (D-490): the Enhance rows switched off, sent with `motion`
  * on; each at most once.
  */
-enhance_off?: Array<EnhanceRow> | null, } } | { "name": "export_failed", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "job_cancelled", "props": { stage: FailureStage, } } | { "name": "post_export_answer", "props": { answer: PostExportAnswer, } } | { "name": "upgrade_prompt", "props": { placement: PromptPlacement, action: PromptAction, } } | { "name": "signin_step", "props": { step: SigninStep, } } | { "name": "checkout_step", "props": { step: CheckoutStep, } } | { "name": "client_error", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "local_data_cleared" } | { "name": "asr_cloud", "props": { outcome: CloudOutcome, duration_ms: number, } } | { "name": "plan_result", "props": { source: PlanResultSource, outcome: PlanOutcome, latency_bucket?: LatencyBucket | null, items: number, dropped_by_reason: { [key in DropReason]?: number }, } };
+enhance_off?: Array<EnhanceRow> | null,
+/**
+ * V6.4 (D-589, D-592): `true` for a short exported from the shorts
+ * page; absent from any other export, which is sent as before.
+ */
+from_short?: boolean | null, } } | { "name": "export_failed", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "job_cancelled", "props": { stage: FailureStage, } } | { "name": "post_export_answer", "props": { answer: PostExportAnswer, } } | { "name": "upgrade_prompt", "props": { placement: PromptPlacement, action: PromptAction, } } | { "name": "signin_step", "props": { step: SigninStep, } } | { "name": "checkout_step", "props": { step: CheckoutStep, } } | { "name": "client_error", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "local_data_cleared" } | { "name": "asr_cloud", "props": { outcome: CloudOutcome, duration_ms: number, } } | { "name": "plan_result", "props": { source: PlanResultSource, outcome: PlanOutcome, latency_bucket?: LatencyBucket | null, items: number, dropped_by_reason: { [key in DropReason]?: number }, } } | { "name": "long_source_accepted", "props": { duration_bucket: LongDurationBucket, resolution_bucket: ResolutionBucket, codec: VideoCodec, } } | { "name": "source_stage_timing", "props": { stage: SourceTimingStage, ms_bucket: MsBucket, resumed: boolean, } } | { "name": "director_result", "props": { source: PlanResultSource, outcome: DirectorOutcome, shorts: number, dropped_by_reason: { [key in DropShortReason]?: number }, joined_shorts: number, } } | { "name": "short_action", "props": { action: ShortActionKind, style: ShortStyle, parts_bucket: PartsBucket, } };
 
 export type EventsBatch = { anon_id: AnonId, events: Array<AnalyticsEvent>, };
 
@@ -206,7 +229,40 @@ export type ApiError = { code: ApiErrorCode, retry_after_secs: number | null, };
  * `payload_too_large`, `rate_limited` and `internal`. The other seven are
  * defined now so V6 adds handlers, not enum members (D-3).
  */
-export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "unsupported_media_type" | "payload_too_large" | "rate_limited" | "link_invalid" | "link_expired" | "session_expired" | "email_unavailable" | "billing_unavailable" | "transcribe_unavailable" | "plan_quota" | "plan_catalog" | "plan_unavailable" | "plan_invalid" | "internal";
+export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "unsupported_media_type" | "payload_too_large" | "rate_limited" | "link_invalid" | "link_expired" | "session_expired" | "email_unavailable" | "billing_unavailable" | "transcribe_unavailable" | "plan_quota" | "plan_catalog" | "plan_unavailable" | "plan_invalid" | "shorts_quota" | "internal";
+
+/**
+ * The answer of `POST /shorts`: the model's shorts as the server read them,
+ * not yet validated (the client runs `validate_shorts`, INV-25).
+ */
+export type ShortsResponse = { plan: ShortsPlan,
+/**
+ * Long videos left this month on a quota that blocks (Free); `None` on Creator.
+ */
+long_videos_remaining: number | null, };
+
+/**
+ * The body of `POST /shorts/allowance`: the client's SHA-256 of the source's
+ * `sourceHashPrefix`, 64 lower-case hex characters, and the source's
+ * duration. The server keys its grant by `SHA-256(user_id ‖ prefix_hash ‖
+ * duration_ms)` (D-599), so the allowance needs the duration to find the
+ * same key (P252, as read: D-580's struct had the hash alone), and never
+ * stores the hash as it is.
+ */
+export type ShortsAllowanceRequest = { prefix_hash: string, duration: DurMs, };
+
+/**
+ * The answer of `POST /shorts/allowance` (D-580), asked before any work: no AI.
+ */
+export type ShortsAllowanceResponse = {
+/**
+ * Long videos left this month (Free); `None` on Creator.
+ */
+long_videos_remaining: number | null,
+/**
+ * This source already has its grant this month, so it costs none.
+ */
+this_source_granted: boolean, };
 
 export const ANALYTICS_EVENT_DOCS = [
   { name: "landing_view", description: "That the landing page was opened, and which of our headlines it showed." },
@@ -219,7 +275,7 @@ export const ANALYTICS_EVENT_DOCS = [
   { name: "preview_played", description: "That the preview was played." },
   { name: "review_action", description: "That you changed something while reviewing, and what kind of change it was, never the words themselves." },
   { name: "export_started", description: "That an export started, and whether it was a free or a Creator export." },
-  { name: "export_done", description: "That an export finished, with how long it took, how many words you edited, how many visual moments you kept or turned off, the caption style, whether you moved the crop, and which Enhance switches you turned off." },
+  { name: "export_done", description: "That an export finished, with how long it took, how many words you edited, how many visual moments you kept or turned off, the caption style, whether you moved the crop, which Enhance switches you turned off, and whether it was a short made from a long video." },
   { name: "export_failed", description: "That an export failed, with the error code and the stage it failed in." },
   { name: "job_cancelled", description: "That you cancelled a job, and at which stage." },
   { name: "post_export_answer", description: "Your answer to the one question we ask after an export." },
@@ -230,6 +286,10 @@ export const ANALYTICS_EVENT_DOCS = [
   { name: "local_data_cleared", description: "That you cleared the data Offcut keeps in this browser." },
   { name: "asr_cloud", description: "Whether cloud transcription of a clip worked or why it fell back to this device, and how long it took, never the words." },
   { name: "plan_result", description: "Whether a clip used an AI-planned edit or the built-in rules and why, roughly how long the plan took, and how many visual moments it kept or left out by reason, never the words." },
+  { name: "long_source_accepted", description: "That a long video was accepted, with its rough length, its rough size and its video format." },
+  { name: "source_stage_timing", description: "Roughly how long each step of making shorts from a long video took, and whether it went on after a pause." },
+  { name: "director_result", description: "Whether a long video's shorts were picked by AI or by the built-in rules and why, how many there were, how many join several parts and how many were left out by reason, never the words." },
+  { name: "short_action", description: "That you opened, kept, deleted or exported a short, or removed one of its parts, with the kind of short it is and roughly how many parts it has." },
 ] as const;
 
 export const MAX_EVENTS_PER_BATCH = 50;

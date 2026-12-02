@@ -1,4 +1,5 @@
-//! The AI plan (v6.2implementation §7, D-458): `POST /plan`, its provider and
+//! The AI plan (v6.2implementation §7, D-458): `POST /plan` (and, V6.4, the
+//! Director's `POST /shorts`, D-579), its provider and
 //! the one adapter that names DeepSeek (D-500), the reading of the model's
 //! answer, the quotas and the spend cap. The only code that calls the AI
 //! provider. Nothing here stores or logs a transcript or the model's text
@@ -11,6 +12,9 @@ pub mod parse;
 pub mod provider;
 pub mod quota;
 pub mod route;
+pub mod shorts_parse;
+pub mod shorts_quota;
+pub mod shorts_route;
 pub mod spend;
 
 /// What the route needs, built once at boot.

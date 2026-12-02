@@ -3,14 +3,34 @@
 // windows, then the master transcript. Each stage records how far it got, so a
 // reload continues: transcription without the file, extraction from its last
 // checkpoint once the same file is dropped again. The wake lock and the tab's
-// title follow the work. A cancel removes the source (D-415).
+// title follow the work. A cancel removes the source (D-415). V6.4 (D-582,
+// D-600): with `director` on, a job started at the gate (its record's `direct`
+// mark) goes on from `transcribed` to the directing stage (`direct-source.ts`),
+// also after a reload; without the flag it ends at `transcribed` as before.
+// (P259) Then the copying stage (`copy-short-parts.ts`) while the file is in
+// hand: without it, or when it can no longer be read, the page asks for it
+// (`awaiting_file`, D-601). (P260) Then the shorts are prepared one at a
+// time without the file (`prepare-shorts.ts`, D-584), and the source is
+// `shorts_ready` when none is left to prepare.
 
-import type { SourceInfo } from "../gen/domain";
+import { msBucket } from "../analytics/buckets";
+import { track } from "../analytics/client";
+import { DEV_HOOKS } from "../config/env";
+import { FEATURES } from "../config/features";
+import type { ShortId, SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
 import type { SourceRecord } from "../persistence/schema";
+import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
+import { directorOffInSession } from "../state/plan-store";
+import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
+import { cancelJob, releaseClipIfOpen } from "./cancel-job";
+import { copySourceShorts } from "./copy-short-parts";
+import { allowShorts, prepareShorts, retryShort, shortsRunning } from "./prepare-shorts";
+import { drawShortPoster } from "./short-poster";
+import { directSource } from "./direct-source";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
 
 /** A checkpoint is whole seconds of written sound, in steps of 10 (D-403). */
@@ -146,9 +166,147 @@ async function transcribe(record: SourceRecord, signal: AbortSignal): Promise<vo
 }
 
 /**
+ * V6.4 (D-582): the directing stage, without the file: the master from the
+ * store (or, after a reload, from the source stores), the list chosen and
+ * kept, then on to copying (P259 copies the parts), or the empty list.
+ */
+async function direct(record: SourceRecord, signal: AbortSignal, resumed: boolean): Promise<void> {
+  const startedAt = performance.now();
+  const master = store().transcript ?? (await sources.getMaster(record.sourceId).catch(() => undefined));
+  if (master === undefined) {
+    fail("E_STORAGE_IO", "NoMaster");
+    return;
+  }
+  store().patch({ transcript: master, progress: null });
+  const outcome = await directSource(record, master, signal);
+  if (signal.aborted || outcome.kind === "stopped" || store().status !== "directing") {
+    return;
+  }
+  if (outcome.kind === "failed") {
+    fail(outcome.code, outcome.detail);
+    return;
+  }
+  settle();
+  // V6.4 (D-592): how long the directing took; `resumed` when a reload ran it again.
+  track({ name: "source_stage_timing", props: { stage: "directing", ms_bucket: msBucket(performance.now() - startedAt), resumed } });
+  store().send(outcome.kind === "empty" ? "no_shorts" : "directed");
+}
+
+/** Copying with no file to copy from: the page asks for it (`awaiting_file`), as a reload does (D-582). */
+function askForFile(): void {
+  settle();
+  store().send("fail");
+  store().send("retry_copying");
+}
+
+/**
+ * V6.4 (D-593, D-601, D-603, P259): the copying stage, with the file in hand.
+ * Too little room fails with `B_STORAGE_LOW` and the amount (the founder's N2
+ * Q2), and Continue checks again; a short whose copy fails is that short's
+ * failure only; a file that can no longer be read is asked for again. Then
+ * the stage `parts_copied`, on to preparing (P260).
+ */
+async function copy(record: SourceRecord, signal: AbortSignal, resumed: boolean): Promise<void> {
+  const startedAt = performance.now();
+  const file = inHand;
+  if (file === undefined) {
+    askForFile();
+    return;
+  }
+  store().patch({ progress: null });
+  const outcome = await copySourceShorts(record, file, signal);
+  if (signal.aborted || outcome.kind === "stopped" || store().status !== "copying_parts") {
+    return;
+  }
+  if (outcome.kind === "storage_low") {
+    fail("B_STORAGE_LOW", String(outcome.neededBytes));
+    return;
+  }
+  if (outcome.kind === "file_unreadable") {
+    inHand = undefined;
+    askForFile();
+    return;
+  }
+  const written = await sources.update(record.sourceId, { stage: "parts_copied" }).catch(() => undefined);
+  if (written === undefined) {
+    fail("E_STORAGE_IO", "SourceStage");
+    return;
+  }
+  settle();
+  // V6.4 (D-592): how long the copying took; `resumed` after a reload or a pause (the file asked for again).
+  track({ name: "source_stage_timing", props: { stage: "copying_parts", ms_bucket: msBucket(performance.now() - startedAt), resumed } });
+  store().send("parts_copied");
+}
+
+/**
+ * V6.4 (D-584, P260): the preparing stage, without the file: the queue
+ * prepares the shorts one at a time; paused (a short open, F-5 A) the source
+ * stays `preparing_shorts` and lets go of the screen; with none left, the
+ * stage `shorts_ready`.
+ */
+async function prepare(record: SourceRecord, signal: AbortSignal): Promise<void> {
+  store().patch({ progress: null });
+  // P261 (D-586): each ready short's poster, while its session is open.
+  const outcome = await prepareShorts(record.sourceId, signal, drawShortPoster);
+  if (signal.aborted || outcome === "stopped" || store().status !== "preparing_shorts") {
+    return;
+  }
+  settle();
+  if (outcome === "paused") {
+    return;
+  }
+  const written = await sources.update(record.sourceId, { stage: "shorts_ready" }).catch(() => undefined);
+  if (written === undefined) {
+    fail("E_STORAGE_IO", "SourceStage");
+    return;
+  }
+  store().send("prepared");
+}
+
+/**
+ * V6.4 (F-5 A, P260): the queue goes on ("Back to all shorts", Try again):
+ * while the source is still preparing, the job runs on from there; once the
+ * list is ready, a pass prepares what Try again put back.
+ */
+export async function resumeShorts(): Promise<void> {
+  allowShorts();
+  const { status, sourceId } = store();
+  if (!FEATURES.director || sourceId === null || shortsRunning()) {
+    return;
+  }
+  if (status === "preparing_shorts") {
+    const row = await sources.get(sourceId).catch(() => undefined);
+    if (row !== undefined) {
+      await runSourcePipeline(row, undefined);
+    }
+  } else if (status === "shorts_ready") {
+    controller = new AbortController();
+    await prepareShorts(sourceId, controller.signal, drawShortPoster);
+  }
+}
+
+/** V6.4 (D-584, P260): Try again on a failed short's card: prepared again by the queue. */
+export async function retryShortAt(shortId: ShortId): Promise<void> {
+  if (await retryShort(shortId)) {
+    await resumeShorts();
+  }
+}
+
+/**
+ * D-600: whether this job goes on to the Director after `transcribed`: a
+ * director build, and a job started at the gate (or by the button). DC-24
+ * (P267): not in a tab where the development hook `directorOff` was called;
+ * a production build never reads it (`DEV_HOOKS` is false there).
+ */
+export function directs(record: Pick<SourceRecord, "direct">): boolean {
+  return FEATURES.director && record.direct === true && !(DEV_HOOKS && directorOffInSession());
+}
+
+/**
  * Runs the job from the stage the store is in: `extracting_audio` (with the
  * file) or `transcribing` (without it). Resolves when the job ends, pauses,
- * fails or is cancelled; the store says which.
+ * fails or is cancelled; the store says which. V6.4: then `directing`, for a
+ * job `directs` lets (D-600), or from `directing` itself after a reload.
  */
 export async function runSourcePipeline(record: SourceRecord, file: File | undefined): Promise<void> {
   inHand = file ?? inHand;
@@ -164,6 +322,8 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
     }
   });
   let current: SourceRecord | undefined = record;
+  // V6.4 (D-592, TS §53.5): the stage this run starts in went on after a reload or a pause.
+  const entered = store().status;
   if (store().status === "extracting_audio") {
     file ??= inHand;
     if (file === undefined) {
@@ -181,23 +341,45 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
   }
   if (store().status === "transcribing") {
     await transcribe(current, signal);
+    // The mark is the job's, as it was started (the record given to this run).
+    if (!signal.aborted && store().status === "transcribed" && directs(record)) {
+      store().send("direct");
+    }
+  }
+  if (store().status === "directing" && FEATURES.director) {
+    await direct(current, signal, entered === "directing");
+  }
+  if (store().status === "copying_parts" && FEATURES.director) {
+    await copy(current, signal, entered === "copying_parts");
+  }
+  if (store().status === "preparing_shorts" && FEATURES.director) {
+    await prepare(current, signal);
   }
 }
 
 /** Stops the job and removes the source: nothing of it is left (D-415). */
 export async function cancelSource(): Promise<void> {
   const { status, sourceId } = store();
-  if (status !== "extracting_audio" && status !== "transcribing" && status !== "paused" && status !== "awaiting_file" && status !== "failed") {
+  // V6.4 (D-582): and the Director's working stages.
+  const director = status === "directing" || status === "copying_parts" || status === "preparing_shorts";
+  if (!director && status !== "extracting_audio" && status !== "transcribing" && status !== "paused" && status !== "awaiting_file" && status !== "failed") {
     return;
   }
   controller?.abort();
   settle();
   store().send("cancel");
-  if (status === "extracting_audio") {
+  if (status === "extracting_audio" || status === "copying_parts") {
     await pool.cancel("media").catch(() => undefined);
+  }
+  // V6.4 (D-584): the short being prepared runs as the clip pipeline's job.
+  if (status === "preparing_shorts") {
+    await cancelJob("pipeline").catch(() => undefined);
   }
   inHand = undefined;
   if (sourceId !== null) {
+    // V6.4 (D-581): its shorts too (D-415's "nothing of it is left").
+    await removeShortsOf(sourceId, { rows: FEATURES.director, release: releaseClipIfOpen }).catch(() => undefined);
     await sources.removeSource(sourceId).catch(() => undefined);
   }
+  useShortsStore.getState().clear();
 }

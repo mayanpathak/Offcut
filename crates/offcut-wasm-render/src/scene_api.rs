@@ -51,6 +51,9 @@ struct EditInput {
     /// V6.3 (D-541): absent in every record before V6.3 and while `false`.
     #[serde(default)]
     filler_cuts: bool,
+    /// V6.4 (D-587): absent in every record before V6.4 and while empty.
+    #[serde(default)]
+    part_removals: BTreeSet<u32>,
 }
 
 /// `EditState`'s default for `highlight_numbers`, read from its one home.
@@ -338,6 +341,7 @@ fn scene_of(
         enhance: input.edit.enhance,
         cut_restores: input.edit.cut_restores,
         filler_cuts: input.edit.filler_cuts,
+        part_removals: input.edit.part_removals,
     };
     let (plan, dropped) = validate(
         input.plan,
@@ -917,6 +921,31 @@ mod tests {
         let summary = serde_json::to_value(scene.summary()).unwrap();
         assert_eq!(summary["pauses_shortened"], json!(1));
         assert_eq!(summary["time_removed"], json!(1_500));
+    }
+
+    /// V6.4 (D-587): a removed part is an applied cut of kind `part`; the
+    /// length check counts it, the pauses count does not, and the edit's
+    /// `part_removals` is read.
+    #[test]
+    fn a_removed_part_counts_in_the_length_check_and_the_edit_reads_it() {
+        let applied = json!([
+            { "key": "part:1", "kind": "part", "removed": { "start": 1_000, "end": 2_000 } },
+            { "key": "trail", "kind": "trail", "removed": { "start": 9_500, "end": 10_000 } },
+        ]);
+        let mut value = cut_input(applied);
+        value.edit.part_removals = BTreeSet::from([1]);
+        let (scene, dropped) = scene_of(value, &clip()).unwrap();
+        assert_eq!(dropped, []);
+        assert_eq!(scene.duration(), DurMs::new(8_500));
+        let summary = serde_json::to_value(scene.summary()).unwrap();
+        assert_eq!(summary.get("pauses_shortened"), None);
+        assert_eq!(summary["time_removed"], json!(1_500));
+        let edit: EditInput = serde_json::from_value(json!({
+            "word_edits": {}, "event_overrides": {}, "style": "clean", "crop_offset": 0.0,
+            "part_removals": [2, 0],
+        }))
+        .unwrap();
+        assert_eq!(edit.part_removals, BTreeSet::from([0, 2]));
     }
 
     #[test]

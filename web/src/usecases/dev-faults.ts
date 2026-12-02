@@ -8,9 +8,15 @@ import { setPlanSwitch } from "../state/plan-store";
 // V6.3 (F-10): the cuts path off; every cut restored.
 import { useClipStore } from "../state/clip-store";
 import { setCutsOff } from "../state/plan-store";
+// V6.4 (DC-24, P267): the long job ends at transcribed on the flags build.
+import { setDirectorOff } from "../state/plan-store";
 import { update } from "./review-update";
 import { pool, whenFree } from "../workers/pool";
 import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
+// V6.4 (P245): the long path's sound on any file, for `opus-audio.spec.ts`.
+import type { ClipId, DurMs, SourceInfo, SourceSpan } from "../gen/domain";
+import * as opfs from "../persistence/opfs";
+import type { SourceId } from "../workers/protocol";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -76,6 +82,16 @@ export function startWithoutCuts(): Promise<void> {
 }
 
 /**
+ * V6.4 (DC-24, P267): long jobs of this tab end at `transcribed`, as V6.1's
+ * did, even with `director` on and across reloads (the key is the session's):
+ * `route-long.spec.ts` and `long-resume.spec.ts` on the flags build.
+ */
+export function directorOff(): Promise<void> {
+  setDirectorOff();
+  return Promise.resolve();
+}
+
+/**
  * V6.3 (F-10, P238's case 3): every cut the map applied is restored, as one
  * review change: the edit's `cut_restores` holds every key, sorted (D-541).
  * The map is built again from that edit by the review's rebuild (D-516,
@@ -95,4 +111,72 @@ export async function imageCheck(): Promise<ImageCheckResult> {
     throw new Error("the image check was cancelled");
   }
   return result;
+}
+
+// --- V6.4 (P245, D-565, D-566): the long path's sound on any file, for `opus-audio.spec.ts` ---
+
+/** The `SourceInfo` of `file`, read in place by the media worker. */
+async function describedSource(file: File): Promise<SourceInfo> {
+  const described = await pool.media.sourceInfo({ file });
+  if ("cancelled" in described || !("info" in described) || described.info === null) {
+    throw new Error("sourceSound: the file is not a source");
+  }
+  return described.info;
+}
+
+/**
+ * `span` of `file`, widened by `handle`, copied by `remux_range` into part 0
+ * of `clipId` (as a short's part is, `prepare-short.ts`), then each of `reads` (ranges on the source's
+ * clock) read back through `partAudio`: mono 48 kHz, `(toMs − fromMs) × 48`
+ * samples each, sample 0 at `fromMs`.
+ */
+export async function partSound(
+  file: File,
+  span: SourceSpan,
+  handle: DurMs,
+  reads: readonly { fromMs: number; toMs: number }[],
+  clipId: ClipId,
+): Promise<{ startsAt: number; pcm48: Float32Array[] }> {
+  const info = await describedSource(file);
+  const copied = await pool.media.remuxRange({ file, span, handle, clipId, part: 0 });
+  if ("cancelled" in copied) {
+    throw new Error("partSound: the copy was cancelled");
+  }
+  if ("failed" in copied) {
+    throw new Error(`partSound: ${copied.failed} ${copied.detail}`);
+  }
+  const read = await pool.media.partAudio({
+    info,
+    reads: reads.map((r) => ({ path: copied.file.path, startsAt: copied.file.starts_at, fromMs: r.fromMs, toMs: r.toMs })),
+  });
+  if ("cancelled" in read) {
+    throw new Error("partSound: the read was cancelled");
+  }
+  if (!("pcm48" in read)) {
+    throw new Error(`partSound: ${read.failed} ${read.detail}`);
+  }
+  return { startsAt: copied.file.starts_at, pcm48: read.pcm48 };
+}
+
+/**
+ * `file`'s sound written as a source's `pcm16.f32` (`writeWholePcm16`) from
+ * `fromSeconds` on, as a resumed long import writes it, and read back: the
+ * whole file (zeros before `fromSeconds`), the level the worker measured,
+ * and the source's duration.
+ */
+export async function sourcePcm16(
+  file: File,
+  fromSeconds: number,
+  sourceId: SourceId,
+): Promise<{ pcm16: Float32Array; levelP95: number; durationMs: number }> {
+  const info = await describedSource(file);
+  const written = await pool.media.extractSourcePcm16({ sourceId, file, info, fromSeconds });
+  if ("cancelled" in written) {
+    throw new Error("sourcePcm16: cancelled");
+  }
+  if ("failed" in written) {
+    throw new Error(`sourcePcm16: ${written.failed} ${written.detail}`);
+  }
+  const stored = await (await opfs.fileHandle(opfs.paths.sourcePcm16(sourceId), { create: false })).getFile();
+  return { pcm16: new Float32Array(await stored.arrayBuffer()), levelP95: written.levelP95, durationMs: info.duration };
 }

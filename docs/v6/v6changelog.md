@@ -3991,3 +3991,1371 @@ The self-test's planted tail clip is caught again after a correction.
 **Next.** The founder merges again; then the `main` run, the live checks (healthz version, `cuts:!1` in the live bundle, deploy smoke), the `v6.3` tag (founder's word given, 2026-11-24: tag after the checks pass) and the closing entry (133).
 
 **REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** B8 finish.
+
+## Entry 133 - 2026-11-24 - V6.3 closed: merged, deployed, checked, tagged (B8 finish)
+
+**Merge.** The founder merged pull request 20 as `ae34a67` (2026-11-23). Its `main` run, 45287150360, was red only in `cargo deny` (RUSTSEC-2026-0592, Entry 132), so nothing deployed. The fix went out as pull request 21, CI 45289341767 green (`ci`, `e2e-media`), and the agent merged it as `29cc97d` at the founder's word (2026-11-24: "do all the required steps from here merge").
+
+**The `main` run, 45298167036.** Green on the first attempt in every job: `ci`, `e2e-media`, `deploy-api`, `deploy-web` (headers, smoke). No lavapipe crash (known issue 11).
+
+**Live checks (2026-11-24).**
+- `/api/v1/healthz` through the site reads version `29cc97d` (`cloud_transcribe` true);
+- the live bundle's production flags read `long_video:!0, high_res:!0, ai_plan:!0, motion:!0, cuts:!1`: cuts ship off (DC-22, F-10), the four V6.2 flags stay on as the founder set them on 2026-11-14;
+- `check-headers`: ok, 7 headers value for value;
+- the deploy smoke: 1 passed.
+
+**Tag.** Annotated `v6.3` ("V6.3: Cuts and the Assembly") on `29cc97d`, pushed by the agent (founder's word, 2026-11-24: tag after the checks pass).
+
+**Plan.** §20's last line ticked; every §20 line is now ticked.
+
+**Still open (unchanged by V6.3).** Open item 35 (privacy page / DeepSeek) and items 24/27 (Groq limits), as the founder left them; known issue 11 watched (D-522); the rules path's 250/400 ms lead and trail (Entry 130) is the founder's call; text off the face is in V6.5's plan (QT5). Turning `cuts` on in production is a separate founder decision (Vercel `OFFCUT_FEATURES_ON`).
+
+**REOPENED CONTRACT:** none. **DECLARED CHANGE:** none. **Batch.** B8 finish (overnight; pre-answers: re-run flakes / no tag on a failed check / closing PR left unmerged).
+
+## Entry 134 - 2026-11-26 - V6.4 opened: the documents, the gate, the floor (Setup)
+
+**Base.** `v6.4-build` from `v6.3-build` at `144bee6` (Entry 133); `origin/main` is `29cc97d` (V6.3, tag `v6.3`). Entry 133 rides to `main` with V6.4 (PR #22 closed unmerged).
+
+**The documents.** `docs/v6.4/v6.4implementation.md` (the plan, D-553 to D-603), `coding-promptsv6.4.md` (Setup, P241 to P271, the drills, the close) and `audit-resolution.md`. The audit of 2026-11-26 (`sh2clips/reports/v6.4-docs-audit.md`, outside the repository) found 4 blockers, about 20 major and the rest minor (A-1 to A-44); every finding is resolved in the plan, verdict "ready with decisions".
+
+**The founder's answers (2026-11-26).** AQ-1 keep `REJECT_AUDIO_CODEC`'s words through V6.4; AQ-2 open item 35 only before `director` goes live; AQ-3 Groq's Developer tier, revised the same day to the free tier (the tier cannot be bought), with AQ-7 (20-30-minute test videos), AQ-8 (at least 10 videos, P270 over two days), AQ-9 (an alternative provider researched, report only), AQ-10 (no transcription-tier condition for `director`); AQ-4 `SHORTS_BODY_LIMIT` 256 kB; AQ-5 S-6b; AQ-6 one Download click per short. F-1 batches by V6.3's rules; F-2 A (`opus_audio`); F-3 B (no early merge); F-4 to F-6 A; F-7 yes; F-8 A; F-9 A ($3 of DeepSeek); F-10 to F-12 A; F-13 yes (exactly §2.8's list); F-14 withdrawn; F-15 answered by AQ-2. Written into plan §2.2 (dated) and into the branches they select: D-557 (no early merge), §2.3 (`opus_audio`, F-2 A), §7.3 (F-4 A's line), and the prompts P260 (F-5 A) and P266 (F-12 A).
+
+**Spec edits.** TS §45 gains the note "Where `docs/v6.4/v6.4implementation.md` refines this section, the plan binds until P271 copies it back" (as V6.3 did for §44). **DC-15 revised by AQ-4:** TS §41.2's DC-15 row, §45.2's size line and §45.3's route row read **256 kB**, each with a "Was: 160 kB" note; so do, for consistency, the other places TS states the figure (§1's summary line, the routes table, the `no_media_routes.rs` paragraph, INV-4 and TDR-23), each marked "was 160 kB, AQ-4". BP §8A.4's limit row and size exit line likewise. TS §5 gains `scripts/v64-gate.sh`.
+
+**DECLARED CHANGE: `.gitignore`** gains `corpus/long/` (D-596, A-3: `corpus/` is tracked and the repository is public); `git check-ignore -q corpus/long/probe` succeeds.
+
+**The gate, `scripts/v64-gate.sh`** (D-558), from `v63-gate.sh`: branch `v6.4-build`, base `144bee6`; `zz` files; keys by pattern and by `.env` value; the test key unset; **§2.8's frozen list** (the identity and assembly proofs, the rejection proofs, `route_probe.rs`, `demux_fixtures.rs`, `offcut-mp4/src/validate.rs` with `validate_probe`, the frozen specs, `audio-decode.ts`, `fixtures/labeled`, `fixtures/cloud`); **`offcut-plan/src/validate.rs`' inline tests** compared with the base (the rest of that file is in the additive list, D-560); **DC-24's guard** (`route-long.spec.ts`, `long-resume.spec.ts` unchanged until a P267 commit, or with `V64_PROMPT=267`); no golden or snapshot of the base modified or deleted (V6.3's named exceptions are in the base); the additive check over V6.3's list plus `offcut-types/src/lib.rs`, `offcut-plan/src/timemap.rs`, `offcut-api-types/src/{errors,analytics}.rs` (ALLOW empty: a prompt that must remove a line adds its pattern with its D-number); nothing private tracked; no `CLAUDE.md` tracked; **`corpus/long/` ignored and no path under it tracked or staged**; `check-file-tree.mjs`; no Tooscut name outside `docs/`. Run: `gate: ok`.
+
+**The floor (D1, at `144bee6`).** `cargo test --workspace` with `.env` loaded: **1,332 passed, 0 failed, 5 ignored** (as V6.3's close). Vitest: **882 passed (53 files)**. `pnpm e2e`: **59 cases**: the full parallel run 52 passed, 7 failed (6 of `landing.spec.ts`, 1 of `checkout.spec.ts`: timeouts and "browser has been closed" under load, as Entry 130 recorded); `landing.spec.ts` and `checkout.spec.ts` then ran with one worker: **44 of 44 passed**. Nothing in `web/` changed since `144bee6`. Recorded, not hidden: the non-media suite flakes under full parallel load on D1.
+
+**`sh2clips/CLAUDE.md`** (outside the repository, never staged): the V6.4 batch runner, written 2026-11-26 from the archived V6.3 runner (F-1). It names `v6.4-build`, `v64-gate.sh`, plan §5.1's batches and the founder's answers; `git status` does not show it, and the gate fails if any `CLAUDE.md` is tracked.
+
+**Tooscut** (`render-engine/docs/DESIGN.md`: "Audio Source Modes", "Fallback Path", "Key Design Decisions"). Tooscut decodes any audio the browser can (a demuxing library, falling back to the browser's whole-file audio decode) in bounded windows, and writes exports straight into a file stream the person chose (fragmented MP4, capped queues). V6.4 takes the fallback **as an independent reference only** for TE-33's measurement (D-563: our decode stays our demuxer's and WebCodecs', `audio-decode.ts` frozen), and the chosen-file idea **as a folder each finished export is written to** (D-590), not a stream into it: the export path and D-40's one-export rule stay. Windowed audio is not adopted (Offcut's region and part PCM already bound memory).
+
+**Batch.** B1; pre-answers used: B1-Q1 "Push + draft PR"; B1-Q2 "Run it fully" (the floor above); B1-Q3, B1-Q4 apply to P241. **Open:** none. **Found, not fixed:** the e2e flake under parallel load (above).
+
+## Entry 135 - 2026-11-26 - P241: read before building; the derived fixtures; the study
+
+**Re-checks (step 1), one line each, all hold at `335aaac`.** `detect` (`detect_api.rs`) and the planning calls `rules_plan`, `validate_plan` (`scene_api.rs`), `validate_clip`, `build_time_map`, `rules_plan_cuts` (`cuts_api.rs`) are free `wasm_bindgen` functions with no session state; `rejections.spec.ts:84` asserts the static `copy.body`; `EditState` (`edit.rs:92`) derives serde with no `deny_unknown_fields`; `corpus/long/` is ignored (Setup); the count test reads 13 files (`lib.rs:439-451`, `names.len() == 83`); `styleThumbnails` (`preview-job.ts:240`) throws `NoCanvas` without the page's preview canvas; `startExport` has `passGate(lastConfirmed)` and `confirm_last` (`start-export.ts:121,160`), its own `deliver` (208) and the `exports/` sweep (314); `dismissClip` (`import-clip.ts:69`) and `importCancelled` (108, which calls `clipsRepo.clear()`) are as the audit read; `timemap::build` snaps edges to the 30 fps grid within `CUT_SNAP` (`offcut-plan/src/timemap.rs`); `takeLevel` is called inside `processPrepared` (`pipeline-steps.ts:330`).
+
+**Open readings (step 2), each written as "As read (P241)" in the plan.** Under §6: `PlanSource`, `PartRole`, `SentenceIdx`, `SilenceProfile` serve as written; **`Label` has no public constructor** (founder's choice, below). D-571: `heard_words` and `quiet_db` run on a whole-source profile with **no change to `heard.rs`**. D-603: **both codes join `SourceErrorCode`**, `ERROR_CODES == 29` stays, and `check-copy-codes.mjs` needs no `.persistent` variant (copy in `copy/long.ts`' `longErrors`). D-598: the five event and notice calls of a clip run, by file and line. D-585: `processPrepared`'s five writes and two events. D-597: the only filler list is `offcut_detect::config::FILLERS`, **and `offcut-detect` is only a dev-dependency of `offcut-plan`** (founder's choice, below). D-560: V-4's digit check is `resolve.rs`' `label_digits_ok`, **already `pub(crate)`**, so `validate.rs` needs no change.
+
+**TE-36, first reading (step 3; `experiments.md`).** `detect` over 9,000 synthetic words (1,187 sentences, 45:00) with a neutral `Prosody`, native debug: 88, 88, 98, 133, 87 ms, 210 events: far under 2 s, no per-window fallback. D-594: `long_12min.mp4`'s fake transcript has 144 sentences, 0.98 to 5.38 s, 0 over 25 s. `heard_words` over 270,000 windows and 9,000 words: 1,264 ms native debug when every boundary has a pause. The temporary tests (`zz_te36.rs`, `zz_heard_whole.rs`) were deleted.
+
+**Derived fixtures (step 4).** `gen_fixtures.sh` step 5d makes **seven** fixtures into the new `fixtures/manifest-v64.json` (stamped `v64_manifest_sha256`, probe-checked by step 8); TS §5 gains its row. Read by `ffprobe` and a box dump on D1 (ffmpeg 9.0.2 gyan):
+
+| Fixture | Entry, `dOps` | Edit list | `stts` | roll |
+|---|---|---|---|---|
+| `speech/speech_60s_opus.mp4` | Opus, 2 ch, pre-skip 312, 48000, family 0 | 312 | 3000 × 960, 304 | −4 |
+| `speech/speech_60s_opus_webm_remux.mp4` | the same | **336** | **1 × 1008**, 2999 × 960, 288 | −4 |
+| `speech/opus_clicks.mp4` | Opus, 1 ch, 312, family 0 | 312 | 3000 × 960, 312 | −4 |
+| `speech/aac_clicks.mp4` | mp4a, 1 ch | 1024 | 2813 × 1024, 512 | −1 |
+| `speech/opus_clicks_webm_remux.mp4` | Opus, 1 ch, 312 | **336** | **1 × 1008**, 2999 × 960, 336 | −4 |
+| `long_12min_opus.mp4` | Opus, 2 ch, 312, family 0 | 312 | 36000 × 960, 312 | −4 |
+| `rej_opus_surround.mp4` | Opus, **6 ch, family 1** | 312 | 50 × 960, 312 | −4 |
+
+**The two `_webm_remux` files reproduce the tester's structure.** The tester's file (read in place, B1-Q4; not copied or committed) shows `Opus`, `dOps` version 0, 2 channels, pre-skip 312, 48,000, family 0; edit list 336; `stts` 1 × 1008 then 3,216 × 960; roll −4; 64.334 s. The sound of the Opus fixtures is timed by its sample count (`aresample`, `asettb=1/48000`, `asetpts=N`): without it the 60 s portrait's AAC timestamps gave irregular deltas (954, 967) and alternating rolls, which the plan's "normal `stts`" excludes. Generation: 4 min 20 s for all fixtures; `offcut-mp4` 132/132 and `program_identity` 4/4 green on the new STAMP (its existing keys are unchanged).
+
+**The study (`docs/v6.4/tooscut-study.md`).** Every file and function of §5's Tooscut column, in prose: the problem, the idea, the edge cases its tests cover, the V6.4 prompt, adopted or not. It states at the top that Tooscut has no transcript or selection logic. `git grep -nE "fn |function |=>" docs/v6.4/tooscut-study.md` is empty. **Tooscut** (this prompt): edges noticed for later prompts: a disposed loader's pending load is not forgotten (P257, P262 must ignore an in-flight read); the region merge takes the hull (P259 merges only overlapping or touching parts); the audio worker frees its engine on success only (P260 releases in a `finally`); linking leaves an old partner's link (P264: an edit names everything it changes).
+
+**Contradictions with the plan (step 6), for the founder, each with a recommendation** (none is a stop; each concerns a later prompt). **C-1** `Label` has no public constructor; `shorts_from_rules` and S-7 must make one (P249, P250). Recommended: P247 adds `Label::new(String)` to `offcut-types/src/plan.rs`, additive and declared. **C-2** The filler list lives in `offcut-detect`, a dev-dependency of `offcut-plan` (P249, P250). Recommended: make it a normal dependency (a workspace crate, no cycle, no new external crate). **C-3** D-560's `pub(crate)` in `validate.rs` is not needed (`label_digits_ok` is in `resolve.rs`, already `pub(crate)`). Recommended: drop the declared change.
+
+**Counts.** No product source changed; Rust, Vitest and e2e as Entry 134 (1,332; 882; 59). Changed: docs (the plan's As-read notes and ticks, the study, `experiments.md`, TS §5), `fixtures/gen_fixtures.sh`, `fixtures/manifest-v64.json`. **Batch.** B1; pre-answers used: B1-Q3 "Stop and ask me" (no stop condition fired: every reading holds, `heard_words` needs no change, `detect` is about 100 ms, the remuxes reproduce the structure); B1-Q4 "Read it in place". **Open:** C-1 to C-3. **Found, not fixed:** none.
+
+## Entry 136 - 2026-11-26 - P242: Opus in the probe and the demuxer
+
+**What changed.** `offcut-mp4` reads Opus in MP4; nothing accepts it yet (`validate_probe` and `route_probe` still refuse every non-AAC track, `REJECT_AUDIO_CODEC` unchanged).
+- **`opus.rs` (new):** `OpusConfig { channels, pre_skip, input_rate, gain, family }` and `parse_dops` (version 0; big-endian pre-skip, input rate and signed gain; a family other than 0 has its mapping table read only to refuse it: a table cut short, a zero stream count or more coupled streams than streams is `None`); `OpusConfig::is_supported` (family 0, one or two channels); `OPUS_RATE = 48_000`; `place_without_edit_list` (D-564). Nine inline tests.
+- **DECLARED CHANGE `boxes.rs`:** `SampleEntry` gains `opus: Option<OpusConfig>`; `read_stsd` reads `dOps` directly under an `Opus` entry into it, **never into `config`** (D-563), and returns before the `esds` and `wave` search (D-561: MP4 only, no `wave` path). A missing, oversized or malformed `dOps` leaves `opus` empty.
+- **DECLARED CHANGE `probe.rs` `audio_info`:** an `Opus` entry with a supported `dOps` is `AudioCodec::Opus`, codec string `"opus"`, 48,000 Hz, channels from `dOps`. **An `Opus` entry with no, malformed or unsupported `dOps` is now `AudioCodec::Other`** (it was `Opus`); both are refused by the same "not AAC" rule (`validate.rs:39`, `route.rs:154`), so no outcome or message changes.
+- **DECLARED CHANGE, the demuxer (`demux.rs`):** `audio_decoder_description()` is unchanged and so returns `None` for Opus (its `config` is empty), as D-563 expects; new `audio_opus_config()`. With no audio edit list, an Opus track's `edit_offset` grows by the pre-skip (converted to the media timescale) and its shown length shrinks by it, in both `read_track` and `read_track_up_to` (the clip and long paths). With an edit list the list places the track, as for AAC.
+
+**Proof: `tests/demux_opus.rs` (new, 11 cases)** on `manifest-v64.json`'s fixtures: codec string, rate and channels (stereo and mono); the `dOps` fields of three fixtures; **the first audio sample at −6,500 µs with ffmpeg's edit list (312), then 13,500 and 33,500; at −7,000 µs with yt-dlp's (336), lasting 21,000 µs (1,008 samples), then 14,000 and 34,000; at −6,500 µs with no edit list** on both structures (a copy made in the test by renaming the audio `edts` to `free`: every offset unchanged); AAC without an edit list still starts at 0; no description for three Opus fixtures; `aac_clicks.mp4`'s description still its `AudioSpecificConfig` (`0x11 0x88`: AAC LC, 48 kHz, mono); `rej_opus_surround.mp4` read as 6 channels, family 1, unsupported, and probed `Other` with codec string `"Opus"`.
+
+**Frozen, unchanged and green:** `demux_fixtures.rs`, `probe_rejections.rs`, `route_probe.rs`, `validate.rs` (including its inline Opus case). `pnpm gen:types`: no generated type changed (`SampleEntry` and `OpusConfig` are not exported to TypeScript).
+
+**Tooscut** (`render-engine/src/audio-engine.ts` `registerAudioSource`, read in P241). Its idea, asking the track whether it can decode and taking the rate from the track, is taken as two parts: the probe states Opus's rate as the codec's own 48 kHz (the `dOps` input rate is informational and ignored) and its channels from `dOps`; the "can it decode" question is P244's (`AudioDecoder.isConfigSupported`, D-567). Ours refuses an undecodable track by name instead of skipping it silently.
+
+**Counts.** `offcut-mp4`: 132 → **152** (+11 `demux_opus.rs`, +9 inline in `opus.rs`). Rust workspace 1,332 → 1,352; Vitest 882; `pnpm e2e` 59 (no `web/` change). `cargo clippy -p offcut-mp4 --all-targets` clean; `cargo check --workspace --all-targets` clean. TS §5 gains `opus.rs` and `demux_opus.rs`. **Batch.** B1; no pre-answer applied (P242 has no stop). **Open:** C-1 to C-3 (Entry 135). **Found, not fixed:** none.
+
+## Entry 137 - 2026-11-26 - P243: TE-33, Opus placement measured
+
+**What changed.** Documents only: TE-33 measured, its row in `docs/v6.4/experiments.md` filled, *As measured (P243)* notes under D-563, D-564 and D-566 in the plan, one *Measured (P243)* line under each of the two Tooscut sections read, §5's row 243 ticked. **No product file changed:** the chosen configuration is the one P242 built (`audio_decoder_description()` returns `None` for Opus), so no `OpusHead` and no demuxer change.
+
+**How it was measured.** A temporary keyed `vite build --mode test` of a `zz` page (`zz-te33.html`, `src/zz-te33/`, `zz-vite-te33.config.ts`, `zz-playwright-te33.config.ts`, `tests-e2e/zz-opus-placement.spec.ts`; all deleted before the gate) whose worker called the product's `decodeAudio` (the whole file, through an OPFS sync handle) and `decodeAudioRegion` + `regionOf` (a region from 30 s; a part file) unchanged. Configuration (b) wrapped the demuxer's `audioDescription` inside that worker with an `OpusHead` built from the file's `dOps`; a wrapped `AudioDecoder` logged the first output's timestamp and frame count. Part files: ffmpeg 9.0.2 `-ss 20 -to 40 -map 0 -c copy` of the three clicks fixtures into the scratchpad (empty edit, media time 0; first Opus packet at 13.5 ms / 14.0 ms, AAC at 10.7 ms), deleted after. Chrome **158.0.8127.88** (Playwright `channel: "chrome"`), D1.
+
+**Result** (samples at 48 kHz, Opus click against the AAC twin's, whole / region / part):
+- **(a) no description:** ffmpeg structure **0 / 0 / 0**; yt-dlp structure **−24 / +24 / +24**. Chrome trims nothing (first output 960 frames).
+- **(b) `OpusHead`:** −312 / −312 / −312 and −336 / −288 / −288. Chrome trims the pre-skip at every `configure` (first output 648 frames), so (b) would shift every region and part (A-13's concern, confirmed).
+- **References:** the AAC twin sits exactly on the signal's true position in every decode, and agrees exactly with AAC `decodeAudioData`. **`decodeAudioData` on Opus in MP4 double-trims the pre-skip** (−312 / −336 against the true position): (a) reads +312 against it.
+- **Locator.** The click is a flat 48-sample pulse; the prompt's peak of |x| lands on either edge (0..+47 even for AAC against the true position). The 48-sample matched filter, recorded beside it, gives one value per decode; the table above is the matched filter.
+
+**Stop and the founder's answers.** The pass line's `decodeAudioData` half is not met by (a), so per the pre-answer ("Stop and ask (Recommended)") the measurements were put to the founder: **"Choose (a), go on (Recommended)"** (D-563 stands; `decodeAudioData` is no reference for Opus) and **"Leave it (Recommended)"** for yt-dlp's 0.5 ms (D-564 as written). Pre-answer Q2 ("(a) if it passes, else (b)") applied.
+
+**Tooscut** (`audio-engine/src/source.rs` `update_buffer`; `render-engine/docs/DESIGN.md` "Fallback Path"). *Counting samples vs trusting the decoder's timestamps:* not adopted as Tooscut does it (timestamps at discontinuities); Offcut keeps counting integer samples from the container's time of the first decoded sample, and TE-33 shows why: with an `OpusHead` Chrome moved the whole file's first timestamp to 0 but left a region's unchanged while trimming 312 samples in both. *The browser's whole-file decode as a fallback:* adopted only as a measurement reference, as planned, and TE-33 found it wrong for Opus in MP4, a second reason it stays out of the product.
+
+**Counts.** Unchanged: Rust workspace 1,352 (`offcut-mp4` 152); Vitest 882; `pnpm e2e` 59 (no product change; the batch-end run covers it). Media cases run: the temporary TE-33 spec, 1 case (25 decodes). No real call, no spend. **Batch.** B2; pre-answers used: Q1 (stop and ask), Q2 ((a) if it passes). **Open:** C-1 to C-3 (Entry 135, for B3). **Found, not fixed:** Chrome's `decodeAudioData` double-trims Opus pre-skip in MP4 (a browser behaviour, outside the product).
+
+## Entry 138 - 2026-11-26 - P244: Opus accepted behind opus_audio (DC-23)
+
+**What changed.** With `opus_audio` on, an MP4 whose first audio track is Opus routes like AAC on both pages where the browser can decode it; with it off, everything is as before. **`REJECT_AUDIO_CODEC`'s words do not change** (AQ-1).
+- **DECLARED CHANGE `route.rs` (additive but one line, D-562):** `DecodeAnswers { video, opus }`, `AudioAccept { opus }` and `route_probe_with(p, detail, answers, entry, flags, accept)`. Rule 8 reads "AAC, or Opus with `accept.opus && answers.opus`"; every other rule and their order are `route_probe`'s, whose body moved under the new entry unchanged. `route_probe(…)` is now a call of it with `opus: false` in both, so every V6.1 caller and test is unchanged. The one removed line (`if audio.codec != AudioCodec::Aac {`) is allowed in the gate under D-562.
+- **WASM (additive):** `route_probe_with` in `offcut-wasm-core/src/source_api.rs`, taking the answers and the acceptance as three booleans; `load-core.ts` gains `routeProbeWith`. `pnpm gen:types`: no generated type changed.
+- **DECLARED CHANGE, the media worker's routing calls (D-567):** `routeOpened` asks `AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels, description? })` for an Opus track (the demuxer's description, none for Opus: TE-33), **only when the build accepts Opus**, so a flag-off build never asks, and calls `routeProbeWith`.
+- **As read (P244), under D-562:** a worker may not import `config/` (the architecture lint's `boundaries/dependencies` refused `FEATURES` in `media.worker.ts`), so the page passes `accept: { opus: FEATURES.opus_audio }` to `routeFile` (`import-source.ts`) and `importAndRoute` (`import-clip.ts`). **DECLARED CHANGE `protocol.ts`:** each call's parameter gains an optional `accept?: AudioAccept` (new type; absent is off); its two widened lines are allowed in the gate under D-562. No existing test asserts those calls' arguments.
+- **DECLARED CHANGE `features.ts`:** `opus_audio`, default `false` (additive). **DECLARED CHANGE root `package.json`:** `build:e2e:flags` gains `opus_audio` (`…,motion,cuts,opus_audio`).
+- **Copy, F-4 A (D-568):** `REJECT_CONTAINER`'s and `REJECT_VIDEO_CODEC`'s actions gain the static sentence "Save or export it as MP4 with H.264 video." (now "Save or export the clip as an MP4, then drop it again. Save or export it as MP4 with H.264 video." and "Export the clip as H.264, then drop it again. Save or export it as MP4 with H.264 video."). `REJECT_AUDIO_CODEC` unchanged.
+- **DC-23** added to TS §41.2; TS §5 gains `route_opus.rs` and notes `route_probe_with` on `route.rs` and `source_api.rs`.
+
+**F-13, the one existing test that changes: `web/src/config/features.test.ts`' all-flags literals.** Before: `{ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false }` (and four multi-line literals ending `cuts: false,` / `cuts: true,`). After: each gains `opus_audio: false` (`…, cuts: false, opus_audio: false }`; `cuts: …,` then `opus_audio: false,`). No assertion removed or weakened. New case: "V6.4: opus_audio is a name a build can turn on, alone or with the others".
+
+**Proof: `tests/route_opus.rs` (new, 6 cases):** with Opus closed (by the build, or by the browser) `route_probe_with` equals `route_probe` on every fixture of `manifest.json` and `manifest-v64.json`, every flag set, both pages, both video answers; for a file that is not Opus both answers open change nothing; Opus accepted only with both (each of the three other combinations is `REJECT_AUDIO_CODEC`), as a long source and as a clip with `high_res` on; rule 1 (`high_res` off, and the long page with its flag off) still refuses it; rules 2-7 still win over an accepted Opus track and rules 9-17 still apply after it (refused at rule 8 when closed); MP3, PCM and `Other` refused whatever the answers; each `manifest-v64.json` fixture routes as its `expect.opus_audio` says (`rej_opus_surround.mp4` refused) and is refused with the flag off; `rej_mp3_audio.mp4` stays refused.
+
+**Two-build suite (SAB item 10), `rejections.spec.ts` unchanged:** `pnpm build:e2e && pnpm build:e2e:flags` (keyed, then the key unset), then `rejections.spec.ts` on each: **`dist/` 17 passed, 1 skipped** (`media-setup` and 16 cases; the skip is the spec's own `test.fixme` for a Chrome that decodes H.264 High 4:4:4, D-78), **`dist-flags/` 14 passed, 1 skipped** (`media-setup` and 13 cases, less the three `FLAGS_TAKE` removes). So the two static F-4 lines and `REJECT_AUDIO_CODEC`'s unchanged words hold on both builds, as D-568 expected.
+
+**Tooscut** (`render-engine/src/video-frame-loader.ts` `MediaBunnyAdapter.fromSource`). Its idea, asking each track whether it can decode before any work, is adopted for Opus as D-567 says, differently: Tooscut throws for a video it cannot decode and silently drops an audio track it cannot decode; Offcut asks once at the route and refuses the file with a stated reason (`REJECT_AUDIO_CODEC`), since a clip without its sound has no captions.
+
+**Counts.** `offcut-mp4` 152 → **158**; Rust workspace 1,352 → **1,358** (`offcut-wasm-core` 11, no new case); Vitest 882 → **883** (53 files; the full run is the batch end's); `pnpm e2e` 59 (the batch-end run). `cargo clippy -p offcut-mp4 -p offcut-wasm-core --all-targets` clean; `tsc --noEmit` and ESLint on the changed files clean. No real call, no spend. **Batch.** B2; pre-answers used: Q3 (the two-build run as named), Q4 (flake handling). **Open:** C-1 to C-3 (Entry 135, for B3). **Correction to Entry 137:** its "keyed" build carried a malformed key (the agent's extraction from `ci.yml` kept the line's `# gitleaks:allow` comment; found here, when the first two-build attempt stopped in `media.setup.ts` on "VITE_ENTITLEMENT_TEST_PUBLIC_KEY is not base64"). The TE-33 page never read the key (no entitlement code in it), so its readings stand. **Found, not fixed:** `REJECT_CONTAINER`'s action now says "Save or export" twice (F-4's line is the founder's wording, kept exactly; a rewording is the founder's call).
+
+## Entry 139 - 2026-11-26 - P245: Opus in regions, pcm16 and part copies
+
+**What changed.** An Opus source works on the long path (sound extraction, cloud windows) and in part copies, sample-exact, proven with Chrome's real decoder.
+- **DECLARED CHANGE `remux.rs` (D-566):** `copies_audio` accepts `Opus` with a `dOps` V6.4 decodes (family 0, one or two channels) beside AAC; every other codec is still `RemuxError::Codec`. Opus is copied exactly as AAC is: the `stsd` verbatim (with `dOps`; no byte rewritten, as TE-33's "no description" allows), the samples from `AAC_PREROLL` (100 ms) before the part, and the rebuilt edit list (always written, so a part never falls into D-564's no-edit-list shift).
+- **`audio-region.ts` (D-565):** `OPUS_PREROLL_MS = 80` added beside `AAC_PREROLL_MS`; **no decode line changed**: the region decode already configures from the source's own fields (`"opus"`, 48 kHz, the channels, the demuxer's description, none for Opus), which is TE-33's configuration.
+- **Dev hooks (development builds only):** `partSound` (a range copied by `remux_range`, then read back through `partAudio`) and `sourcePcm16` (`extractSourcePcm16` from a second, read back from OPFS) in `usecases/dev-faults.ts`, exposed by `ui/dev-hooks.ts`, which mints the ids (`newClipId`, `newSourceId`: the lint allows a brand cast only in its minting file).
+- **`web/tests-e2e/opus-audio.spec.ts` begins** (in `FLAG_SUITES`; P246 adds the rest).
+
+**Proof.**
+- **`tests/remux_opus.rs` (new, 5 cases):** parts of `speech_60s_opus.mp4` and `speech_60s_opus_webm_remux.mp4` (20-40 s with no handle; an odd range with `PART_COPY_HANDLE`; the source's first and last seconds) start on a sync sample, hold every Opus sample sounding from the pre-roll to the end byte for byte at its source time less the part's start (within a tick), have at least 80 ms before 0 (unless clamped at the source's start), the sample at 0 is the source's at the start, end within a frame, keep the `stsd` (with `dOps`) byte for byte, and probe as the source does (refused with `high_res` off, a clip with Opus open); `rej_opus_surround.mp4` is still `Codec`; `AAC_PREROLL >= 80 ms`. `tests/remux.rs` unchanged, green (10).
+- **Vitest, `audio-region.test.ts` (+4 cases, none changed):** `AAC_PREROLL_MS >= OPUS_PREROLL_MS (80)`; the decoder configured `{ codec: "opus", sampleRate: 48000, numberOfChannels: 2 }` with no `description` key, AAC's with its own; an Opus region from 30 s starts on the packet at or before 29.9 s and is sample-exact from the packets' times (first at −6,500 µs); `pcm16` drops the 312 samples before 0 and keeps `round(duration × 16)` samples.
+- **`opus-audio.spec.ts` on the two-build suite** (`pnpm build:e2e && pnpm build:e2e:flags` keyed, then `--project=media-flags opus-audio.spec.ts`; Chrome 158.0.8127.88): **5 passed** (`media-setup`'s two, and the spec's three; `--project=media` finds no case, the spec being in `FLAG_SUITES` only).
+  - TE-33's part measurement repeated on `remux_range`'s own output: yt-dlp's structure (`opus_clicks_webm_remux.mp4`) **+24 samples (0.5 ms) in the part over 20-40 s and in its region from 30 s**, ffmpeg's (`opus_clicks.mp4`) **0 and 0**, every click (n 20 and 10) against the AAC twin's part, located by the 48-sample matched filter: exactly TE-33's readings, so `remux_range` adds no offset
+  - `pcm16` written from 30 s on the source (the long path's region): **+8 samples at 16 kHz** (0.5 ms, the same 24 samples at 48 kHz) for every click after 30 s (n 30) against the AAC twin's.
+  - `long_12min_opus.mp4` through `writeWholePcm16`: **11,520,000 samples for 720,000 ms**, exactly `round(duration × 16)`, as the AAC version's; level p95 **−20.3 dBFS for both** (difference 0.0 dB; line 1 dB).
+
+**Tooscut** (`workers/audio-render.worker.ts` `SOURCE_PADDING`, `getNeededSourceRegions`). Decoding a margin before the needed point is adopted as D-565 says, as it already was for AAC (V6.1's `AAC_PREROLL_MS`): Tooscut pads every needed source region by 0.1 s on both sides; Offcut pads only before it (100 ms, which covers Opus's 80 ms), since nothing primes a decoder at a region's end, and the samples before the region are dropped by position, never by the decoder's timestamps (TE-33).
+
+**Counts.** `offcut-mp4` 158 → **163** (+5); Rust workspace 1,358 → **1,363**; Vitest 883 → **887** (53 files; the full run is the batch end's); media-flags cases: **+3** (`opus-audio.spec.ts`). `cargo clippy -p offcut-mp4 --all-targets` clean; `tsc` (app and e2e) and ESLint on the changed files clean. No real call, no spend. **Batch.** B2; pre-answers used: Q2 ((a): no description, so no pre-skip or edit-list change in parts), Q3 (the two-build run as named), Q4. **Open:** C-1 to C-3 (Entry 135, for B3). **Found, not fixed:** none.
+
+## Entry 140 - 2026-11-27 - P246: Opus end to end, CP 1
+
+**What changed.** The tester's kind of file works in the real product, and the founder heard it (CP 1). Push 1.
+- **`web/tests-e2e/opus-audio.spec.ts` completed per §14.3** (5 new cases; the P245 three unchanged):
+  - **On `dist-flags/`:** the AAC twin `speech_60s_portrait.mp4`, then `speech_60s_opus.mp4` (ffmpeg's structure) and `speech_60s_opus_webm_remux.mp4` (yt-dlp's), each processed through `openClipSignedIn` (Creator), exported, and checked against **the 11 checks** (`expectAllChecks`) at its map's `out_duration`. Check 8's reference is the source's kept spans, joined by `referenceOf`, as in `cuts_applied.spec.ts`: the flags build applies the rules' cuts.
+  - **Lip-sync:** each Opus export's sound against the AAC twin's export, at the same recording times. Windows of 3 s centred at 10-50 s are found in each export through its own map, kept whole by both. They are cross-correlated sample by sample (±20 ms, parabolic peak); each must be within 5 ms, and at least 3 windows are compared.
+  - **Surround refused:** `rej_opus_surround.mp4` gives `REJECT_AUDIO_CODEC` with the copy's words.
+  - **On `dist/` (flag off):** `speech_60s_opus.mp4` gives `REJECT_AUDIO_CODEC`, with **today's words held as literals** (AQ-1). The case opens `http://localhost:4173` (playwright.config's `PREVIEW_URL`) from the `media-flags` project. It is skipped against a deployment.
+- No product code changed; no protected proof touched. `rejections.spec.ts` and `export-creator.spec.ts` are unchanged.
+
+**Proof.**
+- **Two-build suite** (keyed `pnpm build:e2e && pnpm build:e2e:flags`, then `opus-audio.spec.ts rejections.spec.ts` on each; Chrome 158.0.8127.88):
+  - `media` (dist): `rejections.spec.ts` **17 passed, 1 skipped** (its own `test.fixme`, 4:4:4, D-78).
+  - `media-flags`: **22 passed, 1 skipped**: `opus-audio.spec.ts` 8/8, `rejections.spec.ts` 12 + the fixme, and `media-setup`'s 2.
+  - **Lip-sync readings:** ffmpeg's structure **0.00 ms** at 10, 30, 40 and 50 s; yt-dlp's **−0.50 ms** at each (TE-33's 24 samples); r 1.00. The 20 s window is skipped: a rules cut lies in it. yt-dlp's export plays 59,234 ms in 2 kept spans; check 8 reads 1.8 ms and 1.0 ms.
+- `pnpm --filter web exec vitest run` (full): **887 passed** (53 files). `cargo test -p offcut-mp4 -p offcut-wasm-core`: **174 passed** (163 + 11). `tsc -p tests-e2e` and ESLint on the spec clean.
+
+**CP 1 (D-556 format).** The package is `~/v6.4-review/cp1/` (`CP1-facts.md`, the export, `verify.txt`).
+- **The run.** The tester's file (`Nomis Solutions Vignette [rXl5yfBDzr4].mp4`, read in place) ran on the local real stack:
+  - the flags build behind the 4175 proxy, and the local API with real Groq;
+  - the AI plan off: no DeepSeek, and no sentence text left the device;
+  - the local Free account, so the export is 720×1280 with the watermark.
+- **Facts:**
+  - **Verifier 11/11.**
+  - **Audio offset against `ffmpeg -i <source> -vn -ac 1 -ar 48000`, cross-correlated over 9 windows at source 10-50 s: median −0.02 ms, worst −0.12 ms.**
+  - **Loudness −14.1 LUFS**, LRA 6.9 LU, true peak −1.4 dBTP.
+  - The rules cut the silent 7.2 s lead (digital silence until 7.4 s) and an 8.4 s trail, so the export is 48.767 s.
+  - Ready 3.5 s after the drop; the export took 14.5 s (D1).
+- **The founder's answers:**
+  - 0:21, lips in sync: **yes**.
+  - 0:28-0:40, voice clean: **yes**.
+  - 0:00-0:01, first captions match the speech: **no; note it for QT**. About 10 words are timed inside the first second, the first six most likely Groq's words for the silent intro.
+  - 0:48, a lone "." caption on the end card: **yes, small; note it for QT**.
+- **No `P246a`.**
+- **Real calls:** **2 Groq transcriptions** (free tier, $0; each 200 in under 1 s, `whisper-large-v3-turbo`, 111 words). The first run's driver did not press "Export it" on the Free account's "last free export this month" dialog; the founder allowed the second call. No DeepSeek.
+
+**Push 1** to `v6.4-build` (`0b85979`..this commit). Its CI is read and recorded in Entry 141. No early merge (F-3 B).
+
+**Counts.** Rust workspace **1,363** (unchanged); `offcut-mp4` 163; `offcut-wasm-core` 11; Vitest **887**; media-flags cases **+5** (`opus-audio.spec.ts` 8). **Batch.** B3; pre-answers used: Q4 (one Groq call; Q12, a second), Q5 (push), Q6 (stop if off by more than 5 ms: not needed), Q7 (the two-build suite as named), Q9 (`REJECT_CONTAINER` kept). **Open:** QT notes, the opening captions over a silent intro and a punctuation-only caption. **Found, not fixed:** those two (caption text and timing, not Opus).
+
+## Entry 141 - 2026-11-27 - P247: the Director's types and limits
+
+**What changed.** The types of TS §45.1 exist where D-569 places them, and a `ShortSpec` can be built only by `validate_shorts` (INV-25).
+- **`offcut-types/src/shorts.rs` (new, D-569).** It holds:
+  - `ShortId`: a `u32`, generated as a plain `number` (no brand).
+  - `SentenceRange`: half-open; its `Deserialize` refuses `start >= end` and unknown fields.
+  - `ShortStyle`: seven styles, `snake_case`.
+  - `PartDraft`, `ShortDraft` and `ShortsPlan`: `deny_unknown_fields`.
+  - **`ShortSpec`:** `Serialize` + `TS` only; seven private fields with accessors.
+  - `DropShortReason` (11 reasons, `Duplicate` included), `DroppedShort`, and `SHORTS_FORMAT = 1`.
+  - **The V6.4 limits:** `MIN_SHORTS_PER_SOURCE` 3, `MAX_SHORTS_PER_SOURCE` 10, `MIN_SHORT_DURATION` 15 s, `MAX_DIRECTOR_PARTS` 4, `MIN_WORDS_PER_SHORT` 25, `SHORT_SHARE_MAX_PERMILLE` 200, `SHORT_WORDS_JACCARD_MAX_PERMILLE` 600, `PART_LEAD` 120 ms, `PART_TAIL` 200 ms, `FREE_LONG_VIDEOS_PER_MONTH` 1, `SHORTS_BODY_LIMIT` 262,144 B, `POSTER_WIDTH` 360 px. They are generated as **`SHORTS_LIMITS`** with `SHORTS_FORMAT`, after `SOURCE_LIMITS` (`shorts_ts` in `lib.rs`' generator). `MAX_SHORT_DURATION` and `MAX_PARTS_PER_SHORT` stay in `limits.rs`.
+- **`ShortSpec`'s one constructor (the founder's B3 answer on INV-25).** Rust cannot limit a public function to one other crate. So:
+  - `ShortSpec::from_validated` is `#[doc(hidden)]`.
+  - A test reads every product source of the workspace (each crate's `src/`, and `server/src`) and fails if any file but `offcut-types/src/shorts.rs` and `offcut-plan/src/shorts.rs` (P249) names it.
+  - The struct literal is refused by a trybuild case.
+- **DECLARED CHANGE `plan.rs` (C-1, the founder's B3 answer):** `Label::new(String)`, additive. `Label` holds no invariant a constructor could bypass: deserializing accepts any text, and V-4 checks it where it is shown. Used by P250's titles and S-7.
+- **`lib.rs`:** `pub mod shorts` / `pub use shorts::*`, plus nine `v.visit` lines in `declared`, after `CutKey` (a non-test edit).
+  - **The count test is unchanged and green:** `names.len() == 83`, `limit_names.len() == 24`, `__unit` 26. No count literal moved, as D-569 said.
+  - New generator test `typescript_declares_the_director_after_v6_3`: each new type declared once, after V6.3's; `ShortId = number`; the limits' values; 12 `SHORTS_LIMITS` lines; `SHORTS_FORMAT = 1`.
+- **`web/src/gen/domain.ts`** is regenerated: +64 lines, all appended after V6.3's; `LIMITS` and `SOURCE_LIMITS` are untouched.
+- **C-3 (the founder's B3 answer):** D-560's declared `pub(crate)` in `offcut-plan/src/validate.rs` is dropped as not needed (`label_digits_ok` is already `pub(crate)` in `resolve.rs`); `validate.rs` is untouched.
+
+**Proof.**
+- **`tests/shorts_types.rs`** (new, 7 cases):
+  - the plan and drafts round-trip, wire form included;
+  - unknown fields are refused;
+  - empty and reversed ranges are refused on read, also inside a plan;
+  - a `ShortSpec` serializes with its assembly and ranges;
+  - every `DropShortReason` round-trips;
+  - the limits: `MAX_DIRECTOR_PARTS <= MAX_PARTS_PER_SHORT` and 3 more as compile-time `const` assertions (clippy's `assertions_on_constants`), and `MAX_SHORT_DURATION == MAX_CLIP_DURATION`;
+  - only `offcut-plan/src/shorts.rs` calls `from_validated`.
+- **`offcut-plan/tests/ui/short_spec_private.rs`** (new; `.stderr` beside it): E0451, the seven private fields, and no missing import.
+- `cargo test -p offcut-types -p offcut-plan` green. `cargo clippy -p offcut-types -p offcut-plan --all-targets -D warnings` is clean. `pnpm gen:types` then `check-gen-clean.sh` is clean once committed. `tsc` (web) is clean.
+
+**Tooscut** (`render-engine/src/clip-operations.ts` `findOverlappingClips`, `canPlaceClip`; re-read). The overlap is strict (`a.start < b.end && b.start < a.end`), so touching clips do not overlap; placing skips the clip being updated. **Adopted** as the half-open `SentenceRange`: ranges `3..5` and `5..8` share no sentence. S-5 and S-6 use exactly this in P249, with a touching case in their tests. Not adopted: the per-track grouping and the cross-transition exceptions (Offcut's parts have no tracks, and joins never overlap).
+
+**Counts.** `offcut-types` +8 (lib 104, `shorts_types` 7); `offcut-plan` +1 (trybuild `ui`, 1 run, 2 files). The Rust workspace total is at the batch end. Vitest 887 (no web logic changed). No real call. **Batch.** B3; pre-answers used: Q1 (C-1, `Label::new`), Q3 (C-3 dropped), Q10 (a count literal would stop: none moved), Q11 (`from_validated` + the caller test). **Push 1's CI** is read in the next entry. **Open:** none. **Found, not fixed:** TS §5's `offcut-plan/tests` already lists `shorts.rs`, `shorts_prompt_snapshot.rs` and `shorts_rules.rs` (P249-P251's files, rows written ahead).
+
+## Entry 142 - 2026-11-27 - P248: part edges by the sound
+
+**What changed.** A sentence range becomes a source span whose edges lie in the quiet between words, from a whole-source `SilenceProfile` (D-571, §9).
+- **`offcut-plan/src/part_edges.rs` (new): `part_span(range, t, profile) -> Option<SourceSpan>`.** The signature is §6's.
+  - **Heard edges.** V6.3's `heard_words` (reused, not copied) finds, by the sound, the edges of the part's first and last words and of the neighbours (`prev`, `next`). It reads the transcript **3 s either side** of the part with the whole profile, so a 45-minute transcript is not re-read per part. A pause is assigned within 600 ms, so the slice gives the whole transcript's edges; an inline test holds this for every 1-, 2- and 4-sentence range of a 400-word source with recogniser times off by ±120 ms.
+  - **A gap of 60 ms or more:** the quietest 10 ms window of `W`. A start is at most `PART_LEAD` before the first word and `CLEAR` (30 ms, half of `CUT_XFADE`) clear of it; an end is at most `PART_TAIL` after the last word and `CLEAR` clear of it. Ties go to the window farther from the part's word.
+  - **The one tight-gap rule (under 60 ms, or touching):** the quietest window around the boundary, so both parts meeting there cut at the same point. With even sound, the boundary itself.
+  - **The source's first and last sentences** clamp to 0 and to the profile's length (at most 9 ms over the source; P249's `validate_shorts` holds `cfg.source_duration`).
+- ***As read (P248), under D-571:***
+  - **(a) Where the recogniser's words overlap or touch, "tight" is also judged on the recogniser's own times, and the quiet is looked for ±130 ms around the recogniser's boundary (A-7's largest error), never past either word's far end.** The case: the reference clip's "result." and "If" overlap by 200 ms in Groq's answer, while the voice dips for 40 ms at 49.385 s. And when an end overruns into the next pause, `heard.rs` (V6.3, unchanged) gives that pause to the wrong boundary. The centred look is Tooscut's centred window, as the study adopted it.
+  - **(b) The test's "sounding" line is the product's own join line, `quiet_db`** (30 dB under the speech, at least 6 dB over the room; −47.1 dB on the reference clip), on the edge's 10 ms window and the one inside it. The plan's "floor + 12 dB" (−54 dB) flags the decay of a word that ends cleanly into a breath at every shift pattern, Groq's own times included (0:30.0).
+- **D-594: not needed (P241: 0 of 144 sentences over 25 s, 0%).** P253 reads the founder's real videos before this is final (`experiments.md`).
+- `heard.rs` and `rebase.rs` are unchanged, and so are their tests. `lib.rs`: `pub mod part_edges`, `pub use part_edges::part_span`.
+
+**Proof.** `tests/part_edges.rs` (new, 7 cases) and the inline case.
+- **Real sound:**
+  - the reference clip with its real Groq answer (Groq's invented "Thank you." after the 60 s left out, as P241 did);
+  - the pause fixture, whose words are the same answer's at its pieces' times (partial words clamped to their pieces);
+  - 16 shift patterns: Groq's own times, the four corners of −100..+100 ms (starts) and −90..+130 ms (ends), an alternating one, and 10 seeded draws (a small LCG; no new dependency);
+  - every sentence alone, in pairs and whole: no edge sounds above the line, every edge lies between the neighbouring words' middles, and the first and last sentences clamp;
+  - **the property:** assemblies of every 2nd and 3rd sentence (at most `MAX_DIRECTOR_PARTS` parts, in order and reversed) give `rebase_transcript` exactly the ranges' words.
+  - **512 spans** checked on the reference clip, **160** on the pause fixture. **With Groq's own times, zero faults on both.**
+- **Pinned, as measured (the founder's B3 answer, "pin the 2 cases"):**
+  - Reference clip **0:30.0**: "back." into a 350 ms breath (−40 dB), then 80 ms of silence before "And". With the recogniser about 100 ms off, an edge lands in the breath or within 15 ms of "And"'s onset, at most **7.05 dB** over the line (bound 7.1 dB, edges within 29.99-30.47 s), in patterns 1-7, 9-12.
+  - Reference clip **0:49.4**: with "If" said early (patterns 1 and 7), the cut is in the 40 ms dip, but `rebase_transcript` (V6.3, by the recogniser's middles) files "If" under the previous part. Exactly the word "If" is allowed to be lost, nothing else.
+  - **48** pinned faults met on the reference clip. On the pause fixture, **40** are excluded as the fixture's own cuts inside words (0 s, 5.0 s, within 150 ms).
+  - **Any other fault fails.**
+- **Synthetic rules (5 cases):**
+  - a 40 ms gap: both parts cut at its quietest window;
+  - touching words: their boundary;
+  - a 600 ms pause: start and end at the quietest windows of `W`, and ties to the far side;
+  - clamps to 0 and to the end;
+  - ranges outside or empty give `None`;
+  - late recogniser times: the heard edges are the voice's.
+- `cargo test -p offcut-plan -p offcut-text` green; `cargo clippy -p offcut-plan --all-targets -D warnings` clean.
+
+**Tooscut** (`audio-engine/src/transition.rs`, the centred window, re-read; `effects/noise_gate.rs` `process`). **Adopted:** the centred window, as the search around a tight boundary (±130 ms, a symmetric reach either side of where the recogniser puts it). Offcut's join cross-fade stays `CUT_XFADE`, and `CLEAR` is half of it, as the transition's half-length either side of the cut. **Not adopted:** the gate's peak envelope with fast attack and slow release. Offcut already has the 10 ms RMS `SilenceProfile` and `heard.rs`' heard edges, the measure D-571 names.
+
+**Batch end (B3).**
+- `cargo test --workspace` (`.env` loaded): **1,379 passed**, 0 failed, 5 ignored (1,363 + 16: P247 +8, P248 +8).
+- Vitest **887** (53 files).
+- Keyed `pnpm build:e2e`, then `pnpm e2e` **59 passed** (no flake).
+- The two-build suite in P246 (Entry 140). The gate: ok.
+- **Push 1's CI** (run 45887530734, `fa9e829`): `changes` pass; `ci` **pass** (26m44s, no known issue 11); `e2e-media` **pass** (22m46s); `deploy-api` and `deploy-web` skipped (a pull request); run conclusion **success**.
+
+**Counts.** `offcut-plan` +8 (`part_edges` 7, inline 1). No real call. **Batch.** B3; pre-answers used: the P248 answer (pin the 2 cases); D-594 noted. **Open:**
+- the two pinned cases, for CP 2's real videos (N1): a breath-aware edge, and `rebase_transcript` on heard times (V6.3's file: a declared change if taken);
+- `part_span`'s end may be up to 9 ms past the source (P249 clamps).
+
+**Found, not fixed:** `heard.rs` gives a pause to the wrong boundary when a recogniser's end overruns into the next word's following pause (V6.3 behaviour, frozen).
+
+## Entry 143 - 2026-11-27 - P249: validate_shorts
+
+**What changed.** The only door to a `ShortSpec` (INV-25, D-575, D-578, D-597; TS §45.5, plan §8.3).
+- **`offcut-plan/src/shorts.rs` (new):** `ShortsConfig` (§6's fields; `ShortsConfig::new(source_duration)` gives the product's limits), `ShortsRejected` (S-1: `Format { found }`), `SHORT_TITLE_MAX_CHARS = 60`, and `validate_shorts`, the one caller of `ShortSpec::from_validated`.
+  - **D-578's order:** S-1 (whole plan) → per short: S-2 (no part, an empty range → `Empty`; past the transcript → `OutsideTranscript`), S-3 (the type), S-5 on the ranges, D-571's spans, S-5 on the spans, S-4 (`MAX_DIRECTOR_PARTS`, then the spans' total against 15 s and 90 s), S-8 (25 words), `Assembly::from_parts` (`Assembly` on refusal) → S-6 (time shared over 20% of the shorter) → **S-6b** (Jaccard ≥ 0.6 → `Duplicate`) → S-7 → S-9 (`OverLimit`) → S-10.
+  - **S-6b's words:** lower case, letters and digits only, `offcut_detect::config::FILLERS` (16) left out.
+  - **S-7 never drops:** a title empty, over 60 characters, or with a digit run not spoken in the short's own words (through `resolve.rs`' `label_digits_ok`, already `pub(crate)`) becomes the short's first words in play order, cut at a word.
+  - **Spans:** `part_span`, the end held at `cfg.source_duration` (P248's open item, closed). Where one part's range starts where another's ends (hook moved first, or touching parts), the later-in-source part starts where the other's span ends, so they meet and never overlap.
+- **As read (P249), under D-575:** S-10's top-up is a function argument, as the prompt says: `validate_shorts(plan, t, profile, cfg, top_up: impl FnOnce() -> ShortsPlan)`. It is called once, only when fewer than `min_shorts` survive; its shorts pass the same rules against the kept ones until `min_shorts`; each kept is `source = Rules`. A top-up short that fails is not one of the plan's drops and is not listed. D-575's four arguments plus this one; TS §45.5's older signature (no profile) is superseded by D-575.
+- **C-3 (B3's answer): D-560's declared change dropped (C-3).** `validate.rs` is untouched; the digit check was already `pub(crate)` in `resolve.rs`.
+- **C-2 (B3's answer): `offcut-detect` is a normal dependency of `offcut-plan`** for `FILLERS` (a workspace crate on `offcut-types` and `offcut-text`; no cycle, no new external crate). The dev-dependency line stays.
+- **Q9 (N1 pre-flight, "Add as dev-dependency"): `proptest`** (workspace, `std`) is a dev-dependency of `offcut-plan`; already in `Cargo.lock`, used by four crates.
+- `lib.rs`: `pub mod shorts`; `pub use shorts::{SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts}`.
+
+**Proof.** `tests/shorts.rs` (new, 17 cases) and `tests/common/talk.rs` (new: a synthetic talk, words sounding exactly over their recogniser times; shared with P250).
+- One case per rule: S-1, S-2 (three ways), S-3 (the rebased transcript holds exactly the range's words), S-4 (too short, too long, five parts; five sentences measure 15-17 s on their spans), S-5 (a shared sentence), S-6 (a third shared dropped, a sixth kept), S-6b (the same passage again 30 sentences later, upper case, commas, "Um" and "basically" added: `Duplicate`; half of it again: kept), S-7 (an unspoken "7", 65 characters, blank: replaced; a spoken "3": kept), S-8 (20 slow words over 15 s), S-9 (11 → 10, index 10 `OverLimit`), S-10 (topped up past a duplicate and a too-short candidate, marked `Rules`; three kept never call the rules), `Assembly` (a 100 s short under a 200 s config).
+- Stitched (claim at 3:01, proof at 8:03) kept; hook moved first kept, in play order, rebased words in play order; touching parts kept and meeting.
+- **Property (proptest, 48 cases):** random talks (30-70 sentences, 3-14 words, words 150-400 ms) and plans (0-12 shorts, 1-5 parts): every kept short is whole sentences (rebased words equal), each part inside its gaps and the source, 15-90 s, ≤ 4 parts, ≥ 25 words, pairwise ≤ 20% shared time and < 60% Jaccard; kept + dropped = drafted.
+
+**Tooscut** (`render-engine/src/clip-operations.ts` `isClipsSorted`; `tests/clip-operations.test.ts` the overlap cases). **Adopted:** touching is not overlapping (half-open spans, as `SourceSpan::overlaps` already says), tested on parts that touch. **Not adopted:** a sortedness check. A short's parts are in play order, which may differ from source order (a hook moved first), so order is never required; only overlap is refused.
+
+**Counts.** `offcut-plan` +17 (`tests/shorts.rs`). `cargo test -p offcut-plan` green; `-p offcut-types --test shorts_types` (the caller scan) green; `cargo clippy -p offcut-plan --all-targets -D warnings` clean. No real call. **Batch.** N1; pre-answers used: C-2, C-3, Q9.
+
+**Open:** S-7 checks the title only; `why` is not V-4-checked (no rule names it; a replacement text would be user copy, which Rust does not hold). For B4 to settle if wanted.
+
+**Found, not fixed:** none.
+
+## Entry 144 - 2026-11-27 - P250: shorts_from_rules
+
+**What changed.** The offline list of shorts (D-576, TS §45.6, plan §8.4): deterministic, honest, never empty while speech can make a short.
+- **`offcut-plan/src/shorts_rules.rs` (new): `shorts_from_rules(t, events, energy, profile, cfg) -> ShortsPlan`** (§6's signature) and **`rules_top_up(...)`**, the same call as `validate_shorts`' S-10 closure (the wiring P249 left open: a caller passes `rules_top_up(t, events, energy, profile, cfg)`).
+  - Candidates: runs of consecutive whole sentences (no joins, no reorder) whose part span lasts **25-75 s** (`RULES_RUN_MIN`, `RULES_RUN_MAX`) and that hold at least `cfg.min_words`. Score: +1 for each of `ListReveal`, `NumberReveal`, `FromTo` held wholly inside the run, plus the run's mean `energy_z` (one per sentence; missing or not finite is 0).
+  - Greedy by score, then earlier start, then earlier end; a run is skipped when it shares over 20% of the shorter's time with a chosen run (S-6) or its normalised words have Jaccard ≥ 0.6 with one (S-6b, D-597, the same `normal_word` as `validate_shorts`); at most **5** (`RULES_MAX_SHORTS`).
+  - Title: the run's first words, at most 60 characters, cut at a word (spoken: V-4 holds). `why` = `RULES_WHY` ("Picked without AI"). `source = Rules`. One `Body` part.
+  - ***As read (P250):*** D-576 names no style: `Listicle` when a list is inside, `Explainer` for a number or a from-to, otherwise `Story`. When no run lasts 25-75 s, the runs `validate_shorts` accepts (15-90 s) are listed instead, so a 20 s talk still gives one short; a talk with no speech gives none.
+- **TE-36 (`experiments.md`): first version over the line, fixed, now a pass.** Asking `part_span` for every sentence cost 3.3-3.5 s release and 36-39 s debug, because each call runs `heard_words` (V6.3, frozen), which sorts and scans the whole 45-minute profile. The fix stays in `shorts_rules.rs`:
+  - runs are listed and ranked by the recogniser's times (the estimate: word start less `PART_LEAD`, end plus `PART_TAIL`; 0 and the source's end at the two ends), from `min + 320 ms`, since an exact span is at most `PART_LEAD + PART_TAIL` shorter;
+  - S-6b on interned word ids, then a safe S-6 bound on the estimate (it skips only runs over the line whatever the exact edges, 1 s slack each edge);
+  - `part_span` is asked once per sentence, lazily, only for runs that pass; each run is kept by its exact span (duration and S-6).
+  - **Reading (D1, synthetic 9,000 words, 1,187 sentences, 45:00): 286-406 ms debug, 31-38 ms release**; `detect` 160 ms debug, 12 ms release. **No per-window fallback needed** (Q5, N1 pre-flight: "build it if over 2 s"; it is not over, and `detect` is not the cost). The timing test was a temporary `zz_te36.rs`, deleted.
+- `shorts.rs`: `normal_word` (one word as S-6b compares it); `words_of`, `first_words` made `pub(crate)` for the rules. `lib.rs` re-exports the new names.
+
+**Proof.** `tests/shorts_rules.rs` (new, 6 cases).
+- **`long_12min.mp4`'s fake transcript** (the reference clip's Groq answer, its 127 words within 60 s, in nine loops at `n × 79.517 s + 0.960 s`, as `long-windows.ts`; 1,143 words): at most 5 shorts, **no two sharing ≥ 60% of their words**, titles spoken and ≤ 60 characters, every short kept by `validate_shorts`.
+- **Planted list, number and from-to** (the detector's own sentences from `rules_table.rs`, found by `detect` with a neutral `Prosody`): the number and from-to run first (`Explainer`), the list next (`Listicle`). *As measured:* a second run holding the number and from-to ranks before the list, sharing 19.6% of its time with the first (S-6 allows 20%).
+- Ties go to the earlier start (flat energy, shorts in start order, all `Story`); loud sentences 30-45 come first; the same input twice gives the same plan; the 20 s talk; the top-up of an empty model plan gives 3 shorts, all `Rules`.
+
+**Counts.** `offcut-plan` 163 test cases in all (+6). `cargo test -p offcut-plan` green; `cargo clippy -p offcut-plan --all-targets -D warnings` clean. No real call. No Tooscut (the prompt names none). **Batch.** N1; pre-answers used: Q5 (the fallback; not needed).
+
+**Open:** the rules list on the founder's real videos (P253's CP 2 package shows it beside the AI's).
+
+**Found, not fixed:** `heard_words` (V6.3, frozen) sorts the whole profile on each call; `part_span` inherits that (2.4 ms release a call on 45 minutes). It only matters where many spans are asked for, which the rules producer now avoids.
+
+## Entry 145 - 2026-11-27 - P251: the shorts request, prompt and schema
+
+**What changed.** What the client sends to `/shorts` and what the model is asked, built in one place (D-572 to D-574, D-602; TS §45.2, §45.4; plan §8.1, §8.2).
+- **`offcut-api-types/src/shorts.rs` (new, D-573):** `ShortsResponse { plan, long_videos_remaining }`, `ShortsAllowanceRequest { prefix_hash }`, `ShortsAllowanceResponse { long_videos_remaining, this_source_granted }`, all `deny_unknown_fields`, and the re-export of the request: `ShortsSentence`, `ShortsRequest { duration, sentences, want }`, `SHORTS_WANT = 8`, `SHORTS_MAX_SENTENCES = 2,000` (the route's maximum, D-579). Three inline round-trip tests (integer times, unknown fields refused at both levels, the allowance's JSON).
+- ***As read (P251), under D-573 and D-602:* the request is defined in `offcut-types/src/shorts.rs` and re-exported by `offcut-api-types::shorts`.** D-602 has `offcut-plan` return `ShortsRequest`; D-573 placed it in `offcut-api-types`; TS §7 (the gate's `check-file-tree.mjs`) allows `offcut-plan` to depend on `offcut-text`, `offcut-types` and `offcut-detect` only. The first attempt (a dependency on `offcut-api-types`) failed the gate and was undone. Every path the plan names still works (`offcut_api_types::ShortsRequest`); no count changes: `shorts.rs` is not among the files the 83-type test reads, the two structs have no `v.visit` line yet, and `SHORTS_WANT`/`SHORTS_MAX_SENTENCES` are not in `SHORTS_LIMITS`' explicit list.
+- **`offcut-plan/src/shorts_request.rs` (new, D-602): `shorts_request_of(master, profile)`** (one `ShortsSentence` a sentence: words joined by single spaces, `start`/`end` from its first and last word, `energy_z` to 2 decimals, `pause_before` from the previous sentence's last word, 0 for the first; `duration` = the profile's length; `want = 8`) and **`sentence_energy(master, profile)`** (D-572: the mean 10 ms level in dB over the sentence's time, z-scored over the source's sentences; all 0 for a flat source).
+- **`offcut-plan/src/shorts_prompt.rs` (new, feature `prompt`):** `SHORTS_PROMPT_VERSION = 1`, `shorts_system_prompt()` (TS §45.4's seven rules, §8.2's lessons: a first sentence that stands alone, a last that completes the thought, 30-60 s aimed, 15-90 s, ≤ 60-character titles with no unspoken number, a one-sentence `why`; 5-10 shorts, best first), `shorts_user_message(r)` (`DURATION m:ss`, `WANT n`, then `[i] (mm:ss, 4.2 s, energy +1.3, pause 0.8 s) text`), `shorts_output_schema()` (`{ shorts: [ { title, style, why, parts: [ { start, end, role } ] } ] }`, sentence indexes half-open, ≤ 4 parts, ≤ 10 shorts; no `format` or `source`: the server sets them). The parser stays the server's (P252, A-39).
+- **Decided overnight (reversible): the placement above** (no dependency added; the render WASM still builds: `cargo build -p offcut-wasm-render --target wasm32-unknown-unknown --no-default-features`).
+- **Not done, for the morning (stop list: an existing test outside F-13):** the new API types are **not generated into `web/src/gen/api.ts`** yet. `offcut-api-types/src/lib.rs`' TypeScript test pins `names.len() == 50` and the exact list of imported domain types; generating `ShortsResponse` (it imports `ShortsPlan`) and the allowance types changes that list (the request's two structs can join `domain.ts` with two `v.visit` lines, no count change), and F-13 does not name the test. P252 and P253 need only the Rust types; P254 ("generated types", B4) is where the question is answered. Recommended: add the test to F-13 (the names count grows by the three API types only if `shorts.rs` joins its `sources`; the imports gain `ShortsPlan`), quoted before and after in P254's entry.
+- `lib.rs` (both crates): the new modules and re-exports.
+
+**Proof.**
+- `tests/shorts_request.rs` (new, 4): the builder on a synthetic talk at −20/−25/−30 dB (text, times, 400 ms pauses, z = +1.22, 0, −1.22 to 2 decimals, integers in the JSON); a flat source and an empty transcript.
+- **The size proof (D-574, AQ-4), untrimmed through `shorts_request_of`:** the route's maximum, **2,000 sentences, 11,250 words of 5 characters: 216,699 bytes, 108.3 a sentence, 82.7% of 262,144**; the first draft's case, **1,000 sentences, 9,000 words of 9: 164,659 bytes, 164.7 a sentence, 62.8%**. Both under `SHORTS_BODY_LIMIT` (the audit's estimates: about 210 kB and 164.1 kB).
+- `tests/shorts_prompt_snapshot.rs` (new, 3). **New snapshot files only** (written as `.snap.new` with `INSTA_UPDATE=new`, read, then accepted; no other snapshot touched): `shorts_prompt_snapshot__shorts_system_prompt@v1.snap`, `shorts_prompt_snapshot__shorts_output_schema@v1.snap`, `shorts_prompt_snapshot__shorts_user_message@v1.snap` (the reference clip's real Groq answer, 16 sentences, louder every third).
+
+**Counts.** `offcut-plan` 170 (+7), `offcut-api-types` 38 (+3), `offcut-types` 158 (unchanged). `cargo clippy -p offcut-plan -p offcut-api-types -p offcut-types --all-targets -D warnings` clean. No real call. No Tooscut (the prompt names none). **Batch.** N1; pre-answers used: none needed; one overnight decision (above).
+
+**Open:** `api.ts` generation and the pinned test (P254, B4).
+
+**Found, not fixed:** none.
+
+## Entry 146 - 2026-11-27 - P252: POST /shorts and its quota
+
+**What changed.** The Director's route (D-579, D-580, D-599, D-603; TS §45.3, §52; plan §10). Everything that can refuse runs before the provider.
+- **`server/src/plan/shorts_route.rs` (new): `POST /api/v1/shorts`**, in §10.1's order: bearer → `ShortsUser` (6 a minute) → body ≤ 256 kB (the route's layer, `MAX_SHORTS_BODY` = `SHORTS_BODY_LIMIT`), JSON, `deny_unknown_fields` → `X-Offcut-Source` (`SOURCE_HEADER`, 64 lower-case hex, `source_of`/`hash_of`, as `X-Offcut-Window` is read) → the sentences (`sentences_ok`: 0 < duration ≤ 45 min, 1-2,000 sentences, text with no line break, `start ≤ end ≤ duration`, starts in order, energy finite; recogniser overlaps between sentences allowed) → the account → quota (`E_SHORTS_QUOTA` 429; a source already granted this month passes) → the switch and the spend cap (`E_PLAN_UNAVAILABLE`) → the provider (`SHORTS_DEADLINE` 70 s; one retry on a parse failure with ≥ 15 s left) → the answer ≤ 32 kB (else `E_PLAN_INVALID`) → the grant (success only) → `ShortsResponse { plan, long_videos_remaining }`. **`POST /shorts/allowance`** (`ShortsAllowance`, 30 a minute, 1 kB): the long videos left and `this_source_granted`, no AI. The log lines hold a kind and counts only (sentences, tokens, provider-time bucket, retried, shorts, shorts skipped).
+- **`shorts_quota.rs` (new):** Free 1 (`FREE_LONG_VIDEOS_PER_MONTH`), Creator soft 200 (a log line above), hard 600; counted as `ai_shorts_grants` rows per UTC month (no migration). **D-599's key:** `SHA-256(user_id (16 B) ‖ client hash (32 B) ‖ duration_ms (u32, big-endian))`. **The grant:** one transaction that locks the person's row (`SELECT … FOR UPDATE`; `users::lock` is `FOR SHARE`, which two requests can both hold), reads the month again, and inserts only if the source has no grant and one is left; a request that lost the race gets `E_SHORTS_QUOTA` after its call.
+- **`shorts_parse.rs` (new):** the model's `{ shorts: [ { title, style, why, parts: [ { start, end, role } ] } ] }` read short by short; a short that does not read (unknown style or role, a part with `start ≥ end`, no parts) is skipped and counted; fields the schema does not name are ignored; zero read is a failure; the server sets `format` and `source`. A failure's `Debug` shows its kind alone; its detail goes back to the model on the retry only.
+- **The provider:** `PlanProvider` gains a default method `complete_shorts` (= `complete`); `DeepseekProvider` overrides it with **thinking on (F-8)**, a per-request **`SHORTS_UPSTREAM_TIMEOUT` = 60 s** (D-579) and `max_tokens` 32,000. `/plan`'s call is unchanged (thinking off, 15 s, 8,000). ***As read (P252):*** the fake provider of `tests/common/mod.rs` and `PlanState` are untouched; the fake answers `/shorts` through `complete`.
+- **D-603: `ApiErrorCode::ShortsQuota`** (`shorts_quota`, before `internal`); `AppError::ShortsQuota` → 429; `web/src/gen/api.ts` regenerated; **DECLARED CHANGE:** `web/src/net/http.ts`' `API_ERROR_CODES` gains `shorts_quota` (one line; the type requires it). Copy for `E_SHORTS_QUOTA` is P255's.
+- `rate_limit.rs`: `ShortsUser` (6/min), `ShortsAllowance` (30/min, assumption). `router.rs`: the two routes. The gate's ALLOW gains three `errors.rs` lines (D-603, F-13).
+- ***Decided overnight (reversible): `ShortsAllowanceRequest` gains `duration`.*** D-599 says the allowance "computes the same key", which holds the duration, but D-580's struct had the hash alone. The type is P251's; no existing test changes. The client sends both (P266).
+
+**F-13, quoted.**
+- `offcut-api-types/src/errors.rs`: **before** `const CODES: [&str; 18]`, `ApiErrorCode::Internal => 17,`, `fn api_error_code_has_18_snake_case_members()`; **after** `const CODES: [&str; 19]` (`"shorts_quota"` before `"internal"`), `ApiErrorCode::ShortsQuota => 17,` and `ApiErrorCode::Internal => 18,`, `fn api_error_code_has_19_snake_case_members()`. Nothing else in the test changed.
+- `server/tests/no_media_routes.rs`: **before** `const READ_BODY: [&str; 8] = [` … `"/plan",`; **after** `const READ_BODY: [&str; 9] = [` … `"/plan",` `"/shorts/allowance",`, and, added, `JSON_BODY = [("/shorts", 256 * 1024)]` with its branch: a signed-in JSON body one byte over 256 kB → 413 `payload_too_large`; the limit at most 256 kB. `/shorts` still gets 415 for every media type (the existing loop).
+- `server/tests/log_redaction.rs` (additive): a `/shorts` call with a retry; a sentence, a title, the parse error's quoted field and the source's hash never reach the log; the route's line is there with `shorts_skipped`.
+- `server/tests/ai_quota.rs` (two cases appended, none changed): Free's one long video, the same source free, last month's grants not counted, no plan counted; Creator's 600th passes, the 601st refused, the 600th again passes.
+
+**Proof.** `server/tests/shorts_route.rs` (new, 9 cases, a fake provider): each refusal before the provider (no bearer, no or bad header, an unknown field, over 45 minutes, no sentences, Free's quota) costs no call and no spend; the switch off and the cap refuse before the provider; the model gets `shorts_system_prompt()` and `shorts_user_message(&request)`, and the answer is the parsed plan; a bad answer retried once, two bad answers `E_PLAN_INVALID`, a provider failure, none with a grant; an answer over 32 kB refused without a grant; **the body limit both sides: 262,144 bytes → 200, 262,145 → 413**; the grant once per source and month, **the same hash with another duration counted** (refused on Free, a second grant on Creator), stored keys neither the client's hash nor shared; **two concurrent last requests: one 200, one 429, both reached the provider, one grant**; the allowance (1/false → 0/true; another source 0/false; another duration not granted; Creator `None`; 401, 400 for a bad hash or no duration; no AI). Inline: `shorts_quota` (limits, keys), `shorts_parse` (3), `shorts_route` (4), `error.rs` (1), api-types round trips.
+
+**Counts.** `offcut-api` **360** tests passed (all, `.env` loaded, Postgres on 9000); `offcut-api-types` 38. Vitest `src/net` 70; `tsc --noEmit` (app and e2e) and eslint clean. `server/.sqlx` gains 3 query files. No real call. No Tooscut. **Batch.** N1; pre-answers used: none needed; one overnight decision (above).
+
+**Open:** the allowance's `duration` for P266's gate; the copy of `E_SHORTS_QUOTA` (P255).
+
+**Found, not fixed:** `users::lock` takes `FOR SHARE`, which does not serialize two writers (fine for its callers, which only hold off a delete); `shorts_quota::grant` takes its own `FOR UPDATE`.
+
+## Entry 147 - 2026-11-27 - P253: real Director calls, CP 2 (CP 2 answer pending)
+
+**What happened.** The prompt met three real long transcripts through the request builder the product uses; the CP 2 package is written; push 2. **CP 2 answer pending** (B4; changes become `P253a`).
+- **The Creator account (the founder's N1 permission):** `n1-creator@offcut.test`, created by a magic link inserted into the **local** database (`offcut_dev`, port 9000; every `psql` call behind the `:9000` check) and opened at `/auth/callback`. **Test payment: tried, not completed.** The Account page's "$15/month" called the local API's `/billing/checkout`; Dodo's test API refused it (`billing request failed`, kind `refused`; the app's 502 `billing_unavailable`), so no checkout page opened. Then the row the webhook would have written: `INSERT INTO subscriptions (user_id, provider_customer_id, provider_subscription_id, plan, billing_interval, status, cancel_at_period_end, current_period_end, last_event_at) SELECT id, 'cus_test_local_n1', 'sub_test_local_n1', 'creator', 'monthly', 'active', false, now() + interval '30 days', now() FROM users WHERE email_normalized = 'n1-creator@offcut.test'`. `/me` then read `plan: creator`. No token printed; no production system touched.
+- **Transcription (real path):** the local stack (API on 8080 from `target/debug`, `TRANSCRIBE_ENABLED=true`, `PLAN_ENABLED=true`; the keyed flags build behind the 4175 proxy), the long page, `pickFile`, the gate, Start; one video at a time; **Groq free tier, 3 calls ($0)**: `tar-CPDUw2ZZkT0` 4,721 words in 30 s; `hk-QcuoOgv2LI0` 6,242 words in 45 s; `us-v-U35n9L3h4` 5,174 words in 110 s with **one "busy" pause at 35 s, continued after 65 s** (Continue, AQ-3 revised). The master transcripts were read out of IndexedDB into `corpus/long/<id>/master.json` (git-ignored). The AI plan switch stayed off in the browser: the app sent no sentence; the sentences went to `/shorts` only from P253's own driver.
+- **The native driver** (a temporary `offcut-plan/tests/zz_n1.rs`, deleted): 16 kHz mono by ffmpeg → the 10 ms profile (`silence_profile`'s formula) → `shorts_request_of` → `request.json` → `POST /shorts` through the local proxy with `X-Offcut-Source` (the SHA-256 of the file's first MiB, a local stand-in) → `validate_shorts` with `rules_top_up` and, beside it, `shorts_from_rules`.
+- **DeepSeek, every call** (`deepseek-flash`, thinking on, F-8; costs at `.env`'s $0.30 / $1.20 per M):
+  - `tar` call 1: **504 after 60.2 s** (cut off by `SHORTS_UPSTREAM_TIMEOUT`); call 2: 200 in 45.8 s, 16,294 in (16,128 cached) / 10,218 out, **$0.0172**, 8 shorts; call 1 again (*Decided overnight (reversible)*: one extra call after the timeout, within F-9 and the pre-flight's estimate): 504 after 60.2 s.
+  - `hk` call 1: 200 in 52.4 s, 44,525 in (768 cached) / 11,582 out, **$0.0273**, 8 shorts; call 2: 504 after 60.2 s.
+  - `us` calls 1 and 2: 504 after 60.2 s.
+  - **7 calls: 2 answered, 5 cut off.** The ledger (`ai_spend`) moved by exactly $0.044406; the cut-off calls are not in it (V6.2's rule: unknown usage); at most about $0.03 each, so **N1's total is at most about $0.19** (F-9: $3; pre-flight Q1: allowed).
+- **D-579 (the founder's Q4):** Vercel's documented timeout for a proxied request to an external rewrite is **120 s** on every plan (`vercel.com/docs/limits`, "Proxied request timeout"; `ROUTER_EXTERNAL_TARGET_ERROR` after it). The real calls through the local proxy: 45.8 s and 52.4 s answered, 60.2 s cut. **120 s ≥ 75 s: no stop.**
+- **D-594 (B3's note, the founder's Q6): 0 of 2,260 sentences over 25 s (0%)**; longest 23.4 s. No `P248b`.
+- **CP 2 package:** `~/v6.4-review/cp2/README.md` (outside the repo): per video the facts (transcript, sentence lengths, request bytes, each call), the AI's shorts and the rules list with times, parts, durations, titles, reasons, text and a link that plays the local file from the first part; then **34 questions** (31 "Would you post this moment?" and 3 listening checks at part edges), each with the recommended answer.
+- **Facts the package states:** AI answers: 8 drafted, 8 kept, 0 dropped, 0 S-6b duplicates, 0 top-ups (both). Rules lists: 5 kept each, 0 dropped; **8 of 15 rules shorts start mid-sentence** (sentences split at 700 ms pauses). By Groq's times, 37 of 54 part edges have a neighbouring word overlapping the span by 5-125 ms (within A-7's ±130 ms; listening checks in the package). Variance between two calls: not measurable (no video had two answers).
+- `experiments.md`: P253's readings. The `zz` files, `web/test-results/zz-*`, the API binary copy and the proxy are gone; the stack is stopped.
+
+**Counts (batch end, N1).** `cargo test --workspace` (`.env` loaded): **1,433 passed**, 0 failed, 5 ignored (1,379 + 54: P249 +17, P250 +6, P251 +10, P252 +21 with the inline cases). Vitest **887** (53 files). `pnpm e2e` not run: N1 changed no UI and no pipeline code (Rust, the server, `http.ts`'s code list, a scratch driver); its last run is B3's 59. The gate: ok. No product source changed in P253. **Batch.** N1; pre-answers used: Q1 (spend), Q2 (account), Q3 (push), Q4 (D-579: not triggered), Q6 (D-594: not triggered), Q7 (busy pause: 65 s, continued).
+
+**Open (the morning's questions):** the Director's call takes 45-60+ s with thinking on, and 5 of 7 were cut at 60 s (D-579's numbers vs F-8); the rules list starts runs on mid-sentence fragments; `why` not V-4-checked (Entry 143); `api.ts` generation of the shorts types (Entry 145).
+
+**Found, not fixed:** a call the deadline cuts off is not in the spend ledger, although the provider may bill it (V6.2's rule, `route.rs` and `shorts_route.rs` alike).
+
+## Entry 148 - 2026-11-27 - P253a: the Director's limits and thinking off (CP 2 answered)
+
+**What happened.** CP 2's answer and B4's D-579 answer applied; the real calls of CP 2's variance check made again; the product's `/shorts` call is now **thinking off**.
+- **Push 2's CI (read here, D-557):** run 45916159055 on `40ebc78`: **success**; changes 11 s, ci 29m46s, e2e-media 32m12s, deploys skipped; no known issue 11.
+- **CP 2 (the founder, 2026-11-27, verbatim):** "my cp 2 review is it looks fine as of now but i would tell better when real short clips will be there for now its mostly fine". Read as: the 34 recommended answers in `~/v6.4-review/cp2/README.md` stand; **no prompt or snapshot change** from CP 2's picks; the real judgement comes at CP 3 / CP 4 with rendered shorts.
+- **D-579 vs F-8, the founder's answer A (given before B4):** `SHORTS_UPSTREAM_TIMEOUT` 60 → **100 s** (`deepseek.rs`), `SHORTS_DEADLINE` 70 → **105 s** (`shorts_route.rs`), client **110 s** (P255); `SHORTS_MIN_RETRY_LEFT` stays 15 s (a parse retry follows a first answer of at most 90 s). All under Vercel's 120 s for a proxied request. "If any call still runs past 100 s: stop and ask."
+- **The calls (local stack: API copy on 8080, `PLAN_ENABLED=true`, the 4175 proxy; `n1-creator@offcut.test` in the local `offcut_dev`; N1's `request.json` bytes; answers as `answer3`-`answer5.json`, N1's kept).** Thinking on (`deepseek-flash`): `us` call 3 **504 at 100.3 s** → **the stop line; the agent stopped the loop and asked.** The founder's answer (B4 Q8): **"Measure, then decide"**: the remaining calls at 100 s plus one thinking-off call per video from a local-only build (the source patched for that build and restored; never committed).
+  - Thinking on: `us` 4 (first try, client stopped at the stop line) **200 at 88.2 s on the server**, 23,915 in (23,680 cached) / 11,500 out, **$0.0210**, answer lost; `us` 4 504 at 100.2 s; `tar` 3, 4 504 at 100.2 s; `hk` 3 504 at 100.2 s; `hk` 4 **200 in 72.9 s**, 44,525 in (44,288 cached) / 16,006 out, **$0.0326**, 8 shorts.
+  - Thinking off: `us` 5 **200 in 5.3 s**, 23,890 / 601, $0.0079; `tar` 5 **4.7 s**, 16,269 / 537, $0.0055; `hk` 5 **4.6 s**, 44,500 / 580, $0.0140; 8 shorts each.
+  - **10 calls; the ledger (`ai_spend`) moved by exactly $0.081001** ($0.209772 → $0.290773). The 5 cut-off calls are not in it (at most about $0.03 each): B4 at most about $0.23, **V6.4 at most about $0.42** (B4 Q4: stop at $1; F-9: $3).
+- **Variance:** `hk` thinking on vs on (N1 call 1, B4 call 4): 3 of 8 picks identical, 5 of 8 at 0.5 word overlap or more; on vs off: `hk` 3 of 8, `tar` 5 of 8. Kept by `validate_shorts`: on 8 of 8 in all four answers; off 5, 7, 7 of 8 (overlap 3, too short 2); no top-ups.
+- **The founder's answers (B4 Q9, Q10):** asked which `tar` list they would post from, A (on) or B (off), **A: thinking on** (crisper titles; B copies titles from the speech). Asked the setting: **thinking off** for `/shorts`. Done: `deepseek.rs` sends `thinking: disabled` for both calls (one literal; the token limit stays 32,000 as an upper bound); `provider.rs`' comment; TS §45's table gains a "Thinking" row; plan D-579's *As answered* note; `experiments.md`. **F-8 is unchanged:** TE-19's second candidate (P270) is thinking on, asked by P270's own driver (open, below).
+- **CP 2 addendum:** `~/v6.4-review/cp2/addendum-p253a.md`: every call, the variance, the two lists side by side, and **video 3's first AI shorts** (thinking off; 7 kept) with **7 questions** "Would you post this moment?" (recommended: yes 5, no 2).
+- New test: `deepseek_adapter.rs` `a_shorts_call_is_the_recorded_request_with_its_own_token_limit` (the `/shorts` body is the recorded request, thinking off, `max_tokens` 32,000). No existing test changed; no snapshot.
+
+**Counts.** `offcut-api`: `deepseek_adapter` 6 → **7**, `deepseek_log` 1, `shorts_route` 9, `log_redaction` 1, `no_media_routes` 3, lib `plan` 33: green (`.env` loaded). Rust workspace expected 1,433 → **1,434** (the batch end's run). Vitest 887, `pnpm e2e` 59: not touched here. Gate: ok.
+
+**Batch.** B4; pre-answers used: the founder's D-579 A and CP 2 answer (given before B4), Q4 ($1), Q6 (no extra call for a non-time failure; none happened), Q8, Q9, Q10 (asked inside B4 at the stop line). The `zz` driver, the API copies and the proxy are gone from the tree and stopped; `corpus/long/` untouched by git.
+
+**Open.** (1) TE-19's thinking-on candidate (P270): 4 of 14 such calls finished within 100 s, so P270's driver needs a longer local limit or a direct call: a question for N3's pre-flight. (2) Title wording (B copies titles from the speech): for the drills (QT). (3) A client's stop does not stop the server's call (it ran on and was billed): a question for the drills or V6.5 (cancel the provider call when the client goes).
+
+**Found, not fixed:** a call cut off by the deadline is not in the spend ledger (B4 Q5: note only; Entry 147).
+
+## Entry 149 - 2026-11-27 - P253b: the rules list at real sentence edges
+
+**What happened.** CP 2's fact "8 of the 15 rules shorts start in lower case" fixed in `shorts_from_rules`, as the founder answered in B4's pre-flight (Q1: "Fix as P253b"; the alternative was to leave it to the quality drills).
+- **Why it happened:** the recogniser's sentences split at every 700 ms pause (V2's rule), and the rules producer started and ended its runs at any of those splits, so many runs began mid-thought.
+- **`shorts_rules.rs`:** `real_edges(t)` marks, once per call and in one pass, each edge between two sentences as real when the sentence before ends in `.`, `?` or `!` (after any closing quote or bracket; not a trailing `..`) and the next starts with a capital or a digit, **or** comes after at least `RULES_EDGE_PAUSE = 1 s` of silence; the transcript's two ends are real. `shorts_from_rules` chooses first among runs from real edge to real edge (25-75 s, then `cfg.min_duration`-`cfg.max_duration` as before when none). When that gives fewer than S-10's minimum (`cfg.min_shorts`, 3), runs at any edge are added, **up to 3 only**, against every short already chosen (S-6, S-6b). When it gives none (a transcript with no punctuation or no capitals), the list is exactly as before. `choose` now appends to one list under an `Ask { edges, limit }`; `runs` skips starts and ends that are not edges. Still lazy (TE-36): `part_span` is asked only for runs that pass S-6b and S-6's safe bound.
+- **TE-36 again** (the same 9,000 words over 45:00, 1,187 sentences, 210 events, a temporary `zz_te36.rs`, deleted): **30-45 ms release, 322-659 ms debug** (P250: 31-38 ms and 286-406 ms; the line is 2 s). `experiments.md`.
+- **On CP 2's three videos** (the B4 driver's `analyse` step, no call): 5, 5 and 5 rules shorts; **mid-sentence starts 8 of 15 before, 0 of 15 after**; every short ends where a sentence ends. The lists, with links, are appended to `~/v6.4-review/cp2/addendum-p253a.md` (facts; no question).
+- **New tests** (`tests/shorts_rules.rs`, 6 → 9): `rules_runs_start_and_end_where_a_sentence_really_ends` (every fourth sentence capitalised: every short starts and ends there and its title opens with a capital; the same talk in lower case gives the list as before, which starts off those edges), `a_lower_case_sentence_after_a_long_pause_is_an_edge`, `too_few_real_edges_are_filled_to_the_minimum_only` (one real edge inside: 0..14 first, then filled to exactly 3). **P250's 6 tests unchanged and green**; every short of the new tests passes `validate_shorts`.
+- Docs: TS §45.6 (the rule, `RULES_EDGE_PAUSE`); plan D-576's *As answered* note and the §5 row `253b`.
+- No snapshot, no `@v1` change, no real call, no spend.
+
+**Counts.** `offcut-plan` 170 → **173** (all green); `shorts` 17 and `shorts_rules` 9 green. `cargo clippy -p offcut-plan --all-targets` clean. Rust workspace expected **1,437** (the batch end's run). Vitest, `pnpm e2e`: not touched. Gate: ok.
+
+**Batch.** B4; pre-answers used: Q1 (this fix, its tests, TE-36 re-checked, the addendum's rules list refreshed with no calls, P250's tests unchanged).
+
+**Open:** none new. **Found, not fixed:** none.
+
+## Entry 150 - 2026-11-27 - P254: the Director's worker entries
+
+**What happened.** The client can call every Director function it needs, typed from the Rust types.
+- **Render (`offcut-wasm-render/src/shorts_api.rs`, new):** `shorts_request_of(master, silence)` (D-602: the one request builder; the bytes P253's real calls sent), `validate_shorts({ plan, transcript, events, duration }, silence)` (S-1 to S-10 and S-6b, topped up from the rules by `rules_top_up`: `{ shorts, dropped }` or `{ refused: "Format" }`), `shorts_from_rules({ transcript, events, duration }, silence)`; all stateless. The limits are `ShortsConfig::new(duration)` (the product's); a sentence's energy (D-572) is worked out inside from the same profile. Two unit tests (the rules list validated whole; an empty model plan topped up; a wrong format refused by name).
+- **Media:** `sourceSilence({ sourceId })` reads `sources/<id>/pcm16.f32` (opened for reading, never made) **10 s at a time**, never whole, through `media/source-silence.ts`' `silenceOfPcm16` (new) and the core's new `silence_profile_16k`: `offcut_dsp::silence_profile` generalised to a window size (48 kHz: 480 samples as before; 16 kHz: 160). A read is a whole number of windows, so the pieces' profiles join into the whole file's, which is the profile P253's driver measured. A short read fails `E_STORAGE_IO` `ShortRead`. About 1 MB out for 45 minutes, transferred.
+- **Audio:** `adoptVoice({ out48, lvl48? })` holds a prepared short's stored voice as `runChain`'s output: `measureProsody` gives `out48` back, `takeLevel` gives `lvl48` (or `null`), once each, as after a chain (D-585).
+- **DECLARED CHANGE (additive):** `protocol.ts` gains `MediaWorkerApi.sourceSilence`, `AudioWorkerApi.adoptVoice`, `RenderWorkerApi.shortsRequestOf`/`validateShorts`/`shortsFromRules`, and the types `ShortsInput`, `ShortsCheck`; `load-render.ts` and `load-core.ts` the matching module calls. No existing member changed.
+- **As built, beside plan §6's sketch:** the entries take `silence` (V6.3's name for the same `Float32Array`, as `heardTranscript` and `buildTimeMap` do) and `duration` instead of `profile` and `cfg` (`ShortsConfig` has no serde form; the product's limits are its `new`); `shortsFromRules` takes `events` and derives `energy` itself. Recorded under plan §6.
+- **Generated types (`pnpm gen:types`):** `domain.ts` gains `ShortsSentence` and `ShortsRequest` (two `v.visit` lines; `shorts.rs` is not among the files the 83-type test reads, so no count moves); `api.ts` gains `ShortsResponse`, `ShortsAllowanceRequest`, `ShortsAllowanceResponse`, importing `ShortsPlan`.
+- **F-13 (the founder's B4 Q2: add `offcut-api-types/src/lib.rs`' `typescript_declares_every_type_once` to F-13's list; done in plan §2.8):**
+  - before: the sources end `include_str!("errors.rs"),`; `assert_eq!(names.len(), 50);`; the imports list `…"RejectReason", "StyleId", …`; comment `// V6.2's \`plan_result\` adds DropReason.`
+  - after: `include_str!("shorts.rs"),` joins the sources (so the three new types are checked to be declared once); `// V6.4's route adds three (P254; its request is \`offcut-types\`').` `assert_eq!(names.len(), 53);`; the imports gain `"ShortsPlan",` between `"RejectReason"` and `"StyleId"`; the comment adds `V6.4's \`ShortsResponse\` adds ShortsPlan.` Nothing else in the test changed.
+- **Tests:** `media/source-silence.test.ts` (new, 2: three reads of 10 s, 10 s and the rest join up window by window; an empty file; a short read); `audio.worker.test.ts` +2 (`adoptVoice` then `takeLevel` gives `lvl48` back and `measureProsody` `out48`, once each; without `lvl48`, `null`); `render.worker.test.ts` +3 on the real `offcut_render.wasm` (`shortsRequestOf`'s sentences, times and pauses, z-scores summing to about 0; `shortsFromRules` then `validateShorts` keeps all; an empty model plan topped up, format 99 refused); `offcut-dsp` +1 (160-sample windows; a split read joins up). Existing tests unchanged.
+- **Tooscut** (`workers/compositor-api.ts`, `workers/waveform-api.ts`, as the study's P254 section): the idea, types derived from one definition and a worker made once and reused, is **adopted as Offcut already has it**: `protocol.ts` types each worker's handlers (`Handlers<…Api>`), and the Director's types are generated from Rust (`pnpm gen:types`), so neither side can drift; no messaging library, no new dependency.
+- TS §5 rows: `shorts_api.rs`, `media/source-silence.ts`, `media/source-silence.test.ts`.
+
+**Counts.** `offcut-dsp` 105, `offcut-wasm-core` 11, `offcut-wasm-render` 31 (+2), `offcut-types` 158, `offcut-api-types` 38: green. Vitest `src/workers/`: 13 files, **124 passed** (+7). `tsc --noEmit`, ESLint (`src/workers`, `src/wasm`), `cargo clippy --all-targets` on the five crates, `cargo fmt --check`: clean. Rust workspace expected **1,440**, Vitest **894** (54 files): the batch end's runs. Gate: ok.
+
+**Batch.** B4; pre-answers used: Q2 (the F-13 addition, quoted above), Q7 (`pnpm e2e` once at the batch end). No real call, no spend. Size: one prompt, no `P254b`.
+
+**Open:** none new. **Found, not fixed:** none.
+
+## Entry 151 - 2026-11-27 - P255: request-shorts
+
+**What happened.** The client asks for shorts only with the AI switch on (P-15, D-595) and always ends with a list.
+- **`usecases/request-shorts.ts` (new):** `shortsFor(ask, render)`. **First the AI switch**, with `/plan`'s own `reasonNotToAsk`: switch off or `ai_plan` off → `off`; signed out → `signed_out`; offline → `offline`; in each, **no body is built and no request made**, and the plan is the render worker's `shortsFromRules`. Otherwise: the body from the worker's `shortsRequestOf` (D-602; no TypeScript builder); over `SHORTS_BODY_LIMIT` (256 kB, UTF-8 JSON) → `too_large`, never sent (D-574); `prefixHashOf(sourceHashPrefix)` (the lower-case hex SHA-256, D-599; the prefix itself never leaves); the allowance (`POST /shorts/allowance`, D-580): none left and this source not counted → `quota` with no `/shorts` request; an allowance that cannot be read leaves it to `/shorts`, which checks the quota itself; then **one `POST /shorts` with `X-Offcut-Source`**, `SHORTS_CLIENT_TIMEOUT_MS` in all. Outcomes `model` (with `longVideosRemaining`) or `rules(reason)`, reasons `off | unavailable | quota | invalid | timeout | offline | signed_out | too_large`; API codes `shorts_quota` → quota, `plan_invalid` → invalid, `plan_unavailable` → unavailable; a 401 after the refresh → signed_out; anything else, an answer without a plan, or a throw → unavailable/invalid. Never rejects. No analytics (P266).
+- **The client's timeout: 110 s, not the prompt's 75 s** (the founder's D-579 answer A, given before B4: "client 110 s"): `SHORTS_CLIENT_TIMEOUT_MS = 110_000` in `net/api-client.ts`.
+- **`net/`, additive (DECLARED CHANGE):** `HttpRequest.source` sends `X-Offcut-Source` (as `window` sends `X-Offcut-Window`); `requestShorts(body, source, signal)` (one attempt, as `requestPlan`) and `shortsAllowance(req, signal)`.
+- **`E_SHORTS_QUOTA` (D-603, DECLARED CHANGE):** joins `SourceErrorCode` (`offcut-types/src/source.rs`, as P241 decided), generated into `SOURCE_ERROR_CODES`; **`ERROR_CODES == 29` unchanged** (so F-13's 29 → 31 row does not apply). Its card in `copy/long.ts`' `longErrors`: title "This month's long video is used", body "You have used this month's long video." (the plan's `shorts.error.quota`), action "Pick shorts without AI" (`shorts.gate.rules`). `check-copy-codes.mjs`: ok, `SOURCE_ERROR_CODES` 3 of 3.
+- **Stop and answer inside B4 (Q11):** P241 had missed that two existing tests pin `SourceErrorCode`'s members; neither was on F-13's list, so the agent asked. The founder: **add both to F-13** (done in plan §2.8; they change again for `E_SOURCE_PART_COPY` in P259):
+  - `source.rs` `source_error_codes_serialize_as_e_codes`: before `"\"E_SOURCE_READ\" | \"E_SOURCE_AUDIO\""`; after `"\"E_SOURCE_READ\" | \"E_SOURCE_AUDIO\" | \"E_SHORTS_QUOTA\""`.
+  - `lib.rs` (the TS-generation test): before `"export const SOURCE_ERROR_CODES = [\n  \"E_SOURCE_READ\",\n  \"E_SOURCE_AUDIO\",\n] as const;"`; after the same with `\n  \"E_SHORTS_QUOTA\",` before `\n] as const;`. Nothing else in either test changed.
+- **ESLint boundaries:** one new edge, `request-shorts.ts` → `request-plan.ts`, for the `reasonNotToAsk` specifier only (D-595: one switch check for both routes), commented as V6.2's edges are. No rule disabled.
+- **`tests-e2e/helpers/fake-api.ts`, additive:** a `shorts` option (`response`/`delayMs` or `failure`, as `plan`'s, and the `allowance`), `setShorts`, and `shortsSources` (the `X-Offcut-Source` of every `POST /shorts` that arrived: empty means no request reached the fake, for P268's switch-off case); `forget()` clears it. Without the option `/shorts` is 404, as before, so no existing spec changes.
+- **`request-shorts.test.ts` (new, 15):** the first test is the switch: **off → no body built, no allowance, no `/shorts`**, the rules list; `ai_plan` off, signed out, offline the same; the body is the worker's, the header is SHA-256("abc") = FIPS 180-2's example, never the prefix; `too_large` never sent; the allowance mapping (0 and not counted → quota with no request; counted, Creator's `null`, or unreadable → sent); six failure codes to their reasons; no plan → invalid; a throw → unavailable; **110 s** with fake timers, then the request is aborted. Every case ends with a plan.
+- TS §5 row `request-shorts.test.ts`; TS §43.9's V6.4 *as built* note. `scripts/v64-gate.sh`'s additive check gains one `ALLOW` pattern, for `lib.rs`' removed `SOURCE_ERROR_CODES` line (D-603; F-13 as Q11 added it; it covers P259's change too).
+
+**Counts.** Vitest `src/usecases`, `src/net`, `src/copy`: 22 files, **448 passed** (request-shorts +15). `offcut-types` green (104 + 19 + 3 + 7). `tsc` (app and e2e), ESLint on the touched files, `check-copy-codes.mjs`: clean. Gate: ok. Full Vitest, the workspace and `pnpm e2e`: the batch end's runs.
+
+**Batch.** B4; pre-answers used: the founder's D-579 A (client 110 s), Q11 (asked here). No real call, no spend.
+
+**Open:** none new. **Found, not fixed:** none.
+
+## Entry 152 - 2026-11-27 - P256: the shorts store
+
+**B4's batch end (recorded here, as B4's report asked).** Rust workspace **1,440 passed / 0 failed / 5 ignored** (`.env` loaded; the "handler panicked" line in the log is `router::tests`' deliberate panic route); Vitest **909 (55 files)**; keyed `pnpm build:e2e` ok; `pnpm e2e` **59 passed**; gate ok.
+
+**What happened.** The list survives a reload, and no one's database upgrades with `director` off (D-582).
+- **`persistence/schema.ts` (DECLARED CHANGE, additive but for one line):** `SHORTS_STRUCTURE_VERSION = 4`, `SHORT_STORES = { shorts: "shorts" }`, `ShortRow` exactly as plan §6 (`sourceId, shortId, spec: ShortSpec, clipId, state, kept, deleted, posterPath?, failure?`; `ShortRowState` names the five states), `OffcutShortsDb` (key `[SourceId, ShortId]`). **`SourceStage` gains `directed`, `parts_copied`, `shorts_ready`** (D-582): the one changed line is allowed in `scripts/v64-gate.sh` by a new `ALLOW` pattern under D-582. `DB_VERSION` (every record's `schemaVersion`) stays 1.
+- **`persistence/db.ts` (additive):** upgrade 4 in `UPGRADES` creates the `shorts` store; `openShortsDb()` opens at 4 exactly as `openPlansDb()` opens at 3 (once, `blocking` closes it for a newer tab, `VersionError` opens the stored version as it is).
+- **`persistence/shorts-repo.ts` (new):** `put(row)`, `listBySource(id)` (list order by `shortId`; a row of a newer `schemaVersion` is absent and removed, TS §23.3), `updateState(id, shortId, change)` (state, `kept`, `deleted`, `posterPath`, `failure`; `undefined` and nothing written when there is no row), `removeBySource(id)` (the key range `[id, 0]..[id, MAX]`, as `sources-repo.ts`' windows). The only caller of `openShortsDb`. Failures are `OpfsError` quota/io (D-103).
+- **`state/shorts-store.ts` (new, zustand):** the rows in list order, the queue's state (`idle | running | paused | done`), the open short. *As read (P256):* the architecture lint forbids `state/` → `persistence/`, so the store declares `ListedShort` with `ShortRow`'s fields (`SourceId` from `workers/protocol.ts`, as `source-store.ts` does); a row read by `shorts-repo.ts` is assignable to it.
+- **`usecases/continue-source.ts`, As read (P256):** widening `SourceStage` made `restoreSource`'s `resumable.stage` ill-typed; a source at any stage after `transcribed` shows its transcript as a transcribed one does, until P258 restores the Director's stages. No record holds those stages yet, so nothing behaves differently.
+- **Tests (new):** `shorts-repo.test.ts` (11): the real `db.ts` over the version-keeping in-memory `openDB` of `plans-repo.test.ts`, with key ranges: **1 → 4, 2 → 4 and 3 → 4 keep every record** (the plans too) and make only the missing stores; the clip path opens 1, the long path 2, the plan path 3, and **none makes `shorts`**; on a database at 4 each of the three is refused (`VersionError`) and opens it as it is; a database at 5 is opened as it is; the rows, the update, removal by source leaving the other, the newer-schemaVersion rule, quota/io; **only `db.ts` and `shorts-repo.ts` name `openShortsDb`, and only `schema.ts` and `db.ts` name `SHORTS_STRUCTURE_VERSION`**. `shorts-store.test.ts` (3). **No existing test changed**; `plans-repo.test.ts`' own naming test (openers of 3) still holds. `flags-identity.spec.ts` untouched: the clip path still opens at 1 (above).
+- TS §5: rows for `shorts-repo.test.ts`, `shorts-store.test.ts`; the existing `shorts-repo.ts` and `shorts-store.ts` rows describe them.
+
+**Counts.** Vitest `src/persistence`, `src/state`, `continue-source`, `import-source`: 14 files, **247 passed** (+14). `tsc` (app and e2e) and ESLint on the touched files clean; `check-file-tree.mjs` ok. Gate: ok. Full Vitest, the workspace and `pnpm e2e`: the batch end's runs.
+
+**Batch.** B5; pre-answers used: none needed for P256 (the batch's answers are in P257's and P258's entries). No real call, no spend.
+
+**Open:** none. **Found, not fixed:** none.
+
+## Entry 153 - 2026-11-27 - P257: the source's shorts survive clip actions
+
+**What happened.** No clip action deletes the current source's shorts (F-11 A; D-581's three paths, independent of the flag); a new long video replaces them only after the gate says so. **DECLARED CHANGE** (`import-clip.ts`: the sweep, `dismissClip`, `importCancelled`, D-581).
+- **Path 1, step 4's sweep:** `currentShorts()` (new `persistence/source-shorts.ts`) reads the clip records (the clip path's store, version 1) and, only if one is a short, the newest `sources` row; the records whose `short.sourceKey` is that source's id are kept. **With none, the sweep is today's, call for call** (`opfs.remove("clips")`, the four `clear()`s, `plansRepo.clear()` with `ai_plan`). With some, `sweepKeeping(keep)`: every other folder under `clips/` one by one (a leftover without a record too), `keepOnly(keep)` in clips, transcripts, edits and plans, then the render cache cleared (D-40). Shorts of a source that is no longer the newest go as any clip does.
+- **Path 2, `dismissClip()` on a short** (`clipStore.short`): the session is closed as today, **the folder is kept**. Going back to the list is the page's (P262/P264 build the list). On a clip: today's behaviour.
+- **Path 3, `importCancelled()`:** with shorts on the device only the clip's own folder and record go (`clipsRepo.remove`); with none, today's `clipsRepo.clear()`.
+- **The replace (founder, B5 Q4: "The gate's Start"):** `dropSource` sets `replaces: { count, since }` (the source's `createdAt`) in the source store when the current source has shorts; `SourceGate` shows `shorts.replace` above Start; **nothing is removed before Start** (as today). Start runs `removeReplacedShorts` before `sources.removeAll()`, then clears the line. A failure there does not stop the new video (the next clip import's sweep keeps only the current source's shorts).
+- **`cancelSource`** removes the source's shorts too (D-415's "nothing of it is left"), then the source.
+- **The shorts store (founder, B5 Q5: "Only when shorts exist"):** `removeBySource` runs only when one of the source's shorts' clips is on the device (it was made by a director build, so the database is already at 4); P258 adds `rows: FEATURES.director`.
+- **Repositories, additive:** `clipsRepo.all/remove/keepOnly`; `remove`/`keepOnly` in `transcript-repo.ts`, `edits-repo.ts`, `plans-repo.ts`. **`cancel-job.ts`: `releaseClipIfOpen(ids)`** (the use-case every use-case may import, TS §7): when the clip on the page is one of the shorts being removed, the page lets go of it and its session closes **before** their files go. *As read (P257):* `import-source.test.ts` mocks `./run-source-pipeline` with one export, so the replace removal lives in `source-shorts.ts` and the release is passed in; **no existing test changed**.
+- **Copy (B5 Q6):** new `copy/shorts.ts` (`shortsCopy.replace(count, since)`: "This replaces your {count} shorts from {date}.", the day as "26 Nov", en-GB; `shortsCopy.empty`, the plan's words).
+- **Tooscut (TS §53.4; `video-frame-loader.ts` `disposeLoader`, `disposeAll` only; ideas, no code):** a manager releases one asset's decoder and forgets it, or releases all and also clears the pending loads, so a load in flight cannot bring a disposed asset back. **Adopted as Offcut's own rule:** before a source's shorts' files are removed, whatever reads them (the open short's render session) is released first, by id, and the page lets go of it at once; the source job's own reads are stopped by its abort before `cancelSource` removes anything. Not adopted: a loader cache (Offcut has one session at a time). Posters and the queue do not exist yet (P259-P261); their release joins the same path then.
+- **Tests (new):** `import-clip.test.ts` (10): each path with shorts and without; **without, every removing call is today's, in today's order (spied)**, with one read (the clip records) before; with every flag off a short survives. `replace-source.test.ts` (7): the gate's line, and none without shorts; Start removing each short's folder and rows, then the list's rows, then the old source, with **the open short's session closed first**; another clip on the page untouched; a cancel with and without shorts. `copy/shorts.test.ts` (2).
+- TS §5 rows: `source-shorts.ts`, `copy/shorts.ts` (+ test), `import-clip.test.ts`, `replace-source.test.ts`.
+
+**Counts.** Vitest `usecases`, `persistence`, `state`, `ui/components`, `copy`: 40 files, **655 passed** (+19); `import-source.test.ts`, `run-source-pipeline.test.ts`, `start-export.test.ts` unchanged and green. `tsc` (app and e2e), ESLint on the touched files, `check-file-tree.mjs`: clean. Gate: ok. **`cancel.spec.ts` (`pnpm e2e --grep cancel`): covered by the batch end's full `pnpm e2e` (B5 Q7), cited in P258's entry.**
+
+**Batch.** B5; pre-answers used: Q4 ("The gate's Start"), Q5 ("Only when shorts exist"), Q6 ("New shorts.ts + long.ts"), Q7 ("pnpm e2e once at the end"). No real call, no spend.
+
+**Open:** none. **Found, not fixed:** the plan's `shorts.replace` reads "your 1 shorts" for one short; the words are CP 3's to approve (kept exactly).
+
+## Entry 154 - 2026-11-27 - P258: the directing stage
+
+**What happened.** After `transcribed`, with `director` on and a job started at the gate, the job chooses its shorts and keeps them; every failure kind ends with a list; a source a V6.1-era job left at `transcribed` never directs by itself (D-600).
+- **`config/features.ts` (DECLARED CHANGE):** `director` (default false) in `FeatureFlags`, `DEFAULTS` and `featureFlags`; **a build with `director` on and `cuts` off stops** ("director needs cuts", thrown where an unknown name throws, D-588). Additive lines only. `build:e2e:flags` unchanged (P267 adds it).
+- **F-13, `features.test.ts`' all-flags literals** (plan §2.8 row P258): before, the `DEFAULTS` literal `{ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false }`; after, the same with `, director: false` before `}`. Each of the five multi-line literals (two in "turns flags on and off by name", one each in the V6.2, V6.3 and V6.4 `opus_audio` cases) gains one line `director: false,` after `opus_audio: …,`. Nothing else in the file changed; a new case proves the rule (alone, with every other flag, with `cuts` off by name; `cuts,director` builds; off by name is today's).
+- **The source machine (DECLARED CHANGE):** states `directing`, `copying_parts`, `preparing_shorts`, `shorts_ready`; events `direct` (only from `transcribed`), `directed`, `no_shorts` (directing → shorts_ready), `parts_copied`, `prepared`, `pause`/`fail`/`cancel` from each working state, `continue_directing|copying|preparing` from `paused`, `restore_directing|preparing|shorts_ready` from `idle` and `restore_copying` → `awaiting_file` (copying needs the file, D-582), `copy_again` and `keep_copied` (D-601) from `awaiting_file`, `retry_directing|copying|preparing` from `failed`; `shorts_ready` only `reset`.
+- **F-13 added by the founder (B5 Q1: "Add it to F-13"), `source-machine.test.ts`:** before, the states literal `["awaiting_file", "cancelled", "extracting_audio", "failed", "gated", "idle", "paused", "probing", "rejected", "transcribed", "transcribing"]`; after, the same eleven (one per line) and `"directing", "copying_parts", "preparing_shorts", "shorts_ready"`. `EVENTS` gains the 17 V6.4 events after `"reset"`; `LEGAL` gains 27 pairs after `["failed", "reset", "idle"]`. Every V6.1 row, the refused-pair test and "names the pairs that must never happen" unchanged; a new `describe` names the V6.4 pairs that must never happen (direct from anywhere but `transcribed`, the file asked for only for copying, the stages' order). Plan §2.8 gains the row.
+- **Events (B5 Q2: "New stateless entry"):** `sourceEvents({ transcript })` in `RenderWorkerApi` and `render.worker.ts` (DECLARED CHANGE, additive): the detector with a neutral prosody (every `energy_z`, `pitch_z` 0; D-576 as read), **never writing into an open clip session** as `detect` does. No WASM change.
+- **`usecases/direct-source.ts` (new):** `sourceSilence` → `sourceEvents` (a failure → no events; the rules still pick by energy) → **`shortsFor` (D-595's switch inside; this file sends nothing itself, a test reads its text)** → `validateShorts` (top-up, S-10); a model plan the check refuses → the rules' list, checked, as `invalid` → the source's earlier rows removed, rows "queued" (`shortId` = the spec's id, `clipId` from `newClipId`), stage `directed` (or `shorts_ready` with none), the shorts store filled. A cancel meanwhile writes nothing.
+- **`run-source-pipeline.ts`:** after `transcribed`, `direct` only when `FEATURES.director` and the job's record carries the mark; `directing` runs without the file (the master from the store or `getMaster`), then `directed` (on to `copying_parts`, P259) or `no_shorts`. `cancelSource` also stops the three Director stages, removes the shorts' rows (`rows: FEATURES.director`) and clears the list. **Without the flag the job ends at `transcribed` exactly as today** (test).
+- **The mark (B5 Q3: "Optional record field"):** `SourceRecord.direct?: true`, written at Start in a director build (`import-source.ts`) and by "Make shorts from it". `continue-source.ts`: a reload with the flag on directs a marked transcribed source at once, restores `directed` → `awaiting_file`, `parts_copied` → `preparing_shorts`, `shorts_ready` → the list (rows from the shorts store); with the flag off, any later stage shows the transcript (the kill switch); a failure while directing continues to `directing`. **`makeShortsFrom()` (D-600):** "Make shorts from it" (`long.makeShorts`) on the transcript screen (`SourceTranscript.tsx`, shown in `LongPage.tsx`, director builds only); the gate's allowance line before it is P266's.
+- **`LongPage.tsx` (DECLARED CHANGE):** the three working stages as one line (`long.stage.directing` "Choosing shorts", `copying` "Keeping the chosen parts", `preparing` "Preparing shorts {done} of {total}", plan §13's words, B5 Q6) with Start over; `shorts_ready` with no short shows `shorts.empty`.
+- **ESLint boundaries:** `direct-source.ts` → `request-shorts.ts` (`shortsFor`, `ShortsFallback`; D-595) and → `import-clip.ts` (`newClipId` only; D-59), `run-source-pipeline.ts` → `direct-source.ts` (D-600), each commented. No rule disabled.
+- **Tests:** `direct-source.test.ts` (new, 15): the call order; each of the eight fallbacks ends with rows; the refused model plan; the empty list; no file (only the id reaches the worker) and a run again removes earlier rows first; the unreadable profile; a cancel writes nothing; no request of its own. **`run-source-pipeline.test.ts` gains 18 cases** (its fakes gain the Director's entries, `sourceSilence`, `getMaster`, `get`, a `director` switch; its seven V6.1 cases unchanged): D-600 without the flag (exactly today), with it, an unmarked job, the button, a reload in `directing` without the file; **every failure kind ends in a usable list** (eight fallbacks, a refused plan, failed events, the switch read from the plan store, no short → `shorts.empty`, the unreadable profile → Continue → a list, a cancel). `render.worker.test.ts` +1 (`sourceEvents` = `detect` with zeros; an open clip's detection untouched). `features.test.ts` +1, `source-machine.test.ts` +3 and 27 `LEGAL` rows.
+- TS §5 rows: `direct-source.ts` (+ test). Plan D-600 gains an *As built (P258)* note.
+
+**Counts (the batch end).** Full Vitest **1,008 passed (61 files)** (B4's end: 909 / 55; B5 +99). Keyed `pnpm build:e2e` ok. `pnpm e2e` **59 passed** (the `non-media` project). **`cancel.spec.ts` on the keyed build's `media` project (`pnpm e2e:media cancel.spec.ts`): 5 passed** (import, model, pipeline, export and timeout cancels), with the 2 setup cases. *Correction to Entry 153:* `pnpm e2e` runs only the `non-media` project, so P257's `cancel.spec.ts` acceptance is met by this media run, not by the full `pnpm e2e`. No Rust crate was touched in B5, so no cargo run (the workspace stands at B4's 1,440 / 0 / 5). `tsc` (app and e2e), ESLint on the touched files, `check-file-tree.mjs`: clean. Gate: ok. `route-long.spec.ts` and `long-resume.spec.ts` are flags-build suites (two builds, P267's DC-24), not run here.
+
+**Batch.** B5; pre-answers used: Q1 ("Add it to F-13"), Q2 ("New stateless entry"), Q3 ("Optional record field"), Q5 (rows with the flag), Q6 ("New shorts.ts + long.ts"), Q7 ("pnpm e2e once at the end"); from B4: `/shorts` thinking off (unchanged here), the rules at real sentence edges (unchanged). No real call, no spend.
+
+**Open:** until P259 copies the parts, a directed job waits at `copying_parts` (only a director build reaches it, and none exists yet). P266 adds the allowance line before "Make shorts from it". Nothing pauses `directing` yet (it takes at most the 110 s client limit); its `pause` and `continue_directing` are in the machine for P259-P261. **Found, not fixed:** none.
+
+## Entry 155 - 2026-11-27 - P259: copying the parts
+
+**What happened.** After the directing stage, every short's parts are copied from the long video while the file is in hand; after a reload the same file is asked for; the disk is checked first (D-593); a copy that fails is that short's failure only (D-603); "Continue with the shorts already kept" goes on without the file (D-601).
+- **`usecases/copy-short-parts.ts` (new, D-583, A-21):** `copyShortParts(spec, file, clipId, { run, signal, onInfo? })` is V6.3's `copyParts` taken out of `prepare-short.ts` **without its clip-store calls**: `shortClipInfo` → `planPartFiles` → one `remuxRange` per span → `clipsRepo.put` with `short.sourceKey` (a `SourceId` for a long source's short, which the sweep keeps). A source that cannot be read is returned as its `SourceFailed` value. The stage: `copySourceShorts(record, file, signal)` checks the room, then copies each row still "queued" in list order, marking it "copied", or "failed" with `E_SOURCE_PART_COPY` (a copy refused by the worker, `E_MUX`, a full disk, or a sound it cannot read); `E_SOURCE_READ` (the file moved or changed) stops the stage with what was copied kept. `keepCopiedOnly(sourceId)` (D-601) removes the uncopied rows (`shorts-repo.ts` `removeRow`, new, additive) and whatever of their parts a stopped copy left; with none copied it does nothing.
+- **The disk check (D-593):** `copyRoomBytes` = for each short, its `planPartFiles` spans × the source's bytes per ms (`sourceBytes / duration`), + 3 × 4 B × 48 × its length (the sum of its parts), + 2 MB for posters. Under it: **the source fails with `B_STORAGE_LOW` and the amount in `failure.detail`** (the founder's N2 Q2, "Failed, B_STORAGE_LOW"); the long page's card shows V6.1's gate line under the title "There is not enough room on this device" (`copy/long.ts` `longStorageLowTitle`, a CP 3 question); Continue checks again (`retry_copying`, then `copy_again` with the file in hand, or the file asked for).
+- **`prepare-short.ts` (DECLARED CHANGE, the split of D-583):** `copyParts` now calls `copyShortParts` and keeps `clipStore.accepted` / `processing` in its `onInfo`, so the clip store moves at the same point as before; a `SourceFailed` is thrown as before (`sourceFailure`). `restartShort` reads the master by `sourceClip` only when the record has one. **`prepare-short.test.ts` unchanged and green (14).** 434 → 414 lines.
+- **`schema.ts` (D-583, the founder's N2 Q3, "Make it optional"):** `ShortRecord.sourceClip?: ClipId` (absent on a long source's short); the old comment kept, one line added; gate `ALLOW` pattern with its D-number.
+- **`run-source-pipeline.ts`:** after `directed`, `copy()`: the file in hand → `copySourceShorts`; no file, or the file no longer readable → `fail` + `retry_copying` (`awaiting_file`); then `parts_copied` written and sent (on to `preparing_shorts`, P260). `cancelSource` also cancels the media worker in `copying_parts`.
+- **`continue-source.ts`:** `dropSameFile` sends **`copy_again`** when the source's stage is `directed` (the same-file check, size + hash prefix, unchanged; another file is V6.1's "This is a different file"); **`continueWithKept()`** (D-601) drops the uncopied rows, writes `parts_copied`, sends `keep_copied`; Continue after a copying failure checks again.
+- **`E_SOURCE_PART_COPY` (D-603, DECLARED CHANGE):** `offcut-types` `SourceErrorCode::SourcePartCopy`; `pnpm gen:types` (diff: the union and `SOURCE_ERROR_CODES` gain the code, nothing else). Copy in `longErrors`: title **"One short could not be kept"** (the founder's N2 Q1), the plan's body, no action. `check-copy-codes.mjs`: SOURCE_ERROR_CODES 4 of 4. `ERROR_CODES == 29` unchanged.
+- **F-13 (B4 Q11), quoted:** `lib.rs` before `"export const SOURCE_ERROR_CODES = [\n  \"E_SOURCE_READ\",\n  \"E_SOURCE_AUDIO\",\n  \"E_SHORTS_QUOTA\",\n] as const;"`, after the same with `\n  \"E_SOURCE_PART_COPY\",` before `\n]`; `source.rs` before `"\"E_SOURCE_READ\" | \"E_SOURCE_AUDIO\" | \"E_SHORTS_QUOTA\""`, after `… | \"E_SOURCE_PART_COPY\""`.
+- **F-13 (the founder's N2 Q13, "Add to F-13; assertions follow"), `run-source-pipeline.test.ts`' P258 director cases:** before, seven lines `expect(useSourceStore.getState().status).toBe("copying_parts");`; after, `.toBe("preparing_shorts");` (the job now copies with the file the page holds and goes on). **Decided overnight (reversible), under Q13:** the gate case's `expect(fake.updates.at(-1)).toEqual({ stage: "directed" });` becomes `expect(fake.updates).toContainEqual({ stage: "directed" });` (the last stage written is now `parts_copied`; the case still proves `directed` was written). Its fakes gain `remuxRange`, `planPartFiles`, `shortClipInfo`, `updateState`, `removeRow` and a `clips-repo` mock. Every V6.1 case unchanged. Plan §2.8 gains the row.
+- **ESLint:** `copy-short-parts.ts` → `pipeline-steps.ts` (`answered`, `goOn`, `Run`); `prepare-short.ts`, `run-source-pipeline.ts` → `copy-short-parts.ts`; `continue-source.ts` → `copy-short-parts.ts` (`keepCopiedOnly`); `copy-short-parts.ts` mints `DurMs` once (`durationOf`); each commented with D-583/D-601. TS §5 rows and the TS §7 edge note.
+
+**Tooscut (P259: `workers/audio-render.worker.ts` `getNeededSourceRegions`' merge, re-read).** It merges all needed ranges of one source into one hull. Ours: within one short `planPartFiles` merges overlapping or touching spans (not the hull across gaps); **across shorts not adopted** (TS §44.8): shorts that share source time each copy it into their own part files, so deleting a short or removing a part never touches another; the room is counted by D-593. `tooscut-study.md` gains the re-read line.
+
+**Tests.** `copy-short-parts.test.ts` (new, 11): the calls in order and **no clip-store call** (the store's state object unchanged); the record keyed by the source, no `sourceClip`, the record's prefix used; `onInfo` before any copy; a source failure returns its value, no record; D-593's amount exactly; list order and rows already copied skipped; too little room copies nothing; a failed copy on that short only (thrown `E_MUX`, `E_SOURCE_AUDIO`); a file no longer readable; a cancel between shorts; D-601 with and without copied rows. `run-source-pipeline.test.ts` gains 5 (copied with the file; `B_STORAGE_LOW` then Continue copies; unreadable → `awaiting_file`, a different file refused, the same file `copy_again`; no file after a reload → `awaiting_file`; D-601 refused with none copied, then goes on).
+
+**Counts.** Vitest `usecases/`, `persistence/`, `state/`, `copy/`: **718 passed (38 files)**; `ui/`: 19 passed (5 files); `offcut-types` 158 passed; `assembly_readers.rs` 3 passed (frozen, unchanged); **`stitched.spec.ts` on a keyed `pnpm build:e2e:flags` (`pnpm e2e:media:flags stitched.spec.ts`): **1 passed** (with the 2 setup cases; 2.1 min)**. Both typechecks, ESLint, `check-copy-codes`, `check-file-tree` ok; gate ok.
+
+**Batch.** N2 (overnight); pre-answers used: Q1 (title), Q2 (`B_STORAGE_LOW`), Q3 (`sourceClip?`), Q13 (F-13 for the P258 cases); from B5: Q1 (machine events unchanged: `copy_again`, `keep_copied`, `retry_copying` used as built), Q3 (`direct`), Q5 (rows), Q6 (copy files); B4 Q11 (`E_SOURCE_PART_COPY` in both literals). No real call, no spend.
+
+**Open:** P260 prepares from `preparing_shorts` (a run reaching it today holds the wake lock until the page settles). The card that shows a row's `E_SOURCE_PART_COPY` and "Continue with the shorts already kept" is P263's. **Found, not fixed:** `tooscut-study.md`'s earlier "V6.4" line said a part file shared by shorts is copied once; the re-read line corrects it (TS §44.8).
+
+## Entry 156 - 2026-11-27 - P260: preparing shorts
+
+**What happened.** Once every short's parts are copied, each copied short becomes ready in list order, one at a time, without the file, sending no clip event and showing no notice; a failure stays on its card with Try again; opening a short pauses the queue after the short being prepared (F-5 A).
+- **D-598 `background` (DECLARED CHANGE, `pipeline-steps.ts`, `choose-plan.ts`):** `processPrepared(…, o: PreparedOptions = {})` with `PreparedOptions = { background?: boolean }`; with it, `stage_timing` (`detect_scene`) and `pipeline_done` are not sent, and `choosePlan(…, o)` returns its plan before `planFellBack` and `plan_result` (the plan is still stored: opening asks for nothing, D-469). **Without the option every call, event and notice is today's** (`pipeline-options.test.ts`: `["plan_result", "stage_timing", "pipeline_done"]` and the `unavailable` notice; the background run's worker calls equal the clip run's).
+- **`prepare-short.ts` (D-583):** `prepareCopied(clipId, o)` is `restartShort`'s path generalised: the clip store holds the short (`importing`, from `begin`) → `markShort`, `accepted`, `processing` → `runShort(copiedOf)`, returning `ready | failed (code) | rejected | cancelled`. `copiedOf` reads the record and the master: by `sourceClip` (V6.3) or, with none, the long source's master transcript from the sources store when `sourceKey` is the newest source's id (D-415: one source). The background option runs through `runShort` and `fromParts`: no `stage_timing` (`audio_chain`), no `clip_rejected`, no `client_error` (`failureShown`), and `processPrepared` gets it (a clip's run calls it with its four arguments, as before). `restartShort` calls `copiedOf` (unchanged behaviour). **`cutsOn()` not changed** (D-588). 414 → 477 lines (under 700; D-583's split keeps it well within the limit).
+- **`usecases/prepare-shorts.ts` (new, D-584):** `prepareShorts(sourceId, signal, whileOpen?)`: until no row is "copied" or "preparing" (a reload resumes from the first not ready): row "preparing" → `begin` → `prepareCopied(…, { background: true })` → (P261's `whileOpen`, while the session is open) → **`closeSession`, the audio worker's `release`, the clip store emptied** → row "ready", or "failed" with the code (`REJECT_NO_SPEECH` for too few words); a cancel puts the row back to "copied". `pauseShorts()` (F-5 A: resolves when the short being prepared has finished), `allowShorts()`, `retryShort(shortId)` ("failed" → "copied"), `shortsRunning()`. A clip at work at a boundary pauses it too. Queue state in the shorts store (`running`, `paused`, `done`). **F-5 C not built** (the founder's N2 Q5).
+- **`run-source-pipeline.ts`:** after `parts_copied`, `prepare()`: the queue; "paused" leaves the source `preparing_shorts` and lets go of the screen; "done" writes `shorts_ready` and sends `prepared`. `resumeShorts()` ("Back to all shorts", P262; Try again) runs the job on from `preparing_shorts`, or a pass once `shorts_ready`; `retryShortAt(shortId)`. `cancelSource` in `preparing_shorts` also cancels the clip pipeline's job (`cancelJob("pipeline")`). `continue-source.ts`: a reload in `parts_copied` prepares at once, without the file.
+- **The analytics event (the founder's N2 Q4, "Send nothing; P266 wires it"):** `source_stage_timing { stage: preparing_shorts }` is not sent yet; open for P266.
+- **F-13 (the founder's N2 Q13), `run-source-pipeline.test.ts`:** before, eleven lines `expect(useSourceStore.getState().status).toBe("preparing_shorts");` (P258's seven, P259's four); after, `.toBe("shorts_ready");`. **Decided overnight (reversible), under Q13:** P259's two `expect(fake.updates.at(-1)).toEqual({ stage: "parts_copied" });` become `expect(fake.updates).toContainEqual({ stage: "parts_copied" });` (the last stage written is now `shorts_ready`). New fake members: `./prepare-shorts` mocked (`fake.queue`, `fake.queueCalls`), `listBySource`, `newest`. Plan §2.8's row says so. **`prepare-short.test.ts` (14) and `run-pipeline.test.ts` unchanged and green.**
+- **ESLint:** `run-source-pipeline.ts` → `prepare-shorts.ts`; `prepare-shorts.ts` → `prepare-short.ts` (`prepareCopied` only), commented with D-584/D-598. TS §5 rows (4) and the TS §7 note.
+
+**Tooscut (P260: `workers/audio-render.worker.ts`, the loop after `waitForAck`).** One chunk rendered, posted, and the next only once acknowledged; a cancel rejects the wait. **Adopted as the queue's shape:** one short prepared, let go of, then the next; the boundary is where a pause or a cancel is read. Ours differs: the acknowledgement is the short's own end, not a page message; a cancel aborts the short through the clip pipeline's job, and its row goes back to "copied". `tooscut-study.md` gains the line.
+
+**Tests.** `prepare-shorts.test.ts` (new, 7): list order, one at a time, background, `closeSession` + `release` between two, the clip store empty after; a failure in the third leaves the others ready; F-5 A pause mid-queue waits for the current short, then Back goes on; a clip at work pauses it; a reload resumes from the first not ready; Try again; a cancel. `prepare-copied.test.ts` (new, 6): the master from the sources store, nothing copied; background: no event and `processPrepared` told so; without the option today's `stage_timing` and four arguments; a failure with its code, no `client_error`; too few words; the wrong clip refused. `pipeline-options.test.ts` (new, 3). `run-source-pipeline.test.ts` gains 5 (prepared to `shorts_ready`; paused then `resumeShorts`; a reload in `parts_copied`; Try again after the list; a cancel while preparing).
+
+**Counts.** Vitest `usecases/`, `persistence/`, `state/`, `copy/`, `ui/`: **758 passed (46 files)**. Both typechecks, ESLint, `check-copy-codes`, `check-file-tree` ok; gate ok. No Rust change.
+
+**Batch.** N2 (overnight); pre-answers used: Q4 (no analytics event), Q5 (F-5 A only), Q13 (F-13). No real call, no spend.
+
+**Open:** `source_stage_timing { stage: preparing_shorts }` (P266). P261 passes the poster as `whileOpen`; P262's `open-short.ts` calls `pauseShorts` and `resumeShorts`. The card's Try again (`retryShortAt`) is P263's UI. **Found, not fixed:** none.
+
+## Entry 157 - 2026-11-27 - P261: posters
+
+**What happened.** Each ready short has a small poster, drawn as the export draws (captions and hook title), at its first spoken word plus 0.5 s, 360 px wide, JPEG 0.8, in `sources/<sourceId>/thumbs/<shortId>.jpg` (D-586).
+- **`drawPoster({ atMs, width })` (render worker, `protocol.ts` additive member, `render.worker.ts` handler; DECLARED CHANGE as `protocol.ts`' additive members):** in `render/preview-job.ts` beside `styleThumbnails`, following its drawing: the frame at the program time (`frameTime`, `source_at`, `frameAtBlocking`), **a canvas of its own** at `width` (even) × the preview's shape (360 × 640 for a 1080 × 1920 short), the session's scene at that profile, `render_frame`; **no restore step** (no preview canvas exists while the queue prepares; the queue closes the session next). The WebGPU canvas is read with `transferToImageBitmap` (as `styleThumbnails` reads it), drawn on a 2D `OffscreenCanvas`, then **`convertToBlob({ type: "image/jpeg", quality: 0.8 })`**: the plan's encoding, through a 2D canvas because a WebGPU canvas's own `convertToBlob` is not what `styleThumbnails` proves. No scene → `WorkerFailure("E_INTERNAL", "NoScene")`.
+- **`opfs.ts` (the founder's N2 Q6, "Add opfs.paths helper"):** `paths.sourceThumb(sourceId, shortId)` → `sources/<id>/thumbs/<shortId>.jpg` (TS §43.4) and `writePoster(path, jpeg)`, additive. A source's removal (cancel, replace, D-415) removes its `thumbs/` with its folder.
+- **`usecases/short-poster.ts` (new):** `posterAtMs(transcript, timeMap)`: the first word's `start_ms` + `POSTER_LEAD_MS` (500) through `programAt` (the short's map: a cut start moves it), within the program (one frame before its end); no word → the lead. `drawShortPoster(row)`: only for the short the clip store holds `ready` (its session open), `pool.render.drawPoster({ atMs, width: POSTER_WIDTH })` (360), then `opfs.writePoster`, giving `{ posterPath }`; a cancelled draw gives nothing.
+- **The order (D-586's "before the session closes"):** `run-source-pipeline.ts` passes `drawShortPoster` to `prepareShorts` as `whileOpen` (and in `resumeShorts`); the queue calls it after `prepareCopied` is ready and **before `closeSession`**, and the row's "ready" carries the `posterPath`. A poster that fails leaves the short ready without one (the card shows none).
+- **ESLint:** `run-source-pipeline.ts` → `short-poster.ts` (`drawShortPoster` only), commented with D-586. TS §5 rows (3) and the TS §7 note.
+
+**Tooscut (P261: `workers/compositor.worker.ts` and `workers/compositor-api.ts`, `captureThumbnail`).** It renders a frame to pixels, puts them on a full-size 2D canvas, scales down on a second and encodes JPEG at 0.7; the API refuses when not ready. **Adopted:** render, scale and encode in the worker, so only a small JPEG crosses to the page. Ours differs: the program frame is drawn at the poster's size directly (no full-size read-back, no aspect drift), one 2D canvas to JPEG at 0.8, our time (first spoken word + 0.5 s), our frame with captions and hook title. `tooscut-study.md` gains the line.
+
+**Tests.** `workers/render/poster.test.ts` (new, 3; a fake session and canvases): the calls in order (`source_at`, the frame, `attach_canvas` 360 × 640, `set_scene` at that profile with the scene's edit, `render_frame`, bitmap, 2D draw, `convertToBlob`, bitmap closed), JPEG at 0.8; one canvas attached, no restore; no scene draws nothing. `short-poster.test.ts` (new, 4): the time on an identity map and on a map that cuts the first second; no word, the end clamp; drawn at 1,700 ms and 360 wide, then written to `sources/s1/thumbs/2.jpg`; nothing for another clip or a cancelled draw. `prepare-shorts.test.ts` gains 1: the poster while the session is open (clip `ready`), before `closeSession`, its path on the row; a failed poster leaves the row ready without one. **WebGPU drawing itself is proven in P268's spec** (posters present, A-15).
+
+**Counts.** Vitest `usecases/`, `workers/`, `persistence/`, `state/`: **867 passed (54 files)**. Both typechecks, ESLint, `check-file-tree` ok; gate ok. No Rust change.
+
+**Batch.** N2 (overnight); pre-answers used: Q6 (the path helper). No real call, no spend.
+
+**Open:** the card shows the poster (P263). Posters are redrawn when V6.5 frames a short (§22). **Found, not fixed:** none.
+
+## Entry 158 - 2026-11-27 - P262: open a short; push 3
+
+**What happened.** A prepared short opens in the editor without redoing its work, and "Back to all shorts" releases everything and lets the queue go on (D-585, §12, F-5 A). Then the workspace, full Vitest and push 3.
+- **`processPrepared`'s `opened: true` (DECLARED CHANGE, `pipeline-steps.ts`, D-585):** `PreparedOptions = { background?, opened? }`. Opened: **no writes** (`opfs.writeAudio` `out48`, `writeLevel` `lvl48`, `writeProgram` `prog48`, `transcriptRepo.put`, `editsRepo.put`), **no clip events** (`stage_timing`, `pipeline_done`, and the plan's `plan_result` / fallback notice, as a background run), and **no plan request**: `choose-plan.ts`' new `storedPlanOnly(clipId)` gives the stored plan with the AI switch on (as `startPlan` finds one; checked as a stored plan is), the rules plan with it off or none kept; nothing is re-put. Everything else runs as a clip's (prosody on the adopted voice, the cuts' profile and map, the scene, `takeLevel`, the program in memory, `ready`). **Without the option: today's run** (`pipeline-options.test.ts`' first cases unchanged; a new case proves `opened` sends no event and keeps no plan).
+- **`usecases/open-short.ts` (new):** `openShort(shortId)` (a "ready" row only): `pauseShorts()` (F-5 A: after the short being prepared) → let go of any clip (a run still processing cancelled first; preview paused; `closeSession`; audio `release`; clip store emptied) → `begin`, `markShort`, `accepted` (its stored `ClipInfo`), **`restoreEdit` (the stored edit; new, additive in `clip-store.ts`)**, `processing` → `opfs.readAudio` and, with `motion`, `readLevel` → **`adoptVoice({ out48, lvl48? })`** (transferred) → `processPrepared(…, short media, { opened: true })`. The shorts store's `open` is the short. A failure is the clip's as any run's (`failed`, reported once, `client_error`, D-153). `backToShorts()`: let go of the clip, `open` null, `resumeShorts()` (P260).
+- **The switch rule (D-585):** with the AI switch off, the stored plan is not even read: the rules plan, as a clip would show (test).
+- **ESLint:** `open-short.ts` → `pipeline-steps.ts` (`answered`, `failureOf`, `processPrepared`, `releaseAudio`, `Run`), → `prepare-shorts.ts` (`pauseShorts`), → `run-source-pipeline.ts` (`resumeShorts`), commented with D-585/F-5. TS §5 rows (2), the TS §7 note.
+
+**Tooscut (P262: `render-engine/src/video-frame-loader.ts` `disposeLoader`, re-read).** Disposing a loader releases it and forgets it; `disposeAll` also forgets loads in flight. **Adopted as the checklist** of Back to all shorts and of opening a short over another: preview paused, session closed (its part-file readers and frames with it), audio released, clip store emptied, and a run still processing cancelled first: Offcut's answer to the edge the study noted (a load in flight bringing a disposed asset back). `tooscut-study.md` gains the line.
+
+**Tests.** `open-short.test.ts` (new, 6; fake workers, the real steps 11 to 14 with `ai_plan` and `motion` on): the calls in order (queue paused, preview paused, session closed, audio released, `readAudio`, `readLevel`, `adoptVoice`, then the run), ready, a short, `open` set, the stored edit used; **`lvl48` given back by `takeLevel`** (and `null` without a stored one); **no `runChain`, no plan request, nothing written, no clip event** with the stored plan; the switch off reads no stored plan; a short not ready is left alone; **Back to all shorts:** preview paused, session closed, audio released, queue resumed, editor empty. `pipeline-options.test.ts` gains 1 (its `runSteps` helper's option type widened to take `opened`). **The real equality (plan, `TimeMap`, `prog48` hash before and after opening) is P268's spec, with real workers (A-8, A-15).**
+
+**Counts.** `cargo test --workspace` (`.env` loaded, Postgres on 9000): **1,440 passed, 0 failed, 5 ignored** (B4's figure: N2 changed two `offcut-types` literals and added no Rust test). Full Vitest: **1,060 passed (68 files)** (B5's end: 1,008 / 61; N2 +52). Both typechecks, ESLint, `check-file-tree`, `check-copy-codes` ok; gate ok.
+
+**Push 3** (`git push origin v6.4-build`, carrying B4, B5 and N2's P259-P262): the CI read is in Entry 159 (P263), which follows the push; run ids and results there and in the batch report.
+
+**Batch.** N2 (overnight); pre-answers used: Q7 (a red CI that is not known issue 11 → P262b if small), Q8 (a flake re-run once). No real call, no spend.
+
+**Open:** the editor's "Back to all shorts" button and the list's Open are P263's UI. **Found, not fixed:** none.
+
+## Entry 159 - 2026-11-27 - P263: the shorts page and card; CP 3 (answer pending)
+
+**What happened.** The list a person sees (§1.3 steps 3-5): the stage's line while the parts are copied and the shorts prepared, the cards as they come, then "Your shorts"; each card with its poster, title, length, parts, reason, "Picked without AI" for the rules' picks, Keep, Delete or Restore, Open; the editor's "Back to all shorts"; D-601's button while the file is asked for. **CP 3's package is built; the founder's answer is pending** (changes become `P263a`, first in B6).
+- **Copy (plan §13's drafts, exact; B5 Q6's files):** `copy/shorts.ts` `title`, `count` (singular "1 short from your video"), `card.{length, parts (singular "1 part"), rules, open, keep, delete, restore, preparing, failed, retry}`, `back`, `paused`; `copy/long.ts` `stage.copyingNote`, `continueKept`. The singulars are the two places the drafts' "{n} parts" / "{count} shorts" would read wrong; asked at CP 3.
+- **`ui/pages/ShortsPage.tsx` (new; TS §5's row is under `pages/`):** `pageLines(status, rows, queue)` (pure): copying → "Keeping the chosen parts" + "Keep this tab open"; preparing → "Preparing shorts N of M" + "Keep this tab open" + **the file's note from the end of copying** (A-35, PS L3) + the paused line while a short is open (F-5 A); ready → "Your shorts" and the count of shorts not deleted. The list of `ShortCard`s; Open waits for `openShort` (the queue pauses at its boundary first), then goes to `/app`; Start over cancels while working, clears once ready.
+- **`ui/components/ShortCard.tsx` (new) + `ui/styles/shorts.module.css` (new):** `cardView(row)` (pure): length to the second from the parts, parts, rules tag, phase (queued/copied/preparing → "Preparing…"), failure words (**`E_SOURCE_PART_COPY` → the plan's `long.error.partCopy` body and no Try again**; any other → "This short could not be prepared." + Try again via `retryShortAt`), Open only for a ready short not deleted. Keep is the `Switch` primitive (its checked state for screen readers, no new string); Delete → Restore (dashed outline, dimmed poster). The poster through `short-poster.ts`' new `posterUrl(path)` (an object URL from the OPFS file, revoked when the card goes); `prepare-shorts.ts`' new `markShortRow(shortId, { kept?, deleted? })`.
+- **`LongPage.tsx` (DECLARED CHANGE, as P258's):** `directing` keeps its one-line card (now with "Keep this tab open"); `copying_parts`, `preparing_shorts` and `shorts_ready` with rows show `ShortsPage` (**the list replaces the transcript screen with `director` on**); the announcement says the stage. **`SourceProgress.tsx`:** in `awaiting_file`, with `director` on and at least one short copied, **"Continue with the shorts already kept"** (D-601) beside Cancel. "Make shorts from it" (D-600) stays on the transcript screen (P258).
+- **"Back to all shorts" (the founder's N2 Q11, "Editor top bar, P263"):** `TopBar.tsx` shows it in place of Start over when the clip on screen is a short opened from the list (`director`, the shorts store's `open`): it goes to the long page and calls `backToShorts()`. `longPath` passes from `routes.tsx` (`ROUTES.long`) through `EditorPage` and `EditorLayout` (optional prop; without it, today's bar).
+- **Tests:** `ui/components/short-card.test.ts` (new, 11): the card's lines for ready, one part and a rules' pick, each preparing state, a failed short, a part copy that failed, deleted and kept; the page's lines while copying, preparing and paused, and ready with the count of shorts not deleted. TS §5 rows (3).
+
+**CP 3 (D-556's format, A-37; the founder's N2 Q9 and Q12).** `C:\Users\Mayan\v6.4-review\cp3\`: 18 captures (9 screens at 1280 × 800 and 390 × 844), `facts.json`, `README.md`. Made with a local, uncommitted capture build (`director`, `cuts` on, keyed, `dist-zz/`, deleted afterwards) and a `zz-cp3` Playwright driver on the fake API (the 12-minute fixture's fake transcription, a fake Director answer of three shorts on its first minute); the zz files were moved to `n2-kit/zz/` before the gate. **No real call, no spend.** Facts: **axe 0 (serious and critical) on all 9 screens at both widths** (the deleted card failed `color-contrast` at 60 % opacity and was fixed before the package: dashed outline, dimmed poster only); 3 cards, 3 posters drawn; choosing at 16.6 s, preparing 21.3 s, ready 24.7 s; copying (about 1 s) not caught on screen; a reload during copying staged through IndexedDB (stage `directed`, one row "queued") shows the file asked for with D-601's button, and Continue goes on with the 2 copied shorts. The fake answer's first title ("3,000 hours of editing by hand") was replaced by the check's opening-words title: "3,000" is not said that way (the digit rule, as designed; a quality-drill matter). **20 questions, 1 A/B** (the file's note: the plan's "After this, the original file is no longer needed." or "Your original video file is no longer needed."; recommended B). **CP 3's answer (list part): pending.**
+
+**Push 3's CI read (P262's push, `40ebc78..1f3b403`):** CI run **45990740986: success** (changes ok; `ci` 28 m 3 s; `e2e-media / media` 36 m 48 s; deploy-api and deploy-web skipped, a branch). Not known issue 11; no re-run. N2's pre-answer Q7 (a red run → `P262b`) was not needed.
+
+**Counts (the batch end).** Full Vitest **1,071 passed (69 files)** (B5's end: 1,008 / 61; N2 +63). Rust: P262's `cargo test --workspace` (`.env` loaded, Postgres on 9000) **1,440 passed, 0 failed, 5 ignored**, nothing in Rust after it (N2 touched `offcut-types` only, in P259: 158 passed). Keyed `pnpm build:e2e` ok; **`pnpm e2e` 59 passed** (`non-media`); **`pnpm e2e:media cancel.spec.ts` 7 passed** (5 cancels + 2 setup; the source paths changed); `stitched.spec.ts` on the keyed flags build 1 passed (P259). Both typechecks, ESLint, `check-file-tree`, `check-copy-codes` ok; gate ok.
+
+**Batch.** N2 (overnight); pre-answers used: Q9 (the capture build and driver), Q10 (`ShortsPage` + `ShortCard`), Q11 (Back in the editor's bar), Q12 (CP 3's scope); B5 Q6 (the copy files). No real call, no spend.
+
+**Open:** CP 3's answer → `P263a`. P264 adds the parts list; P265 export; P266 the gate's allowance line and the analytics events (incl. `source_stage_timing { preparing_shorts }`, N2 Q4); P267 `director` in `build:e2e:flags`; P268 the WebGPU proof (posters present, an opened short equal to its preparation). **Found, not fixed:** `.gitignore` covers `web/dist/` and `web/dist-flags/` only, so a `dist-zz/` capture build shows as untracked (deleted here); a later prompt may widen it to `web/dist*/` (not changed: not in N2's scope).
+
+## Entry 160 - 2026-11-27 - P263a: CP 3's answer
+
+**What happened.** The founder answered CP 3's list part on 2026-11-27, verbatim: **"yes for all recomendations ok"**. Read as: every recommended answer in `C:\Users\Mayan\v6.4-review\cp3\README.md` stands, so **CP 3's answer (list part): yes for all recommendations; Q4 B**.
+- **Q4 (the one A/B, the file's note):** B. `copy/long.ts` `longCopy.stage.copyingNote` was "After this, the original file is no longer needed." (the plan's §13 draft) and is now **"Your original video file is no longer needed."** `ShortsPage.tsx`' doc comment on the line quotes the new words. Plan §13's `long.stage.copyingNote` row gains an *As answered (CP 3, 2026-11-27, Q4 B)* note with the new words; the draft is kept.
+- **Unchanged (the other 19 answers, yes as captured):** "Choosing shorts"; "Keep this tab open" until preparing ends; "Preparing shorts N of M"; "Preparing…"; "Your shorts"; "N shorts from your video" / "1 short from your video"; "17 s · 1 part"; the poster left on a computer and above on a phone; Open + Delete on one row with Keep as a switch under them; the dashed deleted card with Restore; the count leaves out deleted shorts; "Back to all shorts" in the editor's bar in place of Start over; "Continue with the shorts already kept"; V6.1's "Drop the same video to continue…" also during copying; "Picked without AI"; "This short could not be prepared." + "Try again"; the part-copy text with no Try again; "Preparing the rest when you go back to all shorts."; "There is not enough room on this device".
+- **Tests:** none changed. `short-card.test.ts` reads the string through `messages.long.stage.copyingNote` (`git grep copyingNote`: `copy/long.ts`, `ShortsPage.tsx` only), so it follows the copy. Vitest `src/ui/components/short-card.test.ts src/copy` green; ESLint and `tsc` on the touched files ok.
+- Plan §5: row 263 now reads `263 ✓` (was `263 ✓ (CP 3 answer pending)`).
+
+**Batch.** B6 (day); pre-answers used: CP 3's answer (the founder's B6 message: "Q4 = B … all other strings stay as drafted"). No real call, no spend. Nothing pushed (push 4 is P268's, B7).
+
+**Counts.** No count falls: Vitest as Entry 159 (1,071 / 69 files; the touched files re-run green); Rust untouched (1,440 / 0 / 5, P262). Gate ok.
+
+**Open:** CP 3's parts part (P264, live in B6). **Found, not fixed:** none.
+
+## Entry 161 - 2026-11-27 - P264: the parts list; removing a part as an edit
+
+**What happened.** A short's parts can be removed and restored instantly, with captions, cuts and undo intact (D-587, F-10 A). A removal is an edit that the time map applies: no transcript is rebased and no word index moves.
+- **`EditState.part_removals` (DECLARED CHANGE; `edit.rs`, additive):** `BTreeSet<u32>` of part indexes in the short's assembly (play order), `#[serde(default, skip_serializing_if = "BTreeSet::is_empty")]`, `#[ts(optional)]`. Tests: **a V5 edit and a V6.3 edit (restore + filler switch) serialize, so hash and cache, unchanged**; a removal round-trips sorted and empty is left out; the TS field is `part_removals?: Array<number>`. Threaded through `scene_api.rs`' `EditInput` with `serde(default)` (additive lines). `pnpm gen:types`: `domain.ts` gains the field and one doc line, nothing else.
+- **`timemap::build_with_removals` (new; the founder's B6 Q1: a child module `offcut-plan/src/timemap/removals.rs`, so `timemap.rs` only gains `mod` + `pub use` and `CutKind::Part`; `build`, `BuildInput` and their tests untouched, no `BuildInput` literal changed).** Each removed part (touching parts as one removal) has its edges snapped on the 30 fps program grid **searching from the join toward the removed part** (up to `CUT_SNAP` into its first or last word, as `snap_word` reaches into a filler), then the kept side within `CUT_SNAP`, with the kept words' clearance; the first point quiet over the whole fade, else **the quietest allowed one (B6 Q3)**, so a removal never ends `NoQuietJoin`. A plan cut overlapping a removed part is dropped; the other cuts are placed exactly as `build` places them. Removing every part removes nothing. `removed_parts(assembly, indexes, duration)` gives the spans from `Assembly::joins`. *As built (differs from the plan's signature `&[Span]`):* `&[RemovedPart { index, span }]`, because the applied entry needs the part's index.
+- **How a removal is reported (the founder's B6 Q9, a stop during P264):** the program audio (`cutsProgram` → `assembleCuts` only with applied cuts) and `set_scene`'s length check both read the map's applied list, so a removed part is an applied cut of **`kind: "part"`, key `part:<index>`**: `CutKind::Part` (additive), `CutKey::part(n)` and `part:N` read by `CutKey`'s check (one added line; every old key reads as before; `cut_key.rs` gains a case), the TS `AppliedCut` kind union gains `"part"` (`protocol.ts`: **gate ALLOW pattern, D-587**; `load-render.ts`). Audio, length check, export and cache work unchanged.
+- **`build_time_map`'s WASM input (B6 Q2: in `cuts_api.rs`, 395 counted lines):** optional `removedParts: { assembly, parts }`; with parts, `build_with_removals`, else `build` as V6.3. Test: part 1 of a three-part short is applied as `part:1`, the pauses touching it drop, the map lasts the clip less it; an empty list gives V6.3's map exactly. `scene_api.rs` test: a `part` cut counts in the length check and not in the pauses.
+- **Web:** `state/short-parts.ts` (pure: `partSpans`, `partRows` with the word edits, `removedOf`, `removedPartsOf`, `insideRemoved`); the clip store keeps the short's `assembly` beside its cuts; `pipeline-steps.ts` (both `buildTimeMap` calls) and `review-update.ts` (`mapFor`; `cutsDiffer` also compares `part_removals`, so undo/redo rebuild) pass `removedParts`. **`usecases/edit-parts.ts`** (`withPartRemovals`, `canRemovePart`, `removePart`, `restorePart`; at least one part kept) through `review-update.ts` (ESLint edge added with D-587, as `edit-cuts.ts`'). **`ui/components/PartsList.tsx` at the top of the Cuts tab (the founder's B6 Q10, a stop: the prompt's `CutsSection` is V4's empty placeholder in the Visuals tab)**, shorts only: time, role and length, first words, Remove part / Restore part, the last part's reason. The cuts list leaves out part rows and kept cuts inside a removed part; its count leaves out parts. **"What we changed" counts removed parts** (`summaryRows(s, partsRemoved)`; the export store records the exported edit's count; `start-export.ts` two calls gain the argument): `ChangeSummary` is not changed (a new field would change `summary.rs`' full test literals, not on F-13).
+- **Tests:** `tests/timemap_removals.rs` (new, 7): **every part of every fixture short is removable and none ends `NoQuietJoin`** (25 parts × fillers on/off: the 12-minute fixture's first loop with its real word times, synthetic talks at normal, tight (60 ms pauses) and slow pace), the part's words gone, kept words clear, edges quiet, length = clip less applied; restoring gives `build`'s map; cuts before the part as `build` places them; touching parts; a cut inside a part dropped and a restore kept; a noisy room (B6 Q3). `edit.rs` +2, `cut_key.rs` +1, `cuts_api.rs` +1, `scene_api.rs` +1. Vitest: `edit-parts.test.ts` (new, 8), `short-parts.test.ts` (new, 4), `parts-list.test.ts` (new, 4), `cuts-list.test.ts` +1, `change-summary.test.ts` +1. TS §5 rows (7) and the edge line.
+- **Frozen, unchanged:** `timemap_identity.rs`, `timemap_build.rs`, `heard_cuts.rs`, `program_identity.rs`, every snapshot; no existing assertion changed.
+
+**Tooscut** (`render-engine/src/clip-operations.ts`, `linkClips` only). It names a relation by the clips' string ids and returns a new array with both clips' `linkedClipId` set. **Adopted:** a change is a new value, never a mutation (ours: a new `EditState` per removal, through the one update rule). **Not adopted:** ids or link fields on the items: a short's assembly is fixed, so a part is named by its index in it, and the removal lives in the edit, not on the part (D-587).
+
+**CP 3 (parts part; D-556's format, A-37; B6 Q4).** `C:\Users\Mayan\v6.4-review\cp3\parts\`: 8 captures (the list with multi-part cards, the parts list, a part removed, the last part kept; 1280 × 800 and 390 × 844), `facts-parts.json`, `README.md`. A local, uncommitted capture build (`director`, `cuts` on, keyed, `dist-zz/`, deleted before the gate) and a `zz-cp3p` driver on the fake API with a fake Director answer of two three-part shorts on the 12-minute fixture's first loop (moved to `b6-kit/zz/`). **No real call, no spend.** Facts: **axe 0 on every screen at both widths**, no page error; removing the Body part changed its row in **63 ms** and the program in **186 ms** (21.0 s → 13.6 s); two parts removed → 6.2 s; two undos → 21.0 s; Restore part puts a part back. **The capture build found a bug the fixtures had missed:** a removed part's applied span was clipped to the part's raw edges, so when an edge snapped onto the kept side (within `CUT_SNAP`) the length check refused the map (`E_INTERNAL`); now the first part reports from the snapped start and the last to the snapped end (new test `edges_moved_to_the_kept_side_are_counted_in_full`, red before the fix). **The frozen `timemap_build.rs`' `from_segments_is_called_only_by_build` caught a second constructor call** in the child module: the map is now made by a private `kept_map` appended to `timemap.rs` (additive), which stays the one caller; the frozen test is unchanged and green. **The founder's answer, live: all five recommended**: "Parts" + "N of M playing" yes; the row "Hook · 7 s" + first words and the role words (Hook, Setup, Body, Payoff, Call to action, Whole video) yes; "Remove part" / "Restore part" / "Removed" yes; "A short keeps at least one part." yes; **"What we changed": A** ("Removed 1 part, shortened 2 pauses: 18.3 s in all"). Plan §13's `shorts.parts.*` rows stand as drafted; the new words are in `copy/shorts.ts`.
+
+**Batch.** B6 (day); pre-answers used: B6 Q1 (child module), Q2 (`cuts_api.rs`), Q3 (quietest point), Q4 (fake answer, $0); asked during the prompt: Q9 (the `part` cut), Q10 (the Cuts tab). No real call, no spend.
+
+**Counts.** `cargo test -p offcut-types -p offcut-plan -p offcut-wasm-render`: **374 passed, 0 failed, 1 ignored** (`timemap_removals.rs` 7; `timemap_build.rs` 12, unchanged). Vitest in the touched folders (`src/usecases src/state src/ui src/workers src/wasm src/copy`): **885 passed (62 files)**; the full run is at the batch end. Both typechecks, ESLint on the touched files, `check-file-tree` ok; `pnpm build:wasm` ok; gate ok.
+
+**Open:** P265 (export kept shorts) next. **Found, not fixed:** none.
+
+## Entry 162 - 2026-11-27 - P265: export kept shorts; the folder or a click per short
+
+**What happened.** The kept shorts export one after another, counted with one confirm, delivered without Chrome's multiple-download prompt, with one export on disk at a time (D-589, D-590, F-6 A, AQ-6).
+- **`start-export.ts` gains a `deliver` option (D-590; DECLARED CHANGE; 620 → 644 lines):** `startExport(clipId, { lastConfirmed?, deliver? })`, `export type Deliver = (file: File) => Promise<void>`; `renderAndDeliver` and `deliverStored` hand the file over through `handOverFile`, which is today's anchor (`deliver`, C-10) when none is given, and otherwise awaits the batch's function, so the export is `done` only once the file was delivered and the next export's sweep of `exports/` comes after it (D-40). Every other line of the path is as it was; `export-creator.spec.ts` and `export-free.spec.ts` unchanged and green (below). `start-export.test.ts` +2: a miss and a hit hand their file to `deliver` in the anchor's place; the 98 cases before unchanged.
+- **`platform/save-folder.ts` (new):** `canChooseFolder`, `chooseFolder()` (`showDirectoryPicker`, mode `readwrite`, feature-detected; a cancel or refusal (`DOMException`) is no folder; a narrow local `Window` type: no `any`, no `!`, no `@ts-ignore`), `saveInto(folder, name, file)` (a failed write is aborted, so nothing half-written stays). No dependency.
+- **`usecases/export-delivery.ts` (new):** `batchName(at, n)` = `offcut-<yyyymmdd-hhmm>-<n>.mp4` (local time, never the source's name); `intoFolder`; `afterClick` (holds the file until `downloadWaiting()`, called in the "Download short n of m" click: a user gesture, so no multiple-downloads prompt).
+- **`usecases/export-shorts.ts` (new; TS §5's planned row):** `keptShorts` (kept, ready, not deleted, list order), `beginExport`, `confirmExport`, `closeExport`, `retryFailed`, `exportingShorts`. Per short: `openShort` → `startExport(clipId, { lastConfirmed, deliver })` → the next opens in its place; at the end `backToShorts()` (the queue goes on, F-5 A). **Free: one confirm for the batch** (`shorts.export.confirmFree`) passed to every export as `lastConfirmed`, so `confirm_last` never stalls it (A-9); **more kept shorts than exports left: the first ones, the rest skipped** (B6 Q5), and the gate's own upgrade prompt shows (`setGate("upgrade")`, `upgrade_prompt` shown, as `passGate` does); the count running out under the batch stops it there. **The folder is asked for in the click that starts the batch** (B6 Q6: after the Free confirm, in its click); cancelled, refused or no picker → a click per short. A short that fails (to open or to export) is recorded and the next starts; **"Try again" exports only the failed ones** (B6 Q7). The batch's state is `ShortsState.exporting` (`ExportBatch`, `shorts-store.ts`, additive). ESLint edges `export-shorts` → `open-short`, `start-export`, `export-delivery` (D-589, D-590), with the TS §5 edge line.
+- **`ui/components/ExportShortsBar.tsx` (new), on `ShortsPage` above the list:** the button with the count, the Free line, the confirm (V6's `GateDialog`, its "Export it" / "Not now"), the status line ("Choose a folder…", "Exporting short n of m"), "Download short n of m", the summary with "Saved in “folder”", Try again, Close and the upgrade prompt. While a batch runs, Open and Start over do nothing (the batch has the shorts).
+- **Copy (`copy/shorts.ts` `export.*`):** plan §13's drafts exactly (`button`, `free` with "1 export" singular, `folder`, `confirmFree`, `download`, `summary` with ", n failed"), and two lines the plan has no words for, asked live: `progress` "Exporting short n of m", `savedIn` "Saved in “folder”".
+- **Tests:** `export-shorts.test.ts` (new, 10): list order; the click per short (the next export starts only after the click); **one export on disk at a time**; the folder (asked in the start's click, files numbered 1-3) and the folder cancelled; Free's one confirm as `lastConfirmed` with **no `confirm_last` stall**; more kept than left (skipped + upgrade); the count reaching 0 under the batch; Not now; a failure skipped and Try again on the failed only. `export-delivery.test.ts` (new, 3), `save-folder.test.ts` (new, 5), `export-shorts-bar.test.ts` (new, 2). TS §5 rows (7) and the edge line.
+- `export_done.from_short` comes with P266 (not here).
+
+**Tooscut** (`render-engine/docs/DESIGN.md` "Key Design Decisions", "Backpressure management" only). Tooscut streams its export straight into a `FileSystemWritableFileStream` of a file the user chose, with the encoder and chunk queues capped. **Adopted:** writing into a place the person chose, through the browser's writable stream (`saveInto`), so a batch never meets the multiple-downloads prompt. **Not adopted:** streaming the render itself into the person's file: our export already streams to OPFS (the render cache, one export on disk, a cancel that leaves nothing), and the finished file is written once into the folder; the encoder backpressure is our export worker's since V5, unchanged.
+
+**The export strings, live (B6 Q8).** `C:\Users\Mayan\v6.4-review\cp3\export\`: 18 captures (9 screens at 1280 × 800 and 390 × 844), `facts-export.json`, `README.md`; the capture build (`director`, `cuts`, keyed, `dist-zz/`, deleted) and a `zz-cp3e` driver with fake Free (3 left, 1 left) and Creator sessions; the folder picker stubbed in the page (cancelled on Free; on Creator a folder of the origin's private storage, so the folder write is real). **No real call, no spend.** Facts: Free 3 left: one confirm, then each export waited for its click (5.8 s, 12.6 s), downloads `offcut-20261127-2323-1.mp4` and `-2.mp4`; Free 1 left: 1 exported, 1 skipped, the upgrade prompt shown; Creator: both written into the folder (17.2 MB, 19.6 MB), "Saved in “zz-shorts”". **Axe 0 on all 9 screens** (the confirm read once its fade-in had ended: read mid-fade, its button label blended to 4.17:1). **The founder's answer, live: all four "Yes (Recommended)"**: the bar and the Free line; the confirm (title, line, "Export it" / "Not now"); "Choose a folder for your shorts", "Exporting short 1 of 2", "Download short 1 of 2"; the summary lines, "Saved in “folder”", Try again and the upgrade prompt.
+
+**Batch.** B6 (day); pre-answers used: B6 Q5 (Free batch over the count), Q6 (picker on Export), Q7 (Try again), Q8 (strings live). No real call, no spend.
+
+**Counts (the batch end, runner §4, once, with P265 in the tree).** `cargo test --workspace` (`.env` loaded, Postgres on 9000; B6 touched three crates): **1,452 passed, 0 failed, 5 ignored** (N2: 1,440; +12). Full Vitest **1,111 passed (76 files)** (N2's end: 1,071 / 69; +40). Keyed `pnpm build:e2e` ok. **`pnpm e2e` (non-media): 58 passed, 1 failed**: `landing.spec.ts` L-6 ("every clip loads from the asset host under the isolation headers, and plays"): a landing clip's `readyState` stayed 0 for its 20 s, twice (re-run once with `--workers=1`, N2 Q8). **Not B6's:** B6 changed no landing, config, CSP or header file (`git diff fabbc8d`), and the external asset host answered slowly from this machine at that time (a 1 KB range: 2.2 s to the first byte, 41 s in all). **The founder (B6, asked at the batch end): "Record and commit"**; L-6 runs again in B7's batch end and in push 4's CI. **`pnpm e2e:media export-creator.spec.ts export-free.spec.ts cancel.spec.ts`: 37 passed** (the two frozen export specs unchanged and green, P265's acceptance; cancel as N2). Both typechecks, ESLint, `check-file-tree` ok; gate ok.
+
+**Open:** P266 (the gate's allowance line, analytics incl. `export_done.from_short` and `source_stage_timing { preparing_shorts }`), P267 (`director` in `build:e2e:flags`), P268 (the WebGPU proof, push 4). **Found, not fixed:** the editor at 390 px squeezes the preview into a narrow column beside the side panel (seen in CP 3's `06-open-short-390` and the parts captures; pre-existing, approved at CP 3); `.gitignore` covers `web/dist/` and `web/dist-flags/` only (N2's note, still open).
+
+## Entry 163 - 2026-11-28 - P266: the gate's allowance and the analytics
+
+**What happened.** The month's long video is said before the work, a Free user with none left chooses, and the Director's events exist (D-591, D-592, D-595, D-598, D-600, F-12 A).
+- **The gate's line (D-591; the founder's B7 Q1-Q3).** `request-shorts.ts` `gateAllowance(sourceHashPrefix, duration, switchOn)`: the AI switch (or `ai_plan`) off → the switch's line, no request (D-595, `reasonNotToAsk` as `/shorts`); signed out or offline → no line; otherwise one `POST /shorts/allowance` (the hash and the length, never words), raced against `GATE_ALLOWANCE_WAIT_MS` 15 s: `{left} left`, counted, none; Creator, an error or no answer → no line, Start still works and `/shorts` decides. `import-source.ts` reads it once the gate is `ready` (a director build; kept only while the same video is at the gate; cleared at Start); `continue-source.ts` `readMakeShortsAllowance()` reads it for "Make shorts from it" (D-600), shown above the button, one click directs. `source-store.ts` gains `allowance: AllowanceLine | null` (additive). `ui/components/AllowanceLine.tsx` (new): the line, and at none left V6's two checkout offers (`startCheckout`, placement `limit_reached`; no new words) with "Pick shorts without AI" where Start was: it starts the job, whose `/shorts` is never asked (the allowance says none → the rules' list, `quota`), every card "Picked without AI". `SourceGate.tsx`, `SourceTranscript.tsx` use it. Copy `shortsCopy.gate.*`: plan §13's five strings word for word.
+- **Analytics (D-592; B7 Q5-Q8).** `analytics.rs`: four events after `plan_result` (`long_source_accepted`, `source_stage_timing`, `director_result`, `short_action`) and seven prop enums (`LongDurationBucket`, `ResolutionBucket`, `SourceTimingStage`, `MsBucket`, `DirectorOutcome`, `ShortActionKind` = TS §45.9's five, `PartsBucket`); `codec` is `VideoCodec`, `director_result.source` `PlanResultSource`, `dropped_by_reason` a map of `DropShortReason` (gains `PartialOrd, Ord`, additive). **DECLARED CHANGE:** `export_done.from_short: Option<bool>` (absent unless set: every earlier export reads and writes as before). Server: `within_bounds` caps `director_result`'s counts (10,000; drops 99); the generated union and `ANALYTICS_EVENT_DOCS` grow (`pnpm gen:types`; `api.ts` +29 lines, `domain.ts` 1 comment line). **Differences from the plan, recorded as "As built (P266)" under D-591 and D-592:** `short_action.style` is the short's `ShortStyle`, not the caption style (TS §50.2's creator memory counts kept, deleted and exported by `ShortStyle` from `short_action`); parts are counted by the spec's sentence ranges (one per part, `validate_shorts`); `source_stage_timing` carries TS §53.5's `resumed`.
+- **Where each is sent.** `long_source_accepted` at the drop (`import-source.ts`); `source_stage_timing` for `directing` and `copying_parts` (`run-source-pipeline.ts`; `resumed` when the run began in that stage) and **`preparing_shorts` once per short from the queue** (`prepare-shorts.ts`; `resumed` for a short a reload left preparing; the background run still sends no clip event, D-598); `director_result` after the rows are kept (`direct-source.ts` `directorResult`, each drop count capped at 99 on the device too); `short_action` kept / deleted (`markShortRow`; taking either back sends nothing), opened (new `openShortFromList`, used by `ShortsPage`; the batch's own opens count as exported), part_deleted (`removePart`), exported (`export-shorts.ts`, per short exported); `export_done.from_short` through `startExport(…, { fromShort: true })` from `export-shorts.ts` only. `analytics/buckets.ts` (new): the buckets and `shortActionProps` (a row read back without its ranges counts as one part: analytics never throws, TS §11.3). The privacy table: four labels in `copy/messages.ts` and four descriptions; `export_done`'s description gains "and whether it was a short made from a long video". ESLint edge `import-source`, `continue-source` → `request-shorts` (`gateAllowance`), with its TS §5 line; TS §5 rows (4).
+- **F-13 (plan §2.8; quoted).** `analytics.rs`: `const SAMPLES: [&str; 21] = [` → `const SAMPLES: [&str; 25] = [` (four samples added); `assert_eq!(table.len(), 21);` → `assert_eq!(table.len(), 28);` (seven rows added). **Added by the founder in B7:** `offcut-api-types/src/lib.rs` `typescript_declares_every_type_once` (Q4): `assert_eq!(names.len(), 53);` → `assert_eq!(names.len(), 60);`, `assert_eq!(docs.lines().count(), 21);` → `assert_eq!(docs.lines().count(), 25);`, the imports literal gains `"DropShortReason"`, `"ShortStyle"`, `"VideoCodec"`; `server/tests/analytics_allowlist.rs` (Q4, Q14): `one_of_each()` gains the four samples, `assert_eq!(stored.len(), 21);` → `assert_eq!(stored.len(), 25);`, `assert_eq!(bodies.len(), 23);` → `assert_eq!(bodies.len(), 27);`; `server/src/analytics/mod.rs` inline tests (Q13, asked when they stopped compiling): the two `ExportDone` literals gain `from_short: None,`. Every assertion otherwise unchanged. Gate ALLOW patterns (D-592) for the three removed `analytics.rs` lines.
+- **Tests.** `request-shorts.test.ts` +9 (each allowance state, switch off and `ai_plan` off with no request, signed out / offline, error and throw, the 15 s wait aborted); `direct-source.test.ts` +12 (the result's shape, each fallback's outcome, refused → invalid with 0 shorts, nothing on a cancel or a failure, the 99 cap); `prepare-shorts.test.ts` +3; `run-source-pipeline.test.ts` +5 (the two stages' timings and `resumed`; none without the flag; the line above "Make shorts from it" read once and cleared by the click); `import-source.test.ts` +6; `export-shorts.test.ts` +2; `open-short.test.ts` +2; `edit-parts.test.ts` +1; `start-export.test.ts` +1 (`from_short` on a miss and a hit, absent otherwise: the V6.1 key list case unchanged); `buckets.test.ts` (new, 6), `allowance-line.test.ts` (new, 2); `analytics.rs` +2, `analytics_allowlist.rs` +1. No property holds text: `no_event_can_carry_text` and the server's free-text case cover the four events.
+
+**No Tooscut** (the prompt names none). **No real call, no spend.**
+
+**The gate strings, live (the runner's rule; B7's message item 3).** `C:\Users\Mayan\v6.4-review\b7-kit\gate\`: 14 captures (7 screens at 1280 × 800 and 390 × 844) and `facts.json`, from a capture build (`director` on, keyed, `dist-zz/`, deleted) and a `zz-p266` driver on the fake API with a fake allowance. Facts: 6/6 cases passed; **axe 0 on all 7 screens**; none left: Start replaced, then 5 shorts all "Picked without AI" and **0 `/shorts` requests**; the switch off: its line and no allowance read; Creator: no line; the privacy table 25 rows. **The founder, live: all six "Yes (Recommended)"**: the Free line; "already counted"; none left with V6's offers and "Pick shorts without AI"; the switch's line; the four new rows; `export_done`'s added clause.
+
+**Batch.** B7 (day); pre-answers used: B7 Q1-Q8; asked during the day: Q13 (the server's two literals), Q14 (23 → 27).
+
+**Counts.** `offcut-api-types` + `offcut-types`: 201 passed, 0 failed, 2 ignored; the server's analytics: 4 (lib) + 18 (`analytics_allowlist.rs`, +1) passed (`.env` loaded, Postgres on 9000). Full Vitest **1,160 passed (78 files)** (B6's end: 1,111 / 76; +49). `cargo fmt`, clippy (`offcut-api-types`, `offcut-types`, `offcut-api`, all targets), both typechecks, ESLint, `check-file-tree` ok; gate ok. `pnpm e2e` and the workspace run at B7's batch end (P268).
+
+**Open:** P267, P268 (push 4); open item 26 (V6.1's own stages in `source_stage_timing`) stays open (B7 Q7). **Found, not fixed:** a short opened and exported from the editor (not the batch) sends no `from_short` (the prompt sends it from `export-shorts.ts`); `.gitignore` covers `web/dist/` and `web/dist-flags/` only.
+
+## Entry 164 - 2026-11-28 - P267: resume at every stage; `director` in the flags build; DC-24
+
+**What happened.** The flags-on build runs the Director, a reload at any of its stages goes on correctly, and the two V6.1 long specs stay proofs of V6.1's path (D-582, D-584, D-600, D-601, DC-24, A-12).
+- **`directorOff()` (DC-24; DECLARED CHANGE, `dev-faults.ts`).** The development hook writes `DIRECTOR_OFF_KEY` in the tab's `sessionStorage` (`state/plan-store.ts`, beside DC-22's `cutsOff`: `setDirectorOff`, `directorOffInSession`, storage that cannot be read is "no"). `run-source-pipeline.ts`' `directs(record)` (now exported) reads it, only where `DEV_HOOKS` holds (a production build drops the read with the constant): at `transcribed`, and in `continue-source.ts`' `restoreSource` after a reload, so a job of such a tab ends at `transcribed` as V6.1's did, reloads included (A-12: a store in memory would be lost). `dev-hooks.ts` gains `directorOff`. **No `LongPage.tsx` change:** the hooks are on `/app/long` already (`EditorPage` installs them when `routes.tsx` loads it). `helpers/long-windows.ts` gains `directorOff(page)`, which calls the real hook the moment the page installs it, on every load.
+- **`build:e2e:flags` gains `director`** (root `package.json`, DECLARED CHANGE): `OFFCUT_FEATURES_ON=long_video,high_res,ai_plan,motion,cuts,opus_audio,director`.
+- **DC-24 (F-13; quoted; the founder's B7 Q15).** `route-long.spec.ts` and `long-resume.spec.ts` each gain exactly: `  directorOff,` in the existing import list from `./helpers/long-windows`, and `test.beforeEach(({ page }) => directorOff(page)); // DC-24 (P267): with director on, the job ends at transcribed, as V6.1's.` after `const copy = messages.long;`. Nothing else in either file changes. DC-24's row in TS §41.2; an "As built (P267)" note under the plan's DC-24 line.
+- **`long-shorts-resume.spec.ts` (new; in `FLAG_SUITES`, an added entry; TS §5 row).** One job reloaded in each stage in turn (A-44), the fake Director answering three shorts of distinct passages (the first three of P268's six, kept by `validate_shorts` on the 12-minute talk; three, so the list is the Director's alone, S-10 topping a shorter list up to three): in `directing` (the answer after 8 s) it directs again from the stored master and then asks for the file to copy; in `copying_parts` (caught each frame) it asks for the file again, refuses another ("This is a different file…") and goes on with the same; in `preparing_shorts` (the first short still preparing) it goes on at once without the file to a list of three ready shorts; with the list shown, the same titles and the kept mark come back, with no `/shorts` request and no file asked. Its @no-gpu case: `directorOff()` called, a reload mid-transcribing, Continue: the job ends at `transcribed` with "Make shorts from it" and **no `/shorts` request**, the session's key still there.
+- **Tests (Vitest).** `run-source-pipeline.test.ts` +3: a gate job of a director build ends at `transcribed` once the hook was called; a key written before a reload holds; unreadable storage is no hook.
+
+**No Tooscut** (the prompt names none). **No real call, no spend.**
+
+**The two-build suite (SAB 10).** Keyed `pnpm build:e2e` and `pnpm build:e2e:flags` (now with `director`), then `pnpm e2e:media:flags route-long.spec.ts long-resume.spec.ts long-shorts-resume.spec.ts flags-identity.spec.ts`: **21 of 22 passed** (with the 2 setup cases): `flags-identity` 3, `long-resume` 6, `route-long` 9 and the DC-24 case passed; the serial case failed only at its last count (3 cards where it expected 2: with a 2-short answer S-10 adds a rules short, as designed), after every reload had held. The spec now answers three Director shorts; `pnpm e2e:media:flags long-shorts-resume.spec.ts` on the same two builds: **4 passed** (2 setup, the serial case 37.3 s, the DC-24 case 24.3 s). **`flags-identity.spec.ts` (frozen) unchanged and green with `director` in the flags build**, as expected: a clip never reaches the Director.
+
+**Batch.** B7 (day); pre-answers used: the runner's DC-24 note ("not asked": DEV_HOOKS reach); asked during the day: Q15 (DC-24's two lines).
+
+**Counts.** Vitest of the touched folders (`run-source-pipeline.test.ts`, `state/`): 276 passed (11 files). No Rust changed. Full Vitest, `pnpm e2e` and the workspace run at B7's batch end (P268). Both typechecks, ESLint, `check-file-tree`, `check-copy-codes` ok; gate ok.
+
+**Open:** P268 (push 4). **Found, not fixed:** none new.
+
+## Entry 165 - 2026-11-28 - P268: long-to-shorts; push 4
+
+**What happened.** The Director's whole path is proven end to end on the fixture, with the API up and down (D-585, D-589, D-591, D-595, A-8, A-15, A-44).
+- **`helpers/shorts.ts` (new; TS §5 row).** The fake Director's answer for `long_12min.mp4`. **As asked (the founder's B7 Q16, Q9 being impossible):** the loop is 16 sentences, 127 words and about 58 s, and a short needs 15 s and 25 words, so six shorts with no sentence number shared would need at least 150 words; at most three fit. The six (A to F) take passages of loops 0 to 7, checked first through `validate_shorts` on the 12-minute talk with a temporary `zz_` Rust test built as `tests/shorts_rules.rs` builds it (kept out of the tree): **6 of 6 kept, 0 dropped, at most 47.8 % of their words shared** (S-6b drops at 60 %; a first draft lost E at 60.8 % against C and was changed), no two overlapping in time, **E and F stitched across loops (4 + 6, 5 + 7)**. Also `storedShorts`, `sourceSpansOf` (a short's kept spans through its parts to the long file's time), `readySnapshots`, `pickerCancels`, `expectPosters`.
+- **`dev-hooks.ts` gains `readySnapshots()` (a development seam, as P238's `timeMap()`; no production path changes):** each time a clip is ready, or its map, plan or program changes while ready, its id, plan, map and the SHA-256 of its `prog48` (copied first), in order. It is how the spec reads the short as the queue prepared it, which nothing stores (D-585: opening writes nothing).
+- **`long-to-shorts.spec.ts` (new; in `FLAG_SUITES`, an added entry; TS §5's planned row, now described).** Main case, one job (A-44), a Free session (10 exports) with one long video left: the gate's line "Free: 1 long video a month (1 left)" before Start; the list: six titles in order, every card ready, **every poster drawn and loaded** (A-15); two kept (A and the stitched E) and **exported by the batch** (Free's one confirm, the picker stubbed to cancel, so a click per short, B7 Q10): **each file's frame count is its own map's duration, and all 11 checks pass**, check 8 against an ffmpeg cut of the long file over the short's source spans; **opening equality:** E opened from the list, and every time it was ready (prepared by the queue, opened by the batch, opened now) its plan, `TimeMap` and `prog48` hash equal the prepared ones exactly (D-585, A-8, real workers); **a part removed** in the Cuts tab: the map shorter, and the editor's export at the shorter duration, 11 checks; back to the list, **a reload with no file in hand**: the list returns, nothing asks for the file, and B opens equal to its prepared snapshot. List cases: **`/shorts` down** (503): every card "Picked without AI"; **the AI switch off:** the gate's switch line, **no `/shorts` request reaches the fake** (D-595); **`long_12min_opus.mp4`** reaches the list of six.
+
+**Tooscut** (`render-engine/tests/transition-videos.test.ts`, the fixture approach, re-read). Tooscut makes its fixtures inside the test (flat colour textures with a label, rendered into short videos), snapshots frames at known points of each case, and writes a video per case for a person to look at. **Adopted:** fixtures derived, never recorded (`gen_fixtures.sh`'s `long_12min.mp4` and its Opus twin, as P241's study says), and facts checked at known points: each export's frame count against its own map, the 11 checks against a reference cut from the same fixture, the opened short against its prepared snapshot. **Not adopted:** pixel snapshots of frames (our checks compare against a reference cut, not a stored picture) and encoding a container inside the test (our exports are the product's own, verified by `verify_mp4.py`).
+
+**No real call, no spend.**
+
+**Batch.** B7 (day); pre-answers used: B7 Q9 (as changed by Q16), Q10 (the picker cancelled), Q11 (the batch end is this pre-push run), Q12 (L-6); asked during the day: Q16 (the six shorts).
+
+**Counts (B7's batch end = push 4's pre-run, runner §4, once, with P268 in the tree).** `cargo test --workspace` (`.env` loaded, Postgres on 9000; B7 touched `offcut-api-types`, `offcut-types` and the server): **1,455 passed, 0 failed, 5 ignored** (B6: 1,452; +3, P266). Full Vitest **1,163 passed (78 files)** (B6: 1,111 / 76; +49 in P266, +3 in P267). Keyed `pnpm build:e2e` and `pnpm build:e2e:flags`: ok. **`pnpm e2e` (non-media): 59 passed**, `landing.spec.ts` L-6 included: **green again** (B6's two failures were the external asset host's slowness, as recorded; nothing changed in the test or the page). **`pnpm e2e:media:flags route-long.spec.ts long-resume.spec.ts long-shorts-resume.spec.ts long-to-shorts.spec.ts`: 23 passed** (2 setup; `long-resume` 6, `long-shorts-resume` 2, `long-to-shorts` 4, `route-long` 9; 6.9 min).** Before it, `long-to-shorts.spec.ts` alone on a fresh flags build: 6 passed (2 setup; the main case 1.0 min, the three list cases 18-19 s). Both typechecks, ESLint, `check-file-tree` ok; gate ok.
+
+**Push 4.** After this commit, `git push origin v6.4-build` from `1f3b403`: P263, P263a, P264, P265, P266, P267 and P268. Its CI run is read in B7's report and recorded in N3's first entry (as push 3's was in Entry 159). Known issue 11 handled per D-522 (one re-run, recorded).
+
+**Open:** N3 (P269, the CP 4 package; P270 day 1). **Found, not fixed:** a short opened and exported from the editor sends no `from_short` (Entry 163); `.gitignore` covers `web/dist/` and `web/dist-flags/` only.
+
+## Entry 166 - 2026-11-28 - P268b: push 4's CI read; the DC-24 case on a development machine
+
+**Push 4's CI** (run 46071306930, `1f3b403..589120c`, P263 to P268): `changes` ok, **`ci` ok (26 min)**, **`e2e-media` failed (16 min)**: the media suites 26 passed and 1 skipped; media-flags 29 passed, 1 skipped, **1 failed twice** (its retry too): `long-shorts-resume.spec.ts`' DC-24 case, `page.evaluate: TypeError: Cannot read properties of undefined (reading 'directorOff')`. **Not known issue 11** (no crash): the case was tagged @no-gpu, so CI ran it, but CI's `web-dist-flags` (`ci.yml`, "Build the web app with the V6.1 flags on") is a **production-mode build with V6.2's flags** (`long_video,high_res,ai_plan,motion`): it has no development hooks and no `director`, so `window.__offcutDev` is absent and "Make shorts from it" could never show. `route-long.spec.ts` and `long-resume.spec.ts` passed there: with `director` off their jobs end at `transcribed` anyway, and `directorOff(page)`'s setter simply never fires. `landing.spec.ts` L-6 passed in `ci`'s `pnpm e2e`.
+
+**The fix (in plan; the founder's rule for a red run that is not known issue 11: a small fix as `P268b`, one more push, both recorded).** The DC-24 case loses its @no-gpu tag (and `NO_GPU` its import): like the rest of `long-shorts-resume.spec.ts`, `long-to-shorts.spec.ts`, `stitched.spec.ts`, `cuts-list.spec.ts` and `opus-audio.spec.ts`, it runs on a development machine. The spec's header and the `FLAG_SUITES` comment say why. No assertion changes. `pnpm e2e:media:flags long-shorts-resume.spec.ts` on the batch end's builds: **4 passed** (2 setup; the serial case 35.3 s, the DC-24 case). Plan §5 gains the `268b` row.
+
+**Batch.** B7 (day); the rule used: the founder's N2 Q7 / B7 message (a red CI run not known issue 11: diagnose; small in-plan fix as P268b, one more push). No real call, no spend.
+
+**Counts.** As Entry 165's batch end (no source file changed since: only a test tag and two comments); this spec re-run as above; gate ok.
+
+**Found, not fixed:** CI's flags-on build names V6.2's flags only, so no V6.3 or V6.4 flag suite (cuts, Opus, the Director) runs in CI; they run on the development machine before a merge (`ci.yml` lines 446-453; a `ci.yml` change is outside V6.4's declared changes). **Open:** push 4b's CI (read in B7's report and recorded in N3's first entry).
+
+## Entry 167 - 2026-11-28 - P269: the real product on a real long video; CP 4 (answer pending)
+
+**Push 4b's CI (recorded here, as Entry 166 said):** run **46076152369** on `6b0e9df` (`589120c..6b0e9df`): **success**; `ci` 26 m 1 s, `e2e-media` 25 m 49 s; no known issue 11; no re-run.
+
+**What happened.** The founder's real product, end to end, on one of the founder's long videos, timed and measured (plan §16.1 TE-34, TE-35, TE-17; §18.2 CP 4; D-556). No source file changed: this prompt records readings and builds CP 4's package.
+- **The run (N3 Q1, Q3):** `us-f1NNmiz547U` (Huberman Lab Essentials with Dr. Gina Poe, 29:48, 1080p H.264 + AAC, 510 MB, git-ignored `corpus/long/`). The keyed `build:e2e:flags` (`director`, `cuts`, `opus_audio`) in Chrome 158 behind the local proxy (4175 → the app on 4174, the real local API on 8080, a debug build at HEAD), Groq on its free tier, DeepSeek thinking off as shipped, the local Creator test account `n1-creator@offcut.test` (N1's). An out-of-repo Playwright driver (`~/v6.4-review/n3-kit/zz-n3.spec.ts`, copied in only while it ran, deleted) dropped the file, pressed Start, and each second read the stored stage, the screen's statuses and the short rows; then opened three shorts and exported five: **short 1 into a chosen folder** (a stand-in picker handing a real OPFS folder, so the product's own `saveInto` wrote it; N3 Q3), **shorts 2-5 with no folder** (the picker cancelled: one Download click per short, AQ-6).
+- **TE-34:** from Start, audio 12.4 s, transcription 32.4 s (**0 s paused**: 5 of 28 window requests got Groq's 503 and were retried inside the client, no pause shown), the Director 6.2 s, copies 2.1 s, 10 shorts prepared in 50.4 s; **list ready, all prepared, 103.6 s = 3.48 s per minute of source** (about 2.6 min at 45 min). A short opens in 0.5 s; an export takes 20-44 s. **Pass** against PS §20.2A scaled.
+- **TE-17:** 17 part files, **157.8 MB**, copied in **2.1 s**; prepared sound 257.4 MB beside them.
+- **TE-35** (offcut-lab `analyze.py --source` on the five exports; each high finding checked against its waveform): 20 part edges and 5 joins; **1 clipped word confirmed** (short 4's join at 0:16.3 starts inside speech, source 17:03.2), **3 for the founder's ears** (CP 4 B, C, D), the rest false alarms (a repeated phrase confusing the matcher; an in-breath; the 500 ms ceiling on pause cuts in near-silence). Loudness steps at the joins 2.4, 1.4, 0.8, 2.8, 0.6 LU. Export durations equal their maps within a frame. Recorded in `experiments.md`; QT part edges measures the ≥ 40-edge line.
+- **CP 4** (`C:\Users\Mayan\v6.4-review\cp4\README.md`): the facts, then 9 viewer questions (A-G, H1-H5, I) with recommended answers. The real folder picker is a one-minute live check in B8. **CP 4 answer pending** → `P269a…` first in B8.
+
+**Tooscut** (`render-engine/tests/video-frame-loader.test.ts`, the two "performance" cases only): each timing is stated with its budget derived from the requirement (33 ms a frame for 30 fps), as average and maximum over repeated seeks. **Adopted:** every stage stated beside PS §20.2A's budget scaled to the source, and per minute of source. **Not adopted:** averaging over repeats: one 30-minute run is the reading (a repeat costs another free-tier hour of audio, AQ-8).
+
+**Real calls and cost (F-9; N3 Q5's $1.00):** Groq 28 window requests (free tier); `/shorts` 1 call; `/plan` 10 calls (one per prepared short); DeepSeek **$0.038** (local ledger 290,773 → 328,827 micro-USD).
+
+**Batch.** N3 (overnight); pre-answers used: Q1 (the video), Q3 (the stand-in picker), Q5 (the spend cap). As found: a first driver run hung reading the gate's allowance line (absent on Creator) before any audio was sent; the driver was fixed (no wait for an absent element) and re-run.
+
+**Counts.** No source or test changed (docs only): as Entry 165's batch end, Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59; gate ok.
+
+**Found, not fixed (for CP 4 and QT):** card 2's title is a fragment of the speech ("And is this similar to the case with growth hormone where if"; B4's thinking-off titles); card 2 stitches 17:35 → 4:50 → 17:24; the hook title covers the eyes in 3 of 5 exports (centre crop of a landscape source, V6.5, A-38); short 5 has 0.6 s of frozen video at 0:00.1; two joins step over 2 LU where the speaker changes; Groq's 503s are absorbed silently (no "busy" pause shows, so a slow transcription is not explained to the person).
+
+## Entry 168 - 2026-11-28 - P270 (day 1): TE-19 on the labelled set; CP 5 pending
+
+**What happened.** TE-19's material for the founder's blind ratings (plan §16.1 TE-19, §18.2 CP 5; TS §53.1; PS E-13), all of it in one day: the per-account audio day held it (below). No source file changed.
+- **The labelled set (N3 Q2):** the 10 AAC videos in the git-ignored `corpus/long/` (244 min); the 2 Opus videos stay for the QT Opus drill. **The marked moments: the founder's instruction of 2026-11-28 ("you do this"), changing F-7's "you mark postable moments":** the agent marked 6 per video (60 in all) in each `labels.json` (`{"start","end","note"}` + `marked_by`), from the master transcript **before either candidate's list was read**; for `us-f1NNmiz547U` the P269 list's titles had been seen first (stated in its `labels.json`). TE-19's verdict is unchanged: the founder's blind yes/no.
+- **Transcripts:** N1's three reused; `us-f1NNmiz547U`'s from P269's run; six new through the real long path (an out-of-repo driver with the DC-24 `directorOff` hook so the page stops at the transcript), **at most 3 starts an hour** (one every 20 min, AQ-8): 25-46 s each, **0 "busy" pauses**. The day's audio: 9,700 s (2.7 h) of the account's 3 h; 130 window requests (125 answered, 5 × 503 retried), none refused.
+- **The two candidates (F-8; N3 Q4):** per video `shorts_request_of` at HEAD (N1's `request.json` kept as `request-n1.json`), then **candidate 1, `POST /shorts` as shipped** (thinking off, through the local proxy and the real local API: the route's prompt, parse, retry, ledger), and **candidate 2, thinking on**: an out-of-repo test driver (`zz_n3_on.rs`, copied into `server/tests/` only while it ran, deleted) building the route's exact system message (`shorts_system_prompt`, `shorts_output_schema`, `deepseek::system_message`), user message (`shorts_user_message`), body with `thinking: enabled`, the route's one parse retry (`retry_note`), `deepseek::parse` and `parse_shorts`, with a 300 s limit and one transport retry; no repo or deployed setting changed. Both answers through `validate_shorts` with the rules' top-up (`zz_n3.rs` in `offcut-plan/tests/`, deleted).
+- **Facts:** off 10/10 answered (3.6-6.0 s), 68 of 83 kept (12 too short, 2 overlap, 1 shared too much), median 30.8 s; **on 10/10 answered (45-90 s, all under the route's 100 s; B4 had 2 of 7)**, 79 of 80 kept, median 36.7 s; on a marked moment (≥ 50%, N3 Q7) 38.2% vs 38.0%. In `experiments.md` (TE-19).
+- **CP 5** (`C:\Users\Mayan\v6.4-review\cp5\`, N3 Q6): `index.html`, 147 shorts, per video List A / List B in a seeded random order, per short its title, times, words, a Play of the local source part by part, Yes/No, kept in the browser, "Save answers" → `cp5-answers.json`; `README.md`. Checked in Chrome: Play seeks to the first part and plays; Yes marks and counts. The A/B key is sealed outside the review folder (`n3-kit/cp5-key.json`). **CP 5 pending** → rated live in B8 (P270b), then the tally (`n3-kit/tally.py`), the recommendation and the founder's decision.
+
+**Real calls and cost (F-9; N3 Q5's $1.00):** Groq 102 window requests for the six new videos (free tier). `/shorts` thinking off: 10 calls, about $0.079 (ledger). Thinking on: 10 calls, **$0.247** (13-52 k input, 10-27 k output tokens; the driver's cost at the configured prices, not in the ledger). **N3's spend $0.364** (with P269's $0.038); V6.4's about $0.79 of $3.
+
+**Batch.** N3 (overnight); pre-answers used: Q2 (the set), Q4 (the driver), Q5 (spend), Q6 (the page), Q7 (the overlap rule), Q8 (not needed: no budget hit). The founder's instruction on the moments, above.
+
+**Counts.** No source or test changed: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate ok.
+
+**Open:** CP 5's ratings and the founder's choice of candidate (B8, P270b; a prompt change becomes `P270a` with its snapshots). Thinking on is slower (45-90 s against the route's 100 s limit) and about 3× the cost a call; its lists are fuller (8 of 8 kept in 9 of 10 videos).
+
+## Entry 169 - 2026-11-28 - Spec v1.7: big emoji that stay (V6.6b part C) and the opening reveal (V6.6a)
+
+**What happened.** After browsing CP 5 (N3), the founder said the shorts "look fine" but are a person talking under animated captions, less engaging than Submagic's, and named three things: B-roll that appears on a keyword, a first frame that opens with a blurred zoom, and emoji that "just flash once and disappear… they should be big". Checked against the plan: B-roll on a word is V6.8's (own clips and Pixabay, placed by the plan; TE-26 reads the stock's relevance); the other two were not planned. **The founder's decision of 2026-11-28, verbatim:** "Emoji: bigger images, a larger size, and staying on for the whole sentence. I'd do this in V6.6b part C, the kinetic captions part. Opening reveal: a blur-zoom into the hook, sized to the first 0.3–0.5 s, in V6.6a. add these to the plan docs".
+- **TS §47.3, a new row "Big emoji that stay (v1.7)", V6.6b part C:** the emoji images re-derived from the same pinned source (Fluent Emoji 3D, MIT) at 512 px (was 160 px); `EmojiPlace::Big` at about 4.5 × the cap height (assumption), in the event zone clear of the face, the default place for model emoji; on screen from its word to the end of its sentence (1.5–4 s, assumption) with the `Pop`, an idle motion and a 150 ms exit; V-9 unchanged; embedded or fetched on first use is V6.6b's plan's choice (download size secondary, the founder's CP 2b rule).
+- **TS §47.4, "The opening reveal (v1.7)", V6.6a:** a blur-zoom into the first frame over `REVEAL_MS` (300–500 ms; 400 ms assumed), blur to sharp and about 1.15 to 1.0 on an ease-out, the hook landing as it ends; only the picture moves (map, sound, duration unchanged); only those frames take the second path, every later frame byte-identical to the list without it; under the Enhance panel's "Motion" switch; V6.7's riser ends on it.
+- **BP §8A.6a:** the demo line, the build line and an exit box (goldens at 0, 200, 400 ms; identity after `REVEAL_MS`; Motion off draws none; `REVEAL_MS` chosen by the founder on finished shorts at TE-29's panel). **BP §8A.6b:** part C's build and exit (big-emoji goldens; the size and hold chosen by the founder on finished shorts) and the demo line.
+- **The founder's note for checkpoints that judge quality:** a verdict given from moments or text alone is "yeah good fine but nothing conclusive"; such checkpoints show finished shorts.
+
+**Not changed:** V6.4's plan and prompts (no V6.4 scope added); PS (the finished look is already its scope, §47); no code, test or protected proof.
+
+**Counts.** Docs only: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate ok.
+
+## Entry 170 - 2026-11-28 - P269a: CP 4's answer, short 4's join diagnosed, the real folder picker live
+
+**What happened.** CP 4 answered (plan §18.2 CP 4; P269's Entry 167) and acted on. No source or test changed.
+- **CP 4's answer (the founder, 2026-11-28: "yes for all recommendations")**, every recommended answer in `~/v6.4-review/cp4/README.md`: A **yes** (short 4, `export-click-3`, 0:16: a cut-off syllable as the second part starts); B **yes** ("And" starts cleanly); C **no** (no stray tail before "That thumb drive…"); D **no** ("wakefulness" not cut short); E **no** (short 2's three parts, 17:35 → 4:50 → 17:24, no longer mean what the speakers meant); F **no** (no volume jump at the speaker change, 2.8 and 2.4 LU); G **yes** (the hook title over the guest's eyes is a bother); H post as it is: 1 yes, 2 no, 3 yes, 4 no, 5 yes; I post first: **short 3, "Alcohol suppresses REM and the memory transfer"**. TE-35's B, C and D are not clipped: **1 clipped word confirmed in 20 part edges** (A), as answered.
+- **A, diagnosed on the real data (B8 Q2: "diagnose + small fix")** (`corpus/long/us-f1NNmiz547U/`: `master.json`, `audio16.f32`; the short's spec in `cp4/run/shorts.json`): part 2 is sentences 219-224, `src.start` = 1,023,335 ms. The recogniser: s217 "Is that right?" (host) 1,022,520-1,023,280; s218 "Yeah." 1,023,280-1,023,460, one word; s219 "You" from 1,023,460, touching. The sound (10 ms RMS; speech p95 −14.3 dB, room p10 −45.2): a dip at 1,023,295-1,023,355 (−38.8 dB at its lowest, just above the quiet line), then one unbroken burst 1,023,365-1,023,755 that holds **"Yeah, you"** (the lab's whisperx hears "Yeah," first), then a real gap. `part_edges.rs`' tight look (±130 ms around the touching boundary, reaching to the neighbour's far end: P248's "As read") chose 1,023,335 (−36 dB), **the dip before "Yeah", not inside speech**; the fade's last 20 ms over the attack is under 3 dB. So the short plays "…of the brain. | Yeah, you think of it again, like a party.": **a stray reply word** to the dropped "Is that right?", and `rebase_transcript` (by middles) gives the short "Yeah." too. The lab's recovered cut put the resume 165 ms early (1,023,170, inside the earlier burst): its "−17 dB, 420 ms off 'that'" is that estimate's error, its "500 ms off 'brain.'" the known ceiling (part 1's end, 1,001,145, is at −54 dB). **CP 4's A is corrected: a stray reply word at the join, not a clipped syllable.**
+- **No small fix helps (stop asked, B8 Q4: "Record, no code"):** bounding the tight look at the neighbour's middle (its doc comment's words) puts this edge at 1,023,375, 10 ms inside "Yeah"'s attack (a real clipped "-eah"); §9 rule 4's literal boundary (1,023,460) is inside the burst. A survey with the product's `part_span` over every single-sentence span of the 10 videos (an untracked `zz_` test, deleted): **969 of 11,868 edges (8.2%) pass a neighbouring word's recogniser middle** (starts 487, ends 482), p50 25 ms past, at most 55 ms, 967 of them beside a word of ≤ 250 ms. Both go to **QT's part-edges drill (≥ 40 edges, finished shorts)**: a rule that no part starts on a reply to a dropped question (e.g. extending the start back over a touching one-word reply and its question to the last heard pause), and the edges past a middle. In `experiments.md` (TE-35).
+- **E = no, H2 = no:** recorded; QT's stitches drill (prompt rule 3). **G = yes:** recorded; V6.5's QD-7 (text off the face). F, B, C, D: nothing to change.
+- **The real folder picker, live (N3 Q3; B8 Q3):** a headed Chrome on the local stack (debug API, the flags build behind the proxy; N3's builds, no code changed since `6b0e9df`), `n1-creator@offcut.test`, `us-f1NNmiz547U` dropped again: the list in 172.8 s, 8 shorts, 1 kept ("You don't delay the washout, you miss it"). **The founder pressed "Export kept shorts" and picked a folder in the browser's own picker: "Yes, file + status"; "it landed in the folder".** The driver: picker called once, phase `done`, status "1 exported", and the hint `savedIn` ("Saved in “…”") shows only for a folder with a file written. The stack stopped afterwards.
+
+**Real calls and cost:** the picker run: Groq (free tier, the transcript re-made) and `/shorts` thinking off + the preparations' `/plan` calls: **$0.030** (local ledger 408,225 → 438,428 micro-USD). V6.4 about $0.82 of F-9's $3.
+
+**Batch.** B8 (day); pre-answers used: B8 Q2 (diagnose, small fix or stop), Q3 (re-drop for the picker), Q4 (the stop: record, no code), Q5 (the picker: the founder's answer); CP 4 as the B8 prompt quotes it.
+
+**Counts.** No source or test changed: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate ok.
+
+**Open:** the stray-reply rule and the 8.2% of edges past a middle → QT part edges; E/H2 → QT stitches; G → V6.5 QD-7.
+**Found, not fixed:** `part_edges.rs`' doc says the tight look stops at "either word's middle"; the code reaches the neighbour's far end (`far`), as P248's "As read" chose: recorded for QT, not changed (changing it clips this case).
+
+## Entry 171 - 2026-11-28 - P270b: CP 5 closed, TE-19 on the founder's verdict, thinking stays off
+
+**What happened.** TE-19 and CP 5 closed (plan §16.1 TE-19, §18.2 CP 5; TS §53.1; PS E-13) on Entry 168's material. No source or test changed; no real call.
+- **CP 5, the founder's answer (2026-11-28, after browsing `~/v6.4-review/cp5/index.html`):** "I've seen most of the shorts in the html page, most look fine, but I would still not be completely satisfied until I see finished shorts… anything I say would be either yeah good fine but nothing conclusive." **No per-short yes/no was given** (no `cp5-answers.json`). The founder's further words (the shorts are a person talking under animated captions, less engaging than Submagic's) were acted on in spec v1.7 (Entry 169) and are not reopened here.
+- **How it closes (B8 Q1, the founder: "A: verdict, keep off"):** **TE-19 passed on the founder's overall verdict, with no per-short count: the ≥ 60% "rated postable" line was not counted.** The judging of quality moves to the QT drills, on finished shorts (hooks, endings, titles, stitches: plan §19), as the founder asked that checkpoints judging quality show finished shorts.
+- **The candidate kept: thinking off**, `/shorts` as shipped (`deepseek-flash`, thinking off, hard-coded in `server/src/plan/deepseek.rs` since P253a; D-579's 100 s upstream / 105 s route / 110 s client). **No code or configuration changed** (it is already the default; configuration is the founder's). Why: 10 of 10 answered in 3.6-6.0 s against the route's 100 s, where thinking on took 45-90 s (and was cut 5 of 7 times in B4), at about a third of the cost a call; the marked-moment overlap is level. F-8's thinking-on stays a measured alternative only. No prompt change, so **no `P270a`**.
+- **The key, opened after the founder's answer** (`n3-kit/cp5-key.json` → `cp5/key.json`), so the lists were blind: List A was **thinking on** for `hk-QcuoOgv2LI0`, `us-v-U35n9L3h4`, `us-f1NNmiz547U`, `us-cc5C8hRblBY`, `us-gvgZfrIBT4s`, and **thinking off** for `tar-CPDUw2ZZkT0`, `tar-auBiZ41TBRQ`, `hk-0v1MKQDr7d8`, `us-EF3R5tkxrwo`, `tar-3ZA5J0Ohz2o` (List B the other each time).
+- **The tally, facts only** (`n3-kit/tally.py` over the 10 videos, B8's run in `b8-kit/tally-b8.json`, the same as N3's): **off** 10 of 10 calls, 68 shorts (all the model's, no rules top-up), 26 on a marked moment (38.2%, mean overlap 0.366), median 30.8 s; **on** 10 of 10, 79 shorts, 30 on a moment (38.0%, 0.364), median 36.7 s; rated 0 and 0. (The moments are the agent's, at the founder's instruction: a fact, not the verdict.) In B4 the founder preferred the thinking-on list's titles; P269 found a thinking-off title that is a fragment of speech: both go to QT's titles drill.
+- `experiments.md` TE-19: the decision written into the row.
+
+**Real calls and cost:** none. V6.4 about $0.82 of F-9's $3 (Entry 170's).
+
+**Batch.** B8 (day); pre-answers used: B8 Q1 (close on the verdict, keep thinking off, tally for the facts only).
+
+**Counts.** No source or test changed: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate ok.
+
+**Open:** TE-19's counted line was not measured: QT's drills judge finished shorts (titles: thinking-off fragments vs the thinking-on titles the founder preferred).
+
+## Entry 172 - 2026-11-28 - P271: copy-back and full runs; push 5
+
+**What happened.** The specs now say what V6.4 built (plan §21; TS §45's binding note removed), every suite ran green locally, and push 5 carries P269 to P271. No product source or test changed; no real call.
+
+**Copy-back (B9-Q1: "Exactly §21's list"; each changed promise keeps a "Was" note).**
+- **TS §45** (its top note now says the section binds; *Was:* the plan bound until P271). §45.1: the types in `offcut-types/src/shorts.rs`, `ShortSpec` `Serialize`-only with private fields and a `source` field, `from_validated` called only by `validate_shorts` (D-569, D-577); `MAX_DIRECTOR_PARTS = 4` beside `MAX_PARTS_PER_SHORT = 8` (D-570). §45.2: `ShortsRequest { duration, sentences, want }` without `shots`/`memory`, built by `shorts_request_of`; above 256 kB refused locally (`too_large`), never trimmed (D-573, D-574, D-602; *Was:* trimmed by the client). §45.3: the check order, the `X-Offcut-Source` header and the stored grant key, `/shorts/allowance`, the AI switch, TE-19's outcome and thinking off (D-579, D-580, D-595, D-599). §45.5-§45.6: `validate_shorts`' `profile` and `top_up`, `shorts_from_rules`' `energy` and `profile`, S-6b, the rule order (D-575, D-576, D-578, D-597). §45.7: the flow as built, part edges by the heard words on a whole-source profile (D-571), `rebase_transcript` **without** `ranges`, one session per short closing after its poster (*Was:* "a render session opens when a short is opened"; D-584, D-586), quiet background preparation (D-598), opening (D-585), the kept source (D-581). §45.8: part removal as an edit through `build_with_removals` (*Was:* rebuild the virtual clip; D-587), `director ⇒ cuts` (D-588), the batch export and delivery, the real folder picker proven live (D-589, D-590; P269a). §45.9: the seven enums (D-592) and the acceptance as built (*Was:* "5 exported shorts"; B7 Q16).
+- **TS §43.8** the states as built (D-582, D-600, D-601); **§43.4** the `shorts` store's `ShortRow` at structure 4; **§43.9** both codes as source errors, no `.persistent` (D-603; *Was:* `ErrorCode` with `.persistent`); **§41.2** a V6.4 as-built block (DC-15, DC-23, DC-24, F-13 only, no existing golden or snapshot changed); **§41.3** `opus_audio`, `director`, no `assembly` flag, `director ⇒ cuts` (*Was:* an `assembly` flag listed).
+- **TS §15.2-§15.3 and PS §9.4:** Opus in MP4 accepted behind `opus_audio`, not in MOV; `REJECT_AUDIO_CODEC`'s words as they stand (AQ-1).
+- **PS §10.1:** L1, L3-L7 as built; **L8 and L3's user Pause deferred to the quality pass (BP §8A.12)** (B9-Q5: "Defer to quality pass"). **PS §12.9:** S-6b, edges by the sound, the AI switch, thinking off and TE-19, removal as an edit, delivery, CP 4's times.
+- **BP §8A.4:** the build row as built; exit lines ticked as far as they go (the size line at 256 kB; `run-source-pipeline.test.ts` as written, with `direct-source.test.ts`; `long-to-shorts.spec.ts` as built; TE-19 decided); the tag and the flags stay open (*Was:* an `assembly` flag). **BP §8A.12** gains the two deferrals.
+- **TS §5:** checked complete: all 88 files V6.4 added are named (7 by their folder's row: insta snapshots, `.sqlx`, the trybuild `.stderr`); no row changed. **TS §53.4:** twelve V6.4 rows (from the entries' Tooscut paragraphs) and V6.4's "not adopted" list.
+- **Reported, not copied** (outside §21's list): the plan's As-read notes on test literals (F-13's, already quoted in their entries); `experiments.md` (already holds TE-33, TE-35, TE-36, TE-19).
+
+**Full runs (B9-Q2: "All locally, then push"; runner §4's batch end, once).** Sequential, detached, from `b9-kit/fullrun.sh` (2026-11-28 23:19 to 11-29 00:53, d1): `pnpm fixtures` ok; `cargo test --workspace` (`.env` loaded, Postgres on 9000) **1,455 passed, 0 failed, 5 ignored**; full Vitest **1,163 passed (78 files)**; fresh keyed `pnpm build:e2e` and `pnpm build:e2e:flags` (the key from `ci.yml`, first token only) ok, so the two-build suites ran on two builds (SAB rule 10); **`pnpm e2e` 59 passed** (2.0 min); **`pnpm e2e:media` 115 passed, 1 skipped** (46.6 min); **`pnpm e2e:media:flags` 68 passed, 1 skipped** (30.3 min; `flags-identity`, `route-long`, `long-resume`, `long-to-shorts`, `long-shorts-resume`, `opus-audio`, `stitched`, `cuts-list` among them). No flake, no re-run, no lavapipe crash. Against Entry 133's floor (ws 1,332 / 0 / 5; Vitest 882; e2e 59; media 115 + 1; media-flags 54 + 1) and Entry 171's (1,455; 1,163; 59): none below.
+
+**Push 5** (`6b0e9df..` this commit: P269, P270, spec v1.7, P269a, P270b, P271). Its CI is read after the push (B9-Q3: one re-run for known issue 11; any other red a `P271b`) and recorded in the batch report and the next entry, as Entry 167 recorded push 4b's. PR #23's description updated to what V6.4 holds; **it stays draft** (B9-Q4; the founder marks it ready after the drills).
+
+**Plan §20** ticked as far as it goes: acceptance and Tooscut paragraphs; the frozen list unchanged since `144bee6` (`git diff` of every §2.8 file: none) and green; the runs at or above Entry 133's; CP 1-5 answered and TE-19 decided. Open: the drills; push 5's green-and-merge line; the live checks; the tag.
+
+**Real calls and cost:** none. V6.4 about $0.82 of F-9's $3; ledger 438,428 micro-USD.
+
+**Batch.** B9 (day); pre-answers used: B9-Q1 to Q5 (`b9-kit/batch-answers.md`).
+
+**Counts.** Rust workspace 1,455 / 0 / 5; Vitest 1,163 (78 files); `pnpm e2e` 59; media 115 + 1; media-flags 68 + 1 (above). Changed: `docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`, the plan (§5 row 271, §20), this changelog. Gate ok.
+
+**Open:** the QT drills in plan §19's order, judged on finished shorts (part edges first, from Entry 170's diagnosis: the stray-reply rule and the 8.2% of edges past a neighbour's middle; then endings, hooks, stitches E/H2, titles, …); G → V6.5 QD-7; `opus_audio` live only with `REJECT_AUDIO_CODEC`'s new words (AQ-1); `director` + `cuts` live after the alpha and open item 35 (AQ-2); AQ-10; open items 24 and 27 (Groq's free tier); AQ-9's report is in `sh2clips/reports/` (no product change). **Found, not fixed:** `part_edges.rs`' doc vs its code (Entry 170), unchanged.
+
+## Entry 173 - 2026-11-29 - QT-1 answered: QT1-QT6 added to the plan; push 5's CI
+
+**What happened.** QT-1 ran overnight on 2026-11-29, measurement only and with no code (the founder's instruction). It made 78 finished shorts from 12 long videos through the real product. Report: `~/v6.4-review/qt1/gap-report-v2.md`; review page `qt1/review/round1.html`. The founder watched the shorts and answered (F-16): yes to all seven recommendations, read with the founder's own review. This entry writes that answer into the plan and the prompts. No product source or test changed; no real call.
+
+**The founder's review (F-16, in the founder's words, lightly edited):** the shorts are good enough to post; the hooks, and starting from a sentence, are good ("I would keep watching after 3 seconds"); the endings do not finish the thought ("I would rather watch a 45-second reel than be disappointed by a 30-second one"); the framing is wrong on slides and presentations with the speaker's window at the bottom (no active-speaker detection); music and motion graphics will make the shorts far more watchable.
+
+**Plan (`docs/v6.4/v6.4implementation.md`).**
+- §2.2: **F-16**. Existing tests that may change: only those §19.1 names, each quoted. Any other, or any golden, is a stop.
+- §5: rows QT1-QT6; push 6 in QT5. §5.1: QT-1 ✓, then QT-2 (QT1-QT3), QT-3 (QT4, QT5), N4 (QT6, the round-2 page), and QT-4… for the remaining drills.
+- §19: QT hooks passed on the founder's verdict; QT endings failed on it and go to QT4; QT lengths' pass line is now a median of 40-55 s (*was:* 30-60 s).
+- New **§19.1**, decisions **D-604 to D-611**:
+  - D-604: `split_long` splits near the middle, prefers a comma, and leaves no piece under 8 words.
+  - D-605: Groq's punctuation, investigated first, with a fixed punctuated `prompt`.
+  - D-606: `/plan` gets the heard word times.
+  - D-607: the batch-export stall, fixed before the merge.
+  - D-608: endings lengthened to the finished thought, `FINISH_MAX` 75 s, the aim 40-60 s with prompt `@v2`, `LAST_PART_TAIL` 250 ms.
+  - D-609: T1, kept only if no hook gets worse.
+  - D-610: round 2.
+  - D-611: hand-over.
+- §20: an exit line for QT1-QT6 and push 6.
+- §22: to V6.5's scope:
+  - **framing screen sources**: a split for slides with a speaker window (the founder's case), fit for faceless screens, and the blur-first question;
+  - **speaker turns** from `speaker.rs`, as an optional request field.
+
+  Music (V6.7) and motion graphics (V6.6b) are noted as the founder's priority, with two questions for the founder before V6.5's plan: does V6.7 move ahead of V6.6, and does "own music only" still stand?
+
+**Prompts (`docs/v6.4/coding-promptsv6.4.md`).** Prompt blocks QT1 to QT6 under "Quality drills", each with Read first, Do, Stop and ask, and Acceptance taken from §19.1's pass lines.
+
+**Push 5's CI** (run 46181003962, `6b0e9df..0a9d46e`): **green** (ci 29 m, e2e-media 24 m), as Entry 172 expected.
+
+**Spend.** QT-1: $0.59 of the $0.80 the founder allowed (server ledger 438,428 → 816,819 micro-USD, plus direct experiment calls $0.21). V6.4 ≈ $1.41 of F-9's $3. QT2, QT4 and QT6 together are estimated at about $1.00.
+
+**Open.** Two parts of QT-1's page stay unanswered, the 14 joins by ear and the 11 blind pairs; both are asked again on QT6's round-2 page. Next: `Run QT-2`.
+
+---
+
+## Entry 174 - 2026-11-30 - Spec v1.8: time anchors in the op log (V6.8, V6.9)
+
+**What happened.** The founder asked whether, after V6.11, a full "Edit videos" page (an AI editor in Cardboard's lane, with Tooscut-level manual control) would be small. Reading BP §8A.5–8A.11: V6.11 brings the AI half and most of the render and effects half. It does not bring a free, time-anchored timeline, because the plan layer points only at words (TS §40, §49; `tooscut-study.md`'s "Ours differs at the root"). The renderer already works in time (`ValidItem.span`). The op log (`EditState.plan_ops`) is a new stored format in V6.8, so letting it also anchor on time now avoids a migration later. **The founder's decision of 2026-11-30, verbatim:** "add it".
+- **TS §49.5 (new), "Anchors on time":** `Anchor { Words(WordRange), Source(SourceSpan) }` in `offcut-types/src/anchor.rs`, on the source's clock (§44.1), so it survives part moves and cuts. Only `Person` and `QualityFix` ops may write `Source`. Chat ops and model plans stay on words (`TimeFromModel`), so §49's rule that no operation the model writes contains a timestamp stands. `ItemSpec.time_ok` is on for `Broll` and `PunchIn` only; number, list, quote and label kinds stay on spoken words (INV-21). `event_id_at` hashes with a `0xFF` tag byte, so §17.1's stored word ids are unchanged. V-3/V-6/V-7 read a `Source` item's span. `MIN_TIME_ANCHOR = 300 ms` (assumption). There is no interface at launch.
+- **TS §49 model line, §49.1:** `PlaceAsset { at: Anchor }` (was `words: WordRange`), `AddItem { item, at: Option<Anchor> }`. **§48.5 and §48.6:** pointers to §49.5. **§49.4 acceptance:** the chat refusal and the words-only schema.
+- **BP §8A.8:** a build line and an exit box. **BP §8A.9:** a build note and an exit box.
+
+**Not changed:** V6.4's plan and prompts; `PlanItem`'s stored format; PS §8 principle 3 (no timeline at launch); PS; no code, test or protected proof.
+
+**Counts.** Docs only: Rust workspace 1,455 / 0 / 5, Vitest 1,163 (78 files), `pnpm e2e` 59 (Entry 165's); gate below.
+
+---
+
+## Entry 175 - 2026-12-02 - QT1: sentences split near the middle (D-604)
+
+**Batch:** QT-2 (day). Pre-answers used (`~/v6.4-review/qt2-kit/batch-answers.md`): Q1 "New ones only" (sentences are stored); Q2 D-605 "Ship if all 3 hold"; Q5 scratch script for Groq; Q8 (asked during the day) "Pass on fragments, keep replies".
+
+**What changed.** `split_long` (`offcut-text/src/sentences.rs`) now uses `split_point` (D-604). Neither piece is shorter than `SPLIT_MIN_WORDS = 8`. Among the allowed splits it takes the longest gap if that gap is at least `SPLIT_GAP = 250 ms`; otherwise after the word ending in `,` `;` or `:` nearest the middle; otherwise the middle. Ties go nearest the middle, then to the earlier split. Where a sentence ends (`.` `?` `!`, 700 ms) does not change. TS §17.2 carries the rule with a *Was* note.
+
+**Stop met at Do 1, answered.** Sentences are **stored** with the transcript (`normalize_transcript` runs at transcription; the `masterTranscripts` and `transcripts` stores hold them). The founder: new transcripts only. The stored format is unchanged, and saved transcripts keep their sentences. Plan D-604 gains an "As read (QT1)" note.
+
+**Measured** (the 12 videos' stored words through the product's `segment_sentences`, one-word sentences before → after): hk-0v1 1,466 → 0; hk-JV 541 → 65; hk-Qcuo 1,018 → 3; tar-3ZA5 102 → 1; tar-CPDU 140 → 2; tar-auBi 189 → 1; us-CZ5W 251 → 1; us-EF3 320 → 1; us-cc5C 201 → 1; us-f1N 46 → 9; us-gvgZ 42 → 5; us-v-U35 251 → 43.
+- **One-word pieces made by the split: 0 on all 12.** Every one left is a real sentence Groq ended with a full stop: "Yeah." 40, "Okay." 23, "Yes." 9, "Right." 7, and so on.
+- On the line's literal reading, 4 videos stay over 1%: hk-JV 12.3%, us-v-U35 10.3%, us-f1N 2.8%, us-gvgZ 2.0%. The founder chose to pass on fragments and keep the replies (Q8): a reply standing alone lets the Director avoid opening a short on it (P269a's stray "Yeah").
+- **Equality:** the product's sentences equal QT-1's `resegment.py` (updated to D-604, `qt2-kit/seg_d604.py`) on **all 12** videos (the line asked for 4).
+
+**Existing tests changed (F-16, `split_long`'s own only):**
+- `sentences.rs` inline `a_sentence_over_40_words_is_split_at_its_longest_gap`, the equal-gaps case. Before: `expected = vec![1; 50]` then `40`. After: `[22, 23, 22, 23]`.
+- `tests/sentences.rs` `forty_one_words_with_equal_gaps_split_after_the_first`, `[(0, 1), (1, 41)]`. After: `forty_one_words_with_equal_gaps_split_at_the_middle`, `[(0, 20), (20, 41)]`.
+- No golden moved.
+
+**New tests:** `touching_words_split_near_the_middle_never_into_single_words`, `a_comma_near_the_middle_is_where_a_long_sentence_splits` (250 ms beats a comma; 249 ms does not), `no_piece_of_a_split_is_shorter_than_8_words`.
+
+**D-605** (Groq's punctuation with a fixed `prompt`) is being measured on the free tier (5 passes, paced) and closes as **QT1b**.
+
+**Real calls:** none for D-604 ($0).
+
+**Counts:** Rust workspace 1,458 / 0 / 5 (+3); Vitest and `pnpm e2e` untouched (1,163; 59); batch-end runs in QT3's entry.
+- Flake, recorded: `no_media_routes::every_post_route_refuses_a_body_over_the_limit` failed once on a connection reset while sending an over-limit body. It passed on the re-run (3/3) and is not this change (Q6).
+
+**Found, not fixed:** "Dr." ends a sentence (us-f1N; an abbreviation read as a full stop). Rare; left for the transcript rules.
+
+---
+
+## Entry 176 - 2026-12-02 - QT2: a small pause cut no longer blocks a real one (D-606, as read)
+
+**Batch:** QT-2 (day). Pre-answers used: Q3 "Diagnose and fix the real cause"; Q4 $0.50 cap; Q9 (asked during the day) "Commit fix, close on real cause".
+
+**The premise did not hold.** D-606 said a short's `/plan` request carried the recogniser's times. It does not: with the cuts path on, `processPrepared` (`pipeline-steps.ts` step 11a') sends the heard times.
+- QT-1's captured requests open 12-17% of word gaps against 2.5-4% in the recogniser's.
+- On tar-CPDU, the requests match the audio itself: 0-2 quiet stretches of 250 ms or more per short, measured on the 16 kHz source with `quiet_db`'s rule.
+- So `heard_words` works; that video has almost no pauses.
+
+**The measured cause.** V-7 run natively on QT-1's recorded plans (an out-of-tree test). Step 5 (`gap_density`) read the cuts in order:
+- A `Gap` that removed 30 ms (a 430 ms pause kept at 400) became "previous" and dropped the real 190 ms cut 1.5 s later as `TooClose`.
+- The time map then refused the 30 ms one as `TooShort` (under `CUT_XFADE`, 60 ms).
+- us-f1N's first short exported with every pause kept.
+
+**What changed** (`offcut-plan/src/validate_cuts.rs`, `gap_density`):
+- A `Gap` that removes less than `CUT_XFADE` is read after the others. It is never "previous", and it is kept only at least `min_join_gap` from every `Gap` kept before it.
+- With no such small `Gap`, the step is exactly as before: same keeps, same drops, same order.
+- TS §40 (V-7's "As built") carries it with a *Was* note.
+- `producer_cuts` (rules) shares the step; rules cuts remove 600 ms or more, so they are unaffected.
+
+**New test:** `step_5_a_gap_under_the_crossfade_never_blocks_a_real_pause` (`tests/validate_cuts.rs`, not frozen), from us-f1N's case.
+
+**Existing tests changed:** none. A first try that dropped small gaps at step 2 moved frozen `timemap_build.rs::no_allowed_point_is_no_quiet_join`; it was withdrawn and the fix moved to step 5.
+
+**Measured** (12 videos, QT-1's driver, `/transcribe` answered from the stored masters, real `/shorts` and `/plan`; `~/v6.4-review/qt2/runs/qt2`, 80 shorts):
+
+| | QT-1 (before) | QT2 (after) |
+|---|---|---|
+| One-segment time map with ≥ 3 gap cuts | 13 of 78 | **9 of 80** |
+| us-f1N's shorts with no cut applied | 1 | 0 |
+| Median share removed | 1.7% | 1.6% |
+
+- All 9 come from sources whose audio barely pauses: tar-CPDU 4, tar-3ZA5 2, tar-auBi 1, us-CZ5W 1, us-EF3 1, each with 0-2 heard gaps of 250 ms or more (the others' median: 4).
+- On those, the model plans `keep: 200` at gaps of 0-240 ms, which remove nothing (`CutKeep`).
+- The founder closed QT2 on its real cause (Q9). The pass line's second part (the 17's median share) has no population left to read.
+- Getting the 9 to 0 needs the `/plan` prompt to change, and its snapshots are frozen; not in V6.4.
+
+**Real calls:** 12 `/shorts` + 80 `/plan` on the local server, December ledger 0 → 295,197 micro-USD (**$0.295**; cap $0.50). V6.4 ≈ $1.71 of F-9's $3.
+
+**Counts:** Rust `offcut-plan` all green (+1 test); workspace at the batch end (QT3's entry).
+
+**Found, not fixed:** the model plans `Gap` cuts whose keep is at or over the pause (most `CutKeep` drops). Harmless, but noise in the plan; a prompt line for V6.5.
+
+---
+
+## Entry 177 - 2026-12-02 - QT1b: Groq's punctuation prompt measured, not shipped (D-605)
+
+**Batch:** QT-2 (day). Pre-answers used: Q2 "Ship if all 3 hold"; Q5 "Scratch script, the server's exact request".
+
+**How it was measured.** An out-of-tree script (`~/v6.4-review/qt2-kit/groq_d605.py`) sent `groq.rs`' exact request: `whisper-large-v3-turbo`, `verbose_json`, word timestamps, `language=en`, `temperature=0`, `audio.ogg`. It used the page's windows (90 s with 10 s overlap; Ogg Opus at 32 kbit/s, 16 kHz mono). Each window was sent once as today's request and once with `prompt` = "Hi, welcome back. In this video, we talk about what works, why it matters, and how to use it." The key was read from the environment and never printed.
+- Five passes, paced over about 1.5 h: hk-0v1 ×2, hk-Qcuo ×2, us-f1N ×1 with the prompt.
+- 99 windows, about 2.5 h of audio (the overlap included). 7 "busy" answers of a few seconds each, continued (AQ-3).
+- Cost $0 (free tier).
+
+**Measured** (sentence ends per 100 words from the segments' text; drift = aligned word differences against the stored transcript inside each window, 5 s off each edge):
+
+| Video | Stored | Today's request | With the prompt |
+|---|---|---|---|
+| hk-0v1 | 1.92 | 1.65 (drift 6.4%) | **5.01** (drift 10.3%) |
+| hk-Qcuo | 3.96 | 4.29 (5.1%) | 4.53 (11.3%; 5% fewer words) |
+| us-f1N | 5.83 | — | 5.40 (**2.3%**) |
+
+Language: English in every window.
+
+**The three conditions:**
+1. Ends at least half of us-f1N's rate (2.9): met.
+2. us-f1N's words within 1% of its stored transcript: **2.3%, not met**.
+3. Language unchanged: met.
+
+**Decision (Q2's rule): not shipped.** The server's Groq request and its field test are unchanged. TS is unchanged. D-604 stands alone. Plan D-605 carries the result.
+
+**A caution for later:** even today's request differs 5-6% from the stored hk transcripts (run-to-run variation plus the page's window merge and silent-word drop), so 1% is tight against that noise. The prompt's doubling of the hk drift says it changes the words as well as the punctuation (Whisper copies the prompt's clean style). Worth a proper A/B with a no-prompt us-f1N pass in V6.5 if punctuation matters again.
+
+**Counts:** no code; Rust, Vitest and e2e as Entry 176.
+
+---
+
+## Entry 178 - 2026-12-02 - QT3: the batch export stall was a GPU device per short (D-607)
+
+**Batch:** QT-2 (day). Pre-answers used: Q6 routine; Q7 scope (the founder answered the out-of-scope fix during the day, Q10: "quality tuning is about the resulting video; as long as users get their videos we are fine; don't overcomplicate; do what you deem fit, quickly"); Q11 "Real-browser runs + session test".
+
+**Reproduced** with QT-1's driver extended by a mode that runs N batches of all 8 kept shorts into the stub folder in one page (`~/v6.4-review/qt2-kit/zz-qt1.spec.ts`, `QT_BATCH_ALL`). us-f1N, the recorded answers replayed, $0.
+- Before: **4 of 5 batches stalled** (at shorts 3, 6, 8 and 5).
+- The fifth ended "4 exported, 4 failed" in 70 s.
+
+**Found** (temporary breadcrumbs at every await, from `runBatch` into the worker; all removed):
+- Neither of `runBatch`'s awaits is the cause. Inside `startExport`, `renderAndDeliver` sent `exportClip`, and the worker's `writeExport` never came back from its first `attach_canvas`. A successful attach takes 25-60 ms.
+- A batch opens each short in a new render session, and on the list page no preview canvas is attached. So each export's attach builds a `Renderer`: a new adapter and a new GPU device.
+- `closeSession` frees the session, but wgpu's web backend leaves a dropped device to the garbage collector. After 2 to 7 shorts in one page, the next `requestDevice` never answered.
+- The fast failures after a reload are `E_STORAGE_IO` / `NoModificationAllowedError` at `detect_scene`: files the hung worker still held.
+- QT-1's "the editor's Export works" was measured with a page reload between shorts, so one device per page.
+
+**What changed.**
+- `offcut-render/src/gpu.rs`: `impl Drop for Gpu`, browser build only, calls `device.destroy()` when the session that made the device is freed. The lost-device flag is the `Gpu`'s own, so nothing reads it after the drop. A native (headless) `Gpu` is dropped as before.
+- No frozen file, stored format or worker protocol changed. No timeout was added.
+
+**Proof** (a fake cannot reproduce a browser GPU leak; the founder's Q11):
+- Real runs on the fixed build: 11 batches of 8 (exp1 3, final 5, diagnostic 3), **0 stalls**. The final 5: 8, 8, 8, 7 + 1 failed, 8 exported. The after-reload export works every time (15 s). The editor's own Export of card 3: 15 s, saved.
+- New Vitest `shorts opened one after another never hold two sessions at once (the batch export)` (`open-short.test.ts`).
+
+**Pass line:** no stall in 5 of 5. 39 of 40 shorts exported in the final 5 (one short failed once, in 6 s, without a recorded cause). The 3 diagnostic batches after it with failure breadcrumbs exported 24 of 24. The batch's summary offers "Try again" for a failed short. Recorded under the founder's Q10.
+
+**Counts (the batch-end runs, also for Entries 175-177):**
+- Rust workspace 1,459 / 0 / 5 (Entry 175's 1,458 + QT2's test).
+- Vitest 1,164 (78 files, +1).
+- `pnpm e2e` 59.
+- Media on the keyed build: `export-creator` + `export-free` 32 passed.
+- Media-flags: `long-to-shorts` + `long-shorts-resume` 8 passed.
+- QT-2 spend: $0.295 (QT2); V6.4 ≈ $1.71 of F-9's $3.
+
+**Found, not fixed:** the one fast failure (1 of 88 shorts after the fix). Its cause was not captured: no console error and no breadcrumb on that path in that run.
+
+---
+
+## Entry 179 - 2026-12-02 - QT4: endings that finish the thought; about 45 s; the last part's tail (D-608)
+
+**Batch:** QT-3 (day). Pre-answers used: Q1 cap $0.40, raised during the batch to $0.50 (Q9); Q2 "Real run, all 12"; Q3 "(b) only if it moves the median"; Q4 "2 fresh judges + your ear"; Q5 "Record it, keep limits"; Q6 "Proceed without speaker identity"; Q10 "Ship the best aim, record it".
+
+**What changed** (`offcut-plan`, `offcut-types`):
+- (a) `shorts.rs`: `finish_thoughts` / `finished`. A kept short whose last sentence leaves its thought open (no `.` or `!` at its end, a last word of and/but/so/because/or, or a question the next sentence answers) has its last part (play order) lengthened by the fewest whole sentences that end one, within `FINISH_MAX` = 75 s, S-2 to S-8 and the assembly, adding no time shared with another kept short. Otherwise it stays as drafted.
+- **As read:** run after S-6, S-9 and S-10 against every other kept short, not just the earlier ones. The first build checked only the shorts kept before it, and `shorts_rules.rs::long_12min_gives_at_most_five_distinct_passages` caught a later short dropped `SharedTooMuch`. D-608 says lengthen, not drop, so the pass moved; the test is unchanged.
+- (b) `shorts_prompt.rs`: `AIM_SECONDS` (45, 60) and rule 2 "…and end where the speaker finishes the thought; … A short under 30 seconds rarely holds a whole thought: take in the setup before the point and the payoff after it." `SHORTS_PROMPT_VERSION` 2.
+- (c) `part_edges.rs`: `last_part_span` / `tail_end`. The last part ends `LAST_PART_TAIL` = 250 ms (`offcut-types`) after its last heard word, at least `CLEAR` before the next word's sound, never earlier than `part_span`'s end; other parts keep `PART_TAIL`. `shorts_rules.rs`' exact spans use it (every rules short is one part), so the producer's S-6 is validation's: 50 ms more tail had tipped a run packed at the 20% line.
+- TS §45.4 rule 2 and a §45.5 paragraph; plan D-608 "Measured".
+
+**Snapshots** (F-16 covers `shorts_prompt_snapshot.rs`): new `shorts_system_prompt@v2`, `shorts_output_schema@v2`, `shorts_user_message@v2`. Before (rule 2, @v1): "Prefer whole thoughts over a fixed length. Aim for 30 to 60 seconds; never under 15 or over 90 seconds in all." After (@v2): the text above. Schema and user message are byte-identical to @v1 under the new name. The @v1 files stay.
+
+**Existing tests changed:** none. **New tests** (`tests/shorts.rs`): connective ending, no stop, question with its answer, rhetorical question kept, `FINISH_MAX` reached, collision with a kept short, only the last part in play order, the 250 ms tail, the tail clear of the next word.
+
+**Measured, iteration 1** (12 videos, QT-1's driver, real `/shorts` with the first @v2 wording, "Aim for 40 to 60 seconds, and end where the speaker finishes the thought", and real `/plan`; `~/v6.4-review/qt2/runs/qt4`, 84 shorts; `qt3-kit/qt4_table.py`):
+
+| | QT-1 | QT-2 | QT4 it. 1 |
+|---|---|---|---|
+| Median length | 32.2 s | 31.2 s | **35.6 s** |
+| Under 15 / over 90 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Endings left open | 11/78 | 13/80 | 8/84 (10 lengthened) |
+| Director drafts' median | 29.7 s | 27.7 s | 32.2 s |
+
+- (b) moved the drafts (27.7 → 32.2 s): it stays.
+- **Blind pairs** (QT-2's answers replayed, so each pair differs only by (a)+(c); `qt3/packs/qt4-pairs`, 2 fresh judges, sides hidden): us-f1N's "washout" short, which now ends on the guest's "Yeah, it should be okay.", won 2/2. tar-CPDU's "hero" short **lost 2/2**: it ran past the speaker's "You still think he's portrayed as a hero?" (the payoff) into a new topic.
+
+**Iteration 2** (D-608's levers: the list and the aim):
+- A trailing question extends only into its answer: the next sentence opens on yes/yeah/yep/no/nope/right/exactly/sure/absolutely/definitely/correct/okay/ok or "That's right/correct/true". On every question ending in QT-1, QT-2 and the variant's drafts (5), that keeps the hero short and the two unanswered interviewer questions as drafted, and lengthens "Is that right?" → "That's right." and the washout short.
+- Aim 45-60 with the under-30 line: the Director on QT4's own 12 requests (direct calls, the server's request, `qt3-kit/ds_shorts3.py`): drafts' median **38.1 s** (32.2), under 30 s 28/100 (42/96). With QT4's measured +3.4 s from finishing and tails, the predicted median is about 41.5 s, inside 40-55; QT6 tonight measures the product.
+
+**(c), measured at the source** (the last part's end minus the last loud 10 ms window, `heard.rs`' `quiet_db` rule): the full 250 ms on **20 of 84** shorts (QT-2: 3 of 80); P50 0.055 s (0.05); under 0.18 s 57/84 (72/80). The rest end where the next word follows within 280 ms, 33 with no pause at all, so the tail pass line (P50 ≥ 0.24 s) is **not met**: the quiet is not there to keep. The lab's Whisper reading (QT-1's instrument, about 3 min a short) runs on a 12-short sample; its numbers are in Entry 180.
+
+**Real calls:** 12 `/shorts` + 84 `/plan` (server ledger 295,197 → 624,750 µ$) + the replay's changed `/plan`s (→ 639,150) = $0.344; 12 direct Director calls $0.062. QT4 $0.406; V6.4 ≈ $2.12 of F-9's $3.
+
+**Counts:** `offcut-plan` 190 passed (+9); `offcut-types`, `offcut-wasm-render` and the server's `shorts_route` green. Workspace at the batch end (QT5's entry).
+
+**Open:** the founder's ear on the new tails (before push 6); QT6's round-2 page asks "does the last sentence finish the thought?" again.
+
+**Found, not fixed:** a held tail (the last frame and a short fade after the last word) in the render would give every short its tail; that's V6.5's render work. 8 endings stay open because no finish fits inside 75 s or another short's time.
+
+---
+
+## Entry 180 - 2026-12-02 - QT5: a leading connective trimmed at the hook (D-609); push 6
+
+**Batch:** QT-3 (day). Pre-answers used: Q4 "2 fresh judges + your ear"; Q7 "ear checks in this batch, before push 6"; Q8 routine (QT5 replays QT4's calls); Q11 (the founder's ear, before push 6: all clean).
+
+**What changed** (`offcut-plan`):
+- `part_edges.rs`: `start_after_first_word`. It finds where a first part starts once its first word is left out: in the quiet between that word and the next, at most `PART_LEAD` before the next word and `CLEAR` clear of both (`quietest`, ties to the earliest). Only where the edge is clean: the two words' heard sounds lie at least `2 × CLEAR` apart (D-571's tight gap is not one), and the start falls after the word's middle and at or before the next word's middle by the recogniser's times (`rebase_transcript` keeps a word by its middle, so the short's transcript and captions start at the next word).
+- `shorts.rs`: `LEADING_CONNECTIVES` = and, but, so, because, also (beside the validator); `trim_connective` in `build`, on the first part in play order only. The part's `SentenceRange` is unchanged (S-3). S-7's first-words title skips a trimmed word.
+- TS §45.5 paragraph; plan D-609 "Measured".
+- **Existing tests changed:** none. **New tests** (`tests/shorts.rs`): a leading And with a clean edge (start, captions and title at the next word; But/So,/because/Also too), a connective touching the next word (0 and 40 ms: kept), a word outside the list and a later part (kept).
+
+**Measured** (QT4's 84 shorts replayed through the T1 build, the same Director answers; `~/v6.4-review/qt2/runs/qt5`; the trimmed shorts' `/plan` real):
+- 16 shorts open on a listed word (QT-1's list had 17). **3 are trimmed:** us-EF3 "~~But~~ that doesn't mean…" (+300 ms), us-f1N "~~So~~ I liken that…" (+930 ms), us-f1N "~~And~~ then when we go into REM…" (+560 ms). No other short's start moved.
+- The other 13 have no clean edge, measured at the source (`qt3-kit/opener_gaps.py`, `quiet_db`'s rule): 7 have under 60 ms of quiet anywhere around the two words. The other 6 have 60-280 ms of quiet near them, but not between the two words' heard sounds: on hk-JV "So | Claude" (280 ms) a native check with the source's profile put it *before* "So", because Groq starts the word early. The same check on us-f1N "So | I" gave the trim the product made. The other 5 were not checked one by one.
+- **Blind pairs** (`qt3/packs/qt5-pairs`, 2 fresh judges, sides hidden): T1 won **6 of 6** "would you post?" verdicts (the baseline none); both judges named the cleaner first line and reaching the hook sooner. D-609's line: kept. A confound: a trimmed short's `/plan` is a new call, so pair 2's hook title is worded differently.
+- **The founder's ear** (`qt3/ear/`): all 3 new starts clean; QT4's two 250 ms endings (hk-0v1 "people who are good", "leetcode is dying") clean too.
+- The trim never needed the word-cut path (D-609's stop line).
+
+**QT4's tail, the lab's own instrument** (Whisper word ends, as QT-1 measured; 14 QT4 shorts, one or two per video): P50 **0.228 s** (QT-1 0.220 s on 78), under 0.18 s 4 of 14 (about 8.6 per 30; QT-1 about 12.3). Better, and still short of D-608's line (P50 ≥ 0.24 s, at most 3 of 30), as Entry 179 found at the source.
+
+**Real calls:** the trimmed shorts' `/plan` (ledger 639,150 → 650,278 µ$): $0.011. QT-3 total: $0.355 server + $0.062 direct = **$0.417** of the founder's $0.50; V6.4 ≈ $2.13 of F-9's $3. December's ledger reads 650,278.
+
+**Batch-end runs** (also for Entry 179):
+- Rust workspace **1,471 / 0 / 5** (QT-2: 1,459; +9 QT4, +3 QT5). The first attempt stopped at link time: **the C: drive was full** (79 MB free). `target/debug/incremental` (31.9 GB, the compiler's incremental cache) was deleted, and the batch-end builds ran with `CARGO_INCREMENTAL=0`; 27 GB free after.
+- Vitest 1,164 (78 files; no web change).
+- `pnpm e2e` 59.
+- Media on the keyed build: `export-creator` + `export-free` 32 passed.
+- Media-flags: `long-to-shorts` + `long-shorts-resume` 8 passed.
+- Gate ok.
+
+**Push 6:** `git push origin v6.4-build` after this commit (0a9d46e..HEAD: QT1, QT2, QT1b, QT3, QT4, QT5). Its CI is recorded in the next entry.
+
+**Found, not fixed:**
+- The driver's `download.saveAs` was cancelled on us-f1N's last card (7 of 8 saved; the trimmed cards 2 and 4 were saved). A driver matter, not the product's.
+- `collect.py` writes a render's text from the master's sentences, not the short's own transcript, so it still shows a trimmed word. A kit matter; the pack used the short's heard words.
+- The disk: `target/` holds 40 GB of `debug/deps` too. Worth a periodic `cargo clean` outside batches.
+
+---
+
+## Entry 181 - 2026-12-02 - QT5b: push 6's CI, and curve25519-dalek 5.1.0 (RUSTSEC-2026-0620)
+
+**Batch:** QT-3 (day). Pre-answer used: Q12 (asked when push 6's CI failed) "Update to 5.1.0".
+
+**Push 6** (`0a9d46e..3668a63`, CI run 46821556422): **failed at `cargo deny`** (advisories), after 9 min. The later steps never ran.
+- `changes` passed; `e2e-media`, `deploy-api` and `deploy-web` were skipped.
+- The cause is RUSTSEC-2026-0620, "Scalar Multiplication Arithmetic Bug in AVX-512 Backend", against `curve25519-dalek` 5.0.0. It came in through `ed25519-dalek` 3.0.0, which `offcut-entitlement` (server and WASM) uses to sign and check entitlements.
+- The advisory was published after push 5. No commit since touched a dependency.
+- Offcut is not exposed in practice: the bug needs the AVX-512 backend (a nightly feature, a `--cfg`, or `target-cpu=native`), and our builds are stable with no such flag. `cargo deny` fails on the advisory all the same.
+
+**What changed:** `Cargo.lock` only: `cargo update -p curve25519-dalek` moves it from 5.0.0 to 5.1.0, the advisory's fix. Nothing else in the lock moved, no crate was added and `Cargo.toml` is unchanged. Not a new dependency (TS §41 / SAB 6); the founder chose it over an ignore line in `deny.toml`.
+
+**Tests:**
+- `offcut-entitlement` + `offcut-api` + `offcut-wasm-render`: 411 passed, 0 failed (the entitlement signature tests included).
+- `cargo check -p offcut-wasm-render --target wasm32-unknown-unknown`: ok.
+- `cargo deny check advisories`: ok.
+- Gate ok.
+- The rest of the batch-end runs are Entry 180's: this change touches no other code.
+
+**Push 6b:** pushed with this commit. Its CI is recorded in the next entry.
+
+---
+
+## Entry 182 - 2026-12-02 - QT6: round 2, the 12 videos again, measured (D-610); answer pending
+
+**Batch:** N4 (overnight). Pre-answers used (`~/v6.4-review/n4-kit/batch-answers.md`): Q1 "$0.40" (stop line 1,050,278 µ$); Q2 "Retry once, then skip" (not needed: 12 of 12 ran first time); Q3 "12 pairs, you + 2 AI judges"; Q4 "clear target/debug/deps if C: < 5 GB" (not needed).
+
+**Push 6 / 6b CI (QT-3's pushes, recorded here):** run 46821556422 red at `cargo deny` (RUSTSEC-2026-0620) → QT5b. Run 46834491988: attempt 1 red on known issue 11 (`golden_frames` SIGSEGV, every golden ok before the crash); attempt 2 (D-522's one re-run) **green** (ci, changes, e2e-media).
+
+**What ran** (no code change): the 12 videos through the real product with QT1-QT5 in, QT-1's driver (`qt2-kit/run.sh`, stored transcripts: D-605 did not ship, so no Groq), real `/shorts` (@v2) and `/plan`. **91 shorts, every one exported** (`~/v6.4-review/qt2/runs/qt6`, `renders/qt6`). Measured with QT-1's tools plus `n4-kit/{oneword,t1_trims,openers}.py`.
+
+| | QT-1 | QT-2 | QT4 | Round 2 | Line |
+|---|---|---|---|---|---|
+| Median length | 32.2 s | 31.2 s | 35.6 s | **37.0 s** | 40-55: **not met** (predicted ~41.5) |
+| Under 15 / over 90 | 0/0 | 0/0 | 0/0 | 0/0 (15.1-71.3) | met |
+| Director drafts' median | 29.7 | 27.7 | 32.2 | 35.7 s | (direct test 38.1) |
+| Open endings (text rule) / lengthened | 11/78 | 13/80 | 8/84, 10 | 10/91, 8 | founder's yes/no |
+| Source tail: full 250 ms / P50 | - | 3/80, 0.05 | 20/84, 0.055 | 28/91, 0.13 s | P50 ≥ 0.24: **not met** |
+| Lab tail (14 sample): P50 / under 0.18 | 0.220, 32/78 | - | 0.228, 4/14 | 0.253, 5/14 | P50 met; count **not met** |
+| One-word sentences | 4,567 | 132 | 133 | 133 (3.7%) | split pieces 0: met |
+| One-segment maps (≥ 3 gap cuts) | 13/78 | 9/80 | 9/84 | 12/91 | fact (QT2's cause) |
+| Connective openers / T1 trimmed | 17 | - | 16 / 3 (replay) | 24 / 2 | no short worse |
+| Edges with a neighbour's middle inside | 8.2% | - | 3.0% | 3.3% (14/424) | 0 clipped: ear |
+| Joins flagged (sound through) | 33/105 | - | 36/98 | 35/121 | 0 clipped: ear |
+
+- **Length:** the Director drafted longer (35.7 s), but in the product drafts moved less than QT-3's direct test (38.1 s) and fewer shorts were lengthened (8). Short videos (hk-Qcuo 21.3 s, us-EF3 25.2 s medians) pull it down.
+- **T1** is measured by start time, since T1 keeps the `SentenceRange` (S-3) and the render's text keeps the word. The threshold (start > the word's recogniser start + 200 ms) is calibrated on QT4 (no T1: 0 of 16) and QT5 (3 of 16, its known 3). Both round-2 trims are QT5's moments again (us-EF3 "But that doesn't mean", us-f1N "And then when we go into REM").
+- **Found, not fixed (scratch tools):** `join_check.py` reads words by `master.json`'s sentence indexes, which are stale since D-604. The page takes each join's words from the render's own part texts.
+
+**Blind pairs** (`qt2/packs/qt6-pairs`, `n4-kit/make_pack6.py`: per video, QT-1's baseline short against round 2's with the most shared source time, sides hidden, 2 fresh judges):
+- Judge 1: round 2 won 5, baseline 5, tie 2. It saw some of the frames and judged most pairs from the text.
+- Judge 2: round 2 won 6, baseline 6.
+- Both judges picked the baseline in 5 pairs (1, 3, 4, 6, 10). The reasons given: a shorter, tighter version; a punchier last line. Both picked round 2 in 5 pairs (2, 5, 7, 9, 11). The reasons given: it finishes the argument, a better hook title, a cleaner opener.
+- The founder's verdict decides.
+
+**The round-2 page:** `~/v6.4-review/qt2/review/round2.html`. Facts first; then 20 endings (8 lengthened, 2 ending on a question, a spread), 38 edges by ear (2 of QT-1's joins that round 2 makes again, 34 flagged joins, 2 T1 starts) and 12 blind pairs. That is 70 questions, each with its reading hidden until answered. All 251 links resolve.
+
+**Real calls:** ledger 650,278 → 992,439 µ$ = **$0.342** of N4's $0.40. V6.4 ≈ $2.47 of F-9's $3.
+
+**Counts:** no code changed (docs only), so no suite ran. Previous counts stand (Entry 180: Rust 1,471/0/5, Vitest 1,164, e2e 59, media 32, media-flags 8). Gate ok.
+
+**Open:** the round-2 answer comes first in the next day batch (`QT6a…` if it changes anything). Then §19's remaining drills in their order.
+
+---
+
+## Entry 183 - 2026-12-02 - QT6 answer: round 2 passed on the founder's verdict; the flair experiment (for V6.6b)
+
+**Batch:** QT-4 (day). Pre-answers used (`~/v6.4-review/qt4-kit/batch-answers.md`): A1 (the round-2 verdict), A2 (flair as scratch only, ships in V6.6b); Q1 "Yes, as written" (3 commits, no push); Q2 "$0.10"; Q3 "About 2×, gaps halved"; Q4 "Regenerate at 256 px"; Q5 "8, seeded, emoji/zoom ones"; Q6 "Yes, 2 judges"; Q8 "One page for all three". After the page: R1 "Yes, 3 is enough".
+
+**The round-2 answer (D-610).** It is the founder's overall verdict, recorded the way F-16 was: "real increase in quality; most of the shorts are genuinely postable; the cuts and joins have a good yes-to-no ratio in smoothness." **Round 2 passes on it; no `QT6a`.** QT lengths stays **not met** (median 37.0 s against 40-55); QT tails stays as Entry 182 measured it. The 70-question round-2 page was not filled, and the verdict replaces it. Plan §19.1 D-610 reads "Answered (2026-12-02)"; §5's QT6 row is ticked for the answer.
+
+**The flair experiment** (scratch only: no V6.4 product code). The founder's ask: shorts with more moving parts were slightly more engaging; "users are not paying us for simply clipping viral moments, they are paying us for giving finished engaging short videos"; "a bit more flair", not ugly.
+- **How it was built:** a detached git worktree outside the repo at `f062af1`, removed at the end; the main tree was never edited. The scratch diff is kept outside the repo (`qt4-kit/flair-wt-code.patch`).
+- **Today:** round 2's render: 1.6 × cap height, 160 px images, shown only while the caption chunk is.
+- **L1:** TS §47.3's "big emoji that stay" (spec v1.7) on today's plan, replayed for free:
+  - emoji images re-derived at 256 px from the same pinned Fluent set (`gen-image-bundle.mjs --size 256`), drawn at 4.5 × cap height;
+  - held to the end of the emoji's sentence (1.5-4 s) with a 150 ms exit;
+  - at the safe area's right edge, since there are no face tracks before V6.5. The first try sat above the captions, on the mouth, so it was moved.
+- **L2:** L1 plus a `/plan` asking for about 2× the zooms and emoji. In the scratch catalog, PunchIn's gap went 1.5 → 0.75 s, Emoji's 2.5 → 1.25 s, and V-7/V-9's density window 2.5 → 1.25 s.
+- **Material:** 8 shorts from 8 face videos, seeded (`qt4-kit/pick_flair.py`).
+- **Counts:** emoji / zooms over the 8 shorts: today and L1 14 / 38; L2 33 / 89. L1's big emoji was on screen 0.2-9.4 s per short (frame diff against today). In one short (tar-auBiZ 02) it sat on an eye or the mouth for 6.0 s, because the speaker is off-centre (lab face detector).
+- **The founder** (`qt4/review/qt4.html`) judged 3 of 8 and said that was enough (R1). **Today's version won all 3.** The founder's notes:
+  - the emoji "are on the screen even after the thoughts which they are conveying have passed";
+  - they "feel stretched";
+  - they "appear at one position";
+  - on F1, L2 "was close", L1 "a bit too much".
+- **Two blind AI judges** (contact sheets only, sides hidden) picked L1 in 5 of 8 each, today on the off-centre short, L2 on one; they split on the last. Both flagged L2 for clutter and off-tone emoji (star-eyes on "miserable", a red X held over a positive line), and for losing one-word callouts.
+- **For V6.6b part C** (plan §22, new note):
+  - an emoji leaves when its thought ends, so the "1.5-4 s, whole sentence" assumption is too long;
+  - positions vary and avoid the face (V6.5's face tracks);
+  - more emoji gets a second try once those two hold, with each emoji's tone checked against its words;
+  - size alone was not the complaint.
+  - TS §47.3 is left as written; V6.6b's plan revises it.
+
+**Real calls:** 8 `/plan` (L2's chosen shorts; every other `/plan` and `/shorts` replayed): ledger 992,439 → 1,021,791 µ$ = **$0.029** of the $0.10 cap. V6.4 ≈ $2.50 of F-9's $3.
+
+**Counts:** docs only (plan §5, §19.1 D-610, §22; this entry); no suite ran. Entry 180's counts stand (Rust 1,471/0/5, Vitest 1,164, e2e 59, media 32, media-flags 8). Gate ok.
+
+**Open:** QT7 stitches and QT8 duplicates follow in this batch.
+
+---
+
+## Entry 184 - 2026-12-02 - QT7: stitches (§19), passed on the first measurement; no change
+
+**Batch:** QT-4 (day). Pre-answers used: Q7 "16 + AI-flagged" (the founder's set); Q8 "One page for all three". After the page: R2 "Accept the text check"; R3 "Not met as written; no change".
+
+**Material:** every stitched short of round 2: 71 of 91 shorts, 121 joins (`~/v6.4-review/qt2/renders/qt6`). The page (`qt4/review/qt4.html`) offered 20 of them, the 16 with the widest jumps plus the 4 flagged, and the 4 loudest joins. The founder left those 24 questions unanswered and delegated the verdict (R2, R3).
+
+**Meaning (line ≥ 90% yes).** A fresh text judge read all 71 (`qt4/packs/meaning`: each part's words and what each join leaves out) and asked "does the stitched short still mean what the speaker meant?".
+- **Result: 67 yes, 4 no (94%): passed.** The founder accepted this result (R2).
+- **The 4, checked afterwards against each render's own text and the lab's splice analysis** (`analyze.py --source`):
+  - **S64** (us-v-U35 01): the cut leaves out the new rule and "what was it before", so the old rule reads as YouTube's update. A real meaning change.
+  - **S70** (us-v-U35 07): the cut leaves out the subject ("the actual relationship with your audience"), so "that's becoming more important" points at the wrong thing. A real meaning change.
+  - **S16** (hk-Qcuo 04): the part keeps "No random person can…" in its text, but its edge starts 125 ms after the recogniser's start of "No". The lab finds the cut "cuts … off the start of 'no'". The viewer may hear the opposite, so it fails, through a clipped word.
+  - **S51** (us-f1N 02): the part keeps "Until we've metabolized…", and the lab finds no clipped word at that join. The judge's "no" came from the scratch pack, which took each part's words by time and so dropped a first word that starts before the edge. **With S51 corrected, 68 of 71 (96%).**
+- **Proposals, not built (V6.4's autonomy: the line is met):**
+  - (a) Prompt rule 3: a part after a join must not need what the join leaves out (a referent, the question it answers).
+  - (b) For the part-edges drill: a part's start never lands more than about 60 ms after its first word's recogniser start unless the source is silent there (S16's "No").
+
+**Loudness step across each join (line ≤ 2 LU).** Measured with BS.1770 K-weighting, gated, over 3 s on each side of the join, 50 ms clear of it (`qt4-kit/join_loud.py`).
+- **Joins:** P50 0.97 LU, P90 2.78 LU, max 5.53. Over 2 LU at **23 of 121**: **not met as written.**
+- **The same measure inside parts, at 159 points with no join:** P50 1.09, P90 2.62; over 2 LU at 31 of 159. The joins step no more than the speech itself.
+- **The table's typical fix, a per-part gain, simulated:** the parts' whole loudness differs by more than 2 LU at only 8 of 121 joins, and after levelling them, 23 joins are still over 2 LU (P90 2.44).
+- Recorded as not met; **no change** (R3).
+
+**Real calls:** none (the text check and the lab are local). **Counts:** docs only (plan §5's QT7 row; this entry); no suite ran; Entry 180's counts stand. Gate ok.
+
+**Found, not fixed (scratch tools):** `meaning_pack.py` takes each part's words by the recogniser's times, and so drops a first word whose start is before the edge. A future pack should use the render's `text`.
+
+---
+
+## Entry 185 - 2026-12-02 - QT8: duplicates (§19), passed on the first measurement; no change
+
+**Batch:** QT-4 (day). Pre-answers used: Q8 "One page for all three". The founder's page answers: D1 No, D2 No. After the page: R4 "Count D3 and D4 as No".
+
+**Material:** all 12 round-2 lists, 91 shorts, 309 pairs within a list (`qt4-kit/dupes.py`).
+
+**S-6 and S-6b, measured on every pair:**
+- **S-6 (source time shared, over the shorter short; line 20%):** one pair shares any time, 1.6% (us-gvgZ 01/08).
+- **S-6b (Jaccard of the words, fillers out; line 60%):** the highest pair is 23.9% (us-CZ5W 06/07). Every pair sits between about 15% and 24%: one speaker's ordinary vocabulary.
+- So neither rule separates anything. A short that makes the same point in other words would pass both.
+
+**Candidates:** a fresh text judge read each list (titles and spoken text, `qt4/packs/dupes`). It named 4 pairs making the same point and 13 close ones:
+- D1: tar-auBiZ 03 / 04;
+- D2: tar-auBiZ 04 / 09;
+- D3: tar-auBiZ 03 / 09 (all three are on Dharma losing its identity by chasing trends);
+- D4: us-gvgZ 02 / 07 (minimalism cannot fix consumption because of inequality).
+
+**The founder:** D1 **No**, D2 **No** (my reading was Yes, so the founder's bar is stricter); D3 and D4 counted No (R4). **Pairs called "the same short": 0, against a line of 0: passed.** No change to S-6 or S-6b.
+
+**Note for later (not built):** if a duplicate is ever reported, a word or time threshold will not catch it. The fix then is in the Director's prompt (each short makes a different point), with a meaning check.
+
+**Real calls:** none. **Counts:** docs only (plan §5's QT8 row; this entry); no suite ran; Entry 180's counts stand. Gate ok.
+
+**Open:** §19's remaining drills: titles (with A-29's card title against the hook title; the round-2 hook title "YOU ARE NOT THE NICHE" contradicts the speaker's "you are the niche", us-CZ5W pair_07, a contradiction for that drill), captions at joins, fillers, posters, rules list, Opus. Then the verification entry, push 7, Close.
+
+---
+
+## Entry 186 - 2026-12-02 - The drills' verification entry (§19, as Entry 130); the drills closed (F-17)
+
+**The founder's decision (F-17, 2026-12-02, after QT-4):** "we can safely skip the title drill, close the drills and then we will merge … everything that we have built should be live." The drills not yet run close as they stand and move to V6.5. All three V6.4 flags go on in production for the founder's own testing (below).
+
+**Each drill against its pass line:**
+
+| Drill | Pass line | Measured | Result |
+|---|---|---|---|
+| Hooks | ≥ 80% "keep watching" | The founder's overall verdict on QT-1's 78 shorts (F-16); QT5's T1 trims made none worse (6 of 6) | **Passed** (verdict) |
+| Endings | ≥ 80% "finishes the thought" | Failed on F-16; QT4 lengthened to the finished thought; round 2 (91 shorts) | **Passed** on the founder's round-2 verdict (Entry 183) |
+| Lengths | Median 40-55 s; none < 15 or > 90 s | Median 37.0 s; 0 under 15, 0 over 90 | **Not met** (median); recorded |
+| Stitches | ≥ 90% meaning kept; step ≤ 2 LU | 67 of 71 (68 corrected); 23 of 121 joins over 2 LU, the same as inside parts | **Passed** (meaning); loudness not met as written, no change (Entry 184) |
+| Duplicates | 0 pairs "the same short" | 0 (of 4 candidates in 309 pairs) | **Passed** (Entry 185) |
+| Part edges | 0 clipped words | Round 2: a neighbour's middle inside 3.3% of edges; 35 of 121 joins flagged; S16's join clips "No" (lab) | **Not run as a drill**; known clips; to V6.5 |
+| Titles | ≥ 80% right; 0 contradictions | One known contradiction: the hook title "YOU ARE NOT THE NICHE" against "you are the niche" (us-CZ5W) | **Not run** (F-17); known issue; to V6.5 |
+| Captions at joins | 0 broken captions | Not measured | **Not run** (F-17); to V6.5 |
+| Fillers | Founder prefers the change | Not measured | **Not run** (F-17); to V6.5 |
+| Posters | ≥ 80% good | Not measured | **Not run** (F-17); to V6.5 |
+| Rules list | ≥ 50% postable | P253b: 0 of 15 rules shorts start mid-sentence (was 8 of 15) | **Not run** (F-17); to V6.5 |
+| Opus | Lip-sync ≤ 5 ms; verifier 11/11 | CP 1, the tester's file: 11 of 11, −0.02 ms against ffmpeg | **Met on one file**; the 2 extra downloads not run (F-17) |
+
+**QT1-QT6** (§19.1, each with its own entry):
+- **QT1:** sentences split near the middle.
+- **QT2:** `/plan` sees the heard word times.
+- **QT3:** the export stall fixed.
+- **QT4:** endings that finish the thought.
+- **QT5:** T1 trims a leading connective at the hook.
+- **QT6:** round 2.
+
+**Flags in production (F-17).** The founder adds `cuts,opus_audio,director` to Vercel's `OFFCUT_FEATURES_ON` (today `long_video,high_res,ai_plan,motion`), a setting only the founder changes. The server needs nothing new: `/shorts` runs under `PLAN_ENABLED` and the DeepSeek key, both on since V6.2. This goes knowingly ahead of:
+- **AQ-1:** with `opus_audio` on, an Opus file in MP4 is accepted, but `REJECT_AUDIO_CODEC`'s words, still shown for other codecs, name AAC only. A frozen test pins those words, so they change in a later release.
+- **AQ-2:**
+  - **Open item 35:** the privacy page does not yet name DeepSeek, and sentence text now reaches `/shorts` with the AI switch on.
+  - **The alpha reading.**
+  - **AQ-10:** long videos run on Groq's free tier, where users press Continue on "busy".
+
+**What stays open, for V6.5 and later:**
+- the drills not run, above;
+- QT7's two proposals: prompt rule 3 for referents, and a part's start against its first word;
+- the flair findings for V6.6b (plan §22);
+- QT lengths and tails;
+- recommendations 6 and 7 (D-611);
+- open items 24, 27 and 35;
+- `REJECT_AUDIO_CODEC`'s words (AQ-1);
+- AQ-9's transcription report.
+
+**Spend:** V6.4 ≈ $2.50 of F-9's $3. **Counts:** docs only (plan §2.2 F-17, §5, §20; this entry); Entry 180's counts stand (Rust 1,471/0/5, Vitest 1,164, e2e 59, media 32, media-flags 8). Gate ok. **Push 7** follows this commit.
+
+---

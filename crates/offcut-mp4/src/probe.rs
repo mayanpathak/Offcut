@@ -8,6 +8,7 @@ use offcut_types::{
 };
 
 use crate::demux::{Demuxer, Track};
+use crate::opus::{OPUS_RATE, OpusConfig};
 use crate::reader::RandomAccess;
 
 pub fn probe<R: RandomAccess>(d: &Demuxer<R>, file_size: Bytes) -> ProbeInfo {
@@ -161,10 +162,20 @@ fn rotation(matrix: &[i32; 9]) -> Rotation {
 
 fn audio_info(track: &Track) -> AudioTrackInfo {
     let entry = &track.entry;
+    // V6.4 (D-561): Opus is Opus only with a `dOps` V6.4 decodes (family 0,
+    // one or two channels); WebCodecs names it "opus" and decodes it at 48 kHz.
+    let opus = entry.opus.filter(OpusConfig::is_supported);
+    if let (b"Opus", Some(config)) = (&entry.fourcc, opus) {
+        return AudioTrackInfo {
+            codec: AudioCodec::Opus,
+            codec_string: "opus".to_owned(),
+            sample_rate: Hz::new(OPUS_RATE),
+            channels: u32::from(config.channels),
+        };
+    }
     let codec = match (&entry.fourcc, entry.object_type) {
         (b"mp4a", Some(0x40)) => AudioCodec::Aac,
         (b"mp4a", Some(0x69 | 0x6B)) | (b".mp3", _) => AudioCodec::Mp3,
-        (b"Opus", _) => AudioCodec::Opus,
         (b"lpcm" | b"sowt" | b"twos", _) => AudioCodec::Pcm,
         _ => AudioCodec::Other,
     };

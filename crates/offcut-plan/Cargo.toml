@@ -19,6 +19,9 @@ offcut-types = { workspace = true }
 # tokenize, parse_quantity, format_quantity: numbers are resolved from the
 # effective words (D-121).
 offcut-text = { workspace = true }
+# V6.4 (C-2, D-597): S-6b reads `offcut_detect::config::FILLERS`, the one
+# filler list. A workspace crate on offcut-types and offcut-text only: no cycle.
+offcut-detect = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 serde_json = { workspace = true, optional = true }
@@ -30,5 +33,7 @@ serde_json = { workspace = true }
 insta = { workspace = true }
 # The labeled-set tests: detect, from_rules, validate (D-165).
 offcut-detect = { workspace = true }
+# V6.4: the properties of validate_shorts (P249).
+proptest = { workspace = true, features = ["std"] }
 # ValidPlan has no public constructor (INV-21).
 trybuild = { workspace = true }

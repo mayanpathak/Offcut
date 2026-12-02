@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -21,6 +21,8 @@ describe("feature flags", () => {
       ai_plan: false,
       motion: false,
       cuts: false,
+      opus_audio: false,
+      director: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -29,6 +31,8 @@ describe("feature flags", () => {
       ai_plan: false,
       motion: false,
       cuts: false,
+      opus_audio: false,
+      director: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -41,6 +45,8 @@ describe("feature flags", () => {
       ai_plan: true,
       motion: true,
       cuts: false,
+      opus_audio: false,
+      director: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -58,8 +64,50 @@ describe("feature flags", () => {
       ai_plan: true,
       motion: true,
       cuts: true,
+      opus_audio: false,
+      director: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
+  });
+
+  // V6.4 (D-562, F-2): `opus_audio` joins, off; `build:e2e:flags` names it with the V6.3 flags.
+  it("V6.4: opus_audio is a name a build can turn on, alone or with the others", () => {
+    expect(DEFAULTS.opus_audio).toBe(false);
+    expect(featureFlags("opus_audio", undefined)).toEqual({ ...DEFAULTS, opus_audio: true });
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio", undefined)).toEqual({
+      cloud_transcribe: true,
+      long_video: true,
+      high_res: true,
+      ai_plan: true,
+      motion: true,
+      cuts: true,
+      opus_audio: true,
+      director: false,
+    });
+    expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
+  });
+
+  // V6.4 (§2.3, D-588): `director` joins, off; a build may turn it on only with `cuts`.
+  it("V6.4: director is a name a build can turn on with cuts, and a build with director and without cuts stops", () => {
+    expect(DEFAULTS.director).toBe(false);
+    expect(featureFlags("cuts,director", undefined)).toEqual({ ...DEFAULTS, cuts: true, director: true });
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director", undefined)).toEqual({
+      cloud_transcribe: true,
+      long_video: true,
+      high_res: true,
+      ai_plan: true,
+      motion: true,
+      cuts: true,
+      opus_audio: true,
+      director: true,
+    });
+    // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
+    expect(() => featureFlags("director", undefined)).toThrow("director needs cuts");
+    expect(() => featureFlags("long_video,high_res,ai_plan,motion,opus_audio,director", undefined)).toThrow("director needs cuts");
+    expect(() => featureFlags("director", "cuts")).toThrow("director needs cuts");
+    expect(() => featureFlags("director", "director")).toThrow("both name director");
+    // Off by name, or with cuts alone, is any build of today.
+    expect(featureFlags("cuts", "director")).toEqual({ ...DEFAULTS, cuts: true });
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {

@@ -73,6 +73,7 @@ fn within_bounds(event: &AnalyticsEvent) -> bool {
             items_kept,
             items_disabled,
             enhance_off,
+            from_short: _,
         } => {
             ms(total_ms)
                 && [word_edits, events_kept, events_disabled]
@@ -90,6 +91,20 @@ fn within_bounds(event: &AnalyticsEvent) -> bool {
             dropped_by_reason,
             ..
         } => count(items) && dropped_by_reason.values().all(|n| *n <= MAX_DROPPED),
+        // V6.4 (D-592): the Director's counts as the others; each drop count at most 99.
+        AnalyticsEvent::DirectorResult {
+            shorts,
+            joined_shorts,
+            dropped_by_reason,
+            ..
+        } => {
+            count(shorts)
+                && count(joined_shorts)
+                && dropped_by_reason.values().all(|n| *n <= MAX_DROPPED)
+        }
+        AnalyticsEvent::LongSourceAccepted { .. }
+        | AnalyticsEvent::SourceStageTiming { .. }
+        | AnalyticsEvent::ShortAction { .. } => true,
         AnalyticsEvent::LandingView { .. }
         | AnalyticsEvent::CapabilityCheck { .. }
         | AnalyticsEvent::ClipAccepted { .. }
@@ -151,6 +166,7 @@ mod tests {
             items_kept: None,
             items_disabled: None,
             enhance_off: None,
+            from_short: None,
         }
     }
 
@@ -254,6 +270,7 @@ mod tests {
                 items_kept: Some(kept),
                 items_disabled: Some(0),
                 enhance_off: Some(off),
+                from_short: None,
             }
         };
         assert!(within_bounds(&with(MAX_COUNT, vec![Voice, Motion])));

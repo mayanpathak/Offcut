@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "note": "V6.4's Opus fixtures (v6.4implementation §16.2, §7.2, A-13, A-14), made by gen_fixtures.sh step 5d and probe-checked by its step 8, in a manifest of their own: V5's tests read every entry of manifest.json, route_probe.rs pins manifest-long.json, and V6.3's tests read manifest-v63.json. Derived, no new recording. No MOV fixture: ffmpeg 9.0 refuses to write Opus into MOV. Every Opus entry is refused today (REJECT_AUDIO_CODEC, flag off); expect.opus_audio is the outcome P244's route must give with opus_audio on (\"clip\" on the clip page, \"long\" on the long page). Structure, as read by a box dump on D1 (P241): ffmpeg's own MP4 has an audio edit list of 312 samples (the pre-skip) and 960-sample packets; a _webm_remux file has an edit list of 336 and a first stts delta of 1008, as yt-dlp's downloads do.",
+  "fixtures": [
+    {
+      "name": "speech/speech_60s_opus.mp4",
+      "kind": "derived",
+      "source": "speech_60s_portrait.mp4's video copied; its sound decoded, timed by sample count, and encoded with libopus 128 kbps stereo straight into MP4. dOps: version 0, 2 channels, pre-skip 312, input rate 48000, family 0; edit list media time 312; stts 3000 x 960 then 304; roll -4",
+      "expect": { "opus_audio": "clip" },
+      "probe": { "video_codec": "h264", "audio_codec": "opus", "width": 1080, "height": 1920, "frames": 1800, "duration_ms": 60000 },
+      "tests": ["demux_opus.rs (P242)", "route_opus.rs (P244)", "opus-audio.spec.ts (P245, P246)"]
+    },
+    {
+      "name": "speech/speech_60s_opus_webm_remux.mp4",
+      "kind": "derived",
+      "source": "The same sound encoded into WebM (libopus 128 kbps stereo), then copied (-c copy) into MP4 with speech_60s_portrait.mp4's video: yt-dlp's structure. Edit list media time 336; stts 1 x 1008, 2999 x 960, then 288; dOps pre-skip 312; roll -4",
+      "expect": { "opus_audio": "clip" },
+      "probe": { "video_codec": "h264", "audio_codec": "opus", "width": 1080, "height": 1920, "frames": 1800, "duration_ms": 60000 },
+      "tests": ["demux_opus.rs (P242)", "TE-33 (P243)", "remux_opus.rs (P245)"]
+    },
+    {
+      "name": "speech/opus_clicks.mp4",
+      "kind": "derived",
+      "source": "TE-33's Opus twin: a 48 kHz mono signal (pink-level noise at amplitude 0.001 and a 1 ms click of 0.5 every 47,856 samples, 997 ms, from sample 0) under 60 s of 320x180 testsrc2 at 30 fps; libopus 96 kbps. Edit list 312; stts 3000 x 960 then 312",
+      "expect": { "opus_audio": "clip" },
+      "probe": { "video_codec": "h264", "audio_codec": "opus", "width": 320, "height": 180, "frames": 1800, "duration_ms": 60000 },
+      "tests": ["TE-33 (P243)"]
+    },
+    {
+      "name": "speech/aac_clicks.mp4",
+      "kind": "derived",
+      "source": "TE-33's AAC twin: the same signal and video, AAC 128 kbps. Edit list 1024 (the AAC priming)",
+      "expect": { "opus_audio": "clip" },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 320, "height": 180, "frames": 1800, "duration_ms": 60000 },
+      "tests": ["TE-33 (P243)"]
+    },
+    {
+      "name": "speech/opus_clicks_webm_remux.mp4",
+      "kind": "derived",
+      "source": "The same signal encoded into WebM (libopus 96 kbps), then copied into MP4 with opus_clicks.mp4's video: yt-dlp's structure. Edit list 336; stts 1 x 1008, 2999 x 960, then 336",
+      "expect": { "opus_audio": "clip" },
+      "probe": { "video_codec": "h264", "audio_codec": "opus", "width": 320, "height": 180, "frames": 1800, "duration_ms": 60000 },
+      "tests": ["TE-33 (P243)", "P245's part measurement"]
+    },
+    {
+      "name": "long_12min_opus.mp4",
+      "kind": "derived",
+      "source": "long_12min.mp4's video copied; its sound timed by sample count and encoded with libopus 128 kbps stereo. Edit list 312; stts 36000 x 960 then 312",
+      "expect": { "opus_audio": "long" },
+      "probe": { "video_codec": "h264", "audio_codec": "opus", "width": 320, "height": 180, "frames": 21600, "duration_ms": 720000 },
+      "tests": ["long-to-shorts.spec.ts, the Opus long case (P268)"]
+    },
+    {
+      "name": "rej_opus_surround.mp4",
+      "kind": "derived",
+      "source": "1 s of 320x180 testsrc2 with six channels (5.1) of tones in libopus 256 kbps, mapping family 1: dOps channels 6, family 1. Read as AudioCodec::Other, refused on every route",
+      "expect": { "opus_audio": "REJECT_AUDIO_CODEC" },
+      "probe": { "video_codec": "h264", "audio_codec": "opus", "width": 320, "height": 180, "frames": 30, "duration_ms": 1000 },
+      "tests": ["demux_opus.rs (P242)", "route_opus.rs (P244)"]
+    }
+  ]
+}

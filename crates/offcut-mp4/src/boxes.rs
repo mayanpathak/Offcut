@@ -244,7 +244,9 @@ pub fn read_hdlr<R: RandomAccess>(r: &mut R, h: &BoxHeader) -> Result<[u8; 4], C
 /// The first sample entry of a track. The size is filled for a `vide` track,
 /// the channel count and rate for a `soun` track. `config` is the raw `avcC`
 /// payload, or the `AudioSpecificConfig` from `esds`; `object_type` is the
-/// object type indication of `esds` (0x40 is AAC).
+/// object type indication of `esds` (0x40 is AAC). V6.4 (D-561, D-563):
+/// `opus` is an `Opus` entry's `dOps`, when present and well formed; it is
+/// never put in `config`, which the decoder is given as its description.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SampleEntry {
     pub fourcc: [u8; 4],
@@ -254,6 +256,7 @@ pub struct SampleEntry {
     pub sample_rate: u32,
     pub object_type: Option<u8>,
     pub config: Option<Vec<u8>>,
+    pub opus: Option<crate::opus::OpusConfig>,
 }
 
 /// `handler` is the track's handler type, which says how to read the entry.
@@ -312,6 +315,18 @@ pub fn read_stsd<R: RandomAccess>(
         if let Some(avcc) = child(r, &inner, b"avcC")? {
             out.config = Some(load_descriptor(r, &avcc, "avcC")?);
         }
+        return Ok(out);
+    }
+    // V6.4 (D-561): Opus in MP4 only, `dOps` directly in the entry; no `wave`
+    // path. A missing, oversized or malformed `dOps` leaves `opus` empty, so
+    // the probe refuses the track as it refuses any unknown audio.
+    if &out.fourcc == b"Opus" {
+        out.opus = match child(r, &inner, b"dOps")? {
+            Some(dops) if dops.body_len() <= MAX_DESCRIPTOR => {
+                crate::opus::parse_dops(&load(r, &dops, MAX_DESCRIPTOR)?)
+            }
+            _ => None,
+        };
         return Ok(out);
     }
     // QuickTime puts `esds` one level down, in `wave`.

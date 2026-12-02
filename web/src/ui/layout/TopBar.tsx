@@ -8,14 +8,20 @@
 // while an edit is written to the device. "Account" opens the account page in
 // a tab of its own: leaving this page would let go of the clip (v6implementation §13).
 
+import { useNavigate } from "react-router";
+
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
+import { shortsCopy } from "../../copy/shorts";
 import { type BlockerCode, forImport } from "../../state/blockers";
 import { programLength, useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
 import { useHistoryStore } from "../../state/history";
+import { useShortsStore } from "../../state/shorts-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 import { dismissClip } from "../../usecases/import-clip";
+import { backToShorts } from "../../usecases/open-short";
 import { ExportButton } from "../components/ExportButton";
 import { ExportDone, ExportProgress, exportRunning } from "../components/ExportProgress";
 import { stepHistory } from "../components/ToastHost";
@@ -52,6 +58,31 @@ function StartOver() {
       }}
     >
       {messages.editor.startOver}
+    </Button>
+  );
+}
+
+/**
+ * V6.4 (§12, F-5 A, P263): a short opened from the list goes back to it: its
+ * session and audio let go of, the queue resumed, the long page shown. In
+ * place of Start over, which would leave the list behind.
+ */
+function BackToShorts({ longPath }: { longPath: string }) {
+  const navigate = useNavigate();
+  const blocker = forImport();
+  const reason = blocker === null ? undefined : waitText(blocker);
+  return (
+    <Button
+      variant="ghost"
+      disabled={blocker !== null}
+      {...(reason === undefined ? {} : { disabledReason: reason })}
+      onClick={() => {
+        void navigate(longPath);
+        void backToShorts();
+      }}
+      data-testid="shorts-back"
+    >
+      {shortsCopy.back}
     </Button>
   );
 }
@@ -125,7 +156,10 @@ function AccountLink({ path }: { path: string }) {
   );
 }
 
-export function TopBar({ view, accountPath }: { view: StageView; accountPath: string }) {
+export function TopBar({ view, accountPath, longPath }: { view: StageView; accountPath: string; longPath?: string }) {
+  // V6.4 (P263): the clip on screen is a short of the list (opened from it).
+  const fromList = useShortsStore((state) => state.open !== null);
+  const shortOfList = FEATURES.director && fromList && longPath !== undefined;
   // V6.3 (P237a, the founder's CP 3 answer): on the cuts path, the cut video's length.
   const lengthMs = useClipStore((state) =>
     state.cuts === undefined || state.timeMap === undefined ? state.clipInfo?.duration : programLength(state.timeMap),
@@ -146,7 +180,7 @@ export function TopBar({ view, accountPath }: { view: StageView; accountPath: st
       <span className={styles.spacer} />
       {ready ? <SaveState /> : null}
       {working ? <UndoRedo ready={ready} /> : null}
-      {ready ? <StartOver /> : null}
+      {shortOfList ? <BackToShorts longPath={longPath} /> : ready ? <StartOver /> : null}
       <IconButton
         icon={<Keyboard />}
         label={messages.shortcuts.open}

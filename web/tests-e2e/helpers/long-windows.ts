@@ -239,3 +239,25 @@ export async function capture(page: Page, name: string): Promise<void> {
   }
   await page.setViewportSize(size);
 }
+
+/**
+ * V6.4 (DC-24, P267): this page's long jobs end at `transcribed`, as V6.1's
+ * did, on the flags build where `director` is on. The real development hook
+ * `directorOff()` is called the moment the page installs its hooks, on every
+ * load, so its session key is written before any job reaches `transcribed`,
+ * reloads included (`route-long.spec.ts`, `long-resume.spec.ts`).
+ */
+export async function directorOff(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    type Hooks = { directorOff(): Promise<void> };
+    let hooks: Hooks | undefined;
+    Object.defineProperty(window, "__offcutDev", {
+      configurable: true,
+      get: () => hooks,
+      set: (installed: Hooks) => {
+        hooks = installed;
+        void installed.directorOff();
+      },
+    });
+  });
+}

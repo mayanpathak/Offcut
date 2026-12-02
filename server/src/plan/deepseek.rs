@@ -26,6 +26,14 @@ pub const SCHEMA_LEAD: &str = "Answer with one JSON object that matches this JSO
 const TEMPERATURE: f32 = 0.2;
 /// Far above any plan TE-15 read (at most 1,591 output tokens).
 const MAX_TOKENS: u32 = 8_000;
+/// V6.4 (D-579 as answered in B4, option A): a Director call's limit, inside
+/// the route's 105 s deadline and the client's 110 s, all under Vercel's 120 s
+/// for a proxied request. P253 cut 5 of 7 thinking-on calls at 60 s; with
+/// thinking off (B4) a call answers in about 5 s, so this is an upper bound.
+pub const SHORTS_UPSTREAM_TIMEOUT: Duration = Duration::from_secs(100);
+/// V6.4: a Director call's output. Kept from P252 (thinking on) as an upper
+/// bound: with thinking off (B4) eight shorts are about 600 tokens.
+const SHORTS_MAX_TOKENS: u32 = 32_000;
 
 pub struct DeepseekProvider {
     client: reqwest::Client,
@@ -67,7 +75,8 @@ pub fn system_message(request: &ProviderRequest) -> String {
 struct Body<'a> {
     model: &'a str,
     messages: [Message<'a>; 2],
-    /// Always off (D-500): with it on, Flash took 35 s and Pro 145 s.
+    /// Off for `/plan` (D-500: with it on, Flash took 35 s and Pro 145 s); on
+    /// for `/shorts` (V6.4, F-8).
     thinking: Kind,
     response_format: Kind,
     temperature: f32,
@@ -102,6 +111,33 @@ impl PlanProvider for DeepseekProvider {
         &self,
         request: ProviderRequest,
     ) -> Result<ProviderOutput, PlanProviderError> {
+        self.send(request, Call::Plan).await
+    }
+
+    /// V6.4 (D-579, P253a): thinking off, as `/plan` (the founder's B4 answer:
+    /// thinking on answered 4 of 14 real calls within the limits, in 46-88 s;
+    /// off, 3 of 3 in about 5 s), `SHORTS_UPSTREAM_TIMEOUT`, `SHORTS_MAX_TOKENS`.
+    async fn complete_shorts(
+        &self,
+        request: ProviderRequest,
+    ) -> Result<ProviderOutput, PlanProviderError> {
+        self.send(request, Call::Shorts).await
+    }
+}
+
+/// Which route a call is for: how it is made.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Call {
+    Plan,
+    Shorts,
+}
+
+impl DeepseekProvider {
+    async fn send(
+        &self,
+        request: ProviderRequest,
+        call: Call,
+    ) -> Result<ProviderOutput, PlanProviderError> {
         let system = system_message(&request);
         let body = Body {
             model: &self.model,
@@ -115,12 +151,18 @@ impl PlanProvider for DeepseekProvider {
                     content: &request.user,
                 },
             ],
+            // Off for both calls (V6.4 P253a). TE-19's second candidate (F-8,
+            // P270) is thinking on, asked by its own driver, not by the route.
             thinking: Kind { kind: "disabled" },
             response_format: Kind {
                 kind: "json_object",
             },
             temperature: TEMPERATURE,
-            max_tokens: MAX_TOKENS,
+            max_tokens: if call == Call::Shorts {
+                SHORTS_MAX_TOKENS
+            } else {
+                MAX_TOKENS
+            },
         };
         let timed_out = |error: reqwest::Error| {
             if error.is_timeout() {
@@ -130,14 +172,16 @@ impl PlanProvider for DeepseekProvider {
                 failed("network", 0)
             }
         };
-        let response = self
+        let mut builder = self
             .client
             .post(&self.url)
             .bearer_auth(&self.key)
-            .json(&body)
-            .send()
-            .await
-            .map_err(timed_out)?;
+            .json(&body);
+        if call == Call::Shorts {
+            // Replaces the client's `/plan` timeout for this request alone.
+            builder = builder.timeout(SHORTS_UPSTREAM_TIMEOUT);
+        }
+        let response = builder.send().await.map_err(timed_out)?;
         let status = response.status().as_u16();
         if !response.status().is_success() {
             // 429 is never retried (D-459); 402 is an empty balance. The body is dropped unread.

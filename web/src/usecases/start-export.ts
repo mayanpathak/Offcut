@@ -230,6 +230,14 @@ function failureOf(error: unknown): AppFailure | null {
   return null;
 }
 
+/**
+ * V6.4 (D-590, DECLARED CHANGE): how a finished export reaches the person.
+ * Absent, `deliver`'s download (today's anchor, C-10); `export-delivery.ts`
+ * gives a batch's: into a folder, or after a click. It resolves once the file
+ * is delivered, before the next export may clear `exports/` (D-40).
+ */
+export type Deliver = (file: File) => Promise<void>;
+
 /** What an export throws when it sees its signal aborted: it is not a failure. */
 class ExportCancelled extends Error {
   constructor() {
@@ -310,6 +318,7 @@ async function renderAndDeliver(
   entitlementToken: string,
   key: string | null,
   signal: AbortSignal,
+  handOver?: Deliver,
 ): Promise<ChangeSummary> {
   // V7: `quota.ensureFree` takes this sweep's place (v2implementation §25).
   // Until then one export is kept (D-40): the row goes, then the file (TS
@@ -375,17 +384,31 @@ async function renderAndDeliver(
       summary: result.summary,
     });
   }
-  deliver(file);
+  await handOverFile(file, handOver);
   delivered = { clipId, path: result.opfsPath };
   return result.summary;
 }
 
+/** V6.4 (D-587): how many of a short's parts the exported edit removed (the edit is the export's: its key holds it). */
+function partsRemoved(): number {
+  return (useClipStore.getState().edit.part_removals ?? []).length;
+}
+
+/** V6.4 (D-590): `file` to the person, as `handOver` says, or by today's download. */
+async function handOverFile(file: File, handOver: Deliver | undefined): Promise<void> {
+  if (handOver === undefined) {
+    deliver(file);
+    return;
+  }
+  await handOver(file);
+}
+
 /** A hit (D-227): the stored file, under today's name and its own id. No render, no `export_started`, no `stage_timing`. */
-async function deliverStored(clipId: ClipId, hit: RenderCacheRecord): Promise<void> {
+async function deliverStored(clipId: ClipId, hit: RenderCacheRecord, handOver?: Deliver): Promise<void> {
   exportStore.cacheHit(hit.exportId);
-  deliver(await opfs.getFile(hit.opfsPath));
+  await handOverFile(await opfs.getFile(hit.opfsPath), handOver);
   delivered = { clipId, path: hit.opfsPath };
-  exportStore.saved(hit.summary, exportStore.hasAnswered(hit.exportId));
+  exportStore.saved(hit.summary, exportStore.hasAnswered(hit.exportId), partsRemoved());
 }
 
 /**
@@ -447,10 +470,11 @@ function enhanceOff(clip: ClipState): EnhanceRow[] {
 }
 
 /** The export is over and its file was handed over: analytics says so. */
-function exportDone(values: ReturnType<typeof editValues>, profile: ExportedAs, startedAt: number, fromCache: boolean): void {
+function exportDone(values: ReturnType<typeof editValues>, profile: ExportedAs, startedAt: number, fromCache: boolean, fromShort: boolean): void {
   track({
     name: "export_done",
-    props: { ...values, total_ms: capMs(performance.now() - startedAt), profile, from_cache: fromCache },
+    // V6.4 (D-589, D-592): `from_short` only for a short exported from the shorts page.
+    props: { ...values, total_ms: capMs(performance.now() - startedAt), profile, from_cache: fromCache, ...(fromShort && { from_short: true }) },
   });
 }
 
@@ -461,8 +485,10 @@ function exportDone(values: ReturnType<typeof editValues>, profile: ExportedAs, 
  * `client_error` (cancel-job.ts). A cancelled export ends `idle`, with neither
  * its partial nor its finished file left (D-152). A blocked one ends `idle`
  * with its reason in the store, and nothing on the device touched (D-231).
+ * V6.4 (D-590): `deliver`, a batch's hand-over of the file (`export-delivery.ts`).
+ * (D-592) `fromShort`: `export_done` says the export was a short of the shorts page.
  */
-export async function startExport(clipId: ClipId, options: { lastConfirmed?: boolean } = {}): Promise<void> {
+export async function startExport(clipId: ClipId, options: { lastConfirmed?: boolean; deliver?: Deliver; fromShort?: true } = {}): Promise<void> {
   // 1, 2. The gate (v6implementation §12).
   if (useClipStore.getState().clipId !== clipId || !(await passGate(options.lastConfirmed === true))) {
     return;
@@ -508,9 +534,9 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     // 7.
     if (hit !== undefined) {
       started = true;
-      await deliverStored(clipId, hit);
+      await deliverStored(clipId, hit, options.deliver);
       unlockAfterExport();
-      exportDone(values, exportedAs, startedAt, true);
+      exportDone(values, exportedAs, startedAt, true, options.fromShort === true);
       if (exportedAs === "free") {
         offerUpgrade();
       }
@@ -531,7 +557,7 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     started = true;
 
     // 10, 11.
-    summary = await renderAndDeliver(clipId, exportId, entitlementToken, key, signal);
+    summary = await renderAndDeliver(clipId, exportId, entitlementToken, key, signal, options.deliver);
   } catch (error) {
     const during = exportStore.useExportStore.getState().status;
     if (signal.aborted) {
@@ -577,9 +603,9 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
 
   // 12. A new render is what a receipt counts: a hit, a cancel or a failure writes none (C-12).
   await writeReceipt(exportId, exportedAs, claims.sub);
-  exportStore.saved(summary, false);
+  exportStore.saved(summary, false, partsRemoved());
   unlockAfterExport();
-  exportDone(values, exportedAs, startedAt, false);
+  exportDone(values, exportedAs, startedAt, false, options.fromShort === true);
   if (exportedAs === "free") {
     offerUpgrade();
   }

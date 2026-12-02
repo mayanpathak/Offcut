@@ -10,6 +10,8 @@ type Card = { title: string; body: string; action: string };
 export const longCopy = {
   linkFromClip: "Got a long video? Make shorts from it",
   makeShortsInstead: "Make shorts from it",
+  /** V6.4 (D-600): on a transcribed source a V6.1-era job left (plan §13 `long.makeShorts`). */
+  makeShorts: "Make shorts from it",
   dropTitle: "Drop a video (up to 45 minutes, English, one speaker).",
   dropHint: "The video stays on your computer. Its sound is sent to write the transcript.",
   shortHandOver: "This one is short, so it opens as a clip.",
@@ -25,7 +27,15 @@ export const longCopy = {
   stage: {
     audio: "Reading the sound",
     transcribe: (done: number, total: number): string => `Transcribing ${String(done)} of ${String(total)}`,
+    /** V6.4 (plan §13): the Director's stages. */
+    directing: "Choosing shorts",
+    copying: "Keeping the chosen parts",
+    preparing: (done: number, total: number): string => `Preparing shorts ${String(done)} of ${String(total)}`,
+    /** P263 (A-35): shown from the end of copying, apart from "Keep this tab open". */
+    copyingNote: "Your original video file is no longer needed.",
   },
+  /** P263 (D-601): while the file is asked for again during copying, with at least one short copied. */
+  continueKept: "Continue with the shorts already kept",
   keepOpen: "You can use your computer. Keep this tab open.",
   paused: {
     unavailable: "Transcription paused: it is off right now. Continue when it is back.",
@@ -44,7 +54,7 @@ export const longCopy = {
   },
 } as const;
 
-/** The two V6.1 error codes (TS §43.9). */
+/** The two V6.1 error codes (TS §43.9), and V6.4's quota (D-603). */
 export const longErrors = {
   E_SOURCE_READ: {
     title: "The video could not be read",
@@ -56,7 +66,26 @@ export const longErrors = {
     body: "The sound of this video could not be read.",
     action: "Export it again with AAC audio, then drop it.",
   },
-} satisfies Record<"E_SOURCE_READ" | "E_SOURCE_AUDIO", Card>;
+  // V6.4 (D-603, P255): the plan's `shorts.error.quota` and `shorts.gate.rules`.
+  E_SHORTS_QUOTA: {
+    title: "This month's long video is used",
+    body: "You have used this month's long video.",
+    action: "Pick shorts without AI",
+  },
+  // V6.4 (D-603, P259): the plan's `long.error.partCopy`, on that short's card only; the title the
+  // founder chose (N2 Q1); no action (Try again shows only where a retry exists).
+  E_SOURCE_PART_COPY: {
+    title: "One short could not be kept",
+    body: "One short could not be kept from your video. The others are fine.",
+    action: "",
+  },
+} satisfies Record<"E_SOURCE_READ" | "E_SOURCE_AUDIO" | "E_SHORTS_QUOTA" | "E_SOURCE_PART_COPY", Card>;
+
+/**
+ * V6.4 (D-593, P259; the founder's N2 Q2): too little room to keep the chosen parts. The body is
+ * V6.1's gate line (`messages.blockers.B_STORAGE_LOW`), which the page shows under this title.
+ */
+export const longStorageLowTitle = "There is not enough room on this device";
 
 /** The V6.1 rejection (TS §43.1), in `messages.rejections` with V5's. */
 export const longRejections = {

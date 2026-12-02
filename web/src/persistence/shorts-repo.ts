@@ -1,0 +1,100 @@
+// V6.4: the `shorts` store (v6.4implementation §11.2, D-582): one row per
+// short of a source's list, under `[sourceId, shortId]`. The only reader and
+// writer of the store, and the only caller of `openShortsDb`, so only a build
+// that directs (its callers check `director`), or a device that already holds
+// shorts, ever opens the database at structure version 4. A row whose
+// `schemaVersion` is newer than this build is absent, and removed, as in every
+// other repository (TS §23.3). A failed call is an `OpfsError` (D-103).
+
+import type { ShortId } from "../gen/domain";
+import { openShortsDb } from "./db";
+import { OpfsError } from "./opfs";
+import { DB_VERSION, SHORT_STORES, type ShortRow, type SourceId, type Versioned } from "./schema";
+
+function storageError(error: unknown): OpfsError {
+  if (error instanceof OpfsError) {
+    return error;
+  }
+  const quota = error instanceof DOMException && error.name === "QuotaExceededError";
+  return new OpfsError(quota ? "quota" : "io", error);
+}
+
+async function guarded<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    throw storageError(error);
+  }
+}
+
+/** Every key of a source's shorts: `[id, 0]` to `[id, +∞)` (a `ShortId` is a whole number from 0). */
+function sourceRange(id: SourceId): IDBKeyRange {
+  return IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]);
+}
+
+/** Keeps the row, replacing the one under the same source and short. */
+export function put(row: ShortRow): Promise<void> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    const stored: Versioned<ShortRow> = { schemaVersion: DB_VERSION, value: row };
+    await db.put(SHORT_STORES.shorts, stored, [row.sourceId, row.shortId]);
+  });
+}
+
+/** The source's shorts in list order (by `shortId`); a row written by a newer build is absent, and removed. */
+export function listBySource(id: SourceId): Promise<ShortRow[]> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    const range = sourceRange(id);
+    const [keys, values] = await Promise.all([db.getAllKeys(SHORT_STORES.shorts, range), db.getAll(SHORT_STORES.shorts, range)]);
+    const rows: ShortRow[] = [];
+    for (const [i, stored] of values.entries()) {
+      const key = keys[i];
+      if (stored.schemaVersion > DB_VERSION) {
+        if (key !== undefined) {
+          await db.delete(SHORT_STORES.shorts, key);
+        }
+        continue;
+      }
+      rows.push(stored.value);
+    }
+    return rows.sort((a, b) => a.shortId - b.shortId);
+  });
+}
+
+/** What a row's card may change once the list is made: its state and the person's marks. */
+export type ShortRowChange = Partial<Pick<ShortRow, "state" | "kept" | "deleted" | "posterPath" | "failure">>;
+
+/** Merges `change` into the row; `undefined` (and nothing written) when there is no such row. */
+export function updateState(id: SourceId, shortId: ShortId, change: ShortRowChange): Promise<ShortRow | undefined> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    const stored = await db.get(SHORT_STORES.shorts, [id, shortId]);
+    if (stored === undefined) {
+      return undefined;
+    }
+    if (stored.schemaVersion > DB_VERSION) {
+      await db.delete(SHORT_STORES.shorts, [id, shortId]);
+      return undefined;
+    }
+    const next: ShortRow = { ...stored.value, ...change };
+    await db.put(SHORT_STORES.shorts, { schemaVersion: DB_VERSION, value: next }, [id, shortId]);
+    return next;
+  });
+}
+
+/** Every row of the source, gone; another source's rows stay. */
+export function removeBySource(id: SourceId): Promise<void> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    await db.delete(SHORT_STORES.shorts, sourceRange(id));
+  });
+}
+
+/** V6.4 (D-601, P259): one row gone ("Continue with the shorts already kept" drops the uncopied); the others stay. */
+export function removeRow(id: SourceId, shortId: ShortId): Promise<void> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    await db.delete(SHORT_STORES.shorts, [id, shortId]);
+  });
+}

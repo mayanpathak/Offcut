@@ -39,6 +39,8 @@ import type { Bytes, PartFile, SourceSpan } from "../gen/domain";
 import type { Assembly, Cut, CutKey, Part, Span } from "../gen/domain";
 // V6.3 (P233): `partAudio`'s reads.
 import type { SourceMs } from "../gen/domain";
+// V6.4 (D-602, P254): the Director's types.
+import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -86,9 +88,14 @@ export interface MediaWorkerApi {
   /** Both arrays are transferred. */
   extractAudio(p: { clipId: ClipId }): Promise<{ pcm48: Float32Array; pcm16: Float32Array }>;
   /** V6.1 (§6.4): which path a dropped file takes, read in place; nothing is copied. */
-  routeFile(p: { file: File; entry: Entry; flags: RouteFlags }): Promise<Routed | SourceFailed>;
+  routeFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed>;
   /** V6.1 (D-427): `importAndProbe` for the clip page with `high_res` on: copy, then `route_probe`. */
-  importAndRoute(p: { clipId: ClipId; file: File; flags: RouteFlags }): Promise<{ ok: ClipInfo } | { rejected: RouteReject }>;
+  importAndRoute(p: {
+    clipId: ClipId;
+    file: File;
+    flags: RouteFlags;
+    accept?: AudioAccept;
+  }): Promise<{ ok: ClipInfo } | { rejected: RouteReject }>;
   /**
    * V6.1 (§7.2): the source's sound as `sources/<id>/pcm16.f32`, from `fromSeconds` on. Progress is
    * `{ stage: "import", done, total }` in milliseconds of sound; `done` is flushed to disk.
@@ -129,6 +136,14 @@ export interface MediaWorkerApi {
    * order asked; transferred out. A file whose sound cannot be decoded is a value.
    */
   partAudio(p: { info: SourceInfo; reads: PartRead[] }): Promise<{ pcm48: Float32Array[] } | SourceFailed>;
+  /**
+   * V6.4 (D-571, P254, DECLARED CHANGE, additive): the whole source's loudness
+   * every 10 ms (`SilenceProfile.rms_db_10ms`), measured from
+   * `sources/<id>/pcm16.f32` read in 10 s windows, never whole (about 1 MB
+   * out for 45 minutes); transferred out. A missing or short file fails
+   * `E_STORAGE_IO`.
+   */
+  sourceSilence(p: { sourceId: SourceId }): Promise<{ silence: Float32Array }>;
 }
 
 /**
@@ -198,6 +213,13 @@ export interface AudioWorkerApi {
    * worker keeps nothing after.
    */
   takeLevel(): Promise<{ lvl48: Float32Array | null }>;
+  /**
+   * V6.4 (D-585, P254, DECLARED CHANGE, additive): a prepared short's stored
+   * voice, held as `runChain`'s output: `measureProsody` then gives `out48`
+   * back and `takeLevel` gives `lvl48` (or `null` without one), as after a
+   * chain. Both are transferred in; no chain runs.
+   */
+  adoptVoice(p: { out48: Float32Array; lvl48?: Float32Array }): Promise<void>;
   /** V6.2 (D-487): `assemble` on the voice `voice` names; `voice48` is transferred in and `prog48` out. */
   assembleVoice(p: {
     voice48: Float32Array;
@@ -285,6 +307,13 @@ export interface RenderWorkerApi {
    * is as it was when it answers.
    */
   styleThumbnails(p: { at: OutMs; width: number; height: number }): Promise<ImageBitmap[]>;
+  /**
+   * V6.4 (D-586, P261, additive): the short's poster, the program frame at
+   * `atMs` with its captions and hook title, `width` wide in the preview's
+   * shape, as a JPEG at quality 0.8. Drawn on a canvas of its own; the
+   * session is not restored (the queue closes it next).
+   */
+  drawPoster(p: { atMs: number; width: number }): Promise<Blob>;
   /** The caption shown at `at` as drawn; asked by development and test builds only (D-155). */
   captionMirror(p: { at: OutMs }): Promise<CaptionMirror | null>;
   /** V6.2 (P209, DC-16): the main video's `src` at `at` and the clip's crop; asked by development and test builds only. */
@@ -321,6 +350,8 @@ export interface RenderWorkerApi {
     silence: Float32Array;
     restores: CutKey[];
     fillers: boolean;
+    /** V6.4 (D-587): a short's removed parts (`EditState.part_removals`) and its assembly; absent, none. */
+    removedParts?: RemovedParts;
   }): Promise<BuiltTimeMap>;
   /**
    * V6.3 (P236a, the founder's CP 2b answer): `transcript` with its words'
@@ -343,7 +374,37 @@ export interface RenderWorkerApi {
    * finished, or `null`. A development build's only; a production build refuses it.
    */
   devExportStages(): Promise<ExportStageTimes | null>;
+  /**
+   * V6.4 (D-602, P254, DECLARED CHANGE, additive): the body of `POST /shorts`
+   * for the master transcript, each sentence's energy and pause from the whole
+   * source's `silence` (`sourceSilence`'s). Called only with the AI switch on
+   * (D-595). Stateless; `silence` is copied in.
+   */
+  shortsRequestOf(p: { master: Transcript; silence: Float32Array }): Promise<ShortsRequest>;
+  /**
+   * V6.4 (TS §45.5, P254): what S-1 to S-10 and S-6b keep of `plan` (ids
+   * `0..`), topped up from the rules (S-10), with the drafted shorts dropped;
+   * or the whole plan refused. The limits are the product's for a source of
+   * `duration`. Stateless; `silence` is copied in.
+   */
+  validateShorts(p: ShortsInput & { plan: ShortsPlan }): Promise<ShortsCheck>;
+  /** V6.4 (P250, P254): the list without AI, a `ShortsPlan` for `validateShorts`. Stateless. */
+  shortsFromRules(p: ShortsInput): Promise<ShortsPlan>;
+  /**
+   * V6.4 (P258, the founder's B5 Q2; D-576 as read; DECLARED CHANGE, additive):
+   * the detector's events on the master transcript with a neutral prosody
+   * (every `energy_z` and `pitch_z` 0: a long source has no per-word prosody),
+   * for the rules list and the top-up. Stateless: unlike `detect`, it never
+   * writes into an open session, so a clip left open on `/app` keeps its own.
+   */
+  sourceEvents(p: { transcript: Transcript }): Promise<DetectedEvent[]>;
 }
+
+/** V6.4 (P254): what the Director's entries read: the master transcript, its events, the source's length and profile. */
+export type ShortsInput = { transcript: Transcript; events: DetectedEvent[]; duration: DurMs; silence: Float32Array };
+
+/** V6.4 (P254): what `validateShorts` answers: the shorts kept and those dropped, or the plan refused (S-1). */
+export type ShortsCheck = { shorts: ShortSpec[]; dropped: DroppedShort[] } | { refused: "Format" };
 
 /**
  * V6.3 (D-515, P231): where an export's time went, each stage summed over its
@@ -368,8 +429,12 @@ export type ExportStageTimes = {
 /** V6.3 (§12.2): a short's media, for `openSession`: its parts and the files they are read from. */
 export type ShortMedia = { assembly: Assembly; partFiles: PartFile[] };
 
+/** V6.4 (D-587): `buildTimeMap`'s removed parts: their indexes in `assembly` (play order). */
+export type RemovedParts = { assembly: Assembly; parts: number[] };
+
 /** V6.3 (P223): a cut as `buildTimeMap` applied it: what it removed after snapping, in recording time. */
-export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words"; removed: Span };
+// V6.4 (D-587, the founder's B6 Q9): a short's removed part is applied as `kind: "part"`, key `part:<index>`.
+export type AppliedCut = { key: CutKey; kind: "lead" | "trail" | "gap" | "words" | "part"; removed: Span };
 
 /** V6.3 (D-551): what `buildTimeMap` answers; an unplaced cut removed nothing. */
 export type BuiltTimeMap = {
@@ -447,3 +512,10 @@ export type CaptionMirror = { text: string; colors: string[] };
 export type VideoMirror = { src: { x: number; y: number; w: number; h: number }; crop: { x: number; y: number; w: number; h: number } };
 
 export type StageTiming = { stage: PipelineStage; durationMs: DurMs };
+
+/**
+ * V6.4 (D-562, DC-23, P244): the audio a build accepts beyond AAC, which the
+ * page gives the media worker's routing calls (`FEATURES.opus_audio`: a
+ * worker reads no feature flag). Absent is `{ opus: false }`.
+ */
+export type AudioAccept = { opus: boolean };

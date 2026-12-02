@@ -8,7 +8,9 @@ import { useEffect, useRef } from "react";
 import { messages } from "../../copy/messages";
 import { useAuthStore } from "../../state/auth-store";
 import { type SourceProgress as Progress, useSourceStore } from "../../state/source-store";
-import { continueSource, dropSameFile } from "../../usecases/continue-source";
+import { FEATURES } from "../../config/features";
+import { useShortsStore } from "../../state/shorts-store";
+import { continueSource, continueWithKept, dropSameFile } from "../../usecases/continue-source";
 import { cancelSource } from "../../usecases/run-source-pipeline";
 import { windowCount } from "../../usecases/transcribe-source";
 import { Button } from "../primitives/Button";
@@ -47,6 +49,8 @@ export function SourceProgress({ onSignIn }: { onSignIn: () => void }) {
   const progress = useSourceStore((state) => state.progress);
   const paused = useSourceStore((state) => state.paused);
   const differentFile = useSourceStore((state) => state.differentFile);
+  // V6.4 (D-601, P263): while copying waits for the file, the shorts already copied can go on without it.
+  const copied = useShortsStore((state) => state.rows.filter((row) => row.state === "copied").length);
   const signedIn = useAuthStore((state) => state.status === "signed_in");
   const copy = messages.long;
 
@@ -79,6 +83,17 @@ export function SourceProgress({ onSignIn }: { onSignIn: () => void }) {
           />
         </div>
         <div className={styles.cardActions}>
+          {FEATURES.director && copied > 0 ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                void continueWithKept();
+              }}
+              data-testid="source-continue-kept"
+            >
+              {copy.continueKept}
+            </Button>
+          ) : null}
           <Button
             variant="secondary"
             onClick={() => {
