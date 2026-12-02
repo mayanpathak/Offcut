@@ -5282,3 +5282,30 @@ Language: English in every window.
 **Found, not fixed (scratch tools):** `meaning_pack.py` takes each part's words by the recogniser's times, and so drops a first word whose start is before the edge. A future pack should use the render's `text`.
 
 ---
+
+## Entry 185 - 2026-12-02 - QT8: duplicates (§19), passed on the first measurement; no change
+
+**Batch:** QT-4 (day). Pre-answers used: Q8 "One page for all three". The founder's page answers: D1 No, D2 No. After the page: R4 "Count D3 and D4 as No".
+
+**Material:** all 12 round-2 lists, 91 shorts, 309 pairs within a list (`qt4-kit/dupes.py`).
+
+**S-6 and S-6b, measured on every pair:**
+- **S-6 (source time shared, over the shorter short; line 20%):** one pair shares any time, 1.6% (us-gvgZ 01/08).
+- **S-6b (Jaccard of the words, fillers out; line 60%):** the highest pair is 23.9% (us-CZ5W 06/07). Every pair sits between about 15% and 24%: one speaker's ordinary vocabulary.
+- So neither rule separates anything. A short that makes the same point in other words would pass both.
+
+**Candidates:** a fresh text judge read each list (titles and spoken text, `qt4/packs/dupes`). It named 4 pairs making the same point and 13 close ones:
+- D1: tar-auBiZ 03 / 04;
+- D2: tar-auBiZ 04 / 09;
+- D3: tar-auBiZ 03 / 09 (all three are on Dharma losing its identity by chasing trends);
+- D4: us-gvgZ 02 / 07 (minimalism cannot fix consumption because of inequality).
+
+**The founder:** D1 **No**, D2 **No** (my reading was Yes, so the founder's bar is stricter); D3 and D4 counted No (R4). **Pairs called "the same short": 0, against a line of 0: passed.** No change to S-6 or S-6b.
+
+**Note for later (not built):** if a duplicate is ever reported, a word or time threshold will not catch it. The fix then is in the Director's prompt (each short makes a different point), with a meaning check.
+
+**Real calls:** none. **Counts:** docs only (plan §5's QT8 row; this entry); no suite ran; Entry 180's counts stand. Gate ok.
+
+**Open:** §19's remaining drills: titles (with A-29's card title against the hook title; the round-2 hook title "YOU ARE NOT THE NICHE" contradicts the speaker's "you are the niche", us-CZ5W pair_07, a contradiction for that drill), captions at joins, fillers, posters, rules list, Opus. Then the verification entry, push 7, Close.
+
+---
