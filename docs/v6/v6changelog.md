@@ -5174,3 +5174,45 @@ Language: English in every window.
 **Push 6b:** pushed with this commit. Its CI is recorded in the next entry.
 
 ---
+
+## Entry 182 - 2026-12-02 - QT6: round 2, the 12 videos again, measured (D-610); answer pending
+
+**Batch:** N4 (overnight). Pre-answers used (`~/v6.4-review/n4-kit/batch-answers.md`): Q1 "$0.40" (stop line 1,050,278 µ$); Q2 "Retry once, then skip" (not needed: 12 of 12 ran first time); Q3 "12 pairs, you + 2 AI judges"; Q4 "clear target/debug/deps if C: < 5 GB" (not needed).
+
+**Push 6 / 6b CI (QT-3's pushes, recorded here):** run 46821556422 red at `cargo deny` (RUSTSEC-2026-0620) → QT5b. Run 46834491988: attempt 1 red on known issue 11 (`golden_frames` SIGSEGV, every golden ok before the crash); attempt 2 (D-522's one re-run) **green** (ci, changes, e2e-media).
+
+**What ran** (no code change): the 12 videos through the real product with QT1-QT5 in, QT-1's driver (`qt2-kit/run.sh`, stored transcripts: D-605 did not ship, so no Groq), real `/shorts` (@v2) and `/plan`. **91 shorts, every one exported** (`~/v6.4-review/qt2/runs/qt6`, `renders/qt6`). Measured with QT-1's tools plus `n4-kit/{oneword,t1_trims,openers}.py`.
+
+| | QT-1 | QT-2 | QT4 | Round 2 | Line |
+|---|---|---|---|---|---|
+| Median length | 32.2 s | 31.2 s | 35.6 s | **37.0 s** | 40-55: **not met** (predicted ~41.5) |
+| Under 15 / over 90 | 0/0 | 0/0 | 0/0 | 0/0 (15.1-71.3) | met |
+| Director drafts' median | 29.7 | 27.7 | 32.2 | 35.7 s | (direct test 38.1) |
+| Open endings (text rule) / lengthened | 11/78 | 13/80 | 8/84, 10 | 10/91, 8 | founder's yes/no |
+| Source tail: full 250 ms / P50 | - | 3/80, 0.05 | 20/84, 0.055 | 28/91, 0.13 s | P50 ≥ 0.24: **not met** |
+| Lab tail (14 sample): P50 / under 0.18 | 0.220, 32/78 | - | 0.228, 4/14 | 0.253, 5/14 | P50 met; count **not met** |
+| One-word sentences | 4,567 | 132 | 133 | 133 (3.7%) | split pieces 0: met |
+| One-segment maps (≥ 3 gap cuts) | 13/78 | 9/80 | 9/84 | 12/91 | fact (QT2's cause) |
+| Connective openers / T1 trimmed | 17 | - | 16 / 3 (replay) | 24 / 2 | no short worse |
+| Edges with a neighbour's middle inside | 8.2% | - | 3.0% | 3.3% (14/424) | 0 clipped: ear |
+| Joins flagged (sound through) | 33/105 | - | 36/98 | 35/121 | 0 clipped: ear |
+
+- **Length:** the Director drafted longer (35.7 s), but in the product drafts moved less than QT-3's direct test (38.1 s) and fewer shorts were lengthened (8). Short videos (hk-Qcuo 21.3 s, us-EF3 25.2 s medians) pull it down.
+- **T1** is measured by start time, since T1 keeps the `SentenceRange` (S-3) and the render's text keeps the word. The threshold (start > the word's recogniser start + 200 ms) is calibrated on QT4 (no T1: 0 of 16) and QT5 (3 of 16, its known 3). Both round-2 trims are QT5's moments again (us-EF3 "But that doesn't mean", us-f1N "And then when we go into REM").
+- **Found, not fixed (scratch tools):** `join_check.py` reads words by `master.json`'s sentence indexes, which are stale since D-604. The page takes each join's words from the render's own part texts.
+
+**Blind pairs** (`qt2/packs/qt6-pairs`, `n4-kit/make_pack6.py`: per video, QT-1's baseline short against round 2's with the most shared source time, sides hidden, 2 fresh judges):
+- Judge 1: round 2 won 5, baseline 5, tie 2. It saw some of the frames and judged most pairs from the text.
+- Judge 2: round 2 won 6, baseline 6.
+- Both judges picked the baseline in 5 pairs (1, 3, 4, 6, 10). The reasons given: a shorter, tighter version; a punchier last line. Both picked round 2 in 5 pairs (2, 5, 7, 9, 11). The reasons given: it finishes the argument, a better hook title, a cleaner opener.
+- The founder's verdict decides.
+
+**The round-2 page:** `~/v6.4-review/qt2/review/round2.html`. Facts first; then 20 endings (8 lengthened, 2 ending on a question, a spread), 38 edges by ear (2 of QT-1's joins that round 2 makes again, 34 flagged joins, 2 T1 starts) and 12 blind pairs. That is 70 questions, each with its reading hidden until answered. All 251 links resolve.
+
+**Real calls:** ledger 650,278 → 992,439 µ$ = **$0.342** of N4's $0.40. V6.4 ≈ $2.47 of F-9's $3.
+
+**Counts:** no code changed (docs only), so no suite ran. Previous counts stand (Entry 180: Rust 1,471/0/5, Vitest 1,164, e2e 59, media 32, media-flags 8). Gate ok.
+
+**Open:** the round-2 answer comes first in the next day batch (`QT6a…` if it changes anything). Then §19's remaining drills in their order.
+
+---
