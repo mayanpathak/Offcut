@@ -5113,3 +5113,41 @@ Language: English in every window.
 **Found, not fixed:** a held tail (the last frame and a short fade after the last word) in the render would give every short its tail; that's V6.5's render work. 8 endings stay open because no finish fits inside 75 s or another short's time.
 
 ---
+
+## Entry 180 - 2026-12-02 - QT5: a leading connective trimmed at the hook (D-609); push 6
+
+**Batch:** QT-3 (day). Pre-answers used: Q4 "2 fresh judges + your ear"; Q7 "ear checks in this batch, before push 6"; Q8 routine (QT5 replays QT4's calls); Q11 (the founder's ear, before push 6: all clean).
+
+**What changed** (`offcut-plan`):
+- `part_edges.rs`: `start_after_first_word`. It finds where a first part starts once its first word is left out: in the quiet between that word and the next, at most `PART_LEAD` before the next word and `CLEAR` clear of both (`quietest`, ties to the earliest). Only where the edge is clean: the two words' heard sounds lie at least `2 × CLEAR` apart (D-571's tight gap is not one), and the start falls after the word's middle and at or before the next word's middle by the recogniser's times (`rebase_transcript` keeps a word by its middle, so the short's transcript and captions start at the next word).
+- `shorts.rs`: `LEADING_CONNECTIVES` = and, but, so, because, also (beside the validator); `trim_connective` in `build`, on the first part in play order only. The part's `SentenceRange` is unchanged (S-3). S-7's first-words title skips a trimmed word.
+- TS §45.5 paragraph; plan D-609 "Measured".
+- **Existing tests changed:** none. **New tests** (`tests/shorts.rs`): a leading And with a clean edge (start, captions and title at the next word; But/So,/because/Also too), a connective touching the next word (0 and 40 ms: kept), a word outside the list and a later part (kept).
+
+**Measured** (QT4's 84 shorts replayed through the T1 build, the same Director answers; `~/v6.4-review/qt2/runs/qt5`; the trimmed shorts' `/plan` real):
+- 16 shorts open on a listed word (QT-1's list had 17). **3 are trimmed:** us-EF3 "~~But~~ that doesn't mean…" (+300 ms), us-f1N "~~So~~ I liken that…" (+930 ms), us-f1N "~~And~~ then when we go into REM…" (+560 ms). No other short's start moved.
+- The other 13 have no clean edge, measured at the source (`qt3-kit/opener_gaps.py`, `quiet_db`'s rule): 7 have under 60 ms of quiet anywhere around the two words. The other 6 have 60-280 ms of quiet near them, but not between the two words' heard sounds: on hk-JV "So | Claude" (280 ms) a native check with the source's profile put it *before* "So", because Groq starts the word early. The same check on us-f1N "So | I" gave the trim the product made. The other 5 were not checked one by one.
+- **Blind pairs** (`qt3/packs/qt5-pairs`, 2 fresh judges, sides hidden): T1 won **6 of 6** "would you post?" verdicts (the baseline none); both judges named the cleaner first line and reaching the hook sooner. D-609's line: kept. A confound: a trimmed short's `/plan` is a new call, so pair 2's hook title is worded differently.
+- **The founder's ear** (`qt3/ear/`): all 3 new starts clean; QT4's two 250 ms endings (hk-0v1 "people who are good", "leetcode is dying") clean too.
+- The trim never needed the word-cut path (D-609's stop line).
+
+**QT4's tail, the lab's own instrument** (Whisper word ends, as QT-1 measured; 14 QT4 shorts, one or two per video): P50 **0.228 s** (QT-1 0.220 s on 78), under 0.18 s 4 of 14 (about 8.6 per 30; QT-1 about 12.3). Better, and still short of D-608's line (P50 ≥ 0.24 s, at most 3 of 30), as Entry 179 found at the source.
+
+**Real calls:** the trimmed shorts' `/plan` (ledger 639,150 → 650,278 µ$): $0.011. QT-3 total: $0.355 server + $0.062 direct = **$0.417** of the founder's $0.50; V6.4 ≈ $2.13 of F-9's $3. December's ledger reads 650,278.
+
+**Batch-end runs** (also for Entry 179):
+- Rust workspace **1,471 / 0 / 5** (QT-2: 1,459; +9 QT4, +3 QT5). The first attempt stopped at link time: **the C: drive was full** (79 MB free). `target/debug/incremental` (31.9 GB, the compiler's incremental cache) was deleted, and the batch-end builds ran with `CARGO_INCREMENTAL=0`; 27 GB free after.
+- Vitest 1,164 (78 files; no web change).
+- `pnpm e2e` 59.
+- Media on the keyed build: `export-creator` + `export-free` 32 passed.
+- Media-flags: `long-to-shorts` + `long-shorts-resume` 8 passed.
+- Gate ok.
+
+**Push 6:** `git push origin v6.4-build` after this commit (0a9d46e..HEAD: QT1, QT2, QT1b, QT3, QT4, QT5). Its CI is recorded in the next entry.
+
+**Found, not fixed:**
+- The driver's `download.saveAs` was cancelled on us-f1N's last card (7 of 8 saved; the trimmed cards 2 and 4 were saved). A driver matter, not the product's.
+- `collect.py` writes a render's text from the master's sentences, not the short's own transcript, so it still shows a trimmed word. A kit matter; the pack used the short's heard words.
+- The disk: `target/` holds 40 GB of `debug/deps` too. Worth a periodic `cargo clean` outside batches.
+
+---

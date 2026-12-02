@@ -179,6 +179,68 @@ fn tail_end(profile: &SilenceProfile, before: Beside, after: Beside) -> u32 {
     own.max(before.edge.saturating_add(LAST_PART_TAIL.get()).min(room))
 }
 
+/// D-609: where a first part starts once its first word is left out (a
+/// leading connective): in the quiet between that word and the next, at most
+/// `PART_LEAD` before the next word and `CLEAR_MS` clear of both, by
+/// `quietest` (ties to the earliest). Only where the edge is clean: the two
+/// words' heard sounds lie at least `2 × CLEAR_MS` apart (D-571's tight
+/// gap is not one), and the start lies after the first word's middle and at
+/// or before the next word's middle by the recogniser's times, so the
+/// short's transcript (`rebase_transcript` keeps a word by its middle)
+/// starts at the next word. `None` otherwise, or when the range's first
+/// sentence has one word.
+pub fn start_after_first_word(
+    range: SentenceRange,
+    t: &Transcript,
+    profile: &SilenceProfile,
+) -> Option<SourceMs> {
+    let sentence = t.sentences.get(range.start.get() as usize)?;
+    let first = sentence.words.start.get();
+    let second = first
+        .checked_add(1)
+        .filter(|i| *i < sentence.words.end.get())?;
+    let duration = profile_ms(profile)?;
+    let word = |i: u32| t.words.get(i as usize);
+    let (one, two) = (word(first)?, word(second)?);
+    let from_ms = one.start_ms.get().saturating_sub(HEARD_CONTEXT_MS);
+    let to_ms = two.end_ms.get().saturating_add(HEARD_CONTEXT_MS);
+    let a = t
+        .words
+        .iter()
+        .position(|w| w.end_ms.get() >= from_ms)
+        .and_then(|i| u32::try_from(i).ok())?
+        .min(first);
+    let b = t
+        .words
+        .iter()
+        .rposition(|w| w.start_ms.get() <= to_ms)
+        .and_then(|i| u32::try_from(i).ok())?
+        .max(second);
+    let slice = Transcript {
+        words: t.words.get(a as usize..=b as usize)?.to_vec(),
+        sentences: Vec::new(),
+        numbers: Vec::new(),
+        model_version: t.model_version.clone(),
+    };
+    let heard = heard_words(&slice, profile, DurMs::new(duration));
+    let at = |i: u32| heard.words.get(i.checked_sub(a)? as usize);
+    let (ends, starts) = (
+        at(first)?.end_ms.get().min(duration),
+        at(second)?.start_ms.get().min(duration),
+    );
+    if starts.saturating_sub(ends) < 2 * CLEAR_MS {
+        return None;
+    }
+    let middle = |w: &offcut_types::Word| halfway(w.start_ms.get(), w.end_ms.get());
+    let lo = ends
+        .saturating_add(CLEAR_MS)
+        .max(starts.saturating_sub(PART_LEAD.get()));
+    let hi = starts.saturating_sub(CLEAR_MS);
+    let at_ms = quietest(profile, lo, hi, true).unwrap_or(halfway(lo, hi));
+    let at_ms = at_ms.max(middle(one).saturating_add(1));
+    (at_ms <= hi && at_ms <= middle(two)).then(|| SourceMs::new(at_ms))
+}
+
 /// `part_span` with `heard_words` reading `context_ms` of the transcript either side.
 fn span_with(
     range: SentenceRange,

@@ -18,7 +18,7 @@ use offcut_types::{
 };
 use thiserror::Error;
 
-use crate::part_edges::{last_part_span, part_span};
+use crate::part_edges::{last_part_span, part_span, start_after_first_word};
 use crate::resolve::label_digits_ok;
 
 /// S-7: a short's title holds at most this many characters (§8.2, §8.3).
@@ -30,6 +30,10 @@ pub const FINISH_MAX: DurMs = DurMs::new(75_000);
 
 /// D-608 (a): a sentence ending on one of these words leaves its thought open.
 const OPEN_ENDINGS: [&str; 5] = ["and", "but", "so", "because", "or"];
+
+/// D-609: a short whose first sentence opens on one of these words starts
+/// after it, where the sound gives a clean edge (`start_after_first_word`).
+pub const LEADING_CONNECTIVES: [&str; 5] = ["and", "but", "so", "because", "also"];
 
 /// The Director's limits for one source. `ShortsConfig::new` gives the
 /// product's (`offcut-types`' shorts limits); tests narrow them.
@@ -90,6 +94,8 @@ pub(crate) struct Candidate {
     spans: Vec<SourceSpan>,
     words: BTreeSet<String>,
     total: u32,
+    /// D-609: the first part starts after its leading connective.
+    trimmed: bool,
 }
 
 /// The shorts of `plan` that pass S-1 to S-10 and S-6b (TS §45.5, D-578's
@@ -348,8 +354,9 @@ fn build(
             }
         }
     }
-    // D-571's spans, ended at the source's real end.
-    let spans = spans_of(&ranges, t, profile, cfg.source_duration)?;
+    // D-571's spans, ended at the source's real end; D-609's trim.
+    let mut spans = spans_of(&ranges, t, profile, cfg.source_duration)?;
+    let trimmed = trim_connective(&ranges, &mut spans, t, profile);
     // S-5 on the spans (a part touching the next sentence's part meets it).
     for (a, first) in spans.iter().enumerate() {
         for second in spans.iter().skip(a + 1) {
@@ -396,7 +403,38 @@ fn build(
         spans,
         words,
         total,
+        trimmed,
     })
+}
+
+/// D-609: when the first part's first sentence opens on one of
+/// `LEADING_CONNECTIVES`, its span starts after that word where
+/// `start_after_first_word` finds a clean edge inside the span. True when
+/// it does.
+fn trim_connective(
+    ranges: &[SentenceRange],
+    spans: &mut [SourceSpan],
+    t: &Transcript,
+    profile: &SilenceProfile,
+) -> bool {
+    let (Some(range), Some(span)) = (ranges.first(), spans.first_mut()) else {
+        return false;
+    };
+    let opener = t
+        .sentences
+        .get(range.start.get() as usize)
+        .and_then(|s| t.words.get(s.words.start.get() as usize))
+        .map(|w| bare(&w.text));
+    if !opener.is_some_and(|w| LEADING_CONNECTIVES.contains(&w.as_str())) {
+        return false;
+    }
+    match start_after_first_word(*range, t, profile) {
+        Some(start) if start > span.start && start < span.end => {
+            span.start = start;
+            true
+        }
+        _ => false,
+    }
 }
 
 /// A word in lower case, letters and digits only.
@@ -560,7 +598,9 @@ pub(crate) fn first_words(said: &[&Word]) -> String {
 /// The `ShortSpec` of a kept candidate (the one call of `from_validated`).
 fn spec_of(id: u32, c: Candidate, source: PlanSource, t: &Transcript) -> ShortSpec {
     let said = words_of(&c.ranges, t);
-    let title = title_of(c.draft.title, &said);
+    // D-609: a trimmed connective is not in the short, so not in its title.
+    let heard = said.get(usize::from(c.trimmed)..).unwrap_or(&said);
+    let title = title_of(c.draft.title, heard);
     ShortSpec::from_validated(
         ShortId::new(id),
         title,

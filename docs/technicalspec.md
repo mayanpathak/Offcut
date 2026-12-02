@@ -5357,6 +5357,8 @@ pub fn validate_shorts(plan: ShortsPlan, t: &Transcript, cfg: &ShortsConfig) -> 
 
 **(V6.4 QT4, D-608.)** After S-6, S-9 and S-10, a kept short whose last sentence leaves its thought open (no `.` or `!` at its end, a question the next sentence answers (it opens on yes, yeah, no, right, exactly, … or "That's right"; a question it does not answer is the speaker's payoff and stays), or a last word of and/but/so/because/or) has its last part (in play order) lengthened by the fewest whole following sentences that end one, within `FINISH_MAX` = 75 s, S-2 to S-5, S-8 and the assembly, and only where the lengthening adds no time shared with another kept short; otherwise it stays as drafted. Done after the list is settled, so a lengthening never costs another short its place. A short's last part ends `LAST_PART_TAIL` = 250 ms after its last heard word (`last_part_span`), at least `CLEAR` before the next word's sound and never earlier than `part_span`'s end; the other parts keep `PART_TAIL`. The rules producer (§45.6) measures its one-part runs with `last_part_span`, so its S-6 is validation's.
 
+**(V6.4 QT5, D-609.)** A short whose first part (in play order) opens on And, But, So, Because or Also (`LEADING_CONNECTIVES`) starts that part after the word (`start_after_first_word`) where the sound gives a clean edge: the word's heard sound and the next word's lie at least `2 × CLEAR` apart, and the start falls after the word's middle and at or before the next word's (by the recogniser's times), so the short's transcript, its captions and S-7's first-words title start at the next word. The part's `SentenceRange` is unchanged (S-3); otherwise nothing changes.
+
 **(V6.4, as built: D-575, D-578, D-597.)** The signature is
 
 ```rust

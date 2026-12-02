@@ -739,3 +739,93 @@ fn d608_the_last_tail_stops_clear_of_the_next_word_and_never_shortens() {
         "{last:?}"
     );
 }
+
+// D-609 (QT5): a leading connective trimmed at the hook.
+
+/// 30 sentences ending in full stops; sentence 2 opens on `opener`, which is
+/// followed by `gap` ms of quiet (the other words by 50 ms).
+fn opening(opener: &str, gap: u32) -> Talk {
+    let sentences: Vec<Vec<String>> = (0..30)
+        .map(|s| {
+            let mut words = stop(s);
+            if s == 2 {
+                words[0] = opener.to_owned();
+            }
+            words
+        })
+        .collect();
+    let opener = opener.to_owned();
+    spoken_with(&sentences, move |w| if w == opener { gap } else { 50 })
+}
+
+/// The short of sentences 2..8 with an empty title (S-7 gives its first words).
+fn from_two(talk: &Talk) -> ShortSpec {
+    let (kept, _) = run(
+        talk,
+        plan(vec![draft("", &[(range(2, 8), PartRole::Hook)])]),
+        &cfg(talk),
+    );
+    kept.into_iter().next().unwrap()
+}
+
+fn first_heard(talk: &Talk, spec: &ShortSpec) -> String {
+    rebase_transcript(&talk.t, spec.assembly()).words[0]
+        .text
+        .clone()
+}
+
+#[test]
+fn d609_a_leading_and_with_a_clean_edge_starts_at_the_next_word() {
+    let talk = opening("And", 200);
+    let spec = from_two(&talk);
+    let and = &talk.t.words[talk.t.sentences[2].words.start.get() as usize];
+    let next = &talk.t.words[talk.t.sentences[2].words.start.get() as usize + 1];
+    let start = spec.assembly().parts()[0].src.start.get();
+    assert!(
+        start >= and.end_ms.get() + 30 && start + 30 <= next.start_ms.get(),
+        "{start}"
+    );
+    // The sentences stay whole (S-3); the captions and the title start at the next word.
+    assert_eq!(ranges_of(&spec), [(2, 8)]);
+    assert_eq!(first_heard(&talk, &spec), next.text);
+    assert!(
+        spec.title().as_str().starts_with(next.text.as_str()),
+        "{:?}",
+        spec.title()
+    );
+    // "But", "So", "Because" and "Also" likewise.
+    for opener in ["But", "So,", "because", "Also"] {
+        let talk = opening(opener, 200);
+        assert_ne!(first_heard(&talk, &from_two(&talk)), opener);
+    }
+}
+
+#[test]
+fn d609_a_connective_whose_sound_touches_the_next_word_is_kept() {
+    for gap in [0, 40] {
+        let talk = opening("But", gap);
+        let spec = from_two(&talk);
+        let own = offcut_plan::part_span(range(2, 8), &talk.t, &talk.profile).unwrap();
+        assert_eq!(spec.assembly().parts()[0].src.start, own.start, "gap {gap}");
+        assert_eq!(first_heard(&talk, &spec), "But");
+        assert!(spec.title().as_str().starts_with("But"));
+    }
+}
+
+#[test]
+fn d609_a_word_outside_the_list_or_a_later_part_is_kept() {
+    let talk = opening("Then", 200);
+    assert_eq!(first_heard(&talk, &from_two(&talk)), "Then");
+    // Only the first part in play order is trimmed.
+    let talk = opening("And", 200);
+    let hook_first = draft(
+        "Hook first",
+        &[
+            (range(12, 14), PartRole::Hook),
+            (range(2, 7), PartRole::Body),
+        ],
+    );
+    let (kept, _) = run(&talk, plan(vec![hook_first]), &cfg(&talk));
+    let rebased = rebase_transcript(&talk.t, kept[0].assembly());
+    assert!(rebased.words.iter().any(|w| w.text == "And"));
+}

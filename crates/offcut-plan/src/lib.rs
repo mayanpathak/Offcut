@@ -26,7 +26,7 @@ pub use catalog::{AnchorRule, CATALOG_VERSION, ItemSpec, ParamSpec, ParamTy, Pro
 pub use config::PlanConfig;
 pub use from_rules::from_rules;
 pub use from_rules::{backfill_rules_cuts, from_rules_cuts};
-pub use part_edges::{last_part_span, part_span};
+pub use part_edges::{last_part_span, part_span, start_after_first_word};
 pub use shorts::{
     FINISH_MAX, SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts,
 };
