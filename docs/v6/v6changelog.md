@@ -5309,3 +5309,53 @@ Language: English in every window.
 **Open:** §19's remaining drills: titles (with A-29's card title against the hook title; the round-2 hook title "YOU ARE NOT THE NICHE" contradicts the speaker's "you are the niche", us-CZ5W pair_07, a contradiction for that drill), captions at joins, fillers, posters, rules list, Opus. Then the verification entry, push 7, Close.
 
 ---
+
+## Entry 186 - 2026-12-02 - The drills' verification entry (§19, as Entry 130); the drills closed (F-17)
+
+**The founder's decision (F-17, 2026-12-02, after QT-4):** "we can safely skip the title drill, close the drills and then we will merge … everything that we have built should be live." The drills not yet run close as they stand and move to V6.5. All three V6.4 flags go on in production for the founder's own testing (below).
+
+**Each drill against its pass line:**
+
+| Drill | Pass line | Measured | Result |
+|---|---|---|---|
+| Hooks | ≥ 80% "keep watching" | The founder's overall verdict on QT-1's 78 shorts (F-16); QT5's T1 trims made none worse (6 of 6) | **Passed** (verdict) |
+| Endings | ≥ 80% "finishes the thought" | Failed on F-16; QT4 lengthened to the finished thought; round 2 (91 shorts) | **Passed** on the founder's round-2 verdict (Entry 183) |
+| Lengths | Median 40-55 s; none < 15 or > 90 s | Median 37.0 s; 0 under 15, 0 over 90 | **Not met** (median); recorded |
+| Stitches | ≥ 90% meaning kept; step ≤ 2 LU | 67 of 71 (68 corrected); 23 of 121 joins over 2 LU, the same as inside parts | **Passed** (meaning); loudness not met as written, no change (Entry 184) |
+| Duplicates | 0 pairs "the same short" | 0 (of 4 candidates in 309 pairs) | **Passed** (Entry 185) |
+| Part edges | 0 clipped words | Round 2: a neighbour's middle inside 3.3% of edges; 35 of 121 joins flagged; S16's join clips "No" (lab) | **Not run as a drill**; known clips; to V6.5 |
+| Titles | ≥ 80% right; 0 contradictions | One known contradiction: the hook title "YOU ARE NOT THE NICHE" against "you are the niche" (us-CZ5W) | **Not run** (F-17); known issue; to V6.5 |
+| Captions at joins | 0 broken captions | Not measured | **Not run** (F-17); to V6.5 |
+| Fillers | Founder prefers the change | Not measured | **Not run** (F-17); to V6.5 |
+| Posters | ≥ 80% good | Not measured | **Not run** (F-17); to V6.5 |
+| Rules list | ≥ 50% postable | P253b: 0 of 15 rules shorts start mid-sentence (was 8 of 15) | **Not run** (F-17); to V6.5 |
+| Opus | Lip-sync ≤ 5 ms; verifier 11/11 | CP 1, the tester's file: 11 of 11, −0.02 ms against ffmpeg | **Met on one file**; the 2 extra downloads not run (F-17) |
+
+**QT1-QT6** (§19.1, each with its own entry):
+- **QT1:** sentences split near the middle.
+- **QT2:** `/plan` sees the heard word times.
+- **QT3:** the export stall fixed.
+- **QT4:** endings that finish the thought.
+- **QT5:** T1 trims a leading connective at the hook.
+- **QT6:** round 2.
+
+**Flags in production (F-17).** The founder adds `cuts,opus_audio,director` to Vercel's `OFFCUT_FEATURES_ON` (today `long_video,high_res,ai_plan,motion`), a setting only the founder changes. The server needs nothing new: `/shorts` runs under `PLAN_ENABLED` and the DeepSeek key, both on since V6.2. This goes knowingly ahead of:
+- **AQ-1:** with `opus_audio` on, an Opus file in MP4 is accepted, but `REJECT_AUDIO_CODEC`'s words, still shown for other codecs, name AAC only. A frozen test pins those words, so they change in a later release.
+- **AQ-2:**
+  - **Open item 35:** the privacy page does not yet name DeepSeek, and sentence text now reaches `/shorts` with the AI switch on.
+  - **The alpha reading.**
+  - **AQ-10:** long videos run on Groq's free tier, where users press Continue on "busy".
+
+**What stays open, for V6.5 and later:**
+- the drills not run, above;
+- QT7's two proposals: prompt rule 3 for referents, and a part's start against its first word;
+- the flair findings for V6.6b (plan §22);
+- QT lengths and tails;
+- recommendations 6 and 7 (D-611);
+- open items 24, 27 and 35;
+- `REJECT_AUDIO_CODEC`'s words (AQ-1);
+- AQ-9's transcription report.
+
+**Spend:** V6.4 ≈ $2.50 of F-9's $3. **Counts:** docs only (plan §2.2 F-17, §5, §20; this entry); Entry 180's counts stand (Rust 1,471/0/5, Vitest 1,164, e2e 59, media 32, media-flags 8). Gate ok. **Push 7** follows this commit.
+
+---
