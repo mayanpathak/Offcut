@@ -5216,3 +5216,40 @@ Language: English in every window.
 **Open:** the round-2 answer comes first in the next day batch (`QT6a…` if it changes anything). Then §19's remaining drills in their order.
 
 ---
+
+## Entry 183 - 2026-12-02 - QT6 answer: round 2 passed on the founder's verdict; the flair experiment (for V6.6b)
+
+**Batch:** QT-4 (day). Pre-answers used (`~/v6.4-review/qt4-kit/batch-answers.md`): A1 (the round-2 verdict), A2 (flair as scratch only, ships in V6.6b); Q1 "Yes, as written" (3 commits, no push); Q2 "$0.10"; Q3 "About 2×, gaps halved"; Q4 "Regenerate at 256 px"; Q5 "8, seeded, emoji/zoom ones"; Q6 "Yes, 2 judges"; Q8 "One page for all three". After the page: R1 "Yes, 3 is enough".
+
+**The round-2 answer (D-610).** It is the founder's overall verdict, recorded the way F-16 was: "real increase in quality; most of the shorts are genuinely postable; the cuts and joins have a good yes-to-no ratio in smoothness." **Round 2 passes on it; no `QT6a`.** QT lengths stays **not met** (median 37.0 s against 40-55); QT tails stays as Entry 182 measured it. The 70-question round-2 page was not filled, and the verdict replaces it. Plan §19.1 D-610 reads "Answered (2026-12-02)"; §5's QT6 row is ticked for the answer.
+
+**The flair experiment** (scratch only: no V6.4 product code). The founder's ask: shorts with more moving parts were slightly more engaging; "users are not paying us for simply clipping viral moments, they are paying us for giving finished engaging short videos"; "a bit more flair", not ugly.
+- **How it was built:** a detached git worktree outside the repo at `f062af1`, removed at the end; the main tree was never edited. The scratch diff is kept outside the repo (`qt4-kit/flair-wt-code.patch`).
+- **Today:** round 2's render: 1.6 × cap height, 160 px images, shown only while the caption chunk is.
+- **L1:** TS §47.3's "big emoji that stay" (spec v1.7) on today's plan, replayed for free:
+  - emoji images re-derived at 256 px from the same pinned Fluent set (`gen-image-bundle.mjs --size 256`), drawn at 4.5 × cap height;
+  - held to the end of the emoji's sentence (1.5-4 s) with a 150 ms exit;
+  - at the safe area's right edge, since there are no face tracks before V6.5. The first try sat above the captions, on the mouth, so it was moved.
+- **L2:** L1 plus a `/plan` asking for about 2× the zooms and emoji. In the scratch catalog, PunchIn's gap went 1.5 → 0.75 s, Emoji's 2.5 → 1.25 s, and V-7/V-9's density window 2.5 → 1.25 s.
+- **Material:** 8 shorts from 8 face videos, seeded (`qt4-kit/pick_flair.py`).
+- **Counts:** emoji / zooms over the 8 shorts: today and L1 14 / 38; L2 33 / 89. L1's big emoji was on screen 0.2-9.4 s per short (frame diff against today). In one short (tar-auBiZ 02) it sat on an eye or the mouth for 6.0 s, because the speaker is off-centre (lab face detector).
+- **The founder** (`qt4/review/qt4.html`) judged 3 of 8 and said that was enough (R1). **Today's version won all 3.** The founder's notes:
+  - the emoji "are on the screen even after the thoughts which they are conveying have passed";
+  - they "feel stretched";
+  - they "appear at one position";
+  - on F1, L2 "was close", L1 "a bit too much".
+- **Two blind AI judges** (contact sheets only, sides hidden) picked L1 in 5 of 8 each, today on the off-centre short, L2 on one; they split on the last. Both flagged L2 for clutter and off-tone emoji (star-eyes on "miserable", a red X held over a positive line), and for losing one-word callouts.
+- **For V6.6b part C** (plan §22, new note):
+  - an emoji leaves when its thought ends, so the "1.5-4 s, whole sentence" assumption is too long;
+  - positions vary and avoid the face (V6.5's face tracks);
+  - more emoji gets a second try once those two hold, with each emoji's tone checked against its words;
+  - size alone was not the complaint.
+  - TS §47.3 is left as written; V6.6b's plan revises it.
+
+**Real calls:** 8 `/plan` (L2's chosen shorts; every other `/plan` and `/shorts` replayed): ledger 992,439 → 1,021,791 µ$ = **$0.029** of the $0.10 cap. V6.4 ≈ $2.50 of F-9's $3.
+
+**Counts:** docs only (plan §5, §19.1 D-610, §22; this entry); no suite ran. Entry 180's counts stand (Rust 1,471/0/5, Vitest 1,164, e2e 59, media 32, media-flags 8). Gate ok.
+
+**Open:** QT7 stitches and QT8 duplicates follow in this batch.
+
+---
