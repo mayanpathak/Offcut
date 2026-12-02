@@ -5253,3 +5253,32 @@ Language: English in every window.
 **Open:** QT7 stitches and QT8 duplicates follow in this batch.
 
 ---
+
+## Entry 184 - 2026-12-02 - QT7: stitches (§19), passed on the first measurement; no change
+
+**Batch:** QT-4 (day). Pre-answers used: Q7 "16 + AI-flagged" (the founder's set); Q8 "One page for all three". After the page: R2 "Accept the text check"; R3 "Not met as written; no change".
+
+**Material:** every stitched short of round 2: 71 of 91 shorts, 121 joins (`~/v6.4-review/qt2/renders/qt6`). The page (`qt4/review/qt4.html`) offered 20 of them, the 16 with the widest jumps plus the 4 flagged, and the 4 loudest joins. The founder left those 24 questions unanswered and delegated the verdict (R2, R3).
+
+**Meaning (line ≥ 90% yes).** A fresh text judge read all 71 (`qt4/packs/meaning`: each part's words and what each join leaves out) and asked "does the stitched short still mean what the speaker meant?".
+- **Result: 67 yes, 4 no (94%): passed.** The founder accepted this result (R2).
+- **The 4, checked afterwards against each render's own text and the lab's splice analysis** (`analyze.py --source`):
+  - **S64** (us-v-U35 01): the cut leaves out the new rule and "what was it before", so the old rule reads as YouTube's update. A real meaning change.
+  - **S70** (us-v-U35 07): the cut leaves out the subject ("the actual relationship with your audience"), so "that's becoming more important" points at the wrong thing. A real meaning change.
+  - **S16** (hk-Qcuo 04): the part keeps "No random person can…" in its text, but its edge starts 125 ms after the recogniser's start of "No". The lab finds the cut "cuts … off the start of 'no'". The viewer may hear the opposite, so it fails, through a clipped word.
+  - **S51** (us-f1N 02): the part keeps "Until we've metabolized…", and the lab finds no clipped word at that join. The judge's "no" came from the scratch pack, which took each part's words by time and so dropped a first word that starts before the edge. **With S51 corrected, 68 of 71 (96%).**
+- **Proposals, not built (V6.4's autonomy: the line is met):**
+  - (a) Prompt rule 3: a part after a join must not need what the join leaves out (a referent, the question it answers).
+  - (b) For the part-edges drill: a part's start never lands more than about 60 ms after its first word's recogniser start unless the source is silent there (S16's "No").
+
+**Loudness step across each join (line ≤ 2 LU).** Measured with BS.1770 K-weighting, gated, over 3 s on each side of the join, 50 ms clear of it (`qt4-kit/join_loud.py`).
+- **Joins:** P50 0.97 LU, P90 2.78 LU, max 5.53. Over 2 LU at **23 of 121**: **not met as written.**
+- **The same measure inside parts, at 159 points with no join:** P50 1.09, P90 2.62; over 2 LU at 31 of 159. The joins step no more than the speech itself.
+- **The table's typical fix, a per-part gain, simulated:** the parts' whole loudness differs by more than 2 LU at only 8 of 121 joins, and after levelling them, 23 joins are still over 2 LU (P90 2.44).
+- Recorded as not met; **no change** (R3).
+
+**Real calls:** none (the text check and the lab are local). **Counts:** docs only (plan §5's QT7 row; this entry); no suite ran; Entry 180's counts stand. Gate ok.
+
+**Found, not fixed (scratch tools):** `meaning_pack.py` takes each part's words by the recogniser's times, and so drops a first word whose start is before the edge. A future pack should use the render's `text`.
+
+---
