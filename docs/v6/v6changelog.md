@@ -5151,3 +5151,26 @@ Language: English in every window.
 - The disk: `target/` holds 40 GB of `debug/deps` too. Worth a periodic `cargo clean` outside batches.
 
 ---
+
+## Entry 181 - 2026-12-02 - QT5b: push 6's CI, and curve25519-dalek 5.1.0 (RUSTSEC-2026-0620)
+
+**Batch:** QT-3 (day). Pre-answer used: Q12 (asked when push 6's CI failed) "Update to 5.1.0".
+
+**Push 6** (`0a9d46e..3668a63`, CI run 46821556422): **failed at `cargo deny`** (advisories), after 9 min. The later steps never ran.
+- `changes` passed; `e2e-media`, `deploy-api` and `deploy-web` were skipped.
+- The cause is RUSTSEC-2026-0620, "Scalar Multiplication Arithmetic Bug in AVX-512 Backend", against `curve25519-dalek` 5.0.0. It came in through `ed25519-dalek` 3.0.0, which `offcut-entitlement` (server and WASM) uses to sign and check entitlements.
+- The advisory was published after push 5. No commit since touched a dependency.
+- Offcut is not exposed in practice: the bug needs the AVX-512 backend (a nightly feature, a `--cfg`, or `target-cpu=native`), and our builds are stable with no such flag. `cargo deny` fails on the advisory all the same.
+
+**What changed:** `Cargo.lock` only: `cargo update -p curve25519-dalek` moves it from 5.0.0 to 5.1.0, the advisory's fix. Nothing else in the lock moved, no crate was added and `Cargo.toml` is unchanged. Not a new dependency (TS §41 / SAB 6); the founder chose it over an ignore line in `deny.toml`.
+
+**Tests:**
+- `offcut-entitlement` + `offcut-api` + `offcut-wasm-render`: 411 passed, 0 failed (the entitlement signature tests included).
+- `cargo check -p offcut-wasm-render --target wasm32-unknown-unknown`: ok.
+- `cargo deny check advisories`: ok.
+- Gate ok.
+- The rest of the batch-end runs are Entry 180's: this change touches no other code.
+
+**Push 6b:** pushed with this commit. Its CI is recorded in the next entry.
+
+---
