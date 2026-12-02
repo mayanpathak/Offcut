@@ -1,0 +1,22 @@
+---
+source: crates/offcut-plan/tests/shorts_prompt_snapshot.rs
+expression: shorts_user_message(&r)
+---
+DURATION 1:00
+WANT 8
+[0] (0:00, 2.6 s, energy +1.3, pause 0.0 s) Last year, I almost quit making videos.
+[1] (0:03, 4.0 s, energy -0.8, pause 0.2 s) Editing ate every evening and almost nobody watched.
+[2] (0:08, 0.9 s, energy -0.8, pause 0.6 s) So I added it up.
+[3] (0:09, 3.1 s, energy +1.3, pause 0.4 s) I had spent 3000 hours editing by hand.
+[4] (0:13, 3.2 s, energy -0.8, pause 0.5 s) This is literally brutal way to make anything.
+[5] (0:16, 2.2 s, energy -0.8, pause 0.6 s) The slow part was always a rough cut.
+[6] (0:20, 5.3 s, energy +1.3, pause 1.7 s) Then I checked my workflow and the rough cut went from 90 minutes to 10 minutes.
+[7] (0:27, 2.2 s, energy -0.8, pause 1.5 s) That change gave me my evenings back.
+[8] (0:30, 2.7 s, energy -0.8, pause 0.4 s) And honestly, it was not luck.
+[9] (0:33, 2.8 s, energy +1.3, pause 0.5 s) There are three reasons it worked.
+[10] (0:36, 2.6 s, energy -0.8, pause 0.2 s) First, the captions write themselves.
+[11] (0:39, 3.0 s, energy -0.8, pause 0.3 s) Second, the numbers animate automatically.
+[12] (0:42, 2.2 s, energy +1.3, pause 0.2 s) Third, everything runs on my laptop.
+[13] (0:45, 3.7 s, energy -0.8, pause 0.5 s) I record a clip, drop it in, and read the result.
+[14] (0:49, 3.8 s, energy -0.8, pause 0.0 s) If a caption is wrong, I fix the word and move on.
+[15] (0:54, 4.4 s, energy +1.3, pause 0.9 s) Now, I publish every wiki instead of every month.

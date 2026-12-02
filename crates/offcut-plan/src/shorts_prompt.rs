@@ -13,10 +13,11 @@ use serde_json::{Value, json};
 use crate::shorts::SHORT_TITLE_MAX_CHARS;
 
 /// The version of the Director's prompt and schema (§8.2).
-pub const SHORTS_PROMPT_VERSION: u32 = 1;
+pub const SHORTS_PROMPT_VERSION: u32 = 2;
 
-/// The duration the prompt aims at, in seconds (§8.2, TS §45.4 rule 2).
-const AIM_SECONDS: (u32, u32) = (30, 60);
+/// The duration the prompt aims at, in seconds (§8.2, TS §45.4 rule 2;
+/// D-608 (b): was 30-60; 45-60 after QT4's second iteration).
+const AIM_SECONDS: (u32, u32) = (45, 60);
 /// The number of shorts the prompt asks for at most (D-573: 5-10).
 const MOST_SHORTS: u32 = 10;
 /// The fewest it asks for.
@@ -57,7 +58,7 @@ fn rules() -> Vec<String> {
     let (aim_lo, aim_hi) = AIM_SECONDS;
     vec![
         "Choose moments that stand alone for a viewer who never saw the video. A short opens with a hook in its first sentence, delivers one idea, and ends on a payoff. Do not end on a setup.".to_owned(),
-        format!("Prefer whole thoughts over a fixed length. Aim for {aim_lo} to {aim_hi} seconds; never under {min_s} or over {max_s} seconds in all."),
+        format!("Prefer whole thoughts over a fixed length. Aim for {aim_lo} to {aim_hi} seconds, and end where the speaker finishes the thought; never under {min_s} or over {max_s} seconds in all. A short under 30 seconds rarely holds a whole thought: take in the setup before the point and the payoff after it."),
         format!("A short may join up to {MAX_DIRECTOR_PARTS} runs of sentences from anywhere in the video when that makes one complete point: a claim from minute 3 with its proof from minute 8. Do not join sentences whose meaning changes when moved. Do not create a claim the speaker did not make."),
         "A hook may be moved to the front only if it still means the same out of its place.".to_owned(),
         "A short starts on a sentence that makes sense without the one before it: no opener such as \"So\", \"And that's why\" or \"Because of that\", unless a stronger sentence is moved first as the hook.".to_owned(),

@@ -5070,3 +5070,46 @@ Language: English in every window.
 **Found, not fixed:** the one fast failure (1 of 88 shorts after the fix). Its cause was not captured: no console error and no breadcrumb on that path in that run.
 
 ---
+
+## Entry 179 - 2026-12-02 - QT4: endings that finish the thought; about 45 s; the last part's tail (D-608)
+
+**Batch:** QT-3 (day). Pre-answers used: Q1 cap $0.40, raised during the batch to $0.50 (Q9); Q2 "Real run, all 12"; Q3 "(b) only if it moves the median"; Q4 "2 fresh judges + your ear"; Q5 "Record it, keep limits"; Q6 "Proceed without speaker identity"; Q10 "Ship the best aim, record it".
+
+**What changed** (`offcut-plan`, `offcut-types`):
+- (a) `shorts.rs`: `finish_thoughts` / `finished`. A kept short whose last sentence leaves its thought open (no `.` or `!` at its end, a last word of and/but/so/because/or, or a question the next sentence answers) has its last part (play order) lengthened by the fewest whole sentences that end one, within `FINISH_MAX` = 75 s, S-2 to S-8 and the assembly, adding no time shared with another kept short. Otherwise it stays as drafted.
+- **As read:** run after S-6, S-9 and S-10 against every other kept short, not just the earlier ones. The first build checked only the shorts kept before it, and `shorts_rules.rs::long_12min_gives_at_most_five_distinct_passages` caught a later short dropped `SharedTooMuch`. D-608 says lengthen, not drop, so the pass moved; the test is unchanged.
+- (b) `shorts_prompt.rs`: `AIM_SECONDS` (45, 60) and rule 2 "…and end where the speaker finishes the thought; … A short under 30 seconds rarely holds a whole thought: take in the setup before the point and the payoff after it." `SHORTS_PROMPT_VERSION` 2.
+- (c) `part_edges.rs`: `last_part_span` / `tail_end`. The last part ends `LAST_PART_TAIL` = 250 ms (`offcut-types`) after its last heard word, at least `CLEAR` before the next word's sound, never earlier than `part_span`'s end; other parts keep `PART_TAIL`. `shorts_rules.rs`' exact spans use it (every rules short is one part), so the producer's S-6 is validation's: 50 ms more tail had tipped a run packed at the 20% line.
+- TS §45.4 rule 2 and a §45.5 paragraph; plan D-608 "Measured".
+
+**Snapshots** (F-16 covers `shorts_prompt_snapshot.rs`): new `shorts_system_prompt@v2`, `shorts_output_schema@v2`, `shorts_user_message@v2`. Before (rule 2, @v1): "Prefer whole thoughts over a fixed length. Aim for 30 to 60 seconds; never under 15 or over 90 seconds in all." After (@v2): the text above. Schema and user message are byte-identical to @v1 under the new name. The @v1 files stay.
+
+**Existing tests changed:** none. **New tests** (`tests/shorts.rs`): connective ending, no stop, question with its answer, rhetorical question kept, `FINISH_MAX` reached, collision with a kept short, only the last part in play order, the 250 ms tail, the tail clear of the next word.
+
+**Measured, iteration 1** (12 videos, QT-1's driver, real `/shorts` with the first @v2 wording, "Aim for 40 to 60 seconds, and end where the speaker finishes the thought", and real `/plan`; `~/v6.4-review/qt2/runs/qt4`, 84 shorts; `qt3-kit/qt4_table.py`):
+
+| | QT-1 | QT-2 | QT4 it. 1 |
+|---|---|---|---|
+| Median length | 32.2 s | 31.2 s | **35.6 s** |
+| Under 15 / over 90 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Endings left open | 11/78 | 13/80 | 8/84 (10 lengthened) |
+| Director drafts' median | 29.7 s | 27.7 s | 32.2 s |
+
+- (b) moved the drafts (27.7 → 32.2 s): it stays.
+- **Blind pairs** (QT-2's answers replayed, so each pair differs only by (a)+(c); `qt3/packs/qt4-pairs`, 2 fresh judges, sides hidden): us-f1N's "washout" short, which now ends on the guest's "Yeah, it should be okay.", won 2/2. tar-CPDU's "hero" short **lost 2/2**: it ran past the speaker's "You still think he's portrayed as a hero?" (the payoff) into a new topic.
+
+**Iteration 2** (D-608's levers: the list and the aim):
+- A trailing question extends only into its answer: the next sentence opens on yes/yeah/yep/no/nope/right/exactly/sure/absolutely/definitely/correct/okay/ok or "That's right/correct/true". On every question ending in QT-1, QT-2 and the variant's drafts (5), that keeps the hero short and the two unanswered interviewer questions as drafted, and lengthens "Is that right?" → "That's right." and the washout short.
+- Aim 45-60 with the under-30 line: the Director on QT4's own 12 requests (direct calls, the server's request, `qt3-kit/ds_shorts3.py`): drafts' median **38.1 s** (32.2), under 30 s 28/100 (42/96). With QT4's measured +3.4 s from finishing and tails, the predicted median is about 41.5 s, inside 40-55; QT6 tonight measures the product.
+
+**(c), measured at the source** (the last part's end minus the last loud 10 ms window, `heard.rs`' `quiet_db` rule): the full 250 ms on **20 of 84** shorts (QT-2: 3 of 80); P50 0.055 s (0.05); under 0.18 s 57/84 (72/80). The rest end where the next word follows within 280 ms, 33 with no pause at all, so the tail pass line (P50 ≥ 0.24 s) is **not met**: the quiet is not there to keep. The lab's Whisper reading (QT-1's instrument, about 3 min a short) runs on a 12-short sample; its numbers are in Entry 180.
+
+**Real calls:** 12 `/shorts` + 84 `/plan` (server ledger 295,197 → 624,750 µ$) + the replay's changed `/plan`s (→ 639,150) = $0.344; 12 direct Director calls $0.062. QT4 $0.406; V6.4 ≈ $2.12 of F-9's $3.
+
+**Counts:** `offcut-plan` 190 passed (+9); `offcut-types`, `offcut-wasm-render` and the server's `shorts_route` green. Workspace at the batch end (QT5's entry).
+
+**Open:** the founder's ear on the new tails (before push 6); QT6's round-2 page asks "does the last sentence finish the thought?" again.
+
+**Found, not fixed:** a held tail (the last frame and a short fade after the last word) in the render would give every short its tail; that's V6.5's render work. 8 endings stay open because no finish fits inside 75 s or another short's time.
+
+---

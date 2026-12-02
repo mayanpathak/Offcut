@@ -5326,7 +5326,7 @@ Prosody here is per sentence (`energy_z` averaged), read cheaply from `pcm16`; t
 Generated text, in `shorts_prompt.rs`, snapshot-tested. Its content rules:
 
 1. Choose moments that stand alone for a viewer who never saw the video. A short opens with a hook in its first sentence, delivers one idea, and ends on a payoff. Do not end on a setup.
-2. Prefer whole thoughts over a fixed length. Target 30-60 seconds; allow 15-90.
+2. Prefer whole thoughts over a fixed length. Target 45-60 seconds, ending where the speaker finishes the thought (a short under 30 seconds rarely holds a whole thought); allow 15-90. **(V6.4 QT4, D-608 (b): was 30-60; `SHORTS_PROMPT_VERSION` 2.)**
 3. A short may join up to 4 runs of sentences from anywhere in the video when that makes one complete point: a claim from minute 3 with its proof from minute 8. Do not join sentences whose meaning changes when moved. Do not create a claim the speaker did not make.
 4. A hook may be moved to the front only if it still means the same out of its place.
 5. Vary the styles. Do not reuse a sentence across shorts unless asked.
@@ -5354,6 +5354,8 @@ pub fn validate_shorts(plan: ShortsPlan, t: &Transcript, cfg: &ShortsConfig) -> 
 | S-10 | Fewer than `MIN_SHORTS_PER_SOURCE` survive | The rules producer tops up the list, marked as such |
 
 `ShortSpec` has no public constructor besides this function (INV-25, `tests/ui.rs`).
+
+**(V6.4 QT4, D-608.)** After S-6, S-9 and S-10, a kept short whose last sentence leaves its thought open (no `.` or `!` at its end, a question the next sentence answers (it opens on yes, yeah, no, right, exactly, … or "That's right"; a question it does not answer is the speaker's payoff and stays), or a last word of and/but/so/because/or) has its last part (in play order) lengthened by the fewest whole following sentences that end one, within `FINISH_MAX` = 75 s, S-2 to S-5, S-8 and the assembly, and only where the lengthening adds no time shared with another kept short; otherwise it stays as drafted. Done after the list is settled, so a lengthening never costs another short its place. A short's last part ends `LAST_PART_TAIL` = 250 ms after its last heard word (`last_part_span`), at least `CLEAR` before the next word's sound and never earlier than `part_span`'s end; the other parts keep `PART_TAIL`. The rules producer (§45.6) measures its one-part runs with `last_part_span`, so its S-6 is validation's.
 
 **(V6.4, as built: D-575, D-578, D-597.)** The signature is
 

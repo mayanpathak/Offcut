@@ -30,6 +30,9 @@ pub const SHORT_WORDS_JACCARD_MAX_PERMILLE: u32 = 600;
 pub const PART_LEAD: DurMs = DurMs::new(120);
 /// A part's end at most this far after its last heard word (D-571).
 pub const PART_TAIL: DurMs = DurMs::new(200);
+/// A short's last part ends this far after its last heard word, never into
+/// the next word's sound (D-608 (c)); the other parts keep `PART_TAIL`.
+pub const LAST_PART_TAIL: DurMs = DurMs::new(250);
 pub const FREE_LONG_VIDEOS_PER_MONTH: u32 = 1;
 /// `POST /shorts`' body limit (AQ-4).
 pub const SHORTS_BODY_LIMIT: Bytes = Bytes::new(262_144);

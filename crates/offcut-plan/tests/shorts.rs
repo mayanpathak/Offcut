@@ -503,3 +503,239 @@ proptest! {
         }
     }
 }
+
+// D-608 (QT4): endings that finish the thought, and the last part's tail.
+
+/// Sentence `s`: nine unique words, then `last` as said (its punctuation, or none).
+fn said(s: u32, last: &str) -> Vec<String> {
+    (0..9)
+        .map(|k| token(s * 1000 + k))
+        .chain([last.to_owned()])
+        .collect()
+}
+
+/// Sentence `s` ending in a full stop.
+fn stop(s: u32) -> Vec<String> {
+    said(s, &format!("{}.", token(s * 1000 + 9)))
+}
+
+/// Sentence `s` ending on a word with no punctuation.
+fn open(s: u32) -> Vec<String> {
+    said(s, &token(s * 1000 + 9))
+}
+
+/// A talk of `sentences` taken as said (no stop added): words of 250 ms,
+/// 50 ms apart; 800 ms between sentences, so one with no stop still ends.
+fn spoken(sentences: &[Vec<String>]) -> Talk {
+    spoken_with(sentences, |_| 50)
+}
+
+/// `spoken`, with `gap(text)` ms after each word that does not end a sentence.
+fn spoken_with(sentences: &[Vec<String>], gap: impl Fn(&str) -> u32) -> Talk {
+    let mut raw = Vec::new();
+    let mut at = 1_000u32;
+    for sentence in sentences {
+        for (k, word) in sentence.iter().enumerate() {
+            raw.push(offcut_text::RawWord {
+                text: word.clone(),
+                start_ms: at,
+                end_ms: at + 250,
+                confidence: 1.0,
+            });
+            at += 250
+                + if k + 1 == sentence.len() {
+                    800
+                } else {
+                    gap(word)
+                };
+        }
+    }
+    let duration = at + 1_000;
+    let mut rms = vec![-90.0f32; (duration / 10) as usize];
+    for w in &raw {
+        for k in (w.start_ms / 10)..(w.end_ms / 10) {
+            rms[k as usize] = -20.0;
+        }
+    }
+    Talk {
+        t: offcut_text::normalize_transcript(raw, "test"),
+        profile: offcut_types::SilenceProfile { rms_db_10ms: rms },
+        duration: DurMs::new(duration),
+    }
+}
+
+/// `count` sentences ending in full stops, except those `changed` gives.
+fn talk_with(count: u32, changed: &[(u32, Vec<String>)]) -> Talk {
+    let sentences: Vec<Vec<String>> = (0..count)
+        .map(|s| {
+            changed
+                .iter()
+                .find(|(i, _)| *i == s)
+                .map_or_else(|| stop(s), |(_, v)| v.clone())
+        })
+        .collect();
+    let talk = spoken(&sentences);
+    assert_eq!(talk.t.sentences.len(), count as usize);
+    talk
+}
+
+fn ranges_of(spec: &ShortSpec) -> Vec<(u32, u32)> {
+    spec.ranges()
+        .iter()
+        .map(|r| (r.start.get(), r.end.get()))
+        .collect()
+}
+
+#[test]
+fn d608_a_last_sentence_ending_on_a_connective_is_lengthened_to_a_finished_one() {
+    let talk = talk_with(30, &[(5, said(5, "so."))]);
+    let (kept, _) = run(&talk, plan(vec![one(0, 6)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(0, 7)]);
+}
+
+#[test]
+fn d608_a_last_sentence_with_no_stop_is_lengthened_by_whole_sentences() {
+    let talk = talk_with(30, &[(5, open(5)), (6, open(6))]);
+    let (kept, _) = run(&talk, plan(vec![one(0, 6)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(0, 8)]);
+    // A short that finishes its thought is kept as drafted.
+    let (kept, _) = run(&talk, plan(vec![one(10, 16)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(10, 16)]);
+}
+
+#[test]
+fn d608_a_trailing_question_takes_the_next_sentence_its_answer() {
+    let mut answer = stop(6);
+    answer[0] = "Yes,".to_owned();
+    let talk = talk_with(30, &[(5, said(5, "right?")), (6, answer)]);
+    let (kept, _) = run(&talk, plan(vec![one(0, 6)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(0, 7)]);
+    let rebased = rebase_transcript(&talk.t, kept[0].assembly());
+    assert!(rebased.words.iter().any(|w| w.text == "Yes,"));
+}
+
+#[test]
+fn d608_a_question_not_answered_by_the_next_sentence_is_kept_as_its_payoff() {
+    // The speaker's own rhetorical question, then a new topic: kept as drafted.
+    let talk = talk_with(30, &[(5, said(5, "hero?"))]);
+    let (kept, _) = run(&talk, plan(vec![one(0, 6)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(0, 6)]);
+    // "That's right." answers it.
+    let mut reply = stop(6);
+    reply[0] = "That's".to_owned();
+    reply[1] = "right".to_owned();
+    let talk = talk_with(30, &[(5, said(5, "right?")), (6, reply)]);
+    let (kept, _) = run(&talk, plan(vec![one(0, 6)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(0, 7)]);
+}
+
+#[test]
+fn d608_a_short_that_cannot_finish_within_finish_max_is_kept_as_it_was() {
+    // Sentences 5 to 39 never finish: 75 s is reached first.
+    let changed: Vec<(u32, Vec<String>)> = (5..40).map(|s| (s, open(s))).collect();
+    let talk = talk_with(40, &changed);
+    let (kept, dropped) = run(&talk, plan(vec![one(0, 6)]), &cfg(&talk));
+    assert!(dropped.is_empty(), "{dropped:?}");
+    assert_eq!(ranges_of(&kept[0]), [(0, 6)]);
+    assert!(kept[0].assembly().duration() <= offcut_plan::FINISH_MAX);
+    // Close enough to finish inside it: lengthened.
+    let changed: Vec<(u32, Vec<String>)> = (5..10).map(|s| (s, open(s))).collect();
+    let talk = talk_with(40, &changed);
+    let (kept, _) = run(&talk, plan(vec![one(0, 6)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(0, 11)]);
+}
+
+#[test]
+fn d608_the_lengthening_never_enters_another_kept_short() {
+    let talk = talk_with(30, &[(6, open(6)), (7, open(7))]);
+    // Alone, sentences 2..7 finish at sentence 8.
+    let (kept, _) = run(&talk, plan(vec![one(2, 7)]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(2, 9)]);
+    // After a kept short starting at sentence 8, it stays as it was.
+    let (kept, dropped) = run(&talk, plan(vec![one(8, 14), one(2, 7)]), &cfg(&talk));
+    assert!(dropped.is_empty(), "{dropped:?}");
+    assert_eq!(ranges_of(&kept[0]), [(8, 14)]);
+    assert_eq!(ranges_of(&kept[1]), [(2, 7)]);
+}
+
+#[test]
+fn d608_only_the_last_part_in_play_order_is_lengthened() {
+    let talk = talk_with(30, &[(6, open(6))]);
+    let hook_first = draft(
+        "Hook first",
+        &[
+            (range(12, 14), PartRole::Hook),
+            (range(2, 7), PartRole::Body),
+        ],
+    );
+    let (kept, _) = run(&talk, plan(vec![hook_first]), &cfg(&talk));
+    assert_eq!(ranges_of(&kept[0]), [(12, 14), (2, 8)]);
+}
+
+/// The end of the last word of sentence `s`, and the start of the next word.
+fn around_end(talk: &Talk, s: u32) -> (u32, Option<u32>) {
+    let last = talk.t.sentences[s as usize].words.end.get() as usize - 1;
+    (
+        talk.t.words[last].end_ms.get(),
+        talk.t.words.get(last + 1).map(|w| w.start_ms.get()),
+    )
+}
+
+#[test]
+fn d608_the_last_part_ends_250_ms_after_its_last_word_the_others_keep_part_tail() {
+    let talk = standard();
+    let two = draft(
+        "Two",
+        &[
+            (range(2, 5), PartRole::Body),
+            (range(10, 13), PartRole::Body),
+        ],
+    );
+    let (kept, _) = run(&talk, plan(vec![two]), &cfg(&talk));
+    let parts = kept[0].assembly().parts();
+    let (first_word_end, _) = around_end(&talk, 4);
+    let (last_word_end, _) = around_end(&talk, 12);
+    let first_tail = parts[0].src.end.get() - first_word_end;
+    let last_tail = parts[1].src.end.get() - last_word_end;
+    assert!(first_tail <= offcut_types::PART_TAIL.get(), "{first_tail}");
+    assert!(
+        (240..=260).contains(&last_tail),
+        "the last part's tail is {last_tail} ms"
+    );
+}
+
+#[test]
+fn d608_the_last_tail_stops_clear_of_the_next_word_and_never_shortens() {
+    // Sentences 200 ms apart: no room for 250 ms.
+    let tight = talk_at(
+        &plain(20, 10),
+        Pace {
+            word: 250,
+            gap: 50,
+            pause: 200,
+        },
+    );
+    for s in 0..18 {
+        let r = range(s, s + 2);
+        let own = offcut_plan::part_span(r, &tight.t, &tight.profile).unwrap();
+        let last = offcut_plan::last_part_span(r, &tight.t, &tight.profile).unwrap();
+        let (_, next) = around_end(&tight, s + 1);
+        assert_eq!(last.start, own.start);
+        assert!(last.end >= own.end, "{r:?}");
+        // 30 ms clear of the next word, unless `part_span`'s own end was closer.
+        let clear = next.unwrap() - 30;
+        assert!(
+            last.end.get() <= own.end.get().max(clear),
+            "{r:?}: {last:?}"
+        );
+    }
+    // The source's last sentence: 250 ms after it, inside the source.
+    let talk = standard();
+    let last = offcut_plan::last_part_span(range(55, 60), &talk.t, &talk.profile).unwrap();
+    let (word_end, next) = around_end(&talk, 59);
+    assert_eq!(next, None);
+    assert!(
+        (240..=260).contains(&(last.end.get() - word_end)),
+        "{last:?}"
+    );
+}

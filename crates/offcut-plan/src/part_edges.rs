@@ -8,8 +8,8 @@
 //! each edge goes.
 
 use offcut_types::{
-    CUT_XFADE, DurMs, PART_LEAD, PART_TAIL, SentenceRange, SilenceProfile, SourceMs, SourceSpan,
-    TimeMs, Transcript,
+    CUT_XFADE, DurMs, LAST_PART_TAIL, PART_LEAD, PART_TAIL, SentenceRange, SilenceProfile,
+    SourceMs, SourceSpan, TimeMs, Transcript,
 };
 
 use crate::heard::heard_words;
@@ -155,12 +155,47 @@ pub fn part_span(
     span_with(range, t, profile, HEARD_CONTEXT_MS)
 }
 
+/// `part_span` for a short's last part (D-608 (c)): its end lies
+/// `LAST_PART_TAIL` after the last heard word, but at least `CLEAR_MS`
+/// before the next word's sound and never past the source's end, and never
+/// earlier than `part_span`'s own end. The start is `part_span`'s.
+pub fn last_part_span(
+    range: SentenceRange,
+    t: &Transcript,
+    profile: &SilenceProfile,
+) -> Option<SourceSpan> {
+    span_of(range, t, profile, HEARD_CONTEXT_MS, true)
+}
+
+/// The end of a last part: `edge`'s end, moved later to `LAST_PART_TAIL`
+/// after `before` where the quiet before `after` allows.
+fn tail_end(profile: &SilenceProfile, before: Beside, after: Beside) -> u32 {
+    let own = edge(profile, before, after, false);
+    let room = if after.source_end {
+        after.edge
+    } else {
+        after.edge.saturating_sub(CLEAR_MS)
+    };
+    own.max(before.edge.saturating_add(LAST_PART_TAIL.get()).min(room))
+}
+
 /// `part_span` with `heard_words` reading `context_ms` of the transcript either side.
 fn span_with(
     range: SentenceRange,
     t: &Transcript,
     profile: &SilenceProfile,
     context_ms: u32,
+) -> Option<SourceSpan> {
+    span_of(range, t, profile, context_ms, false)
+}
+
+/// `span_with`, the end by `tail_end` when `last_part`.
+fn span_of(
+    range: SentenceRange,
+    t: &Transcript,
+    profile: &SilenceProfile,
+    context_ms: u32,
+    last_part: bool,
 ) -> Option<SourceSpan> {
     if range.start >= range.end {
         return None;
@@ -241,15 +276,18 @@ fn span_with(
         beside(first, true)?,
         true,
     );
-    let end = edge(
-        profile,
+    let (before, after) = (
         beside(last, false)?,
         match next {
             Some(i) => beside(i, true)?,
             None => source_end,
         },
-        false,
     );
+    let end = if last_part {
+        tail_end(profile, before, after)
+    } else {
+        edge(profile, before, after, false)
+    };
     (start < end).then(|| SourceSpan {
         start: SourceMs::new(start),
         end: SourceMs::new(end),

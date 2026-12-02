@@ -17,7 +17,7 @@ use offcut_types::{
     Transcript,
 };
 
-use crate::part_edges::part_span;
+use crate::part_edges::last_part_span;
 use crate::shorts::{ShortsConfig, first_words, normal_word, words_of};
 
 /// A rules short's run lasts at least this long, by its part span (D-576).
@@ -230,14 +230,16 @@ impl<'a> Picker<'a> {
         }
     }
 
-    /// Sentence `s`'s own part span, asked once.
+    /// Sentence `s`'s own part span, asked once, as a short's last part
+    /// (`last_part_span`, D-608 (c)): every rules short is one part, so its
+    /// end is a last part's and S-6 here measures what validation measures.
     fn exact(&mut self, s: u32) -> Option<(u32, u32)> {
         let slot = self.exact.get_mut(s as usize)?;
         if let Some(known) = *slot {
             return known;
         }
         let end = self.cfg.source_duration.get();
-        let got = part_span(range(s, s + 1), self.t, self.profile)
+        let got = last_part_span(range(s, s + 1), self.t, self.profile)
             .map(|span| (span.start.get(), span.end.get().min(end)));
         *slot = Some(got);
         got
