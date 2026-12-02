@@ -5379,3 +5379,32 @@ Language: English in every window.
 **Next:** this commit goes to `main` through a new PR from `v6.4-build`, which the founder merges. Then come the `main` run, the live checks with F-17's flags, the tag at the founder's word, and the closing entry.
 
 ---
+
+## Entry 188 - 2026-12-03 - Close b: production's flags from a repository variable (F-17)
+
+**Where it stood:**
+- PR #24 merged (`c6059a7`).
+- `main` run 46953466492:
+  - attempt 1 failed on one media case, `model-download.spec.ts:129`, "first run: the panel says…". It timed out waiting for the drop zone in both tries.
+  - The same tree passed it on PR #24's run (3.3 min), so it was a slow runner. One re-run: attempt 2 green.
+  - Both deploys done, with the headers check and the smoke case passing.
+- **Live:** `/api/v1/healthz` gives version `c6059a7…` and `cloud_transcribe: true`. **The live bundle's flags were all off**: `long_video:!1 … cuts:!1, opus_audio:!1, director:!1`. Only `cloud_transcribe:!0`.
+
+**The flags didn't reach the build.**
+- The founder set Vercel's `OFFCUT_FEATURES_ON` (type Config, Production) to all 7 flags. Three web-deploy re-runs, the last well after the save, still built with every flag off.
+- The deploy did download the project's production variables ("Created .vercel/.env.production.local").
+- An empty value, not an unknown name, must have reached `vite.config.ts`: `featureFlags` stops the build on an unknown name (D-588), and the build did not stop.
+- The cause inside Vercel's download is not known. With the founder's choice ("use a GitHub variable"), production's flags no longer depend on it.
+
+**What changed:** `.github/workflows/ci.yml` only, step 13 ("Build the web app for Vercel"), which `deploy-web` uses:
+- **The step reads `OFFCUT_FEATURES_ON` from the repository variable** of that name (`vars.OFFCUT_FEATURES_ON`).
+- **The value replaces the name's line in the pulled `.vercel/.env.production.local`.** It wins whichever file holds it.
+- **The log says whether Vercel's file named it, and prints the flags it builds with.** These are feature names only, nothing secret.
+- **The repository variable** (a GitHub Actions variable, not a secret) is set to `long_video,high_res,ai_plan,motion,cuts,opus_audio,director`, as F-17 asks.
+- The flags-on test build (step 10) and the test-key guard (step 14) are unchanged.
+
+**Tests:** none apply to a workflow step; it is proved on `main` by the live bundle's flags (`director:!0`, `cuts:!0`, `opus_audio:!0` and V6.2's four). Gate ok.
+
+**Next:** PR to `main`, the founder merges, the `main` run, the live flags read again, the tag at the founder's word, the closing entry.
+
+---

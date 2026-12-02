@@ -586,8 +586,12 @@ jobs:
       # is not connected to the Git repository. This step is given no
       # VITE_ENTITLEMENT_TEST_PUBLIC_KEY; `vercel pull` brings the variables
       # of the Vercel project, which must not have one either.
+      # V6.4 (F-17): production's feature flags come from the repository
+      # variable OFFCUT_FEATURES_ON (vite.config.ts reads it): the Vercel
+      # project's variable of that name did not reach this build.
       - name: Build the web app for Vercel
         env:
+          OFFCUT_FEATURES_ON: ${{ vars.OFFCUT_FEATURES_ON }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -600,6 +604,15 @@ jobs:
           done
           vercel="pnpm dlx vercel@$VERCEL_CLI_VERSION"
           $vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          # The flags (feature names only, nothing secret): the repository
+          # variable replaces whatever the pulled file holds for that name.
+          envfile=.vercel/.env.production.local
+          echo "Vercel's file names OFFCUT_FEATURES_ON: $(grep -c '^OFFCUT_FEATURES_ON=' "$envfile" || true) time(s)"
+          if [ -n "$OFFCUT_FEATURES_ON" ]; then
+            sed -i '/^OFFCUT_FEATURES_ON=/d' "$envfile"
+            printf 'OFFCUT_FEATURES_ON="%s"\n' "$OFFCUT_FEATURES_ON" >> "$envfile"
+          fi
+          echo "Building with OFFCUT_FEATURES_ON=$OFFCUT_FEATURES_ON"
           $vercel build --prod --token="$VERCEL_TOKEN"
 
       # --- 14. The test-key guard (v2implementation D-24) --------------------
