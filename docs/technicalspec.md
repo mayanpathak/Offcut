@@ -973,6 +973,8 @@ offcut/
 │   │   │   ├── vision/face-model.test.ts  (V6.5) one changed byte is refused; the manifest names the file in the build
 │   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs
 │   │   │   ├── vision/face-detect.test.ts  (V6.5) sizes, planes, one face in shares of the frame, overlapping boxes, at most four
+│   │   │   ├── vision/sample-frames.ts  (V6.5) the sampler, frameClip: files opened with getFile(), the keyframes' bytes first, each keyframe decoded alone, then what refinement fits the budget; every frame closed in the decoder's callback (v6.5implementation D-630)
+│   │   │   ├── vision/sample-frames.test.ts  (V6.5) which samples are chosen, times through regions and files, the refinement's order and budget, a failing decoder, every frame closed
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only

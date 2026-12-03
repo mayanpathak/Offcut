@@ -20,6 +20,9 @@ import type { SourceId } from "../workers/protocol";
 // V6.5 (P275): the vision worker, for `vision-framing.spec.ts`.
 import faceModel from "../config/models/face.json";
 import type { FaceBox } from "../gen/domain";
+// V6.5 (P276): the pass over the clip on screen.
+import { WorkerCallError } from "../workers/pool";
+import type { FramedClip } from "../workers/protocol";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -204,4 +207,29 @@ export async function visionDetect(picture: ImageBitmap): Promise<FaceBox[]> {
     throw new Error("the detection was cancelled");
   }
   return result.faces;
+}
+
+/**
+ * V6.5 (P276): the vision pass over the clip on screen, its one source file whole, as the pipeline
+ * will ask for it (P278). A second pass asked for while one runs is refused by the worker, which
+ * takes one job at a time: that refusal is given back as a value.
+ */
+export async function visionFrame(budgetMs: number): Promise<FramedClip | { refused: string }> {
+  const { clipId, clipInfo } = useClipStore.getState();
+  if (clipId === undefined || clipInfo === undefined) {
+    throw new Error("visionFrame: no clip");
+  }
+  const files = [{ path: opfs.paths.clipSource(clipId), startsAt: 0, fromMs: 0, toMs: clipInfo.duration, at: 0 }];
+  try {
+    const result = await pool.vision.frameClip({ files, clipInfo, joins: [], budgetMs });
+    if ("cancelled" in result) {
+      throw new Error("visionFrame: cancelled");
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof WorkerCallError && error.failure.detail === "Busy") {
+      return { refused: "Busy" };
+    }
+    throw error;
+  }
 }

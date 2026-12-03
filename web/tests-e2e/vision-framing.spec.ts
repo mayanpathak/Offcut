@@ -4,19 +4,26 @@
 // derived (fixtures/manifest-v65.json).
 //
 // P275: the worker holds a checked face model and answers a detection.
+// P276: `frameClip`, the sampler: a clip's own file to its path's keys, while the render session
+// holds that file.
 
 import { readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import type { FaceBox } from "../src/gen/domain";
+import type { FaceBox, FrameKey } from "../src/gen/domain";
 import { installFakeApi } from "./helpers/fake-api";
 import { genFixture, routeAssets } from "./helpers/fixtures";
+import { openClipSignedIn } from "./helpers/long-windows";
 
+type Framed = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number };
 type VisionHooks = {
   visionWarm(sha256?: string): Promise<{ ready: boolean; fetched: boolean }>;
   visionDetect(picture: ImageBitmap): Promise<FaceBox[]>;
+  visionFrame(budgetMs: number): Promise<Framed | { refused: string }>;
 };
+/** The pass's budget, as the product gives it (v6.5implementation D-630, "As measured (P272)"). */
+const BUDGET_MS = 3000;
 type WithHooks = { __offcutDev: VisionHooks };
 
 /** The clip page of the vision build, with the development hooks in place. */
@@ -115,4 +122,86 @@ test("a model whose bytes are changed is refused: warm reports failure and nothi
   // The model as it is in the build is taken.
   expect((await warm(page)).ready).toBe(true);
   expect(await facesAt(page, "vision/face_static.mp4", 5)).toHaveLength(1);
+});
+
+// --- P276: the sampler -------------------------------------------------------------------
+
+const frameClip = (page: Page, budgetMs = BUDGET_MS) => page.evaluate((budget) => (window as unknown as WithHooks).__offcutDev.visionFrame(budget), budgetMs);
+
+/** What the page gets when it asks to write the open clip's source file: the name of the refusal while a worker holds it. */
+function writerOnSource(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const clips = await root.getDirectoryHandle("clips");
+    for await (const [, entry] of (clips as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+      if (entry.kind !== "directory") {
+        continue;
+      }
+      try {
+        const source = await (entry as FileSystemDirectoryHandle).getFileHandle("source");
+        const writer = await source.createWritable({ keepExistingData: true });
+        await writer.abort();
+        return "a writer was given";
+      } catch (error) {
+        return error instanceof DOMException ? error.name : String(error);
+      }
+    }
+    return "no clip";
+  });
+}
+
+function framed(answer: Framed | { refused: string }): Framed {
+  if ("refused" in answer) {
+    throw new Error(`refused: ${answer.refused}`);
+  }
+  return answer;
+}
+
+test("frameClip on the still face gives one key and the outcome ok, while the render session holds the clip's file", async ({ page }) => {
+  await openClipSignedIn(page, genFixture("vision/face_static.mp4"));
+  expect((await warm(page)).ready).toBe(true);
+  // The open clip's render session holds its source file with an exclusive handle.
+  expect(await writerOnSource(page)).toBe("NoModificationAllowedError");
+
+  const answer = framed(await frameClip(page));
+  expect(answer.outcome).toBe("ok");
+  // A keyframe every second for 20 s, and a still face: one key, on the face.
+  expect(answer.samples).toBe(20);
+  expect(answer.keys).toHaveLength(1);
+  const key = answer.keys[0];
+  expect(key?.cut).toBe(true);
+  expect(key?.layout).toEqual({ kind: "single" });
+  expect(key?.cx ?? 0).toBeGreaterThan(0.3);
+  expect(key?.cx ?? 0).toBeLessThan(0.7);
+  expect(key?.zone?.eyes_y ?? 1).toBeLessThan(key?.zone?.mouth_y ?? 0);
+  // Inside its budget, with room.
+  expect(answer.ms).toBeLessThan(BUDGET_MS);
+  // The file is still the render session's, and the preview still stands.
+  expect(await writerOnSource(page)).toBe("NoModificationAllowedError");
+  await expect(page.getByTestId("preview-canvas")).toBeVisible();
+});
+
+test("frameClip on the cut gives two keys, the second with cut at the cut, and a second frameClip while one runs is refused cleanly", async ({ page }) => {
+  await openClipSignedIn(page, genFixture("vision/face_cut.mp4"));
+  expect((await warm(page)).ready).toBe(true);
+
+  const answer = framed(await frameClip(page));
+  expect(answer.outcome).toBe("ok");
+  expect(answer.keys).toHaveLength(2);
+  const [left, right] = answer.keys;
+  expect(left?.cut).toBe(true);
+  expect(right?.cut).toBe(true);
+  expect(right?.at).toBe(10_000);
+  // The face is at the left third, then at the right third.
+  expect(left?.cx ?? 1).toBeLessThan(0.45);
+  expect(right?.cx ?? 0).toBeGreaterThan(0.55);
+
+  // Two at once: the worker takes one job at a time; the other is refused, and nothing is left hanging.
+  const both = await Promise.all([frameClip(page), frameClip(page)]);
+  const done = both.filter((one): one is Framed => !("refused" in one));
+  expect(done).toHaveLength(1);
+  expect(both.filter((one) => "refused" in one)).toEqual([{ refused: "Busy" }]);
+  expect(done[0]?.keys).toEqual(answer.keys);
+  // And the next one is taken.
+  expect(framed(await frameClip(page)).keys).toEqual(answer.keys);
 });

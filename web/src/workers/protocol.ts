@@ -42,7 +42,7 @@ import type { SourceMs } from "../gen/domain";
 // V6.4 (D-602, P254): the Director's types.
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 // V6.5 (v6.5implementation §6): a face the vision worker found.
-import type { FaceBox } from "../gen/domain";
+import type { FaceBox, FrameKey } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -175,7 +175,18 @@ export type SourceFailed = { failed: SourceErrorCode; detail: string };
  */
 export type FaceModel = { modelId: string; path: string; bytes: number; sha256: string };
 
-/** V6.5 (v6.5implementation §6, D-628, DC-25): the vision worker. `frameClip` joins it in P276. */
+/**
+ * V6.5 (v6.5implementation D-630, §8): one stretch of a clip's picture for the vision pass, as a
+ * `PartRead` names one of its sound: `[fromMs, toMs)` on the source's clock, in the file at `path`,
+ * whose time 0 is the source's `startsAt`. `at` is the clip's own recording time of `fromMs`.
+ * A clip's one file is `{ path, startsAt: 0, fromMs: 0, toMs: its duration, at: 0 }`.
+ */
+export type FrameRead = { path: string; startsAt: number; fromMs: number; toMs: number; at: number };
+
+/** V6.5 (v6.5implementation §6): what a pass gives: the path's keys, how it ended, its time and its samples. */
+export type FramedClip = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number };
+
+/** V6.5 (v6.5implementation §6, D-628, DC-25): the vision worker. */
 export interface VisionWorkerApi {
   /**
    * The model fetched and checked against `model` (INV-20), and the detector's session made.
@@ -185,6 +196,13 @@ export interface VisionWorkerApi {
   warm(p: { model: FaceModel }): Promise<{ ready: boolean; fetched: boolean }>;
   /** Development builds only (the specs' way in): the faces of one picture, which the worker closes. */
   detect(p: { picture: ImageBitmap }): Promise<{ faces: FaceBox[] }>;
+  /**
+   * V6.5 (D-630): the pass over one clip: its files' keyframes, then what refinement fits in
+   * `budgetMs`, to the keys of its `FramePath`. `joins` are the clip's recording times where two
+   * parts meet. Files are opened with `getFile()` only. The outcome `none` (no keys) for a source
+   * the pass does not take, a detector that is not warm, or any failure: never a failed job.
+   */
+  frameClip(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<FramedClip>;
 }
 
 export interface AsrWorkerApi {

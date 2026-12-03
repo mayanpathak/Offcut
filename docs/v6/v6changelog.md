@@ -5622,3 +5622,37 @@ Language: English in every window.
 **Found, not fixed:** nothing. **Open:** `frameClip` (P276). **Next:** P276.
 
 ---
+
+## Entry 195 - 2026-12-03 - P276: the sampler (`frameClip`)
+
+**Session:** S1. `frameClip` turns a clip's own files into face samples and the keys of its `FramePath`, inside its budget, holding no file another worker needs (plan D-630, §8, §6). Nothing in the product calls it yet (P278); with `vision` off nothing changes.
+
+**What changed.**
+- **New `workers/vision/sample-frames.ts`:** (1) every file opened with `getFile()` through the long path's in-place reader, never an access handle, and **the bytes of every chosen keyframe read before any decode** (D-628); (2) the keyframe pass: the sync samples inside each read's region, at most one per `KEY_STEP_MS` = 1,000, each decoded alone (`decode`, `flush`), scaled to the detector's picture, read back and closed, then detected; a 16-bin luma histogram, `still` and `edges` from the same small picture; (3) the refinement inside `budgetMs`: stretches between two keyframe samples, decoded forward and sampled `FACE_FPS` = 5 times a second: the most movement first (over `REFINE_MOVE` = 0.10 of the width), then a face lost or found, then a group of pictures over `LONG_GOP_MS` = 4,000; a stretch is begun only if one like the last would still end inside the budget (TE-37); (4) `build_frame_path` of the core. Outcome `ok`, `partial` (the budget, a failed read or a failed decode ended the refinement) or `none` (another codec, a rotation, no file, a decoder that fails on a keyframe, a detector that is not warm). **Every frame is scaled and closed inside the decoder's output callback** (TE-37's lesson).
+- `vision.worker.ts`: the `frameClip` handler with the real file, `VideoDecoder` (configured as the render worker's: the clip's codec string, its display size, the file's `avcC`), canvas and detector. `protocol.ts` (additive): `FrameRead` (`path`, `startsAt`, `fromMs`, `toMs`, and `at`, the clip's recording time of `fromMs`), `FramedClip`, `VisionWorkerApi.frameClip`.
+- **Additive Rust (as P272 read):** `offcut-mp4` `Demuxer::video_sample(index)` (a public door to the existing private `video_sample_meta`); `offcut-wasm-core` `SourceDemuxerHandle::video_sample_count`, `video_sample_table` (every sample's time, duration and keyframe mark in one call) and `read_video_sample` (`source_api.rs`: lines added only); `vision_api.rs` `same_shot` (the core's own histogram rule, so the threshold has one home). `load-core.ts`: `videoSampleTable`, `readVideoSample`, `buildFramePath`, `sameShot`.
+- Development hook `visionFrame(budgetMs)`: the pass over the clip on screen (its one source file, whole); a refusal by a busy worker comes back as `{ refused }`.
+- TS §5 rows for `sample-frames.ts` and its test.
+
+**Two things the browser run taught, fixed here.**
+- **A jump across a cut is not a move.** `face_cut.mp4` first came back `partial`: the sampler tried to refine the stretch across the cut. A move or a loss now counts only between two samples of one shot (`same_shot`); a long group of pictures still asks whatever is in it.
+- **Two people are not a move from one to the other.** `two_faces.mp4` spent its whole budget (2.99 s, `partial`) refining a flip between two equal faces. The face followed for refinement is now the one sure face of a sample, or none.
+
+**The pass's time on each fixture (D1, Chrome 158, `dist-vision`, each brought in as a real clip, budget 3,000 ms, three passes each; ms).** `face_static` 1,530, 1,135, 1,063 (20 samples, 1 key, `ok`); `face_cut` 1,661, 1,047, 928 (20 samples, 2 keys, the second `cut` at 10,000, `ok`); `two_faces` 1,530, 1,074, 1,002 (1 key at 0.5, `ok`); `screen_window` 1,693, 1,113, 940 (1 key on the window's face: Single until P281); `screen_only` 1,804, 994, 1,028 and `footage` 1,833, 973, 945 (1 key at 0.5, `ok`); **`face_moving` (a keyframe every 5 s) 2,159, 2,532, 2,586: 4 keyframes and one refined stretch of the four, `partial`, 28 samples, 11 keys.** The keyframe pass is about 55 ms a keyframe; a refined stretch about 2 s here.
+
+**Proofs.**
+- `pnpm e2e:media:vision --grep "frameClip"` on D1: **2 of 2**. `frameClip` on `face_static.mp4` gives one key and `ok` **while the open clip's render session holds its source file with an exclusive handle** (the page's own request for a writer on that file is refused with `NoModificationAllowedError` before and after the pass; the preview still stands); on `face_cut.mp4` two keys, the second with `cut` at 10,000 ms; of two passes asked at once one runs and the other is refused cleanly ("Busy"), and the next is taken. P275's three cases green on the same build.
+- `sample-frames.test.ts`: 21 cases with fake files, decoder and detector (which samples; the keyframes' bytes before the first decode; times through two regions of one file and through two files; the refinement's order and its budget; a cut; two people; a read or a decode that fails; `none` for a rotation, another codec, no file, no description; cancelled; every frame closed, also when the scaling throws; the statistics).
+- `cargo test -p offcut-mp4 --lib video_sample` and `-p offcut-wasm-core` (13) green; clippy `-D warnings` on both; Vitest of `workers/` and `wasm/`: **174 passed (18 files)**; eslint, `tsc` (both projects), `check-file-tree` (915): clean. No golden or snapshot; no existing test changed. Gate ok.
+
+**Differences from the plan.** `frameClip` reads the file through `offcut-mp4`'s demuxer and the long path's block reader (`fileRandomAccess`), not byte offsets handed to JavaScript: no offset crosses the boundary. A read's `at` is given by the caller (the plan's `FrameRead` had no fields written). The first prompt stop (a `getFile()` read failing beside a handle) did not occur: P272's reading holds on the product's own file.
+
+**Tooscut (TS §53.4):** `getImageBitmaps` read again: one forward read per batch, the frame in hand closed as the reader passes it, a `finally` on every way out: adopted for the refinement. Offcut holds no frame outside the decoder's callback at all (`docs/v6.5/tooscut-study.md`, "P276").
+
+**Decided unattended (reversible):** `same_shot` exported from the core; refinement only for one sure face.
+
+**Found, not fixed (for P279 and TE-39).** (1) **With a keyframe only every 5 s, one stretch (5 s of video) is refined inside 3 s; the rest of a moving speaker's path comes from one sample every 5 s.** On `face_moving.mp4` the stretch with the turn-round (5 s to 10 s) is not the one with the most movement between its ends, so it is not the one refined, and the crop will be off there. Inside the plan: the 480 px input, fewer samples a second, or a second, unhurried pass after the short is ready whose path arrives late (D-641 stores and applies one). (2) A region that starts between two keyframes has no sample until its first keyframe; the shot's first key then takes the first face found. (3) `screen_window.mp4` is followed as Single on the window's face until P281.
+
+**Pre-answers used:** none. **Real calls:** none. **Next:** P277.
+
+---

@@ -2,7 +2,7 @@
 //! of its `FramePath` (v6.5implementation §6, D-635). The vision worker
 //! calls it at the end of a pass; nothing here reads a picture.
 
-use offcut_types::{ClipInfo, ErrorCode, FaceSample, TimeMs};
+use offcut_types::{ClipInfo, ErrorCode, FaceSample, LUMA_BINS, TimeMs};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -27,9 +27,37 @@ pub fn build_frame_path(
     to_js(&offcut_vision::build_path(&samples, &joins, &clip).keys())
 }
 
+/// Whether two samples' luma histograms (16 bins each) are one shot's, by
+/// `offcut-vision`'s own rule (D-634): the sampler does not take a jump
+/// across a cut for a move. Histograms of another length are not one shot.
+#[wasm_bindgen]
+pub fn same_shot(a: &[u8], b: &[u8]) -> bool {
+    match (
+        <[u8; LUMA_BINS]>::try_from(a),
+        <[u8; LUMA_BINS]>::try_from(b),
+    ) {
+        (Ok(a), Ok(b)) => offcut_vision::luma_diff(&a, &b) <= offcut_vision::SHOT_DIFF,
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use offcut_types::{FaceSample, FrameKey};
+
+    use super::same_shot;
+
+    #[test]
+    fn two_histograms_are_one_shot_until_they_differ_by_more_than_the_limit() {
+        let even = [16_u8; 16];
+        let mut dark = [0_u8; 16];
+        dark[0] = 255;
+        assert!(same_shot(&even, &even));
+        assert!(!same_shot(&even, &dark));
+        // Not 16 bins: not a histogram, so not one shot.
+        assert!(!same_shot(&even[..15], &even));
+        assert!(!same_shot(&[], &[]));
+    }
 
     /// The shapes the worker sends and gets, read natively: the binding
     /// itself needs a JavaScript engine.

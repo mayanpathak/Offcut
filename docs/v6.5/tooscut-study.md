@@ -26,3 +26,13 @@ Plan D-614 and TS §53.4: Tooscut (`../old_project_study_editor/`) is read for i
 - **A full-size canvas and a bitmap for every frame.** The pass draws the decoder's frame once, scaled, onto one reused 640 × 384 canvas and reads back only that (measured: 12 to 15 ms from a 1080-line decoder frame), instead of a full-size draw, a bitmap and a full-size read-back.
 - **Rotation by drawing.** A rotated source gets no path in V6.5 (plan §1.2), so the pass never turns a frame.
 - **A bitmap as the unit handed on.** Nothing leaves the worker but numbers: the face samples and then the path's keys.
+
+## P276: batches, and what is released after each
+
+**Read again:** `render-engine/src/video-frame-loader.ts` `getImageBitmaps`.
+
+**What it does.** One forward reader over the whole batch; the frame in hand is closed as soon as the reader moves past it; a frame that two requested times fall on is drawn once and kept only while it is the frame in hand; a `finally` closes the last frame and ends the reader on every way out, a thrown error included.
+
+**Adopted.** The sampler's refinement is one forward decode of a stretch, with its samples taken on the way, and the decoder is closed in a `finally` on every way out. **Where Offcut goes further, because it had to:** Tooscut holds one frame at a time *outside* the decoder's callback; Offcut's sampler holds none. TE-37's scratch worker kept the wanted frames until the decoder had flushed and the decoder stopped (a hardware decoder gives out only a few frames at a time), so in `sample-frames.ts` every frame is scaled, read back and closed inside the output callback, and only small copies outlive it. `sample-frames.test.ts` counts that every frame made is closed, also when the scaling throws.
+
+**Not adopted.** Falling back to one request per time when the times jump backward: the sampler never asks out of order (keyframes in time order, then whole stretches).

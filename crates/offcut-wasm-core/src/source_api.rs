@@ -319,6 +319,43 @@ impl SourceDemuxerHandle {
     }
 }
 
+/// V6.5 (v6.5implementation §8, D-630; additive): the video samples of a file
+/// read in place, for the vision pass: which samples are keyframes and when
+/// each is shown, and a sample's bytes. The pass opens its files with
+/// `getFile()` and reads them through the same reader as the long path, so
+/// it never takes an access handle (D-628).
+#[wasm_bindgen]
+impl SourceDemuxerHandle {
+    pub fn video_sample_count(&self) -> u32 {
+        self.demuxer.video_sample_count()
+    }
+
+    /// Every video sample in decode order, three numbers each: when it is
+    /// shown and for how long, in microseconds, and 1 for a keyframe, else 0.
+    /// Empty for a track that was not expanded.
+    pub fn video_sample_table(&self) -> Vec<f64> {
+        let count = self.demuxer.video_sample_count();
+        let mut table = Vec::new();
+        for index in 0..count {
+            let Some(meta) = self.demuxer.video_sample(index) else {
+                return Vec::new();
+            };
+            table.push(meta.pts.get() as f64);
+            table.push(meta.duration.get() as f64);
+            table.push(if meta.is_keyframe { 1.0 } else { 0.0 });
+        }
+        table
+    }
+
+    /// The bytes of video sample `index` (decode order), in a buffer of their own.
+    pub fn read_video_sample(&mut self, index: u32) -> Result<Uint8Array, JsValue> {
+        self.demuxer
+            .read_video_sample(index, &mut self.sample)
+            .map_err(sample_failure)?;
+        Ok(Uint8Array::from(self.sample.as_slice()))
+    }
+}
+
 /// `{ clip: ClipInfo }`, `{ long: SourceInfo }` or `{ rejected: RouteReject }`.
 #[derive(Serialize)]
 #[serde(rename_all = "snake_case")]

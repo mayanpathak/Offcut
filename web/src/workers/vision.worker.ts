@@ -8,11 +8,15 @@
 // Any failure of the model or the runtime is quiet: `warm` answers
 // `ready: false`, and the clip is then framed as before V6.5.
 
-import type { FaceBox } from "../gen/domain";
-import type { FaceModel, VisionWorkerApi } from "./protocol";
-import { DEV_FAULTS, type Handlers, serveWorker, WorkerFailure } from "./rpc-worker";
+import type { ClipInfo, FaceBox } from "../gen/domain";
+import { fileHandle } from "../persistence/opfs";
+import { loadCore } from "../wasm/load-core";
+import { fileRandomAccess } from "./media/file-random-access";
+import type { FaceModel, FramedClip, FrameRead, VisionWorkerApi } from "./protocol";
+import { CANCELLED, DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 import { decodeFaces, detectFrame, toTensor } from "./vision/face-detect";
 import { faceModelUrl, loadFaceModel } from "./vision/face-model";
+import { frameClip as sampleClip, type FrameLike, type FrameSource, type Picture } from "./vision/sample-frames";
 import { closeDetector, detectorOpen, openDetector, runDetector, runtimeFiles } from "./vision/vision-runtime";
 
 const scope: { location: { origin: string } } = self;
@@ -50,6 +54,28 @@ async function warm(p: { model: FaceModel }): Promise<{ ready: boolean; fetched:
 
 let canvas: OffscreenCanvas | undefined;
 
+/** A picture of `width` x `height` scaled to the detector's size on the one canvas, and read back. */
+function scaled(source: CanvasImageSource, width: number, height: number): Picture {
+  const frame = detectFrame(width, height);
+  if (canvas?.width !== frame.inW || canvas.height !== frame.inH) {
+    canvas = new OffscreenCanvas(frame.inW, frame.inH);
+  }
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (ctx === null) {
+    throw new WorkerFailure("E_INTERNAL", "NoCanvas");
+  }
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, frame.inW, frame.inH);
+  ctx.drawImage(source, 0, 0, width * frame.scale, height * frame.scale);
+  return { rgba: ctx.getImageData(0, 0, frame.inW, frame.inH).data, frame };
+}
+
+/** The faces of a scaled picture, in shares of the frame. */
+async function facesOf(picture: Picture): Promise<FaceBox[]> {
+  const { inW, inH } = picture.frame;
+  return decodeFaces(await runDetector(toTensor(picture.rgba, inW, inH), inW, inH), picture.frame);
+}
+
 /** Development builds only (the specs' way in): the faces of one picture. */
 async function detect(p: { picture: ImageBitmap }): Promise<{ faces: FaceBox[] }> {
   if (!DEV_FAULTS) {
@@ -57,28 +83,79 @@ async function detect(p: { picture: ImageBitmap }): Promise<{ faces: FaceBox[] }
   }
   const picture = p.picture;
   try {
-    if (!detectorOpen()) {
-      return { faces: [] };
-    }
-    const frame = detectFrame(picture.width, picture.height);
-    if (canvas?.width !== frame.inW || canvas.height !== frame.inH) {
-      canvas = new OffscreenCanvas(frame.inW, frame.inH);
-    }
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (ctx === null) {
-      throw new WorkerFailure("E_INTERNAL", "NoCanvas");
-    }
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, frame.inW, frame.inH);
-    ctx.drawImage(picture, 0, 0, picture.width * frame.scale, picture.height * frame.scale);
-    const rgba = ctx.getImageData(0, 0, frame.inW, frame.inH).data;
-    const outputs = await runDetector(toTensor(rgba, frame.inW, frame.inH), frame.inW, frame.inH);
-    return { faces: decodeFaces(outputs, frame) };
+    return { faces: detectorOpen() ? await facesOf(scaled(picture, picture.width, picture.height)) : [] };
   } finally {
     picture.close();
   }
 }
 
-const handlers: Handlers<VisionWorkerApi> = { warm, detect };
+/** A clip's file opened in place with `getFile()`: never an access handle (D-628). */
+async function openInPlace(path: string): Promise<FrameSource> {
+  const core = await loadCore();
+  const file = await (await fileHandle(path, { create: false })).getFile();
+  const demuxer = core.openDemuxerReader(fileRandomAccess(file));
+  if ("rejected" in demuxer) {
+    throw new WorkerFailure("E_INTERNAL", "FrameSource");
+  }
+  const table = demuxer.videoSampleTable();
+  const samples: FrameSource["samples"][number][] = [];
+  for (let i = 0; i * 3 + 2 < table.length; i += 1) {
+    samples.push({ index: i, ptsUs: table[i * 3] ?? 0, durationUs: table[i * 3 + 1] ?? 0, key: table[i * 3 + 2] === 1 });
+  }
+  return {
+    samples,
+    description: demuxer.videoDescription(),
+    read: (index) => demuxer.readVideoSample(index),
+    close: () => {
+      demuxer.free();
+    },
+  };
+}
+
+/**
+ * The pass over one clip (workers/vision/sample-frames.ts). Without a warm detector there is no
+ * path: the clip is framed as before V6.5.
+ */
+async function frameClip(
+  p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number },
+  ctx: JobContext,
+): Promise<FramedClip | typeof CANCELLED> {
+  if (!detectorOpen()) {
+    return { keys: [], outcome: "none", ms: 0, samples: 0 };
+  }
+  const core = await loadCore();
+  const framed = await sampleClip(p, {
+    open: openInPlace,
+    decoder: (output, failed) => {
+      const decoder = new VideoDecoder({ output, error: failed });
+      return {
+        configure: (config) => {
+          decoder.configure(config);
+        },
+        decode: (chunk) => {
+          decoder.decode(new EncodedVideoChunk(chunk));
+        },
+        flush: () => decoder.flush(),
+        close: () => {
+          decoder.close();
+        },
+      };
+    },
+    picture: (frame: FrameLike) => {
+      if (!(frame instanceof VideoFrame)) {
+        throw new WorkerFailure("E_INTERNAL", "NotAFrame");
+      }
+      return scaled(frame, frame.displayWidth, frame.displayHeight);
+    },
+    detect: facesOf,
+    buildPath: (samples, joins, clip) => core.buildFramePath(samples, joins, clip),
+    sameShot: (a, b) => core.sameShot(a, b),
+    now: () => performance.now(),
+    cancelled: () => ctx.isCancelled(),
+  });
+  return framed === "cancelled" ? CANCELLED : framed;
+}
+
+const handlers: Handlers<VisionWorkerApi> = { warm, detect, frameClip };
 
 serveWorker(handlers, { stage: "preview", oneWay: [], duringPreview: [] });
