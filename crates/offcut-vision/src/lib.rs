@@ -7,5 +7,5 @@
 pub mod shots;
 pub mod tracking;
 
-pub use shots::{SHOT_DIFF, Shot, luma_diff, shots_of};
+pub use shots::{JUMP_MIN, JUMP_SPEED, SHOT_DIFF, Shot, face_jump, luma_diff, shots_of};
 pub use tracking::{DEAD_ZONE, LOST_HOLD_MS, MIN_PAN_MS, SURE_SCORE, SURE_SHARE, build_path};

@@ -126,6 +126,16 @@ describe("frame-store", () => {
     expect(await read(CLIP)).toEqual({ keys: [], outcome: "none", found: [], late: true });
   });
 
+  it("P280a: a path the unhurried pass has read again says so, and only `true` says it", async () => {
+    clipDir();
+    const whole: StoredFrame = { keys: [], outcome: "partial", found: [0, 5_000], late: true, finished: true };
+    expect(await write(CLIP, whole)).toBe(true);
+    expect(await read(CLIP)).toEqual(whole);
+    // A file that does not say it, or says anything else, is a path not read again yet.
+    expect(await write(CLIP, { keys: [], outcome: "partial", found: [], finished: false })).toBe(true);
+    expect(await read(CLIP)).toEqual({ keys: [], outcome: "partial", found: [] });
+  });
+
   it("a second write replaces the first, whole", async () => {
     clipDir();
     await write(CLIP, FRAME);

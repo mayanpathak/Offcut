@@ -358,7 +358,21 @@ const layerPolicies = [
   },
   {
     from: fromFile("usecases", "dev-faults.ts"),
-    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["setVisionOff"] } },
+    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["setVisionOff", "readsOf"] } },
+  },
+  // V6.5 (P280a; D-644): once a list is ready, its shorts whose path the budget
+  // left partial are read again (frame-existing.ts) through frame-clip.ts'
+  // finishing pass, only while the queue (prepare-shorts.ts) rests.
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "frame-existing.ts"), dependency: { specifiers: ["finishFraming"] } },
+  },
+  {
+    from: fromFile("usecases", "frame-existing.ts"),
+    allow: [
+      { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["finishStored", "visionOn"] } },
+      { to: to("usecases", "prepare-shorts.ts"), dependency: { specifiers: ["shortsRunning"] } },
+    ],
   },
 ];
 

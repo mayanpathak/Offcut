@@ -144,7 +144,7 @@ vi.mock("../workers/pool", async () => {
 });
 
 const { processPrepared, RunCancelled } = await import("./pipeline-steps");
-const { readsOf, startFraming, VISION_BUDGET_MS, VISION_FINISH_MS, VISION_OFF_KEY, visionOn, warmVision } = await import("./frame-clip");
+const { finishBudget, finishStored, readsOf, startFraming, VISION_BUDGET_MS, VISION_FINISH_MAX_MS, VISION_FINISH_MS, VISION_OFF_KEY, visionOn, warmVision } = await import("./frame-clip");
 const { WorkerCallError } = await vi.importActual<typeof import("../workers/rpc")>("../workers/rpc");
 
 /** A clip id, as the store hands one out. */
@@ -602,7 +602,8 @@ describe("the finishing pass (a source with few keyframes)", () => {
     expect(m.scenes[1]?.frame).toEqual(KEYS);
     expect(m.writes.map((w) => w.frame)).toEqual([
       { keys: PARTIAL.keys, outcome: "partial", found: [0, 5_000] },
-      { keys: KEYS, outcome: "ok", found: [0, 1_000, 2_000], late: true },
+      // P280a: the file says that the clip has been read again.
+      { keys: KEYS, outcome: "ok", found: [0, 1_000, 2_000], late: true, finished: true },
     ]);
     await vi.waitFor(() => {
       expect(clipStore.useClipStore.getState().frame).toEqual(KEYS);
@@ -680,13 +681,221 @@ describe("the finishing pass (a source with few keyframes)", () => {
     expect(clipStore.useClipStore.getState().frame).toEqual(PARTIAL.keys);
   });
 
-  it("a short prepared in the background, or opened, is not read again", async () => {
+  it("a short prepared in the background is not read again by its own pass (P280a: the list reads it, once it is ready)", async () => {
     m.passes.push(() => Promise.resolve(PARTIAL));
     await runSteps({ background: true });
     await flush();
     await flush();
     expect(m.framed).toHaveLength(1);
     expect(m.writes).toHaveLength(1);
+  });
+
+  it("P280a: an opened short whose stored path is partial is read again once it is ready; one that was read again is not", async () => {
+    m.stored.set(CLIP, { keys: PARTIAL.keys, outcome: "partial", found: [0, 5_000] } satisfies StoredFrame);
+    const whole = heldPass();
+    await runSteps({ opened: true });
+    // Opened with the path it has, at once.
+    expect(m.scenes).toHaveLength(1);
+    expect(m.scenes[0]?.frame).toEqual(PARTIAL.keys);
+    await vi.waitFor(() => {
+      expect(m.framed).toHaveLength(1);
+    });
+    expect(budgets()).toEqual([VISION_FINISH_MS]);
+    whole.resolve(FRAMED);
+    await vi.waitFor(() => {
+      expect(m.scenes).toHaveLength(2);
+    });
+    expect(m.scenes[1]?.frame).toEqual(KEYS);
+    expect(m.writes.map((w) => w.frame)).toEqual([{ keys: KEYS, outcome: "ok", found: [0, 1_000, 2_000], late: true, finished: true }]);
+    await vi.waitFor(() => {
+      expect(clipStore.useClipStore.getState().frame).toEqual(KEYS);
+    });
+
+    clear();
+    processingClip();
+    m.stored.set(CLIP, { keys: PARTIAL.keys, outcome: "partial", found: [0, 5_000], late: true, finished: true } satisfies StoredFrame);
+    await runSteps({ opened: true });
+    await flush();
+    await flush();
+    expect(m.scenes[0]?.frame).toEqual(PARTIAL.keys);
+    expect(m.framed).toEqual([]);
+    expect(m.writes).toEqual([]);
+  });
+
+  it("P280a: an opened short's path is read at once, though a pass of another clip is still in the line", async () => {
+    const other = heldPass();
+    void startFraming(clipOf("clip-2"), { clipInfo: INFO, mode: "background" }, new AbortController().signal);
+    await vi.waitFor(() => {
+      expect(m.framed).toHaveLength(1);
+    });
+    m.stored.set(CLIP, { keys: KEYS, outcome: "ok", found: [] } satisfies StoredFrame);
+    await runSteps({ opened: true });
+    // The scene has the stored path, while the other clip's pass has not ended.
+    expect(m.scenes[0]?.frame).toEqual(KEYS);
+    other.resolve(FRAMED);
+  });
+
+  it("P280a: a finishing pass that finds nothing to follow keeps the first pass's path, and the clip is not read a third time", async () => {
+    m.passes.push(() => Promise.resolve(PARTIAL));
+    m.passes.push(() => Promise.resolve({ keys: [], outcome: "none", ms: 40, samples: 0, found: [] }));
+    await runSteps();
+    await vi.waitFor(() => {
+      expect(m.writes).toHaveLength(2);
+    });
+    expect(m.writes[1]?.frame).toEqual({ keys: PARTIAL.keys, outcome: "partial", found: [0, 5_000], finished: true });
+    expect(m.scenes).toHaveLength(1);
+    expect(clipStore.useClipStore.getState().frame).toEqual(PARTIAL.keys);
+  });
+});
+
+describe("P280a: a ready short of the list, read again where nobody waits (finishStored)", () => {
+  const part = (start: number, end: number) => ({ src: { start, end }, role: "body" });
+  const SHORT = {
+    assembly: { source_duration: 600_000, parts: [part(120_000, 126_000), part(30_000, 34_000)] },
+    partFiles: [
+      { covers: { start: 28_000, end: 36_000 }, starts_at: 28_000, path: "clips/s/parts/0.mp4" },
+      { covers: { start: 118_000, end: 132_000 }, starts_at: 118_000, path: "clips/s/parts/1.mp4" },
+    ],
+  } as unknown as ShortMedia;
+  const MEDIA = { clipInfo: INFO, short: SHORT, mode: "background" as const };
+  const WHOLE = { keys: KEYS, outcome: "ok", found: [0, 1_000, 2_000], late: true, finished: true };
+  let idle = true;
+  const rule = (): boolean => idle;
+
+  beforeEach(() => {
+    idle = true;
+    // The list is on screen and no clip is in the editor.
+    clipStore.useClipStore.setState(NO_CLIP, true);
+    useShortsStore.getState().setRows("source-1" as never, [
+      { sourceId: "source-1", shortId: 3, spec: {}, clipId: CLIP, state: "ready", kept: false, deleted: false },
+    ] as never);
+  });
+
+  it("reads the short's parts with the unhurried budget, stores the path as late and finished, and marks its poster", async () => {
+    m.passes.push(() => Promise.resolve(FRAMED));
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("finished");
+    expect(m.framed).toHaveLength(1);
+    expect(m.framed[0]).toMatchObject({ budgetMs: VISION_FINISH_MS, joins: [6_000] });
+    expect(m.writes).toEqual([{ clipId: CLIP, frame: WHOLE }]);
+    expect(m.stale).toEqual([["source-1", 3]]);
+    // Nobody's scene is touched: the path is the short's at its next open.
+    expect(m.calls).not.toContain("render.setScene");
+    expect(m.calls).not.toContain("cancel.vision");
+  });
+
+  it("a longer clip is given longer: half its length, between the least and the most", async () => {
+    const lasting = (duration: number): ClipInfo => ({ duration }) as unknown as ClipInfo;
+    expect(finishBudget(lasting(20_000))).toBe(VISION_FINISH_MS);
+    expect(finishBudget(lasting(40_000))).toBe(VISION_FINISH_MS);
+    expect(finishBudget(lasting(90_000))).toBe(45_000);
+    expect(finishBudget(lasting(600_000))).toBe(VISION_FINISH_MAX_MS);
+    m.passes.push(() => Promise.resolve(FRAMED));
+    await finishStored(CLIP, { ...MEDIA, clipInfo: lasting(90_000) }, new AbortController().signal, rule);
+    expect(m.framed[0]).toMatchObject({ budgetMs: 45_000 });
+  });
+
+  it("a short with nothing to follow is stored as read again, and no poster is marked", async () => {
+    m.passes.push(() => Promise.resolve({ keys: [], outcome: "ok", ms: 900, samples: 40, found: [] }));
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("finished");
+    expect(m.writes).toEqual([{ clipId: CLIP, frame: { keys: [], outcome: "ok", found: [], late: true, finished: true } }]);
+    expect(m.stale).toEqual([]);
+  });
+
+  it("does not start while somebody is at work, during an export, or after the signal", async () => {
+    idle = false;
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("halted");
+    idle = true;
+    useExportStore.setState({ status: "rendering" });
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("halted");
+    useExportStore.setState({ status: "idle" });
+    const gone = new AbortController();
+    gone.abort();
+    expect(await finishStored(CLIP, MEDIA, gone.signal, rule)).toBe("halted");
+    expect(m.calls.filter((name) => name.startsWith("vision.") || name.startsWith("frameStore."))).toEqual([]);
+    expect(m.writes).toEqual([]);
+  });
+
+  it("a pass asked for before its turn in the line comes first: it does not start", async () => {
+    const first = heldPass();
+    void startFraming(clipOf("clip-2"), { clipInfo: INFO, mode: "background" }, new AbortController().signal);
+    const waiting = finishStored(CLIP, MEDIA, new AbortController().signal, rule);
+    m.passes.push(() => Promise.resolve(FRAMED));
+    void startFraming(clipOf("clip-3"), { clipInfo: INFO, mode: "background" }, new AbortController().signal);
+    first.resolve(FRAMED);
+    expect(await waiting).toBe("halted");
+    expect(m.writes.map((w) => w.clipId)).not.toContain(CLIP);
+  });
+
+  const controller = { now: new AbortController() };
+  it.each<[string, () => void]>([
+    [
+      "a short is opened",
+      () => {
+        idle = false;
+        clipStore.begin(clipOf("clip-2"), "user");
+      },
+    ],
+    [
+      "the list changes under it",
+      () => {
+        idle = false;
+        useShortsStore.getState().setOpen(3);
+      },
+    ],
+    [
+      "a pass is asked for",
+      () => {
+        m.passes.push(() => Promise.resolve(FRAMED));
+        void startFraming(clipOf("clip-2"), { clipInfo: INFO, mode: "background" }, new AbortController().signal);
+      },
+    ],
+    [
+      "an export starts",
+      () => {
+        useExportStore.setState({ status: "gating" });
+      },
+    ],
+    [
+      "the job's signal aborts",
+      () => {
+        controller.now.abort();
+      },
+    ],
+  ])("is stopped in its worker when %s, and the short is as it was", async (_why, interrupt) => {
+    controller.now = new AbortController();
+    heldPass();
+    const reading = finishStored(CLIP, MEDIA, controller.now.signal, rule);
+    await vi.waitFor(() => {
+      expect(m.framed).toHaveLength(1);
+    });
+    interrupt();
+    await vi.waitFor(() => {
+      expect(m.calls).toContain("cancel.vision");
+    });
+    expect(await reading).toBe("halted");
+    expect(m.writes.filter((w) => w.clipId === CLIP)).toEqual([]);
+    expect(m.stale).toEqual([]);
+    useShortsStore.getState().setOpen(null);
+  });
+
+  it("a detector that is not there, a worker that fails, or a device that refuses the file leaves the short as it was", async () => {
+    m.warm = () => ({ ready: false, fetched: false });
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("left");
+    m.warm = () => ({ ready: true, fetched: false });
+    m.passes.push(() => Promise.reject(new Error("the worker is gone")));
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("left");
+    m.passes.push(() => Promise.resolve(FRAMED));
+    m.writeFails = true;
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("left");
+    expect(m.writes).toEqual([]);
+    expect(m.stale).toEqual([]);
+  });
+
+  it("with `vision` off it answers at once and touches nothing", async () => {
+    m.flags.vision = false;
+    expect(await finishStored(CLIP, MEDIA, new AbortController().signal, rule)).toBe("left");
+    expect(m.calls).toEqual([]);
+    expect(m.writes).toEqual([]);
   });
 });
 

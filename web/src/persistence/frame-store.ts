@@ -23,6 +23,8 @@ export type StoredFrame = {
   found: number[];
   /** The path came after the clip's scene was set: what was drawn then (a short's poster) is not framed by it. */
   late?: boolean;
+  /** P280a: the unhurried pass has read the clip again after a `partial` first pass: it is not read a third time, however that pass ended. */
+  finished?: boolean;
 };
 
 const OUTCOMES: readonly string[] = ["ok", "partial", "none"];
@@ -40,7 +42,7 @@ function parsed(value: unknown): StoredFrame | undefined {
   if (typeof value !== "object" || value === null) {
     return undefined;
   }
-  const file = value as { v?: unknown; keys?: unknown; outcome?: unknown; found?: unknown; late?: unknown };
+  const file = value as { v?: unknown; keys?: unknown; outcome?: unknown; found?: unknown; late?: unknown; finished?: unknown };
   if (file.v !== FRAME_FILE_VERSION || !Array.isArray(file.keys) || !file.keys.every(isKey)) {
     return undefined;
   }
@@ -55,6 +57,7 @@ function parsed(value: unknown): StoredFrame | undefined {
     outcome: file.outcome as StoredFrame["outcome"],
     found: file.found as number[],
     ...(file.late === true && { late: true }),
+    ...(file.finished === true && { finished: true }),
   };
 }
 
@@ -67,7 +70,14 @@ function parsed(value: unknown): StoredFrame | undefined {
 export async function write(clipId: ClipId, frame: StoredFrame): Promise<boolean> {
   const tmp = opfs.paths.clipFrameTmp(clipId);
   try {
-    const text = JSON.stringify({ v: FRAME_FILE_VERSION, keys: frame.keys, outcome: frame.outcome, found: frame.found, ...(frame.late === true && { late: true }) });
+    const text = JSON.stringify({
+      v: FRAME_FILE_VERSION,
+      keys: frame.keys,
+      outcome: frame.outcome,
+      found: frame.found,
+      ...(frame.late === true && { late: true }),
+      ...(frame.finished === true && { finished: true }),
+    });
     if (!(await opfs.writeBeside(tmp, text))) {
       return false;
     }

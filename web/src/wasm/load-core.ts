@@ -52,7 +52,7 @@ import { rebase_transcript } from "./pkg/core/offcut_core";
 import { route_probe_with } from "./pkg/core/offcut_core";
 // V6.5 (P276): the vision pass.
 import type { FaceSample, FrameKey } from "../gen/domain";
-import { build_frame_path, same_shot } from "./pkg/core/offcut_core";
+import { build_frame_path, face_jump, same_shot } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -212,6 +212,8 @@ export type CoreApi = {
   buildFramePath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo): FrameKey[];
   /** V6.5 (D-634): whether two samples' luma histograms are one shot's, by the core's own rule. */
   sameShot(a: readonly number[], b: readonly number[]): boolean;
+  /** V6.5 (P280a): whether the one sure face of `before` is, in `after`, where a person could not have got to, by the core's own rule. */
+  faceJump(before: FaceSample, after: FaceSample): boolean;
   /**
    * V6.4 (D-562, DC-23): `route_probe_with`: `routeProbe` with the browser's
    * answer for an Opus track (D-567) and the build's acceptance of Opus
@@ -376,6 +378,7 @@ const api: CoreApi = {
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
   buildFramePath: (samples, joins, clip) => build_frame_path(samples, joins, clip) as FrameKey[],
   sameShot: (a, b) => same_shot(Uint8Array.from(a), Uint8Array.from(b)),
+  faceJump: (before, after) => face_jump(before, after),
   routeProbeWith: (probe, detail, answers, entry, flags, accept) =>
     route_probe_with(probe, detail, answers.video, answers.opus, entry, flags, accept.opus) as Routed,
 };

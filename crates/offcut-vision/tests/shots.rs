@@ -1,6 +1,8 @@
 //! (V6.5, P274) Shots from the samples (v6.5implementation D-634, §9): a
 //! histogram change starts a shot at the later sample, a join always starts
-//! one at the join, and nothing else does.
+//! one at the join. P280a: so does a face that is somewhere else faster than
+//! a person can get there (two cameras on one room look alike to the
+//! histogram), and nothing else does.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -8,8 +10,8 @@
     clippy::indexing_slicing
 )]
 
-use offcut_types::{FaceSample, LUMA_BINS, TimeMs};
-use offcut_vision::{SHOT_DIFF, Shot, luma_diff, shots_of};
+use offcut_types::{FaceBox, FaceSample, LUMA_BINS, NormRect, TimeMs};
+use offcut_vision::{JUMP_MIN, JUMP_SPEED, SHOT_DIFF, Shot, face_jump, luma_diff, shots_of};
 
 /// A histogram with all its weight in the bins `from..to`.
 fn luma(from: usize, to: usize) -> [u8; LUMA_BINS] {
@@ -164,5 +166,131 @@ fn joins_are_read_in_any_order_and_one_outside_the_samples_is_ignored() {
     assert_eq!(
         two,
         vec![shot(1_000, 3_200), shot(3_200, 3_700), shot(3_700, 9_001)]
+    );
+}
+
+/// A face 12% of the width wide, centred on `cx`.
+fn face(cx: f32, score: f32) -> FaceBox {
+    FaceBox {
+        rect: NormRect {
+            x: cx - 0.06,
+            y: 0.2,
+            w: 0.12,
+            h: 0.3,
+        },
+        eyes_y: 0.3,
+        mouth_y: 0.42,
+        score,
+    }
+}
+
+/// A sample of one room (the same histogram every time) with these faces.
+fn seen(at: u32, faces: &[FaceBox]) -> FaceSample {
+    FaceSample {
+        faces: faces.to_vec(),
+        ..sample(at, DARK)
+    }
+}
+
+#[test]
+fn a_face_across_the_frame_within_a_fifth_of_a_second_is_a_cut_though_the_pictures_look_alike() {
+    // Two cameras on one room: the speaker at 30% of the width, then the other at 70%.
+    let samples = [
+        seen(0, &[face(0.3, 0.9)]),
+        seen(200, &[face(0.3, 0.9)]),
+        seen(400, &[face(0.7, 0.9)]),
+        seen(600, &[face(0.7, 0.9)]),
+    ];
+    assert!(face_jump(&samples[1], &samples[2]));
+    assert!(!face_jump(&samples[0], &samples[1]));
+    assert_eq!(shots_of(&samples, &[]), vec![shot(0, 400), shot(400, 601)]);
+    // And back again is a cut too.
+    assert!(face_jump(&samples[2], &seen(600, &[face(0.3, 0.9)])));
+}
+
+#[test]
+fn a_person_who_moves_is_not_a_cut() {
+    // A speaker walking a stage, wide: 15% of the width a second, sampled five times a second.
+    let walking: Vec<FaceSample> = (0..=25)
+        .map(|i| seen(i * 200, &[face(0.2 + 0.03 * i as f32, 0.9)]))
+        .collect();
+    assert_eq!(shots_of(&walking, &[]).len(), 1);
+    // A medium shot, a keyframe a second: 47% of the width in a second is fast, and a person.
+    assert!(!face_jump(
+        &seen(0, &[face(0.2, 0.9)]),
+        &seen(1_000, &[face(0.67, 0.9)])
+    ));
+    // A lean of a tenth of the width between two frames is under the least a jump is.
+    assert!(!face_jump(
+        &seen(0, &[face(0.4, 0.9)]),
+        &seen(33, &[face(0.5, 0.9)])
+    ));
+    // Five seconds apart (a keyframe sample each): the pass reads between them; nothing is said here.
+    assert!(!face_jump(
+        &seen(0, &[face(0.3, 0.9)]),
+        &seen(5_000, &[face(0.7, 0.9)])
+    ));
+}
+
+#[test]
+fn a_jump_is_more_than_the_least_distance_and_faster_than_the_limit() {
+    let from = seen(1_000, &[face(0.3, 0.9)]);
+    // Far enough, and one frame apart.
+    assert!(face_jump(
+        &from,
+        &seen(1_033, &[face(0.3 + JUMP_MIN + 0.01, 0.9)])
+    ));
+    assert!(!face_jump(
+        &from,
+        &seen(1_033, &[face(0.3 + JUMP_MIN - 0.01, 0.9)])
+    ));
+    // 40% of the width: a cut while faster than the limit, a move at it and under it.
+    let limit_ms = (0.4 / JUMP_SPEED * 1000.0) as u32;
+    assert!(face_jump(
+        &from,
+        &seen(1_000 + limit_ms - 50, &[face(0.7, 0.9)])
+    ));
+    assert!(!face_jump(
+        &from,
+        &seen(1_000 + limit_ms + 50, &[face(0.7, 0.9)])
+    ));
+    // The same instant, or the samples the wrong way round, say nothing.
+    assert!(!face_jump(&from, &seen(1_000, &[face(0.7, 0.9)])));
+    assert!(!face_jump(&from, &seen(900, &[face(0.7, 0.9)])));
+}
+
+#[test]
+fn two_people_of_whom_one_and_then_the_other_is_sure_are_not_a_cut() {
+    // One picture of two people: the detector is sure of the left one, then of the right one.
+    let left = seen(0, &[face(0.3, 0.9), face(0.7, 0.4)]);
+    let right = seen(200, &[face(0.3, 0.4), face(0.7, 0.9)]);
+    assert!(!face_jump(&left, &right));
+    // Sure of the left one only, and then the right one alone is found: the left one may be gone,
+    // but the right one was there before: still no cut.
+    assert!(!face_jump(&left, &seen(200, &[face(0.7, 0.9)])));
+    // The other way: the face that was followed is still found where it was.
+    assert!(!face_jump(&seen(0, &[face(0.3, 0.9)]), &right));
+    assert_eq!(shots_of(&[left, right], &[]).len(), 1);
+}
+
+#[test]
+fn a_sample_without_exactly_one_sure_face_is_never_a_jump() {
+    let one = seen(0, &[face(0.3, 0.9)]);
+    // No face, an unsure face, two sure faces: nothing is followed, so nothing jumped.
+    assert!(!face_jump(&one, &seen(200, &[])));
+    assert!(!face_jump(&seen(0, &[]), &seen(200, &[face(0.7, 0.9)])));
+    assert!(!face_jump(&one, &seen(200, &[face(0.7, 0.5)])));
+    assert!(!face_jump(
+        &one,
+        &seen(200, &[face(0.7, 0.9), face(0.9, 0.9)])
+    ));
+}
+
+#[test]
+fn a_jump_and_a_join_between_the_same_two_samples_are_one_cut_at_the_join() {
+    let samples = [seen(0, &[face(0.3, 0.9)]), seen(200, &[face(0.7, 0.9)])];
+    assert_eq!(
+        shots_of(&samples, &ms(&[120])),
+        vec![shot(0, 120), shot(120, 201)]
     );
 }

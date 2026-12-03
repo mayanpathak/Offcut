@@ -15,6 +15,11 @@
 //    between two samples of one shot: a jump across a cut is not a move. A stretch is begun only if one
 //    like the last would still end inside the budget; what is sampled when
 //    the budget ends is what the path is built from (the outcome `partial`).
+// 4. P280a (CP 1's questions 7 and 8): where the one face of a refined
+//    stretch is somewhere else faster than a person can get there (the
+//    core's `face_jump`: two cameras on one room, alike to the histogram),
+//    every frame between those two samples is read, under the same budget
+//    rule, so the path's cut is on the cut's own frame.
 //
 // A decoder gives out only a few frames at a time: every frame is scaled and
 // closed inside the output callback, and none is ever held (TE-37).
@@ -38,6 +43,10 @@ export const REFINE_MOVE = 0.1;
 export const LONG_GOP_MS = 4000;
 /** A face the detector scores at least this is followed (`offcut-vision`'s `SURE_SCORE`). */
 const SURE_SCORE = 0.6;
+/** P280a: at most this many jumps of a stretch are read frame by frame (a group of pictures rarely holds two cuts). */
+export const JUMPS_PER_STRETCH = 2;
+/** P280a: two samples with more frames than this between them are not neighbours of a refined stretch, and are left alone. */
+const JUMP_FRAMES_MAX = 16;
 /** What a stretch is taken to cost before one has run (TE-37: about 1.45 s). */
 const STRETCH_GUESS_MS = 1500;
 /** The picture's pixels read for its statistics: every fourth, each way. */
@@ -88,6 +97,8 @@ export type FrameDeps = {
   buildPath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo): FrameKey[];
   /** `same_shot` of the core: whether two samples' luma histograms are one shot's (D-634). */
   sameShot(a: FaceSample["luma"], b: FaceSample["luma"]): boolean;
+  /** `face_jump` of the core (P280a): whether the one sure face of `before` is, in `after`, where a person could not have got to. */
+  faceJump(before: FaceSample, after: FaceSample): boolean;
   now(): number;
   cancelled(): boolean;
 };
@@ -297,6 +308,8 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
 
     // 2. The keyframe pass: each keyframe decoded alone, scaled, read back, detected.
     const samples: FaceSample[] = [];
+    /** Every sample with the read it came from and its time in that read's file (P280a's neighbours). */
+    const taken: { read: FrameRead; ptsUs: number; sample: FaceSample }[] = [];
     let grid: Uint8Array | undefined;
     let configured: FrameSource | undefined;
     const configure = (source: FrameSource): void => {
@@ -314,9 +327,10 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
       const stats = pictureStats(picture, grid);
       grid = stats.grid;
       const faces = await deps.detect(picture);
-      const taken: FaceSample = { at: clipTime(read, ptsUs) as FaceSample["at"], faces, luma: stats.luma, still: stats.still, edges: stats.edges };
-      samples.push(taken);
-      return taken;
+      const face: FaceSample = { at: clipTime(read, ptsUs) as FaceSample["at"], faces, luma: stats.luma, still: stats.still, edges: stats.edges };
+      samples.push(face);
+      taken.push({ read, ptsUs, sample: face });
+      return face;
     };
     for (const k of keyed) {
       if (deps.cancelled()) {
@@ -332,9 +346,9 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
       }
       const got = pictures[0];
       if (got !== undefined) {
-        const taken = await sample(k.read, got.ptsUs, got.picture);
-        k.centre = sureCentre(taken.faces);
-        k.luma = taken.luma;
+        const face = await sample(k.read, got.ptsUs, got.picture);
+        k.centre = sureCentre(face.faces);
+        k.luma = face.luma;
       }
     }
 
@@ -380,9 +394,57 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
         break;
       }
       for (const got of [...pictures]) {
+        // P280a: a pass that is no longer wanted ends between two detections, not after a whole stretch.
+        if (deps.cancelled()) {
+          return "cancelled";
+        }
         await sample(stretch.read, got.ptsUs, got.picture);
       }
       lastStretchMs = deps.now() - began;
+
+      // 4. P280a: a face that jumped between two neighbours of this stretch: every frame between them.
+      const near = taken
+        .filter((t) => t.read === stretch.read && t.ptsUs >= stretch.firstUs - step && t.ptsUs <= stretch.untilUs)
+        .sort((a, b) => a.ptsUs - b.ptsUs);
+      let jumps = 0;
+      for (let i = 0; i + 1 < near.length && jumps < JUMPS_PER_STRETCH; i += 1) {
+        const a = near[i];
+        const b = near[i + 1];
+        if (a === undefined || b === undefined || !deps.faceJump(a.sample, b.sample)) {
+          continue;
+        }
+        const between = chunks.filter((chunk) => chunk.timestamp > a.ptsUs && chunk.timestamp < b.ptsUs).length;
+        if (between === 0 || between > JUMP_FRAMES_MAX) {
+          continue;
+        }
+        if (deps.cancelled()) {
+          return "cancelled";
+        }
+        if (deps.now() - started + lastStretchMs > p.budgetMs) {
+          // No room to read them: the cut stays between the two samples, and the path is not whole.
+          outcome = "partial";
+          break;
+        }
+        jumps += 1;
+        // Decode order: everything up to the last frame shown before `b` (its references come before it).
+        const last = chunks.reduce((at, chunk, index) => (chunk.timestamp < b.ptsUs ? index : at), -1);
+        pictures.length = 0;
+        want = (ptsUs) => ptsUs > a.ptsUs && ptsUs < b.ptsUs;
+        for (const chunk of chunks.slice(0, last + 1)) {
+          decoder.decode(chunk);
+        }
+        await decoder.flush();
+        if (failed) {
+          break;
+        }
+        for (const got of [...pictures]) {
+          await sample(stretch.read, got.ptsUs, got.picture);
+        }
+      }
+      if (failed) {
+        outcome = "partial";
+        break;
+      }
     }
 
     if (deps.cancelled()) {

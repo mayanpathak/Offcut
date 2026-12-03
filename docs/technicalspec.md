@@ -436,7 +436,7 @@ offcut/
 │   │   ├── Cargo.toml
 │   │   ├── src/
 │   │   │   ├── lib.rs
-│   │   │   ├── shots.rs               Shot, shots_of: histogram boundaries and joins (v6.5implementation D-634)
+│   │   │   ├── shots.rs               Shot, shots_of: histogram boundaries and joins (v6.5implementation D-634); (P280a) face_jump: a face somewhere else faster than a person can get there is a boundary too
 │   │   │   ├── tracking.rs            [ONLY constructor of a non-empty FramePath] dead zone, smoothing, resets
 │   │   │   └── summary.rs             ShotSummary → ShotLine, within the request's budget
 │   │   └── tests/
@@ -865,7 +865,9 @@ offcut/
 │   │   │   ├── prepare-copied.test.ts  (V6.4) `prepareCopied`: the master from the sources store, nothing copied, no clip event in the background (D-583, D-598)
 │   │   │   ├── pipeline-options.test.ts  (V6.4) `processPrepared`'s options: a clip's run sends exactly today's events; a background run none (D-598); `opened` (P262, D-585)
 │   │   │   ├── frame-clip.ts          (V6.5) the clip's vision pass beside its plan: startFraming (the files and regions, the budget, one pass at a time, the abort, the store), a late path applied only on screen, not exporting and untouched; warmVision; the development key visionOff (D-641, D-643)
-│   │   │   ├── frame-clip.test.ts     (V6.5) in time, late, cancelled, a worker that fails, a background short, an opened short, the flag off: the job ends as the run without vision in every case
+│   │   │   ├── frame-clip.test.ts     (V6.5) in time, late, cancelled, a worker that fails, a background short, an opened short, the flag off: the job ends as the run without vision in every case; (P280a) the finishing pass of an opened short and of a list's short (finishStored)
+│   │   │   ├── frame-existing.ts      (V6.5, P280a; D-644) once a list is ready: each ready short whose stored path ended `partial` is read again, unhurried, one at a time, only while no short is open and the queue rests; with `vision` off, nothing
+│   │   │   ├── frame-existing.test.ts  (V6.5, P280a) which shorts are read and in what order, what stops the run and that the next call goes on, nothing while somebody is at work or with the flag off
 │   │   │   ├── cancel-job-vision.test.ts  (V6.5) a cancel of the pipeline's scope asks the vision worker too, only in a build with `vision`
 │   │   │   ├── short-poster.ts        (V6.4) a short's poster: the first spoken word + 0.5 s on the program's clock, 360 px, JPEG 0.8, `sources/<id>/thumbs/<shortId>.jpg` (D-586)
 │   │   │   ├── short-poster.test.ts   (V6.4) the time, the width, the path, drawn then written; nothing when not ready or cancelled
@@ -983,8 +985,9 @@ offcut/
 │   │   │   ├── vision/face-model.test.ts  (V6.5) one changed byte is refused; the manifest names the file in the build
 │   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs
 │   │   │   ├── vision/face-detect.test.ts  (V6.5) sizes, planes, one face in shares of the frame, overlapping boxes, at most four
-│   │   │   ├── vision/sample-frames.ts  (V6.5) the sampler, frameClip: files opened with getFile(), the keyframes' bytes first, each keyframe decoded alone, then what refinement fits the budget; every frame closed in the decoder's callback (v6.5implementation D-630)
-│   │   │   ├── vision/sample-frames.test.ts  (V6.5) which samples are chosen, times through regions and files, the refinement's order and budget, a failing decoder, every frame closed
+│   │   │   ├── vision/sample-frames.ts  (V6.5) the sampler, frameClip: files opened with getFile(), the keyframes' bytes first, each keyframe decoded alone, then what refinement fits the budget; every frame closed in the decoder's callback (v6.5implementation D-630); (P280a) where the face jumped between two samples, every frame between them is read
+│   │   │   ├── vision/sample-frames.test.ts  (V6.5) which samples are chosen, times through regions and files, the refinement's order and budget, a failing decoder, every frame closed; (P280a) the frames read around a jump, their budget, at most two a stretch
+│   │   │   ├── vision/core-rules.worker.test.ts  (V6.5, P280a) the core's own rules through the real binding: faceJump, and buildFramePath's cut on the first frame of the second camera
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only

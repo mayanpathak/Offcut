@@ -187,6 +187,11 @@ export type FrameRead = { path: string; startsAt: number; fromMs: number; toMs: 
 // V6.5 (P278, D-644): and `found`, the recording times (ms, ascending) of the samples in which a face was found.
 export type FramedClip = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number; found: number[] };
 
+import type { FaceSample } from "../gen/domain";
+
+/** V6.5 (P280a; P281's tables, TE-39): a pass's answer with the samples its path was built from. Numbers only; development builds. */
+export type DumpedClip = FramedClip & { dump: FaceSample[] };
+
 /** V6.5 (v6.5implementation §6, D-628, DC-25): the vision worker. */
 export interface VisionWorkerApi {
   /**
@@ -204,6 +209,8 @@ export interface VisionWorkerApi {
    * the pass does not take, a detector that is not warm, or any failure: never a failed job.
    */
   frameClip(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<FramedClip>;
+  /** Development builds only (P280a; P281's tables): `frameClip`, with the samples the path was built from. */
+  dumpClip(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<DumpedClip>;
 }
 
 export interface AsrWorkerApi {

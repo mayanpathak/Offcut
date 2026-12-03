@@ -41,6 +41,22 @@ pub fn same_shot(a: &[u8], b: &[u8]) -> bool {
     }
 }
 
+/// Whether the one sure face of `before` (a `FaceSample`) is, in `after`,
+/// somewhere a person could not have got to in the time between them, by
+/// `offcut-vision`'s own rule (P280a): the sampler then reads every frame
+/// between the two, so the path's cut is on the cut's own frame. Anything
+/// that is not two samples is no jump.
+#[wasm_bindgen]
+pub fn face_jump(before: JsValue, after: JsValue) -> bool {
+    match (
+        serde_wasm_bindgen::from_value::<FaceSample>(before),
+        serde_wasm_bindgen::from_value::<FaceSample>(after),
+    ) {
+        (Ok(before), Ok(after)) => offcut_vision::face_jump(&before, &after),
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use offcut_types::{FaceSample, FrameKey};

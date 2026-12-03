@@ -155,6 +155,15 @@ function world(
     },
     // The core's rule, stood in for: one shot while the two histograms have their weight in the same bins.
     sameShot: (a, b) => a.every((v, i) => (v > 0) === ((b[i] ?? 0) > 0)),
+    // The core's rule (P280a), stood in for: one face in each, more than 12% of the width apart, faster than 0.75 widths a second.
+    faceJump: (before, after) => {
+      const [was, is] = [before.faces[0], after.faces[0]];
+      if (was === undefined || is === undefined || before.faces.length !== 1 || after.faces.length !== 1 || after.at <= before.at) {
+        return false;
+      }
+      const moved = Math.abs(is.rect.x + is.rect.w / 2 - (was.rect.x + was.rect.w / 2));
+      return moved > 0.12 && moved > (0.75 * (after.at - before.at)) / 1000;
+    },
     now: () => clock.now,
     cancelled: () => {
       checks += 1;
@@ -362,6 +371,78 @@ describe("frameClip: the refinement", () => {
     const framed = await frameClip({ files: [whole("a", 15)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
     expect(framed).toMatchObject({ outcome: "partial", samples: 3 });
     expect(w.frames.closed).toBe(w.frames.made);
+  });
+});
+
+describe("frameClip: a face that jumps (P280a)", () => {
+  /** Two cameras on one room: the picture does not change, the face is at 0.3 until 7.1 s and at 0.7 from then on. */
+  const cutAt = (us: number) => (ptsUs: number): number => (ptsUs < us ? 0.3 : 0.7);
+  const decodes = (w: World): string[] => w.log.filter((line) => line.startsWith("decode "));
+
+  it("reads every frame between the two samples where the face jumped, and nothing more", async () => {
+    const a = fileOf(10, 5);
+    const w = world({ a: a.source }, { faceAt: cutAt(7_100_000) });
+    const framed = await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
+    expect(framed).toMatchObject({ outcome: "ok", samples: 2 + 24 + 24 + 5 });
+    // Two keyframes, the two long groups, then the last group again up to the frame before 7.2 s (the file's samples 150 to 215).
+    expect(decodes(w)).toEqual(["decode 1", "decode 1", "decode 150", "decode 150", "decode 66"]);
+    // The five frames between 7.0 s and 7.2 s, each sampled: the jump is now between two neighbouring frames.
+    expect(times(w).filter((t) => t > 7000 && t < 7200)).toEqual([7033, 7067, 7100, 7133, 7167]);
+    const at = (t: number): number => {
+      const face = w.built.find((sample) => sample.at === t)?.faces[0];
+      return face === undefined ? Number.NaN : face.rect.x + face.rect.w / 2;
+    };
+    expect(at(7067)).toBeCloseTo(0.3);
+    expect(at(7100)).toBeCloseTo(0.7);
+    expect(w.frames.closed).toBe(w.frames.made);
+  });
+
+  it("a jump onto a keyframe sample is read too: the frames before the keyframe", async () => {
+    // Keyframes every second; the cut is at 4.0 s exactly, in the same picture.
+    const w = world({ a: fileOf(8, 1).source }, { faceAt: cutAt(4_000_000) });
+    expect(await frameClip({ files: [whole("a", 8)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps)).toMatchObject({ outcome: "ok" });
+    // The stretch from 3 s to 4 s (samples 90 to 119), then its frames after 3.8 s again.
+    expect(decodes(w).filter((line) => line !== "decode 1")).toEqual(["decode 30", "decode 30"]);
+    expect(times(w).filter((t) => t > 3800 && t < 4000)).toEqual([3833, 3867, 3900, 3933, 3967]);
+  });
+
+  it("with no room left in the budget the cut stays between the two samples and the answer is partial", async () => {
+    // The keyframe pass takes 100 ms and each stretch 1,200 ms: at 2,500 ms a third stretch's worth no longer fits in 2,600.
+    const w = world({ a: fileOf(10, 5).source }, { faceAt: cutAt(7_100_000), detectMs: 50 });
+    const framed = await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 2600 }, w.deps);
+    expect(framed).toMatchObject({ outcome: "partial", samples: 2 + 24 + 24 });
+    expect(decodes(w)).toEqual(["decode 1", "decode 1", "decode 150", "decode 150"]);
+    // With room, the same clip is whole.
+    const roomy = world({ a: fileOf(10, 5).source }, { faceAt: cutAt(7_100_000), detectMs: 50 });
+    expect(await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 2500 + 1200 }, roomy.deps)).toMatchObject({ outcome: "ok", samples: 2 + 24 + 24 + 5 });
+  });
+
+  it("at most two jumps of one stretch are read frame by frame", async () => {
+    // Back and forth three times inside one group of pictures: at 6.1 s, 7.1 s and 8.1 s.
+    const flips = (ptsUs: number): number => ([6_100_000, 7_100_000, 8_100_000].filter((us) => ptsUs >= us).length % 2 === 0 ? 0.3 : 0.7);
+    const w = world({ a: fileOf(10, 5).source }, { faceAt: flips });
+    expect(await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps)).toMatchObject({ outcome: "ok", samples: 2 + 24 + 24 + 5 + 5 });
+    expect(decodes(w)).toEqual(["decode 1", "decode 1", "decode 150", "decode 150", "decode 36", "decode 66"]);
+    expect(times(w).filter((t) => t > 8000 && t < 8200)).toEqual([]);
+  });
+
+  it("a decoder that fails while the frames are read again leaves what was sampled and the answer partial", async () => {
+    // 2 keyframes and two stretches of 150 are decoded; the read around the jump fails on its tenth frame.
+    const w = world({ a: fileOf(10, 5).source }, { faceAt: cutAt(7_100_000), failDecodeAt: 2 + 150 + 150 + 10 });
+    const framed = await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
+    expect(framed).toMatchObject({ outcome: "partial", samples: 2 + 24 + 24 });
+    expect(w.frames.closed).toBe(w.frames.made);
+  });
+
+  it("a face that walks is never read frame by frame, and a cancel between a stretch and its jump ends the pass", async () => {
+    const walking = (ptsUs: number): number => 0.2 + 0.06 * (ptsUs / 1_000_000);
+    const w = world({ a: fileOf(10, 5).source }, { faceAt: walking });
+    await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
+    expect(decodes(w)).toEqual(["decode 1", "decode 1", "decode 150", "decode 150"]);
+    // The pass asks whether it is cancelled before each keyframe (2), each stretch (2) and each read around a jump.
+    const cancelled = world({ a: fileOf(10, 5).source }, { faceAt: cutAt(7_100_000), cancelAfter: 4 });
+    expect(await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, cancelled.deps)).toBe("cancelled");
+    expect(cancelled.log).toContain("decoder closed");
   });
 });
 

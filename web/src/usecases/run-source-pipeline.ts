@@ -25,6 +25,7 @@ import * as sources from "../persistence/sources-repo";
 import { directorOffInSession } from "../state/plan-store";
 // V6.5 (§11): the vision worker, warmed when a long job starts.
 import { warmVision } from "./frame-clip";
+import { finishFraming } from "./frame-existing";
 import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
@@ -263,6 +264,8 @@ async function prepare(record: SourceRecord, signal: AbortSignal): Promise<void>
     return;
   }
   store().send("prepared");
+  // V6.5 (P280a): the shorts whose path the budget left partial are read again now that nobody waits (off: nothing).
+  void finishFraming(record.sourceId, signal);
 }
 
 /**
@@ -284,6 +287,8 @@ export async function resumeShorts(): Promise<void> {
   } else if (status === "shorts_ready") {
     controller = new AbortController();
     await prepareShorts(sourceId, controller.signal, drawShortPoster);
+    // V6.5 (P280a): back on a ready list, the reading of its partial paths goes on (off: nothing).
+    void finishFraming(sourceId, controller.signal);
   }
 }
 

@@ -139,9 +139,11 @@ fn a_walking_face_is_followed_with_keys_that_only_go_its_way() {
 
 #[test]
 fn a_move_takes_at_least_min_pan_and_the_crop_is_still_before_it_starts() {
-    // Still at 0.4 until 2 s, then at 0.6 from the next sample, 100 ms later.
+    // Still at 0.4 until 2 s, then at 0.5 from the next sample, 100 ms later: a tenth of the
+    // width is the most a face moves between two samples and is still a person (P280a: 0.6, as
+    // this table read until then, is a camera cut now, and the crop jumps with it).
     let mut samples: Vec<FaceSample> = (0..=20).map(|i| one(i * 100, 0.4)).collect();
-    samples.extend((21..=40).map(|i| one(i * 100, 0.6)));
+    samples.extend((21..=40).map(|i| one(i * 100, 0.5)));
     let path = path(&samples);
     let keys = path.keys();
     assert!(keys.len() >= 3, "{keys:?}");
@@ -163,7 +165,7 @@ fn a_move_takes_at_least_min_pan_and_the_crop_is_still_before_it_starts() {
         "{keys:?}"
     );
     assert!(land >= start + MIN_PAN_MS);
-    assert!((cx(&path, 4_000) - 0.6).abs() < DEAD_ZONE * CROP / 2.0 + 1e-3);
+    assert!((cx(&path, 4_000) - 0.5).abs() < DEAD_ZONE * CROP / 2.0 + 1e-3);
 }
 
 #[test]
@@ -187,6 +189,58 @@ fn a_cut_is_two_keys_and_the_crop_jumps_with_it() {
     for t in (10_000..20_000).step_by(37) {
         assert_eq!(cx(&path, t), keys[1].cx, "{t}");
     }
+}
+
+/// P280a (CP 1's questions 7 and 8): two cameras on one room. The pictures
+/// look alike to the histogram, so only the face says that the shot changed.
+#[test]
+fn a_cut_between_two_cameras_that_look_alike_is_a_jump_and_never_a_slide() {
+    // Five samples a second: the speaker at 0.3 for 4 s, then the other camera's at 0.7.
+    let mut samples: Vec<FaceSample> = (0..20).map(|i| one(i * 200, 0.3)).collect();
+    samples.extend((20..40).map(|i| one(i * 200, 0.7)));
+    let path = path(&samples);
+    let keys = path.keys();
+    assert_eq!(keys.len(), 2, "{keys:?}");
+    assert_eq!((keys[0].at, keys[0].cut), (TimeMs::new(0), true));
+    assert_eq!((keys[1].at, keys[1].cut), (TimeMs::new(4_000), true));
+    assert!((keys[0].cx - 0.3).abs() < 1e-6 && (keys[1].cx - 0.7).abs() < 1e-6);
+    // The crop is on the first speaker up to the cut and on the second from it: no time holds
+    // a place between them.
+    for t in (0..4_000).step_by(37) {
+        assert_eq!(cx(&path, t), keys[0].cx, "{t}");
+    }
+    for t in (4_000..8_000).step_by(37) {
+        assert_eq!(cx(&path, t), keys[1].cx, "{t}");
+    }
+}
+
+/// Read every frame around the cut (the pass does, once it has found the
+/// jump), the cut key is on the first frame of the new camera.
+#[test]
+fn a_cut_read_frame_by_frame_is_keyed_on_its_own_frame() {
+    let mut samples: Vec<FaceSample> = (0..=10).map(|i| one(i * 200, 0.3)).collect();
+    // 2,000 to 2,200 ms frame by frame: the cut is at 2,100.
+    samples.extend([2_033, 2_067].map(|at| one(at, 0.3)));
+    samples.extend([2_100, 2_133, 2_167].map(|at| one(at, 0.7)));
+    samples.extend((11..=20).map(|i| one(i * 200, 0.7)));
+    let path = path(&samples);
+    let keys = path.keys();
+    assert_eq!(keys.len(), 2, "{keys:?}");
+    assert_eq!((keys[1].at, keys[1].cut), (TimeMs::new(2_100), true));
+    assert_eq!(cx(&path, 2_099), keys[0].cx);
+    assert_eq!(cx(&path, 2_100), keys[1].cx);
+}
+
+/// A keyframe sample every five seconds and nothing read between them (a
+/// pass whose budget ended): the face is far away, but in five seconds a
+/// person can be, so the crop still moves there. The finishing pass reads
+/// between the two and finds the cut.
+#[test]
+fn five_seconds_apart_a_far_face_is_still_a_move_until_the_pass_has_read_between() {
+    let samples = [one(0, 0.3), one(5_000, 0.7), one(10_000, 0.7)];
+    let path = path(&samples);
+    assert_eq!(path.keys().iter().filter(|key| key.cut).count(), 1);
+    assert!(cx(&path, 2_500) > 0.3 && cx(&path, 2_500) < 0.7);
 }
 
 #[test]
@@ -284,6 +338,45 @@ fn until_the_layout_decision_a_shot_without_exactly_one_sure_face_keeps_the_cent
     assert!((followed.keys()[0].cx - 0.7).abs() < 1e-6);
 }
 
+/// P280a: read five times a second, a long shot of one speaker will hold a
+/// sample or two with a second sure find. They count against the sure share
+/// and no more: the speaker is still followed.
+#[test]
+fn a_second_sure_face_in_a_sample_or_two_does_not_cost_the_shot_its_path() {
+    // 100 samples of a face that walks from 0.4 to 0.6; in one of them a second sure face.
+    let walk = |i: u32| 0.4 + 0.002 * i as f32;
+    let samples: Vec<FaceSample> = (0..100)
+        .map(|i| {
+            if i == 4 {
+                sample(i * 200, &[face_at(walk(i), 0.92), face_at(0.2, 0.75)])
+            } else {
+                one(i * 200, walk(i))
+            }
+        })
+        .collect();
+    let followed = path(&samples);
+    assert!(
+        (followed.keys()[0].cx - 0.4).abs() < 1e-6,
+        "{:?}",
+        followed.keys()
+    );
+    assert!(followed.keys().len() > 2);
+    assert!((cx(&followed, 19_800) - 0.598).abs() < DEAD_ZONE * CROP / 2.0 + 1e-3);
+    // The same shot with two sure faces in 30 samples of 100 is not one speaker's: the centre crop.
+    let crowded: Vec<FaceSample> = (0..100)
+        .map(|i| {
+            if i % 10 < 3 {
+                sample(i * 200, &[face_at(walk(i), 0.92), face_at(0.2, 0.75)])
+            } else {
+                one(i * 200, walk(i))
+            }
+        })
+        .collect();
+    let keys = path(&crowded).keys().to_vec();
+    assert_eq!(keys.len(), 1, "{keys:?}");
+    assert_eq!((keys[0].cx, keys[0].zone), (0.5, None));
+}
+
 #[test]
 fn a_portrait_clip_has_nowhere_to_move_and_keeps_the_zone() {
     let samples: Vec<FaceSample> = (0..10)
@@ -321,7 +414,9 @@ fn more_than_600_keys_are_thinned_to_600_and_every_cut_is_kept() {
     assert!(all_cuts.keys().iter().all(|key| key.cut));
 
     // 4 shots, each a walk back and forth sampled every 500 ms for 100 s: far more than 600 keys.
-    let zig = |i: u32| if (i / 2).is_multiple_of(2) { 0.3 } else { 0.7 };
+    // A tenth of the width a step (P280a: 0.3 to 0.7 in half a second, as this table read until
+    // then, is faster than a person and would be a cut at every step).
+    let zig = |i: u32| if (i / 2).is_multiple_of(2) { 0.4 } else { 0.5 };
     let walk: Vec<FaceSample> = (0..800_u32)
         .map(|i| FaceSample {
             luma: if (i / 200).is_multiple_of(2) {

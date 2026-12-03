@@ -24,7 +24,9 @@ import type { FaceBox } from "../gen/domain";
 import { WorkerCallError } from "../workers/pool";
 import type { FramedClip } from "../workers/protocol";
 // V6.5 (P278): the product's own pass, held back.
-import { setVisionOff } from "./frame-clip";
+import { readsOf, setVisionOff } from "./frame-clip";
+import * as clipsRepo from "../persistence/clips-repo";
+import type { DumpedClip } from "../workers/protocol";
 import type { FrameKey } from "../gen/domain";
 import * as frameStore from "../persistence/frame-store";
 
@@ -113,6 +115,34 @@ export async function visionStored(clipId?: ClipId): Promise<{ stored: frameStor
   const id = clipId ?? open.clipId;
   const stored = id === undefined ? undefined : await frameStore.read(id);
   return { stored: stored ?? null, scene: id === open.clipId ? [...(open.frame ?? [])] : [] };
+}
+
+/**
+ * V6.5 (P280a; P281's tables, TE-39): the vision pass over a stored clip or
+ * prepared short, inside `budgetMs`, with the samples its path was built from
+ * (numbers only). Nothing is stored and no scene is touched. `{ refused }`
+ * when the worker is busy or the clip has no record.
+ */
+export async function visionDump(clipId: ClipId, budgetMs: number): Promise<DumpedClip | { refused: string }> {
+  const record = await clipsRepo.get(clipId).catch(() => undefined);
+  if (record === undefined) {
+    return { refused: "NoRecord" };
+  }
+  const short = record.short;
+  const media = { clipInfo: record.clipInfo, ...(short !== undefined && { short: { assembly: short.assembly, partFiles: short.partFiles } }) };
+  const { files, joins } = readsOf(clipId, media);
+  try {
+    const result = await pool.vision.dumpClip({ files, clipInfo: record.clipInfo, joins, budgetMs });
+    if ("cancelled" in result) {
+      return { refused: "Cancelled" };
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof WorkerCallError && error.failure.detail === "Busy") {
+      return { refused: "Busy" };
+    }
+    throw error;
+  }
 }
 
 /**

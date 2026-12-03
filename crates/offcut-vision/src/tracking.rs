@@ -88,18 +88,21 @@ fn sure(sample: &FaceSample) -> impl Iterator<Item = &FaceBox> {
 }
 
 /// The one sure face of a sample, when there is exactly one.
-fn the_face(sample: &FaceSample) -> Option<&FaceBox> {
+pub(crate) fn the_face(sample: &FaceSample) -> Option<&FaceBox> {
     let mut faces = sure(sample);
     let first = faces.next()?;
     faces.next().is_none().then_some(first)
 }
 
-/// Until P281 (`layout.rs`): one sure face through the shot is Single; any
-/// sample with more than one, or too few with one, keeps the centre crop.
+/// Until P281 (`layout.rs`): a shot is Single when exactly one sure face is
+/// in at least `SURE_SHARE` of its samples; any other keeps the centre crop.
+/// P280a: a sample with a second sure face counts against that share and no
+/// more. Read five times a second, a shot of 19 s of the founder's walking
+/// speaker held two sure faces in 1 sample of 100, and lost its whole path
+/// to that one sample while "any sample with more than one" decided.
 fn kind_of(samples: &[&FaceSample]) -> ShotKind {
-    let crowded = samples.iter().any(|s| sure(s).count() > 1);
     let with_one = samples.iter().filter(|s| the_face(s).is_some()).count();
-    if !crowded && !samples.is_empty() && with_one as f32 >= SURE_SHARE * samples.len() as f32 {
+    if !samples.is_empty() && with_one as f32 >= SURE_SHARE * samples.len() as f32 {
         ShotKind::Single
     } else {
         ShotKind::Centre

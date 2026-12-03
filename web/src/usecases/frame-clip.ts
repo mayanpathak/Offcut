@@ -11,6 +11,13 @@
 // path: its pass finishes inside its budget, also after its job, its file
 // says `late`, and its row that its poster was drawn before it.
 //
+// P280a (CP 1's questions 7 and 8): a pass whose budget ended before the path
+// was whole (`partial`: a source with a keyframe every few seconds) is read
+// again, unhurried, where nobody waits for it: the clip or the opened short
+// on screen once it is ready (`finish`), and a list's other shorts once the
+// list is ready (`finishStored`, called by `frame-existing.ts`). The file
+// then says `finished`, and the clip is not read a third time.
+//
 // Nothing here is a failure of the clip. A model that cannot be loaded, a
 // worker that fails, a cancel, a device that refuses the file: the clip is
 // framed as before V6.5. With `vision` off (or the development hook
@@ -46,6 +53,17 @@ export const VISION_BUDGET_MS = 3000;
  * moves). About 1.5 s of work a stretch of 5 s on D1.
  */
 export const VISION_FINISH_MS = 20_000;
+/**
+ * P280a: a longer clip gets longer, half its own length, up to this. Measured on the product (D1, a
+ * keyframe every 5 s): nine shorts of a two-camera podcast were read again in 112 s, about a fifth of
+ * their length each, and the one of them that 20 s did not cover stayed `partial`.
+ */
+export const VISION_FINISH_MAX_MS = 120_000;
+
+/** The finishing pass's budget for a clip: `VISION_FINISH_MS` at least, half the clip's length, `VISION_FINISH_MAX_MS` at most. */
+export function finishBudget(clipInfo: ClipInfo): number {
+  return Math.min(VISION_FINISH_MAX_MS, Math.max(VISION_FINISH_MS, Math.round(clipInfo.duration / 2)));
+}
 
 /** The development hook `visionOff` writes it in the tab's session, so it survives a reload. */
 export const VISION_OFF_KEY = "offcut.dev.visionOff";
@@ -182,6 +200,92 @@ async function pass(
   }
 }
 
+/**
+ * P280a: a prepared short whose stored path ended `partial`, read again with `VISION_FINISH_MS` while
+ * nothing else wants the worker, and stored as `late` and `finished` with its row's poster marked.
+ * `idle` is the caller's rule for "nobody is at work" (no short open, no queue, the same list): the
+ * pass does not start, and is stopped in its worker, when it no longer holds, when a pass is asked
+ * for, when an export starts, or at `signal`. "finished": the file is written (the short is not read
+ * again); "halted": something else came first, and the short is as it was; "left": nothing to store.
+ */
+export function finishStored(clipId: ClipId, media: FramedMedia, signal: AbortSignal, idle: () => boolean): Promise<"finished" | "halted" | "left"> {
+  if (!visionOn()) {
+    return Promise.resolve("left");
+  }
+  const since = asked;
+  const job = line.then(async (): Promise<"finished" | "halted" | "left"> => {
+    if (signal.aborted || asked !== since || !idle() || exportingNow()) {
+      return "halted";
+    }
+    let halted = false;
+    let reading = false;
+    const halt = (): void => {
+      if (halted) {
+        return;
+      }
+      halted = true;
+      if (reading) {
+        void pool.cancel("vision");
+      }
+    };
+    haltFinishing = halt;
+    const offExport = useExportStore.subscribe(() => {
+      if (exportingNow()) {
+        halt();
+      }
+    });
+    const offClip = useClipStore.subscribe(() => {
+      if (!idle()) {
+        halt();
+      }
+    });
+    const offShorts = useShortsStore.subscribe(() => {
+      if (!idle()) {
+        halt();
+      }
+    });
+    signal.addEventListener("abort", halt, { once: true });
+    try {
+      const more = await pass(
+        clipId,
+        media,
+        finishBudget(media.clipInfo),
+        () => halted,
+        (on) => {
+          reading = on;
+        },
+      );
+      if (halted) {
+        return "halted";
+      }
+      if (more === undefined) {
+        return "left";
+      }
+      // Stored whatever it found: the short was read with all the time it needs, and is not read again.
+      const kept = await frameStore.write(clipId, { keys: more.keys, outcome: more.outcome, found: more.found, late: true, finished: true });
+      if (!kept) {
+        return "left";
+      }
+      if (more.keys.length > 0) {
+        await markPosterStale(clipId);
+      }
+      return "finished";
+    } finally {
+      offExport();
+      offClip();
+      offShorts();
+      signal.removeEventListener("abort", halt);
+      if (haltFinishing === halt) {
+        haltFinishing = undefined;
+      }
+    }
+  });
+  // The line never breaks.
+  const settledJob = job.catch((): "left" => "left");
+  line = settledJob;
+  return settledJob;
+}
+
 /** The state of the clip's edit when its scene was set: a late path is applied only while it still holds. */
 type Snapshot = { edit: string; plan: EditPlan | undefined };
 
@@ -285,6 +389,12 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
       // A prepared short's own file: read, never made here (D-585: an opened short writes nothing).
       const stored = await frameStore.read(clipId);
       keys = stored !== undefined && stored.keys.length > 0 && !stopped ? stored.keys : undefined;
+      if (stored?.outcome === "partial" && stored.finished !== true && !stopped) {
+        // P280a: its budget ended before the path was whole, and the list has not read it again yet:
+        // the short the person is looking at is read again here, after everything else.
+        const since = asked;
+        line = line.then(() => finish(since)).catch(() => undefined);
+      }
       return keys;
     }
     const done = await pass(
@@ -363,16 +473,24 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
       const more = await pass(
         clipId,
         media,
-        VISION_FINISH_MS,
+        finishBudget(media.clipInfo),
         () => halted,
         (on) => {
           reading = on;
         },
       );
-      if (more === undefined || halted || more.keys.length === 0) {
+      if (more === undefined || halted) {
         return;
       }
-      const kept = await frameStore.write(clipId, { keys: more.keys, outcome: more.outcome, found: more.found, late: true });
+      if (more.keys.length === 0) {
+        // Read with all the time it needs, and nothing to follow: the first pass's path stays, and the clip is not read again.
+        const first = await frameStore.read(clipId);
+        if (first !== undefined) {
+          await frameStore.write(clipId, { ...first, finished: true });
+        }
+        return;
+      }
+      const kept = await frameStore.write(clipId, { keys: more.keys, outcome: more.outcome, found: more.found, late: true, finished: true });
       if (kept && before !== undefined && (await applyLate(clipId, more.keys, before, inScene))) {
         inScene = more.keys;
       }
@@ -386,9 +504,12 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
     }
   };
 
-  // The line never breaks: a pass that throws is a pass with nothing.
-  const whenDone = line.then(work).catch(() => undefined);
-  line = whenDone;
+  // The line never breaks: a pass that throws is a pass with nothing. An opened short's path is a
+  // file to read, not a pass: it does not wait in the line (P280a: a finishing pass may be in it).
+  const whenDone = (mode === "opened" ? Promise.resolve().then(work) : line.then(work)).catch(() => undefined);
+  if (mode !== "opened") {
+    line = whenDone;
+  }
   void whenDone.finally(() => {
     signal.removeEventListener("abort", stop);
   });

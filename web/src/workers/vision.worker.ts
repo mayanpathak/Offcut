@@ -8,11 +8,11 @@
 // Any failure of the model or the runtime is quiet: `warm` answers
 // `ready: false`, and the clip is then framed as before V6.5.
 
-import type { ClipInfo, FaceBox } from "../gen/domain";
+import type { ClipInfo, FaceBox, FaceSample } from "../gen/domain";
 import { fileHandle } from "../persistence/opfs";
 import { loadCore } from "../wasm/load-core";
 import { fileRandomAccess } from "./media/file-random-access";
-import type { FaceModel, FramedClip, FrameRead, VisionWorkerApi } from "./protocol";
+import type { DumpedClip, FaceModel, FramedClip, FrameRead, VisionWorkerApi } from "./protocol";
 import { CANCELLED, DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 import { decodeFaces, detectFrame, toTensor } from "./vision/face-detect";
 import { faceModelUrl, loadFaceModel } from "./vision/face-model";
@@ -119,6 +119,8 @@ async function openInPlace(path: string): Promise<FrameSource> {
 async function frameClip(
   p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number },
   ctx: JobContext,
+  /** Development builds only (`dumpClip`): given the samples the path is built from. */
+  seen?: (samples: readonly FaceSample[]) => void,
 ): Promise<FramedClip | typeof CANCELLED> {
   if (!detectorOpen()) {
     return { keys: [], outcome: "none", ms: 0, samples: 0, found: [] };
@@ -151,6 +153,7 @@ async function frameClip(
     },
     detect: facesOf,
     buildPath: (samples, joins, clip) => {
+      seen?.(samples);
       found = samples
         .filter((sample) => sample.faces.length > 0)
         .map((sample) => sample.at)
@@ -158,12 +161,28 @@ async function frameClip(
       return core.buildFramePath(samples, joins, clip);
     },
     sameShot: (a, b) => core.sameShot(a, b),
+    faceJump: (before, after) => core.faceJump(before, after),
     now: () => performance.now(),
     cancelled: () => ctx.isCancelled(),
   });
   return framed === "cancelled" ? CANCELLED : { ...framed, found };
 }
 
-const handlers: Handlers<VisionWorkerApi> = { warm, detect, frameClip };
+/** Development builds only (P280a; P281's tables, TE-39): the pass, with the samples its path was built from. */
+async function dumpClip(
+  p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number },
+  ctx: JobContext,
+): Promise<DumpedClip | typeof CANCELLED> {
+  if (!DEV_FAULTS) {
+    throw new WorkerFailure("E_INTERNAL", "DevOnly");
+  }
+  let dump: FaceSample[] = [];
+  const framed = await frameClip(p, ctx, (samples) => {
+    dump = [...samples];
+  });
+  return framed === CANCELLED ? CANCELLED : { ...framed, dump };
+}
+
+const handlers: Handlers<VisionWorkerApi> = { warm, detect, frameClip: (p, ctx) => frameClip(p, ctx), dumpClip };
 
 serveWorker(handlers, { stage: "preview", oneWay: [], duringPreview: [] });
