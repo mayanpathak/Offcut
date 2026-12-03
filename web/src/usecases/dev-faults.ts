@@ -23,6 +23,10 @@ import type { FaceBox } from "../gen/domain";
 // V6.5 (P276): the pass over the clip on screen.
 import { WorkerCallError } from "../workers/pool";
 import type { FramedClip } from "../workers/protocol";
+// V6.5 (P278): the product's own pass, held back.
+import { setVisionOff } from "./frame-clip";
+import type { FrameKey } from "../gen/domain";
+import * as frameStore from "../persistence/frame-store";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -85,6 +89,30 @@ export async function exportStages(): Promise<ExportStageTimes | null> {
 export function startWithoutCuts(): Promise<void> {
   setCutsOff(true);
   return Promise.resolve();
+}
+
+/**
+ * V6.5 (P278): clips of this tab are prepared, opened and read without their
+ * vision pass and without their stored path, even with `vision` on and across
+ * reloads (the key is the session's): a run to compare a framed run with, in
+ * the same build (`vision-framing.spec.ts`).
+ */
+export function visionOff(): Promise<void> {
+  setVisionOff();
+  return Promise.resolve();
+}
+
+/**
+ * V6.5 (P278): what the device holds of a clip's path (`frame.json`; `null`
+ * when it has none) and the keys the scene on screen was built with (`[]`
+ * for none). `clipId`: another clip's file, a short's; absent, the clip on
+ * screen.
+ */
+export async function visionStored(clipId?: ClipId): Promise<{ stored: frameStore.StoredFrame | null; scene: FrameKey[] }> {
+  const open = useClipStore.getState();
+  const id = clipId ?? open.clipId;
+  const stored = id === undefined ? undefined : await frameStore.read(id);
+  return { stored: stored ?? null, scene: id === open.clipId ? [...(open.frame ?? [])] : [] };
 }
 
 /**

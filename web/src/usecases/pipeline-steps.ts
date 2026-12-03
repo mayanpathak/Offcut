@@ -33,6 +33,8 @@ import type { AppliedCut } from "../workers/protocol";
 // V6.4 (D-587, P264): a short's removed parts, as `buildTimeMap` takes them.
 import { removedPartsOf } from "../state/short-parts";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
+// V6.5 (D-641): the clip's vision pass, beside its plan.
+import { type Framing, startFraming } from "./frame-clip";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
@@ -201,6 +203,30 @@ export async function processPrepared(
   signal: AbortSignal,
   o: PreparedOptions = {},
 ): Promise<void> {
+  // V6.5 (D-641, §11): the clip's vision pass starts first and runs beside
+  // everything below; nothing waits for it. With `vision` off it is a pass
+  // that is over, with nothing, and this is the run of before.
+  const mode = o.opened === true ? "opened" : o.background === true ? "background" : "clip";
+  const framing = startFraming(clipId, { clipInfo: p.clipInfo, ...(p.short !== undefined && { short: p.short }), mode }, signal);
+  let ok = false;
+  try {
+    await prepared(clipId, p, run, signal, o, framing);
+    ok = true;
+  } finally {
+    // A failed job's pass is stopped; a background short's ends with its job.
+    framing.jobEnded(ok);
+  }
+}
+
+/** `processPrepared`'s steps 11 to 14, with the clip's pass (V6.5) running beside them. */
+async function prepared(
+  clipId: ClipId,
+  p: { transcript: Transcript; clipInfo: ClipInfo; edit: EditState; startedAt: number; short?: ShortMedia },
+  run: Run,
+  signal: AbortSignal,
+  o: PreparedOptions,
+  framing: Framing,
+): Promise<void> {
   const { clipInfo, edit, startedAt } = p;
   // V6.4 (D-598): a background run sends none of a clip's events.
   // (D-585) An opened short neither: it writes nothing and asks for nothing either.
@@ -325,11 +351,18 @@ export async function processPrepared(
           ).applied;
     clipStore.setCuts({ silence, applied, known: clipStore.knownCuts(every, applied), ...(p.short && { assembly: p.short.assembly }) });
   }
+  // V6.5 (D-641): the path, if the pass has it by now; if not, the scene of
+  // before, and the path is the clip's when it comes (`frame-clip.ts`).
+  const frame = framing.ready();
+  framing.sceneSet();
   const report = answered(
-    await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }) }),
+    await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }), ...(frame !== undefined && { frame }) }),
     run.stage,
     signal,
   );
+  if (frame !== undefined) {
+    clipStore.setFrame(frame);
+  }
   clipStore.setChunks(report.chunks);
   // V6.2 (P211a, D-504): the items the list shows.
   clipStore.setPlanKept(report.kept);

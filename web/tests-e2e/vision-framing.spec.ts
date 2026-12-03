@@ -6,6 +6,8 @@
 // P275: the worker holds a checked face model and answers a detection.
 // P276: `frameClip`, the sampler: a clip's own file to its path's keys, while the render session
 // holds that file.
+// P278: the pass in the product: a dropped clip's `frame.json`, its scene built with the path, a
+// reload, Start over.
 
 import { readFileSync } from "node:fs";
 
@@ -13,7 +15,8 @@ import { expect, type Page, test } from "@playwright/test";
 
 import type { FaceBox, FrameKey } from "../src/gen/domain";
 import { installFakeApi } from "./helpers/fake-api";
-import { genFixture, routeAssets } from "./helpers/fixtures";
+import { messages } from "../src/copy/messages";
+import { genFixture, routeAssets, setStyle } from "./helpers/fixtures";
 import { openClipSignedIn } from "./helpers/long-windows";
 
 type Framed = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number };
@@ -204,4 +207,134 @@ test("frameClip on the cut gives two keys, the second with cut at the cut, and a
   expect(done[0]?.keys).toEqual(answer.keys);
   // And the next one is taken.
   expect(framed(await frameClip(page)).keys).toEqual(answer.keys);
+});
+
+// --- P278: the pass in the product ---------------------------------------------------------
+
+type Stored = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; found: number[]; late?: boolean };
+type Rect = { x: number; y: number; w: number; h: number };
+type ProductHooks = {
+  visionStored(clipId?: string): Promise<{ stored: Stored | null; scene: FrameKey[] }>;
+  videoMirror(at: number): Promise<{ src: Rect; crop: Rect } | null>;
+};
+type WithProduct = { __offcutDev: ProductHooks };
+
+/** The vision fixtures' width, in display pixels (fixtures/manifest-v65.json). */
+const WIDTH = 1280;
+
+const storedPath = (page: Page) => page.evaluate(() => (window as unknown as WithProduct).__offcutDev.visionStored());
+
+/** Every clip directory on the device, with the text of its `frame.json` (`null` when it has none), read from OPFS itself. */
+function frameFiles(page: Page): Promise<{ clip: string; text: string | null }[]> {
+  return page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const out: { clip: string; text: string | null }[] = [];
+    let clips: FileSystemDirectoryHandle;
+    try {
+      clips = await root.getDirectoryHandle("clips");
+    } catch {
+      return out;
+    }
+    for await (const [name, entry] of (clips as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+      if (entry.kind !== "directory") {
+        continue;
+      }
+      try {
+        const file = await (await (entry as FileSystemDirectoryHandle).getFileHandle("frame.json")).getFile();
+        out.push({ clip: name, text: await file.text() });
+      } catch {
+        out.push({ clip: name, text: null });
+      }
+    }
+    return out;
+  });
+}
+
+/** The centre of the main video's strip at program time `at`, as a share of the frame's width. */
+async function cropCentre(page: Page, at: number): Promise<number> {
+  const mirror = await page.evaluate((t) => (window as unknown as WithProduct).__offcutDev.videoMirror(t), at);
+  if (mirror === null) {
+    throw new Error("no scene");
+  }
+  return (mirror.src.x + mirror.src.w / 2) / WIDTH;
+}
+
+/** Brings `fixture` in as a clip and waits until its path is stored and its scene is built with it. */
+async function framedClip(page: Page, fixture: string): Promise<{ stored: Stored; scene: FrameKey[] }> {
+  await openClipSignedIn(page, genFixture(fixture));
+  await expect
+    .poll(async () => {
+      const now = await storedPath(page);
+      return now.stored !== null && now.scene.length > 0;
+    }, { timeout: 20_000 })
+    .toBe(true);
+  const { stored, scene } = await storedPath(page);
+  if (stored === null) {
+    throw new Error("no stored path");
+  }
+  return { stored, scene };
+}
+
+test("a clip dropped on /app gets its path: frame.json is written, its scene is built with it, and the preview's crop is on the face", async ({ page }) => {
+  const { stored, scene } = await framedClip(page, "vision/face_cut.mp4");
+  // The pass of P276, run by the product itself: two shots, the second from the cut.
+  expect(stored.outcome).toBe("ok");
+  expect(stored.keys).toHaveLength(2);
+  const [left, right] = stored.keys;
+  expect(right?.at).toBe(10_000);
+  expect(right?.cut).toBe(true);
+  expect(scene).toEqual(stored.keys);
+  // Where a face was found: sample times of the recording, ascending.
+  expect(stored.found.length).toBeGreaterThan(10);
+  expect([...stored.found].sort((a, b) => a - b)).toEqual(stored.found);
+
+  // The file itself, on the device: one clip, its path beside its source, and nothing left of the temporary name.
+  const files = await frameFiles(page);
+  expect(files).toHaveLength(1);
+  expect(JSON.parse(files[0]?.text ?? "null")).toMatchObject({ v: 1, outcome: "ok", keys: stored.keys });
+
+  // The preview's video: the strip's centre is the face's, left of the middle and then right of it
+  // (the fixed crop would be at the middle for both).
+  const early = await cropCentre(page, 2_000);
+  const late = await cropCentre(page, 16_000);
+  expect(left?.cx ?? 1).toBeLessThan(0.45);
+  expect(right?.cx ?? 0).toBeGreaterThan(0.55);
+  expect(Math.abs(early - (left?.cx ?? 0))).toBeLessThan(0.02);
+  expect(Math.abs(late - (right?.cx ?? 0))).toBeLessThan(0.02);
+  const mirror = await page.evaluate(() => (window as unknown as WithProduct).__offcutDev.videoMirror(2_000));
+  expect(((mirror?.crop.x ?? 0) + (mirror?.crop.w ?? 0) / 2) / WIDTH).toBeCloseTo(0.5, 3);
+
+  // A change in the review builds the scene again, and it is still framed.
+  await setStyle(page, "Bold");
+  expect(Math.abs((await cropCentre(page, 2_000)) - (left?.cx ?? 0))).toBeLessThan(0.02);
+  expect(Math.abs((await cropCentre(page, 16_000)) - (right?.cx ?? 0))).toBeLessThan(0.02);
+  await expect(page.getByTestId("preview-canvas")).toBeVisible();
+});
+
+test("a reload keeps the clip's path on the device", async ({ page }) => {
+  const { stored } = await framedClip(page, "vision/face_static.mp4");
+  expect(stored.keys).toHaveLength(1);
+  const before = await frameFiles(page);
+  expect(before).toHaveLength(1);
+
+  await page.reload();
+  await page.waitForFunction(() => "__offcutDev" in window, undefined, { timeout: 30_000 });
+  await expect(page.getByTestId("drop-zone")).toBeVisible({ timeout: 30_000 });
+  // The clip's files stay until the next clip is dropped (one clip is kept), and its path with them, whole.
+  const after = await frameFiles(page);
+  expect(after).toEqual(before);
+  const again = await page.evaluate((clip) => (window as unknown as WithProduct).__offcutDev.visionStored(clip), before[0]?.clip ?? "");
+  expect(again.stored).toEqual(stored);
+  expect(again.scene).toEqual([]);
+});
+
+test("Start over removes the clip's path with the clip", async ({ page }) => {
+  await framedClip(page, "vision/face_static.mp4");
+  expect((await frameFiles(page)).map((file) => file.text !== null)).toEqual([true]);
+
+  await page.getByRole("button", { name: messages.editor.startOver, exact: true }).click();
+  await expect(page.getByTestId("drop-zone")).toBeVisible({ timeout: 15_000 });
+  // The clip's directory is gone, and nothing of the path is left anywhere under clips/.
+  await expect.poll(() => frameFiles(page), { timeout: 10_000 }).toEqual([]);
+  expect((await storedPath(page)).stored).toBeNull();
 });

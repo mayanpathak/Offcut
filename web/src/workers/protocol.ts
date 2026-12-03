@@ -184,7 +184,8 @@ export type FaceModel = { modelId: string; path: string; bytes: number; sha256: 
 export type FrameRead = { path: string; startsAt: number; fromMs: number; toMs: number; at: number };
 
 /** V6.5 (v6.5implementation §6): what a pass gives: the path's keys, how it ended, its time and its samples. */
-export type FramedClip = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number };
+// V6.5 (P278, D-644): and `found`, the recording times (ms, ascending) of the samples in which a face was found.
+export type FramedClip = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number; found: number[] };
 
 /** V6.5 (v6.5implementation §6, D-628, DC-25): the vision worker. */
 export interface VisionWorkerApi {

@@ -345,6 +345,21 @@ const layerPolicies = [
     from: fromFile("usecases", "dev-faults.ts"),
     allow: { to: to("usecases", "review-update.ts") },
   },
+  // V6.5 (v6.5implementation D-641, §11, P278): the clip's vision pass (frame-clip.ts)
+  // is started by steps 11 to 14, beside the plan; the worker is warmed when a
+  // clip's run or a long job starts; the development hook `visionOff` holds it back.
+  {
+    from: fromFile("usecases", "pipeline-steps.ts"),
+    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["startFraming", "Framing"] } },
+  },
+  {
+    from: fromFile("usecases", "run-pipeline.ts", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["warmVision"] } },
+  },
+  {
+    from: fromFile("usecases", "dev-faults.ts"),
+    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["setVisionOff"] } },
+  },
 ];
 
 // --- Network access (TS §7, §24.1) -------------------------------------------

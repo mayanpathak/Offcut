@@ -121,9 +121,11 @@ async function frameClip(
   ctx: JobContext,
 ): Promise<FramedClip | typeof CANCELLED> {
   if (!detectorOpen()) {
-    return { keys: [], outcome: "none", ms: 0, samples: 0 };
+    return { keys: [], outcome: "none", ms: 0, samples: 0, found: [] };
   }
   const core = await loadCore();
+  // V6.5 (P278, D-644): where a face was found, read off the samples the path is built from.
+  let found: number[] = [];
   const framed = await sampleClip(p, {
     open: openInPlace,
     decoder: (output, failed) => {
@@ -148,12 +150,18 @@ async function frameClip(
       return scaled(frame, frame.displayWidth, frame.displayHeight);
     },
     detect: facesOf,
-    buildPath: (samples, joins, clip) => core.buildFramePath(samples, joins, clip),
+    buildPath: (samples, joins, clip) => {
+      found = samples
+        .filter((sample) => sample.faces.length > 0)
+        .map((sample) => sample.at)
+        .sort((a, b) => a - b);
+      return core.buildFramePath(samples, joins, clip);
+    },
     sameShot: (a, b) => core.sameShot(a, b),
     now: () => performance.now(),
     cancelled: () => ctx.isCancelled(),
   });
-  return framed === "cancelled" ? CANCELLED : framed;
+  return framed === "cancelled" ? CANCELLED : { ...framed, found };
 }
 
 const handlers: Handlers<VisionWorkerApi> = { warm, detect, frameClip };

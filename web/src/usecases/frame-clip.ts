@@ -1,0 +1,311 @@
+// V6.5 (v6.5implementation D-641, D-643, §6, §11): the vision pass of one
+// clip, beside its plan. `processPrepared` starts it before anything else, so
+// it runs through the levels, the detection and the wait for the plan, and
+// reads `ready()` when the scene is set: a path that is there is given to the
+// scene, and one that is not is waited for by nobody.
+//
+// A path that comes later is stored (`clips/<clipId>/frame.json`) and applied
+// at once only when the clip is on screen, is not being exported and the
+// person has changed nothing; otherwise it is the clip's at its next open. A
+// short the queue prepares in the background is never touched again by a late
+// path: its file says `late`, and its row that its poster was drawn before it.
+//
+// Nothing here is a failure of the clip. A model that cannot be loaded, a
+// worker that fails, a cancel, a device that refuses the file: the clip is
+// framed as before V6.5. With `vision` off (or the development hook
+// `visionOff`), `startFraming` answers a pass that is over, with nothing, and
+// touches nothing: no worker, no file, no store.
+
+import { DEV_HOOKS } from "../config/env";
+import { FEATURES } from "../config/features";
+import faceModel from "../config/models/face.json";
+import type { ClipId, ClipInfo, EditPlan, FrameKey } from "../gen/domain";
+import * as frameStore from "../persistence/frame-store";
+import * as opfs from "../persistence/opfs";
+import * as shortsRepo from "../persistence/shorts-repo";
+import { setFrame, useClipStore } from "../state/clip-store";
+import { useExportStore } from "../state/export-store";
+import { useShortsStore } from "../state/shorts-store";
+import { pool, whenFree } from "../workers/pool";
+import type { FrameRead, ShortMedia } from "../workers/protocol";
+
+/**
+ * The pass's budget (D-630): TE-37 measured 3.0 s as the most that leaves a
+ * short's readiness and the queue's pace where they are (plan §2.5, "As
+ * measured (P272)"). What the budget does not reach is not refined.
+ */
+export const VISION_BUDGET_MS = 3000;
+
+/** The development hook `visionOff` writes it in the tab's session, so it survives a reload. */
+export const VISION_OFF_KEY = "offcut.dev.visionOff";
+
+export function setVisionOff(): void {
+  sessionStorage.setItem(VISION_OFF_KEY, "1");
+}
+
+function visionOffInSession(): boolean {
+  try {
+    return sessionStorage.getItem(VISION_OFF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this build frames clips, and the development hook has not said otherwise (read only where `DEV_HOOKS` holds). */
+export function visionOn(): boolean {
+  return FEATURES.vision === true && !(DEV_HOOKS && visionOffInSession());
+}
+
+/**
+ * What a pass reads. `mode`: a clip on screen (the default); `"background"`, a
+ * short the queue prepares while nobody watches it; `"opened"`, a prepared
+ * short opened from the list, whose stored path is read and no pass is run.
+ */
+export type FramedMedia = { clipInfo: ClipInfo; short?: ShortMedia; mode?: "clip" | "background" | "opened" };
+
+export type Framing = {
+  /** The path's keys if the pass has ended with any; `undefined` while it runs, and when it found nothing to follow. */
+  ready(): FrameKey[] | undefined;
+  /** Resolves when the pass has ended, however it ended. Never rejects. */
+  whenDone: Promise<FrameKey[] | undefined>;
+  /** The clip's scene has been set, with `ready()` as it was then: a path that comes after this is late. */
+  sceneSet(): void;
+  /** The job that started the pass has ended. A failed job's pass is stopped, and a background short's ends with its job (§11). */
+  jobEnded(ok: boolean): void;
+};
+
+/** With `vision` off: a pass that is over, with nothing. */
+const OFF: Framing = {
+  ready: () => undefined,
+  whenDone: Promise.resolve(undefined),
+  sceneSet: () => undefined,
+  jobEnded: () => undefined,
+};
+
+const MODEL = { modelId: faceModel.modelId, path: faceModel.path, bytes: faceModel.bytes, sha256: faceModel.sha256 };
+
+/**
+ * The worker's model fetched and checked and its session made, ahead of the
+ * first pass (§11): when a long job starts, and when a clip is accepted. One
+ * call; nothing waits for it and its failure is nobody's.
+ */
+export function warmVision(): void {
+  if (!visionOn()) {
+    return;
+  }
+  void pool.vision.warm({ model: MODEL }).catch(() => undefined);
+}
+
+/**
+ * What the pass decodes: a clip's one source file, whole; a short's parts in
+ * play order, each from the part file that holds it (the rule of
+ * `prepare-short.ts` `regionsOf`), with the joins between them.
+ */
+export function readsOf(clipId: ClipId, media: FramedMedia): { files: FrameRead[]; joins: number[] } {
+  const short = media.short;
+  if (short === undefined) {
+    return { files: [{ path: opfs.paths.clipSource(clipId), startsAt: 0, fromMs: 0, toMs: media.clipInfo.duration, at: 0 }], joins: [] };
+  }
+  const files: FrameRead[] = [];
+  const joins: number[] = [];
+  let at = 0;
+  for (const part of short.assembly.parts) {
+    const file = short.partFiles.find((f) => f.covers.start <= part.src.start && part.src.end <= f.covers.end);
+    if (file === undefined) {
+      // The session's own check names this failure; the pass just has nothing to read.
+      return { files: [], joins: [] };
+    }
+    if (at > 0) {
+      joins.push(at);
+    }
+    files.push({ path: file.path, startsAt: file.starts_at, fromMs: part.src.start, toMs: part.src.end, at });
+    at += part.src.end - part.src.start;
+  }
+  return { files, joins };
+}
+
+/** One pass at a time: the worker takes one job, and a clip's pass waits for the one before it. */
+let line: Promise<unknown> = Promise.resolve();
+
+type Pass = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; found: number[] };
+
+/** The pass itself: `undefined` when it did not run to its end (no model, a cancel, a failure). */
+async function pass(clipId: ClipId, media: FramedMedia, stopped: () => boolean, running: (on: boolean) => void): Promise<Pass | undefined> {
+  const { files, joins } = readsOf(clipId, media);
+  if (files.length === 0 || stopped()) {
+    return undefined;
+  }
+  running(true);
+  try {
+    const warm = await pool.vision.warm({ model: MODEL });
+    if ("cancelled" in warm || !warm.ready || stopped()) {
+      return undefined;
+    }
+    const framed = await pool.vision.frameClip({ files, clipInfo: media.clipInfo, joins, budgetMs: VISION_BUDGET_MS });
+    if ("cancelled" in framed || stopped()) {
+      return undefined;
+    }
+    return { keys: framed.keys, outcome: framed.outcome, found: framed.found };
+  } catch {
+    return undefined;
+  } finally {
+    running(false);
+  }
+}
+
+/** The state of the clip's edit when its scene was set: a late path is applied only while it still holds. */
+type Snapshot = { edit: string; plan: EditPlan | undefined };
+
+function snapshot(): Snapshot {
+  const { edit, plan } = useClipStore.getState();
+  return { edit: JSON.stringify(edit), plan };
+}
+
+/** Resolves when `clipId` is no longer being prepared on screen: ready, failed, or another clip's turn. */
+function settled(clipId: ClipId): Promise<void> {
+  const over = (): boolean => {
+    const clip = useClipStore.getState();
+    return clip.clipId !== clipId || clip.status !== "processing";
+  };
+  return new Promise((resolve) => {
+    if (over()) {
+      resolve();
+      return;
+    }
+    const stop = useClipStore.subscribe(() => {
+      if (over()) {
+        stop();
+        resolve();
+      }
+    });
+  });
+}
+
+/**
+ * D-641: a late path of the clip on screen is applied at once only when the
+ * clip is still that clip and ready, no export runs, and the person has
+ * changed nothing since its scene was set. `false` when it was left for the
+ * next open; a scene that cannot be set leaves the clip as it is.
+ */
+async function applyLate(clipId: ClipId, keys: FrameKey[], before: Snapshot): Promise<boolean> {
+  await settled(clipId);
+  const clip = useClipStore.getState();
+  const exporting = !["idle", "done", "failed"].includes(useExportStore.getState().status);
+  const { transcript, plan, timeMap, edit } = clip;
+  if (clip.clipId !== clipId || clip.status !== "ready" || exporting || clip.frame !== undefined) {
+    return false;
+  }
+  if (transcript === undefined || plan === undefined || timeMap === undefined || plan !== before.plan || JSON.stringify(edit) !== before.edit) {
+    return false;
+  }
+  try {
+    const applied = clip.cuts === undefined ? {} : { appliedCuts: [...clip.cuts.applied] };
+    const report = await whenFree(() => pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...applied, frame: keys }));
+    if ("cancelled" in report || useClipStore.getState().clipId !== clipId) {
+      return false;
+    }
+    setFrame(keys);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A background short's poster was drawn before its path came: its row says so (P286 redraws it). */
+async function markPosterStale(clipId: ClipId): Promise<void> {
+  const row = useShortsStore.getState().rows.find((r) => r.clipId === clipId);
+  if (row !== undefined) {
+    await shortsRepo.markPosterStale(row.sourceId, row.shortId).catch(() => undefined);
+  }
+}
+
+/**
+ * Starts the clip's pass (or, for an opened short, the read of its stored
+ * path) and answers at once. `signal` is the job's: its abort stops the pass.
+ */
+export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSignal): Framing {
+  if (!visionOn()) {
+    return OFF;
+  }
+  const mode = media.mode ?? "clip";
+  let keys: FrameKey[] | undefined;
+  let stopped = signal.aborted;
+  let running = false;
+  let before: Snapshot | undefined;
+  const stop = (): void => {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
+    if (running) {
+      void pool.cancel("vision");
+    }
+  };
+  signal.addEventListener("abort", stop, { once: true });
+
+  const work = async (): Promise<FrameKey[] | undefined> => {
+    if (mode === "opened") {
+      // A prepared short's own file: read, never made here (D-585: an opened short writes nothing).
+      const stored = await frameStore.read(clipId);
+      keys = stored !== undefined && stored.keys.length > 0 && !stopped ? stored.keys : undefined;
+      return keys;
+    }
+    const done = await pass(
+      clipId,
+      media,
+      () => stopped,
+      (on) => {
+        running = on;
+      },
+    );
+    if (done === undefined || stopped) {
+      return undefined;
+    }
+    const late = before !== undefined;
+    if (!late && done.keys.length > 0) {
+      // In time: the scene that is set from now on takes it, also while its file is written.
+      keys = done.keys;
+    }
+    // A path with no key is kept too: the pass ran, and found nothing to follow.
+    const kept = await frameStore.write(clipId, { keys: done.keys, outcome: done.outcome, found: done.found, ...(late && { late: true }) });
+    if (done.keys.length === 0 || stopped) {
+      return keys;
+    }
+    keys = done.keys;
+    if (late && kept) {
+      if (mode === "background") {
+        await markPosterStale(clipId);
+      } else if (before !== undefined) {
+        await applyLate(clipId, done.keys, before);
+      }
+    }
+    return keys;
+  };
+
+  // The line never breaks: a pass that throws is a pass with nothing.
+  const whenDone = line.then(work).catch(() => undefined);
+  line = whenDone;
+  void whenDone.finally(() => {
+    signal.removeEventListener("abort", stop);
+  });
+  let over = false;
+  void whenDone.then(() => {
+    over = true;
+  });
+
+  return {
+    ready: () => keys,
+    whenDone,
+    sceneSet: () => {
+      // Only a pass that has given nothing yet and still runs can be late.
+      if (keys === undefined && !over) {
+        before = snapshot();
+      }
+    },
+    jobEnded: (ok) => {
+      if (!over && (!ok || mode === "background")) {
+        stop();
+      }
+    },
+  };
+}

@@ -253,6 +253,12 @@ export type ShortRow = {
   posterPath?: string;
   /** Why the short failed: an `E_*` code. */
   failure?: string;
+  /**
+   * V6.5 (v6.5implementation D-641, D-644): the short's path came after its
+   * poster was drawn, so the poster is not framed by it. An optional member
+   * of the row: no structure version.
+   */
+  posterStale?: boolean;
 };
 
 /** Structure version 4: every store of version 3, and `shorts`, keyed by the source and the short. */

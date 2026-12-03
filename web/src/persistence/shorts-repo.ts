@@ -83,6 +83,27 @@ export function updateState(id: SourceId, shortId: ShortId, change: ShortRowChan
   });
 }
 
+/**
+ * V6.5 (v6.5implementation D-641, D-644): marks the row's poster as drawn
+ * before the short's path came. Read and written in one transaction, so it
+ * never puts back a state another write has since replaced. `false`, and
+ * nothing written, when there is no such row.
+ */
+export function markPosterStale(id: SourceId, shortId: ShortId): Promise<boolean> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    const tx = db.transaction(SHORT_STORES.shorts, "readwrite");
+    const stored = await tx.store.get([id, shortId]);
+    if (stored === undefined || stored.schemaVersion > DB_VERSION) {
+      await tx.done;
+      return false;
+    }
+    await tx.store.put({ schemaVersion: stored.schemaVersion, value: { ...stored.value, posterStale: true } }, [id, shortId]);
+    await tx.done;
+    return true;
+  });
+}
+
 /** Every row of the source, gone; another source's rows stay. */
 export function removeBySource(id: SourceId): Promise<void> {
   return guarded(async () => {

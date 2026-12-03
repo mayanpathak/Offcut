@@ -272,7 +272,7 @@ function answered<T>(result: T | Cancelled): T {
  */
 async function keyOf(clipId: ClipId, profileKind: ProfileKind): Promise<string | null> {
   const record = await clipsRepo.get(clipId).catch(() => undefined);
-  const { status, transcript, events, edit, plan, timeMap } = useClipStore.getState();
+  const { status, transcript, events, edit, plan, timeMap, frame } = useClipStore.getState();
   // A change that began before the preview locked is not yet in the worker's scene.
   if (record === undefined || status !== "ready" || transcript === undefined || plan === undefined || timeMap === undefined) {
     return null;
@@ -290,6 +290,8 @@ async function keyOf(clipId: ClipId, profileKind: ProfileKind): Promise<string |
     rendererVersion: renderCacheRepo.RENDERER_VERSION,
     // V6.3 (§12.6): a short's key holds its parts; a clip's is V6.2's.
     ...(record.short !== undefined && { assembly: record.short.assembly }),
+    // V6.5 (D-640, §10): the path the worker's scene is built with, only when the clip has one: without, the key is V6.4's.
+    ...(frame !== undefined && { frame }),
   });
 }
 

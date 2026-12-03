@@ -23,6 +23,8 @@ import type { SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
 import { directorOffInSession } from "../state/plan-store";
+// V6.5 (§11): the vision worker, warmed when a long job starts.
+import { warmVision } from "./frame-clip";
 import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
@@ -321,6 +323,8 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
       pause("wake_lost", status);
     }
   });
+  // V6.5 (§11): the vision worker's model and session are made while the audio is read (one call; off, nothing).
+  warmVision();
   let current: SourceRecord | undefined = record;
   // V6.4 (D-592, TS §53.5): the stage this run starts in went on after a reload or a pause.
   const entered = store().status;

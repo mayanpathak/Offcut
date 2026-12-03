@@ -798,6 +798,7 @@ offcut/
 │   │   │   ├── capability-store.ts
 │   │   │   ├── model-store.ts
 │   │   │   ├── clip-store.ts
+│   │   │   ├── clip-store-frame.test.ts  (V6.5) the keys of the clip's path in the store: none until set, the member every setScene carries, nothing kept by Start over (D-641)
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
 │   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
@@ -862,6 +863,9 @@ offcut/
 │   │   │   ├── prepare-shorts.test.ts  (V6.4) order, one at a time, a failure in the third, the pause and Back to all shorts, a reload from the first not ready, Try again, a cancel
 │   │   │   ├── prepare-copied.test.ts  (V6.4) `prepareCopied`: the master from the sources store, nothing copied, no clip event in the background (D-583, D-598)
 │   │   │   ├── pipeline-options.test.ts  (V6.4) `processPrepared`'s options: a clip's run sends exactly today's events; a background run none (D-598); `opened` (P262, D-585)
+│   │   │   ├── frame-clip.ts          (V6.5) the clip's vision pass beside its plan: startFraming (the files and regions, the budget, one pass at a time, the abort, the store), a late path applied only on screen, not exporting and untouched; warmVision; the development key visionOff (D-641, D-643)
+│   │   │   ├── frame-clip.test.ts     (V6.5) in time, late, cancelled, a worker that fails, a background short, an opened short, the flag off: the job ends as the run without vision in every case
+│   │   │   ├── cancel-job-vision.test.ts  (V6.5) a cancel of the pipeline's scope asks the vision worker too, only in a build with `vision`
 │   │   │   ├── short-poster.ts        (V6.4) a short's poster: the first spoken word + 0.5 s on the program's clock, 360 px, JPEG 0.8, `sources/<id>/thumbs/<shortId>.jpg` (D-586)
 │   │   │   ├── short-poster.test.ts   (V6.4) the time, the width, the path, drawn then written; nothing when not ready or cancelled
 │   │   │   ├── open-short.ts          (V6.4) a prepared short opened without redoing its work: the queue paused, `adoptVoice` from the stored files, steps 11 to 14 `opened`; "Back to all shorts" (D-585, F-5 A)
@@ -951,10 +955,13 @@ offcut/
 │   │   │   ├── sources-repo.test.ts   (V6.1) records, compound window keys, the newer-schemaVersion rule, removal and the sweep
 │   │   │   ├── shorts-repo.ts         (V6.4) the shorts store at structure version 4, keyed `[sourceId, shortId]`: put, list by source, update state, remove by source; the only caller of `openShortsDb` (v6.4implementation D-582)
 │   │   │   ├── shorts-repo.test.ts    (V6.4) 1, 2 and 3 → 4 keep every record; the clip, long and plan paths still open 1, 2 and 3; `VersionError`; the rows, the newer-schemaVersion rule
+│   │   │   ├── shorts-repo-stale.test.ts  (V6.5) markPosterStale: the row marked in one read-write transaction, nothing written for no row or a newer build's (D-644)
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
 │   │   │   ├── render-cache-repo.ts
 │   │   │   ├── render-cache-key.test.ts  (V6.5) the export cache's key has no member for a clip with no path; a path, and each other path, is another key (D-640)
+│   │   │   ├── frame-store.ts         (V6.5) a clip's path as clips/<clipId>/frame.json: written under another name then moved, never for a clip that is gone; unreadable or another version is no path (D-643)
+│   │   │   ├── frame-store.test.ts    (V6.5) the write and the move, a second write, a clip that is gone, a device that refuses, eleven kinds of file read as no path
 │   │   │   ├── entitlement-repo.ts
 │   │   │   ├── prefs-repo.ts          (cloud transcription) the card's choice in the meta store (D-367)
 │   │   │   ├── receipt-outbox.ts

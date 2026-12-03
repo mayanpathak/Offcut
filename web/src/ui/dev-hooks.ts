@@ -16,6 +16,8 @@ import { useUiStore } from "../state/ui-store";
 import { crashWorker, exportStages, failEncoderAt, failNextSetScene, hangWorker, imageCheck, startAsV5, videoMirror } from "../usecases/dev-faults";
 // V6.5 (P275): the vision worker's way in for `vision-framing.spec.ts`.
 import { visionDetect, visionFrame, visionWarm } from "../usecases/dev-faults";
+// V6.5 (P278): the product's own pass held back, and what it stored.
+import { visionOff, visionStored } from "../usecases/dev-faults";
 import { wordAt } from "../usecases/replace-all";
 // V6.3 (D-548, P233): the short's development driver.
 import type { Part } from "../gen/domain";
@@ -120,6 +122,10 @@ export type DevHooks = {
   visionDetect(picture: ImageBitmap): ReturnType<typeof visionDetect>;
   /** V6.5 (P276): the vision pass over the clip on screen, inside `budgetMs`; `{ refused }` when the worker is busy. */
   visionFrame(budgetMs: number): ReturnType<typeof visionFrame>;
+  /** V6.5 (P278): clips of this tab get no vision pass and read no stored path, across reloads. */
+  visionOff(): Promise<void>;
+  /** V6.5 (P278): a clip's `frame.json` (`null` for none) and the keys of the scene on screen; `clipId` absent, the clip on screen. */
+  visionStored(clipId?: string): ReturnType<typeof visionStored>;
   /** V6.2 (P209): the clip's program audio at these sample indexes, as the preview plays it; `[]` without a clip. */
   programSamples(at: number[]): number[];
   /** V6.3 (P238): the clip's time map as the preview and the export use it; `null` before one is built. */
@@ -260,6 +266,8 @@ export function installDevHooks(): void {
     visionWarm,
     visionDetect,
     visionFrame,
+    visionOff,
+    visionStored: (clipId) => visionStored(clipId as Parameters<typeof visionStored>[0]),
     programSamples: (at) => {
       const { prog48 } = useClipStore.getState();
       return prog48 === null ? [] : at.map((i) => prog48[i] ?? Number.NaN);
