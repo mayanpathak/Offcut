@@ -3,6 +3,7 @@
 //! draws what it is given. It does not know what a scene means, it detects
 //! nothing, and it closes no `VideoFrame`: the caller does (TS §19.6).
 
+mod blur;
 pub mod check;
 mod composite;
 mod gpu;
@@ -14,15 +15,17 @@ mod video_pass;
 /// renderer its display lists, and depends on this crate only (D-61).
 pub use offcut_scene as scene;
 
+pub use crate::blur::{BACKDROP_DIM, BLUR_FIRST, BLUR_LEVELS};
 pub use crate::layered::{DrawPath, MAX_VIDEOS, path_of};
 
 use offcut_scene::{CropRect, DisplayList, FontSet, ImageSet, Rect};
 use offcut_types::{Px, Rotation};
 use thiserror::Error;
 
+use crate::blur::Blur;
 use crate::composite::Compositor;
 use crate::gpu::{Frame, Gpu};
-use crate::layered::{Layers, SecondVideo};
+use crate::layered::{FramePart, Layers};
 use crate::vello_backend::Overlay;
 use crate::video_pass::VideoPass;
 
@@ -73,7 +76,10 @@ pub struct Renderer {
     overlay: Overlay,
     compositor: Compositor,
     /// V6.5 (D-638): the second video of a layered list.
-    second: SecondVideo,
+    second: FramePart,
+    /// V6.5 (D-639): the blurred fill of a layered list. None on a device
+    /// that cannot make the pass: the fill is then its plain colour.
+    blur: Option<Blur>,
 }
 
 impl Renderer {
@@ -82,23 +88,28 @@ impl Renderer {
         width: Px,
         height: Px,
     ) -> Result<Renderer, RenderError> {
-        Renderer::on(Gpu::new(canvas, width.get(), height.get()).await?)
+        let mut renderer = Renderer::on(Gpu::new(canvas, width.get(), height.get()).await?)?;
+        renderer.blur = Blur::checked(&renderer.gpu.device, renderer.gpu.format()).await;
+        Ok(renderer)
     }
 
-    /// The passes on `gpu`, at its size and in its format.
+    /// The passes on `gpu`, at its size and in its format. The blur is made
+    /// after, by the constructors: whether the device takes it is known
+    /// only once it has answered.
     fn on(gpu: Gpu) -> Result<Renderer, RenderError> {
         let (width, height) = gpu.size();
         let shader = video_pass::shader(&gpu.device);
         let video = VideoPass::new(&gpu.device, &shader, gpu.format());
         let overlay = Overlay::new(&gpu.device, width, height)?;
         let compositor = Compositor::new(&gpu.device, &shader, gpu.format(), overlay.view());
-        let second = SecondVideo::new(&gpu.device);
+        let second = FramePart::new(&gpu.device, "placement 2");
         Ok(Renderer {
             gpu,
             video,
             overlay,
             compositor,
             second,
+            blur: None,
         })
     }
 
@@ -216,6 +227,18 @@ impl Renderer {
                 (*dst, size),
             )?;
         }
+        // The fill, blurred from the frame (D-639), where the list asks for it and the
+        // device can: else it stays the plain colour.
+        let blurred = match self.blur.as_mut() {
+            Some(blur) if layers.fill.blur => blur.render(
+                &self.gpu.device,
+                &self.gpu.queue,
+                &self.video,
+                (layers.fill.src, rotation),
+                size,
+            )?,
+            Some(_) | None => false,
+        };
         let over = list.cmds.get(layers.over_from..).unwrap_or_default();
         let with_overlay = !over.is_empty();
         if with_overlay {
@@ -227,7 +250,7 @@ impl Renderer {
             &self.gpu,
             frame.texture(),
             (&self.video, &self.second),
-            layers,
+            (layers, self.blur.as_ref().filter(|_| blurred)),
             with_overlay,
         );
         Ok(frame)
@@ -269,7 +292,21 @@ impl Renderer {
 impl Renderer {
     /// `NoAdapter` when the machine has no software adapter.
     pub async fn new_headless(width: Px, height: Px) -> Result<Renderer, RenderError> {
-        Renderer::on(Gpu::new_headless(width.get(), height.get(), dx12_compiler()).await?)
+        let gpu = Gpu::new_headless(width.get(), height.get(), dx12_compiler()).await?;
+        let mut renderer = Renderer::on(gpu)?;
+        renderer.blur = Blur::checked(&renderer.gpu.device, renderer.gpu.format()).await;
+        Ok(renderer)
+    }
+
+    /// Whether this device made the blur's pass (D-639).
+    pub fn has_blur(&self) -> bool {
+        self.blur.is_some()
+    }
+
+    /// From now on this renderer draws as a device that could not make the
+    /// blur's pass does: a fill is its plain colour (the fallback's test).
+    pub fn without_blur(&mut self) {
+        self.blur = None;
     }
 
     /// What the adapter says it is: its name, its backend, and whether it is

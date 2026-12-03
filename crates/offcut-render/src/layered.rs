@@ -156,24 +156,25 @@ pub(crate) fn clear_colour(plain: Rgba) -> wgpu::Color {
     }
 }
 
-/// The second drawing of the frame `VideoPass` holds: its own placement, read
-/// by `VideoPass`'s pipeline from the same texture. Made with the renderer;
-/// bound to the frame's texture when a layered list first draws two videos,
-/// and again only when that texture is another.
-pub(crate) struct SecondVideo {
+/// One more drawing of the frame `VideoPass` holds: its own placement, read
+/// by `VideoPass`'s pipeline from the same texture. The second video of a
+/// layered list is one, and the part the blurred fill is made of (P283).
+/// Made with the renderer; bound to the frame's texture when it is first
+/// placed, and again only when that texture is another.
+pub(crate) struct FramePart {
     placement: wgpu::Buffer,
     bound: Option<(wgpu::Texture, wgpu::BindGroup)>,
 }
 
-impl SecondVideo {
-    pub fn new(device: &wgpu::Device) -> SecondVideo {
-        SecondVideo {
-            placement: VideoPass::placement_buffer(device, "placement 2"),
+impl FramePart {
+    pub fn new(device: &wgpu::Device, label: &str) -> FramePart {
+        FramePart {
+            placement: VideoPass::placement_buffer(device, label),
             bound: None,
         }
     }
 
-    /// Sets where the second drawing of the frame `video` holds goes: the
+    /// Sets where this drawing of the frame `video` holds goes: the
     /// part `src` of it, turned by `rotation`, into `dst` on a target of
     /// `target` pixels. `FrameImport` when `video` holds no frame.
     pub fn place(

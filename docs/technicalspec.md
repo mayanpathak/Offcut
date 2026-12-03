@@ -570,13 +570,15 @@ offcut/
 │   │   │   ├── video_pass.rs          external frame import, rotate, crop, scale
 │   │   │   ├── vello_backend.rs       DisplayList -> vello::Scene -> overlay texture; (V6.2) the images, decoded once by set_images, drawn in list order (v6.2implementation D-472)
 │   │   │   ├── composite.rs           video + overlay -> target; (V6.5) draw_layered: the fill, one or two videos each inside its scissor, the overlay (v6.5implementation D-638)
+│   │   │   ├── blur.rs                (V6.5) the blur of §47.4: the frame's part at a quarter of the canvas, halved three times and doubled back (dual filter), drawn over the target dimmed by BACKDROP_DIM; none on a device that refuses it (v6.5implementation D-639)
 │   │   │   ├── layered.rs             (V6.5) the second path's rule (layers_of: a Backdrop first, one or two Video { Main } that do not overlap, then the overlay), path_of, the second video's placement (D-638, DC-8)
 │   │   │   ├── check.rs               (V6.2) TE-30's frame, defined once: the goldens' synthetic source and image_basic's list (v6.2implementation D-474)
-│   │   │   └── shaders/video.wgsl
+│   │   │   ├── shaders/video.wgsl
+│   │   │   └── shaders/blur.wgsl      (V6.5) down, up and fill: five, eight and one bilinear read a pixel (D-639)
 │   │   └── tests/
 │   │       ├── golden_frames.rs       native wgpu, software adapter; reads fixtures/golden/
 │   │       ├── image_draw.rs          (V6.2) images read as pixels: exact at 1x and at half opacity, no dark fringe, a missing key Unsupported (D-472, §9.2)
-│   │       ├── layered.rs             (V6.5) the goldens' lists take V4's path; fit_plain and split_plain; three videos, an overlapping pair, a fill not first: Unsupported; a V4 list draws the same bytes before and after a layered one (D-638)
+│   │       ├── layered.rs             (V6.5) the goldens' lists take V4's path; fit_plain and split_plain; three videos, an overlapping pair, a fill not first: Unsupported; a V4 list draws the same bytes before and after a layered one (D-638); fit_blur and split_blur, no hard edge, dimmed, the same fill at the export's size, the plain fallback (D-639)
 │   │       └── common/ssim.rs         the similarity measure of the goldens (v4implementation D-135)
 │   ├── offcut-entitlement/
 │   │   ├── Cargo.toml                 feature "sign" (server only)
@@ -1235,7 +1237,7 @@ offcut/
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
-│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638)
+│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)
 │   ├── fetch_corpus.sh

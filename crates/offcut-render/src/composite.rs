@@ -8,8 +8,9 @@
 use offcut_scene::{CropRect, DisplayList, DrawCmd, Rect, VideoSlot};
 
 use crate::RenderError;
+use crate::blur::Blur;
 use crate::gpu::Gpu;
-use crate::layered::{Layers, SecondVideo, clear_colour, pixels};
+use crate::layered::{FramePart, Layers, clear_colour, pixels};
 use crate::video_pass::{
     VideoPass, linear_sampler, sampler_entry, texture_entry, whole_target_pipeline,
 };
@@ -186,13 +187,14 @@ impl Compositor {
     /// holds once for each of its videos, each inside its own rectangle
     /// (the first as `video` was loaded, the second as `second` was placed),
     /// then the overlay when there is one to draw, to `target`, and submits
-    /// the pass. The fill is the plain colour (the blur is P283's).
+    /// the pass. The fill is what `blurred` made (P283), or without one
+    /// the plain colour.
     pub fn draw_layered(
         &self,
         gpu: &Gpu,
         target: &wgpu::Texture,
-        (video, second): (&VideoPass, &SecondVideo),
-        layers: &Layers,
+        (video, second): (&VideoPass, &FramePart),
+        (layers, blurred): (&Layers, Option<&Blur>),
         with_overlay: bool,
     ) {
         let size = (target.width(), target.height());
@@ -210,7 +212,10 @@ impl Compositor {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(clear_colour(layers.fill.plain)),
+                        load: wgpu::LoadOp::Clear(match blurred {
+                            Some(_) => wgpu::Color::BLACK,
+                            None => clear_colour(layers.fill.plain),
+                        }),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -219,6 +224,9 @@ impl Compositor {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
+            if let Some(blur) = blurred {
+                blur.draw(&mut pass);
+            }
             // The video's shader paints black outside its rectangle: the
             // scissor keeps that off the fill and off the other video.
             for (index, (_, dst)) in layers.videos.iter().enumerate() {

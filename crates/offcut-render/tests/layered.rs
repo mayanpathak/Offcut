@@ -4,8 +4,11 @@
 //! asserted here by the path taken for the lists the goldens are made of
 //! (their bytes are `golden_frames.rs`' to hold), and by drawing a V4 list
 //! before and after a layered one on the same renderer. Two goldens,
-//! `fit_plain` and `split_plain`, with the fill as its plain colour (the
-//! blur is Prompt 283's). `OFFCUT_GOLDEN_UPDATE=1` writes them.
+//! `fit_plain` and `split_plain`, with the fill as its plain colour.
+//! Prompt 283 (D-639): the fill blurred from the frame and dimmed, `fit_blur`
+//! and `split_blur`; it has no hard edge and is darker than the frame; a
+//! renderer without the pass draws the plain fill. `OFFCUT_GOLDEN_UPDATE=1`
+//! writes a golden that does not exist yet.
 
 #![allow(
     clippy::unwrap_used,
@@ -35,7 +38,9 @@ use offcut_render::check::{CANVAS, image_basic, pattern};
 use offcut_render::scene::{
     CropRect, DisplayList, DrawCmd, FontSet, ImageSet, Rect, Rgba, VideoSlot,
 };
-use offcut_render::{DrawPath, MAX_VIDEOS, RenderError, Renderer, RgbaImage, path_of};
+use offcut_render::{
+    BACKDROP_DIM, DrawPath, MAX_VIDEOS, RenderError, Renderer, RgbaImage, path_of,
+};
 use offcut_types::{OutMs, Px, Rotation};
 
 use inputs::{INPUTS, STYLES, case};
@@ -109,22 +114,26 @@ fn software(name: &str) -> Renderer {
     renderer
 }
 
-fn draw(renderer: &mut Renderer, source: &RgbaImage, list: &DisplayList) -> RgbaImage {
+fn draw_any(renderer: &mut Renderer, source: &RgbaImage, list: &DisplayList) -> RgbaImage {
     renderer
         .render_to_image(source, Rotation::R0, list, &FontSet::embedded())
         .unwrap()
 }
 
-/// Compares `drawn` with the golden `name`, or writes it under
-/// `OFFCUT_GOLDEN_UPDATE=1`.
+fn draw(renderer: &mut Renderer, source: &RgbaImage, list: &DisplayList) -> RgbaImage {
+    let drawn = draw_any(renderer, source, list);
+    assert_eq!((drawn.width, drawn.height), (WIDTH, HEIGHT));
+    drawn
+}
+
+/// Compares `drawn` with the golden `name`; under `OFFCUT_GOLDEN_UPDATE=1`
+/// a golden that does not exist yet is written.
 fn golden(name: &str, drawn: &RgbaImage) {
     assert_eq!((drawn.width, drawn.height), (WIDTH, HEIGHT));
     let path = root().join("fixtures/golden").join(format!("{name}.png"));
-    if std::env::var("OFFCUT_GOLDEN_UPDATE").is_ok_and(|v| v == "1") {
-        assert!(
-            read_png(&path).is_none(),
-            "{name}: the golden exists; a golden is never written over"
-        );
+    // A golden that exists is never written over: under the update it is compared too.
+    let update = std::env::var("OFFCUT_GOLDEN_UPDATE").is_ok_and(|v| v == "1");
+    if update && read_png(&path).is_none() {
         write_png(&path, drawn);
         println!("wrote {}", path.display());
         return;
@@ -156,19 +165,65 @@ fn near(a: [u8; 3], b: [u8; 3], by: u8) -> bool {
     a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= by)
 }
 
-/// The fill: the frame's 9:16 centre strip (what the blur will be made of),
-/// drawn plain.
+/// The frame's 9:16 centre strip: what the blurred fill is made of.
+fn strip() -> CropRect {
+    CropRect {
+        x: 656.25,
+        y: 0.0,
+        w: 607.5,
+        h: 1080.0,
+    }
+}
+
+/// The fill, drawn plain.
 fn fill() -> DrawCmd {
     DrawCmd::Backdrop {
-        src: CropRect {
-            x: 656.25,
-            y: 0.0,
-            w: 607.5,
-            h: 1080.0,
-        },
+        src: strip(),
         blur: false,
         plain: PANEL,
     }
+}
+
+/// `list` with its fill blurred.
+fn blurred(mut list: DisplayList) -> DisplayList {
+    for cmd in &mut list.cmds {
+        if let DrawCmd::Backdrop { blur, .. } = cmd {
+            *blur = true;
+        }
+    }
+    list
+}
+
+/// The mean of each channel over the pixels `(x, y)` of `image` that `keep` takes.
+fn mean(image: &RgbaImage, keep: impl Fn(u32, u32) -> bool) -> [f64; 3] {
+    let mut sum = [0.0; 3];
+    let mut count = 0.0;
+    for y in 0..image.height {
+        for x in 0..image.width {
+            if keep(x, y) {
+                for (total, value) in sum.iter_mut().zip(pixel(image, x, y)) {
+                    *total += f64::from(value);
+                }
+                count += 1.0;
+            }
+        }
+    }
+    sum.map(|total| total / count)
+}
+
+/// The largest step of any channel between two neighbouring pixels of a run.
+fn largest_step(run: &[[u8; 3]]) -> u8 {
+    run.windows(2)
+        .map(|pair| {
+            pair[0]
+                .iter()
+                .zip(pair[1])
+                .map(|(a, b)| a.abs_diff(b))
+                .max()
+                .unwrap()
+        })
+        .max()
+        .unwrap()
 }
 
 fn video(src: CropRect, y: f32) -> DrawCmd {
@@ -493,4 +548,147 @@ fn a_frame_of_another_size_is_drawn_twice_from_its_own_texture() {
         );
     }
     assert!(ssim::ssim(&first, &second) > 0.9);
+}
+
+#[test]
+fn fit_blur() {
+    let source = pattern(SOURCE.0, SOURCE.1);
+    let mut renderer = software("fit_blur");
+    assert!(renderer.has_blur(), "the software adapter makes the pass");
+    let drawn = draw(&mut renderer, &source, &blurred(fit()));
+    // The picture and the overlay are where the plain frame has them, pixel for pixel.
+    let plain = draw(&mut renderer, &source, &fit());
+    for y in 268..572 {
+        for x in [0, 137, 270, 539] {
+            assert_eq!(pixel(&drawn, x, y), pixel(&plain, x, y), "({x}, {y})");
+        }
+    }
+    assert_eq!(pixel(&drawn, 270, 52), pixel(&plain, 270, 52));
+    // The fill is no longer one colour, and it has no hard edge: along three rows and
+    // a column of it no two neighbours differ by more than a few levels, where the
+    // frame's own grid steps by a hundred.
+    let row = |y: u32| -> Vec<[u8; 3]> { (0..WIDTH).map(|x| pixel(&drawn, x, y)).collect() };
+    let column: Vec<[u8; 3]> = (70..268).map(|y| pixel(&drawn, 20, y)).collect();
+    for (name, run) in [
+        ("row 150", row(150)),
+        ("row 700", row(700)),
+        ("row 940", row(940)),
+        ("the column at 20", column),
+    ] {
+        assert!(
+            largest_step(&run) <= 4,
+            "{name}: a step of {}",
+            largest_step(&run)
+        );
+    }
+    assert!(!near(pixel(&drawn, 100, 700), PANEL_DRAWN, 4));
+    let picture_row: Vec<[u8; 3]> = (0..WIDTH).map(|x| pixel(&drawn, x, 420)).collect();
+    assert!(largest_step(&picture_row) > 60);
+    // Dimmed: the fill's mean is the strip's mean less `BACKDROP_DIM` of it.
+    let strip = strip();
+    let of_strip = mean(&source, |x, _| {
+        (x as f32) >= strip.x && (x as f32) < strip.x + strip.w
+    });
+    let of_fill = mean(&drawn, |_, y| {
+        !(60..=70).contains(&y) && !(260..580).contains(&y) && y > 30
+    });
+    for (fill, strip) in of_fill.iter().zip(of_strip) {
+        let want = strip * f64::from(1.0 - BACKDROP_DIM);
+        assert!(
+            (fill - want).abs() < 12.0,
+            "the fill {fill:.1}, the strip dimmed {want:.1}"
+        );
+        assert!(*fill < strip - 20.0);
+    }
+    golden("fit_blur", &drawn);
+}
+
+#[test]
+fn split_blur() {
+    let source = pattern(SOURCE.0, SOURCE.1);
+    let mut renderer = software("split_blur");
+    let drawn = draw(&mut renderer, &source, &blurred(split()));
+    let plain = draw(&mut renderer, &source, &split());
+    // Both pictures as the plain frame has them; the fill between them soft.
+    for (x, y) in [
+        (100, 280),
+        (400, 160),
+        (537, 426),
+        (100, 720),
+        (400, 600),
+        (537, 870),
+    ] {
+        assert_eq!(pixel(&drawn, x, y), pixel(&plain, x, y), "({x}, {y})");
+    }
+    let between: Vec<[u8; 3]> = (0..WIDTH).map(|x| pixel(&drawn, x, 500)).collect();
+    assert!(
+        largest_step(&between) <= 4,
+        "a step of {}",
+        largest_step(&between)
+    );
+    assert!(!near(pixel(&drawn, 270, 500), PANEL_DRAWN, 4));
+    golden("split_blur", &drawn);
+}
+
+#[test]
+fn a_renderer_that_cannot_make_the_blur_draws_the_plain_fill() {
+    let source = pattern(SOURCE.0, SOURCE.1);
+    let mut renderer = software("without the blur");
+    let soft = draw(&mut renderer, &source, &blurred(split()));
+    let plain = draw(&mut renderer, &source, &split());
+    assert_ne!(soft, plain);
+    renderer.without_blur();
+    assert!(!renderer.has_blur());
+    // The list still draws, its fill the plain colour, and nothing else differs.
+    assert_eq!(draw(&mut renderer, &source, &blurred(split())), plain);
+    assert_eq!(
+        draw(&mut renderer, &source, &blurred(fit())),
+        draw(&mut renderer, &source, &fit())
+    );
+    // A V4 list is the same on both.
+    assert_eq!(
+        draw(&mut renderer, &source, &simple()),
+        draw(&mut software("with the blur"), &source, &simple())
+    );
+}
+
+#[test]
+fn the_blur_is_the_same_picture_at_the_exports_size() {
+    // The chain is a share of the canvas, so the preview and the export show one fill:
+    // drawn at 1080 x 1920 with every length doubled, then halved, it is the preview's.
+    let source = pattern(SOURCE.0, SOURCE.1);
+    let small = draw(&mut software("at 540"), &source, &blurred(fit()));
+    let mut large_renderer =
+        block_on(Renderer::new_headless(Px::new(1080), Px::new(1920))).unwrap();
+    large_renderer.set_images(&ImageSet::embedded()).unwrap();
+    let mut list = blurred(fit());
+    for cmd in &mut list.cmds {
+        if let DrawCmd::Video { dst, .. } = cmd {
+            *dst = Rect {
+                x: dst.x * 2.0,
+                y: dst.y * 2.0,
+                w: dst.w * 2.0,
+                h: dst.h * 2.0,
+            };
+        } else {
+            cmd.scale(2.0);
+        }
+    }
+    let large = draw_any(&mut large_renderer, &source, &list);
+    assert_eq!((large.width, large.height), (1080, 1920));
+    for (x, y) in [
+        (40, 150),
+        (270, 150),
+        (500, 220),
+        (100, 700),
+        (270, 800),
+        (440, 940),
+    ] {
+        let twice = pixel(&large, x * 2, y * 2);
+        assert!(
+            near(pixel(&small, x, y), twice, 6),
+            "({x}, {y}): {:?} at 540, {twice:?} at 1080",
+            pixel(&small, x, y)
+        );
+    }
 }
