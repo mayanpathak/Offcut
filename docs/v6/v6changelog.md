@@ -5482,3 +5482,34 @@ Language: English in every window.
 **Open:** the draft PR's CI run (the floor's; read at P280). **Next:** P272, the feasibility gate.
 
 ---
+
+## Entry 191 - 2026-12-03 - P272: the feasibility gate (TE-23, TE-37): passed
+
+**Session:** S1. **No product file changed** (`git show --stat`: `docs/` only). The harness (a scratch page, worker and drivers) lives in the kit, `C:/Users/Mayan/v6.5-review/kit/harness/`; every `zz` file it placed in the tree while running is deleted.
+
+**The gate (the founder's requirement 1, F-2, D-620, D-621): PASS. Vision is built.** D1, Chrome 158, the keyed flags build, the network replayed at recorded latencies, a fresh browser per run, three runs an arm, alternated (`experiments.md` has every run).
+- **TE-23, the detector:** YuNet (`face_detection_yunet_2026may.onnx`, OpenCV Zoo, MIT, 229,738 bytes) at 640 px on the long side finds a face in **120 of 121 face frames (99.2%)** of 140 labelled frames from the 14 videos, every face in a window over a screen (27 of 27 frames), **no find on 14 no-face frames**, five points (eyes, nose, mouth corners), **29 ms a frame on one thread**. BlazeFace short range (Apache-2.0): 65% whole, at best 93%: dropped on recall. Record: `docs/v6.5/face-model.md`.
+- **TE-37, the pass beside the product (keyframes), medians against no load:** `us-f1NNmiz547U` M1 54.66 s against 54.14 (line 56.85), M2 97.03 against 97.07 (line 101.92); `hk-QcuoOgv2LI0` M1 47.37 against 46.48 (line 49.00), M2 79.61 against 79.45 (line 83.43); `us-v-U35n9L3h4` M1 44.12 against 43.87 (line 49.45), M2 79.96 against 80.41 (line 86.97). All inside the plain 5% too. **M6: 75 of 75 shorts had their path before they were ready**: the pass takes 0.7 to 1.5 s of a 4.4 to 9.1 s wait. **0 read failures** on files the product held (177 passes).
+- **Refinement:** two stretches (about 10 s of a short's video) fit: with a 3.5 s budget 27 of 27 shorts in time (smallest margin 0.9 s), M1 51.13 against 50.31, M2 92.64 against 92.34. A 4 s budget checked only between stretches ran to 5 to 6.7 s (16 of 75 in time): rejected.
+
+**As measured (written under the plan's decisions):** D-625 YuNet 2026may at 640, one thread (480 the fallback); **D-628 (a), the fifth worker (DC-25; F-18's condition is met:** each of the product's two media-worker calls per short arrives inside the pass's first second and would be refused "Busy", which no `pool.media` call waits out); D-630 `KEY_STEP_MS` 1,000, `VISION_BUDGET_MS` 3,000, a stretch begun only if it fits, the stretches with the most movement first.
+
+**As read (written under the plan's decisions):** D-627 a direct `onnxruntime-web` import uses the copied `asyncify` files (no second build, `vite.config.ts` untouched); D-628 a `getFile()` read succeeds beside another worker's access handle (Chrome); D-643 every removal takes the clip's folder whole; §8 the reader-based demuxer handle gives no video samples (P276 adds additive entries); §10 "the scene cache's key" is the export's `cacheKey`, where an absent optional member changes nothing; the sources' sync samples are about 5 s apart.
+
+**A reading that contradicts the plan (for the founder, before P282; S1 is not affected):** D-638 and the audit's A-1 say a `DrawCmd::Backdrop` variant breaks one test. `Cargo.toml:91` denies wildcard match arms, so **about 14 further test matches in 8 further files** stop compiling too (`emoji_icon.rs`, `hit.rs`, `layout_safe_area.rs`, **`timemap_identity.rs`, on V6.4's frozen list**, and the test modules of `captions.rs`, `captions_draw.rs`, `lib.rs`, `number_reveal.rs`). Each needs AQ-1's one token; none is F-17's mechanical class. Options are under D-638 ("As read"); the list is in the kit's handoff ("F-17 found"). **(S) at P282; asked in S1's report.**
+
+**The founder's two videos:** `mov-RFxIm7fcB7c` (29:23, 1280 × 720, 29.97 fps) transcribed in 40 s; **`two-80lpa` is a fragmented MP4, which the product refuses** ("Offcut cannot open this kind of file"); the original is kept and `source.mp4` is a stream copy into a plain MP4 (the same samples; 17:27, 25 fps), transcribed in 20 s. Both `master.json` made through the local real stack, no "busy" pause; `corpus/long/INDEX.md` updated (not tracked).
+
+**Tooscut (TS §53.4):** read `render-engine/src/video-frame-loader.ts` (`getImageBitmap`, `getImageBitmaps`, `getVideoFrame`, `getRgbaData`) and its two performance tests. Adopted as ideas: decode a stretch forward once rather than seek per sample; close every frame at once; time both shapes. Not adopted: lookup by time through a library, a full-size canvas and bitmap per frame, rotation by drawing. `docs/v6.5/tooscut-study.md`.
+
+**Real calls:** Groq, free tier: 2 long transcriptions (47 minutes of audio), 0 pauses (3 answers of 503 retried by the product, as V6.4 saw). DeepSeek: 3 recording runs (one `/shorts` and 7 to 9 `/plan` each): **ledger 1,021,791 → 1,125,982 micro-USD: $0.104** (estimate $0.11); V6.5's line is 3,021,791 (S1-A1). Every other run replayed the recordings: $0.
+
+**Pre-answers used:** S1-A1 (the $2 counted from 1,021,791), S1-A3 (the transcriptions), S1-A8 (not needed: the window faces are found). **Decided unattended (reversible):** (1) the fragmented file is stream-copied for the corpus, the original kept; (2) the newer `2026may` export of the same YuNet weights is the chosen file (it was not in the plan's wording; same origin and licence, F-9 covers it); (3) `VISION_BUDGET_MS` 3,000 inside the measured 3,500; (4) two runs disturbed by a machine-wide slowdown (audio extraction 25 s against 9 s) were repeated under one rule for every arm, and three refinement runs spoilt by the harness' own fault were run again; all five are kept and listed in `experiments.md`; (5) the worker question was answered from the product's recorded worker jobs, not by running the pass inside the media worker (that needs product code).
+
+**New files:** `docs/v6.5/face-model.md`, `docs/v6.5/tooscut-study.md`. No golden, snapshot or test changed. **Counts:** none run (docs only); Entry 190's stand (Vitest 1,164). Gate ok.
+
+**Found, not fixed:** (1) a fragmented MP4 gets the general "cannot open this kind of file" message, though re-saving it as a plain MP4 is all it needs; screen recorders and downloaders make such files. (2) Yesterday's V6.4 test API (port 8080) and proxy (port 4175) were still running; the agent may not stop processes, so the kit used them (the same server code as the base). **P275's preview needs port 4175: the old proxy must be stopped first.** (3) The detector also finds photographs behind a speaker and drawn faces: P281's rule for "two or more people" must compare sizes (`face-model.md`).
+
+**Open:** D-638's question (P282). TE-39 on the walking speaker: between refined stretches the path has one sample about every 5 s. **Next:** P273, the header button.
+
+---
