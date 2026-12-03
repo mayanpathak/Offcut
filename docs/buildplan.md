@@ -881,6 +881,8 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ### 8A.5 V6.5 - Vision and framing (M1.18)
 
+**As planned for the build (2026-12-03):** `docs/v6.5/v6.5implementation.md` §1 (scope A, the framing release) and D-620 (the speed gate) supersede this section's speed lines and its speaker work; nothing here is deleted until P289's copy-back.
+
 **Goal.** Landscape video becomes a well-framed vertical short, and the Director knows what is on screen. No frame leaves the computer. **(v1.5)** In a two-person shot, the frame follows whoever is speaking.
 
 **Demo.** A speaker walking across a landscape shot stays framed; the crop holds still while the speaker stands still, and does not pan across a cut. A screen-recording section is skipped by the Director, whose reason mentions it. **(v1.5)** A two-person podcast short cuts to each speaker at the start of their sentence; when both talk, it shows both stacked; "Show both" in the Framing panel splits every two-person shot.

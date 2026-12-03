@@ -1217,6 +1217,7 @@ offcut/
 │   ├── v62-gate.sh                    (V6.2) every prompt's gate in one run, printing failures only (v6.2implementation D-499)
 │   ├── v63-gate.sh                    (V6.3) every prompt's gate in one run: V6.3's frozen list, the additive check, no Tooscut name outside docs/, no CLAUDE.md tracked (v6.3implementation D-527)
 │   ├── v64-gate.sh                    (V6.4) every prompt's gate in one run: V6.4's frozen list (§2.8), validate.rs' inline tests, DC-24's P267 guard, the additive check, corpus/long/ ignored and never staged, no Tooscut name outside docs/ (v6.4implementation D-558, D-596)
+│   ├── v65-gate.sh                    (V6.5) every prompt's gate in one run: §2.8's frozen list, framing.rs' inline tests, F-17 row 5's P282 guard, nothing changed under server/ or the Director's crates (5d), no .onnx outside the face model's folder (5e), the additive check, corpus/long/ and web/dist-vision/ ignored and never staged, no Tooscut name outside docs/ (v6.5implementation D-617)
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -5441,6 +5442,8 @@ usecases/run-source-pipeline.ts   transcribed → directing → copying_parts �
 ---
 
 ## 46. Vision: Local Signals and Face-Tracked Framing (V6.5)
+
+Where `docs/v6.5/v6.5implementation.md` refines this section, the plan binds until P289 copies it back.
 
 **Model: small local models give the LLM and the framing code facts as text and numbers. No frame leaves the device. Rejected: sending frames to the provider (the founder's decision of 2026-11-02; it changes the privacy promise, kept as a possible later opt-in only if E-13 shows clip choice needs it), a local caption model (a large download and unmeasured speed for little gain on talking-head footage), an audio speaker model (v1.5: a large download whose voices would still have to be matched to faces; the speaker is found by matching each face's mouth movement to the speech instead, §46.6; v1.3 rejected any speaker detection, "one speaker at launch", and the founder reversed that on 2026-11-09).**
 

@@ -5446,3 +5446,39 @@ Language: English in every window.
 **Next:** V6.5's plan. This entry reaches `main` with V6.5's first merge, or sooner through a docs PR if the founder asks for one.
 
 ---
+
+## Entry 190 - 2026-12-03 - V6.5 Setup: the V6.5 documents, the gate, the floor
+
+**Session:** S1. **Prompt:** Setup. V6.5 "Framing" opens on `v6.5-build`, from `v6.4-build` at `a2ed54b` (`origin/main` = `6ff46d5`, tagged `v6.4`).
+
+**The founder's three requirements (they come first):** (1) speed does not get worse: the gate of D-620, measured before any product code (P272) and again on the product (P280, P288); (2) the header button "Long → Shorts" ships either way; (3) nothing live breaks: `vision` is off by default and has its own build, and nothing under `server/` or the Director changes.
+
+**The founder's answers (plan §2.2), as answered 2026-12-03:** F-1 scope A (the framing release); F-2 the gate's numbers; F-3 stop and ask if the feasibility gate fails; F-4 the blur is built; F-5 a single moving speaker is followed, more than one person or any doubt shows the whole frame; F-6 posters only; F-7 up to $2 of DeepSeek; F-8 two videos (`two-80lpa`, `mov-RFxIm7fcB7c`; no screen recording without a face was given); F-9 the face model in the build, `onnxruntime-web` direct at the lockfile's version; F-10 to F-13 the button; F-14, F-15 the roadmap; F-16 `vision` on at the close; F-17 the exact list of existing-test changes plus the mechanical class; F-18 two rules reopened, measured first; F-19 two review pages of at most 12 questions; F-20 the "On the way" card removed; F-21 the build never stops for DeepSeek's credits; F-22 test lean. AQ-1 (one token in `catalog_complete.rs`, P282) and AQ-2 (a pair that fits one crop is framed together).
+
+**Scope A and what moved out (plan §1.2):** in: the speed gate, the button, face-tracked framing per clip, the layouts (Single, Split, Fit, Centre), the blur, text off the face, posters. Out: the whole-source pass and any change to the Director's request, speaker turns and following the speaker, the `vision_result` event, a Framing panel, `vision` in `build:e2e:flags` and CI's builds, rotated and HEVC sources in the pass, six of V6.4 F-17's drills, the provider switch.
+
+**The audit:** `docs/v6.5/audit-resolution.md` (9 major and 16 minor findings, each resolved; verdict after revision: ready). The prompts are P272 to P289 (18 and Setup).
+
+**Named for later prompts (TS §41.2 rows come with P275):** DC-25 (a fifth worker, only if TE-37 chooses it), DC-26 (INV-12 reworded: the speech model's session and the render session never coexist), DC-27 (`onnxruntime-web` as a direct dependency, a second runtime file).
+
+**What changed in this commit:**
+- `docs/v6.5/` committed: `v6.5implementation.md`, `coding-promptsv6.5.md`, `experiments.md`, `audit-resolution.md`.
+- **Spec notes:** TS §46 gains, under its heading, "Where `docs/v6.5/v6.5implementation.md` refines this section, the plan binds until P289 copies it back". BP §8A.5 gains one line pointing to plan §1 and D-620 (its speed lines and its speaker work are superseded; nothing is deleted).
+- **DECLARED CHANGE, `.gitignore`:** `web/dist-vision/` (D-624). `git check-ignore -q web/dist-vision/x` succeeds; `corpus/long/probe` is still ignored.
+- **The gate, `scripts/v65-gate.sh`** (D-617), from `v64-gate.sh`: base `a2ed54b`, branch `v6.5-build`; `zz` files; keys by pattern and by `.env` value; the test key unset; §2.8's frozen list (V6.4's list and proofs, `landing.spec.ts`, `tests/framing.rs`, `tests/placement.rs`, `display_list_snapshots.rs`, `shorts_prompt_snapshot.rs`, `model-download.spec.ts`, `download.test.ts`), each path checked to exist at the base; **5b** `framing.rs`' inline tests frozen; **5c** `catalog_complete.rs` frozen until a P282 commit exists or while `V65_PROMPT=282`; **5d (new)** nothing differs from the base under `server/`, `crates/offcut-plan/`, `crates/offcut-detect/`, `crates/offcut-dsp/`, `crates/offcut-entitlement/` (changed or new), and `crates/offcut-api-types/` only in `src/lib.rs`' test module; **5e (new)** no `.onnx` outside `web/public/models/face-v1/`; no golden or snapshot of the base changed (now also every file of `fixtures/golden/`); the additive check, V6.4's `ALLOW` entries and the DC-24 block removed, seeded with F-17 row 2 (`assert_eq!(names.len(), 83)`), and now holding `package.json` (so `build:e2e:flags`' line cannot change), `.gitignore`, `framing.rs`, `display_list.rs`, `media.rs`, `opfs.ts`; `corpus/long/` and `web/dist-vision/` ignored and never staged; `check-file-tree.mjs`; the study folder's name outside `docs/`. Its TS §5 row.
+- **The new checks, each proven once by a scratch change (then undone):** a line added to `server/src/account/delete.rs`: "the server or the Director changed"; a new file under `crates/offcut-plan/src/`: "new file under the server or the Director"; a line above `offcut-api-types`' test module: refused; a line inside that test module: allowed (exit 0); an `.onnx` under `web/public/`: refused by 5e; an `.onnx` inside `web/public/models/face-v1/`: passed by 5e (the file tree check then asks for its TS §5 row, P275's); a line in `catalog_complete.rs`: refused by 5c. The clean tree afterwards: `gate: ok`.
+- **The kit:** `C:/Users/Mayan/v6.5-review/kit/` (`handoff.md`, `session-answers.md`, `logs/`), outside the repository. **The runner:** `sh2clips/CLAUDE.md` is the V6.5 session runner (it names `v6.5-build`, `v65-gate.sh`, S1 and S2, `$KIT`); V6.4's is at `sh2clips/archive/CLAUDE-v6.4-batch-runner.md`; `git status` shows neither.
+
+**The floor (F-22):** Vitest run once locally: **1,164 passed (78 files)**, equal to the last stated count. `cargo test --workspace` and `pnpm e2e` were not run here: their floor is Entry 180's counts (the last entry that states them; Entries 181 to 189 changed no code under test: Rust 1,471/0/5, e2e 59, media 32, media-flags 8) and the CI run of this push, read at P280.
+
+**`cargo deny check`:** cargo-deny 0.20.2 (= `ci.yml`'s pin, already installed): "advisories ok, bans ok, licenses ok, sources ok".
+
+**Pre-answers used (S1's pre-flight, `session-answers.md`):** S1-A1 "From today": V6.5's $2 is counted from the ledger's reading of 1,021,791 micro-USD (month 2026-12), so real DeepSeek calls end at 3,021,791. S1-A2 "Both, as written": this push and P280's. S1-A3 all five real Groq transcriptions. S1-A4 P277's mechanical edits approved in advance where P272 lists them. S1-A5 to S1-A8: the prompts' defaults (the pill hidden below 375 px if it cannot fit at 360; the calmer tracking setting; a patch-level bump for an advisory; small window faces fall to Fit). **Decided unattended:** nothing.
+
+**Real calls:** none. **Counts:** Vitest 1,164 (78 files); nothing else run (above). Gate ok.
+
+**Found, not fixed:** V6.4's gate lists `fixtures/cloud`, a folder the base does not have; V6.5's gate keeps the name (so no file can appear there) and skips it in its "exists at the base" check. `cargo deny` prints a warning for an unmatched `getrandom` wrapper (`offcut-render`) in `deny.toml`; it is not an error.
+
+**Open:** the draft PR's CI run (the floor's; read at P280). **Next:** P272, the feasibility gate.
+
+---
