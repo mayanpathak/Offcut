@@ -8,7 +8,8 @@
 // at once only when the clip is on screen, is not being exported and the
 // person has changed nothing; otherwise it is the clip's at its next open. A
 // short the queue prepares in the background is never touched again by a late
-// path: its file says `late`, and its row that its poster was drawn before it.
+// path: its pass finishes inside its budget, also after its job, its file
+// says `late`, and its row that its poster was drawn before it.
 //
 // Nothing here is a failure of the clip. A model that cannot be loaded, a
 // worker that fails, a cancel, a device that refuses the file: the clip is
@@ -35,6 +36,16 @@ import type { FrameRead, ShortMedia } from "../workers/protocol";
  * measured (P272)"). What the budget does not reach is not refined.
  */
 export const VISION_BUDGET_MS = 3000;
+
+/**
+ * The budget of the finishing pass (P279; assumption, TE-39). A source with a
+ * keyframe only every few seconds has one stretch refined inside
+ * `VISION_BUDGET_MS`; the clip on screen is then read again, unhurried, once
+ * it is ready, and the fuller path is a late path under D-641's rule (plan
+ * §8, "As measured (P272)": the choice the plan names for a speaker who
+ * moves). About 1.5 s of work a stretch of 5 s on D1.
+ */
+export const VISION_FINISH_MS = 20_000;
 
 /** The development hook `visionOff` writes it in the tab's session, so it survives a reload. */
 export const VISION_OFF_KEY = "offcut.dev.visionOff";
@@ -70,7 +81,7 @@ export type Framing = {
   whenDone: Promise<FrameKey[] | undefined>;
   /** The clip's scene has been set, with `ready()` as it was then: a path that comes after this is late. */
   sceneSet(): void;
-  /** The job that started the pass has ended. A failed job's pass is stopped, and a background short's ends with its job (§11). */
+  /** The job that started the pass has ended. A failed job's pass is stopped; any other finishes inside its budget, and its path is then a late one. */
   jobEnded(ok: boolean): void;
 };
 
@@ -127,10 +138,28 @@ export function readsOf(clipId: ClipId, media: FramedMedia): { files: FrameRead[
 /** One pass at a time: the worker takes one job, and a clip's pass waits for the one before it. */
 let line: Promise<unknown> = Promise.resolve();
 
+/** Stops the finishing pass in flight, if there is one: it has the lowest priority there is. */
+let haltFinishing: (() => void) | undefined;
+/** How many passes have been asked for: a finishing pass that waited in line does not start once another was. */
+let asked = 0;
+
+const exportingNow = (): boolean => !["idle", "done", "failed"].includes(useExportStore.getState().status);
+
+const onScreen = (clipId: ClipId): boolean => {
+  const clip = useClipStore.getState();
+  return clip.clipId === clipId && clip.status === "ready";
+};
+
 type Pass = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; found: number[] };
 
 /** The pass itself: `undefined` when it did not run to its end (no model, a cancel, a failure). */
-async function pass(clipId: ClipId, media: FramedMedia, stopped: () => boolean, running: (on: boolean) => void): Promise<Pass | undefined> {
+async function pass(
+  clipId: ClipId,
+  media: FramedMedia,
+  budgetMs: number,
+  stopped: () => boolean,
+  running: (on: boolean) => void,
+): Promise<Pass | undefined> {
   const { files, joins } = readsOf(clipId, media);
   if (files.length === 0 || stopped()) {
     return undefined;
@@ -141,7 +170,7 @@ async function pass(clipId: ClipId, media: FramedMedia, stopped: () => boolean, 
     if ("cancelled" in warm || !warm.ready || stopped()) {
       return undefined;
     }
-    const framed = await pool.vision.frameClip({ files, clipInfo: media.clipInfo, joins, budgetMs: VISION_BUDGET_MS });
+    const framed = await pool.vision.frameClip({ files, clipInfo: media.clipInfo, joins, budgetMs });
     if ("cancelled" in framed || stopped()) {
       return undefined;
     }
@@ -184,15 +213,16 @@ function settled(clipId: ClipId): Promise<void> {
 /**
  * D-641: a late path of the clip on screen is applied at once only when the
  * clip is still that clip and ready, no export runs, and the person has
- * changed nothing since its scene was set. `false` when it was left for the
- * next open; a scene that cannot be set leaves the clip as it is.
+ * changed nothing since its scene was set. `inScene` is the path this pass
+ * knows the scene to have (none, or its own earlier keys): a scene framed by
+ * anything else is left alone. `false` when the path was left for the next
+ * open; a scene that cannot be set leaves the clip as it is.
  */
-async function applyLate(clipId: ClipId, keys: FrameKey[], before: Snapshot): Promise<boolean> {
+async function applyLate(clipId: ClipId, keys: FrameKey[], before: Snapshot, inScene: readonly FrameKey[] | undefined): Promise<boolean> {
   await settled(clipId);
   const clip = useClipStore.getState();
-  const exporting = !["idle", "done", "failed"].includes(useExportStore.getState().status);
   const { transcript, plan, timeMap, edit } = clip;
-  if (clip.clipId !== clipId || clip.status !== "ready" || exporting || clip.frame !== undefined) {
+  if (!onScreen(clipId) || exportingNow() || clip.frame !== inScene) {
     return false;
   }
   if (transcript === undefined || plan === undefined || timeMap === undefined || plan !== before.plan || JSON.stringify(edit) !== before.edit) {
@@ -227,11 +257,18 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
   if (!visionOn()) {
     return OFF;
   }
+  // A pass that is asked for comes before one that only makes a path finer.
+  asked += 1;
+  haltFinishing?.();
   const mode = media.mode ?? "clip";
   let keys: FrameKey[] | undefined;
   let stopped = signal.aborted;
   let running = false;
+  /** The clip's edit when its scene was set, and whether the pass had given nothing by then. */
   let before: Snapshot | undefined;
+  let late = false;
+  /** The keys this pass knows the scene to be built with. */
+  let inScene: FrameKey[] | undefined;
   const stop = (): void => {
     if (stopped) {
       return;
@@ -253,6 +290,7 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
     const done = await pass(
       clipId,
       media,
+      VISION_BUDGET_MS,
       () => stopped,
       (on) => {
         running = on;
@@ -261,13 +299,17 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
     if (done === undefined || stopped) {
       return undefined;
     }
-    const late = before !== undefined;
     if (!late && done.keys.length > 0) {
       // In time: the scene that is set from now on takes it, also while its file is written.
       keys = done.keys;
     }
     // A path with no key is kept too: the pass ran, and found nothing to follow.
     const kept = await frameStore.write(clipId, { keys: done.keys, outcome: done.outcome, found: done.found, ...(late && { late: true }) });
+    if (done.outcome === "partial" && mode === "clip" && !stopped) {
+      // The budget ended before the path was whole: the clip on screen is read again, after everything else.
+      const since = asked;
+      line = line.then(() => finish(since)).catch(() => undefined);
+    }
     if (done.keys.length === 0 || stopped) {
       return keys;
     }
@@ -275,11 +317,73 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
     if (late && kept) {
       if (mode === "background") {
         await markPosterStale(clipId);
-      } else if (before !== undefined) {
-        await applyLate(clipId, done.keys, before);
+      } else if (before !== undefined && (await applyLate(clipId, done.keys, before, undefined))) {
+        inScene = done.keys;
       }
     }
     return keys;
+  };
+
+  /**
+   * The finishing pass (`VISION_FINISH_MS`): only for the clip on screen, once
+   * it is ready, and only while nothing else wants the worker or the
+   * processor: a new pass, an export, a change by the person (a finer path
+   * would not be applied any more), the clip leaving the screen or its job's
+   * signal stops it, and then the path stays the one of the first pass.
+   */
+  const finish = async (since: number): Promise<void> => {
+    await settled(clipId);
+    if (stopped || asked !== since || !onScreen(clipId) || exportingNow()) {
+      return;
+    }
+    let halted = false;
+    let reading = false;
+    const halt = (): void => {
+      if (halted) {
+        return;
+      }
+      halted = true;
+      if (reading) {
+        void pool.cancel("vision");
+      }
+    };
+    haltFinishing = halt;
+    const offExport = useExportStore.subscribe(() => {
+      if (exportingNow()) {
+        halt();
+      }
+    });
+    const offClip = useClipStore.subscribe(() => {
+      if (!onScreen(clipId)) {
+        halt();
+      }
+    });
+    signal.addEventListener("abort", halt, { once: true });
+    try {
+      const more = await pass(
+        clipId,
+        media,
+        VISION_FINISH_MS,
+        () => halted,
+        (on) => {
+          reading = on;
+        },
+      );
+      if (more === undefined || halted || more.keys.length === 0) {
+        return;
+      }
+      const kept = await frameStore.write(clipId, { keys: more.keys, outcome: more.outcome, found: more.found, late: true });
+      if (kept && before !== undefined && (await applyLate(clipId, more.keys, before, inScene))) {
+        inScene = more.keys;
+      }
+    } finally {
+      offExport();
+      offClip();
+      signal.removeEventListener("abort", halt);
+      if (haltFinishing === halt) {
+        haltFinishing = undefined;
+      }
+    }
   };
 
   // The line never breaks: a pass that throws is a pass with nothing.
@@ -297,13 +401,14 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
     ready: () => keys,
     whenDone,
     sceneSet: () => {
-      // Only a pass that has given nothing yet and still runs can be late.
-      if (keys === undefined && !over) {
-        before = snapshot();
-      }
+      before = snapshot();
+      // What `ready()` gave is in the scene; a pass that has given nothing yet and still runs is late.
+      inScene = keys;
+      late = keys === undefined && !over;
     },
     jobEnded: (ok) => {
-      if (!over && (!ok || mode === "background")) {
+      // A job that ended well leaves its pass to finish inside its budget: what it gives is a late path.
+      if (!over && !ok) {
         stop();
       }
     },

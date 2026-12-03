@@ -5722,3 +5722,44 @@ Language: English in every window.
 **Pre-answers used:** none. **Real calls:** none. **Next:** P279.
 
 ---
+
+## Entry 198 - 2026-12-03 - P279: `vision-framing.spec.ts`
+
+**Session:** S1. The framing is proven in the browser the product runs in, on the derived fixtures, against their recipes; and vision off is proven to be the flags build. Three faults of the product were found by measuring and are fixed here; one reading of P278 is corrected.
+
+**What the measurements found, and what changed.**
+- **A source with few keyframes had one stretch followed (P276's known risk).** `face_moving.mp4` (a keyframe every 5 s) came back `partial` with 11 keys: the walk was followed for 5 s of its 16. **The finishing pass** (`frame-clip.ts`, `VISION_FINISH_MS` = 20,000; plan §8 "As measured (P272)" names it as the choice inside the plan): a clip **on screen** whose pass ended `partial` is read again once it is ready, and the fuller path replaces the first in the file and, under D-641's rule, in the scene. It has the lowest priority there is: a new pass, an export, a change by the person, the clip leaving the screen or the job's signal stops it in its worker, and the first path then stays. A short the queue prepares is not read again (P286's quiet upgrade is the place for those: their file says `partial`).
+- **The seconds after a clip's last keyframe had no sample at all** (and those of a short's part before its first keyframe). `sample-frames.ts`: the group of pictures of a region's last keyframe sample, up to the region's end, and the frames from the region's start to its first keyframe (decoded from the keyframe before the region), are stretches too when they last longer than `LONG_GOP_MS` (D-630's "a group of pictures longer than 4 s").
+- **`DEAD_ZONE` 30% → 20% (tuning round 1 of 3; TS §46.4 gave 30% as an assumption for TE-39).** With 30% a move begins only once the face is 15% of the crop's width off the centre, which is TE-39's line itself. New `offcut-vision/tests/follow_line.rs` (the recipe of `face_moving.mp4`, sampled five times a second): **30%: 90.3% of frames inside the line, the worst 16.7% of the crop's width; 24%: 100%, 13.6%; 20%: 100%, 12.2%; 16%: 100%, 10.5%.** 20% is taken: the reference speaker's own sway is about 10% of the crop's width, and at 16% the still fixture would no longer be a still crop. `tracking.rs`' twelve cases pass unedited (they name the constant). TS §46.4 says so.
+- **Correction to Entry 197.** A background short's pass still running when its job ends is **not** stopped: it finishes inside its budget and its path is stored as late, with the row's poster marked (P278's own words: "afterwards `whenDone` stores a late path"). Only a failed or cancelled job stops its pass. `frame-clip.test.ts`' case for it now says so.
+
+**The spec: 18 cases on `dist-vision` (D1), each on a clip the product itself prepared.** P275's three and P276's two (the two `frameClip` cases now wait for the product's own pass to end before they use the worker); P278's three, run here for the first time (a dropped clip's `frame.json`, its scene built with the path, the strip on the face in both shots and still there after a style change; a reload keeps the file; Start over removes it); and P279's ten (item 8 is two cases):
+1. **The still face:** one key; the same strip at five times across the clip (under half a pixel); within 10% of the crop's width of where the detector, alone, finds the face.
+2. **The walking face:** every half second of the clip against the recipe, with the speaker's own place inside the reference picture read time by time from the still fixture by the detector alone (a person sways: 0.496 to 0.564 of the picture's width). **38 of 38 reads inside 15% of the crop's width; the worst 14.2%.** Each of the eight named times inside; never against the face's direction; about 512 px travelled.
+3. **The cut:** the nine frames before the cut hold the left shot's crop, the nine after it the right shot's, each read at its start and half way through; no middle value.
+4. **Two faces, a screen, footage:** every key at the middle, the strip at 0.5 at three times each.
+5. **The export against the preview:** three frames of the walking face, the speaker's band of the picture, SSIM **0.979, 0.970, 0.990** (another place of the walk: under 0.8).
+6. **Identity:** `speech_60s_landscape.mp4` through `dist-flags` and through `dist-vision` with `visionOff()`: **the same stored clip record, transcript, edit state and export cache key; the same audio packets, frame count and size; the least frame PSNR at least 40 dB** (`flags-identity.spec.ts`' measure); no `frame.json` on either.
+7. **The drag:** a small drag shifts both shots by the stored offset; dragged as far as it goes, the shot on that side is held at the frame's edge and the other is shifted by half the free width; the scene keeps the path.
+8. **A cancel during the pass:** the clip is kept without `frame.json` or its temporary name, and the worker takes the next pass at once. **A model that fails its check:** a ready clip, nothing stored, the centre crop at both shots.
+9. **The long path:** `long_12min.mp4` with the fake API on `dist-flags` and on `dist-vision`: the same six rows, titles and order of readiness; on the vision build **every short has its path** (six of six `ok`, two keys each, all late: with the fake Director's instant answers a short is ready before its pass ends).
+
+**Faults of the spec's first run, not of the product (each read before it was changed).** Six of the eighteen failed first: a missing `trackSaves` before a style change and a drag (two cases); a picture asked of a sought video before its frame was there (P275's case, a race under load); the cut read without regard to the program's frames (the crop jumps on a frame boundary, 1/30 s apart: the product was right); the export compared with the frame after the one the preview shows; a drag expected to reach the edge from a centred face (a full offset is half the free width: the product was right); a cancel set up with a hung render worker, which on the cuts path stops the run before its last stage is shown.
+
+**Found, not fixed (not vision's).** The paused preview's picture at a time is the export's frame **one before** that time, at all three times read (the preview shows the last frame its decoder gave). It is V6.4's behaviour; the crop is the same in both. For the session report.
+
+**Proofs.**
+- `pnpm e2e:media:vision` on D1: **18 of 18 (20 with the two set-up checks), 11.0 min**, after the first full run (12 of 18) and the re-runs of the six. `pnpm e2e:media:flags` for `flags-identity.spec.ts`, the spec unchanged: **3 of 3**.
+- `cargo test -p offcut-vision`: `follow_line` 2 new, `tracking` 12 and `shots` 8 unedited; clippy `-D warnings`, fmt. Vitest of `usecases/` and `workers/`: **1,049 passed (69 files, with `persistence/` and `state/`): 1,042 before, and the 7 new cases**. `sample-frames.test.ts` 22 (1 new: the tail, a tail of four seconds or less, a part that starts between two keyframes). `frame-clip.test.ts` 29 (6 new for the finishing pass; 1 rewritten for the correction above).
+- **Two expectations of P276's own `sample-frames.test.ts` changed with the sampler's new stretch, quoted:** `["decode 1", "decode 1", "decode 1", "decode 150", "decode 150"]` → `[…, "decode 150", "decode 150", "decode 150"]` and `w.frames.made` `3 + 300` → `3 + 450`; `samples: 3 + 24 + 24` → `3 + 24 + 24 + 24` (a 15 s file with keyframes at 0, 5 and 10 s now has its last five seconds read). No test that existed at the base was touched.
+- eslint, `tsc` (both projects), `check-file-tree`: clean. Gate ok. The three keyed builds were rebuilt with this commit's code.
+
+**Tooscut (TS §53.4):** `render-engine/tests/transition-videos.test.ts` read: its clips are recipes made by the suite, so the expected picture at a frame is known. Adopted as an idea: the vision fixtures are recipes and the spec computes the face's place from them (`docs/v6.5/tooscut-study.md`, "P279").
+
+**Decided unattended (reversible):** the finishing pass, for the clip on screen only, at 20 s; the tail and head stretches; `DEAD_ZONE` 20% (round 1; cases 2 and 3 pass, so no second round); the export's comparison at 45 x 40 on the speaker's band, against the frame the preview shows.
+
+**For P280 (TE-39).** `REFINE_MOVE` = 0.10 of the frame's width is 32% of the crop's width: a face that moves less than that between two keyframes a second apart is not refined, and is then followed from one sample a second. The fixtures do not show whether that holds the line; the founder's walking-speaker video will.
+
+**Pre-answers used:** none. **Real calls:** none. **Next:** P280.
+
+---

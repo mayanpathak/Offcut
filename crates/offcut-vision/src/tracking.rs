@@ -16,9 +16,13 @@ use offcut_types::{
 
 use crate::shots::{Shot, shots_of};
 
-/// The crop holds still while the face is in the middle 30% of the crop
-/// (TS §46.4; an assumption, TE-39).
-pub const DEAD_ZONE: f32 = 0.30;
+/// The crop holds still while the face is in the middle 20% of the crop
+/// (TS §46.4 gave 30% as an assumption for TE-39 to settle). P279, round 1:
+/// with 30% a move begins only once the face is 15% of the crop's width off
+/// the centre, which is TE-39's line itself: a face walking 16% of the crop a
+/// second was inside the line in 90.3% of frames (the worst 16.7%). With 20%
+/// it is inside in every frame of `tests/follow_line.rs` (the worst 12.2%).
+pub const DEAD_ZONE: f32 = 0.20;
 /// A move takes at least this long (TS §46.4).
 pub const MIN_PAN_MS: u32 = 400;
 /// A lost face is held this long before the crop eases to its last place.

@@ -46,3 +46,13 @@ Plan D-614 and TS §53.4: Tooscut (`../old_project_study_editor/`) is read for i
 **Adopted (the idea).** The crop is a value of the frame, not of the clip: Offcut's `Video` command already carries its `src` rectangle per frame (V6.2's drift and punch-in move it), so a path only has to give `src_at(t)` another rectangle. Nothing the renderer holds is made again when the path moves the crop, and the frame decoded is the same frame. The path is read per frame at the recording's time, never baked into a list of rectangles.
 
 **Not adopted.** Insets as shares on four sides: Offcut's crop is one rectangle in source display pixels, worked out in one place (`framing.rs`), and a 9:16 strip has one free number (its centre), so the path stores that number alone. A crop applied in the shader after the layer's transform: Offcut's `src` is resolved before the draw, on the processor, so the same list drives the preview, the export and the tests' snapshots.
+
+## P279: fixtures a test can be measured against
+
+**Read again:** `render-engine/tests/transition-videos.test.ts`.
+
+**What it does.** Every clip the suite needs is made by the suite: two flat scenes (a colour and a line of text baked into one picture), a fixed size, rate and length, and the transition between named frames. Because the recipe is in the test, the expected picture at any frame is known without looking at one: the midpoint frame is the one that is pinned.
+
+**Adopted (the idea).** The vision fixtures are recipes, not recordings: the reference picture scaled and placed at a position that is a function of time (`fixtures/manifest-v65.json`: 64 px a second to the right for 8 s, back for 8 s; left third then right third with a cut at 10 s). `vision-framing.spec.ts` computes where the face is at a time from that recipe and compares the crop with it, so "within 15% of the crop's width" is arithmetic. **Where Offcut had to add to it:** the picture inside the recipe is a real person, who sways (the face's centre moves between 0.496 and 0.564 of the reference's width over 20 s). The recipe gives the picture's place; the face's place inside the picture is read, time by time, from the still fixture by the detector alone, before any path exists.
+
+**Not adopted.** A pinned picture of one frame as the proof: a path is a function of time, and the spec reads it at many times instead (every half second of the walk; every sixtieth of a second around the cut). Rendering the fixtures inside the test run: Offcut's are made once by `gen_fixtures.sh` and probe-checked, as every fixture since V3.

@@ -243,15 +243,16 @@ describe("frameClip: the refinement", () => {
     const a = fileOf(15, 5);
     const w = world({ a: a.source }, { faceAt: moving });
     const framed = await frameClip({ files: [whole("a", 15)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
-    // Three keyframes, then all three stretches: the one that moved first, then the two long groups.
-    expect(w.log.filter((line) => line.startsWith("decode "))).toEqual(["decode 1", "decode 1", "decode 1", "decode 150", "decode 150"]);
+    // Three keyframes, then all three stretches: the one that moved first, then the two long groups
+    // (P279: the last keyframe's own group, from 10 s to the clip's end, is one of them).
+    expect(w.log.filter((line) => line.startsWith("decode "))).toEqual(["decode 1", "decode 1", "decode 1", "decode 150", "decode 150", "decode 150"]);
     expect(framed).toMatchObject({ outcome: "ok" });
     // Between 5 s and 10 s: a sample every 200 ms, strictly between the two keyframes.
     const between = times(w).filter((t) => t > 5000 && t < 10_000);
     expect(between).toHaveLength(5 * FACE_FPS - 1);
     expect(between[0]).toBe(5200);
     expect(times(w)).toEqual([...times(w)].sort((x, y) => x - y));
-    expect(w.frames.made).toBe(3 + 300);
+    expect(w.frames.made).toBe(3 + 450);
     expect(w.frames.closed).toBe(w.frames.made);
   });
 
@@ -285,7 +286,40 @@ describe("frameClip: the refinement", () => {
 
     // Room for everything.
     const w3 = world({ a: fileOf(15, 5).source }, { faceAt: moving, detectMs: 50 });
-    expect(await frameClip({ files: [whole("a", 15)], clipInfo: CLIP, joins: [], budgetMs: 60_000 }, w3.deps)).toMatchObject({ outcome: "ok", samples: 3 + 24 + 24 });
+    expect(await frameClip({ files: [whole("a", 15)], clipInfo: CLIP, joins: [], budgetMs: 60_000 }, w3.deps)).toMatchObject({ outcome: "ok", samples: 3 + 24 + 24 + 24 });
+  });
+
+  it("P279: the seconds after a region's last keyframe, and before its first, are sampled when they last longer than a long group", async () => {
+    // 15 s with keyframes at 0 and 9: the six seconds after the last keyframe had no sample at all.
+    const tail = fileOf(15, 9);
+    const w = world({ a: tail.source }, { faceAt: () => 0.5 });
+    const framed = await frameClip({ files: [whole("a", 15)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
+    expect(framed).toMatchObject({ outcome: "ok" });
+    const after = times(w).filter((t) => t > 9_000);
+    expect(after[0]).toBe(9_200);
+    expect(Math.max(...after)).toBe(14_800);
+    expect(after).toHaveLength(29);
+
+    // A tail of four seconds or less is left to its keyframe sample.
+    const short = world({ a: fileOf(15, 9).source }, { faceAt: () => 0.5 });
+    await frameClip({ files: [whole("a", 13)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, short.deps);
+    expect(times(short).filter((t) => t > 9_000)).toEqual([]);
+
+    // A short's part that starts between two keyframes: read from the keyframe before it, sampled from its start.
+    const part = fileOf(30, 10);
+    const w2 = world({ a: part.source }, { faceAt: () => 0.5 });
+    const read: FrameRead = { path: "a", startsAt: 100_000, fromMs: 104_000, toMs: 112_000, at: 3_000 };
+    const head = await frameClip({ files: [read], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w2.deps);
+    expect(head).toMatchObject({ outcome: "ok" });
+    // The part plays the file's 4 s to 12 s as the clip's 3 s to 11 s: its one keyframe (the file's 10 s) is the clip's 9 s.
+    const taken = times(w2);
+    expect(taken).toContain(9_000);
+    expect(taken[0]).toBe(3_000);
+    expect(taken.filter((t) => t < 9_000)).toHaveLength(30);
+    expect(taken.every((t) => t >= 3_000 && t < 11_000)).toBe(true);
+    // Decoded from the file's first keyframe: nothing can be shown from the middle of a group.
+    expect(part.reads).toContain(0);
+    expect(w2.frames.closed).toBe(w2.frames.made);
   });
 
   it("a jump across a cut is not a move: it is not refined, and the answer is ok", async () => {

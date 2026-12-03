@@ -441,6 +441,7 @@ offcut/
 │   │   │   └── summary.rs             ShotSummary → ShotLine, within the request's budget
 │   │   └── tests/
 │   │       ├── shots.rs
+│   │       ├── follow_line.rs         (V6.5) TE-39's line as a table: a face walking 16% of the crop's width a second, sampled five times a second, stays within 15% of the crop's width in at least 95% of frames; a standing face is a standing crop (P279)
 │   │       └── tracking.rs
 │   ├── offcut-plan/                   (V4) the edit plan: catalog, prompt, validation, rules producer (v4implementation D-122)
 │   │   ├── Cargo.toml                 default feature "prompt" (serde_json, the schema generator); the binding turns it off
@@ -1162,10 +1163,11 @@ offcut/
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
+│       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build
 │       ├── media.setup.ts             fills fixtures/.cache/ for the media suites and the bench (v2buildguide item 6b)
 │       ├── landing.spec.ts
 │       ├── landing-long.spec.ts       (V6.5) the top bar's "Long → Shorts" on the flags build: name, sizes, motion, no pill with the flag off (v6.5implementation D-645)
-│       ├── vision-framing.spec.ts     (V6.5) the vision pass on the vision build (media-vision): the worker warms and finds a face; a changed model is refused (P275); the sampler, the framed scene and the pipelines join in P276 to P279
+│       ├── vision-framing.spec.ts     (V6.5) the vision pass on the vision build (media-vision): the worker warms and finds a face, a changed model is refused (P275); the sampler (P276); the pass in the product, frame.json, a reload, Start over (P278); the framing against the recipes: a still face, a walking one inside TE-39's line, a cut, the centre crop for the other kinds, the export against the preview, vision off against the flags build, the person's drag, a cancel and a refused model, the long path (P279)
 │       ├── capability.spec.ts
 │       ├── unsupported.spec.ts
 │       ├── model-download.spec.ts
@@ -5517,7 +5519,7 @@ impl FramePath { pub fn none() -> FramePath; pub fn is_none(&self) -> bool; pub 
 
 `offcut-vision::tracking::build_path(faces: &[FaceSample], shots: &[Shot], joins: &[TimeMs]) -> FramePath`, pure, deterministic and native-tested:
 
-- **Dead zone:** the crop holds still until the face leaves the middle `DEAD_ZONE = 30%` of the crop (assumption, E-2). A locked shot looks shot; a jittery one does not.
+- **Dead zone:** the crop holds still until the face leaves the middle `DEAD_ZONE = 30%` of the crop (assumption, E-2). A locked shot looks shot; a jittery one does not. **(V6.5, as built, P279: `DEAD_ZONE` = 20%. With 30% a move begins at TE-39's own line, 15% of the crop's width off the centre; 20% holds the line on a walking face: `offcut-vision/tests/follow_line.rs`.)**
 - **Smooth, then ease:** one-euro filter on the face centre; moves use `ease_in_out` over at least `MIN_PAN = 400 ms`.
 - **Hard reset at a shot change or a join:** the crop jumps with the cut and does not pan across it.
 - **Lost face:** hold for 2 s, then ease to the last confident position; a shot with no face holds the shot's centre.

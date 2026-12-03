@@ -144,7 +144,7 @@ vi.mock("../workers/pool", async () => {
 });
 
 const { processPrepared, RunCancelled } = await import("./pipeline-steps");
-const { readsOf, startFraming, VISION_BUDGET_MS, VISION_OFF_KEY, visionOn, warmVision } = await import("./frame-clip");
+const { readsOf, startFraming, VISION_BUDGET_MS, VISION_FINISH_MS, VISION_OFF_KEY, visionOn, warmVision } = await import("./frame-clip");
 const { WorkerCallError } = await vi.importActual<typeof import("../workers/rpc")>("../workers/rpc");
 
 /** A clip id, as the store hands one out. */
@@ -513,14 +513,25 @@ describe("a short", () => {
     expect(m.stale).toEqual([]);
   });
 
-  it("prepared in the background, the pass still running when its job ends: the pass ends with the job and nothing is stored", async () => {
+  it("prepared in the background, the pass still running when its job ends: it finishes inside its budget, and its path is stored as late with the row's poster marked", async () => {
+    useShortsStore.getState().setRows("source-1" as never, [
+      { sourceId: "source-1", shortId: 2, spec: {}, clipId: CLIP, state: "preparing", kept: false, deleted: false },
+    ] as never);
     const base = await withoutVision({ background: true, short: SHORT });
-    heldPass();
+    const held = heldPass();
     await runSteps({ background: true, short: SHORT });
     await flush();
-    expect(left()).toEqual({ ...base, calls: [...base.calls, "cancel.vision"] });
+    // The job is over, as without vision; its pass was not stopped.
+    expect(left()).toEqual(base);
+    expect(m.calls).not.toContain("cancel.vision");
     expect(m.writes).toEqual([]);
-    expect(m.stale).toEqual([]);
+    held.resolve(FRAMED);
+    await vi.waitFor(() => {
+      expect(m.stale).toEqual([["source-1", 2]]);
+    });
+    expect(m.writes).toEqual([{ clipId: CLIP, frame: { keys: KEYS, outcome: "ok", found: [0, 1_000, 2_000], late: true } }]);
+    // The short's scene is never set again: the path is its at its next open.
+    expect(m.scenes).toHaveLength(1);
   });
 
   it("prepared in the background, the path after its scene: stored as late, its row's poster marked, and the scene never set again", async () => {
@@ -565,6 +576,117 @@ describe("a short", () => {
       await runSteps({ opened: true, short: SHORT });
       expect(left()).toEqual(base);
     }
+  });
+});
+
+describe("the finishing pass (a source with few keyframes)", () => {
+  const PARTIAL: FramedClip = { keys: KEYS.slice(0, 1), outcome: "partial", ms: 2_990, samples: 28, found: [0, 5_000] };
+  const budgets = (): unknown[] => m.framed.map((p) => (p as { budgetMs: number }).budgetMs);
+
+  it("a clip whose budget ended early is read again once it is ready, and the fuller path replaces the first in the file and the scene", async () => {
+    m.passes.push(() => Promise.resolve(PARTIAL));
+    const whole = heldPass();
+    await runSteps();
+    // In time: the first pass's path is the scene's.
+    expect(m.scenes).toHaveLength(1);
+    expect(m.scenes[0]?.frame).toEqual(PARTIAL.keys);
+    await vi.waitFor(() => {
+      expect(m.framed).toHaveLength(2);
+    });
+    expect(budgets()).toEqual([VISION_BUDGET_MS, VISION_FINISH_MS]);
+    expect(VISION_FINISH_MS).toBeGreaterThan(VISION_BUDGET_MS);
+    whole.resolve(FRAMED);
+    await vi.waitFor(() => {
+      expect(m.scenes).toHaveLength(2);
+    });
+    expect(m.scenes[1]?.frame).toEqual(KEYS);
+    expect(m.writes.map((w) => w.frame)).toEqual([
+      { keys: PARTIAL.keys, outcome: "partial", found: [0, 5_000] },
+      { keys: KEYS, outcome: "ok", found: [0, 1_000, 2_000], late: true },
+    ]);
+    await vi.waitFor(() => {
+      expect(clipStore.useClipStore.getState().frame).toEqual(KEYS);
+    });
+    // One finishing pass, never a third.
+    await flush();
+    expect(m.framed).toHaveLength(2);
+  });
+
+  it.each<[string, () => void]>([
+    [
+      "an export starts",
+      () => {
+        useExportStore.setState({ status: "gating" });
+      },
+    ],
+    [
+      "the clip leaves the screen",
+      () => {
+        clipStore.reset();
+      },
+    ],
+    [
+      "another pass is asked for",
+      () => {
+        m.passes.push(() => Promise.resolve(FRAMED));
+        void startFraming(clipOf("clip-2"), { clipInfo: INFO }, new AbortController().signal);
+      },
+    ],
+  ])("it is stopped in its worker when %s, and the first pass's path stays", async (_why, interrupt) => {
+    m.passes.push(() => Promise.resolve(PARTIAL));
+    heldPass();
+    await runSteps();
+    await vi.waitFor(() => {
+      expect(m.framed).toHaveLength(2);
+    });
+    interrupt();
+    await vi.waitFor(() => {
+      expect(m.calls).toContain("cancel.vision");
+    });
+    await flush();
+    await flush();
+    expect(m.scenes).toHaveLength(1);
+    expect(m.writes.filter((w) => w.clipId === CLIP).map((w) => w.frame)).toEqual([{ keys: PARTIAL.keys, outcome: "partial", found: [0, 5_000] }]);
+  });
+
+  it("it does not start during an export, and a change by the person stops it: the scene keeps the path it had", async () => {
+    m.passes.push(() => Promise.resolve(PARTIAL));
+    useExportStore.setState({ status: "rendering" });
+    await runSteps();
+    await flush();
+    await flush();
+    expect(m.framed).toHaveLength(1);
+
+    clear();
+    useExportStore.setState({ status: "idle" });
+    processingClip();
+    m.passes.push(() => Promise.resolve(PARTIAL));
+    const whole = heldPass();
+    await runSteps();
+    await vi.waitFor(() => {
+      expect(m.framed).toHaveLength(2);
+    });
+    // The person changes something: a finer path would not be applied any more (D-641), so the pass ends.
+    clipStore.editStarted({ ...EDIT, crop_offset: -0.3 });
+    clipStore.editDone();
+    await vi.waitFor(() => {
+      expect(m.calls).toContain("cancel.vision");
+    });
+    void whole;
+    await flush();
+    await flush();
+    expect(m.writes).toHaveLength(1);
+    expect(m.scenes).toHaveLength(1);
+    expect(clipStore.useClipStore.getState().frame).toEqual(PARTIAL.keys);
+  });
+
+  it("a short prepared in the background, or opened, is not read again", async () => {
+    m.passes.push(() => Promise.resolve(PARTIAL));
+    await runSteps({ background: true });
+    await flush();
+    await flush();
+    expect(m.framed).toHaveLength(1);
+    expect(m.writes).toHaveLength(1);
   });
 });
 

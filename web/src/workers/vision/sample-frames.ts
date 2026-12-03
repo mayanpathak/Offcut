@@ -166,14 +166,49 @@ function sureCentre(faces: readonly FaceBox[]): number | undefined {
 }
 
 type Keyed = { read: FrameRead; source: FrameSource; key: VideoSample; data: Uint8Array; centre?: number | undefined; luma?: FaceSample["luma"] };
-type Stretch = { from: Keyed; to: Keyed; rank: number; moved: number };
+/**
+ * A stretch of one read to decode forward and sample: the file's samples `[startIndex, untilIndex)` in
+ * decode order (from a keyframe), of which the frames shown in `[firstUs, untilUs)` are taken, one per step.
+ */
+type Stretch = { read: FrameRead; source: FrameSource; startIndex: number; untilIndex: number; firstUs: number; untilUs: number; rank: number; moved: number };
 
-/** The stretches that ask for refinement: the most movement first, then a face lost or found, then a long group of pictures. */
+/**
+ * The stretches that ask for refinement: the most movement first, then a face lost or found, then a long
+ * group of pictures. A read's region does not end, or begin, at a keyframe: the frames after its last
+ * keyframe sample, and those before its first, are a long group of pictures too when they last longer
+ * than `LONG_GOP_MS` (P279: with a keyframe every 5 s, the last seconds of a clip had no sample at all).
+ */
 function stretchesOf(keyed: readonly Keyed[], sameShot: FrameDeps["sameShot"]): Stretch[] {
   const out: Stretch[] = [];
+  const step = 1_000_000 / FACE_FPS;
   keyed.forEach((from, i) => {
+    const { read, source } = from;
+    const before = keyed[i - 1];
     const to = keyed[i + 1];
-    if (to === undefined || to.source !== from.source || to.read !== from.read) {
+    const regionFrom = (read.fromMs - read.startsAt) * 1000;
+    const regionTo = (read.toMs - read.startsAt) * 1000;
+    if (before?.read !== read && from.key.ptsUs - regionFrom > LONG_GOP_MS * 1000) {
+      // The head: decoded from the keyframe before the region, sampled from the region's start.
+      const start = source.samples.findLast((s) => s.key && s.ptsUs <= regionFrom);
+      if (start !== undefined) {
+        out.push({ read, source, startIndex: start.index, untilIndex: from.key.index, firstUs: regionFrom, untilUs: from.key.ptsUs, rank: 2, moved: 0 });
+      }
+    }
+    if (to?.read !== read) {
+      // The tail: the group of pictures of the last keyframe sample, up to the region's end.
+      if (regionTo - from.key.ptsUs > LONG_GOP_MS * 1000) {
+        const next = source.samples.findIndex((s, at) => at > from.key.index && s.key);
+        out.push({
+          read,
+          source,
+          startIndex: from.key.index,
+          untilIndex: next === -1 ? source.samples.length : next,
+          firstUs: from.key.ptsUs + step,
+          untilUs: regionTo,
+          rank: 2,
+          moved: 0,
+        });
+      }
       return;
     }
     // Across a cut the face does not move and is not lost: the shot changed.
@@ -183,10 +218,10 @@ function stretchesOf(keyed: readonly Keyed[], sameShot: FrameDeps["sameShot"]): 
     const long = to.key.ptsUs - from.key.ptsUs > LONG_GOP_MS * 1000;
     const rank = moved > REFINE_MOVE ? 0 : lost ? 1 : long ? 2 : 3;
     if (rank < 3) {
-      out.push({ from, to, rank, moved });
+      out.push({ read, source, startIndex: from.key.index, untilIndex: to.key.index, firstUs: from.key.ptsUs + step, untilUs: to.key.ptsUs, rank, moved });
     }
   });
-  return out.sort((a, b) => a.rank - b.rank || b.moved - a.moved || a.from.key.ptsUs - b.from.key.ptsUs);
+  return out.sort((a, b) => a.rank - b.rank || b.moved - a.moved || a.read.at - b.read.at || a.firstUs - b.firstUs);
 }
 
 /**
@@ -316,22 +351,21 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
         break;
       }
       const began = deps.now();
-      const { from, to } = stretch;
       const chunks: { type: "key" | "delta"; timestamp: number; data: Uint8Array }[] = [];
       try {
-        for (const s of from.source.samples.slice(from.key.index, to.key.index)) {
-          chunks.push({ type: s.key ? "key" : "delta", timestamp: s.ptsUs, data: from.source.read(s.index) });
+        for (const s of stretch.source.samples.slice(stretch.startIndex, stretch.untilIndex)) {
+          chunks.push({ type: s.key ? "key" : "delta", timestamp: s.ptsUs, data: stretch.source.read(s.index) });
         }
       } catch {
         // A read that fails ends the refinement, never the pass.
         outcome = "partial";
         break;
       }
-      configure(from.source);
+      configure(stretch.source);
       pictures.length = 0;
-      let next = from.key.ptsUs + step;
+      let next = stretch.firstUs;
       want = (ptsUs) => {
-        if (ptsUs >= next && ptsUs < to.key.ptsUs) {
+        if (ptsUs >= next && ptsUs < stretch.untilUs) {
           next = ptsUs + step;
           return true;
         }
@@ -346,7 +380,7 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
         break;
       }
       for (const got of [...pictures]) {
-        await sample(from.read, got.ptsUs, got.picture);
+        await sample(stretch.read, got.ptsUs, got.picture);
       }
       lastStretchMs = deps.now() - began;
     }
