@@ -9,6 +9,7 @@ mod hash_api;
 mod media_api;
 mod source_api;
 mod text_api;
+mod vision_api;
 
 use std::panic::{self, PanicHookInfo};
 use std::sync::Once;

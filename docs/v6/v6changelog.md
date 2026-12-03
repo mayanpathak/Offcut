@@ -5554,3 +5554,36 @@ Language: English in every window.
 **Open:** the founder's answer on the layout shift's 0.0001 and 0.0002. CP 1 shows the pill at 1280, 390 and 360 px. **Next:** P274.
 
 ---
+
+## Entry 193 - 2026-12-03 - P274: `FramePath` and `offcut-vision` (shots, tracking)
+
+**Session:** S1. The path's type, the pure core, the derived fixtures and the WASM entry (plan §6, §9, D-632, D-634, D-635, §16.2). Nothing calls any of it yet: with every flag as it is, the product is unchanged.
+
+**The founder's answer on P273 (S1-A9, asked after Entry 192's commit):** "Accept it (Recommended)": the pill stays as built; the layout shift's 0.0001 and 0.0002 are accepted and go on the CP 1 page.
+
+**What changed.**
+- **`offcut-types/src/vision.rs` (new):** `NormRect`, `FaceBox`, `FaceSample` (a sample is numbers measured from one picture: its faces, a 16-bin luma histogram, the share unchanged, the edge density), `ShotKind`; V6.5's limits `MAX_FRAME_KEYS` 600, `MAX_FACE_SAMPLES` 4,000, `MAX_FACES_PER_SAMPLE` 4, `LUMA_BINS` 16, generated as `VISION_LIMITS` (so `limits.rs` and `limit_names.len() == 24` are untouched).
+- **`offcut-types/src/frame_path.rs` (new, [ONLY]):** `FrameLayout` (`single`, `fit`, `split { top, bottom }`), `FaceZone`, `FrameKey`, `FramePath` with a private field. `from_stored` gives `none()` for keys out of order or two at one time, more than 600, a `cx`, rectangle or zone value that is not a finite share, or a Split rectangle that is empty or leaves the frame. `cx_at` moves between two keys of one shot and holds up to a key whose `cut` is set; `layout_at` and `zone_at` are the last key's.
+- **`crates/offcut-vision` (new; depends on `offcut-types` only):** `shots.rs` (`Shot`, `luma_diff`, `shots_of`: a histogram change over `SHOT_DIFF` starts a shot at the later sample, a join always starts one at the join); `tracking.rs` (`build_path`: per shot one `cut` key on the face; the crop holds while the face is in the middle 30% of the crop, then moves to it over at least 400 ms; a lost face is held 2 s, then the crop eases to where it was last seen; `cx` kept inside the source; more than 600 keys are thinned evenly with every cut kept; a one-euro filter of its own on the face's centre). Until P281 a shot with exactly one sure face (score 0.6 or more, in 80% of its samples, never two) is followed and every other shot keeps the centre crop.
+- **`offcut-wasm-core/src/vision_api.rs` (new):** `build_frame_path(samples, joins, clip)` → the keys. `web/src/gen/domain.ts` regenerated (+67 lines: seven types and `VISION_LIMITS`); `api.ts` unchanged.
+- **DECLARED CHANGE:** `scripts/check-file-tree.mjs` `ALLOWED_CRATE_DEPS` (`offcut-vision` on `offcut-types`; `offcut-wasm-core` on `offcut-vision`) and TS §7; `offcut-types/src/lib.rs` (two modules, their re-exports, seven `visit` lines, `vision_ts`: lines added only); the workspace's `Cargo.toml` and `Cargo.lock` (one member, no new outside dependency); `fixtures/gen_fixtures.sh` (step 6c; the stamp and the count take the fifth manifest) and the new `fixtures/manifest-v65.json`.
+- TS §5: the rows of `vision.rs` and `frame_path.rs` say what is built; new rows for `tests/frame_path.rs`, `vision_api.rs`, `manifest-v65.json`.
+
+**Differences from the plan.**
+- **No existing test changed. F-17 row 2 is not needed:** `assert_eq!(names.len(), 83)` counts the type names of a fixed list of source files, and V6.3's and V6.4's files were never added to that list; `vision.rs` and `frame_path.rs` are not either. The gate's ALLOW pattern for that line stays unused. `offcut-api-types` is untouched (row 4: no change, as expected).
+- **How the centre moves between keys:** a monotone cubic through the keys (flat at a shot's ends and wherever the centre holds or turns), not one ease-in-out per pair of keys. A plain ease per pair stops and starts at every key, which a walking speaker sampled several times a second would show as a stutter; the cubic is smooth through a walk, still eases every start and stop, and never passes a key's value. The plan's words ("eased between keys") hold.
+- `FrameLayout` and `ShotKind` are written in the crate's own style (`{"kind":"split",...}`, snake case). A stored key reads without `layout` or `zone` (Single, none).
+- `offcut-vision` has its own small filter and no use of `offcut-scene`'s easing: TS §7 gives it `offcut-types` only (the prompt's "else their own small functions").
+- One constructor: `offcut-vision` builds its path through `from_stored` too, so its output passes the same checks as a stored one.
+
+**The fixtures (`pnpm fixtures`; each 20 s, 1280 × 720, 600 frames, H.264 and AAC, probed as the manifest says).** `vision/face_static.mp4` (5.3 MB), `vision/face_moving.mp4` (1.7 MB; the reference at 60% sliding 512 px over 8 s and back; **a keyframe every 5 s only, as the long test videos have them**), `vision/face_cut.mp4` (1.7 MB), `vision/two_faces.mp4` (2.5 MB), `vision/screen_window.mp4` (0.7 MB), `vision/screen_only.mp4` (0.4 MB), `vision/footage.mp4` (8.1 MB). No `drawtext`: the slide is boxes and a grid.
+
+**Decided unattended (reversible).** (1) The prompt's (U): the one-euro constants (rest cutoff 1 Hz, speed term 0.5, speed cutoff 1 Hz) and `SHOT_DIFF` = 0.35 are assumptions, marked so in the code; TE-39 fixes them in P280. (2) `face_cut.mp4` changes its background with the cut (dark grey, then light grey), a simpler picture that still proves the row's point: the same picture moved sideways has the same histogram and is a move, not a cut. (3) `face_moving.mp4` has 5 s between keyframes, so P279's tracking case meets what TE-37 found in the real files.
+
+**Tests (F-22, once).** `cargo test -p offcut-types -p offcut-vision -p offcut-wasm-core`: green. New: `tests/frame_path.rs` 13, `tests/shots.rs` 8, `tests/tracking.rs` 12, `vision_api.rs` 1 inline. `offcut-types`' own 106 unit tests and its 8 other test files unchanged and green (the generation test included). `cargo clippy` on the three crates with `-D warnings`, `cargo fmt --check`, `cargo check --workspace`, `tsc`, `check-file-tree` (14 crates): clean. No golden or snapshot. Gate ok.
+
+**Found, not fixed.** (1) **A cut between two pictures with the same brightness spread is not seen** by D-634's histogram rule (two camera angles on one set, as in `two-80lpa`): the crop would pan to the new face in 400 ms instead of jumping. A sample's `still` (the share of the picture unchanged) would tell a cut from a move; it is a refinement of D-634 for TE-39 (P280), not made here. (2) With a sample only every 5 s between refined stretches, a boundary found by the histogram is placed at the later sample, up to 5 s after the real cut, unless the file has a keyframe at the cut (encoders usually put one there).
+
+**Pre-answers used:** none. **Real calls:** none. **Open:** TE-39's constants. **Next:** P275.
+
+---

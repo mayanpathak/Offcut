@@ -58,11 +58,14 @@ const ALLOWED_CRATE_DEPS = {
   // offcut-detect: dev-dependency only: the labeled-set tests (v4implementation §3.2).
   "offcut-scene": ["offcut-text", "offcut-types", "offcut-plan", "offcut-detect"],
   "offcut-entitlement": ["offcut-types"],
+  // V6.5 (TS §46): pure; the types and nothing else.
+  "offcut-vision": ["offcut-types"],
   "offcut-detect": ["offcut-text", "offcut-types"],
   // offcut-text, offcut-detect, offcut-plan: dev-dependencies only, the golden
   // frames' scenes (v4implementation §9.4).
   "offcut-render": ["offcut-scene", "offcut-types", "offcut-text", "offcut-detect", "offcut-plan"],
-  "offcut-wasm-core": ["offcut-mp4", "offcut-text", "offcut-dsp", "offcut-types"],
+  // V6.5 (v6.5implementation §2.8): offcut-vision, the vision pass's pure core, behind build_frame_path.
+  "offcut-wasm-core": ["offcut-mp4", "offcut-text", "offcut-dsp", "offcut-types", "offcut-vision"],
   // offcut-plan without default features: no schema code in the bundle (D-122).
   "offcut-wasm-render": ["offcut-render", "offcut-detect", "offcut-mp4", "offcut-entitlement", "offcut-types", "offcut-plan"],
   // offcut-plan: the catalog, the prompt and the schema (TS §2, §40.7; v6.2implementation D-458).

@@ -16,6 +16,8 @@ offcut-types = { workspace = true }
 offcut-mp4 = { workspace = true }
 offcut-dsp = { workspace = true }
 offcut-text = { workspace = true }
+# V6.5: the vision pass's pure core, behind `build_frame_path` (TS §7).
+offcut-vision = { workspace = true }
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 # The synchronous OPFS handle the demuxer reads through.

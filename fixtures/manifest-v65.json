@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "note": "V6.5's vision fixtures (v6.5implementation §16.2), made by gen_fixtures.sh step 6c and probe-checked by its step 8, in a manifest of their own: V5's tests read every entry of manifest.json, route_probe.rs pins manifest-long.json, and the V6.3 and V6.4 manifests keep their own lists. All are derived (the standing rule: no new recordings): the reference clip (a person speaking to camera, 1280x720) and ffmpeg's own sources. Each is 20 s, 1280x720, 30 fps, H.264 and AAC, a keyframe every second unless its entry says otherwise. No drawtext is used (it crashes ffmpeg on D1): the slide's \"text\" is rows of boxes and a grid. `truth` gives what the recipe fixes, for the specs that measure against it; a face's own place inside the reference is read from face_static.mp4.",
+  "fixtures": [
+    {
+      "name": "vision/face_static.mp4",
+      "kind": "derived",
+      "source": "The reference clip from 0.960 s, 20 s, as it is",
+      "proves": "A still face: one key, a still crop",
+      "truth": { "reference_scale": 1.0, "reference_left_px": 0 },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1280, "height": 720, "frames": 600, "duration_ms": 20000 },
+      "tests": ["vision-framing.spec.ts (P275, P276, P279)"]
+    },
+    {
+      "name": "vision/face_moving.mp4",
+      "kind": "derived",
+      "source": "The reference at 60% (768x432, top at 144 px) over grey (0x808080). Its left edge is at 64*t px for t < 8 s, at 64*(16-t) px for t < 16 s, then 0: 512 px right over 8 s, back over 8 s, still for 4 s. A keyframe every 5 s only (scene cuts off), as the long test videos have them, so the keyframe pass alone cannot follow it",
+      "proves": "A moving speaker is followed; the true centre is known",
+      "truth": { "reference_scale": 0.6, "reference_top_px": 144, "reference_left_px": "64*t (t<8), 64*(16-t) (t<16), 0", "keyframe_every_s": 5 },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1280, "height": 720, "frames": 600, "duration_ms": 20000 },
+      "tests": ["vision-framing.spec.ts (P279)", "TE-39 (P280)"]
+    },
+    {
+      "name": "vision/face_cut.mp4",
+      "kind": "derived",
+      "source": "The reference at 60% (768x432, top at 144 px): 10 s with its left edge at 43 px (its middle at the left third) on dark grey (0x505050), then 10 s at 469 px (the right third) on light grey (0xb0b0b0). The background changes with the cut because a cut changes the picture: the same picture moved is a move (a simpler picture than a second recording, which the standing rule excludes)",
+      "proves": "The crop jumps with the cut",
+      "truth": { "reference_scale": 0.6, "reference_top_px": 144, "reference_left_px": [43, 469], "cut_at_ms": 10000 },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1280, "height": 720, "frames": 600, "duration_ms": 20000 },
+      "tests": ["vision-framing.spec.ts (P276, P279)"]
+    },
+    {
+      "name": "vision/two_faces.mp4",
+      "kind": "derived",
+      "source": "The reference at 640x360 beside its mirror image, on grey, top at 180 px",
+      "proves": "Two people: the whole frame (F-5); until P287 the centre crop",
+      "truth": { "reference_scale": 0.5, "reference_top_px": 180, "reference_left_px": [0, 640], "second_is_mirrored": true },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1280, "height": 720, "frames": 600, "duration_ms": 20000 },
+      "tests": ["vision-framing.spec.ts (P279)", "vision-layouts.spec.ts (P287)"]
+    },
+    {
+      "name": "vision/screen_window.mp4",
+      "kind": "derived",
+      "source": "A still slide (a title bar, four lines and a table's grid, drawn with drawbox and drawgrid on 0xf2f2f2) with the reference at 320x180 in its bottom-right corner (left 936 px, top 516 px)",
+      "proves": "Split, and the window's rectangle",
+      "truth": { "reference_scale": 0.25, "window_px": { "x": 936, "y": 516, "w": 320, "h": 180 } },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1280, "height": 720, "frames": 600, "duration_ms": 20000 },
+      "tests": ["vision-layouts.spec.ts (P287)"]
+    },
+    {
+      "name": "vision/screen_only.mp4",
+      "kind": "derived",
+      "source": "The slide alone, with the reference's sound",
+      "proves": "Fit with no face; a detection finds none (P275)",
+      "truth": { "faces": 0 },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1280, "height": 720, "frames": 600, "duration_ms": 20000 },
+      "tests": ["vision-framing.spec.ts (P275, P279)", "vision-layouts.spec.ts (P287)"]
+    },
+    {
+      "name": "vision/footage.mp4",
+      "kind": "derived",
+      "source": "ffmpeg's testsrc2 in motion, 1280x720, with the reference's sound",
+      "proves": "Centre: no face and not a screen",
+      "truth": { "faces": 0 },
+      "probe": { "video_codec": "h264", "audio_codec": "aac", "width": 1280, "height": 720, "frames": 600, "duration_ms": 20000 },
+      "tests": ["vision-framing.spec.ts (P279)", "vision-layouts.spec.ts (P287)"]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ pub mod edit;
 pub mod enhance;
 pub mod error;
 pub mod events;
+pub mod frame_path;
 pub mod ids;
 pub mod limits;
 pub mod media;
@@ -21,6 +22,7 @@ pub mod timemap;
 pub mod timemap_error;
 pub mod transcript;
 pub mod units;
+pub mod vision;
 
 pub use assembly::*;
 pub use assets::*;
@@ -28,6 +30,7 @@ pub use edit::*;
 pub use enhance::*;
 pub use error::*;
 pub use events::*;
+pub use frame_path::*;
 pub use ids::*;
 pub use limits::*;
 pub use media::*;
@@ -43,6 +46,7 @@ pub use timemap::*;
 pub use timemap_error::TimeMapError;
 pub use transcript::*;
 pub use units::*;
+pub use vision::*;
 
 #[cfg(test)]
 mod tests {
@@ -249,6 +253,14 @@ mod typescript {
         // answers; defined in this crate (P251, TS §7), so generated here.
         v.visit::<ShortsSentence>();
         v.visit::<ShortsRequest>();
+        // V6.5: the vision pass (vision.rs, frame_path.rs; v6.5implementation §6), after every V6.4 type.
+        v.visit::<NormRect>();
+        v.visit::<FaceBox>();
+        v.visit::<FaceSample>();
+        v.visit::<ShotKind>();
+        v.visit::<FrameLayout>();
+        v.visit::<FaceZone>();
+        v.visit::<FrameKey>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);
@@ -349,6 +361,7 @@ mod typescript {
         code_array::<UnsupportedReason>(&mut out, &cfg, "UNSUPPORTED_REASONS");
         source_ts(&mut out, &cfg);
         shorts_ts(&mut out, &cfg);
+        vision_ts(&mut out);
         without_trailing_spaces(&out)
     }
 
@@ -370,6 +383,29 @@ mod typescript {
         out.push_str("} as const;\n");
         code_array::<SourceReject>(out, cfg, "SOURCE_REJECT_REASONS");
         code_array::<SourceErrorCode>(out, cfg, "SOURCE_ERROR_CODES");
+    }
+
+    /// V6.5's limits (vision.rs; v6.5implementation §6), after V6.4's, so every
+    /// earlier block stays exactly as it was. Plain counts, no unit.
+    fn vision_ts(out: &mut String) {
+        out.push_str(
+            "
+export const VISION_LIMITS = {
+",
+        );
+        let lines = [
+            ("MAX_FRAME_KEYS", MAX_FRAME_KEYS),
+            ("MAX_FACE_SAMPLES", MAX_FACE_SAMPLES),
+            ("MAX_FACES_PER_SAMPLE", MAX_FACES_PER_SAMPLE),
+            ("LUMA_BINS", LUMA_BINS),
+        ];
+        for (name, value) in lines {
+            let _ = writeln!(out, "  {name}: {value},");
+        }
+        out.push_str(
+            "} as const;
+",
+        );
     }
 
     /// V6.4's limits and format (shorts.rs, D-569), after V6.1's, so

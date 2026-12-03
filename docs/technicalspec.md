@@ -308,8 +308,8 @@ offcut/
 │   │   │   ├── assembly.rs            [ONLY] (V6.3) Part, Assembly, OpfsPath, PartFile, SourceMedia: a short's parts of its source and their files (§44)
 │   │   │   ├── source.rs              (V6.1) SourceInfo, Route
 │   │   │   ├── shorts.rs              (V6.4) ShortId, SentenceRange, ShortStyle, PartDraft, ShortDraft, ShortsPlan, ShortSpec (Serialize only, private fields), DropShortReason, DroppedShort, SHORTS_FORMAT, the V6.4 limits generated as SHORTS_LIMITS (v6.4implementation D-569)
-│   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath
-│   │   │   ├── vision.rs              (V6.5) Shot, ShotKind, FacePos, ShotSummary
+│   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath (none, from_stored, cx_at, layout_at, zone_at), FrameKey, FrameLayout, FaceZone (v6.5implementation §6, D-632)
+│   │   │   ├── vision.rs              (V6.5) NormRect, FaceBox, FaceSample, ShotKind, and V6.5's limits (generated as VISION_LIMITS); as built in v6.5implementation §6 (§46.3's Shot, FacePos and ShotSummary are not built)
 │   │   │   ├── assets.rs              (V6.2) IconId, EmojiId, the bundle's closed names (v6.2 D-447); (V6.8) AssetId, AssetMeta, AssetRef
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) PlanOp, ChatReply
 │   │   │   ├── creator.rs             (V6.10) CreatorMemory, CreatorMemorySummary
@@ -336,7 +336,8 @@ offcut/
 │   │       ├── source_media.rs        (V6.3) SourceMedia, PartFile, plan_part_files: the grouping, file_at (§44.8)
 │   │       ├── timemap_from_segments.rs  (V6.3) the deserializer's checks and words; equal maps (v6.3implementation §8)
 │   │       ├── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
-│   │       └── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
+│   │       ├── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
+│   │       └── frame_path.rs          (V6.5) FramePath cannot hold a wrong value; cx_at eases and holds up to a cut; the stored form (v6.5implementation D-632)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
 │   │   ├── src/
@@ -435,7 +436,7 @@ offcut/
 │   │   ├── Cargo.toml
 │   │   ├── src/
 │   │   │   ├── lib.rs
-│   │   │   ├── shots.rs               histogram boundaries; ShotKind rules
+│   │   │   ├── shots.rs               Shot, shots_of: histogram boundaries and joins (v6.5implementation D-634)
 │   │   │   ├── tracking.rs            [ONLY constructor of a non-empty FramePath] dead zone, smoothing, resets
 │   │   │   └── summary.rs             ShotSummary → ShotLine, within the request's budget
 │   │   └── tests/
@@ -603,6 +604,7 @@ offcut/
 │   │       ├── media_api.rs           open_demuxer, probe_and_validate, resample; the DemuxerHandle probe and audio-sample methods, validate (v2implementation D-53)
 │   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
 │   │       ├── text_api.rs            normalize_transcript
+│   │       ├── vision_api.rs          (V6.5) build_frame_path: face samples, joins and the clip to the path's keys (v6.5implementation §6)
 │   │       ├── audio_api.rs           run_chain, measure_prosody
 │   │       └── hash_api.rs            Sha256Stream
 │   └── offcut-wasm-render/
@@ -1198,6 +1200,7 @@ offcut/
 │   ├── manifest-long.json             (V6.1) the four long-path fixtures, apart from manifest.json (v6.1implementation D-430)
 │   ├── manifest-v63.json              (V6.3) the two derived fixtures of v6.3implementation §16.2 (markers, 4K long-pause), apart from both other manifests (D-531)
 │   ├── manifest-v64.json              (V6.4) the Opus fixtures of v6.4implementation §16.2 (MP4 and yt-dlp-structured WebM remuxes, TE-33's click twins, the long and surround cases), apart from the other manifests
+│   ├── manifest-v65.json              (V6.5) the seven vision fixtures of v6.5implementation §16.2 (a still, a moving and a cut face, two faces, a slide with and without a speaker's window, footage), apart from the other manifests
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
@@ -1337,6 +1340,8 @@ offcut-api (server) ─► offcut-api-types, offcut-entitlement[sign] ───�
 `offcut-api` also depends on `offcut-plan` with its `prompt` feature from V6.2, for the catalog version, the prompt and the schema (§40.7; v6.2implementation D-458); `offcut-plan` is a wrapper of the `offcut-text` ban in `deny.toml`, so the server still reaches no media crate on its own.
 
 `offcut-scene` also depends on `offcut-text`, for `format_quantity` only (count-up values, §19.5). `check-file-tree.mjs` allows that pair, and the `offcut-text` ban in `deny.toml` lists `offcut-scene` as a wrapper (v2implementation D-28). It creates no cycle.
+
+`offcut-vision` (V6.5, §46; v6.5implementation §2.8) depends on `offcut-types` only, and `offcut-wasm-core` depends on it, for `build_frame_path`. `check-file-tree.mjs` holds both pairs.
 
 `offcut-plan` (V4, v4implementation D-122) depends on `offcut-text` and `offcut-types`. `offcut-scene` depends on `offcut-plan` (it reads a `ValidPlan`), and `offcut-wasm-render` depends on it with `default-features = false` (no schema code in the render bundle). Two edges are dev-only, for the labeled-set tests (v4implementation §3.2): `offcut-scene → offcut-detect` and `offcut-plan → offcut-detect`; three more, for the golden frames' scenes (v4implementation §9.4, V4 Prompt 107): `offcut-render → offcut-text`, `offcut-render → offcut-detect` and `offcut-render → offcut-plan`. `check-file-tree.mjs` counts dev-dependencies, so its table allows all of them; the `offcut-text` and `offcut-detect` bans in `deny.toml` list `offcut-plan` and `offcut-render` as wrappers. None creates a cycle: `offcut-detect` and `offcut-text` depend on no crate above them.
 

@@ -646,6 +646,66 @@ pause_before: DurMs, };
  */
 export type ShortsRequest = { duration: DurMs, sentences: Array<ShortsSentence>, want: number, };
 
+/**
+ * A rectangle in shares of the source's display frame: every value is in
+ * `0.0..=1.0`, and the rectangle ends inside the frame.
+ */
+export type NormRect = { x: number, y: number, w: number, h: number, };
+
+/**
+ * One face found in one picture. `eyes_y` and `mouth_y` are shares of the
+ * display height; `score` is the detector's, `0.0..=1.0`.
+ */
+export type FaceBox = { rect: NormRect, eyes_y: number, mouth_y: number, score: number, };
+
+/**
+ * What one picture of the clip showed, at `at` on the clip's recording time.
+ */
+export type FaceSample = { at: TimeMs,
+/**
+ * At most `MAX_FACES_PER_SAMPLE`, the largest first.
+ */
+faces: Array<FaceBox>,
+/**
+ * The picture's luma histogram: each bin's share of the pixels, 0 to 255.
+ */
+luma: [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number],
+/**
+ * The share of the picture unchanged since the sample before.
+ */
+still: number,
+/**
+ * The picture's edge density.
+ */
+edges: number, };
+
+/**
+ * What a shot is framed as (D-636): one speaker, a screen with a speaker's
+ * window, the whole frame, or today's centre crop.
+ */
+export type ShotKind = "single" | "split" | "fit" | "centre";
+
+/**
+ * How a shot is laid out on the canvas (D-636, D-637).
+ */
+export type FrameLayout = { "kind": "single" } | { "kind": "fit" } | { "kind": "split", top: NormRect, bottom: NormRect, };
+
+/**
+ * Where the face a key follows has its eyes and its mouth, and how high
+ * the face is: shares of the source's display height.
+ */
+export type FaceZone = { eyes_y: number, mouth_y: number, height: number, };
+
+/**
+ * One key of a path, at `at` on the clip's recording time. `cx` is the
+ * crop's centre, a share of the source's display width.
+ */
+export type FrameKey = { at: TimeMs, cx: number,
+/**
+ * This key starts a shot: the centre jumps here.
+ */
+cut: boolean, layout: FrameLayout, zone: FaceZone | null, };
+
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
   MAX_FILE_SIZE: 500000000 as Bytes,
@@ -775,3 +835,10 @@ export const SHORTS_LIMITS = {
 } as const;
 
 export const SHORTS_FORMAT = 1;
+
+export const VISION_LIMITS = {
+  MAX_FRAME_KEYS: 600,
+  MAX_FACE_SAMPLES: 4000,
+  MAX_FACES_PER_SAMPLE: 4,
+  LUMA_BINS: 16,
+} as const;

@@ -2,8 +2,8 @@
 # fixtures/gen_fixtures.sh - generated and derived fixtures (v3implementation §17, D-76, D-77, D-100, D-111)
 #
 # Builds the 25 fixtures of fixtures/manifest.json, those of manifest-long.json (V6.1's
-# long path), manifest-v63.json (V6.3's two derived ones) and manifest-v64.json (V6.4's Opus
-# fixtures) into fixtures/.gen/ (git-ignored),
+# long path), manifest-v63.json (V6.3's two derived ones), manifest-v64.json (V6.4's Opus
+# fixtures) and manifest-v65.json (V6.5's vision fixtures) into fixtures/.gen/ (git-ignored),
 # the PCM of the five speech fixtures, and STAMP last. Run by `pnpm fixtures`.
 # Exit codes: 2 tool version, 3 reference clip, 4 recipe failure, 5 probe mismatch.
 set -eu
@@ -16,6 +16,8 @@ LONG_MANIFEST=$ROOT/fixtures/manifest-long.json
 V63_MANIFEST=$ROOT/fixtures/manifest-v63.json
 # V6.4: its Opus fixtures, in a manifest of their own (manifest-v64.json says why).
 V64_MANIFEST=$ROOT/fixtures/manifest-v64.json
+# V6.5: its vision fixtures, in a manifest of their own (manifest-v65.json says why).
+V65_MANIFEST=$ROOT/fixtures/manifest-v65.json
 SCRIPT=$ROOT/fixtures/gen_fixtures.sh
 hash() { sha256sum "$1" | cut -d' ' -f1; }
 
@@ -61,8 +63,9 @@ names() { node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]
 long_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$LONG_MANIFEST"; }
 v63_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$V63_MANIFEST"; }
 v64_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$V64_MANIFEST"; }
-COUNT=$(($(names | wc -l | tr -d ' ') + $(long_names | wc -l | tr -d ' ') + $(v63_names | wc -l | tr -d ' ') + $(v64_names | wc -l | tr -d ' ')))
-STAMP_TEXT="{ \"ffmpeg\": \"$FFMPEG_VERSION\", \"script_sha256\": \"$(hash "$SCRIPT")\", \"manifest_sha256\": \"$(hash "$MANIFEST")\", \"long_manifest_sha256\": \"$(hash "$LONG_MANIFEST")\", \"v63_manifest_sha256\": \"$(hash "$V63_MANIFEST")\", \"v64_manifest_sha256\": \"$(hash "$V64_MANIFEST")\", \"reference_sha256\": \"$REF_SHA\", \"generated\": $COUNT }"
+v65_names() { node -e 'for (const f of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).fixtures) console.log(f.name);' "$V65_MANIFEST"; }
+COUNT=$(($(names | wc -l | tr -d ' ') + $(long_names | wc -l | tr -d ' ') + $(v63_names | wc -l | tr -d ' ') + $(v64_names | wc -l | tr -d ' ') + $(v65_names | wc -l | tr -d ' ')))
+STAMP_TEXT="{ \"ffmpeg\": \"$FFMPEG_VERSION\", \"script_sha256\": \"$(hash "$SCRIPT")\", \"manifest_sha256\": \"$(hash "$MANIFEST")\", \"long_manifest_sha256\": \"$(hash "$LONG_MANIFEST")\", \"v63_manifest_sha256\": \"$(hash "$V63_MANIFEST")\", \"v64_manifest_sha256\": \"$(hash "$V64_MANIFEST")\", \"v65_manifest_sha256\": \"$(hash "$V65_MANIFEST")\", \"reference_sha256\": \"$REF_SHA\", \"generated\": $COUNT }"
 if [ -f "$OUT/STAMP" ] && [ "$(cat "$OUT/STAMP")" = "$STAMP_TEXT" ]; then
   complete=yes
   for n in $(names); do [ -f "$OUT/$n" ] || complete=no; done
@@ -70,12 +73,13 @@ if [ -f "$OUT/STAMP" ] && [ "$(cat "$OUT/STAMP")" = "$STAMP_TEXT" ]; then
   for n in $(long_names); do [ -f "$OUT/$n" ] || complete=no; done
   for n in $(v63_names); do [ -f "$OUT/$n" ] || complete=no; done
   for n in $(v64_names); do [ -f "$OUT/$n" ] || complete=no; done
+  for n in $(v65_names); do [ -f "$OUT/$n" ] || complete=no; done
   if [ "$complete" = yes ]; then echo "fixtures are up to date"; exit 0; fi
 fi
 
 # Step 4: clean.
 rm -rf "$OUT"
-mkdir -p "$OUT/speech" "$OUT/.tmp"
+mkdir -p "$OUT/speech" "$OUT/vision" "$OUT/.tmp"
 TMP=$OUT/.tmp
 
 # Input-side flags go before the first -i; output flags after the last -i (§17.1).
@@ -245,13 +249,61 @@ enc rej_opus_surround $GLOBAL $(video 320 180 30 1) \
   -f lavfi -i "aevalsrc=exprs=sin(440*2*PI*t)|sin(550*2*PI*t)|sin(660*2*PI*t)|0.1*sin(60*2*PI*t)|sin(770*2*PI*t)|sin(880*2*PI*t):s=48000:c=5.1:d=1" \
   $OUTF $H264 -preset ultrafast -c:a libopus -mapping_family 1 -b:a 256k $FS "$OUT/rej_opus_surround.mp4"
 
+# Step 6c: V6.5's vision fixtures (v6.5implementation §16.2; manifest-v65.json), each 20 s,
+# 1280x720 at 30 fps, H.264 and AAC, from the reference clip (a person speaking to camera) and
+# ffmpeg's own sources. No `drawtext` (it crashes ffmpeg on D1): the slide's "text" is rows of
+# boxes and a grid. A keyframe every second, but for face_moving (see its recipe). Exactly
+# 600 frames each.
+VREF="-ss 0.960 -t 20 -i $REF"
+GREY="-f lavfi -i color=c=0x808080:s=1280x720:r=30:d=20"
+SMALL="fps=30,scale=768:432:flags=lanczos"
+# A still slide: a title bar, lines of "text", a table's grid.
+SLIDE="drawgrid=x=80:y=390:w=140:h=54:t=2:color=0x8a8aa0,drawbox=x=0:y=0:w=1280:h=390:color=0xf2f2f2:t=fill"
+SLIDE="$SLIDE,drawbox=x=0:y=390:w=80:h=330:color=0xf2f2f2:t=fill,drawbox=x=782:y=390:w=498:h=330:color=0xf2f2f2:t=fill"
+SLIDE="$SLIDE,drawbox=x=0:y=662:w=1280:h=58:color=0xf2f2f2:t=fill,drawbox=x=80:y=70:w=620:h=44:color=0x1c1c28:t=fill"
+SLIDE="$SLIDE,drawbox=x=80:y=150:w=980:h=16:color=0x4a4a58:t=fill,drawbox=x=80:y=186:w=900:h=16:color=0x4a4a58:t=fill"
+SLIDE="$SLIDE,drawbox=x=80:y=222:w=940:h=16:color=0x4a4a58:t=fill,drawbox=x=80:y=258:w=700:h=16:color=0x4a4a58:t=fill"
+SLIDE="$SLIDE,drawbox=x=80:y=330:w=420:h=28:color=0x3a55c8:t=fill"
+PAPER="-f lavfi -i color=c=0xf2f2f2:s=1280x720:r=30:d=20"
+# A still face: the reference as it is.
+enc vision/face_static $GLOBAL $VREF $OUTF4 -vf "fps=30,scale=1280:720:flags=lanczos" \
+  $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/face_static.mp4"
+# A moving speaker: the reference at 60% over grey, sliding 512 px right over 8 s and back over
+# the next 8 s, then still. Its left edge is at x(t) = 64*t for t < 8, 64*(16-t) for t < 16, else 0;
+# the face is where the reference has it, 0.6 times as wide. A keyframe every 5 s only, scene
+# cuts off, as the long test videos have them: the keyframe pass alone cannot follow this.
+H264_GOP5="-c:v libx264 -bf 0 -g 150 -keyint_min 150 -sc_threshold 0 -pix_fmt yuv420p"
+enc vision/face_moving $GLOBAL $VREF $GREY $OUTF4 \
+  -filter_complex "[0:v]$SMALL[fg];[1:v][fg]overlay=x='if(lt(t\,8)\,64*t\,if(lt(t\,16)\,64*(16-t)\,0))':y=144:shortest=1[v]" \
+  -map "[v]" -map 0:a $H264_GOP5 -frames:v 600 $FAST $AAC $FS "$OUT/vision/face_moving.mp4"
+# A cut: 10 s with the reference's middle at the left third on dark grey, then 10 s at the right
+# third on light grey (a cut changes the picture; the same picture moved is a move, not a cut).
+enc vision/face_cut $GLOBAL $VREF \
+  -f lavfi -i "color=c=0x505050:s=1280x720:r=30:d=10" -f lavfi -i "color=c=0xb0b0b0:s=1280x720:r=30:d=10" $OUTF4 \
+  -filter_complex "[1:v][2:v]concat=n=2:v=1:a=0[bg];[0:v]$SMALL[fg];[bg][fg]overlay=x='if(lt(t\,10)\,43\,469)':y=144:shortest=1[v]" \
+  -map "[v]" -map 0:a $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/face_cut.mp4"
+# Two people: the reference beside its mirror image, each 640x360, on grey.
+enc vision/two_faces $GLOBAL $VREF $OUTF4 \
+  -filter_complex "[0:v]fps=30,scale=640:360:flags=lanczos,split[a][b];[b]hflip[m];[a][m]hstack,pad=1280:720:0:180:color=0x808080[v]" \
+  -map "[v]" -map 0:a $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/two_faces.mp4"
+# A screen with a speaker's window: the slide, and the reference at 320x180 in its bottom-right corner.
+enc vision/screen_window $GLOBAL $VREF $PAPER $OUTF4 \
+  -filter_complex "[1:v]$SLIDE[bg];[0:v]fps=30,scale=320:180:flags=lanczos[fg];[bg][fg]overlay=x=936:y=516:shortest=1[v]" \
+  -map "[v]" -map 0:a $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/screen_window.mp4"
+# A screen and no face: the slide alone, with the reference's sound.
+enc vision/screen_only $GLOBAL $VREF $PAPER $OUTF4 \
+  -filter_complex "[1:v]$SLIDE[v]" -map "[v]" -map 0:a -shortest $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/screen_only.mp4"
+# Footage and no face: ffmpeg's moving test picture, with the reference's sound.
+enc vision/footage $GLOBAL $VREF -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=20" $OUTF4 \
+  -map 1:v -map 0:a -shortest $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/footage.mp4"
+
 # Step 7: PCM of the speech fixtures, for the Rust DSP tests (Rust has no AAC decoder, D-77).
 for n in $(names pcm); do
   enc "$n.pcm48.f32" $GLOBAL -i "$OUT/$n" -map 0:a:0 -ac 1 -ar 48000 -f f32le "$OUT/$n.pcm48.f32"
 done
 rm -rf "$TMP"
 
-# Step 8: every probe field of the four manifests, as ffprobe reports it.
+# Step 8: every probe field of the five manifests, as ffprobe reports it.
 probe_check() {
 node -e '
 const { execFileSync } = require("child_process");
@@ -286,6 +338,7 @@ probe_check "$MANIFEST"
 probe_check "$LONG_MANIFEST"
 probe_check "$V63_MANIFEST"
 probe_check "$V64_MANIFEST"
+probe_check "$V65_MANIFEST"
 
 # Step 9: the stamp, last, so that an interrupted run leaves none (§17.4).
 printf '%s\n' "$STAMP_TEXT" > "$OUT/STAMP.part"
