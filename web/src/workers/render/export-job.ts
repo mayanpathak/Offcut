@@ -17,6 +17,8 @@ import type {
   TimeMap,
   Transcript,
 } from "../../gen/domain";
+// V6.5 (P277, D-633): the keys of a clip's path.
+import type { FrameKey } from "../../gen/domain";
 import { move, paths } from "../../persistence/opfs";
 import type { RenderApi, RenderSession } from "../../wasm/load-render";
 import type { FailureStage, StageTiming } from "../protocol";
@@ -72,6 +74,8 @@ export type SceneState = {
   timeMap: TimeMap;
   /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent for a V5 scene. */
   appliedCuts?: AppliedCut[];
+  /** V6.5 (P277, D-633): the keys of the clip's path; absent when it has none. The export's scene is built from the same keys as the preview's. */
+  frame?: FrameKey[];
 };
 
 /** The render worker's state as its job files see it. `render.worker.ts` owns it. */

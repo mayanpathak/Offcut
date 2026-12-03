@@ -327,6 +327,13 @@ export interface RenderWorkerApi {
     profile: "preview" | { entitlementToken: string };
     /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent, none. */
     appliedCuts?: AppliedCut[];
+    /**
+     * V6.5 (P277, D-633, DC-9): the keys of the clip's stored path, on the
+     * recording's clock; the crop of the preview's scene and of the export's
+     * follows them. Absent, empty, or keys the core refuses: the clip is
+     * framed as before V6.5.
+     */
+    frame?: FrameKey[];
   }): Promise<SceneReport>;
   /** The canvas is transferred. */
   attachPreview(p: { canvas: OffscreenCanvas }): Promise<void>;

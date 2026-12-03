@@ -5656,3 +5656,35 @@ Language: English in every window.
 **Pre-answers used:** none. **Real calls:** none. **Next:** P277.
 
 ---
+
+## Entry 196 - 2026-12-03 - P277: the framed scene (DC-9)
+
+**Session:** S1. A scene can now follow a clip's `FramePath`: the main video's `src` is read from the path at each frame's recording time, and nothing else of the scene changes. A scene built without a path is the scene of before, value for value (plan D-633, D-640, §10). Nothing in the product gives a path yet (P278); with `vision` off nothing changes.
+
+**What changed.**
+- **`offcut-scene/src/framing.rs` (additions only; `crop_rect` and its inline tests untouched, the gate's 5b):** `loses_sides(clip)` and `crop_rect_at(clip, offset, cx)`: for a clip wider than 9:16, the 9:16 strip with its centre at the share `cx` of the width, shifted by the person's offset (an offset of 1 is half the free width, as `crop_rect`'s) and then kept inside the frame; a clip that is not wider than 9:16 gets `crop_rect`'s crop whatever `cx`.
+- **`video.rs`:** `Track` holds an optional path with what turns a program time into its crop (the scene's time map, the clip's shape, the offset). `src_at(t)` takes the crop at `t` (the fixed crop with no path; else the strip at `cx_at(recording time of t)`, a held frame keeping the crop of the instant it holds), then the camera's drift, the plan's zooms and the jump zoom exactly as before. With no path the code reads `self.crop`, as it did.
+- **`lib.rs`:** `build_scene_framed(input, &FramePath)` and `Scene::with_frame_path(frame, clip, offset)`. `SceneInput` is unchanged, and **`build_scene` is not edited**.
+- **The render WASM (`scene_api.rs`, additions only):** `set_scene` reads one more member, `frame` (the keys), on its own: absent, empty, or keys that cannot be read or that `FramePath::from_stored` refuses are no path, never a failure. The scene it keeps is `scene_of`'s (unchanged) with the path.
+- **Web:** `protocol.ts` `setScene`'s `frame?: FrameKey[]` (additive); `render.worker.ts` keeps the keys with the scene it was built from, so the export's scene, the low preview's, the thumbnails' and the poster's (every `set_scene` made again from the kept scene) are built from the same keys; with no keys the kept scene has no member and the input is the one of before. `render-cache-repo.ts` `CacheInputs.frame?`: given only for a clip with a path, so a key without one is V6.4's byte for byte.
+- TS §5 rows (`framing.rs`, `video.rs`, `tests/framed.rs`, `render-cache-key.test.ts`).
+
+**Proofs.**
+- **New `crates/offcut-scene/tests/framed.rs`, 9 cases.** (1) For **every case `display_list_snapshots.rs` builds (55) and the six labeled clips**, on the snapshots' portrait clip without and with the watermark, on the landscape clip at offsets -1, 0 and 1, and on a map with a part removed: `build_scene_framed(none)` **equals** `build_scene` as a whole `Scene`, and every display list a third of a second apart is equal. (2) With a path that moves, cuts and moves again, motion off and on: the lists have the same commands from the second on, the video command keeps its slot, `dst`, opacity and mask and the strip's size, and only `src` moves, inside the frame. (3) One key: one `src` for the whole clip (x 272.25 for a centre at 0.3 of 1920); a key at 0.5 is today's centred crop bit for bit. (4) Two keys: held before and after, half way at half time, never back, slow at both ends (the middle tenth of a second moves more than five times the first and the last), under a hundredth of the width per frame. (5) A `cut` key: the old crop up to the frame before, the new one from the cut. (6) With the recording's 1.0 to 2.5 s removed, program time `t` shows the path at `t + 1.5 s`. (7) The offset shifts by its share of the free width and clamps at both edges; a centre that is not a number is the left edge. (8) 1080 x 1920, 1080 x 2340 and 720 x 1280 ignore the path (the same `Scene`); a square clip is moved.
+- `scene_api.rs`: 2 new native cases (what `set_scene` reads as a path, from an input without one, with keys, with keys out of order, outside the frame, or not keys; and a path moving only the crop of a landscape clip).
+- `render.worker.test.ts`: 2 new cases **on the rebuilt `offcut_render.wasm`, through the worker's own `setScene`**: without keys the strip is at 656.25 and the kept scene has no `frame`; with keys the mirror's `src.x` is the path's at 0, 2, 4, 9.967 and 10 s while the clip's own crop stays; a scene set again without keys is centred again; four kinds of keys the core cannot take leave the crop centred and never fail. `render-cache-key.test.ts`: 2 cases (no member with no path; a path and each other path is another key). The V6.2 key pinned in `start-export.test.ts` still passes, unedited.
+- `cargo test -p offcut-scene -p offcut-render -p offcut-wasm-render`: green (29 test binaries). **`git status --short crates fixtures` shows no snapshot and no golden modified, and no `.snap.new`.** clippy `-D warnings` on both crates, `cargo fmt`. Vitest of `workers/render*`, `wasm/`, `persistence/` and `start-export.test.ts`: **204 passed (11 files)**. eslint, `tsc` (both projects), `check-file-tree`: clean. Gate ok.
+- **No existing test was edited** (so the pre-flight's approval of P272's mechanical list, S1-A4, was not needed): `render.worker.test.ts` gained a `describe` at its end and nothing else.
+
+**Differences from the plan.**
+- **D-633 says `build_scene` becomes a call to `build_scene_framed` with `FramePath::none()`; this session's hard line says `build_scene` is not edited.** Built the other way round, with the same result: `build_scene_framed` builds through the frozen `build_scene` and gives the scene its path (`with_frame_path`), so with none the two are one scene (case 1 above proves it by equality, not by reading the code).
+- "The scene cache's key gains the path's hash": the key is the SHA-256 of the canonical JSON of its inputs, so the member is the keys themselves and the hash is the key's own. `start-export.ts` `keyOf` gives the member from the stored path in **P278**, where a stored path first exists.
+- A layout other than `Single` moves the crop by its `cx` like any key; what `Fit` and `Split` draw is P282 to P284.
+
+**Tooscut (TS §53.4):** `render_media_layer` read: its crop is four numbers given to the shader per draw, so a crop that moves costs nothing but those numbers. Adopted as an idea: the path gives each frame's `src`; nothing the renderer holds is made again. Its insets on four sides and its crop after the transform are not adopted (`docs/v6.5/tooscut-study.md`, "P277").
+
+**Decided unattended (reversible):** the path is applied after the scene is built (`with_frame_path`), also by the WASM binding, so `scene_of` stays as it was; a held frame keeps the crop of the instant it holds.
+
+**Pre-answers used:** none. **Real calls:** none. **Next:** P278.
+
+---

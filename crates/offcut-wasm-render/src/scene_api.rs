@@ -22,6 +22,8 @@ use offcut_types::{
     CaptionPlacement, ClipInfo, CropOffset, DetectedEvent, EditPlan, EditState, ErrorCode, EventId,
     ExportProfile, OutMs, SrcPos, StyleId, TimeMap, Transcript, WordRange,
 };
+// V6.5 (P277, D-633): the path `set_scene` may be given.
+use offcut_types::{FrameKey, FramePath};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -74,6 +76,23 @@ struct SceneInputValue {
     /// `time_map`; none for the identity map.
     #[serde(default, rename = "appliedCuts")]
     applied_cuts: Vec<AppliedCut>,
+}
+
+/// V6.5 (v6.5implementation D-633, DC-9): the one member `set_scene` reads
+/// beside `SceneInputValue`'s: the keys of the clip's stored `FramePath`.
+/// Absent, there is no path.
+#[derive(Deserialize)]
+struct FrameInput {
+    #[serde(default)]
+    frame: Vec<FrameKey>,
+}
+
+impl FrameInput {
+    /// The path of the keys; none when they break any of its bounds
+    /// (`FramePath::from_stored`).
+    fn path(self) -> FramePath {
+        FramePath::from_stored(self.frame)
+    }
 }
 
 /// A chunk of the captions as the transcript editor reads it (D-182):
@@ -423,12 +442,19 @@ impl RenderSession {
     pub fn set_scene(&mut self, input: JsValue) -> Result<JsValue, JsValue> {
         // V6.2 (P211a, D-504): the input is read twice, so `scene_of` stays as it was.
         let kept = kept_ids(from_js(input.clone(), "SceneInput")?);
+        // V6.5 (P277, D-633): `frame`, the keys of the clip's path, read on
+        // their own; keys that cannot be read are no path, never a failure.
+        let frame = serde_wasm_bindgen::from_value::<FrameInput>(input.clone())
+            .map_or_else(|_| FramePath::none(), FrameInput::path);
         let input: SceneInputValue = from_js(input, "SceneInput")?;
+        let offset = input.edit.crop_offset;
         let (scene, dropped) =
             scene_of(input, &self.clip).map_err(|detail| failure(ErrorCode::Internal, detail))?;
         // V6.3 (P224, D-552, TS §44.3): the `Assembly`'s joins are the
         // scene's join points; none for `Assembly::whole`.
         let scene = scene.with_join_points(&self.assembly.joins());
+        // V6.5 (P277, DC-9): the crop follows the path; with none, the scene is the one above.
+        let scene = scene.with_frame_path(&frame, &self.clip, offset);
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };
@@ -992,5 +1018,68 @@ mod tests {
         let (scene, _) = scene_of(cut_input(applied), &clip()).unwrap();
         assert_eq!(scene.duration(), DurMs::new(8_500));
         assert_eq!(scene.summary().pauses_shortened, 1);
+    }
+
+    // --- V6.5 (P277, D-633): the path `set_scene` is given ---
+
+    /// What `set_scene` reads of `value` for the path.
+    fn frame_of(value: Value) -> FramePath {
+        serde_json::from_value::<FrameInput>(value)
+            .map_or_else(|_| FramePath::none(), FrameInput::path)
+    }
+
+    #[test]
+    fn set_scene_reads_no_path_from_an_input_without_one_and_from_keys_it_cannot_take() {
+        let key = |at: u32, cx: f32| json!({ "at": at, "cx": cx, "cut": at == 0 });
+        // The input of every caller before V6.5.
+        assert!(frame_of(json!({ "edit": {}, "timeMap": {} })).is_none());
+        assert!(frame_of(json!({ "frame": [] })).is_none());
+        // Keys as the worker stores them: the layout and the zone may be left out.
+        let path = frame_of(json!({ "frame": [key(0, 0.3), key(2_000, 0.6)] }));
+        assert_eq!(path.keys().len(), 2);
+        assert_eq!(path.cx_at(TimeMs::new(0)), Some(0.3));
+        assert_eq!(path.cx_at(TimeMs::new(2_000)), Some(0.6));
+        let with_layout = frame_of(json!({ "frame": [
+            { "at": 0, "cx": 0.5, "cut": true, "layout": { "kind": "fit" }, "zone": null },
+        ] }));
+        assert_eq!(with_layout.keys().len(), 1);
+        // Out of order, a centre outside the frame, not keys at all: no path.
+        assert!(frame_of(json!({ "frame": [key(2_000, 0.3), key(0, 0.6)] })).is_none());
+        assert!(frame_of(json!({ "frame": [key(0, 1.5)] })).is_none());
+        assert!(frame_of(json!({ "frame": "left" })).is_none());
+        assert!(frame_of(json!({ "frame": [{ "at": 0 }] })).is_none());
+    }
+
+    #[test]
+    fn a_path_moves_only_the_crop_of_a_landscape_clip() {
+        let landscape = ClipInfo {
+            display_width: Px::new(1920),
+            display_height: Px::new(1080),
+            orientation: Orientation::Landscape,
+            ..clip()
+        };
+        let path = frame_of(json!({ "frame": [{ "at": 0, "cx": 0.3, "cut": true }] }));
+        let src = |scene: &Scene| match scene.frame_at(OutMs::new(500)).cmds.first() {
+            Some(DrawCmd::Video { src, .. }) => *src,
+            other => panic!("not the video: {other:?}"),
+        };
+        let offset = CropOffset::new(0.0).unwrap();
+        let (plain, _) = scene_of(input(|_| {}), &landscape).unwrap();
+        let framed = plain.clone().with_frame_path(&path, &landscape, offset);
+        assert_eq!(src(&plain).x, 656.25);
+        assert_eq!(src(&framed).x, 272.25);
+        assert_eq!(
+            framed.frame_at(OutMs::new(500)).cmds.get(1..),
+            plain.frame_at(OutMs::new(500)).cmds.get(1..)
+        );
+        // No path, and the portrait clip: the scene `scene_of` made.
+        assert_eq!(
+            plain
+                .clone()
+                .with_frame_path(&FramePath::none(), &landscape, offset),
+            plain
+        );
+        let (tall, _) = scene_of(input(|_| {}), &clip()).unwrap();
+        assert_eq!(tall.clone().with_frame_path(&path, &clip(), offset), tall);
     }
 }

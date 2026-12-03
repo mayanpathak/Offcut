@@ -31,6 +31,8 @@ import type {
 import type { Assembly, Cut, CutKey, DurMs, Part, PartFile, SourceInfo, SourceSpan, Span } from "../gen/domain";
 // V6.4 (D-602, P254): the Director's types.
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
+// V6.5 (P277, D-633): the keys of a clip's path.
+import type { FrameKey } from "../gen/domain";
 import initRender, {
   check_source,
   detect,
@@ -82,6 +84,8 @@ export type SceneInput = {
   timeMap: TimeMap;
   /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent, none. */
   appliedCuts?: AppliedCut[];
+  /** V6.5 (P277, D-633): the keys of the clip's path; absent, none. */
+  frame?: FrameKey[];
 };
 
 /** V6.3 (P223): a cut as applied (`timemap.rs`' `AppliedCut`); `workers/protocol.ts`' is the same. */

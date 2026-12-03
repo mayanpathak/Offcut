@@ -7,6 +7,8 @@
 // nothing.
 
 import type { Assembly, DetectedEvent, EditPlan, EditState, ProfileKind, TimeMap, Transcript } from "../gen/domain";
+// V6.5 (P277): the keys of a clip's path.
+import type { FrameKey } from "../gen/domain";
 import { openDb } from "./db";
 import { OpfsError, size } from "./opfs";
 import { DB_VERSION, type RenderCacheRecord, STORES, type Versioned } from "./schema";
@@ -35,6 +37,13 @@ export type CacheInputs = {
    * `canonicalJson` then leaves out, so a clip's key is V6.2's byte for byte.
    */
   assembly?: Assembly;
+  /**
+   * V6.5 (P277, v6.5implementation D-640, §10): the keys of the clip's path,
+   * given only when the scene has one. A scene with no path gives no member,
+   * so its key is V6.4's byte for byte; a path, or another path, is another
+   * file and another key.
+   */
+  frame?: readonly FrameKey[];
 };
 
 /** `value` with the keys of every object in order, at every depth. */

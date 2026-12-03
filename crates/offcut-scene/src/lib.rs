@@ -35,6 +35,8 @@ use offcut_types::{
     OUTPUT_FPS, OutMs, OutSpan, Span, SrcPos, TimeMap, TimeMs, Transcript, VoiceMode, WordIdx,
     WordRange,
 };
+// V6.5 (D-633): the framed entry's own names.
+use offcut_types::{CropOffset, FramePath};
 use thiserror::Error;
 
 use crate::captions::Chunk;
@@ -318,6 +320,15 @@ fn chunk_holding(chunks: &[Chunk], word: WordIdx) -> Option<(&Chunk, Rect)> {
     })
 }
 
+/// V6.5 (v6.5implementation D-633, DC-9): `build_scene`'s scene with its
+/// crop following `frame`. `build_scene` is the frozen entry: this one builds
+/// through it, so with `FramePath::none()` the two are the same scene, value
+/// for value.
+pub fn build_scene_framed(input: SceneInput<'_>, frame: &FramePath) -> Result<Scene, SceneError> {
+    let (clip, offset) = (input.clip, input.edit.crop_offset);
+    Ok(build_scene(input)?.with_frame_path(frame, clip, offset))
+}
+
 /// The video of the scene (V6.2, D-476 to D-478): today's fixed crop, unless
 /// `Enhance.motion` drifts it or a `PunchIn` of the plan zooms it. The plan's
 /// zooms stay with motion off (§12: "the plan's zooms stay").
@@ -521,6 +532,24 @@ impl Scene {
         jumps.extend(points.iter().copied());
         self.video = self.video.with_jumps(jumps);
         self.join_points = points;
+        self
+    }
+
+    /// V6.5 (v6.5implementation D-633, DC-9): the scene with its crop
+    /// following `frame`, a path on the clip's recording clock, for the clip
+    /// and the person's offset the scene was built with. Only the main
+    /// video's `src` changes; with `FramePath::none()`, or a clip that is not
+    /// wider than 9:16, nothing does.
+    #[must_use]
+    pub fn with_frame_path(
+        mut self,
+        frame: &FramePath,
+        clip: &ClipInfo,
+        offset: CropOffset,
+    ) -> Scene {
+        self.video = self
+            .video
+            .with_frame_path(frame, &self.time_map, clip, offset);
         self
     }
 

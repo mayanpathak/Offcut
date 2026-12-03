@@ -525,14 +525,15 @@ offcut/
 │   │   │   ├── events/hook_title.rs   (V6.2) HookTitle: the lockup over the first 2 s at the top of the safe area (V6.3 QD-1), entering 0.9 to 1.0; the captions hidden under it (D-484)
 │   │   │   ├── events/emphasis.rs     (V6.2) Emphasis: a word, its treatment and program start, handed to the captions, which draw it (v6.2implementation D-481)
 │   │   │   ├── watermark.rs
-│   │   │   ├── framing.rs             [ONLY] crop rectangle from ClipInfo + CropOffset
-│   │   │   ├── video.rs               the per-frame Video command: crop, placement (v4implementation D-130); (V6.2) the camera's zoom, MAX_TOTAL_ZOOM (D-477)
+│   │   │   ├── framing.rs             [ONLY] crop rectangle from ClipInfo + CropOffset; (V6.5) crop_rect_at, the strip centred where a FramePath says, shifted by the offset and kept in the frame (D-633); crop_rect unchanged
+│   │   │   ├── video.rs               the per-frame Video command: crop, placement (v4implementation D-130); (V6.2) the camera's zoom, MAX_TOTAL_ZOOM (D-477); (V6.5) an optional FramePath beside the fixed crop, read at the recording time of each frame (D-633)
 │   │   │   ├── display_list.rs        DisplayList, DrawCmd (backend-neutral); (V6.2) DrawCmd::scale public, for tests that compose a list
 │   │   │   └── summary.rs             change_summary(); (V6.2) an Emphasis counts as captions emphasized (D-481)
 │   │   └── tests/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
 │   │       ├── framing.rs
+│   │       ├── framed.rs              (V6.5) build_scene_framed: with no path the scene of build_scene for every snapshot case; a path moves only Video.src (still, eased, a jump at a cut key, on the recording's clock, the offset, a portrait clip) (D-633, DC-9)
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
 │   │       ├── timemap_identity.rs    the scene on the identity map (S-1)
@@ -953,6 +954,7 @@ offcut/
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
 │   │   │   ├── render-cache-repo.ts
+│   │   │   ├── render-cache-key.test.ts  (V6.5) the export cache's key has no member for a clip with no path; a path, and each other path, is another key (D-640)
 │   │   │   ├── entitlement-repo.ts
 │   │   │   ├── prefs-repo.ts          (cloud transcription) the card's choice in the meta store (D-367)
 │   │   │   ├── receipt-outbox.ts

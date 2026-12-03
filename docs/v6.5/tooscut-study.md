@@ -36,3 +36,13 @@ Plan D-614 and TS §53.4: Tooscut (`../old_project_study_editor/`) is read for i
 **Adopted.** The sampler's refinement is one forward decode of a stretch, with its samples taken on the way, and the decoder is closed in a `finally` on every way out. **Where Offcut goes further, because it had to:** Tooscut holds one frame at a time *outside* the decoder's callback; Offcut's sampler holds none. TE-37's scratch worker kept the wanted frames until the decoder had flushed and the decoder stopped (a hardware decoder gives out only a few frames at a time), so in `sample-frames.ts` every frame is scaled, read back and closed inside the output callback, and only small copies outlive it. `sample-frames.test.ts` counts that every frame made is closed, also when the scaling throws.
 
 **Not adopted.** Falling back to one request per time when the times jump backward: the sampler never asks out of order (keyframes in time order, then whole stretches).
+
+## P277: the crop of a media layer
+
+**Read again:** `compositor/src/compositor.rs` `render_media_layer`, and `uniforms.rs` `with_crop`.
+
+**What it does.** A layer carries an optional crop as four insets (top, right, bottom, left), each a share of the picture. The crop is a per-draw uniform: it is given to the shader with the layer's matrix, its effects and its texture size, for that one draw. Nothing about the texture, the pipeline or the layer list changes when the crop changes, so a crop that moves every frame costs four numbers per frame.
+
+**Adopted (the idea).** The crop is a value of the frame, not of the clip: Offcut's `Video` command already carries its `src` rectangle per frame (V6.2's drift and punch-in move it), so a path only has to give `src_at(t)` another rectangle. Nothing the renderer holds is made again when the path moves the crop, and the frame decoded is the same frame. The path is read per frame at the recording's time, never baked into a list of rectangles.
+
+**Not adopted.** Insets as shares on four sides: Offcut's crop is one rectangle in source display pixels, worked out in one place (`framing.rs`), and a 9:16 strip has one free number (its centre), so the path stores that number alone. A crop applied in the shader after the layer's transform: Offcut's `src` is resolved before the draw, on the processor, so the same list drives the preview, the export and the tests' snapshots.

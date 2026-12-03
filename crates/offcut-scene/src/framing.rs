@@ -34,6 +34,37 @@ pub fn crop_rect(clip: &ClipInfo, offset: CropOffset) -> CropRect {
     }
 }
 
+/// Whether the clip's frame is wider than 9:16: it loses its sides, and
+/// its crop can be moved sideways.
+pub fn loses_sides(clip: &ClipInfo) -> bool {
+    u64::from(clip.display_width.get()) * 16 > u64::from(clip.display_height.get()) * 9
+}
+
+/// V6.5 (v6.5implementation D-633, DC-9, section 10): the 9:16 part of the
+/// clip's frame with its centre at the share `cx` of the frame's width (0 the
+/// left edge, 1 the right): what a `FramePath` says of one recording time.
+/// The person's `offset` shifts that centre by the share of the free width
+/// it names (-1 half the free width to the left, 1 to the right, D-640), and
+/// the strip then stays inside the frame. A frame that is not wider than
+/// 9:16 has no sides to lose: its crop is `crop_rect`'s, whatever `cx`.
+pub fn crop_rect_at(clip: &ClipInfo, offset: CropOffset, cx: f32) -> CropRect {
+    if !loses_sides(clip) {
+        return crop_rect(clip, offset);
+    }
+    let display_w = clip.display_width.get() as f32;
+    let display_h = clip.display_height.get() as f32;
+    let w = display_h * 9.0 / 16.0;
+    let free = display_w - w;
+    let x = cx * display_w - w / 2.0 + offset.get() * free / 2.0;
+    CropRect {
+        // `max` first: a centre that is not a number is the left edge.
+        x: x.max(0.0).min(free),
+        y: 0.0,
+        w,
+        h: display_h,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
