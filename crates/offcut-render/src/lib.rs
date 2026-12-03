@@ -6,6 +6,7 @@
 pub mod check;
 mod composite;
 mod gpu;
+mod layered;
 mod vello_backend;
 mod video_pass;
 
@@ -13,12 +14,15 @@ mod video_pass;
 /// renderer its display lists, and depends on this crate only (D-61).
 pub use offcut_scene as scene;
 
+pub use crate::layered::{DrawPath, MAX_VIDEOS, path_of};
+
 use offcut_scene::{CropRect, DisplayList, FontSet, ImageSet, Rect};
 use offcut_types::{Px, Rotation};
 use thiserror::Error;
 
 use crate::composite::Compositor;
 use crate::gpu::{Frame, Gpu};
+use crate::layered::{Layers, SecondVideo};
 use crate::vello_backend::Overlay;
 use crate::video_pass::VideoPass;
 
@@ -39,6 +43,8 @@ pub enum RenderError {
     /// A list this version cannot draw (D-133): a mask, a video that is not
     /// the first command or not opaque, or more than one; an image before the
     /// video, or one whose key `set_images` did not hand over (D-473, §9.2).
+    /// V6.5 (D-638) draws one more shape: a fill first, then one or two
+    /// videos that do not overlap, then the overlay.
     #[error("the display list asks for what this renderer does not draw")]
     Unsupported,
 }
@@ -66,6 +72,8 @@ pub struct Renderer {
     video: VideoPass,
     overlay: Overlay,
     compositor: Compositor,
+    /// V6.5 (D-638): the second video of a layered list.
+    second: SecondVideo,
 }
 
 impl Renderer {
@@ -84,11 +92,13 @@ impl Renderer {
         let video = VideoPass::new(&gpu.device, &shader, gpu.format());
         let overlay = Overlay::new(&gpu.device, width, height)?;
         let compositor = Compositor::new(&gpu.device, &shader, gpu.format(), overlay.view());
+        let second = SecondVideo::new(&gpu.device);
         Ok(Renderer {
             gpu,
             video,
             overlay,
             compositor,
+            second,
         })
     }
 
@@ -138,26 +148,89 @@ impl Renderer {
     /// its slot turned by the clip's rotation, in `dst`, black around it;
     /// then every command after it, with glyphs set in `fonts`. The result is
     /// on the canvas. `src` is in display pixels of the source (TS §19.7). A
-    /// list V4 does not draw is `Unsupported` (D-133).
+    /// list V4 does not draw is tried as one of V6.5's (D-638: a fill, one or
+    /// two videos from the same frame, then the overlay); any other is
+    /// `Unsupported` (D-133).
     pub fn render(
         &mut self,
         sources: &VideoSources<'_>,
         list: &DisplayList,
         fonts: &FontSet,
     ) -> Result<(), RenderError> {
-        let (src, dst, size) = self.video_of(list)?;
         let (frame, rotation) = sources.main;
-        self.video.load(
-            &self.gpu.device,
-            &self.gpu.queue,
-            frame,
-            src,
-            rotation,
-            (dst, size),
-        )?;
-        let drawn = self.draw(list, fonts)?;
+        let drawn = match self.video_of(list) {
+            Ok((src, dst, size)) => {
+                self.video.load(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    frame,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw(list, fonts)?
+            }
+            Err(RenderError::Unsupported) => {
+                let (layers, size) = self.layers_of(list)?;
+                let (src, dst) = layers.first()?;
+                self.video.load(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    frame,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw_layered(&layers, rotation, list, fonts)?
+            }
+            Err(error) => return Err(error),
+        };
         self.gpu.present(drawn);
         Ok(())
+    }
+
+    /// V6.5 (D-638): the layers of a list V4's rule refused, with the
+    /// target's size.
+    fn layers_of(&self, list: &DisplayList) -> Result<(Layers, (u32, u32)), RenderError> {
+        let size = self.gpu.size();
+        Ok((layered::layers_of(list, size)?, size))
+    }
+
+    /// The rest of a layered frame, once its source is loaded as its first
+    /// video: the second video's placement, the overlay of the commands
+    /// after the videos, then one pass to the target.
+    fn draw_layered(
+        &mut self,
+        layers: &Layers,
+        rotation: Rotation,
+        list: &DisplayList,
+        fonts: &FontSet,
+    ) -> Result<Frame, RenderError> {
+        let size = self.gpu.size();
+        if let Some((src, dst)) = layers.videos.get(1) {
+            self.second.place(
+                &self.gpu.device,
+                &self.gpu.queue,
+                &self.video,
+                (*src, rotation),
+                (*dst, size),
+            )?;
+        }
+        let over = list.cmds.get(layers.over_from..).unwrap_or_default();
+        let with_overlay = !over.is_empty();
+        if with_overlay {
+            self.overlay
+                .render(&self.gpu.device, &self.gpu.queue, over, fonts)?;
+        }
+        let frame = self.gpu.frame()?;
+        self.compositor.draw_layered(
+            &self.gpu,
+            frame.texture(),
+            (&self.video, &self.second),
+            layers,
+            with_overlay,
+        );
+        Ok(frame)
     }
 
     /// The part of the source and the rectangle of the list's video, on a
@@ -214,16 +287,33 @@ impl Renderer {
         list: &DisplayList,
         fonts: &FontSet,
     ) -> Result<RgbaImage, RenderError> {
-        let (src, dst, size) = self.video_of(list)?;
-        self.video.load_image(
-            &self.gpu.device,
-            &self.gpu.queue,
-            source,
-            src,
-            rotation,
-            (dst, size),
-        )?;
-        let drawn = self.draw(list, fonts)?;
+        let drawn = match self.video_of(list) {
+            Ok((src, dst, size)) => {
+                self.video.load_image(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    source,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw(list, fonts)?
+            }
+            Err(RenderError::Unsupported) => {
+                let (layers, size) = self.layers_of(list)?;
+                let (src, dst) = layers.first()?;
+                self.video.load_image(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    source,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw_layered(&layers, rotation, list, fonts)?
+            }
+            Err(error) => return Err(error),
+        };
         self.gpu.read(&drawn)
     }
 }

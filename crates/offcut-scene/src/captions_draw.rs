@@ -630,6 +630,7 @@ mod tests {
                 | DrawCmd::PushLayer { .. }
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
+                | DrawCmd::Backdrop { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()
@@ -651,6 +652,7 @@ mod tests {
                 | DrawCmd::PushLayer { .. }
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
+                | DrawCmd::Backdrop { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()
@@ -1215,6 +1217,7 @@ mod tests {
                 | DrawCmd::PushLayer { .. }
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
+                | DrawCmd::Backdrop { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()

@@ -49,7 +49,6 @@ unset value
 FROZEN=(
   fixtures/labeled fixtures/cloud
   crates/offcut-dsp/tests/program_identity.rs crates/offcut-dsp/tests/duration_preserved.rs
-  crates/offcut-scene/tests/timemap_identity.rs
   crates/offcut-plan/tests/timemap_build.rs crates/offcut-plan/tests/heard_cuts.rs
   crates/offcut-plan/tests/validate_rules_plans.rs crates/offcut-plan/tests/plan_from_rules.rs
   crates/offcut-plan/tests/validate.rs
@@ -105,6 +104,17 @@ if ! git log --oneline "$BASE"..HEAD | grep -qE 'V6\.5 P282'; then
       || fail "catalog_complete.rs changed before P282 (F-17 row 5); in P282 run the gate as V65_PROMPT=282 bash scripts/v65-gate.sh" ;;
   esac
 fi
+
+# 5c2. The founder's S2-A1 (2026-12-04; D-638, option A): timemap_identity.rs,
+#      on V6.4's frozen list, may differ from the base by one added line and
+#      nothing else: its match on DrawCmd names the new variant (P282).
+git cat-file -e "$BASE:crates/offcut-scene/tests/timemap_identity.rs" 2>/dev/null || fail "the base has no timemap_identity.rs"
+tm_diff=$(git diff -U0 "$BASE" -- crates/offcut-scene/tests/timemap_identity.rs | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' || true)
+if [ -n "$tm_diff" ]; then
+  [ "$tm_diff" = "+            | DrawCmd::Backdrop { .. }" ] || fail "timemap_identity.rs differs from the base by more than S2-A1's one arm"
+fi
+[ -z "$(git ls-files --others --exclude-standard -- crates/offcut-scene/tests/timemap_identity.rs)" ] || fail "timemap_identity.rs is untracked"
+unset tm_diff
 
 # 5d. Scope A's guarantee (D-617): the server and the Director cannot change.
 #     No file under these folders differs from the base (staged, unstaged or

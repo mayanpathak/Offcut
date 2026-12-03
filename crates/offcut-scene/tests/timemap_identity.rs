@@ -134,6 +134,7 @@ fn runs(list: &DisplayList) -> Vec<(String, [u8; 4], bool)> {
             | DrawCmd::PushLayer { .. }
             | DrawCmd::PopLayer
             | DrawCmd::Video { .. }
+            | DrawCmd::Backdrop { .. }
             | DrawCmd::Image { .. } => None,
         })
         .collect()

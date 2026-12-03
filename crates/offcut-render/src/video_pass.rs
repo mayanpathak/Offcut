@@ -153,6 +153,24 @@ pub(crate) fn rectangle(dst: Rect, target: (u32, u32)) -> [f32; 4] {
     ]
 }
 
+/// The bytes of a `Placement`: the part `src` of a frame stored `stored`
+/// large, turned by `rotation`, into `dst` on a target of `target` pixels
+/// (V6.5, D-638: the second video of a layered list has its own).
+pub(crate) fn placement_bytes(
+    (src, rotation): (CropRect, Rotation),
+    stored: (u32, u32),
+    (dst, target): (Rect, (u32, u32)),
+) -> [u8; PLACEMENT_BYTES] {
+    let [a, b, c, d, e, f] = placement(src, rotation, stored);
+    let [x, y, inverse_w, inverse_h] = rectangle(dst, target);
+    let mut bytes = [0u8; PLACEMENT_BYTES];
+    let values = [a, b, c, d, e, f, 0.0, 0.0, x, y, inverse_w, inverse_h];
+    for (slot, value) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(values) {
+        *slot = value.to_le_bytes();
+    }
+    bytes
+}
+
 /// Copies the frame into `texture`, which is `size` large. The copy exists
 /// in a browser only.
 #[cfg(target_arch = "wasm32")]
@@ -389,6 +407,63 @@ impl VideoPass {
         };
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &held.bind_group, &[]);
+        pass.draw(0..3, 0..1);
+    }
+}
+
+/// V6.5 (D-638): what a second drawing of the held frame needs. Nothing
+/// above calls these; a list V4 draws is drawn as it was.
+impl VideoPass {
+    /// A buffer for one `Placement`.
+    pub fn placement_buffer(device: &wgpu::Device, label: &str) -> wgpu::Buffer {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some(label),
+            size: PLACEMENT_BYTES as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        })
+    }
+
+    /// The texture the loaded frame is in, with its size as it is stored.
+    pub fn held(&self) -> Option<(&wgpu::Texture, (u32, u32))> {
+        self.frame
+            .as_ref()
+            .map(|held| (&held.texture, (held.width, held.height)))
+    }
+
+    /// What this pass's pipeline reads when it draws `texture` as
+    /// `placement` says.
+    pub fn bind(
+        &self,
+        device: &wgpu::Device,
+        texture: &wgpu::Texture,
+        placement: &wgpu::Buffer,
+    ) -> wgpu::BindGroup {
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("video 2"),
+            layout: &self.layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: placement.as_entire_binding(),
+                },
+            ],
+        })
+    }
+
+    /// `draw` with another bind group of this pass's layout.
+    pub fn draw_with(&self, pass: &mut wgpu::RenderPass<'_>, group: &wgpu::BindGroup) {
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, group, &[]);
         pass.draw(0..3, 0..1);
     }
 }

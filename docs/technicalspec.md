@@ -569,12 +569,14 @@ offcut/
 │   │   │   ├── gpu.rs                 device/queue/surface setup
 │   │   │   ├── video_pass.rs          external frame import, rotate, crop, scale
 │   │   │   ├── vello_backend.rs       DisplayList -> vello::Scene -> overlay texture; (V6.2) the images, decoded once by set_images, drawn in list order (v6.2implementation D-472)
-│   │   │   ├── composite.rs           video + overlay -> target
+│   │   │   ├── composite.rs           video + overlay -> target; (V6.5) draw_layered: the fill, one or two videos each inside its scissor, the overlay (v6.5implementation D-638)
+│   │   │   ├── layered.rs             (V6.5) the second path's rule (layers_of: a Backdrop first, one or two Video { Main } that do not overlap, then the overlay), path_of, the second video's placement (D-638, DC-8)
 │   │   │   ├── check.rs               (V6.2) TE-30's frame, defined once: the goldens' synthetic source and image_basic's list (v6.2implementation D-474)
 │   │   │   └── shaders/video.wgsl
 │   │   └── tests/
 │   │       ├── golden_frames.rs       native wgpu, software adapter; reads fixtures/golden/
 │   │       ├── image_draw.rs          (V6.2) images read as pixels: exact at 1x and at half opacity, no dark fringe, a missing key Unsupported (D-472, §9.2)
+│   │       ├── layered.rs             (V6.5) the goldens' lists take V4's path; fit_plain and split_plain; three videos, an overlapping pair, a fill not first: Unsupported; a V4 list draws the same bytes before and after a layered one (D-638)
 │   │       └── common/ssim.rs         the similarity measure of the goldens (v4implementation D-135)
 │   ├── offcut-entitlement/
 │   │   ├── Cargo.toml                 feature "sign" (server only)
@@ -1233,7 +1235,7 @@ offcut/
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
-│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484)
+│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)
 │   ├── fetch_corpus.sh
@@ -4823,7 +4825,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-5 | V6.3 | `set_scene` stops refusing a non-identity `TimeMap`, and refuses only a map whose duration disagrees with the program audio | Identity behaviour | `scene_api.rs`, `cuts_applied.spec.ts` |
 | DC-6 | V6.3 | §36's "no reorder" and "no removing a whole sentence" apply to `Cut`s only. Selecting and ordering whole sentences belongs to the `Assembly` (§44). `TimeMap` keeps refusing out-of-order segments | `TimeMap`, its deserializer and `Cut` are unchanged | `timemap_identity.rs`, `assembly.rs` |
 | DC-7 | V6.2 | Rule V-1 reads `catalog <= CATALOG_VERSION` for a stored plan, so a deploy that bumps the catalog does not throw away users' plans. A new response must still equal `CATALOG_VERSION` | `PLAN_FORMAT = 1` | `validate.rs` |
-| DC-8 | V6.5, V6.6, V6.8 (v1.5; v1.3: V6.6, V6.8) | The renderer's support rule (D-133) widens: `Image`, then several `Video { Main }` commands from one decoded frame (V6.5, the split of DC-17), then the blur pass and masks (V6.6), then other slots (V6.8) | **A list that meets the old rule takes the old code path, byte for byte.** Goldens unchanged | `golden_frames.rs`, `composite.rs` tests |
+| DC-8 | V6.5, V6.6, V6.8 (v1.5; v1.3: V6.6, V6.8) | The renderer's support rule (D-133) widens: `Image`, then several `Video { Main }` commands from one decoded frame (V6.5, the split of DC-17), then the blur pass and masks (V6.6), then other slots (V6.8) | **A list that meets the old rule takes the old code path, byte for byte.** Goldens unchanged. **Built in V6.5 (P282):** the fill is `DrawCmd::Backdrop { src, blur, plain }`; `layered.rs` reads a list `video_of` refuses (a fill first, then one or two `Video { Main }`, then the overlay) and `composite.rs`' `draw_layered` draws it; `video_of`, `load` and `draw` are as they were | `golden_frames.rs`, `composite.rs` tests; (V6.5) `layered.rs` (the unit and the integration tests) |
 | DC-9 | V6.5 | `Video.src` may change per frame through a `FramePath` | With no `FramePath`, `framing.rs` gives V5's crop | `framing.rs` |
 | DC-10 | V6.1, V6.5, V6.11 | `asr.worker` hosts every inference session (TDR-3 widens from one file to `workers/asr/*-runtime.ts`). INV-12 reads "no inference session and the render session coexist" | Worker count stays four; `whisper-runtime.ts`'s interface is unchanged | `run-pipeline.test.ts` |
 | DC-11 | V6 | Comment-only cleanup of the old V6.x numbers (§42), including regenerated `web/src/gen/domain.ts` comments | No token changes outside comments | `check-gen-clean.sh`; an empty diff with comments stripped |

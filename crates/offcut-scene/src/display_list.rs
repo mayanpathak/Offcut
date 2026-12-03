@@ -129,6 +129,16 @@ pub enum DrawCmd {
         rect: Rect,
         opacity: f32,
     },
+    /// V6.5 (D-638): what fills the canvas behind the videos of a shot shown
+    /// whole or split. With `blur`, the part `src` of the main video's frame,
+    /// soft and dimmed (D-639); without it, or where the device cannot make
+    /// that pass, the colour `plain`. It is a list's first command, before
+    /// its videos.
+    Backdrop {
+        src: CropRect,
+        blur: bool,
+        plain: Rgba,
+    },
 }
 
 impl Rgba {
@@ -222,6 +232,9 @@ impl DrawCmd {
             DrawCmd::PopLayer => {}
             // Placed on the output canvas when the list is made (D-130).
             DrawCmd::Video { .. } => {}
+            // V6.5 (D-638): the fill covers the canvas at any scale, and its
+            // `src` is in source pixels.
+            DrawCmd::Backdrop { .. } => {}
             DrawCmd::Image { rect, .. } => {
                 *rect = rect.scaled(k);
             }

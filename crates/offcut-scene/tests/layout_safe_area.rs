@@ -103,6 +103,7 @@ fn bounds(cmd: &DrawCmd) -> Option<(Rect, bool)> {
         DrawCmd::PushLayer { .. }
         | DrawCmd::PopLayer
         | DrawCmd::Video { .. }
+        | DrawCmd::Backdrop { .. }
         | DrawCmd::Image { .. } => None,
     }
 }
@@ -114,7 +115,9 @@ fn kind(cmd: &DrawCmd) -> String {
         DrawCmd::FillRect { radius, .. } => format!("a rectangle (radius {radius})"),
         DrawCmd::FillPath { .. } => "a path".to_owned(),
         DrawCmd::PushLayer { .. } | DrawCmd::PopLayer => "a layer".to_owned(),
-        DrawCmd::Video { .. } | DrawCmd::Image { .. } => "a picture".to_owned(),
+        DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } | DrawCmd::Image { .. } => {
+            "a picture".to_owned()
+        }
     }
 }
 

@@ -275,6 +275,7 @@ fn an_icon_is_on_an_accent_disc_in_the_event_zone_centred_on_its_word() {
                     | DrawCmd::PushLayer { .. }
                     | DrawCmd::PopLayer
                     | DrawCmd::Video { .. }
+                    | DrawCmd::Backdrop { .. }
                     | DrawCmd::Image { .. } => None,
                 })
                 .unwrap();
@@ -325,7 +326,8 @@ fn without_images(list: &DisplayList, (accent, panel): (Rgba, Rgba)) -> Vec<Draw
         | DrawCmd::GlyphRun { .. }
         | DrawCmd::PushLayer { .. }
         | DrawCmd::PopLayer
-        | DrawCmd::Video { .. } => true,
+        | DrawCmd::Video { .. }
+        | DrawCmd::Backdrop { .. } => true,
     };
     list.cmds.iter().filter(added).cloned().collect()
 }

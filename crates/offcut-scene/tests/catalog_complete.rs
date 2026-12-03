@@ -203,7 +203,10 @@ fn points(cmd: &DrawCmd) -> Vec<(f32, f32)> {
         DrawCmd::Image { rect, .. } => {
             vec![(rect.x, rect.y), (rect.x + rect.w, rect.y + rect.h)]
         }
-        DrawCmd::PushLayer { .. } | DrawCmd::PopLayer | DrawCmd::Video { .. } => Vec::new(),
+        DrawCmd::PushLayer { .. }
+        | DrawCmd::PopLayer
+        | DrawCmd::Video { .. }
+        | DrawCmd::Backdrop { .. } => Vec::new(),
     }
 }
 

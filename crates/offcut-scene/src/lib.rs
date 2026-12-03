@@ -711,7 +711,10 @@ pub(crate) mod testing {
             DrawCmd::Image { rect, .. } => {
                 vec![(rect.x, rect.y), (rect.x + rect.w, rect.y + rect.h)]
             }
-            DrawCmd::PushLayer { .. } | DrawCmd::PopLayer | DrawCmd::Video { .. } => return None,
+            DrawCmd::PushLayer { .. }
+            | DrawCmd::PopLayer
+            | DrawCmd::Video { .. }
+            | DrawCmd::Backdrop { .. } => return None,
         };
         let fold = |pick: fn(&(f32, f32)) -> f32, by: fn(f32, f32) -> f32, from: f32| {
             corners.iter().map(pick).fold(from, by)
@@ -1032,6 +1035,7 @@ mod tests {
                     | DrawCmd::PushLayer { .. }
                     | DrawCmd::PopLayer
                     | DrawCmd::Video { .. }
+                    | DrawCmd::Backdrop { .. }
                     | DrawCmd::Image { .. } => None,
                 })
                 .collect();
