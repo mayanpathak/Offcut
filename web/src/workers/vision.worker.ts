@@ -161,7 +161,7 @@ async function frameClip(
       return core.buildFramePath(samples, joins, clip);
     },
     sameShot: (a, b) => core.sameShot(a, b),
-    faceJump: (before, after) => core.faceJump(before, after),
+    cutBetween: (before, at, after) => core.cutBetween(before, at, after),
     now: () => performance.now(),
     cancelled: () => ctx.isCancelled(),
   });

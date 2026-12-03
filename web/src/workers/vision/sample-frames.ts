@@ -15,11 +15,12 @@
 //    between two samples of one shot: a jump across a cut is not a move. A stretch is begun only if one
 //    like the last would still end inside the budget; what is sampled when
 //    the budget ends is what the path is built from (the outcome `partial`).
-// 4. P280a (CP 1's questions 7 and 8): where the one face of a refined
-//    stretch is somewhere else faster than a person can get there (the
-//    core's `face_jump`: two cameras on one room, alike to the histogram),
-//    every frame between those two samples is read, under the same budget
-//    rule, so the path's cut is on the cut's own frame.
+// 4. P280a (CP 1's questions 7 and 8), widened in P281: where a shot starts
+//    between two samples of a refined stretch (the core's `cut_between`:
+//    the histogram changed, the one face is somewhere else faster than a
+//    person can get there, or the picture changed all at once), every frame
+//    between those two samples is read, under the same budget rule, so the
+//    path's cut is on the cut's own frame and a layout never changes late.
 //
 // A decoder gives out only a few frames at a time: every frame is scaled and
 // closed inside the output callback, and none is ever held (TE-37).
@@ -51,8 +52,13 @@ const JUMP_FRAMES_MAX = 16;
 const STRETCH_GUESS_MS = 1500;
 /** The picture's pixels read for its statistics: every fourth, each way. */
 const STAT_STEP = 4;
-/** A pixel whose luma moved less than this since the sample before is unchanged. */
-const STILL_LUMA = 8;
+/**
+ * A pixel whose luma moved less than this since the sample before is unchanged: the same value, or one
+ * level off. P281 (TE-39): "within 8 levels" read a calm speaker (0.92) like a screen (0.97 to 0.99);
+ * exactly unchanged, a screen recording reads 0.93 to 0.99 and a camera's picture 0.88 at most, and a
+ * cut is a sample far below its neighbours.
+ */
+const STILL_LUMA = 2;
 /** A pixel whose luma differs this much from its right or lower neighbour is on an edge. */
 const EDGE_LUMA = 32;
 
@@ -97,8 +103,8 @@ export type FrameDeps = {
   buildPath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo): FrameKey[];
   /** `same_shot` of the core: whether two samples' luma histograms are one shot's (D-634). */
   sameShot(a: FaceSample["luma"], b: FaceSample["luma"]): boolean;
-  /** `face_jump` of the core (P280a): whether the one sure face of `before` is, in `after`, where a person could not have got to. */
-  faceJump(before: FaceSample, after: FaceSample): boolean;
+  /** `cut_between` of the core (P280a, P281): whether a shot starts at `at`, the sample after `before`; `after` is the sample after `at`. */
+  cutBetween(before: FaceSample, at: FaceSample, after: FaceSample | undefined): boolean;
   now(): number;
   cancelled(): boolean;
 };
@@ -145,6 +151,31 @@ export function pictureStats(
     luma[bin] = Math.round((255 * count) / grid.length);
   });
   return { luma, still: before?.length === grid.length ? unchanged / grid.length : 0, edges: edges / grid.length, grid };
+}
+
+/** The share of `grid` unchanged since `before`; 0 when there is nothing to measure it against. */
+export function stillSince(before: Uint8Array | undefined, grid: Uint8Array): number {
+  if (before?.length !== grid.length || grid.length === 0) {
+    return 0;
+  }
+  let unchanged = 0;
+  for (let i = 0; i < grid.length; i += 1) {
+    if (Math.abs((grid[i] ?? 0) - (before[i] ?? 0)) < STILL_LUMA) {
+      unchanged += 1;
+    }
+  }
+  return unchanged / grid.length;
+}
+
+/**
+ * P281: each sample's `still` against the sample before it in time. The pass reads keyframes first and
+ * stretches after, so the picture measured before a sample is often not the one shown before it.
+ */
+export function stillInOrder(taken: readonly { sample: FaceSample; grid: Uint8Array }[]): void {
+  const ordered = [...taken].sort((a, b) => a.sample.at - b.sample.at);
+  ordered.forEach((one, i) => {
+    one.sample.still = stillSince(ordered[i - 1]?.grid, one.grid);
+  });
 }
 
 /** The sync samples of `source` shown inside `read`'s region, at most one per `KEY_STEP_MS`, in order of time. */
@@ -309,7 +340,7 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
     // 2. The keyframe pass: each keyframe decoded alone, scaled, read back, detected.
     const samples: FaceSample[] = [];
     /** Every sample with the read it came from and its time in that read's file (P280a's neighbours). */
-    const taken: { read: FrameRead; ptsUs: number; sample: FaceSample }[] = [];
+    const taken: { read: FrameRead; ptsUs: number; sample: FaceSample; grid: Uint8Array }[] = [];
     let grid: Uint8Array | undefined;
     let configured: FrameSource | undefined;
     const configure = (source: FrameSource): void => {
@@ -329,7 +360,7 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
       const faces = await deps.detect(picture);
       const face: FaceSample = { at: clipTime(read, ptsUs) as FaceSample["at"], faces, luma: stats.luma, still: stats.still, edges: stats.edges };
       samples.push(face);
-      taken.push({ read, ptsUs, sample: face });
+      taken.push({ read, ptsUs, sample: face, grid: stats.grid });
       return face;
     };
     for (const k of keyed) {
@@ -402,15 +433,21 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
       }
       lastStretchMs = deps.now() - began;
 
-      // 4. P280a: a face that jumped between two neighbours of this stretch: every frame between them.
+      // 4. P280a, P281: a shot that starts between two neighbours of this stretch: every frame between them.
       const near = taken
         .filter((t) => t.read === stretch.read && t.ptsUs >= stretch.firstUs - step && t.ptsUs <= stretch.untilUs)
         .sort((a, b) => a.ptsUs - b.ptsUs);
+      // The rule reads each neighbour's stillness against the one before it in time.
+      near.forEach((one, i) => {
+        if (i > 0) {
+          one.sample.still = stillSince(near[i - 1]?.grid, one.grid);
+        }
+      });
       let jumps = 0;
       for (let i = 0; i + 1 < near.length && jumps < JUMPS_PER_STRETCH; i += 1) {
         const a = near[i];
         const b = near[i + 1];
-        if (a === undefined || b === undefined || !deps.faceJump(a.sample, b.sample)) {
+        if (a === undefined || b === undefined || !deps.cutBetween(a.sample, b.sample, near[i + 2]?.sample)) {
           continue;
         }
         const between = chunks.filter((chunk) => chunk.timestamp > a.ptsUs && chunk.timestamp < b.ptsUs).length;
@@ -451,6 +488,7 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
       return "cancelled";
     }
     samples.sort((a, b) => a.at - b.at);
+    stillInOrder(taken);
     const keys = deps.buildPath(samples, p.joins, clipInfo);
     return keys.length === 0 ? { ...NONE(took()), samples: samples.length } : { keys, outcome, ms: took(), samples: samples.length };
   } catch {

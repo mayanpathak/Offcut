@@ -19,6 +19,8 @@ import {
   KEY_STEP_MS,
   type Picture,
   pictureStats,
+  stillInOrder,
+  stillSince,
   type VideoSample,
 } from "./sample-frames";
 
@@ -76,6 +78,8 @@ function world(
     cancelAfter?: number;
     /** The time of a cut: the picture is dark before it and light from it on. */
     cutAtUs?: number;
+    /** P281: the time of a cut the histogram cannot see: the same two greys, each where the other was. */
+    swapAtUs?: number;
   } = {},
 ): World {
   const log: string[] = [];
@@ -136,6 +140,15 @@ function world(
       }
       const grey = o.cutAtUs !== undefined && frame.timestamp >= o.cutAtUs ? 220 : 120;
       const picture: Picture = { rgba: new Uint8ClampedArray(8 * 8 * 4).fill(grey), frame: { width: 8, height: 8, scale: 1, inW: 8, inH: 8 } };
+      if (o.swapAtUs !== undefined) {
+        // The left half one grey and the right half another; from the cut on, the other way round.
+        const swapped = frame.timestamp >= o.swapAtUs;
+        for (let y = 0; y < 8; y += 1) {
+          for (let x = 0; x < 8; x += 1) {
+            picture.rgba.fill(x < 4 !== swapped ? 100 : 140, (y * 8 + x) * 4, (y * 8 + x) * 4 + 3);
+          }
+        }
+      }
       stamps.set(picture, frame.timestamp);
       return picture;
     },
@@ -155,8 +168,12 @@ function world(
     },
     // The core's rule, stood in for: one shot while the two histograms have their weight in the same bins.
     sameShot: (a, b) => a.every((v, i) => (v > 0) === ((b[i] ?? 0) > 0)),
-    // The core's rule (P280a), stood in for: one face in each, more than 12% of the width apart, faster than 0.75 widths a second.
-    faceJump: (before, after) => {
+    // The core's rule (P280a, P281), stood in for: one face in each, more than 12% of the width apart, faster than 0.75
+    // widths a second; or a picture far less still than the one before it and the one after it.
+    cutBetween: (before, after, next) => {
+      if (next !== undefined && after.still + 0.3 <= before.still && after.still + 0.3 <= next.still) {
+        return true;
+      }
       const [was, is] = [before.faces[0], after.faces[0]];
       if (was === undefined || is === undefined || before.faces.length !== 1 || after.faces.length !== 1 || after.at <= before.at) {
         return false;
@@ -374,6 +391,26 @@ describe("frameClip: the refinement", () => {
   });
 });
 
+describe("frameClip: a picture that changes all at once (P281)", () => {
+  it("reads every frame round a cut that neither the histogram nor the face shows, and measures stillness in time order", async () => {
+    // The face stays at the middle; at 7.1 s the picture's two halves change places.
+    const w = world({ a: fileOf(10, 5).source }, { swapAtUs: 7_100_000 });
+    const framed = await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
+    expect(framed).toMatchObject({ outcome: "ok", samples: 2 + 24 + 24 + 5 });
+    expect(times(w).filter((t) => t > 7000 && t < 7200)).toEqual([7033, 7067, 7100, 7133, 7167]);
+    // Given to the core in order of time, each sample's stillness is against the one before it: the first knows none,
+    // the cut's own frame is wholly changed, every other is wholly still.
+    const still = (t: number): number | undefined => w.built.find((sample) => sample.at === t)?.still;
+    expect(w.built.map((sample) => sample.at)).toEqual([...w.built.map((sample) => sample.at)].sort((a, b) => a - b));
+    expect(still(0)).toBe(0);
+    expect(still(7100)).toBe(0);
+    expect(w.built.filter((sample) => sample.at !== 0 && sample.at !== 7100).every((sample) => sample.still === 1)).toBe(true);
+    // Without the cut, nothing is read twice.
+    const calm = world({ a: fileOf(10, 5).source }, { swapAtUs: 99_000_000 });
+    expect(await frameClip({ files: [whole("a", 10)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, calm.deps)).toMatchObject({ outcome: "ok", samples: 2 + 24 + 24 });
+  });
+});
+
 describe("frameClip: a face that jumps (P280a)", () => {
   /** Two cameras on one room: the picture does not change, the face is at 0.3 until 7.1 s and at 0.7 from then on. */
   const cutAt = (us: number) => (ptsUs: number): number => (ptsUs < us ? 0.3 : 0.7);
@@ -518,8 +555,27 @@ describe("pictureStats", () => {
 
   it("calls the same picture again wholly still, and a changed half half still", () => {
     const first = pictureStats(picture(() => 100), undefined);
-    expect(pictureStats(picture(() => 103), first.grid).still).toBe(1);
+    // P281: unchanged is the same value or one level off; "within 8 levels" (103, as this read until then) is a change.
+    expect(pictureStats(picture(() => 101), first.grid).still).toBe(1);
+    expect(pictureStats(picture(() => 102), first.grid).still).toBe(0);
     expect(pictureStats(picture((x) => (x < 8 ? 100 : 200)), first.grid).still).toBe(0.5);
+  });
+
+  it("P281: measures each sample's stillness against the sample before it in time, whatever order they were read in", () => {
+    const grey = (v: number) => pictureStats(picture(() => v), undefined).grid;
+    const half = pictureStats(picture((x) => (x < 8 ? 100 : 200)), undefined).grid;
+    const at = (ms: number): FaceSample => ({ at: ms as FaceSample["at"], faces: [], luma: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], still: 0.123, edges: 0 });
+    // Read as the pass reads: the keyframes at 0 and 2,000 first, then the pictures between them.
+    const taken = [
+      { sample: at(0), grid: grey(100) },
+      { sample: at(2_000), grid: grey(200) },
+      { sample: at(500), grid: grey(100) },
+      { sample: at(1_000), grid: half },
+    ];
+    stillInOrder(taken);
+    expect(taken.map((t) => t.sample.still)).toEqual([0, 0.5, 1, 0.5]);
+    expect(stillSince(undefined, grey(100))).toBe(0);
+    expect(stillSince(new Uint8Array(3), grey(100))).toBe(0);
   });
 
   it("counts edges where neighbouring pixels differ, and splits two greys between two bins", () => {

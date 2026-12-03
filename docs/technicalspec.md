@@ -436,11 +436,13 @@ offcut/
 │   │   ├── Cargo.toml
 │   │   ├── src/
 │   │   │   ├── lib.rs
-│   │   │   ├── shots.rs               Shot, shots_of: histogram boundaries and joins (v6.5implementation D-634); (P280a) face_jump: a face somewhere else faster than a person can get there is a boundary too
-│   │   │   ├── tracking.rs            [ONLY constructor of a non-empty FramePath] dead zone, smoothing, resets
+│   │   │   ├── shots.rs               Shot, shots_of: histogram boundaries and joins (v6.5implementation D-634); (P280a) face_jump: a face somewhere else faster than a person can get there is a boundary too; (P281) changed_at_once: a sample far less still than both its neighbours; cut_between: the three together
+│   │   │   ├── layout.rs              (V6.5, P281) decide: a shot's samples to Single, Group (a pair that fits one crop, AQ-2), Split with its window, Fit or Centre (D-636, F-5, S2-A2); the constants TE-39 fixed
+│   │   │   ├── tracking.rs            [ONLY constructor of a non-empty FramePath] dead zone, smoothing, resets; (P281) a key for each layout, a short shot takes its longer neighbour's
 │   │   │   └── summary.rs             ShotSummary → ShotLine, within the request's budget
 │   │   └── tests/
 │   │       ├── shots.rs
+│   │       ├── layout.rs              (V6.5, P281) plan §9's tables of kinds: far apart, a tight pair, a doubt, a window on a screen, a screen, footage, a photo, a stage, a short shot, portrait
 │   │       ├── follow_line.rs         (V6.5) TE-39's line as a table: a face walking 16% of the crop's width a second, sampled five times a second, stays within 15% of the crop's width in at least 95% of frames; a standing face is a standing crop (P279)
 │   │       └── tracking.rs
 │   ├── offcut-plan/                   (V4) the edit plan: catalog, prompt, validation, rules producer (v4implementation D-122)

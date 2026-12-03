@@ -68,7 +68,7 @@ fn sample(at: u32, cx: f32) -> FaceSample {
             score: 0.9,
         }],
         luma: [60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        still: 0.9,
+        still: 0.8,
         edges: 0.1,
     }
 }

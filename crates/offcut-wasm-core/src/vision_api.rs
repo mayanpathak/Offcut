@@ -57,6 +57,26 @@ pub fn face_jump(before: JsValue, after: JsValue) -> bool {
     }
 }
 
+/// Whether a shot starts at `at`, the `FaceSample` after `before`, by
+/// `offcut-vision`'s own rule (P281: the histogram changed, the face
+/// jumped, or the picture changed all at once). `after` is the sample
+/// after `at`, or `null`. The sampler then reads every frame between
+/// `before` and `at`, so the cut is on its own frame. Anything that is not
+/// two samples is no cut.
+#[wasm_bindgen]
+pub fn cut_between(before: JsValue, at: JsValue, after: JsValue) -> bool {
+    match (
+        serde_wasm_bindgen::from_value::<FaceSample>(before),
+        serde_wasm_bindgen::from_value::<FaceSample>(at),
+    ) {
+        (Ok(before), Ok(at)) => {
+            let after = serde_wasm_bindgen::from_value::<FaceSample>(after).ok();
+            offcut_vision::cut_between(&before, &at, after.as_ref())
+        }
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use offcut_types::{FaceSample, FrameKey};

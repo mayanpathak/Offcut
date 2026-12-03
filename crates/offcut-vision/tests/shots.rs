@@ -2,7 +2,10 @@
 //! histogram change starts a shot at the later sample, a join always starts
 //! one at the join. P280a: so does a face that is somewhere else faster than
 //! a person can get there (two cameras on one room look alike to the
-//! histogram), and nothing else does.
+//! histogram). P281: and so does a picture that changed all at once, a
+//! sample far less still than the samples on both sides of it (three
+//! cameras on one studio, a dark stage seen wide and then close). Nothing
+//! else does.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -11,7 +14,10 @@
 )]
 
 use offcut_types::{FaceBox, FaceSample, LUMA_BINS, NormRect, TimeMs};
-use offcut_vision::{JUMP_MIN, JUMP_SPEED, SHOT_DIFF, Shot, face_jump, luma_diff, shots_of};
+use offcut_vision::{
+    JUMP_MIN, JUMP_SPEED, SHOT_DIFF, STILL_DROP, STILL_GAP_MS, Shot, changed_at_once, cut_between,
+    face_jump, luma_diff, shots_of,
+};
 
 /// A histogram with all its weight in the bins `from..to`.
 fn luma(from: usize, to: usize) -> [u8; LUMA_BINS] {
@@ -293,4 +299,102 @@ fn a_jump_and_a_join_between_the_same_two_samples_are_one_cut_at_the_join() {
         shots_of(&samples, &ms(&[120])),
         vec![shot(0, 120), shot(120, 201)]
     );
+}
+
+/// A sample of one room (the same histogram every time) that left `still`
+/// of the picture unchanged since the sample before it.
+fn still(at: u32, still: f32) -> FaceSample {
+    FaceSample {
+        still,
+        ..sample(at, DARK)
+    }
+}
+
+/// P281 (TE-39): three cameras on one studio. The histograms are alike and
+/// no face jumps; the picture is new all at once.
+#[test]
+fn a_picture_that_changed_all_at_once_is_a_cut_though_the_pictures_look_alike() {
+    // Five samples a second of a speaker (0.8 of the picture unchanged each time); at 2 s
+    // the other camera: 0.03 unchanged in that one sample, then 0.8 again.
+    let samples: Vec<FaceSample> = (0..20)
+        .map(|i| still(i * 200, if i == 10 { 0.03 } else { 0.8 }))
+        .collect();
+    assert_eq!(
+        shots_of(&samples, &[]),
+        vec![shot(0, 2_000), shot(2_000, 3_801)]
+    );
+    assert!(changed_at_once(
+        &samples[9],
+        &samples[10],
+        Some(&samples[11])
+    ));
+    assert!(cut_between(&samples[9], &samples[10], Some(&samples[11])));
+    // A dark stage seen wide and then close: half the picture is black both times.
+    let stage: Vec<FaceSample> = (0..20)
+        .map(|i| still(i * 200, if i == 10 { 0.45 } else { 0.95 }))
+        .collect();
+    assert_eq!(shots_of(&stage, &[]).len(), 2);
+}
+
+#[test]
+fn movement_is_not_a_cut_a_picture_that_stays_changed_is_not_one_sample() {
+    // A gesture: the stillness falls, a little, and comes back.
+    let gesture: Vec<FaceSample> = (0..20)
+        .map(|i| {
+            still(
+                i * 200,
+                if i == 10 {
+                    0.8 - STILL_DROP + 0.01
+                } else {
+                    0.8
+                },
+            )
+        })
+        .collect();
+    assert_eq!(shots_of(&gesture, &[]).len(), 1);
+    // Just at the line it is a cut.
+    let at_the_line: Vec<FaceSample> = (0..20)
+        .map(|i| still(i * 200, if i == 10 { 0.8 - STILL_DROP } else { 0.8 }))
+        .collect();
+    assert_eq!(shots_of(&at_the_line, &[]).len(), 2);
+    // Footage that moves and goes on moving: several samples in a row are low, none alone.
+    let moving: Vec<FaceSample> = (0..20)
+        .map(|i| still(i * 200, if (8..14).contains(&i) { 0.1 } else { 0.8 }))
+        .collect();
+    assert_eq!(shots_of(&moving, &[]).len(), 1);
+    // The clip's first sample knows no picture before it (0.0), and its last has none after
+    // it: neither is a cut.
+    let ends: Vec<FaceSample> = (0..10)
+        .map(|i| still(i * 200, if i == 0 || i == 9 { 0.0 } else { 0.8 }))
+        .collect();
+    assert_eq!(shots_of(&ends, &[]).len(), 1);
+    assert!(!changed_at_once(&ends[8], &ends[9], None));
+}
+
+#[test]
+fn samples_seconds_apart_say_nothing_by_their_stillness() {
+    // The keyframe pass alone, a keyframe every 5 s: a speaker's picture has changed in 5 s,
+    // more one time than another, and it is one shot.
+    let sparse: Vec<FaceSample> = [0.0, 0.7, 0.2, 0.7, 0.65]
+        .iter()
+        .enumerate()
+        .map(|(i, share)| still(i as u32 * 5_000, *share))
+        .collect();
+    assert_eq!(shots_of(&sparse, &[]).len(), 1);
+    // A second apart is near enough to say; a hair over is not.
+    let spaced = |gap: u32| {
+        vec![
+            still(0, 0.0),
+            still(gap, 0.8),
+            still(2 * gap, 0.05),
+            still(3 * gap, 0.8),
+        ]
+    };
+    assert_eq!(shots_of(&spaced(STILL_GAP_MS), &[]).len(), 2);
+    assert_eq!(shots_of(&spaced(STILL_GAP_MS + 1), &[]).len(), 1);
+    // A finely read stretch beside a sparse one: the first sample after the gap is no cut.
+    let mut mixed: Vec<FaceSample> = (0..10).map(|i| still(i * 200, 0.8)).collect();
+    mixed.push(still(6_000, 0.3));
+    mixed.push(still(6_200, 0.8));
+    assert_eq!(shots_of(&mixed, &[]).len(), 1);
 }

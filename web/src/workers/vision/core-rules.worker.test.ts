@@ -64,6 +64,20 @@ describe("the core's rules, through the binding", () => {
     expect(core.faceJump({} as unknown as FaceSample, sample(4_200, [[0.7, 0.9]]))).toBe(false);
   });
 
+  it("cutBetween (P281): a face that jumped, a changed histogram, or a picture far less still than both its neighbours", async () => {
+    const core = await loadCore();
+    const still = (at: number, share: number): FaceSample => ({ ...sample(at, [[0.5, 0.9]]), still: share });
+    expect(core.cutBetween(sample(4_000, [[0.3, 0.9]]), sample(4_200, [[0.7, 0.9]]), undefined)).toBe(true);
+    expect(core.cutBetween(still(4_000, 0.9), still(4_200, 0.05), still(4_400, 0.9))).toBe(true);
+    // Movement lowers the stillness of several samples; without a sample after it nothing is said; a small fall is no cut.
+    expect(core.cutBetween(still(4_000, 0.9), still(4_200, 0.05), still(4_400, 0.1))).toBe(false);
+    expect(core.cutBetween(still(4_000, 0.9), still(4_200, 0.05), undefined)).toBe(false);
+    expect(core.cutBetween(still(4_000, 0.9), still(4_200, 0.7), still(4_400, 0.9))).toBe(false);
+    // Samples seconds apart say nothing by their stillness.
+    expect(core.cutBetween(still(0, 0.9), still(5_000, 0.05), still(10_000, 0.9))).toBe(false);
+    expect(core.cutBetween({} as unknown as FaceSample, still(4_200, 0.05), still(4_400, 0.9))).toBe(false);
+  });
+
   it("buildFramePath: two cameras that look alike give a cut on the first frame of the second, and no key between", async () => {
     const core = await loadCore();
     const samples: FaceSample[] = [];

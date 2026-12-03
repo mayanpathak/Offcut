@@ -4,8 +4,19 @@
 //! samples always give the same path. The pictures are decoded and the faces
 //! found in the vision worker; the scene reads the path.
 
+pub mod layout;
 pub mod shots;
 pub mod tracking;
 
-pub use shots::{JUMP_MIN, JUMP_SPEED, SHOT_DIFF, Shot, face_jump, luma_diff, shots_of};
-pub use tracking::{DEAD_ZONE, LOST_HOLD_MS, MIN_PAN_MS, SURE_SCORE, SURE_SHARE, build_path};
+pub use layout::{
+    Decision, GROUP_FIT, GROUP_MIN_SAMPLES, MIN_LAYOUT_MS, PHOTO_STILL, SCREEN_EDGES, SCREEN_STILL,
+    SCREEN_STILL_EMPTY, SCREEN_STILL_PLAIN, SCREEN_TEXT, SEEN_SHARE, STRAY_SHARE, WINDOW_FACE_MAX,
+    WINDOW_GROW, WINDOW_MAX, WINDOW_STILL, decide,
+};
+pub use shots::{
+    JUMP_MIN, JUMP_SPEED, SHOT_DIFF, STILL_DROP, STILL_GAP_MS, Shot, changed_at_once, cut_between,
+    face_jump, luma_diff, shots_of,
+};
+pub use tracking::{
+    DEAD_ZONE, DOMINANT, LOST_HOLD_MS, MIN_PAN_MS, SURE_SCORE, SURE_SHARE, build_path,
+};

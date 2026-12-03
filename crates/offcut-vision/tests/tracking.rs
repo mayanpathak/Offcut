@@ -1,7 +1,7 @@
 //! (V6.5, P274) `build_path`'s tables (v6.5implementation §9, D-635; numbers
 //! only, no video): a still face, a walking one, a cut, a lost face, a join,
-//! 601 keys, determinism, a portrait clip; and until P281's layout decision,
-//! every shot without exactly one sure face keeps the centre crop.
+//! 601 keys, determinism, a portrait clip; and a shot without one sure face
+//! is one key at the middle (P281: what it is framed as is `tests/layout.rs`).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -60,7 +60,7 @@ fn sample(at: u32, faces: &[FaceBox]) -> FaceSample {
         at: TimeMs::new(at),
         faces: faces.to_vec(),
         luma: DARK,
-        still: 0.9,
+        still: 0.8,
         edges: 0.1,
     }
 }
@@ -296,7 +296,7 @@ fn a_face_at_the_frame_s_edge_keeps_the_crop_inside_the_source() {
 }
 
 #[test]
-fn until_the_layout_decision_a_shot_without_exactly_one_sure_face_keeps_the_centre_crop() {
+fn a_shot_without_one_sure_face_is_one_key_at_the_middle_with_no_zone() {
     let centre = |samples: &[FaceSample]| {
         let path = path(samples);
         let keys: Vec<FrameKey> = path.keys().to_vec();

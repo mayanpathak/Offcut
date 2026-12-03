@@ -1,19 +1,22 @@
 //! `build_path`: a clip's face samples to its `FramePath` (D-635; TS §46.4;
 //! v6.5implementation §9). Pure and deterministic.
 //!
-//! Per shot: a shot with one sure face is followed (Single); until P281's
-//! layout decision every other shot keeps the centre crop. In a Single shot
-//! the crop holds still while the face stays in the crop's dead zone; when
-//! the face leaves it, the crop moves to the face over at least `MIN_PAN_MS`.
-//! Every shot starts with a `cut` key, so the crop jumps with a cut or a
-//! join and never pans across one. A face that is lost is held for
-//! `LOST_HOLD_MS`, then the crop eases to where it was last seen.
+//! Per shot, `layout::decide` says what it is framed as (D-636). A shot with
+//! one sure face, or with a group that fits one crop, is followed: the crop
+//! holds still while the face (the group's middle) stays in the crop's dead
+//! zone; when it leaves, the crop moves to it over at least `MIN_PAN_MS`. A
+//! Fit, a Split and a Centre shot are one key each. A shot shorter than
+//! `MIN_LAYOUT_MS` takes its longer neighbour's layout. Every shot starts
+//! with a `cut` key, so the picture jumps with a cut or a join and never
+//! pans across one. A face that is lost is held for `LOST_HOLD_MS`, then
+//! the crop eases to where it was last seen.
 
 use offcut_types::{
     ClipInfo, FaceBox, FaceSample, FaceZone, FrameKey, FrameLayout, FramePath, MAX_FACE_SAMPLES,
-    MAX_FRAME_KEYS, ShotKind, TimeMs,
+    MAX_FRAME_KEYS, TimeMs,
 };
 
+use crate::layout::{Around, Decision, MIN_LAYOUT_MS, decide, group_zone};
 use crate::shots::{Shot, shots_of};
 
 /// The crop holds still while the face is in the middle 20% of the crop
@@ -32,6 +35,13 @@ pub const SURE_SCORE: f32 = 0.6;
 /// A shot is one speaker's when one sure face is in at least this share of
 /// its samples (D-636).
 pub const SURE_SHARE: f32 = 0.8;
+
+/// A face this many times as high as every other sure face of its sample
+/// is the person in front of the camera; the others are behind them: a
+/// poster, a screen, an audience (P281, TE-39: a commentator in front of a
+/// film poster holds a face two to five times the poster's, and was shown
+/// whole as "several people" in every shot).
+pub const DOMINANT: f32 = 2.0;
 
 /// The one-euro filter's constants (an assumption, TE-39): the cutoff at
 /// rest, in Hz; how much speed opens it; the cutoff of the speed itself.
@@ -83,30 +93,27 @@ fn crop_share(clip: &ClipInfo) -> Option<f32> {
 }
 
 /// The sure faces of a sample.
-fn sure(sample: &FaceSample) -> impl Iterator<Item = &FaceBox> {
+pub(crate) fn sure(sample: &FaceSample) -> impl Iterator<Item = &FaceBox> {
     sample.faces.iter().filter(|face| face.score >= SURE_SCORE)
 }
 
-/// The one sure face of a sample, when there is exactly one.
+/// The speaker's face of a sample: its one sure face, or the sure face
+/// that is at least `DOMINANT` times as high as every other. Two faces of
+/// a size are two people, and there is no one face.
 pub(crate) fn the_face(sample: &FaceSample) -> Option<&FaceBox> {
-    let mut faces = sure(sample);
-    let first = faces.next()?;
-    faces.next().is_none().then_some(first)
-}
-
-/// Until P281 (`layout.rs`): a shot is Single when exactly one sure face is
-/// in at least `SURE_SHARE` of its samples; any other keeps the centre crop.
-/// P280a: a sample with a second sure face counts against that share and no
-/// more. Read five times a second, a shot of 19 s of the founder's walking
-/// speaker held two sure faces in 1 sample of 100, and lost its whole path
-/// to that one sample while "any sample with more than one" decided.
-fn kind_of(samples: &[&FaceSample]) -> ShotKind {
-    let with_one = samples.iter().filter(|s| the_face(s).is_some()).count();
-    if !samples.is_empty() && with_one as f32 >= SURE_SHARE * samples.len() as f32 {
-        ShotKind::Single
-    } else {
-        ShotKind::Centre
+    let mut largest: Option<&FaceBox> = None;
+    let mut next = 0.0_f32;
+    for face in sure(sample) {
+        match largest {
+            Some(top) if face.rect.h > top.rect.h => {
+                next = next.max(top.rect.h);
+                largest = Some(face);
+            }
+            Some(_) => next = next.max(face.rect.h),
+            None => largest = Some(face),
+        }
     }
+    largest.filter(|top| top.rect.h >= DOMINANT * next)
 }
 
 fn zone_of(face: &FaceBox) -> FaceZone {
@@ -176,9 +183,33 @@ impl Follow {
     }
 }
 
-/// The keys of a Single shot: the first at the shot's start, on the face;
+/// What a followed shot follows: its one sure face, or the middle of its
+/// group (AQ-2). A sample that does not hold it is a lost one: one face of
+/// a pair alone, or a second face beside the speaker (P280a: read five
+/// times a second, 19 s of the founder's walking speaker held a second
+/// sure face in 1 sample of 100).
+#[derive(Clone, Copy)]
+enum Followed {
+    Face,
+    Group,
+}
+
+impl Followed {
+    fn seen(self, sample: &FaceSample) -> Option<(f32, FaceZone)> {
+        match self {
+            Followed::Face => the_face(sample).map(|face| (face.rect.centre_x(), zone_of(face))),
+            Followed::Group => {
+                let more = sure(sample).count() > 1;
+                let around = Around::of(sample).filter(|_| more)?;
+                Some((around.centre_x(), group_zone(sample)?))
+            }
+        }
+    }
+}
+
+/// The keys of a followed shot: the first at the shot's start, on the face;
 /// then two for each move, where it starts and where it lands.
-fn follow(shot: &Shot, samples: &[&FaceSample], crop: f32) -> Vec<FrameKey> {
+fn follow(shot: &Shot, samples: &[&FaceSample], crop: f32, followed: Followed) -> Vec<FrameKey> {
     let mut filter = OneEuro { last: None };
     let mut path = Follow {
         keys: Vec::new(),
@@ -188,11 +219,10 @@ fn follow(shot: &Shot, samples: &[&FaceSample], crop: f32) -> Vec<FrameKey> {
     let mut lost_since: Option<TimeMs> = None;
     let mut before = shot.start;
     for sample in samples {
-        match the_face(sample) {
-            Some(face) => {
+        match followed.seen(sample) {
+            Some((centre, zone)) => {
                 lost_since = None;
-                let x = path.place(filter.next(sample.at, face.rect.centre_x()));
-                let zone = zone_of(face);
+                let x = path.place(filter.next(sample.at, centre));
                 seen = Some((x, zone));
                 match path.centre() {
                     None => path.keys.push(FrameKey {
@@ -228,15 +258,44 @@ fn follow(shot: &Shot, samples: &[&FaceSample], crop: f32) -> Vec<FrameKey> {
     path.keys
 }
 
-/// The one key of a shot that keeps the centre crop.
-fn centre_key(shot: &Shot) -> FrameKey {
+/// The one key of a shot that is not followed: the centre crop, or the
+/// layout that shows the frame whole or split.
+fn one_key(shot: &Shot, layout: FrameLayout) -> FrameKey {
     FrameKey {
         at: shot.start,
         cx: 0.5,
         cut: true,
-        layout: FrameLayout::Single,
+        layout,
         zone: None,
     }
+}
+
+fn centre_key(shot: &Shot) -> FrameKey {
+    one_key(shot, FrameLayout::Single)
+}
+
+/// A shot's length. The last shot ends just after its last sample.
+fn length(shot: &Shot) -> u32 {
+    shot.end.get().saturating_sub(shot.start.get())
+}
+
+/// The decision shot `i` is framed by: its own, or, for a shot shorter than
+/// `MIN_LAYOUT_MS`, its longer neighbour's own (D-636): a flash of another
+/// picture does not change the layout for a second.
+fn settled(shots: &[Shot], own: &[Decision], i: usize) -> Option<Decision> {
+    let (shot, mine) = (shots.get(i)?, own.get(i).copied()?);
+    if length(shot) >= MIN_LAYOUT_MS {
+        return Some(mine);
+    }
+    let before = i
+        .checked_sub(1)
+        .and_then(|j| Some((shots.get(j)?, own.get(j)?)));
+    let after = shots.get(i + 1).zip(own.get(i + 1));
+    let longer = match (before, after) {
+        (Some(b), Some(a)) => Some(if length(a.0) > length(b.0) { a } else { b }),
+        (one, other) => one.or(other),
+    };
+    Some(longer.map_or(mine, |(_, decision)| *decision))
 }
 
 /// At most `MAX_FRAME_KEYS` keys: every `cut` key kept, the others thinned
@@ -277,16 +336,26 @@ pub fn build_path(samples: &[FaceSample], joins: &[TimeMs], clip: &ClipInfo) -> 
     let mut ordered: Vec<FaceSample> = samples.iter().take(MAX_FACE_SAMPLES).cloned().collect();
     ordered.sort_by_key(|sample| sample.at);
     ordered.dedup_by_key(|sample| sample.at);
+    let shots = shots_of(&ordered, joins);
+    let inside: Vec<Vec<&FaceSample>> = shots
+        .iter()
+        .map(|shot| ordered.iter().filter(|s| shot.holds(s.at)).collect())
+        .collect();
+    let own: Vec<Decision> = inside.iter().map(|s| decide(s, crop)).collect();
     let mut keys: Vec<FrameKey> = Vec::new();
-    for shot in shots_of(&ordered, joins) {
-        let inside: Vec<&FaceSample> = ordered.iter().filter(|s| shot.holds(s.at)).collect();
+    for (i, (shot, inside)) in shots.iter().zip(&inside).enumerate() {
         // A move of the shot before that would land after this shot's start is cut short.
         while keys.last().is_some_and(|key| key.at >= shot.start) {
             keys.pop();
         }
-        match kind_of(&inside) {
-            ShotKind::Single => keys.extend(follow(&shot, &inside, crop)),
-            ShotKind::Centre | ShotKind::Fit | ShotKind::Split => keys.push(centre_key(&shot)),
+        match settled(&shots, &own, i) {
+            Some(Decision::Single) => keys.extend(follow(shot, inside, crop, Followed::Face)),
+            Some(Decision::Group) => keys.extend(follow(shot, inside, crop, Followed::Group)),
+            Some(Decision::Fit) => keys.push(one_key(shot, FrameLayout::Fit)),
+            Some(Decision::Split { top, bottom }) => {
+                keys.push(one_key(shot, FrameLayout::Split { top, bottom }));
+            }
+            Some(Decision::Centre) | None => keys.push(centre_key(shot)),
         }
     }
     FramePath::from_stored(thin(keys))
