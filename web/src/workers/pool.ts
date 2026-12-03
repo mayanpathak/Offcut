@@ -8,6 +8,12 @@
 //
 // Four workers: media, ASR, audio (V3) and render. At most four exist (TS §31):
 // a dead worker is terminated before its replacement is made.
+//
+// V6.5 (v6.5implementation D-628, DC-25; the founder's F-18): a fifth, the
+// vision worker, only on a build with the `vision` flag on. It is made by the
+// first call that needs it and ended when it has had no job for
+// `VISION_IDLE_MS`. On every other build its client refuses every call and no
+// worker is made. The four rows above are as they were.
 
 import { preloadCore } from "../wasm/load-core";
 import { preloadRender } from "../wasm/load-render";
@@ -21,9 +27,11 @@ import type {
   FailureStage,
   MediaWorkerApi,
   RenderWorkerApi,
+  VisionWorkerApi,
   WorkerKind,
 } from "./protocol";
 import renderWorkerUrl from "./render.worker.ts?worker&url";
+import visionWorkerUrl from "./vision.worker.ts?worker&url";
 import { type Client, createClient, WorkerCallError, type WorkerClient } from "./rpc";
 
 // A use-case may import this file only, of all the workers' files (D-32).
@@ -60,9 +68,37 @@ const WORKERS = {
   render: { url: renderWorkerUrl, stage: "preview" },
 } as const satisfies Record<string, { url: string; stage: FailureStage }>;
 
-/** A client whose worker is created by its first call, and again by the first call after it died. */
-function lazyRow<Api>(row: { url: string; stage: FailureStage }): Row<Api> {
+// V6.5 (DC-25): the build's `vision` flag, read from the build-time define as
+// config/features.ts reads it (this layer may not import `config`). Absent
+// where no bundler ran, and then off, as the flag's default is.
+declare const __OFFCUT_FEATURES__: { vision?: boolean } | undefined;
+const VISION_ON = typeof __OFFCUT_FEATURES__ !== "undefined" && __OFFCUT_FEATURES__.vision === true;
+/** The vision worker's script. It is not among `WORKERS`: nothing preloads it, and it exists only while it has work. */
+const VISION_WORKER = { url: visionWorkerUrl, stage: "preview" } as const satisfies { url: string; stage: FailureStage };
+/** The vision worker is ended when it has had no job for this long (DC-25). */
+export const VISION_IDLE_MS = 60_000;
+
+/**
+ * A client whose worker is created by its first call, and again by the first call after it died.
+ * With `idleMs`, the worker is ended once it has had no job for that long.
+ */
+function lazyRow<Api>(row: { url: string; stage: FailureStage }, idleMs?: number): Row<Api> {
   let client: WorkerClient<Api> | undefined;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  /** After a job: if the worker has none left, it is ended when `idleMs` pass with none. */
+  const rest = (): void => {
+    clearTimeout(idle);
+    const resting = client;
+    if (idleMs === undefined || resting === undefined || resting.pendingJobs().length > 0) {
+      return;
+    }
+    idle = setTimeout(() => {
+      if (client === resting && resting.pendingJobs().length === 0) {
+        resting.dispose();
+        client = undefined;
+      }
+    }, idleMs);
+  };
   const crashListeners: ((failure: AppFailure) => void)[] = [];
   const started = (): WorkerClient<Api> => {
     if (client?.isDead() === true) {
@@ -102,7 +138,18 @@ function lazyRow<Api>(row: { url: string; stage: FailureStage }): Row<Api> {
         if (name === "isDead") {
           return () => client?.isDead() ?? false;
         }
-        return Reflect.get(started().call, name) as unknown;
+        const method = Reflect.get(started().call, name) as unknown;
+        if (idleMs === undefined || typeof method !== "function") {
+          return method;
+        }
+        return (...args: unknown[]): unknown => {
+          clearTimeout(idle);
+          const answer: unknown = Reflect.apply(method, undefined, args);
+          if (answer instanceof Promise) {
+            void answer.then(rest, rest);
+          }
+          return answer;
+        };
       },
     },
   ) as PoolClient<Api>;
@@ -110,10 +157,35 @@ function lazyRow<Api>(row: { url: string; stage: FailureStage }): Row<Api> {
     client: proxy,
     current: () => client,
     restart: () => {
+      clearTimeout(idle);
       client?.dispose();
       client = undefined;
     },
   };
+}
+
+/** The row of a worker this build does not have: no worker is ever made, and every call is refused. */
+function absentRow<Api>(stage: FailureStage): Row<Api> {
+  const refused = (): Promise<never> =>
+    Promise.reject(new WorkerCallError({ code: "E_INTERNAL", stage, retryable: false, detail: "NoWorker" }));
+  const proxy = new Proxy(
+    {},
+    {
+      get: (_target, name) => {
+        if (typeof name !== "string" || name === "then") {
+          return undefined;
+        }
+        if (name === "notify" || name === "onCrash") {
+          return () => undefined;
+        }
+        if (name === "isDead") {
+          return () => false;
+        }
+        return refused;
+      },
+    },
+  ) as PoolClient<Api>;
+  return { client: proxy, current: () => undefined, restart: () => undefined };
 }
 
 const rows = {
@@ -121,6 +193,7 @@ const rows = {
   asr: lazyRow<AsrWorkerApi>(WORKERS.asr),
   audio: lazyRow<AudioWorkerApi>(WORKERS.audio),
   render: lazyRow<RenderWorkerApi>(WORKERS.render),
+  vision: VISION_ON ? lazyRow<VisionWorkerApi>(VISION_WORKER, VISION_IDLE_MS) : absentRow<VisionWorkerApi>(VISION_WORKER.stage),
 } satisfies Record<WorkerKind, unknown>;
 
 /**
@@ -168,6 +241,8 @@ export const pool: {
   readonly asr: PoolClient<AsrWorkerApi>;
   readonly audio: PoolClient<AudioWorkerApi>;
   readonly render: PoolClient<RenderWorkerApi>;
+  /** V6.5 (DC-25): the vision worker; on a build without `vision` every call is refused and no worker is made. */
+  readonly vision: PoolClient<VisionWorkerApi>;
   cancel(kind: WorkerKind): Promise<"cancelled" | "restarted" | "idle">;
   restartWorker(kind: WorkerKind): void;
 } = {
@@ -175,6 +250,7 @@ export const pool: {
   asr: rows.asr.client,
   audio: rows.audio.client,
   render: rows.render.client,
+  vision: rows.vision.client,
   cancel,
   restartWorker,
 };

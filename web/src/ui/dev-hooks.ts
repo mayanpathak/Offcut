@@ -14,6 +14,8 @@ import { type ClipState, useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { useUiStore } from "../state/ui-store";
 import { crashWorker, exportStages, failEncoderAt, failNextSetScene, hangWorker, imageCheck, startAsV5, videoMirror } from "../usecases/dev-faults";
+// V6.5 (P275): the vision worker's way in for `vision-framing.spec.ts`.
+import { visionDetect, visionWarm } from "../usecases/dev-faults";
 import { wordAt } from "../usecases/replace-all";
 // V6.3 (D-548, P233): the short's development driver.
 import type { Part } from "../gen/domain";
@@ -112,6 +114,10 @@ export type DevHooks = {
   exportStages(): ReturnType<typeof exportStages>;
   /** V6.2 (P209): the main video's `src` at `at` ms and the clip's crop; `null` before a scene. */
   videoMirror(at: number): ReturnType<typeof videoMirror>;
+  /** V6.5 (P275): the vision worker warmed; `sha256` stands in for the manifest's digest (a model that must be refused). */
+  visionWarm(sha256?: string): ReturnType<typeof visionWarm>;
+  /** V6.5 (P275): the faces the vision worker finds in one picture. */
+  visionDetect(picture: ImageBitmap): ReturnType<typeof visionDetect>;
   /** V6.2 (P209): the clip's program audio at these sample indexes, as the preview plays it; `[]` without a clip. */
   programSamples(at: number[]): number[];
   /** V6.3 (P238): the clip's time map as the preview and the export use it; `null` before one is built. */
@@ -249,6 +255,8 @@ export function installDevHooks(): void {
     restoreCut,
     startAsV5,
     videoMirror,
+    visionWarm,
+    visionDetect,
     programSamples: (at) => {
       const { prog48 } = useClipStore.getState();
       return prog48 === null ? [] : at.map((i) => prog48[i] ?? Number.NaN);

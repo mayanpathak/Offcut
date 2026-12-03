@@ -13,6 +13,10 @@ const PREVIEW_URL = "http://localhost:4173";
 // second port. Its server starts only where that build exists.
 const FLAGS_URL = "http://localhost:4174";
 const FLAGS_BUILT = existsSync(fileURLToPath(new URL("dist-flags/index.html", import.meta.url)));
+// V6.5 (v6.5implementation D-624): the build with `vision` on, `pnpm build:e2e:vision` into dist-vision/.
+// Its server starts only where that build exists, as the flags server does.
+const VISION_URL = "http://localhost:4175";
+const VISION_BUILT = existsSync(fileURLToPath(new URL("dist-vision/index.html", import.meta.url)));
 
 // The media suites take a clip through the pipeline in a real Chrome. They
 // need a build made with the test key (v2implementation D-24), and the model
@@ -120,6 +124,17 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: deployedUrl ?? FLAGS_URL },
     },
+    // `pnpm e2e:media:vision` (V6.5, D-624): the vision specs against dist-vision/, on a development
+    // machine only. No vision spec is tagged @no-gpu: CI builds no vision build.
+    {
+      name: "media-vision",
+      testMatch: "vision-*.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: VISION_URL },
+    },
     // `pnpm screens`, on D1 only: the eight states at the two reference widths
     // for the design reviews (v4implementation D-191). CI names its projects
     // and never runs this one; the pictures stay in test-results/.
@@ -167,6 +182,15 @@ export default defineConfig({
             {
               command: "pnpm exec vite preview --port 4174 --strictPort --outDir dist-flags",
               url: FLAGS_URL,
+              reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(VISION_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4175 --strictPort --outDir dist-vision",
+              url: VISION_URL,
               reuseExistingServer: !process.env.CI,
             },
           ]

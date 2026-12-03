@@ -356,6 +356,8 @@ const FETCH_FILES = [
   "src/net/http.ts",
   "src/net/asset-fetch.ts",
   "src/wasm/load-core.ts",
+  // V6.5 (v6.5implementation D-626, D-631): the face model, a same-origin GET of a file of the build.
+  "src/workers/vision/face-model.ts",
   "src/wasm/load-render.ts",
 ];
 
@@ -379,6 +381,15 @@ const NETWORK_GLOBALS_BUT_FETCH = NETWORK_GLOBALS.filter((name) => name !== "fet
 const ASR_RUNTIME_FILE = "src/workers/asr/whisper-runtime.ts";
 const ASR_RUNTIME_PACKAGES = ["@huggingface/transformers", "onnxruntime-web"];
 const asrRuntimeMessage = "The speech runtime is imported by workers/asr/whisper-runtime.ts only (TDR-3).";
+// V6.5 (v6.5implementation D-627, DC-27): the face detector's runtime file may import
+// `onnxruntime-web`, and nothing else of the speech runtime (TDR-3, widened to this second file).
+const VISION_RUNTIME_FILE = "src/workers/vision/vision-runtime.ts";
+const SPEECH_ONLY_PACKAGES = ASR_RUNTIME_PACKAGES.filter((name) => name !== "onnxruntime-web");
+const visionRuntimeMessage = "workers/vision/vision-runtime.ts imports onnxruntime-web only (TDR-3, DC-27).";
+const NO_SPEECH_RUNTIME = {
+  paths: SPEECH_ONLY_PACKAGES.map((name) => ({ name, message: visionRuntimeMessage })),
+  patterns: [{ group: SPEECH_ONLY_PACKAGES.map((name) => `${name}/*`), message: visionRuntimeMessage }],
+};
 const NO_ASR_RUNTIME = {
   paths: ASR_RUNTIME_PACKAGES.map((name) => ({ name, message: asrRuntimeMessage })),
   patterns: [{ group: ASR_RUNTIME_PACKAGES.map((name) => `${name}/*`), message: asrRuntimeMessage }],
@@ -553,6 +564,12 @@ export default defineConfig(
   {
     files: [ASR_RUNTIME_FILE],
     rules: { "no-restricted-imports": restrictedImports(NO_ANIMATION) },
+  },
+
+  // V6.5 (DC-27): the one other file that may import ONNX Runtime, and only it.
+  {
+    files: [VISION_RUNTIME_FILE],
+    rules: { "no-restricted-imports": restrictedImports(NO_SPEECH_RUNTIME, NO_ANIMATION) },
   },
 
   // The landing page's sections, which may import GSAP and Motion (D-319).

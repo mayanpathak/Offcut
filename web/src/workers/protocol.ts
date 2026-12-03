@@ -41,12 +41,15 @@ import type { Assembly, Cut, CutKey, Part, Span } from "../gen/domain";
 import type { SourceMs } from "../gen/domain";
 // V6.4 (D-602, P254): the Director's types.
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
+// V6.5 (v6.5implementation §6): a face the vision worker found.
+import type { FaceBox } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
 // --- Envelope (TS §14.1) -----------------------------------------------------
 
-export type WorkerKind = "media" | "asr" | "audio" | "render";
+// V6.5 (DC-25): `vision`, the fifth worker, made only on a build with the `vision` flag on.
+export type WorkerKind = "media" | "asr" | "audio" | "render" | "vision";
 
 export type Req<M extends string, P> = { type: "req"; jobId: JobId; method: M; params: P };
 
@@ -164,6 +167,25 @@ export type Routed = { clip: ClipInfo } | { long: SourceInfo } | { rejected: Rou
  * (`E_SOURCE_AUDIO`), returned as a value: `rpc.ts` carries only V5's `ErrorCode`s as failures.
  */
 export type SourceFailed = { failed: SourceErrorCode; detail: string };
+
+/**
+ * V6.5 (v6.5implementation D-626): the face model's entry of `config/models/face.json`, which the
+ * page hands to the vision worker (a worker reads no configuration). `path` is the file's path in
+ * the build, on the page's own origin.
+ */
+export type FaceModel = { modelId: string; path: string; bytes: number; sha256: string };
+
+/** V6.5 (v6.5implementation §6, D-628, DC-25): the vision worker. `frameClip` joins it in P276. */
+export interface VisionWorkerApi {
+  /**
+   * The model fetched and checked against `model` (INV-20), and the detector's session made.
+   * `ready: false` when the model is not the manifest's or the session cannot be made: never a
+   * failure. `fetched`: the model or the runtime's file came over the network, not from the cache.
+   */
+  warm(p: { model: FaceModel }): Promise<{ ready: boolean; fetched: boolean }>;
+  /** Development builds only (the specs' way in): the faces of one picture, which the worker closes. */
+  detect(p: { picture: ImageBitmap }): Promise<{ faces: FaceBox[] }>;
+}
 
 export interface AsrWorkerApi {
   load(p: { modelId: string; backend: "webgpu" | "wasm" }): Promise<{ backend: "webgpu" | "wasm" }>;

@@ -10,6 +10,7 @@
 // V6.2 adds `ai_plan` and `motion` (v6.2implementation D-443).
 // V6.4 adds `opus_audio` (v6.4implementation D-562, F-2), off by default.
 // V6.4 adds `director` (v6.4implementation §2.3, D-588), off by default; it needs `cuts`.
+// V6.5 adds `vision` (v6.5implementation §2.3, D-624), off by default; it needs no other flag.
 
 export type FeatureFlags = {
   /** The transcription card in the drop zone, and the cloud path of `run-pipeline.ts`. */
@@ -28,6 +29,11 @@ export type FeatureFlags = {
   readonly opus_audio: boolean;
   /** V6.4: the Director's stages on `/app/long`: a job started at the gate chooses its shorts (v6.4implementation §2.3, D-600). Needs `cuts` (D-588). */
   readonly director: boolean;
+  /**
+   * V6.5: face-tracked framing: the vision worker, a clip's pass and its framed scene (v6.5implementation §2.3).
+   * Off: no vision worker is made, no model or runtime file is fetched, and a stored path is not read.
+   */
+  readonly vision: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -42,6 +48,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   cuts: false,
   opus_audio: false,
   director: false,
+  vision: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -91,6 +98,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     cuts: value("cuts"),
     opus_audio: value("opus_audio"),
     director: value("director"),
+    vision: value("vision"),
   };
 }
 

@@ -29,6 +29,9 @@ const ENV_LOCAL = resolve(ROOT, "web/.env.local");
 // ASR worker, and the module of ONNX Runtime that vite.config.ts copies.
 const ASR_CHUNK = /^assets\/asr\.worker-[\w-]+\.js$/;
 const ORT_MODULE = /^ort\/[^/]+\/ort-wasm-simd-threaded\.asyncify\.wasm$/;
+// V6.5 (v6.5implementation D-627, DC-27): the vision worker's chunk, which holds ONNX Runtime's
+// script a second time (workers/vision/vision-runtime.ts imports it directly).
+const VISION_CHUNK = /^assets\/vision\.worker-[\w-]+\.js$/;
 const ORT_OPERATOR_TEXT = "text of an operator's description compiled into ONNX Runtime; the module makes no request";
 // The render bundle. It holds the sources of Vello's shaders as text, which it
 // hands to the GPU's shader compiler; an address in one of them is in a comment.
@@ -65,6 +68,11 @@ const NON_NETWORK_LITERALS = [
   { prefix: "https://gist.github.com/hollance/", chunk: ASR_CHUNK, reason: "an address in the text of the error for a model without alignment heads" },
   { prefix: "https://developer.mozilla.org/en-US/docs/Web/API/Cache", exact: true, chunk: ASR_CHUNK, reason: "an address in the text of the error for a model cache without `match` and `put`" },
   { prefix: "https://web.dev/cross-origin-isolation-guide/", exact: true, chunk: ASR_CHUNK, reason: "an address in the text of ONNX Runtime's warning for a page that is not cross-origin isolated" },
+  // The same warning text in the vision worker's copy of ONNX Runtime (DC-27). That worker makes two
+  // same-origin GETs and nothing else (D-631; `vision-privacy.spec.ts` records every request).
+  { prefix: "https://web.dev/cross-origin-isolation-guide/", exact: true, chunk: VISION_CHUNK, reason: "an address in the text of ONNX Runtime's warning for a page that is not cross-origin isolated, in the vision worker's copy of the runtime" },
+  { prefix: "https://rolldown.rs/in-depth/bundling-cjs", chunk: VISION_CHUNK, reason: "an address in the text of the bundler's error for a `require` call it cannot serve, in the vision worker's chunk" },
+  { prefix: "http://www.apache.org/licenses/LICENSE-2.0", exact: true, chunk: VISION_CHUNK, reason: "the licence notice in the comments of ONNX Runtime's script and of the libraries inside it, which the bundler keeps (Apache-2.0 asks for it); a comment, never requested" },
   { prefix: "https://rolldown.rs/in-depth/bundling-cjs", chunk: ASR_CHUNK, reason: "an address in the text of the bundler's error for a `require` call it cannot serve" },
   { prefix: "https://tinyurl.com/sudb9s96", chunk: ORT_MODULE, reason: ORT_OPERATOR_TEXT },
   { prefix: "https://docs.nvidia.com/cuda/cublas/", chunk: ORT_MODULE, reason: ORT_OPERATOR_TEXT },

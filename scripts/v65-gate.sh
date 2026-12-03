@@ -162,6 +162,7 @@ ADDITIVE=(
 # Each entry: "<file>|<extended regex matched against the removed line, without its leading ->"  # D-n
 ALLOW=(
   "crates/offcut-types/src/lib.rs|^        assert_eq!\(names\.len\(\), 83\);$"  # F-17 row 2 (P274, the mechanical class): 83 grows by V6.5's exported types
+  "web/src/workers/protocol.ts|^export type WorkerKind = \"media\" \| \"asr\" \| \"audio\" \| \"render\";$"  # DC-25 (P275, F-18): the worker kinds gain "vision", the fifth worker
 )
 for file in "${ADDITIVE[@]}"; do
   git cat-file -e "$BASE:$file" 2>/dev/null || fail "the gate's additive list names a path the base does not have: $file"

@@ -748,6 +748,8 @@ offcut/
 │   ├── public/
 │   │   ├── robots.txt
 │   │   ├── og.png                     the open-graph image of a shared link, 1200 × 630, from the hero clip's poster (designimplementation D-335)
+│   │   ├── models/face-v1/face_detection_yunet_2026may.ebafce4e3c118d65.onnx  (V6.5) the face detector, YuNet, as OpenCV Zoo ships it (MIT); fetched from the app's own origin and checked against config/models/face.json before use (v6.5implementation D-625, D-626; docs/v6.5/face-model.md)
+│   │   ├── models/face-v1/LICENSE.txt  (V6.5) the model's origin, digest and MIT licence text
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
 │   │   ├── main.tsx
@@ -762,6 +764,7 @@ offcut/
 │   │   │   ├── pricing.ts             [ONLY] display prices (PS §11)
 │   │   │   ├── model-manifest.json    model files: path, size, sha256
 │   │   │   ├── models/                (V6.5, V6.11) one manifest per extra model: face, person; the ASR manifest stays above (DC-4)
+│   │   │   ├── models/face.json       (V6.5) the face model: modelId, path, bytes, sha256, licence, origin (no address with a scheme: the network gate reads every built file)
 │   │   │   ├── features.ts            [ONLY] FeatureFlags from a Vite define (§41.3): five flags, each with a default (V6.2 adds `ai_plan` and `motion`, off: v6.2implementation D-443); `featureFlags(on, off)` for vite.config.ts (v6.1implementation D-393)
 │   │   │   ├── features.test.ts       (V6.1) the defaults, OFFCUT_FEATURES_ON and _OFF, an unknown name and a name in both lists
 │   │   │   └── entitlement-public-key.ts
@@ -958,11 +961,18 @@ offcut/
 │   │   │   ├── load-core.ts           [ONLY] instantiate offcut_core.wasm
 │   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
 │   │   ├── workers/
-│   │   │   ├── protocol.ts            [ONLY] message types for all four workers
+│   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
 │   │   │   ├── rpc.test.ts
-│   │   │   ├── pool.ts                worker lifecycle; typed clients
+│   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
+│   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
+│   │   │   ├── vision.worker.ts       (V6.5, DC-25) the vision worker: warm (the model checked, the session made) and, in development builds, detect
+│   │   │   ├── vision/vision-runtime.ts  (V6.5, DC-27) the one other file that imports onnxruntime-web: one detector session on the processor, one thread, the copied /ort/ files
+│   │   │   ├── vision/face-model.ts   (V6.5) the model's bytes, a same-origin GET, used only when their length and SHA-256 are the manifest's (INV-20)
+│   │   │   ├── vision/face-model.test.ts  (V6.5) one changed byte is refused; the manifest names the file in the build
+│   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs
+│   │   │   ├── vision/face-detect.test.ts  (V6.5) sizes, planes, one face in shares of the frame, overlapping boxes, at most four
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
@@ -1144,6 +1154,7 @@ offcut/
 │       ├── media.setup.ts             fills fixtures/.cache/ for the media suites and the bench (v2buildguide item 6b)
 │       ├── landing.spec.ts
 │       ├── landing-long.spec.ts       (V6.5) the top bar's "Long → Shorts" on the flags build: name, sizes, motion, no pill with the flag off (v6.5implementation D-645)
+│       ├── vision-framing.spec.ts     (V6.5) the vision pass on the vision build (media-vision): the worker warms and finds a face; a changed model is refused (P275); the sampler, the framed scene and the pipelines join in P276 to P279
 │       ├── capability.spec.ts
 │       ├── unsupported.spec.ts
 │       ├── model-download.spec.ts
@@ -3883,7 +3894,7 @@ Memory and GPU objects are the scarce resources: the minimum supported device re
 | Export output | Streamed to OPFS; never assembled in memory | `opfs-sink.ts` |
 | OPFS sync access handles | One per file at a time; closed in `finally`; `media.worker` closes the source before `render.worker` opens it | opening worker |
 | Object URLs | Revoked 60 s after the download click | `start-export.ts` |
-| Workers | At most four; restart budget §14.3 | `pool.ts` |
+| Workers | At most four; a fifth, the vision worker, only on a build with `vision` on, ended after 60 s idle (V6.5, DC-25); restart budget §14.3 | `pool.ts` |
 | Server DB connections | Pool of 5 | `server/src/db/mod.rs` |
 
 **Estimated peak budget (assumptions measured by TE-14 with `performance.measureUserAgentSpecificMemory` and the browser task manager)**
@@ -4095,7 +4106,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | INV-9 | Output size, watermark and (v1.2, V6.10) whether the brand kit is applied to an export are functions of the verified entitlement token only, computed in `export_profile` | `offcut-entitlement/tests/profile.rs`; `export-free.spec.ts`; `export-creator.spec.ts` |
 | INV-10 | `AUDIO_DURATION_PRESERVATION`. The audio enhancement chain does not change the duration of the recording: `out48.len() == pcm48.len()`, aligned within `ALIGN_TOLERANCE`; no sample is deleted or shifted because it is quiet. Only `program::assemble` produces another length, exactly `time_map.out_duration` at 48 kHz; with the identity map and no music it returns `out48` sample for sample (v1.2) | `duration_preserved.rs`; `program_identity.rs`; `timeline-preserved.spec.ts`; `verify_mp4.py` (5, 8) |
 | INV-11 | Every obtained `VideoFrame` is closed; the live-frame counter is 0 after preview stop and after export | Counter in every build; a non-zero count fails the call with `E_INTERNAL` (v2implementation D-45), exercised by `pipeline-preview.spec.ts` and `export-creator.spec.ts` |
-| INV-12 | The ASR session and the render session never coexist | `run-pipeline.test.ts` (ordering of `unload` and `openSession`) |
+| INV-12 | The speech model's session and the render session never coexist (V6.5, DC-26: was "the ASR session"; the face detector's session, on the processor and a few megabytes, may exist beside the render session) | `run-pipeline.test.ts` (ordering of `unload` and `openSession`) |
 | INV-13 | A usage receipt is stored at most once per `export_id`; a webhook is applied at most once per `provider_event_id` | `usage_receipts.rs`; `webhook_idempotency.rs` |
 | INV-14 | Limits are visible before the action they gate; no upgrade prompt renders during processing, editing or rendering | `export-free.spec.ts` |
 | INV-15 | All user-facing text and every number inside it come from `copy/messages.ts` and the files it imports (`copy/landing.ts`, designimplementation D-321), and the generated limits | `messages.test.ts`; `react/jsx-no-literals` |
@@ -4811,6 +4822,9 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-22 | V6.3, flag `cuts` (founder's F-10 A, 2026-11-18; v6.3implementation D-534, §14.3) | **The two-path proof with cuts on.** `flags-identity.spec.ts` changes in two prompts only. **P235:** case 2 runs its flags-on clip through the dev hook `startWithoutCuts()` (one added line, `{ cutsOff: true }`), so it still proves Enhance's defaults alone; `startAsV5()` also turns the whole cuts path off, so case 1 is unchanged. **P238:** a case 3 with the flags' defaults and cuts on: the export has `ceil(out_duration x 30 / 1000)` frames and fewer than flags-off's; every cut restored (`restoreAllCuts()`, one review change) gives the identity map, and the export's audio packets and frame count equal flags-off's. Only the map, the audio and the frames are compared: on the cuts path the captions come from the heard transcript, so the pixels and the cache key may differ. **P239a (founder's CP 4 answer):** `high-res.spec.ts`' 4K export case and `enhance-panel.spec.ts` take their flags-on clip through `startWithoutCuts()` the same way (one line each), as they test the clip's full timeline | Case 1 exactly (records, cache key, audio, frames, PSNR); case 2's assertions; every assertion of the two P239a cases; `timeline-preserved.spec.ts` | `flags-identity.spec.ts` (three cases), `high-res.spec.ts`, `enhance-panel.spec.ts` |
 | DC-23 | V6.4, flag `opus_audio` (founder's F-2 A, 2026-11-26; v6.4implementation D-562, D-567, D-568, AQ-1) | **Opus accepted at the route.** With `opus_audio` on, an MP4 whose first audio track is Opus (`dOps` family 0, one or two channels) routes like AAC on both pages where the browser's `AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels })` says yes (`route_probe_with`, rule 8 widened; the page gives the worker the build's acceptance); "no" is `REJECT_AUDIO_CODEC`. Decoded with no description (TE-33). **`REJECT_AUDIO_CODEC`'s words are unchanged in V6.4** on both builds (AQ-1): they change, statically, in the release that turns `opus_audio` on. F-4 A: `REJECT_CONTAINER`'s and `REJECT_VIDEO_CODEC`'s actions gain one static line, "Save or export it as MP4 with H.264 video." | `validate_probe` (rule 1: with `high_res` off Opus stays refused), `route_probe` and every V6.1 caller, `rej_mp3_audio.mp4`, `probe_rejections.rs`, every rejection and its words on both builds; with the flag off every Opus file is refused as before | `route_opus.rs`; `opus-audio.spec.ts` (P245, P246); `rejections.spec.ts` unchanged and green on both builds |
 | DC-24 | V6.4, flag `director` in `build:e2e:flags` (v6.4implementation §2.3, §2.8, P267; F-13) | **The two long specs stay proofs of V6.1's path with `director` on.** `route-long.spec.ts` and `long-resume.spec.ts` each gain the helper's name in their import list and one `test.beforeEach(({ page }) => directorOff(page));`: `helpers/long-windows.ts`' `directorOff(page)` calls the development hook `window.__offcutDev.directorOff()` as the page installs its hooks, which writes a `sessionStorage` key (`DIRECTOR_OFF_KEY`, `state/plan-store.ts`) that `run-source-pipeline.ts`' `directs` reads at `transcribed` (and `restoreSource` after a reload), only where `DEV_HOOKS` holds. A session key, not a store in memory, so it survives the reloads `long-resume.spec.ts` makes mid-job (A-12). Their other assertions unchanged. The Director's own path: `long-to-shorts.spec.ts`, `long-shorts-resume.spec.ts` |
+| DC-25 | V6.5, flag `vision` (the founder's F-18, measured first: v6.5implementation D-628, TE-37) | **A fifth worker.** §31's "at most four workers" and TDR-2 become five: `vision.worker.ts`, which the pool makes only on a build with `vision` on, by the first call that needs it, and ends after 60 s without a job. Measured in TE-37: each of the product's two media-worker calls per short arrives inside the pass's first second, and no `pool.media` call waits for a busy worker, so a pass sharing the media worker would fail the short | The four workers' rows, their behaviour, the restart budget, one job at a time. Without `vision`: no worker is made, nothing is fetched, every vision call is refused | `pool-vision.test.ts`; `rpc.test.ts` unchanged; `vision-framing.spec.ts` |
+| DC-26 | V6.5 (the founder's F-18; v6.5implementation D-629) | **INV-12 is reworded:** "the speech model's session and the render session never coexist". The face detector's session (ONNX Runtime's WebAssembly backend on the processor, about 32 MB with the runtime: TE-23) may exist beside the render session. This replaces DC-10's wording for V6.5 ("no inference session and the render session coexist"); DC-10's V6.11 part is decided with that release | The speech model is unloaded before any render session, as before; the detector never uses the graphics processor (D-625) | `run-pipeline.test.ts`, unchanged |
+| DC-27 | V6.5 (the founder's F-9; v6.5implementation D-627) | **TDR-3 widens to a second runtime file.** `workers/vision/vision-runtime.ts` imports `onnxruntime-web`, which becomes a direct dependency of `web` at the version the lockfile already holds (`pnpm-lock.yaml` gains the importer's entry and nothing else). It uses the runtime files `vite.config.ts` already copies to `/ort/<version>/`: no second build is shipped. `workers/vision/face-model.ts` joins the files that may call `fetch`, for one same-origin GET of the model. The network gate (`scripts/check-hosts.mjs`) allows, in the vision worker's chunk only, the one address ONNX Runtime carries in the text of a warning, as it does in the speech worker's chunk | `whisper-runtime.ts` and the speech runtime unchanged; no other file may import either package; no new host in the CSP or in any request | The eslint rules (`no-restricted-imports`, the fetch files); `face-model.test.ts`; `vision-privacy.spec.ts` (P287) |
 
 **(V6.2, as built: D-473, D-440, D-485.)**
 - **DC-8's V6.2 part:** `composite::video_of` accepts `Image` commands after the video; a list without one takes the old path unchanged.

@@ -17,6 +17,9 @@ import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from
 import type { ClipId, DurMs, SourceInfo, SourceSpan } from "../gen/domain";
 import * as opfs from "../persistence/opfs";
 import type { SourceId } from "../workers/protocol";
+// V6.5 (P275): the vision worker, for `vision-framing.spec.ts`.
+import faceModel from "../config/models/face.json";
+import type { FaceBox } from "../gen/domain";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -179,4 +182,26 @@ export async function sourcePcm16(
   }
   const stored = await (await opfs.fileHandle(opfs.paths.sourcePcm16(sourceId), { create: false })).getFile();
   return { pcm16: new Float32Array(await stored.arrayBuffer()), levelP95: written.levelP95, durationMs: info.duration };
+}
+
+/**
+ * V6.5 (P275): the vision worker warmed with the build's face model. `sha256`, when given, stands
+ * in for the manifest's digest: a model whose bytes are not the manifest's, which must be refused.
+ */
+export async function visionWarm(sha256?: string): Promise<{ ready: boolean; fetched: boolean }> {
+  const { modelId, path, bytes } = faceModel;
+  const result = await pool.vision.warm({ model: { modelId, path, bytes, sha256: sha256 ?? faceModel.sha256 } });
+  if ("cancelled" in result) {
+    throw new Error("the vision warm-up was cancelled");
+  }
+  return result;
+}
+
+/** V6.5 (P275): the faces the vision worker finds in one picture (the worker closes its copy). */
+export async function visionDetect(picture: ImageBitmap): Promise<FaceBox[]> {
+  const result = await pool.vision.detect({ picture });
+  if ("cancelled" in result) {
+    throw new Error("the detection was cancelled");
+  }
+  return result.faces;
 }
