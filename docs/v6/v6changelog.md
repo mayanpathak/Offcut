@@ -5798,3 +5798,25 @@ Language: English in every window.
 **Pre-answers used:** S1-A1 (the $2 counted from today), S1-A2 (push 1 as written), S1-A3 (the real transcriptions). **Next:** the founder's CP 1 answer, then `Run S2`.
 
 ---
+
+## Entry 200 - 2026-12-04 - CP 1 answered; S2's opening round
+
+**Session:** S2, its first step. Documents only. Push 1's CI run (47110215424, commit `24a70ba`) was green on the first attempt (`ci`, `e2e-media`): S1 ended green.
+
+**CP 1's answer (the founder, 2026-12-03; decoded with the kit's sealed key).**
+- **Blind pairs: the framed short was chosen in 5 of 6**: pairs 1 and 2 (the walking speaker), 4 (the two-camera podcast), 5 and 6 (the podcast). **Pair 3 (`tar-auBiZ41TBRQ` #3, photos and clips): the centre crop.** A face in a photo is not to be followed: carried into P281.
+- **Questions 7 and 8** (the picture sliding sideways at 0:38 and 0:05 of the two-camera podcast's other short): **Yes, Yes.** The camera-cut fault of Entry 199 is confirmed and becomes **`P280a`**, run before P281: a `partial` path is finished in the background once the list is ready; a face that moves faster than a person can is a shot change.
+- **The button** (its name and look, the sweep, the phone's pill): **Yes, Yes, Yes.** Kept as built.
+- Recorded in plan §18.2; §1A item 7 ticked.
+
+**S2's opening round (2026-12-04; `session-answers.md` in the kit, S2-A0 to S2-A11).** The founder runs S2 overnight: every question was asked before any work, and nobody is asked again.
+- **S2-A0, for this session only:** the runner's "(S) stops the chain" is replaced by the founder's table of fallbacks ("Approve all"): a screen shot that still comes out Centre is forced to Fit; an existing golden, snapshot or test that would change, or a test that cannot be made green, is reworked, else the prompt is reverted, marked "deferred to the founder" and the run goes on with what does not depend on it; a blur that cannot be made, or that is too slow, ships as the plain fill; a privacy difference is fixed, else nothing that causes it is committed and nothing is pushed; a failed speed gate gets its two changes, then CP 2 with the failing lines first and no push; a red suite is fixed or recorded with no push; where the plan is silent, today's behaviour or the whole frame. Never: `main`, a force-push, a merge, a tag, the PR marked ready, a setting of a service, an existing golden or snapshot modified, a test weakened, a pixel in a request.
+- **S2-A1 (D-638): option A.** `DrawCmd::Backdrop` stays a new variant; each of the about 14 test matches it breaks gains the one token, quoted before and after in P282's entry; the gate gets a guard for `timemap_identity.rs`; `video_of` is not changed. Recorded under plan §2.6's "As read" note.
+- **S2-A2:** a still photo or montage picture with a face keeps **the centre crop**. **S2-A3:** Fit's fill is **the blurred, dimmed copy** (`BACKDROP_DIM` 0.35). **S2-A4, S2-A5:** text in Split and in Fit as the plan lays it out. **S2-A6:** text moves off the face **only at the default placement**. **S2-A8, S2-A9:** old shorts are framed quietly, and posters take the plan's rule.
+- **S2-A7, a change of copy:** the first-run note reads **"Setting up framing (once)"**, not the draft's "Getting face framing ready (one time)". Plan §13's row changed, with its "was".
+- **S2-A10:** push 2 as written (a draft PR, only if every suite is green). **S2-A11:** real calls as planned; when DeepSeek's credits or the cap end, calls are mocked and listed as "real call owed", and the session does not stop (F-21, said again by the founder today).
+- Every technical point is the agent's: the prompt's stated default or its recommendation, each listed as "Decided unattended (reversible)".
+
+**Counts.** None run (documents only). Gate ok. **Spend:** none. **Next:** `P280a`.
+
+---
