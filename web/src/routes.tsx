@@ -31,6 +31,7 @@ export const router = createBrowserRouter([
         settingsPath={ROUTES.settings}
         appPath={ROUTES.app}
         accountPath={ROUTES.account}
+        longPath={ROUTES.long}
         legalPath={(doc) => generatePath(ROUTES.legal, { doc })}
       />
     ),

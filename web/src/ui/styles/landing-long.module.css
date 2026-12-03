@@ -1,0 +1,111 @@
+/* V6.5 (v6.5implementation D-645): the top bar's "Long → Shorts", in a file of
+   its own so that landing.module.css stays under 700 lines.
+
+   A pill 36 px high, its final size from the first paint. The sweep is a conic
+   gradient on ::before, behind the pill's dark inside (::after), turned by
+   `transform` alone, one turn in 4 s; the keyframe sits under
+   (prefers-reduced-motion: no-preference), so with reduced motion nothing
+   moves. Below 720 px the label is hidden from the eye (it stays the link's
+   name), the pill is 36 px square and the bar's gap is 8 px. The colours are
+   the landing page's tokens (landing.module.css, tokens.css). */
+
+.longLink {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  /* A set width: the pill is its final size before the font arrives. A new
+     label (copy/landing.ts, nav.long) needs this width set again. */
+  width: 148px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--lp-hairline-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.longLink::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -2;
+  width: 220%;
+  aspect-ratio: 1;
+  /* Centred by its margins (a percentage is of the pill's width), so that `transform` holds the turn alone. */
+  margin: -110% 0 0 -110%;
+  background: conic-gradient(from 0deg, transparent 0 58%, var(--brand) 76%, var(--lp-pill) 92%, transparent 100%);
+  content: "";
+}
+
+.longLink::after {
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--bg);
+  content: "";
+}
+
+.longSpark {
+  flex: none;
+  fill: var(--lp-pill);
+}
+
+.longArrow {
+  display: inline-block;
+  transition: transform var(--fast) var(--ease);
+}
+
+.longLink:hover .longArrow {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .longLink::before {
+    animation: long-sweep 4s linear infinite;
+  }
+
+  @keyframes long-sweep {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+
+/* The bar with the pill in it, and the account link after the pill: the
+   doubled class and the sibling outweigh the bar's own rules, whichever file
+   loads first. Without the pill neither class is given and the bar is as it
+   was. */
+@media (max-width: 719px) {
+  .barWithLong.barWithLong {
+    gap: 8px;
+  }
+
+  .longLink {
+    width: 36px;
+    margin-left: auto;
+  }
+
+  .longLink + .afterLong {
+    margin-left: 0;
+  }
+
+  .longLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

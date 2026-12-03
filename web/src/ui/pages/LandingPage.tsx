@@ -10,6 +10,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
+import { FEATURES } from "../../config/features";
 import type { LegalDoc } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
 import { BeforeAfter } from "../landing/BeforeAfter";
@@ -32,12 +33,15 @@ export function LandingPage({
   settingsPath,
   appPath,
   accountPath,
+  longPath,
   legalPath,
 }: {
   settingsPath: string;
   appPath: string;
   /** V6.2 (P206a, D-501): the top bar's "Sign in" or "Account" leads here. */
   accountPath: string;
+  /** V6.5 (D-645): the long page, for the top bar's "Long → Shorts"; shown only with `long_video` on. */
+  longPath: string;
   legalPath: (doc: LegalDoc) => string;
 }) {
   const navigate = useNavigate();
@@ -58,7 +62,7 @@ export function LandingPage({
   return (
     <MotionScope>
       <div className={styles.landing} data-landing data-theme="dark">
-        <TopBar appPath={appPath} accountPath={accountPath} />
+        <TopBar appPath={appPath} accountPath={accountPath} {...(FEATURES.long_video ? { longPath } : {})} />
         <Playhead />
         <main>
           <Hero appPath={appPath} settingsPath={settingsPath} />

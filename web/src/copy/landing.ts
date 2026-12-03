@@ -15,8 +15,6 @@ const TWO_DIGITS = 10;
 
 // The long path's planned limits (PS §20.2A), named for the "Coming soon" lines.
 const LONG_VIDEO_MINUTES = 20;
-const SHORTS_FROM_LONG_MIN = 5;
-const SHORTS_FROM_LONG_MAX = 10;
 
 /** "00:07": a section's place on the page, written as a short's timecode (D-317). */
 function timecode(seconds: number): string {
@@ -49,7 +47,16 @@ export const landingCopy = {
   heroRestsOn: "finished.",
   wordmark: "Offcut",
   homeLink: "Offcut, back to the top",
-  nav: { label: "Sections", features: "Features", how: "How it works", pricing: "Pricing", soon: "Coming soon" },
+  nav: {
+    label: "Sections",
+    features: "Features",
+    how: "How it works",
+    pricing: "Pricing",
+    soon: "Coming soon",
+    /** V6.5 (D-645; the founder's F-10): the top bar's way to the long page, and its hint. */
+    long: "Long → Shorts",
+    longHint: "Make shorts from a long video",
+  },
   // The founder at CP 4 (P211a, 2026-11-13): "Start creating", was "Start free".
   cta: { startFree: "Start creating", howItWorks: "See how it works" },
   /** V6.2 (P206a, D-501): the top bar's way to the account page. Drafts for the founder. */
@@ -173,10 +180,6 @@ export const landingCopy = {
     later: {
       title: "On the way",
       items: [
-        {
-          title: "One long video, many shorts",
-          line: `Offcut picks ${String(SHORTS_FROM_LONG_MIN)} to ${String(SHORTS_FROM_LONG_MAX)} shorts from a long video, each with the reason it was picked. Export the ones you keep.`,
-        },
         {
           title: "An edit plan from your words",
           line: "Emphasis, emoji, a hook title, a post caption and hashtags, planned from your transcript.",

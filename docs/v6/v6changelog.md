@@ -5513,3 +5513,44 @@ Language: English in every window.
 **Open:** D-638's question (P282). TE-39 on the walking speaker: between refined stretches the path has one sample about every 5 s. **Next:** P273, the header button.
 
 ---
+
+## Entry 192 - 2026-12-03 - P273: the header's "Long → Shorts" button
+
+**Session:** S1. The founder's requirement 2 (F-10 to F-13, F-20; D-645, D-646). Independent of vision.
+
+**What a visitor sees.** With `long_video` on, the landing's top bar has a pill between the section links and "Sign in": a yellow spark and "Long → Shorts", 36 px high, on the bar's own dark, with a light (the brand's violet running into the caption yellow) travelling round its border once every 4 s; the arrow moves 2 px on hover; it leads to `/app/long`. Below 720 px it is the spark alone in a 36 px circle (the label stays its name for a screen reader) and the bar's gap is 8 px. With reduced motion nothing moves. With `long_video` off the bar is exactly as it was (no element, no class, no rule that applies).
+
+**What changed.**
+- `copy/landing.ts`: `nav.long` "Long → Shorts", `nav.longHint` "Make shorts from a long video" (the link's `title`). **F-20:** the "On the way" item "One long video, many shorts" is removed, and with it `SHORTS_FROM_LONG_MIN` and `SHORTS_FROM_LONG_MAX` (nothing else read them; `check-external-facts.mjs` names neither).
+- `ui/landing/TopBar.tsx`: `longPath?: string` and a small `LongLink` (`data-testid="landing-long"`, an inline SVG spark, the label with its arrow in a span of its own). `ui/pages/LandingPage.tsx`: gives `longPath` to the bar only when `FEATURES.long_video`.
+- New `ui/styles/landing-long.module.css`: the pill, the sweep (a conic gradient on `::before` behind the dark inside on `::after`, turned by `transform: rotate` alone; its keyframe under `prefers-reduced-motion: no-preference`, as every keyframe of the landing is), the phone rules.
+- New `tests-e2e/landing-long.spec.ts`, 8 cases, all `@no-gpu`, no development hook: the link by its name with `href="/app/long"` and its hint, between the section links and the account link; at 1920, 1280, 390 and 360 px no sideways scroll and no two children of the bar overlap; at 390 the pill is 36 × 36 (± 1) and named by the label; with reduced motion `document.getAnimations().length` is 0 after 1 s; without it one animation runs on the pill's `::before`, animating `transform` only, 4 s, endless; a signed-out click lands on `/app/long`; axe finds nothing serious or critical at 1280 and 390; the bar is 64 px high with and without the pill, and the flags-off build (port 4173) has no `landing-long`.
+- **DECLARED CHANGE** `web/playwright.config.ts`: `FLAG_SUITES` gains `landing-long.spec.ts` (no project matched it otherwise). TS §5 rows for the two new files.
+
+**Differences from the plan.**
+- **The pill's styles are in a file of their own**, not in `landing.module.css`: that file is 687 lines and the pill's rules would take it past 700 (D-619).
+- **As read (P273):** `LandingPage` gets its paths as props from `routes.tsx` (importing `ROUTES` into the page would be a circle), so `routes.tsx` gains one line (`longPath={ROUTES.long}`), outside §2.8's list; the flag is read in `LandingPage`, as the prompt says.
+- **The pill has a set width (148 px) on a wide screen.** The prompt asks for "its final size from the first paint"; a width that follows the label changes when the web font arrives. A changed label needs this number changed with it (a comment says so).
+- The link's accessible name is the label on every width (the prompt's case); plan §13 says the hint is its name on a phone. The hint is the `title`.
+- At 360 px the bar holds the pill without overlap (wordmark 20-92, pill 100-136, "Sign in" 144-213, "Start creating" 221-344): S1-A5's fallback (hide below 375 px) is not used.
+
+**Cost at load (D1, Chrome 158, `dist-flags`, 5 loads each, medians; before = the build of the base).**
+
+| Width | Largest contentful paint, before → after | Layout shift over 3 s, before → after |
+|---|---|---|
+| 1280 | 355 ms → 345 ms | 0.0033 → **0.0034** |
+| 390 | 350 ms → 335 ms | 0.0231 → **0.0233** |
+
+- The paint is inside the line (it did not grow).
+- **The layout shift: the prompt's line is "does not grow", and it grows by 0.0001 and 0.0002.** The page already shifts once, about half a second in, when its web font arrives: the hero's lines move 5 px and the bar's links 6 to 24 px (0.0033 and 0.0231 on the same code without the pill, the flags-off build). The pill is one more item in that bar, so it moves a few pixels with the rest and adds its own small area. **First reading 0.0245 and 0.0386:** the pill was mid-turn when the font arrived and the browser counted the turn as a move. The prompt's (U) step (remove `will-change`) changed nothing (0.0245, 0.0395); giving the pill its set width and centring the gradient by margins instead of a second transform brought it to 0.0034 and 0.0233. `will-change` stays removed. **Decided unattended (reversible).**
+- **Still over the literal line after the (U) step: (S), asked of the founder at this commit** (accept 0.0001 and 0.0002, or show the pill only once the font is in, which makes its share exactly 0 but lets it appear about half a second late). No visible change either way beyond what the page does today.
+
+**Tests (F-22, once).** `landing-long.spec.ts` on `dist-flags`: 8 of 8 (D1). `pnpm e2e` on the rebuilt default build: **59 passed** (the floor's 59), `landing.spec.ts` unchanged (`git diff --stat a2ed54b -- web/tests-e2e/landing.spec.ts` empty). Vitest of `copy/` and `ui/landing/`: 7 passed (3 files; no unit test added: the bar's proof is in the browser). eslint, `tsc` (both projects), `check-file-tree`, `check-copy-codes`: clean. Builds: `pnpm build:e2e`, `pnpm build:e2e:flags`, then Vite alone twice for the two style changes. No golden or snapshot. Gate ok.
+
+**Pre-answers used:** S1-A5 (not needed). **Real calls:** none.
+
+**Found, not fixed:** the landing's own font-swap shift (0.0231 on a phone: the hero's clip moves 27 px when the headline's font arrives) is older than V6.5 and is the larger part of every figure above.
+
+**Open:** the founder's answer on the layout shift's 0.0001 and 0.0002. CP 1 shows the pill at 1280, 390 and 360 px. **Next:** P274.
+
+---

@@ -1127,7 +1127,8 @@ offcut/
 │   │           ├── preview.module.css     the player, its transport and the direct-manipulation chrome
 │   │           ├── landing.module.css     the landing page: root, tokens, top bar, hero, shared parts (designimplementation §7)
 │   │           ├── landing-sections.module.css  the landing page's sections after the hero
-│   │           └── landing-cards.module.css  the features' bento cards and the "Coming soon" cards (split to stay under 700 lines)
+│   │           ├── landing-cards.module.css  the features' bento cards and the "Coming soon" cards (split to stay under 700 lines)
+│   │           └── landing-long.module.css  (V6.5) the top bar's "Long → Shorts" pill and its sweep (v6.5implementation D-645; apart to stay under 700 lines)
 │   └── tests-e2e/
 │       ├── tsconfig.json              Node types for the tests and the bench only (v2implementation D-63)
 │       ├── helpers/network-capture.ts
@@ -1140,6 +1141,7 @@ offcut/
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
 │       ├── media.setup.ts             fills fixtures/.cache/ for the media suites and the bench (v2buildguide item 6b)
 │       ├── landing.spec.ts
+│       ├── landing-long.spec.ts       (V6.5) the top bar's "Long → Shorts" on the flags build: name, sizes, motion, no pill with the flag off (v6.5implementation D-645)
 │       ├── capability.spec.ts
 │       ├── unsupported.spec.ts
 │       ├── model-download.spec.ts
