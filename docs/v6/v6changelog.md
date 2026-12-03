@@ -5408,3 +5408,41 @@ Language: English in every window.
 **Next:** PR to `main`, the founder merges, the `main` run, the live flags read again, the tag at the founder's word, the closing entry.
 
 ---
+
+## Entry 189 - 2026-12-03 - V6.4 closed: merged, live with every flag on, tagged `v6.4`
+
+**Batch:** Close. Pre-answers used: F-17 ("everything we have built should be live"); the founder's "tag it" (2026-12-03).
+
+**Merges (the founder's):**
+- PR #23 → `5ab0cd6`. Its `main` run 46935593068 failed: `pin-project-lite` 0.2.17 had been yanked (Entry 187).
+- PR #24 → `c6059a7`. Run 46953466492 had one media flake (`model-download.spec.ts:129`); the job was re-run once and passed (Entry 188).
+- PR #25 → `6ff46d5`. Run 46976638035 was green on the first try: changes, ci, e2e-media, deploy-api and deploy-web. Both deploys passed, with the headers check and the smoke case passing.
+
+**Live checks (2026-12-03):**
+- `/api/v1/healthz`: `{"ok":true,"version":"6ff46d5…","cloud_transcribe":true}`.
+- The live bundle at `/app/long` has two flag objects:
+  - The built one: `cloud_transcribe:!0,long_video:!0,high_res:!0,ai_plan:!0,motion:!0,cuts:!0,opus_audio:!0,director:!0`. All eight are on, as F-17 asks.
+  - The other is the `DEFAULTS` object the built one spreads over (all `!1` except `cloud_transcribe`).
+
+**Correction to Entry 188.** Its finding that "the flags didn't reach the build" was wrong.
+- The check behind it read only the first match (`head -1`), which is the `DEFAULTS` object, three times over.
+- The `main` run of #25 logs "Vercel's file names OFFCUT_FEATURES_ON: 1 time(s)". So the Vercel variable the founder saved most likely did reach the build.
+- Entry 188's change is harmless: the repository variable holds the same seven names and wins. It stays as the single source of production's flags.
+- **How to read flags from now on:** take every match of `cloud_transcribe:!…`, and read the object that spreads over `...defaults`, never the first match.
+
+**Tag:** annotated `v6.4` ("V6.4: The Director (and Opus audio)") on `6ff46d5`; tag object `7c184b3`, pushed at the founder's word.
+
+**Spend:** V6.4 used about $2.50 of F-9's $3 for DeepSeek; Groq stayed on its free tier (AQ-3).
+
+**What stays open, for V6.5's plan:**
+- The drills F-17 closed without running: titles, captions at joins, fillers, posters, rules list, part edges and Opus (Entry 186).
+- Framing screen sources and speaker turns (F-16, plan §22).
+- QT7's proposals (Entry 184).
+- The flair notes for V6.6b (Entry 183, plan §22).
+- Item 35 and the other open items in plan §22 and Entry 186.
+
+**Tests:** none run; docs only. The live checks above are this entry's proof. Gate ok.
+
+**Next:** V6.5's plan. This entry reaches `main` with V6.5's first merge, or sooner through a docs PR if the founder asks for one.
+
+---
