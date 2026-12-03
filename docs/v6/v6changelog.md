@@ -5763,3 +5763,38 @@ Language: English in every window.
 **Pre-answers used:** none. **Real calls:** none. **Next:** P280.
 
 ---
+
+## Entry 199 - 2026-12-03 - P280: the speed gate on the product (TE-38); CP 1 (answer pending)
+
+**Session:** S1, its last prompt. The founder's speed gate measured on the real product: **every line passes.** Tracking measured on the fixtures and on real exports. The CP 1 page is made; **the CP 1 answer is pending.** Documents only: no product code changed in this prompt.
+
+**CI.** Setup's run (47018090872, commit `3c1992e`) had failed in `ci` at "Golden frames": the test process ended by SIGSEGV on llvmpipe, twice (known issue 11, D-522); no golden's reading was under its line. The one allowed re-run: **attempt 2 green, `ci` and `e2e-media`.**
+
+**TE-38 (D-620, D-622; `docs/v6.5/experiments.md`).** Off (`dist-flags`) and on (`dist-vision`), alternated, three runs each on the three gate sources, the network replayed at its recorded latencies, the product's own pass (no scratch worker), each run a fresh profile (so the vision build's 27 MB runtime file is fetched and compiled in every run):
+- **M1, the first short ready:** 51.50 → 52.44 s (line 54.58), 43.71 → 44.04 (45.90), 42.93 → 43.95 (45.08): **pass** (+0.3 to +1.0 s, 0.7% to 2.4%).
+- **M1b, `preparing_shorts`** (recorded): 42.98 → 43.73, 37.02 → 37.44, 36.90 → 37.96: inside its lines.
+- **M2, all shorts ready:** 93.99 → 94.91 s (98.69), 75.62 → 76.03 (79.40), 79.35 → 80.36 (83.32): **pass** (+0.4 to +1.0 s, 0.5% to 1.3%).
+- **M3, opening a short:** median 453 → 498 ms (+45 ms; line +200): **pass.**
+- **M4, an export: pass, after a first read 29 ms over its line.** Three exports a build, not alternated: off median 21,871 ms (range 21,846 to 22,119), on 23,148 (line 23,119). Measured again, alternated, eight exports a build, with the export's own stage times: off median 22,725, on 21,959; drawing, encoding, decoding and sound take the same on both. Every export counted: off (11) median 22,144 ms, range 21,846 to 23,639; on (14) median 22,554, inside the range. **No change was made to the product**: neither of the two changes the prompt allows was used.
+- **M5, a 60 s clip on `/app`:** 8.07 → 8.11 s (line 8.65): **pass.**
+- **M6, the work is not done late:** **74 of 75 shorts (98.7%) had their path when marked ready (line 80%); 75 of 75 within 5 s after `shorts_ready`: pass.** 4 late. The pass: 2,368 ms at the median, 3,475 at the most. **73 of the 75 passes ended `partial`** (a keyframe about every 5 s).
+- **The real network, vision on (recorded, not gating):** the lists ready in 156.0 s (one Groq "busy" pause of 60 s, continued), 71.0 s and 70.3 s; 19 of 21 shorts framed when ready.
+
+**TE-39 (tracking).** Fixtures: the still face's crop is still in every frame; the walking face is inside 15% of the crop's width in 38 of 38 reads (worst 14.2%). Real exports, the face within 15% of the picture's middle, framed against the centre crop: the founder's walking-speaker video 99%, 100%, 95% against 0%, 1%, 55%; a two-camera podcast 85%, 95% against 0%, 18%; a podcast 88%, 87% against 50%, 36%.
+
+**Found, not fixed here (the session report's first items).**
+- **At a camera cut the crop does not always jump.** On the two-camera podcast it stays where the first speaker was for about 3 s, or slides across up to 5 s; in those seconds the centre crop is the better picture. Cause: with a keyframe every 5 s, one stretch of a short is sampled finely inside the budget and the rest once every 5 s, the path eases across the whole gap, and the two cameras' pictures look alike to the histogram. CP 1's questions 7 and 8 show both moments. Proposed as `P280a`: finish a partial path in the background once the list is ready; take a face that moves faster than a person can as a shot change.
+- **A screen recording with a webcam window is framed on the window** (`hk-QcuoOgv2LI0`: keys at 0.84 of the width). The layouts of P281 to P287 are what it needs; it is not among CP 1's pairs.
+- From P279: the paused preview shows the export's frame one before the scrub time (V6.4's behaviour).
+
+**CP 1** (`C:/Users/Mayan/v6.5-review/cp1/index.html`, outside the repository; the key sealed in the kit). Eight measured facts first, four things worth knowing (the two faults above, the photo video, nothing live changed), then **eleven questions**: 1 to 6, "Which would you post?" on six blind pairs, the same short exported from `dist-flags` and `dist-vision`, sides shuffled by a seeded generator (two from the walking-speaker video, one from `tar-auBiZ41TBRQ`, one from the two-camera podcast, two from the other podcast); 7 and 8, "did the picture slide sideways while the speaker stayed where they were?" at 0:38 and 0:05 of the two-camera podcast's other short (recommended: Yes, the known fault); 9 to 11, the button (its name and look at 1,280 px; the sweep; the phone's icon pill; recommended: Yes to each). The page opens with its 15 videos and 4 pictures, and its answers download as a file.
+
+**The session's end.** `cargo test --workspace`: **1,520 passed, 0 failed, 5 ignored** (floor 1,471). Vitest: **1,268 (88 files)** (floor 1,164). `pnpm e2e`: **59** (floor 59). `pnpm e2e:media:vision`: **18 of 18** (20 with the two set-up checks). `flags-identity.spec.ts` on the two builds: **3 of 3**, unchanged. `cargo deny check`: advisories, bans, licenses, sources ok. Gate ok.
+
+**Real calls and cost.** Groq (free tier): one 60 s clip and three long sources (87.6 min of audio; with P272's two, about 2.3 h today); one "busy" pause, continued. DeepSeek: the ledger 1,125,982 → 1,268,590 micro-USD in this prompt (**$0.143**: one clip plan, the Director and the plans of the walking-speaker video and `tar-auBiZ41TBRQ` for the pairs, and of the three real-network runs). **V6.5 so far $0.247 of F-7's $2.** No call was replaced: **no "real call owed".**
+
+**Decided unattended (reversible):** M4 judged on every export measured, the first three included; the pairs' three "other face videos" are one short of the two-camera podcast and two of the other podcast (the screen source is not a face video; the podcast's second short is kept for questions 7 and 8, so that it does not name a pair's side); no cold-cache run apart (every run is cold).
+
+**Pre-answers used:** S1-A1 (the $2 counted from today), S1-A2 (push 1 as written), S1-A3 (the real transcriptions). **Next:** the founder's CP 1 answer, then `Run S2`.
+
+---
