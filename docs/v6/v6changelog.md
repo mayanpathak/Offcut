@@ -6135,3 +6135,23 @@ Language: English in every window.
 **Tests:** none of the product's changed; `cargo test --workspace --exclude offcut-render --no-run` and `cargo test -p offcut-render --no-run` compile; the gate ok.
 
 ---
+
+## Entry 214 - 2026-12-05 - P289c: E1 not reproduced on CI's current runner; the diagnostic spec removed
+
+**Session:** diagnosis between S2 and the Close (founder at the keyboard). **Founder's answers (2026-12-04/05):** "Re-run media twice"; then "Remove spec, record". **No product code changed.** `web/playwright.config.ts`, `docs/technicalspec.md` and `web/tests-e2e/` are again as at `f242e32`.
+
+**The runs of `424a232` (P289b), CI run 47383516433.** `ci` green on its first try, no lavapipe signal (P289b's fix held). The media job, three attempts:
+- Attempt 1: green (28 passed, `:243` flaky once: `clip_accepted` not seen after `flushAnalytics`; flags `REJECT_CONTAINER` flaky once: `client_error E_WORKER_CRASH` at import, first seen).
+- Attempt 2: red on `model-download.spec.ts:129` (a known flake), failed twice; `:213` and `:257` flaky. All three: `openEditor` saw no drop zone in 90 s ("Checking your browser…", or the drop zone just after), on a slow runner (13.1 min). The same messages as their V6.4 failures (runs 46953466492, 46969393782, 45990740986, 46076152369, 46976638035).
+- Attempt 3: green, every case first try (29 and 37 passed).
+- **E1:** `cancel.spec.ts:190` and the three timeline tries passed in all three attempts: **15 of 15**. Every timeline was the normal one: the cancelled run's requests carry one signal and fail with `AbortError` at the cancel; the resumed download is a new run on a new signal; `model_download { ok, resumed: true }` leaves at the next flush.
+
+**Why E1 is not reproduced.** CI's Windows runner image moved from `20261123.321.1` to `20261129.326.1` between push 2 and this run (Chrome 158.0.8127.108 on both). E1 failed only on the old image and only with V6.5's code: on `20261123.321.1`, V6.4's code passed 19 media jobs out of 19; S1 and S2 failed 3 tries out of 5. On the new image S2's code passes 15 of 15, with no change to `web/src`. Its cause could not be seen: neither this machine (about 60 runs, 7 conditions, Entry 212) nor the new image fails. Recorded as **not reproduced, unexplained**. Two weaknesses of the code that the reading found are noted, not changed without proof: a second caller of `ensureReady` joins the first's run with the first's `onProgress`, and a batch whose POST fails is dropped (TS §11.3, by design).
+
+**If it comes back** (the Close's `main` run or later): one re-run, recorded, and E1 is reopened with the timeline spec from `1759234` (`git show 1759234:web/tests-e2e/cancel-model-timeline.spec.ts`).
+
+**Recorded, not changed:** `model-download.spec.ts:243` (once) and the flags suite's `REJECT_CONTAINER` (once), both first seen in 47383516433 attempt 1.
+
+**Tests:** none changed; the gate ok. Logs in the kit: `logs/ci-47383516433-*.log`.
+
+---
