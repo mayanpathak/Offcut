@@ -37,6 +37,8 @@ const MEDIA_SUITES = [
   "preview-sync.spec.ts",
   "review-edit.spec.ts",
   "cancel.spec.ts",
+  // V6.5 P289a (Entry 212): a diagnosis of cancel.spec.ts:190 on CI's runner, removed with its fix.
+  "cancel-model-timeline.spec.ts",
   "cloud-transcribe.spec.ts",
   // V6.2 (TE-30, D-474): the images drawn in the browser against their golden. D1 only (no @no-gpu case).
   "image-parity.spec.ts",

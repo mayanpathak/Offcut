@@ -1208,6 +1208,7 @@ offcut/
 │       ├── timeline-preserved.spec.ts
 │       ├── checkout.spec.ts
 │       ├── cancel.spec.ts
+│       ├── cancel-model-timeline.spec.ts   (V6.5 P289a, diagnosis) cancel.spec.ts:190 on CI with a timeline; removed with its fix (Entry 212)
 │       ├── cloud-transcribe.spec.ts   (cloud transcription) the cloud path, fallbacks, the card, identity with the switch on
 │       ├── fixtures/cloud/            the TranscribeResponse the real adapter gave for speech_60s_portrait's audio (P163)
 │       ├── fixtures/plan/             (V6.2) a model's PlanResponse for that transcript, made by hand from TE-15's DeepSeek Flash answers (P210)

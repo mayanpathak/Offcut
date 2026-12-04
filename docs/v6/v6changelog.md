@@ -6090,3 +6090,25 @@ Language: English in every window.
 **Open.** CP 2's answer (the founder); then `Run Close`: any `P288a`, the founder marks the PR ready and merges, the `main` run, `vision` into the variable after it, the live checks, the tag at the founder's word. Not met and shown at CP 2: TE-40's 0 and 0; TE-39's second line on three stretches.
 
 ---
+
+## Entry 212 - 2026-12-04 - P289a: why push 2's CI failed; a timeline of the model-cancel case on CI's runner (diagnosis)
+
+**Session:** diagnosis between S2 and the Close (founder at the keyboard). **Founder's answers (2026-12-04):** E1, "Diagnostic push"; E3, "No, record only"; E2, "Yes, add to known flakes". **No product code changed.**
+
+**The CI history** (every `ci` and `e2e-media` job on `v6.4-build`, `main` and `v6.5-build` since 2026-11-20, every attempt, read from the job logs; same runner image `windows-2025-vs2026` 20261123.321.1 throughout):
+- **E1, `cancel.spec.ts:190` ("model cancel").** Passed the first try in all 19 media jobs before V6.5's code (to Setup `3c1992e`). Since S1: `24a70ba` failed once, passed on retry; `f242e32` attempt 2 failed twice; attempt 3 passed. Same error each time: no `model_download` reached the fake API in 25 s, after the resumed download finished. Its failing tries were not slow (49 s and 1.2 min; passes take 42 s to 2.2 min).
+- **E2, `model-download.spec.ts:213` (wrong hash).** Not V6.5's: flaky already on V6.4 (runs 45990740986, 46076152369, 46976638035 at `main` 6ff46d5), as `:129` (5 times) and `:257` (once) are. Added to the plan's known flakes (§ CI line) at the founder's word.
+- **E3, the lavapipe SIGSEGV in `golden_frames`.** Not new, and not new in the middle either: on V6.4's renderer it crashed after 10, 0, 20 and 4 of 33 goldens (runs 45916159055, 46976638035 twice, 47018090872 at Setup). S1 changed nothing in `offcut-render` and crashed once (after 27). Per run of the binary: about 5 in 35 on V6.4's renderer, 3 in 5 on S2's (`f242e32`: after 11 and 19 in attempt 1, which made it red; after 20 in attempt 2). A suspect, not proven: since P288 `Renderer::new_headless` (used only by tests) builds the blur's three pipelines in every golden test, on lavapipe, in parallel threads. Recorded; known issue 11 keeps its one re-run.
+
+**E1 on this machine: never reproduced.** About 60 runs, all green, under: CI's env (`E2E_TIMEOUT_SCALE=3`, CI's Chrome arguments); a SwiftShader WebGPU adapter; the page's CPU slowed 6 times (CDP); 4 workers at once; the whole @no-gpu list in CI's order; CI's own build (production mode, the E2E test key; `DEV_HOOKS` off). A timeline taken with a scratch copy showed, every time: the held model request rejects with `AbortError` in the same millisecond as the cancel; the analytics flush fires every 10 s; no main-thread task over 0.6 s; the resumed download is made by a new run, and `model_download` leaves at the next flush. Ruled out as well: the lock file (S1 added `onnxruntime-web` at the version already locked), a reload (the app has none), the runner image.
+- What the code allows (`run-pipeline.ts` `waitForModel`, `model-manager.ts` `ensureReady`): the event is skipped only if the second run joins a model wait still pending from the cancelled run (its `onProgress` and aborted signal), or if its batch is lost. Which one happens on the runner is what this commit measures.
+
+**This commit:** `web/tests-e2e/cancel-model-timeline.spec.ts`, @no-gpu, in `MEDIA_SUITES` and TS §5's tree: the case three times, with a timeline in the job's log (each model request with the number of the signal it carries, each `/events` batch with its event names, flush ticks, long tasks, the stage's views, page errors). No frame or pixel, no trace. It asserts the case's steps up to the resumed download and writes, not asserts, whether `model_download` came. Removed by the commit that fixes the cause (Entry 213). `cancel.spec.ts`, `fixtures.ts`, `fake-api.ts` unchanged.
+
+**E4, local one-offs during P289, recorded:** `stage.rs`'s lazy-blur compare once (1 in 46 runs; its `same(...)` report stays, its exact equality too); `server/tests/no_media_routes.rs:224` Windows error 10053 once (the server answered 413 and closed before the client finished; `server/` is not changed); `landing.spec.ts` L-5/6/9/12 while the public asset host served 28 to 217 kB/s.
+
+**Tests:** the new spec green locally under CI's env (3 of 3); eslint and the tests' tsc clean; the gate ok. Logs in the kit (`logs/cihist/`, `logs/diag-*.log`).
+
+**Open.** The CI run of this push; then the fix of E1 with its test (Entry 213), or the founder's call. CP 2's answer; `Run Close`.
+
+---
