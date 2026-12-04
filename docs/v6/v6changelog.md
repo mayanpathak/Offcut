@@ -6028,3 +6028,30 @@ Language: English in every window.
 **Open.** P288b: the 14 videos, the real-network runs, TE-39's kinds, TE-40, TE-41, CP 2.
 
 ---
+
+## Entry 210 - 2026-12-04 - P288b: the real product on the 14 videos (TE-39, TE-40, TE-41); CP 2 (answer pending)
+
+**Session:** S2. **Pre-answers used:** S2-A11 (real calls as planned, inside F-7); S2-A0 (the fallback table: no stop; a line not met is recorded and shown at CP 2); S2-A2 (photos keep the centre crop); S2-A4 (Split: event visuals not drawn, CP 2 reports the count); S2-A6 (text off the face only at the default placement); S2-A7 (the note's words: "Setting up framing (once)"); S2-A9 (posters by the plan's rule). The founder's own line for this session: mock DeepSeek if the credits run out, the session does not stop (F-21): **not needed, no real call is owed.**
+
+**What was done.** No product code changed. Each of the 14 videos went through `dist-vision` (the build of Entry 209): five replayed, **nine recording runs** (the real `/shorts` and `/plan`). 109 shorts; every one has a path (106 ok, 3 partial, none `none`) and a poster. 47 shorts were exported (every short of the three screen sources and of `two-80lpa`; two of each other video, seeded), and 19 of the screen sources' shorts a second time with their Split shots as Fit. One real-network run of each gate source (Groq, the real Director and plans). The lab measured 12 exported shorts with a face. CP 2's page was made from these.
+
+**The numbers** (`docs/v6.5/experiments.md`, "P288: the real product on the 14 videos"):
+- **Layouts.** Of the shorts' time 61.8% is Single, 17.9% Fit, 20.3% Split. **The shorts whose layout the agent judges wrong: 8 of 47** (84 of 93 layout stretches right by eye, 90%): two one-person wide shots taken for a screen with its speaker's window (Split); two short stretches of a screen source and one tweet shown as a centre crop (**TE-39's second line, "no screen shot comes out Centre", is not met on these**); three shorts where a title card, book covers or a question card are cropped with their words cut.
+- **Event visuals hidden during Split shots: 47 of 265** (46 in the screen sources, 46 of 59 there).
+- **TE-40:** 7 of 12 shorts read 0 and 0; on a framed face the eyes 6 times and the mouth 3 times, 7 of the 9 the hook title in a short's first two seconds (it never moves, D-642 as built). **Not 0 and 0.** The lab's other readings (11 and 12) fall in Fit shots and were looked at: captions under the picture, no face under them.
+- **TE-41:** asked at CP 2; the agent's read is 5 of 6 postable. **Posters:** the agent's read is 7 good of 10 (the line is 8; the hook title over a face in two).
+- **The real network (not gating):** lists ready at 174.0, 169.7 and 112.1 s; one "busy" pause of 60.1 s, continued; **15 of 25 shorts had their path at the moment they were ready, 25 of 25 within 1.0 s** (the replayed gate: 94.7%).
+
+**CP 2: answer pending.** `C:/Users/Mayan/v6.5-review/cp2/index.html` (outside the repo), facts first, then twelve questions: six "would you post this?" (screen sources), two blind pairs Split against Fit (the key sealed in `$KIT/cp2-key.json`), two "is any text over the eyes or the mouth?" at exact times, the ten posters, the first-run note's words; each with its recommended answer. Opened headless: 12 questions, 18 videos and 15 pictures load, no error, no sideways scroll at 1100 or 390 px.
+
+**Real calls and the ledger (F-7).** Nine recording runs $0.255, three real-network runs $0.097: **$0.353** (planned $0.40). The ledger: 1,268,590 to 1,621,138 micro-USD of the 3,021,791 cap. Groq: three long videos inside one hour (its limit), one pause.
+
+**Decided unattended (reversible).** (1) **The shot rule is not changed in P288.** The stretches that come out as a centre crop are shots of one or two samples, or stills the source moves; the pass's two measures cannot tell them from footage, and the pre-approved fallback ("force that kind to Fit") would here mean every shot without a face shown whole, which would shrink every cutaway. CP 2 states them; a change is `P288a`. (2) The picks for the page are seeded (20261204), not chosen by eye: two shorts a screen source, two pair shorts from two sources, ten posters from ten videos. (3) TE-40 was run on 12 shorts, not 10 (two close-up shorts were added because their captions looked nearest the face). (4) The two face questions are the two longest readings on a framed face, both the hook title. (5) The blind pairs' other arm is the same short with its stored path's Split keys made Fit, exported from the product's build (no scratch build). (6) The real network's "framed when ready" (60%) is recorded beside the gate, which is measured on the replayed network and holds (D-620).
+
+**Tests.** None changed, none added (no code changed). The gate: ok.
+
+**Files.** `docs/v6.5/experiments.md` (the rows of TE-39, TE-40, TE-41; the new section), the plan (§18.2 "As built (P288)", row 288 ticked), this entry. Outside the repo: the page, the key, the runs and the kit's scripts (`cp2-batch.sh`, `cp2-facts.py`, `cp2-pick.py`, `make-cp2.mjs`).
+
+**Open.** CP 2's answer (the founder). P289: the copy-back, the full runs, M5 once more against V6.4's build, `cargo deny`, push 2.
+
+---
