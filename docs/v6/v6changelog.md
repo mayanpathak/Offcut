@@ -6055,3 +6055,38 @@ Language: English in every window.
 **Open.** CP 2's answer (the founder). P289: the copy-back, the full runs, M5 once more against V6.4's build, `cargo deny`, push 2.
 
 ---
+
+## Entry 211 - 2026-12-04 - P289: the copy-back and the full runs (push 2)
+
+**Session:** S2. **Pre-answers used:** S2-A10 (push 2 as written: the PR stays a draft, the push only if every suite is green); S2-A0 (the fallback table: a red suite that is not a known flake is fixed if it is this session's, otherwise recorded and not pushed). **No product code changed in this prompt.**
+
+**The copy-back (plan §21), each changed promise with its "Was" note.**
+- **TS §46** rewritten to what was built: one pass per clip in a worker; the model (YuNet `face_detection_yunet_2026may`, MIT, 229,738 bytes, in the build, used only after its SHA-256 matches); the types (`FaceSample`, `FrameKey`, `frame.json`); shots, tracking and the three layouts with F-5's rule; the stage, the blurred fill, text off the face, posters, privacy, acceptance; §46.6 marked "not planned (the founder, 2026-12-03)".
+- **TS:** INV-28's proof column (`vision-privacy.spec.ts`); DC-17's row (revised); notes on DC-10, TDR-2 and TDR-3; §47.4 (the blur and the Backdrop built in V6.5, `Renderer::ready_blur`, and the 1.3 s finding); §41.3 (`vision`); §53.4 (three rows of ideas taken from Tooscut, no code). TS §5 was checked: every file V6.5 added is listed.
+- **`product.md` §20.2A:** the speed promise as measured ("Was: Vision over the whole file, 7 min").
+- **`buildplan.md`:** the release table's row; §8A.5 "As built" above the v1.3 to v1.5 plan, with honest ticks; §8A.6 (F-14's order: V6.6a, V6.7, V6.6b); the rows for fixtures (TE-27 not run), prompt count, tests, experiments and analytics (`vision_result` not built).
+
+**The full runs, on the three keyed builds rebuilt today (15:28).** Against the floor of Entry 190 (Rust 1,471 / 0 / 5; Vitest 1,164; `e2e` 59; `e2e:media` 32; `e2e:media:flags` 8):
+- **`cargo test --workspace` (with `.env`): 1,619 passed, 0 failed, 5 ignored** (140 binaries).
+- **Vitest: 1,337 passed** (93 files).
+- **`pnpm e2e`: 59 passed.** **`pnpm e2e:media`: 115 passed, 1 skipped** (46.2 min). **`pnpm e2e:media:flags`: 76 passed, 1 skipped** (33.5 min). **`pnpm e2e:media:vision`: 32 passed** (20.2 min).
+- **`cargo deny check`:** advisories, bans, licenses and sources ok. **The gate:** ok.
+
+**Three runs that were red first, and why. None is a fault of the product; each is green in a whole run of its suite.**
+1. **`landing.spec.ts`** (frozen, unchanged): four cases timed out in the first `pnpm e2e` run and one (L-6, "every clip loads from the asset host") in the second. Measured at the time: the public asset host served the landing clips at 65 to 84 kB/s from this machine (another host: 1 MB/s). The landing's code and the spec are unchanged since S1's push, whose CI was green. The third run, later: 59 of 59. **For the founder: production's landing loads its clips from the same host; on a slow day a visitor waits for them.**
+2. **`crates/offcut-render/tests/stage.rs`**, the P288 case for the lazy blur: once, in the first workspace run, the frame after `ready_blur` was not the same bytes as the frame of a renderer that made the passes at once. Not seen again in 45 further runs of the case (alone, the whole file, three at once) or in two whole workspace runs. The blur's passes clear before they draw and hold no state that differs between the two. **The assertion is unchanged (the same bytes); the case now says how many bytes differ and by how much if it happens again**, which the first failure did not record.
+3. **`server/tests/no_media_routes.rs`**, `every_post_route_refuses_a_body_over_the_limit`: once, in the second workspace run, the client's send of an oversize body ended with Windows error 10053 (the server had already refused and closed). `server/` is unchanged in V6.5 (the gate refuses a change there). Five runs of the file and the third whole run: green. Recorded, not touched.
+
+**M5 once more against V6.4's own build** (`a2ed54b`, the comparison that found the 1.3 s fault of Entry 209), on the final builds, alternated, three rounds: V6.4 7.83 s, `vision` off 7.74 s, on 7.97 s (the line is 8.13): level, pass. The temporary checkout was removed.
+
+**The PR (#26).** Its text is rewritten: what the release does, the flag, the gate's table and the fault found, the suites, what is known and shown at CP 2, the close in its order, the rollback. **It stays a draft.** Push 2 follows this commit; its CI is read after it.
+
+**Decided unattended (reversible).** (1) The two one-off failures (2 and 3) are recorded and their suites run again whole, not treated as a stop: neither is reproducible and neither test was weakened. (2) The diagnostic in `stage.rs` is an addition to a test this session wrote (P288), not a change to a test at the base. (3) Push 2 is made on the third, green, run of `pnpm e2e`; the first two are recorded here. (4) The kit's session script printed "exit 0" for every step (it read the status after a `date` call); every result above was read from the suites' own logs, and the script is fixed.
+
+**Tests.** None added; one made to explain itself (`stage.rs`). No existing test at the base changed. No golden or snapshot changed.
+
+**Files.** `docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md` (the copy-back); `docs/v6.5/experiments.md` (M5 on the final builds); the plan (§20's ticks, row 289); `crates/offcut-render/tests/stage.rs`; this entry.
+
+**Open.** CP 2's answer (the founder); then `Run Close`: any `P288a`, the founder marks the PR ready and merges, the `main` run, `vision` into the variable after it, the live checks, the tag at the founder's word. Not met and shown at CP 2: TE-40's 0 and 0; TE-39's second line on three stretches.
+
+---

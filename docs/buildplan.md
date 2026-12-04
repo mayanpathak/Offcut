@@ -36,7 +36,7 @@
 | **V6.2** | AI edit plan (backbone) + emphasis, emoji, text extras; spend cap; (v1.5) hook lockup, caption glow, punch words, motion by rules, the Enhance panel | M1.9 | | AI plans validate and render; fallback works; privacy test revised; `Enhance::v5()` equals V5. **As built:** Setup and P183-P212 (with P183b, P188b-c, P189b, P206a-c, P211a-b) on `v6.2-build` (2026-11-11 to 14), DeepSeek Flash in place of Gemini (D-500), merged dark (`ai_plan` and `motion` off, `PLAN_ENABLED=false`); tag `v6.2` on the merge commit |
 | **V6.3** | Pause and silence cuts; the `Assembly` (stitched parts) | M1.10 | | Cut and stitched exports pass the verifier at the map's duration. **As built:** P213-P240 on `v6.3-build` (V6 CL Entries 84-123): lead, tail and pause cuts by the AI plan or the rules (DC-21), word cuts with the filler switch, each listed in the Cuts tab and restorable; joins only in quiet sound (60 ms fade, 4% jump zoom, pauses kept to 0.6 s by the rules: the founder's CP 2b answer); stitched shorts through `prepare-short.ts` and part copies (the Director that calls it is V6.4); `cuts` off in production |
 | **V6.4** | Director: a long video becomes 5-10 shorts; list; batch export | M1.17 | | A long fixture gives 5 exported shorts, API up or down. **Private alpha after this** |
-| **V6.5** | Local vision and face-tracked framing; (v1.5) following the speaker in two-person shots | M1.18 | | A moving speaker stays framed; the person speaking is on screen (TE-27); no frame leaves; `FramePath::none` equals V5 |
+| **V6.5** | Face-tracked framing and layouts: one speaker followed, the whole frame for more than one person or any doubt, a screen above its speaker; text kept off the face; the header button "Long → Shorts". (Was, v1.5: local vision signals for the Director, and following the speaker in two-person shots: not planned, the founder, 2026-12-03) | M1.18 | | A moving speaker stays framed; a screen recording shows its screen; speed inside the founder's gate (TE-38); no frame leaves; `FramePath::none` equals V5 |
 | **V6.6a** | (v1.5) Picture: blur, automatic colour and light per shot, camera matching, face light | M1.23 | | `grade: None` lists unchanged; TE-29's panel |
 | **V6.6b** | Graphics: cards, number moments, kinetic presets, (v1.5) fonts and presets, shapes, progress bar, end card | M1.12, M1.13, M1.14 | | Goldens per kind; frame budget |
 | **V6.7** | Music (the person's own track), ducking; (v1.5) synthesized sound effects by rules, voice tuning | M1.11 | | Ducking and mix loudness measured |
@@ -699,7 +699,7 @@ Walk the PS §9.5 P0 rows one by one on your own machine:
 | Beside V6, any time before V6.4 | **E-12, optional by the founder's decision of 2026-11-02, and recommended:** test OpusClip, Submagic, Vizard and Descript by hand on one video; free shorts for 20 YouTubers from a throwaway script; ask who would pay (the founding plan is sold from the founding release after V6.8, v1.5) | Whether stitched shorts lead the pitch; the order of V6.8-V6.11 |
 | V6.4 | Mark postable moments on at least 10 real long videos: the labelled set for TE-19 and E-13 | Whether the Director is good enough to keep going |
 | After V6.4 | **Private alpha** with 10-15 YouTubers on their own videos (the long-path half of E-2) | What to fix first; which of V6.6b's parts and V6.7-V6.11 matter |
-| V6.5 (v1.5) | At least 10 two-person podcast videos (wide two-shots), with the speaker marked per sentence, for TE-27; kept outside git | Whether following the speaker ships as the default |
+| V6.5 (v1.5) | At least 10 two-person podcast videos (wide two-shots), with the speaker marked per sentence, for TE-27; kept outside git **(V6.5: not collected and TE-27 not run; following the speaker is not planned. The founder supplied two videos instead, a two-person interview and a speaker walking a stage, kept outside git)** | Whether following the speaker ships as the default |
 | V6.6a (v1.5) | TE-29's panel: 20 shots, graded and ungraded side by side, unlabelled | Whether the automatic grade ships |
 | After V6.8 (v1.5; v1.3: after V6.6) | **E-16, the blind test** (PS §19): the same 3 videos through Submagic and Offcut, 20 viewers; then **first public demos,** made with the product; **the founding release (§8A.8): live payments, then the founding-plan offer (E-5)**; waitlist, affiliate talks | Whether the look is good enough to sell |
 | V6.11 | The person-mask panel on 20 shorts (TE-25) | Which effects ship |
@@ -715,7 +715,7 @@ Walk the PS §9.5 P0 rows one by one on your own machine:
 | V6.2 | 19 (v1.4: 10) | Motion by rules +2, easing curves +1, the hook lockup +2 (moved from V6.6), glow, punch words and emoji under the keyword +1, the Enhance panel with Voice cleanup +3 |
 | V6.3 | 16 | |
 | V6.4 | 14 | |
-| V6.5 | 14 (v1.4: 8) | Following the speaker, with the split and `composite.rs`'s second path, +6 |
+| V6.5 | 14 (v1.4: 8); **as built: 18 (P272 to P289), with P280a and P288b, in two sessions** | Following the speaker, with the split and `composite.rs`'s second path, +6 (as built: no speaker work; the layouts, the blur, text off the face and the header button instead) |
 | V6.6a | 9 (new) | The blur +2, automatic grade and camera matching +5, face light and vignette +2 |
 | V6.6b | 21 (v1.4: V6.6, 20) | The hook title -2 (to V6.2); fonts, presets and word pages +3 |
 | V6.7 | 10 (v1.4: 7) | Synthesized sounds placed by rules +1, voice tuning +2 |
@@ -881,7 +881,26 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ### 8A.5 V6.5 - Vision and framing (M1.18)
 
-**As planned for the build (2026-12-03):** `docs/v6.5/v6.5implementation.md` §1 (scope A, the framing release) and D-620 (the speed gate) supersede this section's speed lines and its speaker work; nothing here is deleted until P289's copy-back.
+**As built (V6.5 "Framing", 2026-12-03 to 2026-12-04; `docs/v6.5/v6.5implementation.md`, V6 CL Entries 190 to 211). The lines under "Was" below are v1.5's plan, kept for the record.**
+
+**Goal, as built.** Landscape video becomes a well-framed vertical short, and getting there costs no time: one speaker who moves is followed; more than one person, or any doubt, shows the whole frame over a blurred copy; a screen recording shows the screen above its speaker; captions and event visuals keep off the speaker's eyes and mouth. No frame leaves the computer, and nothing about the picture is sent. The landing page's header has the button "Long → Shorts". Not built: what the Director knows about the picture, and following the speaker in a two-person shot (the founder's scope A, 2026-12-03).
+
+**Demo, as built.** A speaker walking across a stage stays framed; the crop holds still while the speaker stands still and jumps with a cut. A two-person interview shows each close-up framed and the wide shot whole. A screen recording with a camera box shows the screen on top and the speaker below. The list of shorts is ready as fast as with framing off (the founder's gate: 5%).
+
+**Build, as built (TS §46).** `crates/offcut-vision/` (`shots.rs`, `tracking.rs`, `layout.rs`; depends only on `offcut-types`); `offcut-types`: `vision.rs`, `frame_path.rs`, `stage.rs`; `offcut-scene`: `build_scene_framed`, `frame_layout.rs`, `face_zones.rs`; `offcut-render`: `layered.rs` (the second path, DC-8), `blur.rs` and `DrawCmd::Backdrop` (TS §47.4, built here ahead of V6.6a); a fifth worker, `workers/vision.worker.ts`, with `workers/vision/` (`vision-runtime.ts`, `face-model.ts`, `face-detect.ts`, `sample-frames.ts`; DC-25, DC-26, DC-27); the model in the build (`web/public/models/face-v1/`, `config/models/face.json`); `usecases/frame-clip.ts`, `frame-existing.ts`, `redraw-poster.ts`; `clips/<clipId>/frame.json`; the flag `vision`, off by default, with its own build `dist-vision`.
+
+**Experiments, as run.** TE-23 (the detector: YuNet, MIT, 230 kB), TE-37 (the pass in its own worker), TE-38 (the speed gate: passed at P280 and P288; it also led to a fault that made every clip 1.3 s slower, found against V6.4's own build and fixed), TE-39 (tracking: the line met; kinds: 94% of 274 named shots), TE-40 (text off the face: better, not 0 and 0), TE-41 (screen sources: the founder's answer at CP 2). TE-27 was not run.
+
+**Exit, as built.**
+
+- [x] `offcut-vision` with its tables; `tests/framed.rs`: `FramePath::none` equals V6.4 on every existing case; goldens and snapshots unchanged.
+- [x] The second path and the blur; the simple path byte for byte (`layered.rs`).
+- [x] `vision-framing.spec.ts`, `vision-layouts.spec.ts`, `vision-long.spec.ts`, `vision-privacy.spec.ts` on the vision build: no frame, image or pixel in any request (INV-28).
+- [x] The speed gate (TE-38) passed on the product, twice.
+- [ ] Text off the face at 0 and 0 on the lab's measure: **not met** (the mouth 83 to 29 on the drill clips; the hook title is not moved).
+- [ ] CP 2 answered; merged; `vision` on in production after the `main` run; tagged `v6.5` (the founder's, at the close).
+
+**Was (v1.3 to v1.5's plan for this release):**
 
 **Goal.** Landscape video becomes a well-framed vertical short, and the Director knows what is on screen. No frame leaves the computer. **(v1.5)** In a two-person shot, the frame follows whoever is speaking.
 
@@ -909,6 +928,8 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 ### 8A.6 V6.6 - Finished look, in two releases (v1.5): V6.6a Picture, V6.6b Graphics
 
 **v1.5 (founder, 2026-11-09).** v1.3's V6.6 grew past 30 prompts with the benchmark's additions, so it ships as two releases, each with its own branch, gate and tag. The founding release no longer follows it: it moves to after V6.8 (§8A.8).
+
+**Order (the founder, 2026-12-03; v6.5implementation F-14): V6.6a, then V6.7, then V6.6b.** V6.7's plan starts with a licence report for a small bundled music set beside the person's own music (F-15). V6.5 already built what V6.6a needs from it: `blur.rs`, the Backdrop and the second render path, and a face zone per key.
 
 #### 8A.6a V6.6a - Picture (M1.23)
 
@@ -1352,7 +1373,7 @@ The founding offer has been live since the founding release of §8A.8 (founder's
 | V6.2 | `plan_route.rs`, `ai_cap.rs`, `ai_quota.rs`, `catalog_complete.rs` (kinds), `motion.rs`, `easing.rs`, `lockup.rs`, `enhance.rs` (v1.5) | `run-pipeline.test.ts` (fallbacks) | `privacy-network.spec.ts` (plan on and off, early form), `enhance-panel.spec.ts` (v1.5) |
 | V6.3 | `timemap_build.rs`, `program_splice.rs`, `assembly.rs`, `assembly_readers.rs`, `rebase.rs`, `regions.rs`, `remux.rs` and `source_media.rs` (v1.4) | none | `cuts_applied.spec.ts`, `stitched.spec.ts` |
 | V6.4 | `shorts.rs`, `shorts_prompt_snapshot.rs`, `shorts_rules.rs`, `shorts_route.rs` | `run-source-pipeline.test.ts` | `long-to-shorts.spec.ts` |
-| V6.5 | `shots.rs`, `tracking.rs`, `vision_summary_prompt.rs`, `speaker.rs` (v1.5) | none | `vision-pass.spec.ts`, `speaker-framing.spec.ts` (v1.5) |
+| V6.5 | As built: `offcut-vision` (`shots.rs`, `tracking.rs`, `layout.rs`, `tests/follow_line.rs`); `offcut-scene` (`tests/framed.rs`, `frame_layout.rs`, `face_zones.rs`); `offcut-render` (`tests/layered.rs`, `tests/stage.rs`). Was: `vision_summary_prompt.rs`, `speaker.rs` (v1.5): not built | `pool-vision.test.ts`, `frame-clip.test.ts` | `landing-long.spec.ts`; on the vision build: `vision-framing.spec.ts`, `vision-layouts.spec.ts`, `vision-long.spec.ts`, `vision-privacy.spec.ts`. Was: `vision-pass.spec.ts`, `speaker-framing.spec.ts` (v1.5): not built |
 | V6.6a | `grade.rs`, `blur.rs`, goldens with a grade | none | none |
 | V6.6b | Goldens per kind and preset; `composite.rs` simple-path identity | none | end-card duration |
 | V6.7 | `mix_ducking.rs`, `sound_cues.rs`, `sfx.rs`, `voice_tune.rs` (v1.5) | none | `music-import.spec.ts` |
@@ -1385,7 +1406,7 @@ Weeks 1-10 are the calendar as first written; the v1.3 rows are by release.
 | V6.2 | | E-11 instrumentation | TE-15 |
 | V6.3 | | | TE-22 |
 | V6.4 | | E-13 labelled set; private alpha (long-path E-2) | TE-19 |
-| V6.5 | | (v1.5) two-person labelled set | TE-23, TE-27 (v1.5) |
+| V6.5 | Nine generated vision fixtures (`fixtures/manifest-v65.json`) | The founder's two videos (a two-person interview, a speaker walking a stage). (v1.5) two-person labelled set: not collected | TE-23, TE-37, TE-38, TE-39, TE-40, TE-41 (as run); TE-27 (v1.5): not run |
 | V6.6a | | (v1.5) TE-29's panel | TE-29 |
 | V6.6b | | | TE-28 (v1.5) |
 | V6.7 | | | none (v1.5: TE-16 closed) |
@@ -1406,7 +1427,7 @@ Weeks 1-10 are the calendar as first written; the v1.3 rows are by release.
 | V6.1 | `long_source_accepted`, `source_stage_timing`, `source_paused` (v1.4) |
 | V6.2 | `plan_result` |
 | V6.4 | `director_result`, `short_action` |
-| V6.5 | `vision_result` |
+| V6.5 | `vision_result`: not built in V6.5 (no analytics event was added; V6.6a's plan decides) |
 | V6.9 | `chat_edit` |
 | V6.10 | `queue_result` |
 | V7 | `local_data_cleared` |

@@ -379,8 +379,34 @@ fn the_blurs_passes_are_made_when_asked_for_and_the_frame_is_then_the_same() {
     assert_eq!(draw(&mut lazy), plain);
     block_on(lazy.ready_blur());
     assert!(lazy.has_blur() && !lazy.blur_pending());
-    assert_eq!(draw(&mut lazy), blurred);
+    same("after ready_blur", &draw(&mut lazy), &blurred);
     // Asked for once: a second call changes nothing.
     block_on(lazy.ready_blur());
-    assert_eq!(draw(&mut lazy), blurred);
+    same("after a second ready_blur", &draw(&mut lazy), &blurred);
+}
+
+/// The two frames are the same bytes; if not, how many differ and by how
+/// much, which a dump of two frames does not say.
+fn same(what: &str, drawn: &RgbaImage, want: &RgbaImage) {
+    if drawn == want {
+        return;
+    }
+    assert_eq!(
+        (drawn.width, drawn.height),
+        (want.width, want.height),
+        "{what}: the size"
+    );
+    let deltas: Vec<u8> = drawn
+        .data
+        .iter()
+        .zip(&want.data)
+        .map(|(a, b)| a.abs_diff(*b))
+        .filter(|delta| *delta > 0)
+        .collect();
+    panic!(
+        "{what}: {} of {} bytes differ, by at most {}",
+        deltas.len(),
+        drawn.data.len(),
+        deltas.iter().max().copied().unwrap_or(0)
+    );
 }
