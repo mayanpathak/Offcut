@@ -869,7 +869,7 @@ offcut/
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
-│   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable
+│   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
 │   │   │   ├── direct-source.test.ts  (V6.4) each request-shorts outcome ends with rows or the empty list; a refused model plan; no file needed; a cancel writes nothing; it sends nothing itself
 │   │   │   ├── copy-short-parts.ts    (V6.4) the copying stage: the disk check (D-593), each short's parts copied from the file in hand with no clip-store call (D-583, A-21), a failed copy on that short only (`E_SOURCE_PART_COPY`, D-603), "Continue with the shorts already kept" (D-601)
@@ -891,7 +891,7 @@ offcut/
 │   │   │   ├── short-poster-framed.test.ts  (V6.5, P286) the poster drawn where the stored path found a face; the time of V6.4 with no face in time, no key, no path, an unreadable file, or `vision` off; the first-run note's state with a slow fetch: on from the worker's word to the call's end (D-647)
 │   │   │   ├── open-short.ts          (V6.4) a prepared short opened without redoing its work: the queue paused, `adoptVoice` from the stored files, steps 11 to 14 `opened`; "Back to all shorts" (D-585, F-5 A); (V6.5, P286) the load itself is `load-prepared.ts`
 │   │   │   ├── open-short.test.ts     (V6.4) the calls in order, `lvl48` given back by `takeLevel`, no plan request, no chain, nothing written, no clip event; Back to all shorts
-│   │   │   ├── continue-source.ts     (V6.1) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
+│   │   │   ├── continue-source.ts     (V6.1; V6.5 P287: a finished list restored after a reload starts `upgradeShorts`) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)
 │   │   │   ├── transcribe-source.test.ts
@@ -1186,11 +1186,15 @@ offcut/
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
-│       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build
+│       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build; (P287) the stored rows and paths of a list, a file of the browser's storage, a long job started, every short framed, the posters settled, the poster run
+│       ├── helpers/vision-layouts.ts  (V6.5, P287) what `vision-layouts.spec.ts` measures against: the stage's rectangles of `frame_layout.rs` (`fit`, `split`) worked out from the same numbers, a part of an exported or a source frame read with ffmpeg, the sharp pixels (a caption's edges) inside and outside the allowed boxes, the fill's spread, a clip brought in and laid out
 │       ├── media.setup.ts             fills fixtures/.cache/ for the media suites and the bench (v2buildguide item 6b)
 │       ├── landing.spec.ts
 │       ├── landing-long.spec.ts       (V6.5) the top bar's "Long → Shorts" on the flags build: name, sizes, motion, no pill with the flag off (v6.5implementation D-645)
 │       ├── vision-framing.spec.ts     (V6.5) the vision pass on the vision build (media-vision): the worker warms and finds a face, a changed model is refused (P275); the sampler (P276); the pass in the product, frame.json, a reload, Start over (P278); the framing against the recipes: a still face, a walking one inside TE-39's line, a cut, the centre crop for the other kinds, the export against the preview, vision off against the flags build, the person's drag, a cancel and a refused model, the long path (P279)
+│       ├── vision-layouts.spec.ts     (V6.5, P287) the layouts on the vision build: a screen with a speaker's window is Split with the recipe's window, a screen alone and two people are Fit, footage keeps the centre crop, a face shot then a screen shot changes at the cut; in an exported frame the pictures are the scaled source (SSIM at least 0.9), the caption's pixels lie in its band, the fill is the blurred copy (D-634 to D-637)
+│       ├── vision-long.spec.ts        (V6.5, P287) the long path with vision: every short ready and framed, posters drawn with their paths; a reload while preparing; shorts made without a path upgraded, their posters changed, paused while a short is open; the first-run note and axe (D-641, D-644, D-647)
+│       ├── vision-privacy.spec.ts     (V6.5, P287) the privacy proof (D-631, INV-28): a long job and a clip on the vision build against the flags build, every request recorded: the same hosts, no picture in any body, no larger body, the analytics events field by field, `/shorts` and `/plan` byte for byte, and only same-origin GETs of the face model, the runtime and the build's own script files are new
 │       ├── capability.spec.ts
 │       ├── unsupported.spec.ts
 │       ├── model-download.spec.ts
@@ -1247,7 +1251,7 @@ offcut/
 │   ├── manifest-long.json             (V6.1) the four long-path fixtures, apart from manifest.json (v6.1implementation D-430)
 │   ├── manifest-v63.json              (V6.3) the two derived fixtures of v6.3implementation §16.2 (markers, 4K long-pause), apart from both other manifests (D-531)
 │   ├── manifest-v64.json              (V6.4) the Opus fixtures of v6.4implementation §16.2 (MP4 and yt-dlp-structured WebM remuxes, TE-33's click twins, the long and surround cases), apart from the other manifests
-│   ├── manifest-v65.json              (V6.5) the seven vision fixtures of v6.5implementation §16.2 (a still, a moving and a cut face, two faces, a slide with and without a speaker's window, footage), apart from the other manifests
+│   ├── manifest-v65.json              (V6.5) the nine vision fixtures of v6.5implementation §16.2 (a still, a moving and a cut face, two faces, a slide with and without a speaker's window, footage; P287: a face shot then a screen shot with the cut at 10 s, and a 12-minute screen with a speaker's window under `long_12min.mp4`'s sound), apart from the other manifests
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md

@@ -19,7 +19,7 @@ import { DEV_HOOKS } from "../config/env";
 import { FEATURES } from "../config/features";
 import type { ShortId, SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
-import type { SourceRecord } from "../persistence/schema";
+import type { SourceId, SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
 import { directorOffInSession } from "../state/plan-store";
@@ -290,6 +290,16 @@ export async function resumeShorts(): Promise<void> {
     // V6.5 (P280a): back on a ready list, the reading of its partial paths goes on (off: nothing).
     void finishFraming(sourceId, controller.signal);
   }
+}
+
+/**
+ * V6.5 (P287; D-644): a finished list shown again after a reload: its shorts
+ * without a path are framed, and the posters drawn before their paths are
+ * drawn again, as after `shorts_ready` (with `vision` off: nothing).
+ */
+export function upgradeShorts(sourceId: SourceId): void {
+  controller = new AbortController();
+  void finishFraming(sourceId, controller.signal);
 }
 
 /** V6.4 (D-584, P260): Try again on a failed short's card: prepared again by the queue. */

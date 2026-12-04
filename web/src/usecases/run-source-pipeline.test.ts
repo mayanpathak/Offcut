@@ -618,6 +618,21 @@ describe("run-source-pipeline, the preparing stage (P260)", () => {
     expect(useSourceStore.getState().status).toBe("shorts_ready");
   });
 
+  it("a finished list shown again after a reload goes on with what its shorts are owed of framing (upgradeShorts, V6.5 P287)", async () => {
+    const framing = await import("./frame-existing");
+    const finish = vi.spyOn(framing, "finishFraming").mockResolvedValue(undefined);
+    const { upgradeShorts } = await import("./run-source-pipeline");
+    const prepared = fake.queueCalls;
+    upgradeShorts(GATE.sourceId);
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(finish.mock.calls[0]?.[0]).toBe(GATE.sourceId);
+    expect(finish.mock.calls[0]?.[1]).toBeInstanceOf(AbortSignal);
+    expect(finish.mock.calls[0]?.[1].aborted).toBe(false);
+    // Nothing is prepared again: the list is finished.
+    expect(fake.queueCalls).toBe(prepared);
+    finish.mockRestore();
+  });
+
   it("Try again once the list is ready prepares again, the source staying shorts_ready", async () => {
     await runSourcePipeline(GATE, file);
     const { retryShortAt } = await import("./run-source-pipeline");

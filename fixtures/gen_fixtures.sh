@@ -249,7 +249,8 @@ enc rej_opus_surround $GLOBAL $(video 320 180 30 1) \
   -f lavfi -i "aevalsrc=exprs=sin(440*2*PI*t)|sin(550*2*PI*t)|sin(660*2*PI*t)|0.1*sin(60*2*PI*t)|sin(770*2*PI*t)|sin(880*2*PI*t):s=48000:c=5.1:d=1" \
   $OUTF $H264 -preset ultrafast -c:a libopus -mapping_family 1 -b:a 256k $FS "$OUT/rej_opus_surround.mp4"
 
-# Step 6c: V6.5's vision fixtures (v6.5implementation §16.2; manifest-v65.json), each 20 s,
+# Step 6c: V6.5's vision fixtures (v6.5implementation §16.2; manifest-v65.json), each 20 s (but for
+# P287's long one),
 # 1280x720 at 30 fps, H.264 and AAC, from the reference clip (a person speaking to camera) and
 # ffmpeg's own sources. No `drawtext` (it crashes ffmpeg on D1): the slide's "text" is rows of
 # boxes and a grid. A keyframe every second, but for face_moving (see its recipe). Exactly
@@ -296,6 +297,16 @@ enc vision/screen_only $GLOBAL $VREF $PAPER $OUTF4 \
 # Footage and no face: ffmpeg's moving test picture, with the reference's sound.
 enc vision/footage $GLOBAL $VREF -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=20" $OUTF4 \
   -map 1:v -map 0:a -shortest $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/footage.mp4"
+# P287. A face shot, then a screen shot: the reference for 10 s, then the slide alone for 10 s
+# (a cut at 10 s; the sound goes on).
+enc vision/face_then_screen $GLOBAL $VREF $PAPER $OUTF4 \
+  -filter_complex "[0:v]fps=30,scale=1280:720:flags=lanczos[f];[1:v]$SLIDE[s];[f][s]overlay=enable='gte(t\,10)':shortest=1[v]" \
+  -map "[v]" -map 0:a $H264 -frames:v 600 $FAST $AAC $FS "$OUT/vision/face_then_screen.mp4"
+# P287. The long path with a screen and a speaker's window: screen_window.mp4's picture 36 times
+# (stream copies: 12 minutes, a keyframe every second) under long_12min.mp4's own sound, so the
+# long path's fake transcription and Director answers fit it as they fit long_12min.mp4.
+enc vision/long_screen_window $GLOBAL -stream_loop 35 -i "$OUT/vision/screen_window.mp4" -i "$OUT/long_12min.mp4" $OUTF \
+  -map 0:v -map 1:a -c copy -t 720 $FS "$OUT/vision/long_screen_window.mp4"
 
 # Step 7: PCM of the speech fixtures, for the Rust DSP tests (Rust has no AAC decoder, D-77).
 for n in $(names pcm); do

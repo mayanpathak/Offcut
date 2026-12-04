@@ -384,12 +384,89 @@ export async function longRun(browser: Browser, baseURL: string, file: string, o
   }
 }
 
-// --- Posters after framing (P286) ---------------------------------------------------------------
+// --- Posters after framing (P286); the long path's helpers (P287) --------------------------------
 
-/** What `posterRun` read: per short, whether its poster's file is newer than its path's; then one short's poster and preview. */
+/** A short's row as the shorts store keeps it, with what V6.5 reads of it. */
+export type ShortRowSeen = StoredShort & { sourceId: string; posterPath?: string; posterStale?: boolean };
+
+/** The source's rows in list order, from the `shorts` store itself. */
+export async function shortRows(page: Page): Promise<ShortRowSeen[]> {
+  return ((await sourceStoreAll(page, "shorts", "values")) as { value: ShortRowSeen }[]).map((r) => r.value).sort((a, b) => a.shortId - b.shortId);
+}
+
+/** The stored path of the clip `clipId`, or `null` when it has no `frame.json`. */
+export const shortPath = (page: Page, clipId: string): Promise<Stored | null> =>
+  page.evaluate(async (id) => (await (window as unknown as WithHooks).__offcutDev.visionStored(id)).stored, clipId);
+
+/** A file of OPFS: when it was last written and its bytes, or `null` when there is no such file. */
+export async function opfsFile(page: Page, file: string): Promise<{ writtenAt: number; bytes: Buffer } | null> {
+  const read = await page.evaluate(async (p) => {
+    try {
+      const parts = p.split("/");
+      let dir = await navigator.storage.getDirectory();
+      for (const part of parts.slice(0, -1)) {
+        dir = await dir.getDirectoryHandle(part);
+      }
+      const got = await (await dir.getFileHandle(parts[parts.length - 1] ?? "")).getFile();
+      return { writtenAt: got.lastModified, bytes: Array.from(new Uint8Array(await got.arrayBuffer())) };
+    } catch {
+      return null;
+    }
+  }, file);
+  return read === null ? null : { writtenAt: read.writtenAt, bytes: Buffer.from(read.bytes) };
+}
+
+/** The long page with the fake API (the fake transcription and the fake Director's six shorts), `file` dropped and Start pressed. */
+export async function longStarted(page: Page, file: string, before?: (page: Page) => Promise<void>): Promise<void> {
+  await openLong(page, {
+    ...signedInCloud(),
+    session: { plan: "free", freeExportsRemaining: 10 },
+    shorts: { response: SHORTS_12MIN, allowance: { long_videos_remaining: 1, this_source_granted: false } },
+  });
+  if (before !== undefined) {
+    await before(page);
+  }
+  await dropFile(page, file);
+  await expect(page.getByTestId("source-gate")).toHaveAttribute("data-reason", "ready", { timeout: 60_000 });
+  await page.getByTestId("source-start").click();
+}
+
+/** Every short of the list has its stored path. */
+export async function allFramed(page: Page, timeout = 120_000): Promise<void> {
+  const rows = await shortRows(page);
+  await expect.poll(async () => (await Promise.all(rows.map((row) => shortPath(page, row.clipId)))).every((one) => one !== null), { timeout }).toBe(true);
+}
+
+/** Every poster drawn before its path came has been drawn again while the list rests: no row says stale, twice in a row. */
+export async function postersSettled(page: Page): Promise<void> {
+  let quiet = 0;
+  await expect
+    .poll(
+      async () => {
+        quiet = (await shortRows(page)).some((row) => row.posterStale === true) ? 0 : quiet + 1;
+        return quiet;
+      },
+      { timeout: patient(300_000), intervals: [1_500] },
+    )
+    .toBeGreaterThanOrEqual(2);
+}
+
+/** Per short in list order: its path's keys, whether it came late, and whether the poster's file was written at or after the path's. */
+export type FramedShort = { keys: FrameKey[]; late: boolean; posterAfterPath: boolean };
+
+export async function framedShorts(page: Page): Promise<FramedShort[]> {
+  const out: FramedShort[] = [];
+  for (const row of await shortRows(page)) {
+    const stored = await shortPath(page, row.clipId);
+    const [poster, frame] = [await opfsFile(page, row.posterPath ?? ""), await opfsFile(page, `clips/${row.clipId}/frame.json`)];
+    out.push({ keys: stored?.keys ?? [], late: stored?.late === true, posterAfterPath: poster !== null && frame !== null && poster.writtenAt >= frame.writtenAt });
+  }
+  return out;
+}
+
+/** What `posterRun` read: the shorts; then one short's poster and its preview at the poster's time. */
 export type PosterRun = {
-  /** Per short in list order: the path's keys, whether it came late, and the poster's file written at or after the path's. */
-  shorts: { keys: number; late: boolean; posterAfterPath: boolean }[];
+  shorts: FramedShort[];
   /** The opened short's poster (a JPEG) and its preview at the poster's time (a PNG), as files; the time on the program's clock. */
   poster: string;
   preview: string;
@@ -397,22 +474,6 @@ export type PosterRun = {
   /** The opened short's scene is framed by its stored path. */
   framed: boolean;
 };
-
-/** When `path` in OPFS was last written, or `null` when there is no such file. */
-function writtenAt(page: Page, file: string): Promise<number | null> {
-  return page.evaluate(async (p) => {
-    try {
-      const parts = p.split("/");
-      let dir = await navigator.storage.getDirectory();
-      for (const part of parts.slice(0, -1)) {
-        dir = await dir.getDirectoryHandle(part);
-      }
-      return (await (await dir.getFileHandle(parts[parts.length - 1] ?? "")).getFile()).lastModified;
-    } catch {
-      return null;
-    }
-  }, file);
-}
 
 /**
  * P286 (D-644): `file` through the long path on the vision build at `baseURL` until every short
@@ -423,57 +484,20 @@ export async function posterRun(browser: Browser, baseURL: string, file: string,
   const context = await browser.newContext({ baseURL });
   try {
     const page = await context.newPage();
-    await openLong(page, {
-      ...signedInCloud(),
-      session: { plan: "free", freeExportsRemaining: 10 },
-      shorts: { response: SHORTS_12MIN, allowance: { long_videos_remaining: 1, this_source_granted: false } },
-    });
-    await dropFile(page, file);
-    await expect(page.getByTestId("source-gate")).toHaveAttribute("data-reason", "ready", { timeout: 60_000 });
-    await page.getByTestId("source-start").click();
+    await longStarted(page, file);
     await expect(page.getByTestId("shorts-page")).toHaveAttribute("data-status", "shorts_ready", { timeout: patient(900_000) });
-    type Row = StoredShort & { sourceId: string; posterPath?: string; posterStale?: boolean };
-    const rows = async (): Promise<Row[]> => ((await sourceStoreAll(page, "shorts", "values")) as { value: Row }[]).map((r) => r.value).sort((a, b) => a.shortId - b.shortId);
-    const pathOf = (clipId: string): Promise<Stored | null> => page.evaluate(async (id) => (await (window as unknown as WithHooks).__offcutDev.visionStored(id)).stored, clipId);
-    const listed = await rows();
-    await expect
-      .poll(async () => (await Promise.all(listed.map((row) => pathOf(row.clipId)))).every((one) => one !== null), { timeout: 120_000 })
-      .toBe(true);
-    // Every poster drawn before its path came is drawn again while the list rests: no row says stale, twice in a row.
-    let quiet = 0;
-    await expect
-      .poll(
-        async () => {
-          quiet = (await rows()).some((row) => row.posterStale === true) ? 0 : quiet + 1;
-          return quiet;
-        },
-        { timeout: patient(300_000), intervals: [1_500] },
-      )
-      .toBeGreaterThanOrEqual(2);
-    const shorts: PosterRun["shorts"] = [];
-    for (const row of await rows()) {
-      const stored = await pathOf(row.clipId);
-      const [poster, frame] = [await writtenAt(page, row.posterPath ?? ""), await writtenAt(page, `clips/${row.clipId}/frame.json`)];
-      shorts.push({ keys: stored?.keys.length ?? 0, late: stored?.late === true, posterAfterPath: poster !== null && frame !== null && poster >= frame });
-    }
-    const row = (await rows())[open];
+    await allFramed(page);
+    await postersSettled(page);
+    const shorts = await framedShorts(page);
+    const row = (await shortRows(page))[open];
     if (row === undefined) {
       throw new Error(`no short ${String(open)}`);
     }
     // The poster's bytes, from its own file.
-    const jpeg = await page.evaluate(async (p) => {
-      const parts = p.split("/");
-      let dir = await navigator.storage.getDirectory();
-      for (const part of parts.slice(0, -1)) {
-        dir = await dir.getDirectoryHandle(part);
-      }
-      const bytes = new Uint8Array(await (await (await dir.getFileHandle(parts[parts.length - 1] ?? "")).getFile()).arrayBuffer());
-      return Array.from(bytes);
-    }, row.posterPath ?? "");
     const poster = path.join(scratch, `poster-${String(open)}.jpg`);
-    writeFileSync(poster, Buffer.from(jpeg));
+    writeFileSync(poster, (await opfsFile(page, row.posterPath ?? ""))?.bytes ?? Buffer.alloc(0));
     // The poster's time, as `short-poster.ts` `posterAtMs` takes it.
-    const stored = await pathOf(row.clipId);
+    const stored = await shortPath(page, row.clipId);
     const transcript = (await readIndexedDb(page, "transcripts", row.clipId)) as { value: { transcript: { words: { start_ms: number }[] } } } | undefined;
     const lead = (transcript?.value.transcript.words[0]?.start_ms ?? 0) + 500;
     const face = (stored?.found ?? []).find((at) => at >= lead && at <= lead + 3_000);

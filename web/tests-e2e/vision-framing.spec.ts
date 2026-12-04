@@ -438,13 +438,21 @@ test("the cut: the crop jumps between two frames, and no frame holds a middle va
   expect(Math.abs((after[0] ?? 0) - (before.at(-1) ?? 0) - jump)).toBeLessThan(0.006);
 });
 
-test("two faces, a screen and footage keep the centre crop until the layouts (P287)", async ({ page }) => {
+test("two faces and a screen are shown whole (Fit), and footage keeps the centre crop", async ({ page }) => {
   test.setTimeout(patient(300_000));
-  for (const fixture of ["vision/two_faces.mp4", "vision/screen_only.mp4", "vision/footage.mp4"]) {
+  // P287: the layouts are built (`vision-layouts.spec.ts` measures their pictures). Here: what the
+  // pass stores for each kind, and that the clip's own strip stays the middle of the frame.
+  for (const [fixture, kind] of [
+    ["vision/two_faces.mp4", "fit"],
+    ["vision/screen_only.mp4", "fit"],
+    ["vision/footage.mp4", "single"],
+  ] as const) {
     const { stored, map } = await passedClip(page, fixture);
-    // Whatever the pass kept, no key is anywhere but the middle.
     expect(stored.outcome, fixture).not.toBe("partial");
+    // Two people and a screen have a key that says Fit; footage has none but the middle's.
+    expect(stored.keys.length, fixture).toBeGreaterThanOrEqual(kind === "fit" ? 1 : 0);
     for (const key of stored.keys) {
+      expect(key.layout.kind, fixture).toBe(kind);
       expect(key.cx, fixture).toBe(0.5);
     }
     // The middle: on neither of the two faces, which stand at the frame's quarters.
@@ -662,13 +670,12 @@ test("the poster of a short is drawn with its path: every late path's poster is 
   test.setTimeout(patient(1_800_000));
   const run = await posterRun(browser, VISION_URL, genFixture("long_12min.mp4"), scratch, 0);
   process.stdout.write(
-    `      posters: ${run.shorts.map((s) => `${String(s.keys)} keys${s.late ? " late" : ""}${s.posterAfterPath ? ", poster after" : ", POSTER BEFORE"}`).join("; ")}
-`,
+    `      posters: ${run.shorts.map((s) => `${String(s.keys.length)} keys${s.late ? " late" : ""}${s.posterAfterPath ? ", poster after" : ", POSTER BEFORE"}`).join("; ")}\n`,
   );
   // D-644 (F-6): each short has its path, and its poster's file was written after its path's.
   expect(run.shorts).toHaveLength(SHORTS_12MIN_DRAFTS.length);
   for (const [i, short] of run.shorts.entries()) {
-    expect(short.keys, `short ${String(i)}`).toBeGreaterThan(0);
+    expect(short.keys.length, `short ${String(i)}`).toBeGreaterThan(0);
     expect(short.posterAfterPath, `short ${String(i)}`).toBe(true);
   }
   // The opened short is framed by its stored path, and its poster is that picture at the poster's
@@ -678,7 +685,6 @@ test("the poster of a short is drawn with its path: every late path's poster is 
   // that are flat colour there).
   expect(run.framed).toBe(true);
   const similar = ssim(bandOf(run.poster, 45, 40, undefined, 0.05), bandOf(run.preview, 45, 40, undefined, 0.05));
-  process.stdout.write(`      the poster against the framed preview at ${String(run.atMs)} ms: SSIM ${similar.toFixed(4)}
-`);
+  process.stdout.write(`      the poster against the framed preview at ${String(run.atMs)} ms: SSIM ${similar.toFixed(4)}\n`);
   expect(similar).toBeGreaterThanOrEqual(0.9);
 });
