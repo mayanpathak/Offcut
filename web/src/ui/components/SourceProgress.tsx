@@ -17,6 +17,7 @@ import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import { DropZone } from "./DropZone";
+import { FirstRunNote } from "./FirstRunNote";
 
 /** A stage's share, 0 to 100. */
 function percentOf(p: Progress | null): number {
@@ -120,6 +121,7 @@ export function SourceProgress({ onSignIn }: { onSignIn: () => void }) {
         </p>
         <Meter percent={percentOf(windows)} label={transcribeLabel} />
       </div>
+      {working ? <FirstRunNote /> : null}
       {working && left !== undefined ? <p className={long.hint}>{messages.export.timeLeft(left)}</p> : null}
       {working ? <p className={long.hint}>{copy.keepOpen}</p> : null}
       {status === "paused" && paused !== null ? (

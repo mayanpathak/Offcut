@@ -34,6 +34,7 @@ import * as shortsRepo from "../persistence/shorts-repo";
 import { setFrame, useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { useShortsStore } from "../state/shorts-store";
+import { useVisionStore } from "../state/vision-store";
 import { pool, whenFree } from "../workers/pool";
 import type { FrameRead, ShortMedia } from "../workers/protocol";
 
@@ -116,13 +117,20 @@ const MODEL = { modelId: faceModel.modelId, path: faceModel.path, bytes: faceMod
 /**
  * The worker's model fetched and checked and its session made, ahead of the
  * first pass (§11): when a long job starts, and when a clip is accepted. One
- * call; nothing waits for it and its failure is nobody's.
+ * call; nothing waits for it and its failure is nobody's. P286 (D-647):
+ * while the worker says the files are fetched for the first time, the
+ * vision store says so, for the one-line note; it is taken back when the
+ * call ends, however it ends.
  */
 export function warmVision(): void {
   if (!visionOn()) {
     return;
   }
-  void pool.vision.warm({ model: MODEL }).catch(() => undefined);
+  const note = useVisionStore.getState();
+  void pool.vision
+    .warm({ model: MODEL }, { onProgress: () => note.setFirstRun(true) })
+    .catch(() => undefined)
+    .finally(() => note.setFirstRun(false));
 }
 
 /**

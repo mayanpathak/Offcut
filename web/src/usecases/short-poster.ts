@@ -5,8 +5,15 @@
 // `sources/<sourceId>/thumbs/<shortId>.jpg` (TS §43.4) and the row keeps its
 // path. The queue calls it before it closes the session (`prepare-shorts.ts`'
 // `whileOpen`). A poster that cannot be made leaves the card without one.
+//
+// V6.5 (v6.5implementation D-644, the founder's F-6 and S2-A9): the poster
+// is drawn after the short's path is known, and when the path found a face
+// within 3 s after that time, the poster is taken at the first such sample,
+// so the card shows the speaker, framed. With no path it is the time of V6.4.
 
+import { FEATURES } from "../config/features";
 import type { TimeMap, Transcript } from "../gen/domain";
+import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
 import * as clipStore from "../state/clip-store";
 import type { ListedShort } from "../state/shorts-store";
@@ -16,18 +23,38 @@ import { pool } from "../workers/pool";
 export const POSTER_WIDTH = 360;
 /** D-586: after the first spoken word starts, so the face is mid-sentence, not mid-blink. */
 export const POSTER_LEAD_MS = 500;
+/** D-644: how long after the lead a sample with a face may be for the poster to wait for it. */
+export const POSTER_FACE_WITHIN_MS = 3000;
 /** The last frame the poster may take: one output frame before the program's end. */
 const LAST_FRAME_MS = 34;
 
 /**
  * Where the poster is taken, on the program's clock: the first word's start
  * plus `POSTER_LEAD_MS`, through the short's time map, within the program.
- * No word: the program's start plus the lead.
+ * No word: the program's start plus the lead. V6.5 (D-644): `found`, the
+ * recording times at which the short's path found a face, ascending: the
+ * first of them from that time to `POSTER_FACE_WITHIN_MS` after it is taken
+ * instead.
  */
-export function posterAtMs(transcript: Pick<Transcript, "words">, timeMap: TimeMap): number {
+export function posterAtMs(transcript: Pick<Transcript, "words">, timeMap: TimeMap, found: readonly number[] = []): number {
   const first = transcript.words[0];
-  const at = clipStore.programAt(timeMap, (first?.start_ms ?? 0) + POSTER_LEAD_MS);
+  const lead = (first?.start_ms ?? 0) + POSTER_LEAD_MS;
+  const face = found.find((at) => at >= lead && at <= lead + POSTER_FACE_WITHIN_MS);
+  const at = clipStore.programAt(timeMap, face ?? lead);
   return Math.max(0, Math.min(at, clipStore.programLength(timeMap) - LAST_FRAME_MS));
+}
+
+/** D-644: where the stored path of `row`'s clip found a face; none with `vision` off, no path, or a file that cannot be read. */
+async function foundOf(row: ListedShort): Promise<readonly number[]> {
+  if (FEATURES.vision !== true) {
+    return [];
+  }
+  try {
+    const stored = await frameStore.read(row.clipId);
+    return stored !== undefined && stored.keys.length > 0 ? stored.found : [];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -49,7 +76,9 @@ export async function drawShortPoster(row: ListedShort): Promise<{ posterPath?: 
   if (clip.clipId !== row.clipId || clip.status !== "ready" || clip.transcript === undefined || clip.timeMap === undefined) {
     return {};
   }
-  const answer = await pool.render.drawPoster({ atMs: posterAtMs(clip.transcript, clip.timeMap), width: POSTER_WIDTH });
+  const { transcript, timeMap } = clip;
+  const found = await foundOf(row);
+  const answer = await pool.render.drawPoster({ atMs: posterAtMs(transcript, timeMap, found), width: POSTER_WIDTH });
   if ("cancelled" in answer) {
     return {};
   }

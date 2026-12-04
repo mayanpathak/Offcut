@@ -221,3 +221,92 @@ describe("what the queue and the cards send (P266, D-592, D-598)", () => {
     ]);
   });
 });
+
+describe("whileResting (V6.5, P286, D-644)", () => {
+  /** A piece of resting work that ends when it is told to, or when its signal stops it. */
+  function work() {
+    const state = { started: false, stopped: false, ended: false, end: (): void => undefined };
+    const run = (stop: AbortSignal): Promise<void> =>
+      new Promise<void>((resolve) => {
+        state.started = true;
+        const done = (): void => {
+          state.ended = true;
+          m.calls.push("rest:ended");
+          resolve();
+        };
+        state.end = done;
+        stop.addEventListener("abort", () => {
+          state.stopped = true;
+          done();
+        });
+      });
+    return { state, run };
+  }
+
+  it("runs the work while the queue rests, one at a time, and resolves when it ends", async () => {
+    const { whileResting } = await import("./prepare-shorts");
+    const first = work();
+    const second = work();
+    const resting = whileResting(signal(), first.run);
+    await Promise.resolve();
+    expect(first.state.started).toBe(true);
+    // A second piece while one is in hand is not started.
+    await whileResting(signal(), second.run);
+    expect(second.state.started).toBe(false);
+    first.state.end();
+    await resting;
+    expect(first.state.stopped).toBe(false);
+    // Work that throws ends quietly.
+    await expect(whileResting(signal(), () => Promise.reject(new Error("no poster")))).resolves.toBeUndefined();
+  });
+
+  it("is not started while a pass runs, a pause is asked for, a clip is at work, or after its signal", async () => {
+    const { whileResting } = await import("./prepare-shorts");
+    const never = work();
+    useShortsStore.getState().setRows(SOURCE, [row(0, "copied")]);
+    m.during = () => {
+      void whileResting(signal(), never.run);
+    };
+    await prepareShorts(SOURCE, signal());
+    await pauseShorts();
+    await whileResting(signal(), never.run);
+    allowShorts();
+    clipStore.begin("clip-9" as never, "user");
+    await whileResting(signal(), never.run);
+    clipStore.useClipStore.setState(clipStore.useClipStore.getInitialState(), true);
+    const gone = new AbortController();
+    gone.abort();
+    await whileResting(gone.signal, never.run);
+    await Promise.resolve();
+    expect(never.state.started).toBe(false);
+  });
+
+  it("opening a short stops it and waits for it to let go; so does the job's signal", async () => {
+    const { whileResting } = await import("./prepare-shorts");
+    const first = work();
+    void whileResting(signal(), first.run);
+    await Promise.resolve();
+    await pauseShorts();
+    expect(first.state).toMatchObject({ stopped: true, ended: true });
+    allowShorts();
+    const job = new AbortController();
+    const second = work();
+    const resting = whileResting(job.signal, second.run);
+    await Promise.resolve();
+    job.abort();
+    await resting;
+    expect(second.state).toMatchObject({ stopped: true, ended: true });
+  });
+
+  it("a pass that is asked for stops it, and prepares after it has let go", async () => {
+    const { whileResting } = await import("./prepare-shorts");
+    const first = work();
+    void whileResting(signal(), first.run);
+    await Promise.resolve();
+    useShortsStore.getState().setRows(SOURCE, [row(0, "copied")]);
+    expect(await prepareShorts(SOURCE, signal())).toBe("done");
+    expect(first.state.stopped).toBe(true);
+    expect(m.calls.slice(0, 2)).toEqual(["rest:ended", "prepareCopied:clip-0:background"]);
+    expect(states()).toEqual(["ready"]);
+  });
+});

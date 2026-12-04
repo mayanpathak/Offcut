@@ -57,8 +57,8 @@ export function cardView(row: ListedShort): CardView {
   };
 }
 
-/** The poster's address while the card is on screen; let go of after. */
-function usePoster(path: string | undefined): string | undefined {
+/** The poster's address while the card is on screen; let go of after. `drawn` (V6.5, P286): the file was drawn again, and is read again. */
+function usePoster(path: string | undefined, drawn: number | undefined): string | undefined {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     if (path === undefined) {
@@ -80,13 +80,13 @@ function usePoster(path: string | undefined): string | undefined {
         URL.revokeObjectURL(made);
       }
     };
-  }, [path]);
+  }, [path, drawn]);
   return url;
 }
 
 export function ShortCard({ row, onOpen, opening }: { row: ListedShort; onOpen: (row: ListedShort) => void; opening: boolean }) {
   const view = cardView(row);
-  const poster = usePoster(row.posterPath);
+  const poster = usePoster(row.posterPath, row.posterDrawn);
   const copy = shortsCopy.card;
   return (
     <li className={view.deleted ? styles.cardDeleted : styles.card} data-testid="short-card" data-state={row.state} data-short={row.shortId}>

@@ -4,7 +4,7 @@
 // truly is (fixtures/manifest-v65.json: the recipes fix it).
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { type Browser, expect, type Page } from "@playwright/test";
@@ -13,8 +13,8 @@ import { messages } from "../../src/copy/messages";
 import type { FaceBox, FrameKey, TimeMap } from "../../src/gen/domain";
 import { DB_NAME } from "../../src/persistence/schema";
 import { programAt, timeMapOf } from "./cuts";
-import { dropFile, genFixture, opfsList, patient, trackSaves } from "./fixtures";
-import { openClipSignedIn, openLong, signedInCloud } from "./long-windows";
+import { dropFile, genFixture, opfsList, patient, readIndexedDb, seekTo, trackSaves } from "./fixtures";
+import { openClipSignedIn, openLong, signedInCloud, sourceStoreAll } from "./long-windows";
 import { readySnapshots, SHORTS_12MIN, type StoredShort, storedShorts } from "./shorts";
 import type { Rgba } from "./ssim";
 
@@ -308,11 +308,13 @@ export async function identityRun(browser: Browser, baseURL: string, fixture: st
 
 /**
  * A picture of `file` (a PNG, or frame `frame` of a video) as RGBA of `width` x `height`: the band
- * of its rows from 10% to 60% (the speaker; no caption, no watermark), scaled by area.
+ * of its rows from 10% to 60% (the speaker; no caption, no watermark), scaled by area. `inset`
+ * (P286): that share of the width left out at each side, for a screenshot of the preview's canvas,
+ * whose rounded edge is not the picture.
  */
-export function bandOf(file: string, width: number, height: number, frame?: number): Rgba {
+export function bandOf(file: string, width: number, height: number, frame?: number, inset = 0): Rgba {
   const pick = frame === undefined ? "" : `select=eq(n\\,${String(frame)}),`;
-  const filter = `${pick}crop=iw:ih*0.5:0:ih*0.1,scale=${String(width)}:${String(height)}:flags=area`;
+  const filter = `${pick}crop=iw*${String(1 - 2 * inset)}:ih*0.5:iw*${String(inset)}:ih*0.1,scale=${String(width)}:${String(height)}:flags=area`;
   const raw = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-vf", filter, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"], {
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -377,6 +379,131 @@ export async function longRun(browser: Browser, baseURL: string, file: string, o
     }
     const rows = stored.map((row) => ({ shortId: row.shortId, state: row.state, kept: row.kept, spec: row.spec }));
     return { rows, titles, order, paths: await read() };
+  } finally {
+    await context.close();
+  }
+}
+
+// --- Posters after framing (P286) ---------------------------------------------------------------
+
+/** What `posterRun` read: per short, whether its poster's file is newer than its path's; then one short's poster and preview. */
+export type PosterRun = {
+  /** Per short in list order: the path's keys, whether it came late, and the poster's file written at or after the path's. */
+  shorts: { keys: number; late: boolean; posterAfterPath: boolean }[];
+  /** The opened short's poster (a JPEG) and its preview at the poster's time (a PNG), as files; the time on the program's clock. */
+  poster: string;
+  preview: string;
+  atMs: number;
+  /** The opened short's scene is framed by its stored path. */
+  framed: boolean;
+};
+
+/** When `path` in OPFS was last written, or `null` when there is no such file. */
+function writtenAt(page: Page, file: string): Promise<number | null> {
+  return page.evaluate(async (p) => {
+    try {
+      const parts = p.split("/");
+      let dir = await navigator.storage.getDirectory();
+      for (const part of parts.slice(0, -1)) {
+        dir = await dir.getDirectoryHandle(part);
+      }
+      return (await (await dir.getFileHandle(parts[parts.length - 1] ?? "")).getFile()).lastModified;
+    } catch {
+      return null;
+    }
+  }, file);
+}
+
+/**
+ * P286 (D-644): `file` through the long path on the vision build at `baseURL` until every short
+ * is ready, has its path, and no row says its poster is stale; then short `open` opened from the
+ * list, and its poster and its preview at the poster's time written under `scratch`.
+ */
+export async function posterRun(browser: Browser, baseURL: string, file: string, scratch: string, open: number): Promise<PosterRun> {
+  const context = await browser.newContext({ baseURL });
+  try {
+    const page = await context.newPage();
+    await openLong(page, {
+      ...signedInCloud(),
+      session: { plan: "free", freeExportsRemaining: 10 },
+      shorts: { response: SHORTS_12MIN, allowance: { long_videos_remaining: 1, this_source_granted: false } },
+    });
+    await dropFile(page, file);
+    await expect(page.getByTestId("source-gate")).toHaveAttribute("data-reason", "ready", { timeout: 60_000 });
+    await page.getByTestId("source-start").click();
+    await expect(page.getByTestId("shorts-page")).toHaveAttribute("data-status", "shorts_ready", { timeout: patient(900_000) });
+    type Row = StoredShort & { sourceId: string; posterPath?: string; posterStale?: boolean };
+    const rows = async (): Promise<Row[]> => ((await sourceStoreAll(page, "shorts", "values")) as { value: Row }[]).map((r) => r.value).sort((a, b) => a.shortId - b.shortId);
+    const pathOf = (clipId: string): Promise<Stored | null> => page.evaluate(async (id) => (await (window as unknown as WithHooks).__offcutDev.visionStored(id)).stored, clipId);
+    const listed = await rows();
+    await expect
+      .poll(async () => (await Promise.all(listed.map((row) => pathOf(row.clipId)))).every((one) => one !== null), { timeout: 120_000 })
+      .toBe(true);
+    // Every poster drawn before its path came is drawn again while the list rests: no row says stale, twice in a row.
+    let quiet = 0;
+    await expect
+      .poll(
+        async () => {
+          quiet = (await rows()).some((row) => row.posterStale === true) ? 0 : quiet + 1;
+          return quiet;
+        },
+        { timeout: patient(300_000), intervals: [1_500] },
+      )
+      .toBeGreaterThanOrEqual(2);
+    const shorts: PosterRun["shorts"] = [];
+    for (const row of await rows()) {
+      const stored = await pathOf(row.clipId);
+      const [poster, frame] = [await writtenAt(page, row.posterPath ?? ""), await writtenAt(page, `clips/${row.clipId}/frame.json`)];
+      shorts.push({ keys: stored?.keys.length ?? 0, late: stored?.late === true, posterAfterPath: poster !== null && frame !== null && poster >= frame });
+    }
+    const row = (await rows())[open];
+    if (row === undefined) {
+      throw new Error(`no short ${String(open)}`);
+    }
+    // The poster's bytes, from its own file.
+    const jpeg = await page.evaluate(async (p) => {
+      const parts = p.split("/");
+      let dir = await navigator.storage.getDirectory();
+      for (const part of parts.slice(0, -1)) {
+        dir = await dir.getDirectoryHandle(part);
+      }
+      const bytes = new Uint8Array(await (await (await dir.getFileHandle(parts[parts.length - 1] ?? "")).getFile()).arrayBuffer());
+      return Array.from(bytes);
+    }, row.posterPath ?? "");
+    const poster = path.join(scratch, `poster-${String(open)}.jpg`);
+    writeFileSync(poster, Buffer.from(jpeg));
+    // The poster's time, as `short-poster.ts` `posterAtMs` takes it.
+    const stored = await pathOf(row.clipId);
+    const transcript = (await readIndexedDb(page, "transcripts", row.clipId)) as { value: { transcript: { words: { start_ms: number }[] } } } | undefined;
+    const lead = (transcript?.value.transcript.words[0]?.start_ms ?? 0) + 500;
+    const face = (stored?.found ?? []).find((at) => at >= lead && at <= lead + 3_000);
+    const before = (await readySnapshots(page)).filter((s) => s.clipId === row.clipId).length;
+    await page.locator(`[data-testid="short-card"][data-short="${String(open)}"]`).getByTestId("short-open").click();
+    await expect.poll(async () => (await readySnapshots(page)).filter((s) => s.clipId === row.clipId).length, { timeout: patient(120_000) }).toBeGreaterThan(before);
+    await expect(page.getByTestId("preview-canvas")).toBeVisible({ timeout: 60_000 });
+    const map = await timeMapOf(page);
+    const atMs = Math.max(0, Math.round(programAt(map, face ?? lead) ?? 0));
+    // The paused preview draws the frame at the scrub bar's time: a picture that is no longer the
+    // one from before the seek (the short's first frame, without its first caption), twice in a row.
+    const canvas = page.getByTestId("preview-canvas");
+    const first = await canvas.screenshot();
+    await seekTo(page, atMs);
+    let last = first;
+    await expect
+      .poll(
+        async () => {
+          const now = await canvas.screenshot();
+          const same = now.equals(last) && !now.equals(first);
+          last = now;
+          return same;
+        },
+        { timeout: 30_000, intervals: [400] },
+      )
+      .toBe(true);
+    const preview = path.join(scratch, `poster-preview-${String(open)}.png`);
+    writeFileSync(preview, last);
+    const { scene } = await page.evaluate(() => (window as unknown as WithHooks).__offcutDev.visionStored());
+    return { shorts, poster, preview, atMs, framed: scene.length > 0 };
   } finally {
     await context.close();
   }

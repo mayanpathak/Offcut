@@ -2,7 +2,9 @@
 // whose path the budget left `partial`, read again one at a time: which
 // shorts are read and in what order, what stops the run, that the next call
 // goes on, and that nothing happens while somebody is at work or with
-// `vision` off.
+// `vision` off. P286: a short with no stored path is framed the same way
+// (once a page when nothing could be stored), and a poster drawn before its
+// short's path came is drawn again, as the queue's resting work.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,18 +25,35 @@ const m = vi.hoisted(() => ({
   reads: [] as string[],
   /** The caller's rule, as `finishStored` was handed it. */
   idle: undefined as (() => boolean) | undefined,
+  /** P286: the shorts whose row says their poster is stale, and what was done, in order. */
+  stale: new Set<number>(),
+  did: [] as string[],
+  /** Whether the queue lets resting work start. */
+  rests: true,
 }));
 
 vi.mock("./frame-clip", () => ({
   visionOn: () => m.vision,
   finishStored: (clipId: string, media: unknown, _signal: AbortSignal, idle: () => boolean) => {
     m.asked.push({ clipId, media });
+    m.did.push(`frame:${clipId}`);
     m.idle = idle;
     const next = m.answers.shift();
     return next === undefined ? Promise.resolve("finished") : next();
   },
 }));
-vi.mock("./prepare-shorts", () => ({ shortsRunning: () => m.queueRuns }));
+vi.mock("./prepare-shorts", () => ({
+  shortsRunning: () => m.queueRuns,
+  whileResting: (signal: AbortSignal, work: (stop: AbortSignal) => Promise<unknown>) => (m.rests ? work(signal).then(() => undefined) : Promise.resolve()),
+}));
+vi.mock("./redraw-poster", () => ({
+  stalePosters: () => Promise.resolve(new Set(m.stale)),
+  redrawPoster: (row: { shortId: number }) => {
+    m.did.push(`poster:${String(row.shortId)}`);
+    m.stale.delete(row.shortId);
+    return Promise.resolve(true);
+  },
+}));
 vi.mock("../persistence/frame-store", () => ({
   read: (clipId: string) => {
     m.reads.push(clipId);
@@ -48,7 +67,7 @@ vi.mock("../persistence/clips-repo", () => ({
   },
 }));
 
-const { finishFraming } = await import("./frame-existing");
+const { finishFraming, forgetLeft } = await import("./frame-existing");
 
 const SOURCE = "source-1" as ListedShort["sourceId"];
 const clipOf = (name: string): ClipId => ({ id: name } as unknown as { id: ClipId }).id;
@@ -89,6 +108,10 @@ beforeEach(() => {
   m.answers.length = 0;
   m.reads.length = 0;
   m.idle = undefined;
+  m.stale.clear();
+  m.did.length = 0;
+  m.rests = true;
+  forgetLeft();
   clipStore.useClipStore.setState(NO_CLIP, true);
   useShortsStore.getState().setRows(SOURCE, []);
   useShortsStore.getState().setOpen(null);
@@ -103,7 +126,7 @@ describe("finishFraming", () => {
     expect(m.asked[1]?.media).toEqual({ clipInfo: { duration: 30_002 }, short: { assembly: { parts: [2] }, partFiles: ["part-2"] }, mode: "background" });
   });
 
-  it("leaves alone a short that is not ready, is deleted, has no file, a whole path, a path already read again, or no record", async () => {
+  it("leaves alone a short that is not ready, is deleted, has a whole path, a path already read again, or no record; one with no file is framed (P286)", async () => {
     useShortsStore.getState().setRows(SOURCE, [
       row(1, { state: "failed" }),
       row(2, { deleted: true }),
@@ -125,7 +148,7 @@ describe("finishFraming", () => {
     m.records.set("clip-6", { clipInfo: { duration: 1 } });
     m.records.set("clip-7", "throws");
     await finishFraming(SOURCE, new AbortController().signal);
-    expect(askedIds()).toEqual(["clip-8"]);
+    expect(askedIds()).toEqual(["clip-3", "clip-8"]);
     // A short that is not ready, or deleted, is not even looked at.
     expect(m.reads).toEqual(["clip-3", "clip-4", "clip-5", "clip-6", "clip-7", "clip-8"]);
   });
@@ -239,6 +262,54 @@ describe("finishFraming", () => {
     expect(askedIds()).toEqual(["clip-1", "clip-2"]);
     // Once it has ended, a call is a new run.
     expect(finishFraming(SOURCE, new AbortController().signal)).not.toBe(first);
+  });
+
+  it("P286: a short made before V6.5 (no stored path) is framed, as a background short with its own parts", async () => {
+    list(2);
+    m.stored.clear();
+    await finishFraming(SOURCE, new AbortController().signal);
+    expect(askedIds()).toEqual(["clip-1", "clip-2"]);
+    expect(m.asked[0]?.media).toEqual({ clipInfo: { duration: 30_001 }, short: { assembly: { parts: [1] }, partFiles: ["part-1"] }, mode: "background" });
+  });
+
+  it("P286: a short with no path for which nothing could be stored is not asked again on this page; a partial one is", async () => {
+    list(2);
+    m.stored.delete("clip-1");
+    m.answers.push(
+      () => Promise.resolve("left"),
+      () => Promise.resolve("left"),
+    );
+    await finishFraming(SOURCE, new AbortController().signal);
+    expect(askedIds()).toEqual(["clip-1", "clip-2"]);
+    await finishFraming(SOURCE, new AbortController().signal);
+    expect(askedIds()).toEqual(["clip-1", "clip-2", "clip-2"]);
+  });
+
+  it("P286: a poster drawn before its short's path came is drawn again, after the short is framed and before the next", async () => {
+    list(3);
+    // The first is framed now and marked by it; the third's path is whole, and its mark is from the queue.
+    m.stored.set("clip-3", { keys: [], outcome: "ok", found: [] } satisfies StoredFrame);
+    m.stale.add(3);
+    m.answers.push(() => {
+      m.stale.add(1);
+      return Promise.resolve("finished");
+    });
+    await finishFraming(SOURCE, new AbortController().signal);
+    expect(m.did).toEqual(["frame:clip-1", "poster:1", "frame:clip-2", "poster:3"]);
+  });
+
+  it("P286: no poster is drawn after a halt, or when the queue does not rest", async () => {
+    list(2);
+    m.stale.add(1);
+    m.stale.add(2);
+    m.answers.push(() => Promise.resolve("halted"));
+    await finishFraming(SOURCE, new AbortController().signal);
+    expect(m.did).toEqual(["frame:clip-1"]);
+    m.did.length = 0;
+    m.rests = false;
+    await finishFraming(SOURCE, new AbortController().signal);
+    expect(m.did).toEqual(["frame:clip-1", "frame:clip-2"]);
+    expect([...m.stale]).toEqual([1, 2]);
   });
 
   it("with `vision` off nothing is read and nothing is asked", async () => {

@@ -13,6 +13,7 @@
 // the flags build (V6.4's product); the person's drag; a cancel and a refused model; the long
 // path. The vision build has every flag on, the cuts path among them: a time of the recording is
 // read at its program time (`helpers/vision.ts` `centreAt`).
+// P286: the posters of a long video's shorts are drawn with their paths.
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,6 +45,7 @@ import {
   mirrorAt,
   movingFaceCentre,
   passedClip,
+  posterRun,
   storedPath,
   streams,
   WIDTH,
@@ -654,4 +656,29 @@ test("the long path: every short is ready and has its path, and the list and the
   process.stdout.write(
     `      the long path: ${vision.paths.map((p) => `${p?.outcome ?? "no file"}/${String(p?.keys.length ?? 0)}${p?.late === true ? " late" : ""}`).join(", ")}\n`,
   );
+});
+
+test("the poster of a short is drawn with its path: every late path's poster is drawn again, and it is the framed preview's picture at its time", async ({ browser }) => {
+  test.setTimeout(patient(1_800_000));
+  const run = await posterRun(browser, VISION_URL, genFixture("long_12min.mp4"), scratch, 0);
+  process.stdout.write(
+    `      posters: ${run.shorts.map((s) => `${String(s.keys)} keys${s.late ? " late" : ""}${s.posterAfterPath ? ", poster after" : ", POSTER BEFORE"}`).join("; ")}
+`,
+  );
+  // D-644 (F-6): each short has its path, and its poster's file was written after its path's.
+  expect(run.shorts).toHaveLength(SHORTS_12MIN_DRAFTS.length);
+  for (const [i, short] of run.shorts.entries()) {
+    expect(short.keys, `short ${String(i)}`).toBeGreaterThan(0);
+    expect(short.posterAfterPath, `short ${String(i)}`).toBe(true);
+  }
+  // The opened short is framed by its stored path, and its poster is that picture at the poster's
+  // time. Compared as the export against the preview is: at a size where the picture's place is
+  // what differs, not its sharpness; and inside the canvas's rounded edge, which a screenshot of
+  // the preview has and the poster's file has not (read on D1: 0.897 with that edge, on pictures
+  // that are flat colour there).
+  expect(run.framed).toBe(true);
+  const similar = ssim(bandOf(run.poster, 45, 40, undefined, 0.05), bandOf(run.preview, 45, 40, undefined, 0.05));
+  process.stdout.write(`      the poster against the framed preview at ${String(run.atMs)} ms: SSIM ${similar.toFixed(4)}
+`);
+  expect(similar).toBeGreaterThanOrEqual(0.9);
 });

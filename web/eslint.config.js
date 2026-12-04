@@ -371,7 +371,29 @@ const layerPolicies = [
     from: fromFile("usecases", "frame-existing.ts"),
     allow: [
       { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["finishStored", "visionOn"] } },
-      { to: to("usecases", "prepare-shorts.ts"), dependency: { specifiers: ["shortsRunning"] } },
+      { to: to("usecases", "prepare-shorts.ts"), dependency: { specifiers: ["shortsRunning", "whileResting"] } },
+      // V6.5 (P286; D-644): and a poster drawn before its short's path came is drawn again.
+      { to: to("usecases", "redraw-poster.ts"), dependency: { specifiers: ["redrawPoster", "stalePosters"] } },
+    ],
+  },
+  // V6.5 (P286; D-644): a prepared short loaded from its stored files (load-prepared.ts:
+  // the stored voice adopted, steps 11 to 14 with `opened`), shared by opening it
+  // (open-short.ts) and by drawing its poster again (redraw-poster.ts, which then
+  // draws with short-poster.ts).
+  {
+    from: fromFile("usecases", "load-prepared.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["answered", "processPrepared", "Run"] } },
+  },
+  {
+    from: fromFile("usecases", "open-short.ts"),
+    allow: { to: to("usecases", "load-prepared.ts"), dependency: { specifiers: ["loadPrepared"] } },
+  },
+  {
+    from: fromFile("usecases", "redraw-poster.ts"),
+    allow: [
+      { to: to("usecases", "load-prepared.ts"), dependency: { specifiers: ["loadPrepared"] } },
+      { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["Run"] } },
+      { to: to("usecases", "short-poster.ts"), dependency: { specifiers: ["drawShortPoster"] } },
     ],
   },
 ];

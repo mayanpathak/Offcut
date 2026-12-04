@@ -32,9 +32,11 @@ function cameOverTheNetwork(urls: readonly string[]): boolean {
  * The model fetched and checked, and the session made. `ready: false` when
  * the model is not the manifest's or the session cannot be made: nothing is
  * detected then. `fetched` says whether the model or the runtime's file had
- * to come over the network (the first-run note, D-647).
+ * to come over the network (the first-run note, D-647). P286: when the model
+ * itself came over the network this is a first run, and the runtime's 27 MB
+ * are fetched next: one progress says so while that is still in progress.
  */
-async function warm(p: { model: FaceModel }): Promise<{ ready: boolean; fetched: boolean }> {
+async function warm(p: { model: FaceModel }, ctx: JobContext): Promise<{ ready: boolean; fetched: boolean }> {
   if (detectorOpen()) {
     return { ready: true, fetched: false };
   }
@@ -42,6 +44,9 @@ async function warm(p: { model: FaceModel }): Promise<{ ready: boolean; fetched:
   const loaded = await loadFaceModel(p.model, origin);
   if (!loaded.ok) {
     return { ready: false, fetched: false };
+  }
+  if (cameOverTheNetwork([faceModelUrl(p.model, origin)])) {
+    ctx.progress({ stage: "model", done: 0, total: 1 });
   }
   try {
     await openDetector(loaded.bytes, origin);

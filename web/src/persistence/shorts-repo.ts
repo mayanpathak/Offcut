@@ -104,6 +104,28 @@ export function markPosterStale(id: SourceId, shortId: ShortId): Promise<boolean
   });
 }
 
+/**
+ * V6.5 (P286; D-644): the row's poster has been drawn again with its path:
+ * the mark of `markPosterStale` is taken off and the poster's path kept, in
+ * one transaction. `false`, and nothing written, when there is no such row.
+ */
+export function posterRedrawn(id: SourceId, shortId: ShortId, posterPath: string): Promise<boolean> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    const tx = db.transaction(SHORT_STORES.shorts, "readwrite");
+    const stored = await tx.store.get([id, shortId]);
+    if (stored === undefined || stored.schemaVersion > DB_VERSION) {
+      await tx.done;
+      return false;
+    }
+    const next: ShortRow = { ...stored.value, posterPath };
+    delete next.posterStale;
+    await tx.store.put({ schemaVersion: stored.schemaVersion, value: next }, [id, shortId]);
+    await tx.done;
+    return true;
+  });
+}
+
 /** Every row of the source, gone; another source's rows stay. */
 export function removeBySource(id: SourceId): Promise<void> {
   return guarded(async () => {

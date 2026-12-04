@@ -85,3 +85,19 @@ describe("drawShortPoster (D-586)", () => {
     expect(m.calls).toEqual(["render.drawPoster"]);
   });
 });
+
+describe("posterAtMs with a path (V6.5, D-644)", () => {
+  it("takes the first time a face was found from the lead to 3 s after it, on the program's clock", () => {
+    // The lead is 1,700 on the recording's clock.
+    expect(posterAtMs(words(1_200), identity(30_000), [400, 1_500, 2_400, 3_000])).toBe(2_400);
+    expect(posterAtMs(words(1_200), cutFirstSecond(30_000), [2_400])).toBe(1_400);
+    expect(posterAtMs(words(1_200), identity(30_000), [1_700])).toBe(1_700);
+    expect(posterAtMs(words(1_200), identity(30_000), [4_700])).toBe(4_700);
+  });
+
+  it("with no face found in that time, or no times at all, it is the time of V6.4; never past the program's end", () => {
+    expect(posterAtMs(words(1_200), identity(30_000), [])).toBe(1_700);
+    expect(posterAtMs(words(1_200), identity(30_000), [200, 1_699, 4_701, 9_000])).toBe(1_700);
+    expect(posterAtMs(words(29_000), identity(30_000), [29_990])).toBe(30_000 - 34);
+  });
+});
