@@ -18,5 +18,6 @@ pub use shots::{
     face_jump, luma_diff, shots_of,
 };
 pub use tracking::{
-    DEAD_ZONE, DOMINANT, LOST_HOLD_MS, MIN_PAN_MS, SURE_SCORE, SURE_SHARE, build_path,
+    DEAD_ZONE, DOMINANT, LOST_HOLD_MS, MIN_PAN_MS, SURE_SCORE, SURE_SHARE, ZONE_KEY_MS, ZONE_STEP,
+    build_path,
 };

@@ -16,7 +16,7 @@ use offcut_types::{
     MAX_FRAME_KEYS, TimeMs,
 };
 
-use crate::layout::{Around, Decision, MIN_LAYOUT_MS, decide, group_zone};
+use crate::layout::{Around, Decision, MIN_LAYOUT_MS, decide, group_zone, median};
 use crate::shots::{Shot, shots_of};
 
 /// The crop holds still while the face is in the middle 20% of the crop
@@ -52,6 +52,21 @@ const EURO_SPEED_CUTOFF_HZ: f32 = 1.0;
 const SAME_PLACE: f32 = 0.005;
 /// The crop's shape: 9 wide, 16 high.
 const CROP_ASPECT: f32 = 9.0 / 16.0;
+/// A followed face whose eyes are this far, as a share of the source's
+/// height, from where the last key has them gets a key of its own though
+/// the crop stays: a speaker who leans in or sits back moves up and down in
+/// the picture, and the text kept off the face (D-642) is kept off where
+/// the face is (P285, TE-40: a face held for 30 s by one key had its mouth
+/// 0.17 of the height under where the key said). The eyes say it: a mouth
+/// moves as it speaks, and a still, talking face read once a second had its
+/// mouth anywhere in 0.10 of the height and its eyes within 0.04. One
+/// sample alone may be the detector's slip: two running have to say it.
+pub const ZONE_STEP: f32 = 0.05;
+/// Such keys come no closer together than this.
+pub const ZONE_KEY_MS: u32 = 1_000;
+/// A zone's mouth and height are steadied over this many of the samples
+/// last seen: the middle of each, measured from the eyes.
+const SHAPE_SAMPLES: usize = 5;
 
 /// The one-euro filter over a face's centre: little smoothing while it
 /// moves, more while it rests, so a still face does not jitter and a moving
@@ -181,6 +196,95 @@ impl Follow {
             zone: zone.or(last.zone),
         });
     }
+
+    /// The face is at `zone` at `at` and the crop need not move. Its eyes
+    /// more than `ZONE_STEP` up or down from where the last key has them,
+    /// in two samples running (`waiting` is the first of the two; one
+    /// sample alone may be the detector's slip): two keys with the crop as
+    /// it stands, one at the sample before the first, where the face still
+    /// was where the last key has it, and one at the first with the zone it
+    /// had. So the text kept off the face moves when the face did, not half
+    /// way back to a key that may be many seconds old (P285, TE-40 round
+    /// 3). A move still under way takes the zone where it lands. Gives the
+    /// sample to wait on at the next one.
+    fn refresh(
+        &mut self,
+        waiting: Option<Stirred>,
+        from: TimeMs,
+        at: TimeMs,
+        zone: FaceZone,
+    ) -> Option<Stirred> {
+        let last = self.keys.last().copied()?;
+        let by = zone.eyes_y - last.zone?.eyes_y;
+        if by.abs() <= ZONE_STEP {
+            return None;
+        }
+        if at <= last.at {
+            if let Some(key) = self.keys.last_mut() {
+                key.zone = Some(zone);
+            }
+            return None;
+        }
+        let now = Stirred { from, at, zone, by };
+        let Some(first) = waiting.filter(|first| (first.by > 0.0) == (by > 0.0)) else {
+            return Some(now);
+        };
+        if first.at <= last.at || first.at.get() - last.at.get() < ZONE_KEY_MS {
+            return Some(now);
+        }
+        let still = FrameKey {
+            at: first.from,
+            cx: last.cx,
+            cut: false,
+            layout: FrameLayout::Single,
+            zone: last.zone,
+        };
+        if first.from > last.at && first.from < first.at {
+            self.keys.push(still);
+        }
+        self.keys.push(FrameKey {
+            at: first.at,
+            zone: Some(first.zone),
+            ..still
+        });
+        // The face may have gone on: this sample against the new key.
+        self.refresh(None, from, at, zone)
+    }
+}
+
+/// A sample whose eyes were more than `ZONE_STEP` from the last key's:
+/// where the sample before it was, where it is, its zone, and which way.
+#[derive(Clone, Copy)]
+struct Stirred {
+    from: TimeMs,
+    at: TimeMs,
+    zone: FaceZone,
+    by: f32,
+}
+
+/// The shape of the face a shot follows, as its last samples have it: how
+/// far the mouth is under the eyes, and how high the face is. A detector
+/// reads the eyes steadily; the mouth moves as it speaks and the box's
+/// height stirs, so a key's zone takes the middle of the last few.
+#[derive(Default)]
+struct Shape {
+    seen: Vec<(f32, f32)>,
+}
+
+impl Shape {
+    fn steady(&mut self, zone: FaceZone) -> FaceZone {
+        if self.seen.len() == SHAPE_SAMPLES {
+            self.seen.remove(0);
+        }
+        self.seen.push((zone.mouth_y - zone.eyes_y, zone.height));
+        let under = median(self.seen.iter().map(|s| s.0).collect());
+        let height = median(self.seen.iter().map(|s| s.1).collect());
+        FaceZone {
+            eyes_y: zone.eyes_y,
+            mouth_y: under.map_or(zone.mouth_y, |under| (zone.eyes_y + under).clamp(0.0, 1.0)),
+            height: height.unwrap_or(zone.height),
+        }
+    }
 }
 
 /// What a followed shot follows: its one sure face, or the middle of its
@@ -208,7 +312,8 @@ impl Followed {
 }
 
 /// The keys of a followed shot: the first at the shot's start, on the face;
-/// then two for each move, where it starts and where it lands.
+/// then two for each move, where it starts and where it lands, and two
+/// where the face has moved up or down while the crop stood.
 fn follow(shot: &Shot, samples: &[&FaceSample], crop: f32, followed: Followed) -> Vec<FrameKey> {
     let mut filter = OneEuro { last: None };
     let mut path = Follow {
@@ -216,12 +321,15 @@ fn follow(shot: &Shot, samples: &[&FaceSample], crop: f32, followed: Followed) -
         crop,
     };
     let mut seen: Option<(f32, FaceZone)> = None;
+    let mut shape = Shape::default();
+    let mut stirred: Option<Stirred> = None;
     let mut lost_since: Option<TimeMs> = None;
     let mut before = shot.start;
     for sample in samples {
         match followed.seen(sample) {
             Some((centre, zone)) => {
                 lost_since = None;
+                let zone = shape.steady(zone);
                 let x = path.place(filter.next(sample.at, centre));
                 seen = Some((x, zone));
                 match path.centre() {
@@ -233,12 +341,14 @@ fn follow(shot: &Shot, samples: &[&FaceSample], crop: f32, followed: Followed) -
                         zone: Some(zone),
                     }),
                     Some(centre) if (x - centre).abs() > DEAD_ZONE * crop / 2.0 => {
+                        stirred = None;
                         path.move_to(before, sample.at, x, Some(zone));
                     }
-                    Some(_) => {}
+                    Some(_) => stirred = path.refresh(stirred, before, sample.at, zone),
                 }
             }
             None => {
+                stirred = None;
                 let since = *lost_since.get_or_insert(sample.at);
                 let waited = sample.at.get().saturating_sub(since.get());
                 if let (Some((x, zone)), Some(centre)) = (seen, path.centre())

@@ -13,9 +13,9 @@ use crate::frame_layout::{self, Stage};
 use crate::hit::{self, Hit};
 use crate::{Scene, captions_draw, placement, watermark};
 
-/// Where a track's visual goes in a staged frame.
+/// Where a track's visual goes in a frame whose texts are moved.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Place {
+pub(crate) enum Place {
     /// Where it is in any other frame.
     Kept,
     NotDrawn,
@@ -81,7 +81,7 @@ impl Scene {
     /// Whether the texts go to the bands of a stage: only while the caption
     /// placement is the default. A placement the person moved is kept, and
     /// every text with it (D-640).
-    fn texts_move(&self) -> bool {
+    pub(crate) fn texts_move(&self) -> bool {
         self.caption_block == placement::block_at(CaptionPlacement::bottom())
     }
 
@@ -92,18 +92,20 @@ impl Scene {
     }
 
     /// How much lower than `caption_block()` the captions are drawn at `t`:
-    /// 0.0 but in a Split frame at the default placement.
+    /// 0.0 but at the default placement in a Split frame, and in a shot
+    /// whose captions are moved off the face (D-642).
     pub(crate) fn caption_shift(&self, t: OutMs) -> f32 {
         if !self.texts_move() {
             return 0.0;
         }
-        self.video
-            .stage_at(t)
-            .map_or(0.0, |stage| stage.captions.y - self.caption_block.y)
+        match self.video.stage_at(t) {
+            Some(stage) => stage.captions.y - self.caption_block.y,
+            None => self.face_moves(t).map_or(0.0, |moves| moves.captions_dy),
+        }
     }
 
     /// The caption block of the frame on screen at `t`, in logical pixels:
-    /// `caption_block()`, moved in a Split frame.
+    /// `caption_block()`, moved in a Split frame and off a face.
     pub fn caption_block_at(&self, t: OutMs) -> Rect {
         Rect {
             y: self.caption_block.y + self.caption_shift(t),
@@ -157,6 +159,36 @@ impl Scene {
                 mask: None,
             });
         }
+        let hook_in_band = self.tracks.iter().any(|track| {
+            matches!(track, EventTrack::HookTitle(hook)
+                if t < hook.until && self.hook_place(hook, stage) != Place::Kept)
+        });
+        let place = |track: &EventTrack| match track {
+            EventTrack::HookTitle(hook) => self.hook_place(hook, stage),
+            EventTrack::NumberReveal(_)
+            | EventTrack::ListReveal(_)
+            | EventTrack::FromTo(_)
+            | EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
+            // Drawn by the captions or the video: nothing of their own.
+            EventTrack::KeywordPop(_)
+            | EventTrack::PunchIn(_)
+            | EventTrack::Emphasis(_)
+            | EventTrack::Emoji(_) => Place::Kept,
+        };
+        self.compose(t, cmds, self.caption_shift(t), place)
+    }
+
+    /// What any frame draws over its video, after `cmds` (the video, or the
+    /// fill and the pictures, in output pixels already): the caption chunk
+    /// and its emoji `dy` lower than the scene laid them out, each track
+    /// where `place` has it, the watermark; then the list in output pixels.
+    pub(crate) fn compose(
+        &self,
+        t: OutMs,
+        mut cmds: Vec<DrawCmd>,
+        dy: f32,
+        place: impl Fn(&EventTrack) -> Place,
+    ) -> DisplayList {
         let mut texts = Vec::new();
         if let Some(chunk) = self.shown_chunk(t) {
             let look = (&self.style, &self.theme);
@@ -167,31 +199,14 @@ impl Scene {
                 events::emoji::draw_placed(emoji, t, &mut texts);
             }
         }
-        let dy = self.caption_shift(t);
         if dy != 0.0 {
             for cmd in &mut texts {
                 cmd.shift(0.0, dy);
             }
         }
         cmds.append(&mut texts);
-        let hook_in_band = self.tracks.iter().any(|track| {
-            matches!(track, EventTrack::HookTitle(hook)
-                if t < hook.until && self.hook_place(hook, stage) != Place::Kept)
-        });
         for track in &self.tracks {
-            let place = match track {
-                EventTrack::HookTitle(hook) => self.hook_place(hook, stage),
-                EventTrack::NumberReveal(_)
-                | EventTrack::ListReveal(_)
-                | EventTrack::FromTo(_)
-                | EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
-                // Drawn by the captions or the video: nothing of their own.
-                EventTrack::KeywordPop(_)
-                | EventTrack::PunchIn(_)
-                | EventTrack::Emphasis(_)
-                | EventTrack::Emoji(_) => Place::Kept,
-            };
-            match place {
+            match place(track) {
                 Place::Kept => events::draw(track, t, &mut cmds),
                 Place::NotDrawn => {}
                 Place::Fitted(k, dx, dy) => {
@@ -208,7 +223,6 @@ impl Scene {
         if let Some(mark) = &self.watermark {
             watermark::draw(mark, &mut cmds);
         }
-        // The fill and the pictures are in output pixels already.
         for cmd in &mut cmds {
             cmd.scale(self.scale);
         }

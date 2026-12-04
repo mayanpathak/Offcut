@@ -2,7 +2,7 @@
 //! frame: V6.2's punch-in, V6.3's jump-cut zoom and V6.6's shapes are keys of
 //! this track, all in this file.
 
-use offcut_types::{ClipInfo, CropOffset, FramePath, OutMs, SrcPos, TimeMap};
+use offcut_types::{ClipInfo, CropOffset, FrameKey, FramePath, OutMs, SrcPos, TimeMap, TimeMs};
 
 use crate::camera::CameraTrack;
 use crate::display_list::{CropRect, DrawCmd, Rect, VideoSlot};
@@ -180,12 +180,36 @@ impl Track {
     /// held frame keeps the layout of the instant it holds). None for a
     /// Single shot, and with no path.
     pub fn stage_at(&self, t: OutMs) -> Option<Stage> {
+        let (keys, clip) = self.framed()?;
+        let shot = keys.get(self.shot_at(t)?)?;
+        frame_layout::stage(&shot.layout, clip)
+    }
+
+    /// V6.5 (D-637, D-642): the shot of the frame at `t`, as the index among
+    /// the path's keys of the key that starts it: the last key marked `cut`
+    /// at or before the recording time of `t`, and the path's first key
+    /// before any. None with no path.
+    pub fn shot_at(&self, t: OutMs) -> Option<usize> {
+        let at = self.rec_at(t)?;
+        let keys = self.framed.as_ref()?.path.keys();
+        let passed = keys.partition_point(|key| key.at <= at);
+        let started = keys.get(..passed)?.iter().rposition(|key| key.cut);
+        Some(started.unwrap_or(0))
+    }
+
+    /// V6.5 (D-642): the recording time of the frame at `t` (a held frame
+    /// has the time of the instant it holds). None with no path.
+    pub fn rec_at(&self, t: OutMs) -> Option<TimeMs> {
         let framed = self.framed.as_ref()?;
         let (SrcPos::At(at) | SrcPos::Held(at)) = framed.map.to_src(t);
-        let keys = framed.path.keys();
-        let passed = keys.partition_point(|key| key.at <= at);
-        let shot = keys.get(..passed)?.iter().rev().find(|key| key.cut)?;
-        frame_layout::stage(&shot.layout, &framed.clip)
+        Some(at)
+    }
+
+    /// V6.5 (D-642): the keys of the path the crop follows, and the clip
+    /// they were made for. None with no path.
+    pub fn framed(&self) -> Option<(&[FrameKey], &ClipInfo)> {
+        let framed = self.framed.as_ref()?;
+        Some((framed.path.keys(), &framed.clip))
     }
 
     /// The `Video` command of the frame at `t`: `src_at(t)`, on the whole

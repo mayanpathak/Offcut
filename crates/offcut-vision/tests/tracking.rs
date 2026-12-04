@@ -13,7 +13,7 @@ use offcut_types::{
     ClipInfo, DurMs, FaceBox, FaceSample, FrameKey, FrameLayout, FramePath, Hz, LUMA_BINS,
     MAX_FRAME_KEYS, NormRect, Orientation, Px, Rotation, TimeMs,
 };
-use offcut_vision::{DEAD_ZONE, LOST_HOLD_MS, MIN_PAN_MS, build_path};
+use offcut_vision::{DEAD_ZONE, LOST_HOLD_MS, MIN_PAN_MS, ZONE_KEY_MS, ZONE_STEP, build_path};
 
 fn clip(width: u32, height: u32) -> ClipInfo {
     ClipInfo {
@@ -285,6 +285,117 @@ fn a_lost_face_is_held_then_the_crop_eases_to_where_it_was_last_seen() {
         mid > keys[0].cx && mid < keys[2].cx,
         "eased, not jumped: {mid}"
     );
+}
+
+/// `one`, with the face `dy` of the height lower in the frame.
+fn lowered(at: u32, cx: f32, dy: f32) -> FaceSample {
+    let mut face = face_at(cx, 0.9);
+    face.rect.y += dy;
+    face.eyes_y += dy;
+    face.mouth_y += dy;
+    sample(at, &[face])
+}
+
+#[test]
+fn a_face_that_moves_up_or_down_gets_a_key_for_its_zone_and_the_crop_stays() {
+    // A sample every 500 ms; from 2 s to 4 s the speaker sinks by 0.12 of the
+    // height, 0.03 a sample, and never moves sideways.
+    let sunk = |at: u32| at.saturating_sub(2_000).min(2_000) as f32 / 2_000.0 * 0.12;
+    let sinking: Vec<FaceSample> = (0..=20)
+        .map(|i| lowered(i * 500, 0.5, sunk(i * 500)))
+        .collect();
+    let still: Vec<FaceSample> = (0..=20).map(|i| one(i * 500, 0.5)).collect();
+    let (moved, flat) = (path(&sinking), path(&still));
+    assert_eq!(flat.keys().len(), 1);
+    for t in (0..10_000).step_by(100) {
+        assert_eq!(cx(&moved, t), cx(&flat, t), "{t}: the crop stays");
+    }
+    // Two keys once the eyes are more than `ZONE_STEP` from the last key's
+    // in two samples running,
+    // at 3 s (0.06 lower) and at 4 s (0.06 lower again): the zone as it
+    // was at the sample before, and the new one. None after.
+    let zones: Vec<(u32, bool, f32, f32)> = moved
+        .keys()
+        .iter()
+        .map(|key| {
+            let zone = key.zone.unwrap();
+            (key.at.get(), key.cut, zone.eyes_y, zone.mouth_y)
+        })
+        .collect();
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
+    assert_eq!(zones.len(), 5, "{zones:?}");
+    for (key, (at, cut, lower)) in zones.iter().zip([
+        (0, true, 0.0),
+        (2_500, false, 0.0),
+        (3_000, false, 0.06),
+        (3_500, false, 0.06),
+        (4_000, false, 0.12),
+    ]) {
+        assert_eq!((key.0, key.1), (at, cut), "{zones:?}");
+        assert!(
+            near(key.2, 0.3 + lower) && near(key.3, 0.42 + lower),
+            "{zones:?}"
+        );
+    }
+    // A face that stirs up and down by less than `ZONE_STEP` has no such key.
+    let stirring: Vec<FaceSample> = (0..=20)
+        .map(|i| lowered(i * 500, 0.5, if i % 2 == 0 { 0.0 } else { 0.9 * ZONE_STEP }))
+        .collect();
+    assert_eq!(path(&stirring).keys().len(), 1);
+    // One sample 0.1 lower and the next back where it was is the detector's
+    // slip, and a drop seen in the shot's last sample alone is not keyed.
+    let slip: Vec<FaceSample> = (0..=20)
+        .map(|i| lowered(i * 500, 0.5, if i == 8 || i == 20 { 0.1 } else { 0.0 }))
+        .collect();
+    assert_eq!(path(&slip).keys().len(), 1);
+    // Read five times a second, a face that drops at once is keyed no
+    // sooner than `ZONE_KEY_MS` after the key before.
+    let dropped: Vec<FaceSample> = (0..=20)
+        .map(|i| lowered(i * 200, 0.5, if i >= 2 { 0.1 } else { 0.0 }))
+        .collect();
+    let at: Vec<u32> = path(&dropped).keys().iter().map(|k| k.at.get()).collect();
+    assert_eq!(at, [0, ZONE_KEY_MS - 200, ZONE_KEY_MS]);
+}
+
+#[test]
+fn a_mouth_that_speaks_and_a_box_that_stirs_make_no_key_and_a_key_s_zone_is_steadied() {
+    // The eyes still; the mouth 0.05 lower in one sample of three, and the
+    // box a quarter higher in another: a talking face as a detector reads it.
+    let talking = |at: u32, dy: f32| {
+        let i = at / 500;
+        let mut face = face_at(0.5, 0.9);
+        face.eyes_y += dy;
+        face.mouth_y += dy + if i % 3 == 1 { 0.05 } else { 0.0 };
+        face.rect.h *= if i % 3 == 2 { 1.25 } else { 1.0 };
+        sample(at, &[face])
+    };
+    let still: Vec<FaceSample> = (0..=20).map(|i| talking(i * 500, 0.0)).collect();
+    assert_eq!(path(&still).keys().len(), 1);
+    // The same face, sunk by 0.1 from 5 s on: the key for it holds the
+    // mouth and the height most of the last samples had, under its eyes.
+    let sunk: Vec<FaceSample> = (0..=20)
+        .map(|i| talking(i * 500, if i >= 10 { 0.1 } else { 0.0 }))
+        .collect();
+    let keys = path(&sunk).keys().to_vec();
+    let zone = keys.last().unwrap().zone.unwrap();
+    assert_eq!(keys.len(), 3, "{keys:?}");
+    assert!((zone.eyes_y - 0.4).abs() < 1e-4, "{zone:?}");
+    assert!((zone.mouth_y - 0.52).abs() < 1e-4, "{zone:?}");
+    assert!((zone.height - 0.3).abs() < 1e-4, "{zone:?}");
+}
+
+#[test]
+fn a_move_s_landing_takes_the_zone_the_face_has_when_it_lands() {
+    // The face walks right and sinks as it goes: the key the move lands on
+    // holds the last zone read before it.
+    let walk: Vec<FaceSample> = (0..=10)
+        .map(|i| lowered(i * 200, 0.3 + 0.02 * i as f32, 0.02 * i as f32))
+        .collect();
+    let keys = path(&walk).keys().to_vec();
+    let first = keys.first().unwrap().zone.unwrap();
+    let last = keys.last().unwrap().zone.unwrap();
+    assert!(keys.len() >= 3);
+    assert!(last.eyes_y - first.eyes_y > 0.1, "{keys:?}");
 }
 
 #[test]

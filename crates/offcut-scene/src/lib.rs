@@ -12,6 +12,7 @@ mod captions_draw;
 pub mod display_list;
 pub mod easing;
 pub mod events;
+pub mod face_zones;
 pub mod fonts;
 pub mod frame_layout;
 pub mod framing;
@@ -115,6 +116,9 @@ pub struct Scene {
     pauses_shortened: u32,
     /// V6.3 (D-552, TS §44.3): a short's join points, on program time.
     join_points: Vec<OutMs>,
+    /// V6.5 (D-642): where each shot's texts go to stay off the face; none
+    /// without a path that has zones.
+    face: Option<face_zones::FaceText>,
 }
 
 pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
@@ -266,6 +270,7 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         clip_duration: input.clip.duration,
         pauses_shortened: 0,
         join_points: Vec::new(),
+        face: None,
     })
 }
 
@@ -406,6 +411,10 @@ impl Scene {
         if let Some(stage) = self.video.stage_at(t) {
             return self.staged_frame(t, &stage);
         }
+        // V6.5 (D-642): so has a shot whose texts are moved off the face.
+        if let Some(moves) = self.face_moves(t) {
+            return self.face_frame(t, moves);
+        }
         let mut cmds = vec![self.video.cmd(t, self.canvas)];
         if let Some(chunk) = self.shown_chunk(t) {
             let look = (&self.style, &self.theme);
@@ -545,6 +554,7 @@ impl Scene {
         jumps.extend(points.iter().copied());
         self.video = self.video.with_jumps(jumps);
         self.join_points = points;
+        self.place_texts();
         self
     }
 
@@ -563,6 +573,7 @@ impl Scene {
         self.video = self
             .video
             .with_frame_path(frame, &self.time_map, clip, offset);
+        self.place_texts();
         self
     }
 

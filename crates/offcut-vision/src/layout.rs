@@ -189,7 +189,7 @@ fn at_least(count: usize, share: f32, of: usize) -> bool {
 }
 
 /// The middle value; the upper of the two middles of an even count.
-fn median(mut values: Vec<f32>) -> Option<f32> {
+pub(crate) fn median(mut values: Vec<f32>) -> Option<f32> {
     values.sort_by(f32::total_cmp);
     values.get(values.len() / 2).copied()
 }
