@@ -78,8 +78,11 @@ pub struct Renderer {
     /// V6.5 (D-638): the second video of a layered list.
     second: FramePart,
     /// V6.5 (D-639): the blurred fill of a layered list. None on a device
-    /// that cannot make the pass: the fill is then its plain colour.
+    /// that cannot make the pass, and before `ready_blur` has made it: the
+    /// fill is then its plain colour.
     blur: Option<Blur>,
+    /// V6.5 (P288): whether the blur's passes were asked for (`ready_blur`).
+    blur_asked: bool,
 }
 
 impl Renderer {
@@ -88,14 +91,35 @@ impl Renderer {
         width: Px,
         height: Px,
     ) -> Result<Renderer, RenderError> {
-        let mut renderer = Renderer::on(Gpu::new(canvas, width.get(), height.get()).await?)?;
-        renderer.blur = Blur::checked(&renderer.gpu.device, renderer.gpu.format()).await;
-        Ok(renderer)
+        // V6.5 (P288, TE-38): the blur's passes are not made here. Made with
+        // every renderer (three pipelines, and the device's answer awaited),
+        // they held back the first frame of every clip by about 1.3 s on D1,
+        // with or without a shot that draws a fill. `ready_blur` makes them
+        // when a scene has such a shot.
+        Renderer::on(Gpu::new(canvas, width.get(), height.get()).await?)
+    }
+
+    /// Whether `ready_blur` has still to be awaited before a layered list
+    /// is drawn with its blurred fill.
+    pub fn blur_pending(&self) -> bool {
+        !self.blur_asked
+    }
+
+    /// Makes the blur's passes (D-639), once: whether the device takes them
+    /// is known only once it has answered, so this waits for it. Until it
+    /// has been awaited a layered list draws its plain fill. A second call
+    /// does nothing.
+    pub async fn ready_blur(&mut self) {
+        if self.blur_asked {
+            return;
+        }
+        self.blur_asked = true;
+        self.blur = Blur::checked(&self.gpu.device, self.gpu.format()).await;
     }
 
     /// The passes on `gpu`, at its size and in its format. The blur is made
-    /// after, by the constructors: whether the device takes it is known
-    /// only once it has answered.
+    /// after (`ready_blur`): whether the device takes it is known only once
+    /// it has answered.
     fn on(gpu: Gpu) -> Result<Renderer, RenderError> {
         let (width, height) = gpu.size();
         let shader = video_pass::shader(&gpu.device);
@@ -110,6 +134,7 @@ impl Renderer {
             compositor,
             second,
             blur: None,
+            blur_asked: false,
         })
     }
 
@@ -292,10 +317,16 @@ impl Renderer {
 impl Renderer {
     /// `NoAdapter` when the machine has no software adapter.
     pub async fn new_headless(width: Px, height: Px) -> Result<Renderer, RenderError> {
-        let gpu = Gpu::new_headless(width.get(), height.get(), dx12_compiler()).await?;
-        let mut renderer = Renderer::on(gpu)?;
-        renderer.blur = Blur::checked(&renderer.gpu.device, renderer.gpu.format()).await;
+        let mut renderer = Renderer::new_headless_lazy(width, height).await?;
+        renderer.ready_blur().await;
         Ok(renderer)
+    }
+
+    /// V6.5 (P288): as the browser's renderer is made: without the blur's
+    /// passes, until `ready_blur`.
+    pub async fn new_headless_lazy(width: Px, height: Px) -> Result<Renderer, RenderError> {
+        let gpu = Gpu::new_headless(width.get(), height.get(), dx12_compiler()).await?;
+        Renderer::on(gpu)
     }
 
     /// Whether this device made the blur's pass (D-639).
@@ -306,6 +337,7 @@ impl Renderer {
     /// From now on this renderer draws as a device that could not make the
     /// blur's pass does: a fill is its plain colour (the fallback's test).
     pub fn without_blur(&mut self) {
+        self.blur_asked = true;
         self.blur = None;
     }
 

@@ -576,7 +576,7 @@ offcut/
 │   │   │   ├── video_pass.rs          external frame import, rotate, crop, scale
 │   │   │   ├── vello_backend.rs       DisplayList -> vello::Scene -> overlay texture; (V6.2) the images, decoded once by set_images, drawn in list order (v6.2implementation D-472)
 │   │   │   ├── composite.rs           video + overlay -> target; (V6.5) draw_layered: the fill, one or two videos each inside its scissor, the overlay (v6.5implementation D-638)
-│   │   │   ├── blur.rs                (V6.5) the blur of §47.4: the frame's part at a quarter of the canvas, halved three times and doubled back (dual filter), drawn over the target dimmed by BACKDROP_DIM; none on a device that refuses it (v6.5implementation D-639)
+│   │   │   ├── blur.rs                (V6.5) the blur of §47.4: the frame's part at a quarter of the canvas, halved three times and doubled back (dual filter), drawn over the target dimmed by BACKDROP_DIM; none on a device that refuses it (v6.5implementation D-639); (P288) its pipelines are made on demand (`Renderer::ready_blur`), the first time a scene has a shot shown whole or split, never with the renderer
 │   │   │   ├── layered.rs             (V6.5) the second path's rule (layers_of: a Backdrop first, one or two Video { Main } that do not overlap, then the overlay), path_of, the second video's placement (D-638, DC-8)
 │   │   │   ├── check.rs               (V6.2) TE-30's frame, defined once: the goldens' synthetic source and image_basic's list (v6.2implementation D-474)
 │   │   │   ├── shaders/video.wgsl
@@ -626,7 +626,7 @@ offcut/
 │       ├── Cargo.toml
 │       └── src/
 │           ├── lib.rs                 panic hook, init
-│           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer)
+│           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer); (V6.5, P288) `needs_fill`, `ready_fill`: the blurred fill's passes made for a scene with a shot shown whole or split, awaited by `attach_canvas`
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640)
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10)
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)

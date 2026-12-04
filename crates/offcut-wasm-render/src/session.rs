@@ -176,6 +176,10 @@ pub struct RenderSession {
     pub(crate) sample: Vec<u8>,
     pub(crate) scene: Option<Scene>,
     pub(crate) renderer: Option<Renderer>,
+    /// V6.5 (P288): whether the scene has a shot shown whole or split (a
+    /// key of its path that is Fit or Split): only such a scene draws the
+    /// blurred fill (`needs_fill`, `ready_fill`).
+    pub(crate) layered: bool,
     /// V6.3 (P224, TS §44.3): what the program plays of the source; its
     /// joins are the scene's `join_points`. `Assembly::whole` for a dropped clip.
     pub(crate) assembly: Assembly,
@@ -213,6 +217,7 @@ impl RenderSession {
             sample: Vec::new(),
             scene: None,
             renderer: None,
+            layered: false,
             assembly,
             media: None,
             video_config,
@@ -247,6 +252,22 @@ impl RenderSession {
         height: u32,
     ) -> Result<(), JsValue> {
         let (width, height) = (Px::new(width), Px::new(height));
+        self.canvas_of(canvas, width, height).await?;
+        // V6.5 (P288, TE-38): a scene with a shot shown whole or split is
+        // drawn with its blurred fill from its first frame on this canvas.
+        self.ready_fill().await;
+        Ok(())
+    }
+}
+
+impl RenderSession {
+    /// `attach_canvas`' own work: the renderer made, or given the canvas.
+    async fn canvas_of(
+        &mut self,
+        canvas: OffscreenCanvas,
+        width: Px,
+        height: Px,
+    ) -> Result<(), JsValue> {
         match self.renderer.as_mut() {
             Some(renderer) => renderer
                 .set_canvas(canvas, width, height)
@@ -265,6 +286,32 @@ impl RenderSession {
                 self.renderer = Some(renderer);
                 Ok(())
             }
+        }
+    }
+}
+
+#[wasm_bindgen]
+impl RenderSession {
+    /// V6.5 (P288, TE-38): whether `ready_fill` has work to do: the scene
+    /// has a shot shown whole or split, a renderer is made, and the blurred
+    /// fill's passes were not asked for yet. False for every clip without
+    /// such a shot, which then starts as before V6.5.
+    pub fn needs_fill(&self) -> bool {
+        self.layered && self.renderer.as_ref().is_some_and(Renderer::blur_pending)
+    }
+
+    /// V6.5 (P288, TE-38): makes the blurred fill's passes when
+    /// `needs_fill` says so, and waits for the device's answer; nothing
+    /// otherwise. `attach_canvas` awaits it; JavaScript awaits it after a
+    /// scene set on a canvas already attached (a path that came late),
+    /// holding the session meanwhile. A frame drawn before it has the plain
+    /// fill.
+    pub async fn ready_fill(&mut self) {
+        if !self.layered {
+            return;
+        }
+        if let Some(renderer) = self.renderer.as_mut() {
+            renderer.ready_blur().await;
         }
     }
 

@@ -296,6 +296,12 @@ async function setScene(p: {
     const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed };
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
+    // V6.5 (P288, TE-38): the blurred fill's passes are made when a scene first has a shot shown
+    // whole or split, not with every renderer (that cost every clip its first 1.3 s on D1). Here
+    // for a path that came after the canvas; `attach_canvas` does it for a canvas that comes after.
+    if (state.session.needs_fill()) {
+      await state.source.whileSessionHeld(() => state.session.ready_fill());
+    }
     // V6.3 (D-514): the joins of the scene just set, for the decoder that starts before each.
     state.joins = joinsOf(state.session);
   } catch (thrown) {

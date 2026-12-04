@@ -23,7 +23,7 @@ use offcut_types::{
     ExportProfile, OutMs, SrcPos, StyleId, TimeMap, Transcript, WordRange,
 };
 // V6.5 (P277, D-633): the path `set_scene` may be given.
-use offcut_types::{FrameKey, FramePath};
+use offcut_types::{FrameKey, FrameLayout, FramePath};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -472,6 +472,11 @@ impl RenderSession {
         let scene = scene.with_join_points(&self.assembly.joins());
         // V6.5 (P277, DC-9): the crop follows the path; with none, the scene is the one above.
         let scene = scene.with_frame_path(&frame, &self.clip, offset);
+        // V6.5 (P288): only a path with a shot shown whole or split draws a fill.
+        self.layered = frame
+            .keys()
+            .iter()
+            .any(|key| !matches!(key.layout, FrameLayout::Single));
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };

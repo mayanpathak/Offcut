@@ -118,6 +118,35 @@ The on build is slower by 0.3 to 1.0 s on every metric: a real cost, inside the 
 
   Without its pause the first source's list is ready in about 96 s (TE-34: 103.6 s for ten shorts; six here). A short is prepared in 3.4 to 4.2 s with today's plan latencies (5.0 s in TE-34 and in the replay), which leaves the pass less room: **19 of 21 shorts (90%) had their path when ready** on the real network, against 98.7% in the replay; still above the line.
 
+### TE-38 again, on the whole of V6.5 (P288, D1, 2026-12-04): **PASS on every line, after one change. The change: V6.5 had made every clip about 1.3 s slower with `vision` off or on, and the gate could not see it**
+
+**What was found.** The first batch of the day (the method above, on P287's builds) passed every line: on against off at most +0.97 s (1.9%). M5 passed by 0.04 s only, so it was looked at: its reading came from the driver's own poll, which steps by up to a second (the readings fell in two groups half a second apart on both builds). With the ready moment stamped in the page, at the animation frame Play is enabled: off 8.95, 8.94, 8.95, 9.05 s; on 9.13, 9.02, 9.14, 9.04 (+0.14 s, 1.5%: pass). **But S1 had read 7.6 to 8.2 s for the same clip.** So V6.4's own code (`a2ed54b`) was built beside it and run alternately, four runs each: **V6.4 7.71, 7.78, 7.67, 7.87 s (median 7.75); V6.5 with `vision` off 8.94, 9.01, 9.10, 9.22 (median 9.06): +1.31 s (17%), on both V6.5 builds, so D-620's off-against-on comparison passed with it.** The page's own stage times were the same on the two (the pipeline's total 7,095 and 6,955 ms): the time was lost after the pipeline, before the first frame.
+
+**The cause** (P283's): `Renderer::new` made the blurred fill's three pipelines with every renderer and awaited the device's answer (`Blur::checked`), whether or not any shot would ever draw a fill. **The change (one of D-622's two):** the pipelines are made the first time a scene has a shot shown whole or split (`Renderer::ready_blur`; `RenderSession::attach_canvas` awaits it for such a scene, and the render worker after a scene set on a canvas already attached, for a path that comes late). A clip with no such shot, and every clip with `vision` off, makes its renderer as V6.4 did.
+
+**After the change** (the same clip, alternated, four runs each, the exact stamp): **V6.4 7.68, 7.80, 7.82, 7.72 s (median 7.76); `vision` off 7.77, 7.82, 7.71, 7.87 (7.80: +0.04 s on V6.4); `vision` on 8.06, 7.96, 8.01, 7.90 (7.99).** On the long path V6.4's build against `vision` off (`us-v-U35n9L3h4`, alternated, three runs each): first short 44.81, 47.29, 46.76 s against 45.32, 46.21, 49.45; all shorts 81.83, 84.60, 83.85 against 82.24, 83.08, 86.34: level, inside the runs' spread. (Today's machine is 2% to 8% slower than on 2026-12-03 in the stages before any short is prepared, on every build, V6.4's included; times are compared inside one session only.)
+
+**The gate on the changed builds** (three runs each, alternated, the network replayed):
+
+| Source | Metric | Off (s) | Off median | On (s) | On median | Line | Difference | |
+|---|---|---|---|---|---|---|---|---|
+| `us-f1NNmiz547U` | M1 first short ready | 55.10, 52.73, 53.10 | 53.10 | 53.73, 53.49, 53.51 | 53.51 | 55.75 | +0.41 s (0.8%) | pass |
+| | M1b `preparing_shorts` | 46.29, 44.08, 44.57 | 44.57 | 44.91, 44.56, 44.83 | 44.83 | 46.80 | +0.26 s (0.6%) | pass |
+| | M2 `shorts_ready` | 97.75, 95.44, 95.88 | 95.88 | 96.14, 96.33, 96.23 | 96.23 | 100.67 | +0.35 s (0.4%) | pass |
+| `hk-QcuoOgv2LI0` | M1 | 46.92, 46.63, 46.50 | 46.63 | 47.59, 46.49, 47.37 | 47.37 | 48.96 | +0.74 s (1.6%) | pass |
+| | M1b | 40.01, 39.62, 39.30 | 39.62 | 40.50, 39.45, 40.31 | 40.31 | 41.60 | +0.69 s (1.7%) | pass |
+| | M2 | 79.87, 79.58, 79.03 | 79.58 | 80.17, 79.34, 80.05 | 80.05 | 83.56 | +0.47 s (0.6%) | pass |
+| `us-v-U35n9L3h4` | M1 | 46.39, 46.81, 47.30 | 46.81 | 47.28, 46.57, 48.30 | 47.28 | 49.15 | +0.47 s (1.0%) | pass |
+| | M1b | 40.04, 40.48, 40.77 | 40.48 | 40.92, 40.24, 41.67 | 40.92 | 42.51 | +0.44 s (1.1%) | pass |
+| | M2 | 83.48, 84.47, 84.76 | 84.47 | 85.14, 83.82, 85.74 | 85.14 | 88.70 | +0.67 s (0.8%) | pass |
+
+- **M3, opening a short** (five opens after `us-v-U35n9L3h4`'s third run on each build): off 512, 925, 321, 402, 928 ms (median 512); on 603, 923, 324, 417, 922 (median 603). **+91 ms; the line is +200 ms: pass.** An open now first stops a poster being drawn again (P286); it shows as nothing against the opens' own spread.
+- **M4, an export** (the same short, three exports a build): off 24,438, 23,641, 23,777 ms; on 24,056, 23,822, 24,366 (median 24,056, inside the off range): pass.
+- **M5, a 60 s clip** (the exact stamp, four runs): off 7.80 s, on 7.99 s; the line is 8.18 (off × 1.05). **+0.19 s (2.4%): pass.** V6.4's build: 7.76 s.
+- **M6** (the nine runs of the vision build, 75 shorts): **71 of 75 (94.7%) had their path when they were marked ready (the line is 80%), 75 of 75 within 5 s after `shorts_ready`: pass.** The pass took 2,384 ms at the median and 3,660 ms at the most.
+- **Disturbed runs, repeated.** Three runs in a row of `hk-QcuoOgv2LI0` (12:37 to 12:42, off, on, off) were slow in every stage on both builds, the stages before any short included (all shorts at 98.3, 94.0 and 104.1 s against 79 to 80): the machine, not the product. The source's six runs were made again and are the table's; the first six are kept (`runs/te38c-disturbed`).
+- **What the gate now also compares.** D-620's lines compare `vision` on with `vision` off, and both carried the fault. **V6.4's own build beside the two is the comparison that found it;** it is in the kit (`harness/te38-base.sh`, `m5p-base.sh`) and P289 runs M5 that way once more on the final builds.
+
 ### TE-39: tracking (plan §9): **the line is met on the fixtures; on real videos the crop is on the face far more often than the centre crop, with one fault at camera cuts**
 
 **On the fixtures (the product's own pass, `vision-framing.spec.ts`, P279; D1).** `face_static.mp4`: one key; the strip is the same at five times across the clip (under half a pixel): **the crop is still in 100% of frames** (the line is 90%), and within 10% of the crop's width of the face. `face_moving.mp4` (a keyframe every 5 s; the finishing pass makes the path whole, 40 keys): read every half second against the recipe, with the speaker's own place inside the picture read by the detector alone: **38 of 38 reads (100%) within 15% of the crop's width; the worst 14.2%** (the line is 95% of frames). Natively, on the recipe sampled five times a second, every one of 600 frames is inside (the worst 12.2%; `offcut-vision/tests/follow_line.rs`). `DEAD_ZONE` is 20% (P279's round 1; 30% gave 90.3%).

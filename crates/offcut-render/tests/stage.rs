@@ -350,3 +350,37 @@ fn stage_split_2x1() {
     ];
     stage("stage_split_2x1", (2160, 1080), split(), &want);
 }
+
+/// V6.5 (P288, TE-38): the browser's renderer makes the blur's passes when
+/// a scene has a shot that draws a fill (`ready_blur`), not with every
+/// renderer. Before it has, the fill is the plain colour, as on a device
+/// that cannot make them; after, the frame is the one a renderer that made
+/// them at once draws.
+#[test]
+fn the_blurs_passes_are_made_when_asked_for_and_the_frame_is_then_the_same() {
+    let frame = (1920, 1080);
+    let source = pattern(frame.0, frame.1);
+    let list = list(frame, FrameLayout::Fit);
+    let draw = |renderer: &mut Renderer| {
+        renderer
+            .render_to_image(&source, Rotation::R0, &list, &FontSet::embedded())
+            .unwrap()
+    };
+    let mut at_once = software("at once");
+    assert!(at_once.has_blur() && !at_once.blur_pending());
+    let blurred = draw(&mut at_once);
+    at_once.without_blur();
+    let plain = draw(&mut at_once);
+    assert_ne!(blurred, plain);
+
+    let mut lazy = block_on(Renderer::new_headless_lazy(Px::new(WIDTH), Px::new(HEIGHT))).unwrap();
+    lazy.set_images(&ImageSet::embedded()).unwrap();
+    assert!(lazy.blur_pending() && !lazy.has_blur());
+    assert_eq!(draw(&mut lazy), plain);
+    block_on(lazy.ready_blur());
+    assert!(lazy.has_blur() && !lazy.blur_pending());
+    assert_eq!(draw(&mut lazy), blurred);
+    // Asked for once: a second call changes nothing.
+    block_on(lazy.ready_blur());
+    assert_eq!(draw(&mut lazy), blurred);
+}
