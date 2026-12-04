@@ -7,6 +7,7 @@ use offcut_types::{ClipInfo, CropOffset, FramePath, OutMs, SrcPos, TimeMap};
 use crate::camera::CameraTrack;
 use crate::display_list::{CropRect, DrawCmd, Rect, VideoSlot};
 use crate::events::punch_in;
+use crate::frame_layout::{self, Stage};
 use crate::framing;
 
 /// The most the frame is ever zoomed: the camera's drift times the plan's
@@ -171,6 +172,20 @@ impl Track {
         framed.path.cx_at(at).map_or(self.crop, |cx| {
             framing::crop_rect_at(&framed.clip, framed.offset, cx)
         })
+    }
+
+    /// V6.5 (D-637): the stage of the frame at `t`, when its shot is shown
+    /// whole or split: the layout of the last key that starts a shot at or
+    /// before the recording time of `t` (a layout changes only at a cut; a
+    /// held frame keeps the layout of the instant it holds). None for a
+    /// Single shot, and with no path.
+    pub fn stage_at(&self, t: OutMs) -> Option<Stage> {
+        let framed = self.framed.as_ref()?;
+        let (SrcPos::At(at) | SrcPos::Held(at)) = framed.map.to_src(t);
+        let keys = framed.path.keys();
+        let passed = keys.partition_point(|key| key.at <= at);
+        let shot = keys.get(..passed)?.iter().rev().find(|key| key.cut)?;
+        frame_layout::stage(&shot.layout, &framed.clip)
     }
 
     /// The `Video` command of the frame at `t`: `src_at(t)`, on the whole

@@ -165,11 +165,14 @@ impl CanvasBox {
 /// `{ kind: "word", word: number, rect }`, `{ kind: "captions", rect }` or
 /// `{ kind: "video" }`. `rect` is the word's glyph box or the caption
 /// block, which the page outlines and drags (D-183).
+/// V6.5 (v6.5implementation D-640): `{ kind: "picture" }` for the picture
+/// and the fill of a frame shown whole or split: it has no crop to drag.
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum HitValue {
     Word { word: u32, rect: CanvasBox },
     Captions { rect: CanvasBox },
+    Picture,
     Video,
 }
 
@@ -177,6 +180,20 @@ enum HitValue {
 /// canvas's width and height. `None` outside the canvas.
 fn hit_of(scene: &Scene, t_out_ms: u32, x: f32, y: f32) -> Option<HitValue> {
     let at = OutMs::new(t_out_ms);
+    // V6.5 (D-637, D-640): a frame shown whole or split. Its caption block
+    // is the one on screen, and what is not a caption is the picture.
+    if scene.stage_at(at).is_some() {
+        return Some(match scene.hit(at, x * CANVAS_WIDTH, y * CANVAS_HEIGHT)? {
+            Hit::Word(word) => HitValue::Word {
+                word: word.get(),
+                rect: CanvasBox::of(scene.word_box(at, word)?),
+            },
+            Hit::Captions => HitValue::Captions {
+                rect: CanvasBox::of(scene.caption_block_at(at)),
+            },
+            Hit::Video => HitValue::Picture,
+        });
+    }
     Some(match scene.hit(at, x * CANVAS_WIDTH, y * CANVAS_HEIGHT)? {
         Hit::Word(word) => HitValue::Word {
             word: word.get(),
@@ -1081,5 +1098,42 @@ mod tests {
         );
         let (tall, _) = scene_of(input(|_| {}), &clip()).unwrap();
         assert_eq!(tall.clone().with_frame_path(&path, &clip(), offset), tall);
+    }
+
+    #[test]
+    fn in_a_frame_shown_whole_or_split_what_is_not_a_caption_is_the_picture() {
+        let landscape = ClipInfo {
+            display_width: Px::new(1920),
+            display_height: Px::new(1080),
+            orientation: Orientation::Landscape,
+            ..clip()
+        };
+        let offset = CropOffset::new(0.0).unwrap();
+        let (plain, _) = scene_of(input(|_| {}), &landscape).unwrap();
+        assert_eq!(hit_of(&plain, 0, 0.5, 0.5), Some(HitValue::Video));
+        let part = |x: f32, y: f32, w: f32, h: f32| json!({ "x": x, "y": y, "w": w, "h": h });
+        let split = json!({
+            "kind": "split",
+            "top": part(0.0, 0.0, 1.0, 1.0),
+            "bottom": part(0.7, 0.6, 0.25, 0.35),
+        });
+        for layout in [json!({ "kind": "fit" }), split] {
+            let key = json!({ "at": 0, "cx": 0.5, "cut": true, "layout": layout });
+            let path = frame_of(json!({ "frame": [key] }));
+            assert_eq!(path.keys().len(), 1);
+            let staged = plain.clone().with_frame_path(&path, &landscape, offset);
+            // On a picture, and on the fill above it: no crop to drag.
+            assert_eq!(hit_of(&staged, 0, 0.5, 0.4), Some(HitValue::Picture));
+            assert_eq!(hit_of(&staged, 0, 0.5, 0.05), Some(HitValue::Picture));
+            assert_eq!(hit_of(&staged, 0, 1.01, 0.5), None);
+        }
+        // A path of the 9:16 crop alone: the video, as before.
+        let single = frame_of(json!({ "frame": [{ "at": 0, "cx": 0.3, "cut": true }] }));
+        let cropped = plain.clone().with_frame_path(&single, &landscape, offset);
+        assert_eq!(hit_of(&cropped, 0, 0.5, 0.4), Some(HitValue::Video));
+        assert_eq!(
+            serde_json::to_value(HitValue::Picture).unwrap(),
+            json!({ "kind": "picture" })
+        );
     }
 }

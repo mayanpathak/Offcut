@@ -124,6 +124,8 @@ type CanvasBox = { x: number; y: number; w: number; h: number };
 export type SceneHit =
   | { kind: "word"; word: WordIdx; rect: CanvasBox }
   | { kind: "captions"; rect: CanvasBox }
+  // V6.5 (D-640): the picture or the fill of a frame shown whole or split, which no drag moves.
+  | { kind: "picture" }
   | { kind: "video" };
 
 /**

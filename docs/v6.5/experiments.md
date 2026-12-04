@@ -175,3 +175,16 @@ The on build is slower by 0.3 to 1.0 s on every metric: a real cost, inside the 
 **Limits, as measured.** A photo that is zoomed or panned cannot be told from footage (a rigid-motion test did not separate them): one face in it is followed, several show it whole; the founder's S2-A2 (a photo keeps the centre crop) holds for a photo that is held still with a large face (4 of 4 such shots: Centre). A screen that shows moving video with no face is not "still" and keeps the centre crop (none in the 14 videos). A speaker who does not move at all on a wide, still stage is read as a window (Split). The line at 80% is the plan's; three of the eight speaker shots shown whole are within 4 points of it.
 
 **Rounds.** Three sets of rules were run over the same dumps: the plan's as written (calm talking heads and stage shots came out Split or Fit: seen on the sheets, not scored); exact stillness, the two screen tiers and the face's height; then the dominant face, the frozen picture, the half-hidden speaker and the lower line for a picture with no face (the score above). The last round moved two screens out of Centre (a two-line text card on black, edges 0.013; the chart, stillness 0.76).
+
+### The blur's cost (D-639; P283's step 4, read in P284, D1, 2026-12-04): **PASS, a Fit export is as fast as a centre-crop one**
+
+**How.** The vision build (`dist-vision`, the product's own, rebuilt at P284), one clip: `vision/screen_only.mp4` (1280 x 720, 19.5 s, 584 frames at 1080 x 1920, the Creator profile). With the pass on, its one shot is Fit: every frame is the blurred fill, the whole frame over it, and the texts. With the pass off (the development switch `visionOff`), the same clip is the centre crop, drawn by V4's path. Three rounds, the two arms alternated, two exports in each, the export cache emptied before each export; each timed from the click on Export to the file (`$KIT/runs/cost284/a`).
+
+| | Exports (ms) | Median | Draw stage (median) | Encode stage (median) |
+|---|---|---|---|---|
+| Fit (the blurred fill) | 9,828, 9,619, 11,122, 9,596, 9,958, 9,722 | **9,775** | 1,270 ms | 7,415 ms |
+| Single (the centre crop) | 9,692, 9,813, 9,871, 10,621, 9,454, 9,829 | **9,821** | 1,130 ms | 7,541 ms |
+
+**Fit is 1.005 times as fast as Single (the line: at least 0.9).** The draw stage is 140 ms longer over 584 frames, 0.24 ms a frame (the blur's seven small passes and the second draw of the frame); the encoder is a little faster on the Fit picture (a still fill around a smaller picture: 3.0 MB against 5.3 MB), which makes up for it. No fallback was needed: three levels from a quarter of the canvas stay, and the fill ships blurred.
+
+**Limit.** One clip, one machine. A Split frame draws the frame twice and the fill once: the same passes plus one draw; not timed apart.

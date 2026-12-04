@@ -177,6 +177,56 @@ impl Rect {
     }
 }
 
+impl Rect {
+    fn shifted(self, dx: f32, dy: f32) -> Rect {
+        Rect {
+            x: self.x + dx,
+            y: self.y + dy,
+            ..self
+        }
+    }
+}
+
+impl PathEl {
+    fn shifted(self, dx: f32, dy: f32) -> PathEl {
+        match self {
+            PathEl::MoveTo(x, y) => PathEl::MoveTo(x + dx, y + dy),
+            PathEl::LineTo(x, y) => PathEl::LineTo(x + dx, y + dy),
+            PathEl::QuadTo(a, b, x, y) => PathEl::QuadTo(a + dx, b + dy, x + dx, y + dy),
+            PathEl::CurveTo(a, b, c, d, x, y) => {
+                PathEl::CurveTo(a + dx, b + dy, c + dx, d + dy, x + dx, y + dy)
+            }
+            PathEl::Close => PathEl::Close,
+        }
+    }
+}
+
+impl DrawCmd {
+    /// V6.5 (D-637): the command moved by `(dx, dy)`, in the units it is in:
+    /// how a text goes to the free band of a Fit or a Split frame. A `Video`
+    /// and a `Backdrop` are placed when the list is made and stay.
+    pub fn shift(&mut self, dx: f32, dy: f32) {
+        match self {
+            DrawCmd::FillRect { rect, .. } | DrawCmd::Image { rect, .. } => {
+                *rect = rect.shifted(dx, dy);
+            }
+            DrawCmd::FillPath { path, .. } => {
+                for el in path {
+                    *el = el.shifted(dx, dy);
+                }
+            }
+            DrawCmd::GlyphRun { transform, .. } => {
+                let [a, b, c, d, e, f] = transform.m;
+                transform.m = [a, b, c, d, e + dx, f + dy];
+            }
+            DrawCmd::PushLayer { clip, .. } => {
+                *clip = clip.map(|rect| rect.shifted(dx, dy));
+            }
+            DrawCmd::PopLayer | DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } => {}
+        }
+    }
+}
+
 impl PathEl {
     fn scaled(self, k: f32) -> PathEl {
         match self {

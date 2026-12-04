@@ -13,6 +13,7 @@ pub mod display_list;
 pub mod easing;
 pub mod events;
 pub mod fonts;
+pub mod frame_layout;
 pub mod framing;
 pub mod hit;
 pub mod images;
@@ -22,6 +23,7 @@ pub mod motion;
 pub mod placement;
 pub mod readability;
 pub mod safe_area;
+mod staged;
 pub mod styles;
 pub mod summary;
 pub mod theme;
@@ -400,6 +402,10 @@ impl Scene {
     /// caption chunk that is shown (none under the plan's hook), every item
     /// that is shown, and the watermark when the profile asks.
     pub fn frame_at(&self, t: OutMs) -> DisplayList {
+        // V6.5 (D-637): a shot shown whole or split has its own list.
+        if let Some(stage) = self.video.stage_at(t) {
+            return self.staged_frame(t, &stage);
+        }
         let mut cmds = vec![self.video.cmd(t, self.canvas)];
         if let Some(chunk) = self.shown_chunk(t) {
             let look = (&self.style, &self.theme);
@@ -428,6 +434,11 @@ impl Scene {
     /// the video. `None` outside the canvas.
     pub fn hit(&self, t: OutMs, x: f32, y: f32) -> Option<Hit> {
         let shown = self.shown_chunk(t);
+        // V6.5 (D-637): in a Split frame the captions are in another block.
+        let dy = self.caption_shift(t);
+        if dy != 0.0 {
+            return staged::hit_moved(shown, self.caption_block, (x, y), dy);
+        }
         hit::hit(shown, self.caption_block, x, y)
     }
 
@@ -436,8 +447,10 @@ impl Scene {
     /// when no chunk shown then holds it.
     pub fn word_box(&self, t: OutMs, word: WordIdx) -> Option<Rect> {
         let shown = self.shown_chunk(t)?;
+        let dy = self.caption_shift(t);
         let mut boxes = hit::word_boxes(shown).into_iter();
-        boxes.find(|(at, _)| *at == word).map(|(_, r)| r)
+        let moved = |r: Rect| Rect { y: r.y + dy, ..r };
+        boxes.find(|(at, _)| *at == word).map(|(_, r)| moved(r))
     }
 
     /// The chunks as the transcript editor shows them (D-182, "Gaps settled"

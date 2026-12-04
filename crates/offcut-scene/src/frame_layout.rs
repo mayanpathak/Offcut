@@ -1,0 +1,250 @@
+//! The stage of a shot shown whole or split (v6.5implementation D-637): from
+//! a key's layout and the clip's shape, where each picture goes on the canvas
+//! and which bands are left for the text. Pure, in logical pixels of the
+//! 1080 x 1920 canvas; `staged.rs` draws it. All values are (assumption,
+//! tuned at CP 2).
+
+use offcut_types::{ClipInfo, FrameLayout, NormRect};
+
+use crate::display_list::{CropRect, Rect};
+use crate::framing;
+use crate::placement::{CAPTION_BLOCK_HEIGHT, CAPTION_BOTTOM};
+use crate::safe_area::{CANVAS_WIDTH, SAFE_AREA};
+
+/// Where the pictures of a stage start: the safe area's top.
+pub const STAGE_TOP: f32 = SAFE_AREA.y;
+/// The room between a whole frame and the caption block under it.
+pub const FIT_GAP: f32 = 20.0;
+/// Where a whole frame rests: just above the caption block at Bottom
+/// (1,164 to 1,444), so captions never touch the picture.
+pub const FIT_BOTTOM: f32 = CAPTION_BOTTOM - CAPTION_BLOCK_HEIGHT / 2.0 - FIT_GAP;
+/// Where the speaker's window ends in a split.
+pub const SPLIT_BOTTOM: f32 = 1_746.0;
+/// The most the speaker's window is enlarged: a smaller window is drawn at
+/// this and centred in its box.
+pub const MAX_UPSCALE: f32 = 4.0;
+/// The least height of the speaker's box: a tall screen is fitted smaller
+/// to leave it.
+pub const WINDOW_MIN: f32 = 405.0;
+/// A text is fitted into a free band at no less than this share of its
+/// size; where the band is smaller it keeps its place (P284's (U): the hook
+/// title on 4:3 and 1:1).
+pub const BAND_MIN_SCALE: f32 = 0.75;
+
+/// A part of the source frame and where it is drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Picture {
+    /// In source display pixels.
+    pub src: CropRect,
+    /// In logical pixels of the canvas.
+    pub dst: Rect,
+}
+
+/// What a Fit or a Split shot puts on the canvas.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stage {
+    /// The part of the frame the fill is made of: its 9:16 centre crop.
+    pub fill: CropRect,
+    /// One picture (Fit) or two (Split: the screen, then the window), none
+    /// overlapping another.
+    pub pictures: Vec<Picture>,
+    /// The caption block while the stage shows.
+    pub captions: Rect,
+    /// The band the hook title is fitted into. None: it keeps its place.
+    pub hook: Option<Rect>,
+    /// The band the event zone is fitted into. None: the visuals keep their
+    /// place (Fit), or are not drawn (`draws_events` false: Split).
+    pub events: Option<Rect>,
+    pub draws_events: bool,
+}
+
+/// `src` fitted inside `room` at one scale, centred across it and resting on
+/// its bottom (`rest_on_bottom`) or its top.
+fn fit_in(src: CropRect, room: Rect, rest_on_bottom: bool) -> Rect {
+    let scale = (room.w / src.w).min(room.h / src.h);
+    let (w, h) = (src.w * scale, src.h * scale);
+    Rect {
+        x: room.x + (room.w - w) / 2.0,
+        y: if rest_on_bottom {
+            room.y + room.h - h
+        } else {
+            room.y
+        },
+        w,
+        h,
+    }
+}
+
+fn whole(frame: (f32, f32)) -> CropRect {
+    CropRect {
+        x: 0.0,
+        y: 0.0,
+        w: frame.0,
+        h: frame.1,
+    }
+}
+
+/// `part` of a frame of `frame` display pixels, kept inside it.
+fn part_of(part: NormRect, frame: (f32, f32)) -> CropRect {
+    let x = (part.x * frame.0).clamp(0.0, frame.0);
+    let y = (part.y * frame.1).clamp(0.0, frame.1);
+    CropRect {
+        x,
+        y,
+        w: (part.w * frame.0).min(frame.0 - x),
+        h: (part.h * frame.1).min(frame.1 - y),
+    }
+}
+
+/// The crop round `part` that has the shape of a box `aspect` wide for its
+/// height: `part` widened or heightened about its centre, no larger than the
+/// frame, moved inside it.
+fn shaped(part: CropRect, aspect: f32, frame: (f32, f32)) -> CropRect {
+    let (mut w, mut h) = if part.w / part.h < aspect {
+        (part.h * aspect, part.h)
+    } else {
+        (part.w, part.w / aspect)
+    };
+    let shrink = (frame.0 / w).min(frame.1 / h).min(1.0);
+    w *= shrink;
+    h *= shrink;
+    let inside =
+        |centre: f32, size: f32, room: f32| (centre - size / 2.0).min(room - size).max(0.0);
+    CropRect {
+        x: inside(part.x + part.w / 2.0, w, frame.0),
+        y: inside(part.y + part.h / 2.0, h, frame.1),
+        w,
+        h,
+    }
+}
+
+fn band(y: f32, height: f32) -> Rect {
+    Rect {
+        x: SAFE_AREA.x,
+        y,
+        w: SAFE_AREA.w,
+        h: height,
+    }
+}
+
+/// The whole frame over the fill, resting on `FIT_BOTTOM`; the captions at
+/// Bottom; the hook title and the event zone in the band above the picture.
+fn fit(frame: (f32, f32), fill: CropRect) -> Stage {
+    let room = Rect {
+        x: 0.0,
+        y: STAGE_TOP,
+        w: CANVAS_WIDTH,
+        h: FIT_BOTTOM - STAGE_TOP,
+    };
+    let src = whole(frame);
+    let dst = fit_in(src, room, true);
+    let above = (dst.y - STAGE_TOP > 0.0).then(|| band(STAGE_TOP, dst.y - STAGE_TOP));
+    Stage {
+        fill,
+        pictures: vec![Picture { src, dst }],
+        captions: band(FIT_BOTTOM + FIT_GAP, CAPTION_BLOCK_HEIGHT),
+        hook: above,
+        events: above,
+        draws_events: true,
+    }
+}
+
+/// The screen fitted at the top, the caption block under it, the speaker's
+/// window in the box under that, cropped to the box's shape and enlarged at
+/// most `MAX_UPSCALE`.
+fn split(frame: (f32, f32), fill: CropRect, top: NormRect, bottom: NormRect) -> Stage {
+    let pictures_room = SPLIT_BOTTOM - STAGE_TOP - CAPTION_BLOCK_HEIGHT;
+    let screen = part_of(top, frame);
+    let wanted = (CANVAS_WIDTH * screen.h / screen.w).round();
+    let screen_height = wanted.min(pictures_room - WINDOW_MIN);
+    let screen_room = Rect {
+        x: 0.0,
+        y: STAGE_TOP,
+        w: CANVAS_WIDTH,
+        h: screen_height,
+    };
+    let captions = band(STAGE_TOP + screen_height, CAPTION_BLOCK_HEIGHT);
+    let window_room = Rect {
+        x: 0.0,
+        y: captions.y + captions.h,
+        w: CANVAS_WIDTH,
+        h: SPLIT_BOTTOM - (captions.y + captions.h),
+    };
+    let window = shaped(part_of(bottom, frame), window_room.w / window_room.h, frame);
+    let scale = (window_room.w / window.w)
+        .min(window_room.h / window.h)
+        .min(MAX_UPSCALE);
+    let (w, h) = (window.w * scale, window.h * scale);
+    let window_dst = Rect {
+        x: window_room.x + (window_room.w - w) / 2.0,
+        y: window_room.y + (window_room.h - h) / 2.0,
+        w,
+        h,
+    };
+    Stage {
+        fill,
+        pictures: vec![
+            Picture {
+                src: screen,
+                dst: fit_in(screen, screen_room, false),
+            },
+            Picture {
+                src: window,
+                dst: window_dst,
+            },
+        ],
+        captions,
+        // The hook title takes the caption block while it shows.
+        hook: Some(captions),
+        events: None,
+        draws_events: false,
+    }
+}
+
+/// The stage of `layout` for `clip`: none for a Single key, for a clip that
+/// is not wider than 9:16 (never Fit or Split, D-636), and for a rectangle
+/// with no area.
+pub fn stage(layout: &FrameLayout, clip: &ClipInfo) -> Option<Stage> {
+    if !framing::loses_sides(clip) {
+        return None;
+    }
+    let frame = (
+        clip.display_width.get() as f32,
+        clip.display_height.get() as f32,
+    );
+    // The frame's 9:16 centre strip: the frame is wider than that.
+    let strip = frame.1 * 9.0 / 16.0;
+    let fill = CropRect {
+        x: (frame.0 - strip) / 2.0,
+        y: 0.0,
+        w: strip,
+        h: frame.1,
+    };
+    match layout {
+        FrameLayout::Single => None,
+        FrameLayout::Fit => Some(fit(frame, fill)),
+        FrameLayout::Split { top, bottom } => {
+            let drawable = |r: &NormRect| {
+                let part = part_of(*r, frame);
+                part.w >= 1.0 && part.h >= 1.0
+            };
+            (drawable(top) && drawable(bottom)).then(|| split(frame, fill, *top, *bottom))
+        }
+    }
+}
+
+/// How a text laid out in `content` goes into `band`: the scale (at most 1)
+/// and, after scaling about the canvas's origin, the move that centres it in
+/// the band. None when the band would take it under `BAND_MIN_SCALE`.
+pub fn fitted(content: Rect, band: Rect) -> Option<(f32, f32, f32)> {
+    if content.w <= 0.0 || content.h <= 0.0 {
+        return None;
+    }
+    let k = (band.h / content.h).min(band.w / content.w).min(1.0);
+    if k < BAND_MIN_SCALE {
+        return None;
+    }
+    let dx = band.x + (band.w - content.w * k) / 2.0 - content.x * k;
+    let dy = band.y + (band.h - content.h * k) / 2.0 - content.y * k;
+    Some((k, dx, dy))
+}

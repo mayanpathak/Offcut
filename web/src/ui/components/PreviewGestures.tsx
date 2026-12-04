@@ -22,6 +22,7 @@ import {
   captionMirror,
   clickAt,
   dragCaptions,
+  dragOf,
   dragVideo,
   type Hit,
   hoverAt,
@@ -192,7 +193,11 @@ export function PreviewGestures() {
       setGesture(guide === null ? null : { ...gesture, guide });
     } else if (Math.hypot((x - gesture.x) * width, (y - gesture.y) * height) > DRAG_START_PX) {
       // A press that moves is a drag: of the captions from a word or the block, else of the video.
-      if (gesture.hit.kind !== "video") {
+      const drags = dragOf(gesture.hit);
+      if (drags === null) {
+        // V6.5 (D-640): the picture of a frame shown whole or split has no crop to move.
+        setGesture(null);
+      } else if (drags === "captions") {
         setGesture({ kind: "captions", fromY: gesture.y, guide: dragCaptions(gesture.y, y, height) });
       } else {
         const guide = dragVideo(gesture.x, x);

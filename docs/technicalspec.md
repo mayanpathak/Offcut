@@ -529,14 +529,18 @@ offcut/
 │   │   │   ├── events/emphasis.rs     (V6.2) Emphasis: a word, its treatment and program start, handed to the captions, which draw it (v6.2implementation D-481)
 │   │   │   ├── watermark.rs
 │   │   │   ├── framing.rs             [ONLY] crop rectangle from ClipInfo + CropOffset; (V6.5) crop_rect_at, the strip centred where a FramePath says, shifted by the offset and kept in the frame (D-633); crop_rect unchanged
-│   │   │   ├── video.rs               the per-frame Video command: crop, placement (v4implementation D-130); (V6.2) the camera's zoom, MAX_TOTAL_ZOOM (D-477); (V6.5) an optional FramePath beside the fixed crop, read at the recording time of each frame (D-633)
-│   │   │   ├── display_list.rs        DisplayList, DrawCmd (backend-neutral); (V6.2) DrawCmd::scale public, for tests that compose a list
+│   │   │   ├── frame_layout.rs        (V6.5) [ONLY] the stage of a shot shown whole or split: from a layout and the clip's shape, each picture's src and dst, the caption block and the text bands; MAX_UPSCALE, FIT_BOTTOM, SPLIT_BOTTOM, WINDOW_MIN, BAND_MIN_SCALE; pure (v6.5implementation D-637)
+│   │   │   ├── video.rs               the per-frame Video command: crop, placement (v4implementation D-130); (V6.2) the camera's zoom, MAX_TOTAL_ZOOM (D-477); (V6.5) an optional FramePath beside the fixed crop, read at the recording time of each frame (D-633); (P284) stage_at: the layout of the last key that starts a shot (D-637)
+│   │   │   ├── staged.rs              (V6.5) the frame of a Fit or a Split shot: the Backdrop, the picture(s) on whole pixels, the captions in the stage's block, the hook title and the event zone fitted into their bands; caption_block_at, the hit on the moved block; only at the default placement (D-637, D-640)
+│   │   │   ├── display_list.rs        DisplayList, DrawCmd (backend-neutral); (V6.2) DrawCmd::scale public, for tests that compose a list; (V6.5, P284) DrawCmd::shift
 │   │   │   └── summary.rs             change_summary(); (V6.2) an Emphasis counts as captions emphasized (D-481)
 │   │   └── tests/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
 │   │       ├── framing.rs
 │   │       ├── framed.rs              (V6.5) build_scene_framed: with no path the scene of build_scene for every snapshot case; a path moves only Video.src (still, eased, a jump at a cut key, on the recording's clock, the offset, a portrait clip) (D-633, DC-9)
+│   │       ├── frame_layout.rs        (V6.5) the stage for 16:9, 4:3, 2:1 and 1:1: every picture on the canvas, none overlapping, the caption block in the safe area, the window at most MAX_UPSCALE; no stage for Single, a portrait frame, an empty part (D-637)
+│   │       ├── staged.rs              (V6.5) the Fit and the Split frame: the list, the texts in their bands, a moved placement kept, a layout only at a cut key and on the recording's clock, hits on the block on screen; snapshots fit_number_reveal, split_number_reveal, split_hook (D-637, D-640)
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
 │   │       ├── timemap_identity.rs    the scene on the identity map (S-1)
@@ -579,6 +583,7 @@ offcut/
 │   │       ├── golden_frames.rs       native wgpu, software adapter; reads fixtures/golden/
 │   │       ├── image_draw.rs          (V6.2) images read as pixels: exact at 1x and at half opacity, no dark fringe, a missing key Unsupported (D-472, §9.2)
 │   │       ├── layered.rs             (V6.5) the goldens' lists take V4's path; fit_plain and split_plain; three videos, an overlapping pair, a fill not first: Unsupported; a V4 list draws the same bytes before and after a layered one (D-638); fit_blur and split_blur, no hard edge, dimmed, the same fill at the export's size, the plain fallback (D-639)
+│   │       ├── stage.rs               (V6.5) the scene's Fit and Split frames through the renderer, from a 16:9 and a 2:1 source: each picture shows its part of the source, the fill is blurred; goldens stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1 (D-637)
 │   │       └── common/ssim.rs         the similarity measure of the goldens (v4implementation D-135)
 │   ├── offcut-entitlement/
 │   │   ├── Cargo.toml                 feature "sign" (server only)
@@ -620,7 +625,7 @@ offcut/
 │       └── src/
 │           ├── lib.rs                 panic hook, init
 │           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer)
-│           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150)
+│           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640)
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10)
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
 │           ├── detect_api.rs          detect, redetect_sentence
@@ -913,7 +918,8 @@ offcut/
 │   │   │   ├── send-chat-edit.ts      (V6.9) POST /chat-edit; validates and applies ops
 │   │   │   ├── manage-queue.ts        (V6.10)
 │   │   │   ├── prepare-matte.ts       (V6.11) §51.1
-│   │   │   ├── preview-interact.ts    (V4) hover and click hit tests, drag commits (D-183)
+│   │   │   ├── preview-interact.ts    (V4) hover and click hit tests, drag commits (D-183); (V6.5, P284) dragOf: a press on the picture of a Fit or a Split frame drags nothing (D-640)
+│   │   │   ├── preview-interact.test.ts  (V6.5) dragOf: the captions from a word or the block, the video from the crop, nothing from a picture (D-640)
 │   │   │   ├── style-thumbnails.ts    (V4) the style cards rendered from the clip (D-186)
 │   │   │   ├── control-preview.ts
 │   │   │   ├── start-export.ts
@@ -1237,7 +1243,7 @@ offcut/
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
-│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639)
+│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639); stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1, the scene's stage for a shot shown whole or split (D-637)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)
 │   ├── fetch_corpus.sh
