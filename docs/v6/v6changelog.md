@@ -6112,3 +6112,26 @@ Language: English in every window.
 **Open.** The CI run of this push; then the fix of E1 with its test (Entry 213), or the founder's call. CP 2's answer; `Run Close`.
 
 ---
+
+## Entry 213 - 2026-12-04 - P289b: known issue 11's cause; offcut-render's tests run with one thread in CI
+
+**Session:** diagnosis between S2 and the Close (founder at the keyboard). **Founder's answers (2026-12-04):** after P289a's CI went red twice on the lavapipe crash, "Re-run, then fix E3"; then "Reproduce in Docker, then fix". **No product code changed; no test changed.** Corrects Entry 212 on E3.
+
+**What CI showed.** P289a's run 47366601210 went red before its media job, twice: the goldens crashed after 21 and 4 of 33 (attempt 1); `layered.rs` after 2, then the goldens after 4 (attempt 2). With push 2's attempt 1, that is three `ci` attempts red in a row, so E1's timeline could not run.
+
+**The cause, measured.** Every `ci` log since 2026-11-20 shows the Mesa the job installs from apt: 26.0.8 until 2026-12-02 (11 jobs, 1 crash), then 26.2.4, a phased Ubuntu update, `amd64v3` build (crashes in 4 of 6 jobs on V6.4's renderer, Setup and S1 included, and in 3 of 3 on S2's). It was the driver, not V6.5: Entry 212's "more frequent on S2's renderer" mixed the two drivers. Reproduced in Docker (`ubuntu:26.04`, 4 CPUs as the runner, the test binaries built from `1759234` and `a2ed54b` in WSL), 10 runs each:
+- 26.2.4 `amd64v3`, S2's goldens, default threads: 3 crashes; plain `amd64` build: 6; `LP_NUM_THREADS=0`: 4; V6.4's goldens: 4. So 17 of 40 runs, at any golden (after 0 to 27).
+- 26.0.3 (the archive's other version; 26.0.8 is gone): goldens 5 of 10, `layered` 1 of 10. Pinning an older Mesa is no fix.
+- **One test thread (`--test-threads=1`), on 26.2.4 `amd64v3`: goldens 0 of 16, `layered` 0 of 10** (`layered` with default threads: 1 of 10). A single-thread goldens run takes about 27 s.
+- WSL's own Mesa 25.2.8 never crashed (14 of 14), which is why this machine never saw it.
+- So lavapipe ends the process when several threads of one test binary each draw on their own device at once. Each golden test makes its own renderer (`software()` in `golden_frames.rs`), and `cargo test` runs them four at a time on the runner.
+
+**The change (`.github/workflows/ci.yml`).** "cargo test" runs `cargo test --workspace --exclude offcut-render`, then `cargo test -p offcut-render -- --test-threads=1`; its one re-run on a signal (D-522) stays. "Golden frames, with their readings" runs with `--test-threads=1`. Nothing else in the workspace is slowed; the split recompiles 44 crates once for the other feature set (1.6 min here). `actionlint`: no new finding. `golden_frames.rs` and every golden unchanged. Known issue 11's line in the plan names its cause.
+
+**Housekeeping.** The crashes in WSL left 10 core dumps (12.4 GB) in `%TEMP%\wsl-crashes`; they were removed (C: back to 15.8 GB free before any build). The Docker images used (`offcut-mesa26`, `offcut-mesa26v3`, `offcut-mesa2603`) and the WSL clones are kept until the session's report, then removed.
+
+**E1 is still open.** `cancel-model-timeline.spec.ts` stays: this push's media job is the first to run it. E1's fix becomes Entry 214, and removes the spec.
+
+**Tests:** none of the product's changed; `cargo test --workspace --exclude offcut-render --no-run` and `cargo test -p offcut-render --no-run` compile; the gate ok.
+
+---
