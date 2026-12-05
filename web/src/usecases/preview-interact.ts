@@ -149,6 +149,19 @@ export function dragCaptions(fromY: number, y: number, heightPx: number): Captio
   return moved;
 }
 
+/**
+ * V6.5 (v6.5implementation D-640): what a press on `hit` drags once it
+ * moves. The caption block from a word or the block; the video from the 9:16
+ * crop; nothing from the picture of a frame shown whole or split, which has
+ * no crop to move.
+ */
+export function dragOf(hit: Hit): "captions" | "video" | null {
+  if (hit.kind === "picture") {
+    return null;
+  }
+  return hit.kind === "video" ? "video" : "captions";
+}
+
 /** Whether the clip's video can be dragged sideways: a frame wider than 9:16 (D-142). */
 export function videoMoves(): boolean {
   const { clipInfo } = useClipStore.getState();

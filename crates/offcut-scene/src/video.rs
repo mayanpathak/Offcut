@@ -2,11 +2,13 @@
 //! frame: V6.2's punch-in, V6.3's jump-cut zoom and V6.6's shapes are keys of
 //! this track, all in this file.
 
-use offcut_types::OutMs;
+use offcut_types::{ClipInfo, CropOffset, FrameKey, FramePath, OutMs, SrcPos, TimeMap, TimeMs};
 
 use crate::camera::CameraTrack;
 use crate::display_list::{CropRect, DrawCmd, Rect, VideoSlot};
 use crate::events::punch_in;
+use crate::frame_layout::{self, Stage};
+use crate::framing;
 
 /// The most the frame is ever zoomed: the camera's drift times the plan's
 /// punch-in (P200), and later the cut's jump zoom (v6.2implementation D-477,
@@ -31,6 +33,20 @@ pub(crate) struct Track {
     frame: (f32, f32),
     /// V6.3 (D-552): the program's joins and join points, ascending.
     jumps: Vec<OutMs>,
+    /// V6.5 (D-633, DC-9): the path the crop follows; none, and the crop is
+    /// `crop` at every time.
+    framed: Option<Framed>,
+}
+
+/// V6.5 (D-633, DC-9): a clip's `FramePath` and what turns a program time
+/// into its crop: the scene's time map (the path is on the recording's
+/// clock), the clip's shape and the person's offset.
+#[derive(Clone, Debug, PartialEq)]
+struct Framed {
+    path: FramePath,
+    map: TimeMap,
+    clip: ClipInfo,
+    offset: CropOffset,
 }
 
 impl Track {
@@ -42,6 +58,7 @@ impl Track {
             punches: Vec::new(),
             frame: (crop.x + crop.w, crop.y + crop.h),
             jumps: Vec::new(),
+            framed: None,
         }
     }
 
@@ -53,6 +70,7 @@ impl Track {
             punches: Vec::new(),
             frame,
             jumps: Vec::new(),
+            framed: None,
         }
     }
 
@@ -68,6 +86,35 @@ impl Track {
         jumps.sort_unstable();
         jumps.dedup();
         Track { jumps, ..self }
+    }
+
+    /// V6.5 (D-633, DC-9): the same track with its crop following `path`,
+    /// read at the recording time `map` gives each program time. With no
+    /// path, or a clip that has no sides to lose, the track is unchanged.
+    pub fn with_frame_path(
+        self,
+        path: &FramePath,
+        map: &TimeMap,
+        clip: &ClipInfo,
+        offset: CropOffset,
+    ) -> Track {
+        if path.is_none() || !framing::loses_sides(clip) {
+            return self;
+        }
+        Track {
+            // A crop that moves can be anywhere in the source frame.
+            frame: (
+                clip.display_width.get() as f32,
+                clip.display_height.get() as f32,
+            ),
+            framed: Some(Framed {
+                path: path.clone(),
+                map: map.clone(),
+                clip: clip.clone(),
+                offset,
+            }),
+            ..self
+        }
     }
 
     /// The scale of the frame at `t`: the camera's drift times the plan's
@@ -106,11 +153,63 @@ impl Track {
     /// exactly 1.0 (bit for bit), else the crop shrunk by the scale about
     /// its centre and moved back inside the source frame.
     pub fn src_at(&self, t: OutMs) -> CropRect {
+        let crop = self.crop_at(t);
         let scale = self.scale_at(t);
         if scale == 1.0 {
-            return self.crop;
+            return crop;
         }
-        zoomed(self.crop, scale, self.frame)
+        zoomed(crop, scale, self.frame)
+    }
+
+    /// The crop at `t`, before any zoom: the clip's crop, or with a path
+    /// (V6.5, D-633) the strip the path centres at the recording time of
+    /// `t`; a held frame keeps the crop of the instant it holds.
+    fn crop_at(&self, t: OutMs) -> CropRect {
+        let Some(framed) = &self.framed else {
+            return self.crop;
+        };
+        let (SrcPos::At(at) | SrcPos::Held(at)) = framed.map.to_src(t);
+        framed.path.cx_at(at).map_or(self.crop, |cx| {
+            framing::crop_rect_at(&framed.clip, framed.offset, cx)
+        })
+    }
+
+    /// V6.5 (D-637): the stage of the frame at `t`, when its shot is shown
+    /// whole or split: the layout of the last key that starts a shot at or
+    /// before the recording time of `t` (a layout changes only at a cut; a
+    /// held frame keeps the layout of the instant it holds). None for a
+    /// Single shot, and with no path.
+    pub fn stage_at(&self, t: OutMs) -> Option<Stage> {
+        let (keys, clip) = self.framed()?;
+        let shot = keys.get(self.shot_at(t)?)?;
+        frame_layout::stage(&shot.layout, clip)
+    }
+
+    /// V6.5 (D-637, D-642): the shot of the frame at `t`, as the index among
+    /// the path's keys of the key that starts it: the last key marked `cut`
+    /// at or before the recording time of `t`, and the path's first key
+    /// before any. None with no path.
+    pub fn shot_at(&self, t: OutMs) -> Option<usize> {
+        let at = self.rec_at(t)?;
+        let keys = self.framed.as_ref()?.path.keys();
+        let passed = keys.partition_point(|key| key.at <= at);
+        let started = keys.get(..passed)?.iter().rposition(|key| key.cut);
+        Some(started.unwrap_or(0))
+    }
+
+    /// V6.5 (D-642): the recording time of the frame at `t` (a held frame
+    /// has the time of the instant it holds). None with no path.
+    pub fn rec_at(&self, t: OutMs) -> Option<TimeMs> {
+        let framed = self.framed.as_ref()?;
+        let (SrcPos::At(at) | SrcPos::Held(at)) = framed.map.to_src(t);
+        Some(at)
+    }
+
+    /// V6.5 (D-642): the keys of the path the crop follows, and the clip
+    /// they were made for. None with no path.
+    pub fn framed(&self) -> Option<(&[FrameKey], &ClipInfo)> {
+        let framed = self.framed.as_ref()?;
+        Some((framed.path.keys(), &framed.clip))
     }
 
     /// The `Video` command of the frame at `t`: `src_at(t)`, on the whole

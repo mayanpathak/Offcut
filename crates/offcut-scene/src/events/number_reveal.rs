@@ -272,6 +272,7 @@ mod tests {
                 DrawCmd::FillRect { .. }
                 | DrawCmd::FillPath { .. }
                 | DrawCmd::Video { .. }
+                | DrawCmd::Backdrop { .. }
                 | DrawCmd::Image { .. } => {
                     panic!("a number draws glyph runs only")
                 }

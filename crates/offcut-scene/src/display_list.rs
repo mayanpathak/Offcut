@@ -129,9 +129,25 @@ pub enum DrawCmd {
         rect: Rect,
         opacity: f32,
     },
+    /// V6.5 (D-638): what fills the canvas behind the videos of a shot shown
+    /// whole or split. With `blur`, the part `src` of the main video's frame,
+    /// soft and dimmed (D-639); without it, or where the device cannot make
+    /// that pass, the colour `plain`. It is a list's first command, before
+    /// its videos.
+    Backdrop {
+        src: CropRect,
+        blur: bool,
+        plain: Rgba,
+    },
 }
 
 impl Rgba {
+    /// (P288a) A colour measured from the source, not a style: the paint
+    /// over a speaker's window in a Split's screen, opaque.
+    pub const fn opaque([r, g, b]: [u8; 3]) -> Rgba {
+        Rgba { r, g, b, a: 255 }
+    }
+
     /// The same colour at the opacity `a` (V6.2: Glow's strokes, D-479).
     pub const fn with_alpha(self, a: u8) -> Rgba {
         Rgba { a, ..self }
@@ -163,6 +179,56 @@ impl Rect {
             y: self.y * k,
             w: self.w * k,
             h: self.h * k,
+        }
+    }
+}
+
+impl Rect {
+    fn shifted(self, dx: f32, dy: f32) -> Rect {
+        Rect {
+            x: self.x + dx,
+            y: self.y + dy,
+            ..self
+        }
+    }
+}
+
+impl PathEl {
+    fn shifted(self, dx: f32, dy: f32) -> PathEl {
+        match self {
+            PathEl::MoveTo(x, y) => PathEl::MoveTo(x + dx, y + dy),
+            PathEl::LineTo(x, y) => PathEl::LineTo(x + dx, y + dy),
+            PathEl::QuadTo(a, b, x, y) => PathEl::QuadTo(a + dx, b + dy, x + dx, y + dy),
+            PathEl::CurveTo(a, b, c, d, x, y) => {
+                PathEl::CurveTo(a + dx, b + dy, c + dx, d + dy, x + dx, y + dy)
+            }
+            PathEl::Close => PathEl::Close,
+        }
+    }
+}
+
+impl DrawCmd {
+    /// V6.5 (D-637): the command moved by `(dx, dy)`, in the units it is in:
+    /// how a text goes to the free band of a Fit or a Split frame. A `Video`
+    /// and a `Backdrop` are placed when the list is made and stay.
+    pub fn shift(&mut self, dx: f32, dy: f32) {
+        match self {
+            DrawCmd::FillRect { rect, .. } | DrawCmd::Image { rect, .. } => {
+                *rect = rect.shifted(dx, dy);
+            }
+            DrawCmd::FillPath { path, .. } => {
+                for el in path {
+                    *el = el.shifted(dx, dy);
+                }
+            }
+            DrawCmd::GlyphRun { transform, .. } => {
+                let [a, b, c, d, e, f] = transform.m;
+                transform.m = [a, b, c, d, e + dx, f + dy];
+            }
+            DrawCmd::PushLayer { clip, .. } => {
+                *clip = clip.map(|rect| rect.shifted(dx, dy));
+            }
+            DrawCmd::PopLayer | DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } => {}
         }
     }
 }
@@ -222,6 +288,9 @@ impl DrawCmd {
             DrawCmd::PopLayer => {}
             // Placed on the output canvas when the list is made (D-130).
             DrawCmd::Video { .. } => {}
+            // V6.5 (D-638): the fill covers the canvas at any scale, and its
+            // `src` is in source pixels.
+            DrawCmd::Backdrop { .. } => {}
             DrawCmd::Image { rect, .. } => {
                 *rect = rect.scaled(k);
             }

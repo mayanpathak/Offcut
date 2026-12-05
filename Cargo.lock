@@ -1894,6 +1894,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "offcut-vision"
+version = "0.1.0"
+dependencies = [
+ "offcut-types",
+]
+
+[[package]]
 name = "offcut-wasm-core"
 version = "0.1.0"
 dependencies = [
@@ -1902,6 +1909,7 @@ dependencies = [
  "offcut-mp4",
  "offcut-text",
  "offcut-types",
+ "offcut-vision",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",

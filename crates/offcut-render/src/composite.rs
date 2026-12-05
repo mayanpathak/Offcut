@@ -1,11 +1,16 @@
 //! One render pass to the canvas: the source frame, then the overlay over it.
 //! What a list may ask of the pass is V4's support rule (D-133); V6.6
 //! replaces the rule with layers, and the signature of `render` stays.
+//! V6.5 (D-638) adds a second pass for the lists `layered.rs` reads: a fill,
+//! one or two videos, the overlay. `video_of` and `draw` are V4's, as they
+//! were.
 
 use offcut_scene::{CropRect, DisplayList, DrawCmd, Rect, VideoSlot};
 
 use crate::RenderError;
+use crate::blur::Blur;
 use crate::gpu::Gpu;
+use crate::layered::{FramePart, Layers, clear_colour, pixels};
 use crate::video_pass::{
     VideoPass, linear_sampler, sampler_entry, texture_entry, whole_target_pipeline,
 };
@@ -46,6 +51,8 @@ pub(crate) fn video_of(
             | DrawCmd::GlyphRun { .. }
             | DrawCmd::PushLayer { .. }
             | DrawCmd::PopLayer => {}
+            // V6.5 (D-638): a list with a fill is not V4's; `layered.rs` reads it.
+            DrawCmd::Backdrop { .. } => return Err(RenderError::Unsupported),
         }
     }
     video.ok_or(RenderError::Unsupported)
@@ -53,7 +60,7 @@ pub(crate) fn video_of(
 
 /// A part of a frame: not empty, not before its top-left corner. Where it
 /// ends is the frame's to say; the sampler holds its edge beyond it.
-fn is_part(src: &CropRect) -> bool {
+pub(crate) fn is_part(src: &CropRect) -> bool {
     [src.x, src.y, src.w, src.h].iter().all(|v| v.is_finite())
         && src.x >= 0.0
         && src.y >= 0.0
@@ -61,7 +68,7 @@ fn is_part(src: &CropRect) -> bool {
         && src.h > 0.0
 }
 
-fn inside(dst: &Rect, canvas: (u32, u32)) -> bool {
+pub(crate) fn inside(dst: &Rect, canvas: (u32, u32)) -> bool {
     let (width, height) = (canvas.0 as f32, canvas.1 as f32);
     [dst.x, dst.y, dst.w, dst.h].iter().all(|v| v.is_finite())
         && dst.w > 0.0
@@ -167,6 +174,73 @@ impl Compositor {
                 multiview_mask: None,
             });
             video.draw(&mut pass);
+            if with_overlay {
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &self.overlay, &[]);
+                pass.draw(0..3, 0..1);
+            }
+        }
+        gpu.queue.submit([encoder.finish()]);
+    }
+
+    /// V6.5 (D-638): draws the fill of `layers`, then the frame `video`
+    /// holds once for each of its videos, each inside its own rectangle
+    /// (the first as `video` was loaded, the second as `second` was placed),
+    /// then the overlay when there is one to draw, to `target`, and submits
+    /// the pass. The fill is what `blurred` made (P283), or without one
+    /// the plain colour.
+    pub fn draw_layered(
+        &self,
+        gpu: &Gpu,
+        target: &wgpu::Texture,
+        (video, second): (&VideoPass, &FramePart),
+        (layers, blurred): (&Layers, Option<&Blur>),
+        with_overlay: bool,
+    ) {
+        let size = (target.width(), target.height());
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = gpu
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("layered frame"),
+            });
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("layered frame"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(match blurred {
+                            Some(_) => wgpu::Color::BLACK,
+                            None => clear_colour(layers.fill.plain),
+                        }),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            if let Some(blur) = blurred {
+                blur.draw(&mut pass);
+            }
+            // The video's shader paints black outside its rectangle: the
+            // scissor keeps that off the fill and off the other video.
+            for (index, (_, dst)) in layers.videos.iter().enumerate() {
+                let Some((x, y, width, height)) = pixels(dst, size) else {
+                    continue;
+                };
+                pass.set_scissor_rect(x, y, width, height);
+                if index == 0 {
+                    video.draw(&mut pass);
+                } else {
+                    second.draw(&mut pass, video);
+                }
+            }
+            pass.set_scissor_rect(0, 0, size.0, size.1);
             if with_overlay {
                 pass.set_pipeline(&self.pipeline);
                 pass.set_bind_group(0, &self.overlay, &[]);

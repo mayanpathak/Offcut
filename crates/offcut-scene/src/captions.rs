@@ -657,7 +657,10 @@ mod tests {
                     | DrawCmd::FillRect { .. }
                     | DrawCmd::PushLayer { .. }
                     | DrawCmd::PopLayer => None,
-                    DrawCmd::FillPath { .. } | DrawCmd::Video { .. } | DrawCmd::Image { .. } => {
+                    DrawCmd::FillPath { .. }
+                    | DrawCmd::Video { .. }
+                    | DrawCmd::Backdrop { .. }
+                    | DrawCmd::Image { .. } => {
                         panic!("a caption draws no path, video or image")
                     }
                 })

@@ -41,12 +41,15 @@ import type { Assembly, Cut, CutKey, Part, Span } from "../gen/domain";
 import type { SourceMs } from "../gen/domain";
 // V6.4 (D-602, P254): the Director's types.
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
+// V6.5 (v6.5implementation §6): a face the vision worker found.
+import type { FaceBox, FrameKey } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
 // --- Envelope (TS §14.1) -----------------------------------------------------
 
-export type WorkerKind = "media" | "asr" | "audio" | "render";
+// V6.5 (DC-25): `vision`, the fifth worker, made only on a build with the `vision` flag on.
+export type WorkerKind = "media" | "asr" | "audio" | "render" | "vision";
 
 export type Req<M extends string, P> = { type: "req"; jobId: JobId; method: M; params: P };
 
@@ -164,6 +167,51 @@ export type Routed = { clip: ClipInfo } | { long: SourceInfo } | { rejected: Rou
  * (`E_SOURCE_AUDIO`), returned as a value: `rpc.ts` carries only V5's `ErrorCode`s as failures.
  */
 export type SourceFailed = { failed: SourceErrorCode; detail: string };
+
+/**
+ * V6.5 (v6.5implementation D-626): the face model's entry of `config/models/face.json`, which the
+ * page hands to the vision worker (a worker reads no configuration). `path` is the file's path in
+ * the build, on the page's own origin.
+ */
+export type FaceModel = { modelId: string; path: string; bytes: number; sha256: string };
+
+/**
+ * V6.5 (v6.5implementation D-630, §8): one stretch of a clip's picture for the vision pass, as a
+ * `PartRead` names one of its sound: `[fromMs, toMs)` on the source's clock, in the file at `path`,
+ * whose time 0 is the source's `startsAt`. `at` is the clip's own recording time of `fromMs`.
+ * A clip's one file is `{ path, startsAt: 0, fromMs: 0, toMs: its duration, at: 0 }`.
+ */
+export type FrameRead = { path: string; startsAt: number; fromMs: number; toMs: number; at: number };
+
+/** V6.5 (v6.5implementation §6): what a pass gives: the path's keys, how it ended, its time and its samples. */
+// V6.5 (P278, D-644): and `found`, the recording times (ms, ascending) of the samples in which a face was found.
+export type FramedClip = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number; found: number[] };
+
+import type { FaceSample } from "../gen/domain";
+
+/** V6.5 (P280a; P281's tables, TE-39): a pass's answer with the samples its path was built from. Numbers only; development builds. */
+export type DumpedClip = FramedClip & { dump: FaceSample[] };
+
+/** V6.5 (v6.5implementation §6, D-628, DC-25): the vision worker. */
+export interface VisionWorkerApi {
+  /**
+   * The model fetched and checked against `model` (INV-20), and the detector's session made.
+   * `ready: false` when the model is not the manifest's or the session cannot be made: never a
+   * failure. `fetched`: the model or the runtime's file came over the network, not from the cache.
+   */
+  warm(p: { model: FaceModel }): Promise<{ ready: boolean; fetched: boolean }>;
+  /** Development builds only (the specs' way in): the faces of one picture, which the worker closes. */
+  detect(p: { picture: ImageBitmap }): Promise<{ faces: FaceBox[] }>;
+  /**
+   * V6.5 (D-630): the pass over one clip: its files' keyframes, then what refinement fits in
+   * `budgetMs`, to the keys of its `FramePath`. `joins` are the clip's recording times where two
+   * parts meet. Files are opened with `getFile()` only. The outcome `none` (no keys) for a source
+   * the pass does not take, a detector that is not warm, or any failure: never a failed job.
+   */
+  frameClip(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<FramedClip>;
+  /** Development builds only (P280a; P281's tables): `frameClip`, with the samples the path was built from. */
+  dumpClip(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<DumpedClip>;
+}
 
 export interface AsrWorkerApi {
   load(p: { modelId: string; backend: "webgpu" | "wasm" }): Promise<{ backend: "webgpu" | "wasm" }>;
@@ -287,6 +335,13 @@ export interface RenderWorkerApi {
     profile: "preview" | { entitlementToken: string };
     /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent, none. */
     appliedCuts?: AppliedCut[];
+    /**
+     * V6.5 (P277, D-633, DC-9): the keys of the clip's stored path, on the
+     * recording's clock; the crop of the preview's scene and of the export's
+     * follows them. Absent, empty, or keys the core refuses: the clip is
+     * framed as before V6.5.
+     */
+    frame?: FrameKey[];
   }): Promise<SceneReport>;
   /** The canvas is transferred. */
   attachPreview(p: { canvas: OffscreenCanvas }): Promise<void>;
@@ -504,6 +559,8 @@ export type CanvasBox = { x: number; y: number; w: number; h: number };
 export type Hit =
   | { kind: "word"; word: WordIdx; rect: CanvasBox }
   | { kind: "captions"; rect: CanvasBox }
+  // V6.5 (D-640): the picture or the fill of a frame shown whole or split, which no drag moves.
+  | { kind: "picture" }
   | { kind: "video" };
 
 /** The caption shown at a time: its words joined by spaces, and each word's fill as `#rrggbbaa` (D-155). */

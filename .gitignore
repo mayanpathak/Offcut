@@ -44,3 +44,6 @@ fixtures/.gen-local/
 
 # The e2e build with the V6.x flags on (v6.1implementation D-394). Never committed, never deployed.
 web/dist-flags/
+
+# The e2e build with `vision` on (v6.5implementation D-624). Never committed, never deployed.
+web/dist-vision/

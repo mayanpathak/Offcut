@@ -21,6 +21,7 @@ import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import shorts from "../styles/shorts.module.css";
+import { FirstRunNote } from "../components/FirstRunNote";
 import { ShortCard } from "../components/ShortCard";
 // V6.4 (P265): "Export kept shorts" above the list.
 import { ExportShortsBar } from "../components/ExportShortsBar";
@@ -91,6 +92,7 @@ export function ShortsPage({ appPath }: { appPath: string }) {
           <Spinner /> {lines.stage}
         </p>
       )}
+      {lines.stage === undefined ? null : <FirstRunNote />}
       {lines.keepOpen ? <p className={long.hint}>{messages.long.keepOpen}</p> : null}
       {lines.fileNote ? (
         <p className={long.hint} data-testid="shorts-file-note">

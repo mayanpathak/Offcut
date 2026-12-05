@@ -302,7 +302,7 @@ impl Overlay {
                     }
                 }
                 // The compositor draws the video.
-                DrawCmd::Video { .. } => {}
+                DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } => {}
             }
         }
         // A list that leaves a layer open is closed here, so that it cannot

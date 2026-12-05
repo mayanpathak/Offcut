@@ -345,6 +345,57 @@ const layerPolicies = [
     from: fromFile("usecases", "dev-faults.ts"),
     allow: { to: to("usecases", "review-update.ts") },
   },
+  // V6.5 (v6.5implementation D-641, §11, P278): the clip's vision pass (frame-clip.ts)
+  // is started by steps 11 to 14, beside the plan; the worker is warmed when a
+  // clip's run or a long job starts; the development hook `visionOff` holds it back.
+  {
+    from: fromFile("usecases", "pipeline-steps.ts"),
+    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["startFraming", "Framing"] } },
+  },
+  {
+    from: fromFile("usecases", "run-pipeline.ts", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["warmVision"] } },
+  },
+  {
+    from: fromFile("usecases", "dev-faults.ts"),
+    allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["setVisionOff", "readsOf"] } },
+  },
+  // V6.5 (P280a; D-644): once a list is ready, its shorts whose path the budget
+  // left partial are read again (frame-existing.ts) through frame-clip.ts'
+  // finishing pass, only while the queue (prepare-shorts.ts) rests.
+  {
+    from: fromFile("usecases", "run-source-pipeline.ts"),
+    allow: { to: to("usecases", "frame-existing.ts"), dependency: { specifiers: ["finishFraming"] } },
+  },
+  {
+    from: fromFile("usecases", "frame-existing.ts"),
+    allow: [
+      { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["finishStored", "visionOn"] } },
+      { to: to("usecases", "prepare-shorts.ts"), dependency: { specifiers: ["shortsRunning", "whileResting"] } },
+      // V6.5 (P286; D-644): and a poster drawn before its short's path came is drawn again.
+      { to: to("usecases", "redraw-poster.ts"), dependency: { specifiers: ["redrawPoster", "stalePosters"] } },
+    ],
+  },
+  // V6.5 (P286; D-644): a prepared short loaded from its stored files (load-prepared.ts:
+  // the stored voice adopted, steps 11 to 14 with `opened`), shared by opening it
+  // (open-short.ts) and by drawing its poster again (redraw-poster.ts, which then
+  // draws with short-poster.ts).
+  {
+    from: fromFile("usecases", "load-prepared.ts"),
+    allow: { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["answered", "processPrepared", "Run"] } },
+  },
+  {
+    from: fromFile("usecases", "open-short.ts"),
+    allow: { to: to("usecases", "load-prepared.ts"), dependency: { specifiers: ["loadPrepared"] } },
+  },
+  {
+    from: fromFile("usecases", "redraw-poster.ts"),
+    allow: [
+      { to: to("usecases", "load-prepared.ts"), dependency: { specifiers: ["loadPrepared"] } },
+      { to: to("usecases", "pipeline-steps.ts"), dependency: { specifiers: ["Run"] } },
+      { to: to("usecases", "short-poster.ts"), dependency: { specifiers: ["drawShortPoster"] } },
+    ],
+  },
 ];
 
 // --- Network access (TS §7, §24.1) -------------------------------------------
@@ -356,6 +407,8 @@ const FETCH_FILES = [
   "src/net/http.ts",
   "src/net/asset-fetch.ts",
   "src/wasm/load-core.ts",
+  // V6.5 (v6.5implementation D-626, D-631): the face model, a same-origin GET of a file of the build.
+  "src/workers/vision/face-model.ts",
   "src/wasm/load-render.ts",
 ];
 
@@ -379,6 +432,15 @@ const NETWORK_GLOBALS_BUT_FETCH = NETWORK_GLOBALS.filter((name) => name !== "fet
 const ASR_RUNTIME_FILE = "src/workers/asr/whisper-runtime.ts";
 const ASR_RUNTIME_PACKAGES = ["@huggingface/transformers", "onnxruntime-web"];
 const asrRuntimeMessage = "The speech runtime is imported by workers/asr/whisper-runtime.ts only (TDR-3).";
+// V6.5 (v6.5implementation D-627, DC-27): the face detector's runtime file may import
+// `onnxruntime-web`, and nothing else of the speech runtime (TDR-3, widened to this second file).
+const VISION_RUNTIME_FILE = "src/workers/vision/vision-runtime.ts";
+const SPEECH_ONLY_PACKAGES = ASR_RUNTIME_PACKAGES.filter((name) => name !== "onnxruntime-web");
+const visionRuntimeMessage = "workers/vision/vision-runtime.ts imports onnxruntime-web only (TDR-3, DC-27).";
+const NO_SPEECH_RUNTIME = {
+  paths: SPEECH_ONLY_PACKAGES.map((name) => ({ name, message: visionRuntimeMessage })),
+  patterns: [{ group: SPEECH_ONLY_PACKAGES.map((name) => `${name}/*`), message: visionRuntimeMessage }],
+};
 const NO_ASR_RUNTIME = {
   paths: ASR_RUNTIME_PACKAGES.map((name) => ({ name, message: asrRuntimeMessage })),
   patterns: [{ group: ASR_RUNTIME_PACKAGES.map((name) => `${name}/*`), message: asrRuntimeMessage }],
@@ -553,6 +615,12 @@ export default defineConfig(
   {
     files: [ASR_RUNTIME_FILE],
     rules: { "no-restricted-imports": restrictedImports(NO_ANIMATION) },
+  },
+
+  // V6.5 (DC-27): the one other file that may import ONNX Runtime, and only it.
+  {
+    files: [VISION_RUNTIME_FILE],
+    rules: { "no-restricted-imports": restrictedImports(NO_SPEECH_RUNTIME, NO_ANIMATION) },
   },
 
   // The landing page's sections, which may import GSAP and Motion (D-319).

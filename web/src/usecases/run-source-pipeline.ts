@@ -19,10 +19,13 @@ import { DEV_HOOKS } from "../config/env";
 import { FEATURES } from "../config/features";
 import type { ShortId, SourceInfo } from "../gen/domain";
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
-import type { SourceRecord } from "../persistence/schema";
+import type { SourceId, SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
 import { directorOffInSession } from "../state/plan-store";
+// V6.5 (§11): the vision worker, warmed when a long job starts.
+import { warmVision } from "./frame-clip";
+import { finishFraming } from "./frame-existing";
 import { useShortsStore } from "../state/shorts-store";
 import { type PauseReason, useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
@@ -261,6 +264,8 @@ async function prepare(record: SourceRecord, signal: AbortSignal): Promise<void>
     return;
   }
   store().send("prepared");
+  // V6.5 (P280a): the shorts whose path the budget left partial are read again now that nobody waits (off: nothing).
+  void finishFraming(record.sourceId, signal);
 }
 
 /**
@@ -282,7 +287,19 @@ export async function resumeShorts(): Promise<void> {
   } else if (status === "shorts_ready") {
     controller = new AbortController();
     await prepareShorts(sourceId, controller.signal, drawShortPoster);
+    // V6.5 (P280a): back on a ready list, the reading of its partial paths goes on (off: nothing).
+    void finishFraming(sourceId, controller.signal);
   }
+}
+
+/**
+ * V6.5 (P287; D-644): a finished list shown again after a reload: its shorts
+ * without a path are framed, and the posters drawn before their paths are
+ * drawn again, as after `shorts_ready` (with `vision` off: nothing).
+ */
+export function upgradeShorts(sourceId: SourceId): void {
+  controller = new AbortController();
+  void finishFraming(sourceId, controller.signal);
 }
 
 /** V6.4 (D-584, P260): Try again on a failed short's card: prepared again by the queue. */
@@ -321,6 +338,8 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
       pause("wake_lost", status);
     }
   });
+  // V6.5 (§11): the vision worker's model and session are made while the audio is read (one call; off, nothing).
+  warmVision();
   let current: SourceRecord | undefined = record;
   // V6.4 (D-592, TS §53.5): the stage this run starts in went on after a reload or a pause.
   const entered = store().status;

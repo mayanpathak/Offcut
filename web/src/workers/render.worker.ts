@@ -32,6 +32,8 @@ import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } f
 // V6.4 (D-602, P254): the Director's entries.
 import type { ShortsPlan, ShortsRequest } from "../gen/domain";
 import type { ShortsCheck, ShortsInput } from "./protocol";
+// V6.5 (P277, D-633): the keys of a clip's path.
+import type { FrameKey } from "../gen/domain";
 // V6.4 (D-587, P264): a short's removed parts.
 import type { RemovedParts } from "./protocol";
 import { exportClip, lastExportStages, type SceneState, type Session, type WorkerState } from "./render/export-job";
@@ -276,6 +278,7 @@ async function setScene(p: {
   timeMap: TimeMap;
   profile: "preview" | { entitlementToken: string };
   appliedCuts?: AppliedCut[];
+  frame?: FrameKey[];
 }): Promise<SceneReport> {
   let report: SceneReport;
   try {
@@ -286,9 +289,19 @@ async function setScene(p: {
         : state.api.exportProfileFromToken(p.profile.entitlementToken, ENTITLEMENT_PUBLIC_KEYS, now());
     // V6.3 (DC-5): the applied cuts go with the map they were applied for; a V5 call has none.
     const applied = p.appliedCuts === undefined ? {} : { appliedCuts: p.appliedCuts };
-    const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied };
+    // V6.5 (P277, D-633): the path's keys stay with the scene, so the export's scene and every
+    // scene set again from it (the low preview, the thumbnails, the poster) is framed as this one.
+    // No keys, no member: the input is then the one of before V6.5.
+    const framed = p.frame === undefined || p.frame.length === 0 ? {} : { frame: p.frame };
+    const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed };
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
+    // V6.5 (P288, TE-38): the blurred fill's passes are made when a scene first has a shot shown
+    // whole or split, not with every renderer (that cost every clip its first 1.3 s on D1). Here
+    // for a path that came after the canvas; `attach_canvas` does it for a canvas that comes after.
+    if (state.session.needs_fill()) {
+      await state.source.whileSessionHeld(() => state.session.ready_fill());
+    }
     // V6.3 (D-514): the joins of the scene just set, for the decoder that starts before each.
     state.joins = joinsOf(state.session);
   } catch (thrown) {

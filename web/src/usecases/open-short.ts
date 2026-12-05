@@ -11,17 +11,16 @@
 
 import { shortActionProps } from "../analytics/buckets";
 import { track } from "../analytics/client";
-import { FEATURES } from "../config/features";
 import type { ShortId } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as editsRepo from "../persistence/edits-repo";
-import * as opfs from "../persistence/opfs";
 import * as transcriptRepo from "../persistence/transcript-repo";
 import * as clipStore from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
 import { pool } from "../workers/pool";
 import { cancelJob, failureShown, signalFor } from "./cancel-job";
-import { answered, failureOf, processPrepared, releaseAudio, type Run } from "./pipeline-steps";
+import { loadPrepared } from "./load-prepared";
+import { failureOf, releaseAudio, type Run } from "./pipeline-steps";
 import { pauseShorts } from "./prepare-shorts";
 import { resumeShorts } from "./run-source-pipeline";
 
@@ -78,19 +77,8 @@ export async function openShort(shortId: ShortId): Promise<OpenOutcome> {
   const signal = signalFor("pipeline");
   const run: Run = { stage: "storage", sessionOpened: false, audioStarted: false };
   try {
-    const out48 = await opfs.readAudio(row.clipId);
-    const lvl48 = FEATURES.motion ? await opfs.readLevel(row.clipId).catch(() => undefined) : undefined;
-    run.stage = "audio_chain";
-    run.audioStarted = true;
-    const transfer = lvl48 === undefined ? [out48.buffer] : [out48.buffer, lvl48.buffer];
-    answered(await pool.audio.adoptVoice({ out48, ...(lvl48 !== undefined && { lvl48 }) }, { transfer }), run.stage, signal);
-    await processPrepared(
-      row.clipId,
-      { transcript: stored.transcript, clipInfo: record.clipInfo, edit, startedAt: performance.now(), short: { assembly: short.assembly, partFiles: short.partFiles } },
-      run,
-      signal,
-      { opened: true },
-    );
+    // V6.5 (P286): the load itself is shared with a poster drawn again (`load-prepared.ts`); unchanged.
+    await loadPrepared(row.clipId, { clipInfo: record.clipInfo, short: { assembly: short.assembly, partFiles: short.partFiles }, transcript: stored.transcript, edit }, run, signal);
     return "opened";
   } catch (error) {
     releaseAudio(run);

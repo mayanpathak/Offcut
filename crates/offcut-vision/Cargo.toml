@@ -1,0 +1,12 @@
+[package]
+name = "offcut-vision"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# A pure crate: the types and nothing else (TS §7, §46).
+offcut-types = { workspace = true }

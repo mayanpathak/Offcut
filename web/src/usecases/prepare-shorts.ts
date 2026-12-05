@@ -9,6 +9,11 @@
 // Opening a short pauses the queue after the short being prepared (F-5 A,
 // the founder's N2 Q5: C is not built); "Back to all shorts" resumes it.
 // A reload resumes from the first short not ready.
+//
+// V6.5 (P286, D-644): `whileResting` runs a piece of work that needs the
+// render session while the queue rests (a poster drawn again). It belongs to
+// the queue's turn: opening a short stops it and waits for it as for a short
+// being prepared, and a pass that is asked for comes after it.
 
 import { msBucket, shortActionProps } from "../analytics/buckets";
 import { track } from "../analytics/client";
@@ -28,6 +33,9 @@ export type WhileOpen = (row: ListedShort) => Promise<Partial<Pick<ListedShort, 
 
 let pauseAsked = false;
 let running: Promise<QueueOutcome> | undefined;
+/** V6.5 (P286): the resting work in hand, and how to stop it. */
+let resting: Promise<void> | undefined;
+let stopResting: (() => void) | undefined;
 
 function shorts() {
   return useShortsStore.getState();
@@ -124,10 +132,55 @@ async function loop(sourceId: SourceId, signal: AbortSignal, whileOpen: WhileOpe
  * same pass.
  */
 export function prepareShorts(sourceId: SourceId, signal: AbortSignal, whileOpen?: WhileOpen): Promise<QueueOutcome> {
+  if (running === undefined && resting !== undefined) {
+    // V6.5 (P286): the resting work gives way, and the pass starts when it has let go.
+    stopResting?.();
+    running = resting
+      .then(() => loop(sourceId, signal, whileOpen))
+      .finally(() => {
+        running = undefined;
+      });
+    return running;
+  }
   running ??= loop(sourceId, signal, whileOpen).finally(() => {
     running = undefined;
   });
   return running;
+}
+
+/**
+ * V6.5 (P286, D-644): `work` done while the queue rests: started only when
+ * no pass runs, no pause is asked for and no clip is at work, one at a time.
+ * Its signal is aborted at `signal`, when a short is opened (`pauseShorts`)
+ * and when a pass is asked for; each of those then waits for `work` to end,
+ * so `work` must let go of the session before it resolves. Resolves when
+ * the work has ended, or at once when it was not started; never rejects.
+ */
+export function whileResting(signal: AbortSignal, work: (signal: AbortSignal) => Promise<unknown>): Promise<void> {
+  if (signal.aborted || running !== undefined || resting !== undefined || pauseAsked || clipStore.useClipStore.getState().status !== "idle") {
+    return Promise.resolve();
+  }
+  const stop = new AbortController();
+  const halt = (): void => {
+    stop.abort();
+  };
+  signal.addEventListener("abort", halt, { once: true });
+  stopResting = halt;
+  const mine: Promise<void> = Promise.resolve()
+    .then(() => work(stop.signal))
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .finally(() => {
+      signal.removeEventListener("abort", halt);
+      if (resting === mine) {
+        resting = undefined;
+        stopResting = undefined;
+      }
+    });
+  resting = mine;
+  return mine;
 }
 
 /**
@@ -137,7 +190,9 @@ export function prepareShorts(sourceId: SourceId, signal: AbortSignal, whileOpen
  */
 export async function pauseShorts(): Promise<void> {
   pauseAsked = true;
-  await (running ?? Promise.resolve());
+  // V6.5 (P286): the resting work stops too, and has let go before the short opens.
+  stopResting?.();
+  await (running ?? resting ?? Promise.resolve());
 }
 
 /** "Back to all shorts": the queue may go on; the caller starts its next pass. */

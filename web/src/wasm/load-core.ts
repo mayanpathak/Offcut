@@ -50,6 +50,9 @@ import { silence_profile_16k } from "./pkg/core/offcut_core";
 import { rebase_transcript } from "./pkg/core/offcut_core";
 // V6.4 (D-562, P244): the routing entry with the Opus answer.
 import { route_probe_with } from "./pkg/core/offcut_core";
+// V6.5 (P276): the vision pass.
+import type { FaceSample, FrameKey } from "../gen/domain";
+import { build_frame_path, cut_between, face_jump, same_shot } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -91,6 +94,13 @@ export type CoreSourceDemuxer = {
   /** When sample `index` is presented, in microseconds; `undefined` past the end. */
   audioSampleTimeUs(index: number): number | undefined;
   readAudioSample(index: number): AudioSample;
+  /**
+   * V6.5 (v6.5implementation §8): every video sample in decode order, three numbers each: when it
+   * is shown and for how long, in microseconds, and 1 for a keyframe, else 0.
+   */
+  videoSampleTable(): Float64Array;
+  /** V6.5: the bytes of video sample `index` (decode order), in a buffer of their own. */
+  readVideoSample(index: number): Uint8Array;
   free(): void;
 };
 
@@ -196,6 +206,21 @@ export type CoreApi = {
    */
   rebaseTranscript(master: Transcript, assembly: Assembly): Transcript;
   /**
+   * V6.5 (v6.5implementation §6, D-635): `build_frame_path`: a clip's face samples, the times
+   * where two of its parts join, and its shape, to the keys of its `FramePath`; empty for no path.
+   * `maps` (P288a): each sample's cell map, `VISION_LIMITS.CELL_MAP_BYTES` apiece, or empty.
+   */
+  buildFramePath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo, maps?: Uint8Array): FrameKey[];
+  /** V6.5 (D-634): whether two samples' luma histograms are one shot's, by the core's own rule. */
+  sameShot(a: readonly number[], b: readonly number[]): boolean;
+  /** V6.5 (P280a): whether the one sure face of `before` is, in `after`, where a person could not have got to, by the core's own rule. */
+  faceJump(before: FaceSample, after: FaceSample): boolean;
+  /**
+   * V6.5 (P281): whether a shot starts at `at`, the sample after `before`, by the core's own rule (the histogram changed,
+   * the face jumped, or the picture changed all at once: far less still than `before` and than `after`, the sample after it).
+   */
+  cutBetween(before: FaceSample, at: FaceSample, after: FaceSample | undefined): boolean;
+  /**
    * V6.4 (D-562, DC-23): `route_probe_with`: `routeProbe` with the browser's
    * answer for an Opus track (D-567) and the build's acceptance of Opus
    * (`FEATURES.opus_audio`). With `accept.opus` false it is `routeProbe`.
@@ -270,6 +295,8 @@ function wrapSource(handle: SourceDemuxerHandle): CoreSourceDemuxer {
     audioSampleCount: () => handle.audio_sample_count(),
     audioSampleTimeUs: (index) => handle.audio_sample_time_us(index),
     readAudioSample: (index) => handle.read_audio_sample(index) as AudioSample,
+    videoSampleTable: () => handle.video_sample_table(),
+    readVideoSample: (index) => handle.read_video_sample(index),
     free: () => {
       handle.free();
     },
@@ -355,6 +382,10 @@ const api: CoreApi = {
   remuxRange: (reader, span, handle, sink) => remux_range(reader, span, handle, sink) as PartCopy,
   sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
+  buildFramePath: (samples, joins, clip, maps) => build_frame_path(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],
+  sameShot: (a, b) => same_shot(Uint8Array.from(a), Uint8Array.from(b)),
+  faceJump: (before, after) => face_jump(before, after),
+  cutBetween: (before, at, after) => cut_between(before, at, after ?? null),
   routeProbeWith: (probe, detail, answers, entry, flags, accept) =>
     route_probe_with(probe, detail, answers.video, answers.opus, entry, flags, accept.opus) as Routed,
 };

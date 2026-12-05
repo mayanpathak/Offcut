@@ -21,6 +21,7 @@ import { cancelSource } from "../../usecases/run-source-pipeline";
 import { DropZone } from "../components/DropZone";
 import { SignInDialog } from "../components/SignInDialog";
 import { SourceGate } from "../components/SourceGate";
+import { FirstRunNote } from "../components/FirstRunNote";
 import { SourceProgress } from "../components/SourceProgress";
 import { ShortsPage } from "./ShortsPage";
 import { SourceTranscript } from "../components/SourceTranscript";
@@ -96,6 +97,7 @@ function DirectorWork({ status, done, total }: { status: "directing" | "copying_
       <p className={styles.cardText} role="status">
         <Spinner /> {line}
       </p>
+      <FirstRunNote />
       {/* P263 (PS L3, A-35): until preparing ends. */}
       <p className={long.hint}>{messages.long.keepOpen}</p>
       <div className={styles.cardActions}>

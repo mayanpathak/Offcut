@@ -22,6 +22,8 @@ export type ListedShort = {
   deleted: boolean;
   posterPath?: string;
   failure?: string;
+  /** V6.5 (P286): when the poster's file was drawn again on this page (its path is the same): the card reads it again. Never stored. */
+  posterDrawn?: number;
 };
 
 /**

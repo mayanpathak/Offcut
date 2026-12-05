@@ -391,6 +391,14 @@ impl<R: RandomAccess> Demuxer<R> {
         let sample = track.table.samples.get(usize::try_from(index).ok()?)?;
         Some(meta(sample, &track.table, self.time_base()))
     }
+
+    /// V6.5 (v6.5implementation §8; additive): a video sample's times and
+    /// its keyframe mark without its bytes, in decode order: how the vision
+    /// pass chooses its sync samples. `None` past the end, and for a track
+    /// that was not expanded.
+    pub fn video_sample(&self, index: u32) -> Option<SampleMeta> {
+        self.video_sample_meta(index)
+    }
 }
 
 /// `read_track` with the expansion limit given (V6.1, `open_source`).
@@ -860,6 +868,26 @@ mod tests {
             d.read_audio_sample(0, &mut out),
             Err(ContainerError::Malformed("index"))
         );
+    }
+
+    /// V6.5: `video_sample` gives a sample's times and keyframe mark, and
+    /// nothing for an index past the end or a track that was not expanded.
+    #[test]
+    fn video_sample_gives_times_and_the_keyframe_mark_without_reading_bytes() {
+        let d = Demuxer::open(MemReader(file(&[video(90)]))).unwrap();
+        // This file has no sync table, so every sample is a keyframe
+        // (`sample_table.rs` holds the cases with one).
+        assert!((0..90).all(|i| d.video_sample(i).unwrap().is_keyframe));
+        let last = d.video_sample(89).unwrap();
+        assert_eq!(
+            (last.pts.get(), last.duration.get(), last.is_keyframe),
+            (2_966_666, 33_333, true)
+        );
+        assert_eq!(d.video_sample(30).unwrap().pts.get(), 1_000_000);
+        assert_eq!(d.video_sample(90), None);
+
+        let unresolved = Demuxer::open(MemReader(file(&[video(30_000)]))).unwrap();
+        assert_eq!(unresolved.video_sample(0), None);
     }
 
     #[test]

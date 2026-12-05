@@ -6,6 +6,8 @@
 import { track } from "../analytics/client";
 import { LIMITS, type OutMs } from "../gen/domain";
 import { clearFailure, noteFailure, setChunks, setPlanKept, useClipStore } from "../state/clip-store";
+// V6.5 (D-641): the keys of the clip's path, for a scene set again.
+import { sceneFrame } from "../state/clip-store";
 import * as previewStore from "../state/preview-store";
 import { type Cancelled, pool, WorkerCallError, whenFree, whenReleased } from "../workers/pool";
 import type { ClockSync, PreviewStats } from "../workers/protocol";
@@ -448,7 +450,8 @@ async function reload(): Promise<void> {
     answered(await whenReleased(() => pool.render.openSession({ clipId, clipInfo })));
     // The worker keeps what the events were found in, for the next word edit (D-146).
     answered(await pool.render.detect({ transcript, prosody, wordEdits: edit.word_edits }));
-    const report = answered(await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview" }));
+    // V6.5 (D-641): the fresh worker's scene is framed as the one before it.
+    const report = answered(await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...sceneFrame() }));
     setChunks(report.chunks);
     // V6.2 (P211a, D-504): the items the list shows.
     setPlanKept(report.kept);

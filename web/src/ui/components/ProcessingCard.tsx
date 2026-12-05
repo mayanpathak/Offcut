@@ -18,6 +18,7 @@ import { Check } from "../icons";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
+import { FirstRunNote } from "./FirstRunNote";
 import { planFallbackToast } from "./plan-fallback";
 import { ProcessingFeed } from "./ProcessingFeed";
 import { shownSteps, type StepState, stepLabel } from "./processing-steps";
@@ -137,6 +138,7 @@ export function ProcessingCard({ cancelled }: { cancelled: boolean }) {
         ))}
       </ol>
       <ProcessingFeed />
+      <FirstRunNote />
       <p className={styles.cardHint}>{inCloud ? messages.transcription.processingCloud : messages.processing.reassure}</p>
       <div className={styles.cardActions}>
         <CancelButton scope={importing ? "import" : "pipeline"} />

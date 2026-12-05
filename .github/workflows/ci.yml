@@ -355,6 +355,13 @@ jobs:
       # V6.3 (D-522): known issue 11, lavapipe ending a golden frame's test by
       # a signal (SIGSEGV, exit 139), is run once more; any other failure
       # fails as before, and so does a second signal.
+      # V6.5 P289b (Entry 213): its cause. Lavapipe ends the process when
+      # several of a test binary's threads draw on their own devices at once;
+      # Mesa 26.2.4 (Ubuntu's update of 2026-12-02) made it common, on V6.4's
+      # renderer as on V6.5's. On 26.2.4 in Docker: the goldens with the default
+      # threads crashed in 17 of 40 runs, with one thread in 0 of 16 (`layered`:
+      # 1 of 10 and 0 of 10). offcut-render's tests, the only ones on lavapipe,
+      # therefore run one at a time; the rest of the workspace as before.
       - name: cargo test
         env:
           # An unreviewed snapshot fails the job; nothing is written (D-157).
@@ -362,12 +369,15 @@ jobs:
           CI: "true"
         run: |
           set -u -o pipefail
-          if cargo test --workspace 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"; then
+          tests() {
+            cargo test --workspace --exclude offcut-render && cargo test -p offcut-render -- --test-threads=1
+          }
+          if tests 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"; then
             exit 0
           fi
           if grep -qE 'signal: 11|SIGSEGV|exit code: 139' "$RUNNER_TEMP/cargo-test.log"; then
             echo "::warning::Known issue 11: a test ended by a signal; cargo test runs once more (D-522)."
-            cargo test --workspace
+            tests
           else
             exit 1
           fi
@@ -377,12 +387,12 @@ jobs:
       - name: Golden frames, with their readings
         run: |
           set -u -o pipefail
-          if cargo test -p offcut-render --test golden_frames -- --nocapture 2>&1 | tee "$RUNNER_TEMP/golden.log"; then
+          if cargo test -p offcut-render --test golden_frames -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/golden.log"; then
             exit 0
           fi
           if grep -qE 'signal: 11|SIGSEGV|exit code: 139' "$RUNNER_TEMP/golden.log"; then
             echo "::warning::Known issue 11: the golden frames ended by a signal; they run once more (D-522)."
-            cargo test -p offcut-render --test golden_frames -- --nocapture
+            cargo test -p offcut-render --test golden_frames -- --nocapture --test-threads=1
           else
             exit 1
           fi

@@ -3,9 +3,11 @@
 //! draws what it is given. It does not know what a scene means, it detects
 //! nothing, and it closes no `VideoFrame`: the caller does (TS §19.6).
 
+mod blur;
 pub mod check;
 mod composite;
 mod gpu;
+mod layered;
 mod vello_backend;
 mod video_pass;
 
@@ -13,12 +15,17 @@ mod video_pass;
 /// renderer its display lists, and depends on this crate only (D-61).
 pub use offcut_scene as scene;
 
+pub use crate::blur::{BACKDROP_DIM, BLUR_FIRST, BLUR_LEVELS};
+pub use crate::layered::{DrawPath, MAX_VIDEOS, path_of};
+
 use offcut_scene::{CropRect, DisplayList, FontSet, ImageSet, Rect};
 use offcut_types::{Px, Rotation};
 use thiserror::Error;
 
+use crate::blur::Blur;
 use crate::composite::Compositor;
 use crate::gpu::{Frame, Gpu};
+use crate::layered::{FramePart, Layers};
 use crate::vello_backend::Overlay;
 use crate::video_pass::VideoPass;
 
@@ -39,6 +46,8 @@ pub enum RenderError {
     /// A list this version cannot draw (D-133): a mask, a video that is not
     /// the first command or not opaque, or more than one; an image before the
     /// video, or one whose key `set_images` did not hand over (D-473, §9.2).
+    /// V6.5 (D-638) draws one more shape: a fill first, then one or two
+    /// videos that do not overlap, then the overlay.
     #[error("the display list asks for what this renderer does not draw")]
     Unsupported,
 }
@@ -66,6 +75,14 @@ pub struct Renderer {
     video: VideoPass,
     overlay: Overlay,
     compositor: Compositor,
+    /// V6.5 (D-638): the second video of a layered list.
+    second: FramePart,
+    /// V6.5 (D-639): the blurred fill of a layered list. None on a device
+    /// that cannot make the pass, and before `ready_blur` has made it: the
+    /// fill is then its plain colour.
+    blur: Option<Blur>,
+    /// V6.5 (P288): whether the blur's passes were asked for (`ready_blur`).
+    blur_asked: bool,
 }
 
 impl Renderer {
@@ -74,21 +91,50 @@ impl Renderer {
         width: Px,
         height: Px,
     ) -> Result<Renderer, RenderError> {
+        // V6.5 (P288, TE-38): the blur's passes are not made here. Made with
+        // every renderer (three pipelines, and the device's answer awaited),
+        // they held back the first frame of every clip by about 1.3 s on D1,
+        // with or without a shot that draws a fill. `ready_blur` makes them
+        // when a scene has such a shot.
         Renderer::on(Gpu::new(canvas, width.get(), height.get()).await?)
     }
 
-    /// The passes on `gpu`, at its size and in its format.
+    /// Whether `ready_blur` has still to be awaited before a layered list
+    /// is drawn with its blurred fill.
+    pub fn blur_pending(&self) -> bool {
+        !self.blur_asked
+    }
+
+    /// Makes the blur's passes (D-639), once: whether the device takes them
+    /// is known only once it has answered, so this waits for it. Until it
+    /// has been awaited a layered list draws its plain fill. A second call
+    /// does nothing.
+    pub async fn ready_blur(&mut self) {
+        if self.blur_asked {
+            return;
+        }
+        self.blur_asked = true;
+        self.blur = Blur::checked(&self.gpu.device, self.gpu.format()).await;
+    }
+
+    /// The passes on `gpu`, at its size and in its format. The blur is made
+    /// after (`ready_blur`): whether the device takes it is known only once
+    /// it has answered.
     fn on(gpu: Gpu) -> Result<Renderer, RenderError> {
         let (width, height) = gpu.size();
         let shader = video_pass::shader(&gpu.device);
         let video = VideoPass::new(&gpu.device, &shader, gpu.format());
         let overlay = Overlay::new(&gpu.device, width, height)?;
         let compositor = Compositor::new(&gpu.device, &shader, gpu.format(), overlay.view());
+        let second = FramePart::new(&gpu.device, "placement 2");
         Ok(Renderer {
             gpu,
             video,
             overlay,
             compositor,
+            second,
+            blur: None,
+            blur_asked: false,
         })
     }
 
@@ -138,26 +184,101 @@ impl Renderer {
     /// its slot turned by the clip's rotation, in `dst`, black around it;
     /// then every command after it, with glyphs set in `fonts`. The result is
     /// on the canvas. `src` is in display pixels of the source (TS §19.7). A
-    /// list V4 does not draw is `Unsupported` (D-133).
+    /// list V4 does not draw is tried as one of V6.5's (D-638: a fill, one or
+    /// two videos from the same frame, then the overlay); any other is
+    /// `Unsupported` (D-133).
     pub fn render(
         &mut self,
         sources: &VideoSources<'_>,
         list: &DisplayList,
         fonts: &FontSet,
     ) -> Result<(), RenderError> {
-        let (src, dst, size) = self.video_of(list)?;
         let (frame, rotation) = sources.main;
-        self.video.load(
-            &self.gpu.device,
-            &self.gpu.queue,
-            frame,
-            src,
-            rotation,
-            (dst, size),
-        )?;
-        let drawn = self.draw(list, fonts)?;
+        let drawn = match self.video_of(list) {
+            Ok((src, dst, size)) => {
+                self.video.load(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    frame,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw(list, fonts)?
+            }
+            Err(RenderError::Unsupported) => {
+                let (layers, size) = self.layers_of(list)?;
+                let (src, dst) = layers.first()?;
+                self.video.load(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    frame,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw_layered(&layers, rotation, list, fonts)?
+            }
+            Err(error) => return Err(error),
+        };
         self.gpu.present(drawn);
         Ok(())
+    }
+
+    /// V6.5 (D-638): the layers of a list V4's rule refused, with the
+    /// target's size.
+    fn layers_of(&self, list: &DisplayList) -> Result<(Layers, (u32, u32)), RenderError> {
+        let size = self.gpu.size();
+        Ok((layered::layers_of(list, size)?, size))
+    }
+
+    /// The rest of a layered frame, once its source is loaded as its first
+    /// video: the second video's placement, the overlay of the commands
+    /// after the videos, then one pass to the target.
+    fn draw_layered(
+        &mut self,
+        layers: &Layers,
+        rotation: Rotation,
+        list: &DisplayList,
+        fonts: &FontSet,
+    ) -> Result<Frame, RenderError> {
+        let size = self.gpu.size();
+        if let Some((src, dst)) = layers.videos.get(1) {
+            self.second.place(
+                &self.gpu.device,
+                &self.gpu.queue,
+                &self.video,
+                (*src, rotation),
+                (*dst, size),
+            )?;
+        }
+        // The fill, blurred from the frame (D-639), where the list asks for it and the
+        // device can: else it stays the plain colour.
+        let blurred = match self.blur.as_mut() {
+            Some(blur) if layers.fill.blur => blur.render(
+                &self.gpu.device,
+                &self.gpu.queue,
+                &self.video,
+                (layers.fill.src, rotation),
+                size,
+            )?,
+            Some(_) | None => false,
+        };
+        let over = list.cmds.get(layers.over_from..).unwrap_or_default();
+        let with_overlay = !over.is_empty();
+        if with_overlay {
+            self.overlay
+                .render(&self.gpu.device, &self.gpu.queue, over, fonts)?;
+        }
+        let frame = self.gpu.frame()?;
+        self.compositor.draw_layered(
+            &self.gpu,
+            frame.texture(),
+            (&self.video, &self.second),
+            (layers, self.blur.as_ref().filter(|_| blurred)),
+            with_overlay,
+        );
+        Ok(frame)
     }
 
     /// The part of the source and the rectangle of the list's video, on a
@@ -196,7 +317,28 @@ impl Renderer {
 impl Renderer {
     /// `NoAdapter` when the machine has no software adapter.
     pub async fn new_headless(width: Px, height: Px) -> Result<Renderer, RenderError> {
-        Renderer::on(Gpu::new_headless(width.get(), height.get(), dx12_compiler()).await?)
+        let mut renderer = Renderer::new_headless_lazy(width, height).await?;
+        renderer.ready_blur().await;
+        Ok(renderer)
+    }
+
+    /// V6.5 (P288): as the browser's renderer is made: without the blur's
+    /// passes, until `ready_blur`.
+    pub async fn new_headless_lazy(width: Px, height: Px) -> Result<Renderer, RenderError> {
+        let gpu = Gpu::new_headless(width.get(), height.get(), dx12_compiler()).await?;
+        Renderer::on(gpu)
+    }
+
+    /// Whether this device made the blur's pass (D-639).
+    pub fn has_blur(&self) -> bool {
+        self.blur.is_some()
+    }
+
+    /// From now on this renderer draws as a device that could not make the
+    /// blur's pass does: a fill is its plain colour (the fallback's test).
+    pub fn without_blur(&mut self) {
+        self.blur_asked = true;
+        self.blur = None;
     }
 
     /// What the adapter says it is: its name, its backend, and whether it is
@@ -214,16 +356,33 @@ impl Renderer {
         list: &DisplayList,
         fonts: &FontSet,
     ) -> Result<RgbaImage, RenderError> {
-        let (src, dst, size) = self.video_of(list)?;
-        self.video.load_image(
-            &self.gpu.device,
-            &self.gpu.queue,
-            source,
-            src,
-            rotation,
-            (dst, size),
-        )?;
-        let drawn = self.draw(list, fonts)?;
+        let drawn = match self.video_of(list) {
+            Ok((src, dst, size)) => {
+                self.video.load_image(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    source,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw(list, fonts)?
+            }
+            Err(RenderError::Unsupported) => {
+                let (layers, size) = self.layers_of(list)?;
+                let (src, dst) = layers.first()?;
+                self.video.load_image(
+                    &self.gpu.device,
+                    &self.gpu.queue,
+                    source,
+                    src,
+                    rotation,
+                    (dst, size),
+                )?;
+                self.draw_layered(&layers, rotation, list, fonts)?
+            }
+            Err(error) => return Err(error),
+        };
         self.gpu.read(&drawn)
     }
 }

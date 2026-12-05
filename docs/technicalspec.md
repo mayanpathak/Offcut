@@ -308,8 +308,8 @@ offcut/
 │   │   │   ├── assembly.rs            [ONLY] (V6.3) Part, Assembly, OpfsPath, PartFile, SourceMedia: a short's parts of its source and their files (§44)
 │   │   │   ├── source.rs              (V6.1) SourceInfo, Route
 │   │   │   ├── shorts.rs              (V6.4) ShortId, SentenceRange, ShortStyle, PartDraft, ShortDraft, ShortsPlan, ShortSpec (Serialize only, private fields), DropShortReason, DroppedShort, SHORTS_FORMAT, the V6.4 limits generated as SHORTS_LIMITS (v6.4implementation D-569)
-│   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath
-│   │   │   ├── vision.rs              (V6.5) Shot, ShotKind, FacePos, ShotSummary
+│   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath (none, from_stored, cx_at, layout_at, zone_at), FrameKey, FrameLayout, FaceZone (v6.5implementation §6, D-632)
+│   │   │   ├── vision.rs              (V6.5) NormRect, FaceBox, FaceSample, ShotKind, and V6.5's limits (generated as VISION_LIMITS); as built in v6.5implementation §6 (§46.3's Shot, FacePos and ShotSummary are not built)
 │   │   │   ├── assets.rs              (V6.2) IconId, EmojiId, the bundle's closed names (v6.2 D-447); (V6.8) AssetId, AssetMeta, AssetRef
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) PlanOp, ChatReply
 │   │   │   ├── creator.rs             (V6.10) CreatorMemory, CreatorMemorySummary
@@ -336,7 +336,8 @@ offcut/
 │   │       ├── source_media.rs        (V6.3) SourceMedia, PartFile, plan_part_files: the grouping, file_at (§44.8)
 │   │       ├── timemap_from_segments.rs  (V6.3) the deserializer's checks and words; equal maps (v6.3implementation §8)
 │   │       ├── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
-│   │       └── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
+│   │       ├── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
+│   │       └── frame_path.rs          (V6.5) FramePath cannot hold a wrong value; cx_at eases and holds up to a cut; the stored form (v6.5implementation D-632)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
 │   │   ├── src/
@@ -435,12 +436,17 @@ offcut/
 │   │   ├── Cargo.toml
 │   │   ├── src/
 │   │   │   ├── lib.rs
-│   │   │   ├── shots.rs               histogram boundaries; ShotKind rules
-│   │   │   ├── tracking.rs            [ONLY constructor of a non-empty FramePath] dead zone, smoothing, resets
+│   │   │   ├── shots.rs               Shot, shots_of: histogram boundaries and joins (v6.5implementation D-634); (P280a) face_jump: a face somewhere else faster than a person can get there is a boundary too; (P281) changed_at_once: a sample far less still than both its neighbours; cut_between: the three together
+│   │   │   ├── layout.rs              (V6.5, P281) decide: a shot's samples to Single, Group (a pair that fits one crop, AQ-2), Split with its window, Fit or Centre (D-636, F-5, S2-A2); the constants TE-39 fixed
+│   │   │   ├── tracking.rs            [ONLY constructor of a non-empty FramePath] dead zone, smoothing, resets; (P281) a key for each layout, a short shot takes its longer neighbour's; (P285) two keys where the followed face's eyes have moved up or down by more than `ZONE_STEP` in two samples running while the crop stood (where the face still was at the sample before, and where it is), no closer than `ZONE_KEY_MS` to the key before; a key's mouth and height are the median of the last `SHAPE_SAMPLES` readings, so a key's zone is where the face is and a mouth that speaks makes no key
+│   │   │   ├── window.rs              (V6.5, P288a) without_window: a Split's screen without its speaker's window (the founder at CP 2): the window's border from the cells that keep changing round the face; the cut of the side whose strip holds the fewest cells of text; else the window's place painted the colour of the still, plain cells round it
 │   │   │   └── summary.rs             ShotSummary → ShotLine, within the request's budget
 │   │   └── tests/
 │   │       ├── shots.rs
-│   │       └── tracking.rs
+│   │       ├── layout.rs              (V6.5, P281) plan §9's tables of kinds: far apart, a tight pair, a doubt, a window on a screen, a screen, footage, a photo, a stage, a short shot, portrait
+│   │       ├── follow_line.rs         (V6.5) TE-39's line as a table: a face walking 16% of the crop's width a second, sampled five times a second, stays within 15% of the crop's width in at least 95% of frames; a standing face is a standing crop (P279)
+│   │       ├── tracking.rs
+│   │       └── window.rs              (V6.5, P288a) a window beside empty margin cut away; text on every side painted over; text that comes late counts; a logo does not stop a cut; no border, too few maps
 │   ├── offcut-plan/                   (V4) the edit plan: catalog, prompt, validation, rules producer (v4implementation D-122)
 │   │   ├── Cargo.toml                 default feature "prompt" (serde_json, the schema generator); the binding turns it off
 │   │   ├── src/
@@ -524,14 +530,23 @@ offcut/
 │   │   │   ├── events/hook_title.rs   (V6.2) HookTitle: the lockup over the first 2 s at the top of the safe area (V6.3 QD-1), entering 0.9 to 1.0; the captions hidden under it (D-484)
 │   │   │   ├── events/emphasis.rs     (V6.2) Emphasis: a word, its treatment and program start, handed to the captions, which draw it (v6.2implementation D-481)
 │   │   │   ├── watermark.rs
-│   │   │   ├── framing.rs             [ONLY] crop rectangle from ClipInfo + CropOffset
-│   │   │   ├── video.rs               the per-frame Video command: crop, placement (v4implementation D-130); (V6.2) the camera's zoom, MAX_TOTAL_ZOOM (D-477)
-│   │   │   ├── display_list.rs        DisplayList, DrawCmd (backend-neutral); (V6.2) DrawCmd::scale public, for tests that compose a list
+│   │   │   ├── framing.rs             [ONLY] crop rectangle from ClipInfo + CropOffset; (V6.5) crop_rect_at, the strip centred where a FramePath says, shifted by the offset and kept in the frame (D-633); crop_rect unchanged
+│   │   │   ├── frame_layout.rs        (V6.5) [ONLY] the stage of a shot shown whole or split: from a layout and the clip's shape, each picture's src and dst, the caption block and the text bands; MAX_UPSCALE, FIT_BOTTOM, SPLIT_BOTTOM, WINDOW_MIN, BAND_MIN_SCALE; pure (v6.5implementation D-637)
+│   │   │   ├── face_zones.rs          (V6.5) [ONLY] text off the face (D-642): a key's zone as an eyes band and a mouth band on the canvas (through the crop and the stretch's largest zoom); `stretches`: the keys from a cut, or from a key whose face has moved more than `MOVED`, to the next; per stretch of the 9:16 crop, the caption placement nearest the default that is clear of the face (under the mouth, or above the eyes by `EYES_ROOM`; never between the two; with none the clip's own, counted; inside a shot the block of the stretch before is kept while it is clear) and the event zone's place (today's side, the other side, the top or the bottom of the safe area, off the captions' lines; none clear: the least over the eyes, counted); a stretch that starts without a cut starts between two captions; the hook title never moves (counted); only at the default placement and for a path with zones; `Scene::face_text` is its report
+│   │   │   ├── poster_title.rs        (V6.5, P288c) a short's poster only: the hook title off the face (above the eyes or under the mouth by `TITLE_GAP`, the nearer at its size, else fitted at `BAND_MIN_SCALE` or more, else where it was); `Scene::poster_frame`, drawn by the render session when `drawPoster` sets its scene with `poster: true`; the video's frames unchanged (the founder at CP 2: "Fix the poster only")
+│   │   │   ├── video.rs               the per-frame Video command: crop, placement (v4implementation D-130); (V6.2) the camera's zoom, MAX_TOTAL_ZOOM (D-477); (V6.5) an optional FramePath beside the fixed crop, read at the recording time of each frame (D-633); (P284) stage_at: the layout of the last key that starts a shot (D-637); (P285) shot_at, framed
+│   │   │   ├── staged.rs              (V6.5) the frame of a Fit or a Split shot: the Backdrop, the picture(s) on whole pixels, the captions in the stage's block, the hook title and the event zone fitted into their bands; caption_block_at, the hit on the moved block; only at the default placement (D-637, D-640); (P285) compose: the texts of any frame whose texts are moved
+│   │   │   ├── display_list.rs        DisplayList, DrawCmd (backend-neutral); (V6.2) DrawCmd::scale public, for tests that compose a list; (V6.5, P284) DrawCmd::shift
 │   │   │   └── summary.rs             change_summary(); (V6.2) an Emphasis counts as captions emphasized (D-481)
 │   │   └── tests/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
 │   │       ├── framing.rs
+│   │       ├── framed.rs              (V6.5) build_scene_framed: with no path the scene of build_scene for every snapshot case; a path moves only Video.src (still, eased, a jump at a cut key, on the recording's clock, the offset, a portrait clip) (D-633, DC-9)
+│   │       ├── frame_layout.rs        (V6.5) the stage for 16:9, 4:3, 2:1 and 1:1: every picture on the canvas, none overlapping, the caption block in the safe area, the window at most MAX_UPSCALE; no stage for Single, a portrait frame, an empty part (D-637)
+│   │       ├── face_zones.rs          (V6.5) the bands of a zone; the placement search (never between the eyes and the mouth) and the zone's four places; the stretches of a path; a close face (0.55): captions above the eyes, clear of the mouth, overlays clear of the eyes; a small face, a moved placement, no zones: nothing moves; a block per shot; a speaker who moves in a shot: a block for each place, changed between two captions, kept while it is clear; hits on the moved block; the hook counted (D-642)
+│   │       ├── poster_title.rs        (V6.5, P288c) a poster's title over the eyes goes under the mouth, moved as one, the video's frame unchanged; a clear title, no face, a shot shown whole, a time after the title: the poster is the video's frame
+│   │       ├── staged.rs              (V6.5) the Fit and the Split frame: the list, the texts in their bands, a moved placement kept, a layout only at a cut key and on the recording's clock, hits on the block on screen; snapshots fit_number_reveal, split_number_reveal, split_hook (D-637, D-640)
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
 │   │       ├── timemap_identity.rs    the scene on the identity map (S-1)
@@ -564,12 +579,17 @@ offcut/
 │   │   │   ├── gpu.rs                 device/queue/surface setup
 │   │   │   ├── video_pass.rs          external frame import, rotate, crop, scale
 │   │   │   ├── vello_backend.rs       DisplayList -> vello::Scene -> overlay texture; (V6.2) the images, decoded once by set_images, drawn in list order (v6.2implementation D-472)
-│   │   │   ├── composite.rs           video + overlay -> target
+│   │   │   ├── composite.rs           video + overlay -> target; (V6.5) draw_layered: the fill, one or two videos each inside its scissor, the overlay (v6.5implementation D-638)
+│   │   │   ├── blur.rs                (V6.5) the blur of §47.4: the frame's part at a quarter of the canvas, halved three times and doubled back (dual filter), drawn over the target dimmed by BACKDROP_DIM; none on a device that refuses it (v6.5implementation D-639); (P288) its pipelines are made on demand (`Renderer::ready_blur`), the first time a scene has a shot shown whole or split, never with the renderer
+│   │   │   ├── layered.rs             (V6.5) the second path's rule (layers_of: a Backdrop first, one or two Video { Main } that do not overlap, then the overlay), path_of, the second video's placement (D-638, DC-8)
 │   │   │   ├── check.rs               (V6.2) TE-30's frame, defined once: the goldens' synthetic source and image_basic's list (v6.2implementation D-474)
-│   │   │   └── shaders/video.wgsl
+│   │   │   ├── shaders/video.wgsl
+│   │   │   └── shaders/blur.wgsl      (V6.5) down, up and fill: five, eight and one bilinear read a pixel (D-639)
 │   │   └── tests/
 │   │       ├── golden_frames.rs       native wgpu, software adapter; reads fixtures/golden/
 │   │       ├── image_draw.rs          (V6.2) images read as pixels: exact at 1x and at half opacity, no dark fringe, a missing key Unsupported (D-472, §9.2)
+│   │       ├── layered.rs             (V6.5) the goldens' lists take V4's path; fit_plain and split_plain; three videos, an overlapping pair, a fill not first: Unsupported; a V4 list draws the same bytes before and after a layered one (D-638); fit_blur and split_blur, no hard edge, dimmed, the same fill at the export's size, the plain fallback (D-639)
+│   │       ├── stage.rs               (V6.5) the scene's Fit and Split frames through the renderer, from a 16:9 and a 2:1 source: each picture shows its part of the source, the fill is blurred; goldens stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1 (D-637)
 │   │       └── common/ssim.rs         the similarity measure of the goldens (v4implementation D-135)
 │   ├── offcut-entitlement/
 │   │   ├── Cargo.toml                 feature "sign" (server only)
@@ -603,14 +623,15 @@ offcut/
 │   │       ├── media_api.rs           open_demuxer, probe_and_validate, resample; the DemuxerHandle probe and audio-sample methods, validate (v2implementation D-53)
 │   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
 │   │       ├── text_api.rs            normalize_transcript
+│   │       ├── vision_api.rs          (V6.5) build_frame_path: face samples, joins and the clip to the path's keys (v6.5implementation §6)
 │   │       ├── audio_api.rs           run_chain, measure_prosody
 │   │       └── hash_api.rs            Sha256Stream
 │   └── offcut-wasm-render/
 │       ├── Cargo.toml
 │       └── src/
 │           ├── lib.rs                 panic hook, init
-│           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer)
-│           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150)
+│           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer); (V6.5, P288) `needs_fill`, `ready_fill`: the blurred fill's passes made for a scene with a shot shown whole or split, awaited by `attach_canvas`
+│           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640)
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10)
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
 │           ├── detect_api.rs          detect, redetect_sentence
@@ -746,6 +767,8 @@ offcut/
 │   ├── public/
 │   │   ├── robots.txt
 │   │   ├── og.png                     the open-graph image of a shared link, 1200 × 630, from the hero clip's poster (designimplementation D-335)
+│   │   ├── models/face-v1/face_detection_yunet_2026may.ebafce4e3c118d65.onnx  (V6.5) the face detector, YuNet, as OpenCV Zoo ships it (MIT); fetched from the app's own origin and checked against config/models/face.json before use (v6.5implementation D-625, D-626; docs/v6.5/face-model.md)
+│   │   ├── models/face-v1/LICENSE.txt  (V6.5) the model's origin, digest and MIT licence text
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
 │   │   ├── main.tsx
@@ -760,6 +783,7 @@ offcut/
 │   │   │   ├── pricing.ts             [ONLY] display prices (PS §11)
 │   │   │   ├── model-manifest.json    model files: path, size, sha256
 │   │   │   ├── models/                (V6.5, V6.11) one manifest per extra model: face, person; the ASR manifest stays above (DC-4)
+│   │   │   ├── models/face.json       (V6.5) the face model: modelId, path, bytes, sha256, licence, origin (no address with a scheme: the network gate reads every built file)
 │   │   │   ├── features.ts            [ONLY] FeatureFlags from a Vite define (§41.3): five flags, each with a default (V6.2 adds `ai_plan` and `motion`, off: v6.2implementation D-443); `featureFlags(on, off)` for vite.config.ts (v6.1implementation D-393)
 │   │   │   ├── features.test.ts       (V6.1) the defaults, OFFCUT_FEATURES_ON and _OFF, an unknown name and a name in both lists
 │   │   │   └── entitlement-public-key.ts
@@ -792,8 +816,10 @@ offcut/
 │   │   │   ├── capability-store.ts
 │   │   │   ├── model-store.ts
 │   │   │   ├── clip-store.ts
+│   │   │   ├── clip-store-frame.test.ts  (V6.5) the keys of the clip's path in the store: none until set, the member every setScene carries, nothing kept by Start over (D-641)
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
-│   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256)
+│   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256); (V6.5, P286) a row's `posterDrawn`, never stored: its poster's file was drawn again and the card reads it again
+│   │   │   ├── vision-store.ts        (V6.5, P286; D-647) whether the face model and its runtime are being fetched for the first time (the one-line note)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
 │   │   │   ├── short-parts.ts         (V6.4) a short's parts from its assembly: spans, the parts list's rows, the removed parts as buildTimeMap takes them (v6.4implementation D-587, P264)
 │   │   │   ├── short-parts.test.ts    (V6.4) spans end to end, rows with word edits, removed parts, inside a removed part
@@ -847,20 +873,29 @@ offcut/
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
-│   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable
+│   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
 │   │   │   ├── direct-source.test.ts  (V6.4) each request-shorts outcome ends with rows or the empty list; a refused model plan; no file needed; a cancel writes nothing; it sends nothing itself
 │   │   │   ├── copy-short-parts.ts    (V6.4) the copying stage: the disk check (D-593), each short's parts copied from the file in hand with no clip-store call (D-583, A-21), a failed copy on that short only (`E_SOURCE_PART_COPY`, D-603), "Continue with the shorts already kept" (D-601)
 │   │   │   ├── copy-short-parts.test.ts  (V6.4) the calls in order, no clip-store call, the record keyed by the source, the room asked for, a failed copy, a file no longer readable, a cancel, D-601
-│   │   │   ├── prepare-shorts.ts      (V6.4) the queue: each copied short made ready in list order, one at a time, in the background (D-584, D-598); the session and audio let go of between two; Try again; F-5 A's pause at a boundary
+│   │   │   ├── prepare-shorts.ts      (V6.4) the queue: each copied short made ready in list order, one at a time, in the background (D-584, D-598); the session and audio let go of between two; Try again; F-5 A's pause at a boundary; (V6.5, P286) `whileResting`: work that needs the session while the queue rests, stopped and waited for by an open, a pass or the job's signal
 │   │   │   ├── prepare-shorts.test.ts  (V6.4) order, one at a time, a failure in the third, the pause and Back to all shorts, a reload from the first not ready, Try again, a cancel
 │   │   │   ├── prepare-copied.test.ts  (V6.4) `prepareCopied`: the master from the sources store, nothing copied, no clip event in the background (D-583, D-598)
 │   │   │   ├── pipeline-options.test.ts  (V6.4) `processPrepared`'s options: a clip's run sends exactly today's events; a background run none (D-598); `opened` (P262, D-585)
-│   │   │   ├── short-poster.ts        (V6.4) a short's poster: the first spoken word + 0.5 s on the program's clock, 360 px, JPEG 0.8, `sources/<id>/thumbs/<shortId>.jpg` (D-586)
-│   │   │   ├── short-poster.test.ts   (V6.4) the time, the width, the path, drawn then written; nothing when not ready or cancelled
-│   │   │   ├── open-short.ts          (V6.4) a prepared short opened without redoing its work: the queue paused, `adoptVoice` from the stored files, steps 11 to 14 `opened`; "Back to all shorts" (D-585, F-5 A)
+│   │   │   ├── frame-clip.ts          (V6.5) the clip's vision pass beside its plan: startFraming (the files and regions, the budget, one pass at a time, the abort, the store), a late path applied only on screen, not exporting and untouched; warmVision; the development key visionOff (D-641, D-643)
+│   │   │   ├── frame-clip.test.ts     (V6.5) in time, late, cancelled, a worker that fails, a background short, an opened short, the flag off: the job ends as the run without vision in every case; (P280a) the finishing pass of an opened short and of a list's short (finishStored)
+│   │   │   ├── frame-existing.ts      (V6.5, P280a, P286; D-644) once a list is ready: each ready short with no stored path (made before V6.5, or prepared before the model arrived) or whose path ended `partial` is framed, unhurried, one at a time, and each poster drawn before its short's path came is drawn again (`redraw-poster.ts`, as the queue's resting work); only while no short is open and the queue rests; a short nothing could be stored for is not asked again on the page; with `vision` off, nothing
+│   │   │   ├── frame-existing.test.ts  (V6.5, P280a, P286) which shorts are framed and in what order (a partial path, no path at all), what stops the run and that the next call goes on, a stale poster drawn again after its short and before the next, nothing while somebody is at work or with the flag off
+│   │   │   ├── load-prepared.ts       (V6.5, P286) a prepared short loaded from its stored files: `adoptVoice` from `out48` and `lvl48`, steps 11 to 14 `opened` (nothing written, no event, no plan asked for); shared by `open-short.ts` and `redraw-poster.ts`
+│   │   │   ├── redraw-poster.ts       (V6.5, P286; D-644, F-6) a poster drawn before its short's path came (`posterStale`) drawn again: the short loaded silently, the poster drawn at the path's time, let go of, the mark taken off, the card told; a failure of any step leaves the poster as it was
+│   │   │   ├── redraw-poster.test.ts  (V6.5, P286) the calls in order and the clip store empty after; nothing while a clip is at work or without a record; a failed load, a stop and a failed draw keep the mark; which rows are stale
+│   │   │   ├── cancel-job-vision.test.ts  (V6.5) a cancel of the pipeline's scope asks the vision worker too, only in a build with `vision`
+│   │   │   ├── short-poster.ts        (V6.4) a short's poster: the first spoken word + 0.5 s on the program's clock, 360 px, JPEG 0.8, `sources/<id>/thumbs/<shortId>.jpg` (D-586); (V6.5, P286; D-644) with `vision` on and a stored path with keys: the first time the path found a face from that time to `POSTER_FACE_WITHIN_MS` (3 s) after it
+│   │   │   ├── short-poster.test.ts   (V6.4) the time, the width, the path, drawn then written; nothing when not ready or cancelled; (V6.5, P286) the time with a path's found times
+│   │   │   ├── short-poster-framed.test.ts  (V6.5, P286) the poster drawn where the stored path found a face; the time of V6.4 with no face in time, no key, no path, an unreadable file, or `vision` off; the first-run note's state with a slow fetch: on from the worker's word to the call's end (D-647)
+│   │   │   ├── open-short.ts          (V6.4) a prepared short opened without redoing its work: the queue paused, `adoptVoice` from the stored files, steps 11 to 14 `opened`; "Back to all shorts" (D-585, F-5 A); (V6.5, P286) the load itself is `load-prepared.ts`
 │   │   │   ├── open-short.test.ts     (V6.4) the calls in order, `lvl48` given back by `takeLevel`, no plan request, no chain, nothing written, no clip event; Back to all shorts
-│   │   │   ├── continue-source.ts     (V6.1) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
+│   │   │   ├── continue-source.ts     (V6.1; V6.5 P287: a finished list restored after a reload starts `upgradeShorts`) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)
 │   │   │   ├── transcribe-source.test.ts
@@ -894,7 +929,8 @@ offcut/
 │   │   │   ├── send-chat-edit.ts      (V6.9) POST /chat-edit; validates and applies ops
 │   │   │   ├── manage-queue.ts        (V6.10)
 │   │   │   ├── prepare-matte.ts       (V6.11) §51.1
-│   │   │   ├── preview-interact.ts    (V4) hover and click hit tests, drag commits (D-183)
+│   │   │   ├── preview-interact.ts    (V4) hover and click hit tests, drag commits (D-183); (V6.5, P284) dragOf: a press on the picture of a Fit or a Split frame drags nothing (D-640)
+│   │   │   ├── preview-interact.test.ts  (V6.5) dragOf: the captions from a word or the block, the video from the crop, nothing from a picture (D-640)
 │   │   │   ├── style-thumbnails.ts    (V4) the style cards rendered from the clip (D-186)
 │   │   │   ├── control-preview.ts
 │   │   │   ├── start-export.ts
@@ -943,11 +979,15 @@ offcut/
 │   │   │   ├── plans-repo.test.ts     (V6.2) 1 → 3 and 2 → 3 keep every record; the clip path still opens 1 and the long path 2; records, the newer-schemaVersion rule, the sweep
 │   │   │   ├── sources-repo.ts        (V6.1) sources, checkpoints, master transcripts
 │   │   │   ├── sources-repo.test.ts   (V6.1) records, compound window keys, the newer-schemaVersion rule, removal and the sweep
-│   │   │   ├── shorts-repo.ts         (V6.4) the shorts store at structure version 4, keyed `[sourceId, shortId]`: put, list by source, update state, remove by source; the only caller of `openShortsDb` (v6.4implementation D-582)
+│   │   │   ├── shorts-repo.ts         (V6.4) the shorts store at structure version 4, keyed `[sourceId, shortId]`: put, list by source, update state, remove by source; the only caller of `openShortsDb` (v6.4implementation D-582); (V6.5, P286) `posterRedrawn`: the stale mark taken off in one transaction
 │   │   │   ├── shorts-repo.test.ts    (V6.4) 1, 2 and 3 → 4 keep every record; the clip, long and plan paths still open 1, 2 and 3; `VersionError`; the rows, the newer-schemaVersion rule
+│   │   │   ├── shorts-repo-stale.test.ts  (V6.5) markPosterStale: the row marked in one read-write transaction, nothing written for no row or a newer build's (D-644)
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
 │   │   │   ├── render-cache-repo.ts
+│   │   │   ├── render-cache-key.test.ts  (V6.5) the export cache's key has no member for a clip with no path; a path, and each other path, is another key (D-640)
+│   │   │   ├── frame-store.ts         (V6.5) a clip's path as clips/<clipId>/frame.json: written under another name then moved, never for a clip that is gone; unreadable or another version is no path (D-643)
+│   │   │   ├── frame-store.test.ts    (V6.5) the write and the move, a second write, a clip that is gone, a device that refuses, eleven kinds of file read as no path
 │   │   │   ├── entitlement-repo.ts
 │   │   │   ├── prefs-repo.ts          (cloud transcription) the card's choice in the meta store (D-367)
 │   │   │   ├── receipt-outbox.ts
@@ -956,11 +996,23 @@ offcut/
 │   │   │   ├── load-core.ts           [ONLY] instantiate offcut_core.wasm
 │   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
 │   │   ├── workers/
-│   │   │   ├── protocol.ts            [ONLY] message types for all four workers
+│   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
 │   │   │   ├── rpc.test.ts
-│   │   │   ├── pool.ts                worker lifecycle; typed clients
+│   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
+│   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
+│   │   │   ├── vision.worker.ts       (V6.5, DC-25) the vision worker: warm (the model checked, the session made) and, in development builds, detect
+│   │   │   ├── vision/vision-runtime.ts  (V6.5, DC-27) the one other file that imports onnxruntime-web: one detector session on the processor, one thread, the copied /ort/ files
+│   │   │   ├── vision/face-model.ts   (V6.5) the model's bytes, a same-origin GET, used only when their length and SHA-256 are the manifest's (INV-20)
+│   │   │   ├── vision/face-model.test.ts  (V6.5) one changed byte is refused; the manifest names the file in the build
+│   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs
+│   │   │   ├── vision/face-detect.test.ts  (V6.5) sizes, planes, one face in shares of the frame, overlapping boxes, at most four
+│   │   │   ├── vision/sample-frames.ts  (V6.5) the sampler, frameClip: files opened with getFile(), the keyframes' bytes first, each keyframe decoded alone, then what refinement fits the budget; every frame closed in the decoder's callback (v6.5implementation D-630); (P280a) where the face jumped between two samples, every frame between them is read
+│   │   │   ├── vision/cell-map.ts     (V6.5, P288a) a sample's cell map (32 x 18 cells: edges, change since the sample before in time, mean colour), handed to the core with the samples; never stored or sent (INV-28)
+│   │   │   ├── vision/cell-map.test.ts  (V6.5, P288a) edges and colour per cell, change against the sample before in time, the maps end to end or none
+│   │   │   ├── vision/sample-frames.test.ts  (V6.5) which samples are chosen, times through regions and files, the refinement's order and budget, a failing decoder, every frame closed; (P280a) the frames read around a jump, their budget, at most two a stretch
+│   │   │   ├── vision/core-rules.worker.test.ts  (V6.5, P280a) the core's own rules through the real binding: faceJump, and buildFramePath's cut on the first frame of the second camera
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
@@ -999,6 +1051,7 @@ offcut/
 │   │   │   ├── render/export-loop.ts
 │   │   │   ├── render/export-loop.test.ts   the loop with fake WebCodecs: frames, program time, restarts (v5implementation D-219)
 │   │   │   ├── render/poster.test.ts        (V6.4) `drawPoster` with a fake session: its own canvas, 360 px in the preview's shape, JPEG 0.8, nothing restored (D-586)
+│   │   │   ├── render/poster-title.test.ts  (V6.5, P288c) `drawPoster` sets the short's scene for a poster (`poster: true`) at the poster's profile
 │   │   │   ├── render/encoders.ts           [ONLY] WebCodecs encoder configs and ladder
 │   │   │   └── render/opfs-sink.ts
 │   │   └── ui/
@@ -1067,6 +1120,7 @@ offcut/
 │   │       │   ├── ModelDownloadPanel.tsx
 │   │       │   ├── ProcessingFeed.tsx
 │   │       │   ├── ProcessingCard.tsx     the processing state's card (v4implementation D-188)
+│   │       │   ├── FirstRunNote.tsx       (V6.5, P286; D-647) "Setting up framing (once)": one line under the stage while the face model and its runtime are fetched for the first time (the long page's stages, the shorts list's stage line, the processing card)
 │   │       │   ├── processing-steps.ts  (V6.3, D-521) the card's steps and where each is; "Planning the edit" after the four while a plan is asked for
 │   │       │   ├── processing-steps.test.ts  (V6.3) the four steps unchanged without a plan; the plan's step running, then done
 │   │       │   ├── plan-fallback.ts       (V6.2, D-501) the AI plan's fallback toast; signed out, its "Sign in" opens SignInDialog over the editor
@@ -1127,7 +1181,8 @@ offcut/
 │   │           ├── preview.module.css     the player, its transport and the direct-manipulation chrome
 │   │           ├── landing.module.css     the landing page: root, tokens, top bar, hero, shared parts (designimplementation §7)
 │   │           ├── landing-sections.module.css  the landing page's sections after the hero
-│   │           └── landing-cards.module.css  the features' bento cards and the "Coming soon" cards (split to stay under 700 lines)
+│   │           ├── landing-cards.module.css  the features' bento cards and the "Coming soon" cards (split to stay under 700 lines)
+│   │           └── landing-long.module.css  (V6.5) the top bar's "Long → Shorts" pill and its sweep (v6.5implementation D-645; apart to stay under 700 lines)
 │   └── tests-e2e/
 │       ├── tsconfig.json              Node types for the tests and the bench only (v2implementation D-63)
 │       ├── helpers/network-capture.ts
@@ -1138,8 +1193,15 @@ offcut/
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
+│       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build; (P287) the stored rows and paths of a list, a file of the browser's storage, a long job started, every short framed, the posters settled, the poster run
+│       ├── helpers/vision-layouts.ts  (V6.5, P287) what `vision-layouts.spec.ts` measures against: the stage's rectangles of `frame_layout.rs` (`fit`, `split`; P288a: the window drawn whole, the cover's place) worked out from the same numbers, a part of an exported or a source frame read with ffmpeg, the sharp pixels (a caption's edges) inside and outside the allowed boxes, the fill's spread, a clip brought in and laid out
 │       ├── media.setup.ts             fills fixtures/.cache/ for the media suites and the bench (v2buildguide item 6b)
 │       ├── landing.spec.ts
+│       ├── landing-long.spec.ts       (V6.5) the top bar's "Long → Shorts" on the flags build: name, sizes, motion, no pill with the flag off (v6.5implementation D-645)
+│       ├── vision-framing.spec.ts     (V6.5) the vision pass on the vision build (media-vision): the worker warms and finds a face, a changed model is refused (P275); the sampler (P276); the pass in the product, frame.json, a reload, Start over (P278); the framing against the recipes: a still face, a walking one inside TE-39's line, a cut, the centre crop for the other kinds, the export against the preview, vision off against the flags build, the person's drag, a cancel and a refused model, the long path (P279)
+│       ├── vision-layouts.spec.ts     (V6.5, P287) the layouts on the vision build: a screen with a speaker's window is Split with the recipe's window (P288a: and the speaker shows once: the window cut from the screen or its place painted one colour), a screen alone and two people are Fit, footage keeps the centre crop, a face shot then a screen shot changes at the cut; in an exported frame the pictures are the scaled source (SSIM at least 0.9), the caption's pixels lie in its band, the fill is the blurred copy (D-634 to D-637)
+│       ├── vision-long.spec.ts        (V6.5, P287) the long path with vision: every short ready and framed, posters drawn with their paths; a reload while preparing; shorts made without a path upgraded, their posters changed, paused while a short is open; the first-run note and axe (D-641, D-644, D-647)
+│       ├── vision-privacy.spec.ts     (V6.5, P287) the privacy proof (D-631, INV-28): a long job and a clip on the vision build against the flags build, every request recorded: the same hosts, no picture in any body, no larger body, the analytics events field by field, `/shorts` and `/plan` byte for byte, and only same-origin GETs of the face model, the runtime and the build's own script files are new
 │       ├── capability.spec.ts
 │       ├── unsupported.spec.ts
 │       ├── model-download.spec.ts
@@ -1196,10 +1258,11 @@ offcut/
 │   ├── manifest-long.json             (V6.1) the four long-path fixtures, apart from manifest.json (v6.1implementation D-430)
 │   ├── manifest-v63.json              (V6.3) the two derived fixtures of v6.3implementation §16.2 (markers, 4K long-pause), apart from both other manifests (D-531)
 │   ├── manifest-v64.json              (V6.4) the Opus fixtures of v6.4implementation §16.2 (MP4 and yt-dlp-structured WebM remuxes, TE-33's click twins, the long and surround cases), apart from the other manifests
+│   ├── manifest-v65.json              (V6.5) the nine vision fixtures of v6.5implementation §16.2 (a still, a moving and a cut face, two faces, a slide with and without a speaker's window, footage; P287: a face shot then a screen shot with the cut at 10 s, and a 12-minute screen with a speaker's window under `long_12min.mp4`'s sound), apart from the other manifests
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
-│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484)
+│   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639); stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1, the scene's stage for a shot shown whole or split (D-637)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)
 │   ├── fetch_corpus.sh
@@ -1217,6 +1280,7 @@ offcut/
 │   ├── v62-gate.sh                    (V6.2) every prompt's gate in one run, printing failures only (v6.2implementation D-499)
 │   ├── v63-gate.sh                    (V6.3) every prompt's gate in one run: V6.3's frozen list, the additive check, no Tooscut name outside docs/, no CLAUDE.md tracked (v6.3implementation D-527)
 │   ├── v64-gate.sh                    (V6.4) every prompt's gate in one run: V6.4's frozen list (§2.8), validate.rs' inline tests, DC-24's P267 guard, the additive check, corpus/long/ ignored and never staged, no Tooscut name outside docs/ (v6.4implementation D-558, D-596)
+│   ├── v65-gate.sh                    (V6.5) every prompt's gate in one run: §2.8's frozen list, framing.rs' inline tests, F-17 row 5's P282 guard, nothing changed under server/ or the Director's crates (5d), no .onnx outside the face model's folder (5e), the additive check, corpus/long/ and web/dist-vision/ ignored and never staged, no Tooscut name outside docs/ (v6.5implementation D-617)
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -1334,6 +1398,8 @@ offcut-api (server) ─► offcut-api-types, offcut-entitlement[sign] ───�
 `offcut-api` also depends on `offcut-plan` with its `prompt` feature from V6.2, for the catalog version, the prompt and the schema (§40.7; v6.2implementation D-458); `offcut-plan` is a wrapper of the `offcut-text` ban in `deny.toml`, so the server still reaches no media crate on its own.
 
 `offcut-scene` also depends on `offcut-text`, for `format_quantity` only (count-up values, §19.5). `check-file-tree.mjs` allows that pair, and the `offcut-text` ban in `deny.toml` lists `offcut-scene` as a wrapper (v2implementation D-28). It creates no cycle.
+
+`offcut-vision` (V6.5, §46; v6.5implementation §2.8) depends on `offcut-types` only, and `offcut-wasm-core` depends on it, for `build_frame_path`. `check-file-tree.mjs` holds both pairs.
 
 `offcut-plan` (V4, v4implementation D-122) depends on `offcut-text` and `offcut-types`. `offcut-scene` depends on `offcut-plan` (it reads a `ValidPlan`), and `offcut-wasm-render` depends on it with `default-features = false` (no schema code in the render bundle). Two edges are dev-only, for the labeled-set tests (v4implementation §3.2): `offcut-scene → offcut-detect` and `offcut-plan → offcut-detect`; three more, for the golden frames' scenes (v4implementation §9.4, V4 Prompt 107): `offcut-render → offcut-text`, `offcut-render → offcut-detect` and `offcut-render → offcut-plan`. `check-file-tree.mjs` counts dev-dependencies, so its table allows all of them; the `offcut-text` and `offcut-detect` bans in `deny.toml` list `offcut-plan` and `offcut-render` as wrappers. None creates a cycle: `offcut-detect` and `offcut-text` depend on no crate above them.
 
@@ -3875,7 +3941,7 @@ Memory and GPU objects are the scarce resources: the minimum supported device re
 | Export output | Streamed to OPFS; never assembled in memory | `opfs-sink.ts` |
 | OPFS sync access handles | One per file at a time; closed in `finally`; `media.worker` closes the source before `render.worker` opens it | opening worker |
 | Object URLs | Revoked 60 s after the download click | `start-export.ts` |
-| Workers | At most four; restart budget §14.3 | `pool.ts` |
+| Workers | At most four; a fifth, the vision worker, only on a build with `vision` on, ended after 60 s idle (V6.5, DC-25); restart budget §14.3 | `pool.ts` |
 | Server DB connections | Pool of 5 | `server/src/db/mod.rs` |
 
 **Estimated peak budget (assumptions measured by TE-14 with `performance.measureUserAgentSpecificMemory` and the browser task manager)**
@@ -4087,7 +4153,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | INV-9 | Output size, watermark and (v1.2, V6.10) whether the brand kit is applied to an export are functions of the verified entitlement token only, computed in `export_profile` | `offcut-entitlement/tests/profile.rs`; `export-free.spec.ts`; `export-creator.spec.ts` |
 | INV-10 | `AUDIO_DURATION_PRESERVATION`. The audio enhancement chain does not change the duration of the recording: `out48.len() == pcm48.len()`, aligned within `ALIGN_TOLERANCE`; no sample is deleted or shifted because it is quiet. Only `program::assemble` produces another length, exactly `time_map.out_duration` at 48 kHz; with the identity map and no music it returns `out48` sample for sample (v1.2) | `duration_preserved.rs`; `program_identity.rs`; `timeline-preserved.spec.ts`; `verify_mp4.py` (5, 8) |
 | INV-11 | Every obtained `VideoFrame` is closed; the live-frame counter is 0 after preview stop and after export | Counter in every build; a non-zero count fails the call with `E_INTERNAL` (v2implementation D-45), exercised by `pipeline-preview.spec.ts` and `export-creator.spec.ts` |
-| INV-12 | The ASR session and the render session never coexist | `run-pipeline.test.ts` (ordering of `unload` and `openSession`) |
+| INV-12 | The speech model's session and the render session never coexist (V6.5, DC-26: was "the ASR session"; the face detector's session, on the processor and a few megabytes, may exist beside the render session) | `run-pipeline.test.ts` (ordering of `unload` and `openSession`) |
 | INV-13 | A usage receipt is stored at most once per `export_id`; a webhook is applied at most once per `provider_event_id` | `usage_receipts.rs`; `webhook_idempotency.rs` |
 | INV-14 | Limits are visible before the action they gate; no upgrade prompt renders during processing, editing or rendering | `export-free.spec.ts` |
 | INV-15 | All user-facing text and every number inside it come from `copy/messages.ts` and the files it imports (`copy/landing.ts`, designimplementation D-321), and the generated limits | `messages.test.ts`; `react/jsx-no-literals` |
@@ -4197,9 +4263,9 @@ PS experiments (`E-n`) keep their PS pass criteria; the "Method" column states t
 
 **TDR-1. Client-only media pipeline with a thin server.** Chosen over server-side processing. Why: PS thesis (near-zero cost per export, privacy claim, flat pricing). Cost: the user's device matrix becomes the support surface; reach is limited to desktop Chromium. Reversal: the consented cloud fallback seam (§16); a full reversal is a different product.
 
-**TDR-2. Rust/WASM core in two bundles, four workers, main-thread hub.** Chosen over a TypeScript core or a single WASM bundle. Why: one implementation of every output-affecting rule, testable natively; workers that do not render never load the renderer. Cost: two build targets; data crosses JS between stages. Reversal: merge the bundles (build config only); the hub can become SharedArrayBuffer-backed without changing message shapes.
+**TDR-2. Rust/WASM core in two bundles, four workers, main-thread hub.** **(V6.5, DC-25: a fifth worker, the vision worker, only on a build with `vision` on; was four.)** Chosen over a TypeScript core or a single WASM bundle. Why: one implementation of every output-affecting rule, testable natively; workers that do not render never load the renderer. Cost: two build targets; data crosses JS between stages. Reversal: merge the bundles (build config only); the hub can become SharedArrayBuffer-backed without changing message shapes.
 
-**TDR-3. ONNX Runtime Web with a Whisper-family English model, files served from OPFS.** Chosen over hub loading, CPU-only WASM builds and cloud ASR. Why: WebGPU acceleration with a WASM fallback; word timestamps; network confinement. Cost: runtime size; dependence on a third-party runtime's worker and WebGPU behaviour. Reversal: `whisper-runtime.ts` is the only file that knows the runtime (TE-1).
+**TDR-3. ONNX Runtime Web with a Whisper-family English model, files served from OPFS.** **(V6.5, DC-27: a second runtime file, `workers/vision/vision-runtime.ts`, runs the face detector on the processor with the same copied runtime files; its model is in the build, not in OPFS. Was: one runtime file.)** Chosen over hub loading, CPU-only WASM builds and cloud ASR. Why: WebGPU acceleration with a WASM fallback; word timestamps; network confinement. Cost: runtime size; dependence on a third-party runtime's worker and WebGPU behaviour. Reversal: `whisper-runtime.ts` is the only file that knows the runtime (TE-1).
 
 **TDR-4. Rule-based detector with per-kind thresholds.** Chosen over LLM classification for V3-V6. Why: PS §12.4; deterministic, debuggable, measurable precision. Cost: limited recall; lexicon upkeep; cannot judge pauses, implied lists or topic shifts. v1.2: kept as the offline producer of the edit plan (`from_rules`, §40.2); the cloud LLM becomes the default producer (TDR-18).
 
@@ -4786,16 +4852,16 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-5 | V6.3 | `set_scene` stops refusing a non-identity `TimeMap`, and refuses only a map whose duration disagrees with the program audio | Identity behaviour | `scene_api.rs`, `cuts_applied.spec.ts` |
 | DC-6 | V6.3 | §36's "no reorder" and "no removing a whole sentence" apply to `Cut`s only. Selecting and ordering whole sentences belongs to the `Assembly` (§44). `TimeMap` keeps refusing out-of-order segments | `TimeMap`, its deserializer and `Cut` are unchanged | `timemap_identity.rs`, `assembly.rs` |
 | DC-7 | V6.2 | Rule V-1 reads `catalog <= CATALOG_VERSION` for a stored plan, so a deploy that bumps the catalog does not throw away users' plans. A new response must still equal `CATALOG_VERSION` | `PLAN_FORMAT = 1` | `validate.rs` |
-| DC-8 | V6.5, V6.6, V6.8 (v1.5; v1.3: V6.6, V6.8) | The renderer's support rule (D-133) widens: `Image`, then several `Video { Main }` commands from one decoded frame (V6.5, the split of DC-17), then the blur pass and masks (V6.6), then other slots (V6.8) | **A list that meets the old rule takes the old code path, byte for byte.** Goldens unchanged | `golden_frames.rs`, `composite.rs` tests |
+| DC-8 | V6.5, V6.6, V6.8 (v1.5; v1.3: V6.6, V6.8) | The renderer's support rule (D-133) widens: `Image`, then several `Video { Main }` commands from one decoded frame (V6.5, the split of DC-17), then the blur pass and masks (V6.6), then other slots (V6.8) | **A list that meets the old rule takes the old code path, byte for byte.** Goldens unchanged. **Built in V6.5 (P282):** the fill is `DrawCmd::Backdrop { src, blur, plain }`; `layered.rs` reads a list `video_of` refuses (a fill first, then one or two `Video { Main }`, then the overlay) and `composite.rs`' `draw_layered` draws it; `video_of`, `load` and `draw` are as they were | `golden_frames.rs`, `composite.rs` tests; (V6.5) `layered.rs` (the unit and the integration tests) |
 | DC-9 | V6.5 | `Video.src` may change per frame through a `FramePath` | With no `FramePath`, `framing.rs` gives V5's crop | `framing.rs` |
-| DC-10 | V6.1, V6.5, V6.11 | `asr.worker` hosts every inference session (TDR-3 widens from one file to `workers/asr/*-runtime.ts`). INV-12 reads "no inference session and the render session coexist" | Worker count stays four; `whisper-runtime.ts`'s interface is unchanged | `run-pipeline.test.ts` |
+| DC-10 | V6.1, V6.5, V6.11 | `asr.worker` hosts every inference session (TDR-3 widens from one file to `workers/asr/*-runtime.ts`). INV-12 reads "no inference session and the render session coexist" | Worker count stays four; `whisper-runtime.ts`'s interface is unchanged. **(V6.5, as built: the face detector did not go into `asr.worker`. DC-25 gives it a fifth worker, DC-26 rewords INV-12, DC-27 gives it its own runtime file; DC-10's V6.5 part is replaced by those three. Its V6.11 part is decided with that release.)** | `run-pipeline.test.ts` |
 | DC-11 | V6 | Comment-only cleanup of the old V6.x numbers (§42), including regenerated `web/src/gen/domain.ts` comments | No token changes outside comments | `check-gen-clean.sh`; an empty diff with comments stripped |
 | DC-12 | V6 | `export-creator.spec.ts`, the case "no token" only: what the person is told changes from "accounts are not open yet" to the sign-in dialog with the limits. Founder's yes of 2026-11-02, "carefully": its title and one assertion change, and one line closes the dialog | Every other assertion of that case, and every other case of the file, unchanged: no download, no `export_started`, nothing in `exports`, the button still enabled. No exported file changes | The spec's diff read in P147; the file's other cases passing unchanged; `verify_mp4.py`'s 11 checks |
 | DC-13 | Design release | Caption lines below the middle of the band are lowered in the caption block instead of centred: by a share of the room under centred lines (to the block's bottom less the style's vertical decoration, `StyleSpec::decoration_height`: Clean 6.5 lp, Bold 9, Mono 32) that rises evenly from 0 at the band's middle to `BOTTOM_LINE_DROP` = 0.5 at Bottom (`placement::line_drop`). At Bottom a one-line caption moves 36-45 lp lower (Clean 45, Bold 40, Mono 36), a two-line one 15-23 lp, and the Middle snap (0.55) about 4 lp. Clips saved at Bottom render their captions lower on reopening. Goldens and display-list snapshots of placements below the middle are regenerated; their diffs are only glyph runs', pills' and panels' `y`. The e2e helper `dragCaptions` takes the block at its centre on `data-hit` "captions" or "word" (it named "block", a kind the page never reports, so it matched only a word). Founder's choice, 2026-11-05: option A's mechanism, but "a little bit low", as the apps draw their own UI at the bottom (designchangelog Entry 16) | The block, event zone, safe area, watermark, hit regions, `CaptionPlacement` values and their storage; every frame at placements 0 to 0.5, bit for bit; the export's 11 checks | `layout_safe_area.rs`, `display_list_snapshots.rs` (40 files, every diff a `y`), `golden_frames.rs` (14 of 16 regenerated), `export-*.spec.ts`, `preview-sync.spec.ts`, `review-edit.spec.ts`, `pipeline-preview.spec.ts` |
 | DC-14 | Cloud transcription | `media_guard` admits exactly `POST /api/v1/transcribe` with `audio/ogg`; that route's body limit is 1 MiB. `no_media_routes.rs` names it as the one exception (`AUDIO_BODY`): its other media types get 415, `audio/ogg` passes the guard (401 without a bearer, 413 over 1 MiB with one). `/healthz`'s body gains `cloud_transcribe` (`notify_me.rs`'s exact-body assertion gains the field). Founder's decision of 2026-11-06 | Every other route: 415 for every media type, no body over 64 kB, the same assertions. The device path, its frames, samples, transcripts and exports: with the fake's `/healthz` (no field) every protected suite runs on the device | `no_media_routes.rs`, `router.rs`'s unit tests, `transcribe_route.rs`, `cloud-transcribe.spec.ts` (identity); every §41.1 proof unchanged |
 | DC-15 | V6.4 (v1.4) | `POST /shorts` takes a JSON body of up to `SHORTS_BODY_LIMIT = 256 kB`, for a 45-minute source (§45.2). **Was:** 160 kB (v1.4); raised to 256 kB by the founder's answer AQ-4 of 2026-11-26 (v6.4implementation D-574, D-579: the worst case at the route's maximum exceeds 160 kB). `no_media_routes.rs` names it as the second exception to "no body above 64 kB", for size only: it still answers 415 to every media type. Founder's decision of 2026-11-08 (45-minute sources) | Every other route's 64 kB and 415s; DC-14's exception | `no_media_routes.rs`, `shorts_route.rs` |
 | DC-16 | V6.2, flag `motion`; each later field of `Enhance` (v1.5) | **The Enhance settings (§47.5).** A new clip's `EditState.enhance` takes `Enhance::defaults(flags)`, the person's remembered choice if any. With `motion` on, a talking-head frame's `Video` command takes the motion track's scale (§47.2), so its display list differs from V5's in `Video.src` only. `flags_identity.spec.ts` sets `Enhance::v5()` through the dev hook and keeps its assertion (flags on, AI plan off and `v5()` give V5's frames and samples); a second case reads the defaults and asserts that the lists differ only in `Video.src` (V6.6a adds `Video.grade`; V6.7 adds the sound cues in `prog48`). A stored clip without the field reads `Enhance::v5()`, so it reopens as it was saved | Every frame and sample under `Enhance::v5()`; every stored clip; goldens | `flags_identity.spec.ts`, `enhance.rs`, `motion.rs` |
-| DC-17 | V6.5, flag `speaker_framing` (v1.5) | `FrameKey` gains `layout: FrameLayout { Single, Split { top_cx, bottom_cx } }` (`#[serde(default)]`: `Single`). A `Split` key puts two `Video { Main }` commands in the list, the two faces stacked, from one decoded frame; `composite.rs` gets its second path here (DC-8) | `FramePath::none()` gives V5's crop; a shot with one face gives §46.4's path, unchanged; `is_simple_list` lists take the old path, byte for byte | `framing.rs`, `speaker.rs`, `composite.rs` (simple path identical) |
+| DC-17 | V6.5, flag `vision` (**revised by V6.5:** v6.5implementation D-632, D-636, D-637. **Was:** flag `speaker_framing`, `FrameLayout { Single, Split { top_cx, bottom_cx } }`, the two faces of a two-person shot stacked) | `FrameKey` is `{ at, cx, cut, layout, zone }`, with `layout: FrameLayout { Single, Fit, Split { top: NormRect, bottom: NormRect } }` (`#[serde(default)]`: `Single`) and `zone: Option<FaceZone>`. A `Fit` key draws the whole frame over a blurred fill; a `Split` key draws the screen above and the speaker's window below, two `Video { Main }` commands from one decoded frame, over the fill. `composite.rs` got its second path here (DC-8). Following the speaker (§46.6) is not planned | `FramePath::none()` gives V5's crop; `build_scene` is unchanged and calls `build_scene_framed` with none; a list `video_of` accepts takes the old path, byte for byte | `offcut-scene/tests/framed.rs`, `frame_layout.rs`; `offcut-render/tests/layered.rs`, `stage.rs`; `display_list_snapshots.rs` (unchanged) |
 | DC-18 | V6.6a, flag `picture` (v1.5) | `DrawCmd::Video` gains `grade: Option<Grade>` (`#[serde(default)]`: `None`). `None` takes the existing video pipeline, byte for byte; `Some` draws through a graded variant of the same pass: one pass, one uniform per frame (§47.4) | Every list with `grade: None`; goldens; `is_simple_list` (a graded `Video` is still simple: no second path) | `golden_frames.rs`, `grade.rs` |
 | DC-19 | V6.7, flag `voice_tune` (v1.5) | Inside "Voice cleanup", the chain gains a measured-need step: the denoiser's wet share set from the measured noise floor, and a bounded three-band voice EQ (§47.1). `out48` changes for clips prepared with it | `Enhance::v5()` runs V5's chain exactly; `program_identity.rs` (`assemble` over any `out48`) | `voice_tune.rs`, `program_identity.rs`, `flags_identity.spec.ts` |
 | DC-20 | V6.3 (founder's F-8 A, 2026-11-18) | **Prompt and schema v3, with cuts.** A plan request that carries `cuts: true` (the build's `cuts` flag on) gets prompt v3, whose output schema has the cuts; without it, prompt v2 exactly as V6.2, which is production's while `cuts` is off. `@v3` snapshots are new | The `@v1` and `@v2` prompt and schema snapshots; V6.2's requests and answers | `catalog_snapshot.rs` (`@v3`), `cuts_applied.spec.ts`' v3 case |
@@ -4803,6 +4869,9 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-22 | V6.3, flag `cuts` (founder's F-10 A, 2026-11-18; v6.3implementation D-534, §14.3) | **The two-path proof with cuts on.** `flags-identity.spec.ts` changes in two prompts only. **P235:** case 2 runs its flags-on clip through the dev hook `startWithoutCuts()` (one added line, `{ cutsOff: true }`), so it still proves Enhance's defaults alone; `startAsV5()` also turns the whole cuts path off, so case 1 is unchanged. **P238:** a case 3 with the flags' defaults and cuts on: the export has `ceil(out_duration x 30 / 1000)` frames and fewer than flags-off's; every cut restored (`restoreAllCuts()`, one review change) gives the identity map, and the export's audio packets and frame count equal flags-off's. Only the map, the audio and the frames are compared: on the cuts path the captions come from the heard transcript, so the pixels and the cache key may differ. **P239a (founder's CP 4 answer):** `high-res.spec.ts`' 4K export case and `enhance-panel.spec.ts` take their flags-on clip through `startWithoutCuts()` the same way (one line each), as they test the clip's full timeline | Case 1 exactly (records, cache key, audio, frames, PSNR); case 2's assertions; every assertion of the two P239a cases; `timeline-preserved.spec.ts` | `flags-identity.spec.ts` (three cases), `high-res.spec.ts`, `enhance-panel.spec.ts` |
 | DC-23 | V6.4, flag `opus_audio` (founder's F-2 A, 2026-11-26; v6.4implementation D-562, D-567, D-568, AQ-1) | **Opus accepted at the route.** With `opus_audio` on, an MP4 whose first audio track is Opus (`dOps` family 0, one or two channels) routes like AAC on both pages where the browser's `AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels })` says yes (`route_probe_with`, rule 8 widened; the page gives the worker the build's acceptance); "no" is `REJECT_AUDIO_CODEC`. Decoded with no description (TE-33). **`REJECT_AUDIO_CODEC`'s words are unchanged in V6.4** on both builds (AQ-1): they change, statically, in the release that turns `opus_audio` on. F-4 A: `REJECT_CONTAINER`'s and `REJECT_VIDEO_CODEC`'s actions gain one static line, "Save or export it as MP4 with H.264 video." | `validate_probe` (rule 1: with `high_res` off Opus stays refused), `route_probe` and every V6.1 caller, `rej_mp3_audio.mp4`, `probe_rejections.rs`, every rejection and its words on both builds; with the flag off every Opus file is refused as before | `route_opus.rs`; `opus-audio.spec.ts` (P245, P246); `rejections.spec.ts` unchanged and green on both builds |
 | DC-24 | V6.4, flag `director` in `build:e2e:flags` (v6.4implementation §2.3, §2.8, P267; F-13) | **The two long specs stay proofs of V6.1's path with `director` on.** `route-long.spec.ts` and `long-resume.spec.ts` each gain the helper's name in their import list and one `test.beforeEach(({ page }) => directorOff(page));`: `helpers/long-windows.ts`' `directorOff(page)` calls the development hook `window.__offcutDev.directorOff()` as the page installs its hooks, which writes a `sessionStorage` key (`DIRECTOR_OFF_KEY`, `state/plan-store.ts`) that `run-source-pipeline.ts`' `directs` reads at `transcribed` (and `restoreSource` after a reload), only where `DEV_HOOKS` holds. A session key, not a store in memory, so it survives the reloads `long-resume.spec.ts` makes mid-job (A-12). Their other assertions unchanged. The Director's own path: `long-to-shorts.spec.ts`, `long-shorts-resume.spec.ts` |
+| DC-25 | V6.5, flag `vision` (the founder's F-18, measured first: v6.5implementation D-628, TE-37) | **A fifth worker.** §31's "at most four workers" and TDR-2 become five: `vision.worker.ts`, which the pool makes only on a build with `vision` on, by the first call that needs it, and ends after 60 s without a job. Measured in TE-37: each of the product's two media-worker calls per short arrives inside the pass's first second, and no `pool.media` call waits for a busy worker, so a pass sharing the media worker would fail the short | The four workers' rows, their behaviour, the restart budget, one job at a time. Without `vision`: no worker is made, nothing is fetched, every vision call is refused | `pool-vision.test.ts`; `rpc.test.ts` unchanged; `vision-framing.spec.ts` |
+| DC-26 | V6.5 (the founder's F-18; v6.5implementation D-629) | **INV-12 is reworded:** "the speech model's session and the render session never coexist". The face detector's session (ONNX Runtime's WebAssembly backend on the processor, about 32 MB with the runtime: TE-23) may exist beside the render session. This replaces DC-10's wording for V6.5 ("no inference session and the render session coexist"); DC-10's V6.11 part is decided with that release | The speech model is unloaded before any render session, as before; the detector never uses the graphics processor (D-625) | `run-pipeline.test.ts`, unchanged |
+| DC-27 | V6.5 (the founder's F-9; v6.5implementation D-627) | **TDR-3 widens to a second runtime file.** `workers/vision/vision-runtime.ts` imports `onnxruntime-web`, which becomes a direct dependency of `web` at the version the lockfile already holds (`pnpm-lock.yaml` gains the importer's entry and nothing else). It uses the runtime files `vite.config.ts` already copies to `/ort/<version>/`: no second build is shipped. `workers/vision/face-model.ts` joins the files that may call `fetch`, for one same-origin GET of the model. The network gate (`scripts/check-hosts.mjs`) allows, in the vision worker's chunk only, the one address ONNX Runtime carries in the text of a warning, as it does in the speech worker's chunk | `whisper-runtime.ts` and the speech runtime unchanged; no other file may import either package; no new host in the CSP or in any request | The eslint rules (`no-restricted-imports`, the fetch files); `face-model.test.ts`; `vision-privacy.spec.ts` (P287) |
 
 **(V6.2, as built: D-473, D-440, D-485.)**
 - **DC-8's V6.2 part:** `composite::video_of` accepts `Image` commands after the video; a list without one takes the old path unchanged.
@@ -4817,7 +4886,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 
 ### 41.3 How each release is made safe
 
-1. **Flag first.** New behaviour sits behind a flag in `web/src/config/features.ts` (`FeatureFlags`, read from a Vite `define`, never from the network). Flags: `cloud_transcribe` (built in the cloud transcription release, with `features.ts`; `OFFCUT_FEATURES_OFF` names the flags a build turns off), `high_res`, `long_video`, `ai_plan`, `motion` (v1.5, §47.2), `cuts`, `assembly`, `director`, `vision`, `framing`, `speaker_framing` (v1.5, §46.6), `picture` (v1.5, §47.4), `finished_look`, `music`, `voice_tune` (v1.5, §47.1), `layers`, `stock_broll` (v1.4, §48.6), `chat`, `brand_kit`, `creator_memory`, `queue`, `person_mask`. Production turns a flag on only after that release's proofs pass on `main`. **(V6.1, as built: D-393, D-394.)** Each flag has a default, and the V6.x flags default to off: `DEFAULTS = { cloud_transcribe: true, long_video: false, high_res: false }`; a build turns flags on with `OFFCUT_FEATURES_ON` (a comma list) beside `OFFCUT_FEATURES_OFF`, and an unknown name, or a name in both, stops the build. So "every flag is on unless the build names it" (the cloud release) becomes "every flag takes its default unless the build names it". Two e2e builds: `pnpm build:e2e` (production's flags) into `dist/`, and `pnpm build:e2e:flags` (`long_video,high_res` on) into `dist-flags/`, served on a second port to the Playwright project `media-flags`, which runs `FLAG_SUITES`; CI builds and runs both. Production sets `OFFCUT_FEATURES_ON` in Vercel only to turn a flag on, after the release (the V6.1 plan's §12.3). **(V6.4, as built: D-562, D-588, §2.3.)** V6.4 adds **`opus_audio`** and **`director`**, both off by default; **there is no `assembly` flag** (none was built in V6.3; the `Assembly` is reached through `director`); **`director` requires `cuts`**: a build that turns `director` on without `cuts` stops ("director needs cuts", thrown where an unknown name throws). `build:e2e:flags` turns on `long_video,high_res,ai_plan,motion,cuts,opus_audio,director`. `opus_audio` goes on in production in the release that changes `REJECT_AUDIO_CODEC`'s words (AQ-1); `director` and `cuts` after the alpha and open item 35 (AQ-2), each at the founder's word. *(Was: the list above names an `assembly` flag, and nothing tied `director` to `cuts`.)*
+1. **Flag first.** New behaviour sits behind a flag in `web/src/config/features.ts` (`FeatureFlags`, read from a Vite `define`, never from the network). Flags: `cloud_transcribe` (built in the cloud transcription release, with `features.ts`; `OFFCUT_FEATURES_OFF` names the flags a build turns off), `high_res`, `long_video`, `ai_plan`, `motion` (v1.5, §47.2), `cuts`, `assembly`, `director`, `vision` (**V6.5, built:** framing, the layouts and text off the face, §46; default off; its own e2e build, `pnpm build:e2e:vision` into `dist-vision/`, served on a third port to the Playwright project `media-vision`, run on D1; it is not in `build:e2e:flags` nor in CI, which V6.6a's plan decides; production's `OFFCUT_FEATURES_ON` names it only after the merge's `main` run is green, because a build stops on a flag name the code does not define), `framing` and `speaker_framing` (v1.5, §46.6; **not built:** V6.5 put framing under `vision`, and following the speaker is not planned), `picture` (v1.5, §47.4), `finished_look`, `music`, `voice_tune` (v1.5, §47.1), `layers`, `stock_broll` (v1.4, §48.6), `chat`, `brand_kit`, `creator_memory`, `queue`, `person_mask`. Production turns a flag on only after that release's proofs pass on `main`. **(V6.1, as built: D-393, D-394.)** Each flag has a default, and the V6.x flags default to off: `DEFAULTS = { cloud_transcribe: true, long_video: false, high_res: false }`; a build turns flags on with `OFFCUT_FEATURES_ON` (a comma list) beside `OFFCUT_FEATURES_OFF`, and an unknown name, or a name in both, stops the build. So "every flag is on unless the build names it" (the cloud release) becomes "every flag takes its default unless the build names it". Two e2e builds: `pnpm build:e2e` (production's flags) into `dist/`, and `pnpm build:e2e:flags` (`long_video,high_res` on) into `dist-flags/`, served on a second port to the Playwright project `media-flags`, which runs `FLAG_SUITES`; CI builds and runs both. Production sets `OFFCUT_FEATURES_ON` in Vercel only to turn a flag on, after the release (the V6.1 plan's §12.3). **(V6.4, as built: D-562, D-588, §2.3.)** V6.4 adds **`opus_audio`** and **`director`**, both off by default; **there is no `assembly` flag** (none was built in V6.3; the `Assembly` is reached through `director`); **`director` requires `cuts`**: a build that turns `director` on without `cuts` stops ("director needs cuts", thrown where an unknown name throws). `build:e2e:flags` turns on `long_video,high_res,ai_plan,motion,cuts,opus_audio,director`. `opus_audio` goes on in production in the release that changes `REJECT_AUDIO_CODEC`'s words (AQ-1); `director` and `cuts` after the alpha and open item 35 (AQ-2), each at the founder's word. *(Was: the list above names an `assembly` flag, and nothing tied `director` to `cuts`.)*
 2. **Baseline read first.** Before a release's first code commit, read the protected proofs and record them in its changelog.
 3. **Additive data.** A new field on a stored or sent type has `#[serde(default)]` and a default that means "the V5 behaviour". A new IndexedDB store comes through a numbered migration. A server migration stays compatible with the previously deployed binary (§23.3). The plan's wire format stays `PLAN_FORMAT = 1`; new kinds take new codes (§40.2).
 4. **Old callers keep their function.** `transcribe`, `decodeAudio`, `importClip`, `run-pipeline.ts` and `validate_probe` keep their signatures. New paths call new functions, which call shared stages.
@@ -5408,7 +5477,7 @@ usecases/run-source-pipeline.ts   transcribed → directing → copying_parts �
 - **`rebase_transcript(master, assembly)` has no `ranges` argument** (`offcut-text/src/rebase.rs`): the part spans of D-571 already hold exactly the ranges' words. *(Was: §44.4's `ranges` argument, which P225's note expected V6.4 to add.)*
 - **One short is prepared at a time, each through one render session that closes after its poster** (D-584, D-586). *(Was: "The list needs posters only; a render session opens when a short is opened.")* Opening a short pauses the queue at the next short boundary; "Back to all shorts" resumes it. A short that fails is marked failed with Retry and the list goes on.
 - **Background preparation is quiet** (D-598): the queue runs the clip pipeline with a `background` option: no toasts, no clip events (`pipeline_done`, `stage_timing`, `plan_result`); `source_stage_timing { stage: preparing_shorts }` per short instead.
-- **Posters** (D-586): at the end of a short's preparation, while its session is open, the render worker draws the program frame at the short's first spoken word + 0.5 s (captions and hook title as the export draws them) on its own `OffscreenCanvas`, 360 px wide, JPEG at quality 0.8, written to `sources/<sourceId>/thumbs/<shortId>.jpg` (`short-poster.ts`). V6.5 redraws them when it frames a short.
+- **Posters** (D-586): at the end of a short's preparation, while its session is open, the render worker draws the program frame at the short's first spoken word + 0.5 s (captions and hook title as the export draws them) on its own `OffscreenCanvas`, 360 px wide, JPEG at quality 0.8, written to `sources/<sourceId>/thumbs/<shortId>.jpg` (`short-poster.ts`). V6.5 redraws them when it frames a short. **(V6.5, as built: P286, D-644.)** With a stored path the poster's time is the first sample in which the path found a face, from that time to 3 s after it. A poster drawn before its short's path came (a late path, or a path the unhurried pass finished) has its row marked `posterStale`; once the list is ready and while it rests, `frame-existing.ts` frames each ready short that has no path or a partial one and `redraw-poster.ts` draws each marked poster again: the short loaded as an opened short (nothing written), drawn, let go of. It runs as the queue's resting work (`prepare-shorts.ts` `whileResting`): opening a short or a pass of the queue stops it and waits for its letting go.
 - **Opening** (D-585): `adoptVoice({ out48, lvl48? })` gives the audio worker the stored voice, then `processPrepared` runs with the `opened: true` option, which skips its five writes and two clip events; with the AI switch on the stored plan is used with no request, with it off the rules plan (as a clip). Opening gives the prepared short's plan, `TimeMap` and `prog48` hash exactly (`long-to-shorts.spec.ts`).
 - **One source and its shorts are kept on the device** (D-581): a clip import keeps every `ClipRecord` whose `short.sourceKey` is the current source and its folder; `dismissClip()` on a short returns to the list without removing its folder; `importCancelled()` removes only its own clip; a new long video replaces the old source and its shorts after a confirm. With no short on the device all three behave as before.
 
@@ -5442,86 +5511,117 @@ usecases/run-source-pipeline.ts   transcribed → directing → copying_parts �
 
 ## 46. Vision: Local Signals and Face-Tracked Framing (V6.5)
 
-**Model: small local models give the LLM and the framing code facts as text and numbers. No frame leaves the device. Rejected: sending frames to the provider (the founder's decision of 2026-11-02; it changes the privacy promise, kept as a possible later opt-in only if E-13 shows clip choice needs it), a local caption model (a large download and unmeasured speed for little gain on talking-head footage), an audio speaker model (v1.5: a large download whose voices would still have to be matched to faces; the speaker is found by matching each face's mouth movement to the speech instead, §46.6; v1.3 rejected any speaker detection, "one speaker at launch", and the founder reversed that on 2026-11-09).**
+**As built in V6.5 (flag `vision`; copied back by P289 from `docs/v6.5/v6.5implementation.md`, D-612 to D-647). Each paragraph that changes v1.5's text keeps a "Was" note.**
 
-### 46.1 Two passes
+**Model: a small local face detector gives the framing code facts as numbers. No frame leaves the device, and in V6.5 nothing about the picture is sent at all. Rejected: sending frames to the provider (the founder's decision of 2026-11-02; it changes the privacy promise), a local caption model (a large download and unmeasured speed for little gain on talking-head footage), an audio speaker model (v1.5).**
 
-| Pass | When | Reads | Gives |
+**Scope (the founder's F-1, 2026-12-03): the framing release.** One pass per clip finds the faces, and the scene frames the clip from them: one moving speaker is followed, more than one person or any doubt shows the whole frame, a screen recording shows the screen above its speaker (the founder's F-5, AQ-2). Text is kept off the face (§46.5). **Was (v1.3 to v1.5):** two passes, a `ShotSummary` for the Director, and following the speaker in two-person shots (§46.6). The whole-source pass, `shots` in `ShortsRequest` and speaker turns are not built and not planned; they are reopened only on demand.
+
+**The speed gate (the founder's F-2; v6.5implementation D-620).** With `vision` on, against the same build with it off, three runs each, alternated, the network replayed: the first short ready and all shorts ready no later than 5% or the runs' own spread; a short opens at most 0.2 s later; an export inside the off runs' range; a 60 s clip no later than 5%; at least 80% of shorts framed when they are marked ready and all within 5 s. **Was:** "coarse pass at most 0.15 × the source's duration; fine pass under 20 s per 60 s short". Read on D1 (TE-38, P288): first short +0.8% to +1.6%, all shorts +0.4% to +0.8%, opening +91 ms, the clip +2.4%, 94.7% framed when ready. The gate compares on with off, so a cost carried by both is invisible to it: **V6.4's own build is timed beside the two** (P288 found 1.3 s a clip that way, §47.4).
+
+### 46.1 One pass per clip
+
+**Was:** a coarse pass over the whole source (keyframes, at most 1 per 3 s, giving `ShotSummary`) and a fine pass per short at `FACE_FPS = 5`, with frames handed from `media.worker` to `asr.worker`.
+
+| What | As built |
+|---|---|
+| **When** | `usecases/frame-clip.ts` starts the pass when `processPrepared` starts (shared by `run-pipeline.ts` and `prepare-short.ts`), so it runs through the levels, the detection and the `/plan` wait. **Nothing waits for it** (D-641): when the plan is validated the scene is set with the path if it has arrived, and with none if not. A path that arrives later is stored; it is applied at once only if the clip is on screen, is not exporting and the person has changed nothing, and otherwise at the next open |
+| **Where** | A fifth worker, `workers/vision.worker.ts` (DC-25), made only on a build with `vision` on and only when a job needs it, ended after 60 s idle. Its decoder is its own `VideoDecoder`; the render session is not touched. It opens files with `getFile()` only and reads the bytes of every keyframe it will decode at its start, so it never waits on, or blocks, the render worker's exclusive handles (D-628) |
+| **The sampler** (`workers/vision/sample-frames.ts`, D-630) | Keyframes first: the sync samples inside the clip's regions, at most one per `KEY_STEP_MS` = 1,000, each decoded alone, scaled to the analysis size and detected. Then, inside `VISION_BUDGET_MS` = 3,000 a clip, it refines: where two neighbouring samples of one shot differ by more than `REFINE_MOVE` = 0.10 of the frame's width, or a face is lost between two finds, or a group of pictures is longer than `LONG_GOP_MS` = 4,000, the stretch is decoded forward once and sampled at `FACE_FPS` = 5. When the budget ends, the path is built from what was sampled, and its outcome is `partial` |
+| **A sample** (`FaceSample`) | Its time, the faces found (box, score, eye and mouth points), a luma histogram, how much of the picture is unchanged since the sample before (`still`), and how full of edges it is (`edges`). Numbers only; no frame is kept outside the decoder's callback |
+| **Finishing** (`usecases/frame-existing.ts`; P280a, D-644) | Once the list is ready and the queue is idle, a `partial` path is finished without a budget, and a ready short with no stored path (made before V6.5, or before the runtime arrived) is framed, one at a time, pausing while a short is open. A poster drawn before its short's path came is drawn again (`redraw-poster.ts`) |
+| **Kept** (D-643) | `clips/<clipId>/frame.json`: `{ v, keys, outcome: ok / partial / none, found, late?, finished? }`, beside the clip's other prepared files, so every path that removes a clip removes it. No store's structure version changes. `FramePath::from_stored` checks every bound and gives none on any violation |
+
+### 46.2 Model
+
+| Model | Purpose | Runtime | Size |
 |---|---|---|---|
-| **Coarse**, whole source | After the audio step and before transcription, while the dropped file is in hand (v1.4, §43.8); it reads the `File` in place | Keyframes only, at most 1 per 3 s (`COARSE_STEP`, assumption). A long GOP gives fewer | `ShotSummary`: shot boundaries, kind, face presence |
-| **Fine**, per short | In `prepare-short.ts` | Decoded frames at `FACE_FPS = 5` (assumption, TE-23) over the short's part files (§44.8) | `FramePath` |
+| YuNet (`face_detection_yunet_2026may`, OpenCV Zoo, MIT; chosen by TE-23 over a BlazeFace-class export) | Face boxes with eye and mouth points | ONNX Runtime Web's WebAssembly backend on the processor, never WebGPU, so it never shares the render device (D-625); `workers/vision/vision-runtime.ts`, the one other file that imports `onnxruntime-web` (DC-27), with the runtime files the build already copies to `/ort/<version>/` | 229,738 bytes (the limit is 5 MB) |
 
-**Frame hand-off.** `media.worker` decodes and scales to at most 320 px on the long side, and transfers `ImageBitmap`s through the main hub to `asr.worker` (no worker-to-worker channel, §36).
+**The model ships in the build (the founder's F-9, D-626):** `web/public/models/face-v1/<name>.<hash>.onnx`, its manifest `web/src/config/models/face.json` (`modelId`, `path`, `bytes`, `sha256`, `licence`, `origin`). It is fetched from the page's own origin and **used only after its length and SHA-256 match the manifest** (INV-20); a mismatch or a failed fetch turns vision off for that page load, with today's output and no error shown. `vercel.json`'s headers are not touched. Licence and origin: `docs/v6.5/face-model.md`. **Was:** "downloads are verified as for the ASR model from the same asset host"; the detector to be chosen between two candidates.
 
-**v1.5: the fine pass gives more from the same frames.** No extra decode: from the frames it already samples, the fine pass also gives face tracks with a mouth-activity series (§46.6) and, from V6.6a, per-shot colour statistics (§47.4): a 64-bin luma histogram, the mean chroma of near-neutral pixels and the mean luma of the face box. All are numbers that stay on the device.
-
-### 46.2 Models
-
-| Model | Purpose | Runtime | Size limit |
-|---|---|---|---|
-| Face detector (candidates decided by TE-23: YuNet or a BlazeFace-class ONNX export) | Face boxes | ONNX Runtime already shipped; `workers/asr/vision-runtime.ts` | At most 5 MB |
-
-Shot boundaries and kinds need no model: a luma histogram difference for boundaries (`offcut-vision::shots`), and rules over face presence and edge density for `ShotKind`. **A licence check is part of TE-23;** the licence is recorded in `docs/` and in `model-manifest`. Downloads are verified as for the ASR model (INV-20) from the same asset host, so the host list does not change.
+Shot boundaries and layouts need no model (§46.4). **The first-run note (D-647, the founder's S2-A7):** while the runtime's files are fetched for the first time, the long page's progress shows "Setting up framing (once)".
 
 ### 46.3 Types
 
 ```rust
-// offcut-types/src/vision.rs
-pub enum ShotKind { TalkingHead, ScreenWithFace, Screen, Footage }
-pub enum FacePos { None, Left, Centre, Right }
-pub struct Shot { pub start: SourceMs, pub end: SourceMs, pub kind: ShotKind, pub face: FacePos }
-pub struct ShotSummary { pub shots: Vec<Shot> }                 // at most MAX_SHOTS = 400; merged beyond it
-
 // offcut-types/src/frame_path.rs  [ONLY]
-pub struct FrameKey { pub at: TimeMs, pub cx: f32 }             // centre of the crop, 0.0..=1.0 of source width
-pub struct FramePath { keys: Vec<FrameKey> }                    // private; made by offcut-vision or FramePath::none()
-impl FramePath { pub fn none() -> FramePath; pub fn is_none(&self) -> bool; pub fn cx_at(&self, t: TimeMs) -> Option<f32>; }
+pub enum FrameLayout { Single, Fit, Split { top: NormRect, bottom: NormRect } }   // #[serde(default)]: Single
+pub struct FaceZone { pub eyes_y: f32, pub mouth_y: f32, pub height: f32 }        // shares of the frame's height
+pub struct FrameKey { pub at: TimeMs, pub cx: f32, pub cut: bool, pub layout: FrameLayout, pub zone: Option<FaceZone> }
+pub struct FramePath { keys: Vec<FrameKey> }   // private; at most MAX_FRAME_KEYS = 600; on the clip's recording time
+impl FramePath {
+    pub fn none() -> FramePath;  pub fn is_none(&self) -> bool;  pub fn from_stored(keys: Vec<FrameKey>) -> FramePath;
+    pub fn keys(&self) -> &[FrameKey];  pub fn cx_at(&self, t: TimeMs) -> Option<f32>;
+    pub fn layout_at(&self, t: TimeMs) -> &FrameLayout;  pub fn zone_at(&self, t: TimeMs) -> Option<FaceZone>;
+}
+// offcut-types/src/vision.rs: FaceBox, FaceSample (above), ShotKind (the layout rule's own answer; never sent)
 ```
 
-### 46.4 Tracking
+**Was (v1.5):** `FrameKey { at, cx }`; `Shot`, `ShotSummary` (at most 400 shots, sent to the Director as `ShotLine`s) and `FacePos`: not built. A path is made only by `offcut-vision`, by `none()` or by `from_stored` (D-632).
 
-`offcut-vision::tracking::build_path(faces: &[FaceSample], shots: &[Shot], joins: &[TimeMs]) -> FramePath`, pure, deterministic and native-tested:
+### 46.4 Shots, tracking and layouts
 
-- **Dead zone:** the crop holds still until the face leaves the middle `DEAD_ZONE = 30%` of the crop (assumption, E-2). A locked shot looks shot; a jittery one does not.
-- **Smooth, then ease:** one-euro filter on the face centre; moves use `ease_in_out` over at least `MIN_PAN = 400 ms`.
-- **Hard reset at a shot change or a join:** the crop jumps with the cut and does not pan across it.
-- **Lost face:** hold for 2 s, then ease to the last confident position; a shot with no face holds the shot's centre.
+`offcut-vision` is pure, deterministic and native-tested; `offcut-wasm-core` calls it for `build_frame_path`.
+
+**Shots (`shots.rs`, D-634).** A boundary is where the luma histograms of two neighbouring samples differ by more than `SHOT_DIFF` = 0.35, and always at a join of two parts. Two cameras on one room look alike to the histogram, so a boundary is also where the one sure face of two neighbouring samples is more than `JUMP_MIN` = 12% of the frame's width away, faster than `JUMP_SPEED` = 0.75 widths a second, and neither sample holds a face where the other's was (P280a, CP 1).
+
+**Tracking (`tracking.rs`, D-635), for a shot framed on its speaker:**
+
+- **Dead zone:** the crop holds still until the face leaves the middle `DEAD_ZONE` = 20% of the crop. **Was:** 30% (assumption, E-2); with 30% a move begins at TE-39's own line (`offcut-vision/tests/follow_line.rs`).
+- **Smooth, then ease:** a one-euro filter on the face centre; moves use `ease_in_out` over at least `MIN_PAN_MS` = 400.
+- **Hard reset at a shot change or a join:** the crop jumps with the cut and does not pan across it (the key's `cut` mark).
+- **Lost face:** held for `LOST_HOLD_MS` = 2,000, then eased to the last sure position (a find under `SURE_SCORE` = 0.6 is not sure).
 - **Limits:** the crop stays inside the source; `cx` is clamped.
+- **The face's zone (D-642):** a key carries where the eyes and the mouth are; a new key is made where the followed face's eyes move up or down by more than `ZONE_STEP` = 0.05 in two samples running, no closer than `ZONE_KEY_MS` = 1,000 to the key before.
 
-### 46.5 Scene and user control
+**The layout of a shot (`layout.rs` `decide`, D-636; the founder's F-5, AQ-2 and S2-A2):**
 
-`SceneInput` gains `frame_path: &FramePath`. `framing.rs`: with `is_none()`, V5's crop, which keeps every golden (DC-9). Otherwise `Video.src` centres at `cx_at(recording(t))` plus the user's `crop_offset` as a shift. Dragging still works, so a wrong track is fixed by hand. A portrait source takes no path. A `screen` or `footage` shot on landscape uses the shot's centre until V6.8's layouts.
+| Layout | When |
+|---|---|
+| **Single** (the crop follows the face) | One sure face through the shot, found in at least `SURE_SHARE` = 80% of its samples. Two or more faces whose span stays within `GROUP_FIT` = 70% of the crop's width through the whole shot are framed together, centred on the group |
+| **Split** (the screen above, the speaker below) | The frame is screen-like and every face lies in one small window (at most `WINDOW_MAX` = 35% of the frame's width and height) that holds still |
+| **Fit** (the whole frame over a blurred fill) | A screen-like frame with no face; a still picture with small faces in it (a slide, a screenshot, a poster); two or more people who do not fit one crop; **and every doubt** (a face in too few samples, a window that moves) |
+| **Centre** (the centre crop, as V6.4) | No face and not screen-like (footage); a still photo of a person, held on screen (S2-A2: a face in a photo is not followed) |
 
-**A 4K source helps here.** A vertical crop of 3840 × 2160 is 1215 px wide before scaling to 1080, so face-tracked 4K stays sharp; a 1080p crop is upscaled from 607 px. The review shows a one-time note: "Filmed in 4K? Use the 4K file for a sharper short."
+"Screen-like": the picture holds still from sample to sample and is full of edges, or is plain and stiller yet. A shot under `MIN_LAYOUT_MS` = 1,500 takes its neighbour's layout. A portrait source, or one no wider than the crop, is never Fit or Split. **Read on the 14 test videos (TE-39, P281 and P288):** 258 of 274 named shots agree (94%); on 47 exported shorts 84 of 93 layout stretches are right by eye, and the known misses are a still picture of words that the source moves or shows for a second or two (taken for footage) and a one-person wide shot in a detailed, still room (taken for a screen with its speaker's window).
 
-**Acceptance (V6.5).** `shots.rs`, `tracking.rs` (table of paths: still face, walking face, cut, lost face), `vision_summary_prompt.rs` (the lines reach the prompt within budget), `framing.rs` (none equals V5), `vision-pass.spec.ts`; (v1.5) `speaker.rs` and `speaker-framing.spec.ts` (§46.6). Reads: coarse pass at most 0.15× the source's duration (about 7 minutes on a 45-minute file; v1.3 read 3 minutes on 20); fine pass under 20 s per 60 s short on D1 (assumptions, TE-23), with the speaker work inside it. TE-23 and TE-27 recorded.
+### 46.5 Scene, stage and user control
 
-### 46.6 Following the speaker (v1.5, flag `speaker_framing`; the founder's decision of 2026-11-09)
+**The entry (D-633).** `build_scene_framed(input, &FramePath)` is the new entry; `build_scene(input)` calls it with `FramePath::none()`. `SceneInput` does not change. With none, every display list is byte for byte V6.4's (`display_list_snapshots.rs`, every golden; `tests/framed.rs`). **Was:** "`SceneInput` gains `frame_path`".
 
-**Model: in a shot that shows two or more people, the crop goes to whoever is speaking, found by matching each face's mouth movement to the speech; when that is unclear, the frame shows both. Rejected: an audio speaker model (above), panning between speakers (it reads as a tracking error; a switch is a cut, as an editor would make it), a split screen all the time (it halves every face, and Submagic's outputs switch).**
+**Single.** `Video.src` centres at `cx_at(recording(t))` plus the person's `crop_offset` as a shift, clamped. Dragging still works, so a wrong track is fixed by hand.
 
-**Where it applies.** Only to shots with at least two face tracks. A multi-camera source that already cuts to each person gives one face per shot, and §46.4 frames it as before. A shot of one person never runs any of this.
+**The stage for Fit and Split (`offcut-scene/src/frame_layout.rs`, D-637; canvas 1080 × 1920).** Fit: the whole frame fitted inside y 250 to 1,144, resting on its bottom edge (a 16:9 frame is 1080 × 608); captions at the bottom placement, so they never touch the picture; the hook title and the event zone in the band above it. Split: the screen fitted at y 250; the caption block between the two pictures (placement 0.665); the speaker's window fitted to the canvas width below it, cropped round its faces, enlarged at most `MAX_UPSCALE` = 4.0; the hook title takes the caption block while it shows; **event visuals are not drawn during a Split shot** (there is no free band; on the 14 test videos 47 of 265 planned visuals fall in one). Everything else is the Backdrop, the blurred fill (§47.4). In Fit and Split a horizontal drag does nothing.
 
-| Step | How (all values assumptions, TE-27) |
+**Rendering (DC-8, DC-17, D-638).** A Fit or Split frame is a list `video_of` refuses: a `DrawCmd::Backdrop`, then one or two `Video { Main }` commands from the one decoded frame, then the overlay. It takes the second path (`offcut-render/src/layered.rs`, `composite.rs` `draw_layered`). Every other list takes V4's path, byte for byte.
+
+**Text off the face (`offcut-scene/src/face_zones.rs`, D-642; the founder's QD-7 and S2-A6).** Only when the path has zones, only in Single shots, and only while the person has left the caption placement at its default. From each key's zone, through the crop and the largest zoom of its stretch: an eyes band and a mouth band on the canvas. A caption is under the mouth or above the eyes (by `EYES_ROOM`, 40 lp), never between the two: the placement nearest the clip's own that is clear; with none, the clip's own, counted. The event zone takes the first of its four places that clears both bands and the captions' lines. **The hook title never moves; a stretch where it is over the eyes is counted** (was planned: "above the eyes band, or as it is today when there is no room"). **A short's poster (P288c, the founder at CP 2: "Fix the poster only")** draws it off the face (`poster_title.rs`): above the eyes or under the mouth by `TITLE_GAP` (24 lp), the nearer at its own size, else fitted at `BAND_MIN_SCALE` or more above, then under, else where it was; no caption is shown while it is (D-484), so nothing else moves; the video's frames keep it where they have it. Read by the lab (TE-40): on the five drill clips the mouth is under a text 29 times instead of 83, the eyes 8 as before; on 12 exported shorts 7 read 0 and 0, and 7 of the 9 readings on a framed face are the hook title. **The line of 0 and 0 is not met.**
+
+**Posters (the founder's F-6, D-644).** A short's poster is drawn after its path is known, at the first sample within 3 s of the first word where a face was found, so it shows the speaker framed.
+
+**A 4K source helps here.** A vertical crop of 3840 × 2160 is 1215 px wide before scaling to 1080, so face-tracked 4K stays sharp; a 1080p crop is upscaled from 607 px. (The one-time note "Filmed in 4K? Use the 4K file for a sharper short." is not built.)
+
+**Privacy (INV-28, D-631).** The pass makes no request but same-origin GETs of the model, of the runtime's files and of the worker's own script. No request body changes: `/transcribe`, `/shorts` and `/plan` bodies are V6.4's. Proof: `vision-privacy.spec.ts` (a long job and a clip on the vision build, every request of the page and its workers recorded and compared with the flags build's).
+
+**Acceptance (V6.5, as built).** Native: `offcut-vision` (`shots.rs`, `tracking.rs`, `layout.rs`, `tests/follow_line.rs`), `offcut-scene` (`tests/framed.rs`: none equals V6.4; `frame_layout.rs`; `face_zones.rs`), `offcut-render` (`tests/layered.rs`, `tests/stage.rs`, the goldens `fit_*`, `split_*`, `stage_*`). Web: `pool-vision.test.ts`, `frame-clip.test.ts`. On the vision build (`media-vision`, D1): `vision-framing.spec.ts`, `vision-layouts.spec.ts`, `vision-long.spec.ts`, `vision-privacy.spec.ts`. Experiments: TE-23 (the detector), TE-37 (where the pass runs), TE-38 (the gate), TE-39 (tracking and kinds), TE-40 (text off the face), TE-41 (screen sources, the founder's answer at CP 2); `docs/v6.5/experiments.md`. **Was:** `vision_summary_prompt.rs`, `vision-pass.spec.ts`, `speaker.rs`, `speaker-framing.spec.ts`, TE-27: not built, not run.
+
+### 46.6 Following the speaker (v1.5, flag `speaker_framing`): not planned (the founder, 2026-12-03)
+
+**Not built in V6.5 and not planned (v6.5implementation F-1, F-5, §22): reopened only on demand.** V6.5 shows the whole frame for more than one person (a pair that fits one crop is framed together). The v1.5 design below is kept as the record of what was decided on 2026-11-09; none of its types, flags or tests exist. `FrameLayout::Split` was built with another meaning (the screen above its speaker, §46.4), and `composite.rs`'s second path was built for Fit and Split (DC-17, revised).
+
+**Model (v1.5): in a shot that shows two or more people, the crop goes to whoever is speaking, found by matching each face's mouth movement to the speech; when that is unclear, the frame shows both. Rejected: an audio speaker model (above), panning between speakers (it reads as a tracking error; a switch is a cut, as an editor would make it), a split screen all the time (it halves every face, and Submagic's outputs switch).**
+
+| Step | How (all values assumptions, TE-27, not run) |
 |---|---|
 | Face tracks | Face boxes at `FACE_FPS` are joined into tracks by box overlap (IoU at least 0.3) from sample to sample; at most `MAX_FACE_TRACKS = 3` per shot, the largest kept |
-| Mouth activity | Per track and sample: the mean absolute difference of the mouth region (the lower third of the box, aligned on the box) from the previous sample, divided by the same measure over the whole box, so head movement cancels out |
+| Mouth activity | Per track and sample: the mean absolute difference of the mouth region from the previous sample, divided by the same measure over the whole box, so head movement cancels out |
 | Speech activity | The transcript's word spans in recording time, and the 10 ms RMS of `out48` already computed for silences |
 | Who speaks | Over a sliding `SPEAKER_WINDOW = 1.5 s`, each track's score is the correlation of its mouth activity with the speech activity. The speaker is the best track when it beats the next by `SPEAKER_MARGIN`; otherwise the window is "unsure" |
-| When it switches | Only at a sentence start or a pause of at least 300 ms, and only when the new speaker holds for at least `MIN_TURN = 1.5 s`. A switch is a hard cut to the new face, like a shot change: §46.4's reset applies, and the motion track restarts (§47.2) |
-| Unsure or both | Two people speaking at once, or unsure for longer than `MIN_TURN`: a `Split` key. The two faces are stacked, each in a 1080 × 960 half (left person on top), with a 4 px divider in the theme's `panel` colour. Captions keep their placement |
+| When it switches | Only at a sentence start or a pause of at least 300 ms, and only when the new speaker holds for at least `MIN_TURN = 1.5 s`. A switch is a hard cut to the new face |
+| Unsure or both | Two people speaking at once, or unsure for longer than `MIN_TURN`: the two faces stacked, each in a 1080 × 960 half |
 
-```rust
-// offcut-vision/src/speaker.rs  [ONLY]
-pub struct FaceTrack { pub id: u8, pub samples: Vec<FaceSample>, pub mouth: Vec<f32> }
-pub fn speaker_path(tracks: &[FaceTrack], speech: &SpeechActivity, sentences: &[Span], shots: &[Shot],
-                    joins: &[TimeMs], choice: SpeakerChoice) -> FramePath;   // pure, deterministic
-pub enum SpeakerChoice { Follow, Both, One { left: bool } }                 // EditState.speaker, #[serde(default)]: Follow
-```
-
-- **The person stays in control.** The Framing panel offers "Follow the speaker" (default), "Show both" (a split for every two-person shot) and "Show one person" (left or right). Dragging still shifts the crop. Nothing leaves the device; the Director's `ShotLine` gains `people: One | Two | More`, an enum (INV-28).
-- **Rendering.** A `Split` key makes two `Video { Main }` commands from the same decoded frame, which is `composite.rs`'s second path (DC-8, DC-17). Every single-face list stays on the simple path.
-- **Acceptance.** `speaker.rs` (a table: two faces taking turns; both speaking gives a split; a turn shorter than `MIN_TURN` does not switch; a head turning without speech does not switch; one face changes nothing); `speaker-framing.spec.ts` (a generated two-person fixture switches at the sentence the transcript gives, and "Show both" splits); `composite.rs` (simple path identical). **TE-27:** on 10 real two-person podcast shorts, the person speaking is on screen (alone or in a split) for at least 90% of speech time, and no switch lands inside a sentence. If it fails, ask (§41.4): the fallback is "Show both" as the default for two-person shots.
+If it is reopened: `ShortsRequest` has `deny_unknown_fields`, so any field sent to the Director needs `#[serde(default)]` and the server must know it before any client sends it; TE-27 (the person speaking on screen for at least 90% of speech time on 10 real two-person shorts) decides whether it ships.
 
 ---
 
@@ -5643,7 +5743,7 @@ The benchmark's captions are plainer than expected: one word, or two to four, in
 
 **Model: each shot gets one automatic grade, computed from the frames the fine pass already samples and applied by the video pass. A grade only corrects what was measured, within bounds, so a well-lit, well-balanced shot gets the identity grade. Rejected: looks and LUTs at launch (PS §21 item 16), log colour spaces, a colour UI of wheels, curves or HSL (PS §8 principle 3), HDR tone mapping (the founder's decision of 2026-11-09: HDR stays rejected with advice, `REJECT_HDR`; TE-21 is closed).**
 
-**The blur.** `offcut-render/src/blur.rs`: one pass at reduced resolution (downsample to a quarter, a dual-filter blur of two or three levels, upsample), never a per-pixel 169-sample loop (§53.4). Its users: the blurred fill of the `Full` layout and of contained B-roll (V6.8), the glass treatment of cards (V6.6b), `Whip` (V6.8) and the blurred background of V6.11. A list that uses it takes `composite.rs`'s second path (DC-8).
+**The blur.** `offcut-render/src/blur.rs`: one pass at reduced resolution (downsample to a quarter, a dual-filter blur of two or three levels, upsample), never a per-pixel 169-sample loop (§53.4). Its users: the blurred fill of the `Full` layout and of contained B-roll (V6.8), the glass treatment of cards (V6.6b), `Whip` (V6.8) and the blurred background of V6.11. A list that uses it takes `composite.rs`'s second path (DC-8). **Built in V6.5, ahead of V6.6a (v6.5implementation D-638, D-639; P282, P283).** The first picture is the canvas over `BLUR_FIRST` = 4, halved `BLUR_LEVELS` = 3 times (the export's 1080 × 1920: 270 × 480 down to 34 × 60), each step one small pass of five or eight bilinear reads. Its first user is the **Backdrop**, `DrawCmd::Backdrop { src, blur, plain }`: the source frame cropped to 9:16 at its centre, blurred, drawn at 65% (`BACKDROP_DIM` = 0.35), behind a shot shown whole or split (§46.5). A device that cannot make the pass draws `plain`, the theme's `panel` colour, and the list still draws. **The pipelines are made the first time a scene has such a shot (`Renderer::ready_blur`), never with the renderer:** made with every renderer they cost every clip 1.3 s, with `vision` off or on (found by TE-38 against V6.4's own build, P288). Read on D1: a Fit export is 1.005 times as fast as the centre-crop export of the same clip; the draw stage gains 0.24 ms a frame.
 
 ```rust
 // offcut-types/src/grade.rs
@@ -6118,7 +6218,7 @@ E-12 and E-13 are PS §19's. Their instrument is §45.9's analytics plus `script
 | INV-25 | Nothing reads a shorts plan that `validate_shorts` has not returned; every part is whole sentences | `shorts.rs`; trybuild on `ShortSpec` |
 | INV-26 | With every flag off and with `Assembly::whole`, frames and samples equal V5's | `flags_identity.spec.ts`, §41.1 |
 | INV-27 | Source time reaches recording time only through `Assembly`; only the four files of §44.3 call it | `assembly_readers.rs`; types with no `From` |
-| INV-28 | No pixel or frame of a source or asset, and no audio of an asset, leaves the browser. A source's sound leaves only as compressed windows in `POST /transcribe` bodies (§43.6, P-1; v1.4). The vision signals sent are enums and sentence indexes | `privacy-network.spec.ts`; `ShotLine` type has no float coordinates or bytes |
+| INV-28 | No pixel or frame of a source or asset, and no audio of an asset, leaves the browser. A source's sound leaves only as compressed windows in `POST /transcribe` bodies (§43.6, P-1; v1.4). The vision signals sent are enums and sentence indexes **(V6.5, as built: nothing about the picture is sent at all; the pass's only requests are same-origin GETs of the model, the runtime's files and the worker's script)** | `privacy-network.spec.ts` (V8's); **(V6.5) `vision-privacy.spec.ts`:** a long job and a clip on the vision build, every request recorded, the bodies of `/shorts` and `/plan` equal to the flags build's; `ShotLine` type has no float coordinates or bytes (not built in V6.5) |
 | INV-29 | `plan_ops` are applied only through `effective_plan`, and the result only reaches the scene through `validate` | `plan_ops.rs`; INV-21's test |
 | INV-30 | AI spend never passes `AI_MONTHLY_CAP_USD` by more than one in-flight call per worker | `ai_cap.rs` |
 | INV-31 | `CreatorMemory` holds no text | Type-level test: no `String` reachable from it |
@@ -6165,6 +6265,9 @@ Clip budgets of §30 do not change. A 4K source is read separately and has no bu
 | (v1.5) Bezier easing per keyframe | §47.2 easing curves, the motion track | A function of time in `frame_at`; no keyframe store |
 | (v1.5) `ZoomIn` and `ZoomOut` transitions | §48.3 | At joins only, on media; text stays above |
 | (v1.5) A three-band EQ of shelves and a peak, as biquads | §47.1 voice tuning | Set automatically against a reference voice curve, bounded to ±3 dB, offline in the chain |
+| (V6.5, read 2026-12-03 and 2026-12-04; `docs/v6.5/tooscut-study.md`) Decode a stretch forward once, not a seek per sample; close every frame at once, with a `finally` on every way out | §46.1, the sampler's refinement | No lookup by time through a library; no frame is held outside the decoder's callback; no full-size canvas or bitmap per frame |
+| (V6.5) A crop is four numbers given to the shader per draw | §46.5, a path that moves the crop | The path gives each frame's `src`; nothing the renderer holds is made again. Its four-sided insets and its crop after the transform are not taken |
+| (V6.5) Test clips are recipes the suite makes, so the expected picture at a frame is known | The vision fixtures (`fixtures/manifest-v65.json`) | The spec computes the face's place from the recipe |
 | Overlap means each starts before the other ends; touching is allowed | §44.2 (`SourceSpan::overlaps`) | Our parts are in play order, never sorted by source time |
 | Widen a needed range by a padding, clamped to the source | §44.8 (`PART_COPY_HANDLE`, `AAC_PREROLL`) | Only overlapping or touching ranges merge, so far-apart parts of a long source get separate files |
 | Refuse a trim that would leave nothing | §40.4 (V-7, `CutKeep`) | We drop the cut and name why, never silently keep the old clip |

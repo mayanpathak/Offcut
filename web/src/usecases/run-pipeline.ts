@@ -28,6 +28,8 @@ import { useModelStore } from "../state/model-store";
 import { pool } from "../workers/pool";
 import type { AppFailure } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
+// V6.5 (§11): the vision worker, warmed when a clip's run starts.
+import { warmVision } from "./frame-clip";
 import {
   answered,
   capMs,
@@ -352,6 +354,8 @@ export async function runPipeline(clipId: ClipId): Promise<void> {
     return;
   }
 
+  // V6.5 (§11): an accepted clip's run warms the vision worker (one call; off, nothing).
+  warmVision();
   const signal = signalFor("pipeline");
   const run: Run = { stage: "probe_audio", sessionOpened: false, audioStarted: false };
   try {

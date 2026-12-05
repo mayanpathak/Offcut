@@ -1,0 +1,8 @@
+{
+  "modelId": "face-v1",
+  "path": "models/face-v1/face_detection_yunet_2026may.ebafce4e3c118d65.onnx",
+  "bytes": 229738,
+  "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
+  "licence": "MIT",
+  "origin": "OpenCV Zoo (opencv/opencv_zoo on GitHub), models/face_detection_yunet/face_detection_yunet_2026may.onnx, commit 48b10fa505aeb51fbd127fc60a5c660040e823b7"
+}

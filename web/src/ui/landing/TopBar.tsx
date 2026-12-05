@@ -2,6 +2,7 @@
 // the page's sections, "Sign in" or "Account" (V6.2 P206a, D-501; kept on a
 // phone, where the section links go), "Start creating" (P211a), and the 2 px progress bar of a short
 // under it (D-317, M2). Also the playhead down the left gutter (M3).
+// V6.5 (D-645): with a `longPath`, "Long → Shorts" between the section links and the account link.
 
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { useRef } from "react";
@@ -10,6 +11,7 @@ import { Link } from "react-router";
 import { messages } from "../../copy/messages";
 import { useAuthStore } from "../../state/auth-store";
 import styles from "../styles/landing.module.css";
+import long from "../styles/landing-long.module.css";
 import { accountLinkLabel } from "./account-link";
 import { type GsapSetup, useGsap } from "./gsap";
 import { CtaLink } from "./parts";
@@ -65,8 +67,33 @@ export function Playhead() {
   );
 }
 
-export function TopBar({ appPath, accountPath }: { appPath: string; accountPath: string }) {
+/** The label's arrow: it alone moves on hover (F-11). */
+const ARROW = "→";
+
+/**
+ * V6.5 (D-645): the way to the long page. A spark and the label in a pill whose border a light sweeps
+ * round (CSS only: landing.module.css). On a phone the label is hidden from the eye and stays the name.
+ */
+function LongLink({ to }: { to: string }) {
+  const { long: label, longHint } = messages.landing.nav;
+  const [before = "", after = ""] = label.split(ARROW);
+  return (
+    <Link className={long.longLink} to={to} title={longHint} data-testid="landing-long">
+      <svg className={long.longSpark} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+        <path d="M8 1l1.6 5.4L15 8l-5.4 1.6L8 15l-1.6-5.4L1 8l5.4-1.6z" />
+      </svg>
+      <span className={long.longLabel}>
+        {before}
+        <span className={long.longArrow}>{ARROW}</span>
+        {after}
+      </span>
+    </Link>
+  );
+}
+
+export function TopBar({ appPath, accountPath, longPath }: { appPath: string; accountPath: string; longPath?: string }) {
   const copy = messages.landing;
+  const withLong = longPath !== undefined;
   const auth = useAuthStore((state) => state.status);
   const bar = useRef<HTMLElement>(null);
   useGsap(bar, progressSetup);
@@ -76,7 +103,7 @@ export function TopBar({ appPath, accountPath }: { appPath: string; accountPath:
   });
   return (
     <header className={styles.topBar} ref={bar}>
-      <div className={[styles.container, styles.topBarInner].join(" ")}>
+      <div className={[styles.container, styles.topBarInner, ...(withLong ? [long.barWithLong] : [])].join(" ")}>
         <a className={styles.wordmark} href="#top" aria-label={copy.homeLink}>
           <span className={styles.wordmarkO}>{copy.wordmark.slice(0, 1)}</span>
           {copy.wordmark.slice(1)}
@@ -87,7 +114,8 @@ export function TopBar({ appPath, accountPath }: { appPath: string; accountPath:
           <a href="#pricing">{copy.nav.pricing}</a>
           <a href="#soon">{copy.nav.soon}</a>
         </nav>
-        <Link className={styles.accountLink} to={accountPath} data-testid="landing-account">
+        {longPath !== undefined && <LongLink to={longPath} />}
+        <Link className={[styles.accountLink, ...(withLong ? [long.afterLong] : [])].join(" ")} to={accountPath} data-testid="landing-account">
           {accountLinkLabel(auth)}
         </Link>
         <CtaLink className={styles.topBarCta} variant="primary" size="small" to={appPath}>

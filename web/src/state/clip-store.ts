@@ -24,6 +24,8 @@ import type { AppFailure, FeedLine, PlanExtras, SceneChunk } from "../workers/pr
 import type { AppliedCut } from "../workers/protocol";
 // V6.4 (D-587, P264): a short's assembly, beside its cuts.
 import type { Assembly } from "../gen/domain";
+// V6.5 (D-641): the keys of the clip's path.
+import type { FrameKey } from "../gen/domain";
 import { clear as clearHistory } from "./history";
 import { CLIP_MACHINE, type ClipEvent, type ClipStatus } from "./machines/clip-machine";
 import { transition } from "./machines/transition";
@@ -110,6 +112,12 @@ export type ClipState = {
   failureDuring?: "edit" | "preview";
   /** The run of the pipeline was cancelled: an `accepted` clip shows the cancelled card (D-152). */
   cancelled: boolean;
+  /**
+   * V6.5 (v6.5implementation D-641, DC-9): the keys of the clip's path, as the
+   * scene the worker holds was last built with them; absent when it has none.
+   * Every scene set again for this clip is given the same keys (`sceneFrame`).
+   */
+  frame?: readonly FrameKey[];
   /**
    * The program's audio at 48 kHz, for the preview, while the clip is
    * `ready` (D-127). The export reads its own copy from the device,
@@ -348,6 +356,23 @@ export function setPlanExtras(extras: PlanExtras | undefined): void {
     next.planExtras = extras;
   }
   useClipStore.setState(next, true);
+}
+
+/** V6.5 (D-641): the keys the clip's scene is built with from now on; `undefined`, or none, for no path. */
+export function setFrame(frame: readonly FrameKey[] | undefined): void {
+  const next = { ...useClipStore.getState() };
+  if (frame === undefined || frame.length === 0) {
+    delete next.frame;
+  } else {
+    next.frame = frame;
+  }
+  useClipStore.setState(next, true);
+}
+
+/** V6.5 (D-641, DC-9): the member every `setScene` of this clip carries: its path's keys, or nothing at all when it has none. */
+export function sceneFrame(): { frame?: FrameKey[] } {
+  const { frame } = useClipStore.getState();
+  return frame === undefined ? {} : { frame: [...frame] };
 }
 
 /** V6.2 (P211a, D-504): the ids of the plan's items the scene built last kept; `undefined` when the worker did not say. */

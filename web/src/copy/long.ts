@@ -34,6 +34,10 @@ export const longCopy = {
     /** P263 (A-35): shown from the end of copying, apart from "Keep this tab open". */
     copyingNote: "Your original video file is no longer needed.",
   },
+  /** V6.5 (D-647; the founder's S2-A7 wording): while the face model or its runtime is fetched for the first time. */
+  vision: {
+    firstRun: "Setting up framing (once)",
+  },
   /** P263 (D-601): while the file is asked for again during copying, with at least one short copied. */
   continueKept: "Continue with the shorts already kept",
   keepOpen: "You can use your computer. Keep this tab open.",

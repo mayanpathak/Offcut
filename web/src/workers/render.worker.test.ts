@@ -430,3 +430,67 @@ describe("sourceEvents (P258, the founder's B5 Q2)", () => {
     expect(await ok<DetectedEvent[]>("detect", { transcript: master, prosody: neutral })).toEqual(events);
   });
 });
+
+// --- V6.5 (P277, v6.5implementation D-633, DC-9): the path's keys reach the scene ---
+
+describe("setScene with a path (P277)", () => {
+  type Mirror = { src: { x: number; y: number; w: number; h: number }; crop: { x: number } };
+  const LANDSCAPE = { ...SOURCE_INFO, display_width: 1920, display_height: 1080, orientation: "landscape" };
+  const EDIT = { word_edits: {}, event_overrides: {}, style: "clean", crop_offset: 0 };
+  const key = (at: number, cx: number, cut: boolean) => ({ at, cx, cut, layout: { kind: "single" }, zone: null });
+
+  async function openLandscape() {
+    files.set("clips/c1/source", source);
+    const whole = { source_duration: ms(60_000), parts: [part(0, 60_000, "whole")] };
+    const info = await ok<ClipInfo>("shortClipInfo", { source: LANDSCAPE, assembly: whole });
+    expect((await call("openSession", { clipId: "c1" as ClipId, clipInfo: info })).ok).toBe(true);
+    const t = transcript();
+    const plan = await ok<EditPlan>("rulesPlan", { transcript: t, events: [] });
+    const { worker } = await import("./render.worker");
+    const scene = { transcript: t, plan, edit: EDIT, timeMap: { segments: [{ kind: "source", src: { start: 0, end: 60_000 } }] }, profile: "preview" };
+    const mirror = (at: number) => worker.opened().session.video_mirror(at as never) as Mirror | null;
+    return { worker, scene, mirror };
+  }
+
+  it("without keys the scene is the one of before; with keys the crop follows them, in the scene the export is built from too", async () => {
+    const { worker, scene, mirror } = await openLandscape();
+    expect((await call("setScene", scene)).failure).toBeUndefined();
+    // 1920 x 1080: the centred strip, 607.5 wide.
+    expect(mirror(0)?.src).toEqual({ x: 656.25, y: 0, w: 607.5, h: 1080 });
+    expect(worker.scene()).not.toHaveProperty("frame");
+    expect((await call("setScene", { ...scene, frame: [] })).failure).toBeUndefined();
+    expect(worker.scene()).not.toHaveProperty("frame");
+
+    const frame = [key(0, 0.3, true), key(4_000, 0.7, false), key(10_000, 0.25, true)];
+    expect((await call("setScene", { ...scene, frame })).failure).toBeUndefined();
+    // The strip's centre is the path's: 0.3 of the width, eased to 0.7, then the cut's.
+    expect(mirror(0)?.src.x).toBeCloseTo(0.3 * 1920 - 303.75, 3);
+    expect(mirror(2_000)?.src.x).toBeCloseTo(0.5 * 1920 - 303.75, 2);
+    expect(mirror(4_000)?.src.x).toBeCloseTo(0.7 * 1920 - 303.75, 3);
+    expect(mirror(9_967)?.src.x).toBeCloseTo(0.7 * 1920 - 303.75, 3);
+    expect(mirror(10_000)?.src.x).toBeCloseTo(0.25 * 1920 - 303.75, 3);
+    // The clip's own crop is where it was: only `src` moved.
+    expect(mirror(0)?.crop.x).toBe(656.25);
+    // What the export, the low preview and the poster set again holds the same keys.
+    expect(worker.scene()?.frame).toEqual(frame);
+
+    // A scene set with no keys after one with keys is centred again.
+    expect((await call("setScene", scene)).failure).toBeUndefined();
+    expect(mirror(2_000)?.src.x).toBe(656.25);
+    expect(worker.scene()).not.toHaveProperty("frame");
+  });
+
+  it("keys the core cannot take are no path, and never a failure", async () => {
+    const { scene, mirror } = await openLandscape();
+    const refused: unknown[] = [
+      [key(4_000, 0.3, true), key(0, 0.7, false)],
+      [key(0, 1.5, true)],
+      [{ at: 0 }],
+      "left",
+    ];
+    for (const frame of refused) {
+      expect((await call("setScene", { ...scene, frame })).failure).toBeUndefined();
+      expect(mirror(1_000)?.src.x).toBe(656.25);
+    }
+  });
+});

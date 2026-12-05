@@ -59,6 +59,9 @@ export const paths = {
   sourcePcm16: (id: string): string => `sources/${id}/pcm16.f32`,
   // V6.4 (D-586, TS §43.4, the founder's N2 Q6): a short's poster, beside its source's files.
   sourceThumb: (id: string, shortId: number): string => `sources/${id}/thumbs/${String(shortId)}.jpg`,
+  // V6.5 (v6.5implementation D-643): a clip's path, beside its other prepared files, and the name it is written under first.
+  clipFrame: (id: ClipId): string => `clips/${id}/frame.json`,
+  clipFrameTmp: (id: ClipId): string => `clips/${id}/frame.json.tmp`,
 };
 
 function isNamed(error: unknown, name: string): boolean {
@@ -246,6 +249,32 @@ export function writePoster(path: string, jpeg: Blob): Promise<void> {
   return guarded(async () => {
     const handle = await fileHandle(path, { create: true });
     await write(handle, false, (writable) => writable.write(jpeg));
+  });
+}
+
+/**
+ * V6.5 (D-643): `text` written whole at `path`, but only beside what is there
+ * already: when the directory of `path` is absent nothing is written and the
+ * answer is `false`. A clip removed while its pass ran is not made again by
+ * the pass's file.
+ */
+export function writeBeside(path: string, text: string): Promise<boolean> {
+  return guarded(async () => {
+    const at = await locate(path, false);
+    if (at === undefined) {
+      return false;
+    }
+    const handle = await at.dir.getFileHandle(at.name, { create: true });
+    await write(handle, false, (writable) => writable.write(text));
+    return true;
+  });
+}
+
+/** V6.5 (D-643): the text of the file at `path`, or `undefined` when there is none. */
+export function readText(path: string): Promise<string | undefined> {
+  return guarded(async () => {
+    const handle = await existing(path);
+    return handle === undefined ? undefined : (await handle.getFile()).text();
   });
 }
 

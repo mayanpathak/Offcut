@@ -12,7 +12,9 @@ mod captions_draw;
 pub mod display_list;
 pub mod easing;
 pub mod events;
+pub mod face_zones;
 pub mod fonts;
+pub mod frame_layout;
 pub mod framing;
 pub mod hit;
 pub mod images;
@@ -20,8 +22,10 @@ pub mod layout;
 pub mod lockup;
 pub mod motion;
 pub mod placement;
+pub mod poster_title;
 pub mod readability;
 pub mod safe_area;
+mod staged;
 pub mod styles;
 pub mod summary;
 pub mod theme;
@@ -35,6 +39,8 @@ use offcut_types::{
     OUTPUT_FPS, OutMs, OutSpan, Span, SrcPos, TimeMap, TimeMs, Transcript, VoiceMode, WordIdx,
     WordRange,
 };
+// V6.5 (D-633): the framed entry's own names.
+use offcut_types::{CropOffset, FramePath};
 use thiserror::Error;
 
 use crate::captions::Chunk;
@@ -111,6 +117,9 @@ pub struct Scene {
     pauses_shortened: u32,
     /// V6.3 (D-552, TS §44.3): a short's join points, on program time.
     join_points: Vec<OutMs>,
+    /// V6.5 (D-642): where each shot's texts go to stay off the face; none
+    /// without a path that has zones.
+    face: Option<face_zones::FaceText>,
 }
 
 pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
@@ -262,6 +271,7 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         clip_duration: input.clip.duration,
         pauses_shortened: 0,
         join_points: Vec::new(),
+        face: None,
     })
 }
 
@@ -316,6 +326,15 @@ fn chunk_holding(chunks: &[Chunk], word: WordIdx) -> Option<(&Chunk, Rect)> {
         let mut boxes = hit::word_boxes(chunk).into_iter();
         boxes.find(|(at, _)| *at == word).map(|(_, r)| (chunk, r))
     })
+}
+
+/// V6.5 (v6.5implementation D-633, DC-9): `build_scene`'s scene with its
+/// crop following `frame`. `build_scene` is the frozen entry: this one builds
+/// through it, so with `FramePath::none()` the two are the same scene, value
+/// for value.
+pub fn build_scene_framed(input: SceneInput<'_>, frame: &FramePath) -> Result<Scene, SceneError> {
+    let (clip, offset) = (input.clip, input.edit.crop_offset);
+    Ok(build_scene(input)?.with_frame_path(frame, clip, offset))
 }
 
 /// The video of the scene (V6.2, D-476 to D-478): today's fixed crop, unless
@@ -389,6 +408,14 @@ impl Scene {
     /// caption chunk that is shown (none under the plan's hook), every item
     /// that is shown, and the watermark when the profile asks.
     pub fn frame_at(&self, t: OutMs) -> DisplayList {
+        // V6.5 (D-637): a shot shown whole or split has its own list.
+        if let Some(stage) = self.video.stage_at(t) {
+            return self.staged_frame(t, &stage);
+        }
+        // V6.5 (D-642): so has a shot whose texts are moved off the face.
+        if let Some(moves) = self.face_moves(t) {
+            return self.frame_with(t, Some(moves), staged::Place::Kept);
+        }
         let mut cmds = vec![self.video.cmd(t, self.canvas)];
         if let Some(chunk) = self.shown_chunk(t) {
             let look = (&self.style, &self.theme);
@@ -417,6 +444,11 @@ impl Scene {
     /// the video. `None` outside the canvas.
     pub fn hit(&self, t: OutMs, x: f32, y: f32) -> Option<Hit> {
         let shown = self.shown_chunk(t);
+        // V6.5 (D-637): in a Split frame the captions are in another block.
+        let dy = self.caption_shift(t);
+        if dy != 0.0 {
+            return staged::hit_moved(shown, self.caption_block, (x, y), dy);
+        }
         hit::hit(shown, self.caption_block, x, y)
     }
 
@@ -425,8 +457,10 @@ impl Scene {
     /// when no chunk shown then holds it.
     pub fn word_box(&self, t: OutMs, word: WordIdx) -> Option<Rect> {
         let shown = self.shown_chunk(t)?;
+        let dy = self.caption_shift(t);
         let mut boxes = hit::word_boxes(shown).into_iter();
-        boxes.find(|(at, _)| *at == word).map(|(_, r)| r)
+        let moved = |r: Rect| Rect { y: r.y + dy, ..r };
+        boxes.find(|(at, _)| *at == word).map(|(_, r)| moved(r))
     }
 
     /// The chunks as the transcript editor shows them (D-182, "Gaps settled"
@@ -521,6 +555,26 @@ impl Scene {
         jumps.extend(points.iter().copied());
         self.video = self.video.with_jumps(jumps);
         self.join_points = points;
+        self.place_texts();
+        self
+    }
+
+    /// V6.5 (v6.5implementation D-633, DC-9): the scene with its crop
+    /// following `frame`, a path on the clip's recording clock, for the clip
+    /// and the person's offset the scene was built with. Only the main
+    /// video's `src` changes; with `FramePath::none()`, or a clip that is not
+    /// wider than 9:16, nothing does.
+    #[must_use]
+    pub fn with_frame_path(
+        mut self,
+        frame: &FramePath,
+        clip: &ClipInfo,
+        offset: CropOffset,
+    ) -> Scene {
+        self.video = self
+            .video
+            .with_frame_path(frame, &self.time_map, clip, offset);
+        self.place_texts();
         self
     }
 
@@ -682,7 +736,10 @@ pub(crate) mod testing {
             DrawCmd::Image { rect, .. } => {
                 vec![(rect.x, rect.y), (rect.x + rect.w, rect.y + rect.h)]
             }
-            DrawCmd::PushLayer { .. } | DrawCmd::PopLayer | DrawCmd::Video { .. } => return None,
+            DrawCmd::PushLayer { .. }
+            | DrawCmd::PopLayer
+            | DrawCmd::Video { .. }
+            | DrawCmd::Backdrop { .. } => return None,
         };
         let fold = |pick: fn(&(f32, f32)) -> f32, by: fn(f32, f32) -> f32, from: f32| {
             corners.iter().map(pick).fold(from, by)
@@ -1003,6 +1060,7 @@ mod tests {
                     | DrawCmd::PushLayer { .. }
                     | DrawCmd::PopLayer
                     | DrawCmd::Video { .. }
+                    | DrawCmd::Backdrop { .. }
                     | DrawCmd::Image { .. } => None,
                 })
                 .collect();

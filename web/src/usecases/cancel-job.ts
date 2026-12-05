@@ -15,6 +15,8 @@
 // `client_error` once.
 
 import { track } from "../analytics/client";
+// V6.5 (D-641): whether this build has a vision worker.
+import { FEATURES } from "../config/features";
 import type { ClipId, FailureStage } from "../gen/domain";
 import { type ClipState, reset as resetClip, useClipStore } from "../state/clip-store";
 import { type ExportState, useExportStore } from "../state/export-store";
@@ -25,9 +27,12 @@ import type { AppFailure, WorkerKind } from "../workers/protocol";
 export type CancelScope = "import" | "pipeline" | "model" | "export";
 
 /** The workers that may hold a scope's job. The pipeline's may be any of them, and the model is waited for by a run. */
+// V6.5 (D-641, DECLARED CHANGE): with `vision` on, the pipeline's scope holds the vision worker too, so a
+// cancel stops the clip's pass with its job. With it off there is no such worker, and the list is the one of before.
+const VISION: readonly WorkerKind[] = FEATURES.vision === true ? ["vision"] : [];
 const WORKERS: Record<CancelScope, readonly WorkerKind[]> = {
   import: ["media"],
-  pipeline: ["media", "asr", "audio", "render"],
+  pipeline: ["media", "asr", "audio", "render", ...VISION],
   model: ["media", "asr", "audio", "render"],
   export: ["render"],
 };

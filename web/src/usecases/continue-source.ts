@@ -19,7 +19,7 @@ import { useShortsStore } from "../state/shorts-store";
 import { useSourceStore } from "../state/source-store";
 import { keepCopiedOnly } from "./copy-short-parts";
 import { gateAllowance } from "./request-shorts";
-import { directs, fileInHand, runSourcePipeline } from "./run-source-pipeline";
+import { directs, fileInHand, runSourcePipeline, upgradeShorts } from "./run-source-pipeline";
 
 function store() {
   return useSourceStore.getState();
@@ -89,6 +89,8 @@ async function restoreDirected(newest: SourceRecord): Promise<void> {
     await runSourcePipeline(newest, undefined);
   } else {
     store().send("restore_shorts_ready");
+    // V6.5 (P287; D-644): the list is shown again: what its shorts are owed of framing goes on (off: nothing).
+    upgradeShorts(newest.sourceId);
   }
 }
 

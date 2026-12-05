@@ -31,6 +31,8 @@ import type {
 import type { Assembly, Cut, CutKey, DurMs, Part, PartFile, SourceInfo, SourceSpan, Span } from "../gen/domain";
 // V6.4 (D-602, P254): the Director's types.
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
+// V6.5 (P277, D-633): the keys of a clip's path.
+import type { FrameKey } from "../gen/domain";
 import initRender, {
   check_source,
   detect,
@@ -82,6 +84,10 @@ export type SceneInput = {
   timeMap: TimeMap;
   /** V6.3 (P223, DC-5): what `buildTimeMap` applied for `timeMap`; absent, none. */
   appliedCuts?: AppliedCut[];
+  /** V6.5 (P277, D-633): the keys of the clip's path; absent, none. */
+  frame?: FrameKey[];
+  /** V6.5 (P288c): set for a short's poster: its hook title off the face; absent, not. */
+  poster?: boolean;
 };
 
 /** V6.3 (P223): a cut as applied (`timemap.rs`' `AppliedCut`); `workers/protocol.ts`' is the same. */
@@ -120,6 +126,8 @@ type CanvasBox = { x: number; y: number; w: number; h: number };
 export type SceneHit =
   | { kind: "word"; word: WordIdx; rect: CanvasBox }
   | { kind: "captions"; rect: CanvasBox }
+  // V6.5 (D-640): the picture or the fill of a frame shown whole or split, which no drag moves.
+  | { kind: "picture" }
   | { kind: "video" };
 
 /**

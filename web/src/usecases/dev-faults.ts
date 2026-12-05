@@ -17,6 +17,18 @@ import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from
 import type { ClipId, DurMs, SourceInfo, SourceSpan } from "../gen/domain";
 import * as opfs from "../persistence/opfs";
 import type { SourceId } from "../workers/protocol";
+// V6.5 (P275): the vision worker, for `vision-framing.spec.ts`.
+import faceModel from "../config/models/face.json";
+import type { FaceBox } from "../gen/domain";
+// V6.5 (P276): the pass over the clip on screen.
+import { WorkerCallError } from "../workers/pool";
+import type { FramedClip } from "../workers/protocol";
+// V6.5 (P278): the product's own pass, held back.
+import { readsOf, setVisionOff } from "./frame-clip";
+import * as clipsRepo from "../persistence/clips-repo";
+import type { DumpedClip } from "../workers/protocol";
+import type { FrameKey } from "../gen/domain";
+import * as frameStore from "../persistence/frame-store";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -79,6 +91,58 @@ export async function exportStages(): Promise<ExportStageTimes | null> {
 export function startWithoutCuts(): Promise<void> {
   setCutsOff(true);
   return Promise.resolve();
+}
+
+/**
+ * V6.5 (P278): clips of this tab are prepared, opened and read without their
+ * vision pass and without their stored path, even with `vision` on and across
+ * reloads (the key is the session's): a run to compare a framed run with, in
+ * the same build (`vision-framing.spec.ts`).
+ */
+export function visionOff(): Promise<void> {
+  setVisionOff();
+  return Promise.resolve();
+}
+
+/**
+ * V6.5 (P278): what the device holds of a clip's path (`frame.json`; `null`
+ * when it has none) and the keys the scene on screen was built with (`[]`
+ * for none). `clipId`: another clip's file, a short's; absent, the clip on
+ * screen.
+ */
+export async function visionStored(clipId?: ClipId): Promise<{ stored: frameStore.StoredFrame | null; scene: FrameKey[] }> {
+  const open = useClipStore.getState();
+  const id = clipId ?? open.clipId;
+  const stored = id === undefined ? undefined : await frameStore.read(id);
+  return { stored: stored ?? null, scene: id === open.clipId ? [...(open.frame ?? [])] : [] };
+}
+
+/**
+ * V6.5 (P280a; P281's tables, TE-39): the vision pass over a stored clip or
+ * prepared short, inside `budgetMs`, with the samples its path was built from
+ * (numbers only). Nothing is stored and no scene is touched. `{ refused }`
+ * when the worker is busy or the clip has no record.
+ */
+export async function visionDump(clipId: ClipId, budgetMs: number): Promise<DumpedClip | { refused: string }> {
+  const record = await clipsRepo.get(clipId).catch(() => undefined);
+  if (record === undefined) {
+    return { refused: "NoRecord" };
+  }
+  const short = record.short;
+  const media = { clipInfo: record.clipInfo, ...(short !== undefined && { short: { assembly: short.assembly, partFiles: short.partFiles } }) };
+  const { files, joins } = readsOf(clipId, media);
+  try {
+    const result = await pool.vision.dumpClip({ files, clipInfo: record.clipInfo, joins, budgetMs });
+    if ("cancelled" in result) {
+      return { refused: "Cancelled" };
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof WorkerCallError && error.failure.detail === "Busy") {
+      return { refused: "Busy" };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -179,4 +243,51 @@ export async function sourcePcm16(
   }
   const stored = await (await opfs.fileHandle(opfs.paths.sourcePcm16(sourceId), { create: false })).getFile();
   return { pcm16: new Float32Array(await stored.arrayBuffer()), levelP95: written.levelP95, durationMs: info.duration };
+}
+
+/**
+ * V6.5 (P275): the vision worker warmed with the build's face model. `sha256`, when given, stands
+ * in for the manifest's digest: a model whose bytes are not the manifest's, which must be refused.
+ */
+export async function visionWarm(sha256?: string): Promise<{ ready: boolean; fetched: boolean }> {
+  const { modelId, path, bytes } = faceModel;
+  const result = await pool.vision.warm({ model: { modelId, path, bytes, sha256: sha256 ?? faceModel.sha256 } });
+  if ("cancelled" in result) {
+    throw new Error("the vision warm-up was cancelled");
+  }
+  return result;
+}
+
+/** V6.5 (P275): the faces the vision worker finds in one picture (the worker closes its copy). */
+export async function visionDetect(picture: ImageBitmap): Promise<FaceBox[]> {
+  const result = await pool.vision.detect({ picture });
+  if ("cancelled" in result) {
+    throw new Error("the detection was cancelled");
+  }
+  return result.faces;
+}
+
+/**
+ * V6.5 (P276): the vision pass over the clip on screen, its one source file whole, as the pipeline
+ * will ask for it (P278). A second pass asked for while one runs is refused by the worker, which
+ * takes one job at a time: that refusal is given back as a value.
+ */
+export async function visionFrame(budgetMs: number): Promise<FramedClip | { refused: string }> {
+  const { clipId, clipInfo } = useClipStore.getState();
+  if (clipId === undefined || clipInfo === undefined) {
+    throw new Error("visionFrame: no clip");
+  }
+  const files = [{ path: opfs.paths.clipSource(clipId), startsAt: 0, fromMs: 0, toMs: clipInfo.duration, at: 0 }];
+  try {
+    const result = await pool.vision.frameClip({ files, clipInfo, joins: [], budgetMs });
+    if ("cancelled" in result) {
+      throw new Error("visionFrame: cancelled");
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof WorkerCallError && error.failure.detail === "Busy") {
+      return { refused: "Busy" };
+    }
+    throw error;
+  }
 }
