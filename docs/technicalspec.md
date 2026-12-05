@@ -1281,6 +1281,7 @@ offcut/
 │   ├── v63-gate.sh                    (V6.3) every prompt's gate in one run: V6.3's frozen list, the additive check, no Tooscut name outside docs/, no CLAUDE.md tracked (v6.3implementation D-527)
 │   ├── v64-gate.sh                    (V6.4) every prompt's gate in one run: V6.4's frozen list (§2.8), validate.rs' inline tests, DC-24's P267 guard, the additive check, corpus/long/ ignored and never staged, no Tooscut name outside docs/ (v6.4implementation D-558, D-596)
 │   ├── v65-gate.sh                    (V6.5) every prompt's gate in one run: §2.8's frozen list, framing.rs' inline tests, F-17 row 5's P282 guard, nothing changed under server/ or the Director's crates (5d), no .onnx outside the face model's folder (5e), the additive check, corpus/long/ and web/dist-vision/ ignored and never staged, no Tooscut name outside docs/ (v6.5implementation D-617)
+│   ├── v651-gate.sh                   (V6.5.1) `v65-gate.sh` with its branch check on `v6.5.1-build` (and itself exempt from the study-folder check); the same base and lists
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)

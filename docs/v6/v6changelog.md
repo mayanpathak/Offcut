@@ -6262,3 +6262,35 @@ Language: English in every window.
 **Next:** V6.6a's plan (F-14: V6.6a, then V6.7, then V6.6b). This entry reaches `main` with the next merge.
 
 ---
+
+## Entry 219 - 2026-12-05 - V6.5.1 P1: why a Fit or Split short loses its zooms and visuals (diagnosis)
+
+**Session:** V6.5.1, the founder at the keyboard. **Pre-answers used** (`$KIT/session-answers.md`):
+- V651-A1: `v6.5.1-build` from `be9290d`; this changelog continues from Entry 219.
+- V651-A2: the new `scripts/v651-gate.sh`, a copy of `v65-gate.sh` with only the branch check changed (to `v6.5.1-build`). `v65-gate.sh` is untouched.
+- V651-A4: no real call; mock and note.
+- V651-A5: test only what is needed: three real videos, live against fixed.
+
+**The founder's report:** in V6.5's Fit and Split shorts, the List, From → To, Number and Icon visuals are missing, in the preview and in the export. The shot also stands still, with no drift, zoom or jump zoom as in V6.4.
+
+**Cause, from the code at `be9290d`** (the full table is in `$KIT/runs/v651-diag/DIAGNOSIS.md`). The preview, the export and the poster all draw from one scene (`Scene::frame_at`). A time whose shot has a stage goes to `staged_frame`, which:
+- **drew each picture at its fixed part of the source.** The camera drift, the plan's `PunchIn` and the jump zoom at the joins (`video::Track::scale_at`) were never applied. A `PunchIn` was mapped to `Place::Kept`, which draws nothing.
+- **never drew an event-zone visual in a Split.** `Stage.draws_events` was false, so the visual got `Place::NotDrawn`, also when the person had moved the caption placement.
+- **hid an event-zone visual in a Fit while the hook title held the band above the picture.** This is rare in a model's plan: the density rule V-9 keeps 2.5 s between visuals and the hook title shows for 2 s, so it needs a cut to pull a visual into the first 2 s. It is fixed anyway.
+
+**Evidence:**
+- **Failing tests.** `crates/offcut-scene/tests/staged_parity.rs`: scenes of a Number, a List and a From → To, each with a strong snap zoom, Motion on and one join, plus the reference transcript (hook, emphases, emoji, icons, two zooms). Every 100 ms the scene with no path is compared with the same scene in a Fit and in a Split. Applied alone on `be9290d`, all four tests fail:
+  - the Split draws 14 commands where the Single frame draws more;
+  - the Fit's picture is `1920 x 1080` where the Single frame's is zoomed;
+  - no visual is drawn in the Split;
+  - the List is not drawn in the Split.
+- **The live product.** Three corpus videos were exported on the vision build with the network replayed (no real call): hk-0v1 (a Split with the window cut from the screen), hk-Qcuo (a Split with the window painted over) and tar-CPD (a Fit).
+  - ORB scale measurement of each zoom: 1.000 at every planned zoom in a Fit or Split shot.
+  - Frame strips: the Number, List and Icon visuals are absent at their times.
+- **A short from the field** (`$KIT/runs/v651-diag/field/`): flat at 1.000 except at one layout change.
+
+**Decided unattended (reversible):**
+- The diagnosis and its failing tests are not committed red. The tests are committed with the fix (Entry 220), where they pass. This commit holds the gate and this entry.
+- The prompt's P2 (motion) and P3 (visuals) are one commit, because they touch the same function.
+
+**Changed:** `scripts/v651-gate.sh` (new; it exempts itself from the study-folder check, as each earlier gate does), and its line in TS §5. **Tests:** none run for this commit (a script and documents). The gate: ok.
