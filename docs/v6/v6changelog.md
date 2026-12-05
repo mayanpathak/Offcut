@@ -6368,3 +6368,17 @@ Language: English in every window.
 - The Split icon check leaves out the cover's blocks: the cover is the product's (P288a), not the source, so comparing it with the source measured the cover, not the icon.
 
 **Changed:** `crates/offcut-scene/src/{staged,frame_layout,video,lib,zone_panel}.rs`, the scene tests above, `web/tests-e2e/{vision-layouts.spec.ts,helpers/vision-layouts.ts,helpers/long-windows.ts}`, D-637 (As changed), TS §46.5 and §5. The gate: ok.
+
+## Entry 221 - 2026-12-05 - V6.5.1 P2a: the two Split goldens follow the visual over the screen
+
+**Session:** V6.5.1, the founder at the keyboard. **The founder's answer** (asked, an existing golden): "Replace both": the two goldens become CI's own drawing of the frame.
+
+**Why.** PR #27's run 47530656549 (attempt 1) went red at "cargo test" on `offcut-render`'s `tests/stage.rs`: `stage_split_16x9` scored SSIM 0.8811 and `stage_split_2x1` 0.8875, under the line of 0.98. Every other test in the job passed, including `stage_fit_16x9` and `stage_fit_2x1`. Entry 220 draws the event zone over a Split's screen on a panel (V651-A7), and the stage test's scene has a Number ("3,000 users / last month") active at its frame. So the frame now holds that visual and its panel over the screen, where P284's goldens hold none. This is the change Entry 220 meant to make. It was not caught locally because P2's tests did not run `offcut-render`'s suite (V651-A5), which was a miss. Attempt 2 re-ran the job on the same commit; the test gives the same result on every run.
+
+**The change.** `fixtures/golden/stage_split_16x9.png` and `stage_split_2x1.png` are replaced by the frames CI drew on lavapipe, the adapter the test compares on (the run's `golden-out` artifact, 540 × 960). Before they were kept, each was read: the screen at the top with the Number on its rounded dark panel, the captions between the pictures, and the speaker's window in its place below them. The window's width is P288a's, which already stood within the line against P284's goldens.
+
+**Unchanged.** `GOLDEN_SSIM_MIN` (0.98), the test's code, the two Fit goldens, every other golden and snapshot, and the code. The gate's rule 6 counts from `a2ed54b`, and these two goldens were added in V6.5 (P284, `6ea0d1d`). No test was weakened.
+
+**Tests.** The proof is this push's CI run: `cargo test -p offcut-render --test-threads=1` on lavapipe. The local Windows adapter is not the one the goldens are compared on.
+
+**Changed:** `fixtures/golden/stage_split_16x9.png`, `fixtures/golden/stage_split_2x1.png`, this entry.
