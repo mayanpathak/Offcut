@@ -87,7 +87,11 @@ fn from_stored_refuses_a_centre_that_is_not_a_finite_share() {
 fn from_stored_refuses_a_split_rectangle_with_no_area_or_outside_the_frame() {
     let split = |top: NormRect, bottom: NormRect| {
         FramePath::from_stored(vec![FrameKey {
-            layout: FrameLayout::Split { top, bottom },
+            layout: FrameLayout::Split {
+                top,
+                bottom,
+                cover: None,
+            },
             ..key(0, 0.5, true)
         }])
     };
@@ -242,6 +246,7 @@ fn the_layout_and_the_zone_are_those_of_the_last_key_at_or_before_a_time() {
     let split = FrameLayout::Split {
         top: NormRect::FULL,
         bottom: RECT,
+        cover: None,
     };
     let path = FramePath::from_stored(vec![
         FrameKey {
@@ -295,6 +300,7 @@ fn a_key_round_trips_in_its_stored_form_and_reads_without_its_optional_members()
                     w: 0.25,
                     h: 0.25,
                 },
+                cover: None,
             },
             ..key(8_000, 0.5, true)
         },

@@ -29,7 +29,7 @@
 //! a screen. And a face that is large is a person in front of the camera
 //! whatever the picture behind: a window's face is small.
 
-use offcut_types::{FaceSample, FaceZone, NormRect, ShotKind};
+use offcut_types::{Cover, FaceSample, FaceZone, NormRect, ShotKind};
 
 use crate::tracking::{SURE_SHARE, sure, the_face};
 
@@ -101,8 +101,13 @@ pub enum Decision {
     Single,
     /// The crop follows the middle of a group that fits one crop (AQ-2).
     Group,
-    /// The screen (`top`) over the speaker's window (`bottom`).
-    Split { top: NormRect, bottom: NormRect },
+    /// The screen (`top`) over the speaker's window (`bottom`); the
+    /// window's place in the screen painted over (`cover`, P288a).
+    Split {
+        top: NormRect,
+        bottom: NormRect,
+        cover: Option<Cover>,
+    },
     /// The whole frame.
     Fit,
     /// The centre crop.
@@ -375,6 +380,7 @@ pub fn decide(samples: &[&FaceSample], crop: f32) -> Decision {
             return Decision::Split {
                 top: NormRect::FULL,
                 bottom,
+                cover: None,
             };
         }
         // A page, a slide or an editor with faces anywhere else, or in too few samples, or in

@@ -12,12 +12,13 @@
 //! the crop eases to where it was last seen.
 
 use offcut_types::{
-    ClipInfo, FaceBox, FaceSample, FaceZone, FrameKey, FrameLayout, FramePath, MAX_FACE_SAMPLES,
-    MAX_FRAME_KEYS, TimeMs,
+    CELL_MAP_BYTES, ClipInfo, FaceBox, FaceSample, FaceZone, FrameKey, FrameLayout, FramePath,
+    MAX_FACE_SAMPLES, MAX_FRAME_KEYS, TimeMs,
 };
 
 use crate::layout::{Around, Decision, MIN_LAYOUT_MS, decide, group_zone, median};
 use crate::shots::{Shot, shots_of};
+use crate::window::{CellMap, without_window};
 
 /// The crop holds still while the face is in the middle 20% of the crop
 /// (TS §46.4 gave 30% as an assumption for TE-39 to settle). P279, round 1:
@@ -440,18 +441,51 @@ fn thin(keys: Vec<FrameKey>) -> Vec<FrameKey> {
 /// `MAX_FACE_SAMPLES` are read), the times where two of its parts join, and
 /// its shape. No samples, or a clip with no size, give no path.
 pub fn build_path(samples: &[FaceSample], joins: &[TimeMs], clip: &ClipInfo) -> FramePath {
+    build_path_with(samples, &[], joins, clip)
+}
+
+/// `build_path` with each sample's cell map (P288a): `maps` holds
+/// `CELL_MAP_BYTES` for each of `samples`, in the same order, or nothing.
+/// A Split's screen then leaves its speaker's window out (`window.rs`).
+pub fn build_path_with(
+    samples: &[FaceSample],
+    maps: &[u8],
+    joins: &[TimeMs],
+    clip: &ClipInfo,
+) -> FramePath {
     let Some(crop) = crop_share(clip) else {
         return FramePath::none();
     };
-    let mut ordered: Vec<FaceSample> = samples.iter().take(MAX_FACE_SAMPLES).cloned().collect();
-    ordered.sort_by_key(|sample| sample.at);
-    ordered.dedup_by_key(|sample| sample.at);
-    let shots = shots_of(&ordered, joins);
-    let inside: Vec<Vec<&FaceSample>> = shots
+    let whole = maps.len() == samples.len() * CELL_MAP_BYTES;
+    let mut ordered: Vec<(FaceSample, Option<CellMap>)> = samples
         .iter()
-        .map(|shot| ordered.iter().filter(|s| shot.holds(s.at)).collect())
+        .enumerate()
+        .take(MAX_FACE_SAMPLES)
+        .map(|(i, sample)| {
+            let map = whole
+                .then(|| maps.get(i * CELL_MAP_BYTES..(i + 1) * CELL_MAP_BYTES))
+                .flatten()
+                .and_then(CellMap::of);
+            (sample.clone(), map)
+        })
         .collect();
-    let own: Vec<Decision> = inside.iter().map(|s| decide(s, crop)).collect();
+    ordered.sort_by_key(|(sample, _)| sample.at);
+    ordered.dedup_by_key(|(sample, _)| sample.at);
+    let (ordered, maps): (Vec<FaceSample>, Vec<Option<CellMap>>) = ordered.into_iter().unzip();
+    let shots = shots_of(&ordered, joins);
+    let mut inside: Vec<Vec<&FaceSample>> = Vec::with_capacity(shots.len());
+    let mut own: Vec<Decision> = Vec::with_capacity(shots.len());
+    for shot in &shots {
+        let held: Vec<(&FaceSample, Option<CellMap>)> = ordered
+            .iter()
+            .zip(maps.iter().copied())
+            .filter(|(s, _)| shot.holds(s.at))
+            .collect();
+        let samples: Vec<&FaceSample> = held.iter().map(|(s, _)| *s).collect();
+        let shot_maps: Vec<CellMap> = held.iter().filter_map(|(_, map)| *map).collect();
+        own.push(without_window(decide(&samples, crop), &shot_maps));
+        inside.push(samples);
+    }
     let mut keys: Vec<FrameKey> = Vec::new();
     for (i, (shot, inside)) in shots.iter().zip(&inside).enumerate() {
         // A move of the shot before that would land after this shot's start is cut short.
@@ -462,8 +496,8 @@ pub fn build_path(samples: &[FaceSample], joins: &[TimeMs], clip: &ClipInfo) -> 
             Some(Decision::Single) => keys.extend(follow(shot, inside, crop, Followed::Face)),
             Some(Decision::Group) => keys.extend(follow(shot, inside, crop, Followed::Group)),
             Some(Decision::Fit) => keys.push(one_key(shot, FrameLayout::Fit)),
-            Some(Decision::Split { top, bottom }) => {
-                keys.push(one_key(shot, FrameLayout::Split { top, bottom }));
+            Some(Decision::Split { top, bottom, cover }) => {
+                keys.push(one_key(shot, FrameLayout::Split { top, bottom, cover }));
             }
             Some(Decision::Centre) | None => keys.push(centre_key(shot)),
         }

@@ -142,6 +142,12 @@ pub enum DrawCmd {
 }
 
 impl Rgba {
+    /// (P288a) A colour measured from the source, not a style: the paint
+    /// over a speaker's window in a Split's screen, opaque.
+    pub const fn opaque([r, g, b]: [u8; 3]) -> Rgba {
+        Rgba { r, g, b, a: 255 }
+    }
+
     /// The same colour at the opacity `a` (V6.2: Glow's strokes, D-479).
     pub const fn with_alpha(self, a: u8) -> Rgba {
         Rgba { a, ..self }

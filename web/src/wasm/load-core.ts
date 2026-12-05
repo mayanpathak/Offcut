@@ -208,8 +208,9 @@ export type CoreApi = {
   /**
    * V6.5 (v6.5implementation §6, D-635): `build_frame_path`: a clip's face samples, the times
    * where two of its parts join, and its shape, to the keys of its `FramePath`; empty for no path.
+   * `maps` (P288a): each sample's cell map, `VISION_LIMITS.CELL_MAP_BYTES` apiece, or empty.
    */
-  buildFramePath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo): FrameKey[];
+  buildFramePath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo, maps?: Uint8Array): FrameKey[];
   /** V6.5 (D-634): whether two samples' luma histograms are one shot's, by the core's own rule. */
   sameShot(a: readonly number[], b: readonly number[]): boolean;
   /** V6.5 (P280a): whether the one sure face of `before` is, in `after`, where a person could not have got to, by the core's own rule. */
@@ -381,7 +382,7 @@ const api: CoreApi = {
   remuxRange: (reader, span, handle, sink) => remux_range(reader, span, handle, sink) as PartCopy,
   sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
-  buildFramePath: (samples, joins, clip) => build_frame_path(samples, joins, clip) as FrameKey[],
+  buildFramePath: (samples, joins, clip, maps) => build_frame_path(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],
   sameShot: (a, b) => same_shot(Uint8Array.from(a), Uint8Array.from(b)),
   faceJump: (before, after) => face_jump(before, after),
   cutBetween: (before, at, after) => cut_between(before, at, after ?? null),

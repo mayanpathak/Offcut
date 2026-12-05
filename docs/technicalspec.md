@@ -439,12 +439,14 @@ offcut/
 │   │   │   ├── shots.rs               Shot, shots_of: histogram boundaries and joins (v6.5implementation D-634); (P280a) face_jump: a face somewhere else faster than a person can get there is a boundary too; (P281) changed_at_once: a sample far less still than both its neighbours; cut_between: the three together
 │   │   │   ├── layout.rs              (V6.5, P281) decide: a shot's samples to Single, Group (a pair that fits one crop, AQ-2), Split with its window, Fit or Centre (D-636, F-5, S2-A2); the constants TE-39 fixed
 │   │   │   ├── tracking.rs            [ONLY constructor of a non-empty FramePath] dead zone, smoothing, resets; (P281) a key for each layout, a short shot takes its longer neighbour's; (P285) two keys where the followed face's eyes have moved up or down by more than `ZONE_STEP` in two samples running while the crop stood (where the face still was at the sample before, and where it is), no closer than `ZONE_KEY_MS` to the key before; a key's mouth and height are the median of the last `SHAPE_SAMPLES` readings, so a key's zone is where the face is and a mouth that speaks makes no key
+│   │   │   ├── window.rs              (V6.5, P288a) without_window: a Split's screen without its speaker's window (the founder at CP 2): the window's border from the cells that keep changing round the face; the cut of the side whose strip holds the fewest cells of text; else the window's place painted the colour of the still, plain cells round it
 │   │   │   └── summary.rs             ShotSummary → ShotLine, within the request's budget
 │   │   └── tests/
 │   │       ├── shots.rs
 │   │       ├── layout.rs              (V6.5, P281) plan §9's tables of kinds: far apart, a tight pair, a doubt, a window on a screen, a screen, footage, a photo, a stage, a short shot, portrait
 │   │       ├── follow_line.rs         (V6.5) TE-39's line as a table: a face walking 16% of the crop's width a second, sampled five times a second, stays within 15% of the crop's width in at least 95% of frames; a standing face is a standing crop (P279)
-│   │       └── tracking.rs
+│   │       ├── tracking.rs
+│   │       └── window.rs              (V6.5, P288a) a window beside empty margin cut away; text on every side painted over; text that comes late counts; a logo does not stop a cut; no border, too few maps
 │   ├── offcut-plan/                   (V4) the edit plan: catalog, prompt, validation, rules producer (v4implementation D-122)
 │   │   ├── Cargo.toml                 default feature "prompt" (serde_json, the schema generator); the binding turns it off
 │   │   ├── src/
@@ -1005,6 +1007,8 @@ offcut/
 │   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs
 │   │   │   ├── vision/face-detect.test.ts  (V6.5) sizes, planes, one face in shares of the frame, overlapping boxes, at most four
 │   │   │   ├── vision/sample-frames.ts  (V6.5) the sampler, frameClip: files opened with getFile(), the keyframes' bytes first, each keyframe decoded alone, then what refinement fits the budget; every frame closed in the decoder's callback (v6.5implementation D-630); (P280a) where the face jumped between two samples, every frame between them is read
+│   │   │   ├── vision/cell-map.ts     (V6.5, P288a) a sample's cell map (32 x 18 cells: edges, change since the sample before in time, mean colour), handed to the core with the samples; never stored or sent (INV-28)
+│   │   │   ├── vision/cell-map.test.ts  (V6.5, P288a) edges and colour per cell, change against the sample before in time, the maps end to end or none
 │   │   │   ├── vision/sample-frames.test.ts  (V6.5) which samples are chosen, times through regions and files, the refinement's order and budget, a failing decoder, every frame closed; (P280a) the frames read around a jump, their budget, at most two a stretch
 │   │   │   ├── vision/core-rules.worker.test.ts  (V6.5, P280a) the core's own rules through the real binding: faceJump, and buildFramePath's cut on the first frame of the second camera
 │   │   │   ├── media.worker.ts

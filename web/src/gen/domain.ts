@@ -688,7 +688,18 @@ export type ShotKind = "single" | "split" | "fit" | "centre";
 /**
  * How a shot is laid out on the canvas (D-636, D-637).
  */
-export type FrameLayout = { "kind": "single" } | { "kind": "fit" } | { "kind": "split", top: NormRect, bottom: NormRect, };
+export type FrameLayout = { "kind": "single" } | { "kind": "fit" } | { "kind": "split", top: NormRect, bottom: NormRect, cover?: Cover, };
+
+/**
+ * (P288a; the founder, CP 2: "fill the window's spot with the slide's own
+ * background colour, taken from the pixels around it") A rectangle of the
+ * source frame painted one colour, over the screen of a Split.
+ */
+export type Cover = { rect: NormRect,
+/**
+ * Red, green, blue.
+ */
+rgb: [number, number, number], };
 
 /**
  * Where the face a key follows has its eyes and its mouth, and how high
@@ -841,4 +852,7 @@ export const VISION_LIMITS = {
   MAX_FACE_SAMPLES: 4000,
   MAX_FACES_PER_SAMPLE: 4,
   LUMA_BINS: 16,
+  CELL_COLS: 32,
+  CELL_ROWS: 18,
+  CELL_MAP_BYTES: 2880,
 } as const;

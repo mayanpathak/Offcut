@@ -159,6 +159,14 @@ impl Scene {
                 mask: None,
             });
         }
+        // P288a: the speaker's window painted over in the screen, under every text.
+        if let Some(cover) = stage.cover {
+            cmds.push(DrawCmd::FillRect {
+                rect: on_pixels(cover.dst, self.scale, self.canvas),
+                radius: 0.0,
+                color: cover.color,
+            });
+        }
         let hook_in_band = self.tracks.iter().any(|track| {
             matches!(track, EventTrack::HookTitle(hook)
                 if t < hook.until && self.hook_place(hook, stage) != Place::Kept)
@@ -262,6 +270,7 @@ mod tests {
         FrameLayout::Split {
             top: part(0.0, 0.0, 1.0, 1.0),
             bottom: part(0.7, 0.6, 0.25, 0.35),
+            cover: None,
         }
     }
 

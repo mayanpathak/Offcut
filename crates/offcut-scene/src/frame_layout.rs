@@ -4,9 +4,9 @@
 //! 1080 x 1920 canvas; `staged.rs` draws it. All values are (assumption,
 //! tuned at CP 2).
 
-use offcut_types::{ClipInfo, FrameLayout, NormRect};
+use offcut_types::{ClipInfo, Cover, FrameLayout, NormRect};
 
-use crate::display_list::{CropRect, Rect};
+use crate::display_list::{CropRect, Rect, Rgba};
 use crate::framing;
 use crate::placement::{CAPTION_BLOCK_HEIGHT, CAPTION_BOTTOM};
 use crate::safe_area::{CANVAS_WIDTH, SAFE_AREA};
@@ -40,6 +40,14 @@ pub struct Picture {
     pub dst: Rect,
 }
 
+/// (P288a) A rectangle of the canvas painted one colour, over a picture.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Painted {
+    /// In logical pixels of the canvas.
+    pub dst: Rect,
+    pub color: Rgba,
+}
+
 /// What a Fit or a Split shot puts on the canvas.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stage {
@@ -48,6 +56,8 @@ pub struct Stage {
     /// One picture (Fit) or two (Split: the screen, then the window), none
     /// overlapping another.
     pub pictures: Vec<Picture>,
+    /// (P288a) The speaker's window painted over in the screen of a Split.
+    pub cover: Option<Painted>,
     /// The caption block while the stage shows.
     pub captions: Rect,
     /// The band the hook title is fitted into. None: it keeps its place.
@@ -96,28 +106,6 @@ fn part_of(part: NormRect, frame: (f32, f32)) -> CropRect {
     }
 }
 
-/// The crop round `part` that has the shape of a box `aspect` wide for its
-/// height: `part` widened or heightened about its centre, no larger than the
-/// frame, moved inside it.
-fn shaped(part: CropRect, aspect: f32, frame: (f32, f32)) -> CropRect {
-    let (mut w, mut h) = if part.w / part.h < aspect {
-        (part.h * aspect, part.h)
-    } else {
-        (part.w, part.w / aspect)
-    };
-    let shrink = (frame.0 / w).min(frame.1 / h).min(1.0);
-    w *= shrink;
-    h *= shrink;
-    let inside =
-        |centre: f32, size: f32, room: f32| (centre - size / 2.0).min(room - size).max(0.0);
-    CropRect {
-        x: inside(part.x + part.w / 2.0, w, frame.0),
-        y: inside(part.y + part.h / 2.0, h, frame.1),
-        w,
-        h,
-    }
-}
-
 fn band(y: f32, height: f32) -> Rect {
     Rect {
         x: SAFE_AREA.x,
@@ -142,6 +130,7 @@ fn fit(frame: (f32, f32), fill: CropRect) -> Stage {
     Stage {
         fill,
         pictures: vec![Picture { src, dst }],
+        cover: None,
         captions: band(FIT_BOTTOM + FIT_GAP, CAPTION_BLOCK_HEIGHT),
         hook: above,
         events: above,
@@ -149,10 +138,34 @@ fn fit(frame: (f32, f32), fill: CropRect) -> Stage {
     }
 }
 
+/// Where `part` of the source, inside `src` drawn at `dst`, lands on the
+/// canvas. None when it is outside `src`.
+fn mapped(part: CropRect, src: CropRect, dst: Rect) -> Option<Rect> {
+    let (sx, sy) = (dst.w / src.w, dst.h / src.h);
+    let left = part.x.max(src.x);
+    let top = part.y.max(src.y);
+    let right = (part.x + part.w).min(src.x + src.w);
+    let bottom = (part.y + part.h).min(src.y + src.h);
+    (right > left && bottom > top).then_some(Rect {
+        x: dst.x + (left - src.x) * sx,
+        y: dst.y + (top - src.y) * sy,
+        w: (right - left) * sx,
+        h: (bottom - top) * sy,
+    })
+}
+
 /// The screen fitted at the top, the caption block under it, the speaker's
-/// window in the box under that, cropped to the box's shape and enlarged at
-/// most `MAX_UPSCALE`.
-fn split(frame: (f32, f32), fill: CropRect, top: NormRect, bottom: NormRect) -> Stage {
+/// window in the box under that, fitted whole, centred and enlarged at most
+/// `MAX_UPSCALE`: never widened past its part of the frame, so nothing of
+/// the screen beside the camera comes into the box (P288a). The window's
+/// place in the screen painted over where `cover` says.
+fn split(
+    frame: (f32, f32),
+    fill: CropRect,
+    top: NormRect,
+    bottom: NormRect,
+    cover: Option<Cover>,
+) -> Stage {
     let pictures_room = SPLIT_BOTTOM - STAGE_TOP - CAPTION_BLOCK_HEIGHT;
     let screen = part_of(top, frame);
     let wanted = (CANVAS_WIDTH * screen.h / screen.w).round();
@@ -170,7 +183,7 @@ fn split(frame: (f32, f32), fill: CropRect, top: NormRect, bottom: NormRect) -> 
         w: CANVAS_WIDTH,
         h: SPLIT_BOTTOM - (captions.y + captions.h),
     };
-    let window = shaped(part_of(bottom, frame), window_room.w / window_room.h, frame);
+    let window = part_of(bottom, frame);
     let scale = (window_room.w / window.w)
         .min(window_room.h / window.h)
         .min(MAX_UPSCALE);
@@ -181,18 +194,26 @@ fn split(frame: (f32, f32), fill: CropRect, top: NormRect, bottom: NormRect) -> 
         w,
         h,
     };
+    let screen_dst = fit_in(screen, screen_room, false);
+    let cover = cover.and_then(|c| {
+        Some(Painted {
+            dst: mapped(part_of(c.rect, frame), screen, screen_dst)?,
+            color: Rgba::opaque(c.rgb),
+        })
+    });
     Stage {
         fill,
         pictures: vec![
             Picture {
                 src: screen,
-                dst: fit_in(screen, screen_room, false),
+                dst: screen_dst,
             },
             Picture {
                 src: window,
                 dst: window_dst,
             },
         ],
+        cover,
         captions,
         // The hook title takes the caption block while it shows.
         hook: Some(captions),
@@ -223,12 +244,12 @@ pub fn stage(layout: &FrameLayout, clip: &ClipInfo) -> Option<Stage> {
     match layout {
         FrameLayout::Single => None,
         FrameLayout::Fit => Some(fit(frame, fill)),
-        FrameLayout::Split { top, bottom } => {
+        FrameLayout::Split { top, bottom, cover } => {
             let drawable = |r: &NormRect| {
                 let part = part_of(*r, frame);
                 part.w >= 1.0 && part.h >= 1.0
             };
-            (drawable(top) && drawable(bottom)).then(|| split(frame, fill, *top, *bottom))
+            (drawable(top) && drawable(bottom)).then(|| split(frame, fill, *top, *bottom, *cover))
         }
     }
 }

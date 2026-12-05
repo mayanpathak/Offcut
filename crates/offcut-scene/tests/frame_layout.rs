@@ -17,7 +17,7 @@ use offcut_scene::frame_layout::{
 };
 use offcut_scene::safe_area::{CANVAS_HEIGHT, CANVAS_WIDTH, SAFE_AREA};
 use offcut_scene::{CropRect, Rect};
-use offcut_types::{ClipInfo, DurMs, FrameLayout, Hz, NormRect, Orientation, Px, Rotation};
+use offcut_types::{ClipInfo, Cover, DurMs, FrameLayout, Hz, NormRect, Orientation, Px, Rotation};
 
 /// A name, the source's display size, and where its whole frame is fitted.
 const SHAPES: [(&str, (u32, u32), Rect); 4] = [
@@ -59,6 +59,7 @@ fn split_layout() -> FrameLayout {
     FrameLayout::Split {
         top: norm(0.0, 0.0, 1.0, 1.0),
         bottom: norm(0.70, 0.60, 0.25, 0.35),
+        cover: None,
     }
 }
 
@@ -218,11 +219,24 @@ fn a_split_has_the_screen_the_captions_and_the_window_one_under_another() {
             "{name}: the window's least box"
         );
         assert!(inside(window.dst, room), "{name}: {:?}", window.dst);
-        // Cropped to the box's shape and fitted to its width.
+        // P288a: the window drawn whole (never widened past its part of the frame, which took in
+        // the screen beside the camera), as large as the box allows, centred in it.
+        let src = (0.25 * frame.0 as f32, 0.35 * frame.1 as f32);
         assert!(
-            same(window.dst, room),
-            "{name}: the window fills its box: {:?}",
+            close(window.src.w, src.0) && close(window.src.h, src.1),
+            "{name}"
+        );
+        assert!(
+            close(window.dst.w, room.w) || close(window.dst.h, room.h),
+            "{name}: the window touches two sides of its box: {:?}",
             window.dst
+        );
+        assert!(
+            close(
+                window.dst.x - room.x,
+                room.x + room.w - (window.dst.x + window.dst.w)
+            ),
+            "{name}: centred"
         );
         assert!(window.dst.w / window.src.w <= MAX_UPSCALE + 0.001, "{name}");
         // Round the window the layout named: its centre is the crop's.
@@ -258,20 +272,23 @@ fn the_sixteen_by_nine_split_is_the_plans() {
         screen.dst
     );
     assert!(same(stage.captions, rect(60.0, 858.0, 900.0, 280.0)));
+    // P288a: the window (480 x 378 at 1,344, 648) drawn whole, 608 high, centred across the box:
+    // nothing of the screen beside it is taken in.
+    let w = 480.0 * 608.0 / 378.0;
     assert!(
-        same(window.dst, rect(0.0, 1_138.0, 1080.0, 608.0)),
+        same(window.dst, rect((1080.0 - w) / 2.0, 1_138.0, w, 608.0)),
         "{:?}",
         window.dst
     );
-    // The window (480 x 378 at 1,344, 648) widened to the box's shape about
-    // its centre (1,584): 671.4 x 378, still inside the frame.
-    assert!(close(window.src.h, 378.0) && close(window.src.w, 378.0 * 1080.0 / 608.0));
-    assert!(close(window.src.y, 648.0));
-    assert!(
-        close(window.src.x + window.src.w / 2.0, 1_584.0),
-        "{:?}",
-        window.src
-    );
+    assert!(same(
+        Rect {
+            x: window.src.x,
+            y: window.src.y,
+            w: window.src.w,
+            h: window.src.h
+        },
+        rect(1_344.0, 648.0, 480.0, 378.0)
+    ));
 }
 
 #[test]
@@ -280,6 +297,7 @@ fn a_small_window_is_enlarged_four_times_at_most_and_centred_in_its_box() {
         let layout = FrameLayout::Split {
             top: norm(0.0, 0.0, 1.0, 1.0),
             bottom: norm(0.45, 0.45, 0.05, 0.08),
+            cover: None,
         };
         let stage = stage(&layout, &clip(frame)).unwrap();
         check(name, &stage, frame);
@@ -318,6 +336,7 @@ fn a_window_at_the_frames_edge_and_a_screen_that_is_a_part_stay_inside_the_frame
             let layout = FrameLayout::Split {
                 top: norm(0.0, 0.0, 0.75, 1.0),
                 bottom,
+                cover: None,
             };
             let stage = stage(&layout, &clip(frame)).unwrap();
             check(name, &stage, frame);
@@ -344,7 +363,17 @@ fn a_single_shot_a_frame_with_no_sides_to_lose_and_an_empty_part_have_no_stage()
         (norm(0.0, 0.0, 1.0, 1.0), norm(0.7, 0.6, 0.25, 0.0)),
         (norm(1.0, 0.0, 0.5, 1.0), norm(0.7, 0.6, 0.25, 0.35)),
     ] {
-        assert_eq!(stage(&FrameLayout::Split { top, bottom }, &wide), None);
+        assert_eq!(
+            stage(
+                &FrameLayout::Split {
+                    top,
+                    bottom,
+                    cover: None
+                },
+                &wide
+            ),
+            None
+        );
     }
 }
 
@@ -366,4 +395,46 @@ fn a_text_is_fitted_into_a_band_whole_or_smaller_or_keeps_its_place() {
     assert!(fitted(content, rect(60.0, 250.0, 900.0, least + 0.5)).is_some());
     assert_eq!(fitted(content, rect(60.0, 250.0, 900.0, least - 0.5)), None);
     assert_eq!(fitted(rect(0.0, 0.0, 0.0, 10.0), band), None);
+}
+
+fn split_with_cover(top: NormRect, cover: NormRect) -> Stage {
+    let layout = FrameLayout::Split {
+        top,
+        bottom: norm(0.70, 0.60, 0.25, 0.35),
+        cover: Some(Cover {
+            rect: cover,
+            rgb: [14, 18, 32],
+        }),
+    };
+    stage(&layout, &clip((1920, 1080))).unwrap()
+}
+
+#[test]
+fn a_cover_paints_the_windows_place_in_the_screen_and_nothing_else() {
+    // P288a: the window's place (with its margin) painted the colour round it, where the screen
+    // is drawn: the 1,920 x 1,080 screen is drawn at 0.5625 from y 250.
+    let whole = split_with_cover(norm(0.0, 0.0, 1.0, 1.0), norm(0.70, 0.60, 0.30, 0.40));
+    let painted = whole.cover.expect("a cover");
+    assert!(
+        same(painted.dst, rect(756.0, 250.0 + 364.5, 324.0, 243.0)),
+        "{:?}",
+        painted.dst
+    );
+    let c = painted.color;
+    assert_eq!((c.r, c.g, c.b, c.a), (14, 18, 32, 255));
+    // A cover outside the screen's part is not drawn; one across its edge is cut to it.
+    let left = norm(0.0, 0.0, 0.5, 1.0);
+    assert_eq!(split_with_cover(left, norm(0.6, 0.0, 0.2, 0.2)).cover, None);
+    let across = split_with_cover(left, norm(0.4, 0.0, 0.2, 0.2));
+    let (painted, screen) = (across.cover.unwrap().dst, across.pictures[0].dst);
+    assert!(
+        close(painted.x + painted.w, screen.x + screen.w),
+        "{painted:?} {screen:?}"
+    );
+    assert!(close(painted.w, screen.w * 0.2), "{painted:?}");
+    // Without a cover, nothing is painted.
+    assert_eq!(
+        stage(&split_layout(), &clip((1920, 1080))).unwrap().cover,
+        None
+    );
 }

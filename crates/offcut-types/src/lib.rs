@@ -259,6 +259,7 @@ mod typescript {
         v.visit::<FaceSample>();
         v.visit::<ShotKind>();
         v.visit::<FrameLayout>();
+        v.visit::<Cover>();
         v.visit::<FaceZone>();
         v.visit::<FrameKey>();
     }
@@ -398,6 +399,9 @@ export const VISION_LIMITS = {
             ("MAX_FACE_SAMPLES", MAX_FACE_SAMPLES),
             ("MAX_FACES_PER_SAMPLE", MAX_FACES_PER_SAMPLE),
             ("LUMA_BINS", LUMA_BINS),
+            ("CELL_COLS", CELL_COLS),
+            ("CELL_ROWS", CELL_ROWS),
+            ("CELL_MAP_BYTES", CELL_MAP_BYTES),
         ];
         for (name, value) in lines {
             let _ = writeln!(out, "  {name}: {value},");

@@ -25,7 +25,25 @@ pub enum FrameLayout {
     /// The whole frame fitted over a fill.
     Fit,
     /// A screen fitted on top (`top`) and a speaker's window below (`bottom`).
-    Split { top: NormRect, bottom: NormRect },
+    /// `cover` (P288a): the window's place in `top` painted over, when no
+    /// cut of the screen leaves the window out without losing its text.
+    Split {
+        top: NormRect,
+        bottom: NormRect,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        cover: Option<Cover>,
+    },
+}
+
+/// (P288a; the founder, CP 2: "fill the window's spot with the slide's own
+/// background colour, taken from the pixels around it") A rectangle of the
+/// source frame painted one colour, over the screen of a Split.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
+pub struct Cover {
+    pub rect: NormRect,
+    /// Red, green, blue.
+    pub rgb: [u8; 3],
 }
 
 /// Where the face a key follows has its eyes and its mouth, and how high
@@ -64,7 +82,9 @@ const SINGLE: FrameLayout = FrameLayout::Single;
 fn key_is_valid(key: &FrameKey) -> bool {
     let layout = match key.layout {
         FrameLayout::Single | FrameLayout::Fit => true,
-        FrameLayout::Split { top, bottom } => top.has_area() && bottom.has_area(),
+        FrameLayout::Split { top, bottom, cover } => {
+            top.has_area() && bottom.has_area() && cover.is_none_or(|c| c.rect.has_area())
+        }
     };
     let zone = key
         .zone

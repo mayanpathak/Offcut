@@ -290,10 +290,12 @@ fn the_number_of_faces_changing_inside_a_shot_is_a_doubt() {
 fn a_small_still_face_on_a_screen_is_split_with_its_window() {
     // The head moves a little inside its window, as heads do.
     let samples = shot(SCREEN, |i| vec![windowed(0.004 * (i % 3) as f32)]);
-    let Decision::Split { top, bottom } = decided(&samples) else {
+    let Decision::Split { top, bottom, cover } = decided(&samples) else {
         panic!("{:?}", decided(&samples));
     };
     assert_eq!(top, NormRect::FULL);
+    // Without cell maps nothing is cut or painted (P288a).
+    assert_eq!(cover, None);
     // The median box round the face (0.844 to 0.914 by 0.80 to 0.94), grown 8% of the frame on
     // every side and kept inside it.
     assert!(
@@ -305,7 +307,7 @@ fn a_small_still_face_on_a_screen_is_split_with_its_window() {
     assert!((bottom.y + bottom.h - 1.0).abs() < 1e-6);
     assert!(bottom.is_inside());
     let key = one_key(&samples);
-    assert_eq!(key.layout, FrameLayout::Split { top, bottom });
+    assert_eq!(key.layout, FrameLayout::Split { top, bottom, cover });
     assert_eq!(decided(&samples).kind(), ShotKind::Split);
 }
 

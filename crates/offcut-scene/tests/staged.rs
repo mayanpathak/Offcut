@@ -142,6 +142,7 @@ fn split_layout() -> FrameLayout {
             w: 0.25,
             h: 0.35,
         },
+        cover: None,
     }
 }
 
@@ -318,13 +319,12 @@ fn a_split_frame_has_two_pictures_its_captions_between_them_and_no_event_visual(
         let DrawCmd::Video { src, dst, .. } = now.cmds[2] else {
             panic!("{t}: the window is the third command");
         };
-        assert_eq!(dst, rect(0.0, 1_138.0, 1_080.0, 608.0), "{t}");
-        assert!(
-            (src.w / src.h - 1_080.0 / 608.0).abs() < 0.001,
-            "{t}: {src:?}"
-        );
-        assert!(
-            (src.x + src.w / 2.0 - 1_584.0).abs() < 0.01 && src.y == 648.0,
+        // P288a: the window drawn whole (480 x 378 at 1,344, 648), 608 high and centred: never
+        // widened into the screen beside it.
+        assert_eq!(dst, rect(154.0, 1_138.0, 772.0, 608.0), "{t}");
+        assert_eq!(
+            (src.x, src.y, src.w, src.h),
+            (1_344.0, 648.0, 480.0, 378.0),
             "{t}"
         );
         // The captions, 306 lp higher; nothing else.

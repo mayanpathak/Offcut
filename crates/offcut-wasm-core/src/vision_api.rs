@@ -10,13 +10,16 @@ use crate::{failure, to_js};
 
 /// `samples` is an array of `FaceSample`, `joins` an array of the clip's
 /// recording times (whole milliseconds) where two of its parts meet, `clip`
-/// its `ClipInfo`. Returns the path's keys, an array of `FrameKey`: empty
+/// its `ClipInfo`; `maps` (P288a) each sample's cell map, `CELL_MAP_BYTES`
+/// apiece in the order of `samples`, or empty (a map of another length is
+/// read as none). Returns the path's keys, an array of `FrameKey`: empty
 /// for no path. Anything else is a fault of the caller (`E_INTERNAL`).
 #[wasm_bindgen]
 pub fn build_frame_path(
     samples: JsValue,
     joins: JsValue,
     clip: JsValue,
+    maps: &[u8],
 ) -> Result<JsValue, JsValue> {
     let samples: Vec<FaceSample> = serde_wasm_bindgen::from_value(samples)
         .map_err(|_| failure(ErrorCode::Internal, "FaceSamples"))?;
@@ -24,7 +27,7 @@ pub fn build_frame_path(
         serde_wasm_bindgen::from_value(joins).map_err(|_| failure(ErrorCode::Internal, "Joins"))?;
     let clip: ClipInfo = serde_wasm_bindgen::from_value(clip)
         .map_err(|_| failure(ErrorCode::Internal, "ClipInfo"))?;
-    to_js(&offcut_vision::build_path(&samples, &joins, &clip).keys())
+    to_js(&offcut_vision::build_path_with(&samples, maps, &joins, &clip).keys())
 }
 
 /// Whether two samples' luma histograms (16 bins each) are one shot's, by

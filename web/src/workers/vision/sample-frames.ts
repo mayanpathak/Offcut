@@ -32,6 +32,7 @@
 import type { ClipInfo, FaceBox, FaceSample, FrameKey } from "../../gen/domain";
 import { VISION_LIMITS } from "../../gen/domain";
 import type { FrameRead } from "../protocol";
+import { cellMap, mapsFor } from "./cell-map";
 import type { DetectFrame } from "./face-detect";
 
 /** At most one keyframe sample per this long (D-630). */
@@ -99,8 +100,8 @@ export type FrameDeps = {
   picture(frame: FrameLike): Picture;
   /** The faces of a picture, in shares of the frame. */
   detect(picture: Picture): Promise<FaceBox[]>;
-  /** `build_frame_path` of the core. */
-  buildPath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo): FrameKey[];
+  /** `build_frame_path` of the core; `maps` (P288a) the samples' cell maps end to end, or empty. */
+  buildPath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo, maps: Uint8Array): FrameKey[];
   /** `same_shot` of the core: whether two samples' luma histograms are one shot's (D-634). */
   sameShot(a: FaceSample["luma"], b: FaceSample["luma"]): boolean;
   /** `cut_between` of the core (P280a, P281): whether a shot starts at `at`, the sample after `before`; `after` is the sample after `at`. */
@@ -340,7 +341,7 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
     // 2. The keyframe pass: each keyframe decoded alone, scaled, read back, detected.
     const samples: FaceSample[] = [];
     /** Every sample with the read it came from and its time in that read's file (P280a's neighbours). */
-    const taken: { read: FrameRead; ptsUs: number; sample: FaceSample; grid: Uint8Array }[] = [];
+    const taken: { read: FrameRead; ptsUs: number; sample: FaceSample; grid: Uint8Array; map: Uint8Array; cols: number }[] = [];
     let grid: Uint8Array | undefined;
     let configured: FrameSource | undefined;
     const configure = (source: FrameSource): void => {
@@ -360,7 +361,9 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
       const faces = await deps.detect(picture);
       const face: FaceSample = { at: clipTime(read, ptsUs) as FaceSample["at"], faces, luma: stats.luma, still: stats.still, edges: stats.edges };
       samples.push(face);
-      taken.push({ read, ptsUs, sample: face, grid: stats.grid });
+      const cols = Math.max(1, Math.floor((picture.frame.width * picture.frame.scale) / STAT_STEP));
+      const map = cellMap(picture.rgba, picture.frame.inW, STAT_STEP, stats.grid, cols, EDGE_LUMA);
+      taken.push({ read, ptsUs, sample: face, grid: stats.grid, map, cols });
       return face;
     };
     for (const k of keyed) {
@@ -489,7 +492,7 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
     }
     samples.sort((a, b) => a.at - b.at);
     stillInOrder(taken);
-    const keys = deps.buildPath(samples, p.joins, clipInfo);
+    const keys = deps.buildPath(samples, p.joins, clipInfo, mapsFor(samples, taken, STILL_LUMA));
     return keys.length === 0 ? { ...NONE(took()), samples: samples.length } : { keys, outcome, ms: took(), samples: samples.length };
   } catch {
     // The decoder, the detector or the core failed: no path, and the clip is as before.

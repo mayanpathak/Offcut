@@ -17,6 +17,16 @@ pub const MAX_FACE_SAMPLES: usize = 4_000;
 pub const MAX_FACES_PER_SAMPLE: usize = 4;
 /// The bins of a sample's luma histogram.
 pub const LUMA_BINS: usize = 16;
+/// (P288a) The columns of a sample's cell map: the picture cut in a grid
+/// of `CELL_COLS` by `CELL_ROWS` cells, each a share of the frame.
+pub const CELL_COLS: usize = 32;
+/// (P288a) The rows of a sample's cell map.
+pub const CELL_ROWS: usize = 18;
+/// (P288a) The bytes of one sample's cell map: per cell, its edge share,
+/// its share of points changed since the sample before in time (both
+/// 0 to 255), and its mean red, green and blue. Numbers measured from the
+/// picture, kept in the worker and the core only; never stored or sent.
+pub const CELL_MAP_BYTES: usize = CELL_COLS * CELL_ROWS * 5;
 
 /// A rectangle in shares of the source's display frame: every value is in
 /// `0.0..=1.0`, and the rectangle ends inside the frame.

@@ -7,6 +7,7 @@
 pub mod layout;
 pub mod shots;
 pub mod tracking;
+pub mod window;
 
 pub use layout::{
     Decision, GROUP_FIT, GROUP_MIN_SAMPLES, MIN_LAYOUT_MS, PHOTO_STILL, SCREEN_EDGES, SCREEN_STILL,
@@ -19,5 +20,9 @@ pub use shots::{
 };
 pub use tracking::{
     DEAD_ZONE, DOMINANT, LOST_HOLD_MS, MIN_PAN_MS, SURE_SCORE, SURE_SHARE, ZONE_KEY_MS, ZONE_STEP,
-    build_path,
+    build_path, build_path_with,
+};
+pub use window::{
+    CAMERA_FILL, CAMERA_SHARE, CUT_SPARE, CellMap, FULLEST, INK_TEXT, KEEP_MIN, LIVE_SHARE,
+    MAPS_MIN, MOVED_MIN, SPAN_MAX, without_window,
 };

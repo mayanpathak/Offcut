@@ -157,13 +157,13 @@ async function frameClip(
       return scaled(frame, frame.displayWidth, frame.displayHeight);
     },
     detect: facesOf,
-    buildPath: (samples, joins, clip) => {
+    buildPath: (samples, joins, clip, maps) => {
       seen?.(samples);
       found = samples
         .filter((sample) => sample.faces.length > 0)
         .map((sample) => sample.at)
         .sort((a, b) => a - b);
-      return core.buildFramePath(samples, joins, clip);
+      return core.buildFramePath(samples, joins, clip, maps);
     },
     sameShot: (a, b) => core.sameShot(a, b),
     cutBetween: (before, at, after) => core.cutBetween(before, at, after),

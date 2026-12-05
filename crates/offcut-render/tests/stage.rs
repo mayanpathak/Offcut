@@ -158,6 +158,7 @@ fn split() -> FrameLayout {
             w: 0.25,
             h: 0.35,
         },
+        cover: None,
     }
 }
 
@@ -325,10 +326,11 @@ fn stage_fit_16x9() {
 
 #[test]
 fn stage_split_16x9() {
-    // The screen at y 125 to 429, the window at 569 to 873.
+    // The screen at y 125 to 429, the window at 569 to 873: drawn whole (P288a), 480 x 378 of the
+    // frame at 304 high, centred across the box.
     let want = [
         rect(0.0, 125.0, 540.0, 304.0),
-        rect(0.0, 569.0, 540.0, 304.0),
+        rect(77.0, 569.0, 386.0, 304.0),
     ];
     stage("stage_split_16x9", (1920, 1080), split(), &want);
 }
@@ -343,10 +345,10 @@ fn stage_fit_2x1() {
 #[test]
 fn stage_split_2x1() {
     // The screen 270 high at y 125, the captions under it (395 to 535), the
-    // window in the box from 535 to 873.
+    // window in the box from 535 to 873, drawn whole (P288a) and centred across it.
     let want = [
         rect(0.0, 125.0, 540.0, 270.0),
-        rect(0.0, 535.0, 540.0, 338.0),
+        rect(29.0, 535.0, 482.0, 338.0),
     ];
     stage("stage_split_2x1", (2160, 1080), split(), &want);
 }
