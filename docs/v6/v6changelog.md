@@ -6216,3 +6216,49 @@ Language: English in every window.
 **Files:** `web/tests-e2e/helpers/vision-layouts.ts`, `web/tests-e2e/vision-layouts.spec.ts`, TS §5's two lines. **Real calls:** none. The gate: ok.
 
 ---
+
+## Entry 218 - 2026-12-05 - V6.5 closed: merged, live with `vision` on, tagged `v6.5`
+
+**Session:** Close, the founder at the keyboard. **Pre-answers used** (`$KIT/session-answers.md`, C-A1 to C-A4):
+- C-A1: the final look's questions 1 to 7 were "All Yes".
+- C-A2: the agent adds `vision` to the variable itself ("You do it now"), the founder's explicit OK for this one change.
+- C-A3: tag when the live checks pass.
+- C-A4: this entry is committed and pushed to `v6.5-build`.
+
+**The final look** (`C:/Users/Mayan/v6.5-review/final/index.html`, after `P288a`, `P288c`, `P288d`): all eight questions answered Yes.
+- Questions 1 to 6: CP 2's screen-recording shorts after the fix, each "would you post this?".
+- Question 7: the film scene, shown whole.
+- Question 8: merge.
+- Recorded in plan §18.2.
+
+**The final push:** `66c5dc2..8954778`, CI run 47465104548, green on the first try (about 59 minutes; media 26 and 37 passed, none flaky).
+
+**The merge (the founder's):** PR #26 → `fa9be3f`. Its `main` run 47498097438 was green on the first try (08:14 to 09:21 UTC): changes, ci, e2e-media, deploy-api and deploy-web, with the headers check and the smoke case.
+
+**The variable:** after the green run, `OFFCUT_FEATURES_ON` went from `long_video,high_res,ai_plan,motion,cuts,opus_audio,director` to `long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision`. The merged code defines `vision` (`features.test.ts`). The run's `deploy-web` job was re-run and passed at 09:41 UTC, including the version wait, `check-headers` and `@smoke`.
+
+**Live checks (2026-12-05, after the re-run):**
+- `/api/v1/healthz`: `{"ok":true,"version":"fa9be3f…","cloud_transcribe":true}`.
+- The live bundle (`/` and `/app/long`): every flags-object match listed, as Entry 189 requires.
+  - The built object, spread from the defaults (`{...ta,…}`), reads `cloud_transcribe:!0,long_video:!0,high_res:!0,ai_plan:!0,motion:!0,cuts:!0,opus_audio:!0,director:!0,vision:!0`.
+  - The `DEFAULTS` object reads all `!1` except `cloud_transcribe`.
+- `node scripts/check-headers.mjs https://offcut-one.vercel.app`: ok, the 7 headers of `web/vercel.json`.
+- The landing's button, checked in Chrome on the live site: at 1280×800 and at 390×844, the link `Long → Shorts` is visible, and a click lands on `/app/long`.
+
+**Tag:** annotated `v6.5` ("V6.5: Framing") on `fa9be3f`, tag object `8458232`, pushed (the founder's word, C-A3).
+
+**Spend:** DeepSeek ledger 1,621,138 micro-USD at P288's reading (Entry 210), of the 3,021,791 cap. V6.5 used about $0.60 of F-7's $2. Groq stayed on its free tier.
+
+**What stays open (plan §22, and these):**
+- The tweet short (CP 2's question 2) is still small on a phone, because Cover keeps the whole screen. A content-box crop is a possible proposal.
+- Exit item 5 (TE-40 at 0 and 0) was not met: the video's hook title is not moved (D-642 as built; the founder's "Yes, but it is fine").
+- Real calls owed (F-21), as listed in their entries.
+- V6.6a's items in §22: `vision_result` analytics, a Framing panel, `vision` in `build:e2e:flags` and CI, rotated and HEVC sources.
+- The transcription provider: Groq's Developer tier upgrades are paused ("temporarily unavailable due to high demand"). The founder is weighing a switch (Fireworks `whisper-v3-turbo` or Deepgram) before creators arrive. Not in V6.5.
+- The spec says the rules plan shortens pauses of 1.2 s or more to 0.4 s (TS §36, DC-21). `from_rules.rs` keeps 600 ms. To be reconciled in the spec.
+
+**Tests:** none run; documents only. The `main` run and the live checks above are this entry's proof. The gate: ok.
+
+**Next:** V6.6a's plan (F-14: V6.6a, then V6.7, then V6.6b). This entry reaches `main` with the next merge.
+
+---
