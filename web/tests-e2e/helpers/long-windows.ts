@@ -18,10 +18,29 @@ import { messages } from "../../src/copy/messages";
 import type { CloudWord, TranscribeResponse } from "../../src/gen/api";
 import { SOURCE_LIMITS } from "../../src/gen/domain";
 import { DB_NAME } from "../../src/persistence/schema";
-import { type FakeApi, type FakeApiOptions, installFakeApi } from "./fake-api";
-import { dropClip, ensureModelCached, expectTestBuild, patient, routeAssets } from "./fixtures";
+import {
+  type FakeApi,
+  type FakeApiOptions,
+  type FakePlan,
+  installFakeApi,
+} from "./fake-api";
+import {
+  dropClip,
+  ensureModelCached,
+  expectTestBuild,
+  patient,
+  routeAssets,
+} from "./fixtures";
 
-const ANSWER = JSON.parse(readFileSync(path.join(import.meta.dirname, "../fixtures/cloud/speech_60s_portrait.json"), "utf8")) as TranscribeResponse;
+const ANSWER = JSON.parse(
+  readFileSync(
+    path.join(
+      import.meta.dirname,
+      "../fixtures/cloud/speech_60s_portrait.json",
+    ),
+    "utf8",
+  ),
+) as TranscribeResponse;
 
 /** The fixture's length (`manifest-long.json`). */
 export const LONG_12MIN_MS = 720_000;
@@ -35,7 +54,8 @@ const INVENTED = 2;
 const LOOP_WORDS = ANSWER.words.slice(0, ANSWER.words.length - INVENTED);
 
 const WINDOW_MS = SOURCE_LIMITS.CLOUD_WINDOW_S * 1000;
-const STEP_MS = (SOURCE_LIMITS.CLOUD_WINDOW_S - SOURCE_LIMITS.CLOUD_OVERLAP_S) * 1000;
+const STEP_MS =
+  (SOURCE_LIMITS.CLOUD_WINDOW_S - SOURCE_LIMITS.CLOUD_OVERLAP_S) * 1000;
 
 /** Every word of the fixture, on its own timeline. */
 export function sourceWords(): CloudWord[] {
@@ -50,17 +70,27 @@ export function sourceWords(): CloudWord[] {
 
 /** The number of windows of `durationMs` (D-405 as read: `max(1, ⌈(D − overlap) ÷ step⌉)`). */
 export function windowTotal(durationMs = LONG_12MIN_MS): number {
-  return Math.max(1, Math.ceil((durationMs - SOURCE_LIMITS.CLOUD_OVERLAP_S * 1000) / STEP_MS));
+  return Math.max(
+    1,
+    Math.ceil((durationMs - SOURCE_LIMITS.CLOUD_OVERLAP_S * 1000) / STEP_MS),
+  );
 }
 
 /** What the provider would hear in window `index`: the words wholly inside it, from its start. */
-export function windowAnswer(index: number, durationMs = LONG_12MIN_MS): TranscribeResponse {
+export function windowAnswer(
+  index: number,
+  durationMs = LONG_12MIN_MS,
+): TranscribeResponse {
   const from = index * STEP_MS;
   const to = Math.min(from + WINDOW_MS, durationMs);
   return {
     words: sourceWords()
       .filter((word) => word.start_ms >= from && word.end_ms <= to)
-      .map((word) => ({ text: word.text, start_ms: word.start_ms - from, end_ms: word.end_ms - from })),
+      .map((word) => ({
+        text: word.text,
+        start_ms: word.start_ms - from,
+        end_ms: word.end_ms - from,
+      })),
     duration_ms: to - from,
     model: ANSWER.model,
   };
@@ -84,12 +114,19 @@ export function signedInCloud(delayMs = 0): FakeApiOptions {
   return {
     session: {},
     healthz: { cloudTranscribe: true },
-    transcribe: { response: {}, delayMs, windows: (index) => windowAnswer(index) },
+    transcribe: {
+      response: {},
+      delayMs,
+      windows: (index) => windowAnswer(index),
+    },
   };
 }
 
 /** `/app/long` at 1280 × 800, with the fake API as `options` say. */
-export async function openLong(page: Page, options: FakeApiOptions): Promise<FakeApi> {
+export async function openLong(
+  page: Page,
+  options: FakeApiOptions,
+): Promise<FakeApi> {
   await page.setViewportSize({ width: 1280, height: 800 });
   const api = await installFakeApi(page, options);
   await routeAssets(page);
@@ -137,11 +174,20 @@ export async function openClipSignedIn(
   page: Page,
   fixture: string,
   // V6.2 (P209): `before` runs on the open page before the clip is dropped (a dev hook, say).
-  o: { picked?: boolean; plan?: "free" | "creator"; before?: (page: Page) => Promise<void> } = {},
+  // V6.5.1: `fakePlan`, how `POST /plan` answers (absent: 404, the rules plan, as before).
+  o: {
+    picked?: boolean;
+    plan?: "free" | "creator";
+    before?: (page: Page) => Promise<void>;
+    fakePlan?: FakePlan;
+  } = {},
 ): Promise<FakeApi> {
   await page.setViewportSize({ width: 1280, height: 800 });
   await ensureModelCached(page.context());
-  const api = await installFakeApi(page, { session: { plan: o.plan ?? "free" } });
+  const api = await installFakeApi(page, {
+    session: { plan: o.plan ?? "free" },
+    ...(o.fakePlan === undefined ? {} : { plan: o.fakePlan }),
+  });
   await routeAssets(page);
   await page.goto("/app");
   await expect(page.getByTestId("drop-zone")).toBeVisible({ timeout: 30_000 });
@@ -158,9 +204,13 @@ export async function openClipSignedIn(
     await dropClip(page, fixture);
   }
   const canvas = page.getByTestId("preview-canvas");
-  await expect(canvas.or(page.getByTestId("clip-failed"))).toBeVisible({ timeout: patient(240_000) });
+  await expect(canvas.or(page.getByTestId("clip-failed"))).toBeVisible({
+    timeout: patient(240_000),
+  });
   await expect(canvas, "the clip was processed").toBeVisible();
-  await expect(page.getByRole("button", { name: messages.preview.play, exact: true })).toBeEnabled({ timeout: 30_000 });
+  await expect(
+    page.getByRole("button", { name: messages.preview.play, exact: true }),
+  ).toBeEnabled({ timeout: 30_000 });
   return api;
 }
 
@@ -172,12 +222,21 @@ export async function pickFile(page: Page, file: string): Promise<void> {
 
 /** The words of the transcript on screen, in order. */
 export async function wordsShown(page: Page): Promise<string[]> {
-  const lines = await page.getByTestId("source-sentences").locator("li > span:nth-child(2)").allTextContents();
-  return lines.flatMap((line) => line.split(/\s+/).filter((word) => word !== ""));
+  const lines = await page
+    .getByTestId("source-sentences")
+    .locator("li > span:nth-child(2)")
+    .allTextContents();
+  return lines.flatMap((line) =>
+    line.split(/\s+/).filter((word) => word !== ""),
+  );
 }
 
 /** Every key, or every value, of a store of structure version 2; `[]` before the stores exist. */
-export function sourceStoreAll(page: Page, store: string, part: "keys" | "values"): Promise<unknown[]> {
+export function sourceStoreAll(
+  page: Page,
+  store: string,
+  part: "keys" | "values",
+): Promise<unknown[]> {
   return page.evaluate(
     ({ name, store, part }) =>
       new Promise<unknown[]>((resolve) => {
@@ -209,13 +268,21 @@ export function sourceStoreAll(page: Page, store: string, part: "keys" | "values
 /** The indexes of the windows kept so far (`sourceTranscripts` is keyed `[sourceId, index]`). */
 export async function keptWindows(page: Page): Promise<number[]> {
   const keys = await sourceStoreAll(page, "sourceTranscripts", "keys");
-  return keys.flatMap((key) => (Array.isArray(key) && typeof key[1] === "number" ? [key[1]] : [])).sort((a, b) => a - b);
+  return keys
+    .flatMap((key) =>
+      Array.isArray(key) && typeof key[1] === "number" ? [key[1]] : [],
+    )
+    .sort((a, b) => a - b);
 }
 
 /** The one source's record, as stored (`{ schemaVersion, value }`), or `undefined`. */
-export async function sourceRecord(page: Page): Promise<{ stage: string; pcm16Seconds: number } | undefined> {
+export async function sourceRecord(
+  page: Page,
+): Promise<{ stage: string; pcm16Seconds: number } | undefined> {
   const [stored] = await sourceStoreAll(page, "sources", "values");
-  return (stored as { value?: { stage: string; pcm16Seconds: number } } | undefined)?.value;
+  return (
+    stored as { value?: { stage: string; pcm16Seconds: number } } | undefined
+  )?.value;
 }
 
 /**
@@ -235,7 +302,11 @@ export async function capture(page: Page, name: string): Promise<void> {
     [1920, 1080],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.screenshot({ path: path.join(dir, `${name}-${String(width)}.png`), fullPage: true, animations: "disabled" });
+    await page.screenshot({
+      path: path.join(dir, `${name}-${String(width)}.png`),
+      fullPage: true,
+      animations: "disabled",
+    });
   }
   await page.setViewportSize(size);
 }

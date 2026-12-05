@@ -6216,3 +6216,189 @@ Language: English in every window.
 **Files:** `web/tests-e2e/helpers/vision-layouts.ts`, `web/tests-e2e/vision-layouts.spec.ts`, TS §5's two lines. **Real calls:** none. The gate: ok.
 
 ---
+
+## Entry 218 - 2026-12-05 - V6.5 closed: merged, live with `vision` on, tagged `v6.5`
+
+**Session:** Close, the founder at the keyboard. **Pre-answers used** (`$KIT/session-answers.md`, C-A1 to C-A4):
+- C-A1: the final look's questions 1 to 7 were "All Yes".
+- C-A2: the agent adds `vision` to the variable itself ("You do it now"), the founder's explicit OK for this one change.
+- C-A3: tag when the live checks pass.
+- C-A4: this entry is committed and pushed to `v6.5-build`.
+
+**The final look** (`C:/Users/Mayan/v6.5-review/final/index.html`, after `P288a`, `P288c`, `P288d`): all eight questions answered Yes.
+- Questions 1 to 6: CP 2's screen-recording shorts after the fix, each "would you post this?".
+- Question 7: the film scene, shown whole.
+- Question 8: merge.
+- Recorded in plan §18.2.
+
+**The final push:** `66c5dc2..8954778`, CI run 47465104548, green on the first try (about 59 minutes; media 26 and 37 passed, none flaky).
+
+**The merge (the founder's):** PR #26 → `fa9be3f`. Its `main` run 47498097438 was green on the first try (08:14 to 09:21 UTC): changes, ci, e2e-media, deploy-api and deploy-web, with the headers check and the smoke case.
+
+**The variable:** after the green run, `OFFCUT_FEATURES_ON` went from `long_video,high_res,ai_plan,motion,cuts,opus_audio,director` to `long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision`. The merged code defines `vision` (`features.test.ts`). The run's `deploy-web` job was re-run and passed at 09:41 UTC, including the version wait, `check-headers` and `@smoke`.
+
+**Live checks (2026-12-05, after the re-run):**
+- `/api/v1/healthz`: `{"ok":true,"version":"fa9be3f…","cloud_transcribe":true}`.
+- The live bundle (`/` and `/app/long`): every flags-object match listed, as Entry 189 requires.
+  - The built object, spread from the defaults (`{...ta,…}`), reads `cloud_transcribe:!0,long_video:!0,high_res:!0,ai_plan:!0,motion:!0,cuts:!0,opus_audio:!0,director:!0,vision:!0`.
+  - The `DEFAULTS` object reads all `!1` except `cloud_transcribe`.
+- `node scripts/check-headers.mjs https://offcut-one.vercel.app`: ok, the 7 headers of `web/vercel.json`.
+- The landing's button, checked in Chrome on the live site: at 1280×800 and at 390×844, the link `Long → Shorts` is visible, and a click lands on `/app/long`.
+
+**Tag:** annotated `v6.5` ("V6.5: Framing") on `fa9be3f`, tag object `8458232`, pushed (the founder's word, C-A3).
+
+**Spend:** DeepSeek ledger 1,621,138 micro-USD at P288's reading (Entry 210), of the 3,021,791 cap. V6.5 used about $0.60 of F-7's $2. Groq stayed on its free tier.
+
+**What stays open (plan §22, and these):**
+- The tweet short (CP 2's question 2) is still small on a phone, because Cover keeps the whole screen. A content-box crop is a possible proposal.
+- Exit item 5 (TE-40 at 0 and 0) was not met: the video's hook title is not moved (D-642 as built; the founder's "Yes, but it is fine").
+- Real calls owed (F-21), as listed in their entries.
+- V6.6a's items in §22: `vision_result` analytics, a Framing panel, `vision` in `build:e2e:flags` and CI, rotated and HEVC sources.
+- The transcription provider: Groq's Developer tier upgrades are paused ("temporarily unavailable due to high demand"). The founder is weighing a switch (Fireworks `whisper-v3-turbo` or Deepgram) before creators arrive. Not in V6.5.
+- The spec says the rules plan shortens pauses of 1.2 s or more to 0.4 s (TS §36, DC-21). `from_rules.rs` keeps 600 ms. To be reconciled in the spec.
+
+**Tests:** none run; documents only. The `main` run and the live checks above are this entry's proof. The gate: ok.
+
+**Next:** V6.6a's plan (F-14: V6.6a, then V6.7, then V6.6b). This entry reaches `main` with the next merge.
+
+---
+
+## Entry 219 - 2026-12-05 - V6.5.1 P1: why a Fit or Split short loses its zooms and visuals (diagnosis)
+
+**Session:** V6.5.1, the founder at the keyboard. **Pre-answers used** (`$KIT/session-answers.md`):
+- V651-A1: `v6.5.1-build` from `be9290d`; this changelog continues from Entry 219.
+- V651-A2: the new `scripts/v651-gate.sh`, a copy of `v65-gate.sh` with only the branch check changed (to `v6.5.1-build`). `v65-gate.sh` is untouched.
+- V651-A4: no real call; mock and note.
+- V651-A5: test only what is needed: three real videos, live against fixed.
+
+**The founder's report:** in V6.5's Fit and Split shorts, the List, From → To, Number and Icon visuals are missing, in the preview and in the export. The shot also stands still, with no drift, zoom or jump zoom as in V6.4.
+
+**Cause, from the code at `be9290d`** (the full table is in `$KIT/runs/v651-diag/DIAGNOSIS.md`). The preview, the export and the poster all draw from one scene (`Scene::frame_at`). A time whose shot has a stage goes to `staged_frame`, which:
+- **drew each picture at its fixed part of the source.** The camera drift, the plan's `PunchIn` and the jump zoom at the joins (`video::Track::scale_at`) were never applied. A `PunchIn` was mapped to `Place::Kept`, which draws nothing.
+- **never drew an event-zone visual in a Split.** `Stage.draws_events` was false, so the visual got `Place::NotDrawn`, also when the person had moved the caption placement.
+- **hid an event-zone visual in a Fit while the hook title held the band above the picture.** This is rare in a model's plan: the density rule V-9 keeps 2.5 s between visuals and the hook title shows for 2 s, so it needs a cut to pull a visual into the first 2 s. It is fixed anyway.
+
+**Evidence:**
+- **Failing tests.** `crates/offcut-scene/tests/staged_parity.rs`: scenes of a Number, a List and a From → To, each with a strong snap zoom, Motion on and one join, plus the reference transcript (hook, emphases, emoji, icons, two zooms). Every 100 ms the scene with no path is compared with the same scene in a Fit and in a Split. Applied alone on `be9290d`, all four tests fail:
+  - the Split draws 14 commands where the Single frame draws more;
+  - the Fit's picture is `1920 x 1080` where the Single frame's is zoomed;
+  - no visual is drawn in the Split;
+  - the List is not drawn in the Split.
+- **The live product.** Three corpus videos were exported on the vision build with the network replayed (no real call): hk-0v1 (a Split with the window cut from the screen), hk-Qcuo (a Split with the window painted over) and tar-CPD (a Fit).
+  - ORB scale measurement of each zoom: 1.000 at every planned zoom in a Fit or Split shot.
+  - Frame strips: the Number, List and Icon visuals are absent at their times.
+- **A short from the field** (`$KIT/runs/v651-diag/field/`): flat at 1.000 except at one layout change.
+
+**Decided unattended (reversible):**
+- The diagnosis and its failing tests are not committed red. The tests are committed with the fix (Entry 220), where they pass. This commit holds the gate and this entry.
+- The prompt's P2 (motion) and P3 (visuals) are one commit, because they touch the same function.
+
+**Changed:** `scripts/v651-gate.sh` (new; it exempts itself from the study-folder check, as each earlier gate does), and its line in TS §5. **Tests:** none run for this commit (a script and documents). The gate: ok.
+
+## Entry 220 - 2026-12-05 - V6.5.1 P2: every zoom and every visual in a Fit or Split shot; the speaker's zoom; a panel over the screen
+
+**Session:** V6.5.1, the founder at the keyboard. **Pre-answers used** (`$KIT/session-answers.md`):
+- V651-A1 and V651-A2: the branch and the gate.
+- V651-A4: no real call. The real videos ran on the replayed network; no real call is owed by this change.
+- V651-A5: test only what is needed: three real videos, the changed browser spec, `flags-identity`, and the push's CI as the broad run.
+- **V651-A6** ("Zoom the speaker only"): in a Split the plan's zoom is the speaker's window's alone; the screen keeps the drift and the jump zoom.
+- **V651-A7** ("Add a dark panel"): a List, a From → To and a Number over a Split's screen sit on a rounded panel in the style's panel colour. This is the prompt's (S) for a new design element, answered.
+
+**The fix (`crates/offcut-scene`).** Entry 219 has the causes.
+- `staged.rs`. Each picture of a Fit or Split frame is zoomed inside its box by `video::Track::scale_at`: the drift, the `PunchIn` and the jump zoom, capped at `MAX_TOTAL_ZOOM`. The zoom is about the picture's centre and never goes outside its part of the source (`zoomed_part`). The P288a cover is re-mapped to stay on the speaker's window (`moved_cover`).
+  - In a Split, the screen takes `scale_without_punch_at` (new in `video.rs`) and the window takes the full scale (V651-A6).
+- **The event zone (`zone_place`):**
+  - **Split:** drawn over the screen, 40 lp above the captions as on any frame, moved with them. Where the screen is too short, it is fitted into the screen's rows (`frame_layout::squeezed`).
+  - **Fit:** fitted into the band above the picture as before. While the hook title holds the band, it is drawn at its own place over the picture (was: not drawn).
+  - **A placement the person moved:** drawn where any frame has it (was: not drawn in a Split).
+- `frame_layout.rs`. `Stage.draws_events` is replaced by `zone_in_screen`. A Split's `events` are the screen's rows; `fitted` now delegates to `squeezed`.
+- `zone_panel.rs` (new): in a Split, a List, a From → To or a Number is `Place::Backed`, drawn on a rounded rectangle in `theme.panel`. The rectangle's radius is 28 lp and it extends 28 lp beyond the drawn extent. It sits inside the visual's first layer, so it fades with the visual. An icon keeps its disc.
+- **Unchanged:** a Single frame, vision off, the protocol, the stored formats, `server/` and the Director.
+
+**V6.5's own tests changed** (none of them existed at V6.4's base `a2ed54b`; F-17's list is untouched).
+- `tests/frame_layout.rs`, Fit:
+  - was: `assert!(stage.draws_events);`
+  - now: `assert!(!stage.zone_in_screen);`
+- `tests/frame_layout.rs`, Split:
+  - was: `(stage.events, stage.draws_events) == (None, false)`
+  - now: `(Some(rows), true)`, where `rows` is the screen's rows across the safe area.
+- `tests/staged.rs`, the Split test (renamed `..._and_the_visual_over_the_screen`):
+  - was: the texts were a prefix of the plain list, and the list held `3 + captions` commands.
+  - now: the texts, set aside the panel, equal the plain list shifted 306 lp; the list holds the plain list's length + 3 (the fill, the second picture, the panel); there is one panel; baselines fall in 250 to 1,138 (was 858 to 1,138).
+- `tests/staged.rs`, the moved-placement test:
+  - was: for a Split, the texts were a shorter prefix.
+  - now: `now.cmds[1 + pictures..] == was.cmds[1..]` for both layouts.
+- `snapshots/staged__split_number_reveal.snap` (P284's): +190 lines, 0 removed (the number and its panel).
+
+**New tests:**
+- `tests/staged_parity.rs`, five cases. Every 100 ms the scene with no path is compared with the same scene in a Fit and in a Split:
+  - every text and visual is drawn;
+  - each picture is zoomed by its scale (a Split's screen without the plan's zoom; the speaker's window with it);
+  - the event zone is above the captions and in the screen;
+  - a visual is as large in a Split as in a Single frame;
+  - a Split's words sit on one panel round them, and a Fit draws none.
+- Inline tests in `staged.rs` (the zoomed part and its cover) and in `zone_panel.rs`.
+- `web/tests-e2e/vision-layouts.spec.ts`:
+  - the Split, Fit and layout-change cases compare each picture zoomed as the scene draws it;
+  - a new case per kind, `V6.5.1: a <kind> shot zooms on the plan's zoom and draws its icon`, on a model plan (a strong snap zoom and a laptop icon). Split: the window is zoomed ×1.2 or more, the screen less than ×1.1, and the icon is drawn over the screen. Fit: the picture is zoomed ×1.2 or more and the icon is in the band.
+
+**Results:**
+- `cargo test -p offcut-scene`: 280 passed. Clippy and fmt are clean.
+- `vision-layouts.spec.ts` (media-vision, D1): 9 of 9 passed. The first full run had 8 passed and 1 failed: the Split zoom-and-icon case read 168.7 before the icon (limit < 20), because its band crossed the P288a cover, which the export paints flat while the source shows the speaker. The comparison now leaves the cover's blocks out (`blockDiff`'s `skip`, the cover as the page's mirror places it); same limits. Rerun: the window zoomed 1.300, the screen 1.044; the export against the zoomed part 0.9547, against the unzoomed 0.3007; the icon's place 152.9 at its time, 2.5 before it. Fit: zoomed 1.304 (0.9876 against 0.4298); the icon 1864.0 at its time, 0.0 before it.
+- `flags-identity.spec.ts` (media and media-flags): 5 passed (6.9 min): the two setup checks and the three identity cases. Vision off and the flags' defaults export as before.
+
+**Real videos** (the vision build, the network replayed): 5 shorts, live code against the fix.
+- hk-0v1 #0 and #2 (Split, the window cut from the screen):
+  - The Number "5 years" and both Lists are drawn on their panels, readable over the slides.
+  - The speaker's window zooms; the screen stays at ×1.0, so the slide's edges are whole.
+  - The Single shots zoom ×1.14 to ×1.22.
+- hk-Qcuo #0 and #6 (Split, the window painted over):
+  - "Tools in the loop" is drawn on its panel, which hides the slide's own text under it.
+  - The icons are drawn, each for its caption chunk, as in V6.4.
+- tar-CPD #0 (Fit, then Single):
+  - The Fit's zoom eases to ×1.13 at 21.7 s (measured every 0.2 s; a whole-second reading misses it).
+  - Its Single shots zoom ×1.13 to ×1.25.
+- Live (`be9290d`): ×1.000 at every zoom in a Fit or Split, and no visual in a Split.
+
+**Speed (export of one short, vision build, D1):** tar-CPD #0 exported in 39.5 s and 37.8 s (mean 38.7 s) on mains with nothing else running. Live reference (p288a runs): 33.9 to 36.7 s, mean about 35.3 s: +9.6%, inside the founder's stop line of about 10%. Part of it is the work the fix adds: a Fit or Split shot now draws its zooms and visuals, which live skipped. On battery the same export read 50 to 56 s (every step about 35% slower). Recorded for the review page.
+
+**Decided unattended (reversible):**
+- The browser spec does not read the window's scale through the page: the page's mirror reports the first picture only, and the worker protocol is not changed for a test. The spec reads the screen's scale from the mirror and finds the window's from the export's pixels: the best match of 1 to 1.35 in steps of 0.025.
+- The panel's padding and radius (28 lp) are assumptions, shown at the review page.
+- The Split icon check leaves out the cover's blocks: the cover is the product's (P288a), not the source, so comparing it with the source measured the cover, not the icon.
+
+**Changed:** `crates/offcut-scene/src/{staged,frame_layout,video,lib,zone_panel}.rs`, the scene tests above, `web/tests-e2e/{vision-layouts.spec.ts,helpers/vision-layouts.ts,helpers/long-windows.ts}`, D-637 (As changed), TS §46.5 and §5. The gate: ok.
+
+## Entry 221 - 2026-12-05 - V6.5.1 P2a: the two Split goldens follow the visual over the screen
+
+**Session:** V6.5.1, the founder at the keyboard. **The founder's answer** (asked, an existing golden): "Replace both": the two goldens become CI's own drawing of the frame.
+
+**Why.** PR #27's run 47530656549 (attempt 1) went red at "cargo test" on `offcut-render`'s `tests/stage.rs`: `stage_split_16x9` scored SSIM 0.8811 and `stage_split_2x1` 0.8875, under the line of 0.98. Every other test in the job passed, including `stage_fit_16x9` and `stage_fit_2x1`. Entry 220 draws the event zone over a Split's screen on a panel (V651-A7), and the stage test's scene has a Number ("3,000 users / last month") active at its frame. So the frame now holds that visual and its panel over the screen, where P284's goldens hold none. This is the change Entry 220 meant to make. It was not caught locally because P2's tests did not run `offcut-render`'s suite (V651-A5), which was a miss. Attempt 2 re-ran the job on the same commit; the test gives the same result on every run.
+
+**The change.** `fixtures/golden/stage_split_16x9.png` and `stage_split_2x1.png` are replaced by the frames CI drew on lavapipe, the adapter the test compares on (the run's `golden-out` artifact, 540 × 960). Before they were kept, each was read: the screen at the top with the Number on its rounded dark panel, the captions between the pictures, and the speaker's window in its place below them. The window's width is P288a's, which already stood within the line against P284's goldens.
+
+**Unchanged.** `GOLDEN_SSIM_MIN` (0.98), the test's code, the two Fit goldens, every other golden and snapshot, and the code. The gate's rule 6 counts from `a2ed54b`, and these two goldens were added in V6.5 (P284, `6ea0d1d`). No test was weakened.
+
+**Tests.** The proof is this push's CI run: `cargo test -p offcut-render --test-threads=1` on lavapipe. The local Windows adapter is not the one the goldens are compared on.
+
+**Changed:** `fixtures/golden/stage_split_16x9.png`, `fixtures/golden/stage_split_2x1.png`, this entry.
+
+## Entry 222 - 2026-12-05 - V6.5.1 P2b: the stage test's pixel reading leaves out what a panel covers
+
+**Session:** V6.5.1, the founder at the keyboard. They asked to check the run after Entry 221.
+
+**Why.** With Entry 221's goldens, run 47539227260 matched both Split frames exactly (SSIM 1.0000) and failed later in the same tests, at `tests/stage.rs`'s pixel reading (`shows`). That reading checks a 5 × 3 grid of points on each picture against the source. One point lies under the Number's panel, which Entry 220 draws over the screen (V651-A7):
+- `stage_split_16x9`: (32, 358) shows [30, 36, 36], not the source's [105, 149, 128].
+- `stage_split_2x1`: (32, 242) shows [23, 43, 36], not [63, 191, 128].
+
+The panel is the product's drawing, not the source, so the reading measured the panel. This is the same cause as Entry 220's Split icon check.
+
+**The change (`crates/offcut-render/tests/stage.rs`, V6.5's own test, P284; not at `a2ed54b`).**
+- `over_pictures` (new) lists the rectangles drawn over the pictures: each `FillRect` or `Image` after the first video.
+- `shows` does not read a point inside one of them (2 px margin for the smoothed edge). Every other point is read as before, with the same tolerance (6) and the same minimum of 4 points read per picture.
+
+**Unchanged.** The goldens, `GOLDEN_SSIM_MIN`, the fill check under the last picture, the code.
+
+**Tests (local, D1).** `cargo test -p offcut-render --test stage -- --test-threads=1`: 7 passed (Split SSIM 0.9994 on this machine's adapter). Without this change, the same run fails at the same two points as CI, so the local adapter does reproduce this test. Entry 221's line that it could not was wrong, and P2's miss could have been caught here. `cargo clippy -p offcut-render --all-targets -D warnings` and `cargo fmt --check`: clean.
+
+**Changed:** `crates/offcut-render/tests/stage.rs`, this entry.

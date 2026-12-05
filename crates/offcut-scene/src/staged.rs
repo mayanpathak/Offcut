@@ -2,16 +2,17 @@
 //! (Fit) or split: the fill, the picture or the two pictures of
 //! `frame_layout`, and the texts in the bands the pictures leave free. A
 //! time whose shot is Single never comes here: `Scene::frame_at` draws it as
-//! it always did.
+//! it always did. V6.5.1 (D-637 as changed): each picture moves as the video
+//! of a Single frame does, and every visual is drawn.
 
 use offcut_types::{CaptionPlacement, OutMs};
 
 use crate::captions::Chunk;
-use crate::display_list::{DisplayList, DrawCmd, Rect, VideoSlot};
+use crate::display_list::{CropRect, DisplayList, DrawCmd, Rect, VideoSlot};
 use crate::events::{self, EventTrack, hook_title};
-use crate::frame_layout::{self, Stage};
+use crate::frame_layout::{self, Painted, Stage};
 use crate::hit::{self, Hit};
-use crate::{Scene, captions_draw, placement, watermark};
+use crate::{Scene, captions_draw, placement, video, watermark, zone_panel};
 
 /// Where a track's visual goes in a frame whose texts are moved.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,6 +22,9 @@ pub(crate) enum Place {
     NotDrawn,
     /// Scaled about the canvas's origin, then moved (`frame_layout::fitted`).
     Fitted(f32, f32, f32),
+    /// V6.5.1 (V651-A7): `Fitted`, on a panel (`zone_panel`): a visual of the
+    /// event zone over a Split's screen.
+    Backed(f32, f32, f32),
 }
 
 /// `dst`, in logical pixels, on whole pixels of a canvas `scale` times the
@@ -36,6 +40,38 @@ fn on_pixels(dst: Rect, scale: f32, canvas: (f32, f32)) -> Rect {
         w: right - left,
         h: bottom - top,
     }
+}
+
+/// V6.5.1 (D-637 as changed): `part` of the source as its picture shows it
+/// at `scale`, the frame's `video::Track::scale_at` (the drift, the plan's
+/// zoom, the jump zoom): shrunk by it about its centre, so never outside
+/// `part`, and the picture's box does not move; `part` itself at 1.0.
+fn zoomed_part(part: CropRect, scale: f32) -> CropRect {
+    if scale == 1.0 {
+        return part;
+    }
+    video::zoomed(part, scale, (part.x + part.w, part.y + part.h))
+}
+
+/// V6.5.1: the P288a cover of a picture drawn at `dst`, made for it showing
+/// `base` of the source, when it shows `shown` instead: on the same part of
+/// the source, so still exactly on the speaker's window; None when that part
+/// is out of the picture.
+fn moved_cover(cover: Painted, base: CropRect, shown: CropRect, dst: Rect) -> Option<Painted> {
+    if shown == base {
+        return Some(cover);
+    }
+    let (sx, sy) = (base.w / dst.w, base.h / dst.h);
+    let part = CropRect {
+        x: base.x + (cover.dst.x - dst.x) * sx,
+        y: base.y + (cover.dst.y - dst.y) * sy,
+        w: cover.dst.w * sx,
+        h: cover.dst.h * sy,
+    };
+    Some(Painted {
+        dst: frame_layout::mapped(part, shown, dst)?,
+        ..cover
+    })
 }
 
 /// The box of the hook's lockup at rest, its shadow included: `None` for a
@@ -123,44 +159,76 @@ impl Scene {
         fitted().map_or(Place::Kept, |(k, dx, dy)| Place::Fitted(k, dx, dy))
     }
 
-    /// Where a visual of the event zone goes on `stage`: not drawn in a
-    /// Split; in a Fit, the band above the picture, which the hook has while
-    /// it is shown there.
+    /// Where a visual of the event zone goes on `stage`, never hidden
+    /// (V6.5.1, D-637 as changed). In a Split, over the screen: beside the
+    /// captions as on any frame, else fitted into the screen's rows. In a
+    /// Fit, the band above the picture; while the hook title has the band,
+    /// or where the band is too small, its own place, over the picture.
+    /// Was (V6.5): not drawn in a Split, nor in a Fit under the hook.
     fn zone_place(&self, stage: &Stage, hook_in_band: bool) -> Place {
-        if !stage.draws_events {
-            return Place::NotDrawn;
-        }
-        let Some(band) = stage.events.filter(|_| self.texts_move()) else {
+        let Some(room) = stage.events.filter(|_| self.texts_move()) else {
             return Place::Kept;
         };
         let zone = placement::event_zone(self.caption_block);
-        match frame_layout::fitted(zone, band) {
-            Some(_) if hook_in_band => Place::NotDrawn,
-            Some((k, dx, dy)) => Place::Fitted(k, dx, dy),
-            None => Place::Kept,
+        if stage.zone_in_screen {
+            let dy = stage.captions.y - self.caption_block.y;
+            let (top, bottom) = (zone.y + dy, zone.y + dy + zone.h);
+            if room.y <= top && bottom <= room.y + room.h {
+                return Place::Fitted(1.0, 0.0, dy);
+            }
+            return frame_layout::squeezed(zone, room)
+                .map_or(Place::Kept, |(k, dx, dy)| Place::Fitted(k, dx, dy));
         }
+        if hook_in_band {
+            return Place::Kept;
+        }
+        frame_layout::fitted(zone, room).map_or(Place::Kept, |(k, dx, dy)| Place::Fitted(k, dx, dy))
     }
 
     /// `frame_at` for a time whose shot is shown on `stage`: the fill, the
-    /// pictures (no drift, punch or jump zoom applies to them), then what
-    /// `frame_at` draws over the video, each text where the stage has it.
+    /// pictures, each zoomed in its box by the scale the video of a Single
+    /// frame has at `t` (V6.5.1; was: none), then what `frame_at` draws over
+    /// the video, each text where the stage has it.
     pub(crate) fn staged_frame(&self, t: OutMs, stage: &Stage) -> DisplayList {
         let mut cmds = vec![DrawCmd::Backdrop {
             src: stage.fill,
             blur: true,
             plain: self.theme.panel,
         }];
-        for picture in &stage.pictures {
+        // V6.5.1 (V651-A6): in a Split the plan's zoom is the speaker's
+        // alone; the screen (the first picture) keeps the drift and the jump
+        // zoom, so no text at its edges is cut.
+        let scale = self.video.scale_at(t);
+        let split = stage.pictures.len() > 1;
+        let screen_scale = if split {
+            self.video.scale_without_punch_at(t)
+        } else {
+            scale
+        };
+        for (i, picture) in stage.pictures.iter().enumerate() {
+            let scale = if i == 0 { screen_scale } else { scale };
             cmds.push(DrawCmd::Video {
                 slot: VideoSlot::Main,
-                src: picture.src,
+                src: zoomed_part(picture.src, scale),
                 dst: on_pixels(picture.dst, self.scale, self.canvas),
                 opacity: 1.0,
                 mask: None,
             });
         }
-        // P288a: the speaker's window painted over in the screen, under every text.
-        if let Some(cover) = stage.cover {
+        // P288a: the speaker's window painted over in the screen (the first
+        // picture), under every text; V6.5.1: on it as the screen zooms.
+        let cover = stage
+            .cover
+            .zip(stage.pictures.first())
+            .and_then(|(cover, screen)| {
+                moved_cover(
+                    cover,
+                    screen.src,
+                    zoomed_part(screen.src, screen_scale),
+                    screen.dst,
+                )
+            });
+        if let Some(cover) = cover {
             cmds.push(DrawCmd::FillRect {
                 rect: on_pixels(cover.dst, self.scale, self.canvas),
                 radius: 0.0,
@@ -173,11 +241,20 @@ impl Scene {
         });
         let place = |track: &EventTrack| match track {
             EventTrack::HookTitle(hook) => self.hook_place(hook, stage),
-            EventTrack::NumberReveal(_)
-            | EventTrack::ListReveal(_)
-            | EventTrack::FromTo(_)
-            | EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
-            // Drawn by the captions or the video: nothing of their own.
+            // V6.5.1 (V651-A7): words over a Split's screen sit on a panel;
+            // an icon has its own disc.
+            EventTrack::NumberReveal(_) | EventTrack::ListReveal(_) | EventTrack::FromTo(_) => {
+                match self.zone_place(stage, hook_in_band) {
+                    Place::Fitted(k, dx, dy) if stage.zone_in_screen => Place::Backed(k, dx, dy),
+                    place @ (Place::Kept
+                    | Place::NotDrawn
+                    | Place::Fitted(..)
+                    | Place::Backed(..)) => place,
+                }
+            }
+            EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
+            // Drawn by the captions, or by the pictures' zoom (a PunchIn):
+            // nothing of their own.
             EventTrack::KeywordPop(_)
             | EventTrack::PunchIn(_)
             | EventTrack::Emphasis(_)
@@ -217,12 +294,15 @@ impl Scene {
             match place(track) {
                 Place::Kept => events::draw(track, t, &mut cmds),
                 Place::NotDrawn => {}
-                Place::Fitted(k, dx, dy) => {
+                Place::Fitted(k, dx, dy) | Place::Backed(k, dx, dy) => {
                     let mut drawn = Vec::new();
                     events::draw(track, t, &mut drawn);
                     for cmd in &mut drawn {
                         cmd.scale(k);
                         cmd.shift(dx, dy);
+                    }
+                    if matches!(place(track), Place::Backed(..)) {
+                        zone_panel::backed(&mut drawn, self.theme.panel);
                     }
                     cmds.append(&mut drawn);
                 }
@@ -306,8 +386,7 @@ mod tests {
     }
 
     #[test]
-    fn a_zone_visual_goes_above_a_whole_frame_unless_the_hook_is_there_and_is_not_drawn_in_a_split()
-    {
+    fn a_zone_visual_goes_above_a_whole_frame_or_over_it_and_into_the_screen_of_a_split() {
         let scene = scene();
         let fit = stage_of(&FrameLayout::Fit, 1920);
         let Place::Fitted(k, dx, dy) = scene.zone_place(&fit, false) else {
@@ -317,15 +396,127 @@ mod tests {
         assert!((k - 286.5 / 320.0).abs() < 1e-5);
         assert!((804.0 * k + dy - 250.0).abs() < 0.01);
         assert!((60.0 * k + dx + 450.0 * k - 510.0).abs() < 0.01);
-        // While the hook title is in the band, the band is the hook's.
-        assert_eq!(scene.zone_place(&fit, true), Place::NotDrawn);
+        // While the hook title is in the band, the band is the hook's: the
+        // visual keeps its own place, over the picture (V6.5.1; was: not drawn).
+        assert_eq!(scene.zone_place(&fit, true), Place::Kept);
         // 4:3 leaves 84 lp: under `BAND_MIN_SCALE`, the visual keeps its place.
         let narrow = stage_of(&FrameLayout::Fit, 1440);
         assert_eq!(scene.zone_place(&narrow, false), Place::Kept);
         assert_eq!(scene.zone_place(&narrow, true), Place::Kept);
+        // V6.5.1 (D-637 as changed; was: not drawn in a Split): over the
+        // screen, 40 lp above the captions as on any frame, at its size.
         for hook_in_band in [false, true] {
             let split = stage_of(&split(), 1920);
-            assert_eq!(scene.zone_place(&split, hook_in_band), Place::NotDrawn);
+            let dy = split.captions.y - scene.caption_block.y;
+            assert_eq!(
+                scene.zone_place(&split, hook_in_band),
+                Place::Fitted(1.0, 0.0, dy)
+            );
+        }
+        // A screen too short for it there (1920 x 324: 182 lp high): fitted
+        // into the screen's rows, at whatever scale they take it to.
+        let wide = FrameLayout::Split {
+            top: NormRect {
+                x: 0.0,
+                y: 0.0,
+                w: 1.0,
+                h: 0.3,
+            },
+            bottom: NormRect {
+                x: 0.7,
+                y: 0.6,
+                w: 0.25,
+                h: 0.35,
+            },
+            cover: None,
+        };
+        let short = stage_of(&wide, 1920);
+        let rows = short.events.unwrap();
+        let Place::Fitted(k, _, dy) = scene.zone_place(&short, false) else {
+            panic!("drawn in the screen");
+        };
+        assert!((k - rows.h / 320.0).abs() < 1e-5, "{k}");
+        assert!((804.0 * k + dy - rows.y).abs() < 0.01);
+    }
+
+    /// V6.5.1: the part of the source a cover drawn at `cover` is on, in a
+    /// picture showing `shown` at `dst`.
+    fn under(cover: Rect, shown: CropRect, dst: Rect) -> CropRect {
+        let (sx, sy) = (shown.w / dst.w, shown.h / dst.h);
+        CropRect {
+            x: shown.x + (cover.x - dst.x) * sx,
+            y: shown.y + (cover.y - dst.y) * sy,
+            w: cover.w * sx,
+            h: cover.h * sy,
+        }
+    }
+
+    #[test]
+    fn a_zoomed_picture_stays_inside_its_part_and_its_cover_on_the_window() {
+        // P288a's cut screen (from x 0.34375) and the window painted over in
+        // it: low on the right, as on hk-Qcuo.
+        let window = NormRect {
+            x: 0.7,
+            y: 0.6,
+            w: 0.25,
+            h: 0.35,
+        };
+        let layout = FrameLayout::Split {
+            top: NormRect {
+                x: 0.34375,
+                y: 0.0,
+                w: 0.65625,
+                h: 1.0,
+            },
+            bottom: window,
+            cover: Some(offcut_types::Cover {
+                rect: window,
+                rgb: [20, 20, 20],
+            }),
+        };
+        let stage = stage_of(&layout, 1920);
+        let (screen, cover) = (stage.pictures[0], stage.cover.unwrap());
+        // The window's part of the source, inside the screen's.
+        let part = |r: CropRect| (r.x, r.y, r.x + r.w, r.y + r.h);
+        let was = part(under(cover.dst, screen.src, screen.dst));
+        assert!((was.0 - 1_344.0).abs() < 0.01 && (was.1 - 648.0).abs() < 0.01);
+        assert_eq!(
+            zoomed_part(screen.src, 1.0),
+            screen.src,
+            "bit for bit at 1.0"
+        );
+        assert_eq!(
+            moved_cover(cover, screen.src, screen.src, screen.dst),
+            Some(cover)
+        );
+        for scale in [1.04, 1.12, 1.25, crate::video::MAX_TOTAL_ZOOM] {
+            let shown = zoomed_part(screen.src, scale);
+            let (base, now) = (part(screen.src), part(shown));
+            assert!(
+                now.0 >= base.0 && now.1 >= base.1 && now.2 <= base.2 && now.3 <= base.3,
+                "{scale}: {shown:?} inside {:?}",
+                screen.src
+            );
+            assert!((shown.w * scale - screen.src.w).abs() < 0.01, "{scale}");
+            // The cover, wherever the zoom puts the window, is on it: the
+            // window's part that is still shown, and only that.
+            let moved = moved_cover(cover, screen.src, shown, screen.dst).unwrap();
+            let on = part(under(moved.dst, shown, screen.dst));
+            let want = (
+                was.0.max(now.0),
+                was.1.max(now.1),
+                was.2.min(now.2),
+                was.3.min(now.3),
+            );
+            for (got, want) in [
+                (on.0, want.0),
+                (on.1, want.1),
+                (on.2, want.2),
+                (on.3, want.3),
+            ] {
+                assert!((got - want).abs() < 0.05, "{scale}: {on:?} is {want:?}");
+            }
+            assert_eq!(moved.color, cover.color);
         }
     }
 

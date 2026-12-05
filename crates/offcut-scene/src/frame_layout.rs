@@ -62,10 +62,16 @@ pub struct Stage {
     pub captions: Rect,
     /// The band the hook title is fitted into. None: it keeps its place.
     pub hook: Option<Rect>,
-    /// The band the event zone is fitted into. None: the visuals keep their
-    /// place (Fit), or are not drawn (`draws_events` false: Split).
+    /// The room of the event zone's visuals. Fit: the band above the
+    /// picture, which they are fitted into (None, or a band too small: they
+    /// keep their place, over the picture). Split (V6.5.1, D-637 as
+    /// changed): the screen's rows across the safe area, where they go
+    /// beside the captions as on any frame, or fitted into it when they do
+    /// not fit there (`zone_in_screen`).
     pub events: Option<Rect>,
-    pub draws_events: bool,
+    /// V6.5.1: the event zone is drawn in the screen of a Split (`events`).
+    /// Was (V6.5, `draws_events`): no event visual in a Split.
+    pub zone_in_screen: bool,
 }
 
 /// `src` fitted inside `room` at one scale, centred across it and resting on
@@ -134,13 +140,13 @@ fn fit(frame: (f32, f32), fill: CropRect) -> Stage {
         captions: band(FIT_BOTTOM + FIT_GAP, CAPTION_BLOCK_HEIGHT),
         hook: above,
         events: above,
-        draws_events: true,
+        zone_in_screen: false,
     }
 }
 
 /// Where `part` of the source, inside `src` drawn at `dst`, lands on the
 /// canvas. None when it is outside `src`.
-fn mapped(part: CropRect, src: CropRect, dst: Rect) -> Option<Rect> {
+pub(crate) fn mapped(part: CropRect, src: CropRect, dst: Rect) -> Option<Rect> {
     let (sx, sy) = (dst.w / src.w, dst.h / src.h);
     let left = part.x.max(src.x);
     let top = part.y.max(src.y);
@@ -217,8 +223,10 @@ fn split(
         captions,
         // The hook title takes the caption block while it shows.
         hook: Some(captions),
-        events: None,
-        draws_events: false,
+        // V6.5.1: the event zone's visuals over the screen, as over the
+        // video of any frame.
+        events: Some(band(screen_dst.y, screen_dst.h)),
+        zone_in_screen: true,
     }
 }
 
@@ -258,13 +266,16 @@ pub fn stage(layout: &FrameLayout, clip: &ClipInfo) -> Option<Stage> {
 /// and, after scaling about the canvas's origin, the move that centres it in
 /// the band. None when the band would take it under `BAND_MIN_SCALE`.
 pub fn fitted(content: Rect, band: Rect) -> Option<(f32, f32, f32)> {
+    squeezed(content, band).filter(|(k, _, _)| *k >= BAND_MIN_SCALE)
+}
+
+/// V6.5.1: `fitted` at whatever scale the band takes it to. None only for
+/// a content with no area.
+pub fn squeezed(content: Rect, band: Rect) -> Option<(f32, f32, f32)> {
     if content.w <= 0.0 || content.h <= 0.0 {
         return None;
     }
     let k = (band.h / content.h).min(band.w / content.w).min(1.0);
-    if k < BAND_MIN_SCALE {
-        return None;
-    }
     let dx = band.x + (band.w - content.w * k) / 2.0 - content.x * k;
     let dy = band.y + (band.h - content.h * k) / 2.0 - content.y * k;
     Some((k, dx, dy))

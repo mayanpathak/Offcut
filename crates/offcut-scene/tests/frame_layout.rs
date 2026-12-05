@@ -176,7 +176,8 @@ fn a_whole_frame_rests_above_the_captions_of_the_bottom_placement() {
             same(stage.captions, rect(60.0, 1_164.0, 900.0, 280.0)),
             "{name}"
         );
-        assert!(stage.draws_events);
+        // V6.5.1: the event zone is fitted into the band, not drawn in the screen.
+        assert!(!stage.zone_in_screen);
         // The band above the picture, for the hook title and the event zone.
         let above = picture.dst.y - STAGE_TOP;
         if above > 0.01 {
@@ -252,9 +253,16 @@ fn a_split_has_the_screen_the_captions_and_the_window_one_under_another() {
             window.src.y <= centre.1 && centre.1 <= window.src.y + window.src.h,
             "{name}"
         );
-        // The hook title takes the caption block; no event visual is drawn.
+        // The hook title takes the caption block; V6.5.1 (D-637 as changed):
+        // the event zone's visuals are drawn over the screen, across the safe
+        // area.
         assert_eq!(stage.hook, Some(stage.captions), "{name}");
-        assert_eq!((stage.events, stage.draws_events), (None, false), "{name}");
+        let rows = rect(60.0, screen.dst.y, 900.0, screen.dst.h);
+        assert_eq!(
+            (stage.events, stage.zone_in_screen),
+            (Some(rows), true),
+            "{name}"
+        );
     }
 }
 

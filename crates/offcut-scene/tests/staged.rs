@@ -3,7 +3,8 @@
 //! two pictures, then the texts in the free bands: at the default placement
 //! a Fit frame keeps its captions and has the event zone and the hook title
 //! above the picture; a Split frame has its captions (and the hook title) in
-//! the block between the pictures and draws no event visual. A placement the
+//! the block between the pictures and, V6.5.1 (D-637 as changed; was: no
+//! event visual), its event visuals over the screen. A placement the
 //! person moved is kept. A layout changes only at a key that starts a shot,
 //! on the recording's clock. Hit-testing uses the block on screen. Three new
 //! snapshots: `fit_number_reveal`, `split_number_reveal`, `split_hook`.
@@ -303,7 +304,7 @@ fn in_a_fit_frame_an_event_visual_is_in_the_band_above_the_picture() {
 }
 
 #[test]
-fn a_split_frame_has_two_pictures_its_captions_between_them_and_no_event_visual() {
+fn a_split_frame_has_two_pictures_its_captions_between_them_and_the_visual_over_the_screen() {
     let case = number();
     let setup = Setup::of(&case);
     let (plain, split) = (setup.plain(), setup.framed(&whole_clip(split_layout())));
@@ -327,19 +328,27 @@ fn a_split_frame_has_two_pictures_its_captions_between_them_and_no_event_visual(
             (1_344.0, 648.0, 480.0, 378.0),
             "{t}"
         );
-        // The captions, 306 lp higher; nothing else.
-        let texts = &now.cmds[3..];
-        let want = moved(&was.cmds[1..=texts.len()], 1.0, (0.0, SPLIT_SHIFT));
+        // The captions, 306 lp higher; V6.5.1 (D-637 as changed; was: no
+        // event visual in a Split): the visual too, 40 lp above them as on
+        // any frame, over the screen (250 to 858).
+        // V6.5.1 (V651-A7): the visual on its panel (set aside here).
+        let texts: Vec<DrawCmd> = now.cmds[3..]
+            .iter()
+            .filter(|cmd| !offcut_scene::zone_panel::is_panel(cmd))
+            .cloned()
+            .collect();
+        let want = moved(&was.cmds[1..], 1.0, (0.0, SPLIT_SHIFT));
         assert_eq!(texts, want, "{t}");
-        for (text, baseline) in baselines(texts) {
+        for (text, baseline) in baselines(&texts) {
             assert!(
-                (858.0..=1_138.0).contains(&baseline),
+                (250.0..=1_138.0).contains(&baseline),
                 "{t}: {text:?} at {baseline}"
             );
         }
     }
-    // The visual of 1,905 ms is not drawn: the list is as long as one of the
-    // same captions with no visual.
+    // The visual of 1,905 ms is drawn: the list is as long as the plain one
+    // with the fill, the second picture and (V6.5.1, V651-A7) the visual's
+    // panel.
     let captions = common(
         &at(&plain, 1_905).cmds[1..],
         &at(&setup.framed(&whole_clip(FrameLayout::Fit)), 1_905).cmds[2..],
@@ -348,7 +357,16 @@ fn a_split_frame_has_two_pictures_its_captions_between_them_and_no_event_visual(
         at(&plain, 1_905).cmds.len() > 1 + captions,
         "a visual is shown"
     );
-    assert_eq!(at(&split, 1_905).cmds.len(), 3 + captions);
+    assert_eq!(
+        at(&split, 1_905).cmds.len(),
+        at(&plain, 1_905).cmds.len() + 3
+    );
+    let panels = at(&split, 1_905)
+        .cmds
+        .iter()
+        .filter(|cmd| offcut_scene::zone_panel::is_panel(cmd))
+        .count();
+    assert_eq!(panels, 1, "the number on one panel");
 }
 
 #[test]
@@ -491,15 +509,10 @@ fn a_placement_the_person_moved_is_kept_with_every_text() {
                 plain.caption_block()
             );
         }
-        // The visual keeps its place in a Fit; a Split draws none.
+        // The visual keeps its place in a Fit and, V6.5.1 (D-637 as changed;
+        // was: a Split draws none), in a Split.
         let (was, now) = (at(&plain, 1_905), at(&staged, 1_905));
-        if pictures == 1 {
-            assert_eq!(now.cmds[2..], was.cmds[1..]);
-        } else {
-            let texts = &now.cmds[3..];
-            assert!(texts.len() < was.cmds.len() - 1);
-            assert_eq!(texts, &was.cmds[1..=texts.len()]);
-        }
+        assert_eq!(now.cmds[1 + pictures..], was.cmds[1..], "{layout:?}");
         let t = OutMs::new(1_905);
         for (x, y) in [
             (62.0, 860.0),
