@@ -31,6 +31,7 @@ pub mod summary;
 pub mod theme;
 mod video;
 pub mod watermark;
+pub mod zone_panel;
 
 use offcut_plan::timemap::{AppliedCut, CutKind};
 use offcut_plan::{ValidItem, ValidPlan};

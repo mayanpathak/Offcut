@@ -6294,3 +6294,77 @@ Language: English in every window.
 - The prompt's P2 (motion) and P3 (visuals) are one commit, because they touch the same function.
 
 **Changed:** `scripts/v651-gate.sh` (new; it exempts itself from the study-folder check, as each earlier gate does), and its line in TS §5. **Tests:** none run for this commit (a script and documents). The gate: ok.
+
+## Entry 220 - 2026-12-05 - V6.5.1 P2: every zoom and every visual in a Fit or Split shot; the speaker's zoom; a panel over the screen
+
+**Session:** V6.5.1, the founder at the keyboard. **Pre-answers used** (`$KIT/session-answers.md`):
+- V651-A1 and V651-A2: the branch and the gate.
+- V651-A4: no real call. The real videos ran on the replayed network; no real call is owed by this change.
+- V651-A5: test only what is needed: three real videos, the changed browser spec, `flags-identity`, and the push's CI as the broad run.
+- **V651-A6** ("Zoom the speaker only"): in a Split the plan's zoom is the speaker's window's alone; the screen keeps the drift and the jump zoom.
+- **V651-A7** ("Add a dark panel"): a List, a From → To and a Number over a Split's screen sit on a rounded panel in the style's panel colour. This is the prompt's (S) for a new design element, answered.
+
+**The fix (`crates/offcut-scene`).** Entry 219 has the causes.
+- `staged.rs`. Each picture of a Fit or Split frame is zoomed inside its box by `video::Track::scale_at`: the drift, the `PunchIn` and the jump zoom, capped at `MAX_TOTAL_ZOOM`. The zoom is about the picture's centre and never goes outside its part of the source (`zoomed_part`). The P288a cover is re-mapped to stay on the speaker's window (`moved_cover`).
+  - In a Split, the screen takes `scale_without_punch_at` (new in `video.rs`) and the window takes the full scale (V651-A6).
+- **The event zone (`zone_place`):**
+  - **Split:** drawn over the screen, 40 lp above the captions as on any frame, moved with them. Where the screen is too short, it is fitted into the screen's rows (`frame_layout::squeezed`).
+  - **Fit:** fitted into the band above the picture as before. While the hook title holds the band, it is drawn at its own place over the picture (was: not drawn).
+  - **A placement the person moved:** drawn where any frame has it (was: not drawn in a Split).
+- `frame_layout.rs`. `Stage.draws_events` is replaced by `zone_in_screen`. A Split's `events` are the screen's rows; `fitted` now delegates to `squeezed`.
+- `zone_panel.rs` (new): in a Split, a List, a From → To or a Number is `Place::Backed`, drawn on a rounded rectangle in `theme.panel`. The rectangle's radius is 28 lp and it extends 28 lp beyond the drawn extent. It sits inside the visual's first layer, so it fades with the visual. An icon keeps its disc.
+- **Unchanged:** a Single frame, vision off, the protocol, the stored formats, `server/` and the Director.
+
+**V6.5's own tests changed** (none of them existed at V6.4's base `a2ed54b`; F-17's list is untouched).
+- `tests/frame_layout.rs`, Fit:
+  - was: `assert!(stage.draws_events);`
+  - now: `assert!(!stage.zone_in_screen);`
+- `tests/frame_layout.rs`, Split:
+  - was: `(stage.events, stage.draws_events) == (None, false)`
+  - now: `(Some(rows), true)`, where `rows` is the screen's rows across the safe area.
+- `tests/staged.rs`, the Split test (renamed `..._and_the_visual_over_the_screen`):
+  - was: the texts were a prefix of the plain list, and the list held `3 + captions` commands.
+  - now: the texts, set aside the panel, equal the plain list shifted 306 lp; the list holds the plain list's length + 3 (the fill, the second picture, the panel); there is one panel; baselines fall in 250 to 1,138 (was 858 to 1,138).
+- `tests/staged.rs`, the moved-placement test:
+  - was: for a Split, the texts were a shorter prefix.
+  - now: `now.cmds[1 + pictures..] == was.cmds[1..]` for both layouts.
+- `snapshots/staged__split_number_reveal.snap` (P284's): +190 lines, 0 removed (the number and its panel).
+
+**New tests:**
+- `tests/staged_parity.rs`, five cases. Every 100 ms the scene with no path is compared with the same scene in a Fit and in a Split:
+  - every text and visual is drawn;
+  - each picture is zoomed by its scale (a Split's screen without the plan's zoom; the speaker's window with it);
+  - the event zone is above the captions and in the screen;
+  - a visual is as large in a Split as in a Single frame;
+  - a Split's words sit on one panel round them, and a Fit draws none.
+- Inline tests in `staged.rs` (the zoomed part and its cover) and in `zone_panel.rs`.
+- `web/tests-e2e/vision-layouts.spec.ts`:
+  - the Split, Fit and layout-change cases compare each picture zoomed as the scene draws it;
+  - a new case per kind, `V6.5.1: a <kind> shot zooms on the plan's zoom and draws its icon`, on a model plan (a strong snap zoom and a laptop icon). Split: the window is zoomed ×1.2 or more, the screen less than ×1.1, and the icon is drawn over the screen. Fit: the picture is zoomed ×1.2 or more and the icon is in the band.
+
+**Results:**
+- `cargo test -p offcut-scene`: 280 passed. Clippy and fmt are clean.
+- `vision-layouts.spec.ts` (media-vision, D1): 9 of 9 passed. The first full run had 8 passed and 1 failed: the Split zoom-and-icon case read 168.7 before the icon (limit < 20), because its band crossed the P288a cover, which the export paints flat while the source shows the speaker. The comparison now leaves the cover's blocks out (`blockDiff`'s `skip`, the cover as the page's mirror places it); same limits. Rerun: the window zoomed 1.300, the screen 1.044; the export against the zoomed part 0.9547, against the unzoomed 0.3007; the icon's place 152.9 at its time, 2.5 before it. Fit: zoomed 1.304 (0.9876 against 0.4298); the icon 1864.0 at its time, 0.0 before it.
+- `flags-identity.spec.ts` (media and media-flags): 5 passed (6.9 min): the two setup checks and the three identity cases. Vision off and the flags' defaults export as before.
+
+**Real videos** (the vision build, the network replayed): 5 shorts, live code against the fix.
+- hk-0v1 #0 and #2 (Split, the window cut from the screen):
+  - The Number "5 years" and both Lists are drawn on their panels, readable over the slides.
+  - The speaker's window zooms; the screen stays at ×1.0, so the slide's edges are whole.
+  - The Single shots zoom ×1.14 to ×1.22.
+- hk-Qcuo #0 and #6 (Split, the window painted over):
+  - "Tools in the loop" is drawn on its panel, which hides the slide's own text under it.
+  - The icons are drawn, each for its caption chunk, as in V6.4.
+- tar-CPD #0 (Fit, then Single):
+  - The Fit's zoom eases to ×1.13 at 21.7 s (measured every 0.2 s; a whole-second reading misses it).
+  - Its Single shots zoom ×1.13 to ×1.25.
+- Live (`be9290d`): ×1.000 at every zoom in a Fit or Split, and no visual in a Split.
+
+**Speed (export of one short, vision build, D1):** tar-CPD #0 exported in 39.5 s and 37.8 s (mean 38.7 s) on mains with nothing else running. Live reference (p288a runs): 33.9 to 36.7 s, mean about 35.3 s: +9.6%, inside the founder's stop line of about 10%. Part of it is the work the fix adds: a Fit or Split shot now draws its zooms and visuals, which live skipped. On battery the same export read 50 to 56 s (every step about 35% slower). Recorded for the review page.
+
+**Decided unattended (reversible):**
+- The browser spec does not read the window's scale through the page: the page's mirror reports the first picture only, and the worker protocol is not changed for a test. The spec reads the screen's scale from the mirror and finds the window's from the export's pixels: the best match of 1 to 1.35 in steps of 0.025.
+- The panel's padding and radius (28 lp) are assumptions, shown at the review page.
+- The Split icon check leaves out the cover's blocks: the cover is the product's (P288a), not the source, so comparing it with the source measured the cover, not the icon.
+
+**Changed:** `crates/offcut-scene/src/{staged,frame_layout,video,lib,zone_panel}.rs`, the scene tests above, `web/tests-e2e/{vision-layouts.spec.ts,helpers/vision-layouts.ts,helpers/long-windows.ts}`, D-637 (As changed), TS §46.5 and §5. The gate: ok.

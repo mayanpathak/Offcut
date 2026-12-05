@@ -136,6 +136,14 @@ impl Track {
         (self.camera.scale_at(t) * punch.max(jump)).clamp(1.0, MAX_TOTAL_ZOOM)
     }
 
+    /// V6.5.1 (the founder's V651-A6): the scale of a Split's screen at `t`:
+    /// the camera's drift times the jump zoom, without the plan's zoom (which
+    /// the speaker's picture takes alone, so no text at the screen's edges is
+    /// cut), capped at `MAX_TOTAL_ZOOM`, never below 1.0.
+    pub fn scale_without_punch_at(&self, t: OutMs) -> f32 {
+        (self.camera.scale_at(t) * self.jump_at(t)).clamp(1.0, MAX_TOTAL_ZOOM)
+    }
+
     /// V6.3 (D-552): `JUMP_ZOOM` after an odd number of joins at or before
     /// `t`, else 1.0: in, out, in… from the first join. Half-open: the frame
     /// at a join is the one after it.
@@ -232,7 +240,7 @@ impl Track {
 
 /// `crop` shrunk by `scale` (above 1.0) about its centre, then moved, if it
 /// must, to lie inside a frame of `frame` pixels.
-fn zoomed(crop: CropRect, scale: f32, frame: (f32, f32)) -> CropRect {
+pub(crate) fn zoomed(crop: CropRect, scale: f32, frame: (f32, f32)) -> CropRect {
     let (w, h) = (crop.w / scale, crop.h / scale);
     let inside = |at: f32, size: f32, room: f32| at.min(room - size).max(0.0);
     CropRect {
