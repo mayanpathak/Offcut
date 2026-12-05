@@ -6382,3 +6382,23 @@ Language: English in every window.
 **Tests.** The proof is this push's CI run: `cargo test -p offcut-render --test-threads=1` on lavapipe. The local Windows adapter is not the one the goldens are compared on.
 
 **Changed:** `fixtures/golden/stage_split_16x9.png`, `fixtures/golden/stage_split_2x1.png`, this entry.
+
+## Entry 222 - 2026-12-05 - V6.5.1 P2b: the stage test's pixel reading leaves out what a panel covers
+
+**Session:** V6.5.1, the founder at the keyboard. They asked to check the run after Entry 221.
+
+**Why.** With Entry 221's goldens, run 47539227260 matched both Split frames exactly (SSIM 1.0000) and failed later in the same tests, at `tests/stage.rs`'s pixel reading (`shows`). That reading checks a 5 × 3 grid of points on each picture against the source. One point lies under the Number's panel, which Entry 220 draws over the screen (V651-A7):
+- `stage_split_16x9`: (32, 358) shows [30, 36, 36], not the source's [105, 149, 128].
+- `stage_split_2x1`: (32, 242) shows [23, 43, 36], not [63, 191, 128].
+
+The panel is the product's drawing, not the source, so the reading measured the panel. This is the same cause as Entry 220's Split icon check.
+
+**The change (`crates/offcut-render/tests/stage.rs`, V6.5's own test, P284; not at `a2ed54b`).**
+- `over_pictures` (new) lists the rectangles drawn over the pictures: each `FillRect` or `Image` after the first video.
+- `shows` does not read a point inside one of them (2 px margin for the smoothed edge). Every other point is read as before, with the same tolerance (6) and the same minimum of 4 points read per picture.
+
+**Unchanged.** The goldens, `GOLDEN_SSIM_MIN`, the fill check under the last picture, the code.
+
+**Tests (local, D1).** `cargo test -p offcut-render --test stage -- --test-threads=1`: 7 passed (Split SSIM 0.9994 on this machine's adapter). Without this change, the same run fails at the same two points as CI, so the local adapter does reproduce this test. Entry 221's line that it could not was wrong, and P2's miss could have been caught here. `cargo clippy -p offcut-render --all-targets -D warnings` and `cargo fmt --check`: clean.
+
+**Changed:** `crates/offcut-render/tests/stage.rs`, this entry.

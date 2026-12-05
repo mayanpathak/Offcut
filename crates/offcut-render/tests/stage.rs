@@ -227,11 +227,45 @@ fn pictures(list: &DisplayList) -> Vec<(CropRect, Rect)> {
         .collect()
 }
 
+/// V6.5.1: the rectangles drawn over the pictures: each `FillRect` or
+/// `Image` after the first video (a visual's panel over a Split's screen,
+/// P288a's cover). What they cover is the product's, not the source.
+fn over_pictures(list: &DisplayList) -> Vec<Rect> {
+    let first = list
+        .cmds
+        .iter()
+        .position(|cmd| matches!(cmd, DrawCmd::Video { .. }))
+        .unwrap_or(list.cmds.len());
+    list.cmds[first..]
+        .iter()
+        .filter_map(|cmd| {
+            if let DrawCmd::FillRect { rect, .. } | DrawCmd::Image { rect, .. } = cmd {
+                Some(*rect)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
 /// Asserts that `drawn` shows, at the points of a 5 x 3 grid over `dst`, the
 /// pixel of `source` that `src` puts there. A point is read only where the
 /// source is plain for 8 pixels around: a line of the pattern, or the
-/// disc's edge, is smoothed by the smaller picture.
-fn shows(name: &str, drawn: &RgbaImage, source: &RgbaImage, (src, dst): (CropRect, Rect)) {
+/// disc's edge, is smoothed by the smaller picture. V6.5.1: a point under
+/// one of `over` (with 2 px for its smoothed edge) is not read.
+fn shows(
+    name: &str,
+    drawn: &RgbaImage,
+    source: &RgbaImage,
+    (src, dst): (CropRect, Rect),
+    over: &[Rect],
+) {
+    let covered = |x: u32, y: u32| {
+        let (x, y) = (x as f32, y as f32);
+        over.iter().any(|r| {
+            x >= r.x - 2.0 && x <= r.x + r.w + 2.0 && y >= r.y - 2.0 && y <= r.y + r.h + 2.0
+        })
+    };
     let plain_round = |sx: u32, sy: u32, want: [u8; 3]| {
         (-8i32..=8).all(|dy| {
             (-8i32..=8).all(|dx| {
@@ -254,7 +288,7 @@ fn shows(name: &str, drawn: &RgbaImage, source: &RgbaImage, (src, dst): (CropRec
             let v = (y as f32 + 0.5 - dst.y) / dst.h;
             let (sx, sy) = ((src.x + u * src.w) as u32, (src.y + v * src.h) as u32);
             let want = pixel(source, sx, sy);
-            if !plain_round(sx, sy, want) {
+            if !plain_round(sx, sy, want) || covered(x, y) {
                 continue;
             }
             checked += 1;
@@ -277,6 +311,7 @@ fn stage(name: &str, frame: (u32, u32), layout: FrameLayout, want: &[Rect]) {
     let list = list(frame, layout);
     assert_eq!(path_of(&list, CANVAS).unwrap(), DrawPath::Layered);
     let found = pictures(&list);
+    let over = over_pictures(&list);
     let places: Vec<Rect> = found.iter().map(|(_, dst)| *dst).collect();
     assert_eq!(places, want, "{name}: where the pictures are");
     let source = pattern(frame.0, frame.1);
@@ -290,7 +325,7 @@ fn stage(name: &str, frame: (u32, u32), layout: FrameLayout, want: &[Rect]) {
         .unwrap();
     golden(name, &drawn);
     for picture in &found {
-        shows(name, &drawn, &source, *picture);
+        shows(name, &drawn, &source, *picture, &over);
     }
     // Under the last picture the canvas is the fill: blurred from the
     // frame, so not the plain panel, and with no edge across a row.
