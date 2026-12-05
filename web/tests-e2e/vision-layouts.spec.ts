@@ -96,15 +96,41 @@ test("a screen with a speaker's window is Split: the window is the recipe's, the
   if (key?.layout.kind !== "split") {
     throw new Error("not a split");
   }
-  const { top, bottom } = key.layout;
+  const { top, bottom, cover } = key.layout;
   process.stdout.write(`      screen_window: the window ${[bottom.x, bottom.y, bottom.w, bottom.h].map((n) => n.toFixed(3)).join(", ")}; the recipe's ${[WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h].map((n) => n.toFixed(3)).join(", ")}\n`);
   // Within 5% of the frame, each edge.
   expect(Math.abs(bottom.x - WINDOW.x)).toBeLessThanOrEqual(0.05);
   expect(Math.abs(bottom.y - WINDOW.y)).toBeLessThanOrEqual(0.05);
   expect(Math.abs(bottom.x + bottom.w - (WINDOW.x + WINDOW.w))).toBeLessThanOrEqual(0.05);
   expect(Math.abs(bottom.y + bottom.h - (WINDOW.y + WINDOW.h))).toBeLessThanOrEqual(0.05);
+  // V6.5 (P288a, the founder at CP 2: "there are 2 speakers in the video not one"): the speaker shows
+  // once. The screen leaves the recipe's window out (the cut), or the window's place on it is painted
+  // over (the cover), each to within a cell of the 32 x 18 map.
+  const cell = { x: 1 / 32, y: 1 / 18 };
+  const cut = top.x >= WINDOW.x + WINDOW.w - cell.x || top.x + top.w <= WINDOW.x + cell.x || top.y >= WINDOW.y + WINDOW.h - cell.y || top.y + top.h <= WINDOW.y + cell.y;
+  const covered =
+    cover !== undefined &&
+    cover.rect.x <= WINDOW.x + cell.x &&
+    cover.rect.y <= WINDOW.y + cell.y &&
+    cover.rect.x + cover.rect.w >= WINDOW.x + WINDOW.w - cell.x &&
+    cover.rect.y + cover.rect.h >= WINDOW.y + WINDOW.h - cell.y;
+  process.stdout.write(
+    `      screen_window: the screen ${[top.x, top.y, top.w, top.h].map((n) => n.toFixed(3)).join(", ")}; the cover ${cover === undefined ? "none" : `${[cover.rect.x, cover.rect.y, cover.rect.w, cover.rect.h].map((n) => n.toFixed(3)).join(", ")} rgb ${cover.rgb.join(",")}`}
+`,
+  );
+  expect(cut || covered, "screen_window: the window is cut from the screen or painted over").toBe(true);
   const at = spoken(laid, 6_000);
-  expectStage("screen_window", await exported(page, "screen_window"), genFixture("vision/screen_window.mp4"), at, splitStage(WIDTH, HEIGHT, top, bottom));
+  const file = await exported(page, "screen_window");
+  const staged = splitStage(WIDTH, HEIGHT, top, bottom, cover?.rect);
+  expectStage("screen_window", file, genFixture("vision/screen_window.mp4"), at, staged);
+  if (staged.cover !== undefined) {
+    // The window's place is one flat colour in the exported frame (inset 4 px: the encoder's edges).
+    const inner = { x: staged.cover.x + 4, y: staged.cover.y + 4, w: staged.cover.w - 8, h: staged.cover.h - 8 };
+    const spread = spreadOf(lumaOf(file, at.frame), inner);
+    process.stdout.write(`      screen_window: the cover's spread ${spread.toFixed(1)}
+`);
+    expect(spread, "screen_window: the window's place is painted one colour").toBeLessThanOrEqual(3);
+  }
 });
 
 for (const fixture of ["screen_only", "two_faces"]) {

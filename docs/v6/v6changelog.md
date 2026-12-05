@@ -6202,3 +6202,17 @@ Language: English in every window.
 **Pre-answers used:** "Fix the poster only". **Decided unattended:** none. **Real calls:** none. The gate: ok.
 
 ---
+
+## Entry 217 - 2026-12-05 - P288d: the final checks; the layouts spec follows P288a's stage
+
+**Session:** CP 2's answer, the final checks before the final push. The founder (2026-12-05, before sleeping): "Just commit and push. Work autonomously. In the branch, don't screw anything up ... I want the final commit to be pushed". **Decided unattended (reversible):** this entry's change to a V6.5 spec.
+
+**The checks (D1, after `1cadd06`):** the plain build rebuilt; Vitest 1,342 passed (95 files); `cargo test -p offcut-types -p offcut-render` (one thread) 246 passed; `cargo deny check` ok (advisories, bans, licenses, sources); `pnpm e2e:media:vision` 31 passed, 1 failed; `flags-identity.spec.ts` (the flags build against the plain one) 5 passed.
+
+**The failure, and why it is P288a's, not a fault:** `vision-layouts.spec.ts`'s Split case scored the speaker's picture 0.84 against the source (the line 0.9). Its helper `splitStage` still worked out the window as P287 drew it, widened to its box's shape about its centre; P288a draws it whole and centred, never widened (the widening was CP 2's stray letters). The helper now works it out as `frame_layout.rs` draws it, and the cover's place on the screen. The spec gains P288a's own proof: the speaker shows once (the recipe's window is cut from the screen, or a cover holds it, to within a cell of the 32 x 18 map), and a cover's place in the exported frame is one flat colour (the spread of its 8 x 8 block means at most 3). **Both are V6.5's own files (P287); the line 0.9 and every other check unchanged; nothing weakened.**
+
+**After:** `vision-layouts.spec.ts` 7 passed: the fixture's window covered (`0.688, 0.667, 0.313, 0.333`, rgb `242, 242, 242`, the screen's own white), the cover's spread 0.0; the pictures 0.9091 and 0.9816 (the window was 0.8398); captions 3,733 pixels in their band, 0 elsewhere.
+
+**Files:** `web/tests-e2e/helpers/vision-layouts.ts`, `web/tests-e2e/vision-layouts.spec.ts`, TS §5's two lines. **Real calls:** none. The gate: ok.
+
+---

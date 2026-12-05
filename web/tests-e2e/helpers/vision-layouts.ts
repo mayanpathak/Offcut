@@ -17,7 +17,8 @@ import { type Stored, storedPath } from "./vision";
 export type Box = { x: number; y: number; w: number; h: number };
 /** A part of the source frame (display pixels) and where it is drawn (canvas pixels). */
 export type Picture = { src: Box; dst: Box };
-export type Staged = { pictures: Picture[]; captions: Box };
+/** V6.5 (P288a): `cover`, the window's place on the screen painted over, on the canvas. */
+export type Staged = { pictures: Picture[]; captions: Box; cover?: Box };
 
 /** The canvas, and the export's frame: 1080 x 1920. */
 export const CANVAS = { w: 1080, h: 1920 };
@@ -44,7 +45,7 @@ export function fitStage(fw: number, fh: number): Staged {
 }
 
 /** `frame_layout.rs` `split`: the screen at the top, the captions under it, the speaker's window in the box under that. */
-export function splitStage(fw: number, fh: number, top: Box, bottom: Box): Staged {
+export function splitStage(fw: number, fh: number, top: Box, bottom: Box, cover?: Box): Staged {
   const part = (p: Box): Box => {
     const x = Math.min(Math.max(p.x * fw, 0), fw);
     const y = Math.min(Math.max(p.y * fh, 0), fh);
@@ -57,23 +58,29 @@ export function splitStage(fw: number, fh: number, top: Box, bottom: Box): Stage
   const screenDst = { x: (CANVAS.w - screen.w * screenScale) / 2, y: STAGE_TOP, w: screen.w * screenScale, h: screen.h * screenScale };
   const captions = band(STAGE_TOP + screenHeight, CAPTION_BLOCK_HEIGHT);
   const box = { x: 0, y: captions.y + captions.h, w: CANVAS.w, h: SPLIT_BOTTOM - (captions.y + captions.h) };
-  // `shaped`: the window widened or heightened about its centre to the box's shape, inside the frame.
-  const given = part(bottom);
-  const aspect = box.w / box.h;
-  let [w, h] = given.w / given.h < aspect ? [given.h * aspect, given.h] : [given.w, given.w / aspect];
-  const shrink = Math.min(fw / w, fh / h, 1);
-  w *= shrink;
-  h *= shrink;
-  const inside = (centre: number, size: number, most: number): number => Math.max(Math.min(centre - size / 2, most - size), 0);
-  const window = { x: inside(given.x + given.w / 2, w, fw), y: inside(given.y + given.h / 2, h, fh), w, h };
+  // V6.5 (P288a): the window drawn whole, centred in the box, never widened past its part of the frame.
+  const window = part(bottom);
   const scale = Math.min(box.w / window.w, box.h / window.h, MAX_UPSCALE);
   const windowDst = { x: box.x + (box.w - window.w * scale) / 2, y: box.y + (box.h - window.h * scale) / 2, w: window.w * scale, h: window.h * scale };
+  // The cover: its part of the frame, inside the screen's, mapped onto the screen's place.
+  let painted: Box | undefined;
+  if (cover !== undefined) {
+    const c = part(cover);
+    const left = Math.max(c.x, screen.x);
+    const up = Math.max(c.y, screen.y);
+    const right = Math.min(c.x + c.w, screen.x + screen.w);
+    const down = Math.min(c.y + c.h, screen.y + screen.h);
+    if (right > left && down > up) {
+      painted = { x: screenDst.x + (left - screen.x) * screenScale, y: screenDst.y + (up - screen.y) * screenScale, w: (right - left) * screenScale, h: (down - up) * screenScale };
+    }
+  }
   return {
     pictures: [
       { src: screen, dst: screenDst },
       { src: window, dst: windowDst },
     ],
     captions,
+    ...(painted === undefined ? {} : { cover: painted }),
   };
 }
 
