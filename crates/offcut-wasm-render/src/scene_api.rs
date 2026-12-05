@@ -95,6 +95,15 @@ impl FrameInput {
     }
 }
 
+/// V6.5 (P288c): read beside `SceneInputValue`'s like `FrameInput`: `true`
+/// when the scene is set for a short's poster (`drawPoster`). Absent, or
+/// not a boolean, it is not.
+#[derive(Deserialize)]
+struct PosterInput {
+    #[serde(default)]
+    poster: bool,
+}
+
 /// A chunk of the captions as the transcript editor reads it (D-182):
 /// `{ start, end, at }`, its transcript words and the program time it is
 /// shown from.
@@ -463,6 +472,8 @@ impl RenderSession {
         // their own; keys that cannot be read are no path, never a failure.
         let frame = serde_wasm_bindgen::from_value::<FrameInput>(input.clone())
             .map_or_else(|_| FramePath::none(), FrameInput::path);
+        self.poster = serde_wasm_bindgen::from_value::<PosterInput>(input.clone())
+            .is_ok_and(|input| input.poster);
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let offset = input.edit.crop_offset;
         let (scene, dropped) =

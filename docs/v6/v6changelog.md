@@ -6182,3 +6182,23 @@ Language: English in every window.
 **Pre-answers used:** fallback A (colour fill); the correction list complete; CP 2 walked with the founder. **Decided unattended:** none. **Real calls:** none. The gate: ok.
 
 ---
+
+## Entry 216 - 2026-12-05 - P288c: a short's poster draws its hook title off the face (CP 2's answer, correction C-2)
+
+**Session:** CP 2's answer, between S2 and the Close (founder at the keyboard). **CP 2's question 11 (posters): 7 of 10, the line 8**; posters 3 (`mov-RFxIm7fcB7c` #6) and 9 (`us-f1NNmiz547U` #2) have the hook title across the speaker's eyes. The founder chose **"Fix the poster only"**; questions 9 and 10 (the same title in the video, at 0:01): "Yes, but it is fine", so the video's frames do not change. **Decided at the keyboard, not unattended.**
+
+**What changed.**
+- `offcut-scene/src/poster_title.rs` (new): `Scene::poster_frame(t)`. While the hook title is shown no caption is (D-484), so on a poster the title may go anywhere in the safe area that keeps clear of the face: from the stored path's key at the poster's time, the eyes and mouth bands (`face_zones::bands`, at the frame's zoom); a title over them goes above the eyes (`EYES_ROOM` 40 lp) or under the mouth (`TITLE_GAP` 24 lp, assumption), the nearer at its own size; else fitted (`frame_layout::fitted`, at `BAND_MIN_SCALE` 0.75 or more) above, then under; else where it was. A shot shown whole or split (its title has its own place, D-637), a path without a face's zone, a title already clear, and a time the title is not shown: `frame_at`'s list, unchanged.
+- `face_zones.rs`: `face_frame(t, moves)` is `frame_with(t, Option<Moves>, hook: Place)` (the hook's place given; `frame_at` passes `Place::Kept`, so its lists are as before).
+- `offcut-wasm-render`: `set_scene` reads an optional `poster` beside the scene's input (like `frame`), kept as the session's `poster`; `render_frame` draws `poster_frame` for such a scene. `preview-job.ts` `drawPoster` sets its scene with `poster: true` (`load-render.ts`' `SceneInput` gains the optional field); every other scene is set without it and draws as before. **Lines added only:** `session.rs` and `scene_api.rs` are on the gate's additive list, and `poster.test.ts` (V6.4, at the base) pins the calls `set_scene` and `render_frame`: both stay, and it passes as it was.
+- TS §5 and §(text off the face); plan D-642's "As built (P288c)".
+
+**Tests.** New: `poster_title.rs`'s own (4: a title clear stays; across the eyes to the nearer side at its size; no room above, under the mouth; too tall for either side, fitted or kept) and `tests/poster_title.rs` (2: on a scene, the title over high eyes moves under the mouth as one, every line by the same amount, inside the safe area, the picture and the video's frame unchanged; a clear title, no face, a shot shown whole, a time after the title: the poster is the video's frame). `web/src/workers/render/poster-title.test.ts` (1: `drawPoster` sets the short's scene for a poster, at the poster's profile). Changed: `face_zones.rs`'s own test calls `frame_with` (V6.5's own file). No test from before V6.5 changed; none weakened; no golden or snapshot changed.
+
+**The real product** (`dist-vision`, replayed, no real call; `$KIT/runs/p288c/vision/<id>/posters`): poster 3 (`mov-RFxIm7fcB7c` #6): the title, which covered the speaker's face, is under his chin at its own size, his face clear. Poster 9 (`us-f1NNmiz547U` #2): the title, across her glasses, is under her mouth, eyes and mouth clear (its first line close to the chin: `TITLE_GAP` 24 lp is the number to raise if that reads tight). Before and after: `$KIT/hk-frames/posters/`. **The founder (2026-12-05): "The posters look fine".**
+
+**Speed.** A poster is one frame: the change adds the title's box and one path lookup to it. Nothing in the preview or the export changed.
+
+**Pre-answers used:** "Fix the poster only". **Decided unattended:** none. **Real calls:** none. The gate: ok.
+
+---

@@ -189,6 +189,10 @@ pub struct RenderSession {
     /// V6.3 (P233a): the decoder configuration, `avcC` or `hvcC`, read once
     /// at open (`video_decoder_config`).
     pub(crate) video_config: Option<Vec<u8>>,
+    /// V6.5 (P288c): the scene was set for a short's poster (`set_scene`'s
+    /// `poster`): `render_frame` draws its hook title off the face (the
+    /// founder at CP 2: "Fix the poster only").
+    pub(crate) poster: bool,
 }
 
 impl RenderSession {
@@ -221,6 +225,7 @@ impl RenderSession {
             assembly,
             media: None,
             video_config,
+            poster: false,
         })
     }
 }
@@ -338,6 +343,12 @@ impl RenderSession {
             return Err(failure(ErrorCode::Internal, "NoCanvas"));
         };
         let list = scene.frame_at(OutMs::new(t_out_ms));
+        // V6.5 (P288c): a poster's list, for a scene set for a poster.
+        let list = if self.poster {
+            scene.poster_frame(OutMs::new(t_out_ms))
+        } else {
+            list
+        };
         let sources = VideoSources {
             main: (frame, self.clip.rotation),
         };

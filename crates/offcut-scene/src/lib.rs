@@ -22,6 +22,7 @@ pub mod layout;
 pub mod lockup;
 pub mod motion;
 pub mod placement;
+pub mod poster_title;
 pub mod readability;
 pub mod safe_area;
 mod staged;
@@ -413,7 +414,7 @@ impl Scene {
         }
         // V6.5 (D-642): so has a shot whose texts are moved off the face.
         if let Some(moves) = self.face_moves(t) {
-            return self.face_frame(t, moves);
+            return self.frame_with(t, Some(moves), staged::Place::Kept);
         }
         let mut cmds = vec![self.video.cmd(t, self.canvas)];
         if let Some(chunk) = self.shown_chunk(t) {

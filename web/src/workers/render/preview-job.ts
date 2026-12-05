@@ -300,7 +300,8 @@ export async function drawPoster(p: { atMs: number; width: number }, w: WorkerSt
   const profile = { ...shape, width: width as Px, height: height as Px };
   const canvas = new OffscreenCanvas(width, height);
   await state.source.whileSessionHeld(() => state.session.attach_canvas(canvas, profile.width, profile.height));
-  state.session.set_scene({ ...scene, profile });
+  // V6.5 (P288c): set for a poster: its hook title keeps off the face.
+  state.session.set_scene({ ...scene, profile, poster: true });
   state.session.render_frame(frame, t);
   const bitmap = canvas.transferToImageBitmap();
   try {

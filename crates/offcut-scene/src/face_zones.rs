@@ -388,14 +388,22 @@ impl Scene {
         face.spans.get(span)?.1
     }
 
-    /// `frame_at` for a time whose stretch has moves: the video as any
-    /// frame has it, the captions and the zone's visuals moved. While the
-    /// hook title is shown, a visual moved to the top of the safe area is
-    /// not drawn: the title is there.
-    pub(crate) fn face_frame(&self, t: OutMs, moves: Moves) -> DisplayList {
+    /// `frame_at` for a time whose stretch has moves (or none): the video
+    /// as any frame has it, the captions and the zone's visuals moved, the
+    /// hook title where `hook` has it (P288c: a poster's may move off the
+    /// face). While the hook title is shown, a visual moved to the top of
+    /// the safe area is not drawn: the title is there.
+    pub(crate) fn frame_with(&self, t: OutMs, moves: Option<Moves>, hook: Place) -> DisplayList {
+        let moves = moves.unwrap_or(Moves {
+            captions_dy: 0.0,
+            zone_dy: 0.0,
+            zone_on_top: false,
+        });
         let under_hook = moves.zone_on_top && self.hooked(t);
         let place = |track: &EventTrack| {
-            if !in_zone(track) || moves.zone_dy == 0.0 {
+            if matches!(track, EventTrack::HookTitle(_)) {
+                hook
+            } else if !in_zone(track) || moves.zone_dy == 0.0 {
                 Place::Kept
             } else if under_hook {
                 Place::NotDrawn
@@ -672,7 +680,7 @@ mod tests {
             zone_on_top: false,
             ..moves
         };
-        assert!(scene.face_frame(t, elsewhere).cmds.len() > 1);
+        assert!(scene.frame_with(t, Some(elsewhere), Place::Kept).cmds.len() > 1);
         // From the hook's end the visual is there, still held.
         assert!(scene.frame_at(OutMs::new(2_050)).cmds.len() > 1);
     }

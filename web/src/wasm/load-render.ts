@@ -86,6 +86,8 @@ export type SceneInput = {
   appliedCuts?: AppliedCut[];
   /** V6.5 (P277, D-633): the keys of the clip's path; absent, none. */
   frame?: FrameKey[];
+  /** V6.5 (P288c): set for a short's poster: its hook title off the face; absent, not. */
+  poster?: boolean;
 };
 
 /** V6.3 (P223): a cut as applied (`timemap.rs`' `AppliedCut`); `workers/protocol.ts`' is the same. */
