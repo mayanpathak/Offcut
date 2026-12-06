@@ -319,6 +319,13 @@ const layerPolicies = [
     from: fromFile("usecases", "run-pipeline.ts"),
     allow: { to: to("usecases", "set-enhance.ts") },
   },
+  // V6.6b (v6.6bimplementation D-673, P291): the edit as this build draws it
+  // is made in one place (look-defaults.ts, a function of the flags and the
+  // stored look) for every scene the page sets and for the export's cache key.
+  {
+    from: fromFile("usecases", "control-preview.ts", "frame-clip.ts", "pipeline-steps.ts", "review-update.ts", "start-export.ts"),
+    allow: { to: to("usecases", "look-defaults.ts") },
+  },
   {
     from: fromFile("usecases", "review-update.ts", "pipeline-steps.ts", "start-export.ts"),
     allow: { to: to("usecases", "voice-program.ts") },

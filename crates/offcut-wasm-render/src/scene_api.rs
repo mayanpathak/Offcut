@@ -14,6 +14,8 @@ use offcut_render::scene::{FontSet, Hit, Rect, Rgba, Scene, SceneInput, Theme, b
 // V6.2 (P209, DC-16): the video mirror.
 use offcut_render::scene::{CropRect, DrawCmd, VideoSlot};
 use offcut_types::Enhance;
+// V6.6b (D-673): the look of the edit.
+use offcut_types::Look;
 // V6.3 (D-541): the cut restores of the edit.
 use offcut_types::CutKey;
 // V6.3 (DC-5, P223): the cuts the map applied, and the check of its length.
@@ -56,6 +58,9 @@ struct EditInput {
     /// V6.4 (D-587): absent in every record before V6.4 and while empty.
     #[serde(default)]
     part_removals: BTreeSet<u32>,
+    /// V6.6b (D-673): absent in every record before V6.6b and while `none()`.
+    #[serde(default = "Look::none")]
+    look: Look,
 }
 
 /// `EditState`'s default for `highlight_numbers`, read from its one home.
@@ -387,6 +392,7 @@ fn scene_of(
         cut_restores: input.edit.cut_restores,
         filler_cuts: input.edit.filler_cuts,
         part_removals: input.edit.part_removals,
+        look: input.edit.look,
     };
     let (plan, dropped) = validate(
         input.plan,
@@ -1151,5 +1157,23 @@ mod tests {
             serde_json::to_value(HitValue::Picture).unwrap(),
             json!({ "kind": "picture" })
         );
+    }
+
+    #[test]
+    fn the_edit_reads_its_look_and_none_without_one() {
+        // V6.6b (D-673, DC-29): every record of before V6.6b has no `look`.
+        assert_eq!(input(|_| {}).edit.look, Look::none());
+        let with = input(|v| {
+            v["edit"]["look"] = json!({ "progress_bar": true, "reveal": true, "glass": false });
+        });
+        let look = Look {
+            progress_bar: true,
+            reveal: true,
+            glass: false,
+        };
+        assert_eq!(with.edit.look, look);
+        // Nothing draws from it yet: the scene is built, and nothing is dropped.
+        let (_, dropped) = scene_of(with, &clip()).unwrap();
+        assert_eq!(dropped, []);
     }
 }

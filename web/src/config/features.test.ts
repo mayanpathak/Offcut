@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -24,6 +24,7 @@ describe("feature flags", () => {
       opus_audio: false,
       director: false,
       vision: false,
+      finished_look: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -35,6 +36,7 @@ describe("feature flags", () => {
       opus_audio: false,
       director: false,
       vision: false,
+      finished_look: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -50,6 +52,7 @@ describe("feature flags", () => {
       opus_audio: false,
       director: false,
       vision: false,
+      finished_look: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -70,6 +73,7 @@ describe("feature flags", () => {
       opus_audio: false,
       director: false,
       vision: false,
+      finished_look: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
   });
@@ -88,6 +92,7 @@ describe("feature flags", () => {
       opus_audio: true,
       director: false,
       vision: false,
+      finished_look: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
   });
@@ -106,6 +111,7 @@ describe("feature flags", () => {
       opus_audio: true,
       director: true,
       vision: false,
+      finished_look: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
     expect(() => featureFlags("director", undefined)).toThrow("director needs cuts");
@@ -130,9 +136,32 @@ describe("feature flags", () => {
       opus_audio: true,
       director: true,
       vision: true,
+      finished_look: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
     expect(() => featureFlags("vision", "vision")).toThrow("both name vision");
+  });
+
+  // V6.6b (D-658, D-659): `finished_look` joins, off; it needs no other flag; `build:e2e:look` is the vision build's list plus it.
+  it("V6.6b: finished_look is a name a build can turn on, alone or with the others", () => {
+    expect(DEFAULTS.finished_look).toBe(false);
+    expect(featureFlags("finished_look", undefined)).toEqual({ ...DEFAULTS, finished_look: true });
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look", undefined)).toEqual({
+      cloud_transcribe: true,
+      long_video: true,
+      high_res: true,
+      ai_plan: true,
+      motion: true,
+      cuts: true,
+      opus_audio: true,
+      director: true,
+      vision: true,
+      finished_look: true,
+    });
+    // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision", undefined).finished_look).toBe(false);
+    expect(featureFlags("vision", "finished_look")).toEqual({ ...DEFAULTS, vision: true });
+    expect(() => featureFlags("finished_look", "finished_look")).toThrow("both name finished_look");
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {

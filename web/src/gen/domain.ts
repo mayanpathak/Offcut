@@ -335,7 +335,14 @@ filler_cuts?: boolean,
  * a V6.3 state serialize, hash and cache as they did; a record without
  * it reads as empty.
  */
-part_removals?: Array<number>, };
+part_removals?: Array<number>,
+/**
+ * V6.6b (v6.6bimplementation D-673, DC-29): the finished look's
+ * switches. Left out of the JSON while it is `Look::none()`, so a state
+ * of before V6.6b serializes, hashes and caches as it did; a record
+ * without the field reads as `none()`.
+ */
+look?: Look, };
 
 /**
  * One stretch of the program, in program order.
@@ -716,6 +723,20 @@ export type FrameKey = { at: TimeMs, cx: number,
  * This key starts a shot: the centre jumps here.
  */
 cut: boolean, layout: FrameLayout, zone: FaceZone | null, };
+
+export type Look = {
+/**
+ * The thin bar that fills as the short plays (F-2).
+ */
+progress_bar: boolean,
+/**
+ * The opening blur-zoom of the first frames (F-6).
+ */
+reveal: boolean,
+/**
+ * Frosted glass behind the cards, where the device can draw it.
+ */
+glass: boolean, };
 
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,

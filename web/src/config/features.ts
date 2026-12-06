@@ -34,6 +34,13 @@ export type FeatureFlags = {
    * Off: no vision worker is made, no model or runtime file is fetched, and a stored path is not read.
    */
   readonly vision: boolean;
+  /**
+   * V6.6b: the finished look: catalog 4's cards, the glass, the caption presets, the big emoji, the reveal,
+   * the progress bar, the end card and the shapes (v6.6bimplementation D-658). It needs no other flag.
+   * Off: catalog 2 is asked for and validated against, no new preset is offered, a clip's `look` is never
+   * set and a stored one is not drawn: the product is V6.5.1's.
+   */
+  readonly finished_look: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -49,6 +56,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   opus_audio: false,
   director: false,
   vision: false,
+  finished_look: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -99,6 +107,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     opus_audio: value("opus_audio"),
     director: value("director"),
     vision: value("vision"),
+    finished_look: value("finished_look"),
   };
 }
 

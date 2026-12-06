@@ -9,6 +9,7 @@ pub mod events;
 pub mod frame_path;
 pub mod ids;
 pub mod limits;
+pub mod look;
 pub mod media;
 pub mod params;
 pub mod plan;
@@ -33,6 +34,7 @@ pub use events::*;
 pub use frame_path::*;
 pub use ids::*;
 pub use limits::*;
+pub use look::*;
 pub use media::*;
 pub use params::*;
 pub use plan::*;
@@ -262,6 +264,8 @@ mod typescript {
         v.visit::<Cover>();
         v.visit::<FaceZone>();
         v.visit::<FrameKey>();
+        // V6.6b: the Look (look.rs, D-673), after every V6.5 type.
+        v.visit::<Look>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);

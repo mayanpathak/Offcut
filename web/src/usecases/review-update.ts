@@ -47,6 +47,8 @@ import type { AppFailure, AppliedCut } from "../workers/protocol";
 import { removedPartsOf } from "../state/short-parts";
 import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
+// V6.6b (D-673): the edit as this build draws it.
+import { drawnEdit } from "./look-defaults";
 
 /** What `review_action` names a change: one of the server's list, which holds every review control since Prompt 120 (§13). */
 export type ReviewAction = ReviewActionKind;
@@ -285,7 +287,7 @@ async function apply(
     // 5. The paused preview is drawn again with the new scene (D-173).
     const report = answered(
       await whenFree(() =>
-        pool.render.setScene({ transcript, plan, edit: next, timeMap: map.timeMap, profile: "preview", ...appliedOf(map), ...clipStore.sceneFrame() }),
+        pool.render.setScene({ transcript, plan, edit: drawnEdit(next), timeMap: map.timeMap, profile: "preview", ...appliedOf(map), ...clipStore.sceneFrame() }),
       ),
     );
     clipStore.setChunks(report.chunks);
@@ -381,7 +383,7 @@ export function undoFailedChange(): Promise<void> {
     const map: CutMap = { timeMap, applied: cuts?.applied };
     try {
       const report = answered(
-        await whenFree(() => pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...appliedOf(map), ...clipStore.sceneFrame() })),
+        await whenFree(() => pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...appliedOf(map), ...clipStore.sceneFrame() })),
       );
       clipStore.setChunks(report.chunks);
       // V6.2 (P211a, D-504): the items the list shows.
@@ -439,7 +441,7 @@ async function putPlan(plan: EditPlan): Promise<boolean> {
     const map = await mapFor(clip, transcript, timeMap, plan, edit, true);
     const report = answered(
       await whenFree(() =>
-        pool.render.setScene({ transcript, plan, edit, timeMap: map.timeMap, profile: "preview", ...appliedOf(map), ...clipStore.sceneFrame() }),
+        pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap: map.timeMap, profile: "preview", ...appliedOf(map), ...clipStore.sceneFrame() }),
       ),
     );
     clipStore.setChunks(report.chunks);

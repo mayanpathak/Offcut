@@ -12,6 +12,7 @@ use ts_rs::TS;
 
 use crate::enhance::Enhance;
 use crate::ids::{EventId, WordIdx};
+use crate::look::Look;
 use crate::plan::CutKey;
 
 /// Caption style (PS §12.2).
@@ -129,6 +130,13 @@ pub struct EditState {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     #[ts(optional, as = "Option<BTreeSet<u32>>")]
     pub part_removals: BTreeSet<u32>,
+    /// V6.6b (v6.6bimplementation D-673, DC-29): the finished look's
+    /// switches. Left out of the JSON while it is `Look::none()`, so a state
+    /// of before V6.6b serializes, hashes and caches as it did; a record
+    /// without the field reads as `none()`.
+    #[serde(default = "Look::none", skip_serializing_if = "Look::is_none")]
+    #[ts(optional, as = "Option<Look>")]
+    pub look: Look,
 }
 
 /// The serde skip of `filler_cuts`: `false` is not written.
@@ -151,6 +159,7 @@ impl Default for EditState {
             cut_restores: BTreeSet::new(),
             filler_cuts: false,
             part_removals: BTreeSet::new(),
+            look: Look::none(),
         }
     }
 }

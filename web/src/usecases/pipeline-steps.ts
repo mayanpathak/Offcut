@@ -36,6 +36,8 @@ import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 // V6.5 (D-641): the clip's vision pass, beside its plan.
 import { type Framing, startFraming } from "./frame-clip";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
+// V6.6b (D-673): the edit as this build draws it.
+import { drawnEdit } from "./look-defaults";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -356,7 +358,7 @@ async function prepared(
   const frame = framing.ready();
   framing.sceneSet();
   const report = answered(
-    await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }), ...(frame !== undefined && { frame }) }),
+    await pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }), ...(frame !== undefined && { frame }) }),
     run.stage,
     signal,
   );

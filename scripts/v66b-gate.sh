@@ -32,6 +32,9 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 # pattern here, with the D-number, DC or F-number that allows it, in the same
 # commit. Empty at the start of V6.6b.
 ALLOW=(
+  # P291, D-673: the pipeline's one `setScene` hands the worker the edit as this build draws it
+  # (`edit` became `edit: drawnEdit(edit)`). The file is on the mechanical list for its `switch`.
+  'web/src/usecases/pipeline-steps.ts|^    await pool\.render\.setScene\(\{ transcript, plan, edit, timeMap, profile: "preview", \.\.\.\(cuts && \{ appliedCuts: applied \}\), \.\.\.\(frame !== undefined && \{ frame \}\) \}\),$'  # D-673
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
