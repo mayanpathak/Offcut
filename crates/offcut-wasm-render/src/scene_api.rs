@@ -497,6 +497,8 @@ impl RenderSession {
             .is_ok_and(|input| input.poster);
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let offset = input.edit.crop_offset;
+        // V6.6b (P302, D-680): glass is what makes a scene draw a frost.
+        let glass = input.edit.look.glass;
         let (scene, dropped) =
             scene_of(input, &self.clip).map_err(|detail| failure(ErrorCode::Internal, detail))?;
         // V6.3 (P224, D-552, TS §44.3): the `Assembly`'s joins are the
@@ -509,6 +511,7 @@ impl RenderSession {
             .keys()
             .iter()
             .any(|key| !matches!(key.layout, FrameLayout::Single));
+        self.frosted = glass;
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };

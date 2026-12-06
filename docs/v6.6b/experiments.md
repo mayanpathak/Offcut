@@ -88,3 +88,9 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 | Draw, in the product | 2.491, 1.921, 1.909 ms a frame over the three exports (the scene's `frame_at` included) |
 
 The first run of the batch was about 11 s slower than its repeats (a cold start) and the first export 3.4 s slower than the next two; the medians leave both out. The existing tools record means, not the single slowest frame. First load is the time a fresh browser context takes to fetch the module from the local preview with nothing cached and compile it.
+
+## Readings beside the rows (P302, D1, 2026-12-07)
+
+**The frost's golden (TE-30's method).** `fixtures/golden/frost_rounded.png` is written on D1's software adapter (Microsoft Basic Render Driver, DX12), and D1 reads it back at SSIM 1.0000. The line is 0.98, as every golden's. CI draws on lavapipe: its reading against this golden is taken from push 2's run (the test prints `ssim frost_rounded = ...`) and written here at the start of B3, with what was done if it is under the line.
+
+**The frost's cost (D-680; P302's step 5): read in P304.** The step asks for the draw stage with and without one `Frost` at 1080 x 1920 on D1. No scene makes a list with a `Frost` before P303 (the cards' glass), and a scratch build is not the product's, so the reading is taken on the batch's one look build in P304: the same short exported with glass on and with glass off, alternated, the draw stage per frame from the product's own record. V6.5 took the blur's cost the same way (P283's step, read in P284: a Fit export gained 0.24 ms a frame in the draw stage). The line is 0.5 ms a frame; over it after two measured changes, glass ships as the solid panel (the founder's answer B2-Q4).

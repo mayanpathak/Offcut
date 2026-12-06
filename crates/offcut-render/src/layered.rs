@@ -127,6 +127,12 @@ pub fn path_of(list: &DisplayList, canvas: (u32, u32)) -> Result<DrawPath, Rende
     if video_of(list, canvas).is_ok() {
         return Ok(DrawPath::Simple);
     }
+    // V6.6b (D-680): the second path's third shape, one video and an overlay
+    // with frosts, has its own reader (`frost.rs`): `layers_of` asks for a
+    // fill first, and that shape has none.
+    if crate::frost::frosted_of(list, canvas).is_ok() {
+        return Ok(DrawPath::Layered);
+    }
     layers_of(list, canvas).map(|_| DrawPath::Layered)
 }
 

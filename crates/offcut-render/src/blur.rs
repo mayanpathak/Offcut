@@ -275,6 +275,16 @@ impl Blur {
     }
 }
 
+/// V6.6b (v6.6bimplementation D-680): what a frost needs of the blur. Nothing
+/// above calls this; a fill is drawn as it was.
+impl Blur {
+    /// The picture `render` made last: the frame's part, blurred, over the
+    /// whole of the chain's first level. None before a chain was made.
+    pub fn picture(&self) -> Option<&wgpu::TextureView> {
+        self.levels.first().map(|level| &level.view)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;

@@ -6931,3 +6931,41 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Real calls: none.** Ledger 1,621,138 micro-USD.
 
 **Next.** P302, the renderer's `Frost`.
+
+## Entry 238 - 2026-12-07 - V6.6b P302: the renderer's Frost
+
+**Batch: B2; pre-answers used: B2-Q4 (glass over 0.5 ms a frame after two changes ships as the solid panel; not reached: the reading is P304's); decided unattended (reversible): the five points under "Decided unattended".** The renderer can now draw frosted glass: a list of one video and an overlay with one or more `Frost` in it is drawn on the second path. No scene makes such a list yet (P303 does), so nothing the product draws changes in this commit; every list that drew before is drawn by the code that drew it.
+
+**1. `offcut-render/src/frost.rs` (new, 8 unit tests): the third shape and its pass.** `frosted_of(list, canvas)` accepts exactly: one `Video { Main }` first (V4's own rule of its video: opaque, no mask, a part of the frame, inside the canvas), then the overlay's commands with one `Frost` at least among them, each with finite numbers, and no other video and no fill. `path_of` answers `Layered` for it (the lines are added before its last line). **`layers_of` is not edited** (the plan's D-680 note: it asks for a fill first, so the frosted shape has its own reader in its own file); nor are `video_of`, `Compositor::draw` or `draw_layered`. `FrostPass`: one pipeline, one uniform buffer and bind group a frost (kept from frame to frame, made again when the blur's picture is another), one draw a frost inside a scissor of its own pixels.
+
+**2. `shaders/frost.wgsl` (new).** The fragment entry reads the blurred picture by where the pixel lies in the video's rectangle, tests the rounded box (one pixel soft at its edge), and writes the picture darkened by `dim` at `opacity`, premultiplied, blended over the video. Black where the frost reaches past the video, as the target is there.
+
+**3. One blur a frame.** `Renderer::draw_frosted` (new, `lib.rs`): `Blur::render` (unchanged) once, however many frosts the list holds, and not at all when none shows (clear, or empty); then the overlay; then one pass: the video as V4 draws it, each frost, the overlay. `Compositor::draw_frosted` and `Blur::picture` are new methods in `impl` blocks of their own, added under the existing code (`composite.rs` and `blur.rs` are on the gate's additive list: no line of either was removed).
+
+**4. Without the pass.** The frosts' pass is made in `Renderer::ready_blur`, after the blur's passes and only where the device made those; never with the renderer (V6.5's 1.3 s lesson). Where there is none, or `ready_blur` was never awaited, or no blur can be made for the canvas, each frost is a rounded rectangle of its `plain` colour at its opacity, drawn by the overlay in the list's order (`plain_panels`); a `plain` that is fully transparent draws nothing (the reveal's frost). A frame always renders.
+
+**5. The session (`offcut-wasm-render`, added lines only).** `RenderSession.frosted` is set with the scene from the edit's look (`glass`); `needs_fill` and `ready_fill` take it as one more condition beside `layered`. With the flag off the look is none, so nothing is asked for that was not asked for before.
+
+**6. Tests.** `tests/frost.rs` (new, 7 tests, software adapter): **a clear frost, an empty one and one off the canvas draw the frame without it, byte for byte** (the same bytes as the list without the frost on V4's path; SSIM 1.0 asserted too), before or after another overlay command, and a V4 list drawn after is as it was; **a whole-canvas frost at opacity 1 is the blur of the frame**: V6.5's blurred fill of the same part, dimmed the same, pixel for pixel within one step, and less than a quarter as rough as the frame, with the same mean light undimmed; inside its rounded rectangle only (every pixel outside equals the plain frame, the four corners too); opacity one half is half way between the frame and its blur, dim 0.4 is 60% of the blur; two frosts read one blur; **without the pass a frost is its plain colour** (the same bytes as V4's list with that rounded rectangle), on a renderer without the pass and on one never asked, and a frost with no plain colour draws nothing; the golden. `frost.rs`' unit tests: the shape accepted and each refusal, numbers kept to what can be drawn, the plain panel, the scissor, the uniform's bytes, and the shader read by naga (valid; the entry uses the three bindings; the uniform is 48 bytes).
+
+**New golden (1):** `fixtures/golden/frost_rounded.png` (viewed: the pattern's grid and red circle soft and a little darker inside the rounded card, sharp everywhere else, the white bar of the overlay drawn over). D1 reads it at SSIM 1.0000; CI's lavapipe reading is taken from push 2's run and recorded in `docs/v6.6b/experiments.md` at the start of B3 (TE-30's method). **No existing golden or snapshot changed. `tests/layered.rs` and `tests/stage.rs` pass unedited.**
+
+**Decided unattended (reversible).**
+1. **The cost reading (the prompt's step 5) is taken in P304**, on the batch's one look build: the same short exported with glass on and off, the draw stage per frame from the product's own record. No scene makes a `Frost` list before P303, and a scratch build is not the product's; V6.5 took P283's reading in P284 for the same reason (Entry 204). The 0.5 ms line and the solid-panel fallback (B2-Q4) are applied there, before the CP 1 page is built.
+2. The prompt says "`layers_of` reads the third shape"; the plan's own note under D-680 says the shape gets its own reader because `layers_of` needs a fill first, and `layered.rs` may only gain lines. The reader is `frost::frosted_of`; `path_of` answers `Layered`, as the prompt says.
+3. A frost is drawn under the whole overlay wherever it stands among the overlay's commands, and only its own `opacity` fades it (the plan: "one more draw per `Frost` inside the frame's one pass"). P303 gives a card's frost the card's opacity.
+4. The blurred picture is the video's part over the whole of the blur's first level (`Blur::render` as it is), read by where a pixel lies in the video's rectangle. For every list the scene makes (one video on the whole canvas) that is exactly the blur of the frame as drawn. For a video drawn smaller than the canvas the frost shows the same soft picture inside the video's rectangle and black outside it, without the black bleeding in at the video's edge; no list of the product has one.
+5. Without the pass the plain colour is drawn by the overlay (Vello), not by a second pipeline: a device that refused the blur's pipelines would refuse that one too.
+
+**A test failure that is not this change's, recorded:** the first full run of `golden_frames` (39 tests) had `parity_1080_box_filtered_is_540` panic inside wgpu at `Device::create_buffer` (`wgpu_core.rs:1619`): the same place as `emoji_under` in Entry 235, before any change to the renderer. It passed alone (SSIM 0.9996 to 0.9998) and the second full run passed 39 of 39. It looks like the software adapter running out of memory when the 1080 x 1920 tests run beside the others; it has not been seen in CI. Not touched.
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-render --lib --test frost --test layered --test stage --test golden_frames --test image_draw`: lib 25 (8 new), `frost` 9 (7 and the similarity measure's 2), `layered` 12, `stage` 7, `golden_frames` 39, `image_draw` 3: all passed. `cargo test -p offcut-wasm-render --lib`: 45. `cargo check` and `cargo clippy -D warnings` of `offcut-wasm-render` for `wasm32-unknown-unknown`: clean; `cargo clippy --all-targets --all-features -D warnings` on `offcut-render` and `offcut-wasm-render`: clean. `cargo fmt`; `check-file-tree`: ok (994 files). `gate: ok`.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-render --test frost --test layered --test stage --test golden_frames`: green; every existing golden unchanged.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P303, glass on the cards.

@@ -601,13 +601,16 @@ offcut/
 │   │   │   ├── vello_backend.rs       DisplayList -> vello::Scene -> overlay texture; (V6.2) the images, decoded once by set_images, drawn in list order (v6.2implementation D-472)
 │   │   │   ├── composite.rs           video + overlay -> target; (V6.5) draw_layered: the fill, one or two videos each inside its scissor, the overlay (v6.5implementation D-638)
 │   │   │   ├── blur.rs                (V6.5) the blur of §47.4: the frame's part at a quarter of the canvas, halved three times and doubled back (dual filter), drawn over the target dimmed by BACKDROP_DIM; none on a device that refuses it (v6.5implementation D-639); (P288) its pipelines are made on demand (`Renderer::ready_blur`), the first time a scene has a shot shown whole or split, never with the renderer
+│   │   │   ├── frost.rs               (V6.6b, P302) the second path's third shape (frosted_of: one Video { Main } first, as V4's rule has it, then the overlay with one or more Frost in it) and its pass: one draw a frost in the frame's own pass, from the blur's picture, inside a rounded rectangle, at an opacity, dimmed; one blur a frame however many frosts, none when no frost shows; without the pass a frost is its plain colour, drawn by the overlay (plain_panels) (D-680, DC-30)
 │   │   │   ├── layered.rs             (V6.5) the second path's rule (layers_of: a Backdrop first, one or two Video { Main } that do not overlap, then the overlay), path_of, the second video's placement (D-638, DC-8)
 │   │   │   ├── check.rs               (V6.2) TE-30's frame, defined once: the goldens' synthetic source and image_basic's list (v6.2implementation D-474)
 │   │   │   ├── shaders/video.wgsl
-│   │   │   └── shaders/blur.wgsl      (V6.5) down, up and fill: five, eight and one bilinear read a pixel (D-639)
+│   │   │   ├── shaders/blur.wgsl      (V6.5) down, up and fill: five, eight and one bilinear read a pixel (D-639)
+│   │   │   └── shaders/frost.wgsl     (V6.6b, P302) frost: the blurred picture read by where the pixel lies in the video's rectangle, the rounded-box test (one pixel soft), opacity and dim as uniforms, premultiplied (D-680)
 │   │   └── tests/
 │   │       ├── golden_frames.rs       native wgpu, software adapter; reads fixtures/golden/
 │   │       ├── image_draw.rs          (V6.2) images read as pixels: exact at 1x and at half opacity, no dark fringe, a missing key Unsupported (D-472, §9.2)
+│   │       ├── frost.rs               (V6.6b, P302) a clear or an empty frost is the frame without it, byte for byte; a whole-canvas frost is V6.5's blurred fill within one step and far smoother than the frame; inside its rounded rectangle only; opacity and dim; two frosts, one blur; without the pass the plain panel, and nothing for a frost with no plain colour; the golden frost_rounded
 │   │       ├── layered.rs             (V6.5) the goldens' lists take V4's path; fit_plain and split_plain; three videos, an overlapping pair, a fill not first: Unsupported; a V4 list draws the same bytes before and after a layered one (D-638); fit_blur and split_blur, no hard edge, dimmed, the same fill at the export's size, the plain fallback (D-639)
 │   │       ├── stage.rs               (V6.5) the scene's Fit and Split frames through the renderer, from a 16:9 and a 2:1 source: each picture shows its part of the source, the fill is blurred; goldens stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1 (D-637)
 │   │       └── common/ssim.rs         the similarity measure of the goldens (v4implementation D-135)
