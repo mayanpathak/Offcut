@@ -6402,3 +6402,37 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Tests (local, D1).** `cargo test -p offcut-render --test stage -- --test-threads=1`: 7 passed (Split SSIM 0.9994 on this machine's adapter). Without this change, the same run fails at the same two points as CI, so the local adapter does reproduce this test. Entry 221's line that it could not was wrong, and P2's miss could have been caught here. `cargo clippy -p offcut-render --all-targets -D warnings` and `cargo fmt --check`: clean.
 
 **Changed:** `crates/offcut-render/tests/stage.rs`, this entry.
+
+---
+
+## Entry 223 - 2026-12-06 - V6.5.1 closed: merged, live, tagged `v6.5.1`
+
+**Session:** the V6.5.1 close, the founder at the keyboard. Their words: "I merged the v6.5.1 yesterday and it works on the live app, push the tag", then "add the closing entry".
+
+**What V6.5.1 fixed.** After V6.5's close, a live export showed that Fit and Split shots dropped their engagement visuals (Entry 219's diagnosis). In `staged.rs`, pictures had no drift, PunchIn or jump zoom, and Split drew no zone visuals (List, FromTo, Number, Icon). Entry 220 restored every zoom and every visual in those shots, added the speaker's zoom, and drew a panel over the screen. Entries 221 and 222 updated the two Split goldens and the stage test's pixel reading to match. `vision` stays on, and Fit and Split are kept (the founder's call).
+
+**The merge (the founder's):** PR #27 (`v6.5.1-build`, 5 commits) became merge commit `342bdae` on 2026-12-05 at 17:25 UTC. Its `main` run, 47547787558, passed on the first try (17:25 to 18:27 UTC): changes, ci, e2e-media, deploy-api and deploy-web.
+
+**Live checks (2026-12-06):**
+- `/api/v1/healthz`: `{"ok":true,"version":"342bdae…","cloud_transcribe":true}`.
+- The live bundle (`/app/long`) has two flags objects, both listed as Entry 189 requires:
+  - The built object reads `cloud_transcribe:!0,long_video:!0,high_res:!0,ai_plan:!0,motion:!0,cuts:!0,opus_audio:!0,director:!0,vision:!0`.
+  - The defaults read all `!1` except `cloud_transcribe`.
+- `OFFCUT_FEATURES_ON` was not changed.
+- The founder confirmed the fix works on the live app.
+
+**Tag:** annotated `v6.5.1` ("V6.5.1: Fit and Split shots keep their zooms and visuals") on `342bdae`, tag object `aa36d8f`, pushed on the founder's word.
+
+**Review page:** `C:/Users/Mayan/v6.5-review/v651/index.html` (live vs fixed clips for `hk-0v1`, `hk-Qcuo` and `tar-CPD`, and the List over the screen).
+
+**Still open (unchanged from Entry 218):**
+- The tweet short is still small on a phone; a content-box crop is a possible proposal.
+- TE-40: the hook title is not moved off the face in the video.
+- Real calls owed (F-21).
+- V6.6a's items in plan §22.
+- The transcription provider switch (Groq's Developer tier is paused).
+- The spec and `from_rules.rs` disagree on the shortened pause: the spec says 0.4 s, the code keeps 600 ms.
+
+**Tests:** none run; this change is documents only. The `main` run and the live checks above are this entry's proof.
+
+**Next:** V6.6a's plan. This entry reaches `main` with the next merge.
