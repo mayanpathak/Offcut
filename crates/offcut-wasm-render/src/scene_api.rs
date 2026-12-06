@@ -81,6 +81,9 @@ struct SceneInputValue {
     /// `time_map`; none for the identity map.
     #[serde(default, rename = "appliedCuts")]
     applied_cuts: Vec<AppliedCut>,
+    /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
+    #[serde(default)]
+    catalog: Option<u32>,
 }
 
 /// V6.5 (v6.5implementation D-633, DC-9): the one member `set_scene` reads
@@ -292,6 +295,9 @@ struct PlanCheckInput {
     plan: EditPlan,
     #[serde(rename = "wordEdits")]
     word_edits: BTreeMap<String, String>,
+    /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
+    #[serde(default)]
+    catalog: Option<u32>,
 }
 
 /// What `validate_plan` answers: how many items the plan keeps and what it
@@ -322,6 +328,9 @@ struct ExtrasValue {
 /// plan. `Err` is a detail of `E_INTERNAL`: the page built every part.
 fn check_plan(input: PlanCheckInput) -> Result<PlanCheck, &'static str> {
     let edits = word_edits(input.word_edits).ok_or("PlanCheckInput")?;
+    // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
+    // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
+    let validate = crate::look_api::validate_at(input.catalog, validate);
     match validate(
         input.plan,
         &input.transcript,
@@ -394,6 +403,9 @@ fn scene_of(
         part_removals: input.edit.part_removals,
         look: input.edit.look,
     };
+    // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
+    // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
+    let validate = crate::look_api::validate_at(input.catalog, validate);
     let (plan, dropped) = validate(
         input.plan,
         &input.transcript,
@@ -454,6 +466,9 @@ fn kept_ids(input: SceneInputValue) -> Vec<EventId> {
     let Some(edits) = word_edits(input.edit.word_edits) else {
         return Vec::new();
     };
+    // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
+    // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
+    let validate = crate::look_api::validate_at(input.catalog, validate);
     validate(
         input.plan,
         &input.transcript,
@@ -1175,5 +1190,69 @@ mod tests {
         // Nothing draws from it yet: the scene is built, and nothing is dropped.
         let (_, dropped) = scene_of(with, &clip()).unwrap();
         assert_eq!(dropped, []);
+    }
+    /// V6.6b (P295, D-691): `validate_plan`'s input may name its catalog.
+    /// Absent, it is catalog 2: the answer of before, whatever the key says
+    /// today (catalog 4 has no row of its own yet).
+    #[test]
+    fn validate_plan_s_optional_catalog_absent_is_catalog_2() {
+        let with = |catalog: Value| {
+            let mut input =
+                json!({ "transcript": four_words(), "plan": model_plan(&[1, 9]), "wordEdits": {} });
+            if !catalog.is_null() {
+                input["catalog"] = catalog;
+            }
+            check_plan(serde_json::from_value(input).unwrap()).unwrap()
+        };
+        let absent = with(Value::Null);
+        assert_eq!(absent, check(model_plan(&[1, 9]), json!({})).unwrap());
+        assert!(
+            matches!(absent, PlanCheck::Valid { kept: 1, .. }),
+            "{absent:?}"
+        );
+        assert_eq!(with(json!(offcut_plan::CATALOG_VERSION)), absent);
+        assert_eq!(with(json!(offcut_plan::CATALOG_LOOK)), absent);
+        // A stored plan stamped 4 is read at either catalog; before V6.6b's stamp 3 is not.
+        let stamped = |stamp: u32, catalog: Value| {
+            let mut plan = model_plan(&[1, 9]);
+            plan.catalog = stamp;
+            let mut input = json!({ "transcript": four_words(), "plan": plan, "wordEdits": {} });
+            if !catalog.is_null() {
+                input["catalog"] = catalog;
+            }
+            check_plan(serde_json::from_value(input).unwrap()).unwrap()
+        };
+        for catalog in [Value::Null, json!(2), json!(4)] {
+            assert_eq!(stamped(offcut_plan::CATALOG_LOOK, catalog.clone()), absent);
+            assert_eq!(
+                stamped(3, catalog),
+                PlanCheck::Refused {
+                    refused: "PlanCatalog"
+                }
+            );
+        }
+    }
+
+    /// V6.6b (P295, D-691): the same for `set_scene`'s input and the ids it keeps.
+    #[test]
+    fn set_scene_s_optional_catalog_absent_is_catalog_2() {
+        let scene = |catalog: Option<u32>| {
+            let made = input(|value| {
+                if let Some(catalog) = catalog {
+                    value["catalog"] = json!(catalog);
+                }
+            });
+            assert_eq!(made.catalog, catalog);
+            let ids = kept_ids(input(|value| {
+                if let Some(catalog) = catalog {
+                    value["catalog"] = json!(catalog);
+                }
+            }));
+            let (scene, dropped) = scene_of(made, &clip()).unwrap();
+            (format!("{scene:?}"), dropped, ids)
+        };
+        let absent = scene(None);
+        assert_eq!(scene(Some(offcut_plan::CATALOG_VERSION)), absent);
+        assert_eq!(scene(Some(offcut_plan::CATALOG_LOOK)), absent);
     }
 }

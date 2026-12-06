@@ -1,0 +1,238 @@
+//! V6.6b (v6.6bimplementation D-664, D-691): the worker validates a plan at
+//! the catalog its input names. `validate_plan`'s, `set_scene`'s,
+//! `validate_clip`'s and `build_time_map`'s inputs carry an optional
+//! `catalog`; absent, it is catalog 2, and the plan is validated exactly as
+//! before V6.6b. A build with `finished_look` names catalog 4.
+//!
+//! Whatever the catalog, a stored plan stamped 4 is read (`admit`): at catalog
+//! 2 it keeps its old kinds and loses the rest (TS §41.3 rule 7), so a clip
+//! made with the look opens in a build without it. A plan stamped 3, or 5 and
+//! above, is refused as before.
+
+use std::collections::BTreeMap;
+
+use offcut_plan::catalog_look::known_catalog;
+use offcut_plan::validate_look::admit;
+use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
+use offcut_types::{DurMs, EditPlan, Transcript, WordIdx};
+
+use crate::scene_api::refused_name;
+
+/// The catalog a worker input names: absent, catalog 2; a number that is no
+/// catalog reads as catalog 2.
+fn catalog_of(input: Option<u32>) -> u32 {
+    known_catalog(input.unwrap_or(CATALOG_VERSION))
+}
+
+/// What `validate` answers.
+type Validated = Result<(ValidPlan, Vec<Dropped>), PlanRejected>;
+
+/// `validate` at the catalog of a worker input. `before` is `validate`, as
+/// the call below it is written: it is given the plan through `admit`, and
+/// the call's own config read at that catalog (at catalog 2, that config as
+/// it is).
+pub(crate) fn validate_at<F>(
+    catalog: Option<u32>,
+    before: F,
+) -> impl Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated
+where
+    F: Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated,
+{
+    let catalog = catalog_of(catalog);
+    move |plan, t, edits, cfg| before(admit(plan), t, edits, &cfg.at_catalog(catalog))
+}
+
+/// What `cuts_api.rs`' `valid_on_clip` answers.
+type OnClip = Result<(ValidPlan, Vec<Dropped>), &'static str>;
+
+/// `cuts_api.rs`' `valid_on_clip` at the catalog of a worker input. At
+/// catalog 2 it is `before`, the function of before V6.6b, on the admitted
+/// plan; at catalog 4 it is `validate_clip` with that catalog's config, and a
+/// refusal is named as `before` names it.
+pub(crate) fn valid_on_clip_at<F>(
+    catalog: Option<u32>,
+    before: F,
+) -> impl Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, DurMs) -> OnClip
+where
+    F: Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, DurMs) -> OnClip,
+{
+    let catalog = catalog_of(catalog);
+    move |plan, t, edits, duration| {
+        let plan = admit(plan);
+        if catalog == CATALOG_VERSION {
+            return before(plan, t, edits, duration);
+        }
+        validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
+            .map_err(|rejected| refused_name(rejected.reason))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use offcut_plan::{CATALOG_LOOK, DropReason, RejectReason, from_rules, validate};
+    use offcut_types::{EventKind, PlanItem, PlanSource};
+    use serde_json::json;
+
+    use super::*;
+
+    /// "We grew ten times." and "Then we rested.": seven words, 700 ms apart.
+    fn transcript() -> Transcript {
+        let words = ["We", "grew", "ten", "times.", "Then", "we", "rested."];
+        let words: Vec<_> = (0u32..)
+            .zip(words)
+            .map(|(i, text)| {
+                json!({ "text": text, "start_ms": 500 + i * 700, "end_ms": 800 + i * 700, "confidence": 1.0 })
+            })
+            .collect();
+        serde_json::from_value(json!({
+            "words": words,
+            "sentences": [
+                { "words": { "start": 0, "end": 4 }, "start_ms": 500, "end_ms": 2_900 },
+                { "words": { "start": 4, "end": 7 }, "start_ms": 3_300, "end_ms": 5_000 },
+            ],
+            "numbers": [],
+            "model_version": "test",
+        }))
+        .unwrap()
+    }
+
+    fn item(id: u64, kind: &str, anchors: (u32, u32), params: serde_json::Value) -> PlanItem {
+        serde_json::from_value(json!({
+            "id": id.to_string(), "kind": kind,
+            "anchors": { "start": anchors.0, "end": anchors.1 },
+            "params": { "kind": kind, "params": params },
+            "confidence": null,
+        }))
+        .unwrap()
+    }
+
+    /// A model's plan: an emphasis, an emphasis past the last word, and a
+    /// quote card (a kind of catalog 4).
+    fn plan(stamp: u32) -> EditPlan {
+        let mut plan = from_rules(&[], &transcript());
+        plan.catalog = stamp;
+        plan.source = PlanSource::Model {
+            provider: "deepseek".to_owned(),
+            model: "test".to_owned(),
+        };
+        let emphasis = json!({ "word": 1, "treatment": "colour", "size": "normal" });
+        let late = json!({ "word": 30, "treatment": "colour", "size": "normal" });
+        let quote = json!({ "quote": { "start": 4, "end": 7 } });
+        plan.items = vec![
+            item(1, "emphasis", (1, 2), emphasis),
+            item(2, "emphasis", (30, 31), late),
+            item(3, "quote_card", (4, 7), quote),
+        ];
+        plan
+    }
+
+    fn before(stamp: u32) -> Result<(ValidPlan, Vec<Dropped>), PlanRejected> {
+        validate(
+            plan(stamp),
+            &transcript(),
+            &BTreeMap::new(),
+            &PlanConfig::default(),
+        )
+    }
+
+    #[test]
+    fn without_a_catalog_and_at_catalog_2_validation_is_the_one_of_before() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let was = before(CATALOG_VERSION).unwrap();
+        for catalog in [None, Some(CATALOG_VERSION), Some(0), Some(3), Some(9)] {
+            let now =
+                validate_at(catalog, validate)(plan(CATALOG_VERSION), &t, &edits, &cfg).unwrap();
+            assert_eq!(now, was, "{catalog:?}");
+        }
+        // One kept, and two dropped: one past the transcript, one a kind catalog 2 does not hold.
+        assert_eq!(was.0.items().len(), 1);
+        let reasons: Vec<_> = was.1.iter().map(|d| (d.kind, d.reason)).collect();
+        assert_eq!(
+            reasons,
+            [
+                (Some(EventKind::Emphasis), DropReason::AnchorsOutOfRange),
+                (Some(EventKind::QuoteCard), DropReason::UnknownKind),
+            ]
+        );
+    }
+
+    /// P293: catalog 4 has no row of its own yet, so it keeps what catalog 2
+    /// keeps. A kind's prompt changes this with its row.
+    #[test]
+    fn at_catalog_4_the_same_items_are_kept_until_a_kind_has_its_row() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let look =
+            validate_at(Some(CATALOG_LOOK), validate)(plan(CATALOG_VERSION), &t, &edits, &cfg)
+                .unwrap();
+        assert_eq!(look, before(CATALOG_VERSION).unwrap());
+    }
+
+    #[test]
+    fn a_stored_plan_stamped_4_is_read_at_either_catalog() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        // Before V6.6b, and still without `admit`: refused.
+        assert_eq!(
+            before(CATALOG_LOOK).unwrap_err().reason,
+            RejectReason::Catalog
+        );
+        for catalog in [None, Some(CATALOG_VERSION), Some(CATALOG_LOOK)] {
+            let read =
+                validate_at(catalog, validate)(plan(CATALOG_LOOK), &t, &edits, &cfg).unwrap();
+            assert_eq!(read, before(CATALOG_VERSION).unwrap(), "{catalog:?}");
+        }
+    }
+
+    #[test]
+    fn a_plan_stamped_3_or_above_4_is_refused_at_either_catalog() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        for stamp in [3, 5, 6] {
+            for catalog in [None, Some(CATALOG_VERSION), Some(CATALOG_LOOK)] {
+                let refused =
+                    validate_at(catalog, validate)(plan(stamp), &t, &edits, &cfg).unwrap_err();
+                assert_eq!(refused.reason, RejectReason::Catalog, "{stamp} {catalog:?}");
+            }
+        }
+    }
+
+    /// `cuts_api.rs`' own function, as it is there.
+    fn on_clip_before(
+        plan: EditPlan,
+        t: &Transcript,
+        edits: &BTreeMap<WordIdx, String>,
+        duration: DurMs,
+    ) -> OnClip {
+        validate_clip(plan, t, edits, &PlanConfig::default(), duration)
+            .map_err(|rejected| refused_name(rejected.reason))
+    }
+
+    #[test]
+    fn on_a_clip_the_same_holds() {
+        let (t, edits, duration) = (transcript(), BTreeMap::new(), DurMs::new(6_000));
+        let was = on_clip_before(plan(CATALOG_VERSION), &t, &edits, duration).unwrap();
+        for catalog in [None, Some(CATALOG_VERSION), Some(CATALOG_LOOK), Some(7)] {
+            let at = valid_on_clip_at(catalog, on_clip_before);
+            assert_eq!(
+                at(plan(CATALOG_VERSION), &t, &edits, duration).unwrap(),
+                was,
+                "{catalog:?}"
+            );
+            // A stored plan stamped 4 is read; one stamped 3 or 5 is refused by its name.
+            assert_eq!(
+                at(plan(CATALOG_LOOK), &t, &edits, duration).unwrap(),
+                was,
+                "{catalog:?}"
+            );
+            for stamp in [3, 5] {
+                assert_eq!(
+                    at(plan(stamp), &t, &edits, duration).unwrap_err(),
+                    "PlanCatalog",
+                    "{stamp} {catalog:?}"
+                );
+            }
+        }
+        assert_eq!(
+            on_clip_before(plan(CATALOG_LOOK), &t, &edits, duration).unwrap_err(),
+            "PlanCatalog"
+        );
+    }
+}

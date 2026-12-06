@@ -480,6 +480,7 @@ offcut/
 │   │       ├── validate.rs            one case per rule
 │   │       ├── validate_v62.rs        (V6.2) the five kinds, the extras, V-3, V-9, D-452, D-453, DC-7 (v6.2implementation §13.1)
 │   │       ├── validate_look.rs           (V6.6b) validation by catalog: a catalog-2 plan the same under both configs, a plan stamped 4 through admit, a kind without a row dropped and the rest kept (D-662, D-664)
+│   │       ├── look_fixture.rs            (V6.6b, P295) fixtures/plans/look-a01.json: catalog 4, every item of the older fixture unchanged and in order, every item written in catalog 4, valid on the clip's transcript (v6.6bimplementation D-693)
 │   │       ├── validate_cuts.rs       (V6.3) V-7: one case per step and reason, the order case (v6.3implementation §7.2)
 │   │       ├── plan_from_rules.rs
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)
@@ -643,6 +644,7 @@ offcut/
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640)
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10)
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
+│           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691)
 │           ├── detect_api.rs          detect, redetect_sentence
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)
@@ -912,6 +914,7 @@ offcut/
 │   │   │   ├── transcribe-source.test.ts
 │   │   │   ├── request-plan.ts        (V6.2) POST /plan and its fallbacks; the only use-case that builds a `PlanRequest`: the heard words, never the person's edits; off, signed out or offline send nothing; 20 s in all (v6.2implementation D-466, D-494, D-498)
 │   │   │   ├── request-plan.test.ts   (V6.2) each outcome; no request when off, signed out or offline; the body; the 20 s timer; never a throw
+│   │   │   ├── request-plan-look.test.ts   (V6.6b, P295) the catalog a build asks for (2, or 4 with `finished_look`); the body of before byte for byte with the flag off; the one downgrade on a 409 `plan_catalog`, never twice, inside the same 20 s (v6.6bimplementation D-691, D-692)
 │   │   │   ├── choose-plan.ts         (V6.2) which plan a run builds its scene from: the plan kept for the clip (no request), or a model's that keeps an item, else the rules plan; keeps it, tells a fallback once, `plan_result` (v6.2implementation D-467, D-469, D-490)
 │   │   │   ├── choose-plan.test.ts    (V6.3, D-521) `startPlan` marks the clip `planning` only while a request it sends is out
 │   │   │   ├── regenerate-plan.ts     (V6.2) "Regenerate plan": the only request for a clip that has a plan; on success the plan is replaced in the update queue and kept, on failure nothing changes (§8.3)
@@ -1007,6 +1010,8 @@ offcut/
 │   │   │   └── receipt-outbox.test.ts
 │   │   ├── wasm/
 │   │   │   ├── load-core.ts           [ONLY] instantiate offcut_core.wasm
+│   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
+│   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
 │   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
 │   │   ├── workers/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
@@ -1275,6 +1280,7 @@ offcut/
 │   ├── speech/README.md               scripts read aloud, the clips as recognized, how each speech fixture is derived
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
+│   ├── plans/look-a01.json            (V6.6b, P295) the plan the e2e fake answers a catalog-4 request with: derived from web/tests-e2e/fixtures/plan/speech_60s_portrait.json, stamped 4; each kind's prompt adds its item (v6.6bimplementation D-693); held by offcut-plan's tests/look_fixture.rs
 │   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639); stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1, the scene's stage for a shot shown whole or split (D-637)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)

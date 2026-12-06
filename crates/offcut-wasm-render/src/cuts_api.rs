@@ -46,6 +46,9 @@ struct ClipCheckInput {
     #[serde(rename = "wordEdits")]
     word_edits: BTreeMap<String, String>,
     duration: DurMs,
+    /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
+    #[serde(default)]
+    catalog: Option<u32>,
 }
 
 /// What `build_time_map` takes (D-551), but the silence profile, which comes
@@ -65,6 +68,9 @@ struct TimeMapInput {
     /// its assembly, whose joins give each part's span; absent, none.
     #[serde(default, rename = "removedParts")]
     removed_parts: Option<RemovedPartsInput>,
+    /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
+    #[serde(default)]
+    catalog: Option<u32>,
 }
 
 /// V6.4 (D-587): `build_time_map`'s optional `removedParts`.
@@ -135,6 +141,8 @@ fn valid_on_clip(
 
 fn check_clip(input: ClipCheckInput) -> Result<ClipCheck, &'static str> {
     let edits = word_edits(input.word_edits).ok_or("ClipCheckInput")?;
+    // V6.6b (P295, D-691): `valid_on_clip` below validates at the input's catalog; absent, 2.
+    let valid_on_clip = crate::look_api::valid_on_clip_at(input.catalog, valid_on_clip);
     let (plan, dropped) = match valid_on_clip(input.plan, &input.transcript, &edits, input.duration)
     {
         Ok(valid) => valid,
@@ -169,6 +177,8 @@ fn check_clip(input: ClipCheckInput) -> Result<ClipCheck, &'static str> {
 /// plan is a failure here: the page validated it first (`validate_clip`).
 fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'static str> {
     let edits = word_edits(input.word_edits).ok_or("TimeMapInput")?;
+    // V6.6b (P295, D-691): `valid_on_clip` below validates at the input's catalog; absent, 2.
+    let valid_on_clip = crate::look_api::valid_on_clip_at(input.catalog, valid_on_clip);
     let (plan, _) = valid_on_clip(input.plan, &input.transcript, &edits, input.duration)?;
     let silence = SilenceProfile {
         rms_db_10ms: silence.to_vec(),
@@ -738,5 +748,57 @@ mod tests {
             panic!("refused");
         };
         assert_eq!(cuts.len(), 1);
+    }
+    /// V6.6b (P295, D-691): `build_time_map`'s and `validate_clip`'s inputs may
+    /// name their catalog. Absent, it is catalog 2: the answer of before
+    /// (and catalog 4's today, which has no row of its own yet).
+    #[test]
+    fn the_optional_catalog_absent_is_catalog_2() {
+        let named = |value: &mut Value, catalog: Option<u32>| {
+            if let Some(catalog) = catalog {
+                value["catalog"] = json!(catalog);
+            }
+        };
+        let map = |catalog: Option<u32>| {
+            let made = input(vec![gap(2), gap(4)], |value| named(value, catalog));
+            assert_eq!(made.catalog, catalog);
+            time_map_of(made, &QUIET).unwrap()
+        };
+        let absent = map(None);
+        assert_eq!(map(Some(offcut_plan::CATALOG_VERSION)), absent);
+        assert_eq!(map(Some(offcut_plan::CATALOG_LOOK)), absent);
+        assert_eq!(absent.applied.len(), 2);
+
+        let clip = |stamp: u32, catalog: Option<u32>| {
+            let mut plan = plan(vec![gap(2), gap(4)]);
+            plan.catalog = stamp;
+            let mut value = json!({
+                "transcript": transcript(), "plan": plan, "wordEdits": {}, "duration": 12_000,
+            });
+            named(&mut value, catalog);
+            check_clip(serde_json::from_value(value).unwrap()).unwrap()
+        };
+        let before = clip(CATALOG_VERSION, None);
+        assert!(matches!(before, ClipCheck::Valid { .. }), "{before:?}");
+        for catalog in [
+            None,
+            Some(offcut_plan::CATALOG_VERSION),
+            Some(offcut_plan::CATALOG_LOOK),
+        ] {
+            assert_eq!(clip(CATALOG_VERSION, catalog), before, "{catalog:?}");
+            // A stored plan stamped 4 is read; one stamped 3 is refused, as before.
+            assert_eq!(
+                clip(offcut_plan::CATALOG_LOOK, catalog),
+                before,
+                "{catalog:?}"
+            );
+            assert_eq!(
+                clip(3, catalog),
+                ClipCheck::Refused {
+                    refused: "PlanCatalog"
+                },
+                "{catalog:?}"
+            );
+        }
     }
 }

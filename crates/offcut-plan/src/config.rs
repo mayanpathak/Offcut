@@ -110,6 +110,18 @@ impl PlanConfig {
             ..PlanConfig::default()
         }
     }
+
+    /// V6.6b (D-691): this config read at `catalog`: that catalog's rows' limits
+    /// and its number, and every other field kept as it is here. The worker
+    /// reads the config a call was written with at the catalog its input names.
+    pub fn at_catalog(&self, catalog: u32) -> Self {
+        let of = PlanConfig::for_catalog(catalog);
+        PlanConfig {
+            per_kind: of.per_kind,
+            catalog: of.catalog,
+            ..self.clone()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -208,6 +220,24 @@ mod tests {
             },
             default
         );
+    }
+
+    #[test]
+    fn a_config_read_at_a_catalog_keeps_its_other_fields() {
+        let default = PlanConfig::default();
+        assert_eq!(default.at_catalog(CATALOG_VERSION), default);
+        let look = crate::catalog_look::CATALOG_LOOK;
+        assert_eq!(default.at_catalog(look), PlanConfig::for_catalog(look));
+        let rules = PlanConfig {
+            lead_keep_min: DurMs::new(250),
+            max_chapters: 3,
+            ..PlanConfig::default()
+        };
+        let at = rules.at_catalog(look);
+        assert_eq!((at.lead_keep_min, at.max_chapters), (DurMs::new(250), 3));
+        assert_eq!(at.catalog, look);
+        assert_eq!(at.per_kind, PlanConfig::for_catalog(look).per_kind);
+        assert_eq!(rules.at_catalog(CATALOG_VERSION), rules);
     }
 
     #[test]

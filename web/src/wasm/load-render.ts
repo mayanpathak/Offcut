@@ -63,6 +63,8 @@ import { heard_transcript } from "./pkg/render/offcut_render";
 import { open_part_demuxer, type PartDemuxer as ModulePartDemuxer } from "./pkg/render/offcut_render";
 import { shorts_from_rules, shorts_request_of, validate_shorts } from "./pkg/render/offcut_render";
 import renderWasmUrl from "./pkg/render/offcut_render_bg.wasm?url";
+// V6.6b (P295, D-691): the catalog this build validates against.
+import { atCatalog } from "./look-catalog";
 
 /** What `validate_plan` answers (V6.2); `workers/protocol.ts`' `PlanCheck` is the same. */
 export type PlanCheckValue =
@@ -88,6 +90,8 @@ export type SceneInput = {
   frame?: FrameKey[];
   /** V6.5 (P288c): set for a short's poster: its hook title off the face; absent, not. */
   poster?: boolean;
+  /** V6.6b (D-691): the catalog the plan is validated against (`look-catalog.ts`); absent, catalog 2. */
+  catalog?: number;
 };
 
 /** V6.3 (P223): a cut as applied (`timemap.rs`' `AppliedCut`); `workers/protocol.ts`' is the same. */
@@ -322,7 +326,8 @@ export async function preloadRender(): Promise<void> {
 
 const api: RenderApi = {
   rulesPlan: (transcript, events) => rules_plan(transcript, [...events]) as EditPlan,
-  validatePlan: (transcript, plan, wordEdits) => validate_plan({ transcript, plan, wordEdits }) as PlanCheckValue,
+  // V6.6b (P295, D-691): the three entries that validate a plan name this build's catalog (`atCatalog`).
+  validatePlan: (transcript, plan, wordEdits) => validate_plan(atCatalog({ transcript, plan, wordEdits })) as PlanCheckValue,
   detect: (transcript, prosody, edits) => detect(transcript, prosody, edits) as DetectedEvent[],
   redetectSentence: (transcript, prosody, edits, sentence, prev) =>
     redetect_sentence(transcript, prosody, edits, sentence, [...prev]) as DetectedEvent[],
@@ -332,9 +337,9 @@ const api: RenderApi = {
   newMuxer: (sink, v, asc) => new Mp4MuxerHandle(sink, v.width, v.height, v.avcc, v.frameCountHint, asc),
   checkSource: () => check_source(),
   drawImageCheck: (canvas, frame) => draw_image_check(canvas, frame),
-  validateClip: (input) => validate_clip(input) as ClipCheckValue,
+  validateClip: (input) => validate_clip(atCatalog(input)) as ClipCheckValue,
   buildTimeMap: (input, silence) =>
-    build_time_map({ ...input, restores: [...input.restores] }, silence) as BuiltTimeMapValue,
+    build_time_map(atCatalog({ ...input, restores: [...input.restores] }), silence) as BuiltTimeMapValue,
   heardTranscript: (input, silence) => heard_transcript(input, silence) as Transcript,
   rulesPlanCuts: (input) => rules_plan_cuts({ ...input, events: [...input.events] }) as EditPlan,
   backfillRulesCuts: (model, rules) => backfill_rules_cuts(model, rules) as EditPlan,

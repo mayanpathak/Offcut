@@ -22,6 +22,14 @@ const CLOUD = read("cloud/speech_60s_portrait.json") as TranscribeResponse;
 /** The model's plan for the clip, as `POST /plan` answers it. */
 export const PLAN_ANSWER = read("plan/speech_60s_portrait.json") as PlanResponse;
 
+/**
+ * V6.6b (P295, v6.6bimplementation D-693): the plan `POST /plan` answers a
+ * catalog-4 request with (`FakePlan.lookResponse`), `fixtures/plans/look-a01.json`:
+ * `PLAN_ANSWER` stamped 4, and from the first card on, one item of each kind
+ * that is drawable (`crates/offcut-plan/tests/look_fixture.rs` holds it to that).
+ */
+export const LOOK_PLAN_ANSWER = JSON.parse(readFileSync(path.join(import.meta.dirname, "../../../fixtures/plans/look-a01.json"), "utf8")) as PlanResponse;
+
 /** Groq invents "Thank you." in the clip's silent end; the silence guard drops both words (cloud D-382). */
 const INVENTED = 2;
 /** The words of the clip's transcript as heard: what `POST /plan` carries. */

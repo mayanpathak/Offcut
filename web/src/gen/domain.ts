@@ -783,6 +783,7 @@ export const LIMITS = {
 
 export const PLAN_FORMAT = 1;
 export const CATALOG_VERSION = 2;
+export const CATALOG_LOOK = 4;
 
 export const ERROR_CODES = [
   "E_MODEL_DOWNLOAD",

@@ -56,6 +56,8 @@ import { liveFrames, VideoSource } from "./render/video-source";
 // V6.3 (§12.3, P230): where the frames are read from, and the joins.
 import { joinsOf, sourcePosition } from "./render/source-position";
 import type { PartDemuxer } from "../wasm/load-render";
+// V6.6b (P295, D-691): the catalog this build validates against.
+import { atCatalog } from "../wasm/look-catalog";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -293,7 +295,9 @@ async function setScene(p: {
     // scene set again from it (the low preview, the thumbnails, the poster) is framed as this one.
     // No keys, no member: the input is then the one of before V6.5.
     const framed = p.frame === undefined || p.frame.length === 0 ? {} : { frame: p.frame };
-    const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed };
+    // V6.6b (P295, D-691): the scene names this build's catalog, and so does every scene set again
+    // from it. Without `finished_look` it is the object of before: no new member.
+    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed });
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
     // V6.5 (P288, TE-38): the blurred fill's passes are made when a scene first has a shot shown
