@@ -1,0 +1,363 @@
+//! V6.6b (v6.6bimplementation D-669, D-672, section 14; Prompt 297): the
+//! cards, one table. Every row is laid out at the clip's three caption
+//! placements and three things are checked of it: every command lies in the
+//! card's room (the event zone, and `CARD_GROW` above it) at the longest text
+//! the kind allows; nothing is drawn before the item's span or after its
+//! hold and fade; the entrance ends at full size and opacity. A row that
+//! cannot fit is not laid out, so nothing of it is drawn (D-672).
+//!
+//! Today's rows are the bare frame (`card.rs`); each kind's prompt adds its
+//! own (P298 on). One snapshot: `bare_frame`, at entrance, hold and exit.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+#[allow(dead_code)]
+#[path = "common/boxes.rs"]
+mod boxes;
+
+use offcut_scene::card::{self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS, CARD_SCALE_FROM};
+use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
+use offcut_scene::safe_area::{SAFE_AREA, ZoneId, zone};
+use offcut_scene::{DrawCmd, FontSet, Rect, Theme};
+use offcut_types::{CaptionPlacement, Look, OutMs, OutSpan, StyleId};
+
+use boxes::{bounds, describe, inside};
+
+/// What a row lays out.
+#[derive(Clone, Copy)]
+enum What {
+    /// The frame alone: its title and how tall its (empty) body is.
+    Bare {
+        title: Option<&'static str>,
+        body: f32,
+    },
+}
+
+/// What a row comes to at the default placement.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Expect {
+    /// Drawn inside the event zone.
+    InZone,
+    /// Drawn, taller than the zone: past its top, inside the card's room.
+    Grown,
+    /// It cannot fit: not laid out, nothing drawn.
+    NotDrawn,
+}
+
+struct Row {
+    name: &'static str,
+    what: What,
+    expect: Expect,
+}
+
+/// The longest title a card may have: 24 characters (plan section 8), of the
+/// widest letter.
+const LONGEST_TITLE: &str = "WWWWWWWWWWWWWWWWWWWWWWWW";
+
+const ROWS: [Row; 7] = [
+    Row {
+        name: "frame",
+        what: What::Bare {
+            title: None,
+            body: 120.0,
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "frame_titled",
+        what: What::Bare {
+            title: Some("3 reasons to ship"),
+            body: 150.0,
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "frame_longest_title",
+        what: What::Bare {
+            title: Some(LONGEST_TITLE),
+            body: 180.0,
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "frame_grown",
+        what: What::Bare {
+            title: Some("6 things to check"),
+            body: 330.0,
+        },
+        expect: Expect::Grown,
+    },
+    // The most a body without a title may be: 320 + 160 less the padding.
+    Row {
+        name: "frame_tallest",
+        what: What::Bare {
+            title: None,
+            body: 424.0,
+        },
+        expect: Expect::Grown,
+    },
+    Row {
+        name: "frame_too_tall",
+        what: What::Bare {
+            title: None,
+            body: 425.0,
+        },
+        expect: Expect::NotDrawn,
+    },
+    // No size of the title's ladder takes 60 letters into the card.
+    Row {
+        name: "frame_title_too_wide",
+        what: What::Bare {
+            title: Some("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"),
+            body: 100.0,
+        },
+        expect: Expect::NotDrawn,
+    },
+];
+
+/// When every row is shown: 2,000 to 4,000 ms, held 1,200 ms more.
+const SPAN: (u32, u32) = (2_000, 4_000);
+const HOLD_MS: u32 = 1_200;
+
+/// A row laid out: how it is drawn, and when.
+struct Laid {
+    draw: Box<dyn Fn(OutMs) -> Vec<DrawCmd>>,
+    enters: u32,
+    gone: u32,
+}
+
+impl Laid {
+    fn at(&self, t: u32) -> Vec<DrawCmd> {
+        (self.draw)(OutMs::new(t))
+    }
+}
+
+fn span() -> OutSpan {
+    OutSpan::new(OutMs::new(SPAN.0), OutMs::new(SPAN.1)).unwrap()
+}
+
+/// `what` laid out in `zone`, in Clean; `None` when it cannot fit.
+fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
+    let theme = Theme::default_for(StyleId::Clean);
+    let fonts = FontSet::embedded();
+    match what {
+        What::Bare { title, body } => {
+            let when = (span(), HOLD_MS);
+            let frame = card::bare(zone, body, title, when, (&theme, &fonts, look)).unwrap()?;
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                gone: frame.gone().get(),
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    card::draw_bare(&frame, t, &mut out);
+                    out
+                }),
+            })
+        }
+    }
+}
+
+/// The event zone at each snap point of the captions: under them at Top,
+/// above them at Middle and Bottom.
+fn zones() -> [(&'static str, Rect); 3] {
+    let at = |p: f32| zone(ZoneId::Event, CaptionPlacement::new(p).unwrap());
+    [
+        ("bottom", at(SNAP_BOTTOM)),
+        ("middle", at(SNAP_MIDDLE)),
+        ("top", at(SNAP_TOP)),
+    ]
+}
+
+/// The card's panel in `cmds`: its first rectangle of the card's radius, as
+/// it is drawn (smaller while the card comes in).
+fn panel(cmds: &[DrawCmd]) -> Option<Rect> {
+    cmds.iter().find_map(|cmd| match cmd {
+        DrawCmd::FillRect { rect, .. } => Some(*rect),
+        DrawCmd::FillPath { .. }
+        | DrawCmd::GlyphRun { .. }
+        | DrawCmd::PushLayer { .. }
+        | DrawCmd::PopLayer
+        | DrawCmd::Video { .. }
+        | DrawCmd::Image { .. }
+        | DrawCmd::Backdrop { .. }
+        | DrawCmd::Frost { .. } => None,
+    })
+}
+
+/// The opacity of the layer a list opens with; 1 when it opens with none.
+fn opacity(cmds: &[DrawCmd]) -> f32 {
+    match cmds.first() {
+        Some(DrawCmd::PushLayer { opacity, .. }) => *opacity,
+        _ => 1.0,
+    }
+}
+
+/// Every instant a row is looked at: each 20 ms of its time, and its last.
+fn instants(laid: &Laid) -> impl Iterator<Item = u32> {
+    (laid.enters..laid.gone).step_by(20).chain([laid.gone - 1])
+}
+
+#[test]
+fn every_row_lies_in_its_room_at_its_longest_text() {
+    for row in &ROWS {
+        for (placement, zone) in zones() {
+            let room = card::room(zone);
+            assert!(inside(room, SAFE_AREA), "{placement}: the room is safe");
+            let Some(laid) = lay(row.what, zone, Look::none()) else {
+                assert_eq!(row.expect, Expect::NotDrawn, "{} {placement}", row.name);
+                continue;
+            };
+            assert_ne!(row.expect, Expect::NotDrawn, "{} {placement}", row.name);
+            let mut drawn = 0;
+            for t in instants(&laid) {
+                for cmd in laid.at(t) {
+                    let Some(r) = bounds(&cmd) else {
+                        continue;
+                    };
+                    drawn += 1;
+                    assert!(
+                        inside(r, room),
+                        "{} {placement} at {t}: {} at {r:?} leaves {room:?}",
+                        row.name,
+                        describe(&cmd)
+                    );
+                }
+            }
+            assert!(drawn > 0, "{} {placement}: something is drawn", row.name);
+            // In the zone itself unless it is taller: then on the zone's
+            // bottom, past its top.
+            let rest = panel(&laid.at(laid.enters + CARD_IN_MS)).unwrap();
+            let grown = rest.h > zone.h;
+            assert_eq!(
+                grown,
+                row.expect == Expect::Grown,
+                "{} {placement}",
+                row.name
+            );
+            if grown {
+                assert!((rest.y + rest.h - (zone.y + zone.h)).abs() < 0.01);
+                assert!(rest.y < zone.y);
+            } else {
+                assert!(inside(rest, zone), "{} {placement}", row.name);
+                let above = rest.y - zone.y;
+                let below = zone.y + zone.h - (rest.y + rest.h);
+                assert!((above - below).abs() < 0.01, "centred down the zone");
+            }
+            let left = rest.x - zone.x;
+            let right = zone.x + zone.w - (rest.x + rest.w);
+            assert!((left - right).abs() < 0.01, "centred across the zone");
+        }
+    }
+}
+
+#[test]
+fn nothing_is_drawn_before_the_span_or_after_the_hold_and_fade() {
+    for row in &ROWS {
+        for (placement, zone) in zones() {
+            let Some(laid) = lay(row.what, zone, Look::none()) else {
+                continue;
+            };
+            let name = format!("{} {placement}", row.name);
+            assert_eq!(laid.enters, SPAN.0, "{name}");
+            assert_eq!(laid.gone, SPAN.1 + HOLD_MS + CARD_OUT_MS, "{name}");
+            for t in [0, laid.enters - 1, laid.gone, laid.gone + 1, 60_000] {
+                assert_eq!(laid.at(t), [], "{name} at {t}");
+            }
+            for t in instants(&laid) {
+                assert!(!laid.at(t).is_empty(), "{name} at {t}");
+            }
+            // Held at full opacity to the end of the hold, then fading.
+            let leaves = SPAN.1 + HOLD_MS;
+            assert_eq!(opacity(&laid.at(leaves)), 1.0, "{name}");
+            let half = opacity(&laid.at(leaves + CARD_OUT_MS / 2));
+            assert!((half - 0.5).abs() < 0.01, "{name}: {half}");
+            let last = opacity(&laid.at(laid.gone - 1));
+            assert!(last > 0.0 && last < 0.02, "{name}: {last}");
+        }
+    }
+}
+
+#[test]
+fn the_entrance_ends_at_full_size_and_opacity() {
+    let theme = Theme::default_for(StyleId::Clean);
+    for row in &ROWS {
+        for (placement, zone) in zones() {
+            let Some(laid) = lay(row.what, zone, Look::none()) else {
+                continue;
+            };
+            let name = format!("{} {placement}", row.name);
+            let rested = laid.at(laid.enters + CARD_IN_MS);
+            // At rest: no layer, the panel first, in the theme's panel
+            // colour at the card's opacity.
+            let Some(DrawCmd::FillRect {
+                rect: rest,
+                radius,
+                color,
+            }) = rested.first().cloned()
+            else {
+                panic!("{name}: the panel is the first command at rest");
+            };
+            assert_eq!(radius, CARD_RADIUS, "{name}");
+            let alpha = (CARD_ALPHA * 255.0).round() as u8;
+            assert_eq!(color, theme.panel.with_alpha(alpha), "{name}");
+            assert!(
+                !rested
+                    .iter()
+                    .any(|cmd| matches!(cmd, DrawCmd::PushLayer { .. })),
+                "{name}: no layer at rest"
+            );
+            assert_eq!(laid.at(laid.enters + CARD_IN_MS + 400), rested, "{name}");
+
+            // It starts clear and at `CARD_SCALE_FROM` of its size, about
+            // its centre; then only grows and only becomes more solid.
+            let first = laid.at(laid.enters);
+            assert_eq!(opacity(&first), 0.0, "{name}");
+            let small = panel(&first).unwrap();
+            assert!((small.w - rest.w * CARD_SCALE_FROM).abs() < 0.01, "{name}");
+            assert!((small.h - rest.h * CARD_SCALE_FROM).abs() < 0.01, "{name}");
+            let centre = |r: Rect| (r.x + r.w / 2.0, r.y + r.h / 2.0);
+            let (a, b) = (centre(small), centre(rest));
+            assert!(
+                (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01,
+                "{name}"
+            );
+            let mut before = (0.0f32, small.w);
+            for t in (laid.enters..=laid.enters + CARD_IN_MS).step_by(10) {
+                let cmds = laid.at(t);
+                let now = (opacity(&cmds), panel(&cmds).unwrap().w);
+                assert!(now.0 >= before.0 && now.1 >= before.1, "{name} at {t}");
+                assert!(now.1 <= rest.w + 0.01, "{name} at {t}: never over its size");
+                before = now;
+            }
+            assert_eq!(before, (1.0, rest.w), "{name}");
+        }
+    }
+}
+
+#[test]
+fn the_snapshot_of_the_bare_frame() {
+    let (_, zone) = zones()[0];
+    let what = What::Bare {
+        title: Some("3 reasons to ship"),
+        body: 150.0,
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    // Half way in; held; half way out.
+    let instants = [
+        ("entrance", SPAN.0 + CARD_IN_MS / 2),
+        ("hold", SPAN.1),
+        ("exit", SPAN.1 + HOLD_MS + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("bare_frame", drawn);
+}

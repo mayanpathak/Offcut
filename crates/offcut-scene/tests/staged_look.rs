@@ -1,0 +1,380 @@
+//! V6.6b (v6.6bimplementation D-670, section 14; Prompt 297): where each
+//! kind of the look is drawn when the frame is not the plain 9:16 crop, one
+//! table. A row is a kind's case and the place its visual gets on a Fit
+//! stage, on a Split stage and on a Single frame whose texts are moved off a
+//! close face; the checker reads the place from the display lists (the
+//! visual of the plain frame, kept, moved, fitted, or fitted on a panel)
+//! and checks that every command lies inside it: the band above a Fit's
+//! picture, the screen's rows of a Split, clear of the eyes off a face.
+//!
+//! Today the look's table has no row: each kind's prompt adds its own (P298
+//! on). The checker itself is proven on two kinds of before V6.6b, whose
+//! places V6.5.1's own tests pin (`staged.rs`, `face_zones.rs`).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+#[allow(dead_code)]
+#[path = "common/boxes.rs"]
+mod boxes;
+#[allow(dead_code)]
+#[path = "common/inputs.rs"]
+mod inputs;
+#[allow(dead_code)]
+#[path = "common/scenes.rs"]
+mod scenes;
+
+use std::collections::BTreeMap;
+
+use offcut_scene::face_zones::bands;
+use offcut_scene::safe_area::{CANVAS_HEIGHT, CANVAS_WIDTH, SAFE_AREA};
+use offcut_scene::zone_panel::is_panel;
+use offcut_scene::{
+    DrawCmd, FontSet, Rect, Scene, SceneInput, Theme, build_scene, build_scene_framed,
+};
+use offcut_types::{
+    BitsPerSec, ClipInfo, DurMs, ExportProfile, FaceZone, FrameKey, FrameLayout, FramePath, Hz,
+    NormRect, Orientation, OutMs, ProfileKind, Px, Rotation, StyleId, TimeMap, TimeMs,
+};
+
+use boxes::{bounds, describe, extent, inside};
+use inputs::{INPUTS, case};
+use scenes::Case;
+
+/// The place a visual gets in a frame, as the lists show it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Place {
+    /// Where the plain frame has it.
+    Kept,
+    /// Lower or higher, at its size: off a face.
+    Moved,
+    /// Made smaller, or moved, into a band of a stage.
+    Fitted,
+    /// `Fitted`, on a panel of its own (`zone_panel`): over a Split's screen.
+    Backed,
+}
+
+/// The three frames every row is drawn in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Stage {
+    Fit,
+    Split,
+    /// A Single frame with a close face: the texts move off it.
+    Face,
+}
+
+/// A kind's case (one item of the kind, shown at `at`) and the place its
+/// visual gets on each stage.
+struct Row {
+    kind: &'static str,
+    case: fn() -> Case,
+    at: u32,
+    places: [(Stage, Place); 3],
+}
+
+/// The look's rows: none before the first card (P298).
+const LOOK: [Row; 0] = [];
+
+/// Two kinds of V6.5.1, whose places its own tests pin: the checker reads
+/// them as those tests do.
+const BEFORE: [Row; 2] = [
+    Row {
+        kind: "number_reveal",
+        case: || case(&INPUTS[0], StyleId::Clean, BTreeMap::new()),
+        at: 1_905,
+        places: [
+            (Stage::Fit, Place::Fitted),
+            (Stage::Split, Place::Backed),
+            (Stage::Face, Place::Moved),
+        ],
+    },
+    Row {
+        kind: "list_reveal",
+        case: || case(&INPUTS[1], StyleId::Clean, BTreeMap::new()),
+        at: 6_800,
+        places: [
+            (Stage::Fit, Place::Fitted),
+            (Stage::Split, Place::Backed),
+            (Stage::Face, Place::Moved),
+        ],
+    },
+];
+
+fn clip(length: u32) -> ClipInfo {
+    ClipInfo {
+        duration: DurMs::new(length),
+        display_width: Px::new(1920),
+        display_height: Px::new(1080),
+        rotation: Rotation::R0,
+        orientation: Orientation::Landscape,
+        is_vfr: false,
+        video_codec_string: "avc1.640028".to_owned(),
+        audio_codec_string: "mp4a.40.2".to_owned(),
+        audio_sample_rate: Hz::new(48_000),
+        audio_channels: 2,
+    }
+}
+
+/// The scene of `case` on a 1920 x 1080 recording, 1080 wide, following
+/// `frame` (none: the frozen entry's scene).
+fn scene(case: &Case, frame: Option<&FramePath>) -> Scene {
+    let input = SceneInput {
+        transcript: &case.transcript,
+        plan: &case.plan,
+        edit: &case.edit,
+        clip: &clip(case.length),
+        profile: &ExportProfile {
+            kind: ProfileKind::Creator,
+            width: Px::new(1080),
+            height: Px::new(1920),
+            watermark: false,
+            video_bitrate: BitsPerSec::new(8_000_000),
+            audio_bitrate: BitsPerSec::new(160_000),
+        },
+        time_map: &TimeMap::identity(DurMs::new(case.length)),
+        theme: &Theme::default_for(case.edit.style),
+        fonts: &FontSet::embedded(),
+    };
+    match frame {
+        Some(frame) => build_scene_framed(input, frame).unwrap(),
+        None => build_scene(input).unwrap(),
+    }
+}
+
+/// The drills' framing (`face_zones.rs`): a face 0.55 of the frame's height.
+const CLOSE: FaceZone = FaceZone {
+    eyes_y: 0.42,
+    mouth_y: 0.62,
+    height: 0.55,
+};
+
+/// One shot over the whole clip, in the layout of `stage`.
+fn path(stage: Stage) -> FramePath {
+    let (layout, zone) = match stage {
+        Stage::Fit => (FrameLayout::Fit, None),
+        // The screen is the whole frame; the window is low on its right.
+        Stage::Split => (
+            FrameLayout::Split {
+                top: NormRect {
+                    x: 0.0,
+                    y: 0.0,
+                    w: 1.0,
+                    h: 1.0,
+                },
+                bottom: NormRect {
+                    x: 0.70,
+                    y: 0.60,
+                    w: 0.25,
+                    h: 0.35,
+                },
+                cover: None,
+            },
+            None,
+        ),
+        Stage::Face => (FrameLayout::Single, Some(CLOSE)),
+    };
+    let keys = vec![FrameKey {
+        at: TimeMs::new(0),
+        cx: 0.5,
+        cut: true,
+        layout,
+        zone,
+    }];
+    let path = FramePath::from_stored(keys);
+    assert_eq!(path.keys().len(), 1, "the key is a valid path");
+    path
+}
+
+/// `case` with its one item switched off: the frame without the visual.
+fn without_the_item(case: &Case) -> Case {
+    let mut edit = case.edit.clone();
+    let items = case.plan.items();
+    assert_eq!(items.len(), 1, "{}: one item", case.name);
+    edit.event_overrides.insert(items[0].id, false);
+    Case {
+        name: case.name.clone(),
+        transcript: case.transcript.clone(),
+        plan: case.plan.clone(),
+        edit,
+        length: case.length,
+    }
+}
+
+/// What the item of `case` adds to the frame at `t` with `frame`: the
+/// commands after those of the same frame with the item switched off (a
+/// visual is drawn after the captions, and these scenes have no watermark).
+fn visual(case: &Case, frame: Option<&FramePath>, t: u32) -> Vec<DrawCmd> {
+    let with = scene(case, frame).frame_at(OutMs::new(t)).cmds;
+    let without = scene(&without_the_item(case), frame)
+        .frame_at(OutMs::new(t))
+        .cmds;
+    assert!(
+        with.starts_with(&without),
+        "{} at {t}: the visual is what the item adds, after everything else",
+        case.name
+    );
+    with[without.len()..].to_vec()
+}
+
+fn near(a: Rect, b: Rect) -> bool {
+    let close = |a: f32, b: f32| (a - b).abs() < 0.05;
+    close(a.x, b.x) && close(a.y, b.y) && close(a.w, b.w) && close(a.h, b.h)
+}
+
+/// The place `now` has, as against `plain` (the same visual on the plain
+/// frame), and `now` without the panel a `Backed` place puts under it.
+fn read(plain: &[DrawCmd], now: &[DrawCmd], name: &str) -> (Place, Vec<DrawCmd>) {
+    if now == plain {
+        return (Place::Kept, now.to_vec());
+    }
+    let panels = |cmds: &[DrawCmd]| cmds.iter().filter(|cmd| is_panel(cmd)).count();
+    let backed = panels(now) == panels(plain) + 1;
+    let mut own = now.to_vec();
+    if backed {
+        // The panel is first, or first in the visual's opening layer.
+        let at = own.iter().position(is_panel).unwrap();
+        assert!(at <= 1, "{name}: the panel is under the visual");
+        own.remove(at);
+    }
+    assert_eq!(own.len(), plain.len(), "{name}: the same commands");
+    // One scale about the canvas's origin and one move take every command
+    // of the plain frame to its place here.
+    let (was, is) = (extent(plain).unwrap(), extent(&own).unwrap());
+    let k = is.w / was.w;
+    let (dx, dy) = (is.x - was.x * k, is.y - was.y * k);
+    for (a, b) in plain.iter().zip(&own) {
+        let (Some(a), Some(b)) = (bounds(a), bounds(b)) else {
+            continue;
+        };
+        let want = Rect {
+            x: a.x * k + dx,
+            y: a.y * k + dy,
+            w: a.w * k,
+            h: a.h * k,
+        };
+        assert!(near(b, want), "{name}: {b:?} is {want:?}");
+    }
+    let place = if backed {
+        Place::Backed
+    } else if (k - 1.0).abs() < 1e-4 && dx.abs() < 0.05 {
+        Place::Moved
+    } else {
+        Place::Fitted
+    };
+    (place, own)
+}
+
+/// Checks one row: on each stage its visual has the place the row gives,
+/// and every command of it lies inside that place.
+fn check(row: &Row) {
+    let case = (row.case)();
+    let plain = visual(&case, None, row.at);
+    assert!(
+        !plain.is_empty(),
+        "{}: a visual is shown at {}",
+        row.kind,
+        row.at
+    );
+    for (stage, expected) in row.places {
+        let name = format!("{} on {stage:?}", row.kind);
+        let frame = path(stage);
+        let now = visual(&case, Some(&frame), row.at);
+        assert!(!now.is_empty(), "{name}: every visual is drawn (V6.5.1)");
+        let (place, own) = read(&plain, &now, &name);
+        assert_eq!(place, expected, "{name}");
+
+        let staged = scene(&case, Some(&frame)).stage_at(OutMs::new(row.at));
+        let boxes = |cmds: &[DrawCmd]| -> Vec<(Rect, String)> {
+            cmds.iter()
+                .filter_map(|cmd| bounds(cmd).map(|r| (r, describe(cmd))))
+                .collect()
+        };
+        match stage {
+            Stage::Fit | Stage::Split => {
+                let staged = staged.unwrap_or_else(|| panic!("{name}: a stage"));
+                assert_eq!(staged.zone_in_screen, stage == Stage::Split, "{name}");
+                if place == Place::Kept {
+                    // Over the picture, where the plain frame has it.
+                    continue;
+                }
+                let room = staged.events.unwrap_or_else(|| panic!("{name}: a room"));
+                for (r, what) in boxes(&own) {
+                    assert!(inside(r, room), "{name}: {what} at {r:?} leaves {room:?}");
+                }
+                // The panel a `Backed` place puts under it is V6.5.1's: a
+                // rough box round the visual (`zone_panel`), on the canvas.
+                let canvas = Rect {
+                    x: 0.0,
+                    y: 0.0,
+                    w: CANVAS_WIDTH,
+                    h: CANVAS_HEIGHT,
+                };
+                for (r, what) in boxes(&now) {
+                    assert!(inside(r, canvas), "{name}: {what} at {r:?}");
+                }
+            }
+            Stage::Face => {
+                assert_eq!(staged, None, "{name}: a Single frame");
+                let face = bands(CLOSE, &clip(case.length), 1.0);
+                for (r, what) in boxes(&now) {
+                    assert!(inside(r, SAFE_AREA), "{name}: {what} at {r:?}");
+                    assert!(face.eyes.over(r) == 0.0, "{name}: {what} is over the eyes");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn each_kind_of_the_look_has_its_place_on_every_stage() {
+    for row in &LOOK {
+        check(row);
+    }
+}
+
+#[test]
+fn the_checker_reads_the_places_of_two_kinds_of_before() {
+    for row in &BEFORE {
+        check(row);
+    }
+}
+
+#[test]
+fn a_visual_kept_on_the_plain_frame_reads_as_kept_and_a_wrong_place_fails() {
+    let case = case(&INPUTS[0], StyleId::Clean, BTreeMap::new());
+    let plain = visual(&case, None, 1_905);
+    assert_eq!(read(&plain, &plain, "plain").0, Place::Kept);
+    // Moved down 100 lp: read as moved, not as fitted.
+    let mut lower = plain.clone();
+    for cmd in &mut lower {
+        cmd.shift(0.0, 100.0);
+    }
+    assert_eq!(read(&plain, &lower, "lower").0, Place::Moved);
+    // Half the size: fitted.
+    let mut half = plain.clone();
+    for cmd in &mut half {
+        cmd.scale(0.5);
+    }
+    assert_eq!(read(&plain, &half, "half").0, Place::Fitted);
+    // A row that names the wrong place does not pass.
+    let wrong = Row {
+        kind: "number_reveal",
+        case: || case_of_number(),
+        at: 1_905,
+        places: [
+            (Stage::Fit, Place::Kept),
+            (Stage::Split, Place::Backed),
+            (Stage::Face, Place::Moved),
+        ],
+    };
+    let failed = std::panic::catch_unwind(|| check(&wrong));
+    assert!(failed.is_err(), "a wrong place is caught");
+}
+
+fn case_of_number() -> Case {
+    case(&INPUTS[0], StyleId::Clean, BTreeMap::new())
+}

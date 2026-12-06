@@ -523,6 +523,7 @@ offcut/
 │   │   │   ├── readability.rs         [ONLY] break costs, CLAUSE_STARTERS, BINDERS, MIN_CHUNK_MS (D-167, D-168)
 │   │   │   ├── placement.rs           [ONLY] caption block and event zone from CaptionPlacement (D-171)
 │   │   │   ├── captions_draw.rs       drawing a chunk: motion, the Tech panel and cursor, pops; (V6.2) Glow's glow strokes (D-479); the plan's emphasis: colour, underline, highlight (D-481)
+│   │   │   ├── card.rs                (V6.6b, P297) the frame every card is drawn in: the rounded panel in the style's panel colour at CARD_ALPHA, an optional title, a body the kind fills; entrance (0.94 → 1.0 and fade, 160 ms, easing::OUT), hold, exit (fade 200 ms); `frame`, `draw_frame`, `fit` and `ladder` (sizes in steps of 4, D-672); a card taller than the event zone grows past its top by CARD_GROW at most (`room`); `glass` carried for P303 (v6.6bimplementation D-669)
 │   │   │   ├── hit.rs                 Scene::hit (D-174)
 │   │   │   ├── layout.rs              text shaping through parley; (V6.2) cap_height (v6.2implementation D-483)
 │   │   │   ├── lockup.rs              (V6.2) the hook's lockup: 2 or 3 lines of their own sizes filling a width, the accent at 2x; pure (v6.2implementation D-484, §10.4)
@@ -557,6 +558,8 @@ offcut/
 │   │       ├── face_zones.rs          (V6.5) the bands of a zone; the placement search (never between the eyes and the mouth) and the zone's four places; the stretches of a path; a close face (0.55): captions above the eyes, clear of the mouth, overlays clear of the eyes; a small face, a moved placement, no zones: nothing moves; a block per shot; a speaker who moves in a shot: a block for each place, changed between two captions, kept while it is clear; hits on the moved block; the hook counted (D-642)
 │   │       ├── poster_title.rs        (V6.5, P288c) a poster's title over the eyes goes under the mouth, moved as one, the video's frame unchanged; a clear title, no face, a shot shown whole, a time after the title: the poster is the video's frame
 │   │       ├── staged.rs              (V6.5) the Fit and the Split frame: the list, the texts in their bands, a moved placement kept, a layout only at a cut key and on the recording's clock, hits on the block on screen; snapshots fit_number_reveal, split_number_reveal, split_hook (D-637, D-640)
+│   │       ├── cards.rs               (V6.6b, P297) one table of cards, three checks a row: every command in the card's room at the longest text, nothing drawn outside its time, the entrance ends at full size and opacity; the bare frame's rows and its snapshot (D-669, D-672)
+│   │       ├── staged_look.rs         (V6.6b, P297) one table, kind by stage: the place each kind of the look gets on a Fit stage, a Split stage and a Single frame moved off a face (kept, moved, fitted, or fitted on a panel), read from the display lists, and every command inside it (D-670); the checker proven on V6.5.1's NumberReveal and ListReveal
 │   │       ├── staged_parity.rs       (V6.5.1) a Fit or a Split frame draws every text and visual of the Single frame, each picture zoomed by its scale (a Split's screen without the plan's zoom, V651-A6), the event zone above the captions and in a Split's screen, as large as in a Single frame, its words on one panel (D-637 as changed)
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
@@ -582,6 +585,7 @@ offcut/
 │   │       ├── common/hook.rs         (V6.2) a model's plan with the hook and extras.hook, validated, for a case (P205)
 │   │       ├── common/all_kinds.rs    (V6.2) the reference transcript with all five kinds and Motion on, for determinism.rs, parity.rs and the snapshots (P206)
 │   │       ├── common/scenes.rs       written sentences timed like the labeled set, detected and validated; their scenes, watermark on or off
+│   │       ├── common/boxes.rs        (V6.6b, P297) the box each display-list command draws in (a glyph run shaped again), their extent, `inside`: for cards.rs and staged_look.rs (#[path])
 │   │       └── snapshots/             insta snapshot files
 │   ├── offcut-render/
 │   │   ├── Cargo.toml

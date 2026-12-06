@@ -6727,3 +6727,40 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Found, not fixed (for B2's pre-flight).** The local gate does not run the secret scan (the scanner is not installed on this machine), so a finding shows only on CI. Either the scanner is installed and the gate runs it before each push, or a fixture with an id-like value is checked by hand before a push.
 
 **Setup's CI (B1-Q4) stands:** the run of this push is the one that re-checks `landing-long.spec.ts:67`; if that case fails again, stop and report before B2.
+
+## Entry 233 - 2026-12-07 - V6.6b P297: the card frame
+
+**Batch: B2; pre-answers used: B2-Q5 ("Yes, grow up to 160 px (Recommended)": P297's (U)); decided unattended (reversible): the four points under "Differences from the plan".** The first prompt of B2. Nothing a viewer can see yet: no kind draws a card until P298, and nothing of this is reached with `finished_look` off.
+
+**Before P297: push 1's CI run is read.** `gh run view 47688530051` (commit `1442df1`): `changes`, `ci` and `e2e-media / media` succeeded (the deploy jobs are skipped on a branch push). No re-run was made. B1-Q4 is closed (`landing-long.spec.ts:67` passed there).
+
+**B2's pre-flight (the founder's answers, `$KIT/session-answers.md`).** B2-Q1: F-9's cap is **$2 for V6.6b**, counted from the ledger's reading of 1,621,138 micro-USD, so real calls end at 3,621,138. B2-Q2: gitleaks 8.18.4 is installed in the kit and run before each push. B2-Q3: push 2 without asking again; B1-Q1 to B1-Q3 stand for the rest of the release. B2-Q4: glass over 0.5 ms a frame after two changes ships as the solid panel. B2-Q5: a card may grow up to 160 lp past the zone's top. B2-Q6: TE-44's pass line failing after two prompt changes is shown on CP 1 as a fact, and B2 goes on.
+
+**1. `crates/offcut-scene/src/card.rs` (new; D-669, D-672).** `Frame` (the panel's rectangle, the body's, the title as shaped, when it enters and leaves, `glass`, the panel's colour); `frame(zone, body, title, span, hold_ms, (theme, look)) -> Option<Frame>`: as wide as what it holds and centred across the event zone; centred down the zone when it fits it, else resting on the zone's bottom and growing past its top; `None` when the body or the title is wider than the zone less the padding, or the card is taller than its room. `draw_frame(&Frame, t, out, body)`: the panel (`theme.panel` at `CARD_ALPHA`, radius `CARD_RADIUS`), the title in `theme.text`, then what the kind's `body` adds; in one `PushLayer` only while the card comes in or fades (none at rest, so a held card costs no layer); the entrance is 0.94 → 1.0 about the panel's centre with the fade, 160 ms, `easing::OUT`; the exit a linear fade over 200 ms after the hold. `fit(text, face, sizes, width)` shapes at the largest size of a ladder that fits (it shapes the top size, then only sizes that can fit); `ladder(max, min)` steps down by `CARD_STEP`. `room(zone)`, `inner_width(zone)`, `body_room(zone, title)`. `bare` and `draw_bare`: the frame alone (what the table and the snapshot draw). `glass` is carried from `Look` and not drawn until P303: a test holds that the two draw alike. `lib.rs` gains `pub mod card;` (one added line).
+
+**2. `tests/cards.rs` (new, 4 tests): the table.** Rows of `(name, what, expect)`; each row is laid out at the captions' three snap points and three checks run on it: every command lies in the card's room at the longest text (a 24-letter title of the widest letter), looked at each 20 ms; nothing is drawn before the span or after the hold and fade (and the fade is half way at its middle); the entrance starts clear at 0.94 of the size about the centre, only grows, and ends at full size with no layer. Today's seven rows are the bare frame: plain, titled, the longest title, grown, the tallest body, too tall (not drawn), a title too wide (not drawn).
+
+**3. `tests/staged_look.rs` (new, 3 tests): the table `(kind, stage)` and its checker.** The checker reads a visual's place from the display lists (what the item adds to the frame, against the plain frame: kept, moved, fitted, or fitted on a panel) on a Fit stage, a Split stage and a Single frame moved off a close face, and checks that every command lies inside it (the band above a Fit's picture, the screen's rows of a Split, clear of the eyes and in the safe area off a face). **The look's table has no row today** (the prompt's words; P298 adds the first). So that the checker is not untested code, it is proven on V6.5.1's `NumberReveal` and `ListReveal` (Fitted, Backed, Moved: what `staged.rs` and `face_zones.rs` pin), and a row naming a wrong place is shown to fail.
+
+**4. `tests/common/boxes.rs` (new):** the box a command draws in, for both tables.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__bare_frame.snap` (the titled frame half way in, held, half way out). **No golden. No existing snapshot or golden changed** (the gate's check; `git status` shows no modified `.snap` or `.png`). **No `ALLOW` line added.** No existing test changed.
+
+**Stop and ask (U), taken as answered (B2-Q5): "the event zone is too small for a six-row list at the smallest size of the ladder".** The zone is 320 lp tall; a card may now be 480 (`CARD_GROW` 160), inside the safe area (the room never leaves it: `the_room_never_leaves_the_safe_area`). Whether six rows fit is measured with the first list, in P298; it is (S) only if they still do not.
+
+**Differences from the plan, all (U), decided unattended (reversible).**
+1. `frame` takes the body's width and height, not its height alone: a card is as wide as what it holds (a number's card is not a 900 lp bar), centred across the zone. A kind that wants the full width passes `inner_width(zone)`.
+2. `draw_frame` takes the kind's body as a closure, so the body is inside the card's layer and scale; the plan's `draw_frame(&Frame, t, out)` could not put it there.
+3. `Frame`'s members are private with readers (`rect`, `body`, `enters`, `leaves`, `gone`, `glass`), because `Text` is crate-private and `events/mod.rs` is held to added lines; `bare`/`draw_bare` are the public way to the frame alone.
+4. Constants beyond the prompt's five, each named and listed in plan §16's new "As built (P297)" line: `CARD_SCALE_FROM`, `CARD_GROW`, `CARD_TITLE_MAX`, `CARD_TITLE_MIN`, `CARD_TITLE_GAP`, `CARD_STEP`.
+
+**Tests (once each).** `cargo test -p offcut-scene --test cards --test staged_look`: 4 + 3 passed. `cargo test -p offcut-scene --lib`: 134 passed (5 new in `card.rs`). `cargo clippy -p offcut-scene --all-targets -- -D warnings` clean; `cargo fmt --check`; the file tree (986 files; four rows added to TS §5); `gate: ok`.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-scene --test cards --test staged_look`: green. No existing snapshot changed.
+
+**Open (for P298 and P303).** (a) A card over a Split's screen: `ListReveal`'s arm answers `Backed`, which puts V6.5.1's panel round a visual; a card has its own panel, so its arm must not draw a second one (P298 decides it in `staged.rs`, with its `staged_look.rs` row). (b) A Fit's band is fitted from the event zone: a grown card is taller than the zone, so its arm fits the card's room, not the zone (P298). (c) **Found, not fixed here:** the card grows past the zone's top, which is right while the zone is above the captions (the default, and every placement from the middle down). With the captions moved above the middle the zone is under them, and a grown card (a list of five or six rows) would reach up into the caption block. A layout is given the zone only, and `build_scene` is not edited, so the scene's own step in P303 (where the scene learns the look) turns such a card to grow downward, or leaves it out where it cannot. No kind can be grown before P298, and nothing ships before P303.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P298, `ListBuilder`.

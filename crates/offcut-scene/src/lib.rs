@@ -9,6 +9,7 @@ pub mod anim;
 pub mod camera;
 pub mod captions;
 mod captions_draw;
+pub mod card;
 pub mod display_list;
 pub mod easing;
 pub mod events;
