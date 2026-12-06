@@ -14,9 +14,13 @@ use std::collections::BTreeMap;
 use offcut_plan::catalog_look::known_catalog;
 use offcut_plan::validate_look::admit;
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
-use offcut_types::{DurMs, EditPlan, Transcript, WordIdx};
+use offcut_types::{DurMs, EditPlan, OutMs, Transcript, WordIdx};
+use wasm_bindgen::JsValue;
+use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::scene_api::refused_name;
+use crate::session::RenderSession;
+use crate::to_plain;
 
 /// The catalog a worker input names: absent, catalog 2; a number that is no
 /// catalog reads as catalog 2.
@@ -64,6 +68,20 @@ where
         }
         validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
             .map_err(|rejected| refused_name(rejected.reason))
+    }
+}
+
+#[wasm_bindgen]
+impl RenderSession {
+    /// V6.6b (P296, v6.6bimplementation §15.1): the display list of the
+    /// frame at `t_out_ms`, as the preview and the export draw it; `null`
+    /// before a scene is set. Only development and test builds of the page
+    /// ask (D-155): `look-identity.spec.ts` compares two builds' lists.
+    pub fn frame_list(&self, t_out_ms: u32) -> JsValue {
+        self.scene
+            .as_ref()
+            .and_then(|scene| to_plain(&scene.frame_at(OutMs::new(t_out_ms))).ok())
+            .unwrap_or(JsValue::NULL)
     }
 }
 

@@ -152,6 +152,7 @@ export type RenderSession = Omit<
   | "hit"
   | "caption_mirror"
   | "video_mirror"
+  | "frame_list"
   | "use_short"
   | "assembly"
   | "part_files"
@@ -190,6 +191,8 @@ export type RenderSession = Omit<
   caption_mirror(tOut: OutMs): { text: string; colors: string[] } | null;
   /** V6.2 (P209, DC-16): the main video's `src` at `tOut` and the clip's crop, for development builds' tests. */
   video_mirror(tOut: OutMs): VideoMirror | null;
+  /** V6.6b (P296): the frame's display list at `tOut` as it is drawn, for development builds' tests; `null` before a scene is set. */
+  frame_list(tOut: OutMs): unknown;
 };
 
 /**

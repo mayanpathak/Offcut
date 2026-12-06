@@ -52,6 +52,8 @@ import {
   drawPoster,
   videoMirror,
 } from "./render/preview-job";
+// V6.6b (P296): a development build's read of a frame's display list.
+import { frameList } from "./render/preview-job";
 import { liveFrames, VideoSource } from "./render/video-source";
 // V6.3 (§12.3, P230): where the frames are read from, and the joins.
 import { joinsOf, sourcePosition } from "./render/source-position";
@@ -485,6 +487,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortClipInfo,
   // V6.3 (D-515, P231): a development build's read of the last export's stage times.
   devExportStages: () => (DEV_FAULTS ? Promise.resolve(lastExportStages()) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
+  // V6.6b (P296, §15.1): a development build's read of a frame's display list.
+  devFrameList: (p: Parameters<typeof frameList>[0]) => (DEV_FAULTS ? frameList(p, worker) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
   shortsRequestOf,
   validateShorts,
   shortsFromRules,

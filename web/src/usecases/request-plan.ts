@@ -10,6 +10,8 @@ import type { ApiErrorCode, PlanRequest } from "../gen/api";
 import { CATALOG_LOOK, CATALOG_VERSION, type DurMs, type EditPlan, type ErrorCode, type Prosody, type Transcript } from "../gen/domain";
 import { PLAN_CLIENT_TIMEOUT_MS, requestPlan } from "../net/api-client";
 import { useAuthStore } from "../state/auth-store";
+// V6.6b (P296): the development hook's switch.
+import { useCatalog2Store } from "../state/plan-store";
 
 /** Why a clip uses the rules plan (D-466; the outcomes of `plan_result`, D-490). */
 export type PlanFallback = "off" | "signed_out" | "offline" | "quota" | "unavailable" | "invalid" | "timeout" | "catalog";
@@ -37,7 +39,8 @@ export type PlanInput = {
  * same one (`wasm/look-catalog.ts` reads the same build flag).
  */
 export function planCatalog(): number {
-  return FEATURES.finished_look ? CATALOG_LOOK : CATALOG_VERSION;
+  // P296: the development hook `startAsCatalog2` asks for catalog 2 on a build with the flag.
+  return FEATURES.finished_look && !useCatalog2Store.getState().catalog2 ? CATALOG_LOOK : CATALOG_VERSION;
 }
 
 /**

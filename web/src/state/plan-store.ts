@@ -25,6 +25,18 @@ export function setCutsOff(cutsOff: boolean): void {
 }
 
 /**
+ * V6.6b (P296, v6.6bimplementation §15.1): the clips that start from now on
+ * this page ask the API for catalog 2, whatever the build's `finished_look`:
+ * the development hook `startAsCatalog2` sets it, for `look-identity.spec.ts`.
+ * No person can reach it; a page load forgets it.
+ */
+export const useCatalog2Store = create<{ catalog2: boolean }>(() => ({ catalog2: false }));
+
+export function setCatalog2(catalog2: boolean): void {
+  useCatalog2Store.setState({ catalog2 });
+}
+
+/**
  * V6.4 (DC-24, P267): the long job ends at `transcribed` as V6.1's did, for
  * `route-long.spec.ts` and `long-resume.spec.ts` on the flags build. The
  * development hook `directorOff` writes it in the tab's session, so it

@@ -220,6 +220,13 @@ export async function videoMirror(p: { atMs: number }, w: WorkerState): Promise<
   return Promise.resolve(state === undefined ? null : state.session.video_mirror(frameTime(state, at)));
 }
 
+/** V6.6b (P296, §15.1): the display list of the frame at `atMs` as it is drawn, for development and test builds; `null` before a scene. */
+export async function frameList(p: { atMs: number }, w: WorkerState): Promise<unknown> {
+  const state = w.open();
+  const at = Math.max(0, Math.round(p.atMs)) as OutMs;
+  return Promise.resolve(state === undefined ? null : state.session.frame_list(frameTime(state, at)));
+}
+
 /** The styles of the cards, in their order on the page (D-186); V6.2 adds Glow after Mono (D-480). */
 const THUMBNAIL_STYLES: readonly StyleId[] = ["clean", "bold", "tech", "glow"];
 

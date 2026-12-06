@@ -430,6 +430,11 @@ export interface RenderWorkerApi {
    */
   devExportStages(): Promise<ExportStageTimes | null>;
   /**
+   * V6.6b (P296, §15.1): the display list of the frame at `atMs`, as it is drawn; `null` before a scene.
+   * A development build's only; a production build refuses it.
+   */
+  devFrameList(p: { atMs: number }): Promise<unknown>;
+  /**
    * V6.4 (D-602, P254, DECLARED CHANGE, additive): the body of `POST /shorts`
    * for the master transcript, each sentence's energy and pause from the whole
    * source's `silence` (`sourceSilence`'s). Called only with the AI switch on

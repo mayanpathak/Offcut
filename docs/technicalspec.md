@@ -339,6 +339,7 @@ offcut/
 │   │       ├── timemap_from_segments.rs  (V6.3) the deserializer's checks and words; equal maps (v6.3implementation §8)
 │   │       ├── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
 │   │       ├── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
+│   │       ├── stored_compat.rs        (V6.6b, P296) fixtures/stored/v651/: each record reads into the types and writes back with the same members, order and values; the edits' `look` is none and never written; the plans are catalog 2 (v6.6bimplementation §15.3)
 │   │       └── frame_path.rs          (V6.5) FramePath cannot hold a wrong value; cx_at eases and holds up to a cut; the stored form (v6.5implementation D-632)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
@@ -1242,6 +1243,7 @@ offcut/
 │       ├── api-cold-start.spec.ts
 │       ├── privacy-network.spec.ts
 │       ├── flags-identity.spec.ts     (V6.1, as built) one clip on both builds: the same records, render-cache key and export (INV-26)
+│       ├── look-identity.spec.ts       (V6.6b, P296; `media-look`) with `finished_look` on and nothing of the release used: the reference clip stores, asks, draws (display lists, exactly) and exports on dist-look what it does on dist-vision; V6.5.1's stored records are what both builds store, and a short opened from them draws the same (v6.6bimplementation §15.1, §15.3)
 │       ├── enhance-panel.spec.ts      (V6.2) the Enhance switches on the flags-on build: Motion off shows the crop, Voice off plays lvl48, the edit budget, undo, the memory, Back to recommended
 │       ├── ai-plan.spec.ts            (V6.2) the AI plan on the flags-on build through the fake /plan: drawn, switched, copied, run again, regenerated; signed out, the switch off, the fallbacks; the network rules (D-468)
 │       ├── cuts-list.spec.ts          (V6.3) the Cuts tab on the flags-on build: rows, the total, Keep this and Undo, the filler switch; axe light and dark (P237)
@@ -1281,6 +1283,7 @@ offcut/
 │   ├── labeled/                       >= 30 labeled transcripts (JSON), one file each, frozen before the rules (v3implementation D-87)
 │   ├── labeled/SCHEMA.md
 │   ├── plans/look-a01.json            (V6.6b, P295) the plan the e2e fake answers a catalog-4 request with: derived from web/tests-e2e/fixtures/plan/speech_60s_portrait.json, stamped 4; each kind's prompt adds its item (v6.6bimplementation D-693); held by offcut-plan's tests/look_fixture.rs
+│   ├── stored/v651/                    (V6.6b, P296) seven records exactly as V6.5.1's own build stored them (a clip's record, edit and plan; a short's record, edit, plan and row), with a README; frozen (v6.6bimplementation §15.3); held by offcut-types' tests/stored_compat.rs and look-identity.spec.ts
 │   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639); stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1, the scene's stage for a shot shown whole or split (D-637)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)

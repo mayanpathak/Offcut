@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "clipId": "35542b78-9e76-4195-88d1-7136a4a96fee",
+    "createdAt": 1796581750478,
+    "lastOpenedAt": 1796581750478,
+    "clipInfo": {
+      "duration": 60000,
+      "display_width": 1080,
+      "display_height": 1920,
+      "rotation": "r0",
+      "orientation": "portrait",
+      "is_vfr": false,
+      "video_codec_string": "avc1.640028",
+      "audio_codec_string": "mp4a.40.2",
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    "sourceBytes": 48736442,
+    "sourceHashPrefix": "faa0b32853f6ccced3a5361e554bddca555a8d1107d136eb4246c988d6917c3c"
+  }
+}

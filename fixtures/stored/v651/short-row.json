@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "sourceId": "069ea09d-5449-49ac-8fcc-93fa88a734b8",
+    "shortId": 0,
+    "spec": {
+      "id": 0,
+      "title": "The first thing I learned",
+      "style": "story",
+      "why": "The opening and what it led to.",
+      "assembly": {
+        "source_duration": 720000,
+        "parts": [
+          {
+            "src": {
+              "start": 1175,
+              "end": 10005
+            },
+            "role": "hook"
+          },
+          {
+            "src": {
+              "start": 10315,
+              "end": 20300
+            },
+            "role": "body"
+          }
+        ]
+      },
+      "ranges": [
+        {
+          "start": 0,
+          "end": 3
+        },
+        {
+          "start": 3,
+          "end": 6
+        }
+      ],
+      "source": {
+        "kind": "model",
+        "provider": "deepseek",
+        "model": "deepseek-chat"
+      }
+    },
+    "clipId": "9b77f7b0-9f0d-462b-b0fa-a51ac6baf727",
+    "state": "ready",
+    "kept": false,
+    "deleted": false,
+    "posterPath": "sources/069ea09d-5449-49ac-8fcc-93fa88a734b8/thumbs/0.jpg"
+  }
+}

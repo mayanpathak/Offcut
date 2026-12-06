@@ -10,6 +10,8 @@ import { useClipStore } from "../state/clip-store";
 import { setCutsOff } from "../state/plan-store";
 // V6.4 (DC-24, P267): the long job ends at transcribed on the flags build.
 import { setDirectorOff } from "../state/plan-store";
+// V6.6b (P296): the next clip asks for catalog 2.
+import { setCatalog2 } from "../state/plan-store";
 import { update } from "./review-update";
 import { pool, whenFree } from "../workers/pool";
 import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
@@ -73,6 +75,25 @@ export async function startAsV5(): Promise<void> {
   setPlanSwitch(false);
   await setAiPlanSwitch(false);
   await setEnhanceDefault({ voice: "clean", motion: false });
+}
+
+/**
+ * V6.6b (P296, v6.6bimplementation §15.1): the next clip asks the API for
+ * catalog 2, as a build without `finished_look` does, and so gets the fake's
+ * catalog-2 plan: `look-identity.spec.ts`. Nothing else of the build changes.
+ */
+export function startAsCatalog2(): Promise<void> {
+  setCatalog2(true);
+  return Promise.resolve();
+}
+
+/** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */
+export async function frameList(at: number): Promise<unknown> {
+  const result = await whenFree(() => pool.render.devFrameList({ atMs: at }));
+  if (result !== null && typeof result === "object" && "cancelled" in result) {
+    throw new Error("the read of the frame's display list was cancelled");
+  }
+  return result;
 }
 
 /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only, for the checkpoints. */

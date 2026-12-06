@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG_LOOK, CATALOG_VERSION, type ClipInfo, type EditPlan, type Prosody, type Transcript } from "../gen/domain";
 import { useAuthStore } from "../state/auth-store";
+import { setCatalog2 } from "../state/plan-store";
 import { planCatalog, planFor, planRequestOf, type PlanInput } from "./request-plan";
 
 const m = vi.hoisted(() => ({
@@ -74,6 +75,7 @@ const sentBody = (n: number): string => JSON.stringify(m.send.mock.calls[n]?.[0]
 beforeEach(() => {
   m.flags.ai_plan = true;
   m.flags.finished_look = false;
+  setCatalog2(false);
   m.send.mockReset();
   m.send.mockResolvedValue(answer(CATALOG_VERSION));
   useAuthStore.setState({ status: "signed_in", email: "a@example.invalid", accessToken: "token" });
@@ -187,6 +189,34 @@ describe("the downgrade (D-691)", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await pending).toEqual({ source: "rules", why: "timeout" });
     expect(second?.aborted).toBe(true);
+  });
+});
+
+describe("the development hook's switch (P296, startAsCatalog2)", () => {
+  it("with finished_look and the switch: catalog 2 is asked, with the body of before, once", async () => {
+    m.flags.finished_look = true;
+    setCatalog2(true);
+    expect(planCatalog()).toBe(CATALOG_VERSION);
+    expect(JSON.stringify(planRequestOf(TRANSCRIPT, PROSODY, DURATION))).toBe(BODY_OF_BEFORE);
+    expect(await planFor(input())).toEqual({ source: "model", plan: planOf(CATALOG_VERSION), plansRemaining: 39 });
+    expect(m.send).toHaveBeenCalledTimes(1);
+    expect(sentBody(0)).toBe(BODY_OF_BEFORE);
+    // A refusal is then the fallback of before: nothing is asked again.
+    m.send.mockReset();
+    m.send.mockResolvedValue(REFUSED);
+    expect(await planFor(input())).toEqual({ source: "rules", why: "catalog" });
+    expect(m.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("the switch set back: catalog 4 again; without finished_look it changes nothing", () => {
+    m.flags.finished_look = true;
+    setCatalog2(true);
+    setCatalog2(false);
+    expect(planCatalog()).toBe(CATALOG_LOOK);
+    m.flags.finished_look = false;
+    setCatalog2(true);
+    expect(planCatalog()).toBe(CATALOG_VERSION);
+    expect(JSON.stringify(planRequestOf(TRANSCRIPT, PROSODY, DURATION))).toBe(BODY_OF_BEFORE);
   });
 });
 

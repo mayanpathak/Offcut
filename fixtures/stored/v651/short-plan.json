@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "plan": {
+      "format": 1,
+      "catalog": 2,
+      "source": {
+        "kind": "rules"
+      },
+      "cuts": [],
+      "items": [
+        {
+          "id": "13640467265608753633",
+          "kind": "number_reveal",
+          "anchors": {
+            "start": 23,
+            "end": 25
+          },
+          "params": {
+            "kind": "detected",
+            "params": {
+              "kind": "number_reveal",
+              "value": {
+                "value": 3000,
+                "unit": "hours",
+                "display": "3,000 hours"
+              },
+              "label": "editing by hand"
+            }
+          },
+          "confidence": 1
+        }
+      ],
+      "chapters": [],
+      "extras": {
+        "hook": null,
+        "post_caption": null,
+        "hashtags": []
+      },
+      "music": null
+    },
+    "source": "rules",
+    "requestedAt": 1796581835709,
+    "catalog": 2
+  }
+}
