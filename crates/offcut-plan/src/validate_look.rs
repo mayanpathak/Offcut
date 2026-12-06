@@ -7,17 +7,24 @@
 //!   `admit` first. Which kinds are then kept is V-2's, by the config's
 //!   catalog (`PlanConfig::for_catalog`): a plan of catalog 4 read at catalog
 //!   2 keeps its old kinds and loses the rest (TS §41.3 rule 7).
+//! - `written_in`: whether an item uses only what a catalog holds. The
+//!   server's parse leaves out an item that does not (D-690), so a request of
+//!   catalog 2 is answered with exactly the items a build of before V6.6b
+//!   could read: that build's types had no name for the rest.
 //! - `params`: the checks and the resolved params of catalog 4's own kinds,
 //!   one arm a kind, called from `validate_params.rs`' dispatch. A kind
 //!   answers `NotInThisBuild` until the prompt that makes it drawable writes
 //!   its arm; it has no row before that, so V-2 has dropped it already.
 
 use offcut_text::Token;
-use offcut_types::{EditPlan, EventParams, ItemParams, PlanItem, TimeMs, Transcript};
+use offcut_types::{
+    EditPlan, EmojiPlace, EventKind, EventParams, ItemParams, PlanItem, TimeMs, Transcript,
+};
 
-use crate::catalog::{CATALOG_VERSION, ItemSpec};
-use crate::catalog_look::CATALOG_LOOK;
+use crate::catalog::{CATALOG_VERSION, ItemSpec, ParamTy};
+use crate::catalog_look::{CATALOG_LOOK, spec_at};
 use crate::validate::DropReason;
+use crate::validate_params::kind_of_params;
 
 /// A plan stamped exactly `CATALOG_LOOK` as `validate` reads it: stamped
 /// `CATALOG_VERSION`, with nothing else changed. Any other plan comes back
@@ -27,6 +34,38 @@ pub fn admit(mut plan: EditPlan) -> EditPlan {
         plan.catalog = CATALOG_VERSION;
     }
     plan
+}
+
+/// Whether `item` is written only with what `catalog` holds: its kind has a
+/// row there, its params are of a kind that has a row there (whichever arm
+/// they are written in), and an emoji's place is one that catalog's `emoji`
+/// row offers. Nothing here checks the item against a transcript, a producer
+/// or a limit: an item whose params are another kind's is `validate`'s to drop,
+/// as it was before V6.6b.
+pub fn written_in(catalog: u32, item: &PlanItem) -> bool {
+    let has = |kind: EventKind| spec_at(catalog, kind).is_some();
+    has(item.kind) && has(kind_of_params(&item.params)) && place_offered(catalog, &item.params)
+}
+
+/// An emoji's place is among the values of the catalog's `emoji` row; params
+/// without a place pass.
+fn place_offered(catalog: u32, params: &ItemParams) -> bool {
+    let (ItemParams::Emoji { place, .. } | ItemParams::Detected(EventParams::Emoji { place, .. })) =
+        params
+    else {
+        return true;
+    };
+    let name = match place {
+        EmojiPlace::Beside => "beside",
+        EmojiPlace::Under => "under",
+        EmojiPlace::Big => "big",
+    };
+    spec_at(catalog, EventKind::Emoji).is_some_and(|row| {
+        row.params.iter().any(|param| {
+            param.name == "place"
+                && matches!(param.ty, ParamTy::Enum(values) if values.contains(&name))
+        })
+    })
 }
 
 /// The resolved params and the marks of an item of one of catalog 4's own
@@ -125,9 +164,21 @@ mod tests {
             .collect();
         let t = normalize_transcript(raw, "test");
         let row = spec(EventKind::Emoji).unwrap();
+        for item in &items_of_catalog_4() {
+            assert_eq!(
+                params(item, row, &[], &t),
+                Err(DropReason::NotInThisBuild),
+                "{:?}",
+                item.kind
+            );
+        }
+    }
+
+    /// One item of each of catalog 4's own kinds, as a model writes them.
+    fn items_of_catalog_4() -> [PlanItem; 11] {
         let words = json!({ "start": 0, "end": 2 });
         let point = json!({ "at": 1, "label": "rent" });
-        let items = [
+        [
             item(
                 EventKind::ListBuilder,
                 json!({ "header": "Two ways", "items": [point] }),
@@ -154,15 +205,7 @@ mod tests {
                 json!({ "at": 2, "kind": "circle_wipe" }),
             ),
             item(EventKind::EndCard, json!({ "cta": "Buy today" })),
-        ];
-        for item in &items {
-            assert_eq!(
-                params(item, row, &[], &t),
-                Err(DropReason::NotInThisBuild),
-                "{:?}",
-                item.kind
-            );
-        }
+        ]
     }
 
     #[test]
@@ -171,5 +214,123 @@ mod tests {
         let row = spec(EventKind::KeywordPop).unwrap();
         let pop = item(EventKind::KeywordPop, json!({ "word": 1 }));
         assert_eq!(params(&pop, row, &[], &t), Err(DropReason::ParamsMismatch));
+    }
+
+    /// One item of each of catalog 2's kinds, as a model writes them.
+    fn items_of_catalog_2() -> [PlanItem; 9] {
+        let words = json!({ "start": 0, "end": 2 });
+        [
+            item(
+                EventKind::NumberReveal,
+                json!({ "value": { "words": words }, "label": null }),
+            ),
+            item(
+                EventKind::ListReveal,
+                json!({ "header": null, "items": [{ "at": 1, "label": "rent" }] }),
+            ),
+            item(
+                EventKind::FromTo,
+                json!({ "from": { "words": words }, "to": { "words": words }, "label": null }),
+            ),
+            item(EventKind::KeywordPop, json!({ "word": 1 })),
+            item(
+                EventKind::Emphasis,
+                json!({ "word": 1, "treatment": "colour", "size": "normal" }),
+            ),
+            item(
+                EventKind::PunchIn,
+                json!({ "scale": "mild", "motion": "snap" }),
+            ),
+            item(EventKind::IconPop, json!({ "word": 1, "icon": "calendar" })),
+            item(
+                EventKind::Emoji,
+                json!({ "word": 1, "emoji": "fire", "place": "under" }),
+            ),
+            item(EventKind::HookTitle, json!({ "accent": 0 })),
+        ]
+    }
+
+    #[test]
+    fn every_item_of_catalog_2_is_written_in_both_catalogs() {
+        for item in &items_of_catalog_2() {
+            assert!(written_in(CATALOG_VERSION, item), "{:?}", item.kind);
+            assert!(written_in(CATALOG_LOOK, item), "{:?}", item.kind);
+        }
+    }
+
+    #[test]
+    fn an_item_of_a_kind_without_a_row_is_not_written_in_that_catalog() {
+        for item in &items_of_catalog_4() {
+            assert!(!written_in(CATALOG_VERSION, item), "{:?}", item.kind);
+            // P293: catalog 4 has no row of its own yet. A kind's prompt changes its line.
+            assert_eq!(
+                written_in(CATALOG_LOOK, item),
+                spec_at(CATALOG_LOOK, item.kind).is_some(),
+                "{:?}",
+                item.kind
+            );
+        }
+    }
+
+    /// What a build of before V6.6b could not read is left out at catalog 2
+    /// wherever the new name sits: in the params of an old kind, in the
+    /// detector's arm, or as an emoji's place.
+    #[test]
+    fn a_new_name_inside_an_item_of_an_old_kind_is_not_catalog_2_s() {
+        let quote = items_of_catalog_4()
+            .into_iter()
+            .find(|item| item.kind == EventKind::QuoteCard)
+            .unwrap();
+        let old_kind_new_params = PlanItem {
+            kind: EventKind::Emoji,
+            ..quote.clone()
+        };
+        assert!(!written_in(CATALOG_VERSION, &old_kind_new_params));
+        let new_kind_old_params = PlanItem {
+            kind: EventKind::QuoteCard,
+            ..item(EventKind::KeywordPop, json!({ "word": 1 }))
+        };
+        assert!(!written_in(CATALOG_VERSION, &new_kind_old_params));
+        let detected_new = PlanItem {
+            kind: EventKind::KeywordPop,
+            params: ItemParams::Detected(EventParams::QuoteCard {
+                text: "Rent or buy".to_owned(),
+            }),
+            ..quote
+        };
+        assert!(!written_in(CATALOG_VERSION, &detected_new));
+        let big = item(
+            EventKind::Emoji,
+            json!({ "word": 1, "emoji": "fire", "place": "big" }),
+        );
+        assert!(!written_in(CATALOG_VERSION, &big));
+        // Catalog 4's `emoji` row offers `big` from P310 on; until then it is not catalog 4's.
+        assert!(!written_in(CATALOG_LOOK, &big));
+        let ItemParams::Emoji { word, emoji, place } = big.params.clone() else {
+            panic!("an emoji item");
+        };
+        let detected_big = PlanItem {
+            params: ItemParams::Detected(EventParams::Emoji { word, emoji, place }),
+            ..big
+        };
+        assert!(!written_in(CATALOG_VERSION, &detected_big));
+    }
+
+    /// As before V6.6b: the parse keeps an item whose params are another old
+    /// kind's, or the detector's; `validate` drops it with its reason.
+    #[test]
+    fn an_item_of_old_names_only_is_catalog_2_s_whatever_it_mixes() {
+        let mixed = PlanItem {
+            kind: EventKind::Emoji,
+            ..item(EventKind::KeywordPop, json!({ "word": 1 }))
+        };
+        assert!(written_in(CATALOG_VERSION, &mixed));
+        let detected = PlanItem {
+            params: ItemParams::Detected(EventParams::KeywordPop {
+                word: WordIdx::new(1),
+            }),
+            ..mixed
+        };
+        assert!(written_in(CATALOG_VERSION, &detected));
     }
 }

@@ -747,6 +747,7 @@ offcut/
 │       ├── migration_rollback.rs      (V6.2) a rollback across a migration: V6.1 after §14.4's step, V6.2 back, unknown versions ignored
 │       ├── plan_route.rs
 │       ├── plan_cuts_request.rs   (V6.3) F-8: no cuts field or false → prompt v2, true → v3, an unknown field 400 (v6.3implementation §7.5, D-530)
+│       ├── plan_look_route.rs     (V6.6b) POST /plan by catalog: catalog 2 handed the @v2/@v3 texts byte for byte, catalog 4 prompt 4 and a plan stamped 4, any other number 409; what catalog 2 never held is left out of its answer (v6.6bimplementation D-690, §15.4)
 │       ├── shorts_route.rs
 │       ├── chat_route.rs
 │       ├── ai_quota.rs

@@ -11,8 +11,11 @@ use axum::Json;
 use axum::extract::{FromRequest, FromRequestParts, Request, State};
 use offcut_api_types::{PlanRequest, PlanResponse};
 use offcut_plan::CATALOG_VERSION;
+// V6.6b (P294, D-690): catalog 4 and its prompt, beside catalog 2's.
+use offcut_plan::CATALOG_LOOK;
 use offcut_plan::prompt::{PromptInput, output_schema, system_prompt, user_message};
 use offcut_plan::prompt::{output_schema_v3, system_prompt_v3};
+use offcut_plan::prompt::{output_schema_v4, system_prompt_v4};
 use offcut_types::limits::MAX_CLIP_DURATION;
 use offcut_types::{Confidence, PlanSource, Sentence, Word, WordProsody};
 use time::OffsetDateTime;
@@ -23,7 +26,7 @@ use crate::db::ai_usage::{self, AiKind};
 use crate::db::users;
 use crate::entitlement::issue::plan_now;
 use crate::error::{AppError, json_rejection};
-use crate::plan::parse::{ParsedPlan, parse_plan};
+use crate::plan::parse::{ParsedPlan, parse_plan_at};
 use crate::plan::provider::{PlanProviderError, ProviderOutput, ProviderRequest, Usage};
 use crate::plan::quota;
 use crate::rate_limit::{RateKey, RouteGroup, limit};
@@ -160,8 +163,8 @@ pub async fn plan(
         .await
         .map_err(json_rejection)?;
 
-    // 3. The client's catalog is this server's.
-    if body.catalog != CATALOG_VERSION {
+    // 3. The client's catalog is this server's: catalog 2, or (V6.6b, D-690) catalog 4.
+    if body.catalog != CATALOG_VERSION && body.catalog != CATALOG_LOOK {
         refused("catalog");
         return Err(AppError::PlanCatalog);
     }
@@ -209,6 +212,8 @@ pub async fn plan(
     } else {
         (system, schema)
     };
+    // V6.6b (D-690): prompt 4 for a request of catalog 4; catalog 2 keeps the texts above.
+    let (system, schema) = texts_by_catalog(body.catalog, body.cuts, (system, schema));
 
     // 7. The provider; the parse; its one retry with the error appended.
     let deadline = started + PLAN_DEADLINE;
@@ -225,7 +230,7 @@ pub async fn plan(
             provider: plan_state.provider_id.to_owned(),
             model: output.model,
         };
-        match parse_plan(&output.text, source) {
+        match parse_plan_at(&output.text, source, body.catalog) {
             Ok(parsed) => break parsed,
             Err(failure)
                 if !calls.retried
@@ -258,6 +263,23 @@ pub async fn plan(
         plan: parsed.plan,
         plans_remaining: quota::remaining(tier, used),
     }))
+}
+
+/// V6.6b (D-690): the system text and the schema of a request, by its
+/// catalog. A request of catalog 4 gets prompt 4 (with the cuts paragraph when
+/// it asks for cuts); any other gets `before`, the pair step 6 built for
+/// catalog 2, as it is. The pair is chosen in one place, so the schema is
+/// always the one of the system text it goes with.
+pub fn texts_by_catalog(
+    catalog: u32,
+    cuts: bool,
+    before: (String, serde_json::Value),
+) -> (String, serde_json::Value) {
+    if catalog == CATALOG_LOOK {
+        (system_prompt_v4(cuts), output_schema_v4(cuts))
+    } else {
+        before
+    }
 }
 
 /// One provider call within the deadline, its cost charged whatever came of

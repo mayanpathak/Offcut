@@ -77,6 +77,11 @@ fn max_points(row: &ItemSpec) -> u32 {
         .unwrap_or(0)
 }
 
+/// V6.6b (P294, D-690): `params_kind`, for `validate_look::written_in`.
+pub(crate) fn kind_of_params(params: &ItemParams) -> EventKind {
+    params_kind(params)
+}
+
 /// V-2: the kind is known, the producer may write it, the params are its own
 /// and hold what the kind requires.
 fn v2_kind_and_params(
