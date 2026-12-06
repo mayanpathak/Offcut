@@ -5,3 +5,10 @@
 # colon then a golden's name, read by the generic-api-key rule as a key
 # (the "api" inside the name) and its value.
 5cd1a2447f1fc7c9676c5552b6a622059ccd654f:docs/v4/experiments.md:generic-api-key:78
+#
+# V6.6b P296a (docs/v6/v6changelog.md, Entry 232): a stored record captured
+# from V6.5.1's build for the stored-data proof. Its member named source and
+# then Key holds the random id of a test video's source in that browser run
+# (the same id is the row's sourceId in short-row.json); the generic-api-key
+# rule reads the member's name as a key and the id as its value.
+5bfc03d86c3bf4cfe88bc96b757671b40d9715db:fixtures/stored/v651/short-record.json:generic-api-key:22

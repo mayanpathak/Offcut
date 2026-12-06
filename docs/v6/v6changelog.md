@@ -6709,3 +6709,21 @@ The panel is the product's drawing, not the source, so the reading measured the 
 5. `stored_compat` compares a number by its value (M1's line 4).
 
 **Next.** B2, after the founder has read this batch's report and push 1's CI run: P297 (Cards A).
+
+## Entry 232 - 2026-12-07 - V6.6b P296a: push 1's secret scan; one false finding listed
+
+**Batch: B1; pre-answer used: B1-Q5 (below); decided unattended: nothing.** Push 1's CI (run 47687262718) stopped at its first job: `changes` failed at "Scan for secrets" (gitleaks 8.18.4, one finding), so `ci` and `e2e-media` were skipped and **no test ran on CI for push 1**. Nothing of the product failed.
+
+**The finding.** `fixtures/stored/v651/short-record.json`, line 22 (commit `5bfc03d`), rule `generic-api-key`: the record's member that names the short's source holds the random id of a test video's source in the browser run the record was captured from (Entry 231); the rule reads the member's name as a key and the id as its value. It is not a secret: the same id is the row's `sourceId` in `short-row.json`, and the file holds nothing else of the kind. The record is frozen as V6.5.1 wrote it (§15.3), so it is not edited.
+
+**The fix.** One fingerprint line in `.gitleaksignore` with its reason, as V4's Entry 11 did for the file's first line. No other file changes.
+
+**B1-Q5, the founder's answer (asked at the keyboard): "Verify, fix, push".** The scanner CI uses (gitleaks 8.18.4, its Windows build, checksum equal to the release's) was downloaded into a temporary folder outside the repository and run as CI runs it (`detect --source . --redact --no-banner`): before the line, one finding with exactly this fingerprint; after it, "no leaks found" over all commits, this one included. One more push follows this commit, after `cargo deny check`: one extra CI run, allowed by the answer.
+
+**Acceptance.**
+- [x] The scanner, run locally as CI runs it: no leaks found.
+- [x] `gate: ok`.
+
+**Found, not fixed (for B2's pre-flight).** The local gate does not run the secret scan (the scanner is not installed on this machine), so a finding shows only on CI. Either the scanner is installed and the gate runs it before each push, or a fixture with an id-like value is checked by hand before a push.
+
+**Setup's CI (B1-Q4) stands:** the run of this push is the one that re-checks `landing-long.spec.ts:67`; if that case fails again, stop and report before B2.
