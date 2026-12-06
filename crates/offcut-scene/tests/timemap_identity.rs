@@ -135,6 +135,7 @@ fn runs(list: &DisplayList) -> Vec<(String, [u8; 4], bool)> {
             | DrawCmd::PopLayer
             | DrawCmd::Video { .. }
             | DrawCmd::Backdrop { .. }
+            | DrawCmd::Frost { .. }
             | DrawCmd::Image { .. } => None,
         })
         .collect()
@@ -226,6 +227,17 @@ fn on_the_identity_map_every_program_time_is_its_recording_time() {
             | EventKind::IconPop
             | EventKind::PunchIn
             | EventKind::Emoji
+            | EventKind::ListBuilder
+            | EventKind::NumberMoment
+            | EventKind::QuoteCard
+            | EventKind::Versus
+            | EventKind::DefinitionCard
+            | EventKind::StepTracker
+            | EventKind::Timeline
+            | EventKind::Checklist
+            | EventKind::ShapeFrame
+            | EventKind::Transition
+            | EventKind::EndCard
             | EventKind::HookTitle => continue,
         };
         let (start, end) = (item.span.start.get(), item.span.end.get() + hold + 200);

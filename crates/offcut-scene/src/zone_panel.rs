@@ -56,6 +56,7 @@ fn corners(cmd: &DrawCmd) -> Vec<(f32, f32)> {
         DrawCmd::PushLayer { .. }
         | DrawCmd::PopLayer
         | DrawCmd::Video { .. }
+        | DrawCmd::Frost { .. }
         | DrawCmd::Backdrop { .. } => Vec::new(),
     }
 }

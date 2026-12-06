@@ -126,6 +126,21 @@ fn item(kind: EventKind) -> ValidItem {
             },
             Vec::new(),
         ),
+        // V6.6b (D-662): a kind of catalog 4 has no row yet; each joins `KINDS` and gets its
+        // item here in its own prompt.
+        EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
+        | EventKind::Transition
+        | EventKind::EndCard => {
+            panic!("{kind:?} is not in the catalog yet")
+        }
     };
     ValidItem {
         id: EventId::new(1),
@@ -206,6 +221,7 @@ fn points(cmd: &DrawCmd) -> Vec<(f32, f32)> {
         DrawCmd::PushLayer { .. }
         | DrawCmd::PopLayer
         | DrawCmd::Video { .. }
+        | DrawCmd::Frost { .. }
         | DrawCmd::Backdrop { .. } => Vec::new(),
     }
 }

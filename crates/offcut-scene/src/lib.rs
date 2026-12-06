@@ -740,6 +740,7 @@ pub(crate) mod testing {
             DrawCmd::PushLayer { .. }
             | DrawCmd::PopLayer
             | DrawCmd::Video { .. }
+            | DrawCmd::Frost { .. }
             | DrawCmd::Backdrop { .. } => return None,
         };
         let fold = |pick: fn(&(f32, f32)) -> f32, by: fn(f32, f32) -> f32, from: f32| {
@@ -1062,6 +1063,7 @@ mod tests {
                     | DrawCmd::PopLayer
                     | DrawCmd::Video { .. }
                     | DrawCmd::Backdrop { .. }
+                    | DrawCmd::Frost { .. }
                     | DrawCmd::Image { .. } => None,
                 })
                 .collect();

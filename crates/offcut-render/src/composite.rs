@@ -53,6 +53,8 @@ pub(crate) fn video_of(
             | DrawCmd::PopLayer => {}
             // V6.5 (D-638): a list with a fill is not V4's; `layered.rs` reads it.
             DrawCmd::Backdrop { .. } => return Err(RenderError::Unsupported),
+            // V6.6b (DC-30): a list with a frost is not V4's either.
+            DrawCmd::Frost { .. } => return Err(RenderError::Unsupported),
         }
     }
     video.ok_or(RenderError::Unsupported)

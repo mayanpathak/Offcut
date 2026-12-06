@@ -98,6 +98,8 @@ pub(crate) fn layers_of(list: &DisplayList, canvas: (u32, u32)) -> Result<Layers
                 videos.push((*src, *dst));
             }
             DrawCmd::Backdrop { .. } => return Err(RenderError::Unsupported),
+            // V6.6b (DC-30): no layered shape holds a frost until P302 adds the third.
+            DrawCmd::Frost { .. } => return Err(RenderError::Unsupported),
             DrawCmd::Image { .. }
             | DrawCmd::FillRect { .. }
             | DrawCmd::FillPath { .. }

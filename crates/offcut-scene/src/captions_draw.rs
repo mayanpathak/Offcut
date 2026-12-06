@@ -631,6 +631,7 @@ mod tests {
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
                 | DrawCmd::Backdrop { .. }
+                | DrawCmd::Frost { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()
@@ -653,6 +654,7 @@ mod tests {
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
                 | DrawCmd::Backdrop { .. }
+                | DrawCmd::Frost { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()
@@ -1218,6 +1220,7 @@ mod tests {
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
                 | DrawCmd::Backdrop { .. }
+                | DrawCmd::Frost { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()

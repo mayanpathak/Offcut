@@ -303,6 +303,8 @@ impl Overlay {
                 }
                 // The compositor draws the video.
                 DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } => {}
+                // V6.6b (DC-30): the compositor draws the frost (P302), not the overlay.
+                DrawCmd::Frost { .. } => {}
             }
         }
         // A list that leaves a layer open is closed here, so that it cannot

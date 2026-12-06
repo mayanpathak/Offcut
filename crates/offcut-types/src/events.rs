@@ -6,6 +6,7 @@ use ts_rs::TS;
 use crate::assets::{EmojiId, IconId};
 use crate::ids::{EventId, WordIdx, WordRange};
 use crate::params::{EmojiPlace, EmphasisSize, Treatment, ZoomMotion, ZoomScale};
+use crate::shapes::{NumberForm, ShapeId, TransitionId};
 use crate::transcript::Quantity;
 use crate::units::{Confidence, Span, TimeMs};
 
@@ -28,6 +29,20 @@ pub enum EventKind {
     PunchIn,
     Emoji,
     HookTitle,
+    // V6.6b (v6.6bimplementation D-661): codes 9-19, the kinds of catalog 4,
+    // written by a model only. A kind is drawn from its own prompt on; until
+    // then it has no catalog row and nothing draws it (D-662).
+    ListBuilder,
+    NumberMoment,
+    QuoteCard,
+    Versus,
+    DefinitionCard,
+    StepTracker,
+    Timeline,
+    Checklist,
+    ShapeFrame,
+    Transition,
+    EndCard,
 }
 
 /// `at` is the time at which the item was spoken.
@@ -82,6 +97,53 @@ pub enum EventParams {
     HookTitle {
         text: String,
         accent: u8,
+    },
+    // V6.6b (D-661, plan §6): the resolved forms of catalog 4's kinds: what
+    // `validate` makes of a model's pointers, so that the scene parses
+    // nothing. A label is its text; a pointed number is the `Quantity` read
+    // from its words; a pointed word is the time it starts. `Versus` has both
+    // values or neither. `Transition`'s member is `wipe`: `kind` is this
+    // enum's tag.
+    ListBuilder {
+        header: String,
+        items: Vec<ListItem>,
+    },
+    NumberMoment {
+        value: Quantity,
+        form: NumberForm,
+        label: Option<String>,
+    },
+    QuoteCard {
+        text: String,
+    },
+    Versus {
+        left: String,
+        right: String,
+        left_value: Option<Quantity>,
+        right_value: Option<Quantity>,
+    },
+    DefinitionCard {
+        term: String,
+        gloss: String,
+    },
+    StepTracker {
+        steps: Vec<ListItem>,
+    },
+    Timeline {
+        points: Vec<ListItem>,
+    },
+    Checklist {
+        items: Vec<ListItem>,
+    },
+    ShapeFrame {
+        shape: ShapeId,
+    },
+    Transition {
+        at: TimeMs,
+        wipe: TransitionId,
+    },
+    EndCard {
+        cta: String,
     },
 }
 
@@ -219,7 +281,7 @@ mod tests {
                 "{kind} is missing from {ts}"
             );
         }
-        assert_eq!(ts.matches(r#""kind": "#).count(), 9, "{ts}");
+        assert_eq!(ts.matches(r#""kind": "#).count(), 20, "{ts}");
         assert!(ts.contains("label: string | null"), "{ts}");
         assert!(ts.contains("word: WordIdx"), "{ts}");
     }

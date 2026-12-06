@@ -660,6 +660,7 @@ mod tests {
                     DrawCmd::FillPath { .. }
                     | DrawCmd::Video { .. }
                     | DrawCmd::Backdrop { .. }
+                    | DrawCmd::Frost { .. }
                     | DrawCmd::Image { .. } => {
                         panic!("a caption draws no path, video or image")
                     }

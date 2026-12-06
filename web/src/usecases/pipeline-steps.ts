@@ -127,6 +127,19 @@ function displayOf(event: DetectedEvent, transcript: Transcript): string {
     case "emoji":
     case "hook_title":
       return "";
+    // V6.6b's kinds (D-661): a model writes them; the detector never makes one.
+    case "list_builder":
+    case "number_moment":
+    case "quote_card":
+    case "versus":
+    case "definition_card":
+    case "step_tracker":
+    case "timeline":
+    case "checklist":
+    case "shape_frame":
+    case "transition":
+    case "end_card":
+      return "";
     default:
       return assertNever(params);
   }

@@ -243,6 +243,18 @@ fn hold_ms(kind: EventKind) -> u32 {
         // the camera and the hook take a zone nothing else shares, or none.
         EventKind::IconPop => EVENT_HOLD_MS,
         EventKind::Emphasis | EventKind::PunchIn | EventKind::Emoji | EventKind::HookTitle => 0,
+        // V6.6b (D-661, D-666): a card holds the event zone as the other overlays do; a shape
+        // frame, a transition and the end card take no zone others share. None has a row in
+        // catalog 2, so none reaches this until its own prompt gives it one (D-662).
+        EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist => EVENT_HOLD_MS,
+        EventKind::ShapeFrame | EventKind::Transition | EventKind::EndCard => 0,
     }
 }
 
@@ -477,8 +489,20 @@ fn is_visual(kind: EventKind) -> bool {
         | EventKind::FromTo
         | EventKind::IconPop
         | EventKind::Emoji
+        | EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
         | EventKind::HookTitle => true,
         EventKind::KeywordPop | EventKind::Emphasis | EventKind::PunchIn => false,
+        // V6.6b (D-666): the eight cards and the shape frame are visuals (above); a transition
+        // and the end card are not counted by V-9.
+        EventKind::Transition | EventKind::EndCard => false,
     }
 }
 

@@ -30,12 +30,34 @@ fn params_kind(params: &ItemParams) -> EventKind {
             EventParams::PunchIn { .. } => EventKind::PunchIn,
             EventParams::Emoji { .. } => EventKind::Emoji,
             EventParams::HookTitle { .. } => EventKind::HookTitle,
+            EventParams::ListBuilder { .. } => EventKind::ListBuilder,
+            EventParams::NumberMoment { .. } => EventKind::NumberMoment,
+            EventParams::QuoteCard { .. } => EventKind::QuoteCard,
+            EventParams::Versus { .. } => EventKind::Versus,
+            EventParams::DefinitionCard { .. } => EventKind::DefinitionCard,
+            EventParams::StepTracker { .. } => EventKind::StepTracker,
+            EventParams::Timeline { .. } => EventKind::Timeline,
+            EventParams::Checklist { .. } => EventKind::Checklist,
+            EventParams::ShapeFrame { .. } => EventKind::ShapeFrame,
+            EventParams::Transition { .. } => EventKind::Transition,
+            EventParams::EndCard { .. } => EventKind::EndCard,
         },
         ItemParams::Emphasis { .. } => EventKind::Emphasis,
         ItemParams::IconPop { .. } => EventKind::IconPop,
         ItemParams::PunchIn { .. } => EventKind::PunchIn,
         ItemParams::Emoji { .. } => EventKind::Emoji,
         ItemParams::HookTitle { .. } => EventKind::HookTitle,
+        ItemParams::ListBuilder { .. } => EventKind::ListBuilder,
+        ItemParams::NumberMoment { .. } => EventKind::NumberMoment,
+        ItemParams::QuoteCard { .. } => EventKind::QuoteCard,
+        ItemParams::Versus { .. } => EventKind::Versus,
+        ItemParams::DefinitionCard { .. } => EventKind::DefinitionCard,
+        ItemParams::StepTracker { .. } => EventKind::StepTracker,
+        ItemParams::Timeline { .. } => EventKind::Timeline,
+        ItemParams::Checklist { .. } => EventKind::Checklist,
+        ItemParams::ShapeFrame { .. } => EventKind::ShapeFrame,
+        ItemParams::Transition { .. } => EventKind::Transition,
+        ItemParams::EndCard { .. } => EventKind::EndCard,
     }
 }
 
@@ -92,6 +114,17 @@ fn v2_kind_and_params(
         | ItemParams::IconPop { .. }
         | ItemParams::PunchIn { .. }
         | ItemParams::Emoji { .. }
+        | ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::EndCard { .. }
         | ItemParams::HookTitle { .. } => None,
     };
     if let Some(points) = points {
@@ -148,6 +181,19 @@ fn v3_anchors(item: &PlanItem, row: &ItemSpec, t: &Transcript) -> Result<(), Dro
         | ItemParams::Emoji { word, .. } => inside(anchors, *word),
         ItemParams::PunchIn { motion, .. } => zoom_fits(*motion, anchors, t),
         ItemParams::HookTitle { .. } => true,
+        // V6.6b (D-662): catalog 4's kinds have no row in catalog 2 and are dropped before
+        // this; their pointers are checked beside their rows, from each kind's own prompt.
+        ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::EndCard { .. } => true,
     };
     if !pointed {
         return Err(DropReason::AnchorRule);
@@ -189,6 +235,17 @@ fn detected_times_inside(detected: &EventParams, t: &Transcript) -> bool {
         | EventParams::IconPop { .. }
         | EventParams::PunchIn { .. }
         | EventParams::Emoji { .. }
+        | EventParams::ListBuilder { .. }
+        | EventParams::NumberMoment { .. }
+        | EventParams::QuoteCard { .. }
+        | EventParams::Versus { .. }
+        | EventParams::DefinitionCard { .. }
+        | EventParams::StepTracker { .. }
+        | EventParams::Timeline { .. }
+        | EventParams::Checklist { .. }
+        | EventParams::ShapeFrame { .. }
+        | EventParams::Transition { .. }
+        | EventParams::EndCard { .. }
         | EventParams::HookTitle { .. } => true,
     }
 }
@@ -212,6 +269,17 @@ fn v4_labels(item: &PlanItem, limits: KindLimits, tokens: &[Token]) -> Result<()
         | ItemParams::IconPop { .. }
         | ItemParams::PunchIn { .. }
         | ItemParams::Emoji { .. }
+        | ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::EndCard { .. }
         | ItemParams::HookTitle { .. } => {}
     }
     let too_long = |(label, max): &(&Label, u32)| {
@@ -330,6 +398,17 @@ fn v5_params(
                 | EventParams::IconPop { .. }
                 | EventParams::PunchIn { .. }
                 | EventParams::Emoji { .. }
+                | EventParams::ListBuilder { .. }
+                | EventParams::NumberMoment { .. }
+                | EventParams::QuoteCard { .. }
+                | EventParams::Versus { .. }
+                | EventParams::DefinitionCard { .. }
+                | EventParams::StepTracker { .. }
+                | EventParams::Timeline { .. }
+                | EventParams::Checklist { .. }
+                | EventParams::ShapeFrame { .. }
+                | EventParams::Transition { .. }
+                | EventParams::EndCard { .. }
                 | EventParams::HookTitle { .. } => Vec::new(),
             };
             Ok((detected.clone(), marks))
@@ -370,6 +449,19 @@ fn v5_params(
             Vec::new(),
         )),
         ItemParams::HookTitle { accent } => Ok((hook_title(*accent, row, hook)?, Vec::new())),
+        // V6.6b (D-662): a kind of catalog 4 is resolved beside its row, from its own prompt
+        // on; here it is not in this build.
+        ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::EndCard { .. } => Err(DropReason::NotInThisBuild),
     }
 }
 

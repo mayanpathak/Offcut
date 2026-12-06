@@ -324,6 +324,7 @@ offcut/
 │   │   │   ├── edit.rs                EditState, StyleId, CropOffset
 │   │   │   ├── enhance.rs             (V6.2) Enhance, VoiceMode (§47.5, v6.2 D-485)
 │   │   │   ├── params.rs              (V6.2) Treatment, EmphasisSize, ZoomScale, ZoomMotion, EmojiPlace: the new kinds' named params (v6.2 §6.1)
+│   │   │   ├── shapes.rs              (V6.6b) NumberForm, ShapeId, TransitionId: the closed sets catalog 4's kinds name (v6.6b D-661)
 │   │   │   ├── profile.rs             Plan, ExportProfile
 │   │   │   ├── summary.rs             ChangeSummary
 │   │   │   ├── stage.rs               PipelineStage
@@ -797,6 +798,7 @@ offcut/
 │   │   │   ├── long.ts                (V6.1) the long page's words, REJECT_HDR and the two E_SOURCE_* (v6.1implementation §10.5, D-426)
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
+│   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
 │   │   │   ├── shorts.test.ts         (V6.4) the replace line's day ("26 Nov") and the plan's words

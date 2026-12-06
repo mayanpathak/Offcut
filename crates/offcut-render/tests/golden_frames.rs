@@ -261,6 +261,18 @@ fn kind_name(input: &Input) -> &'static str {
         EventKind::PunchIn => "punch_in",
         EventKind::Emoji => "emoji",
         EventKind::HookTitle => "hook_title",
+        // V6.6b (D-661): catalog 4's kinds.
+        EventKind::ListBuilder => "list_builder",
+        EventKind::NumberMoment => "number_moment",
+        EventKind::QuoteCard => "quote_card",
+        EventKind::Versus => "versus",
+        EventKind::DefinitionCard => "definition_card",
+        EventKind::StepTracker => "step_tracker",
+        EventKind::Timeline => "timeline",
+        EventKind::Checklist => "checklist",
+        EventKind::ShapeFrame => "shape_frame",
+        EventKind::Transition => "transition",
+        EventKind::EndCard => "end_card",
     }
 }
 

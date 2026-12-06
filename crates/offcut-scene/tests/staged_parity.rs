@@ -373,6 +373,7 @@ fn spans(cmds: &[DrawCmd]) -> Vec<(f32, f32)> {
             | DrawCmd::PopLayer
             | DrawCmd::Video { .. }
             | DrawCmd::Image { .. }
+            | DrawCmd::Frost { .. }
             | DrawCmd::Backdrop { .. } => None,
         })
         .collect()

@@ -13,9 +13,9 @@ BASE=d4db530
 KIT=${V66B_KIT:-/c/Users/Mayan/v6.6b-review/kit}
 MECHANICAL="$KIT/mechanical.md"
 # The SHA-256 of mechanical.md, set by the prompt that first edits a file it
-# names (P292), so that the list cannot change unseen afterwards. Empty: not
-# pinned yet.
-MECHANICAL_SHA256=""
+# names (P292), so that the list cannot change unseen afterwards. Set in P292;
+# a prompt that must change the list sets the new value in the same commit.
+MECHANICAL_SHA256="78be16507f01fcba2da4b6ff0941ad0318eee640657a8e5e0ede0e0dc6a450d8"
 
 fails=0
 fail() {
@@ -35,6 +35,9 @@ ALLOW=(
   # P291, D-673: the pipeline's one `setScene` hands the worker the edit as this build draws it
   # (`edit` became `edit: drawnEdit(edit)`). The file is on the mechanical list for its `switch`.
   'web/src/usecases/pipeline-steps.ts|^    await pool\.render\.setScene\(\{ transcript, plan, edit, timeMap, profile: "preview", \.\.\.\(cuts && \{ appliedCuts: applied \}\), \.\.\.\(frame !== undefined && \{ frame \}\) \}\),$'  # D-673
+  # P292, F-3: the count of `EventParams`' arms in the generated TypeScript grew from 9 to 20
+  # with the eleven kinds (a count literal of the mechanical class; mechanical.md lists it).
+  'crates/offcut-types/src/events.rs|^        assert_eq!\(ts\.matches\(r#""kind": "#\)\.count\(\), 9, "\{ts\}"\);$'  # F-3
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

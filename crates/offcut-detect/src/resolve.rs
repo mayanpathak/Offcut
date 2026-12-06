@@ -54,6 +54,17 @@ fn priority(kind: EventKind) -> u8 {
         | EventKind::IconPop
         | EventKind::PunchIn
         | EventKind::Emoji
+        | EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
+        | EventKind::Transition
+        | EventKind::EndCard
         | EventKind::HookTitle => 4,
     }
 }
@@ -103,6 +114,17 @@ fn window(kind: EventKind, span: Span, cfg: &DetectorConfig) -> Option<(u32, u32
         | EventKind::IconPop
         | EventKind::PunchIn
         | EventKind::Emoji
+        | EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
+        | EventKind::Transition
+        | EventKind::EndCard
         | EventKind::HookTitle => false,
     };
     overlay.then(|| {

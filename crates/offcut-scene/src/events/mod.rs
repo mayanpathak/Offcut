@@ -123,6 +123,19 @@ pub fn layout(
             let track = hook_title::layout(text, *accent, duration, theme, fonts)?;
             Ok(track.map(EventTrack::HookTitle))
         }
+        // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
+        // nothing is drawn and nothing is counted.
+        EventParams::ListBuilder { .. }
+        | EventParams::NumberMoment { .. }
+        | EventParams::QuoteCard { .. }
+        | EventParams::Versus { .. }
+        | EventParams::DefinitionCard { .. }
+        | EventParams::StepTracker { .. }
+        | EventParams::Timeline { .. }
+        | EventParams::Checklist { .. }
+        | EventParams::ShapeFrame { .. }
+        | EventParams::Transition { .. }
+        | EventParams::EndCard { .. } => Ok(None),
     }
 }
 

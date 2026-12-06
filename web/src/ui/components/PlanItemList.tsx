@@ -10,6 +10,8 @@ import { type ReactNode, useState } from "react";
 
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
+// V6.6b (P292): a row's first label, for catalog 4's kinds.
+import { planFirstLabel } from "../../copy/plan";
 import type { EventKind, PlanItem, Word } from "../../gen/domain";
 import { listedItems, useClipStore } from "../../state/clip-store";
 import { usePlanStore } from "../../state/plan-store";
@@ -36,6 +38,18 @@ const KIND_ICON: Record<EventKind, ReactNode> = {
   punch_in: <ZoomIn />,
   emoji: <Smile />,
   hook_title: <Heading />,
+  // V6.6b (D-661): catalog 4's kinds, on the icons in hand.
+  list_builder: <List />,
+  number_moment: <Hash />,
+  quote_card: <Heading />,
+  versus: <ArrowRight />,
+  definition_card: <Heading />,
+  step_tracker: <List />,
+  timeline: <List />,
+  checklist: <List />,
+  shape_frame: <Shapes />,
+  transition: <Shapes />,
+  end_card: <Heading />,
 };
 
 /**
@@ -99,6 +113,11 @@ function figureOf(item: PlanItem, words: readonly Word[], edits: Readonly<Record
   if (item.kind === "hook_title" && hook !== null) {
     return hook;
   }
+  // V6.6b (P292): a kind of catalog 4 shows its first label; one without a label, its words.
+  const label = planFirstLabel(item.params);
+  if (label !== undefined) {
+    return label;
+  }
   if (item.params.kind !== "detected") {
     // A plan of a model (V6.2) points at words.
     return own();
@@ -119,6 +138,19 @@ function figureOf(item: PlanItem, words: readonly Word[], edits: Readonly<Record
     case "punch_in":
     case "emoji":
     case "hook_title":
+      return own();
+    // V6.6b's kinds (D-661): a model's too, never the detector's reading.
+    case "list_builder":
+    case "number_moment":
+    case "quote_card":
+    case "versus":
+    case "definition_card":
+    case "step_tracker":
+    case "timeline":
+    case "checklist":
+    case "shape_frame":
+    case "transition":
+    case "end_card":
       return own();
     default:
       return own();

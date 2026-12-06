@@ -520,6 +520,17 @@ fn kind_bit(kind: EventKind) -> u8 {
         | EventKind::IconPop
         | EventKind::PunchIn
         | EventKind::Emoji
+        | EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
+        | EventKind::Transition
+        | EventKind::EndCard
         | EventKind::HookTitle => 0,
     }
 }

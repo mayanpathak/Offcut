@@ -15,6 +15,7 @@ pub mod params;
 pub mod plan;
 pub mod profile;
 pub mod prosody;
+pub mod shapes;
 pub mod shorts;
 pub mod source;
 pub mod stage;
@@ -40,6 +41,7 @@ pub use params::*;
 pub use plan::*;
 pub use profile::*;
 pub use prosody::*;
+pub use shapes::*;
 pub use shorts::*;
 pub use source::*;
 pub use stage::*;
@@ -266,6 +268,10 @@ mod typescript {
         v.visit::<FrameKey>();
         // V6.6b: the Look (look.rs, D-673), after every V6.5 type.
         v.visit::<Look>();
+        // V6.6b: the closed sets of catalog 4's kinds (shapes.rs, D-661).
+        v.visit::<NumberForm>();
+        v.visit::<ShapeId>();
+        v.visit::<TransitionId>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);

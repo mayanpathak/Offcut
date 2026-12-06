@@ -8,6 +8,8 @@
 // kept or not used for training (DeepSeek's terms state neither, D-492).
 
 import type { EventKind } from "../gen/domain";
+// V6.6b (P292): the wire params, for a row's first label.
+import type { ItemParams } from "../gen/domain";
 
 /** V6.2's five kinds, as the visuals list names them (§12's "Kind names in the list"). */
 export const planKindNames = {
@@ -16,7 +18,61 @@ export const planKindNames = {
   punch_in: "Zoom",
   emoji: "Emoji",
   hook_title: "Hook title",
+  // V6.6b (v6.6bimplementation §13, D-661): catalog 4's kinds. Drafts: the founder sees them at the review pages.
+  list_builder: "List",
+  number_moment: "Number",
+  quote_card: "Quote",
+  versus: "Versus",
+  definition_card: "Definition",
+  step_tracker: "Steps",
+  timeline: "Timeline",
+  checklist: "Checklist",
+  shape_frame: "Shape frame",
+  transition: "Transition",
+  end_card: "End card",
 } as const satisfies Partial<Record<EventKind, string>>;
+
+/**
+ * V6.6b (P292): what a row of the visuals list says a kind of catalog 4 shows: its first label (a
+ * header, a term, a side, the first point, the call to action). `undefined` for a kind with no
+ * label of its own, whose row then shows its words, and for every kind of before V6.6b.
+ */
+export function planFirstLabel(params: ItemParams): string | undefined {
+  switch (params.kind) {
+    case "list_builder":
+      return params.params.header ?? params.params.items[0]?.label;
+    case "number_moment":
+      return params.params.label ?? undefined;
+    case "versus":
+      return params.params.left;
+    case "definition_card":
+      return params.params.term;
+    case "step_tracker":
+      return params.params.steps[0]?.label;
+    case "timeline":
+      return params.params.points[0]?.label;
+    case "checklist":
+      return params.params.items[0]?.label;
+    case "end_card":
+      return params.params.cta;
+    case "quote_card":
+    case "shape_frame":
+    case "transition":
+    case "number_reveal":
+    case "list_reveal":
+    case "from_to":
+    case "keyword_pop":
+    case "detected":
+    case "emphasis":
+    case "icon_pop":
+    case "punch_in":
+    case "emoji":
+    case "hook_title":
+      return undefined;
+    default:
+      return undefined;
+  }
+}
 
 /**
  * The processing feed's line for each of the five kinds. Type completeness
@@ -29,6 +85,18 @@ export const planFoundLines = {
   punch_in: (display: string) => `Found: ${display}`,
   emoji: (display: string) => `Found: ${display}`,
   hook_title: (display: string) => `Found: ${display}`,
+  // V6.6b (D-661): type completeness, as above: a model writes these kinds, the detector never.
+  list_builder: (display: string) => `Found: ${display}`,
+  number_moment: (display: string) => `Found: ${display}`,
+  quote_card: (display: string) => `Found: ${display}`,
+  versus: (display: string) => `Found: ${display}`,
+  definition_card: (display: string) => `Found: ${display}`,
+  step_tracker: (display: string) => `Found: ${display}`,
+  timeline: (display: string) => `Found: ${display}`,
+  checklist: (display: string) => `Found: ${display}`,
+  shape_frame: (display: string) => `Found: ${display}`,
+  transition: (display: string) => `Found: ${display}`,
+  end_card: (display: string) => `Found: ${display}`,
 } satisfies Partial<Record<EventKind, (display: string) => string>>;
 
 /** The line told once when a clip asked for an AI plan and uses the rules (§8.2). */

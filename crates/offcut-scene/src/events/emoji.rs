@@ -80,6 +80,11 @@ pub struct Placed {
 /// ends. `None` when the chunk does not hold the word, when it ends before
 /// the word starts, or when no place is inside the safe area.
 pub fn place(track: &Track, chunk: &Chunk, style: &StyleSpec, cap: f32) -> Option<Placed> {
+    // V6.6b (D-661, D-662): a `Big` emoji is not a caption line's; it is not placed here, and
+    // nothing draws it until its own layout (P309).
+    if matches!(track.place, EmojiPlace::Big) {
+        return None;
+    }
     let (line, word) = chunk.lines.iter().find_map(|line| {
         let placed = line.words.iter().find(|p| {
             chunk

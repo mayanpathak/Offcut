@@ -28,6 +28,18 @@ pub fn event_id(kind: EventKind, anchors: WordRange) -> EventId {
         EventKind::PunchIn => 6,
         EventKind::Emoji => 7,
         EventKind::HookTitle => 8,
+        // V6.6b (v6.6bimplementation D-661): codes 9-19, fixed forever like those above.
+        EventKind::ListBuilder => 9,
+        EventKind::NumberMoment => 10,
+        EventKind::QuoteCard => 11,
+        EventKind::Versus => 12,
+        EventKind::DefinitionCard => 13,
+        EventKind::StepTracker => 14,
+        EventKind::Timeline => 15,
+        EventKind::Checklist => 16,
+        EventKind::ShapeFrame => 17,
+        EventKind::Transition => 18,
+        EventKind::EndCard => 19,
     };
     let [s0, s1, s2, s3] = anchors.start.get().to_le_bytes();
     let [e0, e1, e2, e3] = anchors.end.get().to_le_bytes();
