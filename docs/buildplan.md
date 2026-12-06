@@ -927,6 +927,8 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ### 8A.6 V6.6 - Finished look, in two releases (v1.5): V6.6a Picture, V6.6b Graphics
 
+Order (the founder, 2026-12-06): V6.6a is skipped; V6.6b, then V6.7. The opening reveal is V6.6b's.
+
 **v1.5 (founder, 2026-11-09).** v1.3's V6.6 grew past 30 prompts with the benchmark's additions, so it ships as two releases, each with its own branch, gate and tag. The founding release no longer follows it: it moves to after V6.8 (§8A.8).
 
 **Order (the founder, 2026-12-03; v6.5implementation F-14): V6.6a, then V6.7, then V6.6b.** V6.7's plan starts with a licence report for a small bundled music set beside the person's own music (F-15). V6.5 already built what V6.6a needs from it: `blur.rs`, the Backdrop and the second render path, and a face zone per key.

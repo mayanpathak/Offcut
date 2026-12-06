@@ -1284,6 +1284,7 @@ offcut/
 │   ├── v64-gate.sh                    (V6.4) every prompt's gate in one run: V6.4's frozen list (§2.8), validate.rs' inline tests, DC-24's P267 guard, the additive check, corpus/long/ ignored and never staged, no Tooscut name outside docs/ (v6.4implementation D-558, D-596)
 │   ├── v65-gate.sh                    (V6.5) every prompt's gate in one run: §2.8's frozen list, framing.rs' inline tests, F-17 row 5's P282 guard, nothing changed under server/ or the Director's crates (5d), no .onnx outside the face model's folder (5e), the additive check, corpus/long/ and web/dist-vision/ ignored and never staged, no Tooscut name outside docs/ (v6.5implementation D-617)
 │   ├── v651-gate.sh                   (V6.5.1) `v65-gate.sh` with its branch check on `v6.5.1-build` (and itself exempt from the study-folder check); the same base and lists
+│   ├── v66b-gate.sh                   (V6.6b) every prompt's gate in one run, from `v651-gate.sh` with the base `d4db530` and the branch `v6.6b-build`: plan §2.9's frozen list (V6.5's proofs added), the locked folders (the server apart from `plan/route.rs` and `plan/parse.rs`, the Director, `offcut-entitlement`, `offcut-dsp`, `offcut-detect`), the mechanical class (each file of the kit's `mechanical.md` differs from the base by added lines only, F-3), no golden or snapshot of the base changed, the additive list, `web/dist-look/` ignored
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -5629,6 +5630,8 @@ If it is reopened: `ShortsRequest` has `deny_unknown_fields`, so any field sent 
 ---
 
 ## 47. The Catalog at Launch and the Finished Look (V6.2, V6.6a, V6.6b, V6.7, V6.8, V6.11)
+
+Where `docs/v6.6b/v6.6bimplementation.md` refines this section, the plan binds until P328 copies it back. V6.6a is skipped (the founder, 2026-12-06).
 
 **v1.5: the quality bar is now written down (the founder's decisions of 2026-11-09).** Offcut survives only if its shorts match or beat Submagic's. The founder's benchmark (Submagic-made shorts read frame by frame on 2026-11-09, kept outside git) showed that the gap is not the captions but motion, sound, B-roll and following the speaker: something changes about every 2 s, every shot moves, whooshes and pops land on each visual entry, punch words jump in size, and the crop follows whoever talks. §47.1-§47.6 make each of these a rule rather than a model's choice, so the worst short is good, not only the best one; each has a switch in the Enhance panel (§47.5).
 
