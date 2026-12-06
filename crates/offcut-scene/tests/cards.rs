@@ -12,7 +12,9 @@
 //! marks. Snapshots: `bare_frame`, at entrance, hold and exit; `list_builder`
 //! (P298), as its second row comes in, held, and half way out;
 //! `number_moment` (P299), half way through its count, held, half way out;
-//! `quote_card` (P300), as its second line fades in, held, half way out.
+//! `quote_card` (P300), as its second line fades in, held, half way out;
+//! `versus` (P301), as its right side comes in, at its pulse's peak, held,
+//! half way out.
 //! P300's acceptance is here too: with a word edited, a quote's card shows
 //! the transcript's words as the person has them.
 
@@ -38,6 +40,9 @@ use offcut_scene::card::{self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS,
 use offcut_scene::events::list_builder::{LIST_HOLD_MS, LIST_ROW_IN_MS};
 use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER_HOLD_MS};
 use offcut_scene::events::quote_card::{QUOTE_HOLD_MS, QUOTE_LINE_STAGGER_MS, QUOTE_MARK};
+use offcut_scene::events::versus::{
+    VERSUS_BAR_MS, VERSUS_HOLD_MS, VERSUS_PULSE_MS, VERSUS_SIDE_IN_MS,
+};
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{SAFE_AREA, ZoneId, zone};
@@ -51,6 +56,9 @@ use offcut_types::{
 use std::collections::BTreeMap;
 
 use boxes::{bounds, describe, inside};
+
+/// The two numbers of a comparison, the left's first.
+type Numbers = (fn() -> Quantity, fn() -> Quantity);
 
 /// What a row lays out.
 #[derive(Clone, Copy)]
@@ -74,6 +82,14 @@ enum What {
     },
     /// A QuoteCard (P300): the words it shows.
     Quote { text: fn() -> String },
+    /// A Versus (P301): its two labels, its two numbers (none: labels only),
+    /// and when the right number is said (none: no mark).
+    Versus {
+        left: &'static str,
+        right: &'static str,
+        values: Option<Numbers>,
+        mark: Option<u32>,
+    },
 }
 
 /// What a row comes to at the default placement.
@@ -117,7 +133,14 @@ const LONGEST_QUOTE: [&str; 16] = [
     "everyone", "else", "has", "gone", "home",
 ];
 
-const ROWS: [Row; 22] = [
+/// The longest label a side of a comparison may have: 36 characters (plan
+/// section 8), in capitals.
+const LONGEST_SIDES: (&str, &str) = (
+    "RECORDING EVERYTHING IN ONE LONG DAY",
+    "EDITING EVERY CLIP BY HAND AT NIGHT",
+);
+
+const ROWS: [Row; 26] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -307,7 +330,59 @@ const ROWS: [Row; 22] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P301: two sides, as labels alone and with their numbers.
+    Row {
+        name: "versus_labels",
+        what: What::Versus {
+            left: "By hand",
+            right: "In a batch",
+            values: None,
+            mark: None,
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "versus_values",
+        what: What::Versus {
+            left: "By hand",
+            right: "In a batch",
+            values: Some((
+                || quantity(12.0, Unit::Hours, "12 hours"),
+                || quantity(3.0, Unit::Hours, "3 hours"),
+            )),
+            mark: Some(VERSUS_MARK_AT),
+        },
+        expect: Expect::InZone,
+    },
+    // The longest labels its row of the catalog takes, over long numbers.
+    Row {
+        name: "versus_longest",
+        what: What::Versus {
+            left: LONGEST_SIDES.0,
+            right: LONGEST_SIDES.1,
+            values: Some((
+                || quantity(1_250_000.0, Unit::Usd, "$1,250,000"),
+                || quantity(950_000.0, Unit::Usd, "$950,000"),
+            )),
+            mark: Some(VERSUS_MARK_AT),
+        },
+        expect: Expect::InZone,
+    },
+    // One word of 36 wide letters: wider than a side at the smallest size.
+    Row {
+        name: "versus_too_wide",
+        what: What::Versus {
+            left: "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            right: "In a batch",
+            values: None,
+            mark: None,
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
+
+/// When a comparison's right number is said, in the rows that have a mark.
+const VERSUS_MARK_AT: u32 = 3_200;
 
 /// When every row is shown: 2,000 to 4,000 ms; the bare frame is held
 /// 1,200 ms more, a kind as long as it holds.
@@ -315,8 +390,12 @@ const SPAN: (u32, u32) = (2_000, 4_000);
 const HOLD_MS: u32 = 1_200;
 
 /// A row laid out: how it is drawn, and when. `steps` are the times a part
-/// of it comes in after the card (a list's rows after its first); `settles`
-/// is how long after it enters its body comes to rest (a count, a bar).
+/// of it comes in after the card (a list's rows after its first, a
+/// comparison's right side); `settles` is how long after it enters its body
+/// comes to rest (a count, a bar). Of a row with steps: `opens` is how many
+/// rectangles it shows before the first, `step_in_ms` how long a step's
+/// entrance takes, and `step_adds` how many rectangles a step brings at its
+/// instant and once it is in.
 struct Laid {
     draw: Box<dyn Fn(OutMs) -> Vec<DrawCmd>>,
     enters: u32,
@@ -324,6 +403,9 @@ struct Laid {
     gone: u32,
     steps: Vec<u32>,
     settles: u32,
+    opens: usize,
+    step_in_ms: u32,
+    step_adds: (usize, usize),
 }
 
 impl Laid {
@@ -393,6 +475,9 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 leaves: frame.leaves().get(),
                 gone: frame.gone().get(),
                 steps: Vec::new(),
+                opens: 0,
+                step_in_ms: 0,
+                step_adds: (0, 0),
                 settles: 0,
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
@@ -417,6 +502,9 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 leaves: frame.leaves().get(),
                 gone: frame.gone().get(),
                 steps: Vec::new(),
+                opens: 0,
+                step_in_ms: 0,
+                step_adds: (0, 0),
                 settles: NUMBER_COUNT_MS.max(NUMBER_BAR_MS),
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
@@ -440,7 +528,61 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 leaves: frame.leaves().get(),
                 gone: frame.gone().get(),
                 steps: Vec::new(),
+                opens: 0,
+                step_in_ms: 0,
+                step_adds: (0, 0),
                 settles,
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::Versus {
+            left,
+            right,
+            values,
+            mark,
+        } => {
+            let (left_value, right_value) = match values {
+                Some((a, b)) => (Some(a()), Some(b())),
+                None => (None, None),
+            };
+            let params = EventParams::Versus {
+                left: left.to_owned(),
+                right: right.to_owned(),
+                left_value,
+                right_value,
+            };
+            let marks = mark.map(TimeMs::new).into_iter().collect();
+            let track = track(&item(EventKind::Versus, params, marks), zone)?;
+            let EventTrack::Versus(versus) = &track else {
+                panic!("a versus");
+            };
+            // Its right side: at its mark, else at the middle of its span.
+            let right_at = versus.right_at().get();
+            assert_eq!(right_at, mark.unwrap_or((SPAN.0 + SPAN.1) / 2));
+            assert_eq!(versus.has_bars(), values.is_some());
+            let frame = track.card().expect("a versus is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + VERSUS_HOLD_MS));
+            // A side is its panel and, with numbers, its bar's track and
+            // the bar's fill (from the instant after the side comes in).
+            let (opens, step_adds) = if values.is_some() {
+                (4, (2, 3))
+            } else {
+                (2, (1, 1))
+            };
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: vec![right_at],
+                settles: VERSUS_BAR_MS,
+                opens,
+                step_in_ms: VERSUS_SIDE_IN_MS,
+                step_adds,
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     events::draw(&track, t, &mut out);
@@ -473,6 +615,10 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 gone: frame.gone().get(),
                 steps: (1..labels.len()).map(said).collect(),
                 settles: 0,
+                // The panel and the first row's badge; a badge a row.
+                opens: 2,
+                step_in_ms: LIST_ROW_IN_MS,
+                step_adds: (1, 1),
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     events::draw(&track, t, &mut out);
@@ -681,18 +827,23 @@ fn a_card_that_builds_steps_at_its_marks() {
             };
             let name = format!("{} {placement}", row.name);
             // A list: the panel and the first row's badge, then one more
-            // badge at each mark, never one fewer, to the end of the hold.
+            // badge at each mark. A comparison: the panel and its left
+            // side, then its right side at its mark. Never one rectangle
+            // fewer, to the end of the hold.
             let mut shown = rects(&laid.at(laid.enters + CARD_IN_MS));
-            for (i, step) in laid.steps.iter().enumerate() {
+            if !laid.steps.is_empty() {
+                assert_eq!(shown, laid.opens, "{name}");
+            }
+            let (at_once, adds) = laid.step_adds;
+            for step in &laid.steps {
                 stepped += 1;
-                assert_eq!(shown, 2 + i, "{name}");
                 assert_eq!(
                     rects(&laid.at(step - 1)),
                     shown,
                     "{name}: not before {step}"
                 );
-                assert_eq!(rects(&laid.at(*step)), shown + 1, "{name}: at {step}");
-                // The row comes in under a layer of its own, then rests.
+                assert_eq!(rects(&laid.at(*step)), shown + at_once, "{name}: at {step}");
+                // The part comes in under a layer of its own, then rests.
                 let layers = |t: u32| {
                     let cmds = laid.at(t);
                     cmds.iter()
@@ -700,8 +851,13 @@ fn a_card_that_builds_steps_at_its_marks() {
                         .count()
                 };
                 assert_eq!(layers(*step), 1, "{name}");
-                assert_eq!(layers(step + LIST_ROW_IN_MS), 0, "{name}");
-                shown += 1;
+                assert_eq!(layers(step + laid.step_in_ms), 0, "{name}");
+                shown += adds;
+                assert_eq!(
+                    rects(&laid.at(step + laid.step_in_ms)),
+                    shown,
+                    "{name}: once it is in"
+                );
             }
             assert_eq!(
                 rects(&laid.at(laid.leaves)),
@@ -807,6 +963,37 @@ fn the_snapshot_of_the_quote() {
         .map(|(name, t)| (*name, *t, laid.at(*t)))
         .collect();
     insta::assert_json_snapshot!("quote_card", drawn);
+}
+
+#[test]
+fn the_snapshot_of_the_versus() {
+    let (_, zone) = zones()[0];
+    let what = What::Versus {
+        left: "By hand",
+        right: "In a batch",
+        values: Some((
+            || quantity(3.0, Unit::Hours, "3 hours"),
+            || quantity(12.0, Unit::Hours, "12 hours"),
+        )),
+        mark: Some(VERSUS_MARK_AT),
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    // Half way through its right side's entrance; at the peak of the larger
+    // number's pulse; held; half way out.
+    let instants = [
+        ("right_side", VERSUS_MARK_AT + VERSUS_SIDE_IN_MS / 2),
+        (
+            "pulse",
+            VERSUS_MARK_AT + VERSUS_BAR_MS + VERSUS_PULSE_MS / 2,
+        ),
+        ("hold", SPAN.1),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("versus", drawn);
 }
 
 #[test]

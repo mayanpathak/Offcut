@@ -150,6 +150,8 @@ fn reasons(dropped: &[Dropped]) -> Vec<(Option<EventKind>, DropReason)> {
 fn items_of_catalog_4(first_id: u64) -> Vec<PlanItem> {
     let words = json!({ "start": 12, "end": 16 });
     let point = json!({ "at": 13, "label": "batch" });
+    // "10 hours": outside these items' anchors.
+    let number = json!({ "words": { "start": 6, "end": 8 } });
     let wire = [
         (
             EventKind::ListBuilder,
@@ -157,12 +159,12 @@ fn items_of_catalog_4(first_id: u64) -> Vec<PlanItem> {
         ),
         (
             EventKind::NumberMoment,
-            json!({ "value": { "words": { "start": 6, "end": 8 } }, "form": "count", "label": null }),
+            json!({ "value": number, "form": "count", "label": null }),
         ),
         (EventKind::QuoteCard, json!({ "quote": words })),
         (
             EventKind::Versus,
-            json!({ "left": "edit", "right": "batch", "left_value": null, "right_value": null }),
+            json!({ "left": "edit", "right": "batch", "left_value": number, "right_value": number }),
         ),
         (
             EventKind::DefinitionCard,
@@ -347,7 +349,8 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         [
             EventKind::ListBuilder,
             EventKind::NumberMoment,
-            EventKind::QuoteCard
+            EventKind::QuoteCard,
+            EventKind::Versus
         ]
     );
     let mut plan = plan_of_catalog_2();
@@ -385,6 +388,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::QuoteCard) && d.reason == DropReason::AnchorRule)
+    );
+    // Its comparison's numbers are outside its anchors too: dropped by its row.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::Versus) && d.reason == DropReason::AnchorRule)
     );
 }
 
@@ -920,6 +929,284 @@ fn a_third_quote_card_is_over_the_limit_and_one_too_close_is_dropped() {
     );
     // A second quote 6 words (4.2 s) after the first ends: too close.
     let (valid, dropped) = validated(vec![quote(1, 0, 4), quote(2, 10, 14)]);
+    assert_eq!(valid.items().len(), 1);
+    assert_eq!(dropped.len(), 1);
+    assert!(
+        matches!(
+            dropped[0].reason,
+            DropReason::TooClose | DropReason::ZoneTaken
+        ),
+        "{:?}",
+        dropped[0].reason
+    );
+}
+
+/// "Editing took 12 hours by hand. A batch takes 3 hours. So batch it.": 14
+/// words, word `i` from `500 + 700 i` for 300 ms.
+fn versus_transcript() -> Transcript {
+    let words = [
+        "Editing", "took", "12", "hours", "by", "hand.", "A", "batch", "takes", "3", "hours.",
+        "So", "batch", "it.",
+    ];
+    let words = (0u32..)
+        .zip(words)
+        .map(|(i, text)| RawWord {
+            text: text.to_owned(),
+            start_ms: 500 + i * 700,
+            end_ms: 800 + i * 700,
+            confidence: 1.0,
+        })
+        .collect();
+    normalize_transcript(words, "test")
+}
+
+/// The words a side's number points at; none: no number on that side.
+type Pointed = Option<(u32, u32)>;
+/// A side's number as it was read, with its unit.
+type Read<'a> = Option<(f64, &'a Unit)>;
+
+/// A comparison: its anchors, its two labels, and the words each side's
+/// number points at.
+fn versus(
+    id: u64,
+    anchors: WordRange,
+    (left, right): (&str, &str),
+    values: (Pointed, Pointed),
+) -> PlanItem {
+    let value = |words: Pointed| match words {
+        Some((start, end)) => json!({ "words": { "start": start, "end": end } }),
+        None => serde_json::Value::Null,
+    };
+    let params = json!({
+        "left": left,
+        "right": right,
+        "left_value": value(values.0),
+        "right_value": value(values.1),
+    });
+    look_item(id, EventKind::Versus, anchors, params)
+}
+
+/// The labels and the numbers of a plan's one item, a comparison.
+fn compared(valid: &ValidPlan) -> (&str, &str, Read<'_>, Read<'_>) {
+    let [item] = valid.items() else {
+        panic!("one item");
+    };
+    let EventParams::Versus {
+        left,
+        right,
+        left_value,
+        right_value,
+    } = &item.params
+    else {
+        panic!("a comparison");
+    };
+    (left, right, read(left_value), read(right_value))
+}
+
+/// A side's number and its unit.
+fn read(q: &Option<offcut_types::Quantity>) -> Read<'_> {
+    q.as_ref().map(|q| (q.value, &q.unit))
+}
+
+#[test]
+fn a_versus_is_kept_with_its_numbers_read_from_the_words() {
+    let t = versus_transcript();
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let both = (Some((2, 4)), Some((9, 11)));
+    let item = versus(1, at(0, 11), (" By hand ", "In a batch"), both);
+    let plan = look_plan(vec![item.clone()]);
+    let (valid, dropped) = validate(admit(plan), &t, &BTreeMap::new(), &cfg).unwrap();
+    assert_eq!(dropped, [], "nothing is dropped");
+    // "12 hours" and "3 hours", as V-5 reads them: never the model's text.
+    assert_eq!(
+        compared(&valid),
+        (
+            "By hand",
+            "In a batch",
+            Some((12.0, &Unit::Hours)),
+            Some((3.0, &Unit::Hours))
+        )
+    );
+    // The right side's mark: the start of "3", the right number's first word.
+    assert_eq!(valid.items()[0].kind, EventKind::Versus);
+    assert_eq!(valid.items()[0].marks, [TimeMs::new(500 + 700 * 9)]);
+    // Under catalog 2's config the kind is unknown.
+    let plan = look_plan(vec![item]);
+    let (valid, dropped) =
+        validate(admit(plan), &t, &BTreeMap::new(), &PlanConfig::default()).unwrap();
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Versus), DropReason::UnknownKind)]
+    );
+}
+
+/// The prompt's rule: both numbers or neither. One alone is left out, and
+/// the item is kept as two labels, with no mark.
+#[test]
+fn a_versus_with_one_number_alone_is_kept_without_numbers() {
+    let t = versus_transcript();
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let cases = [
+        (None, None),
+        (Some((2, 4)), None),
+        (None, Some((9, 11))),
+        // One alone is never read: not where it points, not what it says.
+        (Some((11, 13)), None),
+        (None, Some((0, 2))),
+    ];
+    for values in cases {
+        let item = versus(1, at(0, 11), ("By hand", "In a batch"), values);
+        let plan = look_plan(vec![item]);
+        let (valid, dropped) = validate(admit(plan), &t, &BTreeMap::new(), &cfg).unwrap();
+        assert_eq!(dropped, [], "{values:?}");
+        assert_eq!(
+            compared(&valid),
+            ("By hand", "In a batch", None, None),
+            "{values:?}"
+        );
+        assert_eq!(valid.items()[0].marks, [], "{values:?}");
+    }
+}
+
+/// D-85, as a change's two ends: a bare number takes the other side's unit.
+#[test]
+fn a_versus_bare_number_takes_the_other_side_s_unit() {
+    let words = ["It", "went", "from", "12", "to", "3", "hours."];
+    let raw = (0u32..)
+        .zip(words)
+        .map(|(i, text)| RawWord {
+            text: text.to_owned(),
+            start_ms: 500 + i * 700,
+            end_ms: 800 + i * 700,
+            confidence: 1.0,
+        })
+        .collect();
+    let t = normalize_transcript(raw, "test");
+    let item = versus(
+        1,
+        at(0, 7),
+        ("Before", "After"),
+        (Some((3, 4)), Some((5, 7))),
+    );
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let (valid, dropped) =
+        validate(admit(look_plan(vec![item])), &t, &BTreeMap::new(), &cfg).unwrap();
+    assert_eq!(dropped, []);
+    assert_eq!(
+        compared(&valid),
+        (
+            "Before",
+            "After",
+            Some((12.0, &Unit::Hours)),
+            Some((3.0, &Unit::Hours))
+        )
+    );
+    let EventParams::Versus { left_value, .. } = &valid.items()[0].params else {
+        panic!("a comparison");
+    };
+    assert_eq!(left_value.as_ref().unwrap().display, "12 hours");
+}
+
+#[test]
+fn a_versus_is_dropped_for_each_thing_its_row_refuses() {
+    let t = versus_transcript();
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let both = (Some((2, 4)), Some((9, 11)));
+    let sides = ("By hand", "In a batch");
+    let cases = [
+        // A label of 37 characters, on either side.
+        (
+            versus(
+                1,
+                at(0, 11),
+                ("Editing every single clip all by hand", "Batch"),
+                both,
+            ),
+            DropReason::LabelTooLong,
+        ),
+        (
+            versus(
+                1,
+                at(0, 11),
+                ("By hand", "Batching every clip in one single day"),
+                both,
+            ),
+            DropReason::LabelTooLong,
+        ),
+        // A digit the transcript does not say.
+        (
+            versus(1, at(0, 11), ("By hand", "In 40 batches"), both),
+            DropReason::LabelDigits,
+        ),
+        // A blank label.
+        (
+            versus(1, at(0, 11), ("   ", "In a batch"), (None, None)),
+            DropReason::ParamsMismatch,
+        ),
+        // A number outside the item's anchors, on either side.
+        (versus(1, at(6, 11), sides, both), DropReason::AnchorRule),
+        (versus(1, at(0, 6), sides, both), DropReason::AnchorRule),
+        // "by hand" says no number.
+        (
+            versus(1, at(0, 11), sides, (Some((4, 6)), Some((9, 11)))),
+            DropReason::NumberUnresolved,
+        ),
+        // Two words: fewer than the row's three.
+        (
+            versus(1, at(11, 13), sides, (None, None)),
+            DropReason::AnchorRule,
+        ),
+    ];
+    for (item, reason) in cases {
+        let plan = look_plan(vec![item]);
+        let (valid, dropped) = validate(admit(plan), &t, &BTreeMap::new(), &cfg).unwrap();
+        assert!(valid.items().is_empty(), "{reason:?}");
+        assert_eq!(reasons(&dropped), [(Some(EventKind::Versus), reason)]);
+    }
+    // Forty-one words: more than the row's forty.
+    let long = long_transcript(60);
+    let plan = look_plan(vec![versus(1, at(0, 41), sides, (None, None))]);
+    let (_, dropped) = validate(admit(plan), &long, &BTreeMap::new(), &cfg).unwrap();
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Versus), DropReason::AnchorRule)]
+    );
+    // A rule never writes one.
+    let mut plan = look_plan(vec![versus(1, at(0, 11), sides, both)]);
+    plan.source = PlanSource::Rules;
+    let (_, dropped) = validate(admit(plan), &t, &BTreeMap::new(), &cfg).unwrap();
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Versus), DropReason::WrongProducer)]
+    );
+}
+
+/// D-666: at most two comparisons in a clip, at least 6 s apart.
+#[test]
+fn a_third_versus_is_over_the_limit_and_one_too_close_is_dropped() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let validated = |items: Vec<PlanItem>| {
+        validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap()
+    };
+    let at_word = |id: u64, word: u32| {
+        versus(
+            id,
+            at(word, word + 4),
+            ("By hand", "In a batch"),
+            (None, None),
+        )
+    };
+    let (valid, dropped) = validated(vec![at_word(1, 0), at_word(2, 40), at_word(3, 80)]);
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1), EventId::new(2)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Versus), DropReason::OverLimit)]
+    );
+    // A second comparison 6 words (4.2 s) after the first ends: too close.
+    let (valid, dropped) = validated(vec![at_word(1, 0), at_word(2, 10)]);
     assert_eq!(valid.items().len(), 1);
     assert_eq!(dropped.len(), 1);
     assert!(

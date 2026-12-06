@@ -971,3 +971,42 @@ fn number_moment_bar() {
 fn quote_card() {
     look_golden("quote_card", &look::QUOTE_CARD);
 }
+
+/// V6.6b (P301): two sides compared, each with its number over its bar.
+#[test]
+fn versus() {
+    look_golden("versus", &look::VERSUS);
+}
+
+/// V6.6b (P301, milestone M2): every list a card's case emits takes the
+/// renderer's old path, not only the frame its golden shows: each frame from
+/// before the card to after its fade, so its entrance, its steps, its hold
+/// and its exit.
+#[test]
+fn every_frame_of_a_card_takes_the_old_path() {
+    let inputs = [
+        &look::LIST_BUILDER,
+        &look::LIST_BUILDER_SIX,
+        &look::NUMBER_MOMENT,
+        &look::NUMBER_MOMENT_BAR,
+        &look::QUOTE_CARD,
+        &look::VERSUS,
+    ];
+    for input in inputs {
+        let case = look::look_case(input, StyleId::Clean);
+        let scene = scenes::build_with(&case, WIDTH, false);
+        let [before, _, after] = look::instants(&case, input);
+        let mut frames = 0;
+        for t in (before..=after).step_by(33) {
+            let list = scene.frame_at(OutMs::new(t));
+            assert_eq!(
+                offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+                Ok(offcut_render::DrawPath::Simple),
+                "{} at {t}",
+                input.name
+            );
+            frames += 1;
+        }
+        assert!(frames > 30, "{}: {frames} frames", input.name);
+    }
+}

@@ -7,7 +7,7 @@
 //!
 //! A kind gets its row in the prompt that makes it drawable, so the model is
 //! never offered a kind this build cannot draw (D-662): `list_builder` from
-//! P298. The limits of each row are D-666's (assumptions, TE-44).
+//! P298, `versus` from P301. The limits of each row are D-666's (assumptions, TE-44).
 
 use std::sync::OnceLock;
 
@@ -21,7 +21,7 @@ use crate::catalog::{
 pub const CATALOG_LOOK: u32 = 4;
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 3] = [
+const LOOK_ROWS: [ItemSpec; 4] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -92,6 +92,42 @@ const LOOK_ROWS: [ItemSpec; 3] = [
             ty: ParamTy::WordRange,
             required: true,
         }],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 2,
+        min_gap_ms: 6_000,
+    },
+    // P301 (plan section 8, D-666, D-667): two sides compared, with their numbers when
+    // both were spoken.
+    ItemSpec {
+        kind: EventKind::Versus,
+        name: "versus",
+        purpose: "Two things the speaker sets against each other, side by side on a card: a short \
+                  label for each side. When the speaker says a number for both, point left_value \
+                  and right_value at the words that say them: give both, or neither.",
+        anchor: AnchorRule::Words { min: 3, max: 40 },
+        params: &[
+            ParamSpec {
+                name: "left",
+                ty: ParamTy::Label { max_chars: 36 },
+                required: true,
+            },
+            ParamSpec {
+                name: "right",
+                ty: ParamTy::Label { max_chars: 36 },
+                required: true,
+            },
+            ParamSpec {
+                name: "left_value",
+                ty: ParamTy::QuantityRef,
+                required: false,
+            },
+            ParamSpec {
+                name: "right_value",
+                ty: ParamTy::QuantityRef,
+                required: false,
+            },
+        ],
         producers: Producers::Model,
         zone: EVENT_ZONE,
         max_per_clip: 2,
@@ -223,7 +259,8 @@ mod tests {
             [
                 EventKind::ListBuilder,
                 EventKind::NumberMoment,
-                EventKind::QuoteCard
+                EventKind::QuoteCard,
+                EventKind::Versus
             ]
         );
         let rows: Vec<EventKind> = LOOK_ROWS.iter().map(|row| row.kind).collect();
@@ -256,6 +293,10 @@ mod tests {
         assert_eq!(
             limits(EventKind::QuoteCard),
             (2, 6_000, EVENT_ZONE, AnchorRule::Words { min: 3, max: 16 })
+        );
+        assert_eq!(
+            limits(EventKind::Versus),
+            (2, 6_000, EVENT_ZONE, AnchorRule::Words { min: 3, max: 40 })
         );
     }
 

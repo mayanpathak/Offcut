@@ -360,7 +360,10 @@ fn in_zone(track: &EventTrack) -> bool {
         | EventTrack::FromTo(_)
         | EventTrack::IconPop(_) => true,
         // V6.6b (D-670): the cards.
-        EventTrack::ListBuilder(_) | EventTrack::NumberMoment(_) | EventTrack::QuoteCard(_) => true,
+        EventTrack::ListBuilder(_)
+        | EventTrack::NumberMoment(_)
+        | EventTrack::QuoteCard(_)
+        | EventTrack::Versus(_) => true,
         EventTrack::HookTitle(_)
         | EventTrack::KeywordPop(_)
         | EventTrack::PunchIn(_)

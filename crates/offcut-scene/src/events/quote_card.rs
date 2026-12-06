@@ -16,7 +16,7 @@ use offcut_types::{Look, OutMs, OutSpan};
 
 use crate::SceneError;
 use crate::card::{self, Frame};
-use crate::display_list::{DrawCmd, FontKey, Rect, Rgba};
+use crate::display_list::{DrawCmd, Rect, Rgba};
 use crate::easing::{self, bezier};
 use crate::events::{Text, text};
 use crate::fonts::FontSet;
@@ -74,45 +74,6 @@ impl Track {
     }
 }
 
-/// `words` on lines no wider than `width` at `size`, each line as full as
-/// it can be; `None` when a word alone is wider than a line.
-fn broken(
-    words: &[&str],
-    face: (FontKey, &FontSet),
-    size: f32,
-    width: f32,
-) -> Result<Option<Vec<Text>>, SceneError> {
-    let mut lines: Vec<Text> = Vec::new();
-    let mut current = String::new();
-    let mut shaped: Option<Text> = None;
-    for word in words {
-        let longer = if current.is_empty() {
-            (*word).to_owned()
-        } else {
-            format!("{current} {word}")
-        };
-        let wider = text(&longer, face, size)?;
-        if wider.width <= width + 0.01 {
-            current = longer;
-            shaped = Some(wider);
-            continue;
-        }
-        // The word starts a line of its own.
-        let Some(full) = shaped.take() else {
-            return Ok(None);
-        };
-        lines.push(full);
-        let alone = text(word, face, size)?;
-        if alone.width > width + 0.01 {
-            return Ok(None);
-        }
-        current = (*word).to_owned();
-        shaped = Some(alone);
-    }
-    lines.extend(shaped);
-    Ok(Some(lines))
-}
-
 /// `quote` beside its mark in the event zone `zone`, shown over `span` and
 /// held `QUOTE_HOLD_MS`. `None` when there is no word, or the quote cannot be
 /// set on `QUOTE_MAX_LINES` lines inside the zone at its smallest size.
@@ -136,7 +97,7 @@ pub fn layout(
 
     let mut chosen = None;
     for size in card::ladder(QUOTE_SIZE_MAX, QUOTE_SIZE_MIN) {
-        let Some(lines) = broken(&words, face, size, width)? else {
+        let Some(lines) = card::broken(&words, face, size, width)? else {
             continue;
         };
         let line = lines.iter().map(Text::height).fold(0.0, f32::max);

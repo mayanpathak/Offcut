@@ -13,6 +13,7 @@ pub mod number_moment;
 pub mod number_reveal;
 pub mod punch_in;
 pub mod quote_card;
+pub mod versus;
 
 use offcut_plan::ValidItem;
 use offcut_types::{EventKind, EventParams, OutMs, OutSpan, TimeMap, Transcript};
@@ -48,6 +49,8 @@ pub enum EventTrack {
     NumberMoment(number_moment::Track),
     /// V6.6b (D-669, P300): a quote on a card, in the speaker's own words.
     QuoteCard(quote_card::Track),
+    /// V6.6b (P301): two sides compared on a card.
+    Versus(versus::Track),
 }
 
 impl EventTrack {
@@ -66,6 +69,7 @@ impl EventTrack {
             EventTrack::ListBuilder(_) => EventKind::ListBuilder,
             EventTrack::NumberMoment(_) => EventKind::NumberMoment,
             EventTrack::QuoteCard(_) => EventKind::QuoteCard,
+            EventTrack::Versus(_) => EventKind::Versus,
         }
     }
 
@@ -76,6 +80,7 @@ impl EventTrack {
             EventTrack::ListBuilder(track) => Some(track.frame()),
             EventTrack::NumberMoment(track) => Some(track.frame()),
             EventTrack::QuoteCard(track) => Some(track.frame()),
+            EventTrack::Versus(track) => Some(track.frame()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -172,10 +177,23 @@ pub fn layout(
             let track = quote_card::layout(text, (span, zone), (theme, fonts))?;
             Ok(track.map(EventTrack::QuoteCard))
         }
+        // V6.6b (P301): two sides; the right one steps in at the item's mark, the first
+        // word of its number (else `versus::layout` takes the span's middle).
+        EventParams::Versus {
+            left,
+            right,
+            left_value,
+            right_value,
+        } => {
+            let at = item.marks.first().and_then(|mark| map.to_out(*mark));
+            let values = left_value.as_ref().zip(right_value.as_ref());
+            let sides = (left.as_str(), right.as_str());
+            let track = versus::layout(sides, values, (span, at), zone, (theme, fonts))?;
+            Ok(track.map(EventTrack::Versus))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
-        EventParams::Versus { .. }
-        | EventParams::DefinitionCard { .. }
+        EventParams::DefinitionCard { .. }
         | EventParams::StepTracker { .. }
         | EventParams::Timeline { .. }
         | EventParams::Checklist { .. }
@@ -200,6 +218,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::ListBuilder(track) => list_builder::draw(track, t, out),
         EventTrack::NumberMoment(track) => number_moment::draw(track, t, out),
         EventTrack::QuoteCard(track) => quote_card::draw(track, t, out),
+        EventTrack::Versus(track) => versus::draw(track, t, out),
     }
 }
 

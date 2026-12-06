@@ -21,12 +21,12 @@ use std::collections::BTreeMap;
 use offcut_text::{Token, TokenKind};
 use offcut_types::{
     EditPlan, EmojiPlace, EventKind, EventParams, ItemParams, Label, ListItem, ListPoint, PlanItem,
-    TimeMs, Transcript, WordIdx, WordRange,
+    QuantityRef, TimeMs, Transcript, WordIdx, WordRange,
 };
 
 use crate::catalog::{CATALOG_VERSION, ItemSpec, ParamTy};
 use crate::catalog_look::{CATALOG_LOOK, spec_at};
-use crate::resolve::label_digits_ok;
+use crate::resolve::{inherit, label_digits_ok};
 use crate::validate::{DropReason, ValidPlan};
 use crate::validate_params::{
     in_one_sentence, kind_of_params, points_max, quantity_of, word_in_anchors, word_start,
@@ -127,7 +127,50 @@ pub(crate) fn params(
             }
             Ok((EventParams::QuoteCard { text }, Vec::new()))
         }
-        ItemParams::Versus { .. } => Err(DropReason::NotInThisBuild),
+        // P301 (D-667): a label a side; the numbers are read from the words,
+        // both or neither. One alone is left out and the item kept: a
+        // comparison without numbers is still a comparison.
+        ItemParams::Versus {
+            left,
+            right,
+            left_value,
+            right_value,
+        } => {
+            let side = |label: &Label, name: &str| -> Result<String, DropReason> {
+                label_ok(label, label_chars(row, name), tokens)?;
+                let text = label.as_str().trim();
+                if text.is_empty() {
+                    return Err(DropReason::ParamsMismatch);
+                }
+                Ok(text.to_owned())
+            };
+            let (left, right) = (side(left, "left")?, side(right, "right")?);
+            let (values, marks) = match (left_value, right_value) {
+                (Some(a), Some(b)) => {
+                    let inside = |value: &QuantityRef| words_in_anchors(item.anchors, value.words);
+                    if !inside(a) || !inside(b) {
+                        return Err(DropReason::AnchorRule);
+                    }
+                    // A bare number takes the other side's unit, as a change's two ends do (D-85).
+                    let pair = inherit(quantity_of(tokens, *a)?, quantity_of(tokens, *b)?);
+                    // The right side comes in as its number is said.
+                    let mark = word_start(t, b.words.start).ok_or(DropReason::AnchorsOutOfRange)?;
+                    (Some(pair), vec![mark])
+                }
+                (Some(_), None) | (None, Some(_)) | (None, None) => (None, Vec::new()),
+            };
+            let (left_value, right_value) = match values {
+                Some((a, b)) => (Some(a), Some(b)),
+                None => (None, None),
+            };
+            let params = EventParams::Versus {
+                left,
+                right,
+                left_value,
+                right_value,
+            };
+            Ok((params, marks))
+        }
         ItemParams::DefinitionCard { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::StepTracker { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Timeline { .. } => Err(DropReason::NotInThisBuild),
@@ -376,7 +419,7 @@ mod tests {
 
     /// A kind of catalog 4 without a row is not in this build yet: its arm
     /// says so. A kind's prompt gives it its row and its arm together, and it
-    /// leaves this list by that (P298: `list_builder`; P299: `number_moment`; P300: `quote_card`; eight are left).
+    /// leaves this list by that (P298: `list_builder`; P299: `number_moment`; P300: `quote_card`; P301: `versus`; seven are left).
     #[test]
     fn each_kind_of_catalog_4_without_a_row_is_not_in_this_build_yet() {
         let words = ["Rent", "or", "buy", "today."];
@@ -405,7 +448,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 8);
+        assert_eq!(left, 7);
     }
 
     #[test]
@@ -416,6 +459,11 @@ mod tests {
         let number = spec_at(CATALOG_LOOK, EventKind::NumberMoment).unwrap();
         assert_eq!(label_chars(number, "label"), 24);
         assert_eq!(label_chars(number, "header"), 0, "no such param");
+        let versus = spec_at(CATALOG_LOOK, EventKind::Versus).unwrap();
+        assert_eq!(
+            (label_chars(versus, "left"), label_chars(versus, "right")),
+            (36, 36)
+        );
         // A row without a header or points has neither limit.
         assert_eq!(label_limits(spec(EventKind::Emoji).unwrap()), (0, 0));
     }

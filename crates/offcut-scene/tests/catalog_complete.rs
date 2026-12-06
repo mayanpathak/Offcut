@@ -159,10 +159,19 @@ fn item(kind: EventKind) -> ValidItem {
             },
             Vec::new(),
         ),
+        // V6.6b (P301): two sides with their numbers; the right one at its mark.
+        EventKind::Versus => (
+            EventParams::Versus {
+                left: "By hand".to_owned(),
+                right: "In a batch".to_owned(),
+                left_value: Some(quantity(90.0, "90 minutes")),
+                right_value: Some(quantity(10.0, "10 minutes")),
+            },
+            vec![TimeMs::new(2_500)],
+        ),
         // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
         // gets its item here in its own prompt.
-        EventKind::Versus
-        | EventKind::DefinitionCard
+        EventKind::DefinitionCard
         | EventKind::StepTracker
         | EventKind::Timeline
         | EventKind::Checklist
@@ -320,10 +329,11 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 3] = [
+const LOOK_KINDS: [EventKind; 4] = [
     EventKind::ListBuilder,
     EventKind::NumberMoment,
     EventKind::QuoteCard,
+    EventKind::Versus,
 ];
 
 /// The rows catalog 4 adds to catalog 2's.

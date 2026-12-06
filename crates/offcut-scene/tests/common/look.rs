@@ -142,6 +142,28 @@ pub const QUOTE_CARD: LookInput = LookInput {
     hold_ms: 1_000,
 };
 
+/// "By hand" against "In a batch": 12 hours and 3 hours, the right side at
+/// "3", bars in proportion.
+pub const VERSUS: LookInput = LookInput {
+    kind: EventKind::Versus,
+    name: "versus",
+    sentences: &[
+        "Editing by hand took 12 hours.",
+        "A batch takes 3 hours.",
+        TAIL,
+    ],
+    anchors: (0, 11),
+    params: || ItemParams::Versus {
+        left: label("By hand"),
+        right: label("In a batch"),
+        left_value: Some(QuantityRef { words: words(4, 6) }),
+        right_value: Some(QuantityRef {
+            words: words(9, 11),
+        }),
+    },
+    hold_ms: 1_500,
+};
+
 /// The id of a look case's one item.
 pub const LOOK_ID: u64 = 9_800;
 

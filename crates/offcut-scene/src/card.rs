@@ -163,6 +163,45 @@ pub(crate) fn fit(
     Ok(None)
 }
 
+/// `words` on lines no wider than `width` at `size`, each line as full as
+/// it can be; `None` when a word alone is wider than a line.
+pub(crate) fn broken(
+    words: &[&str],
+    face: (FontKey, &FontSet),
+    size: f32,
+    width: f32,
+) -> Result<Option<Vec<Text>>, SceneError> {
+    let mut lines: Vec<Text> = Vec::new();
+    let mut current = String::new();
+    let mut shaped: Option<Text> = None;
+    for word in words {
+        let longer = if current.is_empty() {
+            (*word).to_owned()
+        } else {
+            format!("{current} {word}")
+        };
+        let wider = text(&longer, face, size)?;
+        if wider.width <= width + 0.01 {
+            current = longer;
+            shaped = Some(wider);
+            continue;
+        }
+        // The word starts a line of its own.
+        let Some(full) = shaped.take() else {
+            return Ok(None);
+        };
+        lines.push(full);
+        let alone = text(word, face, size)?;
+        if alone.width > width + 0.01 {
+            return Ok(None);
+        }
+        current = (*word).to_owned();
+        shaped = Some(alone);
+    }
+    lines.extend(shaped);
+    Ok(Some(lines))
+}
+
 /// A card for a body `body` (its width and height) under `title`, shown
 /// from `span`'s start until `hold_ms` after its end, then fading. It is as
 /// wide as what it holds and centred across `zone`; down the zone it is

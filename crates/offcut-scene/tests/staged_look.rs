@@ -48,7 +48,7 @@ use offcut_types::{
 
 use boxes::{bounds, describe, extent, inside};
 use inputs::{INPUTS, case};
-use look::{LIST_BUILDER, LIST_BUILDER_SIX, NUMBER_MOMENT, QUOTE_CARD, look_case};
+use look::{LIST_BUILDER, LIST_BUILDER_SIX, NUMBER_MOMENT, QUOTE_CARD, VERSUS, look_case};
 use scenes::Case;
 
 /// The place a visual gets in a frame, as the lists show it.
@@ -83,7 +83,7 @@ struct Row {
 }
 
 /// The look's rows, each looked at while all of its card is shown.
-const LOOK: [Row; 4] = [
+const LOOK: [Row; 5] = [
     // Three rows fit the event zone: the card is fitted into a Fit's band,
     // moves with the captions into a Split's screen, and moves off a face.
     Row {
@@ -129,6 +129,17 @@ const LOOK: [Row; 4] = [
         kind: "quote_card",
         case: || look_case(&QUOTE_CARD, StyleId::Clean),
         at: |case| look::instants(case, &QUOTE_CARD)[1],
+        places: [
+            (Stage::Fit, Place::Moved),
+            (Stage::Split, Place::Moved),
+            (Stage::Face, Place::Moved),
+        ],
+    },
+    // P301: a comparison with its numbers and bars.
+    Row {
+        kind: "versus",
+        case: || look_case(&VERSUS, StyleId::Clean),
+        at: |case| look::instants(case, &VERSUS)[1],
         places: [
             (Stage::Fit, Place::Moved),
             (Stage::Split, Place::Moved),

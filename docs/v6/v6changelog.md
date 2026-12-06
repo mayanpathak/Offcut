@@ -6883,3 +6883,51 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Real calls: none.** Ledger 1,621,138 micro-USD.
 
 **Next.** P301, `Versus`; Milestone M2.
+
+## Entry 237 - 2026-12-07 - V6.6b P301: Versus; Milestone M2
+
+**Batch: B2; pre-answers used: B2-Q7 (new tests beside the old in `catalog_complete.rs`), B2-Q5 (a card may grow; this one keeps to the zone); decided unattended (reversible): the eight points under "Decided unattended".** The fourth kind of the look: two sides compared on a card, with their numbers when both were spoken. With `finished_look` off nothing changes: catalog 2 cannot hold the kind; its prompt and schema snapshots are byte for byte.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `versus` row (D-666, D-667).** Anchors 3 to 40 words; `left`, `right` (required), labels of at most 36 characters; `left_value`, `right_value` (optional), each the words that say a number; model only; zone `event`; 2 a clip; 6 s apart. Prompt 4 gains the row and names the kind in its "Cards:" sentence ("... a list of three or more (list_builder), a comparison (versus) or a quotable line (quote_card)").
+
+**2. `offcut-plan/src/validate_look.rs`: the `Versus` arm.** Each label: V-4 (length, digits only from the transcript), trimmed, never blank (`ParamsMismatch`). The numbers: **both or neither; one alone is left out and the item kept** (the prompt's rule; the lone pointer is never read). With both: each must lie in the item's anchors (`AnchorRule`) and say a number (`NumberUnresolved`, V-5's reading: never model text); a bare number takes the other side's unit (`resolve::inherit`, D-85, as a FromTo's two ends); the item's one mark is the start of the right number's first word. No older function is edited (`inherit` is called, not copied).
+
+**3. `offcut-scene/src/events/versus.rs` (new, 6 unit tests).** On the card (`card.rs`): a panel a side (the text colour at 10%), "VS" between them in the accent. Each side: its label, both labels at one size (36 down to 24, on up to 3 lines); with numbers, its number (72 down to 40, both at one size) over a bar. The bars are in proportion to the larger, which is full (the smaller at 8% at least); a bar fills over 500 ms. The left side and the mark are there from the card's start; the right side fades in, rising 12 lp over 200 ms, at the item's mark, else at the middle of the span (a mark outside the span is kept inside it). The larger number pulses once (to 1.12 and back over 320 ms) when the right bar has filled; equal numbers do not pulse. Held 1,500 ms. The card keeps to the event zone. A blank label, a word wider than a side, or a number wider than a side at the smallest size: not laid out (D-672).
+
+**4. Wiring (added lines and arms only).** `events/mod.rs`: `pub mod versus`, `EventTrack::Versus`, its arms in `kind`, `card`, `layout` (the mark through the time map) and `draw`. `staged.rs`: its arm on `card_place`. `face_zones.rs`: its name in `in_zone`'s card arm. `card.rs`: `broken` (the greedy line breaker, written for the quote) moved here from `quote_card.rs`, unchanged, so both kinds call one.
+
+**5. Tests.** `offcut-plan/tests/validate_look.rs` (+5, 25): kept with its numbers read from the words and its mark at the right number; one number alone kept without numbers (five cases); a bare number takes the other side's unit; dropped for each thing its row refuses (label too long on either side, a digit not said, a blank label, a number outside the anchors on either side, words that say no number, 2 words, 41 words, a rule as the producer); a third in a clip over the limit and one too close dropped. `offcut-scene/tests/cards.rs` (11): four rows (labels alone; with numbers; the longest labels over long numbers, in the zone; a 36-letter word, not drawn) through the three shared checks; the step check now reads each row's own numbers (`opens`, `step_adds`) so that a comparison's right side is checked to come in at its mark, or at the span's middle, under a layer of its own, and never before: the list's assertions are the same numbers as before. `staged_look.rs`: a `versus` row (`Moved` on Fit, Split and Face: a low card, as the number's). `catalog_complete.rs`: its item arm; `LOOK_KINDS` has four. `offcut-render/tests/golden_frames.rs`: the `versus` golden, and `every_frame_of_a_card_takes_the_old_path` (M2's last line).
+
+**`items_of_catalog_4` (`tests/validate_look.rs`, V6.6b's own helper):** its comparison had no numbers and so became a kept item, which then takes the event zone from an icon by `validate`'s own zone rule. The test it serves says "an item a row refuses does not disturb the old kinds"; like the three before it, the helper's comparison is now one its row refuses (both numbers outside its anchors), and the test asserts that reason too.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__versus.snap` (the right side half way in; the pulse's peak; held; half way out). **New golden (1):** `fixtures/golden/versus.png` (viewed: "By hand, 12 hours" with a full bar, "VS" in the accent, "In a batch, 3 hours" with a bar at a quarter). **Regenerated, the `@v4` snapshots only (4):** the two prompts (+2 lines, 1 changed: the "Cards:" sentence), the two schemas (+126 lines each). **No other snapshot or golden changed.**
+
+**`fixtures/plans/look-a01.json`:** one `versus` added (id 15, words 50 to 60, "Rough cut before" 90 minutes against "Rough cut now" 10 minutes), kept on the clip's transcript. Its card's fade (to 27.94 s) meets the quote card's entrance (27.76 s) for about 180 ms: a cross-fade in the same zone.
+
+**Decided unattended (reversible).**
+1. **Bars only between numbers that measure the same thing** (`bars_drawn`: the same unit, neither below zero, the larger above it). "3 hours" against "90 minutes" shows both numbers, no bars, no pulse: a bar there would say 90 is thirty times 3.
+2. With both numbers given, one outside the anchors or one that says no number drops the item, as a number moment's does; only "one alone" leaves the numbers out (the prompt names only that case).
+3. The plan's row says the right side comes "at the mark of its label's word"; a label is the model's text and has no word. The prompt's rule is built: the right number's first word, else the span's middle.
+4. A label takes up to 3 lines: 36 characters do not fit one line of a side. The card keeps to the event zone (no `CARD_GROW`).
+5. The numbers do not count up; the bars carry the motion. "VS" is shown from the start, with the left side.
+6. `card::broken` moved to `card.rs` (both files are V6.6b's own).
+7. The step check in `cards.rs` reads a row's own numbers instead of the list's fixed ones (V6.6b's own test; nothing weakened).
+8. The fixture's comparison sits 1.5 s before its quote card (the prompt tells the model to keep cards 6 s apart; no rule of `validate` asks it between two kinds). Left as it is: the only place in the clip with two numbers to compare. P303's look step is where two cards in one zone would be settled, if the founder wants a rule.
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-plan --all-features` (the whole crate): 257 passed, 0 failed (21 binaries; `validate_look` 25, `catalog_look_snapshot` 6, `look_fixture` 5; every catalog-2 prompt and schema snapshot unchanged). `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete` and the frozen `--test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`: 229 passed, 0 failed (10 binaries; lib 156 with `versus` 6, `cards` 11, `staged_look` 3, `catalog_complete` 5). `cargo test -p offcut-render --test golden_frames`: 38 goldens passed (87 s), and the new path test passed. `cargo test -p offcut-wasm-render --lib`: 45. `cargo test -p offcut-api --test plan_look_route`: 6. `cargo clippy --all-targets --all-features -D warnings` on the four crates: clean. `cargo fmt`; `check-file-tree`: ok (991 files; `versus.rs` 523 lines above its tests). `gate: ok`.
+
+**Milestone M2 (build plan section 3): five lines, all green.**
+- [x] `catalog_complete.rs`: the four kinds each have a row, a layout, a draw function and a golden. `the_kinds_catalog_4_adds_are_the_kinds_of_the_look_the_scene_draws` (the four rows are `LOOK_KINDS`, each laid out as its own kind on a card) and `each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names` (drawn at three placements inside the card's room): 5 of 5 passed. Goldens: `list_builder`, `number_moment`, `number_moment_bar`, `quote_card`, `versus`: 5 of 5 passed.
+- [x] `cards.rs`: each fits its zone at its longest text, draws nothing outside its time, and steps at its marks. 26 rows at 3 placements: `every_row_lies_in_its_room_at_its_longest_text`, `nothing_is_drawn_before_the_span_or_after_the_hold_and_fade`, `the_entrance_ends_at_full_size_and_opacity`, `a_card_that_builds_steps_at_its_marks` (a list's rows, a comparison's right side): 11 of 11 passed.
+- [x] `staged_look.rs`: each has a place on a Fit stage, on a Split stage and off a face. `each_kind_of_the_look_has_its_place_on_every_stage`, 5 rows by 3 stages: 3 of 3 passed.
+- [x] `validate_look.rs`: for each, a kept case and each new drop reason; a catalog-4 plan read at catalog 2 keeps only the old kinds. Per kind: kept, dropped for each thing its row refuses, over the limit and too close; `a_plan_of_catalog_4_read_at_catalog_2_keeps_its_old_kinds`; `a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row`: 25 of 25 passed.
+- [x] Every list these kinds emit still takes the renderer's old path. `every_frame_of_a_card_takes_the_old_path`: every frame (33 ms apart) of the six look cases, from before the card to after its fade, answers `path_of` = `Simple`; each golden asserts it of its own frame too: passed.
+
+**Acceptance.**
+- [x] The three test commands: green. M2's five lines green, above.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P302, the renderer's `Frost`.
