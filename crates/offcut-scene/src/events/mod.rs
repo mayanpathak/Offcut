@@ -7,6 +7,7 @@ pub mod from_to;
 pub mod hook_title;
 pub mod icon_pop;
 pub mod keyword_pop;
+pub mod list_builder;
 pub mod list_reveal;
 pub mod number_reveal;
 pub mod punch_in;
@@ -39,6 +40,8 @@ pub enum EventTrack {
     IconPop(icon_pop::Track),
     /// V6.2 (D-484): the hook's lockup over the first 2 s.
     HookTitle(hook_title::Track),
+    /// V6.6b (D-669, P298): a list that builds on a card.
+    ListBuilder(list_builder::Track),
 }
 
 impl EventTrack {
@@ -54,6 +57,24 @@ impl EventTrack {
             EventTrack::Emoji(_) => EventKind::Emoji,
             EventTrack::IconPop(_) => EventKind::IconPop,
             EventTrack::HookTitle(_) => EventKind::HookTitle,
+            EventTrack::ListBuilder(_) => EventKind::ListBuilder,
+        }
+    }
+
+    /// V6.6b (D-669): the card a track is drawn in; `None` for a kind that
+    /// is not a card.
+    pub fn card(&self) -> Option<&crate::card::Frame> {
+        match self {
+            EventTrack::ListBuilder(track) => Some(track.frame()),
+            EventTrack::NumberReveal(_)
+            | EventTrack::ListReveal(_)
+            | EventTrack::FromTo(_)
+            | EventTrack::KeywordPop(_)
+            | EventTrack::PunchIn(_)
+            | EventTrack::Emphasis(_)
+            | EventTrack::Emoji(_)
+            | EventTrack::IconPop(_)
+            | EventTrack::HookTitle(_) => None,
         }
     }
 }
@@ -123,10 +144,15 @@ pub fn layout(
             let track = hook_title::layout(text, *accent, duration, theme, fonts)?;
             Ok(track.map(EventTrack::HookTitle))
         }
+        // V6.6b (P298): a list on a card, a row at each mark.
+        EventParams::ListBuilder { header, items } => {
+            let points = (items.as_slice(), item.marks.as_slice());
+            let track = list_builder::layout(header, points, (span, zone), map, (theme, fonts))?;
+            Ok(track.map(EventTrack::ListBuilder))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
-        EventParams::ListBuilder { .. }
-        | EventParams::NumberMoment { .. }
+        EventParams::NumberMoment { .. }
         | EventParams::QuoteCard { .. }
         | EventParams::Versus { .. }
         | EventParams::DefinitionCard { .. }
@@ -151,6 +177,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::Emoji(track) => emoji::draw(track, t, out),
         EventTrack::IconPop(track) => icon_pop::draw(track, t, out),
         EventTrack::HookTitle(track) => hook_title::draw(track, t, out),
+        EventTrack::ListBuilder(track) => list_builder::draw(track, t, out),
     }
 }
 

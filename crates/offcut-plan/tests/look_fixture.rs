@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use offcut_plan::validate_look::{admit, written_in};
 use offcut_plan::{CATALOG_LOOK, CATALOG_VERSION, PlanConfig, catalog, catalog_look, validate};
 use offcut_text::{RawWord, normalize_transcript};
-use offcut_types::{EditPlan, Transcript};
+use offcut_types::{EditPlan, EventKind, Transcript};
 use serde_json::Value;
 
 fn root() -> PathBuf {
@@ -137,26 +137,37 @@ fn on_the_clip_s_transcript_it_validates_at_catalog_4() {
     assert!(!was.items().is_empty());
 }
 
-/// P293: while catalog 4 has no row of its own, the fixture is the older
-/// one but for its stamp. The prompt that adds the first row adds that kind's
-/// item to the fixture and replaces this test (the first assertion says so).
+/// P298 (replaces P293's "before catalog 4's first row it is the older
+/// fixture stamped 4"): beside the older fixture's items it holds one item
+/// of each kind of catalog 4 that has a row, each kept on the clip's
+/// transcript under catalog 4's config, so a spec can look for its card; and
+/// read under catalog 2's config it is the older fixture's valid plan. A
+/// kind's prompt adds its item to the fixture with its row.
 #[test]
-fn before_catalog_4_s_first_row_it_is_the_older_fixture_stamped_4() {
-    assert_eq!(
-        catalog_look(),
-        catalog(),
-        "catalog 4 has a row of its own: add its item to the fixture and replace this test"
-    );
+fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
+    let own: Vec<EventKind> = catalog_look()[catalog().len()..]
+        .iter()
+        .map(|row| row.kind)
+        .collect();
+    assert!(!own.is_empty(), "catalog 4 has rows of its own");
     let (look, _) = look();
     let (older, _) = older();
-    assert_eq!(look.items, older.items);
+    let added: Vec<EventKind> = look
+        .items
+        .iter()
+        .filter(|item| !older.items.contains(item))
+        .map(|item| item.kind)
+        .collect();
+    assert_eq!(added, own, "one item a kind, in the catalog's order");
     let t = transcript();
-    let at_4 = validate(
-        admit(look),
-        &t,
-        &BTreeMap::new(),
-        &PlanConfig::for_catalog(CATALOG_LOOK),
-    );
-    let at_2 = validate(older, &t, &BTreeMap::new(), &PlanConfig::default());
-    assert_eq!(at_4, at_2);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let (valid, _) = validate(admit(look.clone()), &t, &BTreeMap::new(), &cfg).unwrap();
+    for kind in &own {
+        let kept = valid.items().iter().filter(|item| item.kind == *kind);
+        assert_eq!(kept.count(), 1, "{kind:?} is kept");
+    }
+    // A build without the look reads the same file as the older plan.
+    let at_2 = validate(admit(look), &t, &BTreeMap::new(), &PlanConfig::default()).unwrap();
+    let was = validate(older, &t, &BTreeMap::new(), &PlanConfig::default()).unwrap();
+    assert_eq!(at_2.0, was.0);
 }

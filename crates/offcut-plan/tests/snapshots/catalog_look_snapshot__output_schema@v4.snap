@@ -866,6 +866,96 @@ expression: output_schema_v4(false)
               "confidence"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "anchors": {
+                "additionalProperties": false,
+                "properties": {
+                  "end": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "start": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "type": "object"
+              },
+              "confidence": {
+                "type": "null"
+              },
+              "id": {
+                "pattern": "^(0|[1-9][0-9]*)$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "list_builder"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "list_builder"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "header": {
+                        "maxLength": 24,
+                        "type": "string"
+                      },
+                      "items": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "at": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "label": {
+                              "maxLength": 32,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "label"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 6,
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "items"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "params"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "anchors",
+              "params",
+              "confidence"
+            ],
+            "type": "object"
           }
         ]
       },

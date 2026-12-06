@@ -82,6 +82,22 @@ pub(crate) fn kind_of_params(params: &ItemParams) -> EventKind {
     params_kind(params)
 }
 
+/// V6.6b (P298): the helpers `ListReveal`'s checks use, for the kinds of
+/// catalog 4 that `validate_look` checks: called there, not copied.
+pub(crate) fn points_max(row: &ItemSpec) -> u32 {
+    max_points(row)
+}
+
+/// V6.6b (P298): V-3's "a word an item points at is one of its anchors".
+pub(crate) fn word_in_anchors(anchors: WordRange, word: WordIdx) -> bool {
+    inside(anchors, word)
+}
+
+/// V6.6b (P298): when a word of the transcript starts.
+pub(crate) fn word_start(t: &Transcript, word: WordIdx) -> Option<TimeMs> {
+    start_of(t, word)
+}
+
 /// V-2: the kind is known, the producer may write it, the params are its own
 /// and hold what the kind requires.
 fn v2_kind_and_params(

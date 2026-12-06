@@ -1,0 +1,141 @@
+//! V6.6b (Prompt 298 on): a kind of the look as a scene input. Written
+//! sentences, timed as `scenes.rs` times them, with a model's plan of
+//! catalog 4 holding one item of the kind, validated as the worker validates
+//! (`admit`, then `validate` under catalog 4's config). `staged_look.rs`,
+//! the look's snapshots and `offcut-render`'s goldens draw these cases, so
+//! they show one look. Needs `scenes.rs` as the module `scenes`.
+
+use std::collections::BTreeMap;
+
+use offcut_plan::validate_look::admit;
+use offcut_plan::{CATALOG_LOOK, PlanConfig, validate};
+use offcut_types::{
+    EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, PlanItem, PlanSource, StyleId,
+    WordIdx, WordRange,
+};
+
+use crate::scenes::{Case, written};
+
+/// A kind's sentences and its one item: the words it is anchored to and its
+/// params, as a model writes them.
+pub struct LookInput {
+    pub kind: EventKind,
+    pub name: &'static str,
+    pub sentences: &'static [&'static str],
+    pub anchors: (u32, u32),
+    pub params: fn() -> ItemParams,
+    /// How long the kind's card stays after the item's last word.
+    pub hold_ms: u32,
+}
+
+/// The sentence after each: room for the "after" instant, and no item.
+const TAIL: &str = "Thanks for watching, and see you next week.";
+
+fn label(text: &str) -> Label {
+    Label::new(text.to_owned())
+}
+
+fn point(at: u32, text: &str) -> ListPoint {
+    ListPoint {
+        at: WordIdx::new(at),
+        label: label(text),
+    }
+}
+
+/// "3 reasons": a header and three rows, each at the word that starts it
+/// ("First,", "Second,", "Third,"). It fits the event zone.
+pub const LIST_BUILDER: LookInput = LookInput {
+    kind: EventKind::ListBuilder,
+    name: "list_builder",
+    sentences: &[
+        "Here are 3 reasons to ship.",
+        "First, it is fast.",
+        "Second, it is cheap.",
+        "Third, it is simple.",
+        TAIL,
+    ],
+    anchors: (0, 18),
+    params: || ItemParams::ListBuilder {
+        header: Some(label("3 reasons")),
+        items: vec![
+            point(6, "It is fast"),
+            point(10, "It is cheap"),
+            point(14, "It is simple"),
+        ],
+    },
+    hold_ms: 1_500,
+};
+
+/// Six rows and a header: a card taller than the event zone.
+pub const LIST_BUILDER_SIX: LookInput = LookInput {
+    kind: EventKind::ListBuilder,
+    name: "list_builder_six",
+    sentences: &[
+        "Here are 6 steps to a short.",
+        "Write. Record. Cut. Caption. Post. Rest.",
+        TAIL,
+    ],
+    anchors: (0, 13),
+    params: || ItemParams::ListBuilder {
+        header: Some(label("6 steps")),
+        items: vec![
+            point(7, "Write"),
+            point(8, "Record"),
+            point(9, "Cut"),
+            point(10, "Caption"),
+            point(11, "Post"),
+            point(12, "Rest"),
+        ],
+    },
+    hold_ms: 1_500,
+};
+
+/// The id of a look case's one item.
+pub const LOOK_ID: u64 = 9_800;
+
+/// `case` with a model's plan of catalog 4 holding `items`, validated
+/// against its transcript and word edits. Items the validation drops are
+/// not in the plan.
+pub fn with_look_items(mut case: Case, items: Vec<PlanItem>) -> Case {
+    let mut plan = EditPlan::empty_rules(CATALOG_LOOK);
+    plan.source = PlanSource::Model {
+        provider: "deepseek".to_owned(),
+        model: "test".to_owned(),
+    };
+    plan.items = items;
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let edits = &case.edit.word_edits;
+    let (valid, dropped) = validate(admit(plan), &case.transcript, edits, &cfg).unwrap();
+    assert_eq!(dropped, [], "{}: nothing of the plan is dropped", case.name);
+    case.plan = valid;
+    case
+}
+
+/// The case of `input` in `style`: it holds one item, of the input's kind.
+pub fn look_case(input: &LookInput, style: StyleId) -> Case {
+    let case = written(input.name, input.sentences, BTreeMap::new(), |edit, _| {
+        edit.style = style;
+    });
+    let item = PlanItem {
+        id: EventId::new(LOOK_ID),
+        kind: input.kind,
+        anchors: WordRange {
+            start: WordIdx::new(input.anchors.0),
+            end: WordIdx::new(input.anchors.1),
+        },
+        params: (input.params)(),
+        confidence: None,
+    };
+    let case = with_look_items(case, vec![item]);
+    let kinds: Vec<EventKind> = case.plan.items().iter().map(|item| item.kind).collect();
+    assert_eq!(kinds, [input.kind], "{}", case.name);
+    case
+}
+
+/// Three instants of a look case, in ms: before its card, while all of it
+/// shows (300 ms after its last word), and after its fade.
+pub fn instants(case: &Case, input: &LookInput) -> [u32; 3] {
+    let span = case.plan.items()[0].span;
+    let (start, end) = (span.start.get(), span.end.get());
+    [start - 100, end + 300, end + input.hold_ms + 300]
+}

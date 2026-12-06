@@ -6,8 +6,11 @@
 //! hold and fade; the entrance ends at full size and opacity. A row that
 //! cannot fit is not laid out, so nothing of it is drawn (D-672).
 //!
-//! Today's rows are the bare frame (`card.rs`); each kind's prompt adds its
-//! own (P298 on). One snapshot: `bare_frame`, at entrance, hold and exit.
+//! The rows are the bare frame (`card.rs`) and each kind's own, added by its
+//! prompt (P298: the list, laid out through `events::layout` as the scene
+//! lays it out). A kind that builds in steps is also checked to step at its
+//! marks. Snapshots: `bare_frame`, at entrance, hold and exit; `list_builder`
+//! (P298), as its second row comes in, held, and half way out.
 
 #![allow(
     clippy::unwrap_used,
@@ -20,11 +23,18 @@
 #[path = "common/boxes.rs"]
 mod boxes;
 
+use offcut_plan::ValidItem;
 use offcut_scene::card::{self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS, CARD_SCALE_FROM};
+use offcut_scene::events::list_builder::{LIST_HOLD_MS, LIST_ROW_IN_MS};
+use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{SAFE_AREA, ZoneId, zone};
+use offcut_scene::styles::spec;
 use offcut_scene::{DrawCmd, FontSet, Rect, Theme};
-use offcut_types::{CaptionPlacement, Look, OutMs, OutSpan, StyleId};
+use offcut_types::{
+    CaptionPlacement, DurMs, EventId, EventKind, EventParams, ListItem, Look, OutMs, OutSpan, Span,
+    StyleId, TimeMap, TimeMs, Transcript, WordIdx, WordRange,
+};
 
 use boxes::{bounds, describe, inside};
 
@@ -35,6 +45,11 @@ enum What {
     Bare {
         title: Option<&'static str>,
         body: f32,
+    },
+    /// A ListBuilder (P298): its header (blank: none) and its rows' labels.
+    List {
+        header: &'static str,
+        labels: &'static [&'static str],
     },
 }
 
@@ -59,7 +74,13 @@ struct Row {
 /// widest letter.
 const LONGEST_TITLE: &str = "WWWWWWWWWWWWWWWWWWWWWWWW";
 
-const ROWS: [Row; 7] = [
+/// The longest label a list's row may have: 32 characters (plan section 8),
+/// in capitals.
+const LONGEST_LABEL: &str = "CHECK EVERY CAPTION BEFORE POST.";
+/// 32 of the widest letter: wider than a card at the smallest size.
+const WIDEST_LABEL: &str = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
+
+const ROWS: [Row; 12] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -118,17 +139,63 @@ const ROWS: [Row; 7] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P298: the list. Two rows are the fewest, six the most.
+    Row {
+        name: "list_two",
+        what: What::List {
+            header: "",
+            labels: &["It is fast", "It is cheap"],
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "list_three",
+        what: What::List {
+            header: "3 reasons",
+            labels: &["It is fast", "It is cheap", "It is simple"],
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "list_six",
+        what: What::List {
+            header: "6 steps",
+            labels: &["Write", "Record", "Cut", "Caption", "Post", "Rest"],
+        },
+        expect: Expect::Grown,
+    },
+    // The longest texts its row of the catalog takes, six times.
+    Row {
+        name: "list_longest",
+        what: What::List {
+            header: "THE SIX THINGS I CHECK..",
+            labels: &[LONGEST_LABEL; 6],
+        },
+        expect: Expect::Grown,
+    },
+    Row {
+        name: "list_too_wide",
+        what: What::List {
+            header: "",
+            labels: &[WIDEST_LABEL, "Rest"],
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
 
-/// When every row is shown: 2,000 to 4,000 ms, held 1,200 ms more.
+/// When every row is shown: 2,000 to 4,000 ms; the bare frame is held
+/// 1,200 ms more, a kind as long as it holds.
 const SPAN: (u32, u32) = (2_000, 4_000);
 const HOLD_MS: u32 = 1_200;
 
-/// A row laid out: how it is drawn, and when.
+/// A row laid out: how it is drawn, and when. `steps` are the times a part
+/// of it comes in after the card (a list's rows after its first).
 struct Laid {
     draw: Box<dyn Fn(OutMs) -> Vec<DrawCmd>>,
     enters: u32,
+    leaves: u32,
     gone: u32,
+    steps: Vec<u32>,
 }
 
 impl Laid {
@@ -139,6 +206,48 @@ impl Laid {
 
 fn span() -> OutSpan {
     OutSpan::new(OutMs::new(SPAN.0), OutMs::new(SPAN.1)).unwrap()
+}
+
+/// When a list's row `i` is said: the first with the card, the others from
+/// 2,700 ms, 200 ms apart (after the card's entrance has long ended).
+fn said(i: usize) -> u32 {
+    if i == 0 {
+        SPAN.0
+    } else {
+        2_500 + 200 * i as u32
+    }
+}
+
+/// A validated item with `params` and `marks`, spoken over `SPAN`.
+fn item(kind: EventKind, params: EventParams, marks: Vec<TimeMs>) -> ValidItem {
+    ValidItem {
+        id: EventId::new(1),
+        kind,
+        anchors: WordRange {
+            start: WordIdx::new(0),
+            end: WordIdx::new(1),
+        },
+        span: Span::new(TimeMs::new(SPAN.0), TimeMs::new(SPAN.1)).unwrap(),
+        params,
+        marks,
+        confidence: None,
+    }
+}
+
+/// `item` laid out in `zone` as the scene lays it out: through
+/// `events::layout`, in Clean, on a program that plays the whole recording.
+fn track(item: &ValidItem, zone: Rect) -> Option<EventTrack> {
+    let transcript = Transcript {
+        words: Vec::new(),
+        sentences: Vec::new(),
+        numbers: Vec::new(),
+        model_version: "cards".to_owned(),
+    };
+    let (style, theme) = (spec(StyleId::Clean), Theme::default_for(StyleId::Clean));
+    let map = TimeMap::identity(DurMs::new(10_000));
+    let fonts = FontSet::embedded();
+    let place = (span(), zone);
+    events::layout(item, place, &transcript, &map, &style, &theme, &fonts).unwrap()
 }
 
 /// `what` laid out in `zone`, in Clean; `None` when it cannot fit.
@@ -153,10 +262,43 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
             assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + HOLD_MS));
             Some(Laid {
                 enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
                 gone: frame.gone().get(),
+                steps: Vec::new(),
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     card::draw_bare(&frame, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::List { header, labels } => {
+            let items: Vec<ListItem> = (1u8..)
+                .zip(labels)
+                .map(|(ordinal, label)| ListItem {
+                    ordinal,
+                    text: (*label).to_owned(),
+                    at: TimeMs::new(said(usize::from(ordinal) - 1)),
+                })
+                .collect();
+            let marks: Vec<TimeMs> = items.iter().map(|item| item.at).collect();
+            let params = EventParams::ListBuilder {
+                header: header.to_owned(),
+                items,
+            };
+            let track = track(&item(EventKind::ListBuilder, params, marks), zone)?;
+            assert_eq!(track.kind(), EventKind::ListBuilder);
+            let frame = track.card().expect("a list is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + LIST_HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: (1..labels.len()).map(said).collect(),
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
                     out
                 }),
             })
@@ -266,7 +408,11 @@ fn nothing_is_drawn_before_the_span_or_after_the_hold_and_fade() {
             };
             let name = format!("{} {placement}", row.name);
             assert_eq!(laid.enters, SPAN.0, "{name}");
-            assert_eq!(laid.gone, SPAN.1 + HOLD_MS + CARD_OUT_MS, "{name}");
+            assert_eq!(laid.gone, laid.leaves + CARD_OUT_MS, "{name}");
+            assert!(
+                laid.leaves >= SPAN.1 + HOLD_MS,
+                "{name}: held after its span"
+            );
             for t in [0, laid.enters - 1, laid.gone, laid.gone + 1, 60_000] {
                 assert_eq!(laid.at(t), [], "{name} at {t}");
             }
@@ -274,7 +420,7 @@ fn nothing_is_drawn_before_the_span_or_after_the_hold_and_fade() {
                 assert!(!laid.at(t).is_empty(), "{name} at {t}");
             }
             // Held at full opacity to the end of the hold, then fading.
-            let leaves = SPAN.1 + HOLD_MS;
+            let leaves = laid.leaves;
             assert_eq!(opacity(&laid.at(leaves)), 1.0, "{name}");
             let half = opacity(&laid.at(leaves + CARD_OUT_MS / 2));
             assert!((half - 0.5).abs() < 0.01, "{name}: {half}");
@@ -339,6 +485,77 @@ fn the_entrance_ends_at_full_size_and_opacity() {
             assert_eq!(before, (1.0, rest.w), "{name}");
         }
     }
+}
+
+/// The filled rectangles in `cmds`: a card's panel, and a list's badges.
+fn rects(cmds: &[DrawCmd]) -> usize {
+    cmds.iter()
+        .filter(|cmd| panel(&[(*cmd).clone()]).is_some())
+        .count()
+}
+
+#[test]
+fn a_card_that_builds_steps_at_its_marks() {
+    let mut stepped = 0;
+    for row in &ROWS {
+        for (placement, zone) in zones() {
+            let Some(laid) = lay(row.what, zone, Look::none()) else {
+                continue;
+            };
+            let name = format!("{} {placement}", row.name);
+            // A list: the panel and the first row's badge, then one more
+            // badge at each mark, never one fewer, to the end of the hold.
+            let mut shown = rects(&laid.at(laid.enters + CARD_IN_MS));
+            for (i, step) in laid.steps.iter().enumerate() {
+                stepped += 1;
+                assert_eq!(shown, 2 + i, "{name}");
+                assert_eq!(
+                    rects(&laid.at(step - 1)),
+                    shown,
+                    "{name}: not before {step}"
+                );
+                assert_eq!(rects(&laid.at(*step)), shown + 1, "{name}: at {step}");
+                // The row comes in under a layer of its own, then rests.
+                let layers = |t: u32| {
+                    let cmds = laid.at(t);
+                    cmds.iter()
+                        .filter(|cmd| matches!(cmd, DrawCmd::PushLayer { .. }))
+                        .count()
+                };
+                assert_eq!(layers(*step), 1, "{name}");
+                assert_eq!(layers(step + LIST_ROW_IN_MS), 0, "{name}");
+                shown += 1;
+            }
+            assert_eq!(
+                rects(&laid.at(laid.leaves)),
+                shown,
+                "{name}: all of it is held"
+            );
+        }
+    }
+    assert!(stepped > 0, "a row of the table builds in steps");
+}
+
+#[test]
+fn the_snapshot_of_the_list() {
+    let (_, zone) = zones()[0];
+    let what = What::List {
+        header: "3 reasons",
+        labels: &["It is fast", "It is cheap", "It is simple"],
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    // Half way through the second row's entrance; all of it held; half way
+    // out.
+    let instants = [
+        ("second_row", said(1) + LIST_ROW_IN_MS / 2),
+        ("hold", SPAN.1),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("list_builder", drawn);
 }
 
 #[test]

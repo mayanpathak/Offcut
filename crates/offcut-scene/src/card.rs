@@ -250,6 +250,25 @@ fn remaining(frame: &Frame, t: OutMs) -> f32 {
     (1.0 - since as f32 / CARD_OUT_MS as f32).clamp(0.0, 1.0)
 }
 
+/// Adds `text` as it was shaped, its first glyph's origin at `at` (its left
+/// and its baseline), in `fill`, with no stroke: how every text of a card is
+/// drawn.
+pub(crate) fn push_text(text: &Text, at: (f32, f32), fill: Rgba, out: &mut Vec<DrawCmd>) {
+    let mut x = at.0;
+    for run in &text.runs {
+        out.push(DrawCmd::GlyphRun {
+            font: run.font,
+            size: run.size,
+            glyphs: run.glyphs.clone(),
+            fill,
+            stroke: None,
+            transform: Affine::scale_then_translate(1.0, x, at.1),
+            text: run.text.clone(),
+        });
+        x += run.width;
+    }
+}
+
 /// Adds the card as it looks at `t`: the panel, the title, then what `body`
 /// adds, in one layer while the card comes in or fades, and made smaller
 /// about the panel's centre while it comes in. Nothing outside its time,
@@ -279,19 +298,7 @@ pub(crate) fn draw_frame(
         color: frame.panel,
     });
     if let Some(title) = &frame.title {
-        let mut x = title.x;
-        for run in &title.text.runs {
-            out.push(DrawCmd::GlyphRun {
-                font: run.font,
-                size: run.size,
-                glyphs: run.glyphs.clone(),
-                fill: title.fill,
-                stroke: None,
-                transform: Affine::scale_then_translate(1.0, x, title.baseline),
-                text: run.text.clone(),
-            });
-            x += run.width;
-        }
+        push_text(&title.text, (title.x, title.baseline), title.fill, out);
     }
     body(out);
     if layered {

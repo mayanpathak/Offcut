@@ -18,13 +18,19 @@
 
 use offcut_text::Token;
 use offcut_types::{
-    EditPlan, EmojiPlace, EventKind, EventParams, ItemParams, PlanItem, TimeMs, Transcript,
+    EditPlan, EmojiPlace, EventKind, EventParams, ItemParams, Label, ListItem, ListPoint, PlanItem,
+    TimeMs, Transcript,
 };
 
 use crate::catalog::{CATALOG_VERSION, ItemSpec, ParamTy};
 use crate::catalog_look::{CATALOG_LOOK, spec_at};
+use crate::resolve::label_digits_ok;
 use crate::validate::DropReason;
-use crate::validate_params::kind_of_params;
+use crate::validate_params::{kind_of_params, points_max, word_in_anchors, word_start};
+
+/// The fewest rows a card of points shows (plan section 8: a list of one is
+/// not a list).
+pub const MIN_POINTS: usize = 2;
 
 /// A plan stamped exactly `CATALOG_LOOK` as `validate` reads it: stamped
 /// `CATALOG_VERSION`, with nothing else changed. Any other plan comes back
@@ -72,12 +78,17 @@ fn place_offered(catalog: u32, params: &ItemParams) -> bool {
 /// kinds (V-3 to V-5 for it), or why it is dropped.
 pub(crate) fn params(
     item: &PlanItem,
-    _row: &ItemSpec,
-    _tokens: &[Token],
-    _t: &Transcript,
+    row: &ItemSpec,
+    tokens: &[Token],
+    t: &Transcript,
 ) -> Result<(EventParams, Vec<TimeMs>), DropReason> {
     match &item.params {
-        ItemParams::ListBuilder { .. } => Err(DropReason::NotInThisBuild),
+        ItemParams::ListBuilder { header, items } => {
+            let header = header.as_ref();
+            let (items, marks) = points(item, row, (header, items), tokens, t)?;
+            let header = header.map_or(String::new(), |l| l.as_str().trim().to_owned());
+            Ok((EventParams::ListBuilder { header, items }, marks))
+        }
         ItemParams::NumberMoment { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::QuoteCard { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Versus { .. } => Err(DropReason::NotInThisBuild),
@@ -100,6 +111,83 @@ pub(crate) fn params(
         | ItemParams::Emoji { .. }
         | ItemParams::HookTitle { .. } => Err(DropReason::ParamsMismatch),
     }
+}
+
+/// The longest header and the longest label of a point that `row` takes, in
+/// characters.
+fn label_limits(row: &ItemSpec) -> (u32, u32) {
+    let (mut header, mut label) = (0, 0);
+    for param in row.params {
+        match param.ty {
+            ParamTy::Label { max_chars } if param.name == "header" => header = max_chars,
+            ParamTy::ListPoints { label_chars, .. } => label = label_chars,
+            ParamTy::Label { .. }
+            | ParamTy::QuantityRef
+            | ParamTy::WordIdx
+            | ParamTy::Enum(_)
+            | ParamTy::Bool
+            | ParamTy::Index { .. } => {}
+        }
+    }
+    (header, label)
+}
+
+/// V-4 for one label: its length, in characters, and no digit the transcript
+/// does not say.
+fn label_ok(label: &Label, max_chars: u32, tokens: &[Token]) -> Result<(), DropReason> {
+    let chars = u32::try_from(label.as_str().chars().count()).unwrap_or(u32::MAX);
+    if chars > max_chars {
+        return Err(DropReason::LabelTooLong);
+    }
+    if !label_digits_ok(label.as_str(), tokens) {
+        return Err(DropReason::LabelDigits);
+    }
+    Ok(())
+}
+
+/// The points of a card that builds a row at a time (`ListBuilder`, and the
+/// other kinds of points from their prompts), checked and resolved as
+/// `ListReveal`'s are: from `MIN_POINTS` to the row's most (`ParamsMismatch`),
+/// each pointing at one of the item's anchors (`AnchorRule`), every label and
+/// the header inside its length and its digits (V-4), no label blank
+/// (`ParamsMismatch`). Each point's time is its word's start, and the marks
+/// are those times in order.
+fn points(
+    item: &PlanItem,
+    row: &ItemSpec,
+    (header, points): (Option<&Label>, &[ListPoint]),
+    tokens: &[Token],
+    t: &Transcript,
+) -> Result<(Vec<ListItem>, Vec<TimeMs>), DropReason> {
+    let most = usize::try_from(points_max(row)).unwrap_or(usize::MAX);
+    if points.len() < MIN_POINTS || points.len() > most {
+        return Err(DropReason::ParamsMismatch);
+    }
+    if !points
+        .iter()
+        .all(|point| word_in_anchors(item.anchors, point.at))
+    {
+        return Err(DropReason::AnchorRule);
+    }
+    let (header_chars, label_chars) = label_limits(row);
+    if let Some(header) = header {
+        label_ok(header, header_chars, tokens)?;
+    }
+    let mut list = Vec::with_capacity(points.len());
+    for (ordinal, point) in (1u8..).zip(points) {
+        label_ok(&point.label, label_chars, tokens)?;
+        let text = point.label.as_str().trim();
+        if text.is_empty() {
+            return Err(DropReason::ParamsMismatch);
+        }
+        list.push(ListItem {
+            ordinal,
+            text: text.to_owned(),
+            at: word_start(t, point.at).ok_or(DropReason::AnchorsOutOfRange)?,
+        });
+    }
+    let marks = list.iter().map(|point| point.at).collect();
+    Ok((list, marks))
 }
 
 #[cfg(test)]
@@ -148,10 +236,11 @@ mod tests {
         }
     }
 
-    /// P293: no kind of catalog 4 is in this build yet. A kind's prompt takes
-    /// its line out of this list with its arm.
+    /// A kind of catalog 4 without a row is not in this build yet: its arm
+    /// says so. A kind's prompt gives it its row and its arm together, and it
+    /// leaves this list by that (P298: `list_builder`; ten are left).
     #[test]
-    fn each_kind_of_catalog_4_is_not_in_this_build_yet() {
+    fn each_kind_of_catalog_4_without_a_row_is_not_in_this_build_yet() {
         let words = ["Rent", "or", "buy", "today."];
         let raw = (0u32..)
             .zip(words)
@@ -164,7 +253,13 @@ mod tests {
             .collect();
         let t = normalize_transcript(raw, "test");
         let row = spec(EventKind::Emoji).unwrap();
-        for item in &items_of_catalog_4() {
+        let items = items_of_catalog_4();
+        let without = items
+            .iter()
+            .filter(|item| spec_at(CATALOG_LOOK, item.kind).is_none());
+        let mut left = 0;
+        for item in without {
+            left += 1;
             assert_eq!(
                 params(item, row, &[], &t),
                 Err(DropReason::NotInThisBuild),
@@ -172,6 +267,16 @@ mod tests {
                 item.kind
             );
         }
+        assert_eq!(left, 10);
+    }
+
+    #[test]
+    fn a_rows_label_limits_are_read_from_its_params() {
+        let row = spec_at(CATALOG_LOOK, EventKind::ListBuilder).unwrap();
+        assert_eq!(label_limits(row), (24, 32));
+        assert_eq!(points_max(row), 6);
+        // A row without a header or points has neither limit.
+        assert_eq!(label_limits(spec(EventKind::Emoji).unwrap()), (0, 0));
     }
 
     /// One item of each of catalog 4's own kinds, as a model writes them.

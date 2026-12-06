@@ -532,6 +532,7 @@ offcut/
 │   │   │   ├── events/mod.rs
 │   │   │   ├── events/number_reveal.rs
 │   │   │   ├── events/list_reveal.rs
+│   │   │   ├── events/list_builder.rs  (V6.6b, P298) ListBuilder: a list that builds on a card (`card.rs`): the header as the card's title, up to six rows (a numbered badge in the accent, a label), each row in at its mark (rise and fade, LIST_ROW_IN_MS), the rows before the current one at LIST_EARLIER; rows share the largest ladder size that fits the card's room, else no track (D-669, D-672)
 │   │   │   ├── events/from_to.rs
 │   │   │   ├── events/keyword_pop.rs
 │   │   │   ├── events/punch_in.rs     (V6.2) PunchIn: the plan's zoom, Snap or Push, released over 300 ms; drawn by the video track (v6.2implementation D-478)
@@ -585,6 +586,7 @@ offcut/
 │   │       ├── common/hook.rs         (V6.2) a model's plan with the hook and extras.hook, validated, for a case (P205)
 │   │       ├── common/all_kinds.rs    (V6.2) the reference transcript with all five kinds and Motion on, for determinism.rs, parity.rs and the snapshots (P206)
 │   │       ├── common/scenes.rs       written sentences timed like the labeled set, detected and validated; their scenes, watermark on or off
+│   │       ├── common/look.rs         (V6.6b, P298) a kind of the look as a scene input: written sentences and a model's plan of catalog 4 holding one item of the kind, admitted and validated as the worker does; `LIST_BUILDER` (three rows), `LIST_BUILDER_SIX`; for staged_look.rs and offcut-render's goldens (#[path])
 │   │       ├── common/boxes.rs        (V6.6b, P297) the box each display-list command draws in (a glyph run shaped again), their extent, `inside`: for cards.rs and staged_look.rs (#[path])
 │   │       └── snapshots/             insta snapshot files
 │   ├── offcut-render/

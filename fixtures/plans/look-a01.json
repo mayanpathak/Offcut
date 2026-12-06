@@ -15,7 +15,8 @@
       { "id": "8", "kind": "emphasis", "anchors": { "start": 65, "end": 66 }, "params": { "kind": "emphasis", "params": { "word": 65, "treatment": "colour", "size": "normal" } }, "confidence": null },
       { "id": "9", "kind": "emphasis", "anchors": { "start": 72, "end": 73 }, "params": { "kind": "emphasis", "params": { "word": 72, "treatment": "colour", "size": "punch" } }, "confidence": null },
       { "id": "10", "kind": "icon_pop", "anchors": { "start": 86, "end": 87 }, "params": { "kind": "icon_pop", "params": { "word": 86, "icon": "bar_chart" } }, "confidence": null },
-      { "id": "11", "kind": "icon_pop", "anchors": { "start": 94, "end": 95 }, "params": { "kind": "icon_pop", "params": { "word": 94, "icon": "laptop" } }, "confidence": null }
+      { "id": "11", "kind": "icon_pop", "anchors": { "start": 94, "end": 95 }, "params": { "kind": "icon_pop", "params": { "word": 94, "icon": "laptop" } }, "confidence": null },
+      { "id": "12", "kind": "list_builder", "anchors": { "start": 106, "end": 118 }, "params": { "kind": "list_builder", "params": { "header": "If a caption is wrong", "items": [{ "at": 112, "label": "Fix the word" }, { "at": 116, "label": "Move on" }] } }, "confidence": null }
     ],
     "chapters": [],
     "extras": {

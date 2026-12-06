@@ -15,6 +15,9 @@ use std::collections::BTreeSet;
 
 use offcut_plan::ValidItem;
 use offcut_plan::catalog::{CAPTION_ZONE, EVENT_ZONE, catalog};
+// V6.6b (P298, D-662): catalog 4's rows, and the room of a card.
+use offcut_plan::catalog_look::catalog_look;
+use offcut_scene::card;
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{ZoneId, zone};
@@ -126,10 +129,23 @@ fn item(kind: EventKind) -> ValidItem {
             },
             Vec::new(),
         ),
-        // V6.6b (D-662): a kind of catalog 4 has no row yet; each joins `KINDS` and gets its
-        // item here in its own prompt.
-        EventKind::ListBuilder
-        | EventKind::NumberMoment
+        // V6.6b (P298): a list of two rows on a card, said at 1,500 and 2,500 ms.
+        EventKind::ListBuilder => (
+            EventParams::ListBuilder {
+                header: "2 steps".to_owned(),
+                items: (1u8..=2)
+                    .map(|ordinal| ListItem {
+                        ordinal,
+                        text: "Write it down".to_owned(),
+                        at: TimeMs::new(1_000 * u32::from(ordinal) + 500),
+                    })
+                    .collect(),
+            },
+            vec![TimeMs::new(1_500), TimeMs::new(2_500)],
+        ),
+        // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
+        // gets its item here in its own prompt.
+        EventKind::NumberMoment
         | EventKind::QuoteCard
         | EventKind::Versus
         | EventKind::DefinitionCard
@@ -281,6 +297,73 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
                         );
                     }
                 }
+            }
+        }
+    }
+}
+
+/// V6.6b (D-662; the founder's answer B2-Q7): the kinds catalog 4 adds to
+/// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
+/// three tests above stay as they are: they prove catalog 2. The two tests
+/// below prove the same of catalog 4's own rows.
+const LOOK_KINDS: [EventKind; 1] = [EventKind::ListBuilder];
+
+/// The rows catalog 4 adds to catalog 2's.
+fn look_rows() -> Vec<&'static offcut_plan::ItemSpec> {
+    let older: BTreeSet<EventKind> = catalog().iter().map(|row| row.kind).collect();
+    catalog_look()
+        .iter()
+        .filter(|row| !older.contains(&row.kind))
+        .collect()
+}
+
+#[test]
+fn the_kinds_catalog_4_adds_are_the_kinds_of_the_look_the_scene_draws() {
+    // Catalog 4 is catalog 2's rows, then its own.
+    assert_eq!(catalog_look().len(), catalog().len() + LOOK_KINDS.len());
+    let added: Vec<EventKind> = look_rows().iter().map(|row| row.kind).collect();
+    assert_eq!(added, LOOK_KINDS);
+    // Each is laid out as its own kind, on a card of its own.
+    for kind in LOOK_KINDS {
+        let track = track(kind, SNAP_BOTTOM).unwrap_or_else(|| panic!("{kind:?} is laid out"));
+        assert_eq!(track.kind(), kind);
+        assert!(
+            !KINDS.contains(&kind),
+            "{kind:?} is not a kind of catalog 2"
+        );
+    }
+}
+
+#[test]
+fn each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names() {
+    for row in look_rows() {
+        for placement in [SNAP_TOP, SNAP_MIDDLE, SNAP_BOTTOM] {
+            let track = track(row.kind, placement).unwrap();
+            let mut out = Vec::new();
+            // As its second part comes in, and resting after its span.
+            events::draw(&track, OutMs::new(2_550), &mut out);
+            events::draw(&track, OutMs::new(3_300), &mut out);
+            assert!(!out.is_empty(), "{:?}", row.kind);
+            let id = zone_id(row.zone);
+            let area = zone(id, CaptionPlacement::new(placement).unwrap());
+            // A card is drawn in its zone, and may grow past the zone's top
+            // (D-672): the card's room. Any other kind stays in the zone.
+            let area = match (id, track.card()) {
+                (ZoneId::Event, Some(frame)) => {
+                    let room = card::room(area);
+                    let rect = frame.rect();
+                    assert!(within(room, (rect.x, rect.y)), "{:?}", row.kind);
+                    assert!(within(room, (rect.x + rect.w, rect.y + rect.h)));
+                    room
+                }
+                _ => area,
+            };
+            for point in out.iter().flat_map(points) {
+                assert!(
+                    within(area, point),
+                    "{:?} at {placement}: {point:?} outside {area:?}",
+                    row.kind
+                );
             }
         }
     }

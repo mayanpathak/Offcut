@@ -5,21 +5,51 @@
 //! change to catalog 2 cannot hide), followed by the rows of `LOOK_ROWS`.
 //! The number 3 is skipped: prompt 3 is catalog 2's kinds with cuts (D-519).
 //!
-//! Today `LOOK_ROWS` is empty: catalog 4 holds catalog 2's nine kinds and
-//! nothing else. A kind gets its row in the prompt that makes it drawable,
-//! so the model is never offered a kind this build cannot draw (D-662).
+//! A kind gets its row in the prompt that makes it drawable, so the model is
+//! never offered a kind this build cannot draw (D-662): `list_builder` from
+//! P298. The limits of each row are D-666's (assumptions, TE-44).
 
 use std::sync::OnceLock;
 
 use offcut_types::EventKind;
 
-use crate::catalog::{CATALOG_VERSION, ItemSpec, catalog, spec};
+use crate::catalog::{
+    AnchorRule, CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamSpec, ParamTy, Producers, catalog, spec,
+};
 
 /// The catalog of the finished look (the flag `finished_look`).
 pub const CATALOG_LOOK: u32 = 4;
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 0] = [];
+const LOOK_ROWS: [ItemSpec; 1] = [
+    // P298 (plan section 8, D-666): a list on a card, a row at a time.
+    ItemSpec {
+        kind: EventKind::ListBuilder,
+        name: "list_builder",
+        purpose: "A list the speaker gives, built on a card: an optional header, then two to six \
+                  items, each appearing as it is said. Point each item at the word that starts it.",
+        anchor: AnchorRule::Words { min: 2, max: 400 },
+        params: &[
+            ParamSpec {
+                name: "header",
+                ty: ParamTy::Label { max_chars: 24 },
+                required: false,
+            },
+            ParamSpec {
+                name: "items",
+                ty: ParamTy::ListPoints {
+                    max: 6,
+                    label_chars: 32,
+                },
+                required: true,
+            },
+        ],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 2,
+        min_gap_ms: 8_000,
+    },
+];
 
 static ROWS: OnceLock<Vec<ItemSpec>> = OnceLock::new();
 
@@ -131,15 +161,39 @@ mod tests {
         assert_eq!(rows_at(CATALOG_LOOK), catalog_look());
     }
 
-    /// P293: no kind of V6.6b is drawable yet, so none has a row. Each
-    /// kind's prompt takes its name out of this list with its row.
+    /// The kinds of V6.6b that are drawable, so have a row, in code order;
+    /// the rest have none. Each kind's prompt adds its name here with its row
+    /// (P298 replaced P293's "none has a row yet").
     #[test]
-    fn the_kinds_of_v6_6b_without_a_row_yet() {
-        let without: Vec<EventKind> = KINDS
+    fn the_kinds_of_v6_6b_with_a_row() {
+        let with: Vec<EventKind> = KINDS
             .into_iter()
-            .filter(|&kind| spec_at(CATALOG_LOOK, kind).is_none())
+            .filter(|&kind| spec(kind).is_none() && spec_at(CATALOG_LOOK, kind).is_some())
             .collect();
-        assert_eq!(without, KINDS.get(9..).unwrap_or_default());
+        assert_eq!(with, [EventKind::ListBuilder]);
+        let rows: Vec<EventKind> = LOOK_ROWS.iter().map(|row| row.kind).collect();
+        assert_eq!(rows, with, "the rows are in code order, once each");
+        for row in &LOOK_ROWS {
+            // The name on the wire is the kind's serde name; no rule writes a kind of the look.
+            assert_eq!(
+                serde_json::to_string(&row.kind).unwrap(),
+                format!("\"{}\"", row.name)
+            );
+            assert_eq!(row.producers, Producers::Model, "{}", row.name);
+        }
+    }
+
+    /// D-666's limits, row by row.
+    #[test]
+    fn the_rows_limits_are_d666_s() {
+        let limits = |kind| {
+            let row = spec_at(CATALOG_LOOK, kind).unwrap();
+            (row.max_per_clip, row.min_gap_ms, row.zone, row.anchor)
+        };
+        assert_eq!(
+            limits(EventKind::ListBuilder),
+            (2, 8_000, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
+        );
     }
 
     #[test]

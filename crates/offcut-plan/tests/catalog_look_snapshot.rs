@@ -51,21 +51,57 @@ fn the_snapshots_are_named_by_catalog_4() {
     assert_eq!(name("output_schema", true), "output_schema@v4-cuts");
 }
 
-/// P293's acceptance: with no row of its own yet, prompt 4 differs from
-/// prompt 2 only in the catalog number it states (the schema's `catalog`),
-/// and with cuts from prompt 3 likewise. This test is for the time before
-/// catalog 4's first row: the prompt that adds that row replaces it with what
-/// then holds (the first assertion says so when it fails).
+/// P298 (replaces P293's "with no row of its own, prompt 4 is prompt 2 but
+/// for the catalog number"): prompt 4 is prompt 2 with catalog 4's own rows
+/// after catalog 2's and the look's paragraphs after the finished short's;
+/// nothing of prompt 2 is taken out or reordered (prompt 3 likewise, with
+/// cuts). The schema is prompt 2's but for the catalog number and the items
+/// of catalog 4's own rows, after catalog 2's.
 #[test]
-fn with_no_row_of_its_own_prompt_4_is_prompt_2_but_for_the_catalog_number() {
-    assert_eq!(
-        catalog_look(),
-        catalog(),
-        "catalog 4 has a row of its own: replace this test with what now holds"
-    );
-    // The instructions do not state a catalog number: they are the same text.
-    assert_eq!(system_prompt_v4(false), system_prompt());
-    assert_eq!(system_prompt_v4(true), system_prompt_v3());
+fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
+    let own = &catalog_look()[catalog().len()..];
+    assert!(!own.is_empty(), "catalog 4 has rows of its own");
+    for (v4, old) in [
+        (system_prompt_v4(false), system_prompt()),
+        (system_prompt_v4(true), system_prompt_v3()),
+    ] {
+        // Every line of the older prompt is in prompt 4, in its order.
+        let mut lines = v4.lines();
+        for line in old.lines() {
+            assert!(
+                lines.any(|new| new == line),
+                "a line of the older prompt is missing or moved: {line:?}"
+            );
+        }
+        // What is added: one paragraph a row of its own, and the look's text.
+        let added: Vec<&str> = {
+            let mut old_lines = old.lines().peekable();
+            v4.lines()
+                .filter(|line| {
+                    if old_lines.peek() == Some(line) {
+                        old_lines.next();
+                        false
+                    } else {
+                        !line.is_empty()
+                    }
+                })
+                .collect()
+        };
+        for row in own {
+            let starts = format!("{}: ", row.name);
+            assert_eq!(
+                added
+                    .iter()
+                    .filter(|line| line.starts_with(&starts))
+                    .count(),
+                1,
+                "{}",
+                row.name
+            );
+        }
+        assert!(added.iter().any(|line| line.starts_with("Cards:")));
+        assert!(added.len() <= own.len() + 5, "{added:?}");
+    }
     for (v4, old) in [
         (output_schema_v4(false), output_schema()),
         (output_schema_v4(true), output_schema_v3()),
@@ -78,11 +114,25 @@ fn with_no_row_of_its_own_prompt_4_is_prompt_2_but_for_the_catalog_number() {
             old["properties"]["catalog"],
             json!({ "const": CATALOG_VERSION })
         );
+        let (new_items, old_items) = (
+            v4["properties"]["items"]["items"]["oneOf"]
+                .as_array()
+                .unwrap(),
+            old["properties"]["items"]["items"]["oneOf"]
+                .as_array()
+                .unwrap(),
+        );
+        assert_eq!(new_items[..old_items.len()], old_items[..]);
+        let names: Vec<&str> = new_items[old_items.len()..]
+            .iter()
+            .map(|item| item["properties"]["kind"]["const"].as_str().unwrap())
+            .collect();
+        let own_names: Vec<&str> = own.iter().map(|row| row.name).collect();
+        assert_eq!(names, own_names);
+        // Everything else is the older schema's.
         let mut same = v4.clone();
         same["properties"]["catalog"] = old["properties"]["catalog"].clone();
+        same["properties"]["items"] = old["properties"]["items"].clone();
         assert_eq!(same, old);
-        // The same bytes too, once the number is put back.
-        let (v4, old) = (v4.to_string(), old.to_string());
-        assert_eq!(v4.replace("\"const\":4", "\"const\":2"), old);
     }
 }

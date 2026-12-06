@@ -7,9 +7,11 @@
 //! and checks that every command lies inside it: the band above a Fit's
 //! picture, the screen's rows of a Split, clear of the eyes off a face.
 //!
-//! Today the look's table has no row: each kind's prompt adds its own (P298
-//! on). The checker itself is proven on two kinds of before V6.6b, whose
-//! places V6.5.1's own tests pin (`staged.rs`, `face_zones.rs`).
+//! Each kind's prompt adds its rows to the look's table (P298: the list, at
+//! three rows and at six, a card taller than the event zone). A card has a
+//! panel of its own, so it is never `Backed`: it is placed by its own
+//! rectangle. The checker itself is proven on two kinds of before V6.6b,
+//! whose places V6.5.1's own tests pin (`staged.rs`, `face_zones.rs`).
 
 #![allow(
     clippy::unwrap_used,
@@ -24,6 +26,9 @@ mod boxes;
 #[allow(dead_code)]
 #[path = "common/inputs.rs"]
 mod inputs;
+#[allow(dead_code)]
+#[path = "common/look.rs"]
+mod look;
 #[allow(dead_code)]
 #[path = "common/scenes.rs"]
 mod scenes;
@@ -43,6 +48,7 @@ use offcut_types::{
 
 use boxes::{bounds, describe, extent, inside};
 use inputs::{INPUTS, case};
+use look::{LIST_BUILDER, LIST_BUILDER_SIX, look_case};
 use scenes::Case;
 
 /// The place a visual gets in a frame, as the lists show it.
@@ -72,12 +78,39 @@ enum Stage {
 struct Row {
     kind: &'static str,
     case: fn() -> Case,
-    at: u32,
+    at: fn(&Case) -> u32,
     places: [(Stage, Place); 3],
 }
 
-/// The look's rows: none before the first card (P298).
-const LOOK: [Row; 0] = [];
+/// The look's rows, each looked at while all of its card is shown.
+const LOOK: [Row; 2] = [
+    // Three rows fit the event zone: the card is fitted into a Fit's band,
+    // moves with the captions into a Split's screen, and moves off a face.
+    Row {
+        kind: "list_builder",
+        case: || look_case(&LIST_BUILDER, StyleId::Clean),
+        at: |case| look::instants(case, &LIST_BUILDER)[1],
+        places: [
+            (Stage::Fit, Place::Fitted),
+            (Stage::Split, Place::Moved),
+            (Stage::Face, Place::Moved),
+        ],
+    },
+    // Six rows are taller than the zone. A Fit's band would take the card
+    // only under `BAND_MIN_SCALE`, so it stays over the picture (V6.5.1's
+    // rule for a visual too large for the band); off a face it is made
+    // smaller, into the zone.
+    Row {
+        kind: "list_builder_six",
+        case: || look_case(&LIST_BUILDER_SIX, StyleId::Clean),
+        at: |case| look::instants(case, &LIST_BUILDER_SIX)[1],
+        places: [
+            (Stage::Fit, Place::Kept),
+            (Stage::Split, Place::Moved),
+            (Stage::Face, Place::Fitted),
+        ],
+    },
+];
 
 /// Two kinds of V6.5.1, whose places its own tests pin: the checker reads
 /// them as those tests do.
@@ -85,7 +118,7 @@ const BEFORE: [Row; 2] = [
     Row {
         kind: "number_reveal",
         case: || case(&INPUTS[0], StyleId::Clean, BTreeMap::new()),
-        at: 1_905,
+        at: |_| 1_905,
         places: [
             (Stage::Fit, Place::Fitted),
             (Stage::Split, Place::Backed),
@@ -95,7 +128,7 @@ const BEFORE: [Row; 2] = [
     Row {
         kind: "list_reveal",
         case: || case(&INPUTS[1], StyleId::Clean, BTreeMap::new()),
-        at: 6_800,
+        at: |_| 6_800,
         places: [
             (Stage::Fit, Place::Fitted),
             (Stage::Split, Place::Backed),
@@ -272,22 +305,18 @@ fn read(plain: &[DrawCmd], now: &[DrawCmd], name: &str) -> (Place, Vec<DrawCmd>)
 /// and every command of it lies inside that place.
 fn check(row: &Row) {
     let case = (row.case)();
-    let plain = visual(&case, None, row.at);
-    assert!(
-        !plain.is_empty(),
-        "{}: a visual is shown at {}",
-        row.kind,
-        row.at
-    );
+    let at = (row.at)(&case);
+    let plain = visual(&case, None, at);
+    assert!(!plain.is_empty(), "{}: a visual is shown at {at}", row.kind);
     for (stage, expected) in row.places {
         let name = format!("{} on {stage:?}", row.kind);
         let frame = path(stage);
-        let now = visual(&case, Some(&frame), row.at);
+        let now = visual(&case, Some(&frame), at);
         assert!(!now.is_empty(), "{name}: every visual is drawn (V6.5.1)");
         let (place, own) = read(&plain, &now, &name);
         assert_eq!(place, expected, "{name}");
 
-        let staged = scene(&case, Some(&frame)).stage_at(OutMs::new(row.at));
+        let staged = scene(&case, Some(&frame)).stage_at(OutMs::new(at));
         let boxes = |cmds: &[DrawCmd]| -> Vec<(Rect, String)> {
             cmds.iter()
                 .filter_map(|cmd| bounds(cmd).map(|r| (r, describe(cmd))))
@@ -364,7 +393,7 @@ fn a_visual_kept_on_the_plain_frame_reads_as_kept_and_a_wrong_place_fails() {
     let wrong = Row {
         kind: "number_reveal",
         case: || case_of_number(),
-        at: 1_905,
+        at: |_| 1_905,
         places: [
             (Stage::Fit, Place::Kept),
             (Stage::Split, Place::Backed),

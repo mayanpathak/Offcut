@@ -28,6 +28,10 @@ mod scenes;
 mod model;
 #[path = "common/ssim.rs"]
 mod ssim;
+// V6.6b (P298): the look's kinds as scene inputs.
+#[allow(dead_code)]
+#[path = "../../offcut-scene/tests/common/look.rs"]
+mod look;
 
 use std::collections::BTreeMap;
 
@@ -923,4 +927,26 @@ fn hook_long() {
         3,
         3,
     );
+}
+
+/// V6.6b (P298): a kind of the look in Clean, all of its card shown (300 ms
+/// after its last word). Before the pixels: the list takes the renderer's
+/// old path (it holds one video and nothing layered).
+fn look_golden(name: &str, input: &look::LookInput) {
+    let case = look::look_case(input, StyleId::Clean);
+    let scene = scenes::build_with(&case, WIDTH, false);
+    let list = scene.frame_at(OutMs::new(look::instants(&case, input)[1]));
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Simple),
+        "{name}: the old path"
+    );
+    golden(name, (&pattern(1080, 1920), Rotation::R0), &list);
+}
+
+/// `list_builder`: "3 reasons" and its three rows on the card, the third
+/// said last and at full strength, the two before it at 70%.
+#[test]
+fn list_builder() {
+    look_golden("list_builder", &look::LIST_BUILDER);
 }

@@ -185,6 +185,31 @@ impl Scene {
         frame_layout::fitted(zone, room).map_or(Place::Kept, |(k, dx, dy)| Place::Fitted(k, dx, dy))
     }
 
+    /// V6.6b (D-670, P298): where a card goes on `stage`: `zone_place`'s
+    /// rules, by the card's own rectangle `rect` and not the event zone (a
+    /// card may be taller than the zone, `card::CARD_GROW`). It is never
+    /// `Backed`: a card is on its own panel.
+    fn card_place(&self, rect: Rect, stage: &Stage, hook_in_band: bool) -> Place {
+        let Some(room) = stage.events.filter(|_| self.texts_move()) else {
+            return Place::Kept;
+        };
+        let place = |fit: Option<(f32, f32, f32)>| {
+            fit.map_or(Place::Kept, |(k, dx, dy)| Place::Fitted(k, dx, dy))
+        };
+        if stage.zone_in_screen {
+            let dy = stage.captions.y - self.caption_block.y;
+            let (top, bottom) = (rect.y + dy, rect.y + dy + rect.h);
+            if room.y <= top && bottom <= room.y + room.h {
+                return Place::Fitted(1.0, 0.0, dy);
+            }
+            return place(frame_layout::squeezed(rect, room));
+        }
+        if hook_in_band {
+            return Place::Kept;
+        }
+        place(frame_layout::fitted(rect, room))
+    }
+
     /// `frame_at` for a time whose shot is shown on `stage`: the fill, the
     /// pictures, each zoomed in its box by the scale the video of a Single
     /// frame has at `t` (V6.5.1; was: none), then what `frame_at` draws over
@@ -253,6 +278,10 @@ impl Scene {
                 }
             }
             EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
+            // V6.6b (D-670): a card, by its own rectangle, on its own panel.
+            EventTrack::ListBuilder(list) => {
+                self.card_place(list.frame().rect(), stage, hook_in_band)
+            }
             // Drawn by the captions, or by the pictures' zoom (a PunchIn):
             // nothing of their own.
             EventTrack::KeywordPop(_)

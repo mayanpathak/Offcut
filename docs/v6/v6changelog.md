@@ -6764,3 +6764,43 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Real calls: none.** Ledger 1,621,138 micro-USD.
 
 **Next.** P298, `ListBuilder`.
+
+## Entry 234 - 2026-12-07 - V6.6b P298: ListBuilder
+
+**Batch: B2; pre-answers used: B2-Q5 (a card may grow up to 160 lp), B2-Q7 ("Add new tests beside the old (Recommended)": P298's (S)); decided unattended (reversible): the five points under "Decided unattended".** The first whole kind of the look: a list that builds on a card as it is said. With `finished_look` off nothing changes: catalog 2, its prompt, its schema and its validation are untouched, and no plan of catalog 2 can hold the kind.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `list_builder` row (D-666).** Anchors 2 to 400 words; `header` optional, 24 characters; `items` up to 6 points of 32 characters; model only; zone `event`; 2 a clip; 8 s apart. Prompt 4 is generated from the rows, so it gains the row's text and the "Cards:" sentence by itself. Tests: `the_kinds_of_v6_6b_with_a_row` (replaces B1's "without a row yet"; each later kind appends its name), `the_rows_limits_are_d666_s`.
+
+**2. `offcut-plan/src/validate_look.rs`: the kind's params.** `params(item, row, tokens, t)` has the arm `ItemParams::ListBuilder` → `EventParams::ListBuilder { header, items }` with `marks` at each point's word start. Dropped: fewer than `MIN_POINTS` (2) or more than the row's 6 (`ParamsMismatch`), a blank label, a point outside the anchors (`AnchorRule`), a label or header too long (`LabelTooLong`), a digit the transcript lacks (`LabelDigits`), a word past the transcript (`AnchorsOutOfRange`). `ListReveal`'s helpers are called through three one-line wrappers added to `validate_params.rs` (`points_max`, `word_in_anchors`, `word_start`), not copied. A third list in a clip is `OverLimit` and one within 8 s is dropped by the existing density rules, read from the row.
+
+**3. `offcut-scene/src/events/list_builder.rs` (new, 5 unit tests).** `Track`, `layout`, `draw`: the header is the card's title (`card::fit` on the title's ladder); each row is a numbered badge in the accent and a label; every row has one size, the largest of 40, 36, 32, 28, 24 at which the rows fit the card's width and room; a list that cannot fit at 24 has no track, so nothing is drawn (D-672). A row comes in at its mark (rise 12 lp and fade, 140 ms); the label of a row said before the current one is at 70%; the card holds 1,500 ms after the last word. `card.rs` gains `push_text`. `events/mod.rs`: the `EventTrack::ListBuilder` member, its arms in `layout`, `draw`, `kind`, and a new `EventTrack::card()` (the card a track is drawn in; each card kind adds its arm). `summary.rs` already counts every non-caption track as a visual moment; a test now says so for a card.
+
+**4. Where the card goes when the frame is not the plain crop (D-670).** `staged.rs`: new `card_place` (added lines) and the arm for the list. `face_zones.rs`: the list is "in the zone"; new `tall_card_place`: in a stretch with a known face, a card taller than the event zone is made smaller into the zone, at its moved place. Scenes without a tall card take the same code path as before (the frozen `tests/staged.rs`, `face_zones.rs`, `framed.rs`, `staged_parity.rs` pass unedited).
+
+**5. Tests.** `tests/cards.rs`: five list rows (two rows; three and a header; six; six of the longest label, 32 capitals, under a 24-character header; one too wide, not drawn), laid out through `events::layout`; new check `a_card_that_builds_steps_at_its_marks`; the table's hold is now each row's own. `tests/staged_look.rs`: two rows (`list_builder`: Fit fitted, Split moved, Face moved; `list_builder_six`: Fit kept, Split moved, Face fitted); `Row.at` is now read from the case. `tests/common/look.rs` (new): a kind as a scene input, validated under catalog 4 as the worker does. `tests/catalog_complete.rs` (B2-Q7): `KINDS` and the three old tests are as they were; the kind's item joins `item`; new list `LOOK_KINDS` and two new tests prove for catalog 4's own rows what the old ones prove for catalog 2 (a card may reach into `card::room`). `offcut-plan/tests/validate_look.rs`: kept with its rows at their words' starts; dropped for each thing the row refuses; a third list `OverLimit`, one too close dropped. `look_fixture.rs` and `catalog_look_snapshot.rs`: the last test of each is now generic over catalog 4's own rows.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__list_builder.snap` (the second row half way in; all held; half way out). **New golden (1):** `fixtures/golden/list_builder.png` (Clean, "3 reasons", three rows, the third at full strength; viewed: correct). **Regenerated, the `@v4` snapshots only (4):** `catalog_look_snapshot__system_prompt@v4.snap` and `@v4-cuts.snap` (+4 lines each: the row's text and the "Cards:" sentence), `catalog_look_snapshot__output_schema@v4.snap` and `@v4-cuts.snap` (+90 lines each: the kind's params). **No other snapshot or golden changed**: the 33 older goldens pass as they are; catalog 2's prompt and schema snapshots are byte for byte.
+
+**`fixtures/plans/look-a01.json`:** one `list_builder` added (id 12, words 106 to 118, header "If a caption is wrong", rows at words 112 and 116), placed clear of the older items; read at catalog 2 the plan is the older plan.
+
+**Stop and ask (S), answered by the founder (B2-Q7): "`catalog_complete.rs` needs more than the kind's row and its name in the kinds list".** It did: its three tests read `catalog()` (catalog 2), which must keep nine rows. The answer: add new tests beside the old; nothing of the old ones changes. This holds for P299 to P301 and B4's kinds.
+
+**Decided unattended (reversible).**
+1. A card is placed by its own rectangle, not the zone's, and never gets V6.5.1's backing panel over a Split's screen (it has its own; two panels would show). The prompt says "the same as `ListReveal`'s"; the rules are the same (`zone_place`'s), the rectangle is the card's, because a card may be taller than the zone.
+2. A card taller than the zone, in a stretch with a close face, is made smaller into the zone, since only the zone is kept clear of the face.
+3. On a Fit stage a six-row card stays over the picture (the band would take it only under `BAND_MIN_SCALE` 0.75): V6.5.1's rule for a visual too large for the band, unchanged.
+4. 32 of the widest letter ("W") do not fit a card at the smallest size, so that list is not drawn (D-672). Real labels of 32 characters, capitals included, fit (tested).
+5. `EventTrack::card()` and the wrappers in `validate_params.rs` are new names (`git grep` showed none taken).
+
+**`ALLOW` lines: none added.** Against `d4db530` every edit to an older file is added lines only (B1 added the "not in the catalog yet" arms this prompt narrows), so the gate needed no new allowance.
+
+**Tests (once each).** `cargo test -p offcut-plan --all-features --lib --test validate_look --test catalog_look_snapshot --test look_fixture`: 65 + 11 + 6 + 5 passed. `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete`: 140 + 6 + 3 + 5 passed. The older tests of the files changed (`--test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`): 11 + 5 + 14 + 9 + 12 + 3 passed, none edited. `cargo test -p offcut-render --test golden_frames`: 34 passed (33 older, 1 new). `cargo clippy -p offcut-plan -p offcut-scene -p offcut-render --all-targets --all-features -- -D warnings` clean; `cargo fmt --check`; `node scripts/check-file-tree.mjs` ok (two rows added to TS §5); `bash scripts/v66b-gate.sh`: `gate: ok`.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-plan --test validate_look --test catalog_look_snapshot`; `cargo test -p offcut-scene --test cards --test staged_look --test catalog_complete`; `cargo test -p offcut-render --test golden_frames`: green. The list takes the renderer's old path (`path_of` answers `Simple`, asserted in the golden's test).
+
+**Open (for P303).** As Entry 233: with the captions above the middle the event zone is under them and a grown card would reach into the caption block; P303's scene step turns such a card downward or leaves it out, and tells cards about glass (layouts get `Look::none()` today). Not reachable by a user before P304 (the flag is off and no build asks for catalog 4 outside tests).
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P299, `NumberMoment`.

@@ -21,9 +21,9 @@ use offcut_plan::{
 };
 use offcut_text::{RawWord, normalize_transcript};
 use offcut_types::{
-    Cut, DurMs, EditPlan, EmojiId, EmojiPlace, EmphasisSize, EventId, EventKind, IconId,
-    ItemParams, Label, PlanItem, PlanSource, QuantityRef, Transcript, Treatment, WordIdx,
-    WordRange, ZoomMotion, ZoomScale,
+    Cut, DurMs, EditPlan, EmojiId, EmojiPlace, EmphasisSize, EventId, EventKind, EventParams,
+    IconId, ItemParams, Label, ListItem, PlanItem, PlanSource, QuantityRef, TimeMs, Transcript,
+    Treatment, WordIdx, WordRange, ZoomMotion, ZoomScale,
 };
 use serde_json::json;
 
@@ -326,21 +326,257 @@ fn a_plan_of_catalog_4_read_at_catalog_2_keeps_its_old_kinds() {
     assert_eq!(lost, 11);
 }
 
-/// P293: catalog 4 has no row of its own yet, so its config drops the same
-/// kinds as catalog 2's. This test is for the time before the first row: the
-/// prompt that adds a row replaces it (the first assertion says so).
+/// The kinds of catalog 4 that have a row (each from its own prompt on).
+fn rowed() -> Vec<EventKind> {
+    catalog_look()
+        .iter()
+        .map(|row| row.kind)
+        .filter(|kind| spec_at(CATALOG_VERSION, *kind).is_none())
+        .collect()
+}
+
+/// P298 (replaces P293's "no kind of catalog 4 is kept before its row"):
+/// under catalog 4's config a kind is read by its row once it has one, and a
+/// kind without a row is still dropped as unknown; under catalog 2's config
+/// every kind of catalog 4 is unknown, whatever rows catalog 4 has.
 #[test]
-fn no_kind_of_catalog_4_is_kept_before_its_row() {
-    assert_eq!(
-        catalog_look(),
-        catalog(),
-        "catalog 4 has a row of its own: replace this test with what now holds"
-    );
+fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
+    assert_ne!(catalog_look(), catalog(), "catalog 4 has rows of its own");
+    assert_eq!(rowed(), [EventKind::ListBuilder]);
     let mut plan = plan_of_catalog_2();
     plan.catalog = CATALOG_LOOK;
     plan.items.extend(items_of_catalog_4(100));
     let look = run(admit(plan.clone()), &PlanConfig::for_catalog(CATALOG_LOOK));
     let old = run(admit(plan), &PlanConfig::default());
-    assert_eq!(look, old);
-    assert_eq!(kinds(&look.0).len(), 6);
+    let unknown = |dropped: &[Dropped]| {
+        dropped
+            .iter()
+            .filter(|d| d.reason == DropReason::UnknownKind)
+            .count()
+    };
+    assert_eq!(unknown(&old.1), 11);
+    assert_eq!(unknown(&look.1), 11 - rowed().len());
+    // The old kinds are kept as under catalog 2's config, whatever else is read.
+    for item in old.0.items() {
+        assert!(look.0.items().contains(item), "{:?}", item.kind);
+    }
+    // `items_of_catalog_4`'s list has one point: read by its row, and dropped by it.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::ListBuilder)
+                && d.reason == DropReason::ParamsMismatch)
+    );
+}
+
+/// A model's plan of catalog 4 holding `items` only.
+fn look_plan(items: Vec<PlanItem>) -> EditPlan {
+    let mut plan = EditPlan::empty_rules(CATALOG_LOOK);
+    plan.source = PlanSource::Model {
+        provider: "deepseek".to_owned(),
+        model: "test".to_owned(),
+    };
+    plan.items = items;
+    plan
+}
+
+fn at_4(items: Vec<PlanItem>) -> (ValidPlan, Vec<Dropped>) {
+    run(
+        admit(look_plan(items)),
+        &PlanConfig::for_catalog(CATALOG_LOOK),
+    )
+}
+
+/// An item of a kind of catalog 4, from its params as a model writes them.
+fn look_item(id: u64, kind: EventKind, anchors: WordRange, params: serde_json::Value) -> PlanItem {
+    let name = serde_json::to_value(kind).unwrap();
+    let params = serde_json::from_value(json!({ "kind": name, "params": params })).unwrap();
+    item(id, kind, anchors, params)
+}
+
+/// "You batch every edit on Sunday. Then you rest for a day." as a list of
+/// two: words 10 to 22, its rows at "batch" and "rest".
+fn list(id: u64, params: serde_json::Value) -> PlanItem {
+    look_item(id, EventKind::ListBuilder, at(10, 22), params)
+}
+
+fn two_rows() -> serde_json::Value {
+    json!({ "header": "One trick", "items": [
+        { "at": 11, "label": "Batch every edit" },
+        { "at": 18, "label": "Rest for a day" },
+    ] })
+}
+
+#[test]
+fn a_list_builder_is_kept_with_its_rows_at_their_words_starts() {
+    let (valid, dropped) = at_4(vec![list(1, two_rows())]);
+    assert_eq!(dropped, [], "nothing is dropped");
+    let [kept] = valid.items() else {
+        panic!("one item");
+    };
+    assert_eq!(kept.kind, EventKind::ListBuilder);
+    // Word `i` starts at 500 + 700 i: "batch" (11) and "rest" (18).
+    let (first, second) = (TimeMs::new(8_200), TimeMs::new(13_100));
+    assert_eq!(kept.marks, [first, second]);
+    assert_eq!(
+        kept.params,
+        EventParams::ListBuilder {
+            header: "One trick".to_owned(),
+            items: vec![
+                ListItem {
+                    ordinal: 1,
+                    text: "Batch every edit".to_owned(),
+                    at: first,
+                },
+                ListItem {
+                    ordinal: 2,
+                    text: "Rest for a day".to_owned(),
+                    at: second,
+                },
+            ],
+        }
+    );
+    // Without a header: kept, the header empty. A digit the transcript says: kept.
+    let bare = json!({ "header": null, "items": [
+        { "at": 11, "label": "Save 10 hours" },
+        { "at": 18, "label": "Rest" },
+    ] });
+    let (valid, dropped) = at_4(vec![list(1, bare)]);
+    assert_eq!(dropped, []);
+    let EventParams::ListBuilder { header, items } = &valid.items()[0].params else {
+        panic!("a list");
+    };
+    assert_eq!((header.as_str(), items.len()), ("", 2));
+    // The same plan under catalog 2's config: the kind is unknown there.
+    let (valid, dropped) = run(
+        admit(look_plan(vec![list(1, two_rows())])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::ListBuilder), DropReason::UnknownKind)]
+    );
+}
+
+#[test]
+fn a_list_builder_is_dropped_for_each_thing_its_row_refuses() {
+    let row = |at: u32, label: &str| json!({ "at": at, "label": label });
+    let with = |items: Vec<serde_json::Value>| json!({ "header": "One trick", "items": items });
+    let two = || vec![row(11, "Batch every edit"), row(18, "Rest for a day")];
+    let seven: Vec<serde_json::Value> = (11..18).map(|at| row(at, "Batch")).collect();
+    let header = |text: &str| json!({ "header": text, "items": two() });
+    let cases = [
+        // One point is not a list.
+        (
+            with(vec![row(11, "Batch every edit")]),
+            DropReason::ParamsMismatch,
+        ),
+        // More than the row's six.
+        (with(seven), DropReason::ParamsMismatch),
+        // A digit the transcript does not say.
+        (
+            with(vec![
+                row(11, "Batch every edit"),
+                row(18, "Rest for 2 days"),
+            ]),
+            DropReason::LabelDigits,
+        ),
+        (header("Trick number 7"), DropReason::LabelDigits),
+        // Over 32 characters; a header over 24.
+        (
+            with(vec![
+                row(11, "Batch every single edit on a Sunday"),
+                row(18, "Rest"),
+            ]),
+            DropReason::LabelTooLong,
+        ),
+        (
+            header("One trick that saves you a week"),
+            DropReason::LabelTooLong,
+        ),
+        // A point outside the item's anchors (word 4 is before them).
+        (
+            with(vec![row(4, "Save"), row(18, "Rest")]),
+            DropReason::AnchorRule,
+        ),
+        // A row with nothing to read.
+        (
+            with(vec![row(11, "  "), row(18, "Rest")]),
+            DropReason::ParamsMismatch,
+        ),
+    ];
+    for (params, reason) in cases {
+        let (valid, dropped) = at_4(vec![list(1, params.clone())]);
+        assert!(valid.items().is_empty(), "{params}");
+        assert_eq!(
+            reasons(&dropped),
+            [(Some(EventKind::ListBuilder), reason)],
+            "{params}"
+        );
+    }
+    // One word of anchors: the row takes 2 to 400.
+    let short = look_item(1, EventKind::ListBuilder, at(11, 12), two_rows());
+    assert_eq!(
+        reasons(&at_4(vec![short]).1),
+        [(Some(EventKind::ListBuilder), DropReason::AnchorRule)]
+    );
+    // The detector never writes one (`Producers::Model`): from the rules it is refused.
+    let mut rules = EditPlan::empty_rules(CATALOG_LOOK);
+    rules.items = vec![list(1, two_rows())];
+    let (_, dropped) = run(admit(rules), &PlanConfig::for_catalog(CATALOG_LOOK));
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::ListBuilder), DropReason::WrongProducer)]
+    );
+}
+
+/// A talk of `count` words, each 300 ms long and 700 ms after the last.
+fn long_transcript(count: u32) -> Transcript {
+    let words = (0..count)
+        .map(|i| RawWord {
+            text: if i % 10 == 9 { "end." } else { "word" }.to_owned(),
+            start_ms: 500 + i * 700,
+            end_ms: 800 + i * 700,
+            confidence: 1.0,
+        })
+        .collect();
+    normalize_transcript(words, "test")
+}
+
+/// D-666: at most two lists in a clip, at least 8 s apart.
+#[test]
+fn a_third_list_in_a_clip_is_over_the_limit_and_one_too_close_is_dropped() {
+    let t = long_transcript(150);
+    let list_at = |id: u64, word: u32| {
+        let rows = json!({ "header": null, "items": [
+            { "at": word, "label": "First" },
+            { "at": word + 2, "label": "Second" },
+        ] });
+        look_item(id, EventKind::ListBuilder, at(word, word + 4), rows)
+    };
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let validated = |items: Vec<PlanItem>| {
+        validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap()
+    };
+    // Three lists 28 s apart: the third is one too many.
+    let (valid, dropped) = validated(vec![list_at(1, 0), list_at(2, 40), list_at(3, 80)]);
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1), EventId::new(2)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::ListBuilder), DropReason::OverLimit)]
+    );
+    // A second list 7 words (4.9 s) after the first ends: too close.
+    let (valid, dropped) = validated(vec![list_at(1, 0), list_at(2, 10)]);
+    assert_eq!(valid.items().len(), 1);
+    assert_eq!(dropped.len(), 1);
+    assert!(
+        matches!(
+            dropped[0].reason,
+            DropReason::TooClose | DropReason::ZoneTaken
+        ),
+        "{:?}",
+        dropped[0].reason
+    );
 }
