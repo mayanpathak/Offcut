@@ -273,6 +273,12 @@ fn limit(
     // Zone, first instant, and the instant it is free again.
     let mut held: Vec<(&'static str, u32, u32)> = Vec::new();
     let mut kept = Vec::with_capacity(items.len());
+    // V6.6b (P293, D-664): V-6 reads the row of the config's catalog. At catalog 2 the
+    // lookup is `spec`, as before; the name is kept so the loop below reads as it did.
+    let spec = |kind: EventKind| match cfg.catalog {
+        crate::catalog_look::CATALOG_LOOK => crate::catalog_look::spec_at(cfg.catalog, kind),
+        _ => spec(kind),
+    };
     for item in items {
         let reason = match (spec(item.kind), cfg.per_kind.get(&item.kind)) {
             (Some(row), Some(limits)) => {

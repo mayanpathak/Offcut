@@ -454,11 +454,14 @@ offcut/
 │   │   ├── src/
 │   │   │   ├── lib.rs                 module list; re-exports; PlanError
 │   │   │   ├── catalog.rs             [ONLY] CATALOG_VERSION, ItemSpec, ParamSpec, the four kinds (D-123)
+│   │   │   ├── catalog_look.rs            (V6.6b) CATALOG_LOOK = 4, catalog_look (catalog 2's rows, then its own), spec_at, rows_at; catalog.rs is not touched (v6.6bimplementation D-663, DC-28)
 │   │   │   ├── prompt.rs              system_prompt, output_schema, user_message (feature "prompt"; first caller V6.2)
+│   │   │   ├── prompt_look.rs             (V6.6b) prompt 4: system_prompt_v4(cuts), output_schema_v4(cuts) from catalog_look, a child module of prompt.rs (#[path]); its additions each written only when its kind has a row (D-665)
 │   │   │   ├── config.rs              [ONLY] PlanConfig and its defaults (D-165)
 │   │   │   ├── resolve.rs             QuantityRef -> Quantity over the effective tokens (D-121)
 │   │   │   ├── validate.rs            [ONLY constructor of ValidPlan] the rules V-1 to V-8 (D-121, D-122)
 │   │   │   ├── validate_params.rs     validate.rs's per-kind parameter checks, if it nears 400 lines (v4implementation C.1)
+│   │   │   ├── validate_look.rs           (V6.6b) admit: a stored plan stamped CATALOG_LOOK as validate reads it; params: the checks of catalog 4's own kinds, one arm a kind (D-662, D-664)
 │   │   │   ├── validate_cuts.rs       [ONLY constructor of ValidCut] (V6.3) V-7, validate_clip (v6.3implementation §7.2, D-543, D-544)
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
@@ -473,8 +476,10 @@ offcut/
 │   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
+│   │       ├── catalog_look_snapshot.rs   (V6.6b) prompt 4's four snapshots (system_prompt@v4, output_schema@v4, each with -cuts); before catalog 4's first row, prompt 4 is prompt 2 but for the catalog number (D-665)
 │   │       ├── validate.rs            one case per rule
 │   │       ├── validate_v62.rs        (V6.2) the five kinds, the extras, V-3, V-9, D-452, D-453, DC-7 (v6.2implementation §13.1)
+│   │       ├── validate_look.rs           (V6.6b) validation by catalog: a catalog-2 plan the same under both configs, a plan stamped 4 through admit, a kind without a row dropped and the rest kept (D-662, D-664)
 │   │       ├── validate_cuts.rs       (V6.3) V-7: one case per step and reason, the order case (v6.3implementation §7.2)
 │   │       ├── plan_from_rules.rs
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)

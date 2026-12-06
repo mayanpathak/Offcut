@@ -84,6 +84,12 @@ fn v2_kind_and_params(
     source: &PlanSource,
     cfg: &PlanConfig,
 ) -> Result<(&'static ItemSpec, KindLimits), DropReason> {
+    // V6.6b (P293, D-664): V-2 reads the row of the config's catalog. At catalog 2 the
+    // lookup is `spec`, as before; the name is kept so the line below reads as it did.
+    let spec = |kind: EventKind| match cfg.catalog {
+        crate::catalog_look::CATALOG_LOOK => crate::catalog_look::spec_at(cfg.catalog, kind),
+        _ => spec(kind),
+    };
     let row = spec(item.kind).ok_or(DropReason::UnknownKind)?;
     let limits = *cfg
         .per_kind
@@ -449,8 +455,8 @@ fn v5_params(
             Vec::new(),
         )),
         ItemParams::HookTitle { accent } => Ok((hook_title(*accent, row, hook)?, Vec::new())),
-        // V6.6b (D-662): a kind of catalog 4 is resolved beside its row, from its own prompt
-        // on; here it is not in this build.
+        // V6.6b (D-662, P293): a kind of catalog 4 is checked and resolved in
+        // `validate_look.rs`, which answers "not in this build" until the kind's own prompt.
         ItemParams::ListBuilder { .. }
         | ItemParams::NumberMoment { .. }
         | ItemParams::QuoteCard { .. }
@@ -461,7 +467,7 @@ fn v5_params(
         | ItemParams::Checklist { .. }
         | ItemParams::ShapeFrame { .. }
         | ItemParams::Transition { .. }
-        | ItemParams::EndCard { .. } => Err(DropReason::NotInThisBuild),
+        | ItemParams::EndCard { .. } => crate::validate_look::params(item, row, tokens, t),
     }
 }
 

@@ -17,6 +17,12 @@ use crate::validate::{
     MAX_PUNCH, POST_CAPTION_MAX_CHARS, PUNCH_GAP_MS,
 };
 
+// V6.6b (P293, D-665): prompt 4, generated from catalog 4's rows. A child module of this
+// file, so it writes with the writers below and none of them is changed.
+#[path = "prompt_look.rs"]
+mod prompt_look;
+pub use prompt_look::{CARD_APART_MS, output_schema_v4, system_prompt_v4};
+
 /// V6.2 (P211b, D-508): the post caption the prompt asks for, one or two
 /// sentences at most this long (the founder at CP 4). The validation still
 /// keeps one up to `POST_CAPTION_MAX_CHARS`, so a longer one is not dropped.
