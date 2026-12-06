@@ -20,7 +20,7 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 - **Question:** How fast is the product today (V6.5.1's build), so that the speed gate has a first arm to compare the flag off and the flag on against?
 - **Method:** V6.5's harness (copied to the kit) on a build of tag `v6.5.1`, the network replayed: G-1 to G-3 on three sources; the render module's size and first-load time; `frame_at` and draw time of today's heaviest frame.
 - **Pass line:** None: the numbers are recorded (`$KIT/base.md`) and become the first arm of plan §7.
-- **Result:** pending.
+- **Result:** recorded (P290, D1, 2026-12-06). First short ready in 45.8 to 52.9 s and all shorts in 78.9 to 96.4 s (medians of 3 runs on 3 sources); a short opens in 632 ms; a 48 s short exports in 24.5 s; the render module is 7.90 MB and loads first in 419 ms; a frame's draw is 1.9 ms. The readings are below.
 
 ## TE-43 — The big emoji's image size
 
@@ -71,3 +71,20 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 ## Readings beside the rows
 
 (Each prompt adds its readings here under its own heading: "Readings beside the rows (P<nn>, D1, date)".)
+
+## Readings beside the rows (P290, D1, 2026-12-06)
+
+**TE-42, the base.** Build: the keyed vision build of the code of tag `v6.5.1` (`342bdae`), made from the working tree at `44f482e` after a check that every build input equals the tag's, and written outside the repository (`$KIT/base-v651/dist-vision`, kept for P311 and P325). Chrome 158 headless, one browser a run, the network replayed from V6.5's recordings, nothing else running. WASM, release.
+
+| Line | Reading (V6.5.1's build) |
+|---|---|
+| G-1, `us-f1NNmiz547U` (9 shorts) | first short 63.40, 52.03, 52.94 s (median **52.94**, spread 11.37); all shorts 107.44, 95.61, 96.44 s (median **96.44**, spread 11.83) |
+| G-1, `hk-QcuoOgv2LI0` (7 shorts) | first short 45.97, 44.33, 45.79 s (median **45.79**, spread 1.63); all shorts 79.27, 77.17, 78.88 s (median **78.88**, spread 2.10) |
+| G-1, `us-v-U35n9L3h4` (9 shorts) | first short 45.70, 51.56, 49.66 s (median **49.66**, spread 5.86); all shorts 82.47, 89.34, 87.70 s (median **87.70**, spread 6.87) |
+| G-2, opening a short | 632, 928, 389, 340, 924 ms (median **632 ms**) |
+| G-3, exporting a short (1,451 frames) | 27,889, 24,501, 24,518 ms (median **24,518 ms**, spread 3,388) |
+| G-6, the render module | **7,895,035 bytes** (gzip 4,184,510; brotli 3,561,947); first load 461.9, 310.3, 418.6, 372.5, 480.5, 444.1, 305.6 ms (median **418.6 ms**) |
+| `frame_at`, native release | 0.001 to 0.002 ms a frame on the six labeled scenes; the heaviest (every kind, Glow) **0.0025 ms** |
+| Draw, in the product | 2.491, 1.921, 1.909 ms a frame over the three exports (the scene's `frame_at` included) |
+
+The first run of the batch was about 11 s slower than its repeats (a cold start) and the first export 3.4 s slower than the next two; the medians leave both out. The existing tools record means, not the single slowest frame. First load is the time a fresh browser context takes to fetch the module from the local preview with nothing cached and compile it.

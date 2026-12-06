@@ -6470,3 +6470,39 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Tests:** Vitest 1,342 / 95 files; the gate: ok (and 16 proving runs). No product code changed.
 
 **Open:** the CI run of this push (about 40 minutes). **Found, not fixed:** nothing. **Next:** P290 (reading and measuring; milestone M0).
+
+## Entry 225 - 2026-12-06 - V6.6b P290: read before building; the base (TE-42). Milestone M0
+
+**Batch: B1; pre-answers used: B1-Q3 (disk: nothing had to be deleted but this prompt's own scratch worktree; C: went from 20 GB free to 16 GB); decided unattended (reversible): the four points marked (U) below.** No product code changed: this commit holds the plan's "As read (P290)" notes, `experiments.md`' readings and this entry. The kit (`C:/Users/Mayan/v6.6b-review/kit/`) gained `mechanical.md`, `hold.md`, `render.md`, `base.md`, the base build and the runs.
+
+**1. The mechanical list (F-3; `$KIT/mechanical.md`).** In a scratch worktree outside the repository (never the branch), one dummy member was added to each of `EventKind`, `EventParams`, `ItemParams`, `EmojiPlace`, `StyleId` and `DrawCmd`; `cargo check --workspace --all-targets --keep-going` was run in rounds, each round's sites given the dummy arm so the next crate could be reached, until the workspace compiled (7 rounds, into the repository's own `target/`); the worktree was then removed. **66 matches in 35 Rust files:** offcut-detect 24 (7 source, 17 test) in 12 files; offcut-plan 14 (11 source, 3 test) in 4; offcut-scene 24 (6 source, 18 test) in 15; offcut-render 4 (3 source, 1 test) in 4. None in offcut-types, offcut-dsp, offcut-mp4, offcut-entitlement, the wasm crates or the server. Frozen files among them: `plan_from_rules.rs` (3), `timemap_identity.rs` (2), `staged_parity.rs` (1). TypeScript, by reading: 8 sites in 6 files of the page (4 of them exhaustive `Record<EventKind, …>`); no Vitest file names a kind. `EmojiPlace` has no match anywhere. One count literal grows (`offcut-types/src/lib.rs:578`, 83 exported types).
+
+**2. The catalog, the validator, the prompt.** D-663 can be built without editing `catalog()`: `catalog_look.rs` copies its rows. D-665: the prompt's row writers are private; `prompt_look.rs` as a child module of `prompt.rs` reads them with one added line. **D-664 disagrees with the code in one place (U):** four existing tests say `validate` refuses a plan of catalog 3 (one names 4 as well), and the worker's two say the same, so V-1 cannot change inside `validate`. Seam: `PlanConfig` gains `catalog` (every literal uses `..`); a new `admit(plan)` lowers the stamp of a plan stamped exactly 4, called by the worker on an added line before `validate`; V-2 and V-6 read the config's catalog by one changed line each in the private helpers `v2_kind_and_params` and `limit` (allowed in the gate under D-664); `validate` and `validate_clip` are not edited. **(U)** An unknown kind is dropped as `UnknownKind` today, not `NotInThisBuild`: the code's reason is kept.
+
+**3. The server (D-690): confirmed.** Two branches fit `route.rs` (the refusal at line 164; the catalog-4 texts after the four lines that build today's); the existing tests refuse catalog 1 and need no edit. One thing for P294: after P292 the server's types know the new names, so the parse must skip an item whose kind has no row in the request's catalog, which for catalog 2 is today's result exactly.
+
+**4. The hold (D-689; `$KIT/hold.md`): the stop does not apply.** Both loops already walk the map's length, ask `source_at`, and read a `{ held }` answer through `recorded()`; the video source answers the same frame again without a decode. Neither loop file changes. To add around them, by added lines: `joinsOf` skips the boundary where a hold starts; `program_length_agrees` adds the hold's time; `with_end_hold` after the map's builders; `assemble_held` beside `assemble_cuts`.
+
+**5. The renderer (`$KIT/render.md`).** D-680: `video_of`'s match has no catch-all, so P292 gives it one arm that refuses a `Frost` (as it refuses a `Backdrop`); the `Frost` list shape gets its own reader in a new file; a `Frost` frame costs the blur chain a Fit frame already runs, once a frame, and one draw per `Frost`. **D-683: no contradiction**; the cost of Vello drawing the mask can only be measured (P322), and a cheaper way (the shader computes the rounded shape itself, no extra pass) is noted for that prompt.
+
+**6. The page.** The remembered default follows `enhanceDefault` (`prefs-repo.ts`). The e2e fake API answers `/plan` with what a spec hands it and does not read the body's catalog yet. `request-plan.ts` sends the generated `CATALOG_VERSION`. `gen-image-bundle.mjs` already takes `--size` and `--out`; **its source pictures are 256 px (U, for P309):** an `EMOJI_BIG_PX` above 256 would only enlarge the same picture, so TE-43 chooses up to 256 or reports that a sharper emoji needs another source (a look question for CP 2).
+
+**7. V6.5.1's build and newer data (plan §15.6), as read.** A plan of a newer catalog with known kinds: refused by V-1, the clip opens with the rules plan. A plan naming an unknown kind cannot be read (`deny_unknown_fields`; `validate_plan` fails as `E_INTERNAL`): what the page then shows is P326's to measure. An edit with the unknown field `look` is read; one with an unknown `style` is refused.
+
+**8. TE-42, the base (D1; `$KIT/base.md`, `experiments.md`).** **(U) The build:** the keyed vision build of tag `v6.5.1`'s code was made from the working tree after `git diff --quiet v6.5.1` (everything but `docs/`, `.gitignore` and the gate) answered "no difference", and written outside the repository (`$KIT/base-v651/dist-vision`); no second checkout, so no second `target/`. Chrome 158 headless, the network replayed, 9 runs, all exit 0, no real call.
+- G-1 first short ready: `us-f1` **52.94 s**, `hk-Qcuo` **45.79 s**, `us-v-U` **49.66 s**; all shorts ready: **96.44 s**, **78.88 s**, **87.70 s** (medians of 3; spreads 1.6 to 11.8 s, the largest from the batch's cold first run).
+- G-2 opening a short: **632 ms** (median of 5). G-3 exporting a 48 s short: **24,518 ms** (median of 3; spread 3,388 ms).
+- G-6 the render module: **7,895,035 bytes** (brotli 3,561,947); first load **418.6 ms** (median of 7 fresh contexts).
+- `frame_at`, native release: 0.002 ms a frame, the heaviest scene 0.0025 ms. Draw in the product: **1.9 ms a frame**.
+
+**Milestone M0.**
+- [x] `gate: ok` on `v6.6b-build`; the draft PR is open (#28); Setup's CI run is started (run 47670012112: `changes` and `ci` green, `e2e-media` still running at this commit). **Green.**
+- [x] `$KIT/mechanical.md` lists every existing match and literal P292 must widen, by file and line (66 + 8 sites). **Green.**
+- [x] `$KIT/base.md` holds TE-42's numbers (three sources, V6.5.1's build). **Green.**
+- [x] P290's reading agrees with the plan on D-683, D-686, D-689 and D-690; the other disagreements (D-662's reason name, D-664's seam, D-679's source size, the base build's making) are each recorded under their decision and in the batch report. **Green.**
+
+**Differences from the plan.** The four (U) points above. TypeScript sites were read, not compiled, as the prompt says. The scratch worktree used the repository's `target/` (the founder's instruction).
+
+**Tests:** none of the product's (no product code changed). Run for measuring: `cargo check --workspace --all-targets` in the scratch worktree (7 rounds, the last one clean); the existing ignored timing `scene_timing` (2 passed); the harness's 9 product runs and 1 module run; the gate: ok.
+
+**Open:** `e2e-media` of Setup's CI run. **Found, not fixed:** the plan expects about 30 files in the mechanical list; there are 35 Rust files and 6 of the page (no action: P292 edits exactly the list). **Next:** P291.
