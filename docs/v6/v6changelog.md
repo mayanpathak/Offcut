@@ -6804,3 +6804,41 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Real calls: none.** Ledger 1,621,138 micro-USD.
 
 **Next.** P299, `NumberMoment`.
+
+## Entry 235 - 2026-12-07 - V6.6b P299: NumberMoment
+
+**Batch: B2; pre-answers used: B2-Q7 (new tests beside the old in `catalog_complete.rs`; holds for this kind); decided unattended (reversible): the five points under "Decided unattended".** The second kind of the look: a spoken number on a card, counting up, or filling a bar when it is a percentage. With `finished_look` off nothing changes: catalog 2 cannot hold the kind, and NumberReveal draws what it drew.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `number_moment` row (D-666 to D-668).** Anchors 1 to 6 words; `value` a `QuantityRef` (required); `form` `count` or `bar` (required); `label` optional, 24 characters; model only; zone `event`; 4 a clip; 2 s apart. Its purpose is prompt 4's sentence for it (the prompt is generated from the rows).
+
+**2. `offcut-plan/src/validate_look.rs`: the kind's params (D-667).** The model never writes the number: `value` points at words, and V-5's own reader resolves them (`quantity_of`, a one-line wrapper of `resolved` added to `validate_params.rs`, with `words_in_anchors` for V-3's rule). Dropped: the value's words outside the item's anchors (`AnchorRule`), words that say no number (`NumberUnresolved`), a label over 24 characters (`LabelTooLong`) or with a digit the transcript lacks (`LabelDigits`). `form: bar` is kept as written whatever the quantity. New helper `label_chars(row, name)`.
+
+**3. `offcut-scene/src/events/number_moment.rs` (new, 6 unit tests).** `Track`, `layout`, `draw`, `form_drawn`. Count: the number with its unit in the display font at the largest of 180 down to 72 (steps of 4) at which the widest text it shows fits the card's width and the zone's height, the label under it; a whole number of at least 10 counts from 0 over 600 ms, any other scales in (NumberReveal's 0.8 over 200 ms). Bar: the label, a track 36 lp tall, a fill in the accent to the percentage over 700 ms, the number (72 lp) at the track's end, counting with the fill. **D-668:** a bar is drawn only for `Unit::Percent` from 0 to 100; any other quantity asked as a bar is the same card as its count (tested equal, command for command). Held 1,200 ms after the last word. `events/mod.rs`: the member and its arms (`kind`, `card`, `layout`, `draw`); `staged.rs` and `face_zones.rs`: the list's arms, for this card.
+
+**4. `events/number_reveal.rs`: the count-up is shared, not copied.** `count_up`'s body is now `pub(crate) fn count_up_over(value, easing, ms)`; `count_up` calls it with `COUNT_UP_MS`. One existing line changed (`COUNT_UP_MS` became `ms` in the frames count): **`ALLOW` line added to `scripts/v66b-gate.sh`, D-667** (`crates/offcut-scene/src/events/number_reveal.rs|^    let frames = \(COUNT_UP_MS \* OUTPUT_FPS\)\.div_ceil\(1_000\);$`). NumberReveal's own tests, its snapshots (`display_list_snapshots`) and its goldens (`clean_number`, `bold_number`, `tech_number`, the watermark pair) pass unedited.
+
+**5. Tests.** `tests/cards.rs`: six number rows (count with a label; bar; a number that scales in; the longest label, 24 of the widest letter, under `$1,250,000` and over a full bar; one too long, not drawn); `Laid` gains `settles` (the entrance check now waits for a count or a bar to come to rest before asking that nothing moves); new `a_bar_on_dollars_is_drawn_as_a_count`. `tests/staged_look.rs`: one row (Fit: moved into the band at its size; Split: moved; Face: moved). `tests/common/look.rs`: `NUMBER_MOMENT`, `NUMBER_MOMENT_BAR`. `tests/catalog_complete.rs`: its item, and its name in `LOOK_KINDS` (the old list and tests untouched). `offcut-plan/tests/validate_look.rs` (4 new): kept with "10 hours" read from the words; `bar` on "50 dollars" kept as written; dropped for each thing the row refuses, and from the rules (`WrongProducer`); a fifth in a clip `OverLimit`.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__number_moment.snap` (half way through the count: "2,625 hours"; held; half way out). **New goldens (2):** `fixtures/golden/number_moment.png` ("3,000 hours", "editing by hand"), `fixtures/golden/number_moment_bar.png` ("of viewers stay", the bar at 72%, "72%"); both viewed: correct. **Regenerated, the `@v4` snapshots only (4):** `catalog_look_snapshot__system_prompt@v4.snap` and `@v4-cuts.snap` (+2 lines each: the row's text), `catalog_look_snapshot__output_schema@v4.snap` and `@v4-cuts.snap` (+101 lines each: the kind's params). **No other snapshot or golden changed.**
+
+**`fixtures/plans/look-a01.json`:** one `number_moment` added (id 13, words 23 to 25, "3000 hours", count, "editing by hand"), after the list in the file (the catalog's order); kept on the clip's transcript; read at catalog 2 the plan is the older plan.
+
+**Decided unattended (reversible).**
+1. A number's card keeps to the event zone (no `CARD_GROW`): with a label the number is a little smaller instead ("3,000 hours" is at 136, as wide as the card).
+2. A count and a bar move on `EaseOutCubic` in every style, not the style's own easing: a style that overshoots would push a bar past its track and a count past its number.
+3. The bar's number sits right of the track's end and counts with the fill; the label is above the track, on the left.
+4. The number and the label are in the theme's text colour; only the bar's fill is in the accent (the plan names the accent for the fill alone).
+5. A blank label is no label (kept, drawn without one).
+
+**A one-off, recorded, not hidden.** The first full run of `golden_frames` (36 tests) had one failure: `emoji_under` panicked inside wgpu (`wgpu_core.rs:1619`) on the software adapter, with no picture compared. Alone it passed at SSIM 1.0000, and the second full run was 36 of 36. Nothing of that golden's inputs changed in this prompt. If it returns, it is the adapter under 36 parallel renderers, and belongs in the known flakes.
+
+**A slip, fixed before the commit.** The row's purpose text was first written with its line breaks lost (runs of spaces inside the sentence); the `@v4` prompt snapshot showed it on review, the text was corrected and the four snapshots regenerated again. Only the corrected text is committed.
+
+**Tests (once each, but for the golden re-run above).** `cargo test -p offcut-plan --all-features --lib --test validate_look --test catalog_look_snapshot --test look_fixture`: 65 + 15 + 6 + 5 passed. `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete`: 146 + 8 + 3 + 5 passed. The older tests of the files changed (`--test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`): 11 + 5 + 14 + 9 + 12 + 3 passed, none edited. `cargo test -p offcut-render --test golden_frames`: 36 passed (34 older, 2 new). Clippy on the three crates clean; `cargo fmt --check`; `check-file-tree` ok (one row added to TS §5); `bash scripts/v66b-gate.sh`: `gate: ok`.
+
+**Acceptance.**
+- [x] The same three test commands as P298: green.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P300, `QuoteCard`.

@@ -21,7 +21,7 @@ use crate::catalog::{
 pub const CATALOG_LOOK: u32 = 4;
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 1] = [
+const LOOK_ROWS: [ItemSpec; 2] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -48,6 +48,36 @@ const LOOK_ROWS: [ItemSpec; 1] = [
         zone: EVENT_ZONE,
         max_per_clip: 2,
         min_gap_ms: 8_000,
+    },
+    // P299 (plan section 8, D-666 to D-668): a number on a card.
+    ItemSpec {
+        kind: EventKind::NumberMoment,
+        name: "number_moment",
+        purpose: "The number the short turns on, given a moment of its own on a card: it counts up \
+                  (form count), or fills a bar when it is a percentage from 0 to 100 (form bar). \
+                  Point value at the words that say the number.",
+        anchor: AnchorRule::Words { min: 1, max: 6 },
+        params: &[
+            ParamSpec {
+                name: "value",
+                ty: ParamTy::QuantityRef,
+                required: true,
+            },
+            ParamSpec {
+                name: "form",
+                ty: ParamTy::Enum(&["count", "bar"]),
+                required: true,
+            },
+            ParamSpec {
+                name: "label",
+                ty: ParamTy::Label { max_chars: 24 },
+                required: false,
+            },
+        ],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 4,
+        min_gap_ms: 2_000,
     },
 ];
 
@@ -170,7 +200,7 @@ mod tests {
             .into_iter()
             .filter(|&kind| spec(kind).is_none() && spec_at(CATALOG_LOOK, kind).is_some())
             .collect();
-        assert_eq!(with, [EventKind::ListBuilder]);
+        assert_eq!(with, [EventKind::ListBuilder, EventKind::NumberMoment]);
         let rows: Vec<EventKind> = LOOK_ROWS.iter().map(|row| row.kind).collect();
         assert_eq!(rows, with, "the rows are in code order, once each");
         for row in &LOOK_ROWS {
@@ -193,6 +223,10 @@ mod tests {
         assert_eq!(
             limits(EventKind::ListBuilder),
             (2, 8_000, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
+        );
+        assert_eq!(
+            limits(EventKind::NumberMoment),
+            (4, 2_000, EVENT_ZONE, AnchorRule::Words { min: 1, max: 6 })
         );
     }
 

@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 use offcut_plan::validate_look::admit;
 use offcut_plan::{CATALOG_LOOK, PlanConfig, validate};
 use offcut_types::{
-    EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, PlanItem, PlanSource, StyleId,
-    WordIdx, WordRange,
+    EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, NumberForm, PlanItem, PlanSource,
+    QuantityRef, StyleId, WordIdx, WordRange,
 };
 
 use crate::scenes::{Case, written};
@@ -88,6 +88,41 @@ pub const LIST_BUILDER_SIX: LookInput = LookInput {
         ],
     },
     hold_ms: 1_500,
+};
+
+fn words(start: u32, end: u32) -> WordRange {
+    WordRange {
+        start: WordIdx::new(start),
+        end: WordIdx::new(end),
+    }
+}
+
+/// "3,000 hours" counting up, "editing by hand" under it.
+pub const NUMBER_MOMENT: LookInput = LookInput {
+    kind: EventKind::NumberMoment,
+    name: "number_moment",
+    sentences: &["I spent 3000 hours editing by hand.", TAIL],
+    anchors: (2, 4),
+    params: || ItemParams::NumberMoment {
+        value: QuantityRef { words: words(2, 4) },
+        form: NumberForm::Count,
+        label: Some(label("editing by hand")),
+    },
+    hold_ms: 1_200,
+};
+
+/// "72%" as a bar, "of viewers stay" over it.
+pub const NUMBER_MOMENT_BAR: LookInput = LookInput {
+    kind: EventKind::NumberMoment,
+    name: "number_moment_bar",
+    sentences: &["About 72 percent of viewers stay to the end.", TAIL],
+    anchors: (1, 3),
+    params: || ItemParams::NumberMoment {
+        value: QuantityRef { words: words(1, 3) },
+        form: NumberForm::Bar,
+        label: Some(label("of viewers stay")),
+    },
+    hold_ms: 1_200,
 };
 
 /// The id of a look case's one item.

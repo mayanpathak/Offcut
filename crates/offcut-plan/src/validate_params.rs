@@ -98,6 +98,19 @@ pub(crate) fn word_start(t: &Transcript, word: WordIdx) -> Option<TimeMs> {
     start_of(t, word)
 }
 
+/// V6.6b (P299): V-3's "the words an item points at are among its anchors".
+pub(crate) fn words_in_anchors(anchors: WordRange, words: WordRange) -> bool {
+    range_inside(anchors, words)
+}
+
+/// V6.6b (P299): V-5's reading of a number from the effective words.
+pub(crate) fn quantity_of(
+    tokens: &[Token],
+    value: QuantityRef,
+) -> Result<offcut_types::Quantity, DropReason> {
+    resolved(tokens, value)
+}
+
 /// V-2: the kind is known, the producer may write it, the params are its own
 /// and hold what the kind requires.
 fn v2_kind_and_params(

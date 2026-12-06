@@ -10,7 +10,8 @@
 //! prompt (P298: the list, laid out through `events::layout` as the scene
 //! lays it out). A kind that builds in steps is also checked to step at its
 //! marks. Snapshots: `bare_frame`, at entrance, hold and exit; `list_builder`
-//! (P298), as its second row comes in, held, and half way out.
+//! (P298), as its second row comes in, held, and half way out;
+//! `number_moment` (P299), half way through its count, held, half way out.
 
 #![allow(
     clippy::unwrap_used,
@@ -26,14 +27,15 @@ mod boxes;
 use offcut_plan::ValidItem;
 use offcut_scene::card::{self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS, CARD_SCALE_FROM};
 use offcut_scene::events::list_builder::{LIST_HOLD_MS, LIST_ROW_IN_MS};
+use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER_HOLD_MS};
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{SAFE_AREA, ZoneId, zone};
 use offcut_scene::styles::spec;
 use offcut_scene::{DrawCmd, FontSet, Rect, Theme};
 use offcut_types::{
-    CaptionPlacement, DurMs, EventId, EventKind, EventParams, ListItem, Look, OutMs, OutSpan, Span,
-    StyleId, TimeMap, TimeMs, Transcript, WordIdx, WordRange,
+    CaptionPlacement, DurMs, EventId, EventKind, EventParams, ListItem, Look, NumberForm, OutMs,
+    OutSpan, Quantity, Span, StyleId, TimeMap, TimeMs, Transcript, Unit, WordIdx, WordRange,
 };
 
 use boxes::{bounds, describe, inside};
@@ -50,6 +52,13 @@ enum What {
     List {
         header: &'static str,
         labels: &'static [&'static str],
+    },
+    /// A NumberMoment (P299): its number, the form asked, its label (blank:
+    /// none).
+    Number {
+        value: fn() -> Quantity,
+        form: NumberForm,
+        label: &'static str,
     },
 }
 
@@ -80,7 +89,15 @@ const LONGEST_LABEL: &str = "CHECK EVERY CAPTION BEFORE POST.";
 /// 32 of the widest letter: wider than a card at the smallest size.
 const WIDEST_LABEL: &str = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
 
-const ROWS: [Row; 12] = [
+fn quantity(value: f64, unit: Unit, display: &str) -> Quantity {
+    Quantity {
+        value,
+        unit,
+        display: display.to_owned(),
+    }
+}
+
+const ROWS: [Row; 18] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -181,6 +198,65 @@ const ROWS: [Row; 12] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P299: the number, as a count and as a bar. It keeps to the zone.
+    Row {
+        name: "number_count",
+        what: What::Number {
+            value: || quantity(3_000.0, Unit::Hours, "3,000 hours"),
+            form: NumberForm::Count,
+            label: "editing by hand",
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "number_bar",
+        what: What::Number {
+            value: || quantity(72.0, Unit::Percent, "72%"),
+            form: NumberForm::Bar,
+            label: "of viewers stay",
+        },
+        expect: Expect::InZone,
+    },
+    // A number that scales in (it does not count), without a label.
+    Row {
+        name: "number_small",
+        what: What::Number {
+            value: || quantity(7.0, Unit::Days, "7 days"),
+            form: NumberForm::Count,
+            label: "",
+        },
+        expect: Expect::InZone,
+    },
+    // The longest label (24 of the widest letter), under a long number and
+    // over a full bar.
+    Row {
+        name: "number_count_longest",
+        what: What::Number {
+            value: || quantity(1_250_000.0, Unit::Usd, "$1,250,000"),
+            form: NumberForm::Count,
+            label: LONGEST_TITLE,
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "number_bar_longest",
+        what: What::Number {
+            value: || quantity(100.0, Unit::Percent, "100%"),
+            form: NumberForm::Bar,
+            label: LONGEST_TITLE,
+        },
+        expect: Expect::InZone,
+    },
+    // No size of the number's ladder takes this into the card.
+    Row {
+        name: "number_too_long",
+        what: What::Number {
+            value: || quantity(1.0, Unit::None, "1,000,000,000,000,000,000,000,000"),
+            form: NumberForm::Count,
+            label: "",
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
 
 /// When every row is shown: 2,000 to 4,000 ms; the bare frame is held
@@ -189,13 +265,15 @@ const SPAN: (u32, u32) = (2_000, 4_000);
 const HOLD_MS: u32 = 1_200;
 
 /// A row laid out: how it is drawn, and when. `steps` are the times a part
-/// of it comes in after the card (a list's rows after its first).
+/// of it comes in after the card (a list's rows after its first); `settles`
+/// is how long after it enters its body comes to rest (a count, a bar).
 struct Laid {
     draw: Box<dyn Fn(OutMs) -> Vec<DrawCmd>>,
     enters: u32,
     leaves: u32,
     gone: u32,
     steps: Vec<u32>,
+    settles: u32,
 }
 
 impl Laid {
@@ -265,9 +343,34 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 leaves: frame.leaves().get(),
                 gone: frame.gone().get(),
                 steps: Vec::new(),
+                settles: 0,
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     card::draw_bare(&frame, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::Number { value, form, label } => {
+            let params = EventParams::NumberMoment {
+                value: value(),
+                form,
+                label: Some(label.to_owned()).filter(|label| !label.is_empty()),
+            };
+            let track = track(&item(EventKind::NumberMoment, params, Vec::new()), zone)?;
+            assert_eq!(track.kind(), EventKind::NumberMoment);
+            let frame = track.card().expect("a number moment is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + NUMBER_HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: Vec::new(),
+                settles: NUMBER_COUNT_MS.max(NUMBER_BAR_MS),
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
                     out
                 }),
             })
@@ -296,6 +399,7 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 leaves: frame.leaves().get(),
                 gone: frame.gone().get(),
                 steps: (1..labels.len()).map(said).collect(),
+                settles: 0,
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     events::draw(&track, t, &mut out);
@@ -459,7 +563,9 @@ fn the_entrance_ends_at_full_size_and_opacity() {
                     .any(|cmd| matches!(cmd, DrawCmd::PushLayer { .. })),
                 "{name}: no layer at rest"
             );
-            assert_eq!(laid.at(laid.enters + CARD_IN_MS + 400), rested, "{name}");
+            // Once its body has settled it does not move.
+            let still = laid.enters + CARD_IN_MS.max(laid.settles);
+            assert_eq!(laid.at(still + 400), laid.at(still), "{name}");
 
             // It starts clear and at `CARD_SCALE_FROM` of its size, about
             // its centre; then only grows and only becomes more solid.
@@ -556,6 +662,57 @@ fn the_snapshot_of_the_list() {
         .map(|(name, t)| (*name, *t, laid.at(*t)))
         .collect();
     insta::assert_json_snapshot!("list_builder", drawn);
+}
+
+#[test]
+fn the_snapshot_of_the_number() {
+    let (_, zone) = zones()[0];
+    let what = What::Number {
+        value: || quantity(3_000.0, Unit::Hours, "3,000 hours"),
+        form: NumberForm::Count,
+        label: "editing by hand",
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    // Half way through its count; held; half way out.
+    let instants = [
+        ("counting", SPAN.0 + NUMBER_COUNT_MS / 2),
+        ("hold", SPAN.1),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("number_moment", drawn);
+}
+
+/// D-668: a bar asked of a quantity that is no share of a whole is the same
+/// card as the count asked of it.
+#[test]
+fn a_bar_on_dollars_is_drawn_as_a_count() {
+    let (_, zone) = zones()[0];
+    let dollars = |form| What::Number {
+        value: || quantity(50.0, Unit::Usd, "$50"),
+        form,
+        label: "to make",
+    };
+    let bar = lay(dollars(NumberForm::Bar), zone, Look::none()).unwrap();
+    let count = lay(dollars(NumberForm::Count), zone, Look::none()).unwrap();
+    for t in instants(&bar) {
+        assert_eq!(bar.at(t), count.at(t), "at {t}");
+    }
+    // The panel alone: no track, no fill.
+    assert_eq!(rects(&bar.at(SPAN.1)), 1);
+    // A percentage asked as a bar has both.
+    let share = What::Number {
+        value: || quantity(72.0, Unit::Percent, "72%"),
+        form: NumberForm::Bar,
+        label: "",
+    };
+    assert_eq!(
+        rects(&lay(share, zone, Look::none()).unwrap().at(SPAN.1)),
+        3
+    );
 }
 
 #[test]

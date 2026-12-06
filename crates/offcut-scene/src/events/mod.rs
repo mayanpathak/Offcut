@@ -9,6 +9,7 @@ pub mod icon_pop;
 pub mod keyword_pop;
 pub mod list_builder;
 pub mod list_reveal;
+pub mod number_moment;
 pub mod number_reveal;
 pub mod punch_in;
 
@@ -42,6 +43,8 @@ pub enum EventTrack {
     HookTitle(hook_title::Track),
     /// V6.6b (D-669, P298): a list that builds on a card.
     ListBuilder(list_builder::Track),
+    /// V6.6b (D-669, P299): a number on a card, counting up or filling a bar.
+    NumberMoment(number_moment::Track),
 }
 
 impl EventTrack {
@@ -58,6 +61,7 @@ impl EventTrack {
             EventTrack::IconPop(_) => EventKind::IconPop,
             EventTrack::HookTitle(_) => EventKind::HookTitle,
             EventTrack::ListBuilder(_) => EventKind::ListBuilder,
+            EventTrack::NumberMoment(_) => EventKind::NumberMoment,
         }
     }
 
@@ -66,6 +70,7 @@ impl EventTrack {
     pub fn card(&self) -> Option<&crate::card::Frame> {
         match self {
             EventTrack::ListBuilder(track) => Some(track.frame()),
+            EventTrack::NumberMoment(track) => Some(track.frame()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -150,10 +155,16 @@ pub fn layout(
             let track = list_builder::layout(header, points, (span, zone), map, (theme, fonts))?;
             Ok(track.map(EventTrack::ListBuilder))
         }
+        // V6.6b (P299): a number on a card, as a count or as a bar (D-668).
+        EventParams::NumberMoment { value, form, label } => {
+            let place = (span, zone);
+            let track =
+                number_moment::layout(value, *form, label.as_deref(), place, (theme, fonts))?;
+            Ok(track.map(EventTrack::NumberMoment))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
-        EventParams::NumberMoment { .. }
-        | EventParams::QuoteCard { .. }
+        EventParams::QuoteCard { .. }
         | EventParams::Versus { .. }
         | EventParams::DefinitionCard { .. }
         | EventParams::StepTracker { .. }
@@ -178,6 +189,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::IconPop(track) => icon_pop::draw(track, t, out),
         EventTrack::HookTitle(track) => hook_title::draw(track, t, out),
         EventTrack::ListBuilder(track) => list_builder::draw(track, t, out),
+        EventTrack::NumberMoment(track) => number_moment::draw(track, t, out),
     }
 }
 

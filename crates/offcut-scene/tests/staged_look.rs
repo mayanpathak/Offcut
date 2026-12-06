@@ -48,7 +48,7 @@ use offcut_types::{
 
 use boxes::{bounds, describe, extent, inside};
 use inputs::{INPUTS, case};
-use look::{LIST_BUILDER, LIST_BUILDER_SIX, look_case};
+use look::{LIST_BUILDER, LIST_BUILDER_SIX, NUMBER_MOMENT, look_case};
 use scenes::Case;
 
 /// The place a visual gets in a frame, as the lists show it.
@@ -83,7 +83,7 @@ struct Row {
 }
 
 /// The look's rows, each looked at while all of its card is shown.
-const LOOK: [Row; 2] = [
+const LOOK: [Row; 3] = [
     // Three rows fit the event zone: the card is fitted into a Fit's band,
     // moves with the captions into a Split's screen, and moves off a face.
     Row {
@@ -108,6 +108,19 @@ const LOOK: [Row; 2] = [
             (Stage::Fit, Place::Kept),
             (Stage::Split, Place::Moved),
             (Stage::Face, Place::Fitted),
+        ],
+    },
+    // P299: a number's card keeps to the zone. It is lower than the
+    // three-row list's, so a Fit's band takes it at its size: it is moved
+    // into the band, not made smaller (the checker reads that as `Moved`).
+    Row {
+        kind: "number_moment",
+        case: || look_case(&NUMBER_MOMENT, StyleId::Clean),
+        at: |case| look::instants(case, &NUMBER_MOMENT)[1],
+        places: [
+            (Stage::Fit, Place::Moved),
+            (Stage::Split, Place::Moved),
+            (Stage::Face, Place::Moved),
         ],
     },
 ];

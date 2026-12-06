@@ -143,10 +143,18 @@ fn item(kind: EventKind) -> ValidItem {
             },
             vec![TimeMs::new(1_500), TimeMs::new(2_500)],
         ),
+        // V6.6b (P299): "90 minutes" counting up on a card, a label under it.
+        EventKind::NumberMoment => (
+            EventParams::NumberMoment {
+                value: quantity(90.0, "90 minutes"),
+                form: offcut_types::NumberForm::Count,
+                label: Some("every day".to_owned()),
+            },
+            Vec::new(),
+        ),
         // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
         // gets its item here in its own prompt.
-        EventKind::NumberMoment
-        | EventKind::QuoteCard
+        EventKind::QuoteCard
         | EventKind::Versus
         | EventKind::DefinitionCard
         | EventKind::StepTracker
@@ -306,7 +314,7 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 1] = [EventKind::ListBuilder];
+const LOOK_KINDS: [EventKind; 2] = [EventKind::ListBuilder, EventKind::NumberMoment];
 
 /// The rows catalog 4 adds to catalog 2's.
 fn look_rows() -> Vec<&'static offcut_plan::ItemSpec> {

@@ -22,8 +22,8 @@ use offcut_plan::{
 use offcut_text::{RawWord, normalize_transcript};
 use offcut_types::{
     Cut, DurMs, EditPlan, EmojiId, EmojiPlace, EmphasisSize, EventId, EventKind, EventParams,
-    IconId, ItemParams, Label, ListItem, PlanItem, PlanSource, QuantityRef, TimeMs, Transcript,
-    Treatment, WordIdx, WordRange, ZoomMotion, ZoomScale,
+    IconId, ItemParams, Label, ListItem, NumberForm, PlanItem, PlanSource, QuantityRef, TimeMs,
+    Transcript, Treatment, Unit, WordIdx, WordRange, ZoomMotion, ZoomScale,
 };
 use serde_json::json;
 
@@ -342,7 +342,7 @@ fn rowed() -> Vec<EventKind> {
 #[test]
 fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
     assert_ne!(catalog_look(), catalog(), "catalog 4 has rows of its own");
-    assert_eq!(rowed(), [EventKind::ListBuilder]);
+    assert_eq!(rowed(), [EventKind::ListBuilder, EventKind::NumberMoment]);
     let mut plan = plan_of_catalog_2();
     plan.catalog = CATALOG_LOOK;
     plan.items.extend(items_of_catalog_4(100));
@@ -366,6 +366,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             .iter()
             .any(|d| d.kind == Some(EventKind::ListBuilder)
                 && d.reason == DropReason::ParamsMismatch)
+    );
+    // Its number moment points at words outside its anchors: dropped by its row too.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::NumberMoment) && d.reason == DropReason::AnchorRule)
     );
 }
 
@@ -579,4 +585,165 @@ fn a_third_list_in_a_clip_is_over_the_limit_and_one_too_close_is_dropped() {
         "{:?}",
         dropped[0].reason
     );
+}
+
+/// "I saved 10 hours" as a number moment: the item's anchors and the words
+/// its value points at, its form and its label.
+fn number(id: u64, anchors: WordRange, value: (u32, u32), form: &str, label: &str) -> PlanItem {
+    let label = if label.is_empty() {
+        serde_json::Value::Null
+    } else {
+        json!(label)
+    };
+    let value = json!({ "words": { "start": value.0, "end": value.1 } });
+    let params = json!({ "value": value, "form": form, "label": label });
+    look_item(id, EventKind::NumberMoment, anchors, params)
+}
+
+#[test]
+fn a_number_moment_is_kept_with_its_number_read_from_the_words() {
+    let (valid, dropped) = at_4(vec![number(1, at(5, 8), (6, 8), "count", "saved a week")]);
+    assert_eq!(dropped, [], "nothing is dropped");
+    let [kept] = valid.items() else {
+        panic!("one item");
+    };
+    assert_eq!(kept.kind, EventKind::NumberMoment);
+    assert_eq!(kept.marks, [], "a number has no steps");
+    let EventParams::NumberMoment { value, form, label } = &kept.params else {
+        panic!("a number moment");
+    };
+    // "10 hours" (words 6 and 7), as V-5 reads it: never the model's text.
+    assert_eq!((value.value, &value.unit), (10.0, &Unit::Hours));
+    assert_eq!(*form, NumberForm::Count);
+    assert_eq!(label.as_deref(), Some("saved a week"));
+    // Without a label, and a blank one: kept, with none.
+    for blank in ["", "   "] {
+        let (valid, dropped) = at_4(vec![number(1, at(6, 8), (6, 8), "count", blank)]);
+        assert_eq!(dropped, []);
+        let EventParams::NumberMoment { label, .. } = &valid.items()[0].params else {
+            panic!("a number moment");
+        };
+        assert_eq!(*label, None);
+    }
+    // Under catalog 2's config the kind is unknown.
+    let plan = look_plan(vec![number(1, at(6, 8), (6, 8), "count", "")]);
+    let (valid, dropped) = run(admit(plan), &PlanConfig::default());
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::NumberMoment), DropReason::UnknownKind)]
+    );
+}
+
+/// D-668: `bar` is for a percentage from 0 to 100. On any other quantity the
+/// item is kept as written, and the scene draws it as a count.
+#[test]
+fn a_bar_on_dollars_is_kept() {
+    let words = ["It", "cost", "50", "dollars", "to", "make."];
+    let raw = (0u32..)
+        .zip(words)
+        .map(|(i, text)| RawWord {
+            text: text.to_owned(),
+            start_ms: 500 + i * 700,
+            end_ms: 800 + i * 700,
+            confidence: 1.0,
+        })
+        .collect();
+    let t = normalize_transcript(raw, "test");
+    let plan = look_plan(vec![number(1, at(2, 4), (2, 4), "bar", "")]);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let (valid, dropped) = validate(admit(plan), &t, &BTreeMap::new(), &cfg).unwrap();
+    assert_eq!(dropped, []);
+    let EventParams::NumberMoment { value, form, .. } = &valid.items()[0].params else {
+        panic!("a number moment");
+    };
+    assert_eq!((value.value, &value.unit), (50.0, &Unit::Usd));
+    assert_eq!(*form, NumberForm::Bar, "kept as written");
+}
+
+#[test]
+fn a_number_moment_is_dropped_for_each_thing_its_row_refuses() {
+    let cases = [
+        // "I saved" says no number.
+        (
+            number(1, at(4, 6), (4, 6), "count", ""),
+            DropReason::NumberUnresolved,
+        ),
+        // The value points outside the item's anchors.
+        (
+            number(1, at(10, 12), (6, 8), "count", ""),
+            DropReason::AnchorRule,
+        ),
+        // Seven words: more than the row's six.
+        (
+            number(1, at(4, 11), (6, 8), "count", ""),
+            DropReason::AnchorRule,
+        ),
+        // A label of 25 characters.
+        (
+            number(1, at(6, 8), (6, 8), "count", "hours saved in every week"),
+            DropReason::LabelTooLong,
+        ),
+        // A digit the transcript does not say.
+        (
+            number(1, at(6, 8), (6, 8), "count", "of 40 hours"),
+            DropReason::LabelDigits,
+        ),
+    ];
+    for (item, reason) in cases {
+        let (valid, dropped) = at_4(vec![item]);
+        assert!(valid.items().is_empty(), "{reason:?}");
+        assert_eq!(reasons(&dropped), [(Some(EventKind::NumberMoment), reason)]);
+    }
+    // A rule never writes one (the row is the model's).
+    let mut plan = look_plan(vec![number(1, at(6, 8), (6, 8), "count", "")]);
+    plan.source = PlanSource::Rules;
+    let (valid, dropped) = run(admit(plan), &PlanConfig::for_catalog(CATALOG_LOOK));
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::NumberMoment), DropReason::WrongProducer)]
+    );
+}
+
+/// A talk that says a number every tenth word: "... saved 10 hours ...".
+fn numbers_transcript(count: u32) -> Transcript {
+    let words = (0..count)
+        .map(|i| RawWord {
+            text: match i % 10 {
+                0 => "10",
+                1 => "hours",
+                9 => "end.",
+                _ => "word",
+            }
+            .to_owned(),
+            start_ms: 500 + i * 700,
+            end_ms: 800 + i * 700,
+            confidence: 1.0,
+        })
+        .collect();
+    normalize_transcript(words, "test")
+}
+
+/// D-666: at most four number moments in a clip, at least 2 s apart.
+#[test]
+fn a_fifth_number_moment_is_over_the_limit_and_one_too_close_is_dropped() {
+    let t = numbers_transcript(80);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let validated = |items: Vec<PlanItem>| {
+        validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap()
+    };
+    let at_word =
+        |id: u64, word: u32| number(id, at(word, word + 2), (word, word + 2), "count", "");
+    // Five, 7 s apart: the fifth is one too many.
+    let five = (0..5).map(|i| at_word(u64::from(i) + 1, i * 10)).collect();
+    let (valid, dropped) = validated(five);
+    assert_eq!(valid.items().len(), 4);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::NumberMoment), DropReason::OverLimit)]
+    );
+    // Two 7 s apart are both kept.
+    let (valid, dropped) = validated(vec![at_word(1, 0), at_word(2, 10)]);
+    assert_eq!((valid.items().len(), dropped.len()), (2, 0));
 }

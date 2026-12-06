@@ -950,3 +950,17 @@ fn look_golden(name: &str, input: &look::LookInput) {
 fn list_builder() {
     look_golden("list_builder", &look::LIST_BUILDER);
 }
+
+/// `number_moment`: "3,000 hours" at rest after its count, "editing by
+/// hand" under it.
+#[test]
+fn number_moment() {
+    look_golden("number_moment", &look::NUMBER_MOMENT);
+}
+
+/// `number_moment_bar`: "of viewers stay", the track filled to 72% in the
+/// accent, "72%" at its end.
+#[test]
+fn number_moment_bar() {
+    look_golden("number_moment_bar", &look::NUMBER_MOMENT_BAR);
+}

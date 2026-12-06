@@ -26,7 +26,9 @@ use crate::catalog::{CATALOG_VERSION, ItemSpec, ParamTy};
 use crate::catalog_look::{CATALOG_LOOK, spec_at};
 use crate::resolve::label_digits_ok;
 use crate::validate::DropReason;
-use crate::validate_params::{kind_of_params, points_max, word_in_anchors, word_start};
+use crate::validate_params::{
+    kind_of_params, points_max, quantity_of, word_in_anchors, word_start, words_in_anchors,
+};
 
 /// The fewest rows a card of points shows (plan section 8: a list of one is
 /// not a list).
@@ -89,7 +91,26 @@ pub(crate) fn params(
             let header = header.map_or(String::new(), |l| l.as_str().trim().to_owned());
             Ok((EventParams::ListBuilder { header, items }, marks))
         }
-        ItemParams::NumberMoment { .. } => Err(DropReason::NotInThisBuild),
+        // P299 (D-667): the number is read from the words, never written. A
+        // `bar` is kept whatever the quantity: the scene draws it as a
+        // count unless it is a percentage from 0 to 100 (D-668).
+        ItemParams::NumberMoment { value, form, label } => {
+            if !words_in_anchors(item.anchors, value.words) {
+                return Err(DropReason::AnchorRule);
+            }
+            if let Some(label) = label {
+                label_ok(label, label_chars(row, "label"), tokens)?;
+            }
+            let params = EventParams::NumberMoment {
+                value: quantity_of(tokens, *value)?,
+                form: *form,
+                label: label
+                    .as_ref()
+                    .map(|l| l.as_str().trim().to_owned())
+                    .filter(|l| !l.is_empty()),
+            };
+            Ok((params, Vec::new()))
+        }
         ItemParams::QuoteCard { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Versus { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::DefinitionCard { .. } => Err(DropReason::NotInThisBuild),
@@ -111,6 +132,24 @@ pub(crate) fn params(
         | ItemParams::Emoji { .. }
         | ItemParams::HookTitle { .. } => Err(DropReason::ParamsMismatch),
     }
+}
+
+/// The longest text `row` takes in its label param `name`, in characters; 0
+/// when it has no such param.
+fn label_chars(row: &ItemSpec, name: &str) -> u32 {
+    row.params
+        .iter()
+        .find_map(|param| match param.ty {
+            ParamTy::Label { max_chars } if param.name == name => Some(max_chars),
+            ParamTy::Label { .. }
+            | ParamTy::QuantityRef
+            | ParamTy::WordIdx
+            | ParamTy::ListPoints { .. }
+            | ParamTy::Enum(_)
+            | ParamTy::Bool
+            | ParamTy::Index { .. } => None,
+        })
+        .unwrap_or(0)
 }
 
 /// The longest header and the longest label of a point that `row` takes, in
@@ -238,7 +277,7 @@ mod tests {
 
     /// A kind of catalog 4 without a row is not in this build yet: its arm
     /// says so. A kind's prompt gives it its row and its arm together, and it
-    /// leaves this list by that (P298: `list_builder`; ten are left).
+    /// leaves this list by that (P298: `list_builder`; P299: `number_moment`; nine are left).
     #[test]
     fn each_kind_of_catalog_4_without_a_row_is_not_in_this_build_yet() {
         let words = ["Rent", "or", "buy", "today."];
@@ -267,7 +306,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 10);
+        assert_eq!(left, 9);
     }
 
     #[test]
@@ -275,6 +314,9 @@ mod tests {
         let row = spec_at(CATALOG_LOOK, EventKind::ListBuilder).unwrap();
         assert_eq!(label_limits(row), (24, 32));
         assert_eq!(points_max(row), 6);
+        let number = spec_at(CATALOG_LOOK, EventKind::NumberMoment).unwrap();
+        assert_eq!(label_chars(number, "label"), 24);
+        assert_eq!(label_chars(number, "header"), 0, "no such param");
         // A row without a header or points has neither limit.
         assert_eq!(label_limits(spec(EventKind::Emoji).unwrap()), (0, 0));
     }

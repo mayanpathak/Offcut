@@ -282,6 +282,9 @@ impl Scene {
             EventTrack::ListBuilder(list) => {
                 self.card_place(list.frame().rect(), stage, hook_in_band)
             }
+            EventTrack::NumberMoment(number) => {
+                self.card_place(number.frame().rect(), stage, hook_in_band)
+            }
             // Drawn by the captions, or by the pictures' zoom (a PunchIn):
             // nothing of their own.
             EventTrack::KeywordPop(_)

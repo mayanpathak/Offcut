@@ -38,6 +38,10 @@ ALLOW=(
   # P292, F-3: the count of `EventParams`' arms in the generated TypeScript grew from 9 to 20
   # with the eleven kinds (a count literal of the mechanical class; mechanical.md lists it).
   'crates/offcut-types/src/events.rs|^        assert_eq!\(ts\.matches\(r#""kind": "#\)\.count\(\), 9, "\{ts\}"\);$'  # F-3
+  # P299, D-667: NumberReveal's count-up is shared with NumberMoment, not copied: its body is now
+  # `count_up_over(value, easing, ms)` and `count_up` calls it with `COUNT_UP_MS`, so this one
+  # line reads `ms`. What NumberReveal draws is unchanged (its tests, snapshots and goldens).
+  'crates/offcut-scene/src/events/number_reveal.rs|^    let frames = \(COUNT_UP_MS \* OUTPUT_FPS\)\.div_ceil\(1_000\);$'  # D-667
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
