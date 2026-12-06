@@ -21,7 +21,7 @@ use crate::catalog::{
 pub const CATALOG_LOOK: u32 = 4;
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 2] = [
+const LOOK_ROWS: [ItemSpec; 3] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -78,6 +78,24 @@ const LOOK_ROWS: [ItemSpec; 2] = [
         zone: EVENT_ZONE,
         max_per_clip: 4,
         min_gap_ms: 2_000,
+    },
+    // P300 (plan section 8, D-666, D-667): a line worth quoting, in the speaker's own words.
+    ItemSpec {
+        kind: EventKind::QuoteCard,
+        name: "quote_card",
+        purpose: "A line worth quoting, shown on a card in the speaker's own words: you point at \
+                  the words, you never write them. Anchor it to the line, inside one sentence, and \
+                  set quote to the same words as the anchors.",
+        anchor: AnchorRule::Words { min: 3, max: 16 },
+        params: &[ParamSpec {
+            name: "quote",
+            ty: ParamTy::WordRange,
+            required: true,
+        }],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 2,
+        min_gap_ms: 6_000,
     },
 ];
 
@@ -200,7 +218,14 @@ mod tests {
             .into_iter()
             .filter(|&kind| spec(kind).is_none() && spec_at(CATALOG_LOOK, kind).is_some())
             .collect();
-        assert_eq!(with, [EventKind::ListBuilder, EventKind::NumberMoment]);
+        assert_eq!(
+            with,
+            [
+                EventKind::ListBuilder,
+                EventKind::NumberMoment,
+                EventKind::QuoteCard
+            ]
+        );
         let rows: Vec<EventKind> = LOOK_ROWS.iter().map(|row| row.kind).collect();
         assert_eq!(rows, with, "the rows are in code order, once each");
         for row in &LOOK_ROWS {
@@ -227,6 +252,10 @@ mod tests {
         assert_eq!(
             limits(EventKind::NumberMoment),
             (4, 2_000, EVENT_ZONE, AnchorRule::Words { min: 1, max: 6 })
+        );
+        assert_eq!(
+            limits(EventKind::QuoteCard),
+            (2, 6_000, EVENT_ZONE, AnchorRule::Words { min: 3, max: 16 })
         );
     }
 

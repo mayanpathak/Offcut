@@ -17,7 +17,8 @@
       { "id": "10", "kind": "icon_pop", "anchors": { "start": 86, "end": 87 }, "params": { "kind": "icon_pop", "params": { "word": 86, "icon": "bar_chart" } }, "confidence": null },
       { "id": "11", "kind": "icon_pop", "anchors": { "start": 94, "end": 95 }, "params": { "kind": "icon_pop", "params": { "word": 94, "icon": "laptop" } }, "confidence": null },
       { "id": "12", "kind": "list_builder", "anchors": { "start": 106, "end": 118 }, "params": { "kind": "list_builder", "params": { "header": "If a caption is wrong", "items": [{ "at": 112, "label": "Fix the word" }, { "at": 116, "label": "Move on" }] } }, "confidence": null },
-      { "id": "13", "kind": "number_moment", "anchors": { "start": 23, "end": 25 }, "params": { "kind": "number_moment", "params": { "value": { "words": { "start": 23, "end": 25 } }, "form": "count", "label": "editing by hand" } }, "confidence": null }
+      { "id": "13", "kind": "number_moment", "anchors": { "start": 23, "end": 25 }, "params": { "kind": "number_moment", "params": { "value": { "words": { "start": 23, "end": 25 } }, "form": "count", "label": "editing by hand" } }, "confidence": null },
+      { "id": "14", "kind": "quote_card", "anchors": { "start": 60, "end": 67 }, "params": { "kind": "quote_card", "params": { "quote": { "start": 60, "end": 67 } } }, "confidence": null }
     ],
     "chapters": [],
     "extras": {

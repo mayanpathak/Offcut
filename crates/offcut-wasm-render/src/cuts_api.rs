@@ -751,7 +751,7 @@ mod tests {
     }
     /// V6.6b (P295, D-691): `build_time_map`'s and `validate_clip`'s inputs may
     /// name their catalog. Absent, it is catalog 2: the answer of before
-    /// (and catalog 4's today, which has no row of its own yet).
+    /// (and catalog 4's, for a plan that holds none of catalog 4's own kinds).
     #[test]
     fn the_optional_catalog_absent_is_catalog_2() {
         let named = |value: &mut Value, catalog: Option<u32>| {

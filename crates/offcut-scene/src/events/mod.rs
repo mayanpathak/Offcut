@@ -12,6 +12,7 @@ pub mod list_reveal;
 pub mod number_moment;
 pub mod number_reveal;
 pub mod punch_in;
+pub mod quote_card;
 
 use offcut_plan::ValidItem;
 use offcut_types::{EventKind, EventParams, OutMs, OutSpan, TimeMap, Transcript};
@@ -45,6 +46,8 @@ pub enum EventTrack {
     ListBuilder(list_builder::Track),
     /// V6.6b (D-669, P299): a number on a card, counting up or filling a bar.
     NumberMoment(number_moment::Track),
+    /// V6.6b (D-669, P300): a quote on a card, in the speaker's own words.
+    QuoteCard(quote_card::Track),
 }
 
 impl EventTrack {
@@ -62,6 +65,7 @@ impl EventTrack {
             EventTrack::HookTitle(_) => EventKind::HookTitle,
             EventTrack::ListBuilder(_) => EventKind::ListBuilder,
             EventTrack::NumberMoment(_) => EventKind::NumberMoment,
+            EventTrack::QuoteCard(_) => EventKind::QuoteCard,
         }
     }
 
@@ -71,6 +75,7 @@ impl EventTrack {
         match self {
             EventTrack::ListBuilder(track) => Some(track.frame()),
             EventTrack::NumberMoment(track) => Some(track.frame()),
+            EventTrack::QuoteCard(track) => Some(track.frame()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -162,10 +167,14 @@ pub fn layout(
                 number_moment::layout(value, *form, label.as_deref(), place, (theme, fonts))?;
             Ok(track.map(EventTrack::NumberMoment))
         }
+        // V6.6b (P300): the validated words of a quote, beside its mark.
+        EventParams::QuoteCard { text } => {
+            let track = quote_card::layout(text, (span, zone), (theme, fonts))?;
+            Ok(track.map(EventTrack::QuoteCard))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
-        EventParams::QuoteCard { .. }
-        | EventParams::Versus { .. }
+        EventParams::Versus { .. }
         | EventParams::DefinitionCard { .. }
         | EventParams::StepTracker { .. }
         | EventParams::Timeline { .. }
@@ -190,6 +199,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::HookTitle(track) => hook_title::draw(track, t, out),
         EventTrack::ListBuilder(track) => list_builder::draw(track, t, out),
         EventTrack::NumberMoment(track) => number_moment::draw(track, t, out),
+        EventTrack::QuoteCard(track) => quote_card::draw(track, t, out),
     }
 }
 

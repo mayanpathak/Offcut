@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use offcut_plan::validate_look::admit;
+use offcut_plan::validate_look::{admit, quotes_as_edited};
 use offcut_plan::{CATALOG_LOOK, PlanConfig, validate};
 use offcut_types::{
     EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, NumberForm, PlanItem, PlanSource,
@@ -125,6 +125,23 @@ pub const NUMBER_MOMENT_BAR: LookInput = LookInput {
     hold_ms: 1_200,
 };
 
+/// "The work only pays when you keep showing up": the second sentence,
+/// words 5 to 14, quoted as it was said.
+pub const QUOTE_CARD: LookInput = LookInput {
+    kind: EventKind::QuoteCard,
+    name: "quote_card",
+    sentences: &[
+        "Most people quit too early.",
+        "The work only pays when you keep showing up.",
+        TAIL,
+    ],
+    anchors: (5, 14),
+    params: || ItemParams::QuoteCard {
+        quote: words(5, 14),
+    },
+    hold_ms: 1_000,
+};
+
 /// The id of a look case's one item.
 pub const LOOK_ID: u64 = 9_800;
 
@@ -142,13 +159,23 @@ pub fn with_look_items(mut case: Case, items: Vec<PlanItem>) -> Case {
     let edits = &case.edit.word_edits;
     let (valid, dropped) = validate(admit(plan), &case.transcript, edits, &cfg).unwrap();
     assert_eq!(dropped, [], "{}: nothing of the plan is dropped", case.name);
-    case.plan = valid;
+    // As the worker does (`look_api.rs`): a quote's text from the edits themselves.
+    case.plan = quotes_as_edited(valid, &case.transcript, edits);
     case
 }
 
 /// The case of `input` in `style`: it holds one item, of the input's kind.
 pub fn look_case(input: &LookInput, style: StyleId) -> Case {
-    let case = written(input.name, input.sentences, BTreeMap::new(), |edit, _| {
+    look_case_edited(input, style, BTreeMap::new())
+}
+
+/// `look_case` with the person's word `edits`.
+pub fn look_case_edited(
+    input: &LookInput,
+    style: StyleId,
+    edits: BTreeMap<WordIdx, String>,
+) -> Case {
+    let case = written(input.name, input.sentences, edits, |edit, _| {
         edit.style = style;
     });
     let item = PlanItem {

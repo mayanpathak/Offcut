@@ -1193,7 +1193,7 @@ mod tests {
     }
     /// V6.6b (P295, D-691): `validate_plan`'s input may name its catalog.
     /// Absent, it is catalog 2: the answer of before, whatever the key says
-    /// today (catalog 4 has no row of its own yet).
+    /// for a plan that holds none of catalog 4's own kinds.
     #[test]
     fn validate_plan_s_optional_catalog_absent_is_catalog_2() {
         let with = |catalog: Value| {

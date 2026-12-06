@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use offcut_plan::validate_look::admit;
+use offcut_plan::validate_look::{admit, quote_text, quotes_as_edited};
 use offcut_plan::{
     CATALOG_LOOK, CATALOG_VERSION, DropReason, Dropped, PlanConfig, RejectReason, ValidPlan,
     catalog, catalog_look, spec_at, validate, validate_clip,
@@ -342,7 +342,14 @@ fn rowed() -> Vec<EventKind> {
 #[test]
 fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
     assert_ne!(catalog_look(), catalog(), "catalog 4 has rows of its own");
-    assert_eq!(rowed(), [EventKind::ListBuilder, EventKind::NumberMoment]);
+    assert_eq!(
+        rowed(),
+        [
+            EventKind::ListBuilder,
+            EventKind::NumberMoment,
+            EventKind::QuoteCard
+        ]
+    );
     let mut plan = plan_of_catalog_2();
     plan.catalog = CATALOG_LOOK;
     plan.items.extend(items_of_catalog_4(100));
@@ -372,6 +379,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::NumberMoment) && d.reason == DropReason::AnchorRule)
+    );
+    // Its quote is not the item's own words: dropped by its row as well.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::QuoteCard) && d.reason == DropReason::AnchorRule)
     );
 }
 
@@ -746,4 +759,175 @@ fn a_fifth_number_moment_is_over_the_limit_and_one_too_close_is_dropped() {
     // Two 7 s apart are both kept.
     let (valid, dropped) = validated(vec![at_word(1, 0), at_word(2, 10)]);
     assert_eq!((valid.items().len(), dropped.len()), (2, 0));
+}
+
+/// A quote of the words `start..end`: the item's anchors and its `quote`.
+fn quote(id: u64, start: u32, end: u32) -> PlanItem {
+    let words = json!({ "quote": { "start": start, "end": end } });
+    look_item(id, EventKind::QuoteCard, at(start, end), words)
+}
+
+/// The text of a plan's one quote.
+fn quoted(valid: &ValidPlan) -> &str {
+    let [kept] = valid.items() else {
+        panic!("one item");
+    };
+    let EventParams::QuoteCard { text } = &kept.params else {
+        panic!("a quote");
+    };
+    text
+}
+
+fn with_edits(
+    items: Vec<PlanItem>,
+    edits: &BTreeMap<WordIdx, String>,
+) -> (ValidPlan, Vec<Dropped>) {
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let (valid, dropped) = validate(admit(look_plan(items)), &transcript(), edits, &cfg).unwrap();
+    // As the worker does: the quote's text is finished from the edits themselves.
+    (quotes_as_edited(valid, &transcript(), edits), dropped)
+}
+
+/// D-667: the card's text is the transcript's words, never a text the model
+/// wrote: "You batch every edit on Sunday." without the mark that closes it.
+#[test]
+fn a_quote_card_is_kept_with_the_words_as_they_were_said() {
+    let (valid, dropped) = at_4(vec![quote(1, 10, 16)]);
+    assert_eq!(dropped, [], "nothing is dropped");
+    assert_eq!(quoted(&valid), "You batch every edit on Sunday");
+    assert_eq!(valid.items()[0].marks, [], "a quote has no steps");
+    // Part of a sentence: its own words, a comma at its end left out too.
+    let (valid, _) = at_4(vec![quote(1, 4, 8)]);
+    assert_eq!(quoted(&valid), "I saved 10 hours");
+    // Under catalog 2's config the kind is unknown.
+    let plan = look_plan(vec![quote(1, 10, 16)]);
+    let (valid, dropped) = run(admit(plan), &PlanConfig::default());
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::QuoteCard), DropReason::UnknownKind)]
+    );
+}
+
+/// The acceptance: with a word edited, the card's text is the transcript's
+/// words as the person has them, letter for letter.
+#[test]
+fn a_quote_card_s_text_follows_the_person_s_edits() {
+    let edit = |pairs: &[(u32, &str)]| -> BTreeMap<WordIdx, String> {
+        pairs
+            .iter()
+            .map(|(word, text)| (WordIdx::new(*word), (*text).to_owned()))
+            .collect()
+    };
+    // "Sunday." corrected to "Monday.": the card says Monday, as typed.
+    let edits = edit(&[(15, "Monday.")]);
+    let (valid, dropped) = with_edits(vec![quote(1, 10, 16)], &edits);
+    assert_eq!(dropped, []);
+    assert_eq!(quoted(&valid), "You batch every edit on Monday");
+    // An edit that only changes a word's letters' case, and one that puts
+    // two words in the place of one.
+    let edits = edit(&[(11, "BATCH"), (13, "rough cut")]);
+    let (valid, _) = with_edits(vec![quote(1, 10, 16)], &edits);
+    assert_eq!(quoted(&valid), "You BATCH every rough cut on Sunday");
+    // A hidden word is left out.
+    let edits = edit(&[(14, "")]);
+    let (valid, _) = with_edits(vec![quote(1, 10, 16)], &edits);
+    assert_eq!(quoted(&valid), "You batch every edit Sunday");
+    // `validate` alone reads an edit as lower-case tokens: the same words.
+    let edits = edit(&[(15, "Monday.")]);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let plan = admit(look_plan(vec![quote(1, 10, 16)]));
+    let (valid, _) = validate(plan, &transcript(), &edits, &cfg).unwrap();
+    assert_eq!(quoted(&valid), "You batch every edit on monday");
+    // Every word hidden: there is nothing to quote, and the item is dropped.
+    let hidden: Vec<(u32, &str)> = (10..16).map(|word| (word, "")).collect();
+    let (valid, dropped) = with_edits(vec![quote(1, 10, 16)], &edit(&hidden));
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::QuoteCard), DropReason::ParamsMismatch)]
+    );
+    // A plan without a quote comes back from `quotes_as_edited` as it is.
+    let (valid, _) = at_4(vec![number(1, at(6, 8), (6, 8), "count", "")]);
+    assert_eq!(
+        quotes_as_edited(valid.clone(), &transcript(), &edits),
+        valid
+    );
+}
+
+#[test]
+fn a_quote_s_text_is_its_words_joined_without_the_mark_that_closes_it() {
+    let text = |words: &[&str]| quote_text(words.iter().copied());
+    assert_eq!(text(&["Keep", "showing", "up."]), "Keep showing up");
+    assert_eq!(text(&["Why", "not?"]), "Why not");
+    assert_eq!(text(&["Wait,", "what...", ""]), "Wait, what");
+    assert_eq!(text(&["rough  cut", " now! "]), "rough cut now");
+    assert_eq!(text(&["", "  "]), "");
+}
+
+#[test]
+fn a_quote_card_is_dropped_for_each_thing_its_row_refuses() {
+    let cases = [
+        // Across two sentences ("... on Sunday. Then you rest ...").
+        quote(1, 13, 19),
+        // Two words: fewer than the row's three.
+        quote(1, 10, 12),
+        // Seventeen words: more than the row's sixteen.
+        quote(1, 4, 21),
+        // The quote is not the item's own words.
+        look_item(
+            1,
+            EventKind::QuoteCard,
+            at(10, 16),
+            json!({ "quote": { "start": 11, "end": 16 } }),
+        ),
+    ];
+    for item in cases {
+        let anchors = item.anchors;
+        let (valid, dropped) = at_4(vec![item]);
+        assert!(valid.items().is_empty(), "{anchors:?}");
+        assert_eq!(
+            reasons(&dropped),
+            [(Some(EventKind::QuoteCard), DropReason::AnchorRule)],
+            "{anchors:?}"
+        );
+    }
+    // A rule never writes one.
+    let mut plan = look_plan(vec![quote(1, 10, 16)]);
+    plan.source = PlanSource::Rules;
+    let (_, dropped) = run(admit(plan), &PlanConfig::for_catalog(CATALOG_LOOK));
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::QuoteCard), DropReason::WrongProducer)]
+    );
+}
+
+/// D-666: at most two quotes in a clip, at least 6 s apart.
+#[test]
+fn a_third_quote_card_is_over_the_limit_and_one_too_close_is_dropped() {
+    // Sentences of ten words: a quote of four words at the start of each.
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let validated = |items: Vec<PlanItem>| {
+        validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap()
+    };
+    let (valid, dropped) = validated(vec![quote(1, 0, 4), quote(2, 40, 44), quote(3, 80, 84)]);
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1), EventId::new(2)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::QuoteCard), DropReason::OverLimit)]
+    );
+    // A second quote 6 words (4.2 s) after the first ends: too close.
+    let (valid, dropped) = validated(vec![quote(1, 0, 4), quote(2, 10, 14)]);
+    assert_eq!(valid.items().len(), 1);
+    assert_eq!(dropped.len(), 1);
+    assert!(
+        matches!(
+            dropped[0].reason,
+            DropReason::TooClose | DropReason::ZoneTaken
+        ),
+        "{:?}",
+        dropped[0].reason
+    );
 }

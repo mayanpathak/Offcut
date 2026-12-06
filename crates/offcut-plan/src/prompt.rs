@@ -86,6 +86,10 @@ fn param_text(param: &ParamSpec) -> String {
         ParamTy::Enum(values) => format!("one of {}", values.join(", ")),
         ParamTy::Bool => "true or false".to_owned(),
         ParamTy::Index { max } => format!("a whole number from 0 to {max}"),
+        // V6.6b (P300): a quote's words.
+        ParamTy::WordRange => {
+            "a run of words: start is its first word, end is one past its last".to_owned()
+        }
     };
     let need = if param.required {
         "required"
@@ -261,6 +265,7 @@ fn param_schema(ty: ParamTy) -> Value {
         ParamTy::Enum(values) => json!({ "enum": values }),
         ParamTy::Bool => json!({ "type": "boolean" }),
         ParamTy::Index { max } => json!({ "type": "integer", "minimum": 0, "maximum": max }),
+        ParamTy::WordRange => word_range_schema(),
     }
 }
 

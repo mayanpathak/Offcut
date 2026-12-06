@@ -71,6 +71,7 @@ fn max_points(row: &ItemSpec) -> u32 {
             | ParamTy::QuantityRef
             | ParamTy::WordIdx
             | ParamTy::Enum(_)
+            | ParamTy::WordRange
             | ParamTy::Bool
             | ParamTy::Index { .. } => None,
         })
@@ -101,6 +102,13 @@ pub(crate) fn word_start(t: &Transcript, word: WordIdx) -> Option<TimeMs> {
 /// V6.6b (P299): V-3's "the words an item points at are among its anchors".
 pub(crate) fn words_in_anchors(anchors: WordRange, words: WordRange) -> bool {
     range_inside(anchors, words)
+}
+
+/// V6.6b (P300): whether `words` lie inside one sentence, as V-3 asks of a
+/// `Push` (`zoom_fits`' sentence rule; its count, 2 to 40 words, holds for
+/// every range a row of catalog 4 takes).
+pub(crate) fn in_one_sentence(words: WordRange, t: &Transcript) -> bool {
+    zoom_fits(ZoomMotion::Push, words, t)
 }
 
 /// V6.6b (P299): V-5's reading of a number from the effective words.
@@ -517,6 +525,7 @@ fn hook_title(accent: u8, row: &ItemSpec, hook: Option<&str>) -> Result<EventPar
         | ParamTy::WordIdx
         | ParamTy::ListPoints { .. }
         | ParamTy::Enum(_)
+        | ParamTy::WordRange
         | ParamTy::Bool => None,
     });
     let words = text.split_whitespace().count();

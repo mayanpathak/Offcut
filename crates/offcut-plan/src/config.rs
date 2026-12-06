@@ -58,6 +58,7 @@ fn limits(row: &crate::catalog::ItemSpec) -> KindLimits {
             | ParamTy::WordIdx
             | ParamTy::Enum(_)
             | ParamTy::Bool
+            | ParamTy::WordRange
             | ParamTy::Index { .. } => {}
         }
     }

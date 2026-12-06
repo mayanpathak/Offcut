@@ -6842,3 +6842,44 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Real calls: none.** Ledger 1,621,138 micro-USD.
 
 **Next.** P300, `QuoteCard`.
+
+## Entry 236 - 2026-12-07 - V6.6b P300: QuoteCard
+
+**Batch: B2; pre-answers used: B2-Q7 (new tests beside the old in `catalog_complete.rs`); decided unattended (reversible): the six points under "Decided unattended".** The third kind of the look: a line worth quoting, on a card, in the speaker's own words. With `finished_look` off nothing changes: catalog 2 cannot hold the kind; its prompt and schema snapshots are byte for byte.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `quote_card` row (D-666, D-667).** Anchors 3 to 16 words; `quote` (required), a run of words; model only; zone `event`; 2 a clip; 6 s apart. The generated prompt 4 gains the row and names the kind in its "Cards:" sentence ("... or a quotable line (quote_card)").
+
+**2. A new parameter type, `ParamTy::WordRange` (`catalog.rs`, added lines).** The catalog had no type for a pointer at a run of words that is not a number (a `QuantityRef` is `{ words }`; a quote is `{ start, end }` on the wire, as P292 fixed it). Its text in the prompt and its schema are one added arm each in `prompt.rs`' `param_text` and `param_schema` (the schema is the anchors' own, `word_range_schema()`); one added arm in `config.rs`, two in `validate_params.rs`, one name in an existing test's match in `catalog.rs` (F-3's class). No row of catalog 2 has the type, so nothing catalog 2 sends or reads moves.
+
+**3. `offcut-plan/src/validate_look.rs`: the quote's words (D-667).** The model never writes the quote: `quote` must be the item's own anchors, inside one sentence (`in_one_sentence`, a one-line wrapper of the `Push` rule in `validate_params.rs`); else `AnchorRule`. The text is the words joined by single spaces, a hidden word left out, without the mark that closes it (`quote_text`, `QUOTE_CLOSERS`); every word hidden: dropped (`ParamsMismatch`). **Where the exact letters come from:** `validate` hands a kind's arm the edits only as lower-case tokens (and `validate` is not to be edited), so the arm reads an untouched word from the transcript and an edited word from its tokens; the new `quotes_as_edited(plan, transcript, edits)` then sets each quote to the words exactly as the person typed them. `ValidPlan` gains `pub(crate) items_mut` for it (added lines).
+
+**4. `offcut-wasm-render/src/look_api.rs`: the worker finishes the text.** `validate_at` and `valid_on_clip_at` (V6.6b's own wrappers) call `quotes_as_edited` on what `validate` and `validate_clip` answer. A plan without a quote, so every plan at catalog 2, comes back as it is (tested equal).
+
+**5. `offcut-scene/src/events/quote_card.rs` (new, 4 unit tests).** The opening mark in the accent at 120 lp; the quote beside it in `QUOTE_FONT`, on up to 4 lines, at the largest of 56 down to 32 at which it breaks into no more than 4 lines and the card keeps to the event zone; each line fades in over 160 ms, 80 ms after the one above; held 1,000 ms after the last word. A quote that cannot be set so is not laid out (D-672). The captions keep running (D-671): nothing of theirs is touched. `events/mod.rs`, `staged.rs`, `face_zones.rs`: the card's arms, as the list's.
+
+**6. Tests.** `tests/cards.rs`: four quote rows (one line; two; sixteen words; sixteen words of sixteen wide letters, not drawn); **the acceptance, `a_quote_card_shows_the_transcript_s_words_with_a_word_edit`**: with "showing" edited to "TURNING" the validated text and the texts the card draws are the transcript's words as edited, letter for letter; the entrance check now asks "no layer" once the body has settled (a quote's lines fade in after the card). `tests/staged_look.rs`: one row (moved on all three). `tests/common/look.rs`: `QUOTE_CARD`, `look_case_edited`; the helper finishes quotes as the worker does. `tests/catalog_complete.rs`: its item and its name in `LOOK_KINDS`. `offcut-plan/tests/validate_look.rs` (5 new): kept as said; follows edits (a corrected word, a change of case, two words for one, a hidden word, all hidden: dropped); `quote_text`; dropped across two sentences, at 2 words, at 17, with a quote that is not the anchors, and from the rules; a third in a clip `OverLimit`.
+
+**Three B1 tests said "catalog 4 keeps nothing of its own until a kind has its row", with the quote card as their example; the quote has its row now, so each says what is true now (all three are V6.6b's own files):** `look_api.rs`' `at_catalog_4_the_same_items_are_kept_until_a_kind_has_its_row` is now `at_catalog_4_a_kind_with_a_row_is_kept_beside_what_catalog_2_keeps` (and checks the edited text through the wrapper); its `a_stored_plan_stamped_4_is_read_at_either_catalog` and `on_a_clip_the_same_holds` compare catalog 4 with catalog 4; `server/tests/plan_look_route.rs`' last check names the three items a catalog-4 answer keeps. What they say of catalog 2 is unchanged. Two comments in `scene_api.rs` and `cuts_api.rs` (B1's lines) no longer say "no row yet".
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__quote_card.snap`. **New golden (1):** `fixtures/golden/quote_card.png` (viewed: the mark in the accent, "The work only pays when / you keep showing up"). **Regenerated, the `@v4` snapshots only (4):** the two prompts (+3 lines, 1 changed: the "Cards:" sentence), the two schemas (+81 lines each). **No other snapshot or golden changed** (37 goldens: 36 older, 1 new; no flake this time).
+
+**`fixtures/plans/look-a01.json`:** one `quote_card` added (id 14, words 60 to 67: "That change gave me my evenings back"), kept on the clip's transcript.
+
+**Decided unattended (reversible).**
+1. `ParamTy::WordRange` is a new member of a catalog enum that D-661's list does not name. It is the smallest way to offer the model the field P292 put on the wire; every edit to an older file is an added line.
+2. The quote must equal the item's anchors (the plan's row: "Anchors: the quote's words"), so the words are known wherever the item is.
+3. The exact text is finished after `validate`, in the worker's wrapper, because `validate` cannot be handed the edits themselves without changing it. A caller that skips the wrapper still gets the right words, an edited word in lower case.
+4. No italic is embedded before P305, so a quote is in the display font, upright, until then (`QUOTE_FONT`, one line for P305). The plan's "Inter italic until P305" has no font behind it.
+5. The mark is left of the quote, not above it, and a quote's card keeps to the event zone (no `CARD_GROW`).
+6. The closing mark is removed whatever it is, a question mark too (the prompt's words).
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-plan --all-features` (the whole crate: `catalog.rs`, `prompt.rs`, `config.rs`, `validate.rs` and `validate_params.rs` gained lines): 252 passed, 0 failed (`validate_look` 20, `catalog_look_snapshot` 6, `look_fixture` 5; every catalog-2 prompt and schema snapshot unchanged). `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete`: 150 + 10 + 3 + 5 passed. The older scene tests of the files changed: 11 + 5 + 14 + 9 + 12 + 3 passed, none edited. `cargo test -p offcut-render --test golden_frames`: 37 passed. `cargo test -p offcut-wasm-render --lib`: 45 passed. `cargo test -p offcut-api --test plan_look_route`: 6 passed. Clippy on the four crates clean; `cargo fmt --check`; `check-file-tree` ok (one row added to TS §5); `bash scripts/v66b-gate.sh`: `gate: ok`.
+
+**Acceptance.**
+- [x] The three test commands: green. The card's text equals the transcript's words in a test with a word edit (`cards.rs`, and `validate_look.rs`' `a_quote_card_s_text_follows_the_person_s_edits`).
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P301, `Versus`; Milestone M2.

@@ -282,12 +282,30 @@ async fn what_catalog_2_never_held_is_left_out_of_a_catalog_2_answer() {
         assert!(!sent_back.contains(name), "{name} in {sent_back}");
     }
 
-    // P293: catalog 4 has no row of its own yet, so its answer keeps the same items.
+    // P300 (replaces P293's "catalog 4 has no row of its own yet"): a catalog-4 answer keeps
+    // what catalog 2 holds and the kind that has a row in catalog 4 (the quote); the rest is
+    // still left out: params of a kind without a row, the place `big`, the detector's arm.
     app.plan.answers.lock().unwrap().push_back(Ok(text));
     let response = post(&app, Some(&token), &body_of(CATALOG_LOOK, false)).await;
     let look: PlanResponse = response.json().await.unwrap();
     assert_eq!(look.plan.catalog, CATALOG_LOOK);
-    assert_eq!(look.plan.items, at_2.plan.items);
+    let kept: Vec<(u64, EventKind)> = look
+        .plan
+        .items
+        .iter()
+        .map(|item| (item.id.get(), item.kind))
+        .collect();
+    assert_eq!(
+        kept,
+        [
+            (1, EventKind::KeywordPop),
+            (2, EventKind::QuoteCard),
+            (6, EventKind::Emoji)
+        ]
+    );
+    for item in &at_2.plan.items {
+        assert!(look.plan.items.contains(item), "{:?}", item.id);
+    }
 }
 
 /// With nothing new in the answer, the parse of a catalog-2 request is the

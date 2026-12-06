@@ -964,3 +964,10 @@ fn number_moment() {
 fn number_moment_bar() {
     look_golden("number_moment_bar", &look::NUMBER_MOMENT_BAR);
 }
+
+/// `quote_card`: the mark in the accent, and "The work only pays when you
+/// keep showing up" beside it, as it was said.
+#[test]
+fn quote_card() {
+    look_golden("quote_card", &look::QUOTE_CARD);
+}

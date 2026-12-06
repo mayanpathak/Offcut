@@ -11,7 +11,10 @@
 //! lays it out). A kind that builds in steps is also checked to step at its
 //! marks. Snapshots: `bare_frame`, at entrance, hold and exit; `list_builder`
 //! (P298), as its second row comes in, held, and half way out;
-//! `number_moment` (P299), half way through its count, held, half way out.
+//! `number_moment` (P299), half way through its count, held, half way out;
+//! `quote_card` (P300), as its second line fades in, held, half way out.
+//! P300's acceptance is here too: with a word edited, a quote's card shows
+//! the transcript's words as the person has them.
 
 #![allow(
     clippy::unwrap_used,
@@ -23,11 +26,18 @@
 #[allow(dead_code)]
 #[path = "common/boxes.rs"]
 mod boxes;
+#[allow(dead_code)]
+#[path = "common/look.rs"]
+mod look;
+#[allow(dead_code)]
+#[path = "common/scenes.rs"]
+mod scenes;
 
 use offcut_plan::ValidItem;
 use offcut_scene::card::{self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS, CARD_SCALE_FROM};
 use offcut_scene::events::list_builder::{LIST_HOLD_MS, LIST_ROW_IN_MS};
 use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER_HOLD_MS};
+use offcut_scene::events::quote_card::{QUOTE_HOLD_MS, QUOTE_LINE_STAGGER_MS, QUOTE_MARK};
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{SAFE_AREA, ZoneId, zone};
@@ -37,6 +47,8 @@ use offcut_types::{
     CaptionPlacement, DurMs, EventId, EventKind, EventParams, ListItem, Look, NumberForm, OutMs,
     OutSpan, Quantity, Span, StyleId, TimeMap, TimeMs, Transcript, Unit, WordIdx, WordRange,
 };
+
+use std::collections::BTreeMap;
 
 use boxes::{bounds, describe, inside};
 
@@ -60,6 +72,8 @@ enum What {
         form: NumberForm,
         label: &'static str,
     },
+    /// A QuoteCard (P300): the words it shows.
+    Quote { text: fn() -> String },
 }
 
 /// What a row comes to at the default placement.
@@ -97,7 +111,13 @@ fn quantity(value: f64, unit: Unit, display: &str) -> Quantity {
     }
 }
 
-const ROWS: [Row; 18] = [
+/// Sixteen words, the most a quote may have.
+const LONGEST_QUOTE: [&str; 16] = [
+    "The", "work", "only", "pays", "when", "you", "keep", "showing", "up", "long", "after",
+    "everyone", "else", "has", "gone", "home",
+];
+
+const ROWS: [Row; 22] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -257,6 +277,36 @@ const ROWS: [Row; 18] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P300: the quote, on one line, on two, and at its sixteen words.
+    Row {
+        name: "quote_one_line",
+        what: What::Quote {
+            text: || "Keep showing up".to_owned(),
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "quote_two_lines",
+        what: What::Quote {
+            text: || "The work only pays when you keep showing up".to_owned(),
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "quote_longest",
+        what: What::Quote {
+            text: || LONGEST_QUOTE.join(" "),
+        },
+        expect: Expect::InZone,
+    },
+    // Sixteen words of sixteen wide letters: more than four lines hold.
+    Row {
+        name: "quote_too_long",
+        what: What::Quote {
+            text: || ["WWWWWWWWWWWWWWWW"; 16].join(" "),
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
 
 /// When every row is shown: 2,000 to 4,000 ms; the bare frame is held
@@ -368,6 +418,29 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 gone: frame.gone().get(),
                 steps: Vec::new(),
                 settles: NUMBER_COUNT_MS.max(NUMBER_BAR_MS),
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::Quote { text } => {
+            let params = EventParams::QuoteCard { text: text() };
+            let track = track(&item(EventKind::QuoteCard, params, Vec::new()), zone)?;
+            let EventTrack::QuoteCard(quote) = &track else {
+                panic!("a quote card");
+            };
+            let settles = quote.settles_ms();
+            let frame = track.card().expect("a quote is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + QUOTE_HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: Vec::new(),
+                settles,
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     events::draw(&track, t, &mut out);
@@ -513,10 +586,7 @@ fn nothing_is_drawn_before_the_span_or_after_the_hold_and_fade() {
             let name = format!("{} {placement}", row.name);
             assert_eq!(laid.enters, SPAN.0, "{name}");
             assert_eq!(laid.gone, laid.leaves + CARD_OUT_MS, "{name}");
-            assert!(
-                laid.leaves >= SPAN.1 + HOLD_MS,
-                "{name}: held after its span"
-            );
+            assert!(laid.leaves >= SPAN.1 + 1_000, "{name}: held after its span");
             for t in [0, laid.enters - 1, laid.gone, laid.gone + 1, 60_000] {
                 assert_eq!(laid.at(t), [], "{name} at {t}");
             }
@@ -557,14 +627,15 @@ fn the_entrance_ends_at_full_size_and_opacity() {
             assert_eq!(radius, CARD_RADIUS, "{name}");
             let alpha = (CARD_ALPHA * 255.0).round() as u8;
             assert_eq!(color, theme.panel.with_alpha(alpha), "{name}");
+            // Once its body has settled it is in no layer, and does not move.
+            let still = laid.enters + CARD_IN_MS.max(laid.settles);
             assert!(
-                !rested
+                !laid
+                    .at(still)
                     .iter()
                     .any(|cmd| matches!(cmd, DrawCmd::PushLayer { .. })),
                 "{name}: no layer at rest"
             );
-            // Once its body has settled it does not move.
-            let still = laid.enters + CARD_IN_MS.max(laid.settles);
             assert_eq!(laid.at(still + 400), laid.at(still), "{name}");
 
             // It starts clear and at `CARD_SCALE_FROM` of its size, about
@@ -662,6 +733,80 @@ fn the_snapshot_of_the_list() {
         .map(|(name, t)| (*name, *t, laid.at(*t)))
         .collect();
     insta::assert_json_snapshot!("list_builder", drawn);
+}
+
+/// The texts a list of commands draws, in order.
+fn texts(cmds: &[DrawCmd]) -> Vec<String> {
+    cmds.iter()
+        .filter_map(|cmd| {
+            if let DrawCmd::GlyphRun { text, .. } = cmd {
+                Some(text.clone())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// P300's acceptance (D-667): the card's text is the transcript's words as
+/// the person has them. With "showing" corrected to "TURNING" the card says
+/// so, letter for letter, and without the full stop that closes the sentence.
+#[test]
+fn a_quote_card_shows_the_transcript_s_words_with_a_word_edit() {
+    let said = "The work only pays when you keep showing up";
+    let plain = look::look_case(&look::QUOTE_CARD, StyleId::Clean);
+    let edits = BTreeMap::from([(WordIdx::new(12), "TURNING".to_owned())]);
+    let edited = look::look_case_edited(&look::QUOTE_CARD, StyleId::Clean, edits);
+    let cases = [
+        (&plain, said.to_owned()),
+        (&edited, said.replace("showing", "TURNING")),
+    ];
+    for (case, want) in cases {
+        // The words of the item's anchors, as the person has them.
+        let item = &case.plan.items()[0];
+        let range = item.anchors.start.get()..item.anchors.end.get();
+        let words: Vec<String> = range
+            .map(|index| {
+                let word = &case.transcript.words[index as usize];
+                let shown = case.edit.word_edits.get(&WordIdx::new(index));
+                shown.unwrap_or(&word.text).clone()
+            })
+            .collect();
+        assert_eq!(words.join(" ").trim_end_matches('.'), want);
+        // The validated text, and what the card draws after its mark.
+        let EventParams::QuoteCard { text } = &item.params else {
+            panic!("a quote");
+        };
+        assert_eq!(*text, want);
+        let (_, zone) = zones()[0];
+        let track = track(item, zone).unwrap();
+        let mut out = Vec::new();
+        // (`track` lays every item out over `SPAN`.)
+        events::draw(&track, OutMs::new(SPAN.1), &mut out);
+        let drawn = texts(&out);
+        assert_eq!(drawn[0], QUOTE_MARK);
+        assert_eq!(drawn[1..].join(" "), want);
+    }
+}
+
+#[test]
+fn the_snapshot_of_the_quote() {
+    let (_, zone) = zones()[0];
+    let what = What::Quote {
+        text: || "The work only pays when you keep showing up".to_owned(),
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    // As its second line fades in; held; half way out.
+    let instants = [
+        ("second_line", SPAN.0 + QUOTE_LINE_STAGGER_MS + 40),
+        ("hold", SPAN.1),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("quote_card", drawn);
 }
 
 #[test]

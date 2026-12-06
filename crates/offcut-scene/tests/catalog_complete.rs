@@ -152,10 +152,16 @@ fn item(kind: EventKind) -> ValidItem {
             },
             Vec::new(),
         ),
+        // V6.6b (P300): a quote of five words on a card.
+        EventKind::QuoteCard => (
+            EventParams::QuoteCard {
+                text: "Nobody tells you this part".to_owned(),
+            },
+            Vec::new(),
+        ),
         // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
         // gets its item here in its own prompt.
-        EventKind::QuoteCard
-        | EventKind::Versus
+        EventKind::Versus
         | EventKind::DefinitionCard
         | EventKind::StepTracker
         | EventKind::Timeline
@@ -314,7 +320,11 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 2] = [EventKind::ListBuilder, EventKind::NumberMoment];
+const LOOK_KINDS: [EventKind; 3] = [
+    EventKind::ListBuilder,
+    EventKind::NumberMoment,
+    EventKind::QuoteCard,
+];
 
 /// The rows catalog 4 adds to catalog 2's.
 fn look_rows() -> Vec<&'static offcut_plan::ItemSpec> {

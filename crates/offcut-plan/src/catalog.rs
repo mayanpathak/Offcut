@@ -48,6 +48,9 @@ pub enum ParamTy {
     Index {
         max: u32,
     },
+    /// V6.6b (P300, D-667): a pointer to a run of words that is shown as it was said (a
+    /// quote): `start` its first word, `end` one past its last. No row of catalog 2 has one.
+    WordRange,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -409,6 +412,7 @@ mod tests {
                 | ParamTy::WordIdx
                 | ParamTy::ListPoints { .. }
                 | ParamTy::Bool
+                | ParamTy::WordRange
                 | ParamTy::Index { .. }) => panic!("{other:?}"),
             }
         };

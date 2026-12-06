@@ -16,18 +16,21 @@
 //!   answers `NotInThisBuild` until the prompt that makes it drawable writes
 //!   its arm; it has no row before that, so V-2 has dropped it already.
 
-use offcut_text::Token;
+use std::collections::BTreeMap;
+
+use offcut_text::{Token, TokenKind};
 use offcut_types::{
     EditPlan, EmojiPlace, EventKind, EventParams, ItemParams, Label, ListItem, ListPoint, PlanItem,
-    TimeMs, Transcript,
+    TimeMs, Transcript, WordIdx, WordRange,
 };
 
 use crate::catalog::{CATALOG_VERSION, ItemSpec, ParamTy};
 use crate::catalog_look::{CATALOG_LOOK, spec_at};
 use crate::resolve::label_digits_ok;
-use crate::validate::DropReason;
+use crate::validate::{DropReason, ValidPlan};
 use crate::validate_params::{
-    kind_of_params, points_max, quantity_of, word_in_anchors, word_start, words_in_anchors,
+    in_one_sentence, kind_of_params, points_max, quantity_of, word_in_anchors, word_start,
+    words_in_anchors,
 };
 
 /// The fewest rows a card of points shows (plan section 8: a list of one is
@@ -111,7 +114,19 @@ pub(crate) fn params(
             };
             Ok((params, Vec::new()))
         }
-        ItemParams::QuoteCard { .. } => Err(DropReason::NotInThisBuild),
+        // P300 (D-667): the quote is the item's own words, inside one
+        // sentence, as the person has them: never a text the model wrote.
+        ItemParams::QuoteCard { quote } => {
+            if *quote != item.anchors || !in_one_sentence(*quote, t) {
+                return Err(DropReason::AnchorRule);
+            }
+            let text = quote_text(as_read(tokens, t, *quote).iter().map(String::as_str));
+            if text.is_empty() {
+                // The person hid every word of it.
+                return Err(DropReason::ParamsMismatch);
+            }
+            Ok((EventParams::QuoteCard { text }, Vec::new()))
+        }
         ItemParams::Versus { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::DefinitionCard { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::StepTracker { .. } => Err(DropReason::NotInThisBuild),
@@ -134,6 +149,88 @@ pub(crate) fn params(
     }
 }
 
+/// The marks that close a sentence or a clause: a quote on a card ends
+/// without them.
+const QUOTE_CLOSERS: [char; 7] = ['.', ',', ';', ':', '!', '?', '\u{2026}'];
+
+/// A quote's text from its `words`, in order: joined by single spaces, a
+/// hidden (empty) word left out, and without the punctuation that closes it.
+pub fn quote_text<'a>(words: impl Iterator<Item = &'a str>) -> String {
+    let said: Vec<&str> = words
+        .flat_map(str::split_whitespace)
+        .filter(|word| !word.is_empty())
+        .collect();
+    said.join(" ").trim_end_matches(QUOTE_CLOSERS).to_owned()
+}
+
+/// The words of `range` as `validate` can read them: a word no edit touched
+/// is the transcript's own text; an edited word is its tokens (lower case,
+/// its punctuation kept beside it); a hidden word is left out. A caller that
+/// holds the edits themselves finishes the text with `quotes_as_edited`.
+fn as_read(tokens: &[Token], t: &Transcript, range: WordRange) -> Vec<String> {
+    let mut out = Vec::new();
+    for index in range.start.get()..range.end.get() {
+        let Some(word) = t.words.get(index as usize) else {
+            continue;
+        };
+        let own: Vec<&Token> = tokens
+            .iter()
+            .filter(|token| token.word.get() == index)
+            .collect();
+        if own.is_empty() {
+            continue;
+        }
+        let transcribed = offcut_text::tokenize(std::slice::from_ref(word), &BTreeMap::new());
+        let untouched = transcribed.len() == own.len()
+            && transcribed
+                .iter()
+                .zip(&own)
+                .all(|(a, b)| a.kind == b.kind && a.text == b.text);
+        if untouched {
+            out.push(word.text.clone());
+            continue;
+        }
+        let mut text = String::new();
+        for token in own {
+            let joins = token.kind == TokenKind::Punct || text.is_empty();
+            if !joins {
+                text.push(' ');
+            }
+            text.push_str(&token.text);
+        }
+        out.push(text);
+    }
+    out
+}
+
+/// `plan` with every quote's text read from the words as the person has
+/// them: each word's edit in place of what was transcribed, exactly as
+/// typed, a hidden word left out (D-667). `validate` reads the edits only as
+/// lower-case tokens, so the worker calls this after it, with the same
+/// transcript and edits; a plan without a quote comes back as it is.
+pub fn quotes_as_edited(
+    mut plan: ValidPlan,
+    t: &Transcript,
+    edits: &BTreeMap<WordIdx, String>,
+) -> ValidPlan {
+    for item in plan.items_mut() {
+        let EventParams::QuoteCard { text } = &mut item.params else {
+            continue;
+        };
+        let range = item.anchors.start.get()..item.anchors.end.get();
+        let words = range.filter_map(|index| {
+            let word = t.words.get(index as usize)?;
+            let shown = edits.get(&WordIdx::new(index)).unwrap_or(&word.text);
+            Some(shown.as_str())
+        });
+        let exact = quote_text(words);
+        if !exact.is_empty() {
+            *text = exact;
+        }
+    }
+    plan
+}
+
 /// The longest text `row` takes in its label param `name`, in characters; 0
 /// when it has no such param.
 fn label_chars(row: &ItemSpec, name: &str) -> u32 {
@@ -147,6 +244,7 @@ fn label_chars(row: &ItemSpec, name: &str) -> u32 {
             | ParamTy::ListPoints { .. }
             | ParamTy::Enum(_)
             | ParamTy::Bool
+            | ParamTy::WordRange
             | ParamTy::Index { .. } => None,
         })
         .unwrap_or(0)
@@ -165,6 +263,7 @@ fn label_limits(row: &ItemSpec) -> (u32, u32) {
             | ParamTy::WordIdx
             | ParamTy::Enum(_)
             | ParamTy::Bool
+            | ParamTy::WordRange
             | ParamTy::Index { .. } => {}
         }
     }
@@ -277,7 +376,7 @@ mod tests {
 
     /// A kind of catalog 4 without a row is not in this build yet: its arm
     /// says so. A kind's prompt gives it its row and its arm together, and it
-    /// leaves this list by that (P298: `list_builder`; P299: `number_moment`; nine are left).
+    /// leaves this list by that (P298: `list_builder`; P299: `number_moment`; P300: `quote_card`; eight are left).
     #[test]
     fn each_kind_of_catalog_4_without_a_row_is_not_in_this_build_yet() {
         let words = ["Rent", "or", "buy", "today."];
@@ -306,7 +405,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 9);
+        assert_eq!(left, 8);
     }
 
     #[test]

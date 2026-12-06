@@ -73,6 +73,13 @@ impl ValidPlan {
     }
 
     /// `validate_clip` only: the plan with the cuts V-7 kept.
+    /// V6.6b (P300): the items, to finish a text that is read from the
+    /// person's own words (`validate_look::quotes_as_edited`). Nothing else
+    /// writes a valid plan's items.
+    pub(crate) fn items_mut(&mut self) -> &mut [ValidItem] {
+        &mut self.items
+    }
+
     pub(crate) fn with_cuts(self, cuts: Vec<ValidCut>) -> ValidPlan {
         ValidPlan { cuts, ..self }
     }

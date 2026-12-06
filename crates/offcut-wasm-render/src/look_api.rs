@@ -12,7 +12,7 @@
 use std::collections::BTreeMap;
 
 use offcut_plan::catalog_look::known_catalog;
-use offcut_plan::validate_look::admit;
+use offcut_plan::validate_look::{admit, quotes_as_edited};
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
 use offcut_types::{DurMs, EditPlan, OutMs, Transcript, WordIdx};
 use wasm_bindgen::JsValue;
@@ -43,7 +43,12 @@ where
     F: Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated,
 {
     let catalog = catalog_of(catalog);
-    move |plan, t, edits, cfg| before(admit(plan), t, edits, &cfg.at_catalog(catalog))
+    move |plan, t, edits, cfg| {
+        let validated = before(admit(plan), t, edits, &cfg.at_catalog(catalog));
+        // P300 (D-667): a quote's text is the person's own words, exactly as
+        // edited; a plan without a quote (every plan at catalog 2) is as it was.
+        validated.map(|(valid, dropped)| (quotes_as_edited(valid, t, edits), dropped))
+    }
 }
 
 /// What `cuts_api.rs`' `valid_on_clip` answers.
@@ -67,6 +72,7 @@ where
             return before(plan, t, edits, duration);
         }
         validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
+            .map(|(valid, dropped)| (quotes_as_edited(valid, t, edits), dropped))
             .map_err(|rejected| refused_name(rejected.reason))
     }
 }
@@ -174,15 +180,44 @@ mod tests {
         );
     }
 
-    /// P293: catalog 4 has no row of its own yet, so it keeps what catalog 2
-    /// keeps. A kind's prompt changes this with its row.
+    fn kinds(valid: &ValidPlan) -> Vec<EventKind> {
+        valid.items().iter().map(|item| item.kind).collect()
+    }
+
+    /// P300 (replaces P293's "catalog 4 keeps what catalog 2 keeps until a
+    /// kind has its row"): at catalog 4 a kind with a row is kept beside what
+    /// catalog 2 keeps, and a quote's text is the person's words as edited.
     #[test]
-    fn at_catalog_4_the_same_items_are_kept_until_a_kind_has_its_row() {
-        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
-        let look =
-            validate_at(Some(CATALOG_LOOK), validate)(plan(CATALOG_VERSION), &t, &edits, &cfg)
-                .unwrap();
-        assert_eq!(look, before(CATALOG_VERSION).unwrap());
+    fn at_catalog_4_a_kind_with_a_row_is_kept_beside_what_catalog_2_keeps() {
+        let (t, cfg) = (transcript(), PlanConfig::default());
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        let look = at_4(plan(CATALOG_VERSION), &t, &BTreeMap::new(), &cfg).unwrap();
+        let was = before(CATALOG_VERSION).unwrap();
+        for item in was.0.items() {
+            assert!(look.0.items().contains(item), "{:?}", item.kind);
+        }
+        assert_eq!(kinds(&look.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        // Only the emphasis past the transcript is dropped now.
+        let reasons: Vec<_> = look.1.iter().map(|d| (d.kind, d.reason)).collect();
+        assert_eq!(
+            reasons,
+            [(Some(EventKind::Emphasis), DropReason::AnchorsOutOfRange)]
+        );
+        let quote = |plan: &ValidPlan| {
+            let found = plan.items().iter().find_map(|item| {
+                if let offcut_types::EventParams::QuoteCard { text } = &item.params {
+                    Some(text.clone())
+                } else {
+                    None
+                }
+            });
+            found.unwrap()
+        };
+        assert_eq!(quote(&look.0), "Then we rested");
+        // "rested." edited to "RESTED.": the card's text is what was typed.
+        let edits = BTreeMap::from([(WordIdx::new(6), "RESTED.".to_owned())]);
+        let edited = at_4(plan(CATALOG_VERSION), &t, &edits, &cfg).unwrap();
+        assert_eq!(quote(&edited.0), "Then we RESTED");
     }
 
     #[test]
@@ -193,11 +228,18 @@ mod tests {
             before(CATALOG_LOOK).unwrap_err().reason,
             RejectReason::Catalog
         );
-        for catalog in [None, Some(CATALOG_VERSION), Some(CATALOG_LOOK)] {
+        // At catalog 2 it keeps its old kinds and loses the rest.
+        for catalog in [None, Some(CATALOG_VERSION)] {
             let read =
                 validate_at(catalog, validate)(plan(CATALOG_LOOK), &t, &edits, &cfg).unwrap();
             assert_eq!(read, before(CATALOG_VERSION).unwrap(), "{catalog:?}");
         }
+        // At catalog 4 its stamp does not matter: it is read as one stamped 2 is.
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        assert_eq!(
+            at_4(plan(CATALOG_LOOK), &t, &edits, &cfg).unwrap(),
+            at_4(plan(CATALOG_VERSION), &t, &edits, &cfg).unwrap()
+        );
     }
 
     #[test]
@@ -229,15 +271,21 @@ mod tests {
         let was = on_clip_before(plan(CATALOG_VERSION), &t, &edits, duration).unwrap();
         for catalog in [None, Some(CATALOG_VERSION), Some(CATALOG_LOOK), Some(7)] {
             let at = valid_on_clip_at(catalog, on_clip_before);
-            assert_eq!(
-                at(plan(CATALOG_VERSION), &t, &edits, duration).unwrap(),
-                was,
-                "{catalog:?}"
-            );
-            // A stored plan stamped 4 is read; one stamped 3 or 5 is refused by its name.
+            let read = at(plan(CATALOG_VERSION), &t, &edits, duration).unwrap();
+            if catalog == Some(CATALOG_LOOK) {
+                // P300: the quote has its row at catalog 4, and is kept there.
+                for item in was.0.items() {
+                    assert!(read.0.items().contains(item), "{:?}", item.kind);
+                }
+                assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+            } else {
+                assert_eq!(read, was, "{catalog:?}");
+            }
+            // A stored plan stamped 4 is read as one stamped 2 is; one stamped 3 or 5 is
+            // refused by its name.
             assert_eq!(
                 at(plan(CATALOG_LOOK), &t, &edits, duration).unwrap(),
-                was,
+                read,
                 "{catalog:?}"
             );
             for stamp in [3, 5] {
