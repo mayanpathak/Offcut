@@ -443,3 +443,58 @@ fn a_visual_kept_on_the_plain_frame_reads_as_kept_and_a_wrong_place_fails() {
 fn case_of_number() -> Case {
     case(&INPUTS[0], StyleId::Clean, BTreeMap::new())
 }
+
+/// P303 (D-681): on glass, a card on a Fit or a Split is the card without
+/// glass, command for command (its solid panel); on a Single frame whose
+/// texts move off a face it has its frost, moved and scaled with it.
+#[test]
+fn on_glass_a_stage_s_card_is_solid_and_a_moved_single_frame_s_has_its_frost() {
+    let frosts = |cmds: &[DrawCmd]| {
+        let rects = cmds.iter().filter_map(|cmd| match cmd {
+            DrawCmd::Frost { rect, .. } => Some(*rect),
+            DrawCmd::FillRect { .. }
+            | DrawCmd::FillPath { .. }
+            | DrawCmd::GlyphRun { .. }
+            | DrawCmd::PushLayer { .. }
+            | DrawCmd::PopLayer
+            | DrawCmd::Video { .. }
+            | DrawCmd::Image { .. }
+            | DrawCmd::Backdrop { .. } => None,
+        });
+        rects.collect::<Vec<Rect>>()
+    };
+    for row in &LOOK {
+        let case = (row.case)();
+        let at = OutMs::new((row.at)(&case));
+        for stage in [Stage::Fit, Stage::Split, Stage::Face] {
+            let name = format!("{} on {stage:?}", row.kind);
+            let frame = path(stage);
+            let solid = scene(&case, Some(&frame)).frame_at(at).cmds;
+            let glazed = scene(&case, Some(&frame)).with_look(look::GLASS);
+            let cmds = glazed.frame_at(at).cmds;
+            assert!(frosts(&solid).is_empty(), "{name}");
+            match stage {
+                Stage::Fit | Stage::Split => assert_eq!(cmds, solid, "{name}"),
+                Stage::Face => {
+                    assert!(
+                        matches!(cmds.first(), Some(DrawCmd::Video { .. })),
+                        "{name}"
+                    );
+                    let [frost] = frosts(&cmds)[..] else {
+                        panic!("{name}: one frost, not {:?}", frosts(&cmds));
+                    };
+                    // The frost is where the card's panel is in this frame:
+                    // the panel is the command after it.
+                    let after = cmds
+                        .iter()
+                        .skip_while(|cmd| !matches!(cmd, DrawCmd::Frost { .. }))
+                        .nth(1);
+                    let Some(DrawCmd::FillRect { rect, .. }) = after else {
+                        panic!("{name}: the panel follows its frost: {after:?}");
+                    };
+                    assert_eq!(frost, *rect, "{name}");
+                }
+            }
+        }
+    }
+}

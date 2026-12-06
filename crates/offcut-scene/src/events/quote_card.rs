@@ -61,6 +61,11 @@ impl Track {
         &self.frame
     }
 
+    /// The card, for the scene's look to set (`Scene::with_look`).
+    pub(crate) fn frame_mut(&mut self) -> &mut Frame {
+        &mut self.frame
+    }
+
     /// The quote as it is set: each line's words.
     pub fn lines(&self) -> Vec<String> {
         let words = |text: &Text| -> String { text.runs.iter().map(|r| r.text.as_str()).collect() };
@@ -158,8 +163,14 @@ fn entered(i: usize, since: u32) -> f32 {
 /// Adds the quote as it looks at `t`: its card, its mark, and each line as
 /// far as it has faded in; nothing outside the card's time.
 pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
+    draw_as(track, t, track.frame.glass(), out);
+}
+
+/// `draw`, its card on glass when `glass` and else on its solid panel: a
+/// stage draws every card solid (D-681).
+pub(crate) fn draw_as(track: &Track, t: OutMs, glass: bool, out: &mut Vec<DrawCmd>) {
     let since = t.get().saturating_sub(track.frame.enters().get());
-    card::draw_frame(&track.frame, t, out, |out| {
+    card::draw_frame(&track.frame, t, glass, out, |out| {
         let (mark, x, baseline) = &track.mark;
         card::push_text(mark, (*x, *baseline), track.accent, out);
         for (i, (line, x, baseline)) in track.lines.iter().enumerate() {

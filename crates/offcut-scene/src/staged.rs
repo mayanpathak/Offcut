@@ -25,6 +25,10 @@ pub(crate) enum Place {
     /// V6.5.1 (V651-A7): `Fitted`, on a panel (`zone_panel`): a visual of the
     /// event zone over a Split's screen.
     Backed(f32, f32, f32),
+    /// V6.6b (D-681, P303): a card on a stage: `Fitted` (1, 0, 0 where it
+    /// is kept), and on its solid panel whatever the look says: a list that
+    /// starts with a fill holds no `Frost`.
+    Solid(f32, f32, f32),
 }
 
 /// `dst`, in logical pixels, on whole pixels of a canvas `scale` times the
@@ -188,24 +192,25 @@ impl Scene {
     /// V6.6b (D-670, P298): where a card goes on `stage`: `zone_place`'s
     /// rules, by the card's own rectangle `rect` and not the event zone (a
     /// card may be taller than the zone, `card::CARD_GROW`). It is never
-    /// `Backed`: a card is on its own panel.
+    /// `Backed`: a card is on its own panel, and on a stage that panel is
+    /// the solid one (`Place::Solid`, D-681).
     fn card_place(&self, rect: Rect, stage: &Stage, hook_in_band: bool) -> Place {
+        const KEPT: Place = Place::Solid(1.0, 0.0, 0.0);
         let Some(room) = stage.events.filter(|_| self.texts_move()) else {
-            return Place::Kept;
+            return KEPT;
         };
-        let place = |fit: Option<(f32, f32, f32)>| {
-            fit.map_or(Place::Kept, |(k, dx, dy)| Place::Fitted(k, dx, dy))
-        };
+        let place =
+            |fit: Option<(f32, f32, f32)>| fit.map_or(KEPT, |(k, dx, dy)| Place::Solid(k, dx, dy));
         if stage.zone_in_screen {
             let dy = stage.captions.y - self.caption_block.y;
             let (top, bottom) = (rect.y + dy, rect.y + dy + rect.h);
             if room.y <= top && bottom <= room.y + room.h {
-                return Place::Fitted(1.0, 0.0, dy);
+                return Place::Solid(1.0, 0.0, dy);
             }
             return place(frame_layout::squeezed(rect, room));
         }
         if hook_in_band {
-            return Place::Kept;
+            return KEPT;
         }
         place(frame_layout::fitted(rect, room))
     }
@@ -274,7 +279,8 @@ impl Scene {
                     place @ (Place::Kept
                     | Place::NotDrawn
                     | Place::Fitted(..)
-                    | Place::Backed(..)) => place,
+                    | Place::Backed(..)
+                    | Place::Solid(..)) => place,
                 }
             }
             EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
@@ -332,6 +338,16 @@ impl Scene {
             match place(track) {
                 Place::Kept => events::draw(track, t, &mut cmds),
                 Place::NotDrawn => {}
+                // V6.6b (D-681): a stage's card, on its solid panel.
+                Place::Solid(k, dx, dy) => {
+                    let first = cmds.len();
+                    events::draw_solid(track, t, &mut cmds);
+                    let kept = k == 1.0 && dx == 0.0 && dy == 0.0;
+                    for cmd in cmds.iter_mut().skip(first).filter(|_| !kept) {
+                        cmd.scale(k);
+                        cmd.shift(dx, dy);
+                    }
+                }
                 Place::Fitted(k, dx, dy) | Place::Backed(k, dx, dy) => {
                     let mut drawn = Vec::new();
                     events::draw(track, t, &mut drawn);

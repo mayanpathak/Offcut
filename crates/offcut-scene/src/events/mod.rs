@@ -92,6 +92,26 @@ impl EventTrack {
             | EventTrack::HookTitle(_) => None,
         }
     }
+
+    /// V6.6b (P303): `card`, to change: the scene's look sets its glass and
+    /// where it stands (`Scene::with_look`).
+    pub(crate) fn card_mut(&mut self) -> Option<&mut crate::card::Frame> {
+        match self {
+            EventTrack::ListBuilder(track) => Some(track.frame_mut()),
+            EventTrack::NumberMoment(track) => Some(track.frame_mut()),
+            EventTrack::QuoteCard(track) => Some(track.frame_mut()),
+            EventTrack::Versus(track) => Some(track.frame_mut()),
+            EventTrack::NumberReveal(_)
+            | EventTrack::ListReveal(_)
+            | EventTrack::FromTo(_)
+            | EventTrack::KeywordPop(_)
+            | EventTrack::PunchIn(_)
+            | EventTrack::Emphasis(_)
+            | EventTrack::Emoji(_)
+            | EventTrack::IconPop(_)
+            | EventTrack::HookTitle(_) => None,
+        }
+    }
 }
 
 /// `None` only for an item that cannot be drawn: a number that cannot fit
@@ -200,6 +220,27 @@ pub fn layout(
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. } => Ok(None),
+    }
+}
+
+/// V6.6b (D-681, P303): `draw` for a frame on a stage: a card is on its solid
+/// panel there, whatever the look says; every other kind is drawn as `draw`
+/// draws it.
+pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
+    match track {
+        EventTrack::ListBuilder(track) => list_builder::draw_as(track, t, false, out),
+        EventTrack::NumberMoment(track) => number_moment::draw_as(track, t, false, out),
+        EventTrack::QuoteCard(track) => quote_card::draw_as(track, t, false, out),
+        EventTrack::Versus(track) => versus::draw_as(track, t, false, out),
+        EventTrack::NumberReveal(_)
+        | EventTrack::ListReveal(_)
+        | EventTrack::FromTo(_)
+        | EventTrack::KeywordPop(_)
+        | EventTrack::PunchIn(_)
+        | EventTrack::Emphasis(_)
+        | EventTrack::Emoji(_)
+        | EventTrack::IconPop(_)
+        | EventTrack::HookTitle(_) => draw(track, t, out),
     }
 }
 

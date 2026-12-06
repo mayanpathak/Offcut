@@ -21,6 +21,7 @@ pub mod hit;
 pub mod images;
 pub mod layout;
 pub mod lockup;
+mod look;
 pub mod motion;
 pub mod placement;
 pub mod poster_title;

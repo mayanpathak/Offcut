@@ -17,6 +17,11 @@
 //! half way out.
 //! P300's acceptance is here too: with a word edited, a quote's card shows
 //! the transcript's words as the person has them.
+//!
+//! P303 (D-669, D-681): with the look's glass the first command of a card
+//! is a `Frost` on a Single frame and never on a staged one; with
+//! `Look::none()` a scene is the scene it was. And a card that grew is kept
+//! off captions that are above it (`Scene::with_look`).
 
 #![allow(
     clippy::unwrap_used,
@@ -36,7 +41,9 @@ mod look;
 mod scenes;
 
 use offcut_plan::ValidItem;
-use offcut_scene::card::{self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS, CARD_SCALE_FROM};
+use offcut_scene::card::{
+    self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS, CARD_SCALE_FROM, GLASS_ALPHA, GLASS_DIM,
+};
 use offcut_scene::events::list_builder::{LIST_HOLD_MS, LIST_ROW_IN_MS};
 use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER_HOLD_MS};
 use offcut_scene::events::quote_card::{QUOTE_HOLD_MS, QUOTE_LINE_STAGGER_MS, QUOTE_MARK};
@@ -44,13 +51,15 @@ use offcut_scene::events::versus::{
     VERSUS_BAR_MS, VERSUS_HOLD_MS, VERSUS_PULSE_MS, VERSUS_SIDE_IN_MS,
 };
 use offcut_scene::events::{self, EventTrack};
-use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
+use offcut_scene::placement::{self, SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{SAFE_AREA, ZoneId, zone};
 use offcut_scene::styles::spec;
-use offcut_scene::{DrawCmd, FontSet, Rect, Theme};
+use offcut_scene::{DrawCmd, FontSet, Rect, Scene, SceneInput, Theme, build_scene_framed};
 use offcut_types::{
-    CaptionPlacement, DurMs, EventId, EventKind, EventParams, ListItem, Look, NumberForm, OutMs,
-    OutSpan, Quantity, Span, StyleId, TimeMap, TimeMs, Transcript, Unit, WordIdx, WordRange,
+    BitsPerSec, CaptionPlacement, ClipInfo, DurMs, EventId, EventKind, EventParams, ExportProfile,
+    FrameKey, FrameLayout, FramePath, Hz, ListItem, Look, NormRect, NumberForm, Orientation, OutMs,
+    OutSpan, ProfileKind, Px, Quantity, Rotation, Span, StyleId, TimeMap, TimeMs, Transcript, Unit,
+    WordIdx, WordRange,
 };
 
 use std::collections::BTreeMap;
@@ -1066,4 +1075,244 @@ fn the_snapshot_of_the_bare_frame() {
         .map(|(name, t)| (*name, *t, laid.at(*t)))
         .collect();
     insta::assert_json_snapshot!("bare_frame", drawn);
+}
+
+/// The six cases of the look (`common/look.rs`), each one card.
+const LOOK_INPUTS: [&look::LookInput; 6] = [
+    &look::LIST_BUILDER,
+    &look::LIST_BUILDER_SIX,
+    &look::NUMBER_MOMENT,
+    &look::NUMBER_MOMENT_BAR,
+    &look::QUOTE_CARD,
+    &look::VERSUS,
+];
+
+fn frosts(cmds: &[DrawCmd]) -> usize {
+    let frost = |cmd: &&DrawCmd| matches!(cmd, DrawCmd::Frost { .. });
+    cmds.iter().filter(frost).count()
+}
+
+/// The scene of `case` on a 1920 x 1080 recording shown whole (`split`: as a
+/// Split, the screen the whole frame and the window low on its right) over
+/// the whole clip: every frame is on a stage.
+fn staged(case: &scenes::Case, split: bool) -> Scene {
+    let whole = NormRect {
+        x: 0.0,
+        y: 0.0,
+        w: 1.0,
+        h: 1.0,
+    };
+    let window = NormRect {
+        x: 0.70,
+        y: 0.60,
+        w: 0.25,
+        h: 0.35,
+    };
+    let layout = if split {
+        FrameLayout::Split {
+            top: whole,
+            bottom: window,
+            cover: None,
+        }
+    } else {
+        FrameLayout::Fit
+    };
+    let path = FramePath::from_stored(vec![FrameKey {
+        at: TimeMs::new(0),
+        cx: 0.5,
+        cut: true,
+        layout,
+        zone: None,
+    }]);
+    assert_eq!(path.keys().len(), 1, "the key is a valid path");
+    let input = SceneInput {
+        transcript: &case.transcript,
+        plan: &case.plan,
+        edit: &case.edit,
+        clip: &ClipInfo {
+            duration: DurMs::new(case.length),
+            display_width: Px::new(1920),
+            display_height: Px::new(1080),
+            rotation: Rotation::R0,
+            orientation: Orientation::Landscape,
+            is_vfr: false,
+            video_codec_string: "avc1.640028".to_owned(),
+            audio_codec_string: "mp4a.40.2".to_owned(),
+            audio_sample_rate: Hz::new(48_000),
+            audio_channels: 2,
+        },
+        profile: &ExportProfile {
+            kind: ProfileKind::Creator,
+            width: Px::new(1080),
+            height: Px::new(1920),
+            watermark: false,
+            video_bitrate: BitsPerSec::new(8_000_000),
+            audio_bitrate: BitsPerSec::new(160_000),
+        },
+        time_map: &TimeMap::identity(DurMs::new(case.length)),
+        theme: &Theme::default_for(case.edit.style),
+        fonts: &FontSet::embedded(),
+    };
+    build_scene_framed(input, &path).unwrap()
+}
+
+/// P303 (D-669, D-681): with glass the first command of a card is a `Frost`
+/// on a Single frame and never on a staged one.
+#[test]
+fn with_glass_the_first_command_of_a_card_is_a_frost_on_a_single_frame_and_never_on_a_staged_one() {
+    let theme = Theme::default_for(StyleId::Clean);
+    let alpha = |share: f32| (share * 255.0).round() as u8;
+    for input in LOOK_INPUTS {
+        let name = input.name;
+        let case = look::look_case(input, StyleId::Clean);
+        let [before, held, after] = look::instants(&case, input);
+        let start = case.plan.items()[0].span.start.get();
+
+        // A Single frame (a scene with no path).
+        let plain = scenes::build(&case, 1080);
+        let glazed = scenes::build(&case, 1080).with_look(look::GLASS);
+        let bare = scenes::build(&look::switched_off(&case), 1080).with_look(look::GLASS);
+        assert!(glazed.frosted(), "{name}: a card on glass");
+        assert!(!plain.frosted() && !bare.frosted(), "{name}");
+        for t in [before, start + CARD_IN_MS / 2, held, after] {
+            let at = OutMs::new(t);
+            let (cmds, under) = (glazed.frame_at(at).cmds, bare.frame_at(at).cmds);
+            assert!(
+                matches!(cmds.first(), Some(DrawCmd::Video { .. })),
+                "{name} at {t}: the list starts with its one video"
+            );
+            assert!(cmds.starts_with(&under), "{name} at {t}: the card is last");
+            let card = &cmds[under.len()..];
+            assert_eq!(frosts(&plain.frame_at(at).cmds), 0, "{name} at {t}");
+            if t == before || t == after {
+                assert!(card.is_empty(), "{name} at {t}: no card");
+                assert_eq!(frosts(&cmds), 0, "{name} at {t}");
+                continue;
+            }
+            assert_eq!(frosts(&cmds), 1, "{name} at {t}: one frost a card");
+            let DrawCmd::Frost {
+                rect,
+                radius,
+                opacity,
+                dim,
+                plain: solid,
+            } = &card[0]
+            else {
+                panic!("{name} at {t}: a card starts with {:?}", card[0]);
+            };
+            assert_eq!(*dim, GLASS_DIM, "{name} at {t}");
+            assert_eq!(*solid, theme.panel.with_alpha(alpha(CARD_ALPHA)), "{name}");
+            if t == held {
+                // At rest: the frost is the panel's rectangle, under the
+                // panel at `GLASS_ALPHA`, and nothing fades.
+                assert_eq!((*radius, *opacity), (CARD_RADIUS, 1.0), "{name}");
+                let panel = DrawCmd::FillRect {
+                    rect: *rect,
+                    radius: CARD_RADIUS,
+                    color: theme.panel.with_alpha(alpha(GLASS_ALPHA)),
+                };
+                assert_eq!(card[1], panel, "{name}");
+                assert!(
+                    matches!(card[2], DrawCmd::FillPath { .. }),
+                    "{name}: the border"
+                );
+            } else {
+                // Coming in: it fades with the card's layer, which is next.
+                assert!(*opacity < 1.0 && *radius < CARD_RADIUS, "{name} at {t}");
+                assert_eq!(
+                    card[1],
+                    DrawCmd::PushLayer {
+                        opacity: *opacity,
+                        clip: None
+                    },
+                    "{name} at {t}"
+                );
+            }
+        }
+
+        // With `Look::none()` the scene is the scene it was, value for value.
+        assert_eq!(
+            scenes::build(&case, 1080).with_look(Look::none()),
+            plain,
+            "{name}"
+        );
+
+        // On a stage: no frost at any time, and the list is the list without
+        // glass, command for command (the solid panel of P297).
+        for split in [false, true] {
+            let (solid, glazed) = (staged(&case, split), staged(&case, split));
+            let glazed = glazed.with_look(look::GLASS);
+            for t in [start + CARD_IN_MS / 2, held] {
+                let at = OutMs::new(t);
+                assert!(glazed.stage_at(at).is_some(), "{name}: a stage");
+                let cmds = glazed.frame_at(at).cmds;
+                assert_eq!(frosts(&cmds), 0, "{name} at {t}, split {split}");
+                assert_eq!(
+                    cmds,
+                    solid.frame_at(at).cmds,
+                    "{name} at {t}, split {split}"
+                );
+            }
+        }
+    }
+}
+
+/// P303: with the captions above the canvas's middle the event zone is under
+/// them, and a card that grew past the zone's top would stand on them. The
+/// scene's look step draws it fitted into the zone instead; a card that fits
+/// the zone, and every card under the default placement, is where it was.
+#[test]
+fn a_card_that_grew_is_kept_off_captions_that_are_above_it() {
+    let at_top = |input: &look::LookInput| {
+        let mut case = look::look_case(input, StyleId::Clean);
+        case.edit.caption_position = CaptionPlacement::new(SNAP_TOP).unwrap();
+        case
+    };
+    let card_of = |scene: &Scene, bare: &Scene, t: u32| -> Vec<Rect> {
+        let (cmds, under) = (
+            scene.frame_at(OutMs::new(t)).cmds,
+            bare.frame_at(OutMs::new(t)).cmds,
+        );
+        assert!(cmds.starts_with(&under));
+        cmds[under.len()..].iter().filter_map(bounds).collect()
+    };
+    // Six rows: taller than the zone.
+    let input = &look::LIST_BUILDER_SIX;
+    let case = at_top(input);
+    let held = look::instants(&case, input)[1];
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    let block = bare.caption_block();
+    let zone = placement::event_zone(block);
+    assert!(zone.y > block.y + block.h, "the zone is under the captions");
+    let overlaps = |r: &Rect| r.y < block.y + block.h && block.y < r.y + r.h;
+    let built = scenes::build(&case, 1080);
+    let as_built = card_of(&built, &bare, held);
+    assert!(
+        as_built.iter().any(overlaps),
+        "as laid out it reaches the captions"
+    );
+    for look in [Look::none(), look::GLASS] {
+        let kept = scenes::build(&case, 1080).with_look(look);
+        let rects = card_of(&kept, &bare, held);
+        // The same card: on glass its frost and its border are two more.
+        let more = 2 * frosts(&kept.frame_at(OutMs::new(held)).cmds);
+        assert_eq!(rects.len(), as_built.len() + more);
+        for r in &rects {
+            assert!(inside(*r, zone), "{r:?} leaves {zone:?}");
+            assert!(!overlaps(r));
+        }
+    }
+    // Three rows fit the zone: not moved, at the top or at the default.
+    for case in [
+        at_top(&look::LIST_BUILDER),
+        look::look_case(input, StyleId::Clean),
+    ] {
+        let built = scenes::build(&case, 1080);
+        assert_eq!(
+            scenes::build(&case, 1080).with_look(Look::none()),
+            built,
+            "{}",
+            case.name
+        );
+    }
 }

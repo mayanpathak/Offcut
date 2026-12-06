@@ -65,6 +65,11 @@ impl Track {
         &self.frame
     }
 
+    /// The card, for the scene's look to set (`Scene::with_look`).
+    pub(crate) fn frame_mut(&mut self) -> &mut Frame {
+        &mut self.frame
+    }
+
     /// When each row comes in, in order.
     pub fn row_times(&self) -> Vec<OutMs> {
         self.rows.iter().map(|row| row.at).collect()
@@ -218,7 +223,13 @@ fn entered(row: &Row, t: OutMs) -> f32 {
 /// Adds the list as it looks at `t`: the card, and each row from its own
 /// time; nothing outside the card's time.
 pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
-    card::draw_frame(&track.frame, t, out, |out| {
+    draw_as(track, t, track.frame.glass(), out);
+}
+
+/// `draw`, its card on glass when `glass` and else on its solid panel: a
+/// stage draws every card solid (D-681).
+pub(crate) fn draw_as(track: &Track, t: OutMs, glass: bool, out: &mut Vec<DrawCmd>) {
+    card::draw_frame(&track.frame, t, glass, out, |out| {
         for (i, row) in track.rows.iter().enumerate() {
             if t < row.at {
                 continue;

@@ -10,15 +10,20 @@
 //! A card taller than the event zone grows past the zone's top by at most
 //! `CARD_GROW` (P297's (U), the founder's B2-Q5), inside the safe area.
 //!
-//! `glass` (D-680) is carried from the look and drawn from P303.
+//! Glass (D-669, D-680, D-681; Prompt 303): with the look's `glass` a card
+//! sits on the frosted picture: a `Frost` in the card's rectangle, the panel
+//! at `GLASS_ALPHA` and a light border. The scene sets it
+//! (`Scene::with_look`); a frame on a stage draws the solid panel
+//! (`events::draw_solid`).
 
 use offcut_types::{Look, OutMs, OutSpan};
 
 use crate::SceneError;
-use crate::display_list::{Affine, DrawCmd, FontKey, Rect, Rgba};
+use crate::display_list::{Affine, DrawCmd, FontKey, PathEl, Rect, Rgba};
 use crate::easing::{self, bezier};
 use crate::events::{Text, after, text};
 use crate::fonts::FontSet;
+use crate::frame_layout;
 use crate::safe_area::SAFE_AREA;
 use crate::theme::{FontRole, Theme};
 use crate::zone_panel;
@@ -30,6 +35,15 @@ pub const CARD_RADIUS: f32 = zone_panel::RADIUS;
 pub const CARD_PAD: f32 = zone_panel::PAD;
 /// The solid panel's opacity (assumption, CP 1).
 pub const CARD_ALPHA: f32 = 0.82;
+/// Glass: the panel's opacity over the frosted picture (D-669; assumption,
+/// CP 1),
+pub const GLASS_ALPHA: f32 = 0.38;
+/// how much the frosted picture is darkened under it, so that the card's
+/// text is read over a white picture too (assumption, CP 1),
+pub const GLASS_DIM: f32 = 0.40;
+/// and its light border: this wide, in the text's colour at this opacity.
+pub const GLASS_BORDER: f32 = 2.0;
+pub const GLASS_BORDER_ALPHA: f32 = 0.25;
 /// The entrance: this long, from this share of the card's size,
 pub const CARD_IN_MS: u32 = 160;
 pub const CARD_SCALE_FROM: f32 = 0.94;
@@ -70,12 +84,26 @@ pub struct Frame {
     leaves: OutMs,
     glass: bool,
     panel: Rgba,
+    /// The panel and the border of a card on glass.
+    glaze: Rgba,
+    edge: Rgba,
+    /// Where the scene's look put the card (`fit_into`): scaled about the
+    /// canvas's origin, then moved. `None`: where it was laid out.
+    fit: Option<(f32, f32, f32)>,
 }
 
 impl Frame {
-    /// The panel, in logical pixels.
+    /// The panel, in logical pixels, where it is drawn.
     pub fn rect(&self) -> Rect {
-        self.rect
+        match self.fit {
+            Some((k, dx, dy)) => Rect {
+                x: self.rect.x * k + dx,
+                y: self.rect.y * k + dy,
+                w: self.rect.w * k,
+                h: self.rect.h * k,
+            },
+            None => self.rect,
+        }
     }
 
     /// Where the kind draws: the panel less its padding and the title.
@@ -98,10 +126,94 @@ impl Frame {
         after(self.leaves, CARD_OUT_MS)
     }
 
-    /// Whether the look asks for glass behind the card (drawn from P303).
+    /// Whether the look asks for glass behind the card.
     pub fn glass(&self) -> bool {
         self.glass
     }
+
+    /// The look's glass, on or off (`Scene::with_look`).
+    pub(crate) fn set_glass(&mut self, glass: bool) {
+        self.glass = glass;
+    }
+
+    /// Whether the card, as it was laid out, reaches above `zone`: it grew
+    /// past the zone's top (`CARD_GROW`).
+    pub(crate) fn grew_above(&self, zone: Rect) -> bool {
+        self.rect.y < zone.y - SLACK
+    }
+
+    /// Draws the card fitted into `zone` at one scale, all of it; with
+    /// `None`, where it was laid out. Whether that moved it.
+    pub(crate) fn fit_into(&mut self, zone: Option<Rect>) -> bool {
+        let fit = zone.and_then(|zone| frame_layout::squeezed(self.rect, zone));
+        let moved = fit != self.fit;
+        self.fit = fit;
+        moved
+    }
+}
+
+/// `alpha`, a share, as a colour's byte.
+fn byte(alpha: f32) -> u8 {
+    (alpha * 255.0).round().clamp(0.0, 255.0) as u8
+}
+
+/// Adds the outline of `rect` with corners of `radius` to `path`, clockwise,
+/// or the other way round: the same shape, mirrored about its middle.
+fn rounded(rect: Rect, radius: f32, clockwise: bool, path: &mut Vec<PathEl>) {
+    // A quarter circle as one cubic: its handles are this share of the radius.
+    const ARC: f32 = 0.552_284_8;
+    let r = radius.min(rect.w / 2.0).min(rect.h / 2.0).max(0.0);
+    let c = r * (1.0 - ARC);
+    let (left, top) = (rect.x, rect.y);
+    let (right, bottom) = (rect.x + rect.w, rect.y + rect.h);
+    let x = |x: f32| if clockwise { x } else { left + right - x };
+    path.extend([
+        PathEl::MoveTo(x(left + r), top),
+        PathEl::LineTo(x(right - r), top),
+        PathEl::CurveTo(x(right - c), top, x(right), top + c, x(right), top + r),
+        PathEl::LineTo(x(right), bottom - r),
+        PathEl::CurveTo(
+            x(right),
+            bottom - c,
+            x(right - c),
+            bottom,
+            x(right - r),
+            bottom,
+        ),
+        PathEl::LineTo(x(left + r), bottom),
+        PathEl::CurveTo(
+            x(left + c),
+            bottom,
+            x(left),
+            bottom - c,
+            x(left),
+            bottom - r,
+        ),
+        PathEl::LineTo(x(left), top + r),
+        PathEl::CurveTo(x(left), top + c, x(left + c), top, x(left + r), top),
+        PathEl::Close,
+    ]);
+}
+
+/// The border of a card on glass: a ring `GLASS_BORDER` wide just inside
+/// `rect`, as one path (its inner outline runs the other way round, so the
+/// middle is not filled).
+fn border(rect: Rect) -> Vec<PathEl> {
+    let inner = Rect {
+        x: rect.x + GLASS_BORDER,
+        y: rect.y + GLASS_BORDER,
+        w: (rect.w - 2.0 * GLASS_BORDER).max(0.0),
+        h: (rect.h - 2.0 * GLASS_BORDER).max(0.0),
+    };
+    let mut path = Vec::new();
+    rounded(rect, CARD_RADIUS, true, &mut path);
+    rounded(
+        inner,
+        (CARD_RADIUS - GLASS_BORDER).max(0.0),
+        false,
+        &mut path,
+    );
+    path
 }
 
 /// The sizes from `max` down to `min` in steps of `CARD_STEP`, the largest
@@ -261,9 +373,10 @@ pub(crate) fn frame(
         enters: span.start,
         leaves: after(span.end, hold_ms),
         glass: look.glass,
-        panel: theme
-            .panel
-            .with_alpha((CARD_ALPHA * 255.0).round().clamp(0.0, 255.0) as u8),
+        panel: theme.panel.with_alpha(byte(CARD_ALPHA)),
+        glaze: theme.panel.with_alpha(byte(GLASS_ALPHA)),
+        edge: theme.text.with_alpha(byte(GLASS_BORDER_ALPHA)),
+        fit: None,
     })
 }
 
@@ -312,9 +425,16 @@ pub(crate) fn push_text(text: &Text, at: (f32, f32), fill: Rgba, out: &mut Vec<D
 /// adds, in one layer while the card comes in or fades, and made smaller
 /// about the panel's centre while it comes in. Nothing outside its time,
 /// and then `body` is not called.
+///
+/// With `glass` the card's first command is a `Frost` in its rectangle, at
+/// the card's opacity and before its layer (the renderer draws a frost under
+/// the whole overlay, and only its own opacity fades it); then the panel at
+/// `GLASS_ALPHA` and the border. Only a list whose first command is its one
+/// video may hold a frost (D-681): a stage passes `false`.
 pub(crate) fn draw_frame(
     frame: &Frame,
     t: OutMs,
+    glass: bool,
     out: &mut Vec<DrawCmd>,
     body: impl FnOnce(&mut Vec<DrawCmd>),
 ) {
@@ -324,6 +444,15 @@ pub(crate) fn draw_frame(
     let e = entered(frame, t);
     let opacity = e * remaining(frame, t);
     let first = out.len();
+    if glass {
+        out.push(DrawCmd::Frost {
+            rect: frame.rect,
+            radius: CARD_RADIUS,
+            opacity,
+            dim: GLASS_DIM,
+            plain: frame.panel,
+        });
+    }
     let layered = opacity < 1.0;
     if layered {
         out.push(DrawCmd::PushLayer {
@@ -334,8 +463,14 @@ pub(crate) fn draw_frame(
     out.push(DrawCmd::FillRect {
         rect: frame.rect,
         radius: CARD_RADIUS,
-        color: frame.panel,
+        color: if glass { frame.glaze } else { frame.panel },
     });
+    if glass {
+        out.push(DrawCmd::FillPath {
+            path: border(frame.rect),
+            color: frame.edge,
+        });
+    }
     if let Some(title) = &frame.title {
         push_text(&title.text, (title.x, title.baseline), title.fill, out);
     }
@@ -343,12 +478,18 @@ pub(crate) fn draw_frame(
     if layered {
         out.push(DrawCmd::PopLayer);
     }
+    // Where the scene's look put the card, then the entrance about the
+    // panel's centre there.
+    if let Some((k, dx, dy)) = frame.fit {
+        for cmd in out.iter_mut().skip(first) {
+            cmd.scale(k);
+            cmd.shift(dx, dy);
+        }
+    }
     let k = CARD_SCALE_FROM + (1.0 - CARD_SCALE_FROM) * e;
     if k < 1.0 {
-        let centre = (
-            frame.rect.x + frame.rect.w / 2.0,
-            frame.rect.y + frame.rect.h / 2.0,
-        );
+        let placed = frame.rect();
+        let centre = (placed.x + placed.w / 2.0, placed.y + placed.h / 2.0);
         for cmd in out.iter_mut().skip(first) {
             cmd.scale(k);
             cmd.shift(centre.0 * (1.0 - k), centre.1 * (1.0 - k));
@@ -385,9 +526,9 @@ pub fn bare(
 }
 
 /// Adds the frame alone as it looks at `t`: `draw_frame` with nothing in the
-/// body.
+/// body, on glass when the frame's look asks.
 pub fn draw_bare(frame: &Frame, t: OutMs, out: &mut Vec<DrawCmd>) {
-    draw_frame(frame, t, out, |_| {});
+    draw_frame(frame, t, frame.glass, out, |_| {});
 }
 
 #[cfg(test)]
@@ -478,30 +619,217 @@ mod tests {
         assert_eq!(room(high).h, 370.0);
     }
 
-    #[test]
-    fn the_frame_carries_the_looks_glass_and_draws_the_solid_panel() {
-        let (zone, theme) = (event_zone(), theme());
-        let glass = Look {
+    fn glass() -> Look {
+        Look {
             glass: true,
             ..Look::none()
-        };
+        }
+    }
+
+    fn drawn(frame: &Frame, t: u32) -> Vec<DrawCmd> {
+        let mut out = Vec::new();
+        draw_bare(frame, OutMs::new(t), &mut out);
+        out
+    }
+
+    #[test]
+    fn a_card_on_glass_is_a_frost_then_its_panel_and_its_border() {
+        let (zone, theme) = (event_zone(), theme());
         let lay = |look: Look| frame(zone, (300.0, 100.0), None, span(), 500, (&theme, look));
-        let (plain, glazed) = (lay(Look::none()).unwrap(), lay(glass).unwrap());
+        let (plain, glazed) = (lay(Look::none()).unwrap(), lay(glass()).unwrap());
         assert!(!plain.glass() && glazed.glass());
-        // Until P303 the two are drawn alike: the panel at `CARD_ALPHA`.
-        let draw = |frame: &Frame| {
-            let mut out = Vec::new();
-            draw_bare(frame, OutMs::new(2_000), &mut out);
-            out
+        // Without glass: the solid panel of P297, and nothing else.
+        let solid = DrawCmd::FillRect {
+            rect: plain.rect(),
+            radius: 28.0,
+            color: theme.panel.with_alpha(209),
         };
-        assert_eq!(draw(&plain), draw(&glazed));
+        assert_eq!(drawn(&plain, 2_000), std::slice::from_ref(&solid));
+        // On glass: the frost at the card's opacity, with the solid panel's
+        // colour for a device that cannot blur; the panel at `GLASS_ALPHA`;
+        // the border in the text's colour at a quarter.
+        let held = drawn(&glazed, 2_000);
         assert_eq!(
-            draw(&plain),
-            [DrawCmd::FillRect {
-                rect: plain.rect(),
-                radius: 28.0,
-                color: theme.panel.with_alpha(209),
-            }]
+            held[..2],
+            [
+                DrawCmd::Frost {
+                    rect: glazed.rect(),
+                    radius: 28.0,
+                    opacity: 1.0,
+                    dim: GLASS_DIM,
+                    plain: theme.panel.with_alpha(209),
+                },
+                DrawCmd::FillRect {
+                    rect: glazed.rect(),
+                    radius: 28.0,
+                    color: theme.panel.with_alpha(97),
+                },
+            ]
         );
+        assert!(
+            matches!(&held[2], DrawCmd::FillPath { color, .. } if *color == theme.text.with_alpha(64))
+        );
+        assert_eq!(held.len(), 3);
+        // The same frame drawn solid (a stage's): the solid panel.
+        let mut on_a_stage = Vec::new();
+        draw_frame(&glazed, OutMs::new(2_000), false, &mut on_a_stage, |_| {});
+        assert_eq!(on_a_stage, [solid]);
+    }
+
+    #[test]
+    fn a_frost_fades_and_grows_with_its_card_and_stands_before_its_layer() {
+        let (zone, theme) = (event_zone(), theme());
+        let card = frame(zone, (300.0, 100.0), None, span(), 500, (&theme, glass())).unwrap();
+        // Half way in, and half way out (the span ends at 3,000; the hold is 500).
+        for t in [1_000 + CARD_IN_MS / 2, 3_500 + CARD_OUT_MS / 2] {
+            let cmds = drawn(&card, t);
+            let [
+                DrawCmd::Frost { rect, opacity, .. },
+                DrawCmd::PushLayer { opacity: layer, .. },
+                DrawCmd::FillRect { rect: panel, .. },
+                ..,
+            ] = cmds.as_slice()
+            else {
+                panic!("at {t}: {cmds:?}");
+            };
+            assert!(0.0 < *opacity && *opacity < 1.0, "at {t}: {opacity}");
+            assert_eq!(opacity, layer, "at {t}: one opacity");
+            assert_eq!(rect, panel, "at {t}: the frost is the panel's rectangle");
+            assert_eq!(cmds.last(), Some(&DrawCmd::PopLayer));
+        }
+        let coming_in = drawn(&card, 1_000 + CARD_IN_MS / 2);
+        let DrawCmd::Frost { rect, radius, .. } = &coming_in[0] else {
+            panic!("{coming_in:?}");
+        };
+        assert!(
+            rect.w < card.rect().w && *radius < CARD_RADIUS,
+            "smaller on its way in"
+        );
+        let centre = |r: &Rect| (r.x + r.w / 2.0, r.y + r.h / 2.0);
+        let (a, b) = (centre(rect), centre(&card.rect()));
+        assert!((a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01);
+    }
+
+    /// The corners of a path's lines and the ends of its curves.
+    fn ends(path: &[PathEl]) -> Vec<(f32, f32)> {
+        path.iter()
+            .filter_map(|el| match *el {
+                PathEl::MoveTo(x, y) | PathEl::LineTo(x, y) => Some((x, y)),
+                PathEl::QuadTo(_, _, x, y) | PathEl::CurveTo(_, _, _, _, x, y) => Some((x, y)),
+                PathEl::Close => None,
+            })
+            .collect()
+    }
+
+    /// Twice the area inside `points`, signed by the way round they run.
+    fn turn(points: &[(f32, f32)]) -> f32 {
+        let next = points.iter().cycle().skip(1);
+        points
+            .iter()
+            .zip(next)
+            .map(|(a, b)| a.0 * b.1 - b.0 * a.1)
+            .sum()
+    }
+
+    #[test]
+    fn the_border_is_a_ring_two_wide_just_inside_the_panel() {
+        let rect = Rect {
+            x: 100.0,
+            y: 200.0,
+            w: 400.0,
+            h: 300.0,
+        };
+        let path = border(rect);
+        let closes: Vec<usize> = (0..path.len())
+            .filter(|i| path[*i] == PathEl::Close)
+            .collect();
+        assert_eq!(closes.len(), 2, "two outlines");
+        let (outer, inner) = path.split_at(closes[0] + 1);
+        let reach = |points: &[(f32, f32)]| {
+            let xs = points.iter().map(|p| p.0);
+            let ys = points.iter().map(|p| p.1);
+            (
+                xs.clone().fold(f32::MAX, f32::min),
+                ys.clone().fold(f32::MAX, f32::min),
+                xs.fold(f32::MIN, f32::max),
+                ys.fold(f32::MIN, f32::max),
+            )
+        };
+        let (outer, inner) = (ends(outer), ends(inner));
+        assert_eq!(reach(&outer), (100.0, 200.0, 500.0, 500.0));
+        assert_eq!(reach(&inner), (102.0, 202.0, 498.0, 498.0));
+        // They run opposite ways, so the fill is the ring between them.
+        assert!(turn(&outer) > 0.0 && turn(&inner) < 0.0);
+        // A corner's curve starts a radius from the corner.
+        assert!(outer.contains(&(128.0, 200.0)) && inner.contains(&(128.0, 202.0)));
+    }
+
+    /// A colour's channel as light (sRGB's curve).
+    fn light(channel: f32) -> f32 {
+        let c = channel / 255.0;
+        if c <= 0.040_45 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    }
+
+    fn luminance([r, g, b]: [f32; 3]) -> f32 {
+        0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b)
+    }
+
+    #[test]
+    fn a_card_s_text_is_read_on_glass_over_a_white_picture() {
+        // The lightest a card's ground can be: a white picture, darkened by
+        // `GLASS_DIM`, under the panel at `GLASS_ALPHA`. The text's contrast
+        // on it is at least 4.5 to 1 in every style.
+        for style in [StyleId::Clean, StyleId::Bold, StyleId::Tech] {
+            let theme = Theme::default_for(style);
+            let under = 255.0 * (1.0 - GLASS_DIM);
+            let ground = [theme.panel.r, theme.panel.g, theme.panel.b]
+                .map(|panel| under * (1.0 - GLASS_ALPHA) + f32::from(panel) * GLASS_ALPHA);
+            let text = [theme.text.r, theme.text.g, theme.text.b].map(f32::from);
+            let contrast = (luminance(text) + 0.05) / (luminance(ground) + 0.05);
+            assert!(contrast >= 4.5, "{style:?}: {contrast}");
+        }
+    }
+
+    #[test]
+    fn a_card_fitted_into_a_zone_is_drawn_there_whole() {
+        let (zone, theme) = (event_zone(), theme());
+        // Taller than the zone: it grew past the zone's top.
+        let tall = (300.0, zone.h + 40.0 - 2.0 * CARD_PAD);
+        let mut card = frame(zone, tall, None, span(), 500, (&theme, glass())).unwrap();
+        let laid = card.rect();
+        assert!(card.grew_above(zone) && laid.h > zone.h);
+        assert!(card.fit_into(Some(zone)), "it moves");
+        assert!(!card.fit_into(Some(zone)), "and not twice");
+        let placed = card.rect();
+        assert!((placed.h - zone.h).abs() < 0.01 && (placed.y - zone.y).abs() < 0.01);
+        assert!(
+            (placed.w / laid.w - placed.h / laid.h).abs() < 1e-4,
+            "one scale"
+        );
+        // Everything of it is drawn there: the frost, the panel, the border.
+        let held = drawn(&card, 2_000);
+        let (DrawCmd::Frost { rect: frost, .. }, DrawCmd::FillRect { rect: panel, .. }) =
+            (&held[0], &held[1])
+        else {
+            panic!("{held:?}");
+        };
+        assert_eq!((*frost, *panel), (placed, placed));
+        let DrawCmd::FillPath { path, .. } = &held[2] else {
+            panic!("{held:?}");
+        };
+        for (x, y) in ends(path) {
+            let across = placed.x - 0.01 <= x && x <= placed.x + placed.w + 0.01;
+            assert!(across && placed.y - 0.01 <= y && y <= placed.y + placed.h + 0.01);
+        }
+        // Where it was laid out again.
+        assert!(card.fit_into(None));
+        assert_eq!(card.rect(), laid);
+        // A card that fits the zone never grew.
+        let short = frame(zone, (300.0, 100.0), None, span(), 500, (&theme, glass())).unwrap();
+        assert!(!short.grew_above(zone));
     }
 }

@@ -427,6 +427,8 @@ fn scene_of(
     })
     .map_err(scene_error_name)?;
     let scene = scene.with_applied_cuts(&input.applied_cuts);
+    // V6.6b (P303, D-673): the edit's look; a scene with no card is not changed by it.
+    let scene = scene.with_look(edit.look);
     Ok((scene, dropped))
 }
 
@@ -511,7 +513,7 @@ impl RenderSession {
             .keys()
             .iter()
             .any(|key| !matches!(key.layout, FrameLayout::Single));
-        self.frosted = glass;
+        self.frosted = glass && scene.frosted();
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };
@@ -1190,7 +1192,7 @@ mod tests {
             glass: false,
         };
         assert_eq!(with.edit.look, look);
-        // Nothing draws from it yet: the scene is built, and nothing is dropped.
+        // This plan has no card: the scene is built, and nothing is dropped.
         let (_, dropped) = scene_of(with, &clip()).unwrap();
         assert_eq!(dropped, []);
     }
@@ -1257,5 +1259,42 @@ mod tests {
         let absent = scene(None);
         assert_eq!(scene(Some(offcut_plan::CATALOG_VERSION)), absent);
         assert_eq!(scene(Some(offcut_plan::CATALOG_LOOK)), absent);
+    }
+
+    /// V6.6b (P303, D-673): the scene is given the edit's look. A card of a
+    /// catalog-4 plan is on glass when the look says so, and only such a
+    /// scene asks for the renderer's frost (`RenderSession.frosted`).
+    #[test]
+    fn a_card_is_on_glass_when_the_edit_s_look_says_so() {
+        let scene = |glass: bool| {
+            let made = input(|value| {
+                let mut plan = model_plan(&[]);
+                plan.catalog = offcut_plan::CATALOG_LOOK;
+                let quote = json!({
+                    "id": "3", "kind": "quote_card",
+                    "anchors": { "start": 0, "end": 4 },
+                    "params": { "kind": "quote_card", "params": { "quote": { "start": 0, "end": 4 } } },
+                    "confidence": null,
+                });
+                plan.items = vec![serde_json::from_value(quote).unwrap()];
+                value["transcript"] = json!(four_words());
+                value["plan"] = json!(plan);
+                value["catalog"] = json!(offcut_plan::CATALOG_LOOK);
+                value["edit"]["look"] =
+                    json!({ "progress_bar": false, "reveal": false, "glass": glass });
+            });
+            let (scene, dropped) = scene_of(made, &clip()).unwrap();
+            assert_eq!(dropped, []);
+            scene
+        };
+        // While the card is held, after its last word.
+        let frost = |scene: &Scene| {
+            let cmds = scene.frame_at(OutMs::new(2_300)).cmds;
+            assert!(cmds.len() > 1, "the card is drawn");
+            cmds.iter().any(|cmd| matches!(cmd, DrawCmd::Frost { .. }))
+        };
+        let (solid, glazed) = (scene(false), scene(true));
+        assert!(glazed.frosted() && frost(&glazed));
+        assert!(!solid.frosted() && !frost(&solid));
     }
 }

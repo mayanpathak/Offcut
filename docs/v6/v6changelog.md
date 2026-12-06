@@ -6969,3 +6969,40 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Real calls: none.** Ledger 1,621,138 micro-USD.
 
 **Next.** P303, glass on the cards.
+
+## Entry 239 - 2026-12-07 - V6.6b P303: glass on the cards
+
+**Batch: B2; pre-answers used: none needed here (B2-Q4's solid-panel fallback is applied in P304, where the cost is read; B2-Q5's growth of up to 160 lp is what makes point 4 below necessary); decided unattended (reversible): the four points under "Decided unattended".** With the look's `glass` a card on a Single frame now sits on the blurred picture behind it. With the look off (`Look::none()`, every edit while `finished_look` is off) nothing changes: a scene with no card is the same scene, and every snapshot and golden of P297 to P301 is unchanged.
+
+**1. `offcut-scene/src/card.rs`: the glass.** `draw_frame` takes `glass`. With it a card is, in order: a `Frost { rect, radius: CARD_RADIUS, opacity: the card's, dim: GLASS_DIM, plain: the solid panel's colour }`, then the card's layer (while it comes in or fades), the panel at `GLASS_ALPHA` (0.38, D-669), a border 2 lp wide in `theme.text` at 25% (one ring path just inside the panel: an outer and an inner rounded outline that run opposite ways), the title and the body. The frost stands **before** the layer and carries the card's opacity itself (P302: a frost is under the whole overlay and only its own opacity fades it; without the blur pass it is its plain colour in list order, so inside the layer it would fade twice). It is scaled with the card during the entrance. Without `glass`: the solid panel of P297, the same commands as before.
+
+**2. `offcut-scene/src/look.rs` (new): the scene learns the look through a new entry.** `Scene::with_look(look)` sets the glass on every card of the scene; the worker's `scene_of` calls it with `edit.look` after `with_applied_cuts` (two added lines in `scene_api.rs`). **`build_scene` and `build_scene_framed` are not edited**, and their signatures are as they were: the look is given to the scene they made, the way the cuts, the joins and the frame path already are. `Scene::frosted()` says whether a scene has a card on glass; `RenderSession.frosted` is now `glass && scene.frosted()` (P302's open point: the blur's passes are asked for only by a scene that can draw a frost).
+
+**3. Single frames only (D-681).** On a Fit or a Split stage the list starts with a fill, and the renderer accepts a frost only after one video. A card's place on a stage is a new member, `staged::Place::Solid(k, dx, dy)` (`card_place` answers it; `compose` gained its arm; the one existing pattern that names every member gained the name), and it is drawn by the new `events::draw_solid`: on a stage the list with glass is the list without it, command for command. Each of the four kinds has `draw_as(track, t, glass, out)` under its `draw`. A Single frame whose texts move off a face keeps its glass: the frost moves and scales with the card.
+
+**4. A grown card is kept off captions that are above it (the open point of Entries 233 and 234).** When the captions are above the canvas's middle (the middle and top snaps), the event zone is under them, and a card taller than the zone grows upward (`CARD_GROW`, the founder's B2-Q5) into the caption block. `with_look` draws such a card fitted into the zone at one scale instead (`Frame::fit_into`, with `frame_layout::squeezed`, as a tall card near a face already is); `Frame::rect()` answers where it is drawn. Under the default placement, and for a card that fits the zone, nothing moves. This holds with glass on or off.
+
+**5. Tests.** `card.rs` (5 new unit tests; one of P297's rewritten, it said "until P303"): the commands of a card on glass, value for value; the frost fades and grows with the card and stands before its layer; the border is a ring 2 wide just inside the panel; **a card's text keeps a contrast of at least 4.5 to 1 on glass over a white picture in every style** (what `GLASS_DIM` 0.40 is for); a card fitted into a zone is drawn there whole. `look.rs` (1). `tests/cards.rs` (2 new): **with glass the first command of a card is a `Frost` on a Single frame and never on a staged one** (six cards; before, coming in, held and after; on a Fit and on a Split the list equals the list without glass; with `Look::none()` the scene equals the scene as built), and a card that grew is kept off captions that are above it. `tests/staged_look.rs` (1 new): the five rows on Fit, Split and a Single frame with a close face. `golden_frames.rs` (2 new): the golden, and **every frame a card on glass emits is a list the renderer draws** (six cards, every 33 ms: the second path while the card shows, the old path before and after, never a refusal). `offcut-wasm-render` (1 new): a card is on glass when the edit's look says so, through `scene_of`.
+
+**New golden (1):** `fixtures/golden/list_builder_glass.png` (viewed: the pattern's red circle and gradient show soft and darker through the card, the grid lines are gone inside it, a thin light border, the text as on the solid card). **New snapshots: none. No existing golden or snapshot changed** (P297 to P301's five card snapshots and six goldens included).
+
+**New constants (plan section 16, each an assumption, CP 1):** `GLASS_ALPHA` 0.38, `GLASS_DIM` 0.40, `GLASS_BORDER` 2.0, `GLASS_BORDER_ALPHA` 0.25.
+
+**Decided unattended (reversible).**
+1. The prompt says "the scene knows `look` from `input.edit.look`; `build_scene`'s signature does not change". The SAB says `build_scene` is never edited, so the look reaches the scene through `Scene::with_look`, called with `edit.look` by the one product caller. A caller that does not call it gets the solid cards.
+2. `GLASS_DIM` is 0.40: the prompt names the constant and the plan gives no value. It is the smallest round value at which every style's text passes 4.5 to 1 over a white picture (the unit test); CP 1 shows it.
+3. A card that grew under captions above it is fitted into the zone (smaller, at worst about two thirds for a six-row list) rather than left out or turned downward: one rule, the one already used near a face.
+4. On a device without the blur pass a glass card is the solid panel's colour under the glass panel and its border (a little more opaque than the solid card): the renderer's rule for a frost's `plain`, not a new one.
+
+**Open, carried to P304.** Two cards in one zone can still cross-fade for a few frames (the fixture's Versus and QuoteCard, Entry 237); with glass both frosts are drawn. The cost reading of the frost (Entry 238) is P304's.
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete --test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`: lib 161, `cards` 13, `staged_look` 4, the others as before (5, 3 and 2 ignored, 12, 14, 9, 11, 5): all passed. `cargo test -p offcut-render --test golden_frames`: 41 of 41 in one run. `cargo test -p offcut-wasm-render --lib`: 46. `cargo clippy -D warnings` on the three crates with their tests, `cargo fmt --check`, `cargo check` of `offcut-wasm-render` for `wasm32-unknown-unknown`: clean. Gate: ok.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-scene --test cards --test staged_look`; `cargo test -p offcut-render --test golden_frames`: green.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P304: `look-cards.spec.ts`, the frost's cost, the real plans (TE-44), the CP 1 page, push 2, milestone M3.

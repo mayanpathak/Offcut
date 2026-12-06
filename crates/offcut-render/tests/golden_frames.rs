@@ -1010,3 +1010,70 @@ fn every_frame_of_a_card_takes_the_old_path() {
         assert!(frames > 30, "{}: {frames} frames", input.name);
     }
 }
+
+/// V6.6b (P303, D-669): `list_builder_glass`: the list's card on glass. The
+/// pattern behind it is frosted (blurred, and darkened by `GLASS_DIM`)
+/// inside the card's rounded rectangle, under the panel at `GLASS_ALPHA` and
+/// its light border; the text is as on the solid card. Before the pixels:
+/// the list takes the renderer's second path (it holds a `Frost`).
+#[test]
+fn list_builder_glass() {
+    let input = &look::LIST_BUILDER;
+    let case = look::look_case(input, StyleId::Clean);
+    let scene = scenes::build_with(&case, WIDTH, false).with_look(look::GLASS);
+    let list = scene.frame_at(OutMs::new(look::instants(&case, input)[1]));
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Layered),
+        "the frosted path"
+    );
+    golden(
+        "list_builder_glass",
+        (&pattern(1080, 1920), Rotation::R0),
+        &list,
+    );
+}
+
+/// V6.6b (P303): every list a card on glass emits is one the renderer
+/// draws: the second path while the card is shown (its entrance, its steps,
+/// its hold and its exit), the old path before and after it, and never a
+/// list it refuses.
+#[test]
+fn every_frame_of_a_card_on_glass_is_a_list_the_renderer_draws() {
+    let inputs = [
+        &look::LIST_BUILDER,
+        &look::LIST_BUILDER_SIX,
+        &look::NUMBER_MOMENT,
+        &look::NUMBER_MOMENT_BAR,
+        &look::QUOTE_CARD,
+        &look::VERSUS,
+    ];
+    for input in inputs {
+        let case = look::look_case(input, StyleId::Clean);
+        let scene = scenes::build_with(&case, WIDTH, false).with_look(look::GLASS);
+        let [before, _, after] = look::instants(&case, input);
+        let (mut frosted, mut plain) = (0, 0);
+        for t in (before..=after).step_by(33) {
+            let list = scene.frame_at(OutMs::new(t));
+            let frost = |cmd: &DrawCmd| matches!(cmd, DrawCmd::Frost { .. });
+            let want = if list.cmds.iter().any(frost) {
+                frosted += 1;
+                offcut_render::DrawPath::Layered
+            } else {
+                plain += 1;
+                offcut_render::DrawPath::Simple
+            };
+            assert_eq!(
+                offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+                Ok(want),
+                "{} at {t}",
+                input.name
+            );
+        }
+        assert!(
+            frosted > 30 && plain > 2,
+            "{}: {frosted} and {plain} frames",
+            input.name
+        );
+    }
+}

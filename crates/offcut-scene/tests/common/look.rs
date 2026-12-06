@@ -223,3 +223,25 @@ pub fn instants(case: &Case, input: &LookInput) -> [u32; 3] {
     let (start, end) = (span.start.get(), span.end.get());
     [start - 100, end + 300, end + input.hold_ms + 300]
 }
+
+/// V6.6b (P303): the look that asks for glass and nothing else.
+pub const GLASS: offcut_types::Look = offcut_types::Look {
+    progress_bar: false,
+    reveal: false,
+    glass: true,
+};
+
+/// `case` with its one item switched off: the frame without the card.
+pub fn switched_off(case: &Case) -> Case {
+    let mut edit = case.edit.clone();
+    let items = case.plan.items();
+    assert_eq!(items.len(), 1, "{}: one item", case.name);
+    edit.event_overrides.insert(items[0].id, false);
+    Case {
+        name: case.name.clone(),
+        transcript: case.transcript.clone(),
+        plan: case.plan.clone(),
+        edit,
+        length: case.length,
+    }
+}

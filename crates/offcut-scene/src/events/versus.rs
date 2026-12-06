@@ -106,6 +106,11 @@ impl Track {
         &self.frame
     }
 
+    /// The card, for the scene's look to set (`Scene::with_look`).
+    pub(crate) fn frame_mut(&mut self) -> &mut Frame {
+        &mut self.frame
+    }
+
     /// When the right side comes in.
     pub fn right_at(&self) -> OutMs {
         self.right.at
@@ -501,12 +506,18 @@ fn draw_side(
 /// Adds the comparison as it looks at `t`: its card, the left side, the
 /// mark, and the right side from its time; nothing outside the card's time.
 pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
+    draw_as(track, t, track.frame.glass(), out);
+}
+
+/// `draw`, its card on glass when `glass` and else on its solid panel: a
+/// stage draws every card solid (D-681).
+pub(crate) fn draw_as(track: &Track, t: OutMs, glass: bool, out: &mut Vec<DrawCmd>) {
     let since = |from: OutMs| t.get().checked_sub(from.get());
     let size = |right: bool| match track.pulse {
         Some((side, at)) if side == right => since(at).map_or(1.0, pulse),
         Some(_) | None => 1.0,
     };
-    card::draw_frame(&track.frame, t, out, |out| {
+    card::draw_frame(&track.frame, t, glass, out, |out| {
         // The left side comes in with the card: no entrance of its own.
         if let Some(into) = since(track.left.at) {
             draw_side(track, &track.left, (into, 1.0, size(false)), out);
