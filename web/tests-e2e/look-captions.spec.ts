@@ -58,6 +58,13 @@ const STYLES: readonly { id: StyleId; name: string }[] = [
 ];
 const NEW_STYLES = STYLES.slice(4);
 
+/** A style of the picker by its id. A missing one is a fault in the list above, said plainly. */
+function pickerStyle(id: StyleId): { id: StyleId; name: string } {
+  const style = STYLES.find((candidate) => candidate.id === id);
+  if (style === undefined) throw new Error(`look-captions: the list of styles has no "${id}"`);
+  return style;
+}
+
 /** The dev hooks this spec reads (`web/src/ui/dev-hooks.ts`). */
 type Hooks = {
   flags(): { finished_look: boolean };
@@ -207,8 +214,7 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
     const middle = (i: number): number => startOf(i) + Math.round(lengthOf(i) / 2);
     const inClean = await Promise.all(said.map(async (i) => wordsOf(await frameList(page, middle(i)))));
     expect(Math.max(...inClean.map((words) => words.length)), "Clean shows a line").toBeGreaterThan(1);
-    const solo = STYLES.find((style) => style.id === "solo");
-    await choose(solo ?? STYLES[0]);
+    await choose(pickerStyle("solo"));
     for (const i of said) {
       const words = wordsOf(await frameList(page, middle(i)));
       expect(words, `word ${String(i)} at ${String(middle(i))} ms`).toEqual([plain(transcript.words[i]?.text ?? "")]);
@@ -250,8 +256,7 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
   });
 
   test("one export with Type and the big emoji passes the verifier's 11 checks", async () => {
-    const type = STYLES.find((style) => style.id === "type");
-    await choose(type ?? STYLES[0]);
+    await choose(pickerStyle("type"));
     // The lists the export draws hold the emoji in this style too.
     const item = LOOK_PLAN_ANSWER.plan.items.find((candidate) => candidate.params.kind === "emoji" && candidate.params.params.place === "big");
     const word = item?.params.kind === "emoji" ? item.params.params.word : -1;

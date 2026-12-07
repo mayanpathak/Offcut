@@ -7277,3 +7277,30 @@ Tests of this release changed with it (all four are P291's own, none is of the b
 **Gate: ok.** Then `cargo deny check` and the secret scan again, and push 3.
 
 **Next.** B4, after CP 2's answers.
+
+## Entry 250 - 2026-12-08 - V6.6b P311c: the tests' type check (the red line of push 3's CI)
+
+**Batch: K1 (the founder's addition of 2026-12-08: the Silk caption style before B4, the text moment after it). Pre-answers used: none needed. Decided unattended: nothing.**
+
+**Push 3's CI was red, and the fault was real.** Run `47919593975` (commit `5f2f7cc`) failed in the job `ci`, step "tsc, the tests and the tool configuration":
+
+```
+tests-e2e/look-captions.spec.ts(211,18) and (254,18): error TS2345:
+Argument of type '{ id: StyleId; name: string; } | undefined' is not assignable …
+```
+
+The two lines read `await choose(solo ?? STYLES[0]);` and `await choose(type ?? STYLES[0]);`. The tests have their own `tsconfig.json`, which counts a read by index as possibly undefined; the page's does not look at that folder. P311 ran the page's `tsc` and not the tests' one, so the fault left this machine unseen. **Because `ci` failed, the job `e2e-media` was skipped: B3's code (P305 to P311b) has not had its CI media run.** K1's push (P311i, "push 3b") gives it one.
+
+**The change (`web/tests-e2e/look-captions.spec.ts`, nothing else).** One small helper, `pickerStyle(id)`, finds a style in the spec's own list by its id and throws a plain `Error` that names the id when the list lacks it. The two tests call `choose(pickerStyle("solo"))` and `choose(pickerStyle("type"))`. No `!`, no cast, no fallback to another style: a missing style now fails the test with its name instead of quietly choosing Clean. What the two tests drive and assert is unchanged.
+
+**A name already taken.** The helper was first called `styleOf`; the spec already has a local `styleOf` (the stored style read from the browser's database), and the tests' `tsc` and the linter both said so. Renamed before anything else ran.
+
+**Tests.** `pnpm --filter web exec tsc --noEmit`: clean. `pnpm --filter web exec tsc --noEmit -p tests-e2e/tsconfig.json`: clean (it failed with the two errors above before the change). `eslint` on the file: clean. **Not run:** the spec itself. Its behaviour did not change and every local `web/dist*` is older than the `serde_json` bump; it runs in P311i on a fresh keyed build.
+
+**The rule from now on.** After any change under `web/tests-e2e/`, both `tsc` commands run before the commit.
+
+**Fence.** `git diff --stat`: the spec, the plan (the tick), this changelog. Nothing else.
+
+**Gate: ok.**
+
+**Next.** P311a: CP 2's answers into the plan; a big emoji ends when the picture cuts.
