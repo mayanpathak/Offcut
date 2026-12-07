@@ -613,6 +613,8 @@ impl Scene {
         self.video = self
             .video
             .with_frame_path(frame, &self.time_map, clip, offset);
+        // V6.6b (P311a, CP 2): a big emoji ends where the picture cuts to another shot.
+        self.end_big_emojis_at_cuts(frame);
         self.place_texts();
         self
     }

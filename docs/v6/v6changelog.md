@@ -7304,3 +7304,39 @@ The two lines read `await choose(solo ?? STYLES[0]);` and `await choose(type ?? 
 **Gate: ok.**
 
 **Next.** P311a: CP 2's answers into the plan; a big emoji ends when the picture cuts.
+
+## Entry 251 - 2026-12-08 - V6.6b P311a: CP 2's answers; a big emoji ends where the picture cuts
+
+**Batch: K1. Pre-answers used: CP 2's ("The length is fine, but end it when the picture cuts"). Decided unattended (reversible): what counts as a cut of the picture (below); `BIG_CUT_MIN_MS` 800 is the K brief's value.**
+
+**CP 2's answers (the founder; file `cp2-answers.json`, saved 2026-12-07T21:32:21Z; all ten answered; the sealed key opened after they were read: in the blind pair A was Punch, B was Clean).** Now recorded in plan §18.2.
+
+| Question | Answer | What follows |
+|---|---|---|
+| Punch, Solo, Comic, Editorial, Neon, Type | "Yes, keep the name", all six | Nothing |
+| Blind pair, Clean against Punch | No difference | The default style stays Clean |
+| Big emoji's size (0:13.6) | Yes | Nothing |
+| Big emoji's stay across a cut (0:24.6 to 0:28.5) | The length is fine, but end it when the picture cuts | **This prompt** |
+| Big emoji over the face (0:07.5) | Yes, but it is fine | Nothing, no fix |
+
+**The change (`crates/offcut-scene/src/events/big_emoji.rs`; two added lines in `lib.rs`).** When the picture cuts to another shot inside a big emoji's stay, the stay ends at that cut: the emoji's 150 ms scale-and-fade is over by the cut and it is not drawn on the cut's own frame. With less than `BIG_CUT_MIN_MS` (0.8 s) before the cut the emoji is not drawn at all. Its size, its place, its entrance, its bob and its length without a cut are untouched.
+
+- `shot_cuts(path, map, jumps)`: the program times where the shot changes. A shot is V6.5's: a key of the frame path marked `cut` starts one. The times are where the program plays such a key's instant, and where a join (the time map's, or a short's join point) lands in another shot.
+- `end_at_cut(track, cuts)`: the first cut strictly inside the stay ends it; a cut on the first instant or on the end is not inside.
+- `Scene::end_big_emojis_at_cuts(path)`, called from `Scene::with_frame_path` before `place_texts`. It returns at once for a scene with no big emoji, for no path, and for a path with one shot.
+
+**As read (P311a): the cuts do not reach `settle`.** The K brief expected them there. `settle` runs inside `build_scene`, which knows the time map's joins only; the shots come with the frame path, which reaches the scene afterwards in `Scene::with_frame_path` (the product calls `with_join_points`, then `with_frame_path`: `scene_api.rs:508` to `510`). So the call sits there. `lib.rs`: two added lines, no line removed (649 above its tests). The cut the founder saw at 0:28.1 was such a change of shot: the picture went to the second speaker.
+
+**Decided unattended (reversible): a join inside one shot does not end the emoji.** A pause taken out is a join: the picture jumps and still shows the same shot, where the emoji's place is as right as before. Ending the emoji at every join would shorten or drop most big emoji on a clip with its pauses shortened, which the founder did not ask for (the length "is fine"). A join that lands in another shot does end it. A scene with no frame path knows one shot and ends nothing. If the founder wants every join to end it, it is one line (`shot_cuts`' last filter).
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New, in `big_emoji.rs`' own tests (5): a cut inside the stay ends it at the cut with its exit over; no cut inside leaves it as it was (six cases: none, before, on the start, on the end, after); under 0.8 s is not shown, 0.8 s is; the picture cuts where a key starts a shot and not where the crop only moves; a join is a cut only when it lands in another shot. New, in `tests/cards.rs` (3, through `build_scene_framed` on a 1920 x 1080 recording): `a_big_emoji_ends_where_the_picture_cuts_to_another_shot`, `a_cut_outside_a_big_emoji_s_stay_leaves_it_as_it_was`, `a_big_emoji_with_under_0_8_s_before_the_cut_is_not_drawn`. Counts: `--lib big_emoji` 19 (14 + 5); `--test cards` 21 (18 + 3); `--test staged_look` 6; the crate's unit tests 202; clippy (`--all-targets`, warnings refused) and `cargo fmt --check` clean. **`cards__big_emoji.snap` passed unedited and `fixtures/golden/big_emoji.png` is untouched** (that scene has no path, so no cut). **Not run:** `golden_frames` (its scenes are built with no frame path: the new code returns before reading anything); the wasm crate's tests (no scene there has a big emoji); any browser spec (P311i).
+
+**No existing test changed. No golden or snapshot changed or added. No real call** (ledger 1,814,603 of 3,621,138 micro-USD).
+
+**Fence.** `big_emoji.rs`, `lib.rs` (two added lines), `tests/cards.rs` (added at its end), the plan (§18.2's answers, the "As decided (CP 2)" note in §16, the tick), this changelog. Nothing else.
+
+**Open.** An emoji still holds its place when the speaker moves under it inside one shot (CP 2: "Yes, but it is fine", no fix). Calling `with_frame_path` twice on one scene with two different paths would keep the first path's shortening; the product builds the scene anew each time.
+
+**Gate: ok.**
+
+**Next.** P311d: the plan gains the two additions (documents only).

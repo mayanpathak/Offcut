@@ -11,14 +11,16 @@
 //! - **When:** from its word's program start to the end of its sentence (the
 //!   last word of that sentence the captions show), at least `BIG_MIN_MS`
 //!   and at most `BIG_MAX_MS`. `settle` then keeps it off the hook and ends
-//!   it where the next visual of the zone starts.
+//!   it where the next visual of the zone starts. Where the picture cuts to
+//!   another shot inside its stay it ends at that cut (the founder's CP 2
+//!   answer, P311a): `end_at_cut`, `shot_cuts`.
 //! - **How:** `image_pop` in, a bob of `BIG_BOB_LP` up and down every
 //!   `BIG_BOB_MS`, and a scale-and-fade over its last `BIG_OUT_MS`.
 //!
 //! The bob is a parabola each half period, not a sine: the scene uses no
 //! function whose value differs between the browser and the native build.
 
-use offcut_types::{EmojiId, OutMs, Sentence, WordIdx};
+use offcut_types::{EmojiId, FramePath, OutMs, Sentence, SrcPos, TimeMap, WordIdx};
 
 use crate::SceneError;
 use crate::captions::CaptionWord;
@@ -41,6 +43,9 @@ pub const BIG_BOB_LP: f32 = 6.0;
 pub const BIG_BOB_MS: u32 = 1_600;
 /// The exit: a scale-and-fade over its last milliseconds.
 pub const BIG_OUT_MS: u32 = 150;
+/// The least a cut of the picture may leave of a stay: an emoji with less
+/// before the cut is not shown (the founder's CP 2 answer, P311a; assumption).
+pub const BIG_CUT_MIN_MS: u32 = 800;
 
 /// The word, its emoji's big picture, the square at rest, and when it is
 /// shown.
@@ -188,6 +193,49 @@ pub(crate) fn settle(tracks: Vec<EventTrack>, starts: &[OutMs]) -> Vec<EventTrac
         .collect()
 }
 
+/// The program times where the picture of `map` cuts to another shot of
+/// `path` (V6.5: a key marked `cut` starts a shot), ascending: where the
+/// program plays such a key's instant, and where one of `jumps` (the map's
+/// joins and a short's join points) lands in another shot. A join inside one
+/// shot is not one: the picture jumps, and shows the same shot. None with no
+/// path: the scene then knows of one shot only.
+pub fn shot_cuts(path: &FramePath, map: &TimeMap, jumps: &[OutMs]) -> Vec<OutMs> {
+    let keys = path.keys();
+    // The shot of the frame at `t`: the last key marked `cut` at or before
+    // its recording time, and the path's first key before any (`shot_at`).
+    let shot = |t: OutMs| {
+        let (SrcPos::At(at) | SrcPos::Held(at)) = map.to_src(t);
+        keys.iter()
+            .rposition(|key| key.cut && key.at <= at)
+            .unwrap_or(0)
+    };
+    let mut cuts: Vec<OutMs> = keys
+        .iter()
+        .filter(|key| key.cut)
+        .filter_map(|key| map.to_out(key.at))
+        .chain(jumps.iter().copied())
+        .collect();
+    cuts.sort_unstable();
+    cuts.dedup();
+    cuts.retain(|&cut| cut.get() > 0 && shot(OutMs::new(cut.get() - 1)) != shot(cut));
+    cuts
+}
+
+/// A big emoji the picture cuts under (P311a): its stay ends at the first of
+/// `cuts` inside it, so its scale-and-fade is over by the cut; with less
+/// than `BIG_CUT_MIN_MS` before that cut it is not shown. With no cut inside
+/// its stay it comes back as it is.
+pub fn end_at_cut(track: Track, cuts: &[OutMs]) -> Option<Track> {
+    let inside = |cut: &OutMs| track.start < *cut && *cut < track.until;
+    let Some(cut) = cuts.iter().copied().filter(inside).min() else {
+        return Some(track);
+    };
+    (cut >= after(track.start, BIG_CUT_MIN_MS)).then_some(Track {
+        until: cut,
+        ..track
+    })
+}
+
 /// How far down the canvas the bob has the emoji `since_ms` after it
 /// enters: up `BIG_BOB_LP` over the first half of `BIG_BOB_MS`, down as far
 /// over the second, a parabola each way, at rest at 0.
@@ -231,6 +279,31 @@ impl crate::Scene {
             .iter()
             .any(|t| matches!(t, EventTrack::BigEmoji(_)))
     }
+
+    /// P311a (the founder's CP 2 answer): each big emoji ended where the
+    /// picture cuts to another shot of `path` inside its stay (`shot_cuts`,
+    /// `end_at_cut`). A scene with no big emoji, a path with no second shot
+    /// and no path at all leave the scene as it is.
+    pub(crate) fn end_big_emojis_at_cuts(&mut self, path: &FramePath) {
+        if path.is_none() || !self.draws_big_emoji() {
+            return;
+        }
+        let mut jumps = self.time_map.joins();
+        jumps.extend(self.join_points.iter().copied());
+        let cuts = shot_cuts(path, &self.time_map, &jumps);
+        if cuts.is_empty() {
+            return;
+        }
+        self.tracks = std::mem::take(&mut self.tracks)
+            .into_iter()
+            .filter_map(|track| {
+                let EventTrack::BigEmoji(big) = track else {
+                    return Some(track);
+                };
+                end_at_cut(big, &cuts).map(EventTrack::BigEmoji)
+            })
+            .collect();
+    }
 }
 
 #[cfg(test)]
@@ -241,7 +314,7 @@ impl crate::Scene {
     clippy::indexing_slicing
 )]
 mod tests {
-    use offcut_types::{TimeMs, WordRange};
+    use offcut_types::{DurMs, FrameKey, FrameLayout, Segment, Span, TimeMs, WordRange};
 
     use super::*;
     use crate::images::BIG_BASE;
@@ -570,5 +643,140 @@ mod tests {
             assert!(now.abs() <= BIG_BOB_LP);
             before = now;
         }
+    }
+
+    // --- P311a (CP 2): the stay ends where the picture cuts to another shot.
+
+    /// A path of keys at these recording times; `true` starts a shot.
+    fn shots(keys: &[(u32, bool)]) -> FramePath {
+        let keys: Vec<FrameKey> = keys
+            .iter()
+            .map(|&(at, cut)| FrameKey {
+                at: TimeMs::new(at),
+                cx: 0.5,
+                cut,
+                layout: FrameLayout::Single,
+                zone: None,
+            })
+            .collect();
+        let count = keys.len();
+        let path = FramePath::from_stored(keys);
+        assert_eq!(path.keys().len(), count, "a valid path");
+        path
+    }
+
+    /// A program that plays these parts of the recording, one after another.
+    fn played(parts: &[(u32, u32)]) -> TimeMap {
+        let segments = parts
+            .iter()
+            .map(|&(start, end)| Segment::Source {
+                src: Span {
+                    start: TimeMs::new(start),
+                    end: TimeMs::new(end),
+                },
+            })
+            .collect();
+        TimeMap::from_segments(segments).unwrap()
+    }
+
+    fn ms(times: &[u32]) -> Vec<OutMs> {
+        times.iter().map(|&t| OutMs::new(t)).collect()
+    }
+
+    #[test]
+    fn a_cut_inside_the_stay_ends_it_at_the_cut_with_its_exit_over() {
+        assert_eq!(BIG_CUT_MIN_MS, 800);
+        let big = track(1_000, 4_000);
+        assert_eq!(big.until, OutMs::new(4_000));
+        // The first cut inside the stay; the one before it is not its.
+        let cut = end_at_cut(big, &ms(&[500, 2_600, 3_200])).unwrap();
+        assert_eq!(cut.until, OutMs::new(2_600));
+        // Nothing but its end moves: its start, its place, its size, its picture.
+        assert_eq!(
+            Track {
+                until: big.until,
+                ..cut
+            },
+            big
+        );
+        // Whole until its last 150 ms, nearly gone a millisecond before the
+        // cut, and not drawn on the cut's own frame.
+        assert_eq!(drawn(&cut, 2_600 - BIG_OUT_MS).unwrap().1, 1.0);
+        let (_, last) = drawn(&cut, 2_599).unwrap();
+        assert!(last > 0.0 && last < 0.01, "{last}");
+        assert_eq!(drawn(&cut, 2_600), None);
+    }
+
+    #[test]
+    fn no_cut_inside_the_stay_leaves_it_as_it_was() {
+        let big = track(1_000, 4_000);
+        // None; before it; on its first instant; on its end; after it.
+        let outside: [&[u32]; 6] = [
+            &[],
+            &[999],
+            &[1_000],
+            &[4_000],
+            &[4_001, 9_000],
+            &[0, 1_000, 4_000],
+        ];
+        for cuts in outside {
+            assert_eq!(end_at_cut(big, &ms(cuts)), Some(big), "{cuts:?}");
+        }
+    }
+
+    #[test]
+    fn an_emoji_with_under_0_8_s_before_the_cut_is_not_shown() {
+        let big = track(1_000, 4_000);
+        assert_eq!(end_at_cut(big, &ms(&[1_001])), None);
+        assert_eq!(end_at_cut(big, &ms(&[1_799])), None);
+        let kept = end_at_cut(big, &ms(&[1_800])).unwrap();
+        assert_eq!(kept.until, OutMs::new(1_800));
+        // The first cut inside decides, also when a later one would leave enough.
+        assert_eq!(end_at_cut(big, &ms(&[1_300, 3_000])), None);
+    }
+
+    #[test]
+    fn the_picture_cuts_where_a_key_starts_a_shot_not_where_the_crop_only_moves() {
+        let whole = TimeMap::identity(DurMs::new(20_000));
+        let path = shots(&[
+            (0, true),
+            (3_000, false),
+            (6_000, true),
+            (9_000, false),
+            (12_000, true),
+        ]);
+        assert_eq!(shot_cuts(&path, &whole, &[]), ms(&[6_000, 12_000]));
+        // A first key that is not marked starts the first shot all the same.
+        let path = shots(&[(500, false), (6_000, true)]);
+        assert_eq!(shot_cuts(&path, &whole, &[]), ms(&[6_000]));
+        // One shot, and no path: no cut, whatever the joins.
+        let one = shots(&[(0, true), (5_000, false)]);
+        assert_eq!(shot_cuts(&one, &whole, &ms(&[4_000])), Vec::new());
+        assert_eq!(
+            shot_cuts(&FramePath::none(), &whole, &ms(&[4_000])),
+            Vec::new()
+        );
+    }
+
+    #[test]
+    fn a_join_is_a_cut_only_when_it_lands_in_another_shot() {
+        // The recording's shots start at 0 and at 10 s.
+        let path = shots(&[(0, true), (10_000, true)]);
+        // A pause taken out of the first shot (the join at 4 s), then a join
+        // at 7 s into the second shot: the key's own instant is not played.
+        let map = played(&[(0, 4_000), (5_000, 8_000), (12_000, 15_000)]);
+        assert_eq!(map.joins(), ms(&[4_000, 7_000]));
+        assert_eq!(shot_cuts(&path, &map, &map.joins()), ms(&[7_000]));
+        // The key's instant is played: the cut is at its program time (5 s),
+        // not at the join before it (4 s).
+        let map = played(&[(0, 4_000), (9_000, 15_000)]);
+        assert_eq!(shot_cuts(&path, &map, &map.joins()), ms(&[5_000]));
+        // A short's join points count as joins do: the one inside a shot is
+        // no cut, the one on the key is one cut, not two.
+        let whole = TimeMap::identity(DurMs::new(20_000));
+        assert_eq!(
+            shot_cuts(&path, &whole, &ms(&[3_000, 10_000])),
+            ms(&[10_000])
+        );
     }
 }

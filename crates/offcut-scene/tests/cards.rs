@@ -1624,3 +1624,116 @@ fn the_snapshot_of_the_big_emoji() {
         .collect();
     insta::assert_json_snapshot!("big_emoji", drawn);
 }
+
+// --- P311a (the founder's CP 2 answer): a big emoji ends where the picture
+// cuts to another shot.
+
+use offcut_scene::events::big_emoji::BIG_CUT_MIN_MS;
+
+/// The scene of `case` on a 1920 x 1080 recording, played whole, whose
+/// picture cuts to another shot at each of `cuts` (ms).
+fn cut_scene(case: &scenes::Case, cuts: &[u32]) -> Scene {
+    let key = |at: u32, cx: f32| FrameKey {
+        at: TimeMs::new(at),
+        cx,
+        cut: true,
+        layout: FrameLayout::Single,
+        zone: None,
+    };
+    let keys: Vec<FrameKey> = std::iter::once(key(0, 0.5))
+        .chain(cuts.iter().map(|&at| key(at, 0.4)))
+        .collect();
+    let path = FramePath::from_stored(keys);
+    assert_eq!(path.keys().len(), cuts.len() + 1, "a valid path");
+    let input = SceneInput {
+        transcript: &case.transcript,
+        plan: &case.plan,
+        edit: &case.edit,
+        clip: &ClipInfo {
+            duration: DurMs::new(case.length),
+            display_width: Px::new(1920),
+            display_height: Px::new(1080),
+            rotation: Rotation::R0,
+            orientation: Orientation::Landscape,
+            is_vfr: false,
+            video_codec_string: "avc1.640028".to_owned(),
+            audio_codec_string: "mp4a.40.2".to_owned(),
+            audio_sample_rate: Hz::new(48_000),
+            audio_channels: 2,
+        },
+        profile: &ExportProfile {
+            kind: ProfileKind::Creator,
+            width: Px::new(1080),
+            height: Px::new(1920),
+            watermark: false,
+            video_bitrate: BitsPerSec::new(8_000_000),
+            audio_bitrate: BitsPerSec::new(160_000),
+        },
+        time_map: &TimeMap::identity(DurMs::new(case.length)),
+        theme: &Theme::default_for(case.edit.style),
+        fonts: &FontSet::embedded(),
+    };
+    build_scene_framed(input, &path).unwrap()
+}
+
+/// A cut of the picture inside the stay ends the emoji at the cut: whole
+/// until its last 150 ms, gone on the cut's own frame, and where and as
+/// large as it was until then.
+#[test]
+fn a_big_emoji_ends_where_the_picture_cuts_to_another_shot() {
+    let case = look::look_case(&look::BIG_EMOJI, StyleId::Clean);
+    let (start, end) = (word_start(&case, 8), sentence_end(&case, 8));
+    let cut = start + 1_000;
+    assert!(cut < end, "the cut is inside the stay");
+    let plain = cut_scene(&case, &[]);
+    let scene = cut_scene(&case, &[cut]);
+    assert_eq!(shown(&plain, case.length), Some((start, end - 1)));
+    assert_eq!(shown(&scene, case.length), Some((start, cut - 1)));
+    let at = |scene: &Scene, t: u32| big_emoji(&scene.frame_at(OutMs::new(t)).cmds);
+    // Until its exit starts it is drawn as it is with no cut.
+    for t in [start, start + 60, start + 400, cut - BIG_OUT_MS] {
+        assert_eq!(at(&scene, t), at(&plain, t), "{t}");
+    }
+    assert_eq!(at(&scene, cut - BIG_OUT_MS).unwrap().1, 1.0);
+    let (_, last) = at(&scene, cut - 1).unwrap();
+    assert!(last > 0.0 && last < 0.01, "{last}");
+    assert_eq!(at(&scene, cut), None);
+}
+
+/// A cut before the emoji, on its first instant, on its end or after it is
+/// not inside its stay: the emoji is shown as long as it was.
+#[test]
+fn a_cut_outside_a_big_emoji_s_stay_leaves_it_as_it_was() {
+    let case = look::look_case(&look::BIG_EMOJI, StyleId::Clean);
+    let (start, end) = (word_start(&case, 8), sentence_end(&case, 8));
+    for cuts in [
+        vec![start - 300],
+        vec![start],
+        vec![end],
+        vec![start - 300, end + 400],
+    ] {
+        let scene = cut_scene(&case, &cuts);
+        assert_eq!(
+            shown(&scene, case.length),
+            Some((start, end - 1)),
+            "{cuts:?}"
+        );
+    }
+}
+
+/// With less than 0.8 s before the cut the emoji is not drawn at all; with
+/// 0.8 s it is, for those 0.8 s.
+#[test]
+fn a_big_emoji_with_under_0_8_s_before_the_cut_is_not_drawn() {
+    let case = look::look_case(&look::BIG_EMOJI, StyleId::Clean);
+    let start = word_start(&case, 8);
+    let scene = cut_scene(&case, &[start + BIG_CUT_MIN_MS - 1]);
+    assert!(!scene.draws_big_emoji());
+    assert_eq!(shown(&scene, case.length), None);
+    let scene = cut_scene(&case, &[start + BIG_CUT_MIN_MS]);
+    assert!(scene.draws_big_emoji());
+    assert_eq!(
+        shown(&scene, case.length),
+        Some((start, start + BIG_CUT_MIN_MS - 1))
+    );
+}
