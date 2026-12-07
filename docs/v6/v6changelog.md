@@ -7340,3 +7340,29 @@ The two lines read `await choose(solo ?? STYLES[0]);` and `await choose(type ?? 
 **Gate: ok.**
 
 **Next.** P311d: the plan gains the two additions (documents only).
+
+## Entry 252 - 2026-12-08 - V6.6b P311d: the plan gains the two additions (documents only)
+
+**Batch: K1. Pre-answers used: the founder's decision of 2026-12-08, in their words: "why not in this version only, we have already built more styles, what's the big deal in just 2 more? before B4?"; "name the style something cool yourself"; for the text moment "this you decide for yourself, I prefer speaker dimmed"; "adds all these captions end to end without breaking anything … touches only the relevant stuff, not irrelevant files, and nothing out of the design scope". Decided unattended: nothing beyond what those words leave to us (the names, the values).**
+
+**What this is.** Two things join V6.6b: the **Silk** caption style (batch K1, after B3 and before B4) and the full-screen **text moment** (batch K2, after B4 and before B5). This prompt writes them into the four documents so that every later prompt finds its decisions, files, names, constants and experiments where every prompt before it did. Appended; no line of the plan as it stood was rewritten except the tick line.
+
+**The plan (`docs/v6.6b/v6.6bimplementation.md`).**
+
+- §1.5 (new): the founder's decision, dated, in their words; what a person sees gains two lines; the honest expectation (Silk close to the reference with a different script face and a trail for a blur; the moment about two thirds of the reference).
+- §2.10 (new): **D-700 to D-709.** The highest number in use was D-693 (the plan keeps D-694 to D-699 free for decisions the build adds, and the K brief starts the additions at D-700), so D-700 is the first free one. D-700 the two batches, no new flag, the fence around every prompt, what is never touched; D-701 `StyleId::Silk`; D-702 stack pages (`Paging::Stack`, a page ends after a key word, the build-up, the fixed bottom edge); D-703 sizes and room; D-704 the two faces (`SCRIPT` key 9: Pinyon Script, else Great Vibes, else the italic serif that exists; `LIGHT` key 10: Inter at 400, no new bytes); D-705 Silk's look; D-706 `MotionPreset::Slide`, the trail, the exit, no layer; D-707 TE-47 and the two fallbacks; D-708 the Silk page (at most five questions; it does not block B4); D-709 the text moment's fixed points (the speaker dimmed, not hidden; at most one in a short; the moment is the one dropped on an overlap) and its fallback, with its own decisions left to K2's first prompt.
+- §4: five rows of new files. §5: a row each for K1 and K2; the tick line gains P311d ☑, P311e to P311i ☐, and one box for K2. §6: the new names (and P311a's). §16: TE-47, TE-48, TE-49; one paragraph with every constant of the two additions. §18.2: the Silk page's row.
+
+**The build plan (`v6.6bbuildplan.md`).** The order is now B1, B2, B3, K1, B4, K2, B5, Close: a note and a two-row table under §1's; ten rows in the dependency table (what each new step stands on); Phase 5A (K1's eight steps, milestone **MK1**) and Phase 8A (K2's six steps, milestone **MK2**); four rows of stops agreed in advance; what K1 and K2 leave.
+
+**The prompts file (`coding-promptsv6.6b.md`).** "Batch K1": its rules (the fence, no real call, both `tsc` commands after a change under `web/tests-e2e/`, no layer without a clip) and eight prompt blocks in the house form, each with its "May touch" list: P311c, P311a (with an "As built" note: the cuts reach the scene in `Scene::with_frame_path`), P311d, P311e, P311f, P311g, P311h (MK1), P311i. "Batch K2": a short section before B5 that names its start conditions; its six blocks are P321a's to write, after B4 is built. Two rows in "Who does what".
+
+**The experiments (`experiments.md`).** TE-47 (Silk's speed), TE-48 (the landing word's blur), TE-49 (real plans and the moment), each with its method and line, result pending; two rows in the table of constants tuned at a review page.
+
+**Differences from the K brief.** None in substance. The K2 section sits before B5 in the prompts file, where it runs, not inside K1's section. The font keys are written as 9 (script) and 10 (light), as the previous session's handoff has them.
+
+**Tests.** None: no code file changed. `git diff --stat`: `docs/` only (four files of `docs/v6.6b/` and this changelog). **No real call.**
+
+**Gate: ok.**
+
+**Next.** P311e: the script face and the light weight.

@@ -78,6 +78,8 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 | After B5 | **CP 3** (`…/final/index.html`); marks the PR ready and merges | — |
 | `Run Close` | After `main` is green: `finished_look` joins `OFFCUT_FEATURES_ON`; says "tag" | CP 3's changes, the `main` run, the live checks, the tag at the founder's word, the closing entry |
 | Any push | One re-run if known issue 11 strikes (D-522) | Reads the CI at the next batch's start |
+| `Run K1` (added 2026-12-08; after B3, before B4) | Nothing before it: CP 2's file and the K brief are the answers. After it: the Silk page (it does not block B4) | P311c, P311a, P311d to P311i, MK1, the Silk page, push 3b |
+| `Run K2` (added 2026-12-08; after B4, before B5) | Nothing before it | P321a to P321f, MK2, push 4b |
 
 ---
 
@@ -635,6 +637,213 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 ---
 
+# Batch K1 — The Silk caption style (added 2026-12-08; after B3, before B4)
+
+**The founder's addition (plan §1.5, D-700 to D-708).** No pre-flight questions: the founder's answers are CP 2's file and the K brief (`sh2clips/v6.6b-kinetic-prompt.md`, outside the repo, never staged). K1 does what "Before P312" below asks (push 3's CI read, CP 2's answers recorded, the change they name run first), so B4 starts at P312 once P311i is committed. Run order: P311c, P311a, P311d, P311e, P311f, P311g, P311h, P311i.
+
+**Rules of this batch, on top of the SAB.** (1) **A fence around every prompt:** its "May touch" list; before its commit `git status --short` and `git diff --stat` are compared with the list, and a file outside it is reverted or justified in one line of the entry. (2) Everything new sits behind `finished_look`; no new flag. (3) A new enum member is appended; a `match` gains an arm and nothing else; the ten existing rows of `styles.rs` keep their bytes. (4) **No real AI call.** (5) After any change under `web/tests-e2e/`, both `tsc` commands run: the page's, and `-p tests-e2e/tsconfig.json`. (6) Fade and ghost with the fill colour's alpha, never with a layer that has no clip (TE-45).
+
+## Prompt 311c — The tests' type check (the red line of push 3's CI)
+
+**Effort: Low.** **Depends on:** P311b.
+
+**Objective.** CI's `tsc` over the tests is green again, so B3's code can have its CI media run.
+
+**May touch.** `web/tests-e2e/look-captions.spec.ts`; plan (tick); V6 CL.
+
+**Read first.** Push 3's CI run `47919593975` (job `ci`, step "tsc, the tests and the tool configuration"); the spec's two reads `solo ?? STYLES[0]` and `type ?? STYLES[0]`.
+
+**Do.**
+
+1. Replace the two reads with one small helper that finds a style by its id and throws a plain `Error` naming it when it is missing. No `!`, no cast.
+
+**Stop and ask.** None.
+
+**Acceptance.**
+
+- [ ] `pnpm --filter web exec tsc --noEmit` and `pnpm --filter web exec tsc --noEmit -p tests-e2e/tsconfig.json`: clean. `eslint` clean on the file. The spec is not run (its behaviour did not change; P311i runs it on a fresh build). The entry says plainly that push 3's CI was red and why. Gate ok.
+
+---
+
+## Prompt 311a — CP 2's answers; a big emoji ends when the picture cuts
+
+**Effort: Medium.** **Depends on:** P310, CP 2's answers.
+
+**Objective.** CP 2 is on record, and its one change is built: a big emoji never stays over a picture that has cut away.
+
+**May touch.** `crates/offcut-scene/src/events/big_emoji.rs`; `crates/offcut-scene/tests/cards.rs` (new tests only); `lib.rs` only if the cut times do not already reach the emoji (then: added lines, or an arm, nothing else); plan §18.2 and a dated "As decided (CP 2)" note under the emoji's decision; V6 CL.
+
+**Read first.** `C:/Users/Mayan/Downloads/cp2-answers.json`, then `$KIT/cp2-key.json`; plan D-679 and "As built (P310)"; `big_emoji.rs` (`place`, `settle`, `draw`); how the scene knows where the picture cuts (the time map's joins, a short's join points, the frame path's keys marked `cut`), by reading, not guessing.
+
+**Do.**
+
+1. Record CP 2's table in plan §18.2 and in the entry.
+2. When a cut of the picture falls inside a big emoji's stay, the stay ends at that cut, its fade-out finished by the cut. An emoji whose stay would then be under 0.8 s (`BIG_CUT_MIN_MS`) is not drawn. Nothing else about its size, place or length changes.
+
+**Stop and ask.** None. If the cuts cannot reach the emoji without editing a frozen entry: **(S)** with the recommended option "leave the stay as built"; K1 goes on.
+
+**Acceptance.**
+
+- [ ] New unit tests: a cut inside the stay ends it at the cut; no cut leaves the stay as it was; under 0.8 s is not drawn. `cards__big_emoji.snap` and `fixtures/golden/big_emoji.png` unchanged (that scene has no cut). `cargo test -p offcut-scene --test cards`, `--test staged_look`, the lib tests of `big_emoji`. Gate ok.
+
+**As built (P311a).** A cut of the picture is a change of shot (a frame-path key marked `cut`); the cuts reach the scene in `Scene::with_frame_path`, not in `settle`; a join inside one shot does not end the emoji (decided unattended, reversible). Plan §16, "As decided (CP 2)".
+
+---
+
+## Prompt 311d — The plan gains the two additions (documents only)
+
+**Effort: Medium.** **Depends on:** P311a.
+
+**Objective.** Every later prompt of K1 and K2 finds its decisions, files, names, constants and experiments in the plan, as every prompt before it did.
+
+**May touch.** `docs/v6.6b/v6.6bimplementation.md`, `v6.6bbuildplan.md`, `coding-promptsv6.6b.md`, `experiments.md`; V6 CL.
+
+**Read first.** The K brief, whole; the highest D-number in use (`git grep -o "D-[67][0-9][0-9]"`); plan §1, §4, §5, §6, §16, §18.2 by range; the build plan's §1 to §5; one prompt block of this file for the house form.
+
+**Do.** Append, never rewrite.
+
+1. The plan: a dated note in §1; decisions from D-700; the new files in §4; a row each for K1 and K2 in §5's table and K1's prompts in the tick line (K2's listed when K2 starts); the new names in §6; the constants and TE-47, TE-48, TE-49 in §16; the Silk page in §18.2.
+2. The build plan: K1 after B3 and K2 between B4 and B5, with what each step stands on, their milestones MK1 and MK2, their stops and what they leave.
+3. This file: this section.
+4. `experiments.md`: TE-47, TE-48, TE-49, result pending.
+
+**Stop and ask.** None.
+
+**Acceptance.**
+
+- [ ] No code file changed (`git diff --stat` shows `docs/` only). Gate ok.
+
+---
+
+## Prompt 311e — The script face and the light weight
+
+**Effort: Medium.** **Depends on:** P305.
+
+**Objective.** The font set holds a script face and Inter at 400; nothing reads them yet, and no face that exists moves.
+
+**May touch.** `crates/offcut-scene/assets/fonts/<Script>-Latin.ttf` (new), `assets/fonts/LICENSES.md`, `src/fonts.rs`, `src/theme.rs`; `scripts/v66b-gate.sh` (one `ALLOW` line, B3-Q4); `docs/technicalspec.md` §5; `experiments.md` (TE-28's table gains the face); plan; V6 CL.
+
+**Read first.** Plan D-704; "As built (P305)" in plan §16; `fonts.rs` (the keys, `FontSet::embedded`, the test line that says the next key is empty); `theme.rs` (`FontRole`, `Theme::font`); `LICENSES.md`; `$KIT/tools/te28-fonts.py` and `te28-chars.py`; the gate's `ALLOW` array.
+
+**Do.**
+
+1. Pinyon Script from `google/fonts` at commit `4662aa00`, subset as P305's four (Basic Latin, Latin-1, the 15 typographic marks); its licence text in `LICENSES.md`; renamed in the subset if its licence reserves its name. Hairlines under 1.5 px on a 1080 x 1920 frame at the key word's size, or a licence that is not clean at that commit: Great Vibes.
+2. `fonts.rs`: `FontSet::SCRIPT` (key 9) and `FontSet::LIGHT` (key 10: Inter at 400, the variable file, no new bytes), appended. `theme.rs`: `FontRole::Script` and `FontRole::Light`.
+3. The V6.5.1 test line moves to the next free key (B3-Q4): one `ALLOW` line that names F-3 and B3-Q4, quoted before and after in the entry.
+4. A new test: keys 0 to 8 are the faces they were.
+
+**Stop and ask.** No clean licence for either face: **(S)**. Fallback agreed in advance: Silk ships with the key word in the italic serif that exists (`SERIF`), recorded for the Silk page.
+
+**Acceptance.**
+
+- [ ] `cargo test -p offcut-scene --lib fonts`; the whole `offcut-scene` test crate once with `INSTA_UPDATE=no` (fonts feed every snapshot: none may change); `golden_frames` (49 unchanged).
+- [ ] The render module's size recorded (the wasm built once: bytes, gzip, brotli, beside P308's). Gate ok.
+
+---
+
+## Prompt 311f — Stack pages
+
+**Effort: High.** **Depends on:** P306, P311e.
+
+**Objective.** A style can show one word a line, stacked and built up as the words are spoken; no style of today moves.
+
+**May touch.** `src/styles.rs` (the variant `Paging::Stack` and nothing else), new `src/stack.rs` (a child module, its `#[path]` line in its parent as `paging.rs` has), `src/lib.rs` (one arm in `match style.paging`; a removed line needs an `ALLOW` line naming the decision), new `tests/stack.rs`; TS §5; plan; V6 CL.
+
+**Read first.** Plan D-702, D-703; `styles.rs` (`Paging`, `StyleSpec`); `paging.rs` whole (`chunk_words`, `ends_a_page`, the fit and the halving); how `captions.rs` and `layout.rs` bound a chunk (Solo at 132 lp is the tallest page that exists); `lib.rs` at `match style.paging`; `tests/paging.rs` (the helper `Said`).
+
+**Do.**
+
+1. `Paging::Stack { max }`, appended.
+2. `stack.rs`: which words make a page (a page ends where a word page ends, after `max` words, and after a key word); each line's size (`SILK_STEP`), leading (`SILK_LEADING`) and place at a time `t`; the upward move over `SILK_SHIFT_MS` with the bottom edge fixed; a long word scaled to the caption's width; a page too tall scaled to `PAGE_MIN_SCALE` at most, then split (`SILK_MAX_HEIGHT` where today's bound is by width only).
+3. `lib.rs`: the one arm.
+4. No row uses it yet: the tests build a style as `StyleSpec { paging: Paging::Stack { max: 4 }, ..spec(StyleId::Bold) }`.
+
+**Stop and ask.** `display_list_snapshots.rs`, `line_breaks.rs` or `tests/paging.rs` fails: an existing path moved: **(S)**.
+
+**Acceptance.**
+
+- [ ] `tests/stack.rs`: a page ends after a key word; after four words; at a pause and at sentence punctuation; a long word is scaled to fit; a page too tall scales, then splits; the bottom edge does not move as lines land; an edited or cut word is skipped as word pages skip it.
+- [ ] `display_list_snapshots.rs` (12) and `line_breaks.rs` (2) unchanged; `tests/paging.rs` (11) green. Gate ok.
+
+---
+
+## Prompt 311g — The slide entrance and its trail
+
+**Effort: High.** **Depends on:** P307, P311f.
+
+**Objective.** A line of a stack slides in, leaves a short trail and the stack fades out, all without a layer.
+
+**May touch.** `src/motion.rs` (the variant `Slide`, appended), `src/kinetic.rs`, or a new child module beside it if `kinetic.rs` would pass 700 lines above its tests, `src/captions_draw.rs` (added lines only, as P307's three), tests in those modules; TS §5 if a file is new; plan; V6 CL.
+
+**Read first.** Plan D-706; `motion.rs` (`MotionPreset`, `CaptionMotion`); `kinetic.rs` (`entered`, `draw_entering`, `layer_clip`, the `SLAM_*` and `RISE_*` constants); `captions_draw.rs` (`draw_marked`); `DrawCmd::GlyphRun` (`fill`, `transform`); TE-45's result in `experiments.md`.
+
+**Do.**
+
+1. `MotionPreset::Slide`, appended; every `match` on `MotionPreset` gains its arm (no wildcard).
+2. The entrance (`SILK_IN_MS`, `SILK_SLIDE_LP`, ease-out, alternating sides, the key word from below, alpha 0 to 1), the trail (`SILK_TRAIL` runs at 0.30, 0.18, 0.08, during the entrance only) and the exit (`SILK_OUT_MS`), drawn with the fill's alpha and the run's transform.
+
+**Stop and ask.** One of the six presets' snapshots would change: **(S)**.
+
+**Acceptance.**
+
+- [ ] Unit tests: at the entrance's start, middle and end the word's place and alpha are what the constants say; the trail has `SILK_TRAIL` runs during the entrance and none after; **a stack page's list holds no `PushLayer` with `clip: None`**.
+- [ ] The six presets' snapshots unchanged. Gate ok.
+
+---
+
+## Prompt 311h — Silk: the row, the theme, the picker. **Milestone MK1**
+
+**Effort: High.** **Depends on:** P308, P311e, P311f, P311g.
+
+**Objective.** Silk is the eleventh style: stored, drawn, and offered in the picker with the flag on.
+
+**May touch.** `crates/offcut-types/src/edit.rs` (the member, appended), `crates/offcut-api-types/src/analytics.rs` (its name, as P308), `src/styles.rs` (the row and its own tests' lists), `src/theme.rs`, `src/pair.rs` (only what the key word's case and face need), `tests/presets.rs`, new `tests/snapshots/presets__silk_keyword.snap`, `crates/offcut-render/tests/golden_frames.rs`, new `fixtures/golden/preset_silk.png`; `web/src/copy/look.ts`, `copy/messages.ts`, `gen/domain.ts` (regenerated), `ui/components/style-cards.ts` and its test, `usecases/style-thumbnails.ts`, `StylePicker.tsx` only if eleven cards need the grid changed; every match that names a style, from `$KIT/mechanical.md` (the mechanical class: the new name added, quoted before and after); TS (§19.4's style table gains the row); plan ("As built (P311h)"); V6 CL.
+
+**Read first.** Plan D-701 to D-706; "As built (P308)"; `styles.rs` (the rows of Neon and Editorial, `keyword_font`); `theme.rs` (their themes); `pair.rs` (`set_keywords`); `tests/presets.rs`; `golden_frames.rs` (the `preset_*` cases); `style-cards.ts`, `copy/look.ts`, `style-thumbnails.ts`; `$KIT/mechanical.md`.
+
+**Do.**
+
+1. `StyleId::Silk`, appended after `Type`; `git grep -n "Type\b"` over `crates/` and `web/src/` finds every list of styles, and each gains `Silk`.
+2. The eleventh row with D-702 to D-706's values; its theme (white lines, the warm yellow accent, the soft dark shadow, the key word's glow).
+3. Its card in the picker, with the flag on only.
+
+**Stop and ask.** An existing test would change beyond the new name: **(S)** (the runner's).
+
+**Acceptance.**
+
+- [ ] The snapshot and the golden are new and named in the entry; the six presets' snapshots, the 49 goldens and the four old styles' frames unchanged.
+- [ ] `cargo test -p offcut-scene` whole, once (a new member reaches every match); `-p offcut-types --lib edit`; `-p offcut-api-types analytics`; `golden_frames`; Vitest on `copy`, `ui/components`, `usecases`; clippy, fmt, both `tsc`, eslint. Gate ok.
+- [ ] **Milestone MK1**, four lines, each written into the entry: (1) with the flag off the picker shows four styles and no request, stored value or frame differs (the identity tests that exist); (2) Silk draws a page as D-702 to D-706 say (snapshot and golden); (3) the ten other styles' frames are unchanged; (4) no file outside the lists was touched from P311c to P311h (`git diff --stat 5f2f7cc`).
+
+---
+
+## Prompt 311i — The browser check, Silk's speed (TE-47), the Silk page, push 3b
+
+**Effort: High.** **Depends on:** P311h.
+
+**Objective.** Silk is proven in the browser and inside the speed lines, the founder has a page to judge it on, and B3's and K1's code has its CI run.
+
+**May touch.** `web/tests-e2e/look-captions.spec.ts` (one added test; existing tests only where they count the cards: ten becomes eleven, quoted), `experiments.md` (TE-47), TS §5 if needed, plan (§18.2, "Silk page, answer pending"), V6 CL. Kit files as needed.
+
+**Read first.** Plan D-707, D-708; TE-45's readings (how the arms were built and alternated); `look-captions.spec.ts`; `$KIT/harness/build-keyed.sh`, `te45-variants.sh`, `cp2-config.py`, `make-look-cp2.mjs`, `look-cp2.sh`, `cp2-check.cjs`.
+
+**Do, in this order.**
+
+1. Tell the founder the time estimate. Rebuild `dist-look` with `$KIT/harness/build-keyed.sh` (and `dist-vision` the same way: the flag-off arm must be this code).
+2. The added browser test: choose Silk, read the frame's list at the middle of four words of one page, assert one more line each time and the key word in the script face. Run `look-captions.spec.ts` whole and `look-identity.spec.ts` on D1.
+3. **TE-47:** `te45-variants.sh` with `ZZ_STYLE=silk`: one smoke run, then Silk and Clean alternated, three runs each: export time (G-4), dropped frames in the preview (G-5), the picker's thumbnail time with eleven cards. A failing line: two measured changes (the trail's count, then the shadow or the glow), then the fallback.
+4. The Silk page at `C:/Users/Mayan/v6.6b-review/silk/index.html`, from the product's own `dist-look`, no real AI call, the short CP 2 used: facts first (TE-47's numbers, the module's size change), then at most five objective questions, each with the recommended answer; the blind pair's key sealed in `$KIT/silk-key.json`.
+5. `cargo deny check`, then gitleaks on `5f2f7cc..HEAD`, then **one push** of `v6.6b-build` ("push 3b"). Never `main`, never force.
+
+**Stop and ask.** None. **Fallbacks agreed in advance:** G-4 or G-5 still failing after two measured changes: Silk ships **without the trail**; still failing: Silk's card is not offered in the picker (the row and its tests stay) and the batch report says so first. A line is never weakened.
+
+**Acceptance.**
+
+- [ ] The specs green on the fresh build; TE-47's table in `experiments.md`; the page opens and its clips play; the push done; gate ok.
+- [ ] Push 3b's CI read if the session is still alive when it ends; otherwise the handoff says "push 3b's CI: read at B4's start".
+
+---
+
 # Batch B4 — The reveal, the furniture, more cards (phases 6, 7 and 8)
 
 **Before P312:** read push 3's CI; record CP 2's answers in plan §18.2 and V6 CL; a change it names is `P311a…`, run first.
@@ -788,6 +997,12 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 **Acceptance.**
 
 - [ ] `look-furniture.spec.ts` green on D1; M8's lines green; push 4 done.
+
+---
+
+# Batch K2 — The text moment (added 2026-12-08; after B4's P321, before B5)
+
+**The founder's addition (plan §1.5, D-709).** Its start: P321's commit exists, M8 is ticked, push 4 is done and its CI read. Its six prompts (P321a to P321f) are written into this section by its first one, P321a, after it reads B4's `EndCard` (P316) and one of P317 to P320 as built. The build plan's Phase 8A lists their steps and the milestone MK2.
 
 ---
 

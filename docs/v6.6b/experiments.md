@@ -161,6 +161,31 @@ The line is V6.5.1's first load + 300 ms: **pass** (+82 ms at most in this sessi
 - **Pass line:** All six lines.
 - **Result:** pending.
 
+## TE-47 — Is Silk as fast as the lines need? (added 2026-12-08, plan D-707)
+
+- **Prompt:** P311i.
+- **Question:** Does the Silk style, with its stack, its trail, its shadow and its glow, keep the export and the preview inside plan §7's lines?
+- **Method:** `$KIT/harness/te45-variants.sh` with the style Silk on the heaviest short on D1: one smoke run, then Silk and Clean alternated, three runs each. Export time, dropped frames in the preview, and the picker's thumbnail time with eleven cards.
+- **Pass line:** G-4 (the export at least 0.90 of the flag-off speed) and G-5 (the preview drops no more frames than flag off). The thumbnail time is recorded.
+- **If it fails:** two measured changes (the trail's count, then the shadow or the glow); then Silk without its trail; then its card not offered.
+- **Result:** pending.
+
+## TE-48 — Which blur for a landing word of the text moment? (added 2026-12-08, plan D-709)
+
+- **Prompt:** P321b.
+- **Question:** Can a landing word have a real soft blur without a new renderer pass and without losing speed?
+- **Method:** One moment's words drawn three ways in `zz_` files (no blur; the alpha trail; `Frost` over the word's box for its entrance frames) in the heaviest short, export speed alternated. Nothing of it ships.
+- **Pass line:** `Frost` only if G-4 holds and the dimmed picture under it shows no box edge; otherwise the trail.
+- **Result:** pending.
+
+## TE-49 — Do real plans ask for a text moment well? (added 2026-12-08, plan D-709)
+
+- **Prompt:** P321f.
+- **Question:** When the model is told of the text moment, how often does it ask for one, and for which words?
+- **Method:** At most 12 real `/plan` calls through the local API on the sources P311 used (about $0.05; the ledger before and after; at the cap or without credit the fake, each replaced call listed as "real call owed"): how many plans ask for a moment, whether its words are a whole sentence of 4 to 9 words, where it falls.
+- **Pass line:** none. The table is a fact for CP 3.
+- **Result:** pending.
+
 ---
 
 ## Constants tuned at a review page (D-657)
@@ -170,6 +195,8 @@ The line is V6.5.1's first load + 300 ms: **pass** (+82 ms at most in this sessi
 | CP 1 (after B2) | `CARD_ALPHA`, `GLASS_ALPHA`, the card sizes of plan §8 |
 | CP 2 (after B3) | `BIG_EMOJI_CAPS`, the emoji's hold, the six presets' rows and names, the default preset |
 | CP 3 (after B5) | `REVEAL_MS`, `REVEAL_ZOOM`, `END_CARD_DUR`, the shapes |
+| The Silk page (after K1; added 2026-12-08) | `SILK_MAX_LINES`, `SILK_STEP`, `SILK_LEADING`, `SILK_MAX_HEIGHT`, the row's size, `SILK_IN_MS`, `SILK_SLIDE_LP`, `SILK_TRAIL`, `SILK_OUT_MS`, `SILK_SHIFT_MS`, the script face, the name |
+| CP 3 (after B5), for K2 | `MOMENT_DIM`, `MOMENT_FADE_MS`, `MOMENT_MIN_WORDS`, `MOMENT_MAX_WORDS`, `MOMENT_HOLD_MS`, `MOMENT_WIDTH`, `MOMENT_FROM` |
 
 ## Fixtures (derived, never recorded)
 
