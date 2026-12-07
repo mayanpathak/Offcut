@@ -491,6 +491,9 @@ impl Scene {
     /// the video. `None` outside the canvas.
     pub fn hit(&self, t: OutMs, x: f32, y: f32) -> Option<Hit> {
         let shown = self.shown_chunk(t);
+        // V6.6b (D-702): a stack page's lines are where they stand at `t`.
+        let stood = shown.and_then(|page| paging::stack::stood_at(page, t, self.style.paging));
+        let shown = stood.as_ref().or(shown);
         // V6.5 (D-637): in a Split frame the captions are in another block.
         let dy = self.caption_shift(t);
         if dy != 0.0 {
@@ -504,6 +507,8 @@ impl Scene {
     /// when no chunk shown then holds it.
     pub fn word_box(&self, t: OutMs, word: WordIdx) -> Option<Rect> {
         let shown = self.shown_chunk(t)?;
+        let stood = paging::stack::stood_at(shown, t, self.style.paging);
+        let shown = stood.as_ref().unwrap_or(shown);
         let dy = self.caption_shift(t);
         let mut boxes = hit::word_boxes(shown).into_iter();
         let moved = |r: Rect| Rect { y: r.y + dy, ..r };

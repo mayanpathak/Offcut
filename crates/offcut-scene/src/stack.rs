@@ -42,7 +42,7 @@ use crate::easing::{Easing, ease};
 use crate::fonts::FontSet;
 use crate::layout::{ShapedRun, cap_height, shape};
 use crate::safe_area::CANVAS_HEIGHT;
-use crate::styles::{Case, StyleSpec};
+use crate::styles::{Case, Paging, StyleSpec};
 use crate::theme::Theme;
 
 /// The most lines of a Silk page (D-702; assumption, the Silk page).
@@ -400,6 +400,24 @@ pub fn drop_at(chunk: &Chunk, line: usize, t: OutMs) -> Option<f32> {
         down += step * (1.0 - moved);
     }
     Some(down)
+}
+
+/// The page `chunk` as it stands at `t`, for what finds a word by where it
+/// is drawn (`hit`): the lines whose words have started, each as far down
+/// as `drop_at` says. `None` for a style that is not of stack pages: its
+/// chunk is read as it is.
+pub fn stood_at(chunk: &Chunk, t: OutMs, paging: Paging) -> Option<Chunk> {
+    if !matches!(paging, Paging::Stack { .. }) {
+        return None;
+    }
+    let mut stood = chunk.clone();
+    let mut at = 0;
+    stood.lines.retain_mut(|line| {
+        let down = drop_at(chunk, at, t);
+        at += 1;
+        down.map(|down| line.baseline += down).is_some()
+    });
+    Some(stood)
 }
 
 #[cfg(test)]

@@ -7438,3 +7438,38 @@ Also: a key word the keyword face cannot set whole (a character it lacks: it wou
 **Gate: ok.**
 
 **Next.** P311g: the slide entrance and the trail.
+
+## Entry 255 - 2026-12-08 - V6.6b P311g: the slide entrance and its trail
+
+**Batch: K1. Pre-answers used: none needed. The night is unattended (K1-Q4). Decided unattended (reversible): the six "As read" points below.**
+
+**What changed.** A stack page can now be drawn, and its lines come in with `MotionPreset::Slide`. **No style uses either yet** (Silk's row is P311h), so no video changes: a style of today is drawn by the lines that drew it, and the six presets' snapshots are unchanged.
+
+**How a stack page is drawn (`src/slide.rs`, new, a child module of `captions_draw.rs`; plan D-705, D-706).** A line is drawn from its own word's start, where `stack::drop_at` puts it, so the page builds up from its bottom edge. With `Slide`: over `SILK_IN_MS` 160 ms, eased out, a line comes `SILK_SLIDE_LP` 36 lp to its place, the first of a page from the left, the next from the right, alternating; the key word comes up from below; its opacity goes from 0 to 1 with it. While it comes in, up to `SILK_TRAIL` 3 faint copies stand behind it on its way (0.30, 0.18, 0.08). The page fades over its last `SILK_OUT_MS` 120 ms.
+
+**No layer (TE-45's lesson).** A layer with no clip is the whole canvas to the renderer, so nothing here uses one: the display list of a stack page is **glyph runs only**. The shadow is one copy of the run at the shadow's opacity; the glow is strokes; every fade is the alpha of a fill or a stroke. A test asserts it at every 10 ms of a page, in four looks.
+
+**As read (P311g): six points the brief left open, each taken the careful way.**
+
+1. **`SILK_TRAIL_MS` 20 (new; an assumption for the Silk page).** The brief gives the trail's count and opacities, not its spacing. A copy stands where the line was 20, 40 and 60 ms before; there is none before the line has been on its way that long, so a copy is never drawn ahead of its line.
+2. **The fade out never starts before the page's last line is in.** When the next page takes over as the last word ends, a fade over the last 120 ms would hide the key word while it is still coming in. So the fade starts at the later of "the end less 120 ms" and "the last line's start plus 160 ms"; a last word shorter than that is swapped at once.
+3. **The soft dark shadow reuses the two fields that exist.** Every line casts the style's `shadow`. A style with a `glow` gives the key word a glow of its own colour (Neon's pattern) and every other line the same strokes in the shadow's colour: a soft dark edge, so thin letters read on a bright picture. No new field, no new drawing command.
+4. **The key word** is the line set in the keyword face, or the word the plan pops or marks; it is drawn in the style's `pop`. The spoken word has no look of its own (the newest line is the spoken word). The plan's underline and highlight bars are not drawn on a stack page: the word they mark is the key word.
+5. **A tap on the preview finds the word that is drawn there.** A page that is building up shows its newest line on the last line's place; read as it rests, a tap there would select the page's last word. `Scene::hit` and `Scene::word_box` now read a stack page as it stands at the time (`stack::stood_at`); every other style is read as before. `Scene::caption_words` lists the lines that stand.
+6. **`Slide` on a page of lines or of words is `None`;** a stack page with another entrance has its lines at once, with no trail and no fade.
+
+**Files.** `crates/offcut-scene/src/slide.rs` (new, 317 lines above its tests); `src/motion.rs` (the variant with its three doc lines, one arm in `enter_at`, one new test: added lines only); `src/captions_draw.rs` (13 added lines: the module's declaration, one import, an early return in `lay_out` and one in `draw_marked`; no line removed; 580 above its tests); `src/kinetic.rs` (one arm in `entered`, and the new name in its test helper's match); `src/stack.rs` (`stood_at`, 422 above its tests); `src/lib.rs` (five added lines in `hit` and `word_box`; 662 above its tests, limit 700); `tests/stack.rs` (one test); `docs/technicalspec.md` §5 (one row); the plan (As built, the tick); this changelog.
+
+**One old test helper gained the new name, the mechanical class (F-3).** `kinetic.rs`, the tests' `style(enter)`. Before: `| MotionPreset::Slam` / `| MotionPreset::Rise => (MotionUnit::Word, 0),`. After: `| MotionPreset::Slam` / `| MotionPreset::Rise` / `| MotionPreset::Slide => (MotionUnit::Word, 0),`. No assertion of any test changed.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New in `slide.rs`, 10: the numbers; the entrance at its start, middle and end (`slide(0)` = all the way to go and clear, `slide(80)` = an eighth to go and 7/8 opaque, `slide(160)` = in) and the three sides; **a line's place and alpha in the display list at its start, middle and end** (36 lp away and alpha 0; 4.5 lp and 223 of 255; in place and 255), the third line from the left, the key word 36, 4.5 and 0 lp under its baseline; **the trail** (none before 20 ms, one, two, then three copies from 60 ms to the end, none once in; no copy has an outline or a shadow); **no `PushLayer`, with or without a clip, at any 10 ms of a page in four looks**; the exit (1.0, 0.5, 0.0 over the last 120 ms; never before the last line is in; none for a short last word); the shadow, the dark edge and the key word's glow, their order and their fading with the line; `lay_out` lists the lines that stand, one more a word, with opaque fills and no spoken look; another entrance draws the lines at once; `Slide` on a page of lines is drawn as `None`, command for command. New in `motion.rs`, 1 (`enter_at` for `Slide`). New in `tests/stack.rs`, 1 (`stood_at`). The files changed and their callers: the crate's unit tests **219 passed**; `--test stack` 10, `paging` 11, `line_breaks` 2, `display_list_snapshots` 12, `presets` 6 (**the six presets' snapshots unchanged**); the callers of `hit`, `word_box` and `caption_words`: `hit` 4, `staged` 11, `emphasis` 6, `punch_word` 5, `cut_map` 10, `emoji_icon` 6, `face_zones` 14, `hook_title` 5: all passed, no snapshot written. `cargo check --workspace --all-targets` clean; clippy (`--all-targets -D warnings`) and `cargo fmt` clean.
+
+**Not tested here, and why.** `Scene::hit` and `Scene::word_box` on a stack page need a scene of a stack style, and no style has one before P311h: `stood_at`, which they call, is tested here, and P311h's preset test runs them through the scene. Pixels are P311h's golden frame; speed is TE-47 (P311i).
+
+**No golden or snapshot changed or added. No real call. No new dependency.**
+
+**Fence.** `motion.rs`, `slide.rs` (the new child module beside `kinetic.rs`), `captions_draw.rs`, `kinetic.rs`, TS §5, the plan, this changelog: inside the prompt's list. **Outside the list, because** a tap must find the word that is drawn: `stack.rs` (`stood_at`), `lib.rs` (five added lines), `tests/stack.rs` (its test). The ten rows of `styles.rs`, `captions.rs`, `paging.rs`, `pair.rs`, the renderer: not touched.
+
+**Gate: ok.**
+
+**Next.** P311h: Silk's row, theme and picker card (Milestone MK1).

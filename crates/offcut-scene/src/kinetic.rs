@@ -125,6 +125,9 @@ pub(crate) fn entered<'a>(
     let mut entering = Vec::new();
     match style.motion.enter {
         MotionPreset::None | MotionPreset::Fade | MotionPreset::Pop => {}
+        // V6.6b (D-706): a stack page never comes here (`slide.rs` draws
+        // it); on any other page `Slide` is `None`.
+        MotionPreset::Slide => {}
         MotionPreset::Slam => {
             let (_, scale, _) = slam(since_shown);
             move_page(&mut words, scale, 0.0, style);
@@ -367,7 +370,8 @@ mod tests {
             | MotionPreset::Fade
             | MotionPreset::Pop
             | MotionPreset::Slam
-            | MotionPreset::Rise => (MotionUnit::Word, 0),
+            | MotionPreset::Rise
+            | MotionPreset::Slide => (MotionUnit::Word, 0),
         };
         StyleSpec {
             motion: CaptionMotion {

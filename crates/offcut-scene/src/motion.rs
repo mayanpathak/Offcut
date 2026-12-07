@@ -35,6 +35,10 @@ pub enum MotionPreset {
     /// V6.6b (D-676): each word comes in as it is spoken, glyph by glyph,
     /// every glyph a `Rise` `stagger_ms` after the one before.
     Cascade,
+    /// V6.6b (D-706, `slide.rs`): each line of a stack page comes in from
+    /// one side as its word is spoken, with a short trail, and the page
+    /// fades out. On a page of lines or of words it is `None`.
+    Slide,
 }
 
 /// How the word that is being spoken stands out.
@@ -121,6 +125,9 @@ pub(crate) fn enter_at(m: &CaptionMotion, since_ms: u32) -> (f32, f32) {
         MotionPreset::Slam => (kinetic::slam(since_ms).0, 1.0),
         MotionPreset::Rise => (kinetic::rise(since_ms).0, 1.0),
         MotionPreset::Cascade => (1.0, 1.0),
+        // V6.6b (D-706): a line's place and opacity are `slide.rs`'; the
+        // page has no opacity of its own (no layer) and no word grows.
+        MotionPreset::Slide => (1.0, 1.0),
     }
 }
 
@@ -237,6 +244,16 @@ mod tests {
         assert!(half > 0.5 && half < 1.0, "{half}");
         assert_eq!(enter_at(&rise, kinetic::RISE_MS).0, 1.0);
         assert_eq!(enter_at(&rise, 5_000).0, 1.0);
+    }
+
+    #[test]
+    fn slide_gives_the_page_no_opacity_and_no_word_a_scale() {
+        // D-706: a line's place and opacity are `slide.rs`', by the fill's
+        // alpha; the page has no layer, so its opacity here is 1.0 always.
+        let slide = motion(MotionPreset::Slide, Easing::EaseOutCubic);
+        for since in [0, 60, 120, 160, 5_000] {
+            assert_eq!(enter_at(&slide, since), (1.0, 1.0), "{since}");
+        }
     }
 
     #[test]

@@ -22,6 +22,7 @@ use offcut_scene::captions::{CaptionWord, Chunk, words};
 use offcut_scene::layout::{cap_height, shape};
 use offcut_scene::paging::stack::{
     SILK_KEY_SCALE, SILK_LEADING, SILK_MAX_LINES, SILK_SHIFT_MS, SILK_STEP, chunk_stack, drop_at,
+    stood_at,
 };
 use offcut_scene::paging::{PAGE_MIN_SCALE, PAGE_PAUSE_MS};
 use offcut_scene::safe_area::{ZoneId, zone};
@@ -645,4 +646,44 @@ fn a_key_word_is_set_in_the_script_face_with_a_capital() {
     assert_eq!(texts(&plain), ["This is the SECRET", "nobody tells you."]);
     assert_eq!(set(&plain[0])[3], ("SECRET".to_owned(), own.0));
     assert_eq!(plain[0].lines[3].scale, 1.0);
+}
+
+#[test]
+fn a_page_as_it_stands_has_the_lines_that_are_drawn_where_they_are_drawn() {
+    // What finds a word by its place (a tap on the preview) reads the page
+    // as it stands at the time, not as it rests.
+    let page = Said::plain("We moved everything today.").chunks().remove(0);
+    let stack = Paging::Stack { max: MAX };
+    let last = page.lines[3].baseline;
+    // Before the first word: no line. Then one more a word.
+    let before = stood_at(&page, page.show.start, stack).unwrap();
+    assert!(page.show.start < page.words[0].start || before.lines.len() == 1);
+    for (spoken, lines) in [(150, 1), (450, 2), (750, 3), (1_050, 4)] {
+        let stood = stood_at(&page, OutMs::new(spoken), stack).unwrap();
+        assert_eq!(stood.lines.len(), lines, "{spoken}");
+        // The words are the page's, and each line still names its own.
+        assert_eq!(stood.words, page.words);
+        for (at, line) in stood.lines.iter().enumerate() {
+            assert_eq!(line.words[0].word, at);
+            assert_eq!(line.x, page.lines[at].x);
+        }
+        // The newest line stands on the last line's baseline, and each
+        // line as far under its place as `drop_at` says.
+        assert!(close(stood.lines[lines - 1].baseline, last), "{spoken}");
+        for (at, line) in stood.lines.iter().enumerate() {
+            let down = drop_at(&page, at, OutMs::new(spoken)).unwrap();
+            assert!(close(line.baseline, page.lines[at].baseline + down));
+        }
+    }
+    // Every line landed: the page as it rests.
+    assert_eq!(
+        stood_at(&page, OutMs::new(5_000), stack),
+        Some(page.clone())
+    );
+    // A page of lines or of words is read as it is.
+    assert_eq!(stood_at(&page, OutMs::new(450), Paging::Lines), None);
+    assert_eq!(
+        stood_at(&page, OutMs::new(450), Paging::Words { max: 3 }),
+        None
+    );
 }
