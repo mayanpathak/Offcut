@@ -7255,3 +7255,25 @@ Tests of this release changed with it (all four are P291's own, none is of the b
 **Open.** CP 2's ten answers. `dist-vision` was built before the `kinetic.rs` change (the change is unreachable without the look; P328 rebuilds everything). G-4 is read again in P325 with the progress bar. The AI asks for an emoji in half of the shorts and for a big one in a third: whether the prompt should ask for more is the founder's to say after the page.
 
 **Next.** B4, after CP 2's answers: `P311a…` for any change they name, then P312.
+
+## Entry 249 - 2026-12-08 - V6.6b P311b: `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650)
+
+**Batch: B3; pre-answers used: the standing B2-Q3 (a push only after a clean `cargo deny check` and the secret scan). Decided unattended (reversible): the patch release that closes the two advisories is taken now, as its own small prompt, because CI runs the same check and no push can be green without it. It is an existing dependency at a newer patch version, not a new one.**
+
+**What happened.** Before push 3, `cargo deny check` failed: two advisories were published against `serde_json` 1.0.151 after push 2 (2026-12-07), fixed in 1.0.157. RUSTSEC-2026-0649: a `RawValue` read from a `Map` skips JSON validation. RUSTSEC-2026-0650: a crafted input that names `$serde_json::private::RawValue` can overflow the stack when it is parsed as a `Value`. Nothing of B3's code brought them: the lock file has held 1.0.151 since V1.
+
+**The change (`Cargo.toml`, `Cargo.lock`).** The workspace's `serde_json` is `"1.0.157"` (was `"1.0.151"`), by `cargo update -p serde_json --precise 1.0.157`: the lowest version with the fix. In the lock file only that package's version and checksum moved; no other package, no feature. No source line changed.
+
+**What the product is exposed to (read from the code, not tested).** No crate names `RawValue`. No route was found that takes a request body as a free `serde_json::Value` (a test in `server/src/router.rs` does); request bodies are read into typed structures, under the body limits of DC-14 and DC-15. One place parses outside text as a free `Value`: the AI provider's answer for `/shorts` (`server/src/plan/shorts_parse.rs`), which is the second advisory's case only if the provider returned such a crafted answer. **The live build (`main`, V6.5.1) carries 1.0.151**: whether it gets this bump before the merge of V6.6b is the founder's decision (the batch report asks it); nothing on `main` is touched here.
+
+**Proof that nothing moved.** `cargo test --workspace --no-fail-fast` with `.env`, a fresh debug build, every snapshot locked (`INSTA_UPDATE=no`): **153 test binaries, 1,897 passed, 0 failed, 5 ignored**. `cargo check -p offcut-wasm-render --target wasm32-unknown-unknown` and `-p offcut-wasm-core`: ok. `cargo deny check`: advisories ok, bans ok, licenses ok, sources ok. The frozen display-list snapshots, catalog 2's prompt and schema snapshots, the stored-record tests and every golden pass unedited: JSON is written and read byte for byte as before.
+
+**A random failure, recorded (not of this change).** In the first whole-suite run `server/tests/no_media_routes.rs` (`every_post_route_refuses_a_body_over_the_limit`, line 224) failed once on `/api/v1/billing/checkout`: Windows aborted the connection (os error 10053) while the test was still sending a body over the limit and the server had already answered. It passed five times of five on its own and in the second whole-suite run. A V6.x test, not edited; listed with the known random failures in the handoff.
+
+**Not rebuilt.** `web/dist*` (built before this bump; B4's first spec rebuilds `dist-look`; P328 rebuilds everything). CI's run of push 3 is the browser's proof on the bumped build. The debug build cache (`target/debug`, 23 GB) was cleared before the fresh build (13 GB were free).
+
+**A slip put right.** P311's commit ticked P311 in the plan's §5 line and left the old `P311 ☐` beside it; the stray box is removed here.
+
+**Gate: ok.** Then `cargo deny check` and the secret scan again, and push 3.
+
+**Next.** B4, after CP 2's answers.
