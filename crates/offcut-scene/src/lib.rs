@@ -47,6 +47,7 @@ use offcut_types::{CropOffset, FramePath};
 use thiserror::Error;
 
 use crate::captions::Chunk;
+pub use crate::captions::paging;
 pub use crate::display_list::{
     Affine, CropRect, DisplayList, DrawCmd, FontKey, ImageKey, PathEl, PositionedGlyph, Rect, Rgba,
     Stroke, VideoSlot,
@@ -55,6 +56,7 @@ use crate::events::EventTrack;
 pub use crate::fonts::{FontFace, FontSet};
 pub use crate::hit::Hit;
 pub use crate::images::ImageSet;
+use crate::styles::Paging;
 use crate::styles::StyleSpec;
 pub use crate::theme::{FontRole, Role, Theme};
 // V6.3 (D-552): the jump-cut zoom, for the tests of the joins.
@@ -164,7 +166,16 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
     let look = (&style, theme, fonts);
     // V6.3 (P223): a join is a hard break, and no page is shown across one.
     let joins = map.joins();
-    let mut chunks = captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?;
+    // V6.6b (D-675): a style of word pages is chunked by `paging`; every
+    // style of before is `Lines`, and takes the call that was here.
+    let mut chunks = match style.paging {
+        Paging::Lines => {
+            captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?
+        }
+        Paging::Words { max } => {
+            paging::chunk_words(&words, sentences, look, block, (&punches, &joins), max)?
+        }
+    };
     readability::hold_for_reading(&mut chunks, OutMs::new(map.out_duration().get()));
     captions::keep_within_joins(&mut chunks, &joins);
 

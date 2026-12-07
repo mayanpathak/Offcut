@@ -45,6 +45,9 @@ ALLOW=(
   # P305, F-3 and the founder's answer B3-Q4: the end of the fonts' list in V6.5.1's own test.
   # Keys 5 to 8 exist now (D-677), so "no key 5" reads "no key 9"; nothing else of the test moved.
   'crates/offcut-scene/src/fonts.rs|^        assert!\(fonts\.get\(FontKey\(5\)\)\.is_none\(\)\);$'  # F-3
+  # P306, D-675: `build_scene`'s one chunking call became the `Lines` arm of `match style.paging`
+  # (the same expression, token for token); `Words { max }` calls `paging::chunk_words`.
+  'crates/offcut-scene/src/lib.rs|^    let mut chunks = captions::chunk_at_joins\(&words, sentences, look, block, \(&punches, &joins\)\)\?;$'  # D-675
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

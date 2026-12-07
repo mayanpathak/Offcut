@@ -7105,3 +7105,25 @@ Tests of this release changed with it (all four are P291's own, none is of the b
 **Open.** The serif's weight and the four choices are (assumption, CP 2). The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
 
 **Next.** P306, word pages.
+
+## Entry 243 - 2026-12-07 - V6.6b P306: Word pages
+
+**Batch: B3; pre-answers used: none needed; decided unattended (reversible): a run's words are shared evenly among its pages; fitting uses the line's scale down to 0.70 (not a ladder of sizes); `paging.rs` is a child module of `captions.rs`; a page also ends after `.` `!` `?` `…` inside a sentence.**
+
+**1. `styles.rs` (additive).** `Paging { Lines, Words { max: u8 } }` and `StyleSpec.paging`; the four rows gain `paging: Paging::Lines,` and nothing else. No `StyleSpec` literal elsewhere needed a change (the three there are take `..spec(id)`).
+
+**2. `paging.rs` (new).** `chunk_words(words, sentences, look, block, (punches, joins), max)`: pages of at most `max` words (0 read as 1), each one line. A page ends at a sentence's end, after a punctuation mark (`ends_a_page`), at a pause of `PAGE_PAUSE_MS` (250), at every join, and before and after a punch word, which is a page alone on `punch_line`. Between two breaks the words are shared evenly (`pages_of`: 4 at three a page are 2 + 2; 7 are 3 + 2 + 2). A page whose line would need less than `PAGE_MIN_SCALE` (0.70) of the style's size to fit the block is halved (`fitted`), again if need be; one word is never split. Each page is shown by the rule of a chunk of lines: 80 ms before its first word, never before the join before it, the page before handed over when its last word has ended, 120 ms after its own last word; `hold_for_reading` and `keep_within_joins` then apply as to any chunk.
+
+**3. `captions.rs` (one declaration) and `lib.rs` (the one call).** `captions.rs` gains `#[path = "paging.rs"] pub mod paging;`: as a child, `paging` uses `lines`, `punch_line` and `Placed` as they are, private, with no line of them changed. `build_scene`: `let mut chunks = match style.paging { Paging::Lines => captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?, Paging::Words { max } => paging::chunk_words(…)? };` The `Lines` arm is the expression that stood there, token for token; `lib.rs` also re-exports `paging` (`offcut_scene::paging`). `lib.rs` is on the gate's names-only list, so the gate's `ALLOW` names the one line that left (D-675). Before: `let mut chunks = captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?;`. After: the `match` above. No style has `Words` before P308, so nothing the product draws today takes the new arm.
+
+**The stop of this prompt did not happen.** `display_list_snapshots.rs` (12) and `line_breaks.rs` (2) pass, with `INSTA_UPDATE=no`; no snapshot file changed (`git status`).
+
+**New tests.** `tests/paging.rs`, 11: one word a page (and each page swapped for the next at once); three words a page (6, 4, 5 and 7 words; two a page; `max` 0); a break at a sentence end (with marks, and by the sentence alone on words with no mark); after a punctuation mark; at a pause of 250 ms and not at 249; at a join, and no page on both sides of one, for 1 and 3 words; the reading floor (no word moves, no page shortened, 700 ms where the silence allows); a punch word alone, its line equal to the one `chunk_at_joins` makes; a page too wide (kept whole at about 85%, split under 70%, split again to single words); capitals (Bold's glyphs are the capitals', the line measured as drawn); the four styles of before are `Lines`. `paging.rs` inline, 3: `pages_of`, `fitted`, `ends_a_page`.
+
+**Tests run.** `cargo test -p offcut-scene --test paging --test line_breaks --test display_list_snapshots` 11 + 2 + 12; `cargo test -p offcut-scene` (the whole crate: `lib.rs`, `captions.rs` and `styles.rs` changed) 348 passed; `cargo clippy -p offcut-scene --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean; `gate: ok`. No golden run: no draw code changed and no style draws a page yet (P308's goldens). No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Differences from the plan.** "Fitted by the size ladder down to 70%": by the line's own scale, the mechanism every caption line already has; the floor is the same 70%. The prompt's signature is kept. `paging.rs` under `captions` (above).
+
+**Open.** `PAGE_MIN_SCALE` and the even sharing are (assumption, CP 2). The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
+
+**Next.** P307, kinetic rows.

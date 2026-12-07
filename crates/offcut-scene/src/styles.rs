@@ -44,6 +44,16 @@ impl Glow {
     }
 }
 
+/// How a style's caption words are put on screen together (V6.6b, D-675).
+/// `Lines` is every style of before V6.6b: chunks of up to `max_lines` lines,
+/// by `captions::chunk_at_joins`, untouched. `Words` is word pages: one line
+/// of at most `max` words at a time, by `paging::chunk_words`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Paging {
+    Lines,
+    Words { max: u8 },
+}
+
 /// One row of the table of TS §19.4.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StyleSpec {
@@ -67,6 +77,8 @@ pub struct StyleSpec {
     /// V6.2 (D-479): Glow's only; the other styles have none.
     pub glow: Option<Glow>,
     pub motion: CaptionMotion,
+    /// V6.6b (D-675): `Lines` in the four styles of before.
+    pub paging: Paging,
 }
 
 /// The pill's corner radius, and its padding around the word's box,
@@ -157,6 +169,7 @@ fn clean() -> StyleSpec {
             easing: Easing::EaseOutCubic,
             duration_ms: 120,
         },
+        paging: Paging::Lines,
     }
 }
 
@@ -185,6 +198,7 @@ fn bold() -> StyleSpec {
             easing: Easing::BackOut,
             duration_ms: 140,
         },
+        paging: Paging::Lines,
     }
 }
 
@@ -217,6 +231,7 @@ fn tech() -> StyleSpec {
             easing: Easing::Linear,
             duration_ms: 80,
         },
+        paging: Paging::Lines,
     }
 }
 
@@ -246,6 +261,7 @@ fn glow() -> StyleSpec {
             easing: Easing::EaseOutCubic,
             duration_ms: 100,
         },
+        paging: Paging::Lines,
     }
 }
 

@@ -525,6 +525,7 @@ offcut/
 │   │   │   ├── images.rs              (V6.2) ImageSet::embedded(): the bundle's PNGs by ImageKey; ImageKey::of_emoji, of_icon (v6.2implementation D-471)
 │   │   │   ├── captions.rs            caption chunking and line layout; (V6.2) punch words: chunk_punched, PUNCH_SCALE (v6.2implementation D-482)
 │   │   │   ├── readability.rs         [ONLY] break costs, CLAUSE_STARTERS, BINDERS, MIN_CHUNK_MS (D-167, D-168)
+│   │   │   ├── paging.rs              (V6.6b, P306) word pages (v6.6b D-675): `chunk_words`, the chunker of a style whose `StyleSpec.paging` is `Words { max }`: one line of at most `max` words, broken at a sentence end, after a punctuation mark, at a pause of `PAGE_PAUSE_MS`, at every join and around a punch word; a page too wide is drawn down to `PAGE_MIN_SCALE`, then split. A child module of `captions.rs` (declared there by path), so a page's line is laid out by the same `lines` and `punch_line`. `Paging::Lines` never comes here
 │   │   │   ├── placement.rs           [ONLY] caption block and event zone from CaptionPlacement (D-171)
 │   │   │   ├── captions_draw.rs       drawing a chunk: motion, the Tech panel and cursor, pops; (V6.2) Glow's glow strokes (D-479); the plan's emphasis: colour, underline, highlight (D-481)
 │   │   │   ├── card.rs                (V6.6b, P297) the frame every card is drawn in: the rounded panel in the style's panel colour at CARD_ALPHA, an optional title, a body the kind fills; entrance (0.94 → 1.0 and fade, 160 ms, easing::OUT), hold, exit (fade 200 ms); `frame`, `draw_frame`, `fit` and `ladder` (sizes in steps of 4, D-672); a card taller than the event zone grows past its top by CARD_GROW at most (`room`); `glass` carried for P303 (v6.6bimplementation D-669)
@@ -576,6 +577,7 @@ offcut/
 │   │       ├── cut_map.rs             (V6.3) the scene on a cut map: removed words, pages at joins, a number split by a join, items, the summary (DC-5, D-542, v6.3implementation §10)
 │   │       ├── catalog_complete.rs    catalog kinds and drawn kinds are one set (INV-23)
 │   │       ├── line_breaks.rs         the line-break table, written before the algorithm (D-167)
+│   │       ├── paging.rs              (V6.6b, P306) word pages, table-driven: one and three words a page, the four breaks (sentence, punctuation, pause, join), the reading floor, a punch word alone, a page too wide, capitals; the four styles of before are `Paging::Lines`
 │   │       ├── parity.rs              preview equals export (D-172)
 │   │       ├── placement.rs           caption placement at the snap points and the extremes (D-171)
 │   │       ├── scene_cache.rs         identical output with the cache cold, warm and off (D-173)
