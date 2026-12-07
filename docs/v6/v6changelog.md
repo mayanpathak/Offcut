@@ -7051,3 +7051,31 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Open.** CP 1's answers (they open B3; a change they name is `P304a…`, run first). CI's lavapipe SSIM for `frost_rounded` and `list_builder_glass` is read from push 2's run at the start of B3. The intermittent wgpu `create_buffer` panic in a full `golden_frames` run, noted earlier in this batch, was not seen (that file was not run here).
 
 **Next.** B3 (`Run B3`), after CP 1 is answered: P305, the four fonts.
+
+## Entry 241 - 2026-12-07 - V6.6b P304a: CP 1's answers; a card is solid by default
+
+**Batch: B3; pre-answers used: B3-Q1 ("Solid by default (Recommended)"), B3-Q2 ("Yes to both (Recommended)": Q8 and Q9, missing from the answers file); decided unattended (reversible): the two tests of `look.rs` that used `Look::defaults` only as a sample value now name the value (point 2).**
+
+**Before P305 (the prompts file's line for B3).** Push 2's CI run 47737104421 (commit `0556de4`) is green whole: `changes`, `ci`, `e2e-media / media` (the deploy jobs skipped, as on every branch push). No re-run was needed. Its software-GPU readings are in `experiments.md`: `list_builder_glass` 0.9997 on llvmpipe; `frost_rounded` passed (at or above 0.98; its number is not printed, because `tests/frost.rs` runs without its output shown in CI).
+
+**1. CP 1's answers (the founder, 2026-12-07; file saved 15:33 UTC; "everything is good").** Recorded in plan §18.2 with what each means.
+
+- Q1 List, Q2 Number, Q3 Quote, Q4 Versus, "would you post?": **Yes** to all four. Q3 was recommended No (the screen's words show through the solid panel on a screen layout): the founder posts it as it is, so the panel is not darkened.
+- Q5 and Q6, the blind pairs (a bright picture, a dark one): **B** both times. The key (`$KIT/cp1-key.json`, opened after the answers were read) says B is the solid panel in both; the sealed recommendation was glass.
+- Q7, the card over the second speaker's mouth at 0:17: **"Yes, but it is fine"** (recommended: "Yes, and it bothers me"). No fix in B3. The fact stays under "Found, not fixed": a card does not move when the shot changes under it (1 of the 15 cards looked at).
+- Q8 (split layout) and Q9 (fit layout), "post as it is?": not in the file; asked in B3's pre-flight: **Yes** to both.
+
+**2. The one change: `Look::defaults` leaves the glass off (`crates/offcut-types/src/look.rs`).** `glass: true` became `glass: false`, with the module's and the function's comments. Nothing in the product calls `Look::defaults` before P313 (`git grep`: its only callers are this file's tests), so no clip, no stored record, no frame and no request changes today; from P313 a new clip of a build with the flag gets a solid card. Glass stays whole and switched off: `DrawCmd::Frost`, the renderer's pass, `Scene::with_look`, each card's `draw_as`, their tests, the goldens `frost_rounded` and `list_builder_glass`. A stored look with `glass` on still draws glass.
+
+Tests of this release changed with it (all four are P291's own, none is of the base; no golden, no snapshot):
+- `defaults_sets_reveal_and_glass` is now `defaults_sets_the_reveal_and_leaves_the_glass_off` and expects `(false, true, false)` and `(true, true, false)`.
+- `look_serializes_with_snake_case_names`, `a_look_is_written_and_read_back` and `a_later_field_is_read_past` took `Look::defaults(..)` as a look with every switch on; each now writes that look out (`Look { progress_bar, reveal: true, glass: true }`). The JSON text each one holds is unchanged, so the stored form they pin is the same.
+- `web/src/usecases/look-defaults.test.ts`: one comment (its sample looks are "looks a record may hold", no longer "`Look::defaults`"); no case changed.
+
+**Differences from the plan.** D-673 said a new clip takes `reveal` and `glass` on; it now carries "as decided at CP 1" (glass off). TE-45's heaviest short keeps its glass card (G-4's wording), turned on through the development hook `setGlass`. Whether a control offers glass to a person is P313's question, with this default. DECLARED CHANGE: none (no stored format, no request, no golden).
+
+**Tests run.** `cargo test -p offcut-types --lib look` 8 passed; `cargo clippy -p offcut-types --all-targets -- -D warnings` clean; Vitest `look-defaults.test.ts` 11 passed; ESLint on that file clean; `gate: ok`. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Open.** The two cards of one zone that can cross-fade for a few frames (Entry 239). `frost_rounded`'s CI number (only its pass is known). **Found, not fixed:** a card over a face after a shot change (CP 1's Q7, accepted by the founder as it is).
+
+**Next.** P305, the four fonts (TE-28).

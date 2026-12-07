@@ -10,7 +10,7 @@ import { drawnEdit, effectiveLook, isNone, LOOK_NONE, withGlass } from "./look-d
 const OFF = { finished_look: false };
 const ON = { finished_look: true };
 
-/** `Look::defaults(false)` and `Look::defaults(true)`, and each switch alone. */
+/** Looks a record may hold: reveal and glass with and without the bar, and each switch alone. */
 const LOOKS: Look[] = [
   { progress_bar: false, reveal: true, glass: true },
   { progress_bar: true, reveal: true, glass: true },

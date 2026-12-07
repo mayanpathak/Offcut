@@ -1,7 +1,9 @@
 //! The Look settings of one clip (V6.6b; v6.6bimplementation D-673, DC-29):
 //! the finished look's per-clip switches. `progress_bar` is the person's
-//! (F-2: off unless they ask, and then remembered); `reveal` and `glass` are
-//! on for every new clip of a build with the `finished_look` flag.
+//! (F-2: off unless they ask, and then remembered); `reveal` is on for every
+//! new clip of a build with the `finished_look` flag; `glass` is off unless a
+//! clip's look turns it on (CP 1: the founder chose the solid panel in both
+//! blind pairs, so a card is solid by default).
 //!
 //! `Look::none()` is the look of before V6.6b: nothing of this release is
 //! drawn. `EditState` leaves the field out of its JSON when it is `none()`,
@@ -37,13 +39,14 @@ impl Look {
         *self == Look::none()
     }
 
-    /// A new clip's settings on a build with the flag: the reveal and the
-    /// glass on, the progress bar as the person last left it (F-2).
+    /// A new clip's settings on a build with the flag: the reveal on, the
+    /// progress bar as the person last left it (F-2), the glass off (CP 1:
+    /// a card's panel is solid unless the clip's look asks for glass).
     pub const fn defaults(progress_bar: bool) -> Look {
         Look {
             progress_bar,
             reveal: true,
-            glass: true,
+            glass: false,
         }
     }
 }
@@ -71,16 +74,17 @@ mod tests {
     }
 
     #[test]
-    fn defaults_sets_reveal_and_glass() {
+    fn defaults_sets_the_reveal_and_leaves_the_glass_off() {
+        // CP 1 (2026-12-07): solid in both blind pairs, so glass is not a default.
         let plain = Look::defaults(false);
         assert_eq!(
             (plain.progress_bar, plain.reveal, plain.glass),
-            (false, true, true)
+            (false, true, false)
         );
         let with_bar = Look::defaults(true);
         assert_eq!(
             (with_bar.progress_bar, with_bar.reveal, with_bar.glass),
-            (true, true, true)
+            (true, true, false)
         );
         assert!(!plain.is_none());
         assert!(!with_bar.is_none());
@@ -108,7 +112,11 @@ mod tests {
 
     #[test]
     fn look_serializes_with_snake_case_names() {
-        let look = Look::defaults(true);
+        let look = Look {
+            progress_bar: true,
+            reveal: true,
+            glass: true,
+        };
         let json = serde_json::to_string(&look).unwrap();
         assert_eq!(json, r#"{"progress_bar":true,"reveal":true,"glass":true}"#);
         assert_eq!(serde_json::from_str::<Look>(&json).unwrap(), look);
@@ -138,7 +146,11 @@ mod tests {
     #[test]
     fn a_look_is_written_and_read_back() {
         let state = EditState {
-            look: Look::defaults(false),
+            look: Look {
+                progress_bar: false,
+                reveal: true,
+                glass: true,
+            },
             ..EditState::default()
         };
         let json = serde_json::to_string(&state).unwrap();
@@ -155,6 +167,13 @@ mod tests {
         // without it (no `deny_unknown_fields`).
         let later = r#"{"progress_bar":true,"reveal":true,"glass":true,"sparkle":true}"#;
         let read: Look = serde_json::from_str(later).unwrap();
-        assert_eq!(read, Look::defaults(true));
+        assert_eq!(
+            read,
+            Look {
+                progress_bar: true,
+                reveal: true,
+                glass: true,
+            }
+        );
     }
 }
