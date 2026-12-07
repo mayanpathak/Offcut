@@ -4,6 +4,7 @@
 use offcut_types::OutMs;
 
 use crate::anim::{Track, eval};
+use crate::captions_draw::kinetic;
 use crate::display_list::Rect;
 use crate::easing::{Easing, ease};
 use crate::styles::{PILL_PADDING, PILL_RADIUS};
@@ -25,6 +26,15 @@ pub enum MotionPreset {
     Fade,
     /// Each word scales 1.0 → `POP_SCALE` → 1.0 from its own start.
     Pop,
+    /// V6.6b (D-676, `kinetic.rs`): the page lands from `SLAM_FROM` of its
+    /// size, from its show start.
+    Slam,
+    /// V6.6b (D-676): the page comes up `RISE_LP` and fades in, from its
+    /// show start.
+    Rise,
+    /// V6.6b (D-676): each word comes in as it is spoken, glyph by glyph,
+    /// every glyph a `Rise` `stagger_ms` after the one before.
+    Cascade,
 }
 
 /// How the word that is being spoken stands out.
@@ -56,6 +66,9 @@ pub struct CaptionMotion {
     pub active: ActiveTreatment,
     pub easing: Easing,
     pub duration_ms: u32,
+    /// V6.6b (D-676): how long after a glyph of a `Cascade` word the next
+    /// one starts. 0 in every style that is not a `Cascade`.
+    pub stagger_ms: u32,
 }
 
 /// The middle of a `Pop` (TS §19.4).
@@ -102,6 +115,12 @@ pub(crate) fn enter_at(m: &CaptionMotion, since_ms: u32) -> (f32, f32) {
             };
             (1.0, 1.0 + (POP_SCALE - 1.0) * swing)
         }
+        // V6.6b (D-676): the page's opacity from its show start. The page's
+        // scale and its rise, and a `Cascade`'s glyphs, are `kinetic.rs`'
+        // (`entered`): none of them is a word's own scale, so 1.0 here.
+        MotionPreset::Slam => (kinetic::slam(since_ms).0, 1.0),
+        MotionPreset::Rise => (kinetic::rise(since_ms).0, 1.0),
+        MotionPreset::Cascade => (1.0, 1.0),
     }
 }
 
@@ -196,7 +215,28 @@ mod tests {
             active: ActiveTreatment::Highlight,
             easing,
             duration_ms: 120,
+            stagger_ms: 0,
         }
+    }
+
+    #[test]
+    fn the_kinetic_presets_give_the_page_its_opacity_and_no_word_a_scale() {
+        // D-676: `Slam` is opaque from the start, `Rise` fades in over
+        // `RISE_MS`, a `Cascade`'s page is opaque (its glyphs fade, each its
+        // own). None scales a word from the word's own start, as `Pop` does.
+        let slam = motion(MotionPreset::Slam, Easing::Linear);
+        let rise = motion(MotionPreset::Rise, Easing::Linear);
+        let cascade = motion(MotionPreset::Cascade, Easing::Linear);
+        for since in [0, 45, 90, 140, 5_000] {
+            assert_eq!(enter_at(&slam, since), (1.0, 1.0), "{since}");
+            assert_eq!(enter_at(&cascade, since), (1.0, 1.0), "{since}");
+            assert_eq!(enter_at(&rise, since).1, 1.0, "{since}");
+        }
+        assert_eq!(enter_at(&rise, 0).0, 0.0);
+        let half = enter_at(&rise, kinetic::RISE_MS / 2).0;
+        assert!(half > 0.5 && half < 1.0, "{half}");
+        assert_eq!(enter_at(&rise, kinetic::RISE_MS).0, 1.0);
+        assert_eq!(enter_at(&rise, 5_000).0, 1.0);
     }
 
     #[test]

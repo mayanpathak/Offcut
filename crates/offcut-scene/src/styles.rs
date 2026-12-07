@@ -168,6 +168,7 @@ fn clean() -> StyleSpec {
             active: ActiveTreatment::Pill,
             easing: Easing::EaseOutCubic,
             duration_ms: 120,
+            stagger_ms: 0,
         },
         paging: Paging::Lines,
     }
@@ -197,6 +198,7 @@ fn bold() -> StyleSpec {
             active: ActiveTreatment::Highlight,
             easing: Easing::BackOut,
             duration_ms: 140,
+            stagger_ms: 0,
         },
         paging: Paging::Lines,
     }
@@ -230,6 +232,7 @@ fn tech() -> StyleSpec {
             active: ActiveTreatment::Cursor,
             easing: Easing::Linear,
             duration_ms: 80,
+            stagger_ms: 0,
         },
         paging: Paging::Lines,
     }
@@ -260,6 +263,7 @@ fn glow() -> StyleSpec {
             active: ActiveTreatment::Highlight,
             easing: Easing::EaseOutCubic,
             duration_ms: 100,
+            stagger_ms: 0,
         },
         paging: Paging::Lines,
     }

@@ -7127,3 +7127,25 @@ Tests of this release changed with it (all four are P291's own, none is of the b
 **Open.** `PAGE_MIN_SCALE` and the even sharing are (assumption, CP 2). The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
 
 **Next.** P307, kinetic rows.
+
+## Entry 244 - 2026-12-07 - V6.6b P307: Kinetic rows
+
+**Batch: B3; pre-answers used: none needed; decided unattended (reversible): `Slam` and `Rise` start at the page's show start, `Cascade` at each word's own start (a word not yet spoken is not drawn); the entrance is applied to `lay_out`'s words in a new step, not inside `lay_out` or `word_scale`; a slam is cut to the safe area; a word that is in is drawn whole.**
+
+**1. `motion.rs` (additive).** `MotionPreset::{Slam, Rise, Cascade}`; `CaptionMotion.stagger_ms`; three new arms in `enter_at` that call `kinetic.rs` and give the page's opacity (`Slam` 1.0, `Rise` its fade, `Cascade` 1.0) with a word scale of 1.0. The three arms of before are untouched. The existing test helper's literal gains `stagger_ms: 0,` (an added line; the file is additive in the gate).
+
+**2. `kinetic.rs` (new).** `slam(since_ms)` and `rise(since_ms)` give (opacity, scale, how far below its place): 1.35 to 1.0 over 90 ms; 18 lp up with a fade over 140 ms; both exactly at rest at their end and after. `glyph_enter(index, since_ms, stagger_ms)` is a rise that starts `index x stagger_ms` in. `entered(words, chunk, t, style)` takes the words `lay_out` made: for `None`, `Fade`, `Pop` it returns them as they came; for `Slam` and `Rise` it scales and lowers every word with its page (runs, box, baseline), about the page's middle, the scale cut to the safe area; for `Cascade` it leaves out a word not yet spoken, and takes the glyphs of a word coming in, which `draw_entering` then draws one `GlyphRun` a glyph, each lowered by its rise, with the style's shadow and glow of its own, inside a `PushLayer` only while its opacity is under 1.
+
+**3. `captions_draw.rs` (three added lines, none removed) and `styles.rs` (additive).** The module's declaration; in `draw_marked`, `let (words, entering) = kinetic::entered(words, chunk, t, style);` after `lay_out`, and `kinetic::draw_entering(...)` after the words. Every other line of the drawing is the code that was there. `styles.rs`: `stagger_ms: 0,` in the four rows. `captions_draw.rs` is 567 lines above its tests (limit 700).
+
+**Why the entrance is not in `word_scale`.** `enter_at`'s scale is a word's, from the word's own start, and reads 0 ms for a word not yet spoken: a slam there would draw every unspoken word at 1.35. A page's entrance is from its show start, so it is applied once, to the page.
+
+**New tests.** `kinetic.rs`, 9: each curve at 0, its middle and its end, and never backwards (`slam`, `rise`, `glyph_enter`, `cascade_ms`); the four styles of before get their words back unchanged at eight instants each, with `stagger_ms` 0; a slammed page is 1.35 of its size about its own middle at its show start and, from 90 ms on, the very list a style that does not move draws; a wide page's slam is cut and stays in the safe area; a risen page starts 18 lp low at opacity 0, is 87.5% in half-way, and from 140 ms on is the list at rest; a cascade word is not drawn before it is spoken, then one run a glyph, each in its own layer; a cascade glyph that is in stands where the whole word draws it (same transform, same glyph), the one still fading is a hair lower and alone in a layer, and when every word is in the list equals the list at rest. `motion.rs`, 1: the three presets' opacity and scale from `enter_at`.
+
+**Tests run.** `cargo test -p offcut-scene` 358 passed with `INSTA_UPDATE=no` (`display_list_snapshots` 12; `styles.rs`' `no_style_moves_glyph_by_glyph` passes for the four; no snapshot file changed); `cargo clippy -p offcut-scene --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean; `gate: ok`. No golden run: no style uses a new preset before P308, whose goldens draw them. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Differences from the plan.** The prompt's step 3 puts the per-glyph emission in `captions_draw.rs` "or in `kinetic.rs` if the file would pass 700 lines": it is in `kinetic.rs` from the start, and `captions_draw.rs` only calls it. `enter_at`'s new arms call `kinetic.rs` for the opacity; the scale and the rise reach the words through `entered`.
+
+**Open.** While the only word of a `Cascade` page that has started is still coming in, the page's own shadow layer is pushed empty (two commands that draw nothing): `draw_shadow` is the code of before and was not changed for it. A panel (Tech's) does not follow a slam or a rise: no preset of D-678 has both. The pill and the cursor of a `Cascade` word appear once it is in: no preset has both. The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
+
+**Next.** P308, the six presets and the picker; Milestone M4.

@@ -18,6 +18,11 @@ use crate::safe_area::SAFE_AREA;
 use crate::styles::{CURSOR_WIDTH_EM, PILL_PADDING, PILL_RADIUS, PanelSpec, StyleSpec};
 use crate::theme::{Role, Theme};
 
+// V6.6b (D-676): the kinetic entrances. A child of this module, in
+// `src/kinetic.rs`, so that it is given the words `lay_out` made as they are.
+#[path = "kinetic.rs"]
+pub(crate) mod kinetic;
+
 /// What a chunk's words are emphasized by besides the spoken word (D-169).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Emphasis {
@@ -482,6 +487,8 @@ pub fn draw_marked(
     }
 
     let words = lay_out(chunk, t, (style, theme), emphasis, marks);
+    // V6.6b (D-676): `None`, `Fade` and `Pop` get their words back as they are.
+    let (words, entering) = kinetic::entered(words, chunk, t, style);
     let spoken = words.iter().find(|word| word.active);
     let on_pill = matches!(treatment, ActiveTreatment::Pill);
     // The pill exists only while a word is spoken. It comes from the word
@@ -537,6 +544,7 @@ pub fn draw_marked(
             out.push(DrawCmd::PopLayer);
         }
     }
+    kinetic::draw_entering(&entering, (style, theme), stroke, out);
     if matches!(treatment, ActiveTreatment::Cursor)
         && let Some(spoken) = spoken
     {
