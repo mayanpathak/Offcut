@@ -43,6 +43,8 @@ import type { SourceMs } from "../gen/domain";
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 // V6.5 (v6.5implementation §6): a face the vision worker found.
 import type { FaceBox, FrameKey } from "../gen/domain";
+// V6.6b (P308, D-678): the styles a thumbnails call names.
+import type { StyleId } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -362,6 +364,13 @@ export interface RenderWorkerApi {
    * is as it was when it answers.
    */
   styleThumbnails(p: { at: OutMs; width: number; height: number }): Promise<ImageBitmap[]>;
+  /**
+   * V6.6b (P308, D-678, additive): `styleThumbnails` for the styles the page
+   * names, one frame each in their order. Only a build with `finished_look`
+   * calls it, with the four styles of before and the six presets; without
+   * the flag the page calls `styleThumbnails`, as before.
+   */
+  lookThumbnails(p: { at: OutMs; width: number; height: number; styles: readonly StyleId[] }): Promise<ImageBitmap[]>;
   /**
    * V6.4 (D-586, P261, additive): the short's poster, the program frame at
    * `atMs` with its captions and hook title, `width` wide in the preview's

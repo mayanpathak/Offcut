@@ -31,6 +31,8 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 
 **The render module (G-6), read after P305:** 8,284,711 bytes (brotli 3,678,648): +147,454 over the end of B2, +389,676 (+4.9%) over V6.5.1. Its first-load time is read in P309 and P311.
 
+**The render module (G-6), read after P308 (Milestone M4, the six presets' rows):** 8,303,136 bytes (gzip 4,321,204, brotli 3,683,023): +18,425 over P305, +408,101 (+5.2%) over V6.5.1's 7,895,035. The four fonts are 155,616 bytes together (limit 400 kB).
+
 ## TE-42 — The base, in three arms where it applies
 
 - **Prompt:** P290.

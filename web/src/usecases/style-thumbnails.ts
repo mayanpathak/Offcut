@@ -7,6 +7,8 @@
 // and the preview paused or stopped: a call meanwhile waits for the next
 // change of state (the panel asks again).
 
+import { FEATURES, type FeatureFlags } from "../config/features";
+import type { StyleId } from "../gen/domain";
 import { useClipStore } from "../state/clip-store";
 import { usePreviewStore } from "../state/preview-store";
 import { useUiStore } from "../state/ui-store";
@@ -17,6 +19,21 @@ export const THUMB_DEBOUNCE_MS = 300;
 /** The cards' frames, 9:16 (D-186). */
 export const THUMB_WIDTH = 216;
 export const THUMB_HEIGHT = 384;
+
+/** The four cards of before, in the order the worker draws them (`THUMBNAIL_STYLES` of `render/preview-job.ts`). */
+export const CARD_STYLES: readonly StyleId[] = ["clean", "bold", "tech", "glow"];
+/** V6.6b (P308, D-678): the six presets, after them. */
+export const LOOK_STYLES: readonly StyleId[] = ["punch", "solo", "comic", "editorial", "neon", "type"];
+
+/**
+ * V6.6b (P308, D-678): the styles the Style tab offers, in the cards' order:
+ * the four of before, and the six presets only on a build with
+ * `finished_look`. A clip stored with a preset is drawn with it on any
+ * build; a build without the flag only does not offer it.
+ */
+export function offeredStyles(flags: Pick<FeatureFlags, "finished_look"> = FEATURES): readonly StyleId[] {
+  return flags.finished_look ? [...CARD_STYLES, ...LOOK_STYLES] : CARD_STYLES;
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** Goes up with every call: an answer of an older one is dropped. */
@@ -40,7 +57,10 @@ async function draw(mine: number): Promise<void> {
   }
   let frames: ImageBitmap[];
   try {
-    const answer = await pool.render.styleThumbnails({ at, width: THUMB_WIDTH, height: THUMB_HEIGHT });
+    // V6.6b (P308): with `finished_look` the worker is told the ten styles; without it, the call of before.
+    const answer = FEATURES.finished_look
+      ? await pool.render.lookThumbnails({ at, width: THUMB_WIDTH, height: THUMB_HEIGHT, styles: offeredStyles() })
+      : await pool.render.styleThumbnails({ at, width: THUMB_WIDTH, height: THUMB_HEIGHT });
     if ("cancelled" in answer) {
       return;
     }

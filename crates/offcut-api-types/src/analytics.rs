@@ -623,4 +623,20 @@ mod tests {
             assert!(parse(bad).is_err(), "{bad} was accepted");
         }
     }
+
+    /// V6.6b (P308, D-678; the declared exception to D-692, B3-Q5): an export
+    /// in one of the six presets is counted under that preset's name, the
+    /// value `style` has always carried. No field is new.
+    #[test]
+    fn export_done_carries_a_presets_name_as_its_style() {
+        for name in ["punch", "solo", "comic", "editorial", "neon", "type"] {
+            let sent = format!(
+                r#"{{"name":"export_done","props":{{"total_ms":88000,"profile":"free","word_edits":0,"events_kept":4,"events_disabled":1,"style":"{name}","crop_adjusted":false,"from_cache":false}}}}"#
+            );
+            let event = parse(&sent).unwrap();
+            assert_eq!(serde_json::to_string(&event).unwrap(), sent);
+        }
+        let unknown = r#"{"name":"export_done","props":{"total_ms":88000,"profile":"free","word_edits":0,"events_kept":4,"events_disabled":1,"style":"sparkle","crop_adjusted":false,"from_cache":false}}"#;
+        assert!(parse(unknown).is_err());
+    }
 }

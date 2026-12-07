@@ -91,6 +91,14 @@ const TECH_PANEL: Rgba = Rgba {
 };
 /// What the canvas shows where no video is (D-133), and a shadow's colour.
 const BLACK: Rgba = opaque(0, 0, 0);
+/// V6.6b (D-678; assumptions, CP 2). `#FF4D4D`, Comic's KeywordPop.
+const COMIC_RED: Rgba = opaque(255, 77, 77);
+/// `#FFE08A`, Editorial's spoken word and its keyword.
+const CREAM: Rgba = opaque(255, 224, 138);
+/// `#00F0FF`, Neon's spoken word.
+const NEON_CYAN: Rgba = opaque(0, 240, 255);
+/// `#FF3DF2`, Neon's KeywordPop.
+const NEON_PINK: Rgba = opaque(255, 61, 242);
 
 /// Keys of `FontSet::embedded()`.
 const INTER_700: FontKey = FontKey(0);
@@ -149,6 +157,56 @@ fn glow() -> Theme {
     clean()
 }
 
+/// Punch (V6.6b, D-678): Clean's colours, a KeywordPop in Bold's orange. Its
+/// captions are set in the heavy face, which the row names.
+fn punch() -> Theme {
+    Theme {
+        accent_alt: ORANGE,
+        ..clean()
+    }
+}
+
+/// Solo (V6.6b, D-678): Clean's colours; the one word is white, a keyword
+/// yellow.
+fn solo() -> Theme {
+    clean()
+}
+
+/// Comic (V6.6b, D-678): white on a black outline, the spoken word yellow,
+/// a KeywordPop in red.
+fn comic() -> Theme {
+    Theme {
+        stroke: BLACK,
+        accent_alt: COMIC_RED,
+        ..clean()
+    }
+}
+
+/// Editorial (V6.6b, D-678): white, the spoken word and the serif keyword in
+/// a soft cream.
+fn editorial() -> Theme {
+    Theme {
+        accent: CREAM,
+        accent_alt: CREAM,
+        ..clean()
+    }
+}
+
+/// Neon (V6.6b, D-678): white, the spoken word cyan and a KeywordPop pink,
+/// each glowing in its own colour.
+fn neon() -> Theme {
+    Theme {
+        accent: NEON_CYAN,
+        accent_alt: NEON_PINK,
+        ..clean()
+    }
+}
+
+/// Type (V6.6b, D-678): Clean's colours and Inter 800.
+fn type_on() -> Theme {
+    clean()
+}
+
 impl Theme {
     pub fn default_for(style: StyleId) -> Theme {
         match style {
@@ -156,6 +214,12 @@ impl Theme {
             StyleId::Bold => bold(),
             StyleId::Tech => tech(),
             StyleId::Glow => glow(),
+            StyleId::Punch => punch(),
+            StyleId::Solo => solo(),
+            StyleId::Comic => comic(),
+            StyleId::Editorial => editorial(),
+            StyleId::Neon => neon(),
+            StyleId::Type => type_on(),
         }
     }
 
@@ -265,5 +329,43 @@ mod tests {
     fn glow_is_drawn_in_cleans_colours_and_fonts() {
         assert_eq!(Theme::default_for(StyleId::Glow), clean());
         assert_eq!(Theme::default_for(StyleId::Glow).display_font, INTER_800);
+    }
+
+    #[test]
+    fn each_preset_is_drawn_in_the_colours_and_face_of_its_row() {
+        // V6.6b (D-678): the caption face, the spoken word, a KeywordPop.
+        let rows = [
+            (StyleId::Punch, FontKey(5), (255, 214, 10), (255, 94, 58)),
+            (StyleId::Solo, FontKey(6), (255, 214, 10), (255, 214, 10)),
+            (StyleId::Comic, FontKey(7), (255, 214, 10), (255, 77, 77)),
+            (
+                StyleId::Editorial,
+                FontKey(0),
+                (255, 224, 138),
+                (255, 224, 138),
+            ),
+            (StyleId::Neon, FontKey(5), (0, 240, 255), (255, 61, 242)),
+            (StyleId::Type, FontKey(4), (255, 214, 10), (255, 214, 10)),
+        ];
+        for (style, face, accent, alt) in rows {
+            let theme = Theme::default_for(style);
+            assert_eq!(theme.font(spec(style).font), face, "{style:?}");
+            assert_eq!(theme.text, rgba(255, 255, 255, 255), "{style:?}");
+            assert_eq!(theme.accent, rgba(accent.0, accent.1, accent.2, 255));
+            assert_eq!(theme.accent_alt, rgba(alt.0, alt.1, alt.2, 255));
+            // What the cards read is Clean's in every preset.
+            assert_eq!(theme.display_font, INTER_800, "{style:?}");
+            assert_eq!(theme.body_font, INTER_700, "{style:?}");
+            assert_eq!(theme.panel, clean().panel, "{style:?}");
+        }
+        // Only Comic's outline is black; only Editorial has a keyword face.
+        assert_eq!(
+            Theme::default_for(StyleId::Comic).stroke,
+            rgba(0, 0, 0, 255)
+        );
+        let keyword = |style| spec(style).keyword_font.map(|role| clean().font(role));
+        assert_eq!(keyword(StyleId::Editorial), Some(FontKey(8)));
+        assert_eq!(keyword(StyleId::Punch), None);
+        assert_eq!(keyword(StyleId::Clean), None);
     }
 }

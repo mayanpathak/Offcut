@@ -27,6 +27,16 @@ pub enum StyleId {
     /// glow, the keyword in the accent colour. After Mono in the picker; the
     /// default stays Clean.
     Glow,
+    /// V6.6b (v6.6bimplementation D-678): six presets, appended; the default
+    /// stays Clean. The page offers them only on a build with the
+    /// `finished_look` flag; a clip stored with one is drawn with it by any
+    /// build of this code. Their rows are `offcut-scene`'s `styles.rs`.
+    Punch,
+    Solo,
+    Comic,
+    Editorial,
+    Neon,
+    Type,
 }
 
 /// Horizontal crop position: -1.0 (left) ..= 1.0 (right); 0.0 is the centre.
@@ -219,6 +229,27 @@ mod tests {
         );
         // Appended: the default is still Clean.
         assert_eq!(StyleId::default(), StyleId::Clean);
+    }
+
+    #[test]
+    fn the_six_presets_are_appended_and_serialize_by_their_names() {
+        // V6.6b (D-678): after Glow, in this order; the default is still Clean.
+        let cases = [
+            (StyleId::Punch, "punch"),
+            (StyleId::Solo, "solo"),
+            (StyleId::Comic, "comic"),
+            (StyleId::Editorial, "editorial"),
+            (StyleId::Neon, "neon"),
+            (StyleId::Type, "type"),
+        ];
+        for (style, name) in cases {
+            let json = serde_json::to_string(&style).unwrap();
+            assert_eq!(json, format!("\"{name}\""));
+            assert_eq!(serde_json::from_str::<StyleId>(&json).unwrap(), style);
+        }
+        assert_eq!(StyleId::default(), StyleId::Clean);
+        // A name no build knows is refused, as before.
+        assert!(serde_json::from_str::<StyleId>("\"sparkle\"").is_err());
     }
 
     #[test]

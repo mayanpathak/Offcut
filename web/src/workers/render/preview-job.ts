@@ -239,7 +239,7 @@ const THUMBNAIL_STYLES: readonly StyleId[] = ["clean", "bold", "tech", "glow"];
  * worker refuses it beside a play.
  */
 export async function styleThumbnails(
-  p: { at: OutMs; width: number; height: number },
+  p: { at: OutMs; width: number; height: number; styles?: readonly StyleId[] },
   w: WorkerState,
 ): Promise<ImageBitmap[]> {
   const state = w.opened();
@@ -259,7 +259,8 @@ export async function styleThumbnails(
   const bitmaps: ImageBitmap[] = [];
   try {
     await state.source.whileSessionHeld(() => state.session.attach_canvas(canvas, profile.width, profile.height));
-    for (const style of THUMBNAIL_STYLES) {
+    // V6.6b (P308, D-678): `lookThumbnails` names its styles; without them, the four cards of before.
+    for (const style of p.styles ?? THUMBNAIL_STYLES) {
       state.session.set_scene({ ...scene, edit: { ...scene.edit, style }, profile });
       state.session.render_frame(frame, t);
       bitmaps.push(canvas.transferToImageBitmap());

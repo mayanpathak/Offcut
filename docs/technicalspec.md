@@ -527,6 +527,7 @@ offcut/
 │   │   │   ├── readability.rs         [ONLY] break costs, CLAUSE_STARTERS, BINDERS, MIN_CHUNK_MS (D-167, D-168)
 │   │   │   ├── kinetic.rs             (V6.6b, P307) the kinetic entrances (v6.6b D-676): `slam`, `rise`, `glyph_enter` (opacity, scale, how far below its place) and their constants; `entered` applies a style's entrance to the words `lay_out` made (`Slam` and `Rise` move the page; `Cascade` leaves out a word not yet spoken and hands over the glyphs of a word coming in); `draw_entering` draws those glyph by glyph. A child module of `captions_draw.rs` (declared there by path). `None`, `Fade` and `Pop` get their words back untouched
 │   │   │   ├── paging.rs              (V6.6b, P306) word pages (v6.6b D-675): `chunk_words`, the chunker of a style whose `StyleSpec.paging` is `Words { max }`: one line of at most `max` words, broken at a sentence end, after a punctuation mark, at a pause of `PAGE_PAUSE_MS`, at every join and around a punch word; a page too wide is drawn down to `PAGE_MIN_SCALE`, then split. A child module of `captions.rs` (declared there by path), so a page's line is laid out by the same `lines` and `punch_line`. `Paging::Lines` never comes here
+│   │   │   ├── pair.rs                (V6.6b, P308) a style's keyword face (v6.6b D-678): `set_keywords` shapes each shown `KeywordPop` and non-punch `Emphasis` word again in `StyleSpec.keyword_font` (Editorial's italic serif), moves the words after it on its line and centres and fits the line as `captions::lines` does; a style with no keyword face (every other one) is not touched
 │   │   │   ├── placement.rs           [ONLY] caption block and event zone from CaptionPlacement (D-171)
 │   │   │   ├── captions_draw.rs       drawing a chunk: motion, the Tech panel and cursor, pops; (V6.2) Glow's glow strokes (D-479); the plan's emphasis: colour, underline, highlight (D-481)
 │   │   │   ├── card.rs                (V6.6b, P297) the frame every card is drawn in: the rounded panel in the style's panel colour at CARD_ALPHA, an optional title, a body the kind fills; entrance (0.94 → 1.0 and fade, 160 ms, easing::OUT), hold, exit (fade 200 ms); `frame`, `draw_frame`, `fit` and `ladder` (sizes in steps of 4, D-672); a card taller than the event zone grows past its top by CARD_GROW at most (`room`); `glass` carried for P303 (v6.6bimplementation D-669)
@@ -579,6 +580,7 @@ offcut/
 │   │       ├── catalog_complete.rs    catalog kinds and drawn kinds are one set (INV-23)
 │   │       ├── line_breaks.rs         the line-break table, written before the algorithm (D-167)
 │   │       ├── paging.rs              (V6.6b, P306) word pages, table-driven: one and three words a page, the four breaks (sentence, punctuation, pause, join), the reading floor, a punch word alone, a page too wide, capitals; the four styles of before are `Paging::Lines`
+│   │       ├── presets.rs             (V6.6b, P308) the six presets (v6.6b D-678): one exact display list a preset at one instant of the KeywordPop chunk; each word-page preset's page; each preset's face; Editorial's serif keyword and its line still whole and centred, all Inter with the item switched off; Type's glyphs as its word is spoken
 │   │       ├── parity.rs              preview equals export (D-172)
 │   │       ├── placement.rs           caption placement at the snap points and the extremes (D-171)
 │   │       ├── scene_cache.rs         identical output with the cache cold, warm and off (D-173)
@@ -828,6 +830,7 @@ offcut/
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
+│   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
 │   │   │   ├── shorts.test.ts         (V6.4) the replace line's day ("26 Nov") and the plan's words
@@ -1173,6 +1176,8 @@ offcut/
 │   │       │   ├── StylePanel.tsx         the style cards (four since V6.2: Glow) and Highlight numbers
 │   │       │   ├── EnhancePanel.tsx       (V6.2) Voice cleanup and Motion under the Style tab's cards, with `motion` on (v6.2implementation §11)
 │   │       │   ├── StylePicker.tsx
+│   │       │   ├── style-cards.ts         (V6.6b, P308) the Style tab's cards as data: `styleCards(flags)`, the four styles of before and, with `finished_look`, the six presets, in the order the worker draws their frames (v6.6b D-678)
+│   │       │   ├── style-cards.test.ts    (V6.6b, P308) four cards without the flag, ten with it; the presets' names; the worker is asked for the cards' styles in the cards' order
 │   │       │   ├── FramingPanel.tsx       caption position and crop
 │   │       │   ├── CropOffsetControl.tsx
 │   │       │   ├── CutsSection.tsx        renders nothing in V4 (V6.3)

@@ -1077,3 +1077,41 @@ fn every_frame_of_a_card_on_glass_is_a_list_the_renderer_draws() {
         );
     }
 }
+
+/// The six presets (V6.6b, v6.6bimplementation D-678): the KeywordPop input
+/// during its pop, the frame `offcut-scene`'s `presets.rs` holds exactly.
+fn preset_golden(style: StyleId) {
+    let (source, list) = scene_frame(style, &INPUTS[3], false);
+    let name = format!("preset_{}", style_name(style));
+    golden(&name, (&source, Rotation::R0), &list);
+}
+
+#[test]
+fn preset_punch() {
+    preset_golden(StyleId::Punch);
+}
+
+#[test]
+fn preset_solo() {
+    preset_golden(StyleId::Solo);
+}
+
+#[test]
+fn preset_comic() {
+    preset_golden(StyleId::Comic);
+}
+
+#[test]
+fn preset_editorial() {
+    preset_golden(StyleId::Editorial);
+}
+
+#[test]
+fn preset_neon() {
+    preset_golden(StyleId::Neon);
+}
+
+#[test]
+fn preset_type() {
+    preset_golden(StyleId::Type);
+}

@@ -5,6 +5,7 @@
 
 use offcut_types::StyleId;
 
+use crate::captions_draw::kinetic::{RISE_MS, SLAM_MS};
 use crate::easing::Easing;
 use crate::motion::{ActiveTreatment, CaptionMotion, MotionPreset, MotionUnit, ShadowSpec};
 use crate::theme::{FontRole, Role};
@@ -79,6 +80,10 @@ pub struct StyleSpec {
     pub motion: CaptionMotion,
     /// V6.6b (D-675): `Lines` in the four styles of before.
     pub paging: Paging,
+    /// V6.6b (D-678): the face a keyword is set in, when it is not the
+    /// style's own (Editorial's mixed pair, `pair.rs`). `None` in every other
+    /// style: its keywords are in its font, as before.
+    pub keyword_font: Option<FontRole>,
 }
 
 /// The pill's corner radius, and its padding around the word's box,
@@ -171,6 +176,7 @@ fn clean() -> StyleSpec {
             stagger_ms: 0,
         },
         paging: Paging::Lines,
+        keyword_font: None,
     }
 }
 
@@ -201,6 +207,7 @@ fn bold() -> StyleSpec {
             stagger_ms: 0,
         },
         paging: Paging::Lines,
+        keyword_font: None,
     }
 }
 
@@ -235,6 +242,7 @@ fn tech() -> StyleSpec {
             stagger_ms: 0,
         },
         paging: Paging::Lines,
+        keyword_font: None,
     }
 }
 
@@ -266,6 +274,222 @@ fn glow() -> StyleSpec {
             stagger_ms: 0,
         },
         paging: Paging::Lines,
+        keyword_font: None,
+    }
+}
+
+/// Solo's glow (V6.6b, D-678; assumption, CP 2): Glow's four strokes, wider,
+/// for a word nearly twice the size.
+const SOLO_GLOW: Glow = Glow {
+    layers: 4,
+    spread: 9.0,
+    alpha: 0.16,
+};
+/// Neon's glow (V6.6b, D-678; assumption, CP 2): a little wider and
+/// brighter than Glow's, on letters with no outline.
+const NEON_GLOW: Glow = Glow {
+    layers: 4,
+    spread: 7.0,
+    alpha: 0.20,
+};
+/// Comic's shadow (V6.6b, D-678; assumption, CP 2): to the right as well as
+/// down, and nearly solid. Down 4 lp, as `decoration_height` counts.
+const COMIC_SHADOW: ShadowSpec = ShadowSpec {
+    offset: (4.0, 4.0),
+    role: Role::Shadow,
+    opacity: 0.85,
+};
+/// Type's `Cascade`: each glyph starts this long after the one before it
+/// (V6.6b, D-676; assumption, CP 2).
+pub const TYPE_STAGGER_MS: u32 = 22;
+
+/// V6.6b (D-678; every value an assumption, CP 2): Montserrat Black in capitals with a
+/// heavy outline, three words a page, each popping as it is spoken, the
+/// spoken word in the accent.
+fn punch() -> StyleSpec {
+    StyleSpec {
+        font: FontRole::Heavy,
+        size: 68.0,
+        case: Case::Upper,
+        max_chars_per_line: 18,
+        max_lines: 1,
+        max_words: 3,
+        fill: Role::Text,
+        stroke_width: 10.0,
+        stroke: Role::Stroke,
+        active: Role::Accent,
+        pop: Role::AccentAlt,
+        panel: None,
+        shadow: Some(DROP_SHADOW),
+        glow: None,
+        motion: CaptionMotion {
+            unit: MotionUnit::Word,
+            enter: MotionPreset::Pop,
+            active: ActiveTreatment::Highlight,
+            easing: Easing::BackOut,
+            duration_ms: 140,
+            stagger_ms: 0,
+        },
+        paging: Paging::Words { max: 3 },
+        keyword_font: None,
+    }
+}
+
+/// V6.6b (D-678; every value an assumption, CP 2): one word at a time in Anton capitals,
+/// large, glowing, swapped hard; the word keeps its colour while it is
+/// spoken, and a keyword is in the second accent.
+fn solo() -> StyleSpec {
+    StyleSpec {
+        font: FontRole::Condensed,
+        size: 132.0,
+        case: Case::Upper,
+        max_chars_per_line: 12,
+        max_lines: 1,
+        max_words: 1,
+        fill: Role::Text,
+        stroke_width: 0.0,
+        stroke: Role::Stroke,
+        active: Role::Text,
+        pop: Role::AccentAlt,
+        panel: None,
+        shadow: Some(DROP_SHADOW),
+        glow: Some(SOLO_GLOW),
+        motion: CaptionMotion {
+            unit: MotionUnit::Word,
+            enter: MotionPreset::None,
+            active: ActiveTreatment::Highlight,
+            easing: Easing::Linear,
+            duration_ms: 100,
+            stagger_ms: 0,
+        },
+        paging: Paging::Words { max: 1 },
+        keyword_font: None,
+    }
+}
+
+/// V6.6b (D-678; every value an assumption, CP 2): Bangers in capitals with a thick
+/// outline and a hard shadow, three words a page, the page slamming in.
+fn comic() -> StyleSpec {
+    StyleSpec {
+        font: FontRole::Comic,
+        size: 84.0,
+        case: Case::Upper,
+        max_chars_per_line: 18,
+        max_lines: 1,
+        max_words: 3,
+        fill: Role::Text,
+        stroke_width: 12.0,
+        stroke: Role::Stroke,
+        active: Role::Accent,
+        pop: Role::AccentAlt,
+        panel: None,
+        shadow: Some(COMIC_SHADOW),
+        glow: None,
+        motion: CaptionMotion {
+            unit: MotionUnit::Word,
+            enter: MotionPreset::Slam,
+            active: ActiveTreatment::Highlight,
+            easing: Easing::EaseOutCubic,
+            duration_ms: SLAM_MS,
+            stagger_ms: 0,
+        },
+        paging: Paging::Words { max: 3 },
+        keyword_font: None,
+    }
+}
+
+/// V6.6b (D-678; every value an assumption, CP 2): Inter 700 on two lines, fading in,
+/// with each keyword set in the italic serif (the mixed pair, `pair.rs`).
+fn editorial() -> StyleSpec {
+    StyleSpec {
+        font: FontRole::Body,
+        size: 64.0,
+        case: Case::AsSpoken,
+        max_chars_per_line: 18,
+        max_lines: 2,
+        max_words: 5,
+        fill: Role::Text,
+        stroke_width: 4.0,
+        stroke: Role::Stroke,
+        active: Role::Accent,
+        pop: Role::AccentAlt,
+        panel: None,
+        shadow: Some(DROP_SHADOW),
+        glow: None,
+        motion: CaptionMotion {
+            unit: MotionUnit::Word,
+            enter: MotionPreset::Fade,
+            active: ActiveTreatment::Highlight,
+            easing: Easing::EaseOutCubic,
+            duration_ms: 120,
+            stagger_ms: 0,
+        },
+        paging: Paging::Lines,
+        keyword_font: Some(FontRole::Serif),
+    }
+}
+
+/// V6.6b (D-678; every value an assumption, CP 2): Montserrat Black with no outline and
+/// a glow in each word's own colour, three words a page, the page rising in;
+/// the spoken word is in the accent, so its glow is the accent's.
+fn neon() -> StyleSpec {
+    StyleSpec {
+        font: FontRole::Heavy,
+        size: 66.0,
+        case: Case::AsSpoken,
+        max_chars_per_line: 18,
+        max_lines: 1,
+        max_words: 3,
+        fill: Role::Text,
+        stroke_width: 0.0,
+        stroke: Role::Stroke,
+        active: Role::Accent,
+        pop: Role::AccentAlt,
+        panel: None,
+        shadow: Some(DROP_SHADOW),
+        glow: Some(NEON_GLOW),
+        motion: CaptionMotion {
+            unit: MotionUnit::Word,
+            enter: MotionPreset::Rise,
+            active: ActiveTreatment::Highlight,
+            easing: Easing::EaseOutCubic,
+            duration_ms: RISE_MS,
+            stagger_ms: 0,
+        },
+        paging: Paging::Words { max: 3 },
+        keyword_font: None,
+    }
+}
+
+/// V6.6b (D-678; every value an assumption, CP 2): "Type": Inter 800 on two lines, each
+/// word coming in glyph by glyph as it is spoken (`Cascade`), the only style
+/// that moves per glyph.
+fn type_on() -> StyleSpec {
+    StyleSpec {
+        font: FontRole::Display,
+        size: 68.0,
+        case: Case::AsSpoken,
+        max_chars_per_line: 17,
+        max_lines: 2,
+        max_words: 4,
+        fill: Role::Text,
+        stroke_width: 5.0,
+        stroke: Role::Stroke,
+        active: Role::Accent,
+        pop: Role::AccentAlt,
+        panel: None,
+        shadow: Some(DROP_SHADOW),
+        glow: None,
+        motion: CaptionMotion {
+            unit: MotionUnit::Glyph,
+            enter: MotionPreset::Cascade,
+            active: ActiveTreatment::Highlight,
+            easing: Easing::EaseOutCubic,
+            duration_ms: RISE_MS,
+            stagger_ms: TYPE_STAGGER_MS,
+        },
+        paging: Paging::Lines,
+        keyword_font: None,
     }
 }
 
@@ -275,6 +499,12 @@ pub fn spec(id: StyleId) -> StyleSpec {
         StyleId::Bold => bold(),
         StyleId::Tech => tech(),
         StyleId::Glow => glow(),
+        StyleId::Punch => punch(),
+        StyleId::Solo => solo(),
+        StyleId::Comic => comic(),
+        StyleId::Editorial => editorial(),
+        StyleId::Neon => neon(),
+        StyleId::Type => type_on(),
     }
 }
 
@@ -377,5 +607,116 @@ mod tests {
         assert_eq!(GLOW.reach(0.0), 12.0);
         assert_eq!(glow.decoration_width(), 2.0 * (12.0 + 0.0));
         assert_eq!(glow.decoration_height(), 12.0 + 4.0);
+    }
+
+    const PRESETS: [StyleId; 6] = [
+        StyleId::Punch,
+        StyleId::Solo,
+        StyleId::Comic,
+        StyleId::Editorial,
+        StyleId::Neon,
+        StyleId::Type,
+    ];
+
+    #[test]
+    fn each_preset_has_the_row_of_its_decision() {
+        // V6.6b (D-678): face, size, case, paging, entrance and its time.
+        use MotionPreset::{Cascade, Fade, Pop, Rise, Slam};
+        let (one, three) = (Paging::Words { max: 1 }, Paging::Words { max: 3 });
+        let rows = [
+            (FontRole::Heavy, 68.0, Case::Upper, three, Pop, 140),
+            (
+                FontRole::Condensed,
+                132.0,
+                Case::Upper,
+                one,
+                MotionPreset::None,
+                100,
+            ),
+            (FontRole::Comic, 84.0, Case::Upper, three, Slam, SLAM_MS),
+            (
+                FontRole::Body,
+                64.0,
+                Case::AsSpoken,
+                Paging::Lines,
+                Fade,
+                120,
+            ),
+            (FontRole::Heavy, 66.0, Case::AsSpoken, three, Rise, RISE_MS),
+            (
+                FontRole::Display,
+                68.0,
+                Case::AsSpoken,
+                Paging::Lines,
+                Cascade,
+                RISE_MS,
+            ),
+        ];
+        for (style, want) in PRESETS.into_iter().zip(rows) {
+            let row = spec(style);
+            let motion = (row.motion.enter, row.motion.duration_ms);
+            let got = (row.font, row.size, row.case, row.paging, motion.0, motion.1);
+            assert_eq!(got, want, "{style:?}");
+            // A word page is one line of its words; a style of lines has two.
+            let (lines, words) = match row.paging {
+                Paging::Words { max } => (1, u32::from(max)),
+                Paging::Lines => (2, row.max_words),
+            };
+            assert_eq!((row.max_lines, row.max_words), (lines, words), "{style:?}");
+            // The spoken word is coloured, never on a pill or before a cursor;
+            // no preset has a panel; every one casts a shadow.
+            assert_eq!(row.motion.active, ActiveTreatment::Highlight);
+            assert!(row.panel.is_none() && row.shadow.is_some(), "{style:?}");
+            assert_eq!((row.fill, row.pop), (Role::Text, Role::AccentAlt));
+        }
+        // Solo's one word keeps its colour while it is spoken.
+        let active = PRESETS.map(|style| spec(style).active);
+        let accent = Role::Accent;
+        assert_eq!(active, [accent, Role::Text, accent, accent, accent, accent]);
+        // Solo and Neon glow, with no outline; the others are outlined.
+        let glows = PRESETS.map(|style| spec(style).glow);
+        assert_eq!(
+            glows,
+            [None, Some(SOLO_GLOW), None, None, Some(NEON_GLOW), None]
+        );
+        let strokes = PRESETS.map(|style| spec(style).stroke_width);
+        assert_eq!(strokes, [10.0, 0.0, 12.0, 4.0, 0.0, 5.0]);
+        assert_eq!(spec(StyleId::Comic).shadow, Some(COMIC_SHADOW));
+    }
+
+    #[test]
+    fn only_type_moves_glyph_by_glyph_and_only_editorial_has_a_keyword_face() {
+        for style in PRESETS {
+            let row = spec(style);
+            let typed = style == StyleId::Type;
+            let unit = if typed {
+                MotionUnit::Glyph
+            } else {
+                MotionUnit::Word
+            };
+            assert_eq!(row.motion.unit, unit, "{style:?}");
+            let stagger = if typed { TYPE_STAGGER_MS } else { 0 };
+            assert_eq!(row.motion.stagger_ms, stagger, "{style:?}");
+            let face = (style == StyleId::Editorial).then_some(FontRole::Serif);
+            assert_eq!(row.keyword_font, face, "{style:?}");
+        }
+        // The four styles of before: lines, no stagger, no keyword face.
+        for style in [StyleId::Clean, StyleId::Bold, StyleId::Tech, StyleId::Glow] {
+            let row = spec(style);
+            assert_eq!(row.paging, Paging::Lines, "{style:?}");
+            assert_eq!((row.motion.stagger_ms, row.keyword_font), (0, None));
+        }
+    }
+
+    #[test]
+    fn a_presets_decoration_stays_beside_its_line() {
+        // Punch: half its 10 lp outline. Comic: half its 12 lp outline and
+        // its shadow's 4 lp across. Solo and Neon: their glow's reach.
+        assert_eq!(spec(StyleId::Punch).decoration_width(), 10.0);
+        assert_eq!(spec(StyleId::Comic).decoration_width(), 2.0 * (6.0 + 4.0));
+        assert_eq!(SOLO_GLOW.reach(0.0), 18.0);
+        assert_eq!(spec(StyleId::Solo).decoration_width(), 36.0);
+        assert_eq!(NEON_GLOW.reach(0.0), 14.0);
+        assert_eq!(spec(StyleId::Neon).decoration_width(), 28.0);
     }
 }

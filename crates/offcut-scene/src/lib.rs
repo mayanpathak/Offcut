@@ -23,6 +23,7 @@ pub mod layout;
 pub mod lockup;
 mod look;
 pub mod motion;
+pub mod pair;
 pub mod placement;
 pub mod poster_title;
 pub mod readability;
@@ -178,6 +179,9 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
     };
     readability::hold_for_reading(&mut chunks, OutMs::new(map.out_duration().get()));
     captions::keep_within_joins(&mut chunks, &joins);
+    // V6.6b (D-678): a style with a keyword face (Editorial) sets its shown
+    // keywords in it. No style of before has one: nothing is read or moved.
+    pair::set_keywords(&mut chunks, (input.plan.items(), &shown), look, block)?;
 
     let mut tracks = Vec::new();
     let mut emphasis = captions_draw::Emphasis {
