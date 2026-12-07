@@ -1116,6 +1116,13 @@ fn preset_type() {
     preset_golden(StyleId::Type);
 }
 
+/// Silk (V6.6b, D-701 to D-706; P311h): the same frame in the eleventh
+/// style, a stack page as its key word comes in.
+#[test]
+fn preset_silk() {
+    preset_golden(StyleId::Silk);
+}
+
 /// V6.6b (P310): `golden`'s work for a list that names a big emoji: the
 /// renderer holds `images` (the bundle's set joined to the big emoji's, as
 /// the render session hands them over for such a scene). The drawing, the

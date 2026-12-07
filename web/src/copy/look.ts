@@ -11,5 +11,7 @@ export const lookCopy = {
     editorial: { name: "Editorial", line: "Calm and refined: the keyword in an italic serif." },
     neon: { name: "Neon", line: "Bright and electric: words that glow in colour as they rise in." },
     type: { name: "Type", line: "Typed on: each word arrives letter by letter as it is said." },
+    // V6.6b (P311h, D-701): the eleventh style, offered as the six are.
+    silk: { name: "Silk", line: "Soft and elegant: thin capitals stacked a word a line, the key word in script." },
   },
 } as const;

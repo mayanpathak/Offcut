@@ -37,6 +37,11 @@ pub enum StyleId {
     Editorial,
     Neon,
     Type,
+    /// V6.6b (v6.6bimplementation D-701): "Silk", appended; the default
+    /// stays Clean. Offered as the six presets are, only on a build with
+    /// `finished_look`; a clip stored with it is drawn with it by any build
+    /// of this code.
+    Silk,
 }
 
 /// Horizontal crop position: -1.0 (left) ..= 1.0 (right); 0.0 is the centre.
@@ -250,6 +255,22 @@ mod tests {
         assert_eq!(StyleId::default(), StyleId::Clean);
         // A name no build knows is refused, as before.
         assert!(serde_json::from_str::<StyleId>("\"sparkle\"").is_err());
+    }
+
+    #[test]
+    fn silk_is_appended_after_type_and_serializes_by_its_name() {
+        // V6.6b (D-701): the eleventh style; the default is still Clean.
+        let json = serde_json::to_string(&StyleId::Silk).unwrap();
+        assert_eq!(json, "\"silk\"");
+        assert_eq!(
+            serde_json::from_str::<StyleId>(&json).unwrap(),
+            StyleId::Silk
+        );
+        assert_eq!(StyleId::default(), StyleId::Clean);
+        // The names of before are read as before.
+        let type_on = serde_json::from_str::<StyleId>("\"type\"").unwrap();
+        assert_eq!(type_on, StyleId::Type);
+        assert!(serde_json::from_str::<StyleId>("\"Silk\"").is_err());
     }
 
     #[test]

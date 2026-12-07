@@ -105,6 +105,8 @@ const CREAM: Rgba = opaque(255, 224, 138);
 const NEON_CYAN: Rgba = opaque(0, 240, 255);
 /// `#FF3DF2`, Neon's KeywordPop.
 const NEON_PINK: Rgba = opaque(255, 61, 242);
+/// Silk's key word (V6.6b, D-705; assumption, the Silk page): a warm yellow.
+const SILK_YELLOW: Rgba = opaque(255, 209, 102);
 
 /// Keys of `FontSet::embedded()`.
 const INTER_700: FontKey = FontKey(0);
@@ -215,6 +217,17 @@ fn type_on() -> Theme {
     clean()
 }
 
+/// Silk (V6.6b, D-705; assumption, the Silk page): Clean's white lines, the
+/// key word in a warm yellow. The light and the script face are every
+/// theme's (`clean()`).
+fn silk() -> Theme {
+    Theme {
+        accent: SILK_YELLOW,
+        accent_alt: SILK_YELLOW,
+        ..clean()
+    }
+}
+
 impl Theme {
     pub fn default_for(style: StyleId) -> Theme {
         match style {
@@ -228,6 +241,7 @@ impl Theme {
             StyleId::Editorial => editorial(),
             StyleId::Neon => neon(),
             StyleId::Type => type_on(),
+            StyleId::Silk => silk(),
         }
     }
 
@@ -333,6 +347,28 @@ mod tests {
                 "{style:?}"
             );
         }
+    }
+
+    #[test]
+    fn silk_is_white_with_a_warm_yellow_key_word_in_the_light_and_script_faces() {
+        // V6.6b (D-704, D-705): keys 10 and 9 of the embedded set.
+        let theme = Theme::default_for(StyleId::Silk);
+        let row = spec(StyleId::Silk);
+        assert_eq!(theme.font(row.font), FontKey(10));
+        assert_eq!(
+            row.keyword_font.map(|role| theme.font(role)),
+            Some(FontKey(9))
+        );
+        assert_eq!(theme.color(row.fill), opaque(255, 255, 255));
+        assert_eq!(theme.color(row.pop), opaque(255, 209, 102));
+        assert_eq!(theme.accent, theme.accent_alt);
+        // Everything else is Clean's.
+        let clean = Theme {
+            accent: theme.accent,
+            accent_alt: theme.accent_alt,
+            ..clean()
+        };
+        assert_eq!(theme, clean);
     }
 
     #[test]

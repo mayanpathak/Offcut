@@ -22,12 +22,12 @@ export const THUMB_HEIGHT = 384;
 
 /** The four cards of before, in the order the worker draws them (`THUMBNAIL_STYLES` of `render/preview-job.ts`). */
 export const CARD_STYLES: readonly StyleId[] = ["clean", "bold", "tech", "glow"];
-/** V6.6b (P308, D-678): the six presets, after them. */
-export const LOOK_STYLES: readonly StyleId[] = ["punch", "solo", "comic", "editorial", "neon", "type"];
+/** V6.6b (P308, D-678): the six presets, after them; then Silk (P311h, D-701). */
+export const LOOK_STYLES: readonly StyleId[] = ["punch", "solo", "comic", "editorial", "neon", "type", "silk"];
 
 /**
  * V6.6b (P308, D-678): the styles the Style tab offers, in the cards' order:
- * the four of before, and the six presets only on a build with
+ * the four of before, and the six presets and Silk only on a build with
  * `finished_look`. A clip stored with a preset is drawn with it on any
  * build; a build without the flag only does not offer it.
  */
@@ -57,7 +57,7 @@ async function draw(mine: number): Promise<void> {
   }
   let frames: ImageBitmap[];
   try {
-    // V6.6b (P308): with `finished_look` the worker is told the ten styles; without it, the call of before.
+    // V6.6b (P308): with `finished_look` the worker is told the styles offered; without it, the call of before.
     const answer = FEATURES.finished_look
       ? await pool.render.lookThumbnails({ at, width: THUMB_WIDTH, height: THUMB_HEIGHT, styles: offeredStyles() })
       : await pool.render.styleThumbnails({ at, width: THUMB_WIDTH, height: THUMB_HEIGHT });

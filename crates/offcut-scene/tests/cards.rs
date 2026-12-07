@@ -1381,7 +1381,7 @@ fn shown(scene: &Scene, length: u32) -> Option<(u32, u32)> {
     Some((first, last))
 }
 
-const STYLES: [StyleId; 10] = [
+const STYLES: [StyleId; 11] = [
     StyleId::Clean,
     StyleId::Bold,
     StyleId::Tech,
@@ -1392,6 +1392,7 @@ const STYLES: [StyleId; 10] = [
     StyleId::Editorial,
     StyleId::Neon,
     StyleId::Type,
+    StyleId::Silk,
 ];
 
 /// In every style, with the captions at the bottom, the middle and the top:

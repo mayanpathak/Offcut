@@ -7473,3 +7473,44 @@ Also: a key word the keyword face cannot set whole (a character it lacks: it wou
 **Gate: ok.**
 
 **Next.** P311h: Silk's row, theme and picker card (Milestone MK1).
+
+## Entry 256 - 2026-12-08 - V6.6b P311h: Silk, the row, the theme and the picker. Milestone MK1
+
+**Batch: K1. Pre-answers used: B3-Q5 (a new style's name in the usage event's `style` value is the declared exception to D-692); K1-Q2 (the script face is Great Vibes). The night is unattended (K1-Q4). Decided unattended (reversible): the row's values below, each an assumption for the Silk page.**
+
+**What changed for a user.** On a build with `finished_look`, the Style tab offers an eleventh style, **Silk**: one word a line in thin white capitals, stacked and built up as the words are spoken, each line a little larger than the one above, each sliding in from the side with a short trail; the key word last, in a script face, in a warm yellow with a glow. A build without the flag offers the four styles of before and nothing else differs. **Said plainly: it is close to the reference, with a different script face (Great Vibes, chosen by measurement over Pinyon Script) and a faked blur (a short trail of faint copies, not a real blur).**
+
+**The row (`styles.rs`, `silk()`; plan D-701 to D-706).** Inter 400 (`FontRole::Light`) at `SILK_SIZE` 96 lp, capitals, no outline; the style's drop shadow and `SILK_GLOW` (3 strokes, 9 lp past the letters: a soft dark edge on the lines, a yellow glow on the key word); stack pages of at most 4 lines; `Slide`, 160 ms; the key word in the script face. **The theme (`theme.rs`, `silk()`):** Clean's white, the key word `SILK_YELLOW` `#FFD166`. `StyleId::Silk` is appended after `Type` and serialized `silk`; the default stays Clean.
+
+**As measured with the row.** Its decoration is 13 lp, so a page has 254 lp of the caption block's 280. A page of four lines is drawn at 0.80 of its size, a page of three at 0.97, of one or two at full size (P311f's "inside the caption block"). The Silk page (P311i) shows it.
+
+**The picker.** `LOOK_STYLES` gains `silk` after the six presets; `copy/look.ts` its name and one line; `gen/domain.ts` regenerated (one line: the `StyleId` union gains `"silk"`). `StylePicker.tsx` is untouched: its grid takes eleven cards as it took ten. Silk's words are in `copy/look.ts`, so `messages.ts` stays at 696 lines.
+
+**Files.** `crates/offcut-types/src/edit.rs` (the member and a test: added lines only); `crates/offcut-api-types/src/analytics.rs` (a test); `crates/offcut-scene/src/styles.rs` (the row, its constants, its arm, a test: added lines only), `src/theme.rs` (the theme, its colour, its arm, a test), `src/slide.rs` (the helper below); `tests/presets.rs` (four tests appended), `tests/cards.rs` (the list below); **new** `tests/snapshots/presets__silk_keyword.snap`; `crates/offcut-render/tests/golden_frames.rs` (one test appended); **new** `fixtures/golden/preset_silk.png`; `web/src/copy/look.ts`, `gen/domain.ts`, `usecases/style-thumbnails.ts`, `ui/components/style-cards.ts` (a comment), `style-cards.test.ts`; `docs/technicalspec.md` (§19.4: Silk's row); the plan (As built, the tick); this changelog.
+
+**Existing tests that gained the new name, the mechanical class (F-3). Each quoted before and after; no other line of them touched.**
+
+- `tests/cards.rs`, the list "every style" of the big emoji's test. Before: `const STYLES: [StyleId; 10] = [` … `StyleId::Type,` `];`. After: `const STYLES: [StyleId; 11] = [` … `StyleId::Type,` `StyleId::Silk,` `];`. The test now holds Silk to the same rule (the emoji inside the event zone at every instant) and passes.
+- `style-cards.test.ts` (P308's own test), three lists. Before: `[..., "neon", "type"]`, `[..., "Neon", "Type"]` (twice). After: `[..., "neon", "type", "silk"]`, `[..., "Neon", "Type", "Silk"]` (twice). Its "four cards without the flag" test is untouched.
+- `usecases/style-thumbnails.ts` (P308's list, not a test). Before: `["punch", "solo", "comic", "editorial", "neon", "type"]`. After: the same and `"silk"`.
+
+The six presets' lists in `styles.rs`, `theme.rs` and `tests/presets.rs` (`PRESETS`) are **not** touched: Silk has its own tests beside them.
+
+**Found and fixed: a guard test was failing since P311g's commit.** `tests/styles_use_theme.rs` forbids the text `Rgba {` outside the theme file (a colour literal). P311g's `slide.rs` had a helper `fn faded(…) -> Rgba {`: not a literal, but the same text. P311g ran the tests of the files it changed and not this guard, so commit `e3b70a4` held one failing test. The helper now returns the alpha alone (`dim`), the display list is the same (the snapshot written before the change passes after it), and the whole crate was run here.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`, except the one run that wrote the new snapshot, filtered to its test).** New: `styles.rs` `silk_has_the_row_of_its_decision` (and that no other row is of stack pages, of `Slide` or in the two new faces); `theme.rs` `silk_is_white_with_a_warm_yellow_key_word_in_the_light_and_script_faces`; `edit.rs` `silk_is_appended_after_type_and_serializes_by_its_name`; `analytics.rs` `export_done_carries_silk_as_its_style`; `tests/presets.rs`: the snapshot `silk_keyword` (13 glyph runs: two shadows, three dark strokes, three glow strokes, "FELT", three copies of the trail, "Brutal"; no layer), the page line by line through the scene ("FELT", then "FELT" and "Brutal" in key 9, then "FOR"; "THE FIRST WEEK" before; no script line with the keyword switched off), **no frame of the clip holds a layer with no clip** (every 40 ms), **a tap finds the word that is drawn** (`Scene::hit`, `word_box` and `caption_words` on a page that is building up: P311g's "not tested here" is closed); `golden_frames.rs` `preset_silk`; `style-cards.test.ts` "Silk is the eleventh card, offered only with the flag". Runs: **the whole `offcut-scene` crate once: 433 passed, 0 failed** (a new member reaches every match); `golden_frames` **50 passed (the 49 of before unchanged, and `preset_silk`)**; `offcut-types --lib edit` 26; `offcut-api-types analytics` 14; `offcut-types --test stored_compat` 7; Vitest `copy`, `ui/components`, `usecases`: 51 files, **715 passed**; clippy (`-p offcut-scene -p offcut-types -p offcut-api-types -p offcut-render --all-targets -D warnings`) and `cargo fmt` clean; both `tsc` (the page, and `tests-e2e/tsconfig.json`) clean; eslint clean on the four files changed.
+
+**New snapshot and golden (named, as the prompt asks).** `crates/offcut-scene/tests/snapshots/presets__silk_keyword.snap` (753 lines) and `fixtures/golden/preset_silk.png` (55,018 bytes; looked at: "FELT" in thin white capitals with a dark edge, "Brutal" under it in yellow script with a glow, its capital over the line above). **No snapshot or golden that existed changed.**
+
+**Milestone MK1.**
+
+1. **With the flag off the picker shows four styles and no request, stored value or frame differs: green for every test that runs outside a browser.** `style-cards.test.ts` (four cards, as they were; Silk not among them), `request-plan-look.test.ts` and `look-defaults.test.ts` (in the 715), `stored_compat` 7, `display_list_snapshots` 12 and the 49 goldens unchanged. **The browser's `look-identity.spec.ts` runs in P311i on the fresh keyed build** (the batch's one browser run): this line is closed there.
+2. **Silk draws a page as D-702 to D-706 say: green.** The snapshot and the golden above; the scene-level tests.
+3. **The ten other styles' frames are unchanged: green.** The six presets' snapshots, the 12 display-list snapshots and the 49 goldens passed with updates off.
+4. **No file outside the prompts' lists was touched from P311c to P311h, except those each entry names with its reason: green.** `git diff --stat 5f2f7cc`: 33 files. Outside a list, each recorded in its entry: `layout.rs` (P311e: one test line, K1-Q3), `pair.rs` (P311f: the stack sets its own key word), `stack.rs`, `lib.rs` and `tests/stack.rs` in P311g (a tap finds the drawn word), `tests/cards.rs` and `slide.rs` here (the list of every style; the guard). Nothing of the Director, billing, accounts, mail, transcription, `persistence/`, `offcut-mp4`, the server's routes, `.github/` or `package.json` is in the list.
+
+**No real call. No new dependency. Not run: any browser spec, the speed (TE-47): both are P311i's.**
+
+**Gate: ok.**
+
+**Next.** P311i: the browser check, Silk's speed (TE-47), the Silk page, push 3b.

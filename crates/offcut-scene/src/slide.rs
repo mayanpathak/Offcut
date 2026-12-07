@@ -236,10 +236,9 @@ pub(crate) fn laid_out<'a>(
     lines.into_iter().map(|line| line.drawn).collect()
 }
 
-/// `color` at `alpha` of its own opacity.
-fn faded(color: Rgba, alpha: f32) -> Rgba {
-    let a = f32::from(color.a) * alpha.clamp(0.0, 1.0);
-    color.with_alpha(a.round() as u8)
+/// `alpha` of `color`'s own opacity, as `Rgba::with_alpha` takes it.
+fn dim(color: Rgba, alpha: f32) -> u8 {
+    (f32::from(color.a) * alpha.clamp(0.0, 1.0)).round() as u8
 }
 
 /// `transform`, moved by `(dx, dy)`.
@@ -268,7 +267,7 @@ pub(crate) fn draw(
         .map(|shadow| (shadow.offset, theme.color(shadow.role), shadow.opacity));
     for line in &lines {
         if let Some((offset, color, opacity)) = shadow {
-            let color = faded(color, opacity * line.alpha);
+            let color = color.with_alpha(dim(color, opacity * line.alpha));
             let stroke = (outline > 0.0).then_some(Stroke {
                 width: outline,
                 color,
@@ -289,7 +288,7 @@ pub(crate) fn draw(
         for layer in (1..=glow.layers).rev() {
             let stroke = Some(Stroke {
                 width: outline + glow.spread * f32::from(layer),
-                color: faded(own, glow.alpha * line.alpha),
+                color: own.with_alpha(dim(own, glow.alpha * line.alpha)),
             });
             for &(run, transform) in &line.drawn.runs {
                 out.push(glyph_run(run, own.with_alpha(0), stroke, transform));
@@ -299,16 +298,17 @@ pub(crate) fn draw(
     for line in &lines {
         // The farthest copy first, the line itself last.
         for &(offset, alpha) in line.trail.iter().rev() {
-            let color = faded(line.drawn.fill, alpha);
+            let color = line.drawn.fill.with_alpha(dim(line.drawn.fill, alpha));
             for &(run, transform) in &line.drawn.runs {
                 out.push(glyph_run(run, color, None, moved(transform, offset)));
             }
         }
+        let edge = theme.color(style.stroke);
         let stroke = (outline > 0.0).then(|| Stroke {
             width: outline,
-            color: faded(theme.color(style.stroke), line.alpha),
+            color: edge.with_alpha(dim(edge, line.alpha)),
         });
-        let fill = faded(line.drawn.fill, line.alpha);
+        let fill = line.drawn.fill.with_alpha(dim(line.drawn.fill, line.alpha));
         for &(run, transform) in &line.drawn.runs {
             out.push(glyph_run(run, fill, stroke, transform));
         }

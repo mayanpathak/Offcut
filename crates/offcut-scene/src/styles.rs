@@ -6,8 +6,10 @@
 use offcut_types::StyleId;
 
 use crate::captions_draw::kinetic::{RISE_MS, SLAM_MS};
+use crate::captions_draw::slide::SILK_IN_MS;
 use crate::easing::Easing;
 use crate::motion::{ActiveTreatment, CaptionMotion, MotionPreset, MotionUnit, ShadowSpec};
+use crate::paging::stack::SILK_MAX_LINES;
 use crate::theme::{FontRole, Role};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -496,6 +498,55 @@ fn type_on() -> StyleSpec {
     }
 }
 
+/// Silk's glow (V6.6b, D-705; assumption, the Silk page): three strokes, 9
+/// lp past the letters. On a stack page (`slide.rs`) the key word glows in
+/// its own colour and every other line has these strokes in the shadow's
+/// colour: a soft dark edge under thin letters.
+const SILK_GLOW: Glow = Glow {
+    layers: 3,
+    spread: 6.0,
+    alpha: 0.16,
+};
+/// Silk's size (V6.6b, D-703; assumption, the Silk page): the last line of
+/// a page, in logical pixels; each line above is smaller by `SILK_STEP`.
+pub const SILK_SIZE: f32 = 96.0;
+
+/// V6.6b (D-701 to D-706; every value an assumption, the Silk page): "Silk":
+/// stack pages of one word a line, in thin capitals (Inter 400) with no
+/// outline, a soft dark edge and a shadow; the key word last, in the script
+/// face and the accent, glowing; each line slides in (`Slide`). `max_lines`
+/// and `max_words` say the same as `paging`: four lines of one word.
+fn silk() -> StyleSpec {
+    StyleSpec {
+        font: FontRole::Light,
+        size: SILK_SIZE,
+        case: Case::Upper,
+        max_chars_per_line: 14,
+        max_lines: 4,
+        max_words: 1,
+        fill: Role::Text,
+        stroke_width: 0.0,
+        stroke: Role::Stroke,
+        active: Role::Text,
+        pop: Role::AccentAlt,
+        panel: None,
+        shadow: Some(DROP_SHADOW),
+        glow: Some(SILK_GLOW),
+        motion: CaptionMotion {
+            unit: MotionUnit::Word,
+            enter: MotionPreset::Slide,
+            active: ActiveTreatment::Highlight,
+            easing: Easing::EaseOutCubic,
+            duration_ms: SILK_IN_MS,
+            stagger_ms: 0,
+        },
+        paging: Paging::Stack {
+            max: SILK_MAX_LINES,
+        },
+        keyword_font: Some(FontRole::Script),
+    }
+}
+
 pub fn spec(id: StyleId) -> StyleSpec {
     match id {
         StyleId::Clean => clean(),
@@ -508,12 +559,64 @@ pub fn spec(id: StyleId) -> StyleSpec {
         StyleId::Editorial => editorial(),
         StyleId::Neon => neon(),
         StyleId::Type => type_on(),
+        StyleId::Silk => silk(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn silk_has_the_row_of_its_decision() {
+        // V6.6b (D-701 to D-706): thin capitals with no outline, stack pages
+        // of four lines of one word, the key word in the script face, each
+        // line sliding in.
+        let row = spec(StyleId::Silk);
+        assert_eq!(
+            (row.font, row.size, row.case),
+            (FontRole::Light, 96.0, Case::Upper)
+        );
+        assert_eq!(row.paging, Paging::Stack { max: 4 });
+        assert_eq!((row.max_lines, row.max_words), (4, 1));
+        assert_eq!(row.keyword_font, Some(FontRole::Script));
+        assert_eq!(
+            (row.motion.enter, row.motion.duration_ms, row.motion.unit),
+            (MotionPreset::Slide, 160, MotionUnit::Word)
+        );
+        // White lines, the key word in the keyword colour; no outline, no
+        // panel; a shadow, and a glow of three strokes 9 lp past the letters.
+        assert_eq!(
+            (row.fill, row.pop, row.active),
+            (Role::Text, Role::AccentAlt, Role::Text)
+        );
+        assert_eq!(row.stroke_width, 0.0);
+        assert!(row.panel.is_none());
+        assert_eq!(row.shadow, Some(DROP_SHADOW));
+        assert_eq!(row.glow, Some(SILK_GLOW));
+        assert_eq!(SILK_GLOW.reach(0.0), 9.0);
+        assert_eq!(row.decoration_width(), 2.0 * 9.0);
+        assert_eq!(row.decoration_height(), 9.0 + 4.0);
+        // It is the only row of stack pages, of `Slide`, and of the two
+        // faces of P311e.
+        for id in [
+            StyleId::Clean,
+            StyleId::Bold,
+            StyleId::Tech,
+            StyleId::Glow,
+            StyleId::Punch,
+            StyleId::Solo,
+            StyleId::Comic,
+            StyleId::Editorial,
+            StyleId::Neon,
+            StyleId::Type,
+        ] {
+            let other = spec(id);
+            assert!(!matches!(other.paging, Paging::Stack { .. }), "{id:?}");
+            assert_ne!(other.motion.enter, MotionPreset::Slide, "{id:?}");
+            assert!(!matches!(other.font, FontRole::Light | FontRole::Script));
+        }
+    }
 
     const STYLES: [StyleId; 3] = [StyleId::Clean, StyleId::Bold, StyleId::Tech];
 

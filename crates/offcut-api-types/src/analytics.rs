@@ -639,4 +639,14 @@ mod tests {
         let unknown = r#"{"name":"export_done","props":{"total_ms":88000,"profile":"free","word_edits":0,"events_kept":4,"events_disabled":1,"style":"sparkle","crop_adjusted":false,"from_cache":false}}"#;
         assert!(parse(unknown).is_err());
     }
+
+    /// V6.6b (P311h, D-701; B3-Q5 covers the name): an export in Silk is
+    /// counted under `silk`, the value `style` has always carried. No field
+    /// is new.
+    #[test]
+    fn export_done_carries_silk_as_its_style() {
+        let sent = r#"{"name":"export_done","props":{"total_ms":88000,"profile":"free","word_edits":0,"events_kept":4,"events_disabled":1,"style":"silk","crop_adjusted":false,"from_cache":false}}"#;
+        let event = parse(sent).unwrap();
+        assert_eq!(serde_json::to_string(&event).unwrap(), sent);
+    }
 }

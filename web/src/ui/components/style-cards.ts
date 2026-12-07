@@ -23,7 +23,7 @@ const COPY: Record<StyleId, { name: string; line: string }> = {
   ...messages.look.styles,
 };
 
-/** The cards the Style tab shows on a build with `flags`: four, or ten with `finished_look`. */
+/** The cards the Style tab shows on a build with `flags`: four, or eleven with `finished_look` (the six presets and Silk). */
 export function styleCards(flags: Pick<FeatureFlags, "finished_look"> = FEATURES): readonly StyleCard[] {
   return offeredStyles(flags).map((id) => ({ id, ...COPY[id] }));
 }
