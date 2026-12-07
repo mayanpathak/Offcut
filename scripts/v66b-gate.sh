@@ -42,6 +42,9 @@ ALLOW=(
   # `count_up_over(value, easing, ms)` and `count_up` calls it with `COUNT_UP_MS`, so this one
   # line reads `ms`. What NumberReveal draws is unchanged (its tests, snapshots and goldens).
   'crates/offcut-scene/src/events/number_reveal.rs|^    let frames = \(COUNT_UP_MS \* OUTPUT_FPS\)\.div_ceil\(1_000\);$'  # D-667
+  # P305, F-3 and the founder's answer B3-Q4: the end of the fonts' list in V6.5.1's own test.
+  # Keys 5 to 8 exist now (D-677), so "no key 5" reads "no key 9"; nothing else of the test moved.
+  'crates/offcut-scene/src/fonts.rs|^        assert!\(fonts\.get\(FontKey\(5\)\)\.is_none\(\)\);$'  # F-3
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

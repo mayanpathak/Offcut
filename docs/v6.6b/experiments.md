@@ -12,7 +12,24 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 - **Question:** Can the four display fonts ship: is each one's licence usable, does each cover every character the captions draw, and are they small enough together?
 - **Method:** Read each font's licence. Render the caption corpus' words, digits and punctuation in each font and look for a missing glyph. Measure the Latin subsets' sizes.
 - **Pass line:** Every font is OFL or Apache-2.0; no missing glyph; at most 400 kB for the four together.
-- **Result:** pending.
+- **Result (P305, 2026-12-07): PASS.** The first candidate of each class was taken; no second candidate was needed.
+
+| Class | Font | Licence | Source file (google/fonts at `4662aa00aa3cbe69de11428b65ead922c2ab9683`) | Source bytes | Subset bytes | Missing, of the characters drawn |
+|---|---|---|---|---|---|---|
+| Heavy geometric sans | Montserrat, pinned at weight 900 | OFL 1.1, no reserved name | `ofl/montserrat/Montserrat[wght].ttf` | 744,936 | **35,392** | 0 |
+| Condensed display | Anton Regular | OFL 1.1, no reserved name | `ofl/anton/Anton-Regular.ttf` | 170,812 | **20,136** | 0 |
+| Comic display | Bangers Regular | OFL 1.1, no reserved name | `ofl/bangers/Bangers-Regular.ttf` | 93,148 | **32,500** | 0 |
+| Italic serif | Playfair Display Italic, weight axis kept | OFL 1.1, **reserves the name "Playfair Display"** | `ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf` | 278,688 | **67,588** | 0 |
+
+**Together 155,616 bytes** (39% of the line of 400,000). SHA-256 of each source and each subset is in `crates/offcut-scene/assets/fonts/LICENSES.md`.
+
+**The characters drawn.** The 14 corpus transcripts (`corpus/long/*/master.json`): 65,211 words, each read as written, in capitals and in small letters: 72 distinct characters, **none outside Basic Latin and Latin-1**. The scene's own text adds the em dash and the opening double quote (the quote card's mark). Each subset holds Basic Latin, Latin-1 and 15 typographic marks a transcript may carry (dashes, curly and low quotes, bullet, ellipsis, angle quotes, euro, trade mark, minus): 206 characters asked. Three are absent from a font itself: the soft hyphen in Montserrat and Bangers (never drawn) and the micro sign in Playfair Display Italic (set in the fallback face, as with Inter).
+
+**How "no missing glyph" was read.** Twice. From each file's character map (the script), and by shaping: `fonts.rs`' new test sets every one of those characters, one at a time, in each of the four faces and asserts that the glyph comes from the face's own file and is not the missing-glyph box (4 faces x 204 characters), and that an emoji falls back to the emoji face.
+
+**The licence point that needed work.** Playfair Display declares a Reserved Font Name. A subset is a modified version under the licence, and a modified version may not carry a reserved name, so the subset's family is named "Offcut Serif" in its name table; the copyright notice and the licence travel with it. The other three declare none and keep their names.
+
+**The render module (G-6), read after P305:** 8,284,711 bytes (brotli 3,678,648): +147,454 over the end of B2, +389,676 (+4.9%) over V6.5.1. Its first-load time is read in P309 and P311.
 
 ## TE-42 — The base, in three arms where it applies
 

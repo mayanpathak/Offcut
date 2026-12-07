@@ -22,10 +22,8 @@ use crate::events::{Text, text};
 use crate::fonts::FontSet;
 use crate::theme::{FontRole, Theme};
 
-/// The font a quote is set in. The italic serif arrives with P305; until
-/// then no italic is embedded, and a quote is in the display font. P305
-/// changes this one line.
-pub const QUOTE_FONT: FontRole = FontRole::Display;
+/// The font a quote is set in: the theme's italic serif (P305, D-677).
+pub const QUOTE_FONT: FontRole = FontRole::Serif;
 /// The quote's sizes, the largest first (assumption, CP 1).
 pub const QUOTE_SIZE_MAX: f32 = 56.0;
 pub const QUOTE_SIZE_MIN: f32 = 32.0;

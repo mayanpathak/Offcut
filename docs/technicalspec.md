@@ -508,6 +508,10 @@ offcut/
 │   │   │   ├── fonts/Inter-Variable.ttf
 │   │   │   ├── fonts/JetBrainsMono-Variable.ttf
 │   │   │   ├── fonts/NotoEmoji-Variable.ttf
+│   │   │   ├── fonts/Montserrat-Black-Latin.ttf     (V6.6b, D-677) key 5, the heavy sans: Montserrat at 900, a Latin subset
+│   │   │   ├── fonts/Anton-Regular-Latin.ttf        (V6.6b, D-677) key 6, the condensed display: Anton, a Latin subset
+│   │   │   ├── fonts/Bangers-Regular-Latin.ttf      (V6.6b, D-677) key 7, the comic display: Bangers, a Latin subset
+│   │   │   ├── fonts/OffcutSerif-Italic-Latin.ttf   (V6.6b, D-677) key 8, the italic serif: a Latin subset of Playfair Display Italic, renamed (its licence reserves the name)
 │   │   │   ├── fonts/LICENSES.md
 │   │   │   └── images/                (V6.2) the 72 images, 160 px RGBA PNGs: emoji/ (48, Fluent Emoji 3D, MIT), icons/ (24, Lucide, ISC), manifest.json (id, key, file, SHA-256, pinned source, licence), LICENSES/; made by scripts/gen-image-bundle.mjs (v6.2implementation D-470)
 │   │   ├── src/

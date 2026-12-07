@@ -6,6 +6,7 @@
 use offcut_types::StyleId;
 
 use crate::display_list::{FontKey, Rgba};
+use crate::fonts::FontSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -28,6 +29,13 @@ pub enum FontRole {
     Display,
     Body,
     Mono,
+    /// The four display faces of V6.6b (D-677), which the six presets and the
+    /// quote card name: a heavy geometric sans, a condensed display, a comic
+    /// display, an italic serif. No style of before reads one.
+    Heavy,
+    Condensed,
+    Comic,
+    Serif,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -45,6 +53,10 @@ pub struct Theme {
     pub display_font: FontKey,
     pub body_font: FontKey,
     pub mono_font: FontKey,
+    pub heavy_font: FontKey,
+    pub condensed_font: FontKey,
+    pub comic_font: FontKey,
+    pub serif_font: FontKey,
 }
 
 const fn opaque(r: u8, g: u8, b: u8) -> Rgba {
@@ -101,6 +113,10 @@ fn clean() -> Theme {
         display_font: INTER_800,
         body_font: INTER_700,
         mono_font: JETBRAINS_MONO_700,
+        heavy_font: FontSet::HEAVY,
+        condensed_font: FontSet::CONDENSED,
+        comic_font: FontSet::COMIC,
+        serif_font: FontSet::SERIF,
     }
 }
 
@@ -161,6 +177,10 @@ impl Theme {
             FontRole::Display => self.display_font,
             FontRole::Body => self.body_font,
             FontRole::Mono => self.mono_font,
+            FontRole::Heavy => self.heavy_font,
+            FontRole::Condensed => self.condensed_font,
+            FontRole::Comic => self.comic_font,
+            FontRole::Serif => self.serif_font,
         }
     }
 }
@@ -222,6 +242,22 @@ mod tests {
         for (style, key) in fonts {
             let theme = Theme::default_for(style);
             assert_eq!(theme.font(spec(style).font), key, "{style:?}");
+        }
+    }
+
+    #[test]
+    fn every_style_has_the_four_display_faces_and_no_style_of_before_reads_one() {
+        // D-677: keys 5 to 8 of `FontSet::embedded()`, the same in every theme.
+        for style in [StyleId::Clean, StyleId::Bold, StyleId::Tech, StyleId::Glow] {
+            let theme = Theme::default_for(style);
+            assert_eq!(theme.font(FontRole::Heavy), FontKey(5), "{style:?}");
+            assert_eq!(theme.font(FontRole::Condensed), FontKey(6), "{style:?}");
+            assert_eq!(theme.font(FontRole::Comic), FontKey(7), "{style:?}");
+            assert_eq!(theme.font(FontRole::Serif), FontKey(8), "{style:?}");
+            assert!(
+                matches!(spec(style).font, FontRole::Display | FontRole::Mono),
+                "{style:?}"
+            );
         }
     }
 

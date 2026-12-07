@@ -7079,3 +7079,29 @@ Tests of this release changed with it (all four are P291's own, none is of the b
 **Open.** The two cards of one zone that can cross-fade for a few frames (Entry 239). `frost_rounded`'s CI number (only its pass is known). **Found, not fixed:** a card over a face after a shot change (CP 1's Q7, accepted by the founder as it is).
 
 **Next.** P305, the four fonts (TE-28).
+
+## Entry 242 - 2026-12-07 - V6.6b P305: The four fonts (TE-28)
+
+**Batch: B3; pre-answers used: B3-Q4 ("Change the one line (Recommended)", asked in this prompt); decided unattended (reversible): the fonts come from `google/fonts` at one commit, not from each project's own repository; the italic serif's subset is renamed "Offcut Serif" (its licence reserves "Playfair Display"); its weight is a constant, 700, on the axis kept in the file; 15 typographic marks join the subset beyond the corpus' characters.**
+
+**1. TE-28: PASS (`docs/v6.6b/experiments.md`).** The first candidate of each class was taken: Montserrat (pinned at 900, "Black"), Anton, Bangers, Playfair Display Italic. All four are OFL 1.1, read from the `OFL.txt` beside each font at `github.com/google/fonts` commit `4662aa00aa3cbe69de11428b65ead922c2ab9683`. The 14 corpus transcripts hold 65,211 words and 72 distinct characters, none outside Basic Latin and Latin-1; the scene adds the em dash and the opening double quote. Each font holds every character drawn (0 missing, read from the files' character maps and again by shaping). Subsets: 35,392 + 20,136 + 32,500 + 67,588 = **155,616 bytes** (line 400,000), made with fontTools 4.67.0 (already installed; nothing was installed).
+
+**2. The licence point.** Playfair Display's licence names a Reserved Font Name; a subset is a modified version and may not carry it. The file is `OffcutSerif-Italic-Latin.ttf` and its family is "Offcut Serif"; copyright and licence stay in the file and in `LICENSES.md`. The other three name none and keep their names. `assets/fonts/LICENSES.md` gains a section saying what was done to each file (the source path, both SHA-256, the characters kept) and the four licence texts as shipped.
+
+**3. The code.** `fonts.rs`: four `include_bytes!`, `push_display` (called at the end of `build_embedded`, after every face of before: keys 0 to 4, their order and their registration order are untouched), `FontSet::{HEAVY, CONDENSED, COMIC, SERIF}` (keys 5 to 8), `SERIF_WEIGHT` 700. `theme.rs`: `FontRole::{Heavy, Condensed, Comic, Serif}`, four `Theme` fields set in `clean()` (so the same in every theme; no style of before reads one), four arms in `font`. `events/quote_card.rs`: `QUOTE_FONT` is `Serif`. TS §5: the four files' rows. Plan §16: "As built (P305)".
+
+**4. The one existing test line (F-3; the founder's answer B3-Q4).** The prompt says both "keys 5 to 8 appended" and "existing tests pass unedited"; `the_embedded_set_has_v2s_four_fonts_in_v2s_order_then_inter_800` held the end of the list. Before: `assert!(fonts.get(FontKey(5)).is_none());`. After: `assert!(fonts.get(FontKey(9)).is_none());`. Nothing else of that test, or of the file's other test, moved. The gate's `ALLOW` names the line (F-3, B3-Q4).
+
+**New tests.** `fonts.rs`: `keys_0_to_4_are_the_faces_they_were_and_5_to_8_are_the_display_faces` (the nine families, weights and files; at most 400,000 bytes; the three static files have no axis, the serif stands inside its own); `each_display_face_shapes_latin_text_with_its_own_file_and_no_missing_glyph` ("Aa0?" as the prompt asks, then each of 204 characters in each of the four faces, then an emoji's fallback). `theme.rs`: `every_style_has_the_four_display_faces_and_no_style_of_before_reads_one`.
+
+**Regenerated (this release's own, both of P300).** Snapshot `cards__quote_card.snap` (its nine glyph runs name font 8, was 4; sizes and positions follow the serif's widths) and golden `fixtures/golden/quote_card.png` (looked at: the quote in bold italic serif with its yellow mark, inside the panel). No golden or snapshot of the base changed: the other 40 goldens pass as they were (41 of 41 after the one update; the first run read the old `quote_card` at SSIM 0.9522, the expected failure).
+
+**Tests run.** `cargo test -p offcut-scene` 334 passed (every test file of the crate: the frozen ones, `cards` 13, `staged_look`, `display_list_snapshots` with `INSTA_UPDATE=no`); `cargo test -p offcut-render --test golden_frames` 41; `cargo test -p offcut-wasm-render --lib` 46; `cargo clippy -p offcut-scene -p offcut-render -p offcut-wasm-render --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean; `pnpm build:wasm` (release) builds; `gate: ok`. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**The render module (G-6, recorded as the prompt asks).** `offcut_render_bg.wasm` (release, `pnpm build:wasm`): **8,284,711 bytes**; gzip 4,308,727; brotli 3,678,648. Against the end of B2 (8,137,257): +147,454 (+1.8%). Against V6.5.1 (7,895,035; brotli 3,561,947): +389,676 (+4.9%); brotli +116,701 (+3.3%). The first-load time is read in P309 and P311 (the line: at most +0.3 s over V6.5.1's 418.6 ms).
+
+**Differences from the plan.** The source repository (above). D-677 says a missing character "falls back as today (`FontSet::EMOJI`, then Inter)": as today means the emoji face only (`lay_out`'s stack is the face, then the emoji face); nothing was changed there.
+
+**Open.** The serif's weight and the four choices are (assumption, CP 2). The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
+
+**Next.** P306, word pages.
