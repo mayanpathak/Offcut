@@ -47,7 +47,45 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 - **Question:** How large must the emoji images be so that a big emoji is sharp, without the download growing past its line?
 - **Method:** The largest size a big emoji is drawn at on a 1080-wide canvas; the bundle's file sizes at 256, 320, 384 and 512 px, plain and quantised; G-6.
 - **Pass line:** The smallest image size at or above the largest drawn size that keeps G-6.
-- **Result:** pending.
+- **Result:** **256 px, as the upstream draws it, plain (P309, D1, 2026-12-07). G-6 holds: the render module with the 48 big emoji inside loads first in 370 ms and 326 ms (two rounds of seven), against 331 ms for V6.5.1's build in the same session and the line of +300 ms.** The upstream pictures are 256 px, so nothing above 256 holds more than 256 does. The largest drawn size is 275 px in nine styles and 511 px in Solo: P310 keeps a big emoji from being enlarged past its picture's sharpness (its cap), and CP 2 judges it. The tables are below.
+
+### TE-43's readings (P309, D1, 2026-12-07)
+
+**The largest drawn size** (`BIG_EMOJI_CAPS` 4.5 × the capitals' height of each style at its size, on the 1080-wide canvas):
+
+| Style | Size (lp) | Capitals (lp) | Big emoji (px) |
+|---|---|---|---|
+| Clean | 72 | 52.4 | 236 |
+| Bold | 84 | 61.1 | 275 |
+| Mono | 56 | 40.9 | 184 |
+| Glow | 76 | 55.3 | 249 |
+| Punch | 68 | 47.6 | 214 |
+| Solo | 132 | 113.4 | **511** |
+| Comic | 84 | 60.6 | 273 |
+| Editorial | 64 | 46.6 | 210 |
+| Neon | 66 | 46.2 | 208 |
+| Type | 68 | 49.5 | 223 |
+
+**The 48 files together, in bytes.** 256 px is the upstream's own picture; 320 to 512 are enlargements of it (Lanczos), measured for this table only and never built: they hold no more than the 256 px file does (plan D-679's finding). "Quantised" is 256 colours with dithering. Measured with Pillow 13.0's optimised PNG; the generator's own encoder gives 1,528,094 for 256 px plain, the files that ship.
+
+| Side (px) | Plain | Quantised to 256 colours |
+|---|---|---|
+| 160 (today's set) | 945,060 | not measured |
+| **256** | **1,526,404** | 305,664 |
+| 320 | 2,590,099 | 492,727 |
+| 384 | 3,387,137 | 626,460 |
+| 512 | 4,593,843 | 868,726 |
+
+**The render module and its first load (G-6).** Built once, with the 256 px plain set inside (a measuring build: one line made the set part of the module; the product's own wiring is P310's, and P311 reads G-6 again on the product).
+
+| Build | Render module (bytes) | gzip | brotli | First load, seven fresh contexts (ms) | Median |
+|---|---|---|---|---|---|
+| V6.5.1 (the base, same session) | 7,895,035 | 4,184,510 | 3,561,947 | 473.1, 335.2, 291.0, 370.4, 305.3, 330.5, 298.7 | **330.5** |
+| After P308 (no big emoji) | 8,303,136 | 4,321,204 | 3,683,023 | not read | |
+| With the 256 px set, round 1 | 9,838,510 | 5,863,346 | 5,199,088 | 487.0, 407.6, 282.6, 370.0, 423.4, 334.8, 334.3 | **370.0** |
+| With the 256 px set, round 2 | 9,838,510 | | | 546.8, 313.5, 308.9, 317.5, 412.5, 506.3, 325.8 | **325.8** |
+
+The line is V6.5.1's recorded 418.6 ms + 300 ms = 718.6 ms: **pass**, by a wide margin (the first load is the fetch from the local preview and the compile; embedded pictures are data, which is fetched and not compiled). **What the line does not show:** the download itself grows by 1.52 MB compressed (brotli 3.68 → 5.20 MB), because a PNG does not compress again. Quantising would bring that to about 0.3 MB at a visible cost on the 3D pictures' gradients; it was not needed for G-6 and is not done. It stays the first change if a later reading of G-6 fails.
 
 ## TE-44 — Do real plans use the cards well?
 

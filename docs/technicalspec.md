@@ -514,6 +514,7 @@ offcut/
 │   │   │   ├── fonts/OffcutSerif-Italic-Latin.ttf   (V6.6b, D-677) key 8, the italic serif: a Latin subset of Playfair Display Italic, renamed (its licence reserves the name)
 │   │   │   ├── fonts/LICENSES.md
 │   │   │   └── images/                (V6.2) the 72 images, 160 px RGBA PNGs: emoji/ (48, Fluent Emoji 3D, MIT), icons/ (24, Lucide, ISC), manifest.json (id, key, file, SHA-256, pinned source, licence), LICENSES/; made by scripts/gen-image-bundle.mjs (v6.2implementation D-470)
+│   │   │                              (V6.6b, P309) also emoji_big/: the 48 emoji again at 256 px (`EMOJI_BIG_PX`, TE-43), the upstream's own pixels, keys `BIG_BASE` 2000 + code; recorded in manifest.json's `big` with the same pinned sources; written by `gen-image-bundle.mjs --big 256`, which writes nothing else (v6.6b D-679)
 │   │   ├── src/
 │   │   │   ├── lib.rs                 build_scene(), Scene::frame_at()
 │   │   │   ├── styles.rs              [ONLY] StyleSpec for Clean, Bold, Tech; (V6.2) Glow and StyleSpec.glow (v6.2implementation D-479, D-480)
@@ -523,6 +524,7 @@ offcut/
 │   │   │   ├── safe_area.rs           [ONLY] logical canvas and safe-area constants
 │   │   │   ├── fonts.rs               font registry (embedded bytes)
 │   │   │   ├── images.rs              (V6.2) ImageSet::embedded(): the bundle's PNGs by ImageKey; ImageKey::of_emoji, of_icon (v6.2implementation D-471)
+│   │   │   │                          (V6.6b, P309) `BIG_BASE`, `EMOJI_BIG_PX`, `ImageKey::of_big_emoji`, `ImageSet::embedded_big()` (the 48 big emoji, a set apart: `embedded()` is still the 72) and `ImageSet::with` (v6.6b D-679)
 │   │   │   ├── captions.rs            caption chunking and line layout; (V6.2) punch words: chunk_punched, PUNCH_SCALE (v6.2implementation D-482)
 │   │   │   ├── readability.rs         [ONLY] break costs, CLAUSE_STARTERS, BINDERS, MIN_CHUNK_MS (D-167, D-168)
 │   │   │   ├── kinetic.rs             (V6.6b, P307) the kinetic entrances (v6.6b D-676): `slam`, `rise`, `glyph_enter` (opacity, scale, how far below its place) and their constants; `entered` applies a style's entrance to the words `lay_out` made (`Slam` and `Rise` move the page; `Cascade` leaves out a word not yet spoken and hands over the glyphs of a word coming in); `draw_entering` draws those glyph by glyph. A child module of `captions_draw.rs` (declared there by path). `None`, `Fade` and `Pop` get their words back untouched

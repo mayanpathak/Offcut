@@ -7,6 +7,8 @@
 //   node scripts/gen-image-bundle.mjs              writes crates/offcut-scene/assets/images/
 //   node scripts/gen-image-bundle.mjs --out <dir>  writes <dir> instead (a dry run, or the determinism check)
 //   --size <px>                                    another size than 160 (D-471's fallback is 128)
+//   node scripts/gen-image-bundle.mjs --big <px>   V6.6b (D-679): writes only emoji_big/, the 48 emoji at <px> (16 to 256), and the manifest's `big`;
+//                                                  the 160 px files and their entries are read, never written (with --out <dir>, in <dir>)
 //
 // Emoji: Fluent Emoji's "3D" PNGs (256 px) at commit FLUENT_COMMIT, resized
 // with Lanczos-3 on premultiplied colour, here in Node. Icons: lucide-static's
@@ -35,6 +37,8 @@ const DEFAULT_OUT = join(ROOT, "crates/offcut-scene/assets/images");
 const DEFAULT_SIZE = 160;
 /** The icon keys start here, so that each set can grow without a clash (images.rs, ICON_BASE). */
 const ICON_BASE = 1000;
+/** V6.6b (D-679): the big emoji's keys start here (images.rs, BIG_BASE). */
+const BIG_BASE = 2000;
 const FLUENT_COMMIT = "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc";
 const FLUENT_RAW = `https://raw.githubusercontent.com/microsoft/fluentui-emoji/${FLUENT_COMMIT}`;
 const LUCIDE_VERSION = "1.61.0";
@@ -307,6 +311,67 @@ async function drawIcons(svgs, size) {
   }
 }
 
+// --- The big emoji (V6.6b, D-679) -----------------------------------------------
+
+/**
+ * The 48 emoji again at `size`, from the very upstream files the 160 px set was made from (the
+ * manifest's `source` and `upstream_sha256` must match): `emoji_big/<name>.png` and the manifest's
+ * `big`. At 256 the upstream pixels are kept as they are (no resampling), with the colour of a
+ * fully transparent pixel cleared, as a resize leaves it. Nothing else of `out` is written.
+ */
+async function mainBig(out, size) {
+  if (!Number.isInteger(size) || size < 16 || size > 256) {
+    throw new Error("--big: a whole number of pixels, 16 to 256 (the upstream PNGs are 256 px; a larger file would hold no more)");
+  }
+  const manifestPath = join(out, "manifest.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const entries = readNames()
+    .filter((e) => e.kind === "Fluent")
+    .map((e) => ({ ...e, source: sourceOf(e) }));
+  const made = [];
+  for (const e of entries) {
+    const upstream = await fetchBytes(e.source);
+    const small = manifest.images.find((p) => p.set === "emoji" && p.id === e.name);
+    if (!small || small.source !== e.source || small.upstream_sha256 !== sha256(upstream)) {
+      throw new Error(`${e.source}: not the file the 160 px image of ${e.name} was made from`);
+    }
+    const image = decodePng(upstream);
+    if (image.width !== 256 || image.height !== 256) throw new Error(`${e.source}: ${image.width} x ${image.height}, not 256 px`);
+    let rgba = image.rgba;
+    if (size === 256) {
+      for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i + 3] === 0) rgba.fill(0, i, i + 3);
+      }
+    } else {
+      rgba = resize(image, size);
+    }
+    made.push({ e, png: encodePng(rgba, size, size), upstream });
+  }
+  rmSync(join(out, "emoji_big"), { recursive: true, force: true });
+  mkdirSync(join(out, "emoji_big"), { recursive: true });
+  const images = made.map(({ e, png, upstream }) => {
+    const file = `emoji_big/${e.name}.png`;
+    writeFileSync(join(out, file), png);
+    return {
+      set: "emoji_big",
+      id: e.name,
+      code: e.code,
+      key: BIG_BASE + e.code,
+      file,
+      bytes: png.length,
+      sha256: sha256(png),
+      source: e.source,
+      upstream_sha256: sha256(upstream),
+      licence: "MIT",
+      licence_file: LICENCES[0].file,
+    };
+  });
+  manifest.big = { size, format: "PNG, 8-bit RGBA, straight alpha", images };
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`big emoji: ${images.length} at ${size} px (${images.reduce((s, i) => s + i.bytes, 0)} bytes)`);
+  console.log(`written: ${join(out, "emoji_big")}`);
+}
+
 // --- The run --------------------------------------------------------------------
 
 async function fetchBytes(url) {
@@ -321,6 +386,12 @@ async function main() {
   const args = process.argv.slice(2);
   const outArg = args.indexOf("--out");
   const out = outArg >= 0 ? resolve(args[outArg + 1]) : DEFAULT_OUT;
+  // V6.6b (D-679): the big emoji only; the rest of this run is the 160 px bundle's, as before.
+  const bigArg = args.indexOf("--big");
+  if (bigArg >= 0) {
+    await mainBig(out, Number(args[bigArg + 1]));
+    return;
+  }
   const sizeArg = args.indexOf("--size");
   const SIZE = sizeArg >= 0 ? Number(args[sizeArg + 1]) : DEFAULT_SIZE;
   if (!Number.isInteger(SIZE) || SIZE < 16 || SIZE > 256) throw new Error("--size: a whole number of pixels, 16 to 256");
@@ -335,6 +406,8 @@ async function main() {
 
   // A file fetched again must be the file fetched before, unless its source changed (a swap).
   const previousPath = join(out, "manifest.json");
+  // V6.6b (D-679): the big emoji's record is `--big`'s, and is kept as it is by this run.
+  const big = existsSync(previousPath) ? JSON.parse(readFileSync(previousPath, "utf8")).big : undefined;
   if (existsSync(previousPath)) {
     const previous = JSON.parse(readFileSync(previousPath, "utf8")).images;
     for (const e of entries) {
@@ -383,6 +456,7 @@ async function main() {
     size: SIZE,
     format: "PNG, 8-bit RGBA, straight alpha",
     images,
+    ...(big === undefined ? {} : { big }),
   };
   writeFileSync(previousPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
