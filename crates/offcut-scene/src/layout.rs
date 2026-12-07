@@ -257,7 +257,10 @@ mod tests {
         let runs = shape("ok \u{1F600}", FontKey(0), 64.0, &fonts).unwrap();
         let keys: Vec<FontKey> = runs.iter().map(|run| run.font).collect();
         assert_eq!(keys, [FontKey(0), FontSet::EMOJI]);
-        assert_eq!(shape("ok", FontKey(9), 64.0, &fonts), Err(SceneError::Font));
+        assert_eq!(
+            shape("ok", FontKey(11), 64.0, &fonts),
+            Err(SceneError::Font)
+        );
         assert_eq!(
             shape("ok", FontKey(0), 64.0, &FontSet::default()),
             Err(SceneError::Font)

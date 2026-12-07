@@ -1,6 +1,6 @@
 # Fonts in this directory
 
-The font files in the two tables below are the only fonts the scene embeds (`technicalspec.md` §19.4). The interface has one more, self-hosted: `web/src/ui/assets/inter-latin.woff2`, listed in `web/LICENSES.md` (V4, D-180). Each of the first three is a variable font, taken from its project unchanged; only the file name differs. All three are under the SIL Open Font License, Version 1.1. None of the three licence files names a Reserved Font Name.
+The font files in the tables below are the only fonts the scene embeds (`technicalspec.md` §19.4). The interface has one more, self-hosted: `web/src/ui/assets/inter-latin.woff2`, listed in `web/LICENSES.md` (V4, D-180). Each of the first three is a variable font, taken from its project unchanged; only the file name differs. All three are under the SIL Open Font License, Version 1.1. None of the three licence files names a Reserved Font Name.
 
 | File | Font | Taken from | Licence file | SHA-256 of the font file |
 |---|---|---|---|---|
@@ -24,6 +24,16 @@ Reserved Font Names: the licence files of Montserrat, Anton and Bangers name non
 | `OffcutSerif-Italic-Latin.ttf` | A Latin subset of Playfair Display Italic, renamed "Offcut Serif" | `ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf` | cut to the characters below, its weight axis (400 to 900) kept, and renamed | `ofl/playfairdisplay/OFL.txt` at the same commit | `a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b` | `a201ddd50025e1ee0142a855d1aac711d974a572afd594c275ee15b07e07ce6b` | 67,588 |
 
 Together 155,616 bytes (the line of D-677 is 400,000). The scripts that made them, and the run's record, are kept outside the repository with the release's review kit (`te28-chars.py`, `te28-fonts.py`, `te28.json`); the list above is all they do.
+
+## The script face of the Silk style (V6.6b, D-704)
+
+One more file, the face of key 9 of `fonts.rs`: the script face a Silk caption sets its key word in. It was taken from `github.com/google/fonts` at the same commit, `4662aa00aa3cbe69de11428b65ead922c2ab9683`, is under the SIL Open Font License, Version 1.1, and is **a modified version**: a subset, made with fontTools 4.67, cut to the same characters as the four above (it has no U+00AD, the soft hyphen, which is not drawn). Its licence file names no Reserved Font Name, and neither does the copyright notice inside the font, so the subset keeps the family name "Great Vibes"; its name table keeps the copyright and the licence.
+
+| File | Font | Taken from | What was done | Licence file | SHA-256 of the source file | SHA-256 of the file here | Bytes |
+|---|---|---|---|---|---|---|---|
+| `GreatVibes-Regular-Latin.ttf` | Great Vibes Regular (a Latin subset) | `ofl/greatvibes/GreatVibes-Regular.ttf` | cut to the characters above | `ofl/greatvibes/OFL.txt` at the same commit | `8d509802186f1b51572531ecf313e8098f9a5bfdfaca93f0c9b34467f9982d15` | `248323509729b773e262834aef0b7daa5c874ddb191bc2abfbaf352746f36338` | 52,128 |
+
+With it the five display files are 207,744 bytes together (the line of D-677 is 400,000). Key 10, Inter at weight 400, is `Inter-Variable.ttf` at one more place on its weight axis: no file was added for it. The script that made the subset and its record are kept with the release's review kit (`te28-script.py`, `te28-script.json`).
 
 The licence asks that the copyright notice and the licence go with every copy of a font. The licence file shipped with each font follows, as it was shipped.
 
@@ -622,6 +632,104 @@ Copyright 2017 The Playfair Display Project Authors (https://github.com/clausegg
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+```
+
+## Great Vibes
+
+```text
+Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
 
 
 -----------------------------------------------------------

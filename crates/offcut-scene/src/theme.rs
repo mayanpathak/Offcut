@@ -36,6 +36,10 @@ pub enum FontRole {
     Condensed,
     Comic,
     Serif,
+    /// Silk's two faces (V6.6b, D-704): the script face of its key word and
+    /// the light sans of its lines. No style of before reads one.
+    Script,
+    Light,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -57,6 +61,8 @@ pub struct Theme {
     pub condensed_font: FontKey,
     pub comic_font: FontKey,
     pub serif_font: FontKey,
+    pub script_font: FontKey,
+    pub light_font: FontKey,
 }
 
 const fn opaque(r: u8, g: u8, b: u8) -> Rgba {
@@ -125,6 +131,8 @@ fn clean() -> Theme {
         condensed_font: FontSet::CONDENSED,
         comic_font: FontSet::COMIC,
         serif_font: FontSet::SERIF,
+        script_font: FontSet::SCRIPT,
+        light_font: FontSet::LIGHT,
     }
 }
 
@@ -245,6 +253,8 @@ impl Theme {
             FontRole::Condensed => self.condensed_font,
             FontRole::Comic => self.comic_font,
             FontRole::Serif => self.serif_font,
+            FontRole::Script => self.script_font,
+            FontRole::Light => self.light_font,
         }
     }
 }
@@ -367,5 +377,36 @@ mod tests {
         assert_eq!(keyword(StyleId::Editorial), Some(FontKey(8)));
         assert_eq!(keyword(StyleId::Punch), None);
         assert_eq!(keyword(StyleId::Clean), None);
+    }
+
+    #[test]
+    fn every_theme_has_silk_s_two_faces_and_none_of_the_ten_styles_reads_one() {
+        // D-704: keys 9 and 10 of `FontSet::embedded()`, the same in every theme.
+        let ten = [
+            StyleId::Clean,
+            StyleId::Bold,
+            StyleId::Tech,
+            StyleId::Glow,
+            StyleId::Punch,
+            StyleId::Solo,
+            StyleId::Comic,
+            StyleId::Editorial,
+            StyleId::Neon,
+            StyleId::Type,
+        ];
+        for style in ten {
+            let theme = Theme::default_for(style);
+            assert_eq!(theme.font(FontRole::Script), FontKey(9), "{style:?}");
+            assert_eq!(theme.font(FontRole::Light), FontKey(10), "{style:?}");
+            let row = spec(style);
+            assert!(
+                !matches!(row.font, FontRole::Script | FontRole::Light),
+                "{style:?}"
+            );
+            assert!(
+                !matches!(row.keyword_font, Some(FontRole::Script | FontRole::Light)),
+                "{style:?}"
+            );
+        }
     }
 }

@@ -7366,3 +7366,41 @@ The two lines read `await choose(solo ?? STYLES[0]);` and `await choose(type ?? 
 **Gate: ok.**
 
 **Next.** P311e: the script face and the light weight.
+
+## Entry 253 - 2026-12-08 - V6.6b P311e: the script face and the light weight
+
+**Batch: K1. Pre-answers used: B3-Q4 (the end of the fonts' list in an old test moves to the next free key). Asked during this prompt, the founder at the keyboard before a night's unattended run: K1-Q1 "Only at a shot change" (P311a stands as built); K1-Q2 "Great Vibes"; K1-Q3 "Change the one line"; K1-Q4 "Stop after K1". Decided unattended: nothing.**
+
+**What changed.** The font set holds two more faces that nothing reads yet (Silk's row, P311h, will): key **9**, a script face, and key **10**, Inter at weight 400. Keys 0 to 8 are the faces they were.
+
+**The script face is Great Vibes, by measurement (plan D-704).** Two candidates from `google/fonts` at P305's pinned commit (`4662aa00`), both under OFL 1.1 with no reserved font name in the licence file or in the font's own copyright notice, both holding every character the captions draw. D-704's line is hairlines of at least 1.5 px on a 1080 x 1920 frame at the key word's size (96 px). Read from ten key words set as Silk sets them, by the thickness of the stroke through every ink pixel, counted by length of stroke:
+
+| Candidate | Thin strokes' peak | Share of stroke length under 1.5 px | Line |
+|---|---|---|---|
+| Pinyon Script (the first choice, the closest to the reference) | 1.15 px | 36% | fails |
+| Great Vibes | 1.65 px | 4% | passes |
+
+The founder was shown both numbers and chose Great Vibes (K1-Q2). So Silk's key word is a little rounder than the reference's and holds on a phone.
+
+**Files.** `crates/offcut-scene/assets/fonts/GreatVibes-Regular-Latin.ttf` (new: 52,128 bytes, a subset cut as P305's four were: Basic Latin, Latin-1, the 15 typographic marks; fontTools 4.67; its name kept, since no name is reserved); `LICENSES.md` (its section, its row with both SHA-256 values, and its licence file as shipped); `fonts.rs` (`SCRIPT_FACE`, `LIGHT_WEIGHT` 400, `FontSet::SCRIPT` and `FontSet::LIGHT`, `push_silk`, one added line in `build_embedded`); `theme.rs` (`FontRole::{Script, Light}`, `Theme.{script_font, light_font}` set once in `clean()`, two arms in `Theme::font`); `docs/technicalspec.md` §5 (the file's row); `experiments.md` (TE-28's table gains the face, with the measurement and the module's size); the plan ("As built (P311e)", the tick). The light face is key 0's own file at one more place on its weight axis: a test asserts the two share their bytes, so nothing was added for it.
+
+**Two old test lines moved, the mechanical class (F-3: a count that grows only because this release added a member). Each quoted before and after; nothing else of either test touched.**
+
+- `fonts.rs`, `the_embedded_set_has_v2s_four_fonts_in_v2s_order_then_inter_800` (B3-Q4). Before: `assert!(fonts.get(FontKey(9)).is_none());` After: `assert!(fonts.get(FontKey(11)).is_none());`
+- `layout.rs`, `a_character_the_face_lacks_is_set_in_the_emoji_face_and_a_missing_key_fails` (K1-Q3; the K brief did not list it, the first whole run of the crate found it: with a face at key 9, shaping with key 9 no longer fails). Before: `assert_eq!(shape("ok", FontKey(9), 64.0, &fonts), Err(SceneError::Font));` After: the same call with `FontKey(11)`, which `cargo fmt` sets on four lines because it is one character longer.
+
+**As read (P311e): no new `ALLOW` line in the gate.** The K brief expected one. The gate's additive check compares `fonts.rs` with the base, where the line still reads `FontKey(5)`; P305's pattern allows exactly that line, so the gate is untouched. `layout.rs` is on none of the gate's lists.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New: `fonts.rs` `keys_0_to_8_are_the_faces_they_were_and_9_and_10_are_silk_s` (family, weight and file length of all eleven keys; key 11 empty; the light face shares key 0's file and stands elsewhere on the axis; the five display files inside D-677's 400 kB: 207,744 bytes) and `the_script_and_the_light_face_shape_latin_text_with_their_own_files` (every character of the subset, one at a time, from the face's own file and never the missing-glyph box; a character the script face lacks falls to the emoji face); `theme.rs` `every_theme_has_silk_s_two_faces_and_none_of_the_ten_styles_reads_one`. Counts: `--lib fonts` 9; `--lib theme` 6; **the whole `offcut-scene` test crate: 33 binaries, 403 passed, 0 failed, 2 ignored, no snapshot changed**; `golden_frames` **49 passed, unchanged**; clippy (`--all-targets`, warnings refused) and `cargo fmt --check` clean; the file-tree check ok (1,059 files).
+
+**The render module, built once (release, D1):** 9,902,103 bytes (gzip 5,872,526, brotli 5,230,981). Beside it: P308's 8,303,136 (before the big emoji's pictures), P309's measuring build with them 9,838,510 (gzip 5,863,346, brotli 5,199,088), P311's module 9,845,308. The script face costs +56,795 bytes over P311's module, about +32 kB compressed. First-load time (G-6) is read in P311i.
+
+**No golden or snapshot changed or added. No real call.** Downloads: the two fonts and their licence files from `raw.githubusercontent.com/google/fonts` at the pinned commit, kept with the kit (`runs/te28-script/`), beside the tool `te28-script.py` and its record.
+
+**Fence.** The font file, `LICENSES.md`, `fonts.rs`, `theme.rs`, TS §5, `experiments.md`, the plan, this changelog: inside the prompt's list. **Outside the list, because** a base test named key 9 as missing: `layout.rs` (the one assertion above). Not touched though listed: `scripts/v66b-gate.sh`.
+
+**Found, not fixed.** `web/src/copy/messages.ts` is 696 lines (the limit is 700): Silk's words (P311h) go in `copy/look.ts`.
+
+**Gate: ok.**
+
+**Next.** P311f: stack pages.

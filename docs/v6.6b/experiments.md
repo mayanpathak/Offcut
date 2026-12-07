@@ -20,6 +20,7 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 | Condensed display | Anton Regular | OFL 1.1, no reserved name | `ofl/anton/Anton-Regular.ttf` | 170,812 | **20,136** | 0 |
 | Comic display | Bangers Regular | OFL 1.1, no reserved name | `ofl/bangers/Bangers-Regular.ttf` | 93,148 | **32,500** | 0 |
 | Italic serif | Playfair Display Italic, weight axis kept | OFL 1.1, **reserves the name "Playfair Display"** | `ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf` | 278,688 | **67,588** | 0 |
+| Script (added in P311e for the Silk style, D-704) | Great Vibes Regular | OFL 1.1, no reserved name | `ofl/greatvibes/GreatVibes-Regular.ttf` | 457,588 | **52,128** | 0 |
 
 **Together 155,616 bytes** (39% of the line of 400,000). SHA-256 of each source and each subset is in `crates/offcut-scene/assets/fonts/LICENSES.md`.
 
@@ -28,6 +29,17 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 **How "no missing glyph" was read.** Twice. From each file's character map (the script), and by shaping: `fonts.rs`' new test sets every one of those characters, one at a time, in each of the four faces and asserts that the glyph comes from the face's own file and is not the missing-glyph box (4 faces x 204 characters), and that an emoji falls back to the emoji face.
 
 **The licence point that needed work.** Playfair Display declares a Reserved Font Name. A subset is a modified version under the licence, and a modified version may not carry a reserved name, so the subset's family is named "Offcut Serif" in its name table; the copyright notice and the licence travel with it. The other three declare none and keep their names.
+
+**The script face (P311e, D1, 2026-12-08; plan D-704).** Two candidates, both from `google/fonts` at the same commit, both OFL 1.1 with no reserved name in the licence file or in the font's own copyright notice, both covering every character drawn. D-704's line: hairlines of at least 1.5 px on a 1080 x 1920 frame at the key word's size (96 px). **How it was read:** ten key words set as Silk sets them (a capital, then lower case) at 960 px, the thickness of the stroke through every ink pixel taken as the shortest of the four runs through it (across, down, the two diagonals), divided by ten; the figures count length of stroke, not area.
+
+| Candidate | Subset bytes | The thin strokes' peak | 10% of the stroke length is thinner than | 25% thinner than | Share of the stroke length under 1.5 px | Line (1.5 px) |
+|---|---|---|---|---|---|---|
+| Pinyon Script Regular (the first choice, the closest to the reference) | 56,932 | 1.15 px | 1.13 px | 1.30 px | 36% | **fails** |
+| Great Vibes Regular | 52,128 | 1.65 px | 1.70 px | 2.30 px | 4% | **passes** |
+
+**Great Vibes is the script face** (key 9). With it the five display files are **207,744 bytes** together (52% of the line of 400,000). Key 10 is Inter at weight 400 on the variable file that is already embedded: no bytes. The tool and its record: `te28-script.py`, `te28-script.json` and a sample picture of each face, with the release's review kit.
+
+**The founder chose Great Vibes (K1-Q2, 2026-12-08).** **The render module, read after P311e (one release build, D1):** 9,902,103 bytes (gzip 5,872,526, brotli 5,230,981). Beside it: P308's 8,303,136 (gzip 4,321,204, brotli 3,683,023), read before the big emoji's pictures went in; P309's measuring build with those pictures, 9,838,510 (gzip 5,863,346, brotli 5,199,088); the module P311 built, 9,845,308. So the script face and the two keys cost **+56,795 bytes** over P311's module (the file itself is 52,128; the rest is code and the `serde_json` bump of P311b), about +32 kB compressed against P309's reading. G-6's first-load time is read again in P311i.
 
 **The render module (G-6), read after P305:** 8,284,711 bytes (brotli 3,678,648): +147,454 over the end of B2, +389,676 (+4.9%) over V6.5.1. Its first-load time is read in P309 and P311.
 

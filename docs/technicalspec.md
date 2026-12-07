@@ -512,6 +512,7 @@ offcut/
 │   │   │   ├── fonts/Anton-Regular-Latin.ttf        (V6.6b, D-677) key 6, the condensed display: Anton, a Latin subset
 │   │   │   ├── fonts/Bangers-Regular-Latin.ttf      (V6.6b, D-677) key 7, the comic display: Bangers, a Latin subset
 │   │   │   ├── fonts/OffcutSerif-Italic-Latin.ttf   (V6.6b, D-677) key 8, the italic serif: a Latin subset of Playfair Display Italic, renamed (its licence reserves the name)
+│   │   │   ├── fonts/GreatVibes-Regular-Latin.ttf   (V6.6b, D-704) key 9, the script face of the Silk style: Great Vibes, a Latin subset (key 10, Inter at 400, is Inter-Variable.ttf: no file)
 │   │   │   ├── fonts/LICENSES.md
 │   │   │   └── images/                (V6.2) the 72 images, 160 px RGBA PNGs: emoji/ (48, Fluent Emoji 3D, MIT), icons/ (24, Lucide, ISC), manifest.json (id, key, file, SHA-256, pinned source, licence), LICENSES/; made by scripts/gen-image-bundle.mjs (v6.2implementation D-470)
 │   │   │                              (V6.6b, P309) also emoji_big/: the 48 emoji again at 256 px (`EMOJI_BIG_PX`, TE-43), the upstream's own pixels, keys `BIG_BASE` 2000 + code; recorded in manifest.json's `big` with the same pinned sources; written by `gen-image-bundle.mjs --big 256`, which writes nothing else (v6.6b D-679)
