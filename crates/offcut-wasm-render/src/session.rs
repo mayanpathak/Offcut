@@ -197,6 +197,11 @@ pub struct RenderSession {
     /// `poster`): `render_frame` draws its hook title off the face (the
     /// founder at CP 2: "Fix the poster only").
     pub(crate) poster: bool,
+    /// V6.6b (D-679, P310): the renderer holds the big emoji's pictures too.
+    /// They are a set apart, handed over by `render_frame` before the first
+    /// frame of a scene that draws one; a session that never has such a
+    /// scene decodes what it decoded before V6.6b, and nothing more.
+    pub(crate) big_images: bool,
 }
 
 impl RenderSession {
@@ -231,6 +236,7 @@ impl RenderSession {
             media: None,
             video_config,
             poster: false,
+            big_images: false,
         })
     }
 }
@@ -358,6 +364,14 @@ impl RenderSession {
         let Some(renderer) = self.renderer.as_mut() else {
             return Err(failure(ErrorCode::Internal, "NoCanvas"));
         };
+        // V6.6b (D-679, P310): a list of this scene can name a big emoji's picture, and a key
+        // the renderer does not hold fails the frame: both sets, once, before such a list.
+        if !self.big_images && scene.draws_big_emoji() {
+            renderer
+                .set_images(&ImageSet::embedded().with(&ImageSet::embedded_big()))
+                .map_err(render_error)?;
+            self.big_images = true;
+        }
         let list = scene.frame_at(OutMs::new(t_out_ms));
         // V6.5 (P288c): a poster's list, for a scene set for a poster.
         let list = if self.poster {

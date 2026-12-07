@@ -353,12 +353,14 @@ fn last_at<T: PartialOrd + Copy>(starts: impl Iterator<Item = T>, at: T) -> Opti
         .checked_sub(1)
 }
 
-fn in_zone(track: &EventTrack) -> bool {
+pub(crate) fn in_zone(track: &EventTrack) -> bool {
     match track {
         EventTrack::NumberReveal(_)
         | EventTrack::ListReveal(_)
         | EventTrack::FromTo(_)
         | EventTrack::IconPop(_) => true,
+        // V6.6b (D-679, P310): a big emoji is the zone's, as an icon is.
+        EventTrack::BigEmoji(_) => true,
         // V6.6b (D-670): the cards.
         EventTrack::ListBuilder(_)
         | EventTrack::NumberMoment(_)

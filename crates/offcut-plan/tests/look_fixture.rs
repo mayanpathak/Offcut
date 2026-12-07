@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use offcut_plan::validate_look::{admit, written_in};
 use offcut_plan::{CATALOG_LOOK, CATALOG_VERSION, PlanConfig, catalog, catalog_look, validate};
 use offcut_text::{RawWord, normalize_transcript};
-use offcut_types::{EditPlan, EventKind, Transcript};
+use offcut_types::{EditPlan, EmojiPlace, EventKind, EventParams, Transcript};
 use serde_json::Value;
 
 fn root() -> PathBuf {
@@ -143,6 +143,10 @@ fn on_the_clip_s_transcript_it_validates_at_catalog_4() {
 /// transcript under catalog 4's config, so a spec can look for its card; and
 /// read under catalog 2's config it is the older fixture's valid plan. A
 /// kind's prompt adds its item to the fixture with its row.
+///
+/// P310 (D-679): after those it holds one emoji at the place `big`, kept
+/// under catalog 4's config. Read under catalog 2's it is dropped (the
+/// place is not catalog 2's), so the last lines below still hold.
 #[test]
 fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
     let own: Vec<EventKind> = catalog_look()[catalog().len()..]
@@ -158,7 +162,20 @@ fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
         .filter(|item| !older.items.contains(item))
         .map(|item| item.kind)
         .collect();
-    assert_eq!(added, own, "one item a kind, in the catalog's order");
+    let with_big: Vec<EventKind> = own.iter().copied().chain([EventKind::Emoji]).collect();
+    assert_eq!(
+        added, with_big,
+        "one item a kind, in the catalog's order, then the big emoji"
+    );
+    let is_big = |params: &EventParams| {
+        matches!(
+            params,
+            EventParams::Emoji {
+                place: EmojiPlace::Big,
+                ..
+            }
+        )
+    };
     let t = transcript();
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
     let (valid, _) = validate(admit(look.clone()), &t, &BTreeMap::new(), &cfg).unwrap();
@@ -166,8 +183,11 @@ fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
         let kept = valid.items().iter().filter(|item| item.kind == *kind);
         assert_eq!(kept.count(), 1, "{kind:?} is kept");
     }
+    let big = valid.items().iter().filter(|item| is_big(&item.params));
+    assert_eq!(big.count(), 1, "the big emoji is kept");
     // A build without the look reads the same file as the older plan.
     let at_2 = validate(admit(look), &t, &BTreeMap::new(), &PlanConfig::default()).unwrap();
+    assert!(!at_2.0.items().iter().any(|item| is_big(&item.params)));
     let was = validate(older, &t, &BTreeMap::new(), &PlanConfig::default()).unwrap();
     assert_eq!(at_2.0, was.0);
 }

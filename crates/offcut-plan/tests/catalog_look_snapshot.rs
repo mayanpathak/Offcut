@@ -57,6 +57,11 @@ fn the_snapshots_are_named_by_catalog_4() {
 /// nothing of prompt 2 is taken out or reordered (prompt 3 likewise, with
 /// cuts). The schema is prompt 2's but for the catalog number and the items
 /// of catalog 4's own rows, after catalog 2's.
+///
+/// P310 (D-679): one row of catalog 2 is read differently at catalog 4, the
+/// `emoji`'s, whose line and whose `place` in the schema are catalog 4's
+/// own (`big` is offered). That is the one line and the one value excepted
+/// below; everything else of the older prompt and schema is still required.
 #[test]
 fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
     let own = &catalog_look()[catalog().len()..];
@@ -68,6 +73,18 @@ fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
         // Every line of the older prompt is in prompt 4, in its order.
         let mut lines = v4.lines();
         for line in old.lines() {
+            if line.starts_with("emoji: ") {
+                // In its place, as catalog 4 reads it: the three places, big among them.
+                let new = lines.find(|new| new.starts_with("emoji: ")).unwrap();
+                assert!(new.contains("one of beside, under, big"), "{new}");
+                assert!(line.contains("one of beside, under"), "{line}");
+                let ends = |row: &str| row.split_once("Anchors:").unwrap().1.to_owned();
+                assert_eq!(
+                    ends(new).replace("beside, under, big", "beside, under"),
+                    ends(line)
+                );
+                continue;
+            }
             assert!(
                 lines.any(|new| new == line),
                 "a line of the older prompt is missing or moved: {line:?}"
@@ -78,7 +95,10 @@ fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
             let mut old_lines = old.lines().peekable();
             v4.lines()
                 .filter(|line| {
-                    if old_lines.peek() == Some(line) {
+                    let emoji = line.starts_with("emoji: ");
+                    if old_lines.peek() == Some(line)
+                        || (emoji && old_lines.peek().is_some_and(|l| l.starts_with("emoji: ")))
+                    {
                         old_lines.next();
                         false
                     } else {
@@ -87,6 +107,7 @@ fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
                 })
                 .collect()
         };
+        assert!(added.iter().any(|line| line.starts_with("Big emoji:")));
         for row in own {
             let starts = format!("{}: ", row.name);
             assert_eq!(
@@ -122,7 +143,19 @@ fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
                 .as_array()
                 .unwrap(),
         );
-        assert_eq!(new_items[..old_items.len()], old_items[..]);
+        for (new, old) in new_items.iter().zip(old_items) {
+            if old["properties"]["kind"]["const"] == json!("emoji") {
+                const PLACE: &str = "/properties/params/properties/params/properties/place/enum";
+                let place = |item: &serde_json::Value| item.pointer(PLACE).cloned().unwrap();
+                assert_eq!(place(old), json!(["beside", "under"]));
+                assert_eq!(place(new), json!(["beside", "under", "big"]));
+                let mut same = new.clone();
+                *same.pointer_mut(PLACE).unwrap() = place(old);
+                assert_eq!(&same, old);
+            } else {
+                assert_eq!(new, old);
+            }
+        }
         let names: Vec<&str> = new_items[old_items.len()..]
             .iter()
             .map(|item| item["properties"]["kind"]["const"].as_str().unwrap())

@@ -45,6 +45,8 @@ use offcut_types::{
 };
 // V6.5 (D-633): the framed entry's own names.
 use offcut_types::{CropOffset, FramePath};
+// V6.6b (D-679, P310): the place of a big emoji.
+use offcut_types::EmojiPlace;
 use thiserror::Error;
 
 use crate::captions::Chunk;
@@ -190,6 +192,8 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
     };
     let mut marks = Vec::new();
     let (mut emojis, mut cap) = (Vec::new(), None);
+    // V6.6b (P310): each track's item's program start, for `big_emoji::settle`.
+    let mut starts: Vec<OutMs> = Vec::new();
     for item in input.plan.items() {
         if !shown(&item.id) {
             continue;
@@ -198,6 +202,20 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         let Some(span) = program_span(item, input.transcript, map)? else {
             continue;
         };
+        // V6.6b (D-679, P310): an emoji at the place `big` is the event zone's, for its
+        // sentence; a word the captions do not show has none. Every other emoji goes on.
+        if let EventParams::Emoji {
+            word,
+            emoji,
+            place: EmojiPlace::Big,
+        } = item.params
+        {
+            let ground = (&words[..], &sentences[..], event_zone);
+            let big = events::big_emoji::place((word, emoji), span.start, ground, look)?;
+            tracks.extend(big.map(EventTrack::BigEmoji));
+            starts.resize(tracks.len(), span.start);
+            continue;
+        }
         let (when, t) = ((span, event_zone), input.transcript);
         let Some(mut track) = events::layout(item, when, t, map, &style, theme, fonts)? else {
             continue;
@@ -253,7 +271,10 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
                 EventTrack::IconPop(events::icon_pop::attach(icon, word, zones, chunk.show.end));
         }
         tracks.push(track);
+        starts.resize(tracks.len(), span.start);
     }
+    // V6.6b (P310): each big emoji off the hook and out before the zone's next visual.
+    let tracks = events::big_emoji::settle(tracks, &starts);
 
     let watermark = if input.profile.watermark {
         Some(watermark::layout(theme, fonts)?)

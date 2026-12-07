@@ -288,7 +288,13 @@ fn limit(
     };
     for item in items {
         let reason = match (spec(item.kind), cfg.per_kind.get(&item.kind)) {
+            // V6.6b (P310, D-679): a big emoji is read only where the catalog's row offers it.
+            (Some(row), _) if !crate::validate_look::place_in_row(row, &item.params) => {
+                Some(DropReason::UnknownKind)
+            }
             (Some(row), Some(limits)) => {
+                // V6.6b (P310, D-666): a big emoji claims the event zone; any other row is itself.
+                let row = &crate::validate_look::zoned(row, &item.params);
                 let (start, end) = (item.span.start.get(), item.span.end.get());
                 let until = end.saturating_add(hold_ms(item.kind));
                 let so_far = count.get(&item.kind).copied().unwrap_or(0);

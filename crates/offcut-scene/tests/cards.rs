@@ -64,6 +64,13 @@ use offcut_types::{
 
 use std::collections::BTreeMap;
 
+// P310: the big emoji's names.
+use offcut_scene::events::big_emoji::{
+    BIG_BOB_LP, BIG_BOB_MS, BIG_EMOJI_CAPS, BIG_MAX_MS, BIG_MIN_MS, BIG_OUT_MS,
+};
+use offcut_scene::images::{BIG_BASE, EMOJI_BIG_PX};
+use offcut_types::{EmojiId, EmojiPlace, ItemParams, PlanItem};
+
 use boxes::{bounds, describe, inside};
 
 /// The two numbers of a comparison, the left's first.
@@ -1315,4 +1322,305 @@ fn a_card_that_grew_is_kept_off_captions_that_are_above_it() {
             case.name
         );
     }
+}
+
+// --- P310 (D-679): the big emoji, the event zone's visual that is no card.
+
+/// The big emoji's picture in `cmds`, as drawn: its rectangle and opacity.
+fn big_emoji(cmds: &[DrawCmd]) -> Option<(Rect, f32)> {
+    let mut found = cmds.iter().filter_map(|cmd| match cmd {
+        DrawCmd::Image {
+            image,
+            rect,
+            opacity,
+        } if image.0 >= BIG_BASE => Some((*rect, *opacity)),
+        DrawCmd::Image { .. }
+        | DrawCmd::FillRect { .. }
+        | DrawCmd::FillPath { .. }
+        | DrawCmd::GlyphRun { .. }
+        | DrawCmd::PushLayer { .. }
+        | DrawCmd::PopLayer
+        | DrawCmd::Video { .. }
+        | DrawCmd::Backdrop { .. }
+        | DrawCmd::Frost { .. } => None,
+    });
+    let first = found.next();
+    assert!(found.next().is_none(), "one big emoji at a time");
+    first
+}
+
+/// A case of written `sentences` in `style` with a fire, big, at `word`,
+/// and `more` items of catalog 4.
+fn big_case(sentences: &[&str], word: u32, style: StyleId, more: Vec<PlanItem>) -> scenes::Case {
+    let case = scenes::written("big", sentences, BTreeMap::new(), |edit, _| {
+        edit.style = style;
+    });
+    let emoji = PlanItem {
+        id: EventId::new(look::LOOK_ID),
+        kind: EventKind::Emoji,
+        anchors: WordRange {
+            start: WordIdx::new(word),
+            end: WordIdx::new(word + 1),
+        },
+        params: ItemParams::Emoji {
+            word: WordIdx::new(word),
+            emoji: EmojiId::Fire,
+            place: EmojiPlace::Big,
+        },
+        confidence: None,
+    };
+    look::with_look_items(case, std::iter::once(emoji).chain(more).collect())
+}
+
+/// The first and the last instant (ms) the scene draws a big emoji, looked
+/// at every millisecond of the clip.
+fn shown(scene: &Scene, length: u32) -> Option<(u32, u32)> {
+    let at = |t: u32| big_emoji(&scene.frame_at(OutMs::new(t)).cmds).is_some();
+    let first = (0..length).find(|&t| at(t))?;
+    let last = (first..length + 5_000).take_while(|&t| at(t)).last()?;
+    Some((first, last))
+}
+
+const STYLES: [StyleId; 10] = [
+    StyleId::Clean,
+    StyleId::Bold,
+    StyleId::Tech,
+    StyleId::Glow,
+    StyleId::Punch,
+    StyleId::Solo,
+    StyleId::Comic,
+    StyleId::Editorial,
+    StyleId::Neon,
+    StyleId::Type,
+];
+
+/// In every style, with the captions at the bottom, the middle and the top:
+/// the emoji is a square of 4.5 capitals (its picture's 256 at most), and at
+/// every instant, through its pop, its bob and its exit, it lies inside the
+/// event zone and so inside the safe area.
+#[test]
+fn a_big_emoji_lies_inside_the_event_zone_in_every_style_at_every_position() {
+    let fonts = FontSet::embedded();
+    for style in STYLES {
+        let row = spec(style);
+        let theme = Theme::default_for(style);
+        let cap = offcut_scene::layout::cap_height(theme.font(row.font), row.size, &fonts).unwrap();
+        let want = (BIG_EMOJI_CAPS * cap).min(EMOJI_BIG_PX as f32);
+        for position in [SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP] {
+            let name = format!("{style:?} at {position}");
+            let mut case = look::look_case(&look::BIG_EMOJI, style);
+            case.edit.caption_position = CaptionPlacement::new(position).unwrap();
+            let scene = scenes::build(&case, 1080);
+            assert!(scene.draws_big_emoji(), "{name}");
+            let zone = placement::event_zone(scene.caption_block());
+            assert!(inside(zone, SAFE_AREA), "{name}");
+            let (first, last) = shown(&scene, case.length).unwrap();
+            let mut rested = false;
+            for t in (first..=last).step_by(10).chain([last]) {
+                let (rect, opacity) = big_emoji(&scene.frame_at(OutMs::new(t)).cmds).unwrap();
+                assert!(
+                    inside(rect, zone),
+                    "{name} at {t}: {rect:?} leaves {zone:?}"
+                );
+                assert!(opacity > 0.0 && opacity <= 1.0, "{name} at {t}");
+                assert!((rect.w - rect.h).abs() < 1e-3 && rect.w <= want + 1e-3);
+                // Centred across the zone, whatever its size at the instant.
+                let middle = zone.x + zone.w / 2.0;
+                assert!(
+                    (rect.x + rect.w / 2.0 - middle).abs() < 1e-3,
+                    "{name} at {t}"
+                );
+                if (rect.w - want).abs() < 1e-3 {
+                    rested = true;
+                    assert!((rect.y + rect.h / 2.0 - (zone.y + zone.h / 2.0)).abs() <= BIG_BOB_LP);
+                }
+            }
+            assert!(rested, "{name}: it reaches its size, {want}");
+            // Nothing of it without the item.
+            let bare = scenes::build(&look::switched_off(&case), 1080);
+            assert!(!bare.draws_big_emoji(), "{name}");
+            assert_eq!(shown(&bare, case.length), None, "{name}");
+        }
+    }
+}
+
+/// The program end of the last word of the sentence that holds `word`.
+fn sentence_end(case: &scenes::Case, word: u32) -> u32 {
+    let word = WordIdx::new(word);
+    let sentence = case
+        .transcript
+        .sentences
+        .iter()
+        .find(|s| s.words.start <= word && word < s.words.end)
+        .unwrap();
+    let last = usize::try_from(sentence.words.end.get() - 1).unwrap();
+    case.transcript.words[last].end_ms.get()
+}
+
+fn word_start(case: &scenes::Case, word: u32) -> u32 {
+    case.transcript.words[usize::try_from(word).unwrap()]
+        .start_ms
+        .get()
+}
+
+/// From its word's start to its sentence's end; 1.5 s at least, when the
+/// word ends its sentence; 4 s at most, in a long one.
+#[test]
+fn a_big_emoji_is_shown_from_its_word_to_its_sentence_s_end_between_1_5_s_and_4_s() {
+    // "fire" with five more words to "day.".
+    let case = look::look_case(&look::BIG_EMOJI, StyleId::Clean);
+    let (start, end) = (word_start(&case, 8), sentence_end(&case, 8));
+    assert!(
+        (BIG_MIN_MS..=BIG_MAX_MS).contains(&(end - start)),
+        "{}",
+        end - start
+    );
+    let scene = scenes::build(&case, 1080);
+    assert_eq!(shown(&scene, case.length), Some((start, end - 1)));
+    // The entrance: the pop's first size at its first instant, its size 120 ms on.
+    let size = |t: u32| big_emoji(&scene.frame_at(OutMs::new(t)).cmds).unwrap().0.w;
+    let full = size(start + events::IMAGE_POP_MS);
+    assert!((size(start) - full * events::IMAGE_POP_FROM).abs() < 1e-2);
+    assert_eq!(size(start + 600), full);
+    // The exit: its last 150 ms, smaller and fainter.
+    let at = |t: u32| big_emoji(&scene.frame_at(OutMs::new(t)).cmds).unwrap();
+    assert_eq!(at(end - BIG_OUT_MS).1, 1.0);
+    assert!(at(end - BIG_OUT_MS / 2).1 < 1.0 && at(end - BIG_OUT_MS / 2).0.w < full);
+    assert!(at(end - 1).1 > 0.0);
+
+    // The sentence's last word: 1.5 s, into the next sentence.
+    let sentences = [
+        "Most launches are quiet.",
+        "This one was on fire.",
+        look_tail(),
+    ];
+    let case = big_case(&sentences, 8, StyleId::Clean, Vec::new());
+    let (start, end) = (word_start(&case, 8), sentence_end(&case, 8));
+    assert!(end - start < BIG_MIN_MS);
+    let scene = scenes::build(&case, 1080);
+    assert_eq!(
+        shown(&scene, case.length),
+        Some((start, start + BIG_MIN_MS - 1))
+    );
+
+    // A sentence that goes on for more than 4 s: 4 s.
+    let sentences = [
+        "This fire kept on burning through every single one of the long weeks that followed \
+         the launch and nobody on the whole team could put it out.",
+        look_tail(),
+    ];
+    let case = big_case(&sentences, 1, StyleId::Clean, Vec::new());
+    let (start, end) = (word_start(&case, 1), sentence_end(&case, 1));
+    assert!(end - start > BIG_MAX_MS, "{}", end - start);
+    let scene = scenes::build(&case, 1080);
+    assert_eq!(
+        shown(&scene, case.length),
+        Some((start, start + BIG_MAX_MS - 1))
+    );
+}
+
+fn look_tail() -> &'static str {
+    "Thanks for watching, and see you next week."
+}
+
+/// One visual in the zone at a time: a card that starts while the emoji
+/// would still be shown ends it, and the two are never drawn together.
+#[test]
+fn a_big_emoji_leaves_when_a_card_of_the_zone_starts() {
+    // One long sentence: the emoji at "fire" (word 1), a number's card at
+    // "3000 hours" (words 11 and 12), while the sentence still goes on.
+    let sentences = [
+        "This fire kept on burning through every single one of our 3000 hours of sleep that \
+         long and lonely week.",
+        look_tail(),
+    ];
+    let value = WordRange {
+        start: WordIdx::new(11),
+        end: WordIdx::new(13),
+    };
+    let number = PlanItem {
+        id: EventId::new(look::LOOK_ID + 1),
+        kind: EventKind::NumberMoment,
+        anchors: value,
+        params: ItemParams::NumberMoment {
+            value: offcut_types::QuantityRef { words: value },
+            form: NumberForm::Count,
+            label: None,
+        },
+        confidence: None,
+    };
+    let case = big_case(&sentences, 1, StyleId::Clean, vec![number]);
+    assert_eq!(case.plan.items().len(), 2, "V-6 and V-9 keep both");
+    let (start, card) = (word_start(&case, 1), word_start(&case, 11));
+    let alone = big_case(&sentences, 1, StyleId::Clean, Vec::new());
+    let (_, last) = shown(&scenes::build(&alone, 1080), alone.length).unwrap();
+    assert!(
+        card < last && card - start >= BIG_MIN_MS,
+        "alone it is shown from {start} to {last}; the card starts at {card}"
+    );
+    let scene = scenes::build(&case, 1080);
+    assert_eq!(shown(&scene, case.length), Some((start, card - 1)));
+    // It left with its fade, not cut off whole.
+    let (_, opacity) = big_emoji(&scene.frame_at(OutMs::new(card - 1)).cmds).unwrap();
+    assert!(opacity < 0.1);
+    // The card is drawn from there: the frame without the emoji's item is the same frame.
+    let mut without = case.edit.clone();
+    without
+        .event_overrides
+        .insert(EventId::new(look::LOOK_ID), false);
+    let card_only = scenes::build(
+        &scenes::Case {
+            name: case.name.clone(),
+            transcript: case.transcript.clone(),
+            plan: case.plan.clone(),
+            edit: without,
+            length: case.length,
+        },
+        1080,
+    );
+    for t in [card, card + 200, card + 1_000] {
+        assert_eq!(
+            scene.frame_at(OutMs::new(t)).cmds,
+            card_only.frame_at(OutMs::new(t)).cmds,
+            "{t}"
+        );
+    }
+}
+
+/// A word the captions do not show (the person emptied it) has no big emoji.
+#[test]
+fn a_big_emoji_on_a_word_that_is_not_shown_is_not_drawn() {
+    let mut case = look::look_case(&look::BIG_EMOJI, StyleId::Clean);
+    assert!(scenes::build(&case, 1080).draws_big_emoji());
+    case.edit.word_edits.insert(WordIdx::new(8), String::new());
+    let scene = scenes::build(&case, 1080);
+    assert!(!scene.draws_big_emoji());
+    assert_eq!(shown(&scene, case.length), None);
+}
+
+/// P310's snapshot: the emoji as its pop ends, at rest in its bob, and half
+/// way through its exit.
+#[test]
+fn the_snapshot_of_the_big_emoji() {
+    let case = look::look_case(&look::BIG_EMOJI, StyleId::Clean);
+    let (start, end) = (word_start(&case, 8), sentence_end(&case, 8));
+    let scene = scenes::build(&case, 1080);
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    let instants = [
+        ("pop", start + events::IMAGE_POP_MS / 2),
+        ("bob", start + BIG_BOB_MS / 4),
+        ("exit", end - BIG_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| {
+            let (cmds, under) = (
+                scene.frame_at(OutMs::new(*t)).cmds,
+                bare.frame_at(OutMs::new(*t)).cmds,
+            );
+            assert!(cmds.starts_with(&under), "{name}: drawn after the captions");
+            (*name, *t - start, cmds[under.len()..].to_vec())
+        })
+        .collect();
+    insta::assert_json_snapshot!("big_emoji", drawn);
 }

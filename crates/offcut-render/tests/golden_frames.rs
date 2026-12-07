@@ -1115,3 +1115,94 @@ fn preset_neon() {
 fn preset_type() {
     preset_golden(StyleId::Type);
 }
+
+/// V6.6b (P310): `golden`'s work for a list that names a big emoji: the
+/// renderer holds `images` (the bundle's set joined to the big emoji's, as
+/// the render session hands them over for such a scene). The drawing, the
+/// golden's place and the comparison are `golden`'s, line for line.
+fn golden_holding(
+    name: &str,
+    (source, rotation): (&RgbaImage, Rotation),
+    list: &DisplayList,
+    images: &ImageSet,
+) {
+    let mut renderer = software(name, WIDTH, HEIGHT);
+    renderer.set_images(images).unwrap();
+    let adapter = renderer.adapter_info();
+    let drawn = renderer
+        .render_to_image(source, rotation, list, &FontSet::embedded())
+        .unwrap();
+    assert_eq!((drawn.width, drawn.height), (WIDTH, HEIGHT));
+
+    let path = root().join("fixtures/golden").join(format!("{name}.png"));
+    if std::env::var("OFFCUT_GOLDEN_UPDATE").is_ok_and(|v| v == "1") {
+        write_png(&path, &drawn);
+        println!(
+            "wrote {} on {} ({:?})",
+            path.display(),
+            adapter.name,
+            adapter.backend
+        );
+        return;
+    }
+    let Some(want) = read_png(&path) else {
+        panic!(
+            "{name}: no {}: run with OFFCUT_GOLDEN_UPDATE=1 and review the image",
+            path.display()
+        );
+    };
+    let similarity = ssim::ssim(&want, &drawn);
+    println!(
+        "ssim {name} = {similarity:.4} on {} ({:?})",
+        adapter.name, adapter.backend
+    );
+    if similarity < GOLDEN_SSIM_MIN {
+        let out = root().join("target/golden-out").join(format!("{name}.png"));
+        write_png(&out, &drawn);
+        panic!(
+            "{name}: ssim {similarity:.4} < {GOLDEN_SSIM_MIN} on {}; what was drawn is in {}",
+            adapter.name,
+            out.display()
+        );
+    }
+}
+
+/// `big_emoji` (P310, D-679): the fire at its size in the event zone, over
+/// the captions' sentence, 300 ms after "fire" is said. Before the pixels:
+/// the list takes the renderer's old path, its picture is one of the big
+/// set's, and a renderer that holds only the bundle's own set refuses the
+/// list (which is why the session hands both over for such a scene).
+#[test]
+fn big_emoji() {
+    let input = &look::BIG_EMOJI;
+    let case = look::look_case(input, StyleId::Clean);
+    let scene = scenes::build_with(&case, WIDTH, false);
+    assert!(scene.draws_big_emoji());
+    let list = scene.frame_at(OutMs::new(look::instants(&case, input)[1]));
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Simple),
+        "the old path"
+    );
+    let big = ImageKey::of_big_emoji(EmojiId::Fire);
+    let named = list
+        .cmds
+        .iter()
+        .filter(|cmd| matches!(cmd, DrawCmd::Image { image, .. } if *image == big))
+        .count();
+    assert_eq!(named, 1, "the list names the big fire once");
+    let source = pattern(1080, 1920);
+    let mut small = software("big_emoji_small", WIDTH, HEIGHT);
+    small.set_images(&ImageSet::embedded()).unwrap();
+    assert!(
+        small
+            .render_to_image(&source, Rotation::R0, &list, &FontSet::embedded())
+            .is_err(),
+        "the bundle's own set does not hold the big pictures"
+    );
+    // The scene without the item names none, and is drawn with the bundle's set as before.
+    let bare = scenes::build_with(&look::switched_off(&case), WIDTH, false);
+    assert!(!bare.draws_big_emoji());
+    let both = ImageSet::embedded().with(&ImageSet::embedded_big());
+    golden_holding("big_emoji", (&source, Rotation::R0), &list, &both);
+}

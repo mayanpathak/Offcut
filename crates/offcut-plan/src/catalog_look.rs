@@ -8,10 +8,15 @@
 //! A kind gets its row in the prompt that makes it drawable, so the model is
 //! never offered a kind this build cannot draw (D-662): `list_builder` from
 //! P298, `versus` from P301. The limits of each row are D-666's (assumptions, TE-44).
+//!
+//! One row of catalog 2 is read differently at catalog 4 (D-679, P310):
+//! `emoji`, whose `place` also offers `big`. Catalog 2's own row is not
+//! touched; catalog 4 holds a copy of it with `EMOJI_PARAMS` and its own
+//! sentence, and every other value of the row as catalog 2 has it.
 
 use std::sync::OnceLock;
 
-use offcut_types::EventKind;
+use offcut_types::{EmojiId, EventKind};
 
 use crate::catalog::{
     AnchorRule, CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamSpec, ParamTy, Producers, catalog, spec,
@@ -137,11 +142,54 @@ const LOOK_ROWS: [ItemSpec; 4] = [
     },
 ];
 
+/// The value of `place` that only catalog 4 offers: a big emoji in the event
+/// zone, for its sentence (D-679).
+pub const PLACE_BIG: &str = "big";
+
+/// The params of catalog 4's `emoji` row: catalog 2's, with `big` among the
+/// places.
+const EMOJI_PARAMS: [ParamSpec; 3] = [
+    ParamSpec {
+        name: "word",
+        ty: ParamTy::WordIdx,
+        required: true,
+    },
+    ParamSpec {
+        name: "emoji",
+        ty: ParamTy::Enum(&EmojiId::NAMES),
+        required: true,
+    },
+    ParamSpec {
+        name: "place",
+        ty: ParamTy::Enum(&["beside", "under", PLACE_BIG]),
+        required: true,
+    },
+];
+
+/// The sentence catalog 4 gives the model for an emoji.
+const EMOJI_PURPOSE: &str = "A word an emoji says better: show it big on screen while the sentence \
+                             lasts (place big), or put it under the word, or beside it.";
+
+/// A row of catalog 2 as catalog 4 holds it: the `emoji` row with
+/// `EMOJI_PARAMS` and `EMOJI_PURPOSE`, every other row as it is.
+fn as_look(row: &ItemSpec) -> ItemSpec {
+    if row.kind == EventKind::Emoji {
+        ItemSpec {
+            purpose: EMOJI_PURPOSE,
+            params: &EMOJI_PARAMS,
+            ..*row
+        }
+    } else {
+        *row
+    }
+}
+
 static ROWS: OnceLock<Vec<ItemSpec>> = OnceLock::new();
 
-/// Catalog 4: every row of `catalog()`, as it is, then `LOOK_ROWS`.
+/// Catalog 4: every row of `catalog()` (`as_look`'s reading of it), then
+/// `LOOK_ROWS`.
 pub fn catalog_look() -> &'static [ItemSpec] {
-    ROWS.get_or_init(|| catalog().iter().copied().chain(LOOK_ROWS).collect())
+    ROWS.get_or_init(|| catalog().iter().map(as_look).chain(LOOK_ROWS).collect())
 }
 
 /// The number a catalog is read as: `CATALOG_LOOK` is itself, and every
@@ -209,13 +257,57 @@ mod tests {
     }
 
     #[test]
-    fn catalog_4_starts_with_every_row_of_catalog_2_as_it_is() {
+    fn catalog_4_starts_with_every_row_of_catalog_2_and_only_the_emoji_s_differs() {
         let (two, four) = (catalog(), catalog_look());
         assert!(four.len() >= two.len());
         for (old, new) in two.iter().zip(four) {
-            assert_eq!(old, new, "{}", old.name);
+            if old.kind == EventKind::Emoji {
+                // P310 (D-679): the same row but for its places and its sentence.
+                assert_eq!(
+                    ItemSpec {
+                        purpose: old.purpose,
+                        params: old.params,
+                        ..*new
+                    },
+                    *old
+                );
+                assert_ne!(old, new);
+            } else {
+                assert_eq!(old, new, "{}", old.name);
+            }
         }
         assert_eq!(four.len(), two.len() + LOOK_ROWS.len());
+    }
+
+    #[test]
+    fn catalog_4_s_emoji_offers_catalog_2_s_places_and_then_big() {
+        let place = |rows: &[ItemSpec]| {
+            rows.iter()
+                .find(|row| row.kind == EventKind::Emoji)
+                .and_then(|row| row.params.iter().find(|param| param.name == "place"))
+                .map(|param| param.ty)
+        };
+        let Some(ParamTy::Enum(old)) = place(catalog()) else {
+            panic!("catalog 2's emoji has no place");
+        };
+        let Some(ParamTy::Enum(new)) = place(catalog_look()) else {
+            panic!("catalog 4's emoji has no place");
+        };
+        assert_eq!(old, ["beside", "under"]);
+        assert_eq!(new, ["beside", "under", PLACE_BIG]);
+        // The other two params are catalog 2's, value for value.
+        let params = |rows: &'static [ItemSpec]| {
+            rows.iter()
+                .find(|row| row.kind == EventKind::Emoji)
+                .map(|row| row.params)
+        };
+        let (Some(old), Some(new)) = (params(catalog()), params(catalog_look())) else {
+            panic!("no emoji row");
+        };
+        assert_eq!(old.len(), new.len());
+        for (a, b) in old.iter().zip(new).take(2) {
+            assert_eq!(a, b, "{}", a.name);
+        }
     }
 
     #[test]

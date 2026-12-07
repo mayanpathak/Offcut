@@ -1,6 +1,7 @@
 //! The visuals of plan items (TS §19.5, §40.5): one file per kind of the
 //! catalog (INV-23), each laid out once and drawn per frame.
 
+pub mod big_emoji;
 pub mod emoji;
 pub mod emphasis;
 pub mod from_to;
@@ -51,6 +52,8 @@ pub enum EventTrack {
     QuoteCard(quote_card::Track),
     /// V6.6b (P301): two sides compared on a card.
     Versus(versus::Track),
+    /// V6.6b (D-679, P310): an emoji drawn big in the event zone, for its sentence.
+    BigEmoji(big_emoji::Track),
 }
 
 impl EventTrack {
@@ -70,6 +73,8 @@ impl EventTrack {
             EventTrack::NumberMoment(_) => EventKind::NumberMoment,
             EventTrack::QuoteCard(_) => EventKind::QuoteCard,
             EventTrack::Versus(_) => EventKind::Versus,
+            // A big emoji is an emoji of the plan's: its place is `big`.
+            EventTrack::BigEmoji(_) => EventKind::Emoji,
         }
     }
 
@@ -89,6 +94,7 @@ impl EventTrack {
             | EventTrack::Emphasis(_)
             | EventTrack::Emoji(_)
             | EventTrack::IconPop(_)
+            | EventTrack::BigEmoji(_)
             | EventTrack::HookTitle(_) => None,
         }
     }
@@ -109,6 +115,7 @@ impl EventTrack {
             | EventTrack::Emphasis(_)
             | EventTrack::Emoji(_)
             | EventTrack::IconPop(_)
+            | EventTrack::BigEmoji(_)
             | EventTrack::HookTitle(_) => None,
         }
     }
@@ -240,6 +247,7 @@ pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         | EventTrack::Emphasis(_)
         | EventTrack::Emoji(_)
         | EventTrack::IconPop(_)
+        | EventTrack::BigEmoji(_)
         | EventTrack::HookTitle(_) => draw(track, t, out),
     }
 }
@@ -260,6 +268,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::NumberMoment(track) => number_moment::draw(track, t, out),
         EventTrack::QuoteCard(track) => quote_card::draw(track, t, out),
         EventTrack::Versus(track) => versus::draw(track, t, out),
+        EventTrack::BigEmoji(track) => big_emoji::draw(track, t, out),
     }
 }
 

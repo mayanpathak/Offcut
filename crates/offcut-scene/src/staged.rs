@@ -284,6 +284,8 @@ impl Scene {
                 }
             }
             EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
+            // V6.6b (D-679, P310): a big emoji goes where an icon goes.
+            EventTrack::BigEmoji(_) => self.zone_place(stage, hook_in_band),
             // V6.6b (D-670): a card, by its own rectangle, on its own panel.
             EventTrack::ListBuilder(list) => {
                 self.card_place(list.frame().rect(), stage, hook_in_band)

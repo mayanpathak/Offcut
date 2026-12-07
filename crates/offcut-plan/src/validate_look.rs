@@ -24,8 +24,8 @@ use offcut_types::{
     QuantityRef, TimeMs, Transcript, WordIdx, WordRange,
 };
 
-use crate::catalog::{CATALOG_VERSION, ItemSpec, ParamTy};
-use crate::catalog_look::{CATALOG_LOOK, spec_at};
+use crate::catalog::{CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamTy};
+use crate::catalog_look::{CATALOG_LOOK, PLACE_BIG, spec_at};
 use crate::resolve::{inherit, label_digits_ok};
 use crate::validate::{DropReason, ValidPlan};
 use crate::validate_params::{
@@ -77,6 +77,43 @@ fn place_offered(catalog: u32, params: &ItemParams) -> bool {
                 && matches!(param.ty, ParamTy::Enum(values) if values.contains(&name))
         })
     })
+}
+
+/// Whether a resolved emoji is a big one (D-679).
+fn is_big(params: &EventParams) -> bool {
+    matches!(
+        params,
+        EventParams::Emoji {
+            place: EmojiPlace::Big,
+            ..
+        }
+    )
+}
+
+/// V-6 for an emoji's place (P310): a big emoji is kept only where the row
+/// of the catalog being read offers `big`. A plan of catalog 4 read by a
+/// build without the look (catalog 2) therefore loses its big emoji and
+/// keeps the rest, as it loses a kind without a row. Every other item passes.
+pub(crate) fn place_in_row(row: &ItemSpec, params: &EventParams) -> bool {
+    !is_big(params)
+        || row.params.iter().any(|param| {
+            param.name == "place"
+                && matches!(param.ty, ParamTy::Enum(values) if values.contains(&PLACE_BIG))
+        })
+}
+
+/// The row V-6 reads for an item: a big emoji is drawn in the event zone,
+/// so it claims that zone as a card does (D-666); every other item's row is
+/// its own.
+pub(crate) fn zoned(row: &ItemSpec, params: &EventParams) -> ItemSpec {
+    if is_big(params) {
+        ItemSpec {
+            zone: EVENT_ZONE,
+            ..*row
+        }
+    } else {
+        *row
+    }
 }
 
 /// The resolved params and the marks of an item of one of catalog 4's own
@@ -598,8 +635,8 @@ mod tests {
             json!({ "word": 1, "emoji": "fire", "place": "big" }),
         );
         assert!(!written_in(CATALOG_VERSION, &big));
-        // Catalog 4's `emoji` row offers `big` from P310 on; until then it is not catalog 4's.
-        assert!(!written_in(CATALOG_LOOK, &big));
+        // Catalog 4's `emoji` row offers `big` (P310, D-679).
+        assert!(written_in(CATALOG_LOOK, &big));
         let ItemParams::Emoji { word, emoji, place } = big.params.clone() else {
             panic!("an emoji item");
         };
@@ -608,6 +645,50 @@ mod tests {
             ..big
         };
         assert!(!written_in(CATALOG_VERSION, &detected_big));
+        assert!(written_in(CATALOG_LOOK, &detected_big));
+    }
+
+    /// P310: V-6's two readings of an emoji's place.
+    #[test]
+    fn a_big_emoji_is_in_catalog_4_s_row_only_and_claims_the_event_zone() {
+        let emoji = |place| EventParams::Emoji {
+            word: WordIdx::new(1),
+            emoji: offcut_types::EmojiId::Fire,
+            place,
+        };
+        let (Some(two), Some(four)) = (
+            spec_at(CATALOG_VERSION, EventKind::Emoji),
+            spec_at(CATALOG_LOOK, EventKind::Emoji),
+        ) else {
+            panic!("no emoji row");
+        };
+        for place in [EmojiPlace::Under, EmojiPlace::Beside] {
+            assert!(place_in_row(two, &emoji(place)) && place_in_row(four, &emoji(place)));
+            assert_eq!(zoned(two, &emoji(place)), *two);
+            assert_eq!(zoned(four, &emoji(place)), *four);
+        }
+        assert!(!place_in_row(two, &emoji(EmojiPlace::Big)));
+        assert!(place_in_row(four, &emoji(EmojiPlace::Big)));
+        let big = zoned(four, &emoji(EmojiPlace::Big));
+        assert_eq!(big.zone, EVENT_ZONE);
+        assert_eq!(
+            ItemSpec {
+                zone: four.zone,
+                ..big
+            },
+            *four
+        );
+        // An item that is no emoji is read by its own row, whatever the catalog.
+        let pop = EventParams::KeywordPop {
+            word: WordIdx::new(1),
+        };
+        for kind in [EventKind::KeywordPop, EventKind::IconPop] {
+            let Some(row) = spec_at(CATALOG_VERSION, kind) else {
+                panic!("no row");
+            };
+            assert!(place_in_row(row, &pop));
+            assert_eq!(zoned(row, &pop), *row);
+        }
     }
 
     /// As before V6.6b: the parse keeps an item whose params are another old

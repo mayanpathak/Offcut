@@ -13,6 +13,8 @@ use offcut_types::{
     EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, NumberForm, PlanItem, PlanSource,
     QuantityRef, StyleId, WordIdx, WordRange,
 };
+// P310: the big emoji's params.
+use offcut_types::{EmojiId, EmojiPlace};
 
 use crate::scenes::{Case, written};
 
@@ -162,6 +164,26 @@ pub const VERSUS: LookInput = LookInput {
         }),
     },
     hold_ms: 1_500,
+};
+
+/// P310 (D-679): a fire, big, at "fire" (word 8), in a sentence that goes on
+/// for five more words: shown from "fire" to "day.". `hold_ms` is the
+/// longest an emoji stays (`BIG_MAX_MS`), so the "after" instant is after it.
+pub const BIG_EMOJI: LookInput = LookInput {
+    kind: EventKind::Emoji,
+    name: "big_emoji",
+    sentences: &[
+        "Most launches are quiet.",
+        "This one was on fire from the very first day.",
+        TAIL,
+    ],
+    anchors: (8, 9),
+    params: || ItemParams::Emoji {
+        word: WordIdx::new(8),
+        emoji: EmojiId::Fire,
+        place: EmojiPlace::Big,
+    },
+    hold_ms: 4_000,
 };
 
 /// The id of a look case's one item.

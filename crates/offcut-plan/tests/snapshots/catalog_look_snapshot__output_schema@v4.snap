@@ -767,7 +767,8 @@ expression: output_schema_v4(false)
                       "place": {
                         "enum": [
                           "beside",
-                          "under"
+                          "under",
+                          "big"
                         ]
                       },
                       "word": {

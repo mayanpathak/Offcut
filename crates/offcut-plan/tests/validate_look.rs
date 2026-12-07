@@ -1218,3 +1218,107 @@ fn a_third_versus_is_over_the_limit_and_one_too_close_is_dropped() {
         dropped[0].reason
     );
 }
+
+// --- P310 (D-679, D-666): the big emoji.
+
+/// An emoji at `word`, at `place`, as a model writes it.
+fn emoji_at(id: u64, word: u32, place: EmojiPlace) -> PlanItem {
+    let params = ItemParams::Emoji {
+        word: WordIdx::new(word),
+        emoji: EmojiId::Fire,
+        place,
+    };
+    item(id, EventKind::Emoji, at(word, word + 1), params)
+}
+
+/// The quote "You batch every edit on Sunday.": 7,500 ms to 11,300 ms.
+fn sunday_quote(id: u64) -> PlanItem {
+    quote(id, 10, 16)
+}
+
+#[test]
+fn a_big_emoji_is_kept_at_catalog_4_with_its_place() {
+    let (valid, dropped) = at_4(vec![emoji_at(1, 7, EmojiPlace::Big)]);
+    assert_eq!(dropped, []);
+    let [only] = valid.items() else {
+        panic!("one item, got {:?}", valid.items());
+    };
+    assert_eq!(
+        only.params,
+        EventParams::Emoji {
+            word: WordIdx::new(7),
+            emoji: EmojiId::Fire,
+            place: EmojiPlace::Big,
+        }
+    );
+    assert_eq!(
+        (only.span.start, only.span.end),
+        (TimeMs::new(5_400), TimeMs::new(5_700))
+    );
+}
+
+/// TS §41.3 rule 7 for a place: a build without the look reads catalog 2,
+/// whose `emoji` row has no `big`, so a stored big emoji is lost and the
+/// emoji of the old places are kept.
+#[test]
+fn a_big_emoji_read_at_catalog_2_is_dropped_and_the_old_places_are_kept() {
+    let items = vec![
+        emoji_at(1, 2, EmojiPlace::Under),
+        emoji_at(2, 7, EmojiPlace::Big),
+        emoji_at(3, 13, EmojiPlace::Beside),
+    ];
+    let (valid, dropped) = run(
+        admit(look_plan(items.clone())),
+        &PlanConfig::for_catalog(CATALOG_VERSION),
+    );
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1), EventId::new(3)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Emoji), DropReason::UnknownKind)]
+    );
+    // The same three at catalog 4: all kept.
+    let (valid, dropped) = at_4(items);
+    assert_eq!(valid.items().len(), 3);
+    assert_eq!(dropped, []);
+}
+
+/// V-9: a big emoji is a visual, so a card that starts within 2.5 s of it is
+/// one visual too many, the earlier anchor winning.
+#[test]
+fn a_card_within_2_5_s_of_a_big_emoji_is_dropped_for_density() {
+    // The emoji at "hours" (5,400 ms); the quote starts 2,100 ms later.
+    let (valid, dropped) = at_4(vec![sunday_quote(1), emoji_at(2, 7, EmojiPlace::Big)]);
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(2)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::QuoteCard), DropReason::Density)]
+    );
+    // The emoji at "saved" (4,000 ms), 3,500 ms before the quote: both kept.
+    let (valid, dropped) = at_4(vec![sunday_quote(1), emoji_at(2, 5, EmojiPlace::Big)]);
+    assert_eq!(valid.items().len(), 2);
+    assert_eq!(dropped, []);
+}
+
+/// V-6 (D-666): a big emoji claims the event zone, so it is not started
+/// while a card holds that zone; an emoji under its word shares nothing with
+/// the card and is kept.
+#[test]
+fn a_big_emoji_while_a_card_holds_the_event_zone_is_dropped() {
+    // The quote's zone is free again 1,500 ms after 11,300 ms; "you" starts at 12,400 ms.
+    let (valid, dropped) = at_4(vec![sunday_quote(1), emoji_at(2, 17, EmojiPlace::Big)]);
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Emoji), DropReason::ZoneTaken)]
+    );
+    let (valid, dropped) = at_4(vec![sunday_quote(1), emoji_at(2, 17, EmojiPlace::Under)]);
+    assert_eq!(valid.items().len(), 2);
+    assert_eq!(dropped, []);
+    // Once the zone is free ("rest", 13,100 ms), the big emoji is kept too.
+    let (valid, dropped) = at_4(vec![sunday_quote(1), emoji_at(2, 18, EmojiPlace::Big)]);
+    assert_eq!(valid.items().len(), 2);
+    assert_eq!(dropped, []);
+}

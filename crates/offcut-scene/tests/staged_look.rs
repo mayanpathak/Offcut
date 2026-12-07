@@ -498,3 +498,44 @@ fn on_glass_a_stage_s_card_is_solid_and_a_moved_single_frame_s_has_its_frost() {
         }
     }
 }
+
+// --- P310 (D-679): the big emoji, placed as an icon is placed.
+
+/// The big emoji while it is at rest in its bob. It is no card, so it has a
+/// row of its own: the test of glass above reads `LOOK`'s cards. Its places
+/// are the event zone's own (`zone_place`, an icon's): the zone made smaller
+/// into a Fit's band, moved with the captions into a Split's screen, and
+/// moved off a face.
+const BIG: Row = Row {
+    kind: "big_emoji",
+    case: || look_case(&look::BIG_EMOJI, StyleId::Clean),
+    at: |case| look::instants(case, &look::BIG_EMOJI)[1],
+    places: [
+        (Stage::Fit, Place::Fitted),
+        (Stage::Split, Place::Moved),
+        (Stage::Face, Place::Moved),
+    ],
+};
+
+#[test]
+fn a_big_emoji_has_its_place_on_every_stage() {
+    check(&BIG);
+}
+
+/// Glass changes nothing of a big emoji: it has no panel.
+#[test]
+fn glass_changes_nothing_of_a_big_emoji() {
+    let case = (BIG.case)();
+    let at = OutMs::new((BIG.at)(&case));
+    for stage in [Stage::Fit, Stage::Split, Stage::Face] {
+        let frame = path(stage);
+        let solid = scene(&case, Some(&frame)).frame_at(at).cmds;
+        let glazed = scene(&case, Some(&frame)).with_look(look::GLASS);
+        assert_eq!(glazed.frame_at(at).cmds, solid, "{stage:?}");
+    }
+    let plain = scene(&case, None);
+    assert_eq!(
+        scene(&case, None).with_look(look::GLASS).frame_at(at).cmds,
+        plain.frame_at(at).cmds
+    );
+}
