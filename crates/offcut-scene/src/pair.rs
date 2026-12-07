@@ -18,13 +18,13 @@ use crate::captions::Chunk;
 use crate::display_list::Rect;
 use crate::fonts::FontSet;
 use crate::layout::shape;
-use crate::styles::StyleSpec;
+use crate::styles::{Paging, StyleSpec};
 use crate::theme::Theme;
 
 /// The transcript words set in the keyword face: the word of each shown
 /// `KeywordPop`, and of each shown `Emphasis` that is not a punch. A word a
 /// shown punch names is never one, whatever else names it.
-fn keywords<F: Fn(&EventId) -> bool>(items: &[ValidItem], shown: &F) -> Vec<WordIdx> {
+pub(crate) fn keywords<F: Fn(&EventId) -> bool>(items: &[ValidItem], shown: &F) -> Vec<WordIdx> {
     let mut named = Vec::new();
     let mut punched = Vec::new();
     for item in items.iter().filter(|item| shown(&item.id)) {
@@ -55,6 +55,11 @@ pub fn set_keywords<F: Fn(&EventId) -> bool>(
     let Some(role) = style.keyword_font else {
         return Ok(());
     };
+    // V6.6b (D-702): a stack page sets its own key word, alone on its line
+    // and at its own size (`stack.rs`): nothing is read or moved here.
+    if matches!(style.paging, Paging::Stack { .. }) {
+        return Ok(());
+    }
     let keywords = keywords(items, shown);
     if keywords.is_empty() {
         return Ok(());

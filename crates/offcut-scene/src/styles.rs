@@ -49,10 +49,13 @@ impl Glow {
 /// `Lines` is every style of before V6.6b: chunks of up to `max_lines` lines,
 /// by `captions::chunk_at_joins`, untouched. `Words` is word pages: one line
 /// of at most `max` words at a time, by `paging::chunk_words`.
+/// `Stack` (D-702) is stack pages: one word a line and at most `max` lines,
+/// built up as the words are spoken, by `paging::stack::chunk_stack`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Paging {
     Lines,
     Words { max: u8 },
+    Stack { max: u8 },
 }
 
 /// One row of the table of TS §19.4.
@@ -661,6 +664,7 @@ mod tests {
             let (lines, words) = match row.paging {
                 Paging::Words { max } => (1, u32::from(max)),
                 Paging::Lines => (2, row.max_words),
+                Paging::Stack { max } => (u32::from(max), 1),
             };
             assert_eq!((row.max_lines, row.max_words), (lines, words), "{style:?}");
             // The spoken word is coloured, never on a pill or before a cursor;

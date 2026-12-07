@@ -178,6 +178,14 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         Paging::Words { max } => {
             paging::chunk_words(&words, sentences, look, block, (&punches, &joins), max)?
         }
+        // V6.6b (D-702): a style of stack pages, one word a line, a key word last.
+        Paging::Stack { max } => {
+            let (keys, cuts) = (
+                pair::keywords(input.plan.items(), &shown),
+                (&punches[..], &joins[..]),
+            );
+            paging::stack::chunk_stack(&words, sentences, look, block, cuts, &keys, max)?
+        }
     };
     readability::hold_for_reading(&mut chunks, OutMs::new(map.out_duration().get()));
     captions::keep_within_joins(&mut chunks, &joins);

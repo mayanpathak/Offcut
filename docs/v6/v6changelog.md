@@ -7404,3 +7404,37 @@ The founder was shown both numbers and chose Great Vibes (K1-Q2). So Silk's key 
 **Gate: ok.**
 
 **Next.** P311f: stack pages.
+
+## Entry 254 - 2026-12-08 - V6.6b P311f: stack pages
+
+**Batch: K1. Pre-answers used: none needed. The founder's word for the night (K1-Q4): no more questions, the brief's fallbacks, safety first. Decided unattended (reversible): the three "As read" points below.**
+
+**What changed.** The scene crate can page a caption as a **stack**: at most four lines, one word a line, each line a little larger than the one above it, built up as the words are spoken. **No style uses it yet** (Silk's row is P311h), so no video changes: with the flag off or on, every caption of today is chunked by the code that chunked it.
+
+**How a stack page is made (`src/stack.rs`, new, a child module of `paging.rs`; plan D-702, D-703).** `Paging::Stack { max }` is appended to the enum; `build_scene` gains one arm that calls `paging::stack::chunk_stack`. A page ends where a word page ends (a sentence, a punctuation mark, a pause of 250 ms, a join, around a punch word), after `max` words (a longer run is shared evenly: five words are three and two), and **after a key word**, so the key word is always the last line. Each line is the one below it divided by `SILK_STEP` 1.14; baselines are `SILK_LEADING` 0.86 of the lower line's size apart; every line is centred. A key word, when the style names a keyword face, is set in it with a capital and small letters ("SECRET" is "Secret"). A page is an ordinary `Chunk` with one `Line` a word, so the draw, the hit test and the zones read it as any chunk.
+
+**How it moves (`drop_at`, a pure function of the page, the line and the time).** A line is not drawn before its word starts. The newest line always stands on the last line's baseline; when the next line lands, the lines above move up by that line's step over `SILK_SHIFT_MS` 120 ms, eased, never jumping. So the bottom edge of the stack does not move. P311g draws with it.
+
+**As read (P311f): three points the brief left open, each taken the safe way.**
+
+1. **The stack stays inside the caption block (280 lp).** The brief's `SILK_MAX_HEIGHT` (0.26 of the canvas, 499 lp) is taller than the block, and the zone of every card and of the big emoji starts 40 lp above the block: a taller stack would be drawn under them. So the block bounds the stack and `SILK_MAX_HEIGHT` stays as a cap that does not bind today. By the planned row's numbers (96 lp) a page of four lines is drawn at about 0.82 of its size and a page of three at full size; a page that would need less than `PAGE_MIN_SCALE` 0.70 is split in two. The Silk page (P311i) shows it; P311h may choose the row's size.
+2. **`SILK_KEY_SCALE` 1.4 (new; an assumption for the Silk page).** A script face's small letters are a third of its capitals, so a key word in that face is drawn 1.4 times its line's size, or it would read smaller than the line above it.
+3. **The last baseline is at one height on every page.** Room for the deepest descent of the style (the script key word's) is kept under the last line of every page: a page with a key word and one without do not stand at two heights.
+
+Also: a key word the keyword face cannot set whole (a character it lacks: it would be dropped or set in the emoji face) is set as every other line is. A punch word is a page alone in the style's own face, as of word pages, even when the plan also marks it as a key word.
+
+**Files.** `crates/offcut-scene/src/stack.rs` (new, 404 lines above its tests), `tests/stack.rs` (new); `src/styles.rs` (the variant, two doc lines, and one arm in a test: see below); `src/paging.rs` (the module's declaration by path, five added lines); `src/lib.rs` (the arm, eight added lines: 657 above its tests, limit 700); `src/pair.rs` (`keywords` is `pub(crate)`, and `set_keywords` returns at once for a stack style, which would otherwise have its lines' sizes reset); `docs/technicalspec.md` §5 (two rows); the plan (As built, the tick); this changelog.
+
+**One old test gained an arm, the mechanical class (F-3: the new member's name added to an existing match; nothing else of the test touched).** `styles.rs`, the six presets' table test. Before: `Paging::Words { max } => (1, u32::from(max)),` / `Paging::Lines => (2, row.max_words),`. After: the same two lines, then `Paging::Stack { max } => (u32::from(max), 1),`. No preset is a stack style, so the arm is not reached there.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New, `tests/stack.rs`, 9: a page ends after a key word, which is its last line; four words at most and a run shared evenly (0 and 1 lines asked are 1); a sentence, a mark, a pause (and not a shorter one), a join and a punch word end a page; each line larger than the one above, the capitals inside the block, the last baseline the same for pages of one to four lines; a long word smaller alone, the lines around it where they would be; a page too tall drawn smaller, then split, a line alone never split; `drop_at` (not drawn before its word, the newest line on the last baseline, the lines above moving up eased and without a jump, at rest after); a word edited away or cut is in no page (a key word cut too); the key word in the script face with a capital at 1.4 times its line, the fallback for a word that face cannot set, a stack style with no keyword face. New in `stack.rs`, 3 unit tests (the numbers, the rungs, the capital). The files changed: the crate's unit tests **208 passed**; `--test paging` 11, `--test line_breaks` 2, `--test display_list_snapshots` 12, `--test presets` 6: all passed, no snapshot written. `cargo check --workspace --all-targets` clean; clippy (`--all-targets -D warnings`) and `cargo fmt` clean.
+
+**Not tested here, and why.** `build_scene`'s new arm is reached by no style until P311h gives Silk its row; P311h's preset test and golden frame run it. The browser is untouched (no page code changed).
+
+**No golden or snapshot changed or added. No real call. No new dependency.**
+
+**Fence.** `stack.rs`, `tests/stack.rs`, `styles.rs`, `paging.rs`, `lib.rs`, TS §5, the plan, this changelog: inside the prompt's list. **Outside the list, because** the stack sets its own key word and `pair::set_keywords` would reset its lines' sizes: `pair.rs` (one word of visibility, one early return for the new paging; a style of before never takes it: `pair`'s tests are among the 208). The ten rows of `styles.rs`, `captions.rs`, `captions_draw.rs`, `kinetic.rs`, `motion.rs`: not touched.
+
+**Gate: ok.**
+
+**Next.** P311g: the slide entrance and the trail.

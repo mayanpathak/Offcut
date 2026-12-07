@@ -20,6 +20,11 @@ use crate::readability::ends_a_phrase;
 use crate::styles::{Case, StyleSpec};
 use crate::theme::Theme;
 
+// V6.6b (D-702): stack pages, a page of one word a line, share this file's
+// breaks and its even sharing of a run.
+#[path = "stack.rs"]
+pub mod stack;
+
 /// A pause this long between two words ends a page (D-675). Shorter than
 /// `CHUNK_GAP_MS`: a page is a few words, and follows speech more closely.
 pub const PAGE_PAUSE_MS: u32 = 250;
