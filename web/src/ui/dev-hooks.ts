@@ -39,7 +39,7 @@ import type { DurMs, SourceSpan } from "../gen/domain";
 import { partSound, sourcePcm16 } from "../usecases/dev-faults";
 import { newSourceId } from "../usecases/import-source";
 // V6.6b (P296, §15.1): the identity proof's two hooks.
-import { frameList, startAsCatalog2 } from "../usecases/dev-faults";
+import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -142,6 +142,8 @@ export type DevHooks = {
   startAsCatalog2(): Promise<void>;
   /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */
   frameList(at: number): Promise<unknown>;
+  /** V6.6b (P304, D-673): the open clip's glass on or off, as one review change; no control sets it before P313. */
+  setGlass(on: boolean): Promise<void>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -286,5 +288,6 @@ export function installDevHooks(): void {
     sourcePcm16: (file, fromSeconds) => sourcePcm16(file, fromSeconds, newSourceId()),
     startAsCatalog2,
     frameList,
+    setGlass,
   };
 }

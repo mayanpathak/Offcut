@@ -55,7 +55,9 @@ const LOOK_ROWS: [ItemSpec; 4] = [
         name: "number_moment",
         purpose: "The number the short turns on, given a moment of its own on a card: it counts up \
                   (form count), or fills a bar when it is a percentage from 0 to 100 (form bar). \
-                  Point value at the words that say the number.",
+                  Point value at the words that say the number, and anchor the item to those \
+                  same words and no others: one number with its unit, never a range ('seven or \
+                  eight hours') and never two numbers.",
         anchor: AnchorRule::Words { min: 1, max: 6 },
         params: &[
             ParamSpec {

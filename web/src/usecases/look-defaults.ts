@@ -49,3 +49,18 @@ export function drawnEdit(edit: EditState, flags: Pick<FeatureFlags, "finished_l
   delete drawn.look;
   return drawn;
 }
+
+/**
+ * V6.6b (P304): `edit` with its look's glass `on`, the look's other switches
+ * kept. A look left with nothing on is left out, as every edit of before
+ * V6.6b is written (DC-29).
+ */
+export function withGlass(edit: EditState, on: boolean): EditState {
+  const look: Look = { ...(edit.look ?? LOOK_NONE), glass: on };
+  if (!isNone(look)) {
+    return { ...edit, look };
+  }
+  const plain: EditState = { ...edit };
+  delete plain.look;
+  return plain;
+}

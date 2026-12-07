@@ -13,6 +13,7 @@ import { setDirectorOff } from "../state/plan-store";
 // V6.6b (P296): the next clip asks for catalog 2.
 import { setCatalog2 } from "../state/plan-store";
 import { update } from "./review-update";
+import { withGlass } from "./look-defaults";
 import { pool, whenFree } from "../workers/pool";
 import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
 // V6.4 (P245): the long path's sound on any file, for `opus-audio.spec.ts`.
@@ -94,6 +95,18 @@ export async function frameList(at: number): Promise<unknown> {
     throw new Error("the read of the frame's display list was cancelled");
   }
   return result;
+}
+
+/**
+ * V6.6b (P304, D-673): the open clip's glass on or off, as one review change
+ * of the scene. No control sets a clip's look before the progress bar's
+ * switch (P313), and a new clip does not take the look's defaults yet: this
+ * is how `look-cards.spec.ts` and the review pages' exports draw a card on
+ * glass. A build without `finished_look` draws none of it whatever is set
+ * (`look-defaults.ts`).
+ */
+export function setGlass(on: boolean): Promise<void> {
+  return update((edit) => withGlass(edit, on), "scene", null);
 }
 
 /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only, for the checkpoints. */

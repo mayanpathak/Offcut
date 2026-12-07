@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULTS } from "../config/features";
 import type { EditState, Look } from "../gen/domain";
 
-import { drawnEdit, effectiveLook, isNone, LOOK_NONE } from "./look-defaults";
+import { drawnEdit, effectiveLook, isNone, LOOK_NONE, withGlass } from "./look-defaults";
 
 const OFF = { finished_look: false };
 const ON = { finished_look: true };
@@ -99,5 +99,28 @@ describe("the edit as it is drawn", () => {
     const drawn = drawnEdit(stored, ON);
     expect("look" in drawn).toBe(false);
     expect(JSON.stringify(drawn)).toBe(JSON.stringify(edit()));
+  });
+});
+
+// V6.6b (P304): the development hook `setGlass` changes an edit with this.
+describe("an edit's glass", () => {
+  it("on, an edit without a look gets one with only the glass", () => {
+    const before = edit();
+    const after = withGlass(before, true);
+    expect(after.look).toEqual({ progress_bar: false, reveal: false, glass: true });
+    expect("look" in before).toBe(false);
+    expect({ ...after, look: undefined }).toEqual({ ...before, look: undefined });
+  });
+
+  it("the look's other switches are kept", () => {
+    const stored: EditState = { ...edit(), look: { progress_bar: true, reveal: true, glass: false } };
+    expect(withGlass(stored, true).look).toEqual({ progress_bar: true, reveal: true, glass: true });
+    expect(withGlass(withGlass(stored, true), false).look).toEqual(stored.look);
+  });
+
+  it("off again, a look with nothing on is left out: the edit is written as before", () => {
+    const back = withGlass(withGlass(edit(), true), false);
+    expect("look" in back).toBe(false);
+    expect(JSON.stringify(back)).toBe(JSON.stringify(edit()));
   });
 });

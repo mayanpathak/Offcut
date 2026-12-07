@@ -326,6 +326,11 @@ const layerPolicies = [
     from: fromFile("usecases", "control-preview.ts", "frame-clip.ts", "pipeline-steps.ts", "review-update.ts", "start-export.ts"),
     allow: { to: to("usecases", "look-defaults.ts") },
   },
+  // V6.6b (P304): the development hook `setGlass` changes an edit's look with `withGlass`.
+  {
+    from: fromFile("usecases", "dev-faults.ts"),
+    allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["withGlass"] } },
+  },
   {
     from: fromFile("usecases", "review-update.ts", "pipeline-steps.ts", "start-export.ts"),
     allow: { to: to("usecases", "voice-program.ts") },

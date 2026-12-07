@@ -36,7 +36,7 @@ The gate's lines G-1 to G-6 are plan §7's. The constants a review page tunes (D
 - **Question:** When a real model is given prompt 4, does it ask for the cards where they fit, and does the validator keep them?
 - **Method:** Prompt 4 on 12 corpus shorts through the local API (real calls, within F-9): the kinds asked for, kept, and dropped by reason. The founder's review page shows the frames. A call that cannot be made (the cap, or no credit) is replaced by the replay, the rules path or the fake API and listed "real call owed".
 - **Pass line:** At least 8 of 12 shorts keep a card; no drop reason above 30% of what was asked for; nothing off-transcript.
-- **Result:** pending.
+- **Result:** **PASS (P304, 2026-12-07): 10 of 12 shorts keep a card; the largest drop reason is 18% of the cards asked for; nothing points outside the transcript.** One prompt sentence was added after the first round (the number card was kept 0 times of 3). The tables are under "Readings beside the rows (P304)". Read again in P325.
 
 ## TE-45 — The frame budget at the heaviest preset
 
@@ -94,3 +94,35 @@ The first run of the batch was about 11 s slower than its repeats (a cold start)
 **The frost's golden (TE-30's method).** `fixtures/golden/frost_rounded.png` is written on D1's software adapter (Microsoft Basic Render Driver, DX12), and D1 reads it back at SSIM 1.0000. The line is 0.98, as every golden's. CI draws on lavapipe: its reading against this golden is taken from push 2's run (the test prints `ssim frost_rounded = ...`) and written here at the start of B3, with what was done if it is under the line.
 
 **The frost's cost (D-680; P302's step 5): read in P304.** The step asks for the draw stage with and without one `Frost` at 1080 x 1920 on D1. No scene makes a list with a `Frost` before P303 (the cards' glass), and a scratch build is not the product's, so the reading is taken on the batch's one look build in P304: the same short exported with glass on and with glass off, alternated, the draw stage per frame from the product's own record. V6.5 took the blur's cost the same way (P283's step, read in P284: a Fit export gained 0.24 ms a frame in the draw stage). The line is 0.5 ms a frame; over it after two measured changes, glass ships as the solid panel (the founder's answer B2-Q4).
+
+## Readings beside the rows (P304, D1, 2026-12-07)
+
+**The frost's cost (D-680; P302's step 5; M3's second line).** The look build (`dist-look`, the product's own, rebuilt once in P304), the reference clip (`speech/speech_60s_portrait.mp4`, 59.2 s, 1,778 frames at 1080 x 1920, the Creator profile) with the fake's catalog-4 plan (`fixtures/plans/look-a01.json`: a list, a number, a quote and a comparison). The same clip exported with the look's glass on and off (the development hook `setGlass`), alternated, the order swapped each round, the export cache emptied before each: 9 exports an arm (two sets, 3 and 6 rounds). The draw stage is the product's own record (`exportStages`). With the glass on, 557 of the 1,778 frames hold a card and each of them starts with a `Frost` (counted from the display lists, one read a frame); the other 1,221 frames are the same lists in both arms.
+
+| | Draw stage, 9 exports (ms) | Median | Export, click to file (median) |
+|---|---|---|---|
+| Glass on | 3,570 3,659 3,695 3,788 3,794 3,967 3,994 4,397 4,563 | 3,794 | 33,509 ms |
+| Glass off | 3,370 3,415 3,440 3,514 3,543 3,632 3,658 3,706 4,274 | 3,543 | 33,706 ms |
+
+**By V6.5's method (the difference of the two medians, P284), a frame with a card on glass costs 0.45 ms more in the draw stage (251 ms over 557 frames); the line is 0.5 ms.** It is at the line, not clear of it: the median of the nine pairs' own differences is 289 ms (0.52 ms a frame), their mean 319 ms (0.57 ms), and one pair alone ranges from -0.24 to +1.59 ms a frame, more than the gap being read. Over the whole export the draw stage gains 0.14 ms a frame (2.13 against 1.99 ms), and the export itself is not slower (33.5 s against 33.7 s, medians). V6.5 read the same blur chain at 0.24 ms a frame on a Fit frame (P284); a glass frame adds the frost's own draw and the border's path. No change was made to the renderer: by the plan's method the reading is not over the line, so P302's fallback (glass ships as the solid panel, B2-Q4) is not taken. The three numbers are on CP 1's page beside the blind pair, and the speed gate of P328 measures the look build as a whole. Raw: `$KIT/runs/frost-cost/a` and `b` (`result.json`).
+
+**TE-44 (P304): prompt 4 on 12 corpus shorts, real calls.** Four of the corpus's long videos (`hk-QcuoOgv2LI0`, `mov-RFxIm7fcB7c`, `us-f1NNmiz547U`, `us-v-U35n9L3h4`) through the product itself: the look build behind the local proxy, the local API with the real provider. Transcription is the stored master transcript and `/shorts` is V6.5's recorded answer (no new transcription, the same shorts as V6.5's runs); for the first three shorts of each video the product's own `POST /plan` (catalog 4) goes to the real API, 12 calls a round. Each stored plan (the model's items, the rules' cuts merged in) is then checked as the page checks it (`validate_clip` at catalog 4 on the short's stored transcript, a scratch test deleted after), which gives the reasons; the number of cards in each short's visuals list agrees with it in all 24 shorts.
+
+| | Round 1: the prompt as built (P297 to P301) | Round 2: with the sentence below |
+|---|---|---|
+| Shorts that keep a card (line: 8 of 12) | 9 | **10** |
+| Cards asked for, kept | 15, 11 | 22, 15 |
+| List: asked, kept | 5, 5 | 5, 3 |
+| Number: asked, kept | 3, **0** | 10, **5** |
+| Quote: asked, kept | 3, 2 | 1, 1 |
+| Versus: asked, kept | 4, 4 | 6, 6 |
+| Card drops by reason | the number not read 2, the anchor rule 2 | the number not read 4, the zone taken 1, the params 1, the anchor rule 1 |
+| The largest reason, of the cards asked (line: 30%) | 13% | **18%** |
+| The largest reason, of every item asked | 5% (8 of 147) | 8% (10 of 131) |
+| Items pointing outside the transcript | 0 | **0** |
+| Words of the cards' labels that the speaker says | 69 of 69 | 96 of 98 ("Cycles" for "cycle", "lands") |
+| Ledger (micro-USD) | 1,621,138 to 1,669,993 (48,855) | 1,669,993 to 1,717,445 (47,452) |
+
+**What round 1 showed, and the one change (P304's step 3).** The number card was asked for 3 times and kept 0 times: once the model pointed at "hundred" in "a hundred" (the general rule tells it to start on the number; the reader wants both words), once at a range ("seven and a half, eight hours"), once at the right three words but with anchors of seven words (the row allows six). One sentence was added to `number_moment`'s row in `catalog_look.rs` (catalog 4 only; catalog 2's prompt is byte for byte as it was, `catalog_snapshot` 5 of 5): "Point value at the words that say the number, and anchor the item to those same words and no others: one number with its unit, never a range ('seven or eight hours') and never two numbers." Snapshots changed with it: `catalog_look_snapshot__system_prompt@v4` and `@v4-cuts` (both made in this release). In round 2 the number card is kept 5 times of 10; the 5 drops are 4 numbers the reader cannot read from the words pointed at and 1 anchor rule. "The number not read" is also the largest reason for the older number kinds (`number_reveal`, `from_to`) in both rounds: it is how this model points at numbers, not a card's fault, and it is left as it is. The model is not the same twice (round 2 asks for more number cards and fewer quotes with the same transcripts), so the two rounds differ by more than the sentence; the pass line holds in both. One prompt change of the two allowed was used.
+
+**Cost:** 24 real calls, 96,307 micro-USD ($0.096) in all; the ledger stands at 1,717,445 of the cap of 3,621,138 (F-9, B2-Q1). No call was replaced: "real call owed" is empty. Raw: `$KIT/runs/te44` and `te44b` (`plans/`, `shorts.json`, `opened.json`, `te44.json`).

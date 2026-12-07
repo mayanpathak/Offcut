@@ -63,7 +63,33 @@ async function startAsCatalog2(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { __offcutDev: Hooks }).__offcutDev.startAsCatalog2());
 }
 
-const frameList = (page: Page, at: number): Promise<unknown> => page.evaluate((t) => (window as unknown as { __offcutDev: Hooks }).__offcutDev.frameList(t), at);
+/**
+ * The display list at `at`. Just after a clip or a short opens, the render
+ * worker can still be drawing its first frame and answers `Busy` (P304: seen
+ * on both builds alike): the read is asked again. Any other failure is thrown
+ * as it is, and what is read is compared as before.
+ */
+const frameList = async (page: Page, at: number): Promise<unknown> => {
+  for (let tries = 0; ; tries += 1) {
+    const got = await page.evaluate(async (t) => {
+      try {
+        return { list: await (window as unknown as { __offcutDev: Hooks }).__offcutDev.frameList(t) };
+      } catch (e) {
+        if ((e as { failure?: { detail?: string } }).failure?.detail === "Busy") {
+          return { busy: true };
+        }
+        throw e;
+      }
+    }, at);
+    if (!("busy" in got)) {
+      return got.list;
+    }
+    if (tries >= 20) {
+      throw new Error(`the render worker stayed busy: no display list at ${String(at)} ms`);
+    }
+    await page.waitForTimeout(250);
+  }
+};
 
 type Key = string | (string | number)[];
 
