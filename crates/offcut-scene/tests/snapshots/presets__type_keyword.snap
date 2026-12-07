@@ -141,13 +141,23 @@ expression: "frame(style, DURING)"
     {
       "PushLayer": {
         "opacity": 0.9544461,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
       "PushLayer": {
         "opacity": 0.45,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
@@ -233,13 +243,23 @@ expression: "frame(style, DURING)"
     {
       "PushLayer": {
         "opacity": 0.8639767,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
       "PushLayer": {
         "opacity": 0.45,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
@@ -325,13 +345,23 @@ expression: "frame(style, DURING)"
     {
       "PushLayer": {
         "opacity": 0.697309,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
       "PushLayer": {
         "opacity": 0.45,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
@@ -417,13 +447,23 @@ expression: "frame(style, DURING)"
     {
       "PushLayer": {
         "opacity": 0.43116033,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
       "PushLayer": {
         "opacity": 0.45,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
@@ -509,13 +549,23 @@ expression: "frame(style, DURING)"
     {
       "PushLayer": {
         "opacity": 0.04224789,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {
       "PushLayer": {
         "opacity": 0.45,
-        "clip": null
+        "clip": {
+          "x": 398.35645,
+          "y": 1180.3652,
+          "w": 351.8496,
+          "h": 203.84668
+        }
       }
     },
     {

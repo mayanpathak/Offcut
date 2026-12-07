@@ -20,7 +20,7 @@ use offcut_types::OutMs;
 
 use super::{Drawn, glyph_run};
 use crate::captions::Chunk;
-use crate::display_list::{Affine, DrawCmd, Rgba, Stroke};
+use crate::display_list::{Affine, DrawCmd, Rect, Rgba, Stroke};
 use crate::easing::{Easing, ease};
 use crate::layout::ShapedRun;
 use crate::motion::{MotionPreset, ShadowSpec, scaled_about};
@@ -76,6 +76,37 @@ pub(crate) struct Entering<'a> {
     /// On a highlight (D-481): ink, no outline, no shadow, no glow.
     plain: bool,
     since_ms: u32,
+    /// Its layers' clip: its box with all a glyph of it may draw around it.
+    clip: Rect,
+}
+
+/// How far past a word's box a glyph of it may draw, as a part of the
+/// style's size: an overhang, an accent above the line. Generous: the clip
+/// is there to keep a layer small, never to cut.
+const INK_SLACK: f32 = 0.25;
+
+/// `rect`, a word's box, with all a `Cascade` glyph of it may draw around
+/// it: the outline, the glow, the shadow, the `Rise` it comes in by, and the
+/// ink's slack. P311 (TE-45): a layer without a clip is the whole canvas to
+/// the renderer, and a word coming in has two a glyph.
+fn layer_clip(rect: Rect, style: &StyleSpec) -> Rect {
+    let shadow = style.shadow.map_or(
+        0.0,
+        |ShadowSpec {
+             offset: (dx, dy), ..
+         }| dx.abs().max(dy.abs()),
+    );
+    let around = style.decoration_height()
+        + style.stroke_width.max(0.0)
+        + shadow
+        + RISE_LP
+        + style.size * INK_SLACK;
+    Rect {
+        x: rect.x - around,
+        y: rect.y - around,
+        w: rect.w + 2.0 * around,
+        h: rect.h + 2.0 * around,
+    }
 }
 
 /// `words`, as `lay_out` made them for `chunk` at `t`, with the style's
@@ -122,6 +153,7 @@ pub(crate) fn entered<'a>(
                         fill: word.fill,
                         plain: word.highlighted(),
                         since_ms,
+                        clip: layer_clip(word.rect, style),
                     });
                 }
                 started.push(word);
@@ -252,7 +284,7 @@ pub(crate) fn draw_entering(
                 if fading {
                     out.push(DrawCmd::PushLayer {
                         opacity,
-                        clip: None,
+                        clip: Some(word.clip),
                     });
                 }
                 if !word.plain {
@@ -269,7 +301,7 @@ pub(crate) fn draw_entering(
                         });
                         out.push(DrawCmd::PushLayer {
                             opacity,
-                            clip: None,
+                            clip: Some(word.clip),
                         });
                         out.push(glyph_run(&one, color, outline, moved(dx, dy)));
                         out.push(DrawCmd::PopLayer);
@@ -309,7 +341,7 @@ mod tests {
     use super::*;
     use crate::captions::{chunk, words};
     use crate::captions_draw::{Emphasis, draw_marked, lay_out};
-    use crate::display_list::{PositionedGlyph, Rect};
+    use crate::display_list::PositionedGlyph;
     use crate::fonts::FontSet;
     use crate::motion::{CaptionMotion, MotionUnit};
     use crate::safe_area::{ZoneId, zone};
@@ -704,6 +736,44 @@ mod tests {
         assert_ne!(
             drawn(&chunk, last - 1, &cascade),
             drawn(&chunk, last - 1, &still)
+        );
+    }
+
+    /// P311 (TE-45): a layer without a clip is the whole canvas to the
+    /// renderer. A glyph's two layers are its word's box and what a glyph
+    /// may draw around it, far less than the canvas.
+    #[test]
+    fn the_layers_of_a_cascade_glyph_are_clipped_to_its_word_and_what_it_draws_around_it() {
+        let cascade = style(MotionPreset::Cascade);
+        let chunk = chunk_of(&WE_MADE_IT, &cascade);
+        let look = (&cascade, &theme());
+        let laid = lay_out(&chunk, OutMs::new(1_030), look, &Emphasis::default(), &[]);
+        let we = laid.first().map(|word| word.rect).unwrap();
+        let clips: Vec<Option<Rect>> = drawn(&chunk, 1_030, &cascade)
+            .iter()
+            .filter_map(|cmd| {
+                if let DrawCmd::PushLayer { clip, .. } = cmd {
+                    Some(*clip)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        // The page's own shadow layer is as it was; then two layers a glyph.
+        let clip = layer_clip(we, &cascade);
+        assert_eq!(
+            clips,
+            [None, Some(clip), Some(clip), Some(clip), Some(clip)]
+        );
+        // It holds the box with the outline, the shadow, the rise and the slack, on every side.
+        let shadow = cascade.shadow.map_or(0.0, |s| s.offset.1.abs());
+        let around = cascade.stroke_width / 2.0 + shadow + RISE_LP + cascade.size * INK_SLACK;
+        assert!(clip.x <= we.x - around && clip.y <= we.y - around);
+        assert!(clip.x + clip.w >= we.x + we.w + around);
+        assert!(clip.y + clip.h >= we.y + we.h + around);
+        assert!(
+            clip.w * clip.h
+                < 0.1 * crate::safe_area::CANVAS_WIDTH * crate::safe_area::CANVAS_HEIGHT
         );
     }
 }

@@ -101,7 +101,57 @@ The line is V6.5.1's recorded 418.6 ms + 300 ms = 718.6 ms: **pass**, by a wide 
 - **Question:** Does the heaviest caption preset still draw every frame in time?
 - **Method:** `frame_at` and draw time per frame on D1, on the heaviest short, with the flag off and on.
 - **Pass line:** G-4 and G-5.
-- **Result:** pending.
+- **Result:** **G-4, G-5 and G-6 pass after one measured change (P311, D1, 2026-12-08).** First reading: G-5 passed; G-4 failed, the heaviest short exporting at 0.745 of the flag-off speed (line 0.90). All of the loss was the `Type` preset: each glyph of a `Cascade` word coming in was drawn in two layers with no clip, and a layer with no clip is the whole canvas to the renderer. The change: those layers are clipped to the word's box and what a glyph draws around it (`kinetic.rs`, `layer_clip`); the picture is the same. Second reading: **0.980**. The plan's own two changes (`Cascade` per word; no `Frost` under a `Cascade` chunk) were not needed and are not made.
+
+### TE-45's readings (P311, D1, 2026-12-08)
+
+**The short.** The reference clip (`speech_60s_portrait.mp4`; a program of 59,234 ms, 1,778 frames), opened in the browser by a kit driver, the fake API. **Off:** this code with the look off (`dist-vision`), the fake's catalog-2 plan, Clean. **On:** the look build (`dist-look`), the fake's catalog-4 plan (four cards and the big emoji), the cards on glass, the style `Type`. What the on arm's frames hold, read from the display lists at 30 a second: a `Frost` in 557, a big emoji in 120, at most 31 glyph runs and 75 commands in one frame (off: 10 and 17). The progress bar is not built yet (P312); P325 reads G-4 again with it. Each run: one play of the whole program (the player's own counts), then one export with the render cache emptied (the click to the file, and the stages' times). Three runs an arm, alternated (off, on, on, off, off, on).
+
+**G-4, the export (ms, click to file).**
+
+| Reading | Flag off | Flag on | On, as a share of off's speed | Line 0.90 |
+|---|---|---|---|---|
+| First (as P310 left it) | 26,763, 26,628, 26,104 (median **26,628**) | 36,481, 35,755, and 35,518 in the driver's check run (median **35,755**) | **0.745** | **fail** |
+| Second (the layers clipped) | 26,992, 25,776, 28,037 (median **26,992**) | 27,555, 28,840, 26,621 (median **27,555**) | **0.980** | **pass** |
+
+In the first reading one on-arm run's export was made (62.85 MB) but the driver's read of the stages was refused (the page was on a job of its own); the driver now asks again, and the check run stands in for it. The stages, first reading: encode 20.7 to 21.2 s off against 29.1 to 29.6 s on (the loop waiting for the encoder while the graphics chip is busy); draw 2.8 s against 3.1 to 3.6 s. Second reading: encode 20.4 to 21.5 s against 20.7 to 22.0 s; draw (`frame_at` and the draw's submission) 2.7 to 2.8 s against 3.0 to 3.1 s, which is 1.5 to 1.6 ms a frame off and 1.7 ms on.
+
+**Where the first reading's 9 s went** (one export each of the look build, no play, in this order, the machine warming as it went):
+
+| The same short with | Export (ms) |
+|---|---|
+| Clean, solid cards, the big emoji | 26,481 |
+| `Type`, solid cards | 37,149 |
+| Clean, cards on glass | 29,314 |
+| Clean, every card and emoji switched off | 26,029 |
+| `Type`, cards on glass | 36,315 |
+| Punch, Solo, Comic, Editorial, Neon (solid cards) | 29,450, 29,504, 29,403, 29,057, 29,711 |
+| Control after those: Clean, Punch, Clean, Solo | 28,978, 29,833, 29,287, 30,607 |
+
+The cards and the big emoji cost nothing that can be read; glass about 1.5 s on this short (18.6 s of it under a `Frost`), with a decode outlier in that run; the five other presets read as Clean does once the machine is as warm (the control). `Type` alone cost 10 s.
+
+**The cause and the change.** `draw_entering` wraps each glyph that is fading in in a layer at its opacity, and its shadow in a second layer inside it; both had `clip: None`, which `vello_backend.rs` draws as a layer over the whole canvas. A word coming in has up to seven glyphs fading at once: up to fourteen whole-canvas layers in a frame. The layers now carry the word's box grown by the outline, the glow, the shadow, the `Rise` and a quarter of the size (`layer_clip`; 352 × 204 lp in the snapshot, 3.5% of the canvas). **The picture:** `golden_frames.rs` draws `Type` frames with a glyph coming in both ways and they differ by at most 1 of 255 in any channel (a whole-canvas layer rounds what is under it; the differing pixels are outside the clip); the golden `preset_type.png` is unchanged (ssim 1.0000).
+
+**G-5, the preview (one play of the whole program; 1,777 frames expected).**
+
+| Reading | Flag off: frames drawn / late / largest drift | Flag on |
+|---|---|---|
+| First | 1,796 / 3 / 20 ms; 1,794 / 2 / 18 ms; 1,796 / 3 / 25 ms | 1,796 / 3 / 20 ms; 1,796 / 3 / 24 ms; 1,795 / 3 / 30 ms |
+| Second | 1,807 / 5 / 32 ms; 1,794 / 2 / 26 ms; 1,794 / 2 / 21 ms | 1,794 / 2 / 23 ms; 1,796 / 3 / 28 ms; 1,794 / 2 / 20 ms |
+
+Never downscaled. **Pass** in both readings: the look on is late no more often than the look off.
+
+**G-6, the render module on the product (the big set wired by P310).**
+
+| Build | Render module (bytes) | gzip | brotli | First load, seven fresh contexts (ms) | Median |
+|---|---|---|---|---|---|
+| V6.5.1 (the base) | 7,895,035 | 4,184,510 | 3,561,947 | 450.2, 301.9, 277.1, 398.7, 285.8, 276.9, 317.2 | **301.9** |
+| V6.5.1 again, last | | | | 409.5, 273.7, 299.5, 381.6, 318.0, 306.9, 280.7 | **306.9** |
+| The look build (after the change) | 9,845,308 | 5,866,275 | 5,201,556 | 433.1, 411.4, 268.8, 384.3, 292.4, 479.9, 308.7 | **384.3** |
+| The look build again | | | | 415.3, 278.0, 300.4, 294.1, 304.9, 430.2, 309.2 | **304.9** |
+| The flag-off build (built before the change) | 9,844,945 | 5,866,119 | 5,200,648 | 482.8, 291.2, 296.0, 310.4, 287.5, 284.4, 313.0 | **296.0** |
+
+The line is V6.5.1's first load + 300 ms: **pass** (+82 ms at most in this session). The download: +1.64 MB compressed over V6.5.1 (brotli 3.56 to 5.20 MB), of which 1.52 MB is the 48 big pictures (TE-43).
 
 ## TE-46 — The product, three arms
 

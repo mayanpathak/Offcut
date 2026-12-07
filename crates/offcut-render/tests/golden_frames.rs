@@ -1206,3 +1206,55 @@ fn big_emoji() {
     let both = ImageSet::embedded().with(&ImageSet::embedded_big());
     golden_holding("big_emoji", (&source, Rotation::R0), &list, &both);
 }
+
+/// V6.6b (P311, TE-45): a `Cascade` glyph's layers are clipped to its word
+/// (`offcut-scene`'s `kinetic.rs`); without a clip a layer is the whole
+/// canvas. The clip keeps a layer small and cuts nothing: each 80 ms of the
+/// KeywordPop input in `Type`, a frame with a glyph coming in is drawn as the
+/// same list with those clips taken off.
+#[test]
+fn the_clip_of_a_cascade_glyphs_layers_cuts_nothing() {
+    let input = &INPUTS[3];
+    let case = case(input, StyleId::Type, BTreeMap::new());
+    let scene = scenes::build_with(&case, WIDTH, false);
+    let source = pattern(1080, 1920);
+    let mut renderer = software("cascade_clip", WIDTH, HEIGHT);
+    renderer.set_images(&ImageSet::embedded()).unwrap();
+    let fonts = FontSet::embedded();
+    let mut compared = 0;
+    for t in (input.at[0]..=input.at[2]).step_by(80) {
+        let list = scene.frame_at(OutMs::new(t));
+        let mut open = list.clone();
+        let mut clipped = false;
+        for cmd in &mut open.cmds {
+            if let DrawCmd::PushLayer { clip, .. } = cmd
+                && clip.is_some()
+            {
+                *clip = None;
+                clipped = true;
+            }
+        }
+        if !clipped {
+            continue;
+        }
+        compared += 1;
+        let with = renderer
+            .render_to_image(&source, Rotation::R0, &list, &fonts)
+            .unwrap();
+        let without = renderer
+            .render_to_image(&source, Rotation::R0, &open, &fonts)
+            .unwrap();
+        // A layer over the whole canvas rounds what is under it by one step
+        // of 255 at most (what the lists differ by, outside the clip); ink
+        // that a clip cut would differ by far more.
+        let most = with
+            .data
+            .iter()
+            .zip(&without.data)
+            .map(|(a, b)| a.abs_diff(*b))
+            .max()
+            .unwrap_or(0);
+        assert!(most <= 1, "the frame at {t} ms differs by {most}");
+    }
+    assert!(compared >= 4, "{compared} frames with a glyph coming in");
+}
