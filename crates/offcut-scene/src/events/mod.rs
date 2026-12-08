@@ -2,6 +2,7 @@
 //! catalog (INV-23), each laid out once and drawn per frame.
 
 pub mod big_emoji;
+pub mod definition_card;
 pub mod emoji;
 pub mod emphasis;
 // V6.6b (P316, D-688): the end card over the held last frame.
@@ -58,6 +59,8 @@ pub enum EventTrack {
     BigEmoji(big_emoji::Track),
     /// V6.6b (D-688, P316): the end card, over the hold that ends the map.
     EndCard(end_card::Track),
+    /// V6.6b (P317): a term and what it means, on a card.
+    DefinitionCard(definition_card::Track),
 }
 
 impl EventTrack {
@@ -80,6 +83,7 @@ impl EventTrack {
             // A big emoji is an emoji of the plan's: its place is `big`.
             EventTrack::BigEmoji(_) => EventKind::Emoji,
             EventTrack::EndCard(_) => EventKind::EndCard,
+            EventTrack::DefinitionCard(_) => EventKind::DefinitionCard,
         }
     }
 
@@ -93,6 +97,7 @@ impl EventTrack {
             EventTrack::Versus(track) => Some(track.frame()),
             // V6.6b (P316): the end card is a card, on glass as the look says.
             EventTrack::EndCard(track) => Some(track.frame()),
+            EventTrack::DefinitionCard(track) => Some(track.frame()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -115,6 +120,7 @@ impl EventTrack {
             EventTrack::QuoteCard(track) => Some(track.frame_mut()),
             EventTrack::Versus(track) => Some(track.frame_mut()),
             EventTrack::EndCard(track) => Some(track.frame_mut()),
+            EventTrack::DefinitionCard(track) => Some(track.frame_mut()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -232,10 +238,15 @@ pub fn layout(
             let track = end_card::layout(cta, map, (theme, fonts))?;
             Ok(track.map(EventTrack::EndCard))
         }
+        // V6.6b (P317): a term over its gloss.
+        EventParams::DefinitionCard { term, gloss } => {
+            let place = (span, zone);
+            let track = definition_card::layout((term, gloss), place, (theme, fonts))?;
+            Ok(track.map(EventTrack::DefinitionCard))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
-        EventParams::DefinitionCard { .. }
-        | EventParams::StepTracker { .. }
+        EventParams::StepTracker { .. }
         | EventParams::Timeline { .. }
         | EventParams::Checklist { .. }
         | EventParams::ShapeFrame { .. }
@@ -253,6 +264,7 @@ pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::QuoteCard(track) => quote_card::draw_as(track, t, false, out),
         EventTrack::Versus(track) => versus::draw_as(track, t, false, out),
         EventTrack::EndCard(track) => end_card::draw_as(track, t, false, out),
+        EventTrack::DefinitionCard(track) => definition_card::draw_as(track, t, false, out),
         EventTrack::NumberReveal(_)
         | EventTrack::ListReveal(_)
         | EventTrack::FromTo(_)
@@ -284,6 +296,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::Versus(track) => versus::draw(track, t, out),
         EventTrack::BigEmoji(track) => big_emoji::draw(track, t, out),
         EventTrack::EndCard(track) => end_card::draw(track, t, out),
+        EventTrack::DefinitionCard(track) => definition_card::draw(track, t, out),
     }
 }
 

@@ -208,7 +208,23 @@ pub(crate) fn params(
             };
             Ok((params, marks))
         }
-        ItemParams::DefinitionCard { .. } => Err(DropReason::NotInThisBuild),
+        // P317 (D-666): the term and its gloss, V-4 on each; a blank one is no
+        // definition.
+        ItemParams::DefinitionCard { term, gloss } => {
+            let read = |label: &Label, name: &str| -> Result<String, DropReason> {
+                label_ok(label, label_chars(row, name), tokens)?;
+                let text = label.as_str().trim();
+                if text.is_empty() {
+                    return Err(DropReason::ParamsMismatch);
+                }
+                Ok(text.to_owned())
+            };
+            let params = EventParams::DefinitionCard {
+                term: read(term, "term")?,
+                gloss: read(gloss, "gloss")?,
+            };
+            Ok((params, Vec::new()))
+        }
         ItemParams::StepTracker { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Timeline { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Checklist { .. } => Err(DropReason::NotInThisBuild),
@@ -499,7 +515,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 6);
+        assert_eq!(left, 5);
     }
 
     #[test]

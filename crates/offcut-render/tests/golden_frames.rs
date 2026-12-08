@@ -978,6 +978,13 @@ fn versus() {
     look_golden("versus", &look::VERSUS);
 }
 
+/// V6.6b (P317): `definition_card`: "Batching" over its accent underline,
+/// "Doing every edit of one kind at once" under it.
+#[test]
+fn definition_card() {
+    look_golden("definition_card", &look::DEFINITION_CARD);
+}
+
 /// V6.6b (P316, D-688): `end_card`: the last picture dimmed by a quarter,
 /// and "Follow for more" on its card low in the safe area, at rest in the
 /// hold that ends the short. The old path too: one video, nothing layered.

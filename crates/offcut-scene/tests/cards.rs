@@ -45,6 +45,8 @@ use offcut_scene::card::{
     self, CARD_ALPHA, CARD_IN_MS, CARD_OUT_MS, CARD_RADIUS, CARD_SCALE_FROM, GLASS_ALPHA, GLASS_DIM,
 };
 use offcut_scene::events::list_builder::{LIST_HOLD_MS, LIST_ROW_IN_MS};
+// P317: the definition's names.
+use offcut_scene::events::definition_card::{DEF_GLOSS_DELAY_MS, DEF_HOLD_MS};
 use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER_HOLD_MS};
 use offcut_scene::events::quote_card::{QUOTE_HOLD_MS, QUOTE_LINE_STAGGER_MS, QUOTE_MARK};
 use offcut_scene::events::versus::{
@@ -106,6 +108,11 @@ enum What {
         values: Option<Numbers>,
         mark: Option<u32>,
     },
+    /// A DefinitionCard (P317): its term and its gloss.
+    Definition {
+        term: &'static str,
+        gloss: &'static str,
+    },
 }
 
 /// What a row comes to at the default placement.
@@ -156,7 +163,7 @@ const LONGEST_SIDES: (&str, &str) = (
     "EDITING EVERY CLIP BY HAND AT NIGHT",
 );
 
-const ROWS: [Row; 26] = [
+const ROWS: [Row; 29] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -395,7 +402,40 @@ const ROWS: [Row; 26] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P317: a term and its gloss; the longest the row takes (24 and 72
+    // characters, of the widest letters a word can hold); a term of 24 wide
+    // letters, wider than a card at the smallest size.
+    Row {
+        name: "definition",
+        what: What::Definition {
+            term: "Batching",
+            gloss: "Doing every edit of one kind at once",
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "definition_longest",
+        what: What::Definition {
+            term: LONGEST_TERM,
+            gloss: LONGEST_GLOSS,
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "definition_too_wide",
+        what: What::Definition {
+            term: LONGEST_TITLE,
+            gloss: "One kind at once",
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
+
+/// P317: the longest term and gloss a definition's row takes, in capitals:
+/// 24 and 72 characters.
+const LONGEST_TERM: &str = "MAKE EVERY CAPTION COUNT";
+const LONGEST_GLOSS: &str =
+    "WRITE EACH LINE SO THE VIEWER READS IT AT A GLANCE AND KEEPS ON WATCHING";
 
 /// When a comparison's right number is said, in the rows that have a mark.
 const VERSUS_MARK_AT: u32 = 3_200;
@@ -599,6 +639,35 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 opens,
                 step_in_ms: VERSUS_SIDE_IN_MS,
                 step_adds,
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::Definition { term, gloss } => {
+            let params = EventParams::DefinitionCard {
+                term: term.to_owned(),
+                gloss: gloss.to_owned(),
+            };
+            let track = track(&item(EventKind::DefinitionCard, params, Vec::new()), zone)?;
+            let EventTrack::DefinitionCard(definition) = &track else {
+                panic!("a definition card");
+            };
+            let settles = definition.settles_ms();
+            let frame = track.card().expect("a definition is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + DEF_HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: Vec::new(),
+                opens: 0,
+                step_in_ms: 0,
+                step_adds: (0, 0),
+                settles,
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     events::draw(&track, t, &mut out);
@@ -981,6 +1050,28 @@ fn the_snapshot_of_the_quote() {
     insta::assert_json_snapshot!("quote_card", drawn);
 }
 
+/// P317's snapshot: the term and its underline as the gloss fades in; held;
+/// half way out.
+#[test]
+fn the_snapshot_of_the_definition() {
+    let (_, zone) = zones()[0];
+    let what = What::Definition {
+        term: "Batching",
+        gloss: "Doing every edit of one kind at once",
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    let instants = [
+        ("gloss_in", SPAN.0 + DEF_GLOSS_DELAY_MS + 80),
+        ("hold", SPAN.1),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("definition_card", drawn);
+}
+
 #[test]
 fn the_snapshot_of_the_versus() {
     let (_, zone) = zones()[0];
@@ -1085,13 +1176,14 @@ fn the_snapshot_of_the_bare_frame() {
 }
 
 /// The six cases of the look (`common/look.rs`), each one card.
-const LOOK_INPUTS: [&look::LookInput; 6] = [
+const LOOK_INPUTS: [&look::LookInput; 7] = [
     &look::LIST_BUILDER,
     &look::LIST_BUILDER_SIX,
     &look::NUMBER_MOMENT,
     &look::NUMBER_MOMENT_BAR,
     &look::QUOTE_CARD,
     &look::VERSUS,
+    &look::DEFINITION_CARD,
 ];
 
 fn frosts(cmds: &[DrawCmd]) -> usize {

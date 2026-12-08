@@ -31,7 +31,7 @@ pub const CATALOG_LOOK: u32 = 4;
 pub const END_ZONE: &str = "end";
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 5] = [
+const LOOK_ROWS: [ItemSpec; 6] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -138,6 +138,30 @@ const LOOK_ROWS: [ItemSpec; 5] = [
                 name: "right_value",
                 ty: ParamTy::QuantityRef,
                 required: false,
+            },
+        ],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 2,
+        min_gap_ms: 6_000,
+    },
+    // P317 (plan section 8, D-666): a term the speaker explains, and what it means.
+    ItemSpec {
+        kind: EventKind::DefinitionCard,
+        name: "definition_card",
+        purpose: "A term the speaker explains, on a card: term is the term as said, gloss what it \
+                  means in a few words, from what the speaker says.",
+        anchor: AnchorRule::Words { min: 2, max: 30 },
+        params: &[
+            ParamSpec {
+                name: "term",
+                ty: ParamTy::Label { max_chars: 24 },
+                required: true,
+            },
+            ParamSpec {
+                name: "gloss",
+                ty: ParamTy::Label { max_chars: 72 },
+                required: true,
             },
         ],
         producers: Producers::Model,
@@ -377,6 +401,7 @@ mod tests {
                 EventKind::NumberMoment,
                 EventKind::QuoteCard,
                 EventKind::Versus,
+                EventKind::DefinitionCard,
                 EventKind::EndCard
             ]
         );
@@ -414,6 +439,11 @@ mod tests {
         assert_eq!(
             limits(EventKind::Versus),
             (2, 6_000, EVENT_ZONE, AnchorRule::Words { min: 3, max: 40 })
+        );
+        // P317: two a clip, 6 s apart, over 2 to 30 words.
+        assert_eq!(
+            limits(EventKind::DefinitionCard),
+            (2, 6_000, EVENT_ZONE, AnchorRule::Words { min: 2, max: 30 })
         );
         // P316 (D-685): one a clip, clip-wide, in a zone of its own.
         assert_eq!(

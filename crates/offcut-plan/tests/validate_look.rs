@@ -168,7 +168,7 @@ fn items_of_catalog_4(first_id: u64) -> Vec<PlanItem> {
         ),
         (
             EventKind::DefinitionCard,
-            json!({ "term": "batch", "gloss": "every edit on Sunday" }),
+            json!({ "term": "batch", "gloss": "every 20 edits on Sunday" }),
         ),
         (EventKind::StepTracker, json!({ "steps": [point] })),
         (EventKind::Timeline, json!({ "points": [point] })),
@@ -351,6 +351,7 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::NumberMoment,
             EventKind::QuoteCard,
             EventKind::Versus,
+            EventKind::DefinitionCard,
             EventKind::EndCard
         ]
     );
@@ -395,6 +396,13 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::Versus) && d.reason == DropReason::AnchorRule)
+    );
+    // P317: its definition's gloss holds a number nobody said: dropped by its row.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::DefinitionCard)
+                && d.reason == DropReason::LabelDigits)
     );
     // P316: its end card is not anchored to the whole clip: dropped by its row.
     assert!(
@@ -1416,4 +1424,125 @@ fn a_second_end_card_is_over_the_limit_and_it_shares_no_zone() {
     );
     let ids: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
     assert_eq!(ids, [1, 3]);
+}
+
+/// P317 (D-666): a definition card over `anchors`, its term and gloss as a model writes them.
+fn definition(id: u64, anchors: WordRange, term: &str, gloss: &str) -> PlanItem {
+    look_item(
+        id,
+        EventKind::DefinitionCard,
+        anchors,
+        json!({ "term": term, "gloss": gloss }),
+    )
+}
+
+#[test]
+fn a_definition_card_is_kept_with_its_term_and_gloss() {
+    let (valid, dropped) = at_4(vec![definition(
+        1,
+        at(10, 16),
+        " Batching ",
+        "  Every edit of one kind on one day ",
+    )]);
+    assert_eq!(dropped, []);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    assert_eq!(
+        kept.params,
+        EventParams::DefinitionCard {
+            term: "Batching".to_owned(),
+            gloss: "Every edit of one kind on one day".to_owned(),
+        }
+    );
+    assert_eq!(kept.marks, []);
+    // A number the speaker said may be in the gloss.
+    let (valid, dropped) = at_4(vec![definition(1, at(4, 10), "Saved", "10 hours a week")]);
+    assert_eq!((valid.items().len(), dropped), (1, Vec::new()));
+}
+
+#[test]
+fn a_definition_card_is_dropped_for_each_thing_its_row_refuses() {
+    let one = |item: PlanItem| reasons(&at_4(vec![item]).1);
+    let kind = Some(EventKind::DefinitionCard);
+    // A term over 24 characters, a gloss over 72.
+    let term = "Batching every single edit";
+    assert!(term.chars().count() > 24);
+    assert_eq!(
+        one(definition(1, at(10, 16), term, "One kind at once")),
+        [(kind, DropReason::LabelTooLong)]
+    );
+    let gloss = "Doing every edit of one kind together, on one day of the week, then resting";
+    assert!(gloss.chars().count() > 72);
+    assert_eq!(
+        one(definition(1, at(10, 16), "Batching", gloss)),
+        [(kind, DropReason::LabelTooLong)]
+    );
+    // A digit the transcript lacks (V-4), in either.
+    assert_eq!(
+        one(definition(1, at(10, 16), "Batching", "Saves 20 hours")),
+        [(kind, DropReason::LabelDigits)]
+    );
+    // A blank term or gloss: no definition.
+    assert_eq!(
+        one(definition(1, at(10, 16), "  ", "One kind at once")),
+        [(kind, DropReason::ParamsMismatch)]
+    );
+    assert_eq!(
+        one(definition(1, at(10, 16), "Batching", " ")),
+        [(kind, DropReason::ParamsMismatch)]
+    );
+    // One word is too few (2 to 30).
+    assert_eq!(
+        one(definition(1, at(11, 12), "Batching", "One kind at once")),
+        [(kind, DropReason::AnchorRule)]
+    );
+    // Catalog 2 has no definition card: unknown there.
+    let (valid, dropped) = run(
+        admit(look_plan(vec![definition(
+            1,
+            at(10, 16),
+            "Batching",
+            "One kind",
+        )])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(reasons(&dropped), [(kind, DropReason::UnknownKind)]);
+}
+
+/// D-666: at most two definitions in a clip, at least 6 s apart.
+#[test]
+fn a_third_definition_card_is_over_the_limit_and_one_too_close_is_dropped() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let validated = |items: Vec<PlanItem>| {
+        validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap()
+    };
+    let three = (1..=3).map(|i: u32| {
+        let start = (i - 1) * 40;
+        definition(u64::from(i), at(start, start + 4), "Word", "The word")
+    });
+    let (valid, dropped) = validated(three.collect());
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1), EventId::new(2)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::DefinitionCard), DropReason::OverLimit)]
+    );
+    // A second one 6 words (4.2 s) after the first ends: too close.
+    let (valid, dropped) = validated(vec![
+        definition(1, at(0, 4), "Word", "The word"),
+        definition(2, at(10, 14), "Word", "The word"),
+    ]);
+    assert_eq!(valid.items().len(), 1);
+    assert_eq!(dropped.len(), 1);
+    assert!(
+        matches!(
+            dropped[0].reason,
+            DropReason::TooClose | DropReason::ZoneTaken
+        ),
+        "{:?}",
+        dropped[0].reason
+    );
 }

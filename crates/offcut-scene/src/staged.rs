@@ -255,6 +255,10 @@ impl Scene {
             EventTrack::Versus(versus) => {
                 self.card_place(versus.frame().rect(), stage, hook_in_band)
             }
+            // V6.6b (P317): a definition's card, by its own rectangle too.
+            EventTrack::DefinitionCard(definition) => {
+                self.card_place(definition.frame().rect(), stage, hook_in_band)
+            }
             // Drawn by the captions, or by the pictures' zoom (a PunchIn):
             // nothing of their own. V6.6b (D-688, P316): the end card is
             // drawn by the hold's own frame (`Scene::end_frame`), never here.

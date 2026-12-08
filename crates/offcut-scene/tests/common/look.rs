@@ -186,6 +186,24 @@ pub const BIG_EMOJI: LookInput = LookInput {
     hold_ms: 4_000,
 };
 
+/// P317 (D-666): "Batching" and what it means, over the second sentence
+/// (words 6 to 16), as a model writes the term and the gloss.
+pub const DEFINITION_CARD: LookInput = LookInput {
+    kind: EventKind::DefinitionCard,
+    name: "definition_card",
+    sentences: &[
+        "Here is one word to know.",
+        "Batching means you do every edit of one kind at once.",
+        TAIL,
+    ],
+    anchors: (6, 17),
+    params: || ItemParams::DefinitionCard {
+        term: label("Batching"),
+        gloss: label("Doing every edit of one kind at once"),
+    },
+    hold_ms: 1_500,
+};
+
 /// P316 (F-1, D-685): the speaker asks the viewer to follow; the end card
 /// carries the request, anchored to the whole clip (its 20 words). Its card
 /// is drawn over the hold that ends the map (`build_held`), so

@@ -7790,3 +7790,25 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P317, `DefinitionCard`.
+
+## Entry 265 - 2026-12-09 - V6.6b P317: DefinitionCard
+
+**Batch: B4 (step 6 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): the term in the Display face and the gloss in the Body face, both in the theme's text colour, left-aligned in the card, the underline as wide as the term; the gloss's sizes 36 down to 26 lp (section 8 gives 36); the fake's definition is "Editing" over words 7 to 10 of the reference clip, 7 s before the next card and after the hook's first 2 s.**
+
+**What changes for a user (finished_look on).** When the speaker explains a term, the model may put it on a card: the term large with an underline in the accent, what it means under it on up to three lines, coming in 120 ms after the term; it stays 1.5 s after the words, then fades. At most two a short, 6 s apart. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `definition_card` row (2 to 30 words, `term` a label of 24 characters, `gloss` of 72, model only, the event zone, two a clip 6 s apart: D-666); prompt 4 names it among the cards ("a definition", D-665's order) by itself, as its paragraph lists the cards with a row; the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: V-4 on each label (length, no digit the speaker did not say), a blank one is `ParamsMismatch`; no marks. `fixtures/plans/look-a01.json`: item 18.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/definition_card.rs` (new): the term at the largest size of 56 to 36 lp no wider than the card; the underline (4 lp, the accent) under it; the gloss at the largest of 36 to 26 lp on at most three lines inside the card's room (it may grow past the zone's top, D-672); not laid out when either is blank or nothing fits. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its own rectangle as the other cards; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan --test validate_look` **35 passed** (new: kept, labels trimmed, a number said may be in the gloss; dropped: a term over 24, a gloss over 72, a digit nobody said, a blank term, a blank gloss, one word of anchors, catalog 2; a third over the limit, one 4.2 s after another too close). The sample item of `items_of_catalog_4` now holds a digit nobody said, so it is dropped by its row as the other kinds' samples are, and the test that the old kinds are kept beside them asserts that drop. `--test catalog_look_snapshot` 6, `--test look_fixture` 5, `--lib` 67 (the in-module count: five kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **462 passed**: `cards.rs` 30 (three rows: a definition in the zone, the longest the row takes in the zone, a term too wide not drawn; the snapshot `definition_card` as the gloss fades in, held, half way out; glass over the new look case), `catalog_complete.rs` 5 (its row), `staged_look.rs` 8 (its row: moved on a Fit, a Split and off a face, as the quote), the kind's own 3.
+- `cargo test -p offcut-render --test golden_frames` **56 passed** (new golden `definition_card`, looked at: "Batching" over its accent underline, the gloss under it). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6 (the prompt pinned byte for byte to the regenerated snapshots).
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/definition_card.rs`.
+
+**Snapshots and goldens.** New: `cards__definition_card.snap`, `fixtures/golden/definition_card.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P318, `StepTracker`.

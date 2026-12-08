@@ -20,6 +20,7 @@
       { "id": "13", "kind": "number_moment", "anchors": { "start": 23, "end": 25 }, "params": { "kind": "number_moment", "params": { "value": { "words": { "start": 23, "end": 25 } }, "form": "count", "label": "editing by hand" } }, "confidence": null },
       { "id": "14", "kind": "quote_card", "anchors": { "start": 73, "end": 79 }, "params": { "kind": "quote_card", "params": { "quote": { "start": 73, "end": 79 } } }, "confidence": null },
       { "id": "15", "kind": "versus", "anchors": { "start": 50, "end": 60 }, "params": { "kind": "versus", "params": { "left": "Rough cut before", "right": "Rough cut now", "left_value": { "words": { "start": 55, "end": 57 } }, "right_value": { "words": { "start": 58, "end": 60 } } } }, "confidence": null },
+      { "id": "18", "kind": "definition_card", "anchors": { "start": 7, "end": 11 }, "params": { "kind": "definition_card", "params": { "term": "Editing", "gloss": "Cutting the footage by hand, every evening" } }, "confidence": null },
       { "id": "17", "kind": "end_card", "anchors": { "start": 0, "end": 127 }, "params": { "kind": "end_card", "params": { "cta": "Fix the word and move on" } }, "confidence": null },
       { "id": "16", "kind": "emoji", "anchors": { "start": 65, "end": 66 }, "params": { "kind": "emoji", "params": { "word": 65, "emoji": "party_popper", "place": "big" } }, "confidence": null }
     ],
