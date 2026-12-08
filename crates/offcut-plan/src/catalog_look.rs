@@ -31,7 +31,7 @@ pub const CATALOG_LOOK: u32 = 4;
 pub const END_ZONE: &str = "end";
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 8] = [
+const LOOK_ROWS: [ItemSpec; 9] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -201,6 +201,26 @@ const LOOK_ROWS: [ItemSpec; 8] = [
             name: "points",
             ty: ParamTy::ListPoints {
                 max: 5,
+                label_chars: 32,
+            },
+            required: true,
+        }],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 1,
+        min_gap_ms: 0,
+    },
+    // P320 (plan section 8, D-666): things ticked off, one a clip.
+    ItemSpec {
+        kind: EventKind::Checklist,
+        name: "checklist",
+        purpose: "Things the speaker ticks off, each done or checked as they say it: two \
+                  to six items, each a short label, pointed at the word where it is ticked.",
+        anchor: AnchorRule::Words { min: 2, max: 400 },
+        params: &[ParamSpec {
+            name: "items",
+            ty: ParamTy::ListPoints {
+                max: 6,
                 label_chars: 32,
             },
             required: true,
@@ -445,6 +465,7 @@ mod tests {
                 EventKind::DefinitionCard,
                 EventKind::StepTracker,
                 EventKind::Timeline,
+                EventKind::Checklist,
                 EventKind::EndCard
             ]
         );
@@ -496,6 +517,11 @@ mod tests {
         // P319: one a clip.
         assert_eq!(
             limits(EventKind::Timeline),
+            (1, 0, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
+        );
+        // P320: one a clip.
+        assert_eq!(
+            limits(EventKind::Checklist),
             (1, 0, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
         );
         // P316 (D-685): one a clip, clip-wide, in a zone of its own.

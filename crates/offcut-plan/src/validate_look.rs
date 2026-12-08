@@ -236,7 +236,11 @@ pub(crate) fn params(
             let (points, marks) = points(item, row, (None, list), tokens, t)?;
             Ok((EventParams::Timeline { points }, marks))
         }
-        ItemParams::Checklist { .. } => Err(DropReason::NotInThisBuild),
+        // P320 (D-666): the items as a list's rows are.
+        ItemParams::Checklist { items } => {
+            let (items, marks) = points(item, row, (None, items), tokens, t)?;
+            Ok((EventParams::Checklist { items }, marks))
+        }
         ItemParams::ShapeFrame { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Transition { .. } => Err(DropReason::NotInThisBuild),
         // P316 (F-1, D-685): the request, V-4 on its text (its length, no digit
@@ -524,7 +528,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 3);
+        assert_eq!(left, 2);
     }
 
     #[test]

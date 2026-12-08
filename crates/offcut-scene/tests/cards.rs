@@ -51,6 +51,8 @@ use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER
 use offcut_scene::events::quote_card::{QUOTE_HOLD_MS, QUOTE_LINE_STAGGER_MS, QUOTE_MARK};
 // P318: the step tracker's names.
 use offcut_scene::events::step_tracker::{STEP_GROW_MS, STEP_HOLD_MS, STEP_IN_MS};
+// P320: the checklist's names.
+use offcut_scene::events::checklist::{CHECK_HOLD_MS, CHECK_TICK_MS};
 // P319: the timeline's names.
 use offcut_scene::events::timeline::{TL_GROW_MS, TL_HOLD_MS, TL_IN_MS};
 use offcut_scene::events::versus::{
@@ -121,6 +123,8 @@ enum What {
     Steps { labels: &'static [&'static str] },
     /// A Timeline (P319): its points' labels, each said as a list's row is.
     Timeline { labels: &'static [&'static str] },
+    /// A Checklist (P320): its items' labels, each ticked as a list's row is said.
+    Checklist { labels: &'static [&'static str] },
 }
 
 /// What a row comes to at the default placement.
@@ -171,7 +175,7 @@ const LONGEST_SIDES: (&str, &str) = (
     "EDITING EVERY CLIP BY HAND AT NIGHT",
 );
 
-const ROWS: [Row; 36] = [
+const ROWS: [Row; 39] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -493,6 +497,30 @@ const ROWS: [Row; 36] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P320: three items; the row's six at their longest label (32
+    // characters), taller than the zone; a label of 48 wide letters, wider
+    // than a card.
+    Row {
+        name: "checklist_three",
+        what: What::Checklist {
+            labels: &["Hook works", "Captions right", "Music quiet"],
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "checklist_longest",
+        what: What::Checklist {
+            labels: &[LONGEST_LABEL; 6],
+        },
+        expect: Expect::Grown,
+    },
+    Row {
+        name: "checklist_too_wide",
+        what: What::Checklist {
+            labels: &[STEP_TOO_WIDE, "Rest"],
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
 
 /// P318: a label of 48 wide letters, wider than a card at the smallest size.
@@ -802,6 +830,40 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 // point's dot; a dot a point.
                 opens: 4,
                 step_in_ms: TL_IN_MS,
+                step_adds: (1, 1),
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::Checklist { labels } => {
+            let items: Vec<ListItem> = (1u8..)
+                .zip(labels)
+                .map(|(ordinal, label)| ListItem {
+                    ordinal,
+                    text: (*label).to_owned(),
+                    at: TimeMs::new(said(usize::from(ordinal) - 1)),
+                })
+                .collect();
+            let marks: Vec<TimeMs> = items.iter().map(|item| item.at).collect();
+            let params = EventParams::Checklist { items };
+            let track = track(&item(EventKind::Checklist, params, marks), zone)?;
+            assert_eq!(track.kind(), EventKind::Checklist);
+            let frame = track.card().expect("a checklist is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + CHECK_HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: (1..labels.len()).map(said).collect(),
+                settles: 0,
+                // The panel, an empty box a row, and the first row's filled
+                // box; a filled box a tick.
+                opens: labels.len() + 2,
+                step_in_ms: CHECK_TICK_MS,
                 step_adds: (1, 1),
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
@@ -1311,7 +1373,7 @@ fn the_snapshot_of_the_bare_frame() {
 }
 
 /// The six cases of the look (`common/look.rs`), each one card.
-const LOOK_INPUTS: [&look::LookInput; 9] = [
+const LOOK_INPUTS: [&look::LookInput; 10] = [
     &look::LIST_BUILDER,
     &look::LIST_BUILDER_SIX,
     &look::NUMBER_MOMENT,
@@ -1321,6 +1383,7 @@ const LOOK_INPUTS: [&look::LookInput; 9] = [
     &look::DEFINITION_CARD,
     &look::STEP_TRACKER,
     &look::TIMELINE,
+    &look::CHECKLIST,
 ];
 
 fn frosts(cmds: &[DrawCmd]) -> usize {
@@ -2468,4 +2531,26 @@ fn the_snapshot_of_the_timeline() {
         .map(|(name, t)| (*name, *t, laid.at(*t)))
         .collect();
     insta::assert_json_snapshot!("timeline", drawn);
+}
+
+/// P320's snapshot: the first row ticked; the second as its tick is drawn;
+/// all three ticked, held; half way out.
+#[test]
+fn the_snapshot_of_the_checklist() {
+    let (_, zone) = zones()[0];
+    let what = What::Checklist {
+        labels: &["Hook works", "Captions right", "Music quiet"],
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    let instants = [
+        ("first", SPAN.0 + CARD_IN_MS),
+        ("second_ticking", said(1) + CHECK_TICK_MS / 2),
+        ("held", said(2) + CHECK_TICK_MS),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("checklist", drawn);
 }

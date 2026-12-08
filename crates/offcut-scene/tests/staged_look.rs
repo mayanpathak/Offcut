@@ -83,7 +83,7 @@ struct Row {
 }
 
 /// The look's rows, each looked at while all of its card is shown.
-const LOOK: [Row; 8] = [
+const LOOK: [Row; 9] = [
     // Three rows fit the event zone: the card is fitted into a Fit's band,
     // moves with the captions into a Split's screen, and moves off a face.
     Row {
@@ -173,6 +173,17 @@ const LOOK: [Row; 8] = [
         kind: "timeline",
         case: || look_case(&look::TIMELINE, StyleId::Clean),
         at: |case| look::instants(case, &look::TIMELINE)[1],
+        places: [
+            (Stage::Fit, Place::Moved),
+            (Stage::Split, Place::Moved),
+            (Stage::Face, Place::Moved),
+        ],
+    },
+    // P320: three rows ticked, a card as the timeline's.
+    Row {
+        kind: "checklist",
+        case: || look_case(&look::CHECKLIST, StyleId::Clean),
+        at: |case| look::instants(case, &look::CHECKLIST)[1],
         places: [
             (Stage::Fit, Place::Moved),
             (Stage::Split, Place::Moved),

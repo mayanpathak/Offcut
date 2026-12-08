@@ -999,6 +999,13 @@ fn timeline() {
     look_golden("timeline", &look::TIMELINE);
 }
 
+/// V6.6b (P320): `checklist`: three rows, each box filled in the accent
+/// with its tick, the labels beside them.
+#[test]
+fn checklist() {
+    look_golden("checklist", &look::CHECKLIST);
+}
+
 /// V6.6b (P316, D-688): `end_card`: the last picture dimmed by a quarter,
 /// and "Follow for more" on its card low in the safe area, at rest in the
 /// hold that ends the short. The old path too: one video, nothing layered.

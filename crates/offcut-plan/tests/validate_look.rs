@@ -354,6 +354,7 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::DefinitionCard,
             EventKind::StepTracker,
             EventKind::Timeline,
+            EventKind::Checklist,
             EventKind::EndCard
         ]
     );
@@ -393,6 +394,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::Timeline) && d.reason == DropReason::ParamsMismatch)
+    );
+    // P320: its checklist has one item, too few: dropped by its row as well.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::Checklist) && d.reason == DropReason::ParamsMismatch)
     );
     // Its number moment points at words outside its anchors: dropped by its row too.
     assert!(
@@ -1819,5 +1826,135 @@ fn a_second_timeline_is_over_the_limit() {
     assert_eq!(
         reasons(&dropped),
         [(Some(EventKind::Timeline), DropReason::OverLimit)]
+    );
+}
+
+/// P320 (D-666): the items of "You batch every edit on Sunday. Then you rest
+/// for a day.", words 10 to 22, as a model writes them.
+fn checklist(id: u64, items: serde_json::Value) -> PlanItem {
+    look_item(
+        id,
+        EventKind::Checklist,
+        at(10, 22),
+        json!({ "items": items }),
+    )
+}
+
+#[test]
+fn a_checklist_is_kept_with_its_items_at_their_words_starts() {
+    let two = json!([
+        { "at": 11, "label": " Batch the edits " },
+        { "at": 18, "label": "Rest" },
+    ]);
+    let (valid, dropped) = at_4(vec![checklist(1, two.clone())]);
+    assert_eq!(dropped, []);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    // Word `i` starts at 500 + 700 i: "batch" (11) and "rest" (18).
+    let (first, second) = (TimeMs::new(8_200), TimeMs::new(13_100));
+    assert_eq!(kept.marks, [first, second]);
+    assert_eq!(
+        kept.params,
+        EventParams::Checklist {
+            items: vec![
+                ListItem {
+                    ordinal: 1,
+                    text: "Batch the edits".to_owned(),
+                    at: first,
+                },
+                ListItem {
+                    ordinal: 2,
+                    text: "Rest".to_owned(),
+                    at: second,
+                },
+            ],
+        }
+    );
+    // Six items, the row's most: kept.
+    let six: Vec<serde_json::Value> = (11..17)
+        .map(|at| json!({ "at": at, "label": "Done" }))
+        .collect();
+    let (valid, dropped) = at_4(vec![checklist(1, json!(six))]);
+    assert_eq!((valid.items().len(), dropped), (1, Vec::new()));
+    // Catalog 2 has no checklist: unknown there.
+    let (valid, dropped) = run(
+        admit(look_plan(vec![checklist(1, two)])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Checklist), DropReason::UnknownKind)]
+    );
+}
+
+#[test]
+fn a_checklist_is_dropped_for_each_thing_its_row_refuses() {
+    let entry = |at: u32, label: &str| json!({ "at": at, "label": label });
+    let seven: Vec<serde_json::Value> = (11..18).map(|at| entry(at, "Done")).collect();
+    let cases = [
+        // One item is not a checklist; seven are over the row's six.
+        (json!([entry(11, "Batch")]), DropReason::ParamsMismatch),
+        (json!(seven), DropReason::ParamsMismatch),
+        // A label over 32 characters.
+        (
+            json!([
+                entry(11, "Batch every single edit on a Sunday"),
+                entry(18, "Rest")
+            ]),
+            DropReason::LabelTooLong,
+        ),
+        // A digit the transcript does not say (V-4).
+        (
+            json!([entry(11, "Batch"), entry(18, "Rest 2 days")]),
+            DropReason::LabelDigits,
+        ),
+        // An item outside the item's anchors (word 4 is before them).
+        (
+            json!([entry(4, "Save"), entry(18, "Rest")]),
+            DropReason::AnchorRule,
+        ),
+        // An item with nothing to read.
+        (
+            json!([entry(11, " "), entry(18, "Rest")]),
+            DropReason::ParamsMismatch,
+        ),
+    ];
+    for (params, reason) in cases {
+        let (valid, dropped) = at_4(vec![checklist(1, params.clone())]);
+        assert!(valid.items().is_empty(), "{params}");
+        assert_eq!(
+            reasons(&dropped),
+            [(Some(EventKind::Checklist), reason)],
+            "{params}"
+        );
+    }
+}
+
+/// D-666: one checklist a clip.
+#[test]
+fn a_second_checklist_is_over_the_limit() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let list = |id: u64, start: u32| {
+        let items = json!([
+            { "at": start + 1, "label": "Batch" },
+            { "at": start + 3, "label": "Rest" },
+        ]);
+        look_item(
+            id,
+            EventKind::Checklist,
+            at(start, start + 6),
+            json!({ "items": items }),
+        )
+    };
+    let plan = admit(look_plan(vec![list(1, 0), list(2, 60)]));
+    let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Checklist), DropReason::OverLimit)]
     );
 }

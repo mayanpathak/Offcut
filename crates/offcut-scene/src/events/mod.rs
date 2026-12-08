@@ -2,6 +2,7 @@
 //! catalog (INV-23), each laid out once and drawn per frame.
 
 pub mod big_emoji;
+pub mod checklist;
 pub mod definition_card;
 pub mod emoji;
 pub mod emphasis;
@@ -67,6 +68,8 @@ pub enum EventTrack {
     StepTracker(step_tracker::Track),
     /// V6.6b (P319): moments in time down a line, on a card.
     Timeline(timeline::Track),
+    /// V6.6b (P320): things ticked off, on a card.
+    Checklist(checklist::Track),
 }
 
 impl EventTrack {
@@ -92,6 +95,7 @@ impl EventTrack {
             EventTrack::DefinitionCard(_) => EventKind::DefinitionCard,
             EventTrack::StepTracker(_) => EventKind::StepTracker,
             EventTrack::Timeline(_) => EventKind::Timeline,
+            EventTrack::Checklist(_) => EventKind::Checklist,
         }
     }
 
@@ -108,6 +112,7 @@ impl EventTrack {
             EventTrack::DefinitionCard(track) => Some(track.frame()),
             EventTrack::StepTracker(track) => Some(track.frame()),
             EventTrack::Timeline(track) => Some(track.frame()),
+            EventTrack::Checklist(track) => Some(track.frame()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -133,6 +138,7 @@ impl EventTrack {
             EventTrack::DefinitionCard(track) => Some(track.frame_mut()),
             EventTrack::StepTracker(track) => Some(track.frame_mut()),
             EventTrack::Timeline(track) => Some(track.frame_mut()),
+            EventTrack::Checklist(track) => Some(track.frame_mut()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -268,11 +274,15 @@ pub fn layout(
             let track = timeline::layout(points, (span, zone), map, (theme, fonts))?;
             Ok(track.map(EventTrack::Timeline))
         }
+        // V6.6b (P320): rows that tick, each at its mark as a list's row is.
+        EventParams::Checklist { items } => {
+            let points = (items.as_slice(), item.marks.as_slice());
+            let track = checklist::layout(points, (span, zone), map, (theme, fonts))?;
+            Ok(track.map(EventTrack::Checklist))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
-        EventParams::Checklist { .. }
-        | EventParams::ShapeFrame { .. }
-        | EventParams::Transition { .. } => Ok(None),
+        EventParams::ShapeFrame { .. } | EventParams::Transition { .. } => Ok(None),
     }
 }
 
@@ -289,6 +299,7 @@ pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::DefinitionCard(track) => definition_card::draw_as(track, t, false, out),
         EventTrack::StepTracker(track) => step_tracker::draw_as(track, t, false, out),
         EventTrack::Timeline(track) => timeline::draw_as(track, t, false, out),
+        EventTrack::Checklist(track) => checklist::draw_as(track, t, false, out),
         EventTrack::NumberReveal(_)
         | EventTrack::ListReveal(_)
         | EventTrack::FromTo(_)
@@ -323,6 +334,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::DefinitionCard(track) => definition_card::draw(track, t, out),
         EventTrack::StepTracker(track) => step_tracker::draw(track, t, out),
         EventTrack::Timeline(track) => timeline::draw(track, t, out),
+        EventTrack::Checklist(track) => checklist::draw(track, t, out),
     }
 }
 

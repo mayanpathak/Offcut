@@ -7856,3 +7856,25 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P320, `Checklist`.
+
+## Entry 268 - 2026-12-09 - V6.6b P320: Checklist
+
+**Batch: B4 (step 9 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): every row shows with the card (section 8: "each a box and a label"), its box faint until it ticks; a tick fills the box in the accent and draws the check mark in the colour on the accent; the labels stay at full strength; every label at one size, 40 down to 24 lp. The fake's plan had no free stretch left for a fourth card of B: its timeline (item 20, P319) now spans words 120 to 121 ("Before: every month", "Now: every week"), held to 57.2 s, and the checklist (item 21) words 124 to 126 ("Clip published", "Caption checked") from 57.4 s, 2.6 s after it (V-9's 2.5 s, the event zone free).**
+
+**What changes for a user (finished_look on).** When the speaker ticks things off, the model may put them on a card: each thing with an empty box beside it, the box filling in the accent with a tick drawn in as each is said; it stays 1.5 s after the words, then fades. One a short. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `checklist` row (2 to 400 words, `items` two to six with labels of 32 characters, model only, the event zone, one a clip: D-666); the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: the items read by the list's point reader (2 to the row's most, each at a word of the anchors, V-4 on each label), with their marks; two kinds of catalog 4 are left without a row (`shape_frame`, `transition`: B5). `fixtures/plans/look-a01.json`: item 21, item 20 narrowed as above.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/checklist.rs` (new): the layout and drawing above; the tick a path of two quadrilaterals, the first run half the thickness past the corner so the two meet without a notch, drawn to its share of the length as the tick eases in; the filled box and tick under one layer while they come in. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its card's rectangle; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan` **281 passed**: `validate_look` 44 (new: kept with its items at their words' starts, six kept, catalog 2 unknown; dropped: one item, seven, a label over 32, a digit nobody said, an item outside the anchors, a blank item; a second over the limit). The sample of `items_of_catalog_4` has one item, so it is dropped by its row (asserted). `catalog_look_snapshot` 6, `look_fixture` 5 (one kept item of each kind, the timeline and checklist included), the lib's look tests (two kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **474 passed**: `cards.rs` 33 (three rows: three items in the zone, six at the longest label grown past the zone's top, 48 wide letters not drawn; each tick adds its filled box under one layer at its mark; the snapshot `checklist` with the first ticked, the second ticking, all ticked, half way out; glass over the new look case), `catalog_complete.rs` 5, `staged_look.rs` 8, the kind's own 3 (rows and times; the tick not drawn at its instant, its first segment then both over 120 ms; inside its box).
+- `cargo test -p offcut-render --test golden_frames` **59 passed** (new golden `checklist`, looked at: three filled boxes with clean ticks, the labels beside them). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6.
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/checklist.rs`.
+
+**Snapshots and goldens.** New: `cards__checklist.snap`, `fixtures/golden/checklist.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321, `look-furniture.spec.ts`, M8 and push 4.

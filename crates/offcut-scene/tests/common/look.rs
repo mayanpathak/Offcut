@@ -242,6 +242,27 @@ pub const TIMELINE: LookInput = LookInput {
     hold_ms: 1_500,
 };
 
+/// P320 (D-666): three things checked before posting, each ticked at the
+/// word that starts it ("The hook", "the captions", "the music").
+pub const CHECKLIST: LookInput = LookInput {
+    kind: EventKind::Checklist,
+    name: "checklist",
+    sentences: &[
+        "Before I post, I check three things.",
+        "The hook works, the captions are right, and the music is quiet.",
+        TAIL,
+    ],
+    anchors: (7, 19),
+    params: || ItemParams::Checklist {
+        items: vec![
+            point(7, "Hook works"),
+            point(10, "Captions right"),
+            point(15, "Music quiet"),
+        ],
+    },
+    hold_ms: 1_500,
+};
+
 /// P316 (F-1, D-685): the speaker asks the viewer to follow; the end card
 /// carries the request, anchored to the whole clip (its 20 words). Its card
 /// is drawn over the hold that ends the map (`build_held`), so
