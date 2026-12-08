@@ -314,7 +314,7 @@ impl crate::Scene {
     clippy::indexing_slicing
 )]
 mod tests {
-    use offcut_types::{DurMs, FrameKey, FrameLayout, Segment, Span, TimeMs, WordRange};
+    use offcut_types::{DurMs, FrameKey, FrameLayout, TimeMs, WordRange};
 
     use super::*;
     use crate::images::BIG_BASE;
@@ -646,6 +646,9 @@ mod tests {
     }
 
     // --- P311a (CP 2): the stay ends where the picture cuts to another shot.
+    // The test of a join that lands in another shot needs a map with cuts,
+    // which only `offcut-plan` and a test file may make: it is in
+    // `tests/cards.rs` (P311ab).
 
     /// A path of keys at these recording times; `true` starts a shot.
     fn shots(keys: &[(u32, bool)]) -> FramePath {
@@ -663,20 +666,6 @@ mod tests {
         let path = FramePath::from_stored(keys);
         assert_eq!(path.keys().len(), count, "a valid path");
         path
-    }
-
-    /// A program that plays these parts of the recording, one after another.
-    fn played(parts: &[(u32, u32)]) -> TimeMap {
-        let segments = parts
-            .iter()
-            .map(|&(start, end)| Segment::Source {
-                src: Span {
-                    start: TimeMs::new(start),
-                    end: TimeMs::new(end),
-                },
-            })
-            .collect();
-        TimeMap::from_segments(segments).unwrap()
     }
 
     fn ms(times: &[u32]) -> Vec<OutMs> {
@@ -755,28 +744,6 @@ mod tests {
         assert_eq!(
             shot_cuts(&FramePath::none(), &whole, &ms(&[4_000])),
             Vec::new()
-        );
-    }
-
-    #[test]
-    fn a_join_is_a_cut_only_when_it_lands_in_another_shot() {
-        // The recording's shots start at 0 and at 10 s.
-        let path = shots(&[(0, true), (10_000, true)]);
-        // A pause taken out of the first shot (the join at 4 s), then a join
-        // at 7 s into the second shot: the key's own instant is not played.
-        let map = played(&[(0, 4_000), (5_000, 8_000), (12_000, 15_000)]);
-        assert_eq!(map.joins(), ms(&[4_000, 7_000]));
-        assert_eq!(shot_cuts(&path, &map, &map.joins()), ms(&[7_000]));
-        // The key's instant is played: the cut is at its program time (5 s),
-        // not at the join before it (4 s).
-        let map = played(&[(0, 4_000), (9_000, 15_000)]);
-        assert_eq!(shot_cuts(&path, &map, &map.joins()), ms(&[5_000]));
-        // A short's join points count as joins do: the one inside a shot is
-        // no cut, the one on the key is one cut, not two.
-        let whole = TimeMap::identity(DurMs::new(20_000));
-        assert_eq!(
-            shot_cuts(&path, &whole, &ms(&[3_000, 10_000])),
-            ms(&[10_000])
         );
     }
 }

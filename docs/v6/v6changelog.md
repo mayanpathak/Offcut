@@ -7585,3 +7585,31 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok. Push 3b: `v6.6b-build` after `cargo deny check` and gitleaks on `5f2f7cc..HEAD`; its CI run is read at B4's start unless it ends while this session is alive.**
 
 **Next.** K1 ends here. The founder's word: `Run B4` (which reads push 3b's CI and the Silk page's answers first). K2 runs after B4's P321 and before B5.
+
+## Entry 259 - 2026-12-08 - V6.6b P311ab: P311a's join test moves beside the scene's tests (push 3b's CI)
+
+**Batch: K1 (a follow-up to its push). Pre-answers used: K1-Q4 (the night is unattended; stop after K1). Decided unattended (reversible): the fault is in a test of mine, the fix moves that test and changes no product code and no base test, so it was made at once and not left for the morning. Not pushed: the runner allows one push a batch and push 3b is used; this commit goes up with push 4.**
+
+**What changed for a user.** Nothing. No product code changes: one test moves from one file to another.
+
+**What CI found.** Push 3b (`5f2f7cc..da44e5b`) ran as run 47962855878 and ended red, in the job `ci`, step `cargo test`: `offcut-plan`'s `tests/timemap_build.rs`, the test `from_segments_is_called_only_by_build`, named `crates/offcut-scene/src/events/big_emoji.rs`. That test is a guard of the base (V6.5): it walks the whole source tree and allows the text `from_segments(` only in `crates/offcut-plan/src/timemap.rs`, `crates/offcut-types/src/timemap.rs` and any path that contains `/tests/`, so that every programme's map is made by the one builder. P311a (Entry 251) had put a helper, `played`, in the unit tests at the foot of `big_emoji.rs`, and it made a small map with `TimeMap::from_segments(` for the test `a_join_is_a_cut_only_when_it_lands_in_another_shot`. The product never called it there; the guard reads text and does not tell a file's tests from its code.
+
+**Why it was not seen before the push.** The guard lives in another crate (`offcut-plan`) than the one P311a changed (`offcut-scene`), and the runner's rule is to test the files changed. P311a ran the scene crate and its callers; nothing of `offcut-plan` changed, so its tests were not run. The same thing happened once in P311g with the scene crate's own guard (Entry 256). Lesson recorded in the handoff: a unit test inside `src/` never writes `from_segments(`; such a test goes under `tests/`.
+
+**The fix.** The guard is right and is not touched. The helper and the test left `big_emoji.rs`'s unit tests (and the two imports only they used, `Segment` and `Span`); the same test, with the same three assertions and the same name, is now the last test of `crates/offcut-scene/tests/cards.rs`, a path the guard allows. It builds its map and its two-shot frame path inside the test and calls the public `shot_cuts`, as before. `cards.rs` only gains lines.
+
+**What CI did not reach.** `cargo test` stops at the first crate that fails, so the crates after `offcut-plan` (`offcut-render`, `offcut-scene`, `offcut-types` and the rest) and the browser jobs (`e2e-media` and the deploy checks were skipped) did not run on K1's code in CI. Locally they are covered as follows: the scene crate whole in this prompt; `offcut-render`'s `golden_frames` (50) at P311hb, and nothing it reads has changed since; `look-captions` 6/6 and `look-identity` 2/2 on the committed build in P311i. Push 4's CI run is the first full run on K1's code.
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan`: 263 passed, 0 failed; `from_segments_is_called_only_by_build ... ok`.
+- `cargo test -p offcut-scene` (`INSTA_UPDATE=no`): 434 passed, 0 failed (one unit test fewer, one test more in `cards.rs`; the count is P311hb's); `a_join_is_a_cut_only_when_it_lands_in_another_shot ... ok`.
+- The other tests that walk the source tree, because CI stopped before them: `cargo test -p offcut-types` 196 passed (`assembly_readers`, `shorts_types` among them); `cargo test -p offcut-render --lib` 25 passed. Every tree-walking test of the workspace (`git grep -l read_dir`) is in one of the four crates run here or in `offcut-detect`, whose two read its fixtures only.
+- `cargo clippy -p offcut-scene --all-targets -- -D warnings`: clean. `cargo fmt -- --check`: clean.
+
+**Files.** `crates/offcut-scene/src/events/big_emoji.rs` (its unit tests only: 37 lines out, 4 in: a 3-line note and the shortened import); `crates/offcut-scene/tests/cards.rs` (+55); this entry; the plan's tick. No golden, snapshot or base test changed. No new file.
+
+**No real call. No new dependency. Not run: the browser specs and the builds (no code under test changed), Vitest.**
+
+**Gate: ok. Not pushed (see the first paragraph).**
+
+**Next.** K1 ends here. The founder's word: `Run B4`, which starts by reading the Silk page's answers; push 3b's CI is read and answered by this entry. K2 runs after B4's P321 and before B5.
