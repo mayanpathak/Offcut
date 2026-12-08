@@ -7540,3 +7540,48 @@ The six presets' lists in `styles.rs`, `theme.rs` and `tests/presets.rs` (`PRESE
 **Gate: ok.**
 
 **Next.** P311i, made again on this code: the two keyed builds, `look-captions.spec.ts` and `look-identity.spec.ts`, TE-47, the Silk page, push 3b.
+
+## Entry 258 - 2026-12-08 - V6.6b P311i: the browser check, Silk's speed (TE-47), the Silk page, push 3b
+
+**Batch: K1 (its last prompt). Pre-answers used: K1-Q4 (the night is unattended; stop after K1, do not start B4); F-9 (no real call). Decided unattended (reversible): the fault found on the page's first export was fixed as P311hb (Entry 257) and everything of this prompt was made again on the fixed code; the page's four questions and their timestamps.**
+
+**What changed for a user.** Nothing in the product: this prompt adds a browser test, measures Silk's speed and makes the founder's review page.
+
+**1. The builds.** `dist-look` and `dist-vision` built with `$KIT/harness/build-keyed.sh` from P311h's code, and again from P311hb's (the code committed): both exit 0. The render module of the second: 9,927,129 bytes (gzip 5,881,493, brotli 5,238,507); P311e's was 9,902,103 (5,872,526; 5,230,981): 25,026 bytes more, 7,526 compressed.
+
+**2. The browser test (`web/tests-e2e/look-captions.spec.ts`).** One added test, "Silk builds its page a line a word, the key word last in the script face": it chooses Silk in the picker and reads the frame's list (`frameList`) at the middle of words 36 to 43 of the look fixture. At each word the newest line is the word being spoken, in capitals, in the light face (font key 10); the lines above are those of the frame before; no `PushLayer` has no clip (TE-45's rule); the lines count 1, 2, 3, 4, 1, 2, 3, 1. Then the plan's emphasis word (word 30, "literally"): it is the last line of its page, "Literally", in the script face (key 9), and the next word starts a new page. One undo puts Clean back, so the tests after it start as they did.
+
+Existing lines changed, each where the spec counts the cards (the prompt's own class; quoted). Before: `//  1. The Style tab's picker shows ten styles: the four of before, then the six.`; `/** The picker's ten cards in order: the four of before, then D-678's six. */`; `test("the picker shows ten styles, the four of before first", …`; `// Every card has its picture: the ten thumbnails are drawn before a switch is timed.`. After: the same four with "eleven" (and "then Silk"), and one added row in the list `STYLES`: `{ id: "silk", name: messages.look.styles.silk.name },`. No assertion of an existing test changed; "each new style redraws within the edit budget and is one undo step" now also walks Silk, because it walks that list.
+
+**Two things the first run showed, and what was done.** (a) My first count was a guess (four and four); the product gives four, three and one: the last word ("cut.") comes after a silence in which nothing is shown (the programme's one cut is in the pause that word carries), and Clean shows it alone there too. Before pinning it I compared Silk with Clean frame by frame over ten seconds (9.5 s to 20.5 s, every 100 ms): Silk shows every word Clean shows and is blank only where Clean is blank. The test is pinned to what the product does; the product was not touched. (b) The key word was first read at a time worked out from the stored transcript, where nothing is drawn (the same pause); the test now looks for the script line from the word's start on, on the product's own clock. **Open, seen, not K1's:** why the scene shows "literally" and "cut." about 0.7 s after the start the stored transcript gives them was not traced; Clean does the same, so it is V6.5.1's behaviour in this fixture.
+
+**Run, on the build of the committed code (D1).** `look-captions.spec.ts` whole: **6 of 6** (the picker shows eleven styles; a switch to Silk redraws in 38 ms, and in 31 and 35 ms in the two runs on the build before; the budget is 150 ms; Solo, the big emoji and the Type export with the verifier's 11 checks as before). `look-identity.spec.ts`: **2 of 2**: with the flag off the build stores, asks, draws and exports what V6.5.1's does. Both `tsc` commands and eslint clean on the spec (run again after one comment of the new test was reworded; no code line changed after the last run). **MK1's line 1 is closed in the browser.**
+
+**3. TE-47 (`docs/v6.6b/experiments.md`): G-4 and G-5 pass; nothing was changed for speed; no fallback.** The heaviest short, three arms, three runs each, alternated, on the committed code.
+
+| Check | Flag off | Clean, look on | Silk, look on | Line | Result |
+|---|---|---|---|---|---|
+| Export, median of 3 (ms) | 27,014 | 27,869 (0.969) | **23,296 (1.160)** | at least 0.90 of off's speed | **pass** |
+| Frames drawn late in one play | 5, 3, 2 | 2, 4, 3 | **3, 2, 3** | no more than off | **pass** |
+| The picker's pictures (ms) | 111, 104, 96 (4 cards) | 149, 147, 158 (11 cards) | 147, 146, 177 (11 cards) | recorded | |
+
+A first set on P311h's code (with the one smoke run the prompt asks for: Silk's export 24,962 ms) read the same (Silk 1.173; late 3, 2, 4 against 5, 3, 3); it is in the experiments file for the record and is not the result. The second set was run with no new smoke run. The driver is `$KIT/harness/te47.sh` with `te47-batch.sh` (TE-45's driver with the style named by the caller), not `te45-variants.sh` as the prompt names it: three arms were wanted, and the flag-off arm is what G-4 and G-5 are read against.
+
+**4. The Silk page (`C:/Users/Mayan/v6.6b-review/silk/index.html`; outside the repo).** Made with copies of CP 2's tools in the kit (`silk-config.py`, `make-look-silk.mjs`, `look-silk.sh`, `zz-look-silk-tail.ts`, `silk-check.cjs`). The clips: the sleep podcast's short 1 ("Alcohol suppresses REM sleep and memory transfer", 37.7 s), the product on the keyed look build behind the local API, Start to `shorts_ready`, the plan answered from CP 2's own recording, then exported as made (Clean) and with Silk chosen in the picker. **0 real plan calls; the ledger reads 1,814,603 micro-USD before and after.** Checked in Chrome: the page opens, its 5 clips play (37.7 s, 1080 by 1920), both stills load, 4 questions, no page error. Facts first (TE-47's table; "close, with a different script face and a faked blur"; what a page holds; the fault found and fixed; the checks and the cost), then the questions, each with the recommended answer:
+
+- **Q1.** Would you post a short with these captions, under the name "Silk"? (Yes, keep the name / Yes, but rename it / No, drop this style.) Recommended: Yes, keep the name.
+- **Q2.** Silk against Clean, the same short, blind: which would you post? (A / B / No difference.) The recommendation is sealed with the key (`$KIT/silk-key.json`).
+- **Q3.** At 0:04.9: can you read the script word ("Suppresses") at a glance, at phone size? (Yes / No.) Recommended: Yes.
+- **Q4.** At 0:23.3: is the stack ("WHICH / IS / THE / CORTEX.", four lines) clear of the speaker's chin? (Yes / No.) Recommended: Yes.
+
+The page does not block B4 (D-708). **Silk page: answer pending.**
+
+**Found while making the page: the big emoji over the face with Silk.** Fixed as P311hb (Entry 257) before anything of this entry was measured for good. The page says so, with the price (full pages 5 to 7 percent smaller).
+
+**Files.** `web/tests-e2e/look-captions.spec.ts`; `docs/v6.6b/experiments.md` (TE-47's result and readings); `docs/v6.6b/v6.6bimplementation.md` (the tick, 18.2's row, "As built (P311i)"); this entry. TS §5: no new file in the repo, nothing to add. Kit files are not in the repo.
+
+**No real call (none in K1). No new dependency. Not run: anything whose inputs did not change (Vitest, the other browser specs).**
+
+**Gate: ok. Push 3b: `v6.6b-build` after `cargo deny check` and gitleaks on `5f2f7cc..HEAD`; its CI run is read at B4's start unless it ends while this session is alive.**
+
+**Next.** K1 ends here. The founder's word: `Run B4` (which reads push 3b's CI and the Silk page's answers first). K2 runs after B4's P321 and before B5.

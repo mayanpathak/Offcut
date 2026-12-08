@@ -180,7 +180,37 @@ The line is V6.5.1's first load + 300 ms: **pass** (+82 ms at most in this sessi
 - **Method:** `$KIT/harness/te45-variants.sh` with the style Silk on the heaviest short on D1: one smoke run, then Silk and Clean alternated, three runs each. Export time, dropped frames in the preview, and the picker's thumbnail time with eleven cards.
 - **Pass line:** G-4 (the export at least 0.90 of the flag-off speed) and G-5 (the preview drops no more frames than flag off). The thumbnail time is recorded.
 - **If it fails:** two measured changes (the trail's count, then the shadow or the glow); then Silk without its trail; then its card not offered.
-- **Result:** pending.
+- **Result:** **G-4 and G-5 pass at the first reading; no change was made for speed and no fallback was taken (P311i, D1, 2026-12-08).** Silk exports the heaviest short at **1.160** of the flag-off speed (line 0.90), and one play of it draws 2 to 3 frames late against 2 to 5 with the flag off. The picker draws its eleven pictures in 146 to 177 ms. The readings are below; they are of P311hb's code (the stack fitted as a word's box is measured), which is the code committed.
+
+### TE-47's readings (P311i, D1, 2026-12-08)
+
+**The short and the arms.** TE-45's short (the reference clip, a program of 59,234 ms, 1,778 frames; the fake API), driven by `$KIT/harness/te47.sh` (TE-45's driver with the style named by the caller) and `te47-batch.sh`: three arms, three runs each, alternated with the order turned each round (off, Silk, Clean; Silk, Clean, off; Clean, off, Silk). **Off:** this code with the look off (`dist-vision`), the fake's catalog-2 plan, Clean: G-4's and G-5's reference. **Clean:** the look build (`dist-look`), the catalog-4 plan (four cards on glass through the dev hook, the big emoji), Clean. **Silk:** the same with the style Silk. Each run: the picker's pictures, one play of the whole program, one export.
+
+**G-4, the export (ms, click to file).**
+
+| Arm | Three runs | Median | As a share of off's speed | Line 0.90 |
+|---|---|---|---|---|
+| Off | 26,074, 27,524, 27,014 | **27,014** | | |
+| Clean, look on | 27,869, 28,676, 26,952 | **27,869** | **0.969** | **pass** |
+| Silk, look on | 23,143, 23,322, 23,296 | **23,296** | **1.160** | **pass** |
+
+The stages: drawing 2,745 to 2,862 ms off, 2,956 to 3,178 ms Clean with the look, **2,355 to 2,417 ms Silk** (1.32 to 1.36 ms a frame); the encoder 20.5 to 20.9 s off, 21.0 to 22.0 s Clean with the look, 18.3 to 18.4 s Silk. Silk's frame holds at most 26 glyph runs and 35 commands (Clean with the look 14 and 31; off 10 and 17), and its captions open no layer. Why Silk is faster than Clean was not measured further; the likely reason is that its thin lines, with no pill behind them, are less to fill and less for the encoder to carry. The files: 62.84 MB off, 62.68 MB Clean with the look, 62.76 MB Silk.
+
+**G-5, the preview (one play of the program, about 1,795 frames drawn).**
+
+| Arm | Frames drawn late, three plays | Largest drift (ms) | Downscaled |
+|---|---|---|---|
+| Off | 5, 3, 2 | 25.6, 19.7, 27.7 | never |
+| Clean, look on | 2, 4, 3 | 18.0, 30.3, 19.2 | never |
+| Silk, look on | 3, 2, 3 | 24.9, 31.3, 17.3 | never |
+
+Silk's plays draw no more frames late than the flag-off plays (median 3 against 3; most 3 against 5): **pass**.
+
+**The picker's pictures** (the time to draw every card's picture once, the page paused): four cards with the look off 111, 104, 96 ms; eleven cards with the look on 149, 147, 158 ms in the Clean arm and 147, 146, 177 ms in the Silk arm. Recorded; no line is set for it. In `look-captions.spec.ts` a switch to Silk redraws the preview in 31 to 38 ms over three runs of the spec (the edit budget is 150 ms).
+
+**The first set, on P311h's code (not the code committed; kept for the record).** One smoke run of Silk (no play: export 24,962 ms), then the same nine runs: off 27,248, 26,105, 27,256 (median 27,248); Clean with the look 27,106, 27,618, 27,029 (27,106; 1.005); Silk 23,792, 23,107, 23,221 (23,221; **1.173**); frames late 5, 3, 3 off, 3, 3, 3 Clean, 3, 2, 4 Silk. Then the Silk page's first export showed the big emoji over the speaker's face; P311hb fixed the stack's fit (V6 CL Entry 257), both keyed builds were made again, and the set above was run on them with no new smoke run. The two sets agree: the fix makes a full page 5 to 7 percent smaller and changes no speed.
+
+**The render module** (release, D1, the keyed look build of P311hb's code): 9,927,129 bytes (gzip 5,881,493, brotli 5,238,507), against P311e's 9,902,103 (gzip 5,872,526, brotli 5,230,981) before the stack and the slide: 25,026 bytes more, 7,526 compressed.
 
 ## TE-48 — Which blur for a landing word of the text moment? (added 2026-12-08, plan D-709)
 

@@ -4,7 +4,8 @@
 // fake API. The reference clip gets the fake's catalog-4 plan
 // (`fixtures/plans/look-a01.json`), whose item 16 is an emoji at the place `big`.
 //
-//  1. The Style tab's picker shows ten styles: the four of before, then the six.
+//  1. The Style tab's picker shows eleven styles: the four of before, then the
+//     six, then Silk (P311i, D-701).
 //  2. Choosing each new style redraws within the 150 ms edit budget, by the
 //     page's own measure (`offcut:style`, as `enhance-panel.spec.ts` reads a
 //     switch's), and is one undo step.
@@ -13,6 +14,9 @@
 //  4. The big emoji is on screen from its word to its sentence's end (at
 //     least 1.5 s), and not before or after.
 //  5. One export with `Type` and the big emoji passes the verifier's 11 checks.
+//  6. (P311i) `Silk` builds its page a line a word, the key word last in the
+//     script face, with no layer; read through `frameList`. It runs third, and
+//     steps back to Clean, so the tests after it start as they did.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -43,7 +47,7 @@ const BIG_MAX_MS = 4_000;
 /** One output frame, rounded up. */
 const FRAME_MS = 34;
 
-/** The picker's ten cards in order: the four of before, then D-678's six. */
+/** The picker's eleven cards in order: the four of before, D-678's six, then D-701's Silk. */
 const STYLES: readonly { id: StyleId; name: string }[] = [
   { id: "clean", name: messages.style.clean },
   { id: "bold", name: messages.style.bold },
@@ -55,6 +59,7 @@ const STYLES: readonly { id: StyleId; name: string }[] = [
   { id: "editorial", name: messages.look.styles.editorial.name },
   { id: "neon", name: messages.look.styles.neon.name },
   { id: "type", name: messages.look.styles.type.name },
+  { id: "silk", name: messages.look.styles.silk.name },
 ];
 const NEW_STYLES = STYLES.slice(4);
 
@@ -174,11 +179,11 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
     rmSync(scratch, { recursive: true, force: true });
   });
 
-  test("the picker shows ten styles, the four of before first", async () => {
+  test("the picker shows eleven styles, the four of before first", async () => {
     await expect(cards().locator("li")).toHaveCount(STYLES.length);
     const names = await cards().locator("li button > span:nth-of-type(2)").allTextContents();
     expect(names).toEqual(STYLES.map((style) => style.name));
-    // Every card has its picture: the ten thumbnails are drawn before a switch is timed.
+    // Every card has its picture: the eleven thumbnails are drawn before a switch is timed.
     await expect(cards().locator("canvas")).toHaveCount(STYLES.length, { timeout: 120_000 });
     await expect(card(messages.style.clean)).toHaveAttribute("aria-pressed", "true");
     expect(await styleOf()).toBe("clean");
@@ -206,6 +211,86 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
       await expect.poll(() => frameList(page, at), { timeout: 30_000, message: `${style.id}: Clean's frame again` }).toEqual(clean);
     }
     process.stdout.write(`      look-captions: ${times.join("; ")} (budget ${String(patient(EDIT_BUDGET_MS))} ms)\n`);
+  });
+
+  test("Silk builds its page a line a word, the key word last in the script face", async () => {
+    // Silk's two faces are no other text's: Inter 400 is key 10 of the font set, the script face key 9.
+    const [LIGHT, SCRIPT] = [10, 9];
+    /** The caption's lines a list draws, top to bottom, each once (its shadow, its edge and its trail are the same text). */
+    const linesOf = (list: List): { text: string; font: number }[] => {
+      const lines: { text: string; font: number }[] = [];
+      for (const cmd of list.cmds) {
+        const run = cmd.GlyphRun;
+        if (run === undefined || (run.font !== LIGHT && run.font !== SCRIPT)) continue;
+        if (!lines.some((line) => line.text === String(run.text))) lines.push({ text: String(run.text), font: Number(run.font) });
+      }
+      return lines;
+    };
+    const unclipped = (list: List): number => list.cmds.filter((cmd) => cmd.PushLayer !== undefined && cmd.PushLayer.clip === null).length;
+    const middle = (i: number): number => startOf(i) + Math.round(lengthOf(i) / 2);
+    await choose(pickerStyle("silk"));
+
+    // Words 36 to 43, "The slow part was always a rough cut.": no card, no emoji, no hook over them.
+    // Eight words with no key word among them would be two pages of four lines; in this programme
+    // the last word comes after a silence in which nothing is shown (the programme's cut is in the
+    // pause that word carries; Clean shows "cut." alone there too), so it is a page of its own.
+    const said = [36, 37, 38, 39, 40, 41, 42, 43];
+    const counts: number[] = [];
+    let before: string[] = [];
+    for (const i of said) {
+      const list = await frameList(page, middle(i));
+      const lines = linesOf(list);
+      const texts = lines.map((line) => line.text);
+      // The newest line is the word being spoken, in capitals, in the light face; so is every line above it.
+      expect(plain(texts.at(-1) ?? ""), `word ${String(i)} at ${String(middle(i))} ms`).toBe(plain(transcript.words[i]?.text ?? ""));
+      for (const line of lines) {
+        expect(line.font, line.text).toBe(LIGHT);
+        expect(line.text, "capitals").toBe(line.text.toUpperCase());
+      }
+      // One more line than at the word before, or a new page of one line.
+      if (texts.length > 1) {
+        expect(texts.slice(0, -1), `word ${String(i)}: the lines above`).toEqual(before);
+      }
+      // TE-45: a layer with no clip is the whole canvas to the renderer; a stack page has none.
+      expect(unclipped(list), `word ${String(i)}: layers with no clip`).toBe(0);
+      counts.push(texts.length);
+      before = texts;
+    }
+    process.stdout.write(`      look-captions: Silk's lines at words 36 to 43: ${counts.join(", ")}
+`);
+    expect(counts).toEqual([1, 2, 3, 4, 1, 2, 3, 1]);
+
+    // The plan's emphasis on word 30 makes it Silk's key word: the last line of its page, with a
+    // capital and small letters, in the script face; the word after it starts a new page. A pause
+    // sits before the word in this programme (as before "cut."), so its page is looked for from the
+    // word's start on, on the product's own clock.
+    const key = 30;
+    const spoken = transcript.words[key]?.text ?? "";
+    let page30: { text: string; font: number }[] = [];
+    let next: { text: string; font: number }[] = [];
+    for (let t = startOf(key); t <= startOf(key) + 2_500 && next.length === 0; t += 50) {
+      const lines = linesOf(await frameList(page, t));
+      if (lines.some((line) => line.font === SCRIPT)) {
+        page30 = lines;
+      } else if (page30.length > 0 && lines.length > 0) {
+        next = lines;
+      }
+    }
+    const last = page30.at(-1);
+    expect(last?.font, `the key word "${spoken}"`).toBe(SCRIPT);
+    expect(last?.text).toBe(spoken.charAt(0).toUpperCase() + spoken.slice(1).toLowerCase());
+    expect(page30.slice(0, -1).every((line) => line.font === LIGHT)).toBe(true);
+    expect(next.map((line) => plain(line.text))).toEqual([plain(transcript.words[key + 1]?.text ?? "")]);
+    process.stdout.write(`      look-captions: Silk's key word page: ${page30.map((line) => line.text).join(" / ")}
+`);
+
+    // One step back: Clean again, so the tests after this one start as they did.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(card(messages.style.clean)).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(styleOf, { timeout: 30_000 }).toBe("clean");
   });
 
   test("Solo shows one word at a time", async () => {
