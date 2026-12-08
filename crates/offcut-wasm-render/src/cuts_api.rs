@@ -20,6 +20,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use offcut_plan::timemap::{AppliedCut, BuildInput, Unplaced, build};
 // V6.4 (D-587): a short's removed parts.
 use offcut_plan::timemap::{build_with_removals, removed_parts};
+// V6.6b (P315, D-686): the end card's hold after the map.
+use offcut_plan::config::END_CARD_DUR;
+use offcut_plan::timemap::{BuiltMap, with_end_hold};
 use offcut_plan::{Dropped, PlanConfig, ValidPlan};
 use offcut_types::{
     Cut, CutKey, DurMs, EditPlan, ErrorCode, SilenceProfile, Span, TimeMap, Transcript, WordIdx,
@@ -71,6 +74,11 @@ struct TimeMapInput {
     /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
     #[serde(default)]
     catalog: Option<u32>,
+    /// V6.6b (P315, D-686): the map ends in the end card's hold
+    /// (`END_CARD_DUR`). The page sets it only under the development hook
+    /// `holdEnd()` until P316 gives the plan its `EndCard`; absent, false.
+    #[serde(default, rename = "holdEnd")]
+    hold_end: bool,
 }
 
 /// V6.4 (D-587): `build_time_map`'s optional `removedParts`.
@@ -199,6 +207,8 @@ fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'
         ),
         _ => build(&build_input),
     };
+    // V6.6b (P315, D-686): a map asked to end in a hold; any other as it was built.
+    let built = held_end(built, input.hold_end)?;
     let unplaced = built.unplaced.into_iter();
     Ok(TimeMapAnswer {
         time_map: built.map,
@@ -207,6 +217,17 @@ fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'
             .map(|(key, why)| UnplacedValue { key, why })
             .collect(),
     })
+}
+
+/// V6.6b (P315, D-686): `built` with its map ended by the end card's hold
+/// (`with_end_hold`, after `build` or `build_with_removals`, which are not
+/// changed) when `hold` says so; what each cut removed is the same.
+fn held_end(built: BuiltMap, hold: bool) -> Result<BuiltMap, &'static str> {
+    if !hold {
+        return Ok(built);
+    }
+    let map = with_end_hold(&built.map, END_CARD_DUR).map_err(|_| "EndHold")?;
+    Ok(BuiltMap { map, ..built })
 }
 
 /// V6.3 (P224): what V-7 keeps of a plan on a clip of `duration`, before the
@@ -608,6 +629,43 @@ mod tests {
         let json = serde_json::to_value(&answer).unwrap();
         assert!(json.get("timeMap").is_some() && json.get("applied").is_some());
         assert_eq!(json.pointer("/applied/0/kind"), Some(&json!("gap")));
+    }
+
+    #[test]
+    fn hold_end_ends_the_map_in_the_end_cards_hold_and_nothing_else_changes() {
+        // V6.6b (P315, D-686): asked, the map ends in `END_CARD_DUR`'s hold.
+        let plain = time_map_of(input(vec![gap(2), gap(4)], |_| {}), &QUIET).unwrap();
+        let held = time_map_of(
+            input(vec![gap(2), gap(4)], |v| v["holdEnd"] = json!(true)),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(
+            held.time_map,
+            with_end_hold(&plain.time_map, END_CARD_DUR).unwrap()
+        );
+        assert_eq!(
+            held.time_map.out_duration().get(),
+            plain.time_map.out_duration().get() + 2_500
+        );
+        assert_eq!(
+            (held.applied, held.unplaced),
+            (plain.applied, plain.unplaced)
+        );
+        // Absent or false, the map is the one built, as before.
+        let off = time_map_of(
+            input(vec![gap(2), gap(4)], |v| v["holdEnd"] = json!(false)),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(off.time_map, plain.time_map);
+        assert!(
+            plain
+                .time_map
+                .segments()
+                .iter()
+                .all(|s| matches!(s, offcut_types::Segment::Source { .. }))
+        );
     }
 
     /// V6.4 (D-587): the test transcript as a short of three parts, joined

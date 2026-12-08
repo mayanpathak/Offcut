@@ -45,6 +45,8 @@ import { type Cancelled, pool, WorkerCallError, whenFree } from "../workers/pool
 import type { AppFailure, AppliedCut } from "../workers/protocol";
 // V6.4 (D-587, P264): a short's removed parts, as `buildTimeMap` takes them.
 import { removedPartsOf } from "../state/short-parts";
+// V6.6b (P315, D-686): the development hook's end hold, kept when the map is built again.
+import { holdEndOf } from "../state/plan-store";
 import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
@@ -162,6 +164,7 @@ async function mapFor(
         restores: edit.cut_restores ?? [],
         fillers: edit.filler_cuts === true,
         ...removedPartsOf(edit, cuts.assembly),
+        ...holdEndOf(),
       }),
     ),
   );

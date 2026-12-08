@@ -37,6 +37,23 @@ export function setCatalog2(catalog2: boolean): void {
 }
 
 /**
+ * V6.6b (P315, D-686): every map built from now on this page ends in the end
+ * card's hold, as a plan with a shown `EndCard` will (P316): the development
+ * hook `holdEnd` sets it, for the hand export of P315 and
+ * `look-furniture.spec.ts`. No person can reach it; a page load forgets it.
+ */
+export const useHoldEndStore = create<{ holdEnd: boolean }>(() => ({ holdEnd: false }));
+
+export function setHoldEnd(holdEnd: boolean): void {
+  useHoldEndStore.setState({ holdEnd });
+}
+
+/** V6.6b (P315): `buildTimeMap`'s `holdEnd`, only when the hook set it. */
+export function holdEndOf(): { holdEnd?: true } {
+  return useHoldEndStore.getState().holdEnd ? { holdEnd: true } : {};
+}
+
+/**
  * V6.4 (DC-24, P267): the long job ends at `transcribed` as V6.1's did, for
  * `route-long.spec.ts` and `long-resume.spec.ts` on the flags build. The
  * development hook `directorOff` writes it in the tab's session, so it

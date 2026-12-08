@@ -10,6 +10,9 @@
 //! unchanged, so `assemble` still refuses a map that is not the identity.
 //! V6.4 (D-571, P254; additive): `silence_profile_16k`, a long source's
 //! `pcm16.f32` in 10 ms windows.
+//! V6.6b (P315, D-686; additive): `assemble`, `assemble_voice` and
+//! `assemble_cuts` answer a map that ends in the end card's hold through
+//! `assemble_held` (`held_program`); every other map takes their lines as before.
 
 use std::cell::Cell;
 
@@ -27,6 +30,8 @@ use offcut_types::DurMs;
 use wasm_bindgen::JsCast;
 
 use crate::{failure, to_js};
+// V6.6b (P315, D-686): a map that ends in a hold.
+use offcut_types::Segment;
 
 /// `{ out48: Float32Array, loudness: number, peak: number }`, or
 /// `{ cancelled: true }`. `on_block` is called once per second of audio with
@@ -74,6 +79,10 @@ pub fn assemble(out48: &[f32], time_map: JsValue, speech: JsValue) -> Result<JsV
         .map_err(|_| failure(ErrorCode::Internal, "TimeMap"))?;
     let speech: Vec<OutSpan> = serde_wasm_bindgen::from_value(speech)
         .map_err(|_| failure(ErrorCode::Internal, "Speech"))?;
+    // V6.6b (P315, D-686): a map that ends in the end card's hold.
+    if let Some(answer) = held_program(out48, &map, &speech, ProgramConfig::default().voice) {
+        return answer;
+    }
     let program = offcut_dsp::assemble(out48, &map, &speech, None, &ProgramConfig::default())
         .map_err(|error| failure(ErrorCode::Dsp, dsp_detail(error)))?;
     // A new array with its own buffer, so the worker can transfer it.
@@ -121,6 +130,10 @@ pub fn assemble_voice(
         .map_err(|_| failure(ErrorCode::Internal, "TimeMap"))?;
     let speech: Vec<OutSpan> = serde_wasm_bindgen::from_value(speech)
         .map_err(|_| failure(ErrorCode::Internal, "Speech"))?;
+    // V6.6b (P315, D-686): a map that ends in the end card's hold.
+    if let Some(answer) = held_program(voice48, &map, &speech, voice) {
+        return answer;
+    }
     let program = offcut_dsp::assemble(voice48, &map, &speech, None, &ProgramConfig { voice })
         .map_err(|error| failure(ErrorCode::Dsp, dsp_detail(error)))?;
     let prog48 = Float32Array::from(program.samples.as_slice());
@@ -220,6 +233,10 @@ pub fn assemble_cuts(
         .map_err(|_| failure(ErrorCode::Internal, "TimeMap"))?;
     let speech: Vec<OutSpan> = serde_wasm_bindgen::from_value(speech)
         .map_err(|_| failure(ErrorCode::Internal, "Speech"))?;
+    // V6.6b (P315, D-686): a map that ends in the end card's hold.
+    if let Some(answer) = held_program(voice48, &map, &speech, voice) {
+        return answer;
+    }
     let program = offcut_dsp::assemble_cuts(voice48, &map, &speech, None, &ProgramConfig { voice })
         .map_err(|error| failure(ErrorCode::Dsp, dsp_detail(error)))?;
     let prog48 = Float32Array::from(program.samples.as_slice());
@@ -230,6 +247,34 @@ pub fn assemble_cuts(
             JsValue::from_f64(f64::from(program.loudness.get())),
         ),
     ])
+}
+
+/// V6.6b (P315, D-686, DC-31): the answer of `assemble`, `assemble_voice`
+/// and `assemble_cuts` for a map that ends in the end card's hold: the
+/// program `offcut_dsp::assemble_held` makes on `voice`, as they answer.
+/// `None` for a map that does not end in a hold, which takes their lines as
+/// they were; `offcut_dsp::assemble` and `assemble_cuts` still refuse a hold.
+fn held_program(
+    voice48: &[f32],
+    map: &TimeMap,
+    speech: &[OutSpan],
+    voice: VoiceMode,
+) -> Option<Result<JsValue, JsValue>> {
+    if !matches!(map.segments().last(), Some(Segment::Hold { .. })) {
+        return None;
+    }
+    let program = match offcut_dsp::assemble_held(voice48, map, speech, &ProgramConfig { voice }) {
+        Ok(program) => program,
+        Err(error) => return Some(Err(failure(ErrorCode::Dsp, dsp_detail(error)))),
+    };
+    let prog48 = Float32Array::from(program.samples.as_slice());
+    Some(object(&[
+        ("prog48", prog48.into()),
+        (
+            "loudness",
+            JsValue::from_f64(f64::from(program.loudness.get())),
+        ),
+    ]))
 }
 
 /// The variant's name: the `detail` of an `E_DSP` failure.

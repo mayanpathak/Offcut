@@ -40,6 +40,8 @@ import { partSound, sourcePcm16 } from "../usecases/dev-faults";
 import { newSourceId } from "../usecases/import-source";
 // V6.6b (P296, §15.1): the identity proof's two hooks.
 import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
+// V6.6b (P315, D-686): the end hold, before the end card's kind.
+import { holdEnd } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -144,6 +146,8 @@ export type DevHooks = {
   frameList(at: number): Promise<unknown>;
   /** V6.6b (P304, D-673): the open clip's glass on or off, as one review change; no control sets it before P313. */
   setGlass(on: boolean): Promise<void>;
+  /** V6.6b (P315, D-686): every map built from now on ends in the end card's hold, its program in silence. */
+  holdEnd(): Promise<void>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -289,5 +293,6 @@ export function installDevHooks(): void {
     startAsCatalog2,
     frameList,
     setGlass,
+    holdEnd,
   };
 }

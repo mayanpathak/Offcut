@@ -378,6 +378,8 @@ const buildTimeMap = (p: {
   restores: CutKey[];
   fillers: boolean;
   removedParts?: RemovedParts;
+  /** V6.6b (P315, D-686): the map ends in the end card's hold; absent, not. */
+  holdEnd?: boolean;
 }): Promise<BuiltTimeMap> => {
   const { silence, ...input } = p;
   return stateless((api) => api.buildTimeMap(input, silence));

@@ -777,4 +777,40 @@ describe("the export on part files (V6.3, P231)", () => {
     expect(FakeVideoEncoder.made).toHaveLength(2);
     expect(stages).toHaveLength(1);
   });
+
+  it("V6.6b (P315, D-686): a held tail draws the last frame again, reads no new sample, and closes that frame once", async () => {
+    // One file; the program plays 0-1 s of the recording, then the end card holds its last millisecond for 1 s.
+    const files = [partFile(0)];
+    const sourceAt = (t: number): Pos => (t < 1_000 ? { at: t } : { held: 999 });
+    // `joinsOf` gives a held end no join (`source-position.ts`).
+    const video = sourceOver(files, (t) => ({ path: "0", at: t as TimeMs }), []);
+    const close = vi.spyOn(FileFrame.prototype, "close");
+    const t = setup({ frames: 60, sourceAt });
+    const session = t.args.session as unknown as { render_frame(frame: unknown, at: number): void };
+    const draw = session.render_frame.bind(session);
+    const drawn: FileFrame[] = [];
+    let readsAtHold = -1;
+    session.render_frame = (frame, at) => {
+      if (drawn.length === 30) {
+        readsAtHold = files[0]?.reads.length ?? -1;
+      }
+      drawn.push(frame as FileFrame);
+      draw(frame, at);
+    };
+    const result = await runExport({ ...t.args, source: video });
+    // Every held frame is the frame shown at 999 ms (the sample at 966,657 µs), one object, drawn again.
+    const heldFrames = new Set(drawn.slice(30));
+    expect(heldFrames.size).toBe(1);
+    const [heldFrame] = [...heldFrames];
+    expect(heldFrame?.timestamp).toBe(frameOfFileAt(999));
+    // No sample was read while the hold was exported: no decode, no seek.
+    expect(files[0]?.reads.length).toBe(readsAtHold);
+    // The frame stays open through the hold and is closed once, when the source closes, as today.
+    expect(close.mock.contexts.filter((frame) => frame === heldFrame)).toHaveLength(0);
+    video.close();
+    expect(close.mock.contexts.filter((frame) => frame === heldFrame)).toHaveLength(1);
+    expect(result).toEqual({ bytes: 1234 });
+    expect(t.drawn).toHaveLength(60);
+    close.mockRestore();
+  });
 });

@@ -7726,3 +7726,35 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P315, the hold in the preview and the export.
+
+---
+
+## Entry 263 - 2026-12-09 - V6.6b P315: The hold in the preview and the export
+
+**Batch: B4 (step 4 of 10). Pre-answers used: B4-Q1 (if holding a frame needs the loops restructured, leave the end card out and go on): not needed, the loops hold a frame as they are. Decided unattended (reversible): the hold is asked by a `holdEnd` field of `buildTimeMap`'s input (P316 adds the plan's `EndCard`); the audio worker's three program entries each gain the held branch, so no page caller changes; the hand export used the e2e reference clip (`speech_60s_portrait.mp4`; the labeled fixtures are transcripts without media).**
+
+**What changes for a user.** Nothing: only the development hook `holdEnd()` (absent from a production build) asks for a hold until P316 gives the plan its `EndCard`.
+
+**1. The render worker (`crates/offcut-wasm-render`, added lines only).** `cuts_api.rs`: `TimeMapInput.hold_end` (`holdEnd`, default false); `held_end(built, hold)` ends the map with `with_end_hold(&map, END_CARD_DUR)` after `build` / `build_with_removals` (not changed); what each cut removed is the same. `scene_api.rs`: `program_length_agrees` gains an early branch for a map whose last segment is a hold, `held_length_agrees`: the clip less what was removed, plus the hold (the function's lines of before are as they were; a hold elsewhere is counted in the map and not there, so it is refused).
+
+**2. The audio worker (`crates/offcut-wasm-core/src/audio_api.rs`, added lines only).** `held_program(voice48, map, speech, voice)`: for a map that ends in a hold, `offcut_dsp::assemble_held`'s program, answered as the entries answer; `assemble`, `assemble_voice` and `assemble_cuts` each call it first and take their own lines for every other map. So the pipeline's choice (`assembleCuts` with applied cuts, else `assemble`) and `voice-program.ts`' three calls need no change.
+
+**3. The page.** `plan-store.ts`: `useHoldEndStore`, `setHoldEnd`, `holdEndOf()` (`{ holdEnd: true }` only when set; as `useCutsOffStore`, no person can reach it). `pipeline-steps.ts` (+3, the mechanical class's added lines) and `review-update.ts` (+3): `...holdEndOf()` in the map's `buildTimeMap` input (the pipeline's second call, which only reads what each cut removes, is unchanged). `protocol.ts`, `render.worker.ts`, `load-render.ts`: the optional `holdEnd` in the input's type. `dev-faults.ts`: `holdEnd()`; `dev-hooks.ts`: the hook. `source-position.ts` (+5): `joinsOf` skips a boundary whose far side is held (no second decoder run at the hold's start, `$KIT/hold.md` item A).
+
+**The loops are not changed (D-689 does not apply).** `export-loop.ts`, `preview-loop.ts` and `video-source.ts` have no edit: each held frame asks the source for the held millisecond; the export's `frameAtBlocking` answers the frame it shows, the preview's `frameAt` too (`$KIT/hold.md` 3, 4).
+
+**The hand export (D1, `dist-look` built once with `build-keyed.sh`, the reference clip with the hook set, `$KIT/runs/p315-hold`).** program 61734 ms (59234 played + the 2,500 ms hold); 1853 frames (expected ceil(program × 30 / 1000) = 1853); video 61.767 s, audio 61.781 s; the hold's sound digital silence (RMS and peak -inf dB from 59.4 s; the 2 s before it -23.3 dB RMS); `verify_mp4.py` (creator, the reference: the kept spans then the last frame held 2.5 s over silence) exit 0, 11 PASS; the last 75 frames: **not one hash: 75 distinct**, PSNR against the first held frame at least 48.21 dB. The source's frame is one and the same (the display lists' `Video` reads the one held frame; `export-loop.test.ts`); what moves is the scene over it, on program time: the last caption still fading on the hold's first frame (a layer at 0.45), the jump-cut zoom's step at the hold's boundary (the crop 1.0407 → 1.0007), then the camera's drift easing to 1.0000 across the hold (sub-pixel); the scrubber's max ['61734']; the export took 30364 ms.
+
+**The one reading that is not yet the plan's (for P316, not a stop here).** Plan §11 asks, of P321's spec with the card, that "the last 75 frames are the same picture under the card". The frame under it is one frame now; the scene over it still moves on program time (above: the last caption's fade on the hold's first frame, the jump zoom's step at the hold's boundary, the camera's drift). P316's scene work (D-688: "captions are over") freezes them in the hold: no caption past its start, no jump at its boundary, the drift held. P315's stop is "the loop restructured, or the verifier fails a check": neither happened (11 of 11 PASS, no loop edited).
+
+**Tests (this prompt, once each).**
+- Vitest `export-loop.test.ts` + `source-position.test.ts`: 29 passed (new: a held tail with the real `VideoSource` reads no sample through the hold, draws one frame object again, closes it once when the source closes; a held end is no join, the cuts before it are kept). The callers' tests (`src/usecases`, `src/workers/render`, `render.worker.test.ts`, `src/state`): **58 files, 974 passed**.
+- `cargo test -p offcut-wasm-render --lib`: **49 passed** (new: `hold_end_ends_the_map_in_the_end_cards_hold_and_nothing_else_changes`, `a_map_that_ends_in_a_hold_counts_the_hold_and_holds_its_frame`); `cargo test -p offcut-wasm-core --lib`: 13 passed.
+- `cargo clippy` (both crates, all targets, `-D warnings`), `cargo fmt`, `tsc`, eslint on every changed file: clean.
+- `export-creator.spec.ts` and `timeline-preserved.spec.ts` untouched (frozen).
+
+**No real call. No new dependency. No golden, snapshot or frozen test changed.**
+
+**Gate: ok.**
+
+**Next.** P316, the end card (the whole kind). Milestone M7.

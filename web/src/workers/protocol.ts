@@ -416,6 +416,8 @@ export interface RenderWorkerApi {
     fillers: boolean;
     /** V6.4 (D-587): a short's removed parts (`EditState.part_removals`) and its assembly; absent, none. */
     removedParts?: RemovedParts;
+    /** V6.6b (P315, D-686): the map ends in the end card's hold; absent, not. */
+    holdEnd?: boolean;
   }): Promise<BuiltTimeMap>;
   /**
    * V6.3 (P236a, the founder's CP 2b answer): `transcript` with its words'

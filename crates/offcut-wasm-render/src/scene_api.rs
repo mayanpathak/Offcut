@@ -20,6 +20,8 @@ use offcut_types::Look;
 use offcut_types::CutKey;
 // V6.3 (DC-5, P223): the cuts the map applied, and the check of its length.
 use offcut_plan::timemap::AppliedCut;
+// V6.6b (P315, D-686): a map that ends in the end card's hold.
+use offcut_types::Segment;
 use offcut_types::{
     CaptionPlacement, ClipInfo, CropOffset, DetectedEvent, EditPlan, EditState, ErrorCode, EventId,
     ExportProfile, OutMs, SrcPos, StyleId, TimeMap, Transcript, WordRange,
@@ -445,6 +447,11 @@ fn opening(scene: Scene, (look, motion): (Look, bool), poster: bool) -> Scene {
 /// that touch and reports each cut's own, so two may overlap; P224). The
 /// identity map with no cut is V4's input and always agrees.
 fn program_length_agrees(map: &TimeMap, applied: &[AppliedCut], clip: &ClipInfo) -> bool {
+    // V6.6b (P315, D-686): a map that ends in the end card's hold is the clip
+    // less what was removed, plus the hold.
+    if let Some(Segment::Hold { dur, .. }) = map.segments().last() {
+        return held_length_agrees(map, dur.get(), applied, clip);
+    }
     if map.is_identity() && applied.is_empty() {
         return true;
     }
@@ -461,6 +468,26 @@ fn program_length_agrees(map: &TimeMap, applied: &[AppliedCut], clip: &ClipInfo)
     }
     let program = u64::from(clip.duration.get()).checked_sub(removed);
     program == Some(u64::from(map.out_duration().get()))
+}
+
+/// V6.6b (P315, D-686): `program_length_agrees` for a map whose last
+/// segment is a hold of `hold` ms: the clip less what `applied` removed, plus
+/// the hold, is the map's length; one hold only (any other is counted in the
+/// map and not here, so it disagrees).
+fn held_length_agrees(map: &TimeMap, hold: u32, applied: &[AppliedCut], clip: &ClipInfo) -> bool {
+    let mut spans: Vec<(u32, u32)> = applied
+        .iter()
+        .map(|cut| (cut.removed.start.get(), cut.removed.end.get()))
+        .collect();
+    spans.sort_unstable();
+    let (mut removed, mut until) = (0u64, 0u32);
+    for (start, end) in spans {
+        let from = start.max(until);
+        removed += u64::from(end.saturating_sub(from));
+        until = until.max(end);
+    }
+    let played = u64::from(clip.duration.get()).checked_sub(removed);
+    played.map(|played| played + u64::from(hold)) == Some(u64::from(map.out_duration().get()))
 }
 
 /// V6.3 (P224): the detail of a refused plan, for `cuts_api.rs`' entries.
@@ -1064,6 +1091,57 @@ mod tests {
             json!({ "key": "gap:03", "kind": "gap", "removed": { "start": 1_000, "end": 2_000 } });
         let value = json!({ "appliedCuts": [bad] });
         assert!(serde_json::from_value::<Vec<AppliedCut>>(value["appliedCuts"].clone()).is_err());
+    }
+
+    /// V6.6b (P315, D-686): a map that ends in the end card's hold is the
+    /// clip less what was removed, plus the hold; held in the hold; a wrong
+    /// count is refused as before.
+    #[test]
+    fn a_map_that_ends_in_a_hold_counts_the_hold_and_holds_its_frame() {
+        let hold = json!({ "kind": "hold", "at": 9_499, "dur": 2_500 });
+        let gap =
+            json!({ "key": "gap:3", "kind": "gap", "removed": { "start": 1_000, "end": 2_000 } });
+        let trail = json!({ "key": "trail", "kind": "trail", "removed": { "start": 9_500, "end": 10_000 } });
+        let held = |applied: Value| {
+            let mut value = cut_input(applied);
+            let mut map = serde_json::to_value(&value.time_map).unwrap();
+            map["segments"].as_array_mut().unwrap().push(hold.clone());
+            value.time_map = serde_json::from_value(map).unwrap();
+            value
+        };
+        let (scene, dropped) =
+            scene_of(held(json!([gap.clone(), trail.clone()])), &clip()).unwrap();
+        assert_eq!(dropped, []);
+        assert_eq!(scene.duration(), DurMs::new(8_500 + 2_500));
+        assert_eq!(
+            scene.source_at(OutMs::new(8_499)),
+            SrcPos::At(TimeMs::new(9_499))
+        );
+        for t in [8_500, 9_750, 10_999, 11_000] {
+            assert_eq!(
+                scene.source_at(OutMs::new(t)),
+                SrcPos::Held(TimeMs::new(9_499))
+            );
+        }
+        // The identity with a hold, and a held map one cut short.
+        let identity = input(|v| {
+            v["timeMap"] = json!({ "segments": [
+                { "kind": "source", "src": { "start": 0, "end": 10_000 } },
+                { "kind": "hold", "at": 9_999, "dur": 2_500 },
+            ] });
+        });
+        let (scene, _) = scene_of(identity, &clip()).unwrap();
+        assert_eq!(scene.duration(), DurMs::new(12_500));
+        assert_eq!(refused(held(json!([gap]))), "TimeMapDuration");
+        // A hold that is not the last segment is counted in the map and not here.
+        let middle = input(|v| {
+            v["timeMap"] = json!({ "segments": [
+                { "kind": "source", "src": { "start": 0, "end": 5_000 } },
+                { "kind": "hold", "at": 4_999, "dur": 2_500 },
+                { "kind": "source", "src": { "start": 5_000, "end": 10_000 } },
+            ] });
+        });
+        assert_eq!(refused(middle), "TimeMapDuration");
     }
 
     #[test]

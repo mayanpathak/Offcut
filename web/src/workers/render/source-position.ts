@@ -60,6 +60,11 @@ export function joinsOf(session: JoinSession): Join[] {
     if (before === null || after === null) {
       continue;
     }
+    // V6.6b (P315, D-686): the start of an end card's hold is no join: the
+    // recording does not go on, the last frame shown is shown again.
+    if ("held" in after) {
+      continue;
+    }
     out.push({ at: (recorded(before) + 1) as TimeMs, next: recorded(after) });
   }
   return out;

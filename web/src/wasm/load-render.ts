@@ -275,6 +275,8 @@ export type RenderApi = {
       fillers: boolean;
       /** V6.4 (D-587): a short's removed parts and its assembly; absent, none. */
       removedParts?: { assembly: Assembly; parts: readonly number[] };
+      /** V6.6b (P315, D-686): the map ends in the end card's hold; absent, not. */
+      holdEnd?: boolean;
     },
     silence: Float32Array,
   ): BuiltTimeMapValue;

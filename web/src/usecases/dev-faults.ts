@@ -12,6 +12,8 @@ import { setCutsOff } from "../state/plan-store";
 import { setDirectorOff } from "../state/plan-store";
 // V6.6b (P296): the next clip asks for catalog 2.
 import { setCatalog2 } from "../state/plan-store";
+// V6.6b (P315, D-686): the end hold.
+import { setHoldEnd } from "../state/plan-store";
 import { update } from "./review-update";
 import { withGlass } from "./look-defaults";
 import { pool, whenFree } from "../workers/pool";
@@ -88,6 +90,16 @@ export async function startAsV5(): Promise<void> {
  */
 export function startAsCatalog2(): Promise<void> {
   setCatalog2(true);
+  return Promise.resolve();
+}
+
+/**
+ * V6.6b (P315, D-686): every map built from now on this page ends in the end
+ * card's hold (`END_CARD_DUR`), its program in silence: the hold is proven in
+ * the preview and the export before any plan can ask for one (P316).
+ */
+export function holdEnd(): Promise<void> {
+  setHoldEnd(true);
   return Promise.resolve();
 }
 
