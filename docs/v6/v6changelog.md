@@ -7978,3 +7978,27 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P321d: the block's layout (`events/kinetic_moment.rs`).
+
+## Entry 273 - 2026-12-09 - V6.6b P321d: the text moment's block layout
+
+**Batch: K2 (step 4 of 6). Pre-answers used: none needed (P321d has no Stop and ask). Decided unattended (reversible): `MOMENT_CAP` 0.74 (where a line's baseline sits; the plan left it open); a word's colour is read at the draw from its key mark, so the track holds none.**
+
+**What changes for a user.** Nothing yet: catalog 4 has no row for the kind (it comes with the draw, P321e, D-662), and `EventParams::KineticMoment` still lays out no track.
+
+**1. The block (D-713).** New `offcut-scene/src/events/kinetic_moment.rs` (TS §5 row): `layout` packs the shown words in order into lines of 1 to `MOMENT_LINE_WORDS` 3; a key word, or a word of `MOMENT_LONG_CHARS` 7 characters or more, stands alone; otherwise a line takes the next word while it stays within `MOMENT_LINE_CHARS` 14 (spaces counted). Each line is shaped in the theme's heavy face at 100 lp, then set at the size that makes it `MOMENT_WIDTH` 0.80 of the canvas wide, at most `MOMENT_SIZE_MAX` 300 lp (a capped line is centred, narrower); lines are `MOMENT_LEADING` 0.90 of their size apart; a block taller than the safe area (1,250 lp) is scaled as a whole; each line is centred on the safe area's middle, each word's left edge the shaped width of the words before it and a space.
+
+**2. The pull-back (D-714).** The block's top with its first n lines said is precomputed (those lines centred in the safe area); `top_at(t)` holds it and, for `MOMENT_SHIFT_MS` 160 after a line starts, eases from the previous top to the new one. `placed(t)` gives each word said at `t` (from its own start) at rest: its left edge and its baseline. The entrance (scale, slide, alpha) and the trail are P321e's.
+
+**3. The frame and the room (D-711, D-712).** The frame is `validate_moment::moment_frame` (span + `MOMENT_HOLD_MS` + `MOMENT_FADE_MS`), from the plan crate, so the two checks cannot disagree. Not laid out (`Ok(None)`, the captions as on any frame, plan §15.5): a frame starting before `MOMENT_START_MS`, ending after the spoken end less `MOMENT_TAIL_MS` (the spoken end is the hold's start on a map that ends in a hold, `end_card::hold_of`), shorter than `MOMENT_MIN_MS` or longer than `MOMENT_MAX_MS` after the cuts, or fewer than `MOMENT_MIN_WORDS` shown words. A word whose mark the cuts removed is not shown. `holds(t)` is true inside the frame (the captions' added `if`, P321e).
+
+**4. Not yet wired.** `events/mod.rs` gains only its `pub mod` line; `EventParams::KineticMoment` stays `Ok(None)` until P321e adds the track, its draw and its catalog row together.
+
+**Tests.** New: 9 unit tests in `kinetic_moment.rs`: a key word and a long word stand alone, lines hold 1 to 3 words, the key marked; every line `MOMENT_WIDTH` of the canvas within 8 lp unless capped (a capped line narrower), and the sizes mixed; a block of nine seven-letter words scaled and inside the safe area; the full block centred; the lines move up only while a new line enters (constant before, between, and after `MOMENT_SHIFT_MS`); a word placed from its own start, the said lines in order; the frame is span + hold + fade and `holds` answers inside it only; out of its room (the first 3 s, the last 2.5 s at their bounds, and before an end card's hold the last 2.5 s of speech, refused at 26,941 though the program runs to 32,500) or too long, nothing; a word whose mark lies inside a cut not shown (a segment's end maps, so the cut holds the mark strictly), three words no moment. `offcut-scene` lib `kinetic_moment` 9 passed. Clippy (`-p offcut-scene --all-targets -D warnings`) and `cargo fmt --check` clean. The file is 317 lines above its tests.
+
+**Fence.** `events/kinetic_moment.rs` (new), `events/mod.rs` (its `pub mod` line), TS §5, the plan (§16 "As built (P321d)", the tick), this changelog. `theme.rs` unchanged (the heavy face and both colours are there).
+
+**No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321e: the draw, the scrim, the captions left out, the catalog row; its snapshot and golden.

@@ -12,6 +12,8 @@ pub mod from_to;
 pub mod hook_title;
 pub mod icon_pop;
 pub mod keyword_pop;
+// V6.6b (P321d, D-713, D-714): the text moment's block.
+pub mod kinetic_moment;
 pub mod list_builder;
 pub mod list_reveal;
 pub mod number_moment;
