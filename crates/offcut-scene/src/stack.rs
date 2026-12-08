@@ -19,7 +19,11 @@
 //!   with a key word and of one without stand at one height. Each line is
 //!   centred across the block. A page taller than the block is drawn
 //!   smaller, down to `PAGE_MIN_SCALE`, then split in two; a word wider than
-//!   the block is drawn smaller alone.
+//!   the block is drawn smaller alone. A line's height is its word's box
+//!   (`hit::word_box`: the face's ascent and descent at the line's scale),
+//!   as the taps, the pill and the face zones measure a word: so a page's
+//!   boxes, with the decoration, are inside the block, and the event zone
+//!   above the block keeps its place (`face_zones::zone_move`; P311hb).
 //! - **When:** a page is shown as a word page is. Inside it a line is drawn
 //!   from its own word's start, and until the lines after it have landed it
 //!   stands lower than its resting place (`drop_at`): the newest line is
@@ -40,7 +44,7 @@ use crate::SceneError;
 use crate::display_list::{FontKey, Rect};
 use crate::easing::{Easing, ease};
 use crate::fonts::FontSet;
-use crate::layout::{ShapedRun, cap_height, shape};
+use crate::layout::{ShapedRun, shape};
 use crate::safe_area::CANVAS_HEIGHT;
 use crate::styles::{Case, Paging, StyleSpec};
 use crate::theme::Theme;
@@ -62,11 +66,15 @@ pub const SILK_SHIFT_MS: u32 = 120;
 /// Silk page). Its capital then reaches a little into the line above.
 pub const SILK_KEY_SCALE: f32 = 1.4;
 
+/// Kept free above a page that fills the block, in logical pixels: its top
+/// box is inside the block whatever a sum of floats rounds to.
+const STACK_EDGE: f32 = 1.0;
+
 const SHIFT_EASING: Easing = Easing::EaseOutCubic;
 
 /// A word of a page as it is set: its runs at the style's size, how far its
-/// ink reaches above and below its baseline at that size, and how many
-/// times its line's size it is drawn.
+/// box (`hit::word_box`) reaches above and below its baseline at that size,
+/// and how many times its line's size it is drawn.
 struct Set {
     runs: Vec<ShapedRun>,
     width: f32,
@@ -79,8 +87,8 @@ struct Set {
 struct Faces<'a> {
     style: &'a StyleSpec,
     fonts: &'a FontSet,
-    /// The style's face, and the height of its capitals at the style's size.
-    own: (FontKey, f32),
+    /// The style's face.
+    own: FontKey,
     /// The face of a key word, when the style names one.
     key: Option<FontKey>,
     /// The deepest a line of the style reaches under its baseline, at the
@@ -111,17 +119,10 @@ impl Faces<'_> {
             Case::AsSpoken => word.text.clone(),
             Case::Upper => word.text.to_uppercase(),
         };
-        let runs = shape(&text, self.own.0, self.style.size, self.fonts)?;
-        let ascent = runs.iter().map(|run| run.ascent).fold(0.0, f32::max);
-        // Capitals and digits reach the height of the capitals, no higher.
-        let up = if text.chars().any(char::is_lowercase) {
-            ascent
-        } else {
-            self.own.1
-        };
+        let runs = shape(&text, self.own, self.style.size, self.fonts)?;
         Ok(Set {
             width: runs.iter().map(|run| run.width).sum(),
-            up,
+            up: runs.iter().map(|run| run.ascent).fold(0.0, f32::max),
             down: runs.iter().map(|run| run.descent).fold(0.0, f32::max),
             grow: 1.0,
             runs,
@@ -180,7 +181,7 @@ fn stacked(sets: Vec<Set>, faces: &Faces<'_>, block: Rect) -> Result<Vec<Line>, 
         .map(|(set, (share, above))| set.down * share * set.grow - above)
         .fold(faces.below, f32::max);
     let decoration = style.decoration_height();
-    let room = (block.h - 2.0 * decoration).min(SILK_MAX_HEIGHT * CANVAS_HEIGHT);
+    let room = (block.h - 2.0 * decoration - STACK_EDGE).min(SILK_MAX_HEIGHT * CANVAS_HEIGHT);
     let height = top + bottom;
     let fit = if height > room && height > 0.0 {
         room.max(0.0) / height
@@ -289,7 +290,7 @@ pub fn chunk_stack(
     let faces = Faces {
         style,
         fonts,
-        own: (font, cap_height(font, style.size, fonts)?),
+        own: font,
         key: key_face,
         below,
     };

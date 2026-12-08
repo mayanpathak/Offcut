@@ -7514,3 +7514,29 @@ The six presets' lists in `styles.rs`, `theme.rs` and `tests/presets.rs` (`PRESE
 **Gate: ok.**
 
 **Next.** P311i: the browser check, Silk's speed (TE-47), the Silk page, push 3b.
+
+## Entry 257 - 2026-12-08 - V6.6b P311hb: Silk's stack is fitted as a word's box is measured (the event zone keeps its place)
+
+**Batch: K1. The night is unattended (K1-Q4). Decided unattended (reversible): a fault found while making the Silk page is fixed in Silk's own file, as its own prompt before P311i (the runner's "P<nn>b in the same batch"); P311i's builds, specs, speed readings and exports are made again on the fixed code.**
+
+**What was wrong, for a user.** With the style Silk on a clip whose framing follows a face (every short of a long video), a big emoji, and any card or icon of the same zone, was drawn at the top of the picture, over the speaker's forehead. In Clean and in the six presets the same emoji is under the chin, clear of the face. Seen on the first export made for the Silk page (the sleep podcast's short 1, the brain emoji at 0:13.6 and the broken heart at 0:36.9); it never reached a user: Silk is on no public build.
+
+**The cause.** P311f fitted a stack page to the caption block by the height of its capitals (the ink). `face_zones` (V6.5, D-642), which keeps texts off a face, reads the captions' lines from `hit::word_box`: the face's ascent and descent at the line's scale, a third taller than the capitals. So a full Silk page reached about 12 lp above the block as `zone_move` reads it; the event zone, which ends exactly `EVENT_ZONE_GAP` above the block, was then not "off the captions" where it is today, and `zone_move` gave it the next usable place: the top of the safe area, where this speaker's face is. The frames without a face path never showed it, and P311f's to P311h's tests drew no scene with one.
+
+**The fix (`crates/offcut-scene/src/stack.rs`, 17 lines out, 18 in).** A line's height in the fit is its word's box: `Set.up` is the runs' ascent for every word (the capitals' special case and `Faces.own`'s capital height are gone, with the `cap_height` import). One logical pixel is kept free above a page that fills the block (`STACK_EDGE`), so a sum of floats cannot put its top box outside. Nothing else of the page changes: the step, the leading, the bottom edge, the constant last baseline of a page at full size, the split under `PAGE_MIN_SCALE`. `face_zones.rs`, `hit.rs`, `placement.rs` and every file of before are untouched.
+
+**As measured with Silk's row.** A page of four lines is drawn at 0.755 of its size (0.795 before), a page of three at 0.902 (0.967 before), of one or two at full size. No page of four is split: the floor is 0.70. The text of a full page is 5 to 7 percent smaller than P311h's.
+
+**Tests.** New, `tests/stack.rs` `a_page_s_boxes_are_inside_the_block_so_the_event_zone_keeps_its_place`: with Silk's own row and theme, pages of one to four lines, with and without a key word; each page's `hit::word_boxes` with the decoration are inside the block, each full page is one page (not split), and `face_zones::zone_move`, asked as `placed_texts` asks it with a face clear of the zone, answers "where it is today, clear". It fails on P311h's code (top 12 lp above the block). Two of P311f's own tests in that file stated that Bold's row as a stack holds four lines at full size; with the box measured it holds them at 0.98, so they now say what is still true: `each_line_is_larger_than_the_one_above_and_the_last_baseline_is_every_page_s` (the step and the leading at the page's fit; the first line's box inside the block; the last baseline for the pages at full size; a smaller page keeps its bottom edge) and `a_key_word_is_set_in_the_script_face_with_a_capital` (its last assertion: a key word in the style's own face is not grown, read as the step from the line above). Both are K1's own tests of this file (new in P311f); no test of before is touched.
+
+**Run (snapshots locked, `INSTA_UPDATE=no`).** The whole `offcut-scene` crate, because P311g's slip was a guard that was not run: **434 passed** (433 and the new one), 0 failed; `presets__silk_keyword.snap` unchanged. `offcut-render` `golden_frames`: **50 passed**, `preset_silk.png` unchanged (its page has two lines). clippy with `-D warnings` and rustfmt clean. `stack.rs` is 423 lines above its tests.
+
+**New snapshot or golden: none. Changed: none.**
+
+**Not run here:** the browser specs, the speed and the export that shows the emoji under the chin again: P311i's, on a build of this code.
+
+**No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P311i, made again on this code: the two keyed builds, `look-captions.spec.ts` and `look-identity.spec.ts`, TE-47, the Silk page, push 3b.

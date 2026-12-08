@@ -19,12 +19,15 @@
 use std::collections::BTreeMap;
 
 use offcut_scene::captions::{CaptionWord, Chunk, words};
-use offcut_scene::layout::{cap_height, shape};
+use offcut_scene::face_zones::{Band, Bands, zone_move};
+use offcut_scene::hit::word_boxes;
+use offcut_scene::layout::shape;
 use offcut_scene::paging::stack::{
     SILK_KEY_SCALE, SILK_LEADING, SILK_MAX_LINES, SILK_SHIFT_MS, SILK_STEP, chunk_stack, drop_at,
     stood_at,
 };
 use offcut_scene::paging::{PAGE_MIN_SCALE, PAGE_PAUSE_MS};
+use offcut_scene::placement::event_zone;
 use offcut_scene::safe_area::{ZoneId, zone};
 use offcut_scene::styles::{Paging, StyleSpec, spec};
 use offcut_scene::theme::FontRole;
@@ -353,9 +356,11 @@ fn each_line_is_larger_than_the_one_above_and_the_last_baseline_is_every_page_s(
     let fonts = FontSet::embedded();
     let block = block();
     let four = &Said::plain("We moved everything today.").chunks()[0];
-    // Bold's four lines fit its block at the style's size: the last line at
-    // its size, each line above it divided by the step.
-    assert_eq!(four.lines[3].scale, 1.0);
+    // Bold's four lines are a little taller than its block, as a word's box
+    // is measured (P311hb): the page is drawn a little smaller, whole. Each
+    // line above the last is the one below divided by the step.
+    let fit = four.lines[3].scale;
+    assert!((PAGE_MIN_SCALE..1.0).contains(&fit), "{fit}");
     for pair in four.lines.windows(2) {
         let (upper, lower) = (&pair[0], &pair[1]);
         assert!(close(upper.scale * SILK_STEP, lower.scale), "{four:?}");
@@ -363,27 +368,29 @@ fn each_line_is_larger_than_the_one_above_and_the_last_baseline_is_every_page_s(
         let step = lower.baseline - upper.baseline;
         assert!(close(step, SILK_LEADING * style.size * lower.scale));
     }
-    // The capitals of the first line are inside the block, under its top
-    // less the decoration.
+    // The box of the first line (its face's ascent) is inside the block,
+    // under its top less the decoration.
     let own = theme().font(style.font);
-    let capitals = cap_height(own, style.size, &fonts).unwrap();
-    let top = four.lines[0].baseline - capitals * four.lines[0].scale;
+    let ascent = shape("X", own, style.size, &fonts).unwrap()[0].ascent;
+    let top = four.lines[0].baseline - ascent * four.lines[0].scale;
     assert!(top >= block.y + style.decoration_height(), "{top}");
     // The last baseline: above the block's bottom by the decoration and the
-    // face's descent, for a page of one line as for a page of four.
+    // face's descent, for every page that is drawn at the style's size.
     let descent = shape("x", own, style.size, &fonts).unwrap()[0].descent;
     let rest = block.y + block.h - style.decoration_height() - descent;
-    for text in [
-        "Today.",
-        "We moved.",
-        "We moved everything.",
-        "We moved everything today.",
-    ] {
+    for text in ["Today.", "We moved.", "We moved everything."] {
         let page = &Said::plain(text).chunks()[0];
         let last = page.lines.last().unwrap();
         assert!(close(last.baseline, rest), "{text}: {}", last.baseline);
         assert_eq!(last.scale, 1.0, "{text}");
     }
+    // A page drawn smaller keeps its bottom edge: its last line's descent
+    // ends where a full-size page's does.
+    let last = &four.lines[3];
+    assert!(
+        close(last.baseline + descent * fit, rest + descent),
+        "{last:?}"
+    );
     // The style's capitals, as the style draws them.
     assert_eq!(
         set(four),
@@ -645,7 +652,86 @@ fn a_key_word_is_set_in_the_script_face_with_a_capital() {
     let plain = Said::keyed("This is the SECRET nobody tells you.", &[3]).chunks();
     assert_eq!(texts(&plain), ["This is the SECRET", "nobody tells you."]);
     assert_eq!(set(&plain[0])[3], ("SECRET".to_owned(), own.0));
-    assert_eq!(plain[0].lines[3].scale, 1.0);
+    // Not grown as a key word in a keyword face is: the step from the line
+    // above is every line's.
+    let (above, last) = (&plain[0].lines[2], &plain[0].lines[3]);
+    assert!(close(above.scale * SILK_STEP, last.scale), "{plain:?}");
+}
+
+/// P311hb: a page is measured as a word's box is (`hit::word_box`), so with
+/// the style's decoration its boxes are inside the caption block, and the
+/// event zone above the block keeps its place on a clip whose face is clear
+/// of it. Fitted by the capitals' height, Silk's full pages reached 12 lp
+/// above the block as `face_zones` reads them, and the zone (a big emoji, a
+/// card) went to the top of the safe area, over the face.
+#[test]
+fn a_page_s_boxes_are_inside_the_block_so_the_event_zone_keeps_its_place() {
+    let (style, theme, fonts) = (
+        spec(StyleId::Silk),
+        Theme::default_for(StyleId::Silk),
+        FontSet::embedded(),
+    );
+    let block = block();
+    let around = style.decoration_height();
+    let today = event_zone(block);
+    // A face well above the zone: its eyes and its mouth are clear of it.
+    let bands = Bands {
+        eyes: Band {
+            top: 300.0,
+            bottom: 340.0,
+        },
+        mouth: Band {
+            top: 420.0,
+            bottom: 460.0,
+        },
+    };
+    assert!(today.y > bands.mouth.bottom && today.y + today.h < block.y);
+    let rows: [(&str, &[u32], usize); 5] = [
+        ("We moved everything today.", &[], 4),
+        ("This is the secret", &[3], 4),
+        ("We moved everything.", &[], 3),
+        ("So brutal", &[1], 2),
+        ("Today.", &[], 1),
+    ];
+    for (text, keys, lines) in rows {
+        let (transcript, end) = transcribed(text, &[]);
+        let map = TimeMap::identity(DurMs::new(end + 5_000));
+        let shown = words(&transcript, &BTreeMap::new(), &map);
+        let keys: Vec<WordIdx> = keys.iter().map(|i| WordIdx::new(*i)).collect();
+        let pages = chunk_stack(
+            &shown,
+            &transcript.sentences,
+            (&style, &theme, &fonts),
+            block,
+            (&[], &[]),
+            &keys,
+            MAX,
+        )
+        .unwrap();
+        // Silk's own row: a full page is one page, drawn smaller, not split.
+        assert_eq!(pages.len(), 1, "{text}");
+        let page = &pages[0];
+        assert_eq!(page.lines.len(), lines, "{text}");
+        let fit = page.lines[lines - 1].scale;
+        assert!(fit >= PAGE_MIN_SCALE, "{text}: {fit}");
+        let boxes = word_boxes(page);
+        let top = boxes.iter().map(|(_, r)| r.y).fold(f32::MAX, f32::min) - around;
+        let bottom = boxes.iter().map(|(_, r)| r.y + r.h).fold(0.0, f32::max) + around;
+        assert!(top >= block.y, "{text}: top {top}, block {block:?}");
+        // The bottom edge is the block's own (a sum of floats may round past it).
+        assert!(
+            bottom <= block.y + block.h + 0.01,
+            "{text}: bottom {bottom}"
+        );
+        // `face_zones::placed_texts` reads the captions' lines so, and asks
+        // `zone_move` where the zone goes: where it is today, clear.
+        let lines = Band { top, bottom };
+        assert_eq!(
+            zone_move(block, Some(lines), bands),
+            (today, true),
+            "{text}"
+        );
+    }
 }
 
 #[test]
