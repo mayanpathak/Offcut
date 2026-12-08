@@ -7878,3 +7878,29 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P321, `look-furniture.spec.ts`, M8 and push 4.
+
+## Entry 269 - 2026-12-09 - V6.6b P321: look-furniture.spec.ts. Milestone M8. Push 4
+
+**Batch: B4 (step 10 of 10). Pre-answers used: B4-Q1 (the end card is left out if the hold needs the loops restructured): not needed, the hold was built (P314 to P316). Decided unattended (reversible): the fake's plan re-placed so its cards hold on the page's own transcript (below); the end card's "last 75 frames are one picture" read as section 11 words it, "the same picture under the card".**
+
+**What changes for a user.** Nothing: a browser test and the fake's plan.
+
+**1. `web/tests-e2e/look-furniture.spec.ts` (new; `media-look`, one serial clip, six tests).** The reveal: the first frame's list has the `Frost` and its video's source rectangle is smaller than at `REVEAL_MS` (the zoom); at `REVEAL_MS` neither; with Motion off neither at 0, and back with Motion on. The progress bar: the Style tab's switch adds two rounded rectangles to the same frame's list (one line: the played part where the track starts, as high, about half of it half way through, shorter at 1 s; the same track at both times) and removes them (the list is the list it was), each within the 150 ms budget by the page's own measure, and the edit's look stores it. The cards of P317 to P320 draw their text 300 ms after their last word starts. The end card: the map ends in its hold; the export's frames, the verifier's 11 checks against a reference of the kept spans with the last frame held and silence (as M7's reading), every list of the hold draws the same picture first, one list from the card's entrance (160 ms) on, the frames from then on one picture; switched off in the list the map has no hold, the program is 2,500 ms shorter and the export has its own frame count. The bar is remembered: after "Start over" the next clip starts with it on and draws the same track.
+
+**2. The fake's plan (`fixtures/plans/look-a01.json`).** The first run dropped the step tracker and the timeline: the page transcribes the clip with its own model, whose words fall up to 1 s later than the committed cloud answer the fixture test reads, so "brutal"'s emoji came within 2.5 s of the steps (V-9) and the list's hold reached the timeline (the event zone). Re-placed to hold on both transcripts: the steps over words 38 to 42 ("The slow part", "A rough cut"); the list's anchors end at word 116 (its rows unchanged); the timeline over words 119 to 120. `look_fixture.rs` keeps one of each kind on the cloud transcript; the page keeps them all (the Visuals list and the frames, read by a kit probe, `$KIT/runs/p321-probe2`).
+
+**3. Two readings that changed the test, not the product.** ffmpeg 9 has no `-vsync` (now `-fps_mode passthrough`). The hold's first 5 frames carry the card and the dim coming in: 21 to 45 dB against the last frame, then 52.1 dB and over; M7's own export (`$KIT/runs/p316-endcard`) reads the same (23.8 to 44.7, then 51 and over). The hold frame draws no caption and no other card (`end_hold.rs`), so a card ending with the clip does not show in it.
+
+**Runs (D1, `dist-look` built once on this commit's code).** `look-furniture.spec.ts` **7 of 7** (the switch 36 ms on, 37 ms off; end card 61,734 ms, 1,853 frames, 11 checks, the tail after the entrance 52.1 dB). `look-cards.spec.ts` **7 of 7** on the re-placed plan (its export 61,734 ms with the 11 checks); it reads the same fixture, which B4 changed. `cargo test -p offcut-plan --test look_fixture` 5, `--test timemap_build` 12 (it scans every source file; B4 added some). `tsc -p tests-e2e`, eslint: clean. `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**Milestone M8 (build plan §3).**
+1. As M2, for the four kinds: **green.** `catalog_complete.rs`: each has a row, a layout, a draw and a golden; `cards.rs`: each fits its room at its longest text, draws nothing outside its time and steps at its marks; `staged_look.rs`: a place on a Fit, a Split and off a face; `validate_look.rs`: a kept case and each drop reason, catalog 2 keeps only the old kinds; each golden asserts the list takes the old path (`Simple`). (P317 to P320.)
+2. `look-furniture.spec.ts` green on `dist-look`; push 4 done: **green** (push below).
+
+**M6 and M7 in the browser.** M6's third line (the budget) now read in the browser: 36 and 37 ms. M7's third line again on this build: green, as above.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** B4's report; then `Run K2` (P321a to P321f), then `Run B5`.
