@@ -43,6 +43,9 @@ pub enum EventKind {
     ShapeFrame,
     Transition,
     EndCard,
+    // V6.6b (v6.6bimplementation D-710, P321c): code 20, the text moment (batch K2),
+    // written by a model only, catalog 4 only.
+    KineticMoment,
 }
 
 /// `at` is the time at which the item was spoken.
@@ -144,6 +147,13 @@ pub enum EventParams {
     },
     EndCard {
         cta: String,
+    },
+    // V6.6b (D-710, P321c): the shown words of the moment, lower case as the validator reads
+    // them, a hidden word left out; `keys` their places in `words` (at most two). The
+    // item's marks are the words' starts, one a word.
+    KineticMoment {
+        words: Vec<String>,
+        keys: Vec<u8>,
     },
 }
 
@@ -281,7 +291,7 @@ mod tests {
                 "{kind} is missing from {ts}"
             );
         }
-        assert_eq!(ts.matches(r#""kind": "#).count(), 20, "{ts}");
+        assert_eq!(ts.matches(r#""kind": "#).count(), 21, "{ts}");
         assert!(ts.contains("label: string | null"), "{ts}");
         assert!(ts.contains("word: WordIdx"), "{ts}");
     }

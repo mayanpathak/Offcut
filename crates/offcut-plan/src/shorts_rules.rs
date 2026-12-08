@@ -531,6 +531,7 @@ fn kind_bit(kind: EventKind) -> u8 {
         | EventKind::ShapeFrame
         | EventKind::Transition
         | EventKind::EndCard
+        | EventKind::KineticMoment
         | EventKind::HookTitle => 0,
     }
 }

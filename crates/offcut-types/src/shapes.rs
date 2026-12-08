@@ -125,7 +125,7 @@ mod tests {
     }
 
     /// The kinds in code order: the nine of before V6.6b, then D-661's eleven.
-    const KINDS: [(EventKind, &str); 20] = [
+    const KINDS: [(EventKind, &str); 21] = [
         (EventKind::NumberReveal, "number_reveal"),
         (EventKind::ListReveal, "list_reveal"),
         (EventKind::FromTo, "from_to"),
@@ -146,6 +146,8 @@ mod tests {
         (EventKind::ShapeFrame, "shape_frame"),
         (EventKind::Transition, "transition"),
         (EventKind::EndCard, "end_card"),
+        // V6.6b (D-710, P321c): the text moment, code 20.
+        (EventKind::KineticMoment, "kinetic_moment"),
     ];
 
     #[test]
@@ -163,6 +165,7 @@ mod tests {
         assert_eq!(EventKind::HookTitle as u8, 8);
         assert_eq!(EventKind::ListBuilder as u8, 9);
         assert_eq!(EventKind::EndCard as u8, 19);
+        assert_eq!(EventKind::KineticMoment as u8, 20);
     }
 
     #[test]
@@ -282,8 +285,15 @@ mod tests {
                 },
                 json!({ "kind": "end_card", "params": { "cta": "Follow for more" } }),
             ),
+            (
+                ItemParams::KineticMoment {
+                    key: WordIdx::new(14),
+                    also: None,
+                },
+                json!({ "kind": "kinetic_moment", "params": { "key": 14, "also": null } }),
+            ),
         ];
-        assert_eq!(cases.len(), 11);
+        assert_eq!(cases.len(), 12);
         for (params, wire) in cases {
             assert_eq!(serde_json::to_value(&params).unwrap(), wire);
             assert_eq!(serde_json::from_value::<ItemParams>(wire).unwrap(), params);
@@ -383,8 +393,15 @@ mod tests {
                 },
                 json!({ "kind": "end_card", "cta": "Follow for more" }),
             ),
+            (
+                EventParams::KineticMoment {
+                    words: vec!["edit".to_owned(), "less".to_owned()],
+                    keys: vec![1],
+                },
+                json!({ "kind": "kinetic_moment", "words": ["edit", "less"], "keys": [1] }),
+            ),
         ];
-        assert_eq!(cases.len(), 11);
+        assert_eq!(cases.len(), 12);
         for (params, wire) in cases {
             assert_eq!(serde_json::to_value(&params).unwrap(), wire);
             assert_eq!(serde_json::from_value::<EventParams>(wire).unwrap(), params);

@@ -80,6 +80,12 @@ impl ValidPlan {
         &mut self.items
     }
 
+    /// V6.6b (P321c, D-711): the items `keep` keeps, in their order: the text
+    /// moment's rule (`validate_moment::moments_kept`) drops a moment with it.
+    pub(crate) fn retain_items(&mut self, keep: impl FnMut(&ValidItem) -> bool) {
+        self.items.retain(keep);
+    }
+
     pub(crate) fn with_cuts(self, cuts: Vec<ValidCut>) -> ValidPlan {
         ValidPlan { cuts, ..self }
     }
@@ -262,6 +268,9 @@ fn hold_ms(kind: EventKind) -> u32 {
         | EventKind::Timeline
         | EventKind::Checklist => EVENT_HOLD_MS,
         EventKind::ShapeFrame | EventKind::Transition | EventKind::EndCard => 0,
+        // V6.6b (D-710, P321c): the text moment takes a zone of its own; its rule is
+        // `validate_moment::moments_kept`, after this.
+        EventKind::KineticMoment => 0,
     }
 }
 
@@ -522,6 +531,9 @@ fn is_visual(kind: EventKind) -> bool {
         // V6.6b (D-666): the eight cards and the shape frame are visuals (above); a transition
         // and the end card are not counted by V-9.
         EventKind::Transition | EventKind::EndCard => false,
+        // V6.6b (D-710, P321c): nor the text moment: a moment is the one dropped where it
+        // meets a visual (`validate_moment`), whichever is earlier.
+        EventKind::KineticMoment => false,
     }
 }
 

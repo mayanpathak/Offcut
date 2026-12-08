@@ -120,6 +120,7 @@ fn the_reference_clips_five_events_become_five_items() {
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. }) => panic!("{other:?}"),
     }
     match &events[3].params {
@@ -145,6 +146,7 @@ fn the_reference_clips_five_events_become_five_items() {
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. }) => panic!("{other:?}"),
     }
     match &events[4].params {
@@ -171,6 +173,7 @@ fn the_reference_clips_five_events_become_five_items() {
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. }) => panic!("{other:?}"),
     }
 

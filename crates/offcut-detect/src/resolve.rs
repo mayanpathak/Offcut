@@ -65,6 +65,7 @@ fn priority(kind: EventKind) -> u8 {
         | EventKind::ShapeFrame
         | EventKind::Transition
         | EventKind::EndCard
+        | EventKind::KineticMoment
         | EventKind::HookTitle => 4,
     }
 }
@@ -125,6 +126,7 @@ fn window(kind: EventKind, span: Span, cfg: &DetectorConfig) -> Option<(u32, u32
         | EventKind::ShapeFrame
         | EventKind::Transition
         | EventKind::EndCard
+        | EventKind::KineticMoment
         | EventKind::HookTitle => false,
     };
     overlay.then(|| {

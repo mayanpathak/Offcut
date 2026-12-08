@@ -277,6 +277,7 @@ fn kind_name(input: &Input) -> &'static str {
         EventKind::ShapeFrame => "shape_frame",
         EventKind::Transition => "transition",
         EventKind::EndCard => "end_card",
+        EventKind::KineticMoment => "kinetic_moment",
     }
 }
 

@@ -193,6 +193,8 @@ fn spoken_order(a: &DetectedEvent, b: &DetectedEvent) -> Ordering {
         EventKind::ShapeFrame => 17,
         EventKind::Transition => 18,
         EventKind::EndCard => 19,
+        // V6.6b (D-710, P321c): the text moment, fixed forever like those above.
+        EventKind::KineticMoment => 20,
     };
     a.span
         .start
@@ -286,6 +288,7 @@ mod tests {
             | EventParams::ShapeFrame { .. }
             | EventParams::Transition { .. }
             | EventParams::EndCard { .. }
+            | EventParams::KineticMoment { .. }
             | EventParams::HookTitle { .. } => panic!("{:?}", event.params),
         }
 
@@ -338,6 +341,7 @@ mod tests {
             | EventParams::ShapeFrame { .. }
             | EventParams::Transition { .. }
             | EventParams::EndCard { .. }
+            | EventParams::KineticMoment { .. }
             | EventParams::HookTitle { .. } => panic!("{:?}", edited[0].params),
         }
         // The id is a hash of the kind and the anchors only (D-47), and an edit of

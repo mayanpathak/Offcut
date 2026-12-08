@@ -7952,3 +7952,29 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P321c: the kind, its catalog row, its rule after `validate`, the paragraph, the fake's plan.
+
+## Entry 272 - 2026-12-09 - V6.6b P321c: the text moment's kind, its params and its rule after validate
+
+**Batch: K2 (step 3 of 6). Pre-answers used: the K brief §5.2 (the rules of the moment). Decided unattended (reversible): the row waits for the draw (below); the page's name "Text moment" (a draft, CP 3); `covers` leaves the hook and the end card to the time windows.**
+
+**What changes for a user.** Nothing yet: catalog 4 has no row for the kind, so no plan can hold one (V-2 drops it as `UnknownKind`), and nothing draws it.
+
+**1. The types (D-710).** `EventKind::KineticMoment` (code 20, serialized `kinetic_moment`), `ItemParams::KineticMoment { key, also }`, `EventParams::KineticMoment { words, keys }`, each appended. `shapes.rs`' own lists gain it (V6.6b's lines). **F-3, a count literal quoted:** `events.rs` `assert_eq!(ts.matches(r#""kind": "#).count(), 20, "{ts}");` became `... 21 ...` (the line of V6.6b that the gate's P292 `ALLOW` already names against the base's `9`).
+
+**2. The mechanical class (F-3), by inserted lines only.** 42 sites in 20 Rust files, each the new name beside `EndCard` in the group that kind already sits in ("not the detector's", "no row in catalog 2", "no times of its own"): `offcut-detect` (`config` 2, `event_id` 1, `exclusions` 1, `from_to` 1, `lib` 3, `list` 2, `number` 1, `resolve` 2; tests `determinism` 1, `precision_recall` 5, `redetect` 2, `rules_table` 3), `offcut-plan` (`shorts_rules` 1, `validate_params` 8, `validate` 2: `hold_ms` 0 and `is_visual` false, D-710; tests `plan_from_rules` 3), `offcut-render` tests `golden_frames` 1 (the name), `offcut-scene` (`events/mod.rs` 1: `Ok(None)` until P321e; tests `timemap_identity` 1, `catalog_complete` 1: "not in the catalog yet"). The page: `copy/plan.ts` 3, `PlanItemList.tsx` 2, `ProcessingFeed.tsx` 2, `pipeline-steps.ts` 1, `copy/plan-look.test.ts` (its V6.6b list, eleven to twelve); `gen/domain.ts` regenerated. **Outside the K brief's list, because the compiler requires the arm:** `offcut-plan/src/shorts_rules.rs` (one line, the Director's exhaustive match; nothing of the Director changes).
+
+**3. The params and the rule (D-711).** `validate_look::params` gains the moment's arm (`moment`: one sentence, `key` and `also` different and inside the anchors, the shown words lower case without their closing or wrapping marks, one mark a word; a hidden key, or fewer than 4 or more than 9 shown words, drops it). New `offcut-plan/src/validate_moment.rs` (TS §5 row): the constants (`MOMENT_MIN_WORDS` 4, `MOMENT_MAX_WORDS` 9, `MOMENT_HOLD_MS` 400, `MOMENT_FADE_MS` 160, `MOMENT_MIN_MS` 1,600, `MOMENT_MAX_MS` 4,500, `MOMENT_START_MS` 3,000, `MOMENT_TAIL_MS` 2,500), `moment_frame`, `covers` (an exhaustive list, no wildcard) and `moments_kept`; `ValidPlan::retain_items` added beside `items_mut` (added lines). The worker's `validate_at` and `valid_on_clip_at` (`look_api.rs`) and the scene tests' `with_look_items` call it after `quotes_as_edited`; a plan without a moment comes back as it is, so every catalog-2 answer is unchanged.
+
+**4. As run (D-662): the row waits for its draw.** A kind gets its catalog-4 row in the prompt that makes it drawable (`catalog_complete.rs` proves every row lays out a track). The row, `MOMENT_ZONE`, prompt 4's paragraph, the four `@v4` snapshots, `LOOK_KINDS`, `plan_look_route.rs` and the fake's plan's item move to P321e (patch kept in `$KIT/p321e-row.patch`). Plan §16 "As built (P321c)"; the prompts file notes it under P321c.
+
+**5. Push 4's CI.** The re-run of run 48162647268 is green whole: `ci`, `changes`, `e2e-media / media` (B4's first media run in CI).
+
+**Tests.** New: `validate_moment.rs` 7 (the frame; kept in its room; too short or long; the first 3 s and the last 2.5 s at their bounds; over a card before or after it, the moment refused; the caption marks, the hook and the end card do not refuse it; the cover list). `offcut-types` lib 121; `offcut-plan` lib 74 (67 + 7); `plan_from_rules` 2; `offcut-detect` 67; `offcut-wasm-render` lib 50; `offcut-scene` whole 474 (`INSTA_UPDATE=no`, every snapshot unchanged); `golden_frames` 59 (unchanged). Clippy (`-D warnings`) and `cargo fmt --check` clean; both `tsc` clean; eslint clean on the five page files; Vitest `copy` 10, and the five `usecases` files that import `pipeline-steps` 79.
+
+**Fence.** The K brief's list, the mechanical list's files, `shorts_rules.rs` (above), TS §5, the plan, the prompts file, this changelog.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321d: the block's layout (`events/kinetic_moment.rs`).

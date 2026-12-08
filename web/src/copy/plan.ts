@@ -30,6 +30,8 @@ export const planKindNames = {
   shape_frame: "Shape frame",
   transition: "Transition",
   end_card: "End card",
+  // V6.6b (P321c, D-710): the text moment (K2).
+  kinetic_moment: "Text moment",
 } as const satisfies Partial<Record<EventKind, string>>;
 
 /**
@@ -56,6 +58,7 @@ export function planFirstLabel(params: ItemParams): string | undefined {
     case "end_card":
       return params.params.cta;
     case "quote_card":
+    case "kinetic_moment":
     case "shape_frame":
     case "transition":
     case "number_reveal":
@@ -97,6 +100,7 @@ export const planFoundLines = {
   shape_frame: (display: string) => `Found: ${display}`,
   transition: (display: string) => `Found: ${display}`,
   end_card: (display: string) => `Found: ${display}`,
+  kinetic_moment: (display: string) => `Found: ${display}`,
 } satisfies Partial<Record<EventKind, (display: string) => string>>;
 
 /** The line told once when a clip asked for an AI plan and uses the rules (§8.2). */

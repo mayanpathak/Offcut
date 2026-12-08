@@ -178,6 +178,7 @@ fn word_23_edited_to_4000_keeps_its_id_and_nothing_else_moves() {
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. }) => panic!("{other:?}"),
     }
     // The same kind and anchors, the same id (D-47; open item 14, decided
@@ -242,6 +243,7 @@ fn an_edit_of_the_announcer_reaches_the_markers_of_sentences_8_to_10() {
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. }) => panic!("{other:?}"),
     }
 }

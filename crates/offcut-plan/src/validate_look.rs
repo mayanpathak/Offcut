@@ -28,6 +28,7 @@ use crate::catalog::{CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamTy};
 use crate::catalog_look::{CATALOG_LOOK, PLACE_BIG, spec_at};
 use crate::resolve::{inherit, label_digits_ok};
 use crate::validate::{DropReason, ValidPlan};
+use crate::validate_moment::{MOMENT_MAX_WORDS, MOMENT_MIN_WORDS};
 use crate::validate_params::{
     in_one_sentence, kind_of_params, points_max, quantity_of, word_in_anchors, word_start,
     words_in_anchors,
@@ -258,6 +259,9 @@ pub(crate) fn params(
                 Vec::new(),
             ))
         }
+        // P321c (D-710, D-711): the moment's words are its anchors as the person
+        // has them, inside one sentence; its keys two different words among them.
+        ItemParams::KineticMoment { key, also } => moment(item, (*key, *also), tokens, t),
         // Catalog 2's kinds are resolved in `validate_params.rs`; none is sent here.
         ItemParams::Detected(_)
         | ItemParams::NumberReveal { .. }
@@ -325,6 +329,66 @@ fn as_read(tokens: &[Token], t: &Transcript, range: WordRange) -> Vec<String> {
     }
     out
 }
+
+/// V6.6b (P321c, D-710, D-711): a text moment's resolved params and marks.
+/// Its anchors lie inside one sentence (else `AnchorRule`); `key` and `also`
+/// are two different words among them (else `ParamsMismatch`). Each word
+/// the person still shows is a word of the block: lower case, without the
+/// marks that close or wrap it, its mark its start. A hidden word is left
+/// out, and so is a moment whose key is hidden (`ParamsMismatch`) or that
+/// shows fewer than 4 or more than 9 words (`AnchorRule`).
+fn moment(
+    item: &PlanItem,
+    (key, also): (WordIdx, Option<WordIdx>),
+    tokens: &[Token],
+    t: &Transcript,
+) -> Result<(EventParams, Vec<TimeMs>), DropReason> {
+    if !in_one_sentence(item.anchors, t) {
+        return Err(DropReason::AnchorRule);
+    }
+    let named: Vec<WordIdx> = std::iter::once(key).chain(also).collect();
+    if also == Some(key)
+        || !named
+            .iter()
+            .all(|&word| word_in_anchors(item.anchors, word))
+    {
+        return Err(DropReason::ParamsMismatch);
+    }
+    let (mut words, mut keys, mut marks) = (Vec::new(), Vec::new(), Vec::new());
+    for index in item.anchors.start.get()..item.anchors.end.get() {
+        let word = WordIdx::new(index);
+        let one = WordRange {
+            start: word,
+            end: WordIdx::new(index.saturating_add(1)),
+        };
+        let shown: String = as_read(tokens, t, one)
+            .concat()
+            .trim_matches(|c: char| QUOTE_CLOSERS.contains(&c) || MOMENT_WRAPS.contains(&c))
+            .to_lowercase();
+        if shown.is_empty() {
+            continue;
+        }
+        if named.contains(&word) {
+            keys.push(u8::try_from(words.len()).map_err(|_| DropReason::AnchorRule)?);
+        }
+        marks.push(word_start(t, word).ok_or(DropReason::AnchorsOutOfRange)?);
+        words.push(shown);
+    }
+    if keys.len() != named.len() {
+        return Err(DropReason::ParamsMismatch);
+    }
+    let count = u32::try_from(words.len()).unwrap_or(u32::MAX);
+    if !(MOMENT_MIN_WORDS..=MOMENT_MAX_WORDS).contains(&count) {
+        return Err(DropReason::AnchorRule);
+    }
+    Ok((EventParams::KineticMoment { words, keys }, marks))
+}
+
+/// The marks that wrap a word of a moment (its quotes and brackets), left out
+/// as the marks that close it are.
+const MOMENT_WRAPS: [char; 8] = [
+    '"', '\u{201C}', '\u{201D}', '\u{2018}', '\u{2019}', '(', ')', '\'',
+];
 
 /// `plan` with every quote's text read from the words as the person has
 /// them: each word's edit in place of what was transcribed, exactly as

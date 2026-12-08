@@ -459,6 +459,7 @@ mod tests {
             | EventParams::ShapeFrame { .. }
             | EventParams::Transition { .. }
             | EventParams::EndCard { .. }
+            | EventParams::KineticMoment { .. }
             | EventParams::HookTitle { .. } => panic!("{:?}", c.params),
         }
     }
@@ -523,6 +524,7 @@ mod tests {
             | EventParams::ShapeFrame { .. }
             | EventParams::Transition { .. }
             | EventParams::EndCard { .. }
+            | EventParams::KineticMoment { .. }
             | EventParams::HookTitle { .. } => panic!("{:?}", list.params),
         }
     }

@@ -464,6 +464,7 @@ offcut/
 │   │   │   ├── validate.rs            [ONLY constructor of ValidPlan] the rules V-1 to V-8 (D-121, D-122)
 │   │   │   ├── validate_params.rs     validate.rs's per-kind parameter checks, if it nears 400 lines (v4implementation C.1)
 │   │   │   ├── validate_look.rs           (V6.6b) admit: a stored plan stamped CATALOG_LOOK as validate reads it; params: the checks of catalog 4's own kinds, one arm a kind (D-662, D-664)
+│   │   │   ├── validate_moment.rs         (V6.6b) moments_kept: the text moment's rule after validate: dropped over a visual, outside its room, or too short or long (D-711)
 │   │   │   ├── validate_cuts.rs       [ONLY constructor of ValidCut] (V6.3) V-7, validate_clip (v6.3implementation §7.2, D-543, D-544)
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")

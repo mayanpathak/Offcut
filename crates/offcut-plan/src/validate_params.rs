@@ -41,6 +41,7 @@ fn params_kind(params: &ItemParams) -> EventKind {
             EventParams::ShapeFrame { .. } => EventKind::ShapeFrame,
             EventParams::Transition { .. } => EventKind::Transition,
             EventParams::EndCard { .. } => EventKind::EndCard,
+            EventParams::KineticMoment { .. } => EventKind::KineticMoment,
         },
         ItemParams::Emphasis { .. } => EventKind::Emphasis,
         ItemParams::IconPop { .. } => EventKind::IconPop,
@@ -58,6 +59,7 @@ fn params_kind(params: &ItemParams) -> EventKind {
         ItemParams::ShapeFrame { .. } => EventKind::ShapeFrame,
         ItemParams::Transition { .. } => EventKind::Transition,
         ItemParams::EndCard { .. } => EventKind::EndCard,
+        ItemParams::KineticMoment { .. } => EventKind::KineticMoment,
     }
 }
 
@@ -173,6 +175,7 @@ fn v2_kind_and_params(
         | ItemParams::ShapeFrame { .. }
         | ItemParams::Transition { .. }
         | ItemParams::EndCard { .. }
+        | ItemParams::KineticMoment { .. }
         | ItemParams::HookTitle { .. } => None,
     };
     if let Some(points) = points {
@@ -241,6 +244,7 @@ fn v3_anchors(item: &PlanItem, row: &ItemSpec, t: &Transcript) -> Result<(), Dro
         | ItemParams::Checklist { .. }
         | ItemParams::ShapeFrame { .. }
         | ItemParams::Transition { .. }
+        | ItemParams::KineticMoment { .. }
         | ItemParams::EndCard { .. } => true,
     };
     if !pointed {
@@ -294,6 +298,7 @@ fn detected_times_inside(detected: &EventParams, t: &Transcript) -> bool {
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. } => true,
     }
 }
@@ -328,6 +333,7 @@ fn v4_labels(item: &PlanItem, limits: KindLimits, tokens: &[Token]) -> Result<()
         | ItemParams::ShapeFrame { .. }
         | ItemParams::Transition { .. }
         | ItemParams::EndCard { .. }
+        | ItemParams::KineticMoment { .. }
         | ItemParams::HookTitle { .. } => {}
     }
     let too_long = |(label, max): &(&Label, u32)| {
@@ -457,6 +463,7 @@ fn v5_params(
                 | EventParams::ShapeFrame { .. }
                 | EventParams::Transition { .. }
                 | EventParams::EndCard { .. }
+                | EventParams::KineticMoment { .. }
                 | EventParams::HookTitle { .. } => Vec::new(),
             };
             Ok((detected.clone(), marks))
@@ -509,6 +516,7 @@ fn v5_params(
         | ItemParams::Checklist { .. }
         | ItemParams::ShapeFrame { .. }
         | ItemParams::Transition { .. }
+        | ItemParams::KineticMoment { .. }
         | ItemParams::EndCard { .. } => crate::validate_look::params(item, row, tokens, t),
     }
 }

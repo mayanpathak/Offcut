@@ -21,6 +21,8 @@ pub mod timemap;
 pub mod validate;
 pub mod validate_cuts;
 pub mod validate_look;
+// V6.6b (P321c, D-711): the text moment's rule, after `validate`.
+pub mod validate_moment;
 mod validate_params;
 pub use validate_cuts::{ValidCut, validate_clip};
 

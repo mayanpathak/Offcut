@@ -283,6 +283,8 @@ pub fn layout(
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
         EventParams::ShapeFrame { .. } | EventParams::Transition { .. } => Ok(None),
+        // V6.6b (D-710, P321c): the text moment has no track until its draw (P321e).
+        EventParams::KineticMoment { .. } => Ok(None),
     }
 }
 

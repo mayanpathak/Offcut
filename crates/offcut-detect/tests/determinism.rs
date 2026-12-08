@@ -388,6 +388,8 @@ fn rank(kind: EventKind) -> u8 {
         EventKind::ShapeFrame => 17,
         EventKind::Transition => 18,
         EventKind::EndCard => 19,
+        // V6.6b (D-710, P321c): the text moment, fixed forever like those above.
+        EventKind::KineticMoment => 20,
     }
 }
 

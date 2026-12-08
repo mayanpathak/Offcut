@@ -47,6 +47,7 @@ pub fn apply(
             | EventKind::ShapeFrame
             | EventKind::Transition
             | EventKind::EndCard
+            | EventKind::KineticMoment
             | EventKind::HookTitle => (false, false),
         };
         let excluded = cand.parts.iter().any(|part| {

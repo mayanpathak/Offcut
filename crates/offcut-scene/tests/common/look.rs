@@ -8,6 +8,7 @@
 use std::collections::BTreeMap;
 
 use offcut_plan::validate_look::{admit, quotes_as_edited};
+use offcut_plan::validate_moment::moments_kept;
 use offcut_plan::{CATALOG_LOOK, PlanConfig, validate};
 use offcut_types::{
     EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, NumberForm, PlanItem, PlanSource,
@@ -299,8 +300,17 @@ pub fn with_look_items(mut case: Case, items: Vec<PlanItem>) -> Case {
     let edits = &case.edit.word_edits;
     let (valid, dropped) = validate(admit(plan), &case.transcript, edits, &cfg).unwrap();
     assert_eq!(dropped, [], "{}: nothing of the plan is dropped", case.name);
-    // As the worker does (`look_api.rs`): a quote's text from the edits themselves.
-    case.plan = quotes_as_edited(valid, &case.transcript, edits);
+    // As the worker does (`look_api.rs`): a quote's text from the edits themselves,
+    // then the text moment's rule (P321c, D-711).
+    let quoted = quotes_as_edited(valid, &case.transcript, edits);
+    let (kept, refused) = moments_kept(quoted, &case.transcript);
+    assert_eq!(
+        refused,
+        [],
+        "{}: no moment of the plan is refused",
+        case.name
+    );
+    case.plan = kept;
     case
 }
 

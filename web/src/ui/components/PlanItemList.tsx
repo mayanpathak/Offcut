@@ -50,6 +50,7 @@ const KIND_ICON: Record<EventKind, ReactNode> = {
   shape_frame: <Shapes />,
   transition: <Shapes />,
   end_card: <Heading />,
+  kinetic_moment: <Heading />,
 };
 
 /**
@@ -151,6 +152,7 @@ function figureOf(item: PlanItem, words: readonly Word[], edits: Readonly<Record
     case "shape_frame":
     case "transition":
     case "end_card":
+    case "kinetic_moment":
       return own();
     default:
       return own();

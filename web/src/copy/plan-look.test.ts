@@ -19,6 +19,8 @@ const NAMES: [EventKind, string][] = [
   ["shape_frame", "Shape frame"],
   ["transition", "Transition"],
   ["end_card", "End card"],
+  // V6.6b (P321c, D-710): the text moment.
+  ["kinetic_moment", "Text moment"],
 ];
 
 const words = { start: 2, end: 5 };
@@ -27,8 +29,8 @@ const point = (at: number, label: string) => ({ at, label });
 const params = (value: unknown): ItemParams => value as ItemParams;
 
 describe("the names of catalog 4's kinds", () => {
-  it("each of the eleven has the plan's name, and the visuals list reads it", () => {
-    expect(NAMES).toHaveLength(11);
+  it("each of the twelve has the plan's name, and the visuals list reads it", () => {
+    expect(NAMES).toHaveLength(12);
     for (const [kind, name] of NAMES) {
       expect(planKindNames[kind as keyof typeof planKindNames]).toBe(name);
       expect(messages.visuals.kind[kind]).toBe(name);

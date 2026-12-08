@@ -36,6 +36,7 @@ const KIND_ICON: Record<EventKind, ReactNode> = {
   shape_frame: <Crop size={16} />,
   transition: <Sparkles size={16} />,
   end_card: <Type size={16} />,
+  kinetic_moment: <Type size={16} />,
 };
 
 type FeedLine = ClipState["feed"][number];
@@ -75,6 +76,7 @@ function eventText(eventKind: EventKind, display: string, displayTo: string): st
     case "shape_frame":
     case "transition":
     case "end_card":
+    case "kinetic_moment":
       return display;
     default:
       return assertNever(eventKind);

@@ -194,6 +194,12 @@ pub enum ItemParams {
     EndCard {
         cta: Label,
     },
+    // V6.6b (D-710, P321c): the wire of a text moment: one key word, and at most one more,
+    // inside the anchors.
+    KineticMoment {
+        key: WordIdx,
+        also: Option<WordIdx>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

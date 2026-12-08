@@ -294,6 +294,7 @@ fn want(t: &Transcript, e: Expected, file: &str) -> Want {
         | EventKind::ShapeFrame
         | EventKind::Transition
         | EventKind::EndCard
+        | EventKind::KineticMoment
         | EventKind::HookTitle => panic!("{file}: {:?} is not a detector kind", e.kind),
     };
     Want {
@@ -492,6 +493,7 @@ fn name(kind: EventKind) -> &'static str {
         EventKind::ShapeFrame => "shape_frame",
         EventKind::Transition => "transition",
         EventKind::EndCard => "end_card",
+        EventKind::KineticMoment => "kinetic_moment",
     }
 }
 
@@ -531,6 +533,7 @@ fn values(e: &DetectedEvent) -> Values {
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. }
         | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. } => Values::None,
     }
 }
@@ -654,6 +657,7 @@ fn with_threshold(kind: EventKind, threshold: f32) -> DetectorConfig {
         | EventKind::ShapeFrame
         | EventKind::Transition
         | EventKind::EndCard
+        | EventKind::KineticMoment
         | EventKind::HookTitle => {}
     }
     cfg
@@ -730,6 +734,7 @@ fn precision_over_the_labeled_set() {
                     | EventParams::ShapeFrame { .. }
                     | EventParams::Transition { .. }
                     | EventParams::EndCard { .. }
+                    | EventParams::KineticMoment { .. }
                     | EventParams::HookTitle { .. } => continue,
                 };
                 if let Some(wanted) = wanted.as_ref().filter(|x| got.as_ref() != Some(*x)) {

@@ -238,6 +238,7 @@ fn on_the_identity_map_every_program_time_is_its_recording_time() {
             | EventKind::ShapeFrame
             | EventKind::Transition
             | EventKind::EndCard
+            | EventKind::KineticMoment
             | EventKind::HookTitle => continue,
         };
         let (start, end) = (item.span.start.get(), item.span.end.get() + hold + 200);

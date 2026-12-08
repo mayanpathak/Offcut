@@ -40,6 +40,8 @@ pub fn event_id(kind: EventKind, anchors: WordRange) -> EventId {
         EventKind::ShapeFrame => 17,
         EventKind::Transition => 18,
         EventKind::EndCard => 19,
+        // V6.6b (D-710, P321c): the text moment, fixed forever like those above.
+        EventKind::KineticMoment => 20,
     };
     let [s0, s1, s2, s3] = anchors.start.get().to_le_bytes();
     let [e0, e1, e2, e3] = anchors.end.get().to_le_bytes();

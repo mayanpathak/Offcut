@@ -154,6 +154,7 @@ impl DetectorConfig {
             | EventKind::ShapeFrame
             | EventKind::Transition
             | EventKind::EndCard
+            | EventKind::KineticMoment
             | EventKind::HookTitle => f32::INFINITY,
         }
     }
@@ -182,6 +183,7 @@ impl DetectorConfig {
             | EventKind::ShapeFrame
             | EventKind::Transition
             | EventKind::EndCard
+            | EventKind::KineticMoment
             | EventKind::HookTitle => 0,
         }
     }

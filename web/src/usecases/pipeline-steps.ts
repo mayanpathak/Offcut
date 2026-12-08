@@ -143,6 +143,7 @@ function displayOf(event: DetectedEvent, transcript: Transcript): string {
     case "shape_frame":
     case "transition":
     case "end_card":
+    case "kinetic_moment":
       return "";
     default:
       return assertNever(params);

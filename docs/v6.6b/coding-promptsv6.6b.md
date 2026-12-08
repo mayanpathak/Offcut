@@ -1067,6 +1067,8 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 **Acceptance.**
 
+**As run (P321c, D-662):** the row, `MOMENT_ZONE`, the paragraph, the four `@v4` snapshots, `LOOK_KINDS`, `plan_look_route.rs` and the fake's plan's item wait for P321e, the prompt that makes the kind drawable; so do the acceptance lines that need the row (the `validate_look.rs` and `catalog_look_snapshot` lines below). P321c proves the rule by `validate_moment.rs`' unit tests.
+
 - [ ] `validate_look.rs` tests: a moment of 4 to 9 words in one sentence is kept; 3 or 10 words, two sentences, a key outside → dropped with its reason; a second one → `OverLimit`; one over a card, a big emoji or an icon, whichever is earlier → the moment dropped and the other kept; one in the first 3 s or the last 2.5 s → dropped; at catalog 2 → `UnknownKind`, and a stored catalog-4 plan read at catalog 2 loses it and nothing else.
 - [ ] `catalog_look_snapshot` (the four `@v4` snapshots changed, named; every catalog-2 snapshot unchanged), `look_fixture` (the fake's plan keeps its moment and every item it kept), `catalog_complete`, `plan_look_route` (server, Postgres on 9000), the mechanical sites' crates by test file, `offcut-types` lib, `look_api` lib, both `tsc`, Vitest on `copy`. Gate ok.
 

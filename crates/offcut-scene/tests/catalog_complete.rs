@@ -232,6 +232,8 @@ fn item(kind: EventKind) -> ValidItem {
         EventKind::ShapeFrame | EventKind::Transition => {
             panic!("{kind:?} is not in the catalog yet")
         }
+        // V6.6b (D-710, P321c): the text moment joins `LOOK_KINDS` with its draw (P321e).
+        EventKind::KineticMoment => panic!("{kind:?} is not in the catalog yet"),
     };
     ValidItem {
         id: EventId::new(1),

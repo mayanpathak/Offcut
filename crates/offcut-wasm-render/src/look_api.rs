@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 
 use offcut_plan::catalog_look::known_catalog;
 use offcut_plan::validate_look::{admit, quotes_as_edited};
+use offcut_plan::validate_moment::moments_kept;
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
 use offcut_types::{DurMs, EditPlan, OutMs, Transcript, WordIdx};
 use wasm_bindgen::JsValue;
@@ -47,7 +48,13 @@ where
         let validated = before(admit(plan), t, edits, &cfg.at_catalog(catalog));
         // P300 (D-667): a quote's text is the person's own words, exactly as
         // edited; a plan without a quote (every plan at catalog 2) is as it was.
-        validated.map(|(valid, dropped)| (quotes_as_edited(valid, t, edits), dropped))
+        // P321c (D-711): then the text moment's rule; a plan without a moment
+        // (every plan at catalog 2) is as it was, and nothing more is dropped.
+        validated.map(|(valid, mut dropped)| {
+            let (valid, refused) = moments_kept(quotes_as_edited(valid, t, edits), t);
+            dropped.extend(refused);
+            (valid, dropped)
+        })
     }
 }
 
@@ -72,7 +79,12 @@ where
             return before(plan, t, edits, duration);
         }
         validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
-            .map(|(valid, dropped)| (quotes_as_edited(valid, t, edits), dropped))
+            .map(|(valid, mut dropped)| {
+                // P321c (D-711): the text moment's rule, after the quotes.
+                let (valid, refused) = moments_kept(quotes_as_edited(valid, t, edits), t);
+                dropped.extend(refused);
+                (valid, dropped)
+            })
             .map_err(|rejected| refused_name(rejected.reason))
     }
 }
