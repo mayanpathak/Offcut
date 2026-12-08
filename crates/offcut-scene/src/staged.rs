@@ -235,6 +235,10 @@ impl Scene {
         } else {
             scale
         };
+        // V6.6b (D-682, P312): a staged opening is the zoom of its pictures,
+        // with no frost (D-681); 1.0 from `REVEAL_MS` on, and without it.
+        let opening = self.opening_zoom(t);
+        let (scale, screen_scale) = (scale * opening, screen_scale * opening);
         for (i, picture) in stage.pictures.iter().enumerate() {
             let scale = if i == 0 { screen_scale } else { scale };
             cmds.push(DrawCmd::Video {
@@ -370,6 +374,9 @@ impl Scene {
         for cmd in &mut cmds {
             cmd.scale(self.scale);
         }
+        // V6.6b (D-682, P312): the opening reveal of a Single frame drawn
+        // here (its texts moved off a face); a stage's list is not touched.
+        self.reveal(t, &mut cmds);
         DisplayList { cmds }
     }
 }

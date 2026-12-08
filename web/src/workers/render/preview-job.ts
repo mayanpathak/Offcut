@@ -260,8 +260,12 @@ export async function styleThumbnails(
   try {
     await state.source.whileSessionHeld(() => state.session.attach_canvas(canvas, profile.width, profile.height));
     // V6.6b (P308, D-678): `lookThumbnails` names its styles; without them, the four cards of before.
+    // V6.6b (P312, D-682): a card shows the style, not the short's opening: drawn at a position in
+    // the first frames it would be the soft, zoomed picture of the reveal. An edit without a look
+    // (every edit of a build without `finished_look`) is the object of before.
+    const look = scene.edit.look === undefined ? {} : { look: { ...scene.edit.look, reveal: false } };
     for (const style of p.styles ?? THUMBNAIL_STYLES) {
-      state.session.set_scene({ ...scene, edit: { ...scene.edit, style }, profile });
+      state.session.set_scene({ ...scene, edit: { ...scene.edit, style, ...look }, profile });
       state.session.render_frame(frame, t);
       bitmaps.push(canvas.transferToImageBitmap());
     }

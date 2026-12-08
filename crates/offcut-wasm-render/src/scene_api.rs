@@ -432,6 +432,13 @@ fn scene_of(
     Ok((scene, dropped))
 }
 
+/// V6.6b (P312, D-674, D-682): `scene` as `set_scene` keeps it: opening with the reveal when the
+/// edit's look asks for it and Motion is on. A scene set for a poster never does: a poster is a
+/// picture of the short, not a frame of its opening.
+fn opening(scene: Scene, (look, motion): (Look, bool), poster: bool) -> Scene {
+    scene.with_reveal(look, motion && !poster)
+}
+
 /// V6.3 (DC-5, founder B3-Q13): whether `map` lasts as long as the program
 /// audio `offcut-dsp::assemble_cuts` makes for these cuts: `clip.duration`
 /// less the union of the applied cuts' removed spans (`build` merges spans
@@ -501,6 +508,8 @@ impl RenderSession {
         let offset = input.edit.crop_offset;
         // V6.6b (P302, D-680): glass is what makes a scene draw a frost.
         let glass = input.edit.look.glass;
+        // V6.6b (P312, D-674, D-682): the opening reveal, when the look asks for it under Motion.
+        let (look, motion) = (input.edit.look, input.edit.enhance.motion);
         let (scene, dropped) =
             scene_of(input, &self.clip).map_err(|detail| failure(ErrorCode::Internal, detail))?;
         // V6.3 (P224, D-552, TS §44.3): the `Assembly`'s joins are the
@@ -513,7 +522,10 @@ impl RenderSession {
             .keys()
             .iter()
             .any(|key| !matches!(key.layout, FrameLayout::Single));
+        let scene = opening(scene, (look, motion), self.poster);
         self.frosted = glass && scene.frosted();
+        // V6.6b (P312): the reveal's first frames hold a frost of the whole canvas.
+        self.frosted |= scene.reveals();
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };
@@ -1296,5 +1308,39 @@ mod tests {
         let (solid, glazed) = (scene(false), scene(true));
         assert!(glazed.frosted() && frost(&glazed));
         assert!(!solid.frosted() && !frost(&solid));
+    }
+
+    /// V6.6b (P312, D-674, D-682): the scene `set_scene` keeps opens with the reveal when the
+    /// edit's look asks for it under Motion, and only then: not with Motion off, not without
+    /// the look's switch, and never for a poster. From `REVEAL_MS` on it is the scene's own frame.
+    #[test]
+    fn the_scene_opens_with_the_reveal_under_motion_and_never_for_a_poster() {
+        use offcut_render::scene::reveal::REVEAL_MS;
+        let (scene, _) = scene_of(input(|_| {}), &clip()).unwrap();
+        let asked = Look {
+            progress_bar: false,
+            reveal: true,
+            glass: false,
+        };
+        let frost = |scene: &Scene, ms: u32| {
+            let cmds = scene.frame_at(OutMs::new(ms)).cmds;
+            cmds.iter().any(|cmd| matches!(cmd, DrawCmd::Frost { .. }))
+        };
+        let revealed = opening(scene.clone(), (asked, true), false);
+        assert!(revealed.reveals() && frost(&revealed, 0) && frost(&revealed, 366));
+        assert!(!frost(&revealed, REVEAL_MS));
+        assert_eq!(
+            revealed.frame_at(OutMs::new(REVEAL_MS)),
+            scene.frame_at(OutMs::new(REVEAL_MS))
+        );
+        for (edit, poster) in [
+            ((asked, false), false),
+            ((Look::none(), true), false),
+            ((asked, true), true),
+        ] {
+            let plain = opening(scene.clone(), edit, poster);
+            assert!(!plain.reveals() && !frost(&plain, 0), "{edit:?} {poster}");
+            assert_eq!(plain, scene, "{edit:?} {poster}");
+        }
     }
 }

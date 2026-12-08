@@ -1123,6 +1123,58 @@ fn preset_silk() {
     preset_golden(StyleId::Silk);
 }
 
+/// The opening reveal (V6.6b, v6.6bimplementation D-682; TS §47.4; P312):
+/// the NumberReveal input's scene, opening with the reveal, at `ms`. While
+/// it lasts the list holds the frost of the whole canvas and takes the
+/// renderer's second path: the picture soft and zoomed about its centre. At
+/// `REVEAL_MS` the list is the scene's own, value for value, on the old path.
+fn reveal_golden(name: &str, ms: u32) {
+    let case = case(&INPUTS[0], StyleId::Clean, BTreeMap::new());
+    let plain = scenes::build_with(&case, WIDTH, false);
+    let asked = offcut_types::Look {
+        progress_bar: false,
+        reveal: true,
+        glass: false,
+    };
+    let list = plain
+        .clone()
+        .with_reveal(asked, true)
+        .frame_at(OutMs::new(ms));
+    let frosted = list
+        .cmds
+        .iter()
+        .any(|cmd| matches!(cmd, DrawCmd::Frost { .. }));
+    let lasts = ms < offcut_render::scene::reveal::REVEAL_MS;
+    assert_eq!(frosted, lasts, "{name}");
+    let want = if lasts {
+        offcut_render::DrawPath::Layered
+    } else {
+        assert_eq!(list, plain.frame_at(OutMs::new(ms)), "{name}");
+        offcut_render::DrawPath::Simple
+    };
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(want),
+        "{name}"
+    );
+    golden(name, (&pattern(1080, 1920), Rotation::R0), &list);
+}
+
+#[test]
+fn reveal_000() {
+    reveal_golden("reveal_000", 0);
+}
+
+#[test]
+fn reveal_200() {
+    reveal_golden("reveal_200", 200);
+}
+
+#[test]
+fn reveal_400() {
+    reveal_golden("reveal_400", 400);
+}
+
 /// V6.6b (P310): `golden`'s work for a list that names a big emoji: the
 /// renderer holds `images` (the bundle's set joined to the big emoji's, as
 /// the render session hands them over for such a scene). The drawing, the

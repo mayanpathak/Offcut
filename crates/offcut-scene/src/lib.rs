@@ -27,6 +27,7 @@ pub mod pair;
 pub mod placement;
 pub mod poster_title;
 pub mod readability;
+pub mod reveal;
 pub mod safe_area;
 mod staged;
 pub mod styles;
@@ -483,6 +484,8 @@ impl Scene {
         for cmd in &mut cmds {
             cmd.scale(self.scale);
         }
+        // V6.6b (D-682, P312): the opening reveal, over the first `REVEAL_MS`.
+        self.reveal(t, &mut cmds);
         DisplayList { cmds }
     }
 

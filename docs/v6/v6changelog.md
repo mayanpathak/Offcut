@@ -7613,3 +7613,49 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok. Not pushed (see the first paragraph).**
 
 **Next.** K1 ends here. The founder's word: `Run B4`, which starts by reading the Silk page's answers; push 3b's CI is read and answered by this entry. K2 runs after B4's P321 and before B5.
+
+---
+
+## Entry 260 - 2026-12-08 - V6.6b P312: The opening reveal
+
+**Batch: B4 (step 1 of 10). Pre-answers used: B4-Q1 (the end card's fallback, not needed here), B4-Q2 (the Silk page: "Keep Silk as built"). Decided unattended (reversible): a stage's pictures are all zoomed (D-682), not only the first; the reveal is called at `frame_at`'s three ends; a poster and a style card never show it; the flag lives in the scene's video track.**
+
+**What changes for a user (only on a build with `finished_look`, and only once P313 gives a new clip its look).** A short opens with a blur-zoom: over its first 400 ms the picture goes from soft and 15% closer to sharp and its own size. Nothing else moves: the sound, the length, the captions and every item are where they were. Switching Motion off removes it. With the flag off nothing is asked for or drawn.
+
+**Before P312: the Silk page (plan §18.2).** No answers file was saved. The founder wrote "i am good with the report the caption looks fine" and, asked in the pre-flight (B4-Q2), chose "Keep Silk as built": Silk and its name stay; the blind pair and the two timed checks are not answered; no change is built. The key stays sealed. Push 3b's CI was read and answered in Entry 259.
+
+**1. The scene (`crates/offcut-scene/src/reveal.rs`, new; `video.rs`, `staged.rs`; two added lines and the module's line in `lib.rs`, 665 above its tests).** `REVEAL_MS` 400 and `REVEAL_ZOOM` 1.15. `at(t)`: the zoom and the frost's opacity on `easing::OUT`, `None` from `REVEAL_MS` on. `apply(cmds, t, frame, canvas)`: on a finished list that starts with its one video, the video's `src` through `video::zoomed` (about its centre, never past the source frame) and a `Frost` of the whole canvas put right after it, with no plain colour, so a device without the blur's pass draws the zoom alone (plan §15.5). `Scene::with_reveal(look, motion)` is a new entry like `with_look`: `build_scene` is not changed and `Scene` gains no member (the flag is `video::Track.reveal`).
+
+**As read: `frame_at` has three ends.** The prompt says "one call at its end", but a shot shown whole or split returns through `staged_frame` and a frame whose texts are moved off a face through `frame_with`. So: the plain frame at `frame_at`'s end (the two added lines); the face-moved frame at the end of `compose`, which leaves a stage's list alone because it starts with its fill; a stage's pictures in `staged_frame`, where the reveal's zoom is multiplied into the two scales that are there. Done after the fact, a Split's screen would have zoomed under the paint that covers the speaker's window; multiplied in, the paint follows the screen as it does for every other zoom. **Difference from the prompt:** every picture of a stage is zoomed (D-682: "the zoom of its pictures only"), not "the first `Video`".
+
+**2. The worker (`crates/offcut-wasm-render/src/scene_api.rs`, added lines only).** `set_scene` reads the look and Motion beside the glass and keeps `opening(scene, (look, motion), poster)`: the scene reveals when the look asks under Motion, and never when it is set for a poster. A scene that reveals sets `RenderSession.frosted`, so the blur's passes are made before its first frame, as for a card on glass.
+
+**3. The style cards (`web/src/workers/render/preview-job.ts`).** `styleThumbnails` draws its cards at the preview's position. With the playhead in the first 400 ms every card would have been the soft picture, so each card's scene is set with the look's reveal off; the preview's own scene is given back after, as before. An edit without a look is handed over as it was.
+
+**Measured before building (requirement 5).** V6.5 once lost 1.3 s a clip by making the blur's passes with every renderer (Entry 209), and the reveal needs them for every clip. On D1, on P311i's look build, three fresh browser profiles (`$KIT/harness/zz-ready-cost.spec.ts`, `$KIT/runs/p312-ready`): the first scene of a clip that needs the passes took 110, 98 and 114 ms to set; the later ones 27 to 54 ms. **So the passes cost a clip about 65 ms, once**, inside G-2's +200 ms. Waiting for them before the first frame is therefore kept (the simple, exact way). G-2 is read again on a real build in P313 (M6) and whole in P325.
+
+**The stop of this prompt did not apply.** The poster: the frame a poster draws is unchanged (tested at its time, and a poster's scene cannot reveal). The first frame's hit regions: `Scene::hit` and `word_box` answer the same at 0, 33, 200 and 399 ms over a grid of the canvas (tested).
+
+**New goldens (D1, WARP):** `fixtures/golden/reveal_000.png` (soft, zoomed), `reveal_200.png` (nearly sharp: the curve is an ease-out), `reveal_400.png` (the plain frame, on the old path). Each test also checks the renderer's path: the second while the reveal lasts, the first at 400 ms with a list equal to the scene's own. No golden or snapshot of before changed.
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-scene` (`INSTA_UPDATE=no`, the whole crate: a new source file): **443 passed**, 0 failed, in 35 binaries (434 before; `tests/reveal.rs` 6, `reveal.rs` 3). The frozen `staged.rs`, `staged_parity.rs`, `face_zones.rs`, `framed.rs`, `display_list_snapshots.rs`, `poster_title.rs` unedited and green.
+- `cargo test -p offcut-render --test golden_frames`: **53 passed** (50 + 3), in one run.
+- `cargo test -p offcut-wasm-render --lib`: 47 passed (46 + `the_scene_opens_with_the_reveal_under_motion_and_never_for_a_poster`).
+- `cargo test -p offcut-plan --test timemap_build`: 12 passed (the guard that walks the tree, Entry 259's rule).
+- Vitest `src/workers/render`: 7 files, 62 passed (`thumbnail-look.test.ts` 2, new). `tsc` and eslint clean.
+- `cargo clippy` (`offcut-scene`, `offcut-render`, `offcut-wasm-render`, all targets, `-D warnings`), `cargo fmt --check`, `cargo check --target wasm32-unknown-unknown -p offcut-wasm-render`: clean.
+
+**Existing tests changed (F-3):** none. `golden_frames.rs` only gains lines.
+
+**Files.** New: `crates/offcut-scene/src/reveal.rs`, `crates/offcut-scene/tests/reveal.rs`, `web/src/workers/render/thumbnail-look.test.ts`, the three goldens. Changed: `video.rs` (+19), `staged.rs` (+7), `lib.rs` (+3), `scene_api.rs` (added lines), `preview-job.ts`, `golden_frames.rs` (added lines), TS §5 (three rows), the plan (§5 tick, §16 "As built (P312)", §18.2 the Silk page's answer). No ALLOW line added.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency. Not run: the browser specs and the builds (P313's M6 builds `dist-look` once).**
+
+**To judge at CP 3 (said here so it is not a surprise).** On the ease-out curve the picture is nearly sharp by 200 ms. A short opened in the editor rests on its first frame, which is the soft one, until it is played; the list's poster is unchanged.
+
+**Found, not fixed.** None.
+
+**Gate: ok.**
+
+**Next.** P313, the progress bar; Milestone M6.
