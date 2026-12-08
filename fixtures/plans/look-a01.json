@@ -25,6 +25,7 @@
       { "id": "20", "kind": "timeline", "anchors": { "start": 119, "end": 121 }, "params": { "kind": "timeline", "params": { "points": [{ "at": 119, "label": "Before: every month" }, { "at": 120, "label": "Now: every week" }] } }, "confidence": null },
       { "id": "21", "kind": "checklist", "anchors": { "start": 124, "end": 127 }, "params": { "kind": "checklist", "params": { "items": [{ "at": 124, "label": "Clip published" }, { "at": 125, "label": "Caption checked" }] } }, "confidence": null },
       { "id": "17", "kind": "end_card", "anchors": { "start": 0, "end": 127 }, "params": { "kind": "end_card", "params": { "cta": "Fix the word and move on" } }, "confidence": null },
+      { "id": "22", "kind": "kinetic_moment", "anchors": { "start": 44, "end": 48 }, "params": { "kind": "kinetic_moment", "params": { "key": 46, "also": null } }, "confidence": null },
       { "id": "16", "kind": "emoji", "anchors": { "start": 65, "end": 66 }, "params": { "kind": "emoji", "params": { "word": 65, "emoji": "party_popper", "place": "big" } }, "confidence": null }
     ],
     "chapters": [],

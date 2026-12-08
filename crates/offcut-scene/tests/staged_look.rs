@@ -710,3 +710,36 @@ fn is_dim(cmd: &DrawCmd) -> bool {
     matches!(cmd, DrawCmd::FillRect { rect, .. }
         if rect.x == 0.0 && rect.y == 0.0 && rect.w == CANVAS_WIDTH && rect.h == CANVAS_HEIGHT)
 }
+
+// --- P321e (D-712): the text moment, over the whole canvas on every stage. It
+// hides the captions, so it is not read as what it adds to a frame (`check`):
+// on each stage the frame is its pictures, then the scrim and the words as the
+// plain frame has them (kept), and no caption under them.
+
+#[test]
+fn a_text_moment_is_kept_over_the_whole_canvas_on_every_stage() {
+    let case = look_case(&look::KINETIC_MOMENT, StyleId::Clean);
+    // Its fourth word at rest, while the line is said: a caption shows then without it.
+    let mark = case.plan.items()[0].marks[3].get();
+    let at = OutMs::new(mark + offcut_scene::events::kinetic_moment::MOMENT_IN_MS);
+    let plain = scene(&case, None).frame_at(at).cmds;
+    let from = plain.iter().position(is_dim).expect("the scrim");
+    let moment = &plain[from..];
+    assert!(moment.len() > 1, "the scrim and the words");
+    let caption = |cmds: &[DrawCmd]| cmds.iter().any(|c| matches!(c, DrawCmd::GlyphRun { .. }));
+    assert!(!caption(&plain[..from]));
+    for stage in [Stage::Fit, Stage::Split, Stage::Face] {
+        let frame = path(stage);
+        let now = scene(&case, Some(&frame)).frame_at(at).cmds;
+        let dim = now.iter().position(is_dim);
+        let dim = dim.unwrap_or_else(|| panic!("{stage:?}: the scrim"));
+        // Kept: the scrim on the whole canvas and the words, as on the plain frame.
+        assert_eq!(&now[dim..], moment, "{stage:?}");
+        // Under it the pictures, and no caption; the stage has one without the moment.
+        assert!(!caption(&now[..dim]), "{stage:?}");
+        let bare = scene(&without_the_item(&case), Some(&frame))
+            .frame_at(at)
+            .cmds;
+        assert!(caption(&bare), "{stage:?}: a caption is hidden");
+    }
+}

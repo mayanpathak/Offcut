@@ -2554,3 +2554,154 @@ fn the_snapshot_of_the_checklist() {
         .collect();
     insta::assert_json_snapshot!("checklist", drawn);
 }
+
+// --- P321e (D-712, D-714, D-715): the text moment. Over its frame (its first
+// word's start to its last word's end, then `MOMENT_HOLD_MS` and
+// `MOMENT_FADE_MS`) the whole canvas is dimmed by one fill and the words land
+// one by one, TE-48's trail behind each while it lands; no caption is drawn
+// then, and the short is as before outside it. No layer.
+
+use offcut_plan::validate_moment::{MOMENT_FADE_MS, MOMENT_HOLD_MS};
+use offcut_scene::events::kinetic_moment::{
+    MOMENT_DIM, MOMENT_IN_MS, MOMENT_SHIFT_MS, MOMENT_TRAIL, MOMENT_TRAIL_MS,
+};
+use offcut_scene::theme::MOMENT_INK;
+
+/// The words the moment's case shows, as the validator gives them.
+const MOMENT_WORDS: [&str; 5] = ["nobody", "tells", "you", "this", "part"];
+
+/// The moment's case, its scene, and its frame (first instant, first after).
+fn moment_scene() -> (scenes::Case, Scene, (u32, u32)) {
+    let case = look::look_case(&look::KINETIC_MOMENT, StyleId::Clean);
+    let span = case.plan.items()[0].span;
+    let end = span.end.get() + MOMENT_HOLD_MS + MOMENT_FADE_MS;
+    let scene = scenes::build(&case, 1080);
+    (case, scene, (span.start.get(), end))
+}
+
+/// The scrim's opacity, if `cmd` is the scrim: the whole canvas in the ink.
+fn scrim(cmd: &DrawCmd) -> Option<u8> {
+    let DrawCmd::FillRect { rect, color, .. } = cmd else {
+        return None;
+    };
+    let canvas = (rect.x, rect.y, rect.w, rect.h) == (0.0, 0.0, 1080.0, 1920.0);
+    let ink = (color.r, color.g, color.b) == (MOMENT_INK.r, MOMENT_INK.g, MOMENT_INK.b);
+    (canvas && ink).then_some(color.a)
+}
+
+#[test]
+fn a_text_moment_dims_the_picture_and_no_caption_is_drawn_in_its_frame() {
+    let (case, scene, (from, until)) = moment_scene();
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    let full = (MOMENT_DIM * 255.0).round() as u8;
+    let mut hidden = 0;
+    for t in (from..until).step_by(20).chain([until - 1]) {
+        let cmds = scene.frame_at(OutMs::new(t)).cmds;
+        // The picture, then the scrim.
+        assert!(matches!(cmds[0], DrawCmd::Video { .. }), "{t}");
+        let alpha = scrim(&cmds[1]).unwrap_or_else(|| panic!("the scrim at {t}"));
+        assert!(alpha <= full, "{t}");
+        // The moment's words and nothing else: no caption.
+        for text in texts(&cmds) {
+            assert!(MOMENT_WORDS.contains(&text.as_str()), "{text:?} at {t}");
+        }
+        if !texts(&bare.frame_at(OutMs::new(t)).cmds).is_empty() {
+            hidden += 1;
+        }
+        // Fade and trail by the fill's alpha: no layer (plan section 16, TE-45).
+        let layered = cmds.iter().any(|c| matches!(c, DrawCmd::PushLayer { .. }));
+        assert!(!layered, "{t}");
+    }
+    assert!(hidden > 50, "the moment hides the captions: {hidden}");
+    // In from nothing, full at rest, and out again by the frame's end.
+    let alpha_at = |t: u32| scrim(&scene.frame_at(OutMs::new(t)).cmds[1]);
+    assert_eq!(alpha_at(from), Some(0));
+    assert_eq!(alpha_at(from + MOMENT_FADE_MS), Some(full));
+    assert_eq!(alpha_at(until - MOMENT_FADE_MS), Some(full));
+    assert!(alpha_at(until - 1).unwrap() < 3);
+    // Outside its frame the short is the short without its moment, captions and all.
+    for t in [from - 1, until, until + 200] {
+        let t = OutMs::new(t);
+        assert_eq!(scene.frame_at(t), bare.frame_at(t), "{t:?}");
+    }
+    assert!(!texts(&scene.frame_at(OutMs::new(until + 200)).cmds).is_empty());
+    // The progress bar stays over it, last of the frame.
+    let barred = scene.with_look(BAR).frame_at(OutMs::new(from + 1_000)).cmds;
+    let (parts, first) = progress_bar(&barred, 1.0);
+    assert_eq!((parts.len(), first + parts.len()), (2, barred.len()));
+}
+
+#[test]
+fn each_word_of_a_moment_lands_at_its_own_start_with_its_trail() {
+    let (case, scene, _) = moment_scene();
+    let marks = case.plan.items()[0].marks.clone();
+    assert_eq!(marks.len(), MOMENT_WORDS.len());
+    let runs = |t: u32| texts(&scene.frame_at(OutMs::new(t)).cmds);
+    for (i, mark) in marks.iter().enumerate() {
+        let at = mark.get();
+        // Not before its start (the first word's start is the frame's).
+        if i > 0 {
+            assert_eq!(runs(at - 1), MOMENT_WORDS[..i], "before word {i}");
+        }
+        // While it lands: its trail, then the word.
+        let landing = runs(at + MOMENT_TRAIL_MS * MOMENT_TRAIL as u32 + 1);
+        let copies = landing.iter().filter(|w| *w == MOMENT_WORDS[i]).count();
+        assert_eq!(copies, MOMENT_TRAIL + 1, "word {i}: its trail");
+        // Landed: once, its trail gone.
+        assert_eq!(
+            runs(at + MOMENT_IN_MS),
+            MOMENT_WORDS[..=i],
+            "word {i} landed"
+        );
+    }
+}
+
+#[test]
+fn a_moment_the_cuts_bring_into_the_first_3_s_is_not_drawn_and_its_captions_are() {
+    use offcut_types::Segment;
+    let case = look::look_case(&look::KINETIC_MOMENT, StyleId::Clean);
+    // 2.5 s of the first sentence cut: the moment's first word plays at about 2 s.
+    let map = TimeMap::from_segments(vec![
+        Segment::Source {
+            src: Span::new(TimeMs::new(0), TimeMs::new(1_000)).unwrap(),
+        },
+        Segment::Source {
+            src: Span::new(TimeMs::new(3_500), TimeMs::new(case.length)).unwrap(),
+        },
+    ])
+    .unwrap();
+    let start = map.to_out(case.plan.items()[0].span.start).unwrap().get();
+    assert!(start < 3_000, "{start}");
+    let scene = look::build_on(&case, &map, 1080, false);
+    let bare = look::build_on(&look::switched_off(&case), &map, 1080, false);
+    for t in (0..map.out_duration().get()).step_by(50) {
+        let t = OutMs::new(t);
+        assert_eq!(scene.frame_at(t), bare.frame_at(t), "{t:?}");
+    }
+    let said = texts(&scene.frame_at(OutMs::new(start + 300)).cmds);
+    assert!(!said.is_empty(), "its captions");
+}
+
+/// P321e's snapshot: what the moment draws over the picture (the scrim, then
+/// the words): the scrim coming in; the second line moving the first up; the
+/// third word landing with its trail; all of it at rest; half way out.
+#[test]
+fn the_snapshot_of_the_kinetic_moment() {
+    let (case, scene, (from, until)) = moment_scene();
+    let marks = &case.plan.items()[0].marks;
+    let instants = [
+        ("scrim_in", from + MOMENT_FADE_MS / 2),
+        ("moving_up", marks[1].get() + MOMENT_SHIFT_MS / 2),
+        ("landing", marks[2].get() + MOMENT_IN_MS / 2),
+        ("rest", until - MOMENT_FADE_MS - 100),
+        ("fading", until - MOMENT_FADE_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| {
+            let cmds = scene.frame_at(OutMs::new(*t)).cmds;
+            (*name, *t, cmds[1..].to_vec())
+        })
+        .collect();
+    insta::assert_json_snapshot!("kinetic_moment", drawn);
+}

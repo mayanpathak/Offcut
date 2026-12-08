@@ -18,6 +18,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use offcut_plan::validate_look::{admit, written_in};
+// P321e (D-711): the text moment's own rule, after `validate`.
+use offcut_plan::validate_moment::moments_kept;
 use offcut_plan::{CATALOG_LOOK, CATALOG_VERSION, PlanConfig, catalog, catalog_look, validate};
 use offcut_text::{RawWord, normalize_transcript};
 use offcut_types::{EditPlan, EmojiPlace, EventKind, EventParams, Transcript};
@@ -183,6 +185,10 @@ fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
         let kept = valid.items().iter().filter(|item| item.kind == *kind);
         assert_eq!(kept.count(), 1, "{kind:?} is kept: {dropped:?}");
     }
+    // P321e (D-711): the text moment passes its own rule too, and nothing else changes.
+    let (moments, refused) = moments_kept(valid.clone(), &t);
+    assert_eq!(refused, [], "the moment holds where it is");
+    assert_eq!(moments, valid);
     let big = valid.items().iter().filter(|item| is_big(&item.params));
     assert_eq!(big.count(), 1, "the big emoji is kept");
     // A build without the look reads the same file as the older plan.

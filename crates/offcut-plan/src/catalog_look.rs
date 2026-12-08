@@ -22,6 +22,7 @@ use offcut_types::{EmojiId, EventKind};
 use crate::catalog::{
     AnchorRule, CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamSpec, ParamTy, Producers, catalog, spec,
 };
+use crate::validate_moment::{MOMENT_MAX_WORDS, MOMENT_MIN_WORDS};
 
 /// The catalog of the finished look (the flag `finished_look`).
 pub const CATALOG_LOOK: u32 = 4;
@@ -30,8 +31,12 @@ pub const CATALOG_LOOK: u32 = 4;
 /// word, which no other kind takes (V-6 compares zones by name).
 pub const END_ZONE: &str = "end";
 
+/// V6.6b (P321e, D-710): the text moment's zone, which no other row names: V-6 never
+/// drops another item because of a moment (its own rule is `validate_moment`).
+pub const MOMENT_ZONE: &str = "moment";
+
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 9] = [
+const LOOK_ROWS: [ItemSpec; 10] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -247,6 +252,35 @@ const LOOK_ROWS: [ItemSpec; 9] = [
         max_per_clip: 1,
         min_gap_ms: 0,
     },
+    // P321e (D-710, D-716; written in P321c, added with its draw, D-662): one key
+    // sentence, full screen over the dimmed speaker.
+    ItemSpec {
+        kind: EventKind::KineticMoment,
+        name: "kinetic_moment",
+        purpose: "The short's single most quotable line, shown full screen over the dimmed \
+                  speaker, each word landing as it is said: a whole sentence or clause of 4 \
+                  to 9 words. key is its strongest word; also, optionally, one more.",
+        anchor: AnchorRule::Words {
+            min: MOMENT_MIN_WORDS,
+            max: MOMENT_MAX_WORDS,
+        },
+        params: &[
+            ParamSpec {
+                name: "key",
+                ty: ParamTy::WordIdx,
+                required: true,
+            },
+            ParamSpec {
+                name: "also",
+                ty: ParamTy::WordIdx,
+                required: false,
+            },
+        ],
+        producers: Producers::Model,
+        zone: MOMENT_ZONE,
+        max_per_clip: 1,
+        min_gap_ms: 0,
+    },
 ];
 
 /// The value of `place` that only catalog 4 offers: a big emoji in the event
@@ -334,8 +368,8 @@ mod tests {
 
     use super::*;
 
-    /// Every kind the types hold: catalog 2's nine, then V6.6b's eleven.
-    const KINDS: [EventKind; 20] = [
+    /// Every kind the types hold: catalog 2's nine, then V6.6b's twelve.
+    const KINDS: [EventKind; 21] = [
         EventKind::NumberReveal,
         EventKind::ListReveal,
         EventKind::FromTo,
@@ -356,6 +390,7 @@ mod tests {
         EventKind::ShapeFrame,
         EventKind::Transition,
         EventKind::EndCard,
+        EventKind::KineticMoment,
     ];
 
     #[test]
@@ -466,7 +501,8 @@ mod tests {
                 EventKind::StepTracker,
                 EventKind::Timeline,
                 EventKind::Checklist,
-                EventKind::EndCard
+                EventKind::EndCard,
+                EventKind::KineticMoment
             ]
         );
         let rows: Vec<EventKind> = LOOK_ROWS.iter().map(|row| row.kind).collect();
@@ -528,6 +564,11 @@ mod tests {
         assert_eq!(
             limits(EventKind::EndCard),
             (1, 0, END_ZONE, AnchorRule::ClipWide)
+        );
+        // P321e (D-710): one a clip, 4 to 9 words, in a zone of its own.
+        assert_eq!(
+            limits(EventKind::KineticMoment),
+            (1, 0, MOMENT_ZONE, AnchorRule::Words { min: 4, max: 9 })
         );
     }
 

@@ -16,6 +16,14 @@
 //! area; when a line starts, the lines before it move up to their new places
 //! over `MOMENT_SHIFT_MS`, so the full block ends centred.
 //!
+//! The draw (D-712, D-714, D-715): one `FillRect` over the canvas in
+//! `MOMENT_INK` at `MOMENT_DIM`, faded in and out over `MOMENT_FADE_MS` by
+//! its alpha; each word said so far, from its own start, landing from
+//! `MOMENT_FROM` of its size and `MOMENT_SLIDE_LP` below its place over
+//! `MOMENT_IN_MS`, behind it TE-48's trail of `MOMENT_TRAIL` faint copies
+//! where it was; the words fade out with the scrim. Fade and trail by the
+//! fill's alpha and the run's transform: no layer.
+//!
 //! The frame (D-711, D-712): from the first word's start to the last word's
 //! end, then `MOMENT_HOLD_MS` and the fade-out, as the plan crate measures it
 //! (`validate_moment`); a moment whose frame starts before `MOMENT_START_MS`
@@ -24,17 +32,19 @@
 //! and the captions are drawn as on any frame (plan §15.5).
 
 use offcut_plan::validate_moment::{
-    MOMENT_MAX_MS, MOMENT_MIN_MS, MOMENT_MIN_WORDS, MOMENT_START_MS, MOMENT_TAIL_MS, moment_frame,
+    MOMENT_FADE_MS, MOMENT_MAX_MS, MOMENT_MIN_MS, MOMENT_MIN_WORDS, MOMENT_START_MS,
+    MOMENT_TAIL_MS, moment_frame,
 };
 use offcut_types::{OutMs, OutSpan, TimeMap, TimeMs};
 
 use crate::SceneError;
+use crate::display_list::{Affine, DrawCmd, Rect, Rgba};
 use crate::easing::{self, bezier};
 use crate::events::end_card::hold_of;
 use crate::events::{Text, text};
 use crate::fonts::FontSet;
-use crate::safe_area::{CANVAS_WIDTH, SAFE_AREA};
-use crate::theme::{FontRole, Theme};
+use crate::safe_area::{CANVAS_HEIGHT, CANVAS_WIDTH, SAFE_AREA};
+use crate::theme::{FontRole, MOMENT_INK, Theme};
 
 /// The most words on a line; a word this long or longer stands alone; the
 /// most characters (spaces counted) a line of more than one word holds.
@@ -50,6 +60,19 @@ pub const MOMENT_LEADING: f32 = 0.90;
 pub const MOMENT_CAP: f32 = 0.74;
 /// The lines move up to their new places over this long (D-714).
 pub const MOMENT_SHIFT_MS: u32 = 160;
+/// The scrim: the theme's ink (`theme::MOMENT_INK`) over the whole canvas, at this
+/// opacity (D-712).
+pub const MOMENT_DIM: f32 = 0.72;
+/// A word lands from this share of its size and this far below its place,
+/// over this long, eased out (D-714).
+pub const MOMENT_FROM: f32 = 1.30;
+pub const MOMENT_SLIDE_LP: f32 = 48.0;
+pub const MOMENT_IN_MS: u32 = 140;
+/// TE-48's trail (D-715): while a word lands, copies of it where it was this
+/// long, twice and three times as long before, at these opacities.
+pub const MOMENT_TRAIL: usize = 3;
+pub const MOMENT_TRAIL_ALPHAS: [f32; MOMENT_TRAIL] = [0.30, 0.18, 0.08];
+pub const MOMENT_TRAIL_MS: u32 = 20;
 /// The size a line is first set at, to measure it.
 const PROBE: f32 = 100.0;
 
@@ -83,6 +106,9 @@ pub struct Track {
     pub(crate) lines: Vec<Line>,
     /// The block's top when its first `n` lines are said: `tops[n - 1]`.
     tops: Vec<f32>,
+    /// The words' colour, and the key words' (D-713).
+    ink: Rgba,
+    accent: Rgba,
 }
 
 impl Track {
@@ -311,7 +337,103 @@ pub fn layout(
         words: placed,
         lines,
         tops,
+        ink: theme.text,
+        accent: theme.accent,
     }))
+}
+
+/// A word's scale, its drop below its place and its opacity `since` ms after
+/// it starts to land.
+fn landing(since: u32) -> (f32, f32, f32) {
+    if since >= MOMENT_IN_MS {
+        return (1.0, 0.0, 1.0);
+    }
+    let e = bezier(easing::OUT, since as f32 / MOMENT_IN_MS as f32);
+    let scale = MOMENT_FROM + (1.0 - MOMENT_FROM) * e;
+    (scale, MOMENT_SLIDE_LP * (1.0 - e), e)
+}
+
+/// The opacity `a` made `k` times as strong.
+fn times(a: u8, k: f32) -> u8 {
+    (f32::from(a) * k).round().clamp(0.0, 255.0) as u8
+}
+
+/// Adds `word` made `k` times its size about its middle and its baseline,
+/// `dy` below its place at `(x, baseline)`, in `fill`.
+fn push_word(
+    word: &Word,
+    (x, baseline): (f32, f32),
+    (k, dy): (f32, f32),
+    fill: Rgba,
+    out: &mut Vec<DrawCmd>,
+) {
+    let width = word.text.width;
+    let mut left = x + (width - width * k) / 2.0;
+    for run in &word.text.runs {
+        out.push(DrawCmd::GlyphRun {
+            font: run.font,
+            size: run.size,
+            glyphs: run.glyphs.clone(),
+            fill,
+            stroke: None,
+            transform: Affine::scale_then_translate(k, left, baseline + dy),
+            text: run.text.clone(),
+        });
+        left += run.width * k;
+    }
+}
+
+impl Track {
+    /// The frame's opacity at `t`: 0 outside it, in over `MOMENT_FADE_MS` from
+    /// its start, out over its last `MOMENT_FADE_MS`.
+    fn opacity(&self, t: OutMs) -> f32 {
+        if !self.holds(t) {
+            return 0.0;
+        }
+        let since = t.get() - self.from.get();
+        let left = self.until.get() - t.get();
+        (since.min(left) as f32 / MOMENT_FADE_MS as f32).min(1.0)
+    }
+}
+
+/// Adds the moment as it looks at `t`: the scrim, then each word said so far
+/// (its trail first while it lands); nothing outside its frame.
+pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
+    if !track.holds(t) {
+        return;
+    }
+    let fade = track.opacity(t);
+    out.push(DrawCmd::FillRect {
+        rect: Rect {
+            x: 0.0,
+            y: 0.0,
+            w: CANVAS_WIDTH,
+            h: CANVAS_HEIGHT,
+        },
+        radius: 0.0,
+        color: MOMENT_INK.with_alpha(times(MOMENT_INK.a, MOMENT_DIM * fade)),
+    });
+    for (i, x, baseline) in track.placed(t) {
+        let Some(word) = track.words.get(i) else {
+            continue;
+        };
+        let color = if word.key { track.accent } else { track.ink };
+        let since = t.get().saturating_sub(word.at.get());
+        let (k, dy, alpha) = landing(since);
+        if since < MOMENT_IN_MS {
+            for (copy, trail) in (1u32..).zip(MOMENT_TRAIL_ALPHAS) {
+                // A copy stands where the word was; before it started to land there is none.
+                let Some(then) = since.checked_sub(copy * MOMENT_TRAIL_MS) else {
+                    break;
+                };
+                let (was_k, was_dy, _) = landing(then);
+                let fill = color.with_alpha(times(color.a, trail * alpha * fade));
+                push_word(word, (x, baseline), (was_k, was_dy), fill, out);
+            }
+        }
+        let fill = color.with_alpha(times(color.a, alpha * fade));
+        push_word(word, (x, baseline), (k, dy), fill, out);
+    }
 }
 
 #[cfg(test)]

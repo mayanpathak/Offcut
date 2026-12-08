@@ -1023,6 +1023,33 @@ fn end_card() {
     golden("end_card", (&pattern(1080, 1920), Rotation::R0), &list);
 }
 
+/// V6.6b (P321e, D-712, D-713): `kinetic_moment`: the picture under the ink
+/// at 72%, and "nobody", "tells you this", "part" in the heavy face, each line
+/// 0.80 of the width (300 lp at most), the key words in the accent, at rest.
+/// The old path: one video, nothing layered.
+#[test]
+fn kinetic_moment() {
+    look_golden("kinetic_moment", &look::KINETIC_MOMENT);
+}
+
+/// V6.6b (P321e, D-714): every frame of a text moment takes the old path:
+/// its fades and its trail are fills' alphas, never a layer.
+#[test]
+fn every_frame_of_a_text_moment_takes_the_old_path() {
+    let input = &look::KINETIC_MOMENT;
+    let case = look::look_case(input, StyleId::Clean);
+    let scene = scenes::build_with(&case, WIDTH, false);
+    let [before, _, after] = look::instants(&case, input);
+    for t in (before..=after).step_by(10) {
+        let list = scene.frame_at(OutMs::new(t));
+        assert_eq!(
+            offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+            Ok(offcut_render::DrawPath::Simple),
+            "at {t}"
+        );
+    }
+}
+
 /// V6.6b (P301, milestone M2): every list a card's case emits takes the
 /// renderer's old path, not only the frame its golden shows: each frame from
 /// before the card to after its fade, so its entrance, its steps, its hold

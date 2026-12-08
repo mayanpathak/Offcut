@@ -279,6 +279,8 @@ impl Scene {
             | EventTrack::Emphasis(_)
             | EventTrack::Emoji(_)
             | EventTrack::EndCard(_) => Place::Kept,
+            // V6.6b (D-712, P321e): the text moment is over the whole canvas in every frame.
+            EventTrack::KineticMoment(_) => Place::Kept,
         };
         self.compose(t, cmds, self.caption_shift(t), place)
     }

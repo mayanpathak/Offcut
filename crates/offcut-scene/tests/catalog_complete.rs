@@ -19,10 +19,13 @@ use offcut_plan::catalog::{CAPTION_ZONE, EVENT_ZONE, catalog};
 use offcut_plan::catalog_look::catalog_look;
 // V6.6b (P316): the end card's zone and place, and its held map.
 use offcut_plan::catalog_look::END_ZONE;
+// V6.6b (P321e, D-712): the text moment's zone: the whole canvas, its words in the safe area.
+use offcut_plan::catalog_look::MOMENT_ZONE;
 use offcut_scene::card;
 use offcut_scene::events::end_card;
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
+use offcut_scene::safe_area::{CANVAS_HEIGHT, CANVAS_WIDTH, SAFE_AREA};
 use offcut_scene::safe_area::{ZoneId, zone};
 use offcut_scene::styles::spec;
 use offcut_scene::{DrawCmd, FontSet, PathEl, Rect, Theme};
@@ -232,8 +235,16 @@ fn item(kind: EventKind) -> ValidItem {
         EventKind::ShapeFrame | EventKind::Transition => {
             panic!("{kind:?} is not in the catalog yet")
         }
-        // V6.6b (D-710, P321c): the text moment joins `LOOK_KINDS` with its draw (P321e).
-        EventKind::KineticMoment => panic!("{kind:?} is not in the catalog yet"),
+        // V6.6b (P321e): four words, the last the key, each at its mark from 4,000 ms.
+        EventKind::KineticMoment => (
+            EventParams::KineticMoment {
+                words: ["nobody", "tells", "you", "this"]
+                    .map(str::to_owned)
+                    .to_vec(),
+                keys: vec![3],
+            },
+            (0u32..4).map(|i| TimeMs::new(4_000 + 300 * i)).collect(),
+        ),
     };
     ValidItem {
         id: EventId::new(1),
@@ -267,6 +278,12 @@ fn track(kind: EventKind, placement: f32) -> Option<EventTrack> {
         held_map()
     } else {
         map
+    };
+    // V6.6b (P321e, D-711): a text moment needs its room, after the program's first 3 s.
+    let span = if kind == EventKind::KineticMoment {
+        OutSpan::new(OutMs::new(4_000), OutMs::new(5_500)).unwrap()
+    } else {
+        span
     };
     let fonts = FontSet::embedded();
     events::layout(
@@ -403,7 +420,7 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 9] = [
+const LOOK_KINDS: [EventKind; 10] = [
     EventKind::ListBuilder,
     EventKind::NumberMoment,
     EventKind::QuoteCard,
@@ -413,6 +430,7 @@ const LOOK_KINDS: [EventKind; 9] = [
     EventKind::Timeline,
     EventKind::Checklist,
     EventKind::EndCard,
+    EventKind::KineticMoment,
 ];
 
 /// The rows catalog 4 adds to catalog 2's.
@@ -454,6 +472,12 @@ fn each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names() {
             } else {
                 [2_550, 3_300]
             };
+            // V6.6b (P321e): a text moment as its second word lands, and resting, in its frame.
+            let times = if row.kind == EventKind::KineticMoment {
+                [4_350, 5_800]
+            } else {
+                times
+            };
             for t in times {
                 events::draw(&track, OutMs::new(t), &mut out);
             }
@@ -463,6 +487,29 @@ fn each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names() {
                 let area = end_card::end_zone();
                 for point in out.iter().flat_map(points) {
                     assert!(within(area, point), "{point:?} outside {area:?}");
+                }
+                continue;
+            }
+            // V6.6b (P321e, D-712): the zone "moment": the scrim is the whole canvas, and the
+            // words at rest stand in the safe area.
+            if row.zone == MOMENT_ZONE {
+                let canvas = Rect {
+                    x: 0.0,
+                    y: 0.0,
+                    w: CANVAS_WIDTH,
+                    h: CANVAS_HEIGHT,
+                };
+                assert!(
+                    matches!(out.first(), Some(DrawCmd::FillRect { rect, .. }) if *rect == canvas)
+                );
+                let mut resting = Vec::new();
+                events::draw(&track, OutMs::new(5_800), &mut resting);
+                let words = resting
+                    .iter()
+                    .filter(|cmd| matches!(cmd, DrawCmd::GlyphRun { .. }));
+                assert_eq!(words.clone().count(), 4);
+                for point in words.flat_map(points) {
+                    assert!(within(SAFE_AREA, point), "{point:?} outside {SAFE_AREA:?}");
                 }
                 continue;
             }

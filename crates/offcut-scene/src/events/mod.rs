@@ -72,6 +72,8 @@ pub enum EventTrack {
     Timeline(timeline::Track),
     /// V6.6b (P320): things ticked off, on a card.
     Checklist(checklist::Track),
+    /// V6.6b (D-712, P321e): a key sentence over the dimmed picture.
+    KineticMoment(kinetic_moment::Track),
 }
 
 impl EventTrack {
@@ -98,6 +100,7 @@ impl EventTrack {
             EventTrack::StepTracker(_) => EventKind::StepTracker,
             EventTrack::Timeline(_) => EventKind::Timeline,
             EventTrack::Checklist(_) => EventKind::Checklist,
+            EventTrack::KineticMoment(_) => EventKind::KineticMoment,
         }
     }
 
@@ -124,6 +127,7 @@ impl EventTrack {
             | EventTrack::Emoji(_)
             | EventTrack::IconPop(_)
             | EventTrack::BigEmoji(_)
+            | EventTrack::KineticMoment(_)
             | EventTrack::HookTitle(_) => None,
         }
     }
@@ -150,6 +154,7 @@ impl EventTrack {
             | EventTrack::Emoji(_)
             | EventTrack::IconPop(_)
             | EventTrack::BigEmoji(_)
+            | EventTrack::KineticMoment(_)
             | EventTrack::HookTitle(_) => None,
         }
     }
@@ -285,8 +290,13 @@ pub fn layout(
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
         EventParams::ShapeFrame { .. } | EventParams::Transition { .. } => Ok(None),
-        // V6.6b (D-710, P321c): the text moment has no track until its draw (P321e).
-        EventParams::KineticMoment { .. } => Ok(None),
+        // V6.6b (D-712, P321e): the moment's words, each landing at its own mark; none
+        // when it is out of its room after the cuts (D-711).
+        EventParams::KineticMoment { words, keys } => {
+            let said = (words.as_slice(), keys.as_slice());
+            let track = kinetic_moment::layout(said, &item.marks, span, map, (theme, fonts))?;
+            Ok(track.map(EventTrack::KineticMoment))
+        }
     }
 }
 
@@ -313,6 +323,7 @@ pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         | EventTrack::Emoji(_)
         | EventTrack::IconPop(_)
         | EventTrack::BigEmoji(_)
+        | EventTrack::KineticMoment(_)
         | EventTrack::HookTitle(_) => draw(track, t, out),
     }
 }
@@ -339,6 +350,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::StepTracker(track) => step_tracker::draw(track, t, out),
         EventTrack::Timeline(track) => timeline::draw(track, t, out),
         EventTrack::Checklist(track) => checklist::draw(track, t, out),
+        EventTrack::KineticMoment(track) => kinetic_moment::draw(track, t, out),
     }
 }
 

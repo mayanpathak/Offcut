@@ -459,6 +459,12 @@ impl Scene {
         if self.in_end_hold(t) {
             return None;
         }
+        // V6.6b (D-712, P321e): none over a text moment's frame.
+        let moment =
+            |track: &EventTrack| matches!(track, EventTrack::KineticMoment(m) if m.holds(t));
+        if self.tracks.iter().any(moment) {
+            return None;
+        }
         self.chunks.iter().find(|chunk| chunk.visible_at(t))
     }
 

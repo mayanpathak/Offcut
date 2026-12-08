@@ -1106,6 +1106,8 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 **Acceptance.**
 
+**As run (P321e):** with the draw come the row, `MOMENT_ZONE`, the paragraph, the four `@v4` snapshots, `LOOK_KINDS`, the fake's plan's item, `look_fixture`, `plan_look_route.rs` and P321c's `validate_look.rs` acceptance lines (D-662). The fake's plan's moment is a clause's start, "Then I checked my": no whole sentence is free on both transcripts (plan section 16, "As built (P321e)").
+
 - [ ] `cards.rs`: the moment's rows (drawn; its words at their starts; no caption chunk inside its frame and the chunk again after it; **no `PushLayer` with `clip: None`**); `staged_look.rs`: its row in a Split frame covers the canvas; the snapshot and the golden new and named; every other snapshot and the goldens unchanged (`INSTA_UPDATE=no`); `offcut-scene` by test file, `golden_frames`. Gate ok.
 
 ## Prompt 321f — The browser, the speed, real plans; push 4b. **Milestone MK2**

@@ -283,6 +283,26 @@ pub const END_CARD: LookInput = LookInput {
     hold_ms: 2_500,
 };
 
+/// P321e (D-712): the speaker's key line, "Nobody tells you this part." (words 11 to
+/// 15), as a text moment: after a sentence that ends past 3 s, before one that runs
+/// past 2.5 s; its key "Nobody", and "part." too. `hold_ms` is the moment's hold and
+/// fade after its last word (`MOMENT_HOLD_MS` + `MOMENT_FADE_MS`).
+pub const KINETIC_MOMENT: LookInput = LookInput {
+    kind: EventKind::KineticMoment,
+    name: "kinetic_moment",
+    sentences: &[
+        "I have made a short every day for a year now.",
+        "Nobody tells you this part.",
+        TAIL,
+    ],
+    anchors: (11, 16),
+    params: || ItemParams::KineticMoment {
+        key: WordIdx::new(11),
+        also: Some(WordIdx::new(15)),
+    },
+    hold_ms: 560,
+};
+
 /// The id of a look case's one item.
 pub const LOOK_ID: u64 = 9_800;
 
@@ -384,6 +404,17 @@ pub fn held_map(case: &Case) -> offcut_types::TimeMap {
 
 /// `scenes::build_with` on `held_map`: the scene of a clip that ends on its end card.
 pub fn build_held(case: &Case, width: u32, watermark: bool) -> offcut_scene::Scene {
+    build_on(case, &held_map(case), width, watermark)
+}
+
+/// V6.6b (P321e): `scenes::build_with` on `map`: a clip the cuts shortened, or one
+/// that ends in a hold.
+pub fn build_on(
+    case: &Case,
+    map: &offcut_types::TimeMap,
+    width: u32,
+    watermark: bool,
+) -> offcut_scene::Scene {
     use offcut_scene::{FontSet, SceneInput, Theme, build_scene};
     use offcut_types::{
         BitsPerSec, ClipInfo, DurMs, ExportProfile, Hz, Orientation, ProfileKind, Px, Rotation,
@@ -412,7 +443,7 @@ pub fn build_held(case: &Case, width: u32, watermark: bool) -> offcut_scene::Sce
             video_bitrate: BitsPerSec::new(8_000_000),
             audio_bitrate: BitsPerSec::new(160_000),
         },
-        time_map: &held_map(case),
+        time_map: map,
         theme: &Theme::default_for(case.edit.style),
         fonts: &FontSet::embedded(),
     })

@@ -44,6 +44,8 @@ checklist: Things the speaker ticks off, each done or checked as they say it: tw
 
 end_card: The short ends on a card over its last frame, held 2.5 s, carrying what the speaker asks the viewer to do: cta is that request in the speaker's own words. Anchors: the whole clip, written {"start": 0, "end": the number of words}. Params: cta (required): text of at most 32 characters. Zone: end. At most 1 in a clip, at least 0 ms apart.
 
+kinetic_moment: The short's single most quotable line, shown full screen over the dimmed speaker, each word landing as it is said: a whole sentence or clause of 4 to 9 words. key is its strongest word; also, optionally, one more. Anchors: from 4 to 9 words in a row. Params: key (required): the index of one word; also (optional): the index of one word. Zone: moment. At most 1 in a clip, at least 0 ms apart.
+
 A finished short: open with the hook title; zoom only on the sentences that land hardest, so most sentences have no zoom; never stack two visuals, so at most one visual (a number, a list, a from-to, an icon, an emoji or the hook title) starts in any 2.5 seconds; end on the payoff, not a call to action, unless the speaker asks for one.
 
 Zooms: zoom on the claim, the number or the punchline, never on filler, and only where it earns it: about one sentence in three. A zoom covers only the words of its claim, not its whole sentence: a snap covers one strong word (1 to 3 words); a push covers the few words that build to it (2 to 40 words). A zoom stays inside one sentence, and a sentence has at most one. Two zooms never overlap, and a zoom starts at least 1.5 seconds after the last one ends, so two sentences in a row are never both zoomed.
@@ -61,6 +63,8 @@ Cards: prefer a card to plain captions when the speaker gives a list of three or
 Big emoji: give an emoji the place big, unless the caption needs it under its word.
 
 The end card: write an end_card only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words.
+
+The text moment: write one kinetic_moment at most, on the single most quotable line of the short, a whole sentence or clause; never the hook, never where a card is.
 
 Rules:
 - Never write a number: point at the words that say it.

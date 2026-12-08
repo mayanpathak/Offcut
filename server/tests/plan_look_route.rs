@@ -335,3 +335,47 @@ fn an_answer_of_old_names_parses_as_before_at_catalog_2() {
     let bad = parse_plan_at("not json", source(), CATALOG_LOOK).unwrap_err();
     assert_eq!(bad.kind, parse_plan("not json", source()).unwrap_err().kind);
 }
+
+/// P321e (D-710): a text moment in a model's answer. A catalog-2 request is
+/// answered without it, as a build of before V6.6b reads the answer; a
+/// catalog-4 request keeps it (the parse reads names; its words and keys are
+/// the page's to validate, `validate_look` and `validate_moment`).
+#[tokio::test]
+async fn a_text_moment_is_left_out_of_a_catalog_2_answer_and_read_at_catalog_4() {
+    let text = json!({
+        "format": 1, "catalog": 2, "cuts": [], "chapters": [], "extras": {}, "music": null,
+        "items": [
+            { "id": "1", "kind": "keyword_pop", "anchors": { "start": 0, "end": 2 },
+              "params": { "kind": "keyword_pop", "params": { "word": 0 } }, "confidence": null },
+            { "id": "2", "kind": "kinetic_moment", "anchors": { "start": 0, "end": 5 },
+              "params": { "kind": "kinetic_moment", "params": { "key": 1, "also": null } },
+              "confidence": null }
+        ]
+    })
+    .to_string();
+    let kinds = |plan: &offcut_types::EditPlan| -> Vec<EventKind> {
+        plan.items.iter().map(|item| item.kind).collect()
+    };
+    let at_2 = parse_plan_at(&text, source(), CATALOG_VERSION).unwrap();
+    assert_eq!(at_2.items_skipped, 1);
+    assert_eq!(kinds(&at_2.plan), [EventKind::KeywordPop]);
+
+    let app = TestApp::spawn().await;
+    let (_, token) = person(&app).await;
+    app.plan.answers.lock().unwrap().push_back(Ok(text.clone()));
+    let response = post(&app, Some(&token), &body_of(CATALOG_VERSION, false)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let answered: PlanResponse = response.json().await.unwrap();
+    assert_eq!(answered.plan, at_2.plan);
+    let sent_back = serde_json::to_string(&answered.plan).unwrap();
+    assert!(!sent_back.contains("kinetic_moment"), "{sent_back}");
+
+    app.plan.answers.lock().unwrap().push_back(Ok(text));
+    let response = post(&app, Some(&token), &body_of(CATALOG_LOOK, false)).await;
+    let look: PlanResponse = response.json().await.unwrap();
+    assert_eq!(look.plan.catalog, CATALOG_LOOK);
+    assert_eq!(
+        kinds(&look.plan),
+        [EventKind::KeywordPop, EventKind::KineticMoment]
+    );
+}

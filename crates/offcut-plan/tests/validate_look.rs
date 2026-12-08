@@ -15,6 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use offcut_plan::validate_look::{admit, quote_text, quotes_as_edited};
+// P321e (D-711): the text moment's own rule, after `validate`.
+use offcut_plan::validate_moment::moments_kept;
 use offcut_plan::{
     CATALOG_LOOK, CATALOG_VERSION, DropReason, Dropped, PlanConfig, RejectReason, ValidPlan,
     catalog, catalog_look, spec_at, validate, validate_clip,
@@ -179,6 +181,8 @@ fn items_of_catalog_4(first_id: u64) -> Vec<PlanItem> {
             json!({ "at": 12, "kind": "circle_wipe" }),
         ),
         (EventKind::EndCard, json!({ "cta": "batch every edit" })),
+        // P321e: its words run into the next sentence (and its key is outside them).
+        (EventKind::KineticMoment, json!({ "key": 2, "also": null })),
     ];
     (first_id..)
         .zip(wire)
@@ -305,11 +309,11 @@ fn an_unknown_kind_at_catalog_2_is_dropped_and_the_rest_is_kept() {
         .into_iter()
         .filter(|(kind, _)| kind.is_some_and(|kind| spec_at(CATALOG_VERSION, kind).is_none()))
         .collect();
-    assert_eq!(new.len(), 11);
+    assert_eq!(new.len(), 12);
     for (kind, reason) in &new {
         assert_eq!(*reason, DropReason::UnknownKind, "{kind:?}");
     }
-    assert_eq!(dropped.len(), without.1.len() + 11);
+    assert_eq!(dropped.len(), without.1.len() + 12);
 }
 
 /// D-664 (TS §41.3 rule 7): a stored plan of catalog 4 opened by a build
@@ -325,7 +329,7 @@ fn a_plan_of_catalog_4_read_at_catalog_2_keeps_its_old_kinds() {
         .iter()
         .filter(|d| d.reason == DropReason::UnknownKind)
         .count();
-    assert_eq!(lost, 11);
+    assert_eq!(lost, 12);
 }
 
 /// The kinds of catalog 4 that have a row (each from its own prompt on).
@@ -355,7 +359,8 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::StepTracker,
             EventKind::Timeline,
             EventKind::Checklist,
-            EventKind::EndCard
+            EventKind::EndCard,
+            EventKind::KineticMoment
         ]
     );
     let mut plan = plan_of_catalog_2();
@@ -369,8 +374,8 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             .filter(|d| d.reason == DropReason::UnknownKind)
             .count()
     };
-    assert_eq!(unknown(&old.1), 11);
-    assert_eq!(unknown(&look.1), 11 - rowed().len());
+    assert_eq!(unknown(&old.1), 12);
+    assert_eq!(unknown(&look.1), 12 - rowed().len());
     // The old kinds are kept as under catalog 2's config, whatever else is read.
     for item in old.0.items() {
         assert!(look.0.items().contains(item), "{:?}", item.kind);
@@ -431,6 +436,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::EndCard) && d.reason == DropReason::AnchorRule)
+    );
+    // P321e: its text moment runs over two sentences: dropped by its row.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::KineticMoment) && d.reason == DropReason::AnchorRule)
     );
 }
 
@@ -1957,4 +1968,179 @@ fn a_second_checklist_is_over_the_limit() {
         reasons(&dropped),
         [(Some(EventKind::Checklist), DropReason::OverLimit)]
     );
+}
+
+// --- P321e (D-710, D-711): the text moment. `validate` reads its row (4 to 9 words
+// in one sentence, its key and `also` inside them, one a clip); `moments_kept` then
+// keeps it only in its room (3 s after the talk's first word, its frame done 2.5 s
+// before the talk's last word ends) and clear of every visual it would cover,
+// whichever came first. Here the talk runs from 500 to 15,500 ms.
+
+/// A text moment over `anchors`, its key and `also` as a model writes them.
+fn moment(id: u64, anchors: WordRange, key: u32, also: Option<u32>) -> PlanItem {
+    look_item(
+        id,
+        EventKind::KineticMoment,
+        anchors,
+        json!({ "key": key, "also": also }),
+    )
+}
+
+/// `at_4`, then the moment's rule, as the worker runs them (`look_api.rs`).
+fn with_moments(items: Vec<PlanItem>) -> (ValidPlan, Vec<Dropped>) {
+    let (valid, mut dropped) = at_4(items);
+    let (kept, refused) = moments_kept(valid, &transcript());
+    dropped.extend(refused);
+    (kept, dropped)
+}
+
+#[test]
+fn a_text_moment_of_one_sentence_is_kept_with_its_words_keys_and_marks() {
+    // "You batch every edit on Sunday.": words 10 to 15; "edit" the key, "batch" too.
+    let (valid, dropped) = with_moments(vec![moment(1, at(10, 16), 13, Some(11))]);
+    assert_eq!(dropped, []);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    assert_eq!(kept.kind, EventKind::KineticMoment);
+    let words = ["you", "batch", "every", "edit", "on", "sunday"];
+    assert_eq!(
+        kept.params,
+        EventParams::KineticMoment {
+            words: words.map(str::to_owned).to_vec(),
+            keys: vec![1, 3],
+        }
+    );
+    // A mark at each word's start: word `i` starts at 500 + 700 i.
+    let marks: Vec<TimeMs> = (10..16).map(|i| TimeMs::new(500 + 700 * i)).collect();
+    assert_eq!(kept.marks, marks);
+    // Without `also`, one key.
+    let (valid, dropped) = with_moments(vec![moment(1, at(10, 16), 11, None)]);
+    assert_eq!(dropped, []);
+    let EventParams::KineticMoment { keys, .. } = &valid.items()[0].params else {
+        panic!("a moment");
+    };
+    assert_eq!(keys, &[1]);
+}
+
+#[test]
+fn a_text_moment_is_dropped_for_each_thing_its_row_refuses() {
+    let one = |item: PlanItem| reasons(&with_moments(vec![item]).1);
+    let kind = Some(EventKind::KineticMoment);
+    // Three words; two sentences.
+    assert_eq!(
+        one(moment(1, at(4, 7), 5, None)),
+        [(kind, DropReason::AnchorRule)]
+    );
+    assert_eq!(
+        one(moment(1, at(8, 13), 11, None)),
+        [(kind, DropReason::AnchorRule)]
+    );
+    // A key outside its words; `also` the key itself.
+    assert_eq!(
+        one(moment(1, at(4, 10), 3, None)),
+        [(kind, DropReason::ParamsMismatch)]
+    );
+    assert_eq!(
+        one(moment(1, at(4, 10), 7, Some(7))),
+        [(kind, DropReason::ParamsMismatch)]
+    );
+    // Ten words of one sentence.
+    let t = long_transcript(40);
+    let plan = admit(look_plan(vec![moment(1, at(10, 20), 12, None)]));
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
+    assert!(valid.items().is_empty());
+    assert_eq!(reasons(&dropped), [(kind, DropReason::AnchorRule)]);
+}
+
+#[test]
+fn a_second_text_moment_is_over_the_limit() {
+    let (valid, dropped) = with_moments(vec![
+        moment(1, at(10, 16), 11, None),
+        moment(2, at(16, 22), 18, None),
+    ]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::KineticMoment), DropReason::OverLimit)]
+    );
+    let ids: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
+    assert_eq!(ids, [1]);
+}
+
+#[test]
+fn a_text_moment_over_a_visual_is_dropped_and_the_visual_kept_whichever_comes_first() {
+    let kind = Some(EventKind::KineticMoment);
+    let quote_after = look_item(
+        2,
+        EventKind::QuoteCard,
+        at(16, 22),
+        json!({ "quote": { "start": 16, "end": 22 } }),
+    );
+    let card_before = definition(2, at(4, 10), "Saved", "10 hours a week");
+    let sunday = || moment(1, at(10, 16), 11, None);
+    let cases = [
+        // A card that starts before the moment's frame ends.
+        (sunday(), quote_after),
+        // A card whose hold runs into the moment.
+        (sunday(), card_before),
+        // A big emoji on one of its words; an icon on another.
+        (sunday(), emoji_at(2, 12, EmojiPlace::Big)),
+        (sunday(), icon(2, 14)),
+    ];
+    for (moment, visual) in cases {
+        let other = visual.kind;
+        let (valid, dropped) = with_moments(vec![moment, visual]);
+        assert_eq!(
+            reasons(&dropped),
+            [(kind, DropReason::ZoneTaken)],
+            "{other:?}"
+        );
+        let kept: Vec<EventKind> = valid.items().iter().map(|item| item.kind).collect();
+        assert_eq!(kept, [other]);
+    }
+    // A caption mark on its words covers nothing: both are kept.
+    let (valid, dropped) = with_moments(vec![sunday(), emphasis(2, 13)]);
+    assert_eq!((valid.items().len(), dropped), (2, Vec::new()));
+}
+
+#[test]
+fn a_text_moment_in_the_first_3_s_or_the_last_2_5_s_is_dropped() {
+    let kind = Some(EventKind::KineticMoment);
+    // "Here is one trick." from 500 ms, and "I saved 10 hours a week." from 3,300: both
+    // within 3 s of the talk's first word. "Then you rest for a day.": its frame ends
+    // at 16,060 ms, after 15,500 - 2,500.
+    for item in [
+        moment(1, at(0, 4), 3, None),
+        moment(1, at(4, 10), 7, None),
+        moment(1, at(16, 22), 18, None),
+    ] {
+        let (valid, dropped) = with_moments(vec![item]);
+        assert!(valid.items().is_empty());
+        assert_eq!(reasons(&dropped), [(kind, DropReason::ZoneTaken)]);
+    }
+}
+
+#[test]
+fn a_text_moment_is_unknown_at_catalog_2_and_a_stored_plan_read_there_loses_it_alone() {
+    let kind = Some(EventKind::KineticMoment);
+    let (valid, dropped) = run(
+        admit(look_plan(vec![moment(1, at(10, 16), 11, None)])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(reasons(&dropped), [(kind, DropReason::UnknownKind)]);
+    // A stored plan of catalog 4 with a moment, read by a build without the look.
+    let mut stored = plan_of_catalog_2();
+    stored.catalog = CATALOG_LOOK;
+    stored.items.push(moment(50, at(10, 16), 11, None));
+    let (valid, dropped) = run(admit(stored), &PlanConfig::for_catalog(CATALOG_VERSION));
+    let (was, was_dropped) = run(plan_of_catalog_2(), &PlanConfig::default());
+    assert_eq!(valid, was);
+    assert_eq!(dropped.len(), was_dropped.len() + 1);
+    let lost: Vec<(Option<EventKind>, DropReason)> = reasons(&dropped)
+        .into_iter()
+        .filter(|(k, _)| *k == kind)
+        .collect();
+    assert_eq!(lost, [(kind, DropReason::UnknownKind)]);
 }

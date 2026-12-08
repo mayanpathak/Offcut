@@ -75,6 +75,8 @@ const PANEL_ALPHA: u8 = 217;
 const WHITE: Rgba = opaque(255, 255, 255);
 /// `#101014`.
 const DARK: Rgba = opaque(16, 16, 20);
+/// V6.6b (D-712, P321e): the text moment's scrim, `#101014` in every style.
+pub const MOMENT_INK: Rgba = DARK;
 /// `#FFD60A`.
 const YELLOW: Rgba = opaque(255, 214, 10);
 /// `#FF5E3A`, Bold's KeywordPop.

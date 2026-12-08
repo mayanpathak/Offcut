@@ -114,6 +114,14 @@ fn look_text(rows: &[ItemSpec]) -> String {
             "\nTransitions: use a {name} only at a real change of topic."
         );
     }
+    // V6.6b (P321e, D-716): the text moment, told once.
+    if let Some(name) = name_of(rows, EventKind::KineticMoment) {
+        let _ = writeln!(
+            out,
+            "\nThe text moment: write one {name} at most, on the single most quotable line of \
+             the short, a whole sentence or clause; never the hook, never where a card is."
+        );
+    }
     out
 }
 
