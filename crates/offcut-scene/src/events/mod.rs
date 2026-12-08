@@ -18,6 +18,7 @@ pub mod number_reveal;
 pub mod punch_in;
 pub mod quote_card;
 pub mod step_tracker;
+pub mod timeline;
 pub mod versus;
 
 use offcut_plan::ValidItem;
@@ -64,6 +65,8 @@ pub enum EventTrack {
     DefinitionCard(definition_card::Track),
     /// V6.6b (P318): the steps the speaker walks through, on a card.
     StepTracker(step_tracker::Track),
+    /// V6.6b (P319): moments in time down a line, on a card.
+    Timeline(timeline::Track),
 }
 
 impl EventTrack {
@@ -88,6 +91,7 @@ impl EventTrack {
             EventTrack::EndCard(_) => EventKind::EndCard,
             EventTrack::DefinitionCard(_) => EventKind::DefinitionCard,
             EventTrack::StepTracker(_) => EventKind::StepTracker,
+            EventTrack::Timeline(_) => EventKind::Timeline,
         }
     }
 
@@ -103,6 +107,7 @@ impl EventTrack {
             EventTrack::EndCard(track) => Some(track.frame()),
             EventTrack::DefinitionCard(track) => Some(track.frame()),
             EventTrack::StepTracker(track) => Some(track.frame()),
+            EventTrack::Timeline(track) => Some(track.frame()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -127,6 +132,7 @@ impl EventTrack {
             EventTrack::EndCard(track) => Some(track.frame_mut()),
             EventTrack::DefinitionCard(track) => Some(track.frame_mut()),
             EventTrack::StepTracker(track) => Some(track.frame_mut()),
+            EventTrack::Timeline(track) => Some(track.frame_mut()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -256,10 +262,15 @@ pub fn layout(
             let track = step_tracker::layout(points, (span, zone), map, (theme, fonts))?;
             Ok(track.map(EventTrack::StepTracker))
         }
+        // V6.6b (P319): points down a line, each at its mark as a list's row is.
+        EventParams::Timeline { points } => {
+            let points = (points.as_slice(), item.marks.as_slice());
+            let track = timeline::layout(points, (span, zone), map, (theme, fonts))?;
+            Ok(track.map(EventTrack::Timeline))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
-        EventParams::Timeline { .. }
-        | EventParams::Checklist { .. }
+        EventParams::Checklist { .. }
         | EventParams::ShapeFrame { .. }
         | EventParams::Transition { .. } => Ok(None),
     }
@@ -277,6 +288,7 @@ pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::EndCard(track) => end_card::draw_as(track, t, false, out),
         EventTrack::DefinitionCard(track) => definition_card::draw_as(track, t, false, out),
         EventTrack::StepTracker(track) => step_tracker::draw_as(track, t, false, out),
+        EventTrack::Timeline(track) => timeline::draw_as(track, t, false, out),
         EventTrack::NumberReveal(_)
         | EventTrack::ListReveal(_)
         | EventTrack::FromTo(_)
@@ -310,6 +322,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::EndCard(track) => end_card::draw(track, t, out),
         EventTrack::DefinitionCard(track) => definition_card::draw(track, t, out),
         EventTrack::StepTracker(track) => step_tracker::draw(track, t, out),
+        EventTrack::Timeline(track) => timeline::draw(track, t, out),
     }
 }
 

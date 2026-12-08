@@ -31,7 +31,7 @@ pub const CATALOG_LOOK: u32 = 4;
 pub const END_ZONE: &str = "end";
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 7] = [
+const LOOK_ROWS: [ItemSpec; 8] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -178,6 +178,27 @@ const LOOK_ROWS: [ItemSpec; 7] = [
         anchor: AnchorRule::Words { min: 2, max: 400 },
         params: &[ParamSpec {
             name: "steps",
+            ty: ParamTy::ListPoints {
+                max: 5,
+                label_chars: 32,
+            },
+            required: true,
+        }],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 1,
+        min_gap_ms: 0,
+    },
+    // P319 (plan section 8, D-666): moments in time down a line, one a clip.
+    ItemSpec {
+        kind: EventKind::Timeline,
+        name: "timeline",
+        purpose: "Moments the speaker goes through in time, in order, down a line: two to \
+                  five points, each a short label (a year, a stage), pointed at the word \
+                  that starts it.",
+        anchor: AnchorRule::Words { min: 2, max: 400 },
+        params: &[ParamSpec {
+            name: "points",
             ty: ParamTy::ListPoints {
                 max: 5,
                 label_chars: 32,
@@ -423,6 +444,7 @@ mod tests {
                 EventKind::Versus,
                 EventKind::DefinitionCard,
                 EventKind::StepTracker,
+                EventKind::Timeline,
                 EventKind::EndCard
             ]
         );
@@ -469,6 +491,11 @@ mod tests {
         // P318: one a clip.
         assert_eq!(
             limits(EventKind::StepTracker),
+            (1, 0, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
+        );
+        // P319: one a clip.
+        assert_eq!(
+            limits(EventKind::Timeline),
             (1, 0, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
         );
         // P316 (D-685): one a clip, clip-wide, in a zone of its own.

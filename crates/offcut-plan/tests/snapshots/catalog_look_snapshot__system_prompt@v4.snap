@@ -38,6 +38,8 @@ definition_card: A term the speaker explains, on a card: term is the term as sai
 
 step_tracker: Steps the speaker walks through in order, on a row of numbered dots: two to five steps, each a short label, pointed at the word that starts it. Anchors: from 2 to 400 words in a row. Params: steps (required): at most 5 points, each the index of the word where it is said and a label of at most 32 characters. Zone: event. At most 1 in a clip, at least 0 ms apart.
 
+timeline: Moments the speaker goes through in time, in order, down a line: two to five points, each a short label (a year, a stage), pointed at the word that starts it. Anchors: from 2 to 400 words in a row. Params: points (required): at most 5 points, each the index of the word where it is said and a label of at most 32 characters. Zone: event. At most 1 in a clip, at least 0 ms apart.
+
 end_card: The short ends on a card over its last frame, held 2.5 s, carrying what the speaker asks the viewer to do: cta is that request in the speaker's own words. Anchors: the whole clip, written {"start": 0, "end": the number of words}. Params: cta (required): text of at most 32 characters. Zone: end. At most 1 in a clip, at least 0 ms apart.
 
 A finished short: open with the hook title; zoom only on the sentences that land hardest, so most sentences have no zoom; never stack two visuals, so at most one visual (a number, a list, a from-to, an icon, an emoji or the hook title) starts in any 2.5 seconds; end on the payoff, not a call to action, unless the speaker asks for one.

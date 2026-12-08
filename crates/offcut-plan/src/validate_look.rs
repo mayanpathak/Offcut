@@ -231,7 +231,11 @@ pub(crate) fn params(
             let (steps, marks) = points(item, row, (None, steps), tokens, t)?;
             Ok((EventParams::StepTracker { steps }, marks))
         }
-        ItemParams::Timeline { .. } => Err(DropReason::NotInThisBuild),
+        // P319 (D-666): the points as a list's rows are.
+        ItemParams::Timeline { points: list } => {
+            let (points, marks) = points(item, row, (None, list), tokens, t)?;
+            Ok((EventParams::Timeline { points }, marks))
+        }
         ItemParams::Checklist { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::ShapeFrame { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Transition { .. } => Err(DropReason::NotInThisBuild),
@@ -520,7 +524,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 4);
+        assert_eq!(left, 3);
     }
 
     #[test]

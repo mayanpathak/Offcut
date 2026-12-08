@@ -353,6 +353,7 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::Versus,
             EventKind::DefinitionCard,
             EventKind::StepTracker,
+            EventKind::Timeline,
             EventKind::EndCard
         ]
     );
@@ -386,6 +387,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             .iter()
             .any(|d| d.kind == Some(EventKind::StepTracker)
                 && d.reason == DropReason::ParamsMismatch)
+    );
+    // P319: its timeline has one point, too few: dropped by its row as well.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::Timeline) && d.reason == DropReason::ParamsMismatch)
     );
     // Its number moment points at words outside its anchors: dropped by its row too.
     assert!(
@@ -1682,5 +1689,135 @@ fn a_second_step_tracker_is_over_the_limit() {
     assert_eq!(
         reasons(&dropped),
         [(Some(EventKind::StepTracker), DropReason::OverLimit)]
+    );
+}
+
+/// P319 (D-666): the points of "You batch every edit on Sunday. Then you
+/// rest for a day.", words 10 to 22, as a model writes them.
+fn timeline(id: u64, points: serde_json::Value) -> PlanItem {
+    look_item(
+        id,
+        EventKind::Timeline,
+        at(10, 22),
+        json!({ "points": points }),
+    )
+}
+
+#[test]
+fn a_timeline_is_kept_with_its_points_at_their_words_starts() {
+    let two = json!([
+        { "at": 11, "label": " Sunday " },
+        { "at": 18, "label": "Monday" },
+    ]);
+    let (valid, dropped) = at_4(vec![timeline(1, two.clone())]);
+    assert_eq!(dropped, []);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    // Word `i` starts at 500 + 700 i: "batch" (11) and "rest" (18).
+    let (first, second) = (TimeMs::new(8_200), TimeMs::new(13_100));
+    assert_eq!(kept.marks, [first, second]);
+    assert_eq!(
+        kept.params,
+        EventParams::Timeline {
+            points: vec![
+                ListItem {
+                    ordinal: 1,
+                    text: "Sunday".to_owned(),
+                    at: first,
+                },
+                ListItem {
+                    ordinal: 2,
+                    text: "Monday".to_owned(),
+                    at: second,
+                },
+            ],
+        }
+    );
+    // Five points, the row's most: kept.
+    let five: Vec<serde_json::Value> = (11..16)
+        .map(|at| json!({ "at": at, "label": "Then" }))
+        .collect();
+    let (valid, dropped) = at_4(vec![timeline(1, json!(five))]);
+    assert_eq!((valid.items().len(), dropped), (1, Vec::new()));
+    // Catalog 2 has no timeline: unknown there.
+    let (valid, dropped) = run(
+        admit(look_plan(vec![timeline(1, two)])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Timeline), DropReason::UnknownKind)]
+    );
+}
+
+#[test]
+fn a_timeline_is_dropped_for_each_thing_its_row_refuses() {
+    let point = |at: u32, label: &str| json!({ "at": at, "label": label });
+    let six: Vec<serde_json::Value> = (11..17).map(|at| point(at, "Then")).collect();
+    let cases = [
+        // One point is not a timeline; six are over the row's five.
+        (json!([point(11, "Sunday")]), DropReason::ParamsMismatch),
+        (json!(six), DropReason::ParamsMismatch),
+        // A label over 32 characters.
+        (
+            json!([
+                point(11, "Every single Sunday of the whole year"),
+                point(18, "Monday")
+            ]),
+            DropReason::LabelTooLong,
+        ),
+        // A year the transcript does not say (V-4).
+        (
+            json!([point(11, "Sunday"), point(18, "In 2019")]),
+            DropReason::LabelDigits,
+        ),
+        // A point outside the item's anchors (word 4 is before them).
+        (
+            json!([point(4, "Before"), point(18, "Monday")]),
+            DropReason::AnchorRule,
+        ),
+        // A point with nothing to read.
+        (
+            json!([point(11, " "), point(18, "Monday")]),
+            DropReason::ParamsMismatch,
+        ),
+    ];
+    for (params, reason) in cases {
+        let (valid, dropped) = at_4(vec![timeline(1, params.clone())]);
+        assert!(valid.items().is_empty(), "{params}");
+        assert_eq!(
+            reasons(&dropped),
+            [(Some(EventKind::Timeline), reason)],
+            "{params}"
+        );
+    }
+}
+
+/// D-666: one timeline a clip.
+#[test]
+fn a_second_timeline_is_over_the_limit() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let line = |id: u64, start: u32| {
+        let points = json!([
+            { "at": start + 1, "label": "Sunday" },
+            { "at": start + 3, "label": "Monday" },
+        ]);
+        look_item(
+            id,
+            EventKind::Timeline,
+            at(start, start + 6),
+            json!({ "points": points }),
+        )
+    };
+    let plan = admit(look_plan(vec![line(1, 0), line(2, 60)]));
+    let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Timeline), DropReason::OverLimit)]
     );
 }

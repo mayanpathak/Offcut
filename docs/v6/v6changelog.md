@@ -7834,3 +7834,25 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P319, `Timeline`.
+
+## Entry 267 - 2026-12-09 - V6.6b P319: Timeline
+
+**Batch: B4 (step 8 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): the line on the card's left with each point's label beside its dot; a point not yet said is not shown (section 8: "a point appears at its at"), the faint track shows the line's full length; the points before the latest give way to 70% as the list's rows do; every label at one size, 40 down to 24 lp; the fake's timeline is "Every week" and "Not every month" over words 120 to 126 of the reference clip (after the list's hold, 5.5 s after its start).**
+
+**What changes for a user (finished_look on).** When the speaker goes through moments in time, the model may put them on a card: a line down the card's left, a dot and its label appearing as each moment is said, the line growing down to it in the accent, the earlier ones dimmed; it stays 1.5 s after the words, then fades. One a short. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `timeline` row (2 to 400 words, `points` two to five with labels of 32 characters, model only, the event zone, one a clip: D-666); the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: the points read by the list's point reader (2 to the row's most, each at a word of the anchors, V-4 on each label), with their marks. `fixtures/plans/look-a01.json`: item 20.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/timeline.rs` (new): the layout and drawing above, a point's dot and label under one layer while it comes in; it uses `list_builder`'s `point_times`, `entrance` and `LIST_EARLIER`. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its card's rectangle; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan` **278 passed**: `validate_look` 41 (new: kept with its points at their words' starts, five kept, catalog 2 unknown; dropped: one point, six, a label over 32, a year nobody said, a point outside the anchors, a blank point; a second over the limit). The sample of `items_of_catalog_4` has one point, so it is dropped by its row (asserted). `catalog_look_snapshot` 6, `look_fixture` 5, the lib's look tests (three kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **470 passed**: `cards.rs` 32 (three rows: three points in the zone, five at the longest label grown past the zone's top as the six-row list, 48 wide letters not drawn; each point adds its dot under one layer at its mark; the snapshot `timeline` with the first point in, the second coming in, all in, half way out; glass over the new look case), `catalog_complete.rs` 5, `staged_look.rs` 8 (moved on a Fit, a Split and off a face), the kind's own 3.
+- `cargo test -p offcut-render --test golden_frames` **58 passed** (new golden `timeline`, looked at: three points down the grown line, the last at full strength, the two before at 70%). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6.
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/timeline.rs`.
+
+**Snapshots and goldens.** New: `cards__timeline.snap`, `fixtures/golden/timeline.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P320, `Checklist`.

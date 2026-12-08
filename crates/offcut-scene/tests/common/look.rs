@@ -221,6 +221,27 @@ pub const STEP_TRACKER: LookInput = LookInput {
     hold_ms: 1_500,
 };
 
+/// P319 (D-666): three points of a year, each at the word that starts it
+/// ("In spring", "in summer", "in autumn").
+pub const TIMELINE: LookInput = LookInput {
+    kind: EventKind::Timeline,
+    name: "timeline",
+    sentences: &[
+        "Here is my year so far.",
+        "In spring I started, in summer I quit, and in autumn I came back.",
+        TAIL,
+    ],
+    anchors: (6, 20),
+    params: || ItemParams::Timeline {
+        points: vec![
+            point(6, "Spring: started"),
+            point(10, "Summer: quit"),
+            point(15, "Autumn: came back"),
+        ],
+    },
+    hold_ms: 1_500,
+};
+
 /// P316 (F-1, D-685): the speaker asks the viewer to follow; the end card
 /// carries the request, anchored to the whole clip (its 20 words). Its card
 /// is drawn over the hold that ends the map (`build_held`), so

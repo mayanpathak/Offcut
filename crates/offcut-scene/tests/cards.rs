@@ -51,6 +51,8 @@ use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER
 use offcut_scene::events::quote_card::{QUOTE_HOLD_MS, QUOTE_LINE_STAGGER_MS, QUOTE_MARK};
 // P318: the step tracker's names.
 use offcut_scene::events::step_tracker::{STEP_GROW_MS, STEP_HOLD_MS, STEP_IN_MS};
+// P319: the timeline's names.
+use offcut_scene::events::timeline::{TL_GROW_MS, TL_HOLD_MS, TL_IN_MS};
 use offcut_scene::events::versus::{
     VERSUS_BAR_MS, VERSUS_HOLD_MS, VERSUS_PULSE_MS, VERSUS_SIDE_IN_MS,
 };
@@ -117,6 +119,8 @@ enum What {
     },
     /// A StepTracker (P318): its steps' labels, each said as a list's row is.
     Steps { labels: &'static [&'static str] },
+    /// A Timeline (P319): its points' labels, each said as a list's row is.
+    Timeline { labels: &'static [&'static str] },
 }
 
 /// What a row comes to at the default placement.
@@ -167,7 +171,7 @@ const LONGEST_SIDES: (&str, &str) = (
     "EDITING EVERY CLIP BY HAND AT NIGHT",
 );
 
-const ROWS: [Row; 33] = [
+const ROWS: [Row; 36] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -465,6 +469,30 @@ const ROWS: [Row; 33] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P319: three points; the row's five at their longest label (32
+    // characters), taller than the zone (as a list of six); a label of 48
+    // wide letters, wider than a card.
+    Row {
+        name: "timeline_three",
+        what: What::Timeline {
+            labels: &["Started", "Quit", "Came back"],
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "timeline_longest",
+        what: What::Timeline {
+            labels: &[LONGEST_LABEL; 5],
+        },
+        expect: Expect::Grown,
+    },
+    Row {
+        name: "timeline_too_wide",
+        what: What::Timeline {
+            labels: &[STEP_TOO_WIDE, "Rest"],
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
 
 /// P318: a label of 48 wide letters, wider than a card at the smallest size.
@@ -740,6 +768,40 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 // the first step's filled dot; a filled dot a step.
                 opens: labels.len() + 4,
                 step_in_ms: STEP_IN_MS,
+                step_adds: (1, 1),
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::Timeline { labels } => {
+            let items: Vec<ListItem> = (1u8..)
+                .zip(labels)
+                .map(|(ordinal, label)| ListItem {
+                    ordinal,
+                    text: (*label).to_owned(),
+                    at: TimeMs::new(said(usize::from(ordinal) - 1)),
+                })
+                .collect();
+            let marks: Vec<TimeMs> = items.iter().map(|item| item.at).collect();
+            let params = EventParams::Timeline { points: items };
+            let track = track(&item(EventKind::Timeline, params, marks), zone)?;
+            assert_eq!(track.kind(), EventKind::Timeline);
+            let frame = track.card().expect("a timeline is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + TL_HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: (1..labels.len()).map(said).collect(),
+                settles: 0,
+                // The panel, the line and its accent part, and the first
+                // point's dot; a dot a point.
+                opens: 4,
+                step_in_ms: TL_IN_MS,
                 step_adds: (1, 1),
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
@@ -1249,7 +1311,7 @@ fn the_snapshot_of_the_bare_frame() {
 }
 
 /// The six cases of the look (`common/look.rs`), each one card.
-const LOOK_INPUTS: [&look::LookInput; 8] = [
+const LOOK_INPUTS: [&look::LookInput; 9] = [
     &look::LIST_BUILDER,
     &look::LIST_BUILDER_SIX,
     &look::NUMBER_MOMENT,
@@ -1258,6 +1320,7 @@ const LOOK_INPUTS: [&look::LookInput; 8] = [
     &look::VERSUS,
     &look::DEFINITION_CARD,
     &look::STEP_TRACKER,
+    &look::TIMELINE,
 ];
 
 fn frosts(cmds: &[DrawCmd]) -> usize {
@@ -2383,4 +2446,26 @@ fn the_snapshot_of_the_step_tracker() {
         .map(|(name, t)| (*name, *t, laid.at(*t)))
         .collect();
     insta::assert_json_snapshot!("step_tracker", drawn);
+}
+
+/// P319's snapshot: the first point in; the second as it comes in and the
+/// line grows down to it; the third in, held; half way out.
+#[test]
+fn the_snapshot_of_the_timeline() {
+    let (_, zone) = zones()[0];
+    let what = What::Timeline {
+        labels: &["Started", "Quit", "Came back"],
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    let instants = [
+        ("first", SPAN.0 + CARD_IN_MS),
+        ("second_in", said(1) + TL_IN_MS / 2),
+        ("held", said(2) + TL_GROW_MS),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("timeline", drawn);
 }

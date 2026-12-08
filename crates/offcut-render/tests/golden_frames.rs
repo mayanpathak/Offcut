@@ -992,6 +992,13 @@ fn step_tracker() {
     look_golden("step_tracker", &look::STEP_TRACKER);
 }
 
+/// V6.6b (P319): `timeline`: three points down a line grown to the last,
+/// "Autumn: came back" at full strength, the two before it at 70%.
+#[test]
+fn timeline() {
+    look_golden("timeline", &look::TIMELINE);
+}
+
 /// V6.6b (P316, D-688): `end_card`: the last picture dimmed by a quarter,
 /// and "Follow for more" on its card low in the safe area, at rest in the
 /// hold that ends the short. The old path too: one video, nothing layered.
