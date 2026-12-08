@@ -218,7 +218,20 @@ Silk's plays draw no more frames late than the flag-off plays (median 3 against 
 - **Question:** Can a landing word have a real soft blur without a new renderer pass and without losing speed?
 - **Method:** One moment's words drawn three ways in `zz_` files (no blur; the alpha trail; `Frost` over the word's box for its entrance frames) in the heaviest short, export speed alternated. Nothing of it ships.
 - **Pass line:** `Frost` only if G-4 holds and the dimmed picture under it shows no box edge; otherwise the trail.
-- **Result:** pending.
+- **Result:** **the trail (P321b, D1, 2026-12-09).** All three ways hold G-4 and cost the same within the noise; `Frost` shows a box edge (a blurred rectangle on the dimmed picture before the word is seen, and its sides while the word lands), so the rule picks the trail. The readings are below.
+
+### TE-48's readings (P321b, D1, 2026-12-09)
+
+**The arms.** TE-47's short and driver (`$KIT/harness/te48.sh`, `te48-batch.sh`; `zz-te47.spec.ts`, export only), Clean. **Off:** this code (`beac068`'s, which P321a's documents did not change) with the look off (`dist-vision`, rebuilt for this run), a program of 59,234 ms, 1,778 frames. **The three moment arms:** the look build with the cards on glass, a program of 61,734 ms, 1,853 frames (the end card's hold), and a scratch arm in the scene (`zz_moment.rs`, never committed; three builds `dist-zz0` to `dist-zz2`, deleted after) drawing one moment over 20.0 s to 23.6 s: the scrim at 0.72, eight words of Montserrat 900 landing 400 ms apart on five lines, each landing over 140 ms from 1.30 and 48 lp below. **No blur**; **the trail** (three runs behind the landing word at 0.30, 0.18, 0.08); **Frost** over the landing word's box, its opacity falling as the word lands. One smoke run, then three rounds, the order turned each round.
+
+| Arm | Export, three runs (ms) | Median | Share of off's speed | Per frame (the end card's 75 frames counted) | Line 0.90 |
+|---|---|---|---|---|---|
+| Off | 36,685, 36,399, 30,278 | **36,399** | | 20.47 ms | |
+| No blur | 39,458, 39,522, 93,941 | **39,522** | **0.921** | 0.960 | pass |
+| The trail | 38,743, 39,511, 41,115 | **39,511** | **0.921** | 0.960 | pass |
+| `Frost` | 38,200, 39,893, 40,077 | **39,893** | **0.912** | 0.951 | pass |
+
+The drawing stage: off 2,431 to 6,744 ms; no blur 6,458 to 8,526; the trail 5,641 to 6,770; `Frost` 5,875 to 6,054 (the encoder takes the rest). One run of no blur took 93,941 ms (its draw 8,526 ms, the rest in the encoder): an outlier of the machine, left out by the median. This session's machine ran slower than TE-47's (off 36,399 against 27,014): the shares, not the times, are the reading. **The box edge** (frames 21.20 s to 21.30 s, the fourth word landing, cropped at full size): `Frost` draws a blurred rectangle on the dimmed picture before the word is visible, and its sides stay visible while the word lands; the trail reads as motion, with no edge. **Decision: the trail** (`MOMENT_TRAIL` 3, alphas 0.30, 0.18, 0.08). G-4 is measured again on the built moment in P321f.
 
 ## TE-49 — Do real plans ask for a text moment well? (added 2026-12-08, plan D-709)
 

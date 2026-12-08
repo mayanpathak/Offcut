@@ -7928,3 +7928,27 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P321b: TE-48, the landing word's blur, measured three ways.
+
+## Entry 271 - 2026-12-09 - V6.6b P321b: TE-48, the landing word's blur is the trail
+
+**Batch: K2 (step 2 of 6). Pre-answers used: none needed (D-715's rule decides). Decided unattended (reversible): the arms ran in Clean with the cards on glass, the default look, so the moment's own cost is what differs between them.**
+
+**What changes for a user.** Nothing: a measurement. Nothing of it ships.
+
+**1. Method.** A scratch arm in the scene (`zz_moment.rs`, inserted at the progress bar's call so it is drawn in every layout, never committed) drew one moment over 20.0 s to 23.6 s of the heaviest short: the scrim at 0.72, eight words of Montserrat 900 landing 400 ms apart, each from 1.30 and 48 lp below over 140 ms. Three builds (no blur, the trail, `Frost` over the landing word's box) beside `dist-vision` rebuilt on this code; one smoke run; three rounds alternated, the order turned each round; export only (`$KIT/harness/te48.sh`, `te48-batch.sh`).
+
+**2. Readings (D1).** Off 36,399 ms (median); no blur 39,522 (0.921 of off's speed); the trail 39,511 (0.921); `Frost` 39,893 (0.912). Per frame, counting the end card's 75 frames that only the look has: 0.960, 0.960, 0.951. All pass G-4's 0.90. One run of no blur (93,941 ms) is an outlier of the machine, left out by the median. The machine ran slower this session than in TE-47 (off 27,014 then): the shares are the reading.
+
+**3. The box edge.** Frames 21.20 s to 21.30 s cropped at full size: `Frost` draws a blurred rectangle on the dimmed picture before the word is seen, and its sides stay visible as the word lands. The trail reads as motion, with no edge.
+
+**4. Decision (D-715's rule): the trail**, `MOMENT_TRAIL` 3 at 0.30, 0.18, 0.08, during the entrance only. Plan D-715 "As measured (P321b)"; `experiments.md` TE-48's result and table.
+
+**Clean-up.** `zz_moment.rs`, its two inserted lines and `web/dist-zz0` to `dist-zz2` removed; the render package rebuilt clean (`pnpm build:wasm`, exit 0); `dist-look` is rebuilt in P321f. `git status` before the commit: the three documents only.
+
+**Fence.** `experiments.md`, the plan, this changelog.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321c: the kind, its catalog row, its rule after `validate`, the paragraph, the fake's plan.
