@@ -7698,3 +7698,31 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P314, the hold in the map and the program sound.
+
+---
+
+## Entry 262 - 2026-12-09 - V6.6b P314: The hold in the map and the program sound
+
+**Batch: B4 (step 3 of 10). Pre-answers used: B4-Q1 (the end card: if the hold needs the loops restructured, leave it out and go on), not needed here: `from_segments` takes a trailing hold as it is. Decided unattended (reversible): the hold's `at` is the last source millisecond's start (`end - 1`); the held program's source part is made by the splice `assemble_cuts` uses (below); a linear 10 ms fade.**
+
+**What changes for a user.** Nothing yet: no plan can hold an end card until P316, and nothing in the page or the worker calls the two new entries until P315 (plan §13, D-685 to D-689). They are proven on maps the tests build by hand.
+
+**1. The map (`crates/offcut-plan/src/timemap.rs` +24 lines, added only; `config.rs` +4).** `END_CARD_DUR` = 2,500 ms (D-685, CP 3's assumption). `with_end_hold(&map, dur) -> Result<TimeMap, TimeMapError>`: the map's segments, then `Hold { at, dur }` where `at` is the last millisecond its last `Source` segment plays (`end - 1`, the way `timemap_from_segments.rs` writes a hold), through the checked constructor (a `dur` of 0 is its `EmptyHold`). `build` and `build_with_removals` are not changed; the file stays the only caller of `from_segments` outside the types and the tests.
+
+**2. The program sound (`crates/offcut-dsp/src/program.rs` +53, added only; `lib.rs` +2, the re-export).** `assemble_held(out48, map, speech, cfg)`: for a map whose only hold is its last segment, the source segments laid end to end with a `CUT_XFADE` cross-fade on each of their joins (exactly what `assemble_cuts` does; on a single segment from 0, the voice itself read to the map's length), the last `HELD_FADE_MS` (10 ms, 480 samples) faded linearly to nothing so the voice does not stop on a click, then `dur × 48` zero samples. `samples.len()` is `out_duration × 48` exactly; the loudness is the chain's meter on the whole. No hold, a hold not last, two holds, or nothing played before it: `Unsupported`; no voice: `Empty`. `assemble` and `assemble_cuts` are not edited and still refuse a held map.
+
+**Difference from the prompt.** The prompt says "`assemble_cuts` over the map without it (or `assemble` when that is the identity)". Building that second map needs `TimeMap::from_segments`, and the grep test in `timemap_build.rs` (frozen) allows that call only in `offcut-plan/src/timemap.rs`, the types and tests. So `assemble_held` calls the private splice that `assemble_cuts` itself calls on a map of source segments; `program_held.rs` proves the two equal sample for sample before the fade (and equal to `assemble`'s voice on the identity). One honest edge: `assemble` on the identity returns the voice at its own length, the held program reads it to the map's length (the two agree whenever the voice is as long as the map; past its end the splice reads 0, as in `assemble_cuts`).
+
+**As read for P315 (`$KIT/hold.md`, item E).** The DSP cross-fade reads only the source part's joins, so the hold's boundary gets none; the captions' chunker sees the hold start after the last word. `held.joins()` is the map's joins plus the hold's boundary: P315's `joinsOf` skips that one (the jump-cut zoom must not punch in on the held frame).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan --test timemap_build`: **12 passed** (unedited); `--test timemap_hold` (new): **3 passed** (2,500 ms; on the identity and on a two-cut map: duration plus the hold, the map's segments kept and the hold after them, `Held(end - 1)` inside and past the hold, `to_src` and `to_out` as before it, `joins()` the map's then the hold's boundary; an empty hold refused).
+- `cargo test -p offcut-dsp --test program_held` (new): **3 passed** (a two-cut map and the identity: `out_duration × 48` long, equal to `assemble_cuts`' / the voice but the last 10 ms, those never louder and ending under 0.001, the hold all zeros; no hold, a middle hold, two holds, a hold alone refused, an empty voice `Empty`, `assemble` and `assemble_cuts` refuse the held map); `--test program_identity`: **4 passed** (unedited).
+- `cargo test -p offcut-types --test timemap_from_segments`: **3 passed** (unedited). The changed files' own unit tests: `offcut-dsp --lib program` 3 passed, `offcut-plan --lib` 67 passed.
+- `cargo clippy -p offcut-plan -p offcut-dsp --all-targets -- -D warnings`, `cargo fmt`: clean. TS §5: the two test files' rows.
+
+**No real call. No new dependency. No golden, snapshot or frozen test changed.** `offcut-dsp` differs from the base only by added lines in `program.rs` and `lib.rs` and the new test file.
+
+**Gate: ok.**
+
+**Next.** P315, the hold in the preview and the export.

@@ -11,6 +11,10 @@ use crate::catalog::{ParamTy, catalog};
 use crate::catalog::CATALOG_VERSION;
 use crate::catalog_look::{known_catalog, rows_at};
 
+/// V6.6b (D-685): how long a short's end card holds its last frame, appended
+/// to the map by `timemap::with_end_hold`. Assumption, read at CP 3.
+pub const END_CARD_DUR: DurMs = DurMs::new(2_500);
+
 /// The limits of one kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KindLimits {

@@ -434,6 +434,7 @@ offcut/
 │   │       ├── level_only.rs          (V6.2) length, loudness at the target, the ceiling, one gain only; run_chain unchanged (D-487)
 │   │       ├── program_splice.rs      (V6.3) assemble_cuts: level ±1 dB on noise, +3.1 dB in phase, no click, the removed side's extra, exact length (v6.3implementation §9)
 │   │       ├── regions.rs             (V6.3) concat_parts: sum(body), level ±1 dB on noise, +3.1 dB in phase, no click, butt and short-handle joins, the handles' extra (v6.3implementation §11.2)
+│   │       ├── program_held.rs        (V6.6b) assemble_held: out_duration × 48 long, assemble_cuts' program (the identity's voice) but its faded last 10 ms, then silence; other holds Unsupported (D-686, P314)
 │   │       └── program_identity.rs    the program audio equals the cleaned voice (S-6); (V6.2) or the levelled one
 │   ├── offcut-vision/                 (V6.5) pure: shot boundaries, kinds, face tracking; depends only on offcut-types (§46)
 │   │   ├── Cargo.toml
@@ -487,6 +488,7 @@ offcut/
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)
 │   │       ├── timemap_build.rs       (V6.3) §8's cases: grid, drift, kept words, filler, restore, NoQuietJoin, TooShort, the from_segments grep
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
+│   │       ├── timemap_hold.rs        (V6.6b) with_end_hold: the duration plus the hold, Held on the last played ms, to_src/to_out/joins unchanged before it, an empty hold refused (D-685, D-686, P314)
 │   │       ├── timemap_removals.rs    (V6.4) every part of every fixture short removable, none NoQuietJoin, its words gone and kept words clear; restoring gives build's map; cuts before the part as build places them; a noisy room (D-587, P264)
 │   │       ├── part_edges.rs          (V6.4) the reference clip's and the pause fixture's sound with Groq's times shifted -100..+100 ms (starts) and -90..+130 ms (ends): no edge in a sounding word, spans in their gaps, rebase_transcript holds the ranges' words; the edge rules on synthetic sound
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
