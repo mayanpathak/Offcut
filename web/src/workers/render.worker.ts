@@ -380,6 +380,8 @@ const buildTimeMap = (p: {
   removedParts?: RemovedParts;
   /** V6.6b (P315, D-686): the map ends in the end card's hold; absent, not. */
   holdEnd?: boolean;
+  /** V6.6b (P316, D-685): the item switches; a shown end card ends the map in its hold. Absent, all shown. */
+  eventOverrides?: EditState["event_overrides"];
 }): Promise<BuiltTimeMap> => {
   const { silence, ...input } = p;
   return stateless((api) => api.buildTimeMap(input, silence));

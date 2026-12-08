@@ -287,6 +287,9 @@ async fn what_catalog_2_never_held_is_left_out_of_a_catalog_2_answer() {
     // still left out: params of a kind without a row, the detector's arm.
     // P310 (D-679): catalog 4's `emoji` row offers the place `big`, so the big emoji is kept
     // too (item 4). A catalog-2 answer still leaves it out (above).
+    // P316 (D-685): catalog 4 has the `end_card` row, so its params read there too (item 3,
+    // an emoji's kind with them): the parse reads names, and V-4 on the page drops the
+    // mismatch (`validate_look.rs`'s ParamsMismatch), as for any kind with another's params.
     app.plan.answers.lock().unwrap().push_back(Ok(text));
     let response = post(&app, Some(&token), &body_of(CATALOG_LOOK, false)).await;
     let look: PlanResponse = response.json().await.unwrap();
@@ -302,6 +305,7 @@ async fn what_catalog_2_never_held_is_left_out_of_a_catalog_2_answer() {
         [
             (1, EventKind::KeywordPop),
             (2, EventKind::QuoteCard),
+            (3, EventKind::Emoji),
             (4, EventKind::Emoji),
             (6, EventKind::Emoji)
         ]

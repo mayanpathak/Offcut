@@ -17,12 +17,16 @@ use offcut_plan::ValidItem;
 use offcut_plan::catalog::{CAPTION_ZONE, EVENT_ZONE, catalog};
 // V6.6b (P298, D-662): catalog 4's rows, and the room of a card.
 use offcut_plan::catalog_look::catalog_look;
+// V6.6b (P316): the end card's zone and place, and its held map.
+use offcut_plan::catalog_look::END_ZONE;
 use offcut_scene::card;
+use offcut_scene::events::end_card;
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{ZoneId, zone};
 use offcut_scene::styles::spec;
 use offcut_scene::{DrawCmd, FontSet, PathEl, Rect, Theme};
+use offcut_types::Segment;
 use offcut_types::{
     CaptionPlacement, Confidence, DurMs, EventId, EventKind, EventParams, ListItem, OutMs, OutSpan,
     Quantity, Span, StyleId, TimeMap, TimeMs, Transcript, Unit, WordIdx, WordRange,
@@ -169,6 +173,13 @@ fn item(kind: EventKind) -> ValidItem {
             },
             vec![TimeMs::new(2_500)],
         ),
+        // V6.6b (P316): the request on the card over the end's hold.
+        EventKind::EndCard => (
+            EventParams::EndCard {
+                cta: "Follow for more".to_owned(),
+            },
+            Vec::new(),
+        ),
         // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
         // gets its item here in its own prompt.
         EventKind::DefinitionCard
@@ -176,8 +187,7 @@ fn item(kind: EventKind) -> ValidItem {
         | EventKind::Timeline
         | EventKind::Checklist
         | EventKind::ShapeFrame
-        | EventKind::Transition
-        | EventKind::EndCard => {
+        | EventKind::Transition => {
             panic!("{kind:?} is not in the catalog yet")
         }
     };
@@ -208,6 +218,12 @@ fn track(kind: EventKind, placement: f32) -> Option<EventTrack> {
     };
     let (style, theme) = (spec(StyleId::Clean), Theme::default_for(StyleId::Clean));
     let map = TimeMap::identity(DurMs::new(10_000));
+    // V6.6b (P316): an end card is laid out over the hold that ends its map.
+    let map = if kind == EventKind::EndCard {
+        held_map()
+    } else {
+        map
+    };
     let fonts = FontSet::embedded();
     events::layout(
         &item,
@@ -218,6 +234,20 @@ fn track(kind: EventKind, placement: f32) -> Option<EventTrack> {
         &theme,
         &fonts,
     )
+    .unwrap()
+}
+
+/// V6.6b (P316): 10 s played, then the end card's hold of 2.5 s.
+fn held_map() -> TimeMap {
+    TimeMap::from_segments(vec![
+        Segment::Source {
+            src: Span::new(TimeMs::new(0), TimeMs::new(10_000)).unwrap(),
+        },
+        Segment::Hold {
+            at: TimeMs::new(9_999),
+            dur: DurMs::new(2_500),
+        },
+    ])
     .unwrap()
 }
 
@@ -329,11 +359,12 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 4] = [
+const LOOK_KINDS: [EventKind; 5] = [
     EventKind::ListBuilder,
     EventKind::NumberMoment,
     EventKind::QuoteCard,
     EventKind::Versus,
+    EventKind::EndCard,
 ];
 
 /// The rows catalog 4 adds to catalog 2's.
@@ -368,10 +399,25 @@ fn each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names() {
         for placement in [SNAP_TOP, SNAP_MIDDLE, SNAP_BOTTOM] {
             let track = track(row.kind, placement).unwrap();
             let mut out = Vec::new();
-            // As its second part comes in, and resting after its span.
-            events::draw(&track, OutMs::new(2_550), &mut out);
-            events::draw(&track, OutMs::new(3_300), &mut out);
+            // As its second part comes in, and resting after its span. V6.6b
+            // (P316): an end card as it comes in and resting, in its hold.
+            let times = if row.kind == EventKind::EndCard {
+                [10_040, 12_400]
+            } else {
+                [2_550, 3_300]
+            };
+            for t in times {
+                events::draw(&track, OutMs::new(t), &mut out);
+            }
             assert!(!out.is_empty(), "{:?}", row.kind);
+            // V6.6b (P316): the zone "end" is the end card's own place.
+            if row.zone == END_ZONE {
+                let area = end_card::end_zone();
+                for point in out.iter().flat_map(points) {
+                    assert!(within(area, point), "{point:?} outside {area:?}");
+                }
+                continue;
+            }
             let id = zone_id(row.zone);
             let area = zone(id, CaptionPlacement::new(placement).unwrap());
             // A card is drawn in its zone, and may grow past the zone's top

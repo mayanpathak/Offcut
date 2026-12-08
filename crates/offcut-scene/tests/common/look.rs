@@ -186,6 +186,25 @@ pub const BIG_EMOJI: LookInput = LookInput {
     hold_ms: 4_000,
 };
 
+/// P316 (F-1, D-685): the speaker asks the viewer to follow; the end card
+/// carries the request, anchored to the whole clip (its 20 words). Its card
+/// is drawn over the hold that ends the map (`build_held`), so
+/// `hold_ms` is the hold's own length.
+pub const END_CARD: LookInput = LookInput {
+    kind: EventKind::EndCard,
+    name: "end_card",
+    sentences: &[
+        "Fix the word and move on.",
+        "If this helped, follow for more.",
+        TAIL,
+    ],
+    anchors: (0, 20),
+    params: || ItemParams::EndCard {
+        cta: label("Follow for more"),
+    },
+    hold_ms: 2_500,
+};
+
 /// The id of a look case's one item.
 pub const LOOK_ID: u64 = 9_800;
 
@@ -266,4 +285,49 @@ pub fn switched_off(case: &Case) -> Case {
         edit,
         length: case.length,
     }
+}
+
+/// V6.6b (P316): the map the render worker makes when the plan keeps an end
+/// card: the whole clip played, then its last frame held `END_CARD_DUR`.
+pub fn held_map(case: &Case) -> offcut_types::TimeMap {
+    use offcut_types::{DurMs, TimeMap};
+    let played = TimeMap::identity(DurMs::new(case.length));
+    offcut_plan::timemap::with_end_hold(&played, offcut_plan::config::END_CARD_DUR).unwrap()
+}
+
+/// `scenes::build_with` on `held_map`: the scene of a clip that ends on its end card.
+pub fn build_held(case: &Case, width: u32, watermark: bool) -> offcut_scene::Scene {
+    use offcut_scene::{FontSet, SceneInput, Theme, build_scene};
+    use offcut_types::{
+        BitsPerSec, ClipInfo, DurMs, ExportProfile, Hz, Orientation, ProfileKind, Px, Rotation,
+    };
+    build_scene(SceneInput {
+        transcript: &case.transcript,
+        plan: &case.plan,
+        edit: &case.edit,
+        clip: &ClipInfo {
+            duration: DurMs::new(case.length),
+            display_width: Px::new(1080),
+            display_height: Px::new(1920),
+            rotation: Rotation::R0,
+            orientation: Orientation::Portrait,
+            is_vfr: false,
+            video_codec_string: "avc1.640028".to_owned(),
+            audio_codec_string: "mp4a.40.2".to_owned(),
+            audio_sample_rate: Hz::new(48_000),
+            audio_channels: 2,
+        },
+        profile: &ExportProfile {
+            kind: ProfileKind::Creator,
+            width: Px::new(width),
+            height: Px::new(width * 16 / 9),
+            watermark,
+            video_bitrate: BitsPerSec::new(8_000_000),
+            audio_bitrate: BitsPerSec::new(160_000),
+        },
+        time_map: &held_map(case),
+        theme: &Theme::default_for(case.edit.style),
+        fonts: &FontSet::embedded(),
+    })
+    .unwrap()
 }

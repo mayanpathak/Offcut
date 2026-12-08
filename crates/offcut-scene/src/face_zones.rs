@@ -366,6 +366,8 @@ pub(crate) fn in_zone(track: &EventTrack) -> bool {
         | EventTrack::NumberMoment(_)
         | EventTrack::QuoteCard(_)
         | EventTrack::Versus(_) => true,
+        // V6.6b (D-688, P316): the end card stands low over the held frame, in no zone of a face.
+        EventTrack::EndCard(_) => false,
         EventTrack::HookTitle(_)
         | EventTrack::KeywordPop(_)
         | EventTrack::PunchIn(_)

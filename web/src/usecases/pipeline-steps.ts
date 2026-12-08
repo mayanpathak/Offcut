@@ -34,6 +34,8 @@ import type { AppliedCut } from "../workers/protocol";
 import { removedPartsOf } from "../state/short-parts";
 // V6.6b (P315, D-686): the development hook's end hold.
 import { holdEndOf } from "../state/plan-store";
+// V6.6b (P316, D-685): the item switches, for a plan that holds an end card.
+import { endCardOf } from "../state/plan-store";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 // V6.5 (D-641): the clip's vision pass, beside its plan.
 import { type Framing, startFraming } from "./frame-clip";
@@ -341,6 +343,7 @@ async function prepared(
         fillers: edit.filler_cuts === true,
         ...removedPartsOf(edit, p.short?.assembly),
         ...holdEndOf(),
+        ...endCardOf(plan, edit),
       }),
       run.stage,
       signal,

@@ -47,6 +47,8 @@ import type { AppFailure, AppliedCut } from "../workers/protocol";
 import { removedPartsOf } from "../state/short-parts";
 // V6.6b (P315, D-686): the development hook's end hold, kept when the map is built again.
 import { holdEndOf } from "../state/plan-store";
+// V6.6b (P316, D-685): an end card switched on or off builds the map again.
+import { endCardOf, endCardSwitched } from "../state/plan-store";
 import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
@@ -165,6 +167,7 @@ async function mapFor(
         fillers: edit.filler_cuts === true,
         ...removedPartsOf(edit, cuts.assembly),
         ...holdEndOf(),
+        ...endCardOf(plan, edit),
       }),
     ),
   );
@@ -285,8 +288,10 @@ async function apply(
       }
     }
     // 4b. V6.3 (D-516): on the cuts path, other restores, the filler switch
-    //     or other words build the map again, from memory.
-    const map = await mapFor(clip, transcript, timeMap, plan, next, mode === "plan" || cutsDiffer(previous, next));
+    //     or other words build the map again, from memory. V6.6b (P316,
+    //     D-685): so does an end card switched on or off (its hold).
+    const rebuild = mode === "plan" || cutsDiffer(previous, next) || endCardSwitched(plan, previous, next);
+    const map = await mapFor(clip, transcript, timeMap, plan, next, rebuild);
     // 5. The paused preview is drawn again with the new scene (D-173).
     const report = answered(
       await whenFree(() =>

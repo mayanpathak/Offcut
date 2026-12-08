@@ -214,7 +214,21 @@ pub(crate) fn params(
         ItemParams::Checklist { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::ShapeFrame { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Transition { .. } => Err(DropReason::NotInThisBuild),
-        ItemParams::EndCard { .. } => Err(DropReason::NotInThisBuild),
+        // P316 (F-1, D-685): the request, V-4 on its text (its length, no digit
+        // the speaker did not say); a blank one is no request.
+        ItemParams::EndCard { cta } => {
+            label_ok(cta, label_chars(row, "cta"), tokens)?;
+            let text = cta.as_str().trim();
+            if text.is_empty() {
+                return Err(DropReason::ParamsMismatch);
+            }
+            Ok((
+                EventParams::EndCard {
+                    cta: text.to_owned(),
+                },
+                Vec::new(),
+            ))
+        }
         // Catalog 2's kinds are resolved in `validate_params.rs`; none is sent here.
         ItemParams::Detected(_)
         | ItemParams::NumberReveal { .. }
@@ -485,7 +499,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 7);
+        assert_eq!(left, 6);
     }
 
     #[test]

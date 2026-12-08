@@ -1990,3 +1990,209 @@ fn over_a_held_end_the_progress_bar_is_full() {
         assert_eq!(played(t), SAFE_AREA.w, "{t}: full over the hold");
     }
 }
+
+// --- P316 (F-1, D-685, D-688): the end card. Its rows are laid out over the
+// hold that ends the map, in its own place (`end_card::end_zone`): nothing
+// before the hold; at rest from `CARD_IN_MS` into it to the program's end.
+// In the scene, the hold shows the last played picture, dimmed, the card,
+// the progress bar (full) and the watermark: no caption and no other item.
+
+use offcut_plan::config::END_CARD_DUR;
+use offcut_scene::events::end_card::{self as end_kind, CTA_MAX_LINES, CTA_SIZE_MAX, END_CARD_DIM};
+
+/// The end card's rows: the request it carries, and what it comes to.
+const END_ROWS: [(&str, &str, Expect); 4] = [
+    ("end_short", "Follow for more", Expect::InZone),
+    // The longest request its row takes: 32 characters, in capitals.
+    ("end_longest", LONGEST_LABEL, Expect::InZone),
+    // One word of 32 wide letters: wider than the card at its smallest size.
+    ("end_too_wide", WIDEST_LABEL, Expect::NotDrawn),
+    // No word: no card.
+    ("end_blank", "   ", Expect::NotDrawn),
+];
+
+/// How much of the program plays before the end card's hold.
+const PLAYED: u32 = 10_000;
+
+/// An end card carrying `cta`, laid out as the scene lays it out, on a map
+/// that plays `PLAYED` and then holds its last frame `END_CARD_DUR`.
+fn end_laid(cta: &str) -> Option<EventTrack> {
+    use offcut_types::Segment;
+    let map = TimeMap::from_segments(vec![
+        Segment::Source {
+            src: Span::new(TimeMs::new(0), TimeMs::new(PLAYED)).unwrap(),
+        },
+        Segment::Hold {
+            at: TimeMs::new(PLAYED - 1),
+            dur: END_CARD_DUR,
+        },
+    ])
+    .unwrap();
+    let params = EventParams::EndCard {
+        cta: cta.to_owned(),
+    };
+    let item = item(EventKind::EndCard, params, Vec::new());
+    let transcript = Transcript {
+        words: Vec::new(),
+        sentences: Vec::new(),
+        numbers: Vec::new(),
+        model_version: "cards".to_owned(),
+    };
+    let (style, theme) = (spec(StyleId::Clean), Theme::default_for(StyleId::Clean));
+    let place = (span(), zones()[0].1);
+    let fonts = FontSet::embedded();
+    events::layout(&item, place, &transcript, &map, &style, &theme, &fonts).unwrap()
+}
+
+fn end_drawn(track: &EventTrack, t: u32) -> Vec<DrawCmd> {
+    let mut out = Vec::new();
+    events::draw(track, OutMs::new(t), &mut out);
+    out
+}
+
+#[test]
+fn an_end_card_lies_in_its_place_over_its_hold_only() {
+    let theme = Theme::default_for(StyleId::Clean);
+    let place = end_kind::end_zone();
+    assert!(inside(place, SAFE_AREA), "its place is safe");
+    let end = PLAYED + END_CARD_DUR.get();
+    for (name, cta, expect) in END_ROWS {
+        let Some(track) = end_laid(cta) else {
+            assert_eq!(expect, Expect::NotDrawn, "{name}");
+            continue;
+        };
+        assert_ne!(expect, Expect::NotDrawn, "{name}");
+        assert_eq!(track.kind(), EventKind::EndCard, "{name}");
+        // Nothing before the hold, whatever the item's span.
+        for t in [0, SPAN.0, SPAN.1, PLAYED - 1] {
+            assert_eq!(end_drawn(&track, t), [], "{name} at {t}");
+        }
+        // Every instant of the hold: something, and all of it in its place.
+        for t in (PLAYED..end).step_by(20).chain([end - 1]) {
+            let cmds = end_drawn(&track, t);
+            assert!(!cmds.is_empty(), "{name} at {t}");
+            for cmd in &cmds {
+                if let Some(r) = bounds(cmd) {
+                    assert!(inside(r, place), "{name} at {t}: {}", describe(cmd));
+                }
+            }
+        }
+        // It comes in as a card does: clear, at `CARD_SCALE_FROM` of its size.
+        let rested = end_drawn(&track, PLAYED + CARD_IN_MS);
+        let Some(DrawCmd::FillRect {
+            rect: rest,
+            radius,
+            color,
+        }) = rested.first().cloned()
+        else {
+            panic!("{name}: the panel is the first command at rest");
+        };
+        assert_eq!(radius, CARD_RADIUS, "{name}");
+        let alpha = (CARD_ALPHA * 255.0).round() as u8;
+        assert_eq!(color, theme.panel.with_alpha(alpha), "{name}");
+        let first = end_drawn(&track, PLAYED);
+        assert_eq!(opacity(&first), 0.0, "{name}");
+        let small = panel(&first).unwrap();
+        assert!((small.w - rest.w * CARD_SCALE_FROM).abs() < 0.01, "{name}");
+        // Centred across its place; then still to the program's end: it
+        // never fades out before the short ends.
+        let (left, right) = (rest.x - place.x, place.x + place.w - (rest.x + rest.w));
+        assert!((left - right).abs() < 0.01, "{name}: centred");
+        assert_eq!(end_drawn(&track, end - 1), rested, "{name}");
+    }
+}
+
+#[test]
+fn an_end_card_sets_its_request_at_its_largest_size_on_two_lines_at_most() {
+    let lines = |cta: &str| {
+        let Some(EventTrack::EndCard(card)) = end_laid(cta) else {
+            panic!("{cta}: an end card");
+        };
+        card.lines()
+    };
+    assert_eq!(lines("Follow for more"), ["Follow for more"]);
+    let long = lines(LONGEST_LABEL);
+    assert!(long.len() <= CTA_MAX_LINES, "{long:?}");
+    assert_eq!(long.join(" "), LONGEST_LABEL);
+    // At its largest size when it fits there.
+    let track = end_laid("Follow for more").unwrap();
+    let rested = end_drawn(&track, PLAYED + CARD_IN_MS);
+    let sizes: Vec<f32> = rested
+        .iter()
+        .filter_map(|cmd| {
+            if let DrawCmd::GlyphRun { size, .. } = cmd {
+                Some(*size)
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(sizes, [CTA_SIZE_MAX]);
+}
+
+#[test]
+fn in_its_hold_the_short_shows_its_last_picture_dimmed_under_the_card_and_nothing_else() {
+    let case = look::look_case(&look::END_CARD, StyleId::Clean);
+    let (from, end) = (case.length, case.length + END_CARD_DUR.get());
+    let scene = look::build_held(&case, 1080, false);
+    assert_eq!(scene.duration(), DurMs::new(end));
+    let last = scene.frame_at(OutMs::new(from - 1)).cmds;
+    let held = scene.frame_at(OutMs::new(from + CARD_IN_MS)).cmds;
+    // The picture of the last played instant, then the dim on the whole canvas.
+    assert_eq!(held[0], last[0]);
+    assert!(matches!(held[0], DrawCmd::Video { .. }));
+    let Some(DrawCmd::FillRect { rect, color, .. }) = held.get(1).cloned() else {
+        panic!("the dim follows the picture");
+    };
+    assert_eq!((rect.x, rect.y, rect.w, rect.h), (0.0, 0.0, 1080.0, 1920.0));
+    assert_eq!(color.a, (END_CARD_DIM * 255.0).round() as u8);
+    // The card's words and nothing else: no caption is shown in the hold.
+    assert_eq!(texts(&held), ["Follow for more"]);
+    let captioned = (0..from)
+        .step_by(100)
+        .any(|t| !texts(&scene.frame_at(OutMs::new(t)).cmds).is_empty());
+    assert!(captioned, "the captions show before the hold");
+    // One picture to the program's end.
+    assert_eq!(scene.frame_at(OutMs::new(end - 1)).cmds, held);
+    // Before the hold the short is the short without its end card.
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    for t in [0, from / 2, from - 1] {
+        let t = OutMs::new(t);
+        assert_eq!(scene.frame_at(t), bare.frame_at(t), "{t:?}");
+    }
+    // The watermark stays, last; and the bar, full, under it.
+    let marked = look::build_held(&case, 1080, true).frame_at(OutMs::new(end - 1));
+    assert!(marked.cmds.starts_with(&held) && marked.cmds.len() > held.len());
+    let barred = scene.with_look(BAR).frame_at(OutMs::new(end - 1)).cmds;
+    let (parts, first) = progress_bar(&barred, 1.0);
+    assert_eq!(parts.len(), 2);
+    assert_eq!(parts[1].0.w, SAFE_AREA.w, "full");
+    assert_eq!(
+        first + parts.len(),
+        barred.len(),
+        "the bar is the last of the frame"
+    );
+    assert_eq!(without_bar(&barred, 1.0), held);
+}
+
+/// P316's snapshot: what the hold draws over the picture (the dim and the
+/// card) as the card comes in, at rest, and at the program's last instant.
+#[test]
+fn the_snapshot_of_the_end_card() {
+    let case = look::look_case(&look::END_CARD, StyleId::Clean);
+    let from = case.length;
+    let scene = look::build_held(&case, 1080, false);
+    let instants = [
+        ("entrance", CARD_IN_MS / 2),
+        ("rest", CARD_IN_MS),
+        ("last", END_CARD_DUR.get() - 1),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, since)| {
+            let cmds = scene.frame_at(OutMs::new(from + since)).cmds;
+            (*name, *since, cmds[1..].to_vec())
+        })
+        .collect();
+    insta::assert_json_snapshot!("end_card", drawn);
+}

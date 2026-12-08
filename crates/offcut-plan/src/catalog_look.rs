@@ -7,7 +7,8 @@
 //!
 //! A kind gets its row in the prompt that makes it drawable, so the model is
 //! never offered a kind this build cannot draw (D-662): `list_builder` from
-//! P298, `versus` from P301. The limits of each row are D-666's (assumptions, TE-44).
+//! P298, `versus` from P301, `end_card` from P316. The limits of each row are D-666's
+//! (assumptions, TE-44).
 //!
 //! One row of catalog 2 is read differently at catalog 4 (D-679, P310):
 //! `emoji`, whose `place` also offers `big`. Catalog 2's own row is not
@@ -25,8 +26,12 @@ use crate::catalog::{
 /// The catalog of the finished look (the flag `finished_look`).
 pub const CATALOG_LOOK: u32 = 4;
 
+/// V6.6b (P316, D-685): the end card's zone: the held frame after the last
+/// word, which no other kind takes (V-6 compares zones by name).
+pub const END_ZONE: &str = "end";
+
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 4] = [
+const LOOK_ROWS: [ItemSpec; 5] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -139,6 +144,23 @@ const LOOK_ROWS: [ItemSpec; 4] = [
         zone: EVENT_ZONE,
         max_per_clip: 2,
         min_gap_ms: 6_000,
+    },
+    // P316 (F-1, D-685, D-688): the short ends on a card over its held last frame.
+    ItemSpec {
+        kind: EventKind::EndCard,
+        name: "end_card",
+        purpose: "The short ends on a card over its last frame, held 2.5 s, carrying what the \
+                  speaker asks the viewer to do: cta is that request in the speaker's own words.",
+        anchor: AnchorRule::ClipWide,
+        params: &[ParamSpec {
+            name: "cta",
+            ty: ParamTy::Label { max_chars: 32 },
+            required: true,
+        }],
+        producers: Producers::Model,
+        zone: END_ZONE,
+        max_per_clip: 1,
+        min_gap_ms: 0,
     },
 ];
 
@@ -354,7 +376,8 @@ mod tests {
                 EventKind::ListBuilder,
                 EventKind::NumberMoment,
                 EventKind::QuoteCard,
-                EventKind::Versus
+                EventKind::Versus,
+                EventKind::EndCard
             ]
         );
         let rows: Vec<EventKind> = LOOK_ROWS.iter().map(|row| row.kind).collect();
@@ -391,6 +414,11 @@ mod tests {
         assert_eq!(
             limits(EventKind::Versus),
             (2, 6_000, EVENT_ZONE, AnchorRule::Words { min: 3, max: 40 })
+        );
+        // P316 (D-685): one a clip, clip-wide, in a zone of its own.
+        assert_eq!(
+            limits(EventKind::EndCard),
+            (1, 0, END_ZONE, AnchorRule::ClipWide)
         );
     }
 

@@ -27,6 +27,7 @@ use offcut_plan::{Dropped, PlanConfig, ValidPlan};
 use offcut_types::{
     Cut, CutKey, DurMs, EditPlan, ErrorCode, SilenceProfile, Span, TimeMap, Transcript, WordIdx,
 };
+use offcut_types::{EventId, EventKind};
 // V6.3 (P229b): the short's types.
 use offcut_types::TimeMs;
 use offcut_types::limits::PART_COPY_HANDLE;
@@ -76,9 +77,14 @@ struct TimeMapInput {
     catalog: Option<u32>,
     /// V6.6b (P315, D-686): the map ends in the end card's hold
     /// (`END_CARD_DUR`). The page sets it only under the development hook
-    /// `holdEnd()` until P316 gives the plan its `EndCard`; absent, false.
+    /// `holdEnd()`; from P316 a shown `EndCard` holds too; absent, false.
     #[serde(default, rename = "holdEnd")]
     hold_end: bool,
+    /// V6.6b (P316, D-685): `EditState.event_overrides`. A plan whose valid
+    /// items keep an `EndCard` that is not switched off ends in its hold
+    /// too; absent, every item is shown.
+    #[serde(default, rename = "eventOverrides")]
+    event_overrides: BTreeMap<EventId, bool>,
 }
 
 /// V6.4 (D-587): `build_time_map`'s optional `removedParts`.
@@ -188,6 +194,8 @@ fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'
     // V6.6b (P295, D-691): `valid_on_clip` below validates at the input's catalog; absent, 2.
     let valid_on_clip = crate::look_api::valid_on_clip_at(input.catalog, valid_on_clip);
     let (plan, _) = valid_on_clip(input.plan, &input.transcript, &edits, input.duration)?;
+    // V6.6b (P316, D-685): the end card shown ends the map in its hold.
+    let hold = input.hold_end || shows_end_card(&plan, &input.event_overrides);
     let silence = SilenceProfile {
         rms_db_10ms: silence.to_vec(),
     };
@@ -208,7 +216,7 @@ fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'
         _ => build(&build_input),
     };
     // V6.6b (P315, D-686): a map asked to end in a hold; any other as it was built.
-    let built = held_end(built, input.hold_end)?;
+    let built = held_end(built, hold)?;
     let unplaced = built.unplaced.into_iter();
     Ok(TimeMapAnswer {
         time_map: built.map,
@@ -228,6 +236,14 @@ fn held_end(built: BuiltMap, hold: bool) -> Result<BuiltMap, &'static str> {
     }
     let map = with_end_hold(&built.map, END_CARD_DUR).map_err(|_| "EndHold")?;
     Ok(BuiltMap { map, ..built })
+}
+
+/// V6.6b (P316, D-685): whether `plan` keeps an end card that `overrides`
+/// does not switch off: the short then ends on it, held `END_CARD_DUR`.
+fn shows_end_card(plan: &ValidPlan, overrides: &BTreeMap<EventId, bool>) -> bool {
+    plan.items().iter().any(|item| {
+        item.kind == EventKind::EndCard && overrides.get(&item.id).copied().unwrap_or(true)
+    })
 }
 
 /// V6.3 (P224): what V-7 keeps of a plan on a clip of `duration`, before the
@@ -666,6 +682,53 @@ mod tests {
                 .iter()
                 .all(|s| matches!(s, offcut_types::Segment::Source { .. }))
         );
+    }
+
+    #[test]
+    fn a_shown_end_card_ends_the_map_in_its_hold_and_switched_off_it_does_not() {
+        // V6.6b (P316, D-685): a model's plan of catalog 4 keeping an end card.
+        let with_card = |v: &mut Value, overrides: Value| {
+            v["catalog"] = json!(offcut_plan::CATALOG_LOOK);
+            v["plan"]["catalog"] = json!(offcut_plan::CATALOG_LOOK);
+            v["plan"]["source"] =
+                json!({ "kind": "model", "provider": "deepseek", "model": "test" });
+            v["plan"]["items"] = json!([{
+                "id": "7", "kind": "end_card", "anchors": { "start": 0, "end": 6 },
+                "params": { "kind": "end_card", "params": { "cta": "Follow for more" } },
+                "confidence": null,
+            }]);
+            v["eventOverrides"] = overrides;
+        };
+        let asked =
+            time_map_of(input(vec![gap(2)], |v| v["holdEnd"] = json!(true)), &QUIET).unwrap();
+        let shown = time_map_of(input(vec![gap(2)], |v| with_card(v, json!({}))), &QUIET).unwrap();
+        assert_eq!(shown.time_map, asked.time_map, "held as the hook holds it");
+        // Switched on in so many words: the same.
+        let on = time_map_of(
+            input(vec![gap(2)], |v| with_card(v, json!({ "7": true }))),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(on.time_map, asked.time_map);
+        // Switched off: the map as built, the 2.5 s gone again.
+        let plain = time_map_of(input(vec![gap(2)], |_| {}), &QUIET).unwrap();
+        let off = time_map_of(
+            input(vec![gap(2)], |v| with_card(v, json!({ "7": false }))),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(off.time_map, plain.time_map);
+        assert_eq!(
+            shown.time_map.out_duration().get(),
+            off.time_map.out_duration().get() + END_CARD_DUR.get()
+        );
+        // Another item switched off changes nothing of the hold.
+        let other = time_map_of(
+            input(vec![gap(2)], |v| with_card(v, json!({ "8": false }))),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(other.time_map, asked.time_map);
     }
 
     /// V6.4 (D-587): the test transcript as a short of three parts, joined

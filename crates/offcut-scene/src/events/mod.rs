@@ -4,6 +4,8 @@
 pub mod big_emoji;
 pub mod emoji;
 pub mod emphasis;
+// V6.6b (P316, D-688): the end card over the held last frame.
+pub mod end_card;
 pub mod from_to;
 pub mod hook_title;
 pub mod icon_pop;
@@ -54,6 +56,8 @@ pub enum EventTrack {
     Versus(versus::Track),
     /// V6.6b (D-679, P310): an emoji drawn big in the event zone, for its sentence.
     BigEmoji(big_emoji::Track),
+    /// V6.6b (D-688, P316): the end card, over the hold that ends the map.
+    EndCard(end_card::Track),
 }
 
 impl EventTrack {
@@ -75,6 +79,7 @@ impl EventTrack {
             EventTrack::Versus(_) => EventKind::Versus,
             // A big emoji is an emoji of the plan's: its place is `big`.
             EventTrack::BigEmoji(_) => EventKind::Emoji,
+            EventTrack::EndCard(_) => EventKind::EndCard,
         }
     }
 
@@ -86,6 +91,8 @@ impl EventTrack {
             EventTrack::NumberMoment(track) => Some(track.frame()),
             EventTrack::QuoteCard(track) => Some(track.frame()),
             EventTrack::Versus(track) => Some(track.frame()),
+            // V6.6b (P316): the end card is a card, on glass as the look says.
+            EventTrack::EndCard(track) => Some(track.frame()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -107,6 +114,7 @@ impl EventTrack {
             EventTrack::NumberMoment(track) => Some(track.frame_mut()),
             EventTrack::QuoteCard(track) => Some(track.frame_mut()),
             EventTrack::Versus(track) => Some(track.frame_mut()),
+            EventTrack::EndCard(track) => Some(track.frame_mut()),
             EventTrack::NumberReveal(_)
             | EventTrack::ListReveal(_)
             | EventTrack::FromTo(_)
@@ -218,6 +226,12 @@ pub fn layout(
             let track = versus::layout(sides, values, (span, at), zone, (theme, fonts))?;
             Ok(track.map(EventTrack::Versus))
         }
+        // V6.6b (P316, D-688): the request on a card over the hold that ends the map (none
+        // without one), not over the item's span.
+        EventParams::EndCard { cta } => {
+            let track = end_card::layout(cta, map, (theme, fonts))?;
+            Ok(track.map(EventTrack::EndCard))
+        }
         // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
         // nothing is drawn and nothing is counted.
         EventParams::DefinitionCard { .. }
@@ -225,8 +239,7 @@ pub fn layout(
         | EventParams::Timeline { .. }
         | EventParams::Checklist { .. }
         | EventParams::ShapeFrame { .. }
-        | EventParams::Transition { .. }
-        | EventParams::EndCard { .. } => Ok(None),
+        | EventParams::Transition { .. } => Ok(None),
     }
 }
 
@@ -239,6 +252,7 @@ pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::NumberMoment(track) => number_moment::draw_as(track, t, false, out),
         EventTrack::QuoteCard(track) => quote_card::draw_as(track, t, false, out),
         EventTrack::Versus(track) => versus::draw_as(track, t, false, out),
+        EventTrack::EndCard(track) => end_card::draw_as(track, t, false, out),
         EventTrack::NumberReveal(_)
         | EventTrack::ListReveal(_)
         | EventTrack::FromTo(_)
@@ -269,6 +283,7 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::QuoteCard(track) => quote_card::draw(track, t, out),
         EventTrack::Versus(track) => versus::draw(track, t, out),
         EventTrack::BigEmoji(track) => big_emoji::draw(track, t, out),
+        EventTrack::EndCard(track) => end_card::draw(track, t, out),
     }
 }
 

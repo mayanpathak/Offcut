@@ -574,3 +574,95 @@ fn the_progress_bar_is_where_a_plain_frame_has_it_on_every_stage() {
         assert!(now.cmds.iter().rev().take(2).all(is_bar), "{stage:?}");
     }
 }
+
+// --- P316 (D-688): the end card, on every stage. The hold draws its own
+// frame (`Scene::end_frame`): the pictures of the last played instant as
+// that frame drew them, then the dim and the card in the card's own place,
+// kept on every stage; a stage's card on its solid panel (D-681), a Single
+// frame's on glass when the look asks.
+
+/// The scene of `case` as `scene` makes it, on the map that ends in the end
+/// card's hold.
+fn held_scene(case: &Case, frame: Option<&FramePath>) -> Scene {
+    let map = look::held_map(case);
+    let input = SceneInput {
+        transcript: &case.transcript,
+        plan: &case.plan,
+        edit: &case.edit,
+        clip: &clip(case.length),
+        profile: &ExportProfile {
+            kind: ProfileKind::Creator,
+            width: Px::new(1080),
+            height: Px::new(1920),
+            watermark: false,
+            video_bitrate: BitsPerSec::new(8_000_000),
+            audio_bitrate: BitsPerSec::new(160_000),
+        },
+        time_map: &map,
+        theme: &Theme::default_for(case.edit.style),
+        fonts: &FontSet::embedded(),
+    };
+    match frame {
+        Some(frame) => build_scene_framed(input, frame).unwrap(),
+        None => build_scene(input).unwrap(),
+    }
+}
+
+/// How many commands a frame opens with that draw its pictures: the video,
+/// or a stage's fill and pictures.
+fn pictures(cmds: &[DrawCmd]) -> usize {
+    cmds.iter()
+        .take_while(|cmd| matches!(cmd, DrawCmd::Video { .. } | DrawCmd::Backdrop { .. }))
+        .count()
+}
+
+#[test]
+fn an_end_card_is_kept_in_its_place_over_the_last_picture_on_every_stage() {
+    use offcut_scene::card::CARD_IN_MS;
+    let case = look_case(&look::END_CARD, StyleId::Clean);
+    let rest = OutMs::new(case.length + CARD_IN_MS);
+    let plain = held_scene(&case, None).frame_at(rest).cmds;
+    let card = &plain[pictures(&plain)..];
+    assert!(!card.is_empty());
+    for stage in [Stage::Fit, Stage::Split, Stage::Face] {
+        let frame = path(stage);
+        let last = held_scene(&case, Some(&frame))
+            .frame_at(OutMs::new(case.length - 1))
+            .cmds;
+        for look in [offcut_types::Look::none(), look::GLASS] {
+            let held = held_scene(&case, Some(&frame))
+                .with_look(look)
+                .frame_at(rest)
+                .cmds;
+            let n = pictures(&held);
+            assert!(n > 0, "{stage:?}");
+            // The pictures of the last played instant.
+            assert_eq!(held[..n], last[..n], "{stage:?}");
+            let over = &held[n..];
+            let frosted = over.iter().any(|c| matches!(c, DrawCmd::Frost { .. }));
+            match stage {
+                // A stage's card: solid, and where a plain frame has it.
+                Stage::Fit | Stage::Split => {
+                    assert!(!frosted, "{stage:?}");
+                    // A Split's cover of the speaker's window is a picture's.
+                    let over: Vec<DrawCmd> =
+                        over.iter().skip_while(|c| !is_dim(c)).cloned().collect();
+                    assert_eq!(over, card, "{stage:?}");
+                }
+                // A Single frame's: kept, and on glass when the look asks.
+                Stage::Face => {
+                    assert_eq!(frosted, look.glass, "{stage:?}");
+                    if !look.glass {
+                        assert_eq!(over, card, "{stage:?}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The end card's dim: a fill of the whole canvas.
+fn is_dim(cmd: &DrawCmd) -> bool {
+    matches!(cmd, DrawCmd::FillRect { rect, .. }
+        if rect.x == 0.0 && rect.y == 0.0 && rect.w == CANVAS_WIDTH && rect.h == CANVAS_HEIGHT)
+}

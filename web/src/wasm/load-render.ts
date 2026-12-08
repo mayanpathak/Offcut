@@ -277,6 +277,8 @@ export type RenderApi = {
       removedParts?: { assembly: Assembly; parts: readonly number[] };
       /** V6.6b (P315, D-686): the map ends in the end card's hold; absent, not. */
       holdEnd?: boolean;
+      /** V6.6b (P316, D-685): the item switches; absent, every item shown. */
+      eventOverrides?: EditState["event_overrides"];
     },
     silence: Float32Array,
   ): BuiltTimeMapValue;

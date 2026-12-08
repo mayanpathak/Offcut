@@ -4,6 +4,8 @@
 // flag `ai_plan` off nothing reads or writes it.
 
 import { create } from "zustand";
+// V6.6b (P316): the plan and the edit an end card is read from.
+import type { EditPlan, EditState, EventId } from "../gen/domain";
 
 export type PlanSwitchState = {
   /** Whether a clip may ask for an AI plan. Read when a run reaches its prosody. */
@@ -77,4 +79,19 @@ export function directorOffInSession(): boolean {
 
 export function setPlanSwitch(switchOn: boolean): void {
   usePlanStore.setState({ switchOn });
+}
+
+/**
+ * V6.6b (P316, D-685): what `buildTimeMap` is told of the item switches: the
+ * edit's, when the plan holds an end card (a shown one ends the map in its
+ * hold, `END_CARD_DUR`); nothing for any other plan, whose call is as it was.
+ */
+export function endCardOf(plan: EditPlan, edit: EditState): { eventOverrides?: EditState["event_overrides"] } {
+  return plan.items.some((item) => item.kind === "end_card") ? { eventOverrides: edit.event_overrides } : {};
+}
+
+/** V6.6b (P316): whether an end card of `plan` is shown in one edit and not in the other: its hold comes or goes. */
+export function endCardSwitched(plan: EditPlan, a: EditState, b: EditState): boolean {
+  const shown = (edit: EditState, id: EventId): boolean => edit.event_overrides[id] !== false;
+  return plan.items.some((item) => item.kind === "end_card" && shown(a, item.id) !== shown(b, item.id));
 }

@@ -350,7 +350,8 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::ListBuilder,
             EventKind::NumberMoment,
             EventKind::QuoteCard,
-            EventKind::Versus
+            EventKind::Versus,
+            EventKind::EndCard
         ]
     );
     let mut plan = plan_of_catalog_2();
@@ -394,6 +395,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::Versus) && d.reason == DropReason::AnchorRule)
+    );
+    // P316: its end card is not anchored to the whole clip: dropped by its row.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::EndCard) && d.reason == DropReason::AnchorRule)
     );
 }
 
@@ -1321,4 +1328,92 @@ fn a_big_emoji_while_a_card_holds_the_event_zone_is_dropped() {
     let (valid, dropped) = at_4(vec![sunday_quote(1), emoji_at(2, 18, EmojiPlace::Big)]);
     assert_eq!(valid.items().len(), 2);
     assert_eq!(dropped, []);
+}
+
+/// P316 (F-1, D-685): an end card, anchored to the whole clip (22 words).
+fn end_card(id: u64, cta: &str) -> PlanItem {
+    look_item(id, EventKind::EndCard, at(0, 22), json!({ "cta": cta }))
+}
+
+#[test]
+fn an_end_card_is_kept_with_its_request_as_said() {
+    let (valid, dropped) = at_4(vec![end_card(1, "  Batch every edit on Sunday ")]);
+    assert_eq!(dropped, []);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    assert_eq!(kept.kind, EventKind::EndCard);
+    assert_eq!(
+        kept.params,
+        EventParams::EndCard {
+            cta: "Batch every edit on Sunday".to_owned()
+        }
+    );
+    // A number the speaker said may be in it.
+    let (valid, dropped) = at_4(vec![end_card(1, "Save 10 hours a week")]);
+    assert_eq!((valid.items().len(), dropped), (1, Vec::new()));
+}
+
+#[test]
+fn an_end_card_is_dropped_for_each_thing_its_row_refuses() {
+    // A digit the transcript lacks (V-4).
+    let (valid, dropped) = at_4(vec![end_card(1, "Save 20 hours")]);
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::EndCard), DropReason::LabelDigits)]
+    );
+    // Longer than 32 characters.
+    let long = "Batch every single edit you make on Sunday";
+    assert!(long.chars().count() > 32);
+    let (_, dropped) = at_4(vec![end_card(1, long)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::EndCard), DropReason::LabelTooLong)]
+    );
+    // Blank.
+    let (_, dropped) = at_4(vec![end_card(1, "   ")]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::EndCard), DropReason::ParamsMismatch)]
+    );
+    // Not anchored to the whole clip.
+    let part = look_item(2, EventKind::EndCard, at(10, 22), json!({ "cta": "Rest" }));
+    let (_, dropped) = at_4(vec![part]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::EndCard), DropReason::AnchorRule)]
+    );
+    // Catalog 2 has no end card: unknown there.
+    let (valid, dropped) = run(
+        admit(look_plan(vec![end_card(1, "Rest for a day")])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::EndCard), DropReason::UnknownKind)]
+    );
+}
+
+#[test]
+fn a_second_end_card_is_over_the_limit_and_it_shares_no_zone() {
+    // Two: the second is dropped. A card in the event zone over the same words is kept beside it.
+    let quote = look_item(
+        3,
+        EventKind::QuoteCard,
+        at(10, 16),
+        json!({ "quote": { "start": 10, "end": 16 } }),
+    );
+    let (valid, dropped) = at_4(vec![
+        end_card(1, "Batch every edit"),
+        end_card(2, "Rest for a day"),
+        quote,
+    ]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::EndCard), DropReason::OverLimit)]
+    );
+    let ids: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
+    assert_eq!(ids, [1, 3]);
 }

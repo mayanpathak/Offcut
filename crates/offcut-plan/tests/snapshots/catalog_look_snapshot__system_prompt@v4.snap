@@ -34,6 +34,8 @@ quote_card: A line worth quoting, shown on a card in the speaker's own words: yo
 
 versus: Two things the speaker sets against each other, side by side on a card: a short label for each side. When the speaker says a number for both, point left_value and right_value at the words that say them: give both, or neither. Anchors: from 3 to 40 words in a row. Params: left (required): text of at most 36 characters; right (required): text of at most 36 characters; left_value (optional): the range of words that says the number; right_value (optional): the range of words that says the number. Zone: event. At most 2 in a clip, at least 6000 ms apart.
 
+end_card: The short ends on a card over its last frame, held 2.5 s, carrying what the speaker asks the viewer to do: cta is that request in the speaker's own words. Anchors: the whole clip, written {"start": 0, "end": the number of words}. Params: cta (required): text of at most 32 characters. Zone: end. At most 1 in a clip, at least 0 ms apart.
+
 A finished short: open with the hook title; zoom only on the sentences that land hardest, so most sentences have no zoom; never stack two visuals, so at most one visual (a number, a list, a from-to, an icon, an emoji or the hook title) starts in any 2.5 seconds; end on the payoff, not a call to action, unless the speaker asks for one.
 
 Zooms: zoom on the claim, the number or the punchline, never on filler, and only where it earns it: about one sentence in three. A zoom covers only the words of its claim, not its whole sentence: a snap covers one strong word (1 to 3 words); a push covers the few words that build to it (2 to 40 words). A zoom stays inside one sentence, and a sentence has at most one. Two zooms never overlap, and a zoom starts at least 1.5 seconds after the last one ends, so two sentences in a row are never both zoomed.
@@ -49,6 +51,8 @@ Text extras, under extras: hook, a title for the short in the speaker's voice, 2
 Cards: prefer a card to plain captions when the speaker gives a list of three or more (list_builder), a comparison (versus) or a quotable line (quote_card). Never put two cards within 6 seconds of each other.
 
 Big emoji: give an emoji the place big, unless the caption needs it under its word.
+
+The end card: write an end_card only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words.
 
 Rules:
 - Never write a number: point at the words that say it.

@@ -978,6 +978,22 @@ fn versus() {
     look_golden("versus", &look::VERSUS);
 }
 
+/// V6.6b (P316, D-688): `end_card`: the last picture dimmed by a quarter,
+/// and "Follow for more" on its card low in the safe area, at rest in the
+/// hold that ends the short. The old path too: one video, nothing layered.
+#[test]
+fn end_card() {
+    let case = look::look_case(&look::END_CARD, StyleId::Clean);
+    let scene = look::build_held(&case, WIDTH, false);
+    let list = scene.frame_at(OutMs::new(case.length + 1_000));
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Simple),
+        "the old path"
+    );
+    golden("end_card", (&pattern(1080, 1920), Rotation::R0), &list);
+}
+
 /// V6.6b (P301, milestone M2): every list a card's case emits takes the
 /// renderer's old path, not only the frame its golden shows: each frame from
 /// before the card to after its fade, so its entrance, its steps, its hold

@@ -12,6 +12,8 @@ mod captions_draw;
 pub mod card;
 pub mod display_list;
 pub mod easing;
+// V6.6b (D-688, P316): the frame an end card's hold shows.
+mod end_hold;
 pub mod events;
 pub mod face_zones;
 pub mod fonts;
@@ -453,6 +455,10 @@ impl Scene {
         if self.hooked(t) {
             return None;
         }
+        // V6.6b (D-688, P316): no caption over an end card's hold.
+        if self.in_end_hold(t) {
+            return None;
+        }
         self.chunks.iter().find(|chunk| chunk.visible_at(t))
     }
 
@@ -460,6 +466,10 @@ impl Scene {
     /// caption chunk that is shown (none under the plan's hook), every item
     /// that is shown, and the watermark when the profile asks.
     pub fn frame_at(&self, t: OutMs) -> DisplayList {
+        // V6.6b (D-688, P316): an end card's hold has its own frame.
+        if let Some(held) = self.end_frame(t) {
+            return held;
+        }
         // V6.5 (D-637): a shot shown whole or split has its own list.
         if let Some(stage) = self.video.stage_at(t) {
             return self.staged_frame(t, &stage);
