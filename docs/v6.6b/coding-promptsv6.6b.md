@@ -1004,6 +1004,132 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 **The founder's addition (plan §1.5, D-709).** Its start: P321's commit exists, M8 is ticked, push 4 is done and its CI read. Its six prompts (P321a to P321f) are written into this section by its first one, P321a, after it reads B4's `EndCard` (P316) and one of P317 to P320 as built. The build plan's Phase 8A lists their steps and the milestone MK2.
 
+**Written by P321a (2026-12-09).** Decisions D-710 to D-716; contracts in plan §6; constants in plan §16 ("As planned (P321a)"). Pre-flight answer K2-Q1: TE-49 may make up to 12 real `/plan` calls, and up to 6 more after one change of the paragraph. Run order: P321a, P321b, P321c, P321d, P321e, P321f. **The fence for the whole batch** (the K brief §5.4): `offcut-types/src/{events,plan}.rs` and the files `$KIT/mechanical.md` names; `offcut-plan/src/{catalog_look,validate_look,validate_params,config}.rs`, new `validate_moment.rs`, `prompt_look.rs` (the paragraph), `validate.rs` (mechanical arms only); `offcut-plan/tests/{validate_look,catalog_look_snapshot,look_fixture}.rs` and the four `@v4` snapshots; `offcut-scene/src/events/{mod,kinetic_moment}.rs`, `staged.rs`, `face_zones.rs`, `lib.rs` (added lines and arms), `theme.rs`; `offcut-scene/tests/{cards,catalog_complete,staged_look}.rs`, `tests/common/look.rs`, the new snapshot; `offcut-render/tests/golden_frames.rs` and the new golden; `offcut-wasm-render/src/look_api.rs`; `web/src/gen/domain.ts` (regenerated) and the page files the mechanical list names (a kind's name and icon); one browser spec; `fixtures/plans/look-a01.json`; `server/tests/plan_look_route.rs`; the documents. Before each commit `git status --short` and `git diff --stat` are compared with the prompt's list; a file outside it is reverted or justified in one line of the entry.
+
+## Prompt 321a — The text moment's decisions (documents only)
+
+**Effort: Medium.** **Depends on:** P316, P320.
+
+**Objective.** Every later prompt of K2 finds its decisions, files, names, constants and prompt block in the documents.
+
+**May touch.** The plan (§2 D-710 to D-716, §4, §5's ticks, §6, §16), this file (this section), V6 CL.
+
+**Read first.** The K brief §5 (outside the repo); `end_hold.rs`, `lib.rs` at `shown_chunk` and `frame_at`, `staged.rs` at `staged_frame` and `compose`, `face_zones.rs` at `in_zone`, `events/mod.rs` at `track`; `catalog_look.rs` (the `end_card` and `checklist` rows); `validate.rs` at `limit`, `hold_ms`, `is_visual`, `density_rule`; `look_api.rs` (`validate_at`, `valid_on_clip_at`); `validate_look.rs` at `quotes_as_edited`.
+
+**Do.** Write the decisions, the contracts, the constants and these blocks. Adjust the K brief's §5.2 only where the code as built makes a value impossible ("As read (P321a)").
+
+**Stop and ask.** None (documents).
+
+**Acceptance.**
+
+- [ ] `git diff --stat` shows `docs/` only. Gate ok.
+
+## Prompt 321b — TE-48: the landing word's blur, measured (nothing shipped)
+
+**Effort: Medium.** **Depends on:** P321a; P302 (`Frost`), P311g (the trail).
+
+**Objective.** The blur of a landing word is chosen by a measurement, not a guess (D-715).
+
+**May touch.** `zz_`/`zz-` files only (deleted or moved to `$KIT` before the gate); `experiments.md` (TE-48's result); plan (D-715 "As measured"); V6 CL.
+
+**Read first.** D-715; `experiments.md` TE-45 and TE-47 (the method: alternate the arms, a control beside each); `$KIT/harness/te45-variants.sh`, `zz-te45.spec.ts`; `slide.rs` (the trail); `DrawCmd::Frost`.
+
+**Do.**
+
+1. Tell the founder the time estimate. In a scratch build only (a `zz_` arm in the scene, never committed), draw one moment's worth of words (eight words over about 3 s, the scrim at `MOMENT_DIM`) in the heaviest short three ways: no blur; the alpha trail; `Frost` over the landing word's box during its entrance.
+2. One smoke run; then the three arms alternated with a flag-off control, three runs each: export time (G-4), and one frame at a landing word's middle of each arm, looked at for a box edge.
+3. The table and the choice into TE-48; the `zz_` arm removed; `dist-look` and `web/src/wasm/pkg` left without a measuring build.
+
+**Stop and ask.** None: the rule of D-715 decides.
+
+**Acceptance.**
+
+- [ ] TE-48's table (arm, export ms per run, ratio to flag off) and the choice recorded; `git status` shows no `zz` file and no code change. Gate ok.
+
+## Prompt 321c — The kind, its catalog row, its rule, the paragraph, the fake's plan
+
+**Effort: High.** **Depends on:** P321a; P292 (the mechanical list), P293 (catalog 4), P300 (`quotes_as_edited`'s place).
+
+**Objective.** A plan of catalog 4 can ask for one text moment and the validator keeps it only where it is safe (D-710, D-711, D-716); a plan of catalog 2 is answered byte for byte as before.
+
+**May touch.** `offcut-types/src/{events,plan}.rs` (the members, appended) and every site `$KIT/mechanical.md` lists (the new name added, nothing else; each existing test line quoted before and after); `offcut-plan/src/{catalog_look,validate_look,validate_params,config,prompt_look}.rs`, new `validate_moment.rs` (TS §5 row); `offcut-plan/tests/{validate_look,catalog_look_snapshot,look_fixture}.rs`, the four `@v4` snapshots; `offcut-scene/src/events/mod.rs` (the params' arm, `Ok(None)` until P321e), `offcut-scene/tests/{catalog_complete}.rs`, `tests/common/look.rs`; `offcut-wasm-render/src/look_api.rs`; `web/src/gen/domain.ts` (regenerated) and the page sites of the mechanical list (the kind's name in `copy/`, its icon); `fixtures/plans/look-a01.json`; `server/tests/plan_look_route.rs`; plan; V6 CL.
+
+**Read first.** D-710, D-711, D-716; `$KIT/mechanical.md` and `p292-widen.py`; `git show --stat 0812833` (the checklist's row); `validate_look.rs` at `params` and `quotes_as_edited`; `validate_params.rs` at `in_one_sentence`; `prompt_look.rs`; `look_fixture.rs`; `$KIT/runs/p321-probe2/transcript.json` (the page's transcript).
+
+**Do.**
+
+1. The members, appended; the mechanical widening, compiled crate by crate (`cargo check --workspace --tests`), each site listed in the entry.
+2. The row, its limits in `config.rs`, its arm in `validate_look::params` (the shown words from the tokens, the keys, the marks), `validate_moment.rs` (`moments_kept`, D-711's rule, its unit tests), its calls in `look_api.rs` and `tests/common/look.rs`.
+3. The paragraph in prompt 4; the four `@v4` snapshots regenerated on purpose and named.
+4. The fake's plan gains one moment that holds on both transcripts (a whole sentence of 4 to 9 words, after 3 s, 2.5 s before the end, overlapping no item: the free stretches are in the handoff of P320 and P321).
+
+**Stop and ask.** A catalog-2 test, a catalog-2 snapshot or any frozen test would change beyond the new name: **(S), no fallback**.
+
+**Acceptance.**
+
+- [ ] `validate_look.rs` tests: a moment of 4 to 9 words in one sentence is kept; 3 or 10 words, two sentences, a key outside → dropped with its reason; a second one → `OverLimit`; one over a card, a big emoji or an icon, whichever is earlier → the moment dropped and the other kept; one in the first 3 s or the last 2.5 s → dropped; at catalog 2 → `UnknownKind`, and a stored catalog-4 plan read at catalog 2 loses it and nothing else.
+- [ ] `catalog_look_snapshot` (the four `@v4` snapshots changed, named; every catalog-2 snapshot unchanged), `look_fixture` (the fake's plan keeps its moment and every item it kept), `catalog_complete`, `plan_look_route` (server, Postgres on 9000), the mechanical sites' crates by test file, `offcut-types` lib, `look_api` lib, both `tsc`, Vitest on `copy`. Gate ok.
+
+## Prompt 321d — The block's layout
+
+**Effort: High.** **Depends on:** P321c.
+
+**Objective.** Each word's line, size, place and colour, and where the lines said so far stand at a time `t` (D-713, D-714).
+
+**May touch.** New `offcut-scene/src/events/kinetic_moment.rs` (layout and its unit tests; TS §5 row), `events/mod.rs` (its `pub mod` line), `theme.rs` only if the ink is not there yet; plan ("As built"); V6 CL.
+
+**Read first.** D-713, D-714; `events/checklist.rs` (the newest track: `Track`, `layout`); `safe_area.rs`; `fonts.rs` (`HEAVY`, measuring a run); `stack.rs` (how a line is measured and scaled).
+
+**Do.** The packing rule, the equal widths, the size cap, the block's fit and centring, each word's start, the lines' places as lines arrive and the shift over `MOMENT_SHIFT_MS`; the frame's span; `holds(track, t)`.
+
+**Stop and ask.** None.
+
+**Acceptance.**
+
+- [ ] Unit tests: a key word and a long word stand alone; lines hold 1 to 3 words; every line's width is `MOMENT_WIDTH` of the canvas unless capped; a block too tall is scaled and stays in the safe area; the full block is centred; lines move up only while a new line enters; the frame is span + hold + fade. Gate ok.
+
+## Prompt 321e — The draw, the scrim, the captions left out; its golden
+
+**Effort: High.** **Depends on:** P321b, P321d.
+
+**Objective.** A moment is drawn over a dimmed speaker, with no caption under it, in every layout (D-712, D-714, D-715).
+
+**May touch.** `events/kinetic_moment.rs` (the draw), `events/mod.rs` (the track's arms), `staged.rs` (`Place::Kept`), `face_zones.rs` (`in_zone` false), `lib.rs` (added lines in `shown_chunk`, and the arm in `track` building if needed); `tests/{cards,staged_look,catalog_complete}.rs`, `tests/common/look.rs`, a new snapshot `cards__kinetic_moment.snap`; `offcut-render/tests/golden_frames.rs` and the new golden `fixtures/golden/kinetic_moment.png`; plan; V6 CL.
+
+**Read first.** D-712, D-714, D-715 and TE-48's choice; `end_hold.rs` and `end_card::dim`; `lib.rs` at `shown_chunk` and `frame_at`; `staged.rs` at `staged_frame`; `cards.rs` (`What`, the rows); `golden_frames.rs` (`look_golden`).
+
+**Do.** The scrim (one `FillRect`, alpha by the fade), the words said so far with their entrance and TE-48's blur, the fade-out; the arms; the captions not drawn inside the frame; a scene whose moment is out of its windows draws no moment and its captions.
+
+**Stop and ask.** The captions cannot be left out without editing a frozen entry → the fallback of D-716 **(U)**; an existing snapshot or golden would change → **(S)**.
+
+**Acceptance.**
+
+- [ ] `cards.rs`: the moment's rows (drawn; its words at their starts; no caption chunk inside its frame and the chunk again after it; **no `PushLayer` with `clip: None`**); `staged_look.rs`: its row in a Split frame covers the canvas; the snapshot and the golden new and named; every other snapshot and the goldens unchanged (`INSTA_UPDATE=no`); `offcut-scene` by test file, `golden_frames`. Gate ok.
+
+## Prompt 321f — The browser, the speed, real plans; push 4b. **Milestone MK2**
+
+**Effort: High.** **Depends on:** P321e.
+
+**Objective.** The moment works in the product's own build, costs no speed that G-4 and G-5 refuse, and real plans are counted (D-716).
+
+**May touch.** New `web/tests-e2e/look-moment.spec.ts` (TS §5 row); `experiments.md` (TE-49 and the speed lines); plan (MK2's ticks, "As measured"); V6 CL. Kit files as needed.
+
+**Read first.** D-709, D-716; `look-furniture.spec.ts` and `look-cards.spec.ts` (the drivers); `$KIT/harness/te45*.sh`; P311's real-call method in its entry (the local API, the ledger).
+
+**Do, in this order.**
+
+1. Tell the founder the time estimate. Rebuild `dist-look` with `$KIT/harness/build-keyed.sh`.
+2. `look-moment.spec.ts`: on the fake's plan, at the moment's middle the frame's list holds the scrim and its words and no caption; before and after it the captions are back. Run it with `look-identity.spec.ts` (flag off unchanged) on D1.
+3. G-4 and G-5 with a moment in the heaviest short, alternated with flag off (one smoke run first). Failing after two measured changes → D-716's fallback.
+4. TE-49: the ledger read; at most 12 real `/plan` calls (then at most 6 after one change of the paragraph); the ledger read again; the table into `experiments.md`.
+5. MK2's five lines into the entry; `cargo deny check`; gitleaks on the batch's commits; **one push** of `v6.6b-build` (push 4b).
+
+**Stop and ask.** None beyond the runner's always-(S) list; DeepSeek never stops the build ("real call owed").
+
+**Acceptance.**
+
+- [ ] The spec and `look-identity.spec.ts` green on the fresh build; G-4 and G-5 lines with their numbers; TE-49's table; MK2's lines; the push done. Gate ok.
+
 ---
 
 # Batch B5 — Shapes, the whole product, safety (phases 9 and 10)

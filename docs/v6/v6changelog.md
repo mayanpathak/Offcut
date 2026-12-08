@@ -7904,3 +7904,27 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** B4's report; then `Run K2` (P321a to P321f), then `Run B5`.
+
+## Entry 270 - 2026-12-09 - V6.6b P321a: the text moment's decisions (documents only)
+
+**Batch: K2 (step 1 of 6). Pre-answers used: K2-Q1 (founder, 2026-12-09: "Yes, up to 18 calls (Recommended)": TE-49 may make 12 real `/plan` calls, and 6 more after one change of the paragraph); the K brief §5 (the founder: "this you decide for yourself, I prefer speaker dimmed"). Decided unattended (reversible): the values the brief left open (below).**
+
+**What changes for a user.** Nothing: documents only.
+
+**Start conditions (K brief §5).** P321's commit `beac068` exists, M8 is ticked, push 4 is done; its CI run 48162647268 was read before this commit. **Attempt 1 was red** in `ci`, step "Playwright, the non-media suites": `landing.spec.ts:585` (L-6) waited 20 s for a landing clip from the live asset host to reach `readyState` 2 and got 0, on the run and its retry. Not this branch's code: nothing of the landing page changed since `d4db530`, and the six clips answered 206 from the host in 0.8 to 2.2 s when probed at 21:59 UTC. One re-run of the failed job (attempt 2): `ci` **green**; `e2e-media` (B4's first media run in CI) is read in P321c's entry. L-6 is recorded as a new external flake (the asset host), not hidden.
+
+**1. Read as built.** The end card owns its frame through `Scene::end_frame` and keeps captions out by one added `if` in `shown_chunk` (P316); a card is drawn by `events::draw`, placed by `staged.rs`' `card_place` and `face_zones.rs`' `in_zone` (P320's checklist). V-6 (`validate.rs` `limit`) lets the earlier anchor win a zone and V-9 (`density_rule`) drops the later visual; neither can be edited (plan §15.2). So the moment takes a zone of its own and is not counted by V-9, and its "dropped on overlap, whichever is earlier" rule is a pass after `validate`, called where `quotes_as_edited` is (`look_api.rs`, the scene tests' helper).
+
+**2. Plan.** D-710 (the kind and its wire: `key`, `also`; `words`, `keys`, one mark a word), D-711 (the rule: one sentence, 4 to 9 words, the frame of 1.6 to 4.5 s, not in the first 3 s nor the last 2.5 s, dropped over any visual; reasons reused, no new `DropReason`), D-712 (the scrim in the ink at 0.72, no caption over the frame, `Place::Kept` in every layout, the scene's own check), D-713 (the block: lines of 1 to 3 words, equal widths at 0.80, Montserrat 900, the accent on the keys), D-714 (the landing and the pull-back; no unclipped layer), D-715 (TE-48's rule), D-716 (the paragraph, the fake's plan, TE-49, CP 3, the fallback). §4 gains `validate_moment.rs` and `look-moment.spec.ts`; §5's tick line lists P321a to P321f; §6 the contracts; §16 the constants "As planned (P321a)".
+
+**3. Values the brief left open, chosen here (each a named constant, judged at CP 3):** `MOMENT_LINE_WORDS` 3, `MOMENT_LONG_CHARS` 7, `MOMENT_LINE_CHARS` 14, `MOMENT_SIZE_MAX` 300 lp, `MOMENT_LEADING` 0.90, the scrim's colour (the ink `#101014`), the frame (span + hold + fade) on which the length and windows are measured. **As read (P321a):** "the validator keeps the first valid one" is the first by anchor (V-6 counts a kind before the pass); if the pass drops it, the short has none.
+
+**4. Prompts file.** "Batch K2" gains the fence and six blocks (P321a to P321f) in the house form.
+
+**Fence.** `git diff --stat`: the plan, the prompts file, this changelog. No code.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321b: TE-48, the landing word's blur, measured three ways.
