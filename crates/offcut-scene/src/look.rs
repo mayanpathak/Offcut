@@ -4,12 +4,15 @@
 //! frame path are (`with_applied_cuts`, `with_join_points`,
 //! `with_frame_path`).
 //!
-//! Two things, both of the cards only, so a scene with no card is the scene
-//! it was, value for value:
+//! Three things. Glass and the grown card are of the cards only, and the bar
+//! is drawn only when asked for, so with `Look::none()` a scene with no card
+//! is the scene it was, value for value:
 //!
 //! - `glass`: every card is drawn on the frosted picture (`card::draw_frame`)
 //!   in a frame whose shot is Single; a frame on a stage keeps the solid
 //!   panel (`staged::Place::Solid`).
+//! - `progress_bar` (P313): the scene draws the progress bar
+//!   (`progress_bar.rs`); without it, none.
 //! - a card that grew past the event zone's top (`card::CARD_GROW`) while the
 //!   captions are above the zone (a placement above the canvas's middle,
 //!   `placement::event_zone`) would stand on the captions: it is drawn fitted
@@ -19,7 +22,7 @@
 use offcut_types::Look;
 
 use crate::display_list::Rect;
-use crate::{Scene, placement};
+use crate::{Scene, placement, progress_bar};
 
 /// Whether `zone` is the free side under the caption block `block`.
 fn under(zone: Rect, block: Rect) -> bool {
@@ -47,6 +50,10 @@ impl Scene {
             // The stretches' texts were placed by the cards' old rectangles.
             self.place_texts();
         }
+        // V6.6b (F-2, D-673, P313): the progress bar, only when the look asks.
+        self.progress_bar = look
+            .progress_bar
+            .then(|| progress_bar::layout(&self.theme, &self.time_map));
         self
     }
 

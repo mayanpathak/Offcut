@@ -82,6 +82,9 @@ export async function startAsV5(): Promise<void> {
  * V6.6b (P296, v6.6bimplementation §15.1): the next clip asks the API for
  * catalog 2, as a build without `finished_look` does, and so gets the fake's
  * catalog-2 plan: `look-identity.spec.ts`. Nothing else of the build changes.
+ * V6.6b (P313): and it starts with `Look::none()`, as such a build's clip does
+ * (`startLook`): the identity proof's clip uses nothing of the release
+ * (§15.1 (3)).
  */
 export function startAsCatalog2(): Promise<void> {
   setCatalog2(true);

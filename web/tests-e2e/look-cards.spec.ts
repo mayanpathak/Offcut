@@ -11,8 +11,10 @@
 //  3. A kind switched off in the list is gone from the frame, and back on undo.
 //  4. Glass (P303): with the look's glass on, the card of a Single frame starts
 //     with a `Frost`; off again the frame is the frame it was and the stored
-//     edit holds no look. No control sets the glass before P313: the
-//     development hook `setGlass` changes the edit as a review change does.
+//     edit holds the look the clip started with (P313: a new clip's
+//     `Look::defaults`, the reveal on and the glass off). No control sets the
+//     glass: the development hook `setGlass` changes the edit as a review
+//     change does.
 //  5. One export, with the glass on, passes the verifier's 11 checks.
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -151,7 +153,7 @@ test.describe.serial("the four cards on dist-look", () => {
       const list = await frameList(page, timeOf(card.kind));
       expect(textsOf(list), `${card.kind} at ${String(timeOf(card.kind))} ms`).toContain(card.text);
       expect(panelAlphas(list), `${card.kind}: the solid panel`).toContain(SOLID);
-      // No look is set: no glass, and nothing of it in the list.
+      // A new clip's look (P313): no glass, and no frost at a card's time.
       expect(namesOf(list)).not.toContain("Frost");
     }
     // Before the first card and after the last one's fade: none of their texts.
@@ -191,7 +193,9 @@ test.describe.serial("the four cards on dist-look", () => {
     for (const card of CARDS) {
       before.set(card.kind, await frameList(page, timeOf(card.kind)));
     }
-    expect("look" in (await editOf())).toBe(false);
+    // P313: a new clip starts with `Look::defaults(false)`.
+    const started = { progress_bar: false, reveal: true, glass: false };
+    expect((await editOf()).look).toEqual(started);
 
     await setGlass(page, true);
     await expect.poll(async () => namesOf(await frameList(page, timeOf("list_builder"))).includes("Frost"), { timeout: 30_000 }).toBe(true);
@@ -209,14 +213,14 @@ test.describe.serial("the four cards on dist-look", () => {
       expect(Object.keys(after[1] ?? {})[0], `${card.kind}: the border`).toBe("FillPath");
       expect(textsOf(list)).toContain(card.text);
     }
-    await expect.poll(async () => (await editOf()).look, { timeout: 30_000 }).toEqual({ progress_bar: false, reveal: false, glass: true });
+    await expect.poll(async () => (await editOf()).look, { timeout: 30_000 }).toEqual({ ...started, glass: true });
 
     await setGlass(page, false);
     await expect.poll(async () => namesOf(await frameList(page, timeOf("list_builder"))).includes("Frost"), { timeout: 30_000 }).toBe(false);
     for (const card of CARDS) {
       expect(await frameList(page, timeOf(card.kind)), `${card.kind} without glass`).toEqual(before.get(card.kind));
     }
-    await expect.poll(async () => "look" in (await editOf()), { timeout: 30_000 }).toBe(false);
+    await expect.poll(async () => (await editOf()).look, { timeout: 30_000 }).toEqual(started);
   });
 
   test("one export with the cards on glass passes the verifier's 11 checks", async () => {

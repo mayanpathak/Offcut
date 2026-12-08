@@ -71,3 +71,31 @@ export async function setEnhanceDefault(enhance: Enhance): Promise<void> {
 export async function clearEnhanceDefault(): Promise<void> {
   await metaDelete(META_KEYS.enhanceDefault).catch(() => undefined);
 }
+
+// V6.6b (v6.6bimplementation F-2, D-673, P313): the progress bar's last state,
+// under `lookDefault` as `{ progress_bar }`, the start of the next clip. The
+// look's other switches are not remembered: a new clip takes their defaults.
+// Absent, unreadable or not that shape reads as none: the bar off.
+
+export async function getLookDefault(): Promise<{ progress_bar: boolean } | undefined> {
+  try {
+    const stored = await metaGet<unknown>(META_KEYS.lookDefault);
+    if (typeof stored !== "object" || stored === null) {
+      return undefined;
+    }
+    const { progress_bar } = stored as Record<string, unknown>;
+    return typeof progress_bar === "boolean" ? { progress_bar } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Kept for the next clip. A failed write keeps the choice for this clip only. */
+export async function setLookDefault(remembered: { progress_bar: boolean }): Promise<void> {
+  await metaSet(META_KEYS.lookDefault, remembered).catch(() => undefined);
+}
+
+/** "Back to recommended": the next clip starts with the bar off again. */
+export async function clearLookDefault(): Promise<void> {
+  await metaDelete(META_KEYS.lookDefault).catch(() => undefined);
+}

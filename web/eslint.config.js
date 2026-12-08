@@ -326,6 +326,19 @@ const layerPolicies = [
     from: fromFile("usecases", "control-preview.ts", "frame-clip.ts", "pipeline-steps.ts", "review-update.ts", "start-export.ts"),
     allow: { to: to("usecases", "look-defaults.ts") },
   },
+  // V6.6b (P313, F-2): the progress bar's switch is a review change, its edit made with
+  // `withProgressBar`; the pipeline starts a new clip's look (`startLook`), as its Enhance.
+  {
+    from: fromFile("usecases", "set-look.ts"),
+    allow: [
+      { to: to("usecases", "review-update.ts") },
+      { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["withProgressBar"] } },
+    ],
+  },
+  {
+    from: fromFile("usecases", "run-pipeline.ts"),
+    allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["startLook"] } },
+  },
   // V6.6b (P304): the development hook `setGlass` changes an edit's look with `withGlass`.
   {
     from: fromFile("usecases", "dev-faults.ts"),

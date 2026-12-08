@@ -1793,3 +1793,200 @@ fn a_join_is_a_cut_only_when_it_lands_in_another_shot() {
         ms(&[10_000])
     );
 }
+
+// --- P313 (F-2, D-673): the progress bar. A line along the safe area's top
+// edge and, over it, the part played; after every item and before the
+// watermark; absent unless the look asks.
+
+/// A look that asks for the progress bar and for nothing else.
+const BAR: Look = Look {
+    progress_bar: true,
+    reveal: false,
+    glass: false,
+};
+
+/// The progress bar's rectangles in `cmds`, drawn `scale` output pixels a
+/// logical pixel, with their colours, and where the first of them is.
+fn progress_bar(cmds: &[DrawCmd], scale: f32) -> (Vec<(Rect, f32, offcut_scene::Rgba)>, usize) {
+    use offcut_scene::progress_bar::PROGRESS_HEIGHT;
+    let part = |cmd: &DrawCmd| {
+        if let DrawCmd::FillRect {
+            rect,
+            radius,
+            color,
+        } = cmd
+            && rect.y == SAFE_AREA.y * scale
+            && rect.h == PROGRESS_HEIGHT * scale
+        {
+            Some((*rect, *radius, *color))
+        } else {
+            None
+        }
+    };
+    let first = cmds.iter().position(|cmd| part(cmd).is_some());
+    (
+        cmds.iter().filter_map(part).collect(),
+        first.unwrap_or(cmds.len()),
+    )
+}
+
+/// `cmds` without the progress bar's rectangles.
+fn without_bar(cmds: &[DrawCmd], scale: f32) -> Vec<DrawCmd> {
+    let (parts, first) = progress_bar(cmds, scale);
+    let mut rest = cmds.to_vec();
+    rest.drain(first..first + parts.len());
+    rest
+}
+
+#[test]
+fn the_progress_bar_is_absent_unless_the_look_asks() {
+    let input = &look::LIST_BUILDER;
+    let case = look::look_case(input, StyleId::Clean);
+    let plain = scenes::build_with(&case, 1080, true);
+    let off = plain.clone().with_look(Look::none());
+    for t in (0..case.length).step_by(33) {
+        let (was, now) = (plain.frame_at(OutMs::new(t)), off.frame_at(OutMs::new(t)));
+        assert_eq!(now, was, "{t}");
+        assert!(progress_bar(&now.cmds, 1.0).0.is_empty(), "{t}");
+    }
+    // The reveal and the glass alone draw no bar either.
+    let others = plain.clone().with_look(Look {
+        progress_bar: false,
+        reveal: true,
+        glass: true,
+    });
+    let middle = OutMs::new(look::instants(&case, input)[1]);
+    assert!(
+        progress_bar(&others.frame_at(middle).cmds, 1.0)
+            .0
+            .is_empty()
+    );
+}
+
+#[test]
+fn the_progress_bar_is_a_line_and_its_fill_under_the_watermark() {
+    use offcut_scene::progress_bar::{PROGRESS_HEIGHT, PROGRESS_TRACK_ALPHA};
+    let input = &look::LIST_BUILDER;
+    let case = look::look_case(input, StyleId::Clean);
+    let theme = Theme::default_for(StyleId::Clean);
+    let middle = look::instants(&case, input)[1];
+    let last = (case.length - 1) / 33 * 33;
+    for (width, scale) in [(1080, 1.0), (540, 0.5)] {
+        let plain = scenes::build_with(&case, width, true);
+        let scene = plain.clone().with_look(BAR);
+        assert_eq!(scene.duration(), plain.duration());
+        for t in [0, 33, middle, case.length / 2, last] {
+            let (was, now) = (
+                plain.frame_at(OutMs::new(t)).cmds,
+                scene.frame_at(OutMs::new(t)).cmds,
+            );
+            // Nothing but the bar is added, and nothing is moved by it.
+            assert_eq!(without_bar(&now, scale), was, "{t} at {width}");
+            let (parts, first) = progress_bar(&now, scale);
+            assert_eq!(parts.len(), if t == 0 { 1 } else { 2 }, "{t}: {parts:?}");
+            // After every item and before the watermark: the three commands
+            // that end the list (its layer, its text, the layer's end).
+            assert_eq!(first + parts.len() + 3, now.len(), "{t} at {width}");
+            assert_eq!(now[first + parts.len()], was[was.len() - 3]);
+            // The line: the safe area's top edge, across its width.
+            let (line, radius, colour) = parts[0];
+            let want = Rect {
+                x: SAFE_AREA.x * scale,
+                y: SAFE_AREA.y * scale,
+                w: SAFE_AREA.w * scale,
+                h: PROGRESS_HEIGHT * scale,
+            };
+            assert_eq!(line, want, "{t} at {width}");
+            assert_eq!(radius, PROGRESS_HEIGHT * scale / 2.0);
+            let alpha = (PROGRESS_TRACK_ALPHA * 255.0).round() as u8;
+            assert_eq!(colour, theme.text.with_alpha(alpha));
+            assert_eq!(alpha, 77);
+            // The part played: from the line's left, as far as the program is.
+            if let Some((played, radius, colour)) = parts.get(1) {
+                let share = t as f32 / case.length as f32;
+                assert_eq!((played.x, played.y, played.h), (line.x, line.y, line.h));
+                assert!((played.w - line.w * share).abs() < 1e-2, "{t}: {played:?}");
+                assert!(played.w <= line.w && *radius <= played.h / 2.0);
+                assert_eq!(*colour, theme.accent);
+            }
+            // Inside the safe area, both.
+            for (rect, _, _) in &parts {
+                let logical = Rect {
+                    x: rect.x / scale,
+                    y: rect.y / scale,
+                    w: rect.w / scale,
+                    h: rect.h / scale,
+                };
+                assert!(inside(logical, SAFE_AREA), "{t}: {logical:?}");
+            }
+        }
+        // Half way, half the line; on the last frame, all but its last frame's share.
+        let half = progress_bar(&scene.frame_at(OutMs::new(case.length / 2)).cmds, scale).0;
+        assert!((half[1].0.w - SAFE_AREA.w * scale / 2.0).abs() < 1.0);
+        let end = progress_bar(&scene.frame_at(OutMs::new(last)).cmds, scale).0;
+        assert!(end[1].0.w > SAFE_AREA.w * scale * 0.98, "{:?}", end[1]);
+    }
+}
+
+/// P314's map before P314: a program that ends in a held frame. Over the
+/// hold the line is full; before it, it measures the played part alone.
+#[test]
+fn over_a_held_end_the_progress_bar_is_full() {
+    use offcut_types::Segment;
+    let input = &look::LIST_BUILDER;
+    let case = look::look_case(input, StyleId::Clean);
+    let hold = 2_500;
+    let map = TimeMap::from_segments(vec![
+        Segment::Source {
+            src: Span {
+                start: TimeMs::new(0),
+                end: TimeMs::new(case.length),
+            },
+        },
+        Segment::Hold {
+            at: TimeMs::new(case.length - 1),
+            dur: DurMs::new(hold),
+        },
+    ])
+    .unwrap();
+    let scene = offcut_scene::build_scene(SceneInput {
+        transcript: &case.transcript,
+        plan: &case.plan,
+        edit: &case.edit,
+        clip: &ClipInfo {
+            duration: DurMs::new(case.length),
+            display_width: Px::new(1080),
+            display_height: Px::new(1920),
+            rotation: Rotation::R0,
+            orientation: Orientation::Portrait,
+            is_vfr: false,
+            video_codec_string: "avc1.640028".to_owned(),
+            audio_codec_string: "mp4a.40.2".to_owned(),
+            audio_sample_rate: Hz::new(48_000),
+            audio_channels: 2,
+        },
+        profile: &ExportProfile {
+            kind: ProfileKind::Creator,
+            width: Px::new(1080),
+            height: Px::new(1920),
+            watermark: false,
+            video_bitrate: BitsPerSec::new(8_000_000),
+            audio_bitrate: BitsPerSec::new(160_000),
+        },
+        time_map: &map,
+        theme: &Theme::default_for(case.edit.style),
+        fonts: &FontSet::embedded(),
+    })
+    .unwrap()
+    .with_look(BAR);
+    assert_eq!(scene.duration(), DurMs::new(case.length + hold));
+    let played = |t: u32| {
+        progress_bar(&scene.frame_at(OutMs::new(t)).cmds, 1.0).0[1]
+            .0
+            .w
+    };
+    assert!((played(case.length / 2) - SAFE_AREA.w / 2.0).abs() < 1.0);
+    for t in [case.length, case.length + 33, case.length + hold - 1] {
+        assert_eq!(played(t), SAFE_AREA.w, "{t}: full over the hold");
+    }
+}

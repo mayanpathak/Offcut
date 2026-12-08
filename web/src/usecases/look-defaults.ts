@@ -12,6 +12,8 @@
 
 import { FEATURES, type FeatureFlags } from "../config/features";
 import type { EditState, Look } from "../gen/domain";
+import { getLookDefault } from "../persistence/prefs-repo";
+import { useCatalog2Store } from "../state/plan-store";
 
 /** `Look::none()`: nothing of the finished look. An edit without the member is this. */
 export const LOOK_NONE: Look = Object.freeze({ progress_bar: false, reveal: false, glass: false });
@@ -48,6 +50,44 @@ export function drawnEdit(edit: EditState, flags: Pick<FeatureFlags, "finished_l
   const drawn: EditState = { ...edit };
   delete drawn.look;
   return drawn;
+}
+
+/**
+ * `Look::defaults` (P304a, P313): a new clip's look on a build with the flag:
+ * the reveal on, the glass off (CP 1), the progress bar as remembered (F-2).
+ */
+export function lookDefaults(progressBar: boolean): Look {
+  return { progress_bar: progressBar, reveal: true, glass: false };
+}
+
+/**
+ * V6.6b (P313, D-673, F-2): what a new clip's look starts as: `lookDefaults`
+ * with the remembered progress bar (off when nothing is remembered).
+ * `undefined` without the flag (the clip keeps `Look::none()` and its edit
+ * is written as V6.5.1 writes it; no memory is read), and for a clip started
+ * by the development hook `startAsCatalog2`, which starts a clip as a build
+ * without the flag does (§15.1 (3): a catalog-2 plan and `Look::none()`).
+ */
+export async function startLook(flags: Pick<FeatureFlags, "finished_look"> = FEATURES): Promise<Look | undefined> {
+  if (!flags.finished_look || useCatalog2Store.getState().catalog2) {
+    return undefined;
+  }
+  const remembered = await getLookDefault();
+  return lookDefaults(remembered?.progress_bar ?? false);
+}
+
+/**
+ * V6.6b (P313): `edit` with its look's progress bar `on`, the look's other
+ * switches kept. A look left with nothing on is left out (DC-29).
+ */
+export function withProgressBar(edit: EditState, on: boolean): EditState {
+  const look: Look = { ...(edit.look ?? LOOK_NONE), progress_bar: on };
+  if (!isNone(look)) {
+    return { ...edit, look };
+  }
+  const plain: EditState = { ...edit };
+  delete plain.look;
+  return plain;
 }
 
 /**

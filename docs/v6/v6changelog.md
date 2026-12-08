@@ -7659,3 +7659,42 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P313, the progress bar; Milestone M6.
+
+---
+
+## Entry 261 - 2026-12-09 - V6.6b P313: The progress bar. Milestone M6
+
+**Batch: B4 (step 2 of 10). Pre-answers used: none needed (F-2 is the founder's: off by default, one switch, remembered). Decided unattended (reversible): the switch's use case in its own file `set-look.ts`; a new clip's look set where its Enhance is; the identity spec's catalog-2 hook also starts the clip with no look; a long path's short takes no look, as it takes no Enhance (reported).**
+
+**What changes for a user (only on a build with `finished_look`).** Under the Style tab's cards there is a switch, "Progress bar: A thin line that fills as the short plays." It is off unless turned on; on, a thin line along the top of the safe area fills in the accent colour as the short plays. It is one undo step, the next clip starts as it was last left, and settings' "Back to recommended" forgets it. Every new clip now also starts with the reveal on (P312) and the glass off. With the flag off nothing of this is shown, read or stored.
+
+**1. The scene (`crates/offcut-scene/src/progress_bar.rs`, new; `look.rs`; `lib.rs` +5, 671 above its tests; `staged.rs` +2).** `PROGRESS_HEIGHT` 6 lp, `PROGRESS_TRACK_ALPHA` 0.30. `layout(theme, map)`: the line along `SAFE_AREA`'s top edge, across its width; `draw`: the line in `theme.text` at 30%, then the part played in `theme.accent` from the left (left out at 0; a sliver keeps round ends). `share(t)` is `t` over the program's length less a `Hold` that ends the map: over an end card's held frame (P314 on) the line is full. `Scene::with_look` lays it out when the look asks; `Scene` gains one member, `progress_bar`: `build_scene`'s result literal gains the one line `progress_bar: None,` (an added line, as P306, P308 and P310 added lines inside `build_scene`; what it builds is unchanged, and the gate holds `lib.rs` to added lines). It is drawn after the items and before the watermark at the end of `frame_at` and of `compose`, the same place on every frame shape.
+
+**2. The page.** `persistence/schema.ts` gains the key `lookDefault`; `prefs-repo.ts` reads and writes `{ progress_bar }` there (anything else reads as none). `look-defaults.ts`: `lookDefaults(bar)` (`Look::defaults`), `startLook()` (none without the flag and no memory read; none for a clip `startAsCatalog2` starts), `withProgressBar(edit, on)` (a look with nothing on is left out, DC-29). `set-look.ts` (new): `setProgressBar(on)` is a review change in mode `scene` (one undo step), measured as `offcut:look:progress_bar`, remembered once shown; `resetLook()`. `StylePanel.tsx`: the switch, with the flag only. `SettingsPage.tsx`: "Back to recommended" also calls `resetLook`. `copy/look.ts`: the switch's words (§13). `run-pipeline.ts` step 1a: a new clip's look is `startLook()`'s, set where its Enhance is; a run that starts again keeps the clip's own. `clip-store.ts`: `setStartLook`. `eslint.config.js`: two allowances in the file's own style (`set-look.ts` to `review-update.ts` and to `look-defaults.ts`'s `withProgressBar`; `run-pipeline.ts` to `look-defaults.ts`'s `startLook`), checked by a throwaway import of another name, which the rule refused.
+
+**Differences from the prompt.** (a) The switch's use case is `set-look.ts`, a file §4 does not list: in `look-defaults.ts` it would import `review-update.ts`, which imports `look-defaults.ts`. (b) The settings' words still name only the Enhance switches: they live in `copy/plan.ts`, a file of the mechanical list (lines may only be added). (c) `startAsCatalog2` now also starts the clip with `Look::none()`: plan §15.1 (3) defines the identity proof's clip as "a catalog-2 plan and `Look::none()`", so `look-identity.spec.ts` is not edited.
+
+**As read: a long path's short takes no look.** `prepare-short.ts` starts each short from the store's empty edit, and has never taken the Enhance settings either (its Motion is off since V6.2), so the reveal could not draw on it. A long path's shorts are left as built; B4's report says so first.
+
+**`look-cards.spec.ts` (P304's, a spec of this release) changes.** It expected a new clip's stored edit to hold no look. Now: `expect("look" in (await editOf())).toBe(false)` became `expect((await editOf()).look).toEqual(started)` (`started` = `{ progress_bar: false, reveal: true, glass: false }`); the glass-on poll `{ progress_bar: false, reveal: false, glass: true }` became `{ ...started, glass: true }`; the glass-off poll `"look" in` false became `.look` equal to `started`. Its header and one comment say the same. The frames it compares are at the cards' times, after the reveal. Run in P321 with the batch's build.
+
+**New golden:** `fixtures/golden/progress_bar.png` (the NumberReveal frame at its middle, the line filled about a quarter, on the old path). No golden or snapshot of before changed.
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-scene` (`INSTA_UPDATE=no`, whole: a new source file): **450 passed**, 0 failed (443 before; `progress_bar.rs` 3; `cards.rs` 3: absent unless asked, a line and its fill under the watermark at 1080 and 540, full over a held end; `staged_look.rs` 1: the same place on a Fit, a Split and a face-moved frame).
+- `cargo test -p offcut-render --test golden_frames`: 54 passed. `cargo test -p offcut-plan --test timemap_build`: 12 passed.
+- Vitest `src/usecases`, `src/state`, `src/persistence`, `src/ui`, `src/copy` (the folders touched): **71 files, 1,029 passed** (`look-defaults.test.ts` +7: started, remembered, forgotten, ignored without the flag, the catalog-2 hook, the edit's bar twice; `set-look.test.ts` 6, new).
+- `tsc` (the page and `tests-e2e`), eslint on every changed file and the spec, `cargo clippy` (scene, render, all targets, `-D warnings`), `cargo fmt --check`: clean.
+
+**Milestone M6 (build plan §3).**
+1. From `REVEAL_MS` on every frame's list equals the list of the same scene without the reveal, value for value; Motion off draws none; the map and the duration are the same: **green** (`tests/reveal.rs`, P312: Single, Fit, Split and face-moved scenes, every frame from 400 ms and each millisecond from 400 to 433).
+2. The progress bar is one `FillRect` pair inside the safe area; off is `Look::none()` and stores nothing: **green** (`cards.rs`: the pair, inside `SAFE_AREA` at 1080 and 540; absent with `Look::none()` and with the reveal and glass alone; `look-defaults.test.ts`: off again, a look with nothing on is left out of the edit).
+3. Both are one undo step each, inside the 150 ms budget: **green.** One undo step: the bar's switch (`set-look.test.ts`), the reveal through Motion's switch (`set-enhance.test.ts`, unedited; the worker reads the reveal from the edit's Motion). The budget, measured on D1 (`$KIT/runs/p312-ready`): a look switch through the same path (a review change in mode `scene` that sets the scene with a changed look, here the glass) shows in 27 to 54 ms, and in 98 to 114 ms the first time a clip needs the blur's passes (a reveal's first scene). The bar's own switch adds two rectangles to that list. Its own measure in the browser, `offcut:look:progress_bar`, is read by `look-furniture.spec.ts` on the batch's one build (P321).
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency. Not run: the browser specs and the builds (P321 builds `dist-look` once and runs `look-furniture.spec.ts`; `look-cards.spec.ts` is type-checked and linted here).**
+
+**Found, not fixed.** A long path's shorts take neither the Enhance settings nor the look (above); a question for the founder in B4's report, not a change here.
+
+**Gate: ok.**
+
+**Next.** P314, the hold in the map and the program sound.

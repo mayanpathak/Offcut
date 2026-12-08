@@ -44,6 +44,7 @@ import {
   type Settled,
 } from "./pipeline-steps";
 import { restartShort } from "./prepare-short";
+import { startLook } from "./look-defaults";
 import { isV5, startEnhance } from "./set-enhance";
 import { transcribeInCloud } from "./transcribe-cloud";
 
@@ -221,6 +222,16 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
     const start = await startEnhance();
     if (start !== undefined && !isV5(start)) {
       clipStore.setStartEnhance(start);
+    }
+  }
+  // 1a. V6.6b (D-673, F-2, P313): with `finished_look`, a new clip's look is
+  //     set the same way: `Look::defaults` with the remembered progress bar.
+  //     A run that starts again keeps the clip's own. Without the flag no
+  //     look is set and the edit is written as V6.5.1 wrote it (DC-29).
+  if (clipStore.useClipStore.getState().edit.look === undefined) {
+    const look = await startLook();
+    if (look !== undefined) {
+      clipStore.setStartLook(look);
     }
   }
   const { clipInfo, edit } = clipStore.useClipStore.getState();

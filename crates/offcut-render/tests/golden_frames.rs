@@ -1175,6 +1175,31 @@ fn reveal_400() {
     reveal_golden("reveal_400", 400);
 }
 
+/// The progress bar (V6.6b, v6.6bimplementation F-2, D-673; P313): the
+/// NumberReveal input's frame at its middle instant with the look's bar on:
+/// the line along the safe area's top edge, filled in the accent as far as
+/// the program has played, over the items. Nothing else differs.
+#[test]
+fn progress_bar() {
+    let input = &INPUTS[0];
+    let case = case(input, StyleId::Clean, BTreeMap::new());
+    let plain = scenes::build_with(&case, WIDTH, false);
+    let bar = offcut_types::Look {
+        progress_bar: true,
+        reveal: false,
+        glass: false,
+    };
+    let at = OutMs::new(input.at[1]);
+    let list = plain.clone().with_look(bar).frame_at(at);
+    assert_eq!(list.cmds.len(), plain.frame_at(at).cmds.len() + 2);
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Simple),
+        "the old path"
+    );
+    golden("progress_bar", (&pattern(1080, 1920), Rotation::R0), &list);
+}
+
 /// V6.6b (P310): `golden`'s work for a list that names a big emoji: the
 /// renderer holds `images` (the bundle's set joined to the big emoji's, as
 /// the render session hands them over for such a scene). The drawing, the

@@ -26,6 +26,7 @@ pub mod motion;
 pub mod pair;
 pub mod placement;
 pub mod poster_title;
+pub mod progress_bar;
 pub mod readability;
 pub mod reveal;
 pub mod safe_area;
@@ -117,6 +118,8 @@ pub struct Scene {
     tracks: Vec<EventTrack>,
     /// Drawn over everything when the export profile asks (INV-9).
     watermark: Option<watermark::Track>,
+    /// V6.6b (D-673, P313): the progress bar, when the scene's look has one.
+    progress_bar: Option<progress_bar::Track>,
     /// V6.2 (P211a, D-505): whether the program's voice is the clean chain's;
     /// with Voice cleanup off it is only levelled (D-487).
     voice_cleaned: bool,
@@ -315,6 +318,7 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         }),
         tracks,
         watermark,
+        progress_bar: None,
         voice_cleaned: input.edit.enhance.voice == VoiceMode::Clean,
         clip_duration: input.clip.duration,
         pauses_shortened: 0,
@@ -477,6 +481,8 @@ impl Scene {
         for track in &self.tracks {
             events::draw(track, t, &mut cmds);
         }
+        // V6.6b (D-673, P313): the progress bar, over the items, under the watermark.
+        self.progress_bar(t, &mut cmds);
         if let Some(mark) = &self.watermark {
             watermark::draw(mark, &mut cmds);
         }

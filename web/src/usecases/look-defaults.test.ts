@@ -1,11 +1,35 @@
 // V6.6b (v6.6bimplementation D-673, DC-29, P291): without the flag the worker is given no look,
 // whatever the record holds; with it, the stored one. An edit without a look is handed on as it is.
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULTS } from "../config/features";
 import type { EditState, Look } from "../gen/domain";
+import { setCatalog2 } from "../state/plan-store";
 
-import { drawnEdit, effectiveLook, isNone, LOOK_NONE, withGlass } from "./look-defaults";
+import { drawnEdit, effectiveLook, isNone, LOOK_NONE, lookDefaults, startLook, withGlass, withProgressBar } from "./look-defaults";
+
+// V6.6b (P313): the `meta` store, in memory, for the remembered progress bar.
+const meta = vi.hoisted(() => ({ values: new Map<string, unknown>(), reads: 0 }));
+vi.mock("../persistence/db", () => ({
+  metaGet: (key: string) => {
+    meta.reads += 1;
+    return Promise.resolve(meta.values.get(key));
+  },
+  metaSet: (key: string, value: unknown) => {
+    meta.values.set(key, value);
+    return Promise.resolve();
+  },
+  metaDelete: (key: string) => {
+    meta.values.delete(key);
+    return Promise.resolve();
+  },
+}));
+
+beforeEach(() => {
+  meta.values.clear();
+  meta.reads = 0;
+  setCatalog2(false);
+});
 
 const OFF = { finished_look: false };
 const ON = { finished_look: true };
@@ -120,6 +144,59 @@ describe("an edit's glass", () => {
 
   it("off again, a look with nothing on is left out: the edit is written as before", () => {
     const back = withGlass(withGlass(edit(), true), false);
+    expect("look" in back).toBe(false);
+    expect(JSON.stringify(back)).toBe(JSON.stringify(edit()));
+  });
+});
+
+// V6.6b (P313, F-2, D-673): a new clip's look, and the progress bar it remembers.
+describe("a new clip's look", () => {
+  it("with the flag: the reveal on, the glass off, the bar off while nothing is remembered", async () => {
+    expect(await startLook(ON)).toEqual({ progress_bar: false, reveal: true, glass: false });
+    expect(lookDefaults(false)).toEqual({ progress_bar: false, reveal: true, glass: false });
+  });
+
+  it("remembered: the next clip starts with the bar as it was last left", async () => {
+    meta.values.set("lookDefault", { progress_bar: true });
+    expect(await startLook(ON)).toEqual({ progress_bar: true, reveal: true, glass: false });
+    meta.values.set("lookDefault", { progress_bar: false });
+    expect(await startLook(ON)).toEqual(lookDefaults(false));
+  });
+
+  it("forgotten: nothing stored, or a value that is not the bar's, starts with it off", async () => {
+    for (const bad of [undefined, null, true, "on", { progress_bar: "yes" }, { glass: true }]) {
+      meta.values.set("lookDefault", bad);
+      expect(await startLook(ON), JSON.stringify(bad)).toEqual(lookDefaults(false));
+    }
+  });
+
+  it("ignored without the flag: no look, and no memory read", async () => {
+    meta.values.set("lookDefault", { progress_bar: true });
+    expect(await startLook(OFF)).toBeUndefined();
+    // The build's own flags are off here.
+    expect(DEFAULTS.finished_look).toBe(false);
+    expect(await startLook()).toBeUndefined();
+    expect(meta.reads).toBe(0);
+  });
+
+  it("a clip the development hook starts as catalog 2 starts with no look (§15.1 (3))", async () => {
+    meta.values.set("lookDefault", { progress_bar: true });
+    setCatalog2(true);
+    expect(await startLook(ON)).toBeUndefined();
+    expect(meta.reads).toBe(0);
+  });
+});
+
+describe("an edit's progress bar", () => {
+  it("on, an edit without a look gets one with only the bar; the other switches are kept", () => {
+    expect(withProgressBar(edit(), true).look).toEqual({ progress_bar: true, reveal: false, glass: false });
+    const started: EditState = { ...edit(), look: lookDefaults(false) };
+    expect(withProgressBar(started, true).look).toEqual({ progress_bar: true, reveal: true, glass: false });
+    expect(withProgressBar(withProgressBar(started, true), false)).toEqual(started);
+  });
+
+  it("off again, a look with nothing on is left out: the edit is written as before", () => {
+    const back = withProgressBar(withProgressBar(edit(), true), false);
     expect("look" in back).toBe(false);
     expect(JSON.stringify(back)).toBe(JSON.stringify(edit()));
   });

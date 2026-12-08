@@ -47,6 +47,8 @@ export const META_KEYS = {
   aiPlan: "aiPlan",
   /** V6.2 (D-486, P208): the Enhance panel's last state, the start of the next clip. */
   enhanceDefault: "enhanceDefault",
+  /** V6.6b (F-2, D-673, P313): the progress bar's last state, the start of the next clip. */
+  lookDefault: "lookDefault",
 } as const;
 
 /**

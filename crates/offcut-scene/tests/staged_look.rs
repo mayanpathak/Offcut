@@ -539,3 +539,38 @@ fn glass_changes_nothing_of_a_big_emoji() {
         plain.frame_at(at).cmds
     );
 }
+
+/// P313 (D-673): the progress bar is drawn at one place in every frame
+/// shape, moved by nothing: on a Fit stage, on a Split stage and in a frame
+/// whose texts are moved off a face it is the line a plain frame has, and
+/// the rest of the list is the frame's own.
+#[test]
+fn the_progress_bar_is_where_a_plain_frame_has_it_on_every_stage() {
+    use offcut_scene::progress_bar::PROGRESS_HEIGHT;
+    use offcut_types::Look;
+    let bar = Look {
+        progress_bar: true,
+        reveal: false,
+        glass: false,
+    };
+    let is_bar = |cmd: &DrawCmd| {
+        matches!(cmd, DrawCmd::FillRect { rect, .. }
+            if rect.y == SAFE_AREA.y && rect.h == PROGRESS_HEIGHT)
+    };
+    let case = look_case(&LIST_BUILDER, StyleId::Clean);
+    let at = OutMs::new(look::instants(&case, &LIST_BUILDER)[1]);
+    let plain = scene(&case, None).with_look(bar).frame_at(at);
+    let want: Vec<&DrawCmd> = plain.cmds.iter().filter(|cmd| is_bar(cmd)).collect();
+    assert_eq!(want.len(), 2, "the line and the part played");
+    for stage in [Stage::Fit, Stage::Split, Stage::Face] {
+        let frame = path(stage);
+        let was = scene(&case, Some(&frame)).frame_at(at);
+        let now = scene(&case, Some(&frame)).with_look(bar).frame_at(at);
+        let drawn: Vec<&DrawCmd> = now.cmds.iter().filter(|cmd| is_bar(cmd)).collect();
+        assert_eq!(drawn, want, "{stage:?}");
+        let rest: Vec<DrawCmd> = now.cmds.iter().filter(|c| !is_bar(c)).cloned().collect();
+        assert_eq!(rest, was.cmds, "{stage:?}: nothing else moves");
+        // The bar ends the list: this scene has no watermark.
+        assert!(now.cmds.iter().rev().take(2).all(is_bar), "{stage:?}");
+    }
+}

@@ -4,6 +4,8 @@
 // `finished_look` flag shows none of them (`ui/components/style-cards.ts`).
 
 export const lookCopy = {
+  // V6.6b (P313, F-2, §13): the Style tab's switch, under the cards, with the flag only.
+  progressBar: { label: "Progress bar", hint: "A thin line that fills as the short plays." },
   styles: {
     punch: { name: "Punch", line: "Heavy and loud: capitals, three words at a time, each popping as it is said." },
     solo: { name: "Solo", line: "One word at a time: big, glowing, swapped on the beat." },
