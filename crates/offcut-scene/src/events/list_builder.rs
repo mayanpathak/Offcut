@@ -178,11 +178,10 @@ pub fn layout(
     let (left, top) = (frame.body().x, frame.body().y);
     let badge = rows.size * LIST_BADGE;
     let step = rows.row_height + rows.size * LIST_ROW_GAP;
+    let times = point_times(items, marks, span, map);
     let mut placed = Vec::with_capacity(rows.rows.len());
-    for (i, ((number, label), item)) in rows.rows.into_iter().zip(items).enumerate() {
+    for (i, ((number, label), at)) in rows.rows.into_iter().zip(times).enumerate() {
         let middle = top + step * i as f32 + rows.row_height / 2.0;
-        let at = marks.get(i).copied().unwrap_or(item.at);
-        let at = map.to_out(at).map_or(span.start, |at| at.max(span.start));
         let baseline = |text: &Text| middle + (text.ascent - text.descent) / 2.0;
         let number_at = (left + (badge - number.width) / 2.0, baseline(&number));
         let label_at = (left + badge + rows.size * LIST_GAP, baseline(&label));
@@ -207,17 +206,43 @@ pub fn layout(
     }))
 }
 
-/// How much of a row's entrance has passed at `t`, eased: 0 before it, 1
-/// from `LIST_ROW_IN_MS` after its time on.
-fn entered(row: &Row, t: OutMs) -> f32 {
-    if t < row.at {
+/// When each point of `items` comes in (P318: shared by the kinds of
+/// points): at its mark's program time (`marks`, in the items' order; an
+/// item's own `at` without one), and with the card when that is before the
+/// card (`span`'s start) or where the program does not play.
+pub(crate) fn point_times(
+    items: &[ListItem],
+    marks: &[TimeMs],
+    span: OutSpan,
+    map: &TimeMap,
+) -> Vec<OutMs> {
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| {
+            let at = marks.get(i).copied().unwrap_or(item.at);
+            map.to_out(at).map_or(span.start, |at| at.max(span.start))
+        })
+        .collect()
+}
+
+/// How much of an entrance at `at` lasting `ms` has passed at `t`, eased: 0
+/// before it, 1 from `ms` after it on (P318: shared by the kinds of points).
+pub(crate) fn entrance(at: OutMs, t: OutMs, ms: u32) -> f32 {
+    if t < at {
         return 0.0;
     }
-    let since = t.get().saturating_sub(row.at.get());
-    if since >= LIST_ROW_IN_MS {
+    let since = t.get().saturating_sub(at.get());
+    if since >= ms {
         return 1.0;
     }
-    bezier(easing::OUT, since as f32 / LIST_ROW_IN_MS as f32)
+    bezier(easing::OUT, since as f32 / ms as f32)
+}
+
+/// How much of a row's entrance has passed at `t`: 0 before it, 1 from
+/// `LIST_ROW_IN_MS` after its time on.
+fn entered(row: &Row, t: OutMs) -> f32 {
+    entrance(row.at, t, LIST_ROW_IN_MS)
 }
 
 /// Adds the list as it looks at `t`: the card, and each row from its own

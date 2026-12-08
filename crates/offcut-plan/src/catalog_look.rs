@@ -31,7 +31,7 @@ pub const CATALOG_LOOK: u32 = 4;
 pub const END_ZONE: &str = "end";
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 6] = [
+const LOOK_ROWS: [ItemSpec; 7] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -168,6 +168,26 @@ const LOOK_ROWS: [ItemSpec; 6] = [
         zone: EVENT_ZONE,
         max_per_clip: 2,
         min_gap_ms: 6_000,
+    },
+    // P318 (plan section 8, D-666): steps on a row of dots, one a clip.
+    ItemSpec {
+        kind: EventKind::StepTracker,
+        name: "step_tracker",
+        purpose: "Steps the speaker walks through in order, on a row of numbered dots: two to five \
+                  steps, each a short label, pointed at the word that starts it.",
+        anchor: AnchorRule::Words { min: 2, max: 400 },
+        params: &[ParamSpec {
+            name: "steps",
+            ty: ParamTy::ListPoints {
+                max: 5,
+                label_chars: 32,
+            },
+            required: true,
+        }],
+        producers: Producers::Model,
+        zone: EVENT_ZONE,
+        max_per_clip: 1,
+        min_gap_ms: 0,
     },
     // P316 (F-1, D-685, D-688): the short ends on a card over its held last frame.
     ItemSpec {
@@ -402,6 +422,7 @@ mod tests {
                 EventKind::QuoteCard,
                 EventKind::Versus,
                 EventKind::DefinitionCard,
+                EventKind::StepTracker,
                 EventKind::EndCard
             ]
         );
@@ -444,6 +465,11 @@ mod tests {
         assert_eq!(
             limits(EventKind::DefinitionCard),
             (2, 6_000, EVENT_ZONE, AnchorRule::Words { min: 2, max: 30 })
+        );
+        // P318: one a clip.
+        assert_eq!(
+            limits(EventKind::StepTracker),
+            (1, 0, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
         );
         // P316 (D-685): one a clip, clip-wide, in a zone of its own.
         assert_eq!(

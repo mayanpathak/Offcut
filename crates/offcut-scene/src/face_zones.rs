@@ -368,6 +368,8 @@ pub(crate) fn in_zone(track: &EventTrack) -> bool {
         | EventTrack::Versus(_) => true,
         // V6.6b (P317): a definition's card.
         EventTrack::DefinitionCard(_) => true,
+        // V6.6b (P318): a step tracker's card.
+        EventTrack::StepTracker(_) => true,
         // V6.6b (D-688, P316): the end card stands low over the held frame, in no zone of a face.
         EventTrack::EndCard(_) => false,
         EventTrack::HookTitle(_)

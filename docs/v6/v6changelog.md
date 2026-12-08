@@ -7812,3 +7812,25 @@ The page does not block B4 (D-708). **Silk page: answer pending.**
 **Gate: ok.**
 
 **Next.** P318, `StepTracker`.
+
+## Entry 266 - 2026-12-09 - V6.6b P318: StepTracker
+
+**Batch: B4 (step 7 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): the steps on one row of numbered dots joined by a track, the track growing in the accent to each step as it is said; only the latest step's label shows, under the row (the row has no room for five labels side by side); every label at one size, 36 down to 24 lp; the fake's steps are "The slow part" and "The rough cut" over words 36 to 43 of the reference clip (the one stretch free of the event zone's other items, V-9's 2.5 s and the hook).**
+
+**What changes for a user (finished_look on).** When the speaker walks through steps, the model may put them on a card: numbered dots on a line, each dot filling in the accent as its step is said, the line growing to it, the step's name under the row; it stays 1.5 s after the words, then fades. One a short. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `step_tracker` row (2 to 400 words, `steps` two to five points with labels of 32 characters, model only, the event zone, one a clip: D-666); prompt 4 already names it among the cards ("steps"), now with its row; the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: the steps read by the list's point reader (2 to the row's most, each at a word of the anchors, V-4 on each label), with their marks. `fixtures/plans/look-a01.json`: item 19.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/list_builder.rs`: its point timing and entrance made shareable (`point_times`, `entrance`), the list drawn exactly as before (its snapshot and golden unchanged). `events/step_tracker.rs` (new): the layout and the drawing above, a step's dot, number and label under one layer while it comes in. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its card's rectangle as the other cards; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan` **275 passed**: `validate_look` 38 (new: kept with its steps at their words' starts, five kept, catalog 2 unknown; dropped: one step, six, a label over 32, a digit nobody said, a step outside the anchors, a blank step; a second over the limit). The sample of `items_of_catalog_4` has one step, so it is dropped by its row (asserted). `catalog_look_snapshot` 6, `look_fixture` 5 (its failure message now names the drops), the lib's look tests (four kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **466 passed**: `cards.rs` 31 (four rows: three steps, five at the longest label, 32 wide letters still fit as a step's label has the card's width, 48 not drawn; each step adds its filled dot under one layer at its mark; the snapshot `step_tracker` with the first step in, the second coming in, all in, half way out; glass over the new look case), `catalog_complete.rs` 5, `staged_look.rs` 8 (moved on a Fit, a Split and off a face, as the definition), the kind's own 3, the list's unchanged.
+- `cargo test -p offcut-render --test golden_frames` **57 passed** (new golden `step_tracker`, looked at: three dots on the grown line, "Post" under them; `list_builder` unchanged). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6.
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/step_tracker.rs`.
+
+**Snapshots and goldens.** New: `cards__step_tracker.snap`, `fixtures/golden/step_tracker.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P319, `Timeline`.

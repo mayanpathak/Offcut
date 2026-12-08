@@ -83,7 +83,7 @@ struct Row {
 }
 
 /// The look's rows, each looked at while all of its card is shown.
-const LOOK: [Row; 6] = [
+const LOOK: [Row; 7] = [
     // Three rows fit the event zone: the card is fitted into a Fit's band,
     // moves with the captions into a Split's screen, and moves off a face.
     Row {
@@ -151,6 +151,17 @@ const LOOK: [Row; 6] = [
         kind: "definition_card",
         case: || look_case(&look::DEFINITION_CARD, StyleId::Clean),
         at: |case| look::instants(case, &look::DEFINITION_CARD)[1],
+        places: [
+            (Stage::Fit, Place::Moved),
+            (Stage::Split, Place::Moved),
+            (Stage::Face, Place::Moved),
+        ],
+    },
+    // P318: three steps, a low card as the definition's.
+    Row {
+        kind: "step_tracker",
+        case: || look_case(&look::STEP_TRACKER, StyleId::Clean),
+        at: |case| look::instants(case, &look::STEP_TRACKER)[1],
         places: [
             (Stage::Fit, Place::Moved),
             (Stage::Split, Place::Moved),

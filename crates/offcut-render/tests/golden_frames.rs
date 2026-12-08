@@ -985,6 +985,13 @@ fn definition_card() {
     look_golden("definition_card", &look::DEFINITION_CARD);
 }
 
+/// V6.6b (P318): `step_tracker`: three numbered dots on a line, the
+/// accent grown to the step said last, its label "Post" under the row.
+#[test]
+fn step_tracker() {
+    look_golden("step_tracker", &look::STEP_TRACKER);
+}
+
 /// V6.6b (P316, D-688): `end_card`: the last picture dimmed by a quarter,
 /// and "Follow for more" on its card low in the safe area, at rest in the
 /// hold that ends the short. The old path too: one video, nothing layered.

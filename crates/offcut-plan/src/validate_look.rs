@@ -225,7 +225,12 @@ pub(crate) fn params(
             };
             Ok((params, Vec::new()))
         }
-        ItemParams::StepTracker { .. } => Err(DropReason::NotInThisBuild),
+        // P318 (D-666): the steps are points as a list's rows are (2 to the
+        // row's most, each at one of the anchors, V-4 on each label).
+        ItemParams::StepTracker { steps } => {
+            let (steps, marks) = points(item, row, (None, steps), tokens, t)?;
+            Ok((EventParams::StepTracker { steps }, marks))
+        }
         ItemParams::Timeline { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::Checklist { .. } => Err(DropReason::NotInThisBuild),
         ItemParams::ShapeFrame { .. } => Err(DropReason::NotInThisBuild),
@@ -515,7 +520,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 5);
+        assert_eq!(left, 4);
     }
 
     #[test]

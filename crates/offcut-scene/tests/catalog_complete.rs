@@ -181,6 +181,19 @@ fn item(kind: EventKind) -> ValidItem {
             },
             Vec::new(),
         ),
+        // V6.6b (P318): two steps on a row of dots, each at its mark.
+        EventKind::StepTracker => (
+            EventParams::StepTracker {
+                steps: (1u8..=2)
+                    .map(|ordinal| ListItem {
+                        ordinal,
+                        text: "Record".to_owned(),
+                        at: TimeMs::new(1_000 * u32::from(ordinal) + 500),
+                    })
+                    .collect(),
+            },
+            vec![TimeMs::new(1_500), TimeMs::new(2_500)],
+        ),
         // V6.6b (P316): the request on the card over the end's hold.
         EventKind::EndCard => (
             EventParams::EndCard {
@@ -190,8 +203,7 @@ fn item(kind: EventKind) -> ValidItem {
         ),
         // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
         // gets its item here in its own prompt.
-        EventKind::StepTracker
-        | EventKind::Timeline
+        EventKind::Timeline
         | EventKind::Checklist
         | EventKind::ShapeFrame
         | EventKind::Transition => {
@@ -366,12 +378,13 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 6] = [
+const LOOK_KINDS: [EventKind; 7] = [
     EventKind::ListBuilder,
     EventKind::NumberMoment,
     EventKind::QuoteCard,
     EventKind::Versus,
     EventKind::DefinitionCard,
+    EventKind::StepTracker,
     EventKind::EndCard,
 ];
 

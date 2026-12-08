@@ -204,6 +204,23 @@ pub const DEFINITION_CARD: LookInput = LookInput {
     hold_ms: 1_500,
 };
 
+/// P318 (D-666): three steps, each at the word that starts it ("Record,",
+/// "cut,", "post.").
+pub const STEP_TRACKER: LookInput = LookInput {
+    kind: EventKind::StepTracker,
+    name: "step_tracker",
+    sentences: &[
+        "Here is how I make a short.",
+        "Record it, cut it, post it.",
+        TAIL,
+    ],
+    anchors: (7, 13),
+    params: || ItemParams::StepTracker {
+        steps: vec![point(7, "Record"), point(9, "Cut"), point(11, "Post")],
+    },
+    hold_ms: 1_500,
+};
+
 /// P316 (F-1, D-685): the speaker asks the viewer to follow; the end card
 /// carries the request, anchored to the whole clip (its 20 words). Its card
 /// is drawn over the hold that ends the map (`build_held`), so

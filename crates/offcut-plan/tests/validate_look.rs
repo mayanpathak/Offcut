@@ -352,6 +352,7 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::QuoteCard,
             EventKind::Versus,
             EventKind::DefinitionCard,
+            EventKind::StepTracker,
             EventKind::EndCard
         ]
     );
@@ -377,6 +378,13 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::ListBuilder)
+                && d.reason == DropReason::ParamsMismatch)
+    );
+    // P318: its steps are one point, too few: dropped by its row as well.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::StepTracker)
                 && d.reason == DropReason::ParamsMismatch)
     );
     // Its number moment points at words outside its anchors: dropped by its row too.
@@ -1544,5 +1552,135 @@ fn a_third_definition_card_is_over_the_limit_and_one_too_close_is_dropped() {
         ),
         "{:?}",
         dropped[0].reason
+    );
+}
+
+/// P318 (D-666): the steps of "You batch every edit on Sunday. Then you rest
+/// for a day.", words 10 to 22, as a model writes them.
+fn steps(id: u64, steps: serde_json::Value) -> PlanItem {
+    look_item(
+        id,
+        EventKind::StepTracker,
+        at(10, 22),
+        json!({ "steps": steps }),
+    )
+}
+
+#[test]
+fn a_step_tracker_is_kept_with_its_steps_at_their_words_starts() {
+    let two = json!([
+        { "at": 11, "label": " Batch " },
+        { "at": 18, "label": "Rest" },
+    ]);
+    let (valid, dropped) = at_4(vec![steps(1, two.clone())]);
+    assert_eq!(dropped, []);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    // Word `i` starts at 500 + 700 i: "batch" (11) and "rest" (18).
+    let (first, second) = (TimeMs::new(8_200), TimeMs::new(13_100));
+    assert_eq!(kept.marks, [first, second]);
+    assert_eq!(
+        kept.params,
+        EventParams::StepTracker {
+            steps: vec![
+                ListItem {
+                    ordinal: 1,
+                    text: "Batch".to_owned(),
+                    at: first,
+                },
+                ListItem {
+                    ordinal: 2,
+                    text: "Rest".to_owned(),
+                    at: second,
+                },
+            ],
+        }
+    );
+    // Five steps, the row's most: kept.
+    let five: Vec<serde_json::Value> = (11..16)
+        .map(|at| json!({ "at": at, "label": "Step" }))
+        .collect();
+    let (valid, dropped) = at_4(vec![steps(1, json!(five))]);
+    assert_eq!((valid.items().len(), dropped), (1, Vec::new()));
+    // Catalog 2 has no step tracker: unknown there.
+    let (valid, dropped) = run(
+        admit(look_plan(vec![steps(1, two)])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::StepTracker), DropReason::UnknownKind)]
+    );
+}
+
+#[test]
+fn a_step_tracker_is_dropped_for_each_thing_its_row_refuses() {
+    let step = |at: u32, label: &str| json!({ "at": at, "label": label });
+    let six: Vec<serde_json::Value> = (11..17).map(|at| step(at, "Step")).collect();
+    let cases = [
+        // One step is not a tracker; six are over the row's five.
+        (json!([step(11, "Batch")]), DropReason::ParamsMismatch),
+        (json!(six), DropReason::ParamsMismatch),
+        // A label over 32 characters.
+        (
+            json!([
+                step(11, "Batch every single edit on a Sunday"),
+                step(18, "Rest")
+            ]),
+            DropReason::LabelTooLong,
+        ),
+        // A digit the transcript does not say (V-4).
+        (
+            json!([step(11, "Batch"), step(18, "Rest for 2 days")]),
+            DropReason::LabelDigits,
+        ),
+        // A step outside the item's anchors (word 4 is before them).
+        (
+            json!([step(4, "Save"), step(18, "Rest")]),
+            DropReason::AnchorRule,
+        ),
+        // A step with nothing to read.
+        (
+            json!([step(11, " "), step(18, "Rest")]),
+            DropReason::ParamsMismatch,
+        ),
+    ];
+    for (params, reason) in cases {
+        let (valid, dropped) = at_4(vec![steps(1, params.clone())]);
+        assert!(valid.items().is_empty(), "{params}");
+        assert_eq!(
+            reasons(&dropped),
+            [(Some(EventKind::StepTracker), reason)],
+            "{params}"
+        );
+    }
+}
+
+/// D-666: one step tracker a clip.
+#[test]
+fn a_second_step_tracker_is_over_the_limit() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let tracker = |id: u64, start: u32| {
+        let points = json!([
+            { "at": start + 1, "label": "Batch" },
+            { "at": start + 3, "label": "Rest" },
+        ]);
+        look_item(
+            id,
+            EventKind::StepTracker,
+            at(start, start + 6),
+            json!({ "steps": points }),
+        )
+    };
+    let plan = admit(look_plan(vec![tracker(1, 0), tracker(2, 60)]));
+    let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::StepTracker), DropReason::OverLimit)]
     );
 }

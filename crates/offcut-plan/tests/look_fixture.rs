@@ -178,10 +178,10 @@ fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
     };
     let t = transcript();
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
-    let (valid, _) = validate(admit(look.clone()), &t, &BTreeMap::new(), &cfg).unwrap();
+    let (valid, dropped) = validate(admit(look.clone()), &t, &BTreeMap::new(), &cfg).unwrap();
     for kind in &own {
         let kept = valid.items().iter().filter(|item| item.kind == *kind);
-        assert_eq!(kept.count(), 1, "{kind:?} is kept");
+        assert_eq!(kept.count(), 1, "{kind:?} is kept: {dropped:?}");
     }
     let big = valid.items().iter().filter(|item| is_big(&item.params));
     assert_eq!(big.count(), 1, "the big emoji is kept");

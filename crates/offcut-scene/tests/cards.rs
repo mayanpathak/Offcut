@@ -49,6 +49,8 @@ use offcut_scene::events::list_builder::{LIST_HOLD_MS, LIST_ROW_IN_MS};
 use offcut_scene::events::definition_card::{DEF_GLOSS_DELAY_MS, DEF_HOLD_MS};
 use offcut_scene::events::number_moment::{NUMBER_BAR_MS, NUMBER_COUNT_MS, NUMBER_HOLD_MS};
 use offcut_scene::events::quote_card::{QUOTE_HOLD_MS, QUOTE_LINE_STAGGER_MS, QUOTE_MARK};
+// P318: the step tracker's names.
+use offcut_scene::events::step_tracker::{STEP_GROW_MS, STEP_HOLD_MS, STEP_IN_MS};
 use offcut_scene::events::versus::{
     VERSUS_BAR_MS, VERSUS_HOLD_MS, VERSUS_PULSE_MS, VERSUS_SIDE_IN_MS,
 };
@@ -113,6 +115,8 @@ enum What {
         term: &'static str,
         gloss: &'static str,
     },
+    /// A StepTracker (P318): its steps' labels, each said as a list's row is.
+    Steps { labels: &'static [&'static str] },
 }
 
 /// What a row comes to at the default placement.
@@ -163,7 +167,7 @@ const LONGEST_SIDES: (&str, &str) = (
     "EDITING EVERY CLIP BY HAND AT NIGHT",
 );
 
-const ROWS: [Row; 29] = [
+const ROWS: [Row; 33] = [
     Row {
         name: "frame",
         what: What::Bare {
@@ -429,7 +433,42 @@ const ROWS: [Row; 29] = [
         },
         expect: Expect::NotDrawn,
     },
+    // P318: three steps; the row's five at their longest label (32
+    // characters); a label of 32 wide letters, which a step's label (the
+    // card's whole width, under the row) still takes; one of 48, past
+    // the row's limit and wider than a card.
+    Row {
+        name: "steps_three",
+        what: What::Steps {
+            labels: &["Record", "Cut", "Post"],
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "steps_longest",
+        what: What::Steps {
+            labels: &[LONGEST_LABEL; 5],
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "steps_widest",
+        what: What::Steps {
+            labels: &[WIDEST_LABEL, "Rest"],
+        },
+        expect: Expect::InZone,
+    },
+    Row {
+        name: "steps_too_wide",
+        what: What::Steps {
+            labels: &[STEP_TOO_WIDE, "Rest"],
+        },
+        expect: Expect::NotDrawn,
+    },
 ];
+
+/// P318: a label of 48 wide letters, wider than a card at the smallest size.
+const STEP_TOO_WIDE: &str = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
 
 /// P317: the longest term and gloss a definition's row takes, in capitals:
 /// 24 and 72 characters.
@@ -668,6 +707,40 @@ fn lay(what: What, zone: Rect, look: Look) -> Option<Laid> {
                 step_in_ms: 0,
                 step_adds: (0, 0),
                 settles,
+                draw: Box::new(move |t| {
+                    let mut out = Vec::new();
+                    events::draw(&track, t, &mut out);
+                    out
+                }),
+            })
+        }
+        What::Steps { labels } => {
+            let items: Vec<ListItem> = (1u8..)
+                .zip(labels)
+                .map(|(ordinal, label)| ListItem {
+                    ordinal,
+                    text: (*label).to_owned(),
+                    at: TimeMs::new(said(usize::from(ordinal) - 1)),
+                })
+                .collect();
+            let marks: Vec<TimeMs> = items.iter().map(|item| item.at).collect();
+            let params = EventParams::StepTracker { steps: items };
+            let track = track(&item(EventKind::StepTracker, params, marks), zone)?;
+            assert_eq!(track.kind(), EventKind::StepTracker);
+            let frame = track.card().expect("a step tracker is a card").clone();
+            assert_eq!(frame.enters(), OutMs::new(SPAN.0));
+            assert_eq!(frame.leaves(), OutMs::new(SPAN.1 + STEP_HOLD_MS));
+            Some(Laid {
+                enters: frame.enters().get(),
+                leaves: frame.leaves().get(),
+                gone: frame.gone().get(),
+                steps: (1..labels.len()).map(said).collect(),
+                settles: 0,
+                // The panel, the track and its accent part, a dot a step, and
+                // the first step's filled dot; a filled dot a step.
+                opens: labels.len() + 4,
+                step_in_ms: STEP_IN_MS,
+                step_adds: (1, 1),
                 draw: Box::new(move |t| {
                     let mut out = Vec::new();
                     events::draw(&track, t, &mut out);
@@ -1176,7 +1249,7 @@ fn the_snapshot_of_the_bare_frame() {
 }
 
 /// The six cases of the look (`common/look.rs`), each one card.
-const LOOK_INPUTS: [&look::LookInput; 7] = [
+const LOOK_INPUTS: [&look::LookInput; 8] = [
     &look::LIST_BUILDER,
     &look::LIST_BUILDER_SIX,
     &look::NUMBER_MOMENT,
@@ -1184,6 +1257,7 @@ const LOOK_INPUTS: [&look::LookInput; 7] = [
     &look::QUOTE_CARD,
     &look::VERSUS,
     &look::DEFINITION_CARD,
+    &look::STEP_TRACKER,
 ];
 
 fn frosts(cmds: &[DrawCmd]) -> usize {
@@ -2287,4 +2361,26 @@ fn the_snapshot_of_the_end_card() {
         })
         .collect();
     insta::assert_json_snapshot!("end_card", drawn);
+}
+
+/// P318's snapshot: the first step in; the second as its dot comes in and
+/// the line grows to it; the third in, held; half way out.
+#[test]
+fn the_snapshot_of_the_step_tracker() {
+    let (_, zone) = zones()[0];
+    let what = What::Steps {
+        labels: &["Record", "Cut", "Post"],
+    };
+    let laid = lay(what, zone, Look::none()).unwrap();
+    let instants = [
+        ("first", SPAN.0 + CARD_IN_MS),
+        ("second_in", said(1) + STEP_IN_MS / 2),
+        ("held", said(2) + STEP_GROW_MS),
+        ("exit", laid.leaves + CARD_OUT_MS / 2),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t)| (*name, *t, laid.at(*t)))
+        .collect();
+    insta::assert_json_snapshot!("step_tracker", drawn);
 }
