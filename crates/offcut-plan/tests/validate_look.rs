@@ -24,8 +24,8 @@ use offcut_plan::{
 use offcut_text::{RawWord, normalize_transcript};
 use offcut_types::{
     Cut, DurMs, EditPlan, EmojiId, EmojiPlace, EmphasisSize, EventId, EventKind, EventParams,
-    IconId, ItemParams, Label, ListItem, NumberForm, PlanItem, PlanSource, QuantityRef, TimeMs,
-    Transcript, Treatment, Unit, WordIdx, WordRange, ZoomMotion, ZoomScale,
+    IconId, ItemParams, Label, ListItem, NumberForm, PlanItem, PlanSource, QuantityRef, ShapeId,
+    TimeMs, Transcript, Treatment, Unit, WordIdx, WordRange, ZoomMotion, ZoomScale,
 };
 use serde_json::json;
 
@@ -359,6 +359,7 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::StepTracker,
             EventKind::Timeline,
             EventKind::Checklist,
+            EventKind::ShapeFrame,
             EventKind::EndCard,
             EventKind::KineticMoment
         ]
@@ -430,6 +431,13 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             .iter()
             .any(|d| d.kind == Some(EventKind::DefinitionCard)
                 && d.reason == DropReason::LabelDigits)
+    );
+    // P323: its shape frame starts while the plan's punch-in holds the video: read by its
+    // row, and dropped for the zone.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::ShapeFrame) && d.reason == DropReason::ZoneTaken)
     );
     // P316: its end card is not anchored to the whole clip: dropped by its row.
     assert!(
@@ -2134,6 +2142,186 @@ fn a_text_moment_is_unknown_at_catalog_2_and_a_stored_plan_read_there_loses_it_a
     let mut stored = plan_of_catalog_2();
     stored.catalog = CATALOG_LOOK;
     stored.items.push(moment(50, at(10, 16), 11, None));
+    let (valid, dropped) = run(admit(stored), &PlanConfig::for_catalog(CATALOG_VERSION));
+    let (was, was_dropped) = run(plan_of_catalog_2(), &PlanConfig::default());
+    assert_eq!(valid, was);
+    assert_eq!(dropped.len(), was_dropped.len() + 1);
+    let lost: Vec<(Option<EventKind>, DropReason)> = reasons(&dropped)
+        .into_iter()
+        .filter(|(k, _)| *k == kind)
+        .collect();
+    assert_eq!(lost, [(kind, DropReason::UnknownKind)]);
+}
+
+// --- P323 (D-684, D-666): the shape frame. Its row: 3 to 60 words, one a clip, a
+// shape of the closed set, in the video's zone (never while a punch-in holds the
+// picture). That its span lies inside one shot is the scene's to know, not `validate`'s.
+
+/// A shape frame over `anchors`, as a model writes it.
+fn shape_frame(id: u64, anchors: WordRange, shape: &str) -> PlanItem {
+    look_item(
+        id,
+        EventKind::ShapeFrame,
+        anchors,
+        json!({ "shape": shape }),
+    )
+}
+
+#[test]
+fn a_shape_frame_is_kept_with_its_shape_over_its_words() {
+    for (name, shape) in [("circle", ShapeId::Circle), ("rounded", ShapeId::Rounded)] {
+        let (valid, dropped) = at_4(vec![shape_frame(1, at(10, 16), name)]);
+        assert_eq!(dropped, [], "{name}");
+        let [kept] = valid.items() else {
+            panic!("one item kept: {:?}", valid.items());
+        };
+        assert_eq!(kept.kind, EventKind::ShapeFrame);
+        assert_eq!(kept.params, EventParams::ShapeFrame { shape });
+        // Word `i` is said from 500 + 700 i for 300 ms: "You" (10) to "Sunday." (15).
+        assert_eq!(
+            (kept.span.start, kept.span.end),
+            (TimeMs::new(7_500), TimeMs::new(11_300))
+        );
+        assert!(kept.marks.is_empty());
+    }
+}
+
+#[test]
+fn a_shape_frame_is_dropped_under_3_words_and_over_60() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let read = |anchors: WordRange| {
+        let plan = admit(look_plan(vec![shape_frame(1, anchors, "circle")]));
+        let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
+        (valid.items().len(), reasons(&dropped))
+    };
+    let refused = vec![(Some(EventKind::ShapeFrame), DropReason::AnchorRule)];
+    assert_eq!(read(at(20, 22)), (0, refused.clone()), "two words");
+    assert_eq!(read(at(20, 23)), (1, vec![]), "three words");
+    assert_eq!(read(at(20, 80)), (1, vec![]), "sixty words");
+    assert_eq!(read(at(20, 81)), (0, refused), "sixty-one words");
+}
+
+#[test]
+fn a_shape_that_is_not_of_the_closed_set_is_not_a_shape_frame() {
+    let params = json!({ "kind": "shape_frame", "params": { "shape": "star" } });
+    assert!(serde_json::from_value::<ItemParams>(params).is_err());
+}
+
+/// A shape frame's params under another kind are not that kind's: written as a model
+/// writes them they do not match the kind, and the detector's arm is not a model's to
+/// write. Either way the item is dropped, and nothing is held in a shape.
+#[test]
+fn a_shape_frame_s_params_under_another_kind_are_dropped() {
+    let detected = ItemParams::Detected(EventParams::ShapeFrame {
+        shape: ShapeId::Circle,
+    });
+    let written = serde_json::from_value::<ItemParams>(
+        json!({ "kind": "shape_frame", "params": { "shape": "circle" } }),
+    )
+    .unwrap();
+    for (params, reason) in [
+        (detected, DropReason::WrongProducer),
+        (written, DropReason::ParamsMismatch),
+    ] {
+        let (valid, dropped) = at_4(vec![item(1, EventKind::Emoji, at(10, 11), params)]);
+        assert!(valid.items().is_empty());
+        assert_eq!(reasons(&dropped), [(Some(EventKind::Emoji), reason)]);
+    }
+}
+
+/// D-666: one shape frame in a clip.
+#[test]
+fn a_second_shape_frame_is_over_the_limit() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let plan = admit(look_plan(vec![
+        shape_frame(1, at(10, 20), "circle"),
+        shape_frame(2, at(80, 90), "rounded"),
+    ]));
+    let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
+    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
+    assert_eq!(kept, [EventId::new(1)]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::ShapeFrame), DropReason::OverLimit)]
+    );
+}
+
+/// D-684: the video's zone is one thing's at a time: a shape frame and a
+/// punch-in never hold the picture together, whichever the plan names first.
+#[test]
+fn a_shape_frame_and_a_punch_in_never_overlap_and_the_first_named_is_kept() {
+    let punch = |id: u64, anchors: WordRange| {
+        let zoom = ItemParams::PunchIn {
+            scale: ZoomScale::Mild,
+            motion: ZoomMotion::Snap,
+        };
+        item(id, EventKind::PunchIn, anchors, zoom)
+    };
+    let kinds_kept = |valid: &ValidPlan| -> Vec<EventKind> {
+        valid.items().iter().map(|item| item.kind).collect()
+    };
+    // The punch-in first: the shape frame that starts inside it is dropped.
+    let (valid, dropped) = at_4(vec![
+        punch(1, at(11, 13)),
+        shape_frame(2, at(12, 18), "circle"),
+    ]);
+    assert_eq!(kinds_kept(&valid), [EventKind::PunchIn]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::ShapeFrame), DropReason::ZoneTaken)]
+    );
+    // The shape frame first: the punch-in inside it is the one dropped.
+    let (valid, dropped) = at_4(vec![
+        shape_frame(1, at(10, 18), "circle"),
+        punch(2, at(12, 14)),
+    ]);
+    assert_eq!(kinds_kept(&valid), [EventKind::ShapeFrame]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::PunchIn), DropReason::ZoneTaken)]
+    );
+    // Apart in time, both are kept.
+    let (valid, dropped) = at_4(vec![
+        punch(1, at(4, 6)),
+        shape_frame(2, at(12, 18), "circle"),
+    ]);
+    assert_eq!(dropped, []);
+    assert_eq!(
+        kinds_kept(&valid),
+        [EventKind::PunchIn, EventKind::ShapeFrame]
+    );
+}
+
+/// D-666: a shape frame is one of V-9's visuals: none starts within 2.5 s of
+/// a card's start.
+#[test]
+fn a_shape_frame_within_2_5_s_of_a_card_s_start_is_dropped_for_density() {
+    let (valid, dropped) = at_4(vec![
+        list(1, two_rows()),
+        shape_frame(2, at(11, 17), "circle"),
+    ]);
+    assert_eq!(kinds(&valid), BTreeSet::from([EventKind::ListBuilder]));
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::ShapeFrame), DropReason::Density)]
+    );
+}
+
+#[test]
+fn a_shape_frame_is_unknown_at_catalog_2_and_a_stored_plan_read_there_loses_it_alone() {
+    let kind = Some(EventKind::ShapeFrame);
+    let (valid, dropped) = run(
+        admit(look_plan(vec![shape_frame(1, at(14, 20), "circle")])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(reasons(&dropped), [(kind, DropReason::UnknownKind)]);
+    // A stored plan of catalog 4 with a shape frame, read by a build without the look.
+    let mut stored = plan_of_catalog_2();
+    stored.catalog = CATALOG_LOOK;
+    stored.items.push(shape_frame(50, at(14, 20), "circle"));
     let (valid, dropped) = run(admit(stored), &PlanConfig::for_catalog(CATALOG_VERSION));
     let (was, was_dropped) = run(plan_of_catalog_2(), &PlanConfig::default());
     assert_eq!(valid, was);

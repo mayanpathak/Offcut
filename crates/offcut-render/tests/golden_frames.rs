@@ -1414,3 +1414,190 @@ fn the_clip_of_a_cascade_glyphs_layers_cuts_nothing() {
     }
     assert!(compared >= 4, "{compared} frames with a glyph coming in");
 }
+
+// --- V6.6b (P323, D-684): the shape frame. Its frames hold a masked video, the
+// renderer's fourth shape (`mask.rs`), drawn on the second path by a renderer
+// whose mask was made ready, as the session makes it for such a scene.
+
+/// `golden`'s work on a renderer with the mask's pass made (`ready_mask`,
+/// which `new_headless` does not make). The drawing, the golden's place and
+/// the comparison are `golden`'s, line for line.
+fn golden_masked(name: &str, (source, rotation): (&RgbaImage, Rotation), list: &DisplayList) {
+    let mut renderer = software(name, WIDTH, HEIGHT);
+    renderer.set_images(&ImageSet::embedded()).unwrap();
+    block_on(renderer.ready_mask());
+    assert!(renderer.has_mask(), "{name}: the device refused the mask");
+    let adapter = renderer.adapter_info();
+    let drawn = renderer
+        .render_to_image(source, rotation, list, &FontSet::embedded())
+        .unwrap();
+    assert_eq!((drawn.width, drawn.height), (WIDTH, HEIGHT));
+
+    let path = root().join("fixtures/golden").join(format!("{name}.png"));
+    if std::env::var("OFFCUT_GOLDEN_UPDATE").is_ok_and(|v| v == "1") {
+        write_png(&path, &drawn);
+        println!(
+            "wrote {} on {} ({:?})",
+            path.display(),
+            adapter.name,
+            adapter.backend
+        );
+        return;
+    }
+    let Some(want) = read_png(&path) else {
+        panic!(
+            "{name}: no {}: run with OFFCUT_GOLDEN_UPDATE=1 and review the image",
+            path.display()
+        );
+    };
+    let similarity = ssim::ssim(&want, &drawn);
+    println!(
+        "ssim {name} = {similarity:.4} on {} ({:?})",
+        adapter.name, adapter.backend
+    );
+    if similarity < GOLDEN_SSIM_MIN {
+        let out = root().join("target/golden-out").join(format!("{name}.png"));
+        write_png(&out, &drawn);
+        panic!(
+            "{name}: ssim {similarity:.4} < {GOLDEN_SSIM_MIN} on {}; what was drawn is in {}",
+            adapter.name,
+            out.display()
+        );
+    }
+}
+
+/// Whether the list holds a video under a mask.
+fn masked(list: &DisplayList) -> bool {
+    let masked = |cmd: &DrawCmd| matches!(cmd, DrawCmd::Video { mask: Some(_), .. });
+    list.cmds.iter().any(masked)
+}
+
+/// `shape_frame`: the speaker's aside held in a circle, at rest: the pattern
+/// inside a circle of 86% of the width centred at 40% of the height, over the
+/// pattern soft and dimmed, the caption over both as on any frame. Before
+/// the pixels: the list takes the renderer's second path.
+#[test]
+fn shape_frame() {
+    use offcut_render::scene::events::shape_frame::SHAPE_IN_MS;
+    let case = look::look_case(&look::SHAPE_FRAME, StyleId::Clean);
+    let scene = scenes::build_with(&case, WIDTH, false);
+    assert!(scene.masked());
+    let start = case.plan.items()[0].span.start.get();
+    let list = scene.frame_at(OutMs::new(start + SHAPE_IN_MS + 300));
+    assert!(masked(&list));
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Layered),
+        "the masked path"
+    );
+    golden_masked("shape_frame", (&pattern(1080, 1920), Rotation::R0), &list);
+}
+
+/// V6.6b (P323): every list a shape frame's case emits is one the renderer
+/// draws: the second path while the video is in its shape (every
+/// millisecond of the way in and of the way out, and the frames between),
+/// the old path before and after it, never a list it refuses. In both
+/// shapes, with the watermark and the progress bar over it, and with the
+/// opening reveal before it.
+#[test]
+fn every_frame_of_a_shape_frame_is_a_list_the_renderer_draws() {
+    use offcut_render::scene::events::shape_frame::SHAPE_IN_MS;
+    let rounded = look::LookInput {
+        params: || offcut_types::ItemParams::ShapeFrame {
+            shape: offcut_types::ShapeId::Rounded,
+        },
+        ..look::SHAPE_FRAME
+    };
+    let everything = offcut_types::Look {
+        progress_bar: true,
+        reveal: true,
+        glass: true,
+    };
+    for (input, dressed) in [
+        (&look::SHAPE_FRAME, false),
+        (&rounded, false),
+        (&look::SHAPE_FRAME, true),
+    ] {
+        let case = look::look_case(input, StyleId::Clean);
+        let scene = scenes::build_with(&case, WIDTH, dressed);
+        let scene = if dressed {
+            scene.with_look(everything).with_reveal(everything, true)
+        } else {
+            scene
+        };
+        let span = case.plan.items()[0].span;
+        let (start, end) = (span.start.get(), span.end.get());
+        let around = (0..start).step_by(33).chain((end..case.length).step_by(33));
+        let entering = start..=start + SHAPE_IN_MS;
+        let held = (start + SHAPE_IN_MS..end - SHAPE_IN_MS).step_by(33);
+        let leaving = end - SHAPE_IN_MS..=end;
+        let (mut in_shape, mut plain) = (0, 0);
+        for t in around.chain(entering).chain(held).chain(leaving) {
+            let list = scene.frame_at(OutMs::new(t));
+            let frost = |cmd: &DrawCmd| matches!(cmd, DrawCmd::Frost { .. });
+            let want = if masked(&list) {
+                in_shape += 1;
+                assert!(t > start && t < end, "{dressed} at {t}");
+                offcut_render::DrawPath::Layered
+            } else if list.cmds.iter().any(frost) {
+                // The opening reveal's frames, before the shape.
+                assert!(dressed && t < start, "{dressed} at {t}");
+                offcut_render::DrawPath::Layered
+            } else {
+                plain += 1;
+                offcut_render::DrawPath::Simple
+            };
+            assert_eq!(
+                offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+                Ok(want),
+                "{} ({dressed}) at {t}",
+                input.name
+            );
+        }
+        assert!(
+            in_shape > 2 * SHAPE_IN_MS && plain > 2,
+            "{}: {in_shape} and {plain} frames",
+            input.name
+        );
+    }
+}
+
+/// V6.6b (P323, plan section 15.5): a frame half way into its shape is drawn
+/// by a renderer with the mask, and by one whose device refused it (the
+/// session then takes the shape frame out of the scene; a frame drawn before
+/// that has the video in its square, unmasked): neither fails.
+#[test]
+fn a_frame_going_into_its_shape_is_drawn_with_the_mask_and_without_it() {
+    use offcut_render::scene::events::shape_frame::SHAPE_IN_MS;
+    let case = look::look_case(&look::SHAPE_FRAME, StyleId::Clean);
+    let scene = scenes::build_with(&case, WIDTH, true);
+    let start = case.plan.items()[0].span.start.get();
+    let list = scene.frame_at(OutMs::new(start + SHAPE_IN_MS / 2));
+    assert!(masked(&list));
+    let (source, fonts) = (pattern(1080, 1920), FontSet::embedded());
+    let name = "shape_frame_going_in";
+    let mut with = software(name, WIDTH, HEIGHT);
+    with.set_images(&ImageSet::embedded()).unwrap();
+    block_on(with.ready_mask());
+    assert!(with.has_mask());
+    let drawn = with
+        .render_to_image(&source, Rotation::R0, &list, &fonts)
+        .unwrap();
+    let mut without = software(name, WIDTH, HEIGHT);
+    without.without_mask();
+    without.set_images(&ImageSet::embedded()).unwrap();
+    assert!(!without.has_mask());
+    let square = without
+        .render_to_image(&source, Rotation::R0, &list, &fonts)
+        .unwrap();
+    assert_eq!((drawn.width, drawn.height), (square.width, square.height));
+    // The mask cuts the square's corners: the two frames differ.
+    assert_ne!(drawn.data, square.data);
+    // The scene the session keeps on that device draws the old path, as without the item.
+    let stripped = scene.clone().without_mask();
+    let plain = stripped.frame_at(OutMs::new(start + SHAPE_IN_MS / 2));
+    assert_eq!(
+        offcut_render::path_of(&plain, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Simple)
+    );
+}

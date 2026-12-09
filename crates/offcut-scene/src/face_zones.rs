@@ -378,6 +378,8 @@ pub(crate) fn in_zone(track: &EventTrack) -> bool {
         EventTrack::EndCard(_) => false,
         // V6.6b (D-712, P321e): the text moment is over the whole canvas, not moved off a face.
         EventTrack::KineticMoment(_) => false,
+        // V6.6b (D-684, P323): a shape frame holds the video, and stands in no zone.
+        EventTrack::ShapeFrame(_) => false,
         EventTrack::HookTitle(_)
         | EventTrack::KeywordPop(_)
         | EventTrack::PunchIn(_)

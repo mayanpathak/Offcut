@@ -508,6 +508,8 @@ impl Scene {
         }
         // V6.6b (D-682, P312): the opening reveal, over the first `REVEAL_MS`.
         self.reveal(t, &mut cmds);
+        // V6.6b (D-684, P323): then the shape the video is held in, when one holds `t`.
+        self.shape_frame(t, &mut cmds);
         DisplayList { cmds }
     }
 
@@ -653,6 +655,8 @@ impl Scene {
             .with_frame_path(frame, &self.time_map, clip, offset);
         // V6.6b (P311a, CP 2): a big emoji ends where the picture cuts to another shot.
         self.end_big_emojis_at_cuts(frame);
+        // V6.6b (D-684, P323): a shape frame stays only inside one Single shot.
+        self.keep_shape_frames_in_single_shots();
         self.place_texts();
         self
     }

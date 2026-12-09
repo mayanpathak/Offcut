@@ -242,7 +242,10 @@ pub(crate) fn params(
             let (items, marks) = points(item, row, (None, items), tokens, t)?;
             Ok((EventParams::Checklist { items }, marks))
         }
-        ItemParams::ShapeFrame { .. } => Err(DropReason::NotInThisBuild),
+        // P323 (D-684): the shape, one of the closed set; its span is the row's rule.
+        ItemParams::ShapeFrame { shape } => {
+            Ok((EventParams::ShapeFrame { shape: *shape }, Vec::new()))
+        }
         ItemParams::Transition { .. } => Err(DropReason::NotInThisBuild),
         // P316 (F-1, D-685): the request, V-4 on its text (its length, no digit
         // the speaker did not say); a blank one is no request.
@@ -592,7 +595,7 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 2);
+        assert_eq!(left, 1);
     }
 
     #[test]

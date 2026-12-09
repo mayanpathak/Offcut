@@ -290,6 +290,10 @@ async fn what_catalog_2_never_held_is_left_out_of_a_catalog_2_answer() {
     // P316 (D-685): catalog 4 has the `end_card` row, so its params read there too (item 3,
     // an emoji's kind with them): the parse reads names, and V-4 on the page drops the
     // mismatch (`validate_look.rs`'s ParamsMismatch), as for any kind with another's params.
+    // P323 (D-684): catalog 4 has the `shape_frame` row, so the detector's arm naming it
+    // reads there too (item 5, a keyword pop's kind with it); the page drops it: the
+    // detector's arm is not a model's to write (`validate_look.rs`' test of a shape frame's
+    // params under another kind: WrongProducer).
     app.plan.answers.lock().unwrap().push_back(Ok(text));
     let response = post(&app, Some(&token), &body_of(CATALOG_LOOK, false)).await;
     let look: PlanResponse = response.json().await.unwrap();
@@ -307,6 +311,7 @@ async fn what_catalog_2_never_held_is_left_out_of_a_catalog_2_answer() {
             (2, EventKind::QuoteCard),
             (3, EventKind::Emoji),
             (4, EventKind::Emoji),
+            (5, EventKind::KeywordPop),
             (6, EventKind::Emoji)
         ]
     );
@@ -377,5 +382,54 @@ async fn a_text_moment_is_left_out_of_a_catalog_2_answer_and_read_at_catalog_4()
     assert_eq!(
         kinds(&look.plan),
         [EventKind::KeywordPop, EventKind::KineticMoment]
+    );
+}
+
+/// P323 (D-684): a shape frame in a model's answer. A catalog-2 request is
+/// answered without it, as a build of before V6.6b reads the answer; a
+/// catalog-4 request keeps it (the parse reads names; its span and its
+/// limit are the page's to validate, `validate_look`).
+#[tokio::test]
+async fn a_shape_frame_is_left_out_of_a_catalog_2_answer_and_read_at_catalog_4() {
+    let text = json!({
+        "format": 1, "catalog": 2, "cuts": [], "chapters": [], "extras": {}, "music": null,
+        "items": [
+            { "id": "1", "kind": "keyword_pop", "anchors": { "start": 0, "end": 2 },
+              "params": { "kind": "keyword_pop", "params": { "word": 0 } }, "confidence": null },
+            { "id": "2", "kind": "shape_frame", "anchors": { "start": 0, "end": 5 },
+              "params": { "kind": "shape_frame", "params": { "shape": "rounded" } },
+              "confidence": null }
+        ]
+    })
+    .to_string();
+    let kinds = |plan: &offcut_types::EditPlan| -> Vec<EventKind> {
+        plan.items.iter().map(|item| item.kind).collect()
+    };
+    let at_2 = parse_plan_at(&text, source(), CATALOG_VERSION).unwrap();
+    assert_eq!(at_2.items_skipped, 1);
+    assert_eq!(kinds(&at_2.plan), [EventKind::KeywordPop]);
+
+    let app = TestApp::spawn().await;
+    let (_, token) = person(&app).await;
+    app.plan.answers.lock().unwrap().push_back(Ok(text.clone()));
+    let response = post(&app, Some(&token), &body_of(CATALOG_VERSION, false)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let answered: PlanResponse = response.json().await.unwrap();
+    assert_eq!(answered.plan, at_2.plan);
+    let sent_back = serde_json::to_string(&answered.plan).unwrap();
+    assert!(!sent_back.contains("shape_frame"), "{sent_back}");
+
+    app.plan.answers.lock().unwrap().push_back(Ok(text));
+    let response = post(&app, Some(&token), &body_of(CATALOG_LOOK, false)).await;
+    let look: PlanResponse = response.json().await.unwrap();
+    assert_eq!(look.plan.catalog, CATALOG_LOOK);
+    assert_eq!(
+        kinds(&look.plan),
+        [EventKind::KeywordPop, EventKind::ShapeFrame]
+    );
+    assert!(
+        serde_json::to_string(&look.plan)
+            .unwrap()
+            .contains("rounded")
     );
 }

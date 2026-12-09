@@ -281,6 +281,8 @@ impl Scene {
             | EventTrack::EndCard(_) => Place::Kept,
             // V6.6b (D-712, P321e): the text moment is over the whole canvas in every frame.
             EventTrack::KineticMoment(_) => Place::Kept,
+            // V6.6b (D-684, P323): a shape frame draws nothing of its own, and none on a stage.
+            EventTrack::ShapeFrame(_) => Place::Kept,
         };
         self.compose(t, cmds, self.caption_shift(t), place)
     }
@@ -408,6 +410,8 @@ impl Scene {
         // V6.6b (D-682, P312): the opening reveal of a Single frame drawn
         // here (its texts moved off a face); a stage's list is not touched.
         self.reveal(t, &mut cmds);
+        // V6.6b (D-684, P323): and the shape the video is held in, the same way.
+        self.shape_frame(t, &mut cmds);
         DisplayList { cmds }
     }
 }

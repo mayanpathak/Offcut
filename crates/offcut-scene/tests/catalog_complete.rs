@@ -21,8 +21,11 @@ use offcut_plan::catalog_look::catalog_look;
 use offcut_plan::catalog_look::END_ZONE;
 // V6.6b (P321e, D-712): the text moment's zone: the whole canvas, its words in the safe area.
 use offcut_plan::catalog_look::MOMENT_ZONE;
+// V6.6b (P323, D-684): the shape frame's zone is the video's.
+use offcut_plan::catalog::VIDEO_ZONE;
 use offcut_scene::card;
 use offcut_scene::events::end_card;
+use offcut_scene::events::shape_frame;
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{CANVAS_HEIGHT, CANVAS_WIDTH, SAFE_AREA};
@@ -230,9 +233,16 @@ fn item(kind: EventKind) -> ValidItem {
             },
             Vec::new(),
         ),
+        // V6.6b (P323, D-684): the speaker in a circle.
+        EventKind::ShapeFrame => (
+            EventParams::ShapeFrame {
+                shape: offcut_types::ShapeId::Circle,
+            },
+            Vec::new(),
+        ),
         // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
         // gets its item here in its own prompt.
-        EventKind::ShapeFrame | EventKind::Transition => {
+        EventKind::Transition => {
             panic!("{kind:?} is not in the catalog yet")
         }
         // V6.6b (P321e): four words, the last the key, each at its mark from 4,000 ms.
@@ -420,7 +430,7 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 10] = [
+const LOOK_KINDS: [EventKind; 11] = [
     EventKind::ListBuilder,
     EventKind::NumberMoment,
     EventKind::QuoteCard,
@@ -429,6 +439,7 @@ const LOOK_KINDS: [EventKind; 10] = [
     EventKind::StepTracker,
     EventKind::Timeline,
     EventKind::Checklist,
+    EventKind::ShapeFrame,
     EventKind::EndCard,
     EventKind::KineticMoment,
 ];
@@ -480,6 +491,27 @@ fn each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names() {
             };
             for t in times {
                 events::draw(&track, OutMs::new(t), &mut out);
+            }
+            // V6.6b (P323, D-684): the zone "video": a shape frame holds the picture (on the
+            // frame's list, `shape_frame::apply`) and draws nothing of its own; the picture's
+            // place is inside the canvas all the way in, at rest and all the way out.
+            if row.zone == VIDEO_ZONE {
+                assert!(out.is_empty(), "{:?}", row.kind);
+                let EventTrack::ShapeFrame(shape) = &track else {
+                    panic!("{:?} is in the video's zone", row.kind);
+                };
+                let mut held = 0;
+                for t in (900..3_100).step_by(10) {
+                    let share = shape.share_at(OutMs::new(t));
+                    let place = shape_frame::placed(share, (CANVAS_WIDTH, CANVAS_HEIGHT));
+                    assert!(place.x >= 0.0 && place.y >= 0.0, "{t}: {place:?}");
+                    assert!(place.x + place.w <= CANVAS_WIDTH, "{t}: {place:?}");
+                    assert!(place.y + place.h <= CANVAS_HEIGHT, "{t}: {place:?}");
+                    held += u32::from(shape.holds(OutMs::new(t)));
+                }
+                // Held inside its span (1,000 to 3,000 ms) and nowhere else.
+                assert_eq!(held, 199);
+                continue;
             }
             assert!(!out.is_empty(), "{:?}", row.kind);
             // V6.6b (P316): the zone "end" is the end card's own place.

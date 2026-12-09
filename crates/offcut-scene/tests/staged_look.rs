@@ -743,3 +743,114 @@ fn a_text_moment_is_kept_over_the_whole_canvas_on_every_stage() {
         assert!(caption(&bare), "{stage:?}: a caption is hidden");
     }
 }
+
+// --- P323 (D-684): the shape frame, only inside one Single shot. On a shot
+// shown whole or split it is neither drawn nor counted; nor when its span
+// crosses a cut of the path, or touches a staged shot. On a Single shot whose
+// face is known it holds the video as on the plain frame.
+
+/// Whether the frame's list is the shape's: the fill, then the one video masked.
+fn in_shape(cmds: &[DrawCmd]) -> bool {
+    matches!(
+        cmds,
+        [
+            DrawCmd::Backdrop { blur: true, .. },
+            DrawCmd::Video { mask: Some(_), .. },
+            ..
+        ]
+    )
+}
+
+/// A path of shots that start at `keys`' times in their layouts, each a cut.
+fn shots(keys: &[(u32, FrameLayout)]) -> FramePath {
+    let stored = keys
+        .iter()
+        .map(|(at, layout)| FrameKey {
+            at: TimeMs::new(*at),
+            cx: 0.5,
+            cut: true,
+            layout: *layout,
+            zone: None,
+        })
+        .collect();
+    let path = FramePath::from_stored(stored);
+    assert_eq!(path.keys().len(), keys.len(), "the keys are a valid path");
+    path
+}
+
+#[test]
+fn a_shape_frame_is_not_drawn_on_a_fit_or_a_split_and_is_on_a_single_shot() {
+    let case = look_case(&look::SHAPE_FRAME, StyleId::Clean);
+    let span = case.plan.items()[0].span;
+    let (start, end) = (span.start.get(), span.end.get());
+    let bare = without_the_item(&case);
+    for stage in [Stage::Fit, Stage::Split] {
+        let frame = path(stage);
+        let staged = scene(&case, Some(&frame));
+        let plain = scene(&bare, Some(&frame));
+        assert!(!staged.masked(), "{stage:?}: not counted");
+        assert_eq!(staged.summary(), plain.summary(), "{stage:?}");
+        for t in (start.saturating_sub(100)..end + 100).step_by(20) {
+            let t = OutMs::new(t);
+            assert_eq!(staged.frame_at(t), plain.frame_at(t), "{stage:?} {t:?}");
+        }
+    }
+    // A Single shot, its face known (its texts are moved off the face): held in the shape.
+    for frame in [None, Some(path(Stage::Face))] {
+        let single = scene(&case, frame.as_ref());
+        let plain = scene(&bare, frame.as_ref());
+        assert!(single.masked(), "{frame:?}");
+        for t in (start + 1..end).step_by(20) {
+            let at = OutMs::new(t);
+            let (now, was) = (single.frame_at(at).cmds, plain.frame_at(at).cmds);
+            assert!(in_shape(&now), "{t}");
+            assert_eq!(now[2..], was[1..], "{t}: the rest as on any frame");
+        }
+        for t in [start, end, end + 200] {
+            let t = OutMs::new(t);
+            assert_eq!(single.frame_at(t), plain.frame_at(t), "{t:?}");
+        }
+    }
+}
+
+#[test]
+fn a_shape_frame_that_crosses_a_cut_or_touches_a_staged_shot_is_not_drawn() {
+    let case = look_case(&look::SHAPE_FRAME, StyleId::Clean);
+    let span = case.plan.items()[0].span;
+    let (start, end) = (span.start.get(), span.end.get());
+    let middle = (start + end) / 2;
+    let bare = without_the_item(&case);
+    let single = FrameLayout::Single;
+    // Each path, and whether the shape frame stays.
+    let paths = [
+        // One Single shot, and shots that change outside the span: it stays.
+        (vec![(0, single)], true),
+        (vec![(0, single), (start - 100, single)], true),
+        (vec![(0, FrameLayout::Fit), (start - 100, single)], true),
+        (vec![(0, single), (end + 100, FrameLayout::Fit)], true),
+        // A cut to another Single shot inside the span: it does not.
+        (vec![(0, single), (middle, single)], false),
+        (vec![(0, single), (end - 20, single)], false),
+        // A shot shown whole under its first words, or its last: it does not.
+        (vec![(0, FrameLayout::Fit), (start + 300, single)], false),
+        (vec![(0, single), (end - 300, FrameLayout::Fit)], false),
+    ];
+    for (keys, stays) in paths {
+        let frame = shots(&keys);
+        let framed = scene(&case, Some(&frame));
+        let plain = scene(&bare, Some(&frame));
+        assert_eq!(framed.masked(), stays, "{keys:?}");
+        let mut held = 0;
+        for t in (0..case.length).step_by(20) {
+            let at = OutMs::new(t);
+            let now = framed.frame_at(at).cmds;
+            if in_shape(&now) {
+                held += 1;
+                assert!(stays && t > start && t < end, "{keys:?} at {t}");
+            } else {
+                assert_eq!(now, plain.frame_at(at).cmds, "{keys:?} at {t}");
+            }
+        }
+        assert_eq!(held > 0, stays, "{keys:?}");
+    }
+}

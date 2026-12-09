@@ -303,6 +303,24 @@ pub const KINETIC_MOMENT: LookInput = LookInput {
     hold_ms: 560,
 };
 
+/// P323 (D-684): the speaker's aside, "Honestly, I almost quit twice in the first
+/// year." (words 7 to 15), held in a circle. It draws nothing of its own, so it
+/// has no hold: the picture is whole again by its last word's end.
+pub const SHAPE_FRAME: LookInput = LookInput {
+    kind: EventKind::ShapeFrame,
+    name: "shape_frame",
+    sentences: &[
+        "I started this channel in my bedroom.",
+        "Honestly, I almost quit twice in the first year.",
+        TAIL,
+    ],
+    anchors: (7, 16),
+    params: || ItemParams::ShapeFrame {
+        shape: offcut_types::ShapeId::Circle,
+    },
+    hold_ms: 0,
+};
+
 /// The id of a look case's one item.
 pub const LOOK_ID: u64 = 9_800;
 

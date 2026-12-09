@@ -2711,3 +2711,312 @@ fn the_snapshot_of_the_kinetic_moment() {
 fn the_moment_s_rule_counts_the_card_s_fade_as_drawn() {
     assert_eq!(MOMENT_CARD_OUT_MS, CARD_OUT_MS);
 }
+
+// --- P323 (D-684): the shape frame. Over its span a Single frame's list is a
+// blurred fill of the picture, then the one video in a square of 86% of the
+// canvas width centred at 40% of its height, under the shape's mask; the rest
+// of the frame (captions, items, the bar) is drawn as on any frame. It goes in
+// over 200 ms from the full picture and is back to it by its span's end.
+
+use offcut_scene::events::shape_frame::{self, SHAPE_CENTRE_Y, SHAPE_IN_MS, SHAPE_WIDTH};
+use offcut_scene::reveal::REVEAL_MS;
+use offcut_scene::{CropRect, PathEl};
+
+const CANVAS: Rect = Rect {
+    x: 0.0,
+    y: 0.0,
+    w: 1080.0,
+    h: 1920.0,
+};
+
+/// The shape frame's case, its scene, and its span in program time.
+fn shape_scene() -> (scenes::Case, Scene, (u32, u32)) {
+    let case = look::look_case(&look::SHAPE_FRAME, StyleId::Clean);
+    let span = case.plan.items()[0].span;
+    let scene = scenes::build(&case, 1080);
+    (case, scene, (span.start.get(), span.end.get()))
+}
+
+/// The points a mask's path goes through or is pulled towards.
+fn mask_points(mask: &[PathEl]) -> Vec<(f32, f32)> {
+    let mut points = Vec::new();
+    for el in mask {
+        match *el {
+            PathEl::MoveTo(x, y) | PathEl::LineTo(x, y) => points.push((x, y)),
+            PathEl::QuadTo(a, b, x, y) => points.extend([(a, b), (x, y)]),
+            PathEl::CurveTo(a, b, c, d, x, y) => points.extend([(a, b), (c, d), (x, y)]),
+            PathEl::Close => {}
+        }
+    }
+    points
+}
+
+/// A frame held in a shape, read as the renderer's masked shape
+/// (`offcut-render`'s `mask::masked_of`): the fill first, blurred, of `src`;
+/// then the one video, opaque, under a mask; no other video or fill. Its
+/// `(fill src, video src, dst, mask)`; `None` for a list that starts with its
+/// video, unmasked. Any other list fails.
+fn in_shape(cmds: &[DrawCmd], t: u32) -> Option<(CropRect, CropRect, Rect, Vec<PathEl>)> {
+    let pictures = |cmds: &[DrawCmd]| {
+        let picture = |c: &&DrawCmd| matches!(c, DrawCmd::Video { .. } | DrawCmd::Backdrop { .. });
+        cmds.iter().filter(picture).count()
+    };
+    match cmds {
+        [DrawCmd::Video { mask: None, .. }, rest @ ..] => {
+            assert_eq!(pictures(rest), 0, "{t}");
+            None
+        }
+        [
+            DrawCmd::Backdrop {
+                src: fill,
+                blur: true,
+                ..
+            },
+            DrawCmd::Video {
+                src,
+                dst,
+                opacity,
+                mask: Some(mask),
+                ..
+            },
+            rest @ ..,
+        ] => {
+            assert_eq!(*opacity, 1.0, "{t}");
+            assert_eq!(pictures(rest), 0, "{t}: one fill and one video");
+            Some((*fill, *src, *dst, mask.clone()))
+        }
+        other => panic!("{t}: not a list the renderer knows: {:?}", &other[..2]),
+    }
+}
+
+#[test]
+fn a_shape_frame_holds_the_video_in_its_shape_at_every_instant_of_its_span() {
+    let (case, scene, (start, end)) = shape_scene();
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    assert!(scene.masked() && !bare.masked());
+    assert!(end - start > 4 * SHAPE_IN_MS, "the frame comes to rest");
+    let rest = shape_frame::placed(1.0, (1080.0, 1920.0));
+    // A square of 86% of the width, centred at 40% of the height, on whole pixels.
+    assert_eq!((rest.w, rest.h), (929.0, 929.0));
+    assert!((rest.w - SHAPE_WIDTH * 1080.0).abs() < 1.0);
+    assert!((rest.y + rest.h / 2.0 - SHAPE_CENTRE_Y * 1920.0).abs() <= 1.0);
+    assert!((rest.x + rest.w / 2.0 - 540.0).abs() <= 1.0);
+    let mut last = CANVAS;
+    // Every millisecond of the way in and of the way out, and every frame between.
+    let entering = start..=start + SHAPE_IN_MS;
+    let leaving = end - SHAPE_IN_MS..=end;
+    let held = (start + SHAPE_IN_MS..end - SHAPE_IN_MS).step_by(33);
+    for t in entering.chain(held).chain(leaving) {
+        let cmds = scene.frame_at(OutMs::new(t)).cmds;
+        let plain = bare.frame_at(OutMs::new(t)).cmds;
+        let Some(DrawCmd::Video { src: whole, .. }) = plain.first() else {
+            panic!("{t}: the plain frame starts with its video");
+        };
+        let Some((fill, src, dst, mask)) = in_shape(&cmds, t) else {
+            // Its first instant and its end: the frame of the short without it.
+            assert!(t == start || t == end, "{t}");
+            assert_eq!(cmds, plain, "{t}");
+            continue;
+        };
+        // The fill is of the picture the plain frame shows; the video is a part of it,
+        // of the shape's own proportions: never stretched.
+        assert_eq!(fill, *whole, "{t}");
+        assert!(src.x >= whole.x - 0.01 && src.y >= whole.y - 0.01, "{t}");
+        assert!(src.x + src.w <= whole.x + whole.w + 0.01, "{t}");
+        assert!(src.y + src.h <= whole.y + whole.h + 0.01, "{t}");
+        assert!((src.w / src.h - dst.w / dst.h).abs() < 0.002, "{t}");
+        // The video and its mask lie inside the canvas, on whole pixels.
+        assert!(boxes::inside(dst, CANVAS), "{t}: {dst:?}");
+        assert_eq!(
+            (dst.x.fract(), dst.y.fract(), dst.w.fract()),
+            (0.0, 0.0, 0.0)
+        );
+        assert!(
+            mask.len() >= 3 && matches!(mask.last(), Some(PathEl::Close)),
+            "{t}"
+        );
+        for (x, y) in mask_points(&mask) {
+            assert!(x.is_finite() && y.is_finite(), "{t}");
+            assert!(x >= dst.x - 0.01 && x <= dst.x + dst.w + 0.01, "{t}: {x}");
+            assert!(y >= dst.y - 0.01 && y <= dst.y + dst.h + 0.01, "{t}: {y}");
+        }
+        // Everything over the picture is drawn as on any frame.
+        assert_eq!(cmds[2..], plain[1..], "{t}");
+        // In, then held, then out: the picture never jumps.
+        if t <= start + SHAPE_IN_MS {
+            assert!(dst.w <= last.w && dst.h <= last.h, "{t}: going in");
+        } else if t >= end - SHAPE_IN_MS {
+            assert!(dst.w >= last.w && dst.h >= last.h, "{t}: going out");
+        } else {
+            assert_eq!(dst, rest, "{t}: at rest");
+        }
+        assert!(
+            (dst.w - last.w).abs() < 40.0,
+            "{t}: a step of {}",
+            dst.w - last.w
+        );
+        last = dst;
+    }
+    // One frame in, the picture is all but whole; at rest it is the circle.
+    let Some((_, _, first, _)) = in_shape(&scene.frame_at(OutMs::new(start + 1)).cmds, start + 1)
+    else {
+        panic!("the first frame of the way in");
+    };
+    assert!(first.w > 1_060.0 && first.h > 1_880.0, "{first:?}");
+    let at_rest = scene.frame_at(OutMs::new(start + SHAPE_IN_MS)).cmds;
+    let Some((_, _, dst, mask)) = in_shape(&at_rest, start + SHAPE_IN_MS) else {
+        panic!("the frame at rest");
+    };
+    assert_eq!(dst, rest);
+    assert_eq!(
+        mask,
+        shape_frame::mask(offcut_types::ShapeId::Circle, rest, 1.0)
+    );
+    // Outside its span the short is the short without it.
+    for t in (0..case.length)
+        .step_by(100)
+        .filter(|t| *t <= start || *t >= end)
+    {
+        let t = OutMs::new(t);
+        assert_eq!(scene.frame_at(t), bare.frame_at(t), "{t:?}");
+    }
+}
+
+#[test]
+fn a_shape_frame_is_one_visual_moment_and_without_a_mask_it_is_not_drawn_or_counted() {
+    let (case, scene, (start, end)) = shape_scene();
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    assert_eq!(
+        scene.summary().visual_moments,
+        bare.summary().visual_moments + 1
+    );
+    // A device without the mask's pass (`Renderer::has_mask`): plan section 15.5.
+    let without = scene.clone().without_mask();
+    assert!(!without.masked());
+    assert_eq!(without.summary(), bare.summary());
+    for t in (start.saturating_sub(200)..end + 200).step_by(20) {
+        let t = OutMs::new(t);
+        assert_eq!(without.frame_at(t), bare.frame_at(t), "{t:?}");
+    }
+    // A scene with no shape frame is left as it is.
+    assert_eq!(bare.clone().without_mask(), bare);
+}
+
+#[test]
+fn the_progress_bar_and_the_watermark_are_drawn_over_a_shape_frame_as_on_any_frame() {
+    let (case, scene, (start, _)) = shape_scene();
+    let at = OutMs::new(start + SHAPE_IN_MS + 500);
+    let barred = scene.clone().with_look(BAR).frame_at(at).cmds;
+    assert!(in_shape(&barred, at.get()).is_some());
+    let (parts, first) = progress_bar(&barred, 1.0);
+    assert_eq!((parts.len(), first + parts.len()), (2, barred.len()));
+    // The watermark's commands close the list, as they close the plain frame's.
+    let marked = scenes::build_with(&case, 1080, true).frame_at(at).cmds;
+    let plain = scenes::build_with(&look::switched_off(&case), 1080, true)
+        .frame_at(at)
+        .cmds;
+    assert!(in_shape(&marked, at.get()).is_some());
+    assert_eq!(marked[2..], plain[1..]);
+    assert!(
+        marked.len() > scene.frame_at(at).cmds.len(),
+        "the watermark is drawn"
+    );
+}
+
+/// The opening reveal plays whole first: a shape frame the cuts bring inside
+/// it starts where the reveal ends, so no frame holds both.
+#[test]
+fn a_shape_frame_that_would_start_inside_the_opening_reveal_starts_at_its_end() {
+    use offcut_types::Segment;
+    let input = look::LookInput {
+        anchors: (0, 7),
+        ..look::SHAPE_FRAME
+    };
+    let case = look::look_case(&input, StyleId::Clean);
+    // The first 300 ms cut: the first word plays at 200 ms, inside the reveal.
+    let map = TimeMap::from_segments(vec![Segment::Source {
+        src: Span::new(TimeMs::new(300), TimeMs::new(case.length)).unwrap(),
+    }])
+    .unwrap();
+    let span = case.plan.items()[0].span;
+    let start = map.to_out(span.start).unwrap().get();
+    assert!(start < REVEAL_MS, "{start}");
+    let reveal = Look {
+        progress_bar: false,
+        reveal: true,
+        glass: false,
+    };
+    let plain = look::build_on(&case, &map, 1080, false);
+    let opened = plain.clone().with_reveal(reveal, true);
+    let bare = look::build_on(&look::switched_off(&case), &map, 1080, false);
+    let bare_opened = bare.clone().with_reveal(reveal, true);
+    assert!(opened.reveals() && opened.masked());
+    // Without the reveal the shape is in from its first word.
+    assert!(in_shape(&plain.frame_at(OutMs::new(start + 50)).cmds, start + 50).is_some());
+    // With it: the reveal's frames as without the shape, then the shape from the full picture.
+    for t in 0..=REVEAL_MS {
+        let t = OutMs::new(t);
+        assert_eq!(opened.frame_at(t), bare_opened.frame_at(t), "{t:?}");
+    }
+    let Some((_, _, first, _)) = in_shape(&opened.frame_at(OutMs::new(REVEAL_MS + 1)).cmds, 0)
+    else {
+        panic!("the shape starts after the reveal");
+    };
+    assert!(first.w > 1_060.0, "{first:?}");
+    let at = REVEAL_MS + SHAPE_IN_MS;
+    let Some((_, _, dst, _)) = in_shape(&opened.frame_at(OutMs::new(at)).cmds, at) else {
+        panic!("the shape at rest");
+    };
+    assert_eq!(dst, shape_frame::placed(1.0, (1080.0, 1920.0)));
+}
+
+/// On a smaller canvas (the preview's) the square and its mask are that
+/// canvas' own: whole pixels, inside it.
+#[test]
+fn a_shape_frame_on_a_preview_canvas_is_placed_in_that_canvas_pixels() {
+    let (case, _, (start, _)) = shape_scene();
+    let scene = scenes::build(&case, 540);
+    let at = start + SHAPE_IN_MS + 100;
+    let Some((_, _, dst, mask)) = in_shape(&scene.frame_at(OutMs::new(at)).cmds, at) else {
+        panic!("the shape at rest");
+    };
+    assert_eq!(dst, shape_frame::placed(1.0, (540.0, 960.0)));
+    assert_eq!((dst.x, dst.y, dst.w, dst.h), (38.0, 152.0, 464.0, 464.0));
+    assert_eq!(
+        mask,
+        shape_frame::mask(offcut_types::ShapeId::Circle, dst, 1.0)
+    );
+}
+
+/// P323's snapshot: the fill and the video with its mask, half way in, at
+/// rest, and half way out; and the rounded square at rest.
+#[test]
+fn the_snapshot_of_the_shape_frame() {
+    let (case, scene, (start, end)) = shape_scene();
+    let rounded = look::LookInput {
+        params: || offcut_types::ItemParams::ShapeFrame {
+            shape: offcut_types::ShapeId::Rounded,
+        },
+        ..look::SHAPE_FRAME
+    };
+    let square = scenes::build(&look::look_case(&rounded, StyleId::Clean), 1080);
+    assert_eq!(case.plan.items()[0].span, {
+        let other = look::look_case(&rounded, StyleId::Clean);
+        other.plan.items()[0].span
+    });
+    let instants = [
+        ("going_in", start + SHAPE_IN_MS / 2, &scene),
+        ("rest", start + SHAPE_IN_MS + 300, &scene),
+        ("going_out", end - SHAPE_IN_MS / 2, &scene),
+        ("rounded_rest", start + SHAPE_IN_MS + 300, &square),
+    ];
+    let drawn: Vec<(&str, u32, Vec<DrawCmd>)> = instants
+        .iter()
+        .map(|(name, t, scene)| {
+            let cmds = scene.frame_at(OutMs::new(*t)).cmds;
+            assert!(in_shape(&cmds, *t).is_some(), "{name}");
+            (*name, *t, cmds[..2].to_vec())
+        })
+        .collect();
+    insta::assert_json_snapshot!("shape_frame", drawn);
+}

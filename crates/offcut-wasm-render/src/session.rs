@@ -349,6 +349,12 @@ impl RenderSession {
         {
             renderer.ready_mask().await;
             renderer.ready_blur().await;
+            // V6.6b (P323, D-684): the device refused the mask's pass: the scene's shape
+            // frame is neither drawn nor counted from here on (plan section 15.5).
+            if !renderer.has_mask() {
+                self.scene = self.scene.take().map(Scene::without_mask);
+                self.masked = false;
+            }
         }
         // V6.6b (P302, D-680): the frosts' pass is made with the blur's (`ready_blur`).
         if self.frosted {
@@ -468,6 +474,23 @@ impl RenderSession {
     /// starts to show that time.
     pub fn keyframe_at_or_before(&self, t_ms: u32) -> u32 {
         self.demuxer.keyframe_at_or_before(TimeMs::new(t_ms))
+    }
+}
+
+impl RenderSession {
+    /// V6.6b (P323, D-684): `scene` as this session can draw it, and `masked`
+    /// set from it: with its shape frame, whose masked video `ready_fill`
+    /// then makes the passes for; without it on a device that was asked for
+    /// the mask's pass and refused it (`Renderer::has_mask`), where a shape
+    /// frame is neither drawn nor counted.
+    pub(crate) fn maskable(&mut self, scene: Scene) -> Scene {
+        let refused = self
+            .renderer
+            .as_ref()
+            .is_some_and(|renderer| !renderer.mask_pending() && !renderer.has_mask());
+        let scene = if refused { scene.without_mask() } else { scene };
+        self.masked = scene.masked();
+        scene
     }
 }
 

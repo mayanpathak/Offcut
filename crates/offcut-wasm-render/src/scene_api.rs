@@ -555,6 +555,8 @@ impl RenderSession {
         self.frosted = glass && scene.frosted();
         // V6.6b (P312): the reveal's first frames hold a frost of the whole canvas.
         self.frosted |= scene.reveals();
+        // V6.6b (P323, D-684): a shape frame's video is masked; none where the device has no mask.
+        let scene = self.maskable(scene);
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };

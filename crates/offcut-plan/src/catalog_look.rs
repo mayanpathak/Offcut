@@ -20,7 +20,8 @@ use std::sync::OnceLock;
 use offcut_types::{EmojiId, EventKind};
 
 use crate::catalog::{
-    AnchorRule, CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamSpec, ParamTy, Producers, catalog, spec,
+    AnchorRule, CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamSpec, ParamTy, Producers, VIDEO_ZONE,
+    catalog, spec,
 };
 use crate::validate_moment::{MOMENT_MAX_WORDS, MOMENT_MIN_WORDS};
 
@@ -36,7 +37,7 @@ pub const END_ZONE: &str = "end";
 pub const MOMENT_ZONE: &str = "moment";
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 10] = [
+const LOOK_ROWS: [ItemSpec; 11] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -232,6 +233,25 @@ const LOOK_ROWS: [ItemSpec; 10] = [
         }],
         producers: Producers::Model,
         zone: EVENT_ZONE,
+        max_per_clip: 1,
+        min_gap_ms: 0,
+    },
+    // P323 (D-684, D-666): the speaker inside a shape over a soft fill, one a clip; the
+    // video's zone, so never while a punch-in holds the picture.
+    ItemSpec {
+        kind: EventKind::ShapeFrame,
+        name: "shape_frame",
+        purpose: "For one stretch the speaker is shown inside a shape over a soft blurred \
+                  background, as for a personal aside: shape is circle, or rounded for a \
+                  rounded square.",
+        anchor: AnchorRule::Words { min: 3, max: 60 },
+        params: &[ParamSpec {
+            name: "shape",
+            ty: ParamTy::Enum(&["circle", "rounded"]),
+            required: true,
+        }],
+        producers: Producers::Model,
+        zone: VIDEO_ZONE,
         max_per_clip: 1,
         min_gap_ms: 0,
     },
@@ -501,6 +521,7 @@ mod tests {
                 EventKind::StepTracker,
                 EventKind::Timeline,
                 EventKind::Checklist,
+                EventKind::ShapeFrame,
                 EventKind::EndCard,
                 EventKind::KineticMoment
             ]
@@ -559,6 +580,11 @@ mod tests {
         assert_eq!(
             limits(EventKind::Checklist),
             (1, 0, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
+        );
+        // P323 (D-684): one a clip, 3 to 60 words, in the video's zone.
+        assert_eq!(
+            limits(EventKind::ShapeFrame),
+            (1, 0, VIDEO_ZONE, AnchorRule::Words { min: 3, max: 60 })
         );
         // P316 (D-685): one a clip, clip-wide, in a zone of its own.
         assert_eq!(
