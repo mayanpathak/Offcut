@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
-use offcut_plan::validate_moment::moments_kept;
+use offcut_plan::validate_moment::{anchors_mended, moments_kept};
 use offcut_plan::{CATALOG_LOOK, PlanConfig, validate};
 use offcut_types::{
     EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, NumberForm, PlanItem, PlanSource,
@@ -354,7 +354,8 @@ pub fn with_look_items(mut case: Case, items: Vec<PlanItem>) -> Case {
     plan.items = items;
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
     let edits = &case.edit.word_edits;
-    let (valid, dropped) = validate(admit(plan), &case.transcript, edits, &cfg).unwrap();
+    let plan = admit(anchors_mended(plan, &case.transcript));
+    let (valid, dropped) = validate(plan, &case.transcript, edits, &cfg).unwrap();
     assert_eq!(dropped, [], "{}: nothing of the plan is dropped", case.name);
     // As the worker does (`look_api.rs`): a quote's text from the edits themselves,
     // then the text moment's rule (P321c, D-711).
@@ -425,7 +426,8 @@ pub fn hooked_case(input: &LookInput, hook: &str, at: u32) -> Case {
     ];
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
     let edits = &case.edit.word_edits;
-    let (valid, dropped) = validate(admit(plan), &case.transcript, edits, &cfg).unwrap();
+    let plan = admit(anchors_mended(plan, &case.transcript));
+    let (valid, dropped) = validate(plan, &case.transcript, edits, &cfg).unwrap();
     assert_eq!(dropped, [], "{}: the hook and the item are kept", case.name);
     case.plan = valid;
     case

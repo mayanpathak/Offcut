@@ -68,11 +68,11 @@ Big emoji: give an emoji the place big, unless the caption needs it under its wo
 
 The end card: write an end_card only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words.
 
-The shape frame: use shape_frame at most once in a clip, for a personal aside.
+The shape frame: use shape_frame at most once in a clip, on a line of 2 to 6 seconds that the speaker says straight to the viewer: a personal aside, a confession, a direct piece of advice. Most clips have one such line. Never while a card or a text moment is shown.
 
-Transitions: use a transition only at a real change of topic.
+Transitions: use a transition where the speaker turns to a new point: a new step, a new example, a turn of direction. At most twice in a clip, never in its first 3 seconds and never within 2 seconds of a card.
 
-The text moment: write one kinetic_moment at most, on the single most quotable line of the short: one whole sentence, or one clause of it, of 4 to 9 words that takes at least a second to say. Its anchors run from that line's first word to its last; key and also are words inside them. Never the hook, never in the short's first 3 seconds or its last 4 seconds, never within 2 seconds of a card.
+The text moment: write one kinetic_moment at most, on the single most quotable line of the short: one whole sentence, or one clause of it, of 4 to 9 words that takes at least a second to say. Its anchors hold that whole line: start is its first word's index and end is the index after its last word; key and also are words inside them. Never the hook, never in the short's first 3 seconds or its last 4 seconds, never within 2 seconds of a card.
 
 Cuts ("cuts"): you may also shorten silences and remove words said by mistake. Each cut is one object:
 - {"kind": "lead", "keep": ms} shortens the silence before the first word to keep milliseconds (at least 100).

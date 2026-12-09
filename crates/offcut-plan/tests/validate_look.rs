@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use offcut_plan::validate_look::{admit, quote_text, quotes_as_edited, wipes_kept};
 // P321e (D-711): the text moment's own rule, after `validate`.
-use offcut_plan::validate_moment::moments_kept;
+use offcut_plan::validate_moment::{anchors_mended, moments_kept};
 use offcut_plan::{
     CATALOG_LOOK, CATALOG_VERSION, DropReason, Dropped, PlanConfig, RejectReason, ValidPlan,
     catalog, catalog_look, spec_at, validate, validate_clip,
@@ -2067,6 +2067,133 @@ fn a_text_moment_is_dropped_for_each_thing_its_row_refuses() {
     let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
     assert!(valid.items().is_empty());
     assert_eq!(reasons(&dropped), [(kind, DropReason::AnchorRule)]);
+}
+
+/// `with_moments` on the plan with its moments' anchors mended first, as the worker
+/// runs the three at catalog 4 (`look_api.rs`).
+fn mended(items: Vec<PlanItem>) -> (ValidPlan, Vec<Dropped>) {
+    let plan = admit(anchors_mended(look_plan(items), &transcript()));
+    let (valid, mut dropped) = run(plan, &PlanConfig::for_catalog(CATALOG_LOOK));
+    let (kept, refused) = moments_kept(valid, &transcript());
+    dropped.extend(refused);
+    (kept, dropped)
+}
+
+/// P325 (the founder's B5-Q4; TE-49: 4 of 15 real plans): anchors that end one word
+/// before the key (or `also`) are extended by that word, and the moment is kept.
+#[test]
+fn a_text_moment_whose_anchors_end_one_word_before_its_key_is_mended_and_kept() {
+    let words = ["you", "batch", "every", "edit", "on", "sunday"];
+    let shown = |keys: &[u8]| EventParams::KineticMoment {
+        words: words.map(str::to_owned).to_vec(),
+        keys: keys.to_vec(),
+    };
+    // "You batch every edit on" with the key "Sunday.", the word after the anchors.
+    let early = moment(1, at(10, 15), 15, None);
+    // As written, the key is outside its words: dropped.
+    let (valid, dropped) = with_moments(vec![early.clone()]);
+    assert!(valid.items().is_empty());
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::KineticMoment), DropReason::ParamsMismatch)]
+    );
+    // Mended, it is the whole sentence, and is kept as if the model had written it so.
+    let (valid, dropped) = mended(vec![early]);
+    assert_eq!(dropped, []);
+    let whole = with_moments(vec![moment(1, at(10, 16), 15, None)]);
+    assert_eq!((valid.clone(), dropped), whole);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    assert_eq!(kept.params, shown(&[5]));
+    assert_eq!(kept.marks.len(), 6);
+    // The same when it is `also` that is the word after.
+    let (valid, dropped) = mended(vec![moment(1, at(10, 15), 11, Some(15))]);
+    assert_eq!(dropped, []);
+    assert_eq!(valid.items()[0].params, shown(&[1, 5]));
+}
+
+/// P325 (the 12 real plans of TE-44's second reading: 6 of the 11 moments asked for end one
+/// word before their sentence does): anchors that end one word before their sentence's end are
+/// extended by that word, whatever the key.
+#[test]
+fn a_text_moment_whose_anchors_end_one_word_before_its_sentence_is_mended_and_kept() {
+    // "You batch every edit on" of "You batch every edit on Sunday.", the key "batch".
+    let (valid, dropped) = mended(vec![moment(1, at(10, 15), 11, None)]);
+    assert_eq!(dropped, []);
+    let whole = with_moments(vec![moment(1, at(10, 16), 11, None)]);
+    assert_eq!((valid.clone(), dropped), whole);
+    let [kept] = valid.items() else {
+        panic!("one item kept: {:?}", valid.items());
+    };
+    assert_eq!(kept.anchors, at(10, 16));
+    assert_eq!(kept.marks.len(), 6);
+    // Two words before the sentence's end, and the whole sentence: as written.
+    for item in [
+        moment(1, at(10, 14), 11, None),
+        moment(1, at(10, 16), 11, None),
+        moment(1, at(11, 16), 12, None),
+    ] {
+        let plan = look_plan(vec![item]);
+        assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
+    }
+    // A sentence that starts later than the anchors end is not theirs: nothing is added
+    // for a moment that ends where a sentence does.
+    let plan = look_plan(vec![moment(1, at(4, 10), 7, None)]);
+    assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
+}
+
+/// The mend is one word and nothing else: every rule is still asked of the mended item.
+#[test]
+fn a_mended_text_moment_is_dropped_where_any_other_rule_refuses_it() {
+    let one = |item: PlanItem| reasons(&mended(vec![item]).1);
+    let kind = Some(EventKind::KineticMoment);
+    // A key two words after the anchors is not mended: outside its words, as before.
+    assert_eq!(
+        one(moment(1, at(10, 14), 15, None)),
+        [(kind, DropReason::ParamsMismatch)]
+    );
+    // The word after is the next sentence's first: mended, it is two sentences.
+    assert_eq!(
+        one(moment(1, at(10, 16), 16, None)),
+        [(kind, DropReason::AnchorRule)]
+    );
+    // `also` after the key's own extra word: one word is added, not two.
+    assert_eq!(
+        one(moment(1, at(10, 14), 14, Some(15))),
+        [(kind, DropReason::ParamsMismatch)]
+    );
+    // Nine words and the key the tenth: mended, it is ten words.
+    let t = long_transcript(40);
+    let plan = look_plan(vec![moment(1, at(10, 19), 19, None)]);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let read = validate(admit(anchors_mended(plan, &t)), &t, &BTreeMap::new(), &cfg).unwrap();
+    assert!(read.0.items().is_empty());
+    assert_eq!(reasons(&read.1), [(kind, DropReason::AnchorRule)]);
+}
+
+/// Any other plan comes back from the mend as it is.
+#[test]
+fn a_plan_with_nothing_to_mend_comes_back_as_it_is() {
+    // A moment whose keys are inside its words; one whose key is before them.
+    for item in [
+        moment(1, at(10, 16), 13, Some(11)),
+        moment(1, at(10, 16), 9, None),
+        moment(1, at(12, 12), 12, None),
+    ] {
+        let plan = look_plan(vec![item]);
+        assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
+    }
+    // Every other kind of catalog 4, and a plan of catalog 2.
+    let plan = look_plan(items_of_catalog_4(1));
+    assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
+    let plan = plan_of_catalog_2();
+    assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
+    // A moment's params written under another kind are not a moment to mend.
+    let mut other = moment(1, at(10, 15), 15, None);
+    other.kind = EventKind::QuoteCard;
+    let plan = look_plan(vec![other]);
+    assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
 }
 
 #[test]

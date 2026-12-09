@@ -14,7 +14,10 @@
 //! worker's scene and the list of kept items), `moments_kept_on_map` then
 //! asks the same in program time.
 
-use offcut_types::{DropReason, Dropped, EventKind, Segment, TimeMap, TimeMs, Transcript};
+use offcut_types::{
+    DropReason, Dropped, EditPlan, EventKind, ItemParams, Segment, TimeMap, TimeMs, Transcript,
+    WordIdx,
+};
 
 use crate::validate::{EVENT_HOLD_MS, ValidItem, ValidPlan};
 
@@ -153,6 +156,43 @@ pub fn moments_kept_on_map(
     without_refused(plan, &|moment, items| {
         refused_on(moment, items, t, (&at, MOMENT_CARD_OUT_MS))
     })
+}
+
+/// V6.6b (P325, the founder's B5-Q4): a model often writes a moment's last
+/// word where the anchors' end belongs, one word early (TE-49: 4 of 15 real
+/// plans had the `key` right after the anchors; P325's 12 real plans: 6 of
+/// their 11 moments end one word before their sentence does, "America didn't
+/// lose the" before "war."). `plan` with each such moment's anchors extended
+/// by that one word: a moment whose `key` or `also` is the word right after
+/// its anchors, and a moment whose anchors end one word before the end of
+/// the sentence of `t` their last word is in. Nothing is decided here: every
+/// rule is then asked of the mended item as of any other, so a moment the
+/// word takes out of its sentence, or past 9 words, or past its frame's
+/// room, is dropped as it would be had the model written it so. Any other
+/// item, and a plan without such a moment, comes back as it is.
+///
+/// `validate` is not edited (plan section 15.2): the worker calls this
+/// before it, where `admit` is called, at catalog 4 only.
+pub fn anchors_mended(mut plan: EditPlan, t: &Transcript) -> EditPlan {
+    for item in &mut plan.items {
+        let ItemParams::KineticMoment { key, also } = &item.params else {
+            continue;
+        };
+        let end = item.anchors.end;
+        if item.kind != EventKind::KineticMoment || item.anchors.start >= end {
+            continue;
+        }
+        let next = WordIdx::new(end.get().saturating_add(1));
+        let keyed = *key == end || *also == Some(end);
+        let short = t
+            .sentences
+            .iter()
+            .any(|sentence| sentence.words.start < end && sentence.words.end == next);
+        if keyed || short {
+            item.anchors.end = next;
+        }
+    }
+    plan
 }
 
 /// `plan` without the moments `refuse` names a reason for, and the drops.

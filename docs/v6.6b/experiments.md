@@ -107,6 +107,33 @@ The line is V6.5.1's recorded 418.6 ms + 300 ms = 718.6 ms: **pass**, by a wide 
 - **Pass line:** At least 8 of 12 shorts keep a card; no drop reason above 30% of what was asked for; nothing off-transcript.
 - **Result:** **PASS (P304, 2026-12-07): 10 of 12 shorts keep a card; the largest drop reason is 18% of the cards asked for; nothing points outside the transcript.** One prompt sentence was added after the first round (the number card was kept 0 times of 3). The tables are under "Readings beside the rows (P304)". Read again in P325.
 
+### TE-44 again (P325, D1, 2026-12-09): the real product, every kind of catalog 4
+
+**Method.** Three long videos (`mov-RFxIm7fcB7c`, a talk on a stage with wide shots; `us-f1NNmiz547U`, a two-camera podcast; `us-v-U35n9L3h4`, a podcast of several speakers), each through the real product on `dist-look` (`$KIT/harness/p325-real.sh`: transcription and the Director replayed, the first four `/plan` requests of each real calls through the local API at catalog 4, the rest answered from V6.5's recordings), read twice: **reading 1** on P324a's build, **reading 2** after P325's three changes (below), the prompt being the server's. Each stored plan is then checked as the page checks it (`zz_te50.rs`: `anchors_mended`, `admit`, `validate_clip`, `quotes_as_edited`, `wipes_kept`, `moments_kept`). The ledger: 1,894,350 before, 1,948,670 after reading 1, 2,003,397 after reading 2: **24 real calls, 109,047 micro-USD ($0.11)**, under B5-Q3's stop (2,294,350). No call was replaced: nothing is owed.
+
+| | Reading 1 | Reading 2 |
+|---|---|---|
+| Items asked / kept (12 plans) | 132 / 103 | 135 / 102 |
+| Cards asked / kept | 17 / 10 | 17 / 11 |
+| **Shorts keeping a card (line: 8 of 12)** | **6** (7 asked for one) | **7** (9 asked for one) |
+| Largest drop reason, of the cards asked (line: 30%) | `number_unresolved` 4 of 17 (24%) | `number_unresolved` and `zone_taken` 2 of 17 each (12%) |
+| Anchored off the transcript (line: none) | 0 | 0 |
+| Words of the cards' labels that are said in the short | 52 of 60 | 43 of 49 |
+| `shape_frame` asked / kept | **0** / 0 | **7** / 6 (one refused where a punch-in holds the picture) |
+| `transition` asked / kept | **0** / 0 | 2 / 2 |
+| `end_card` asked / kept | 0 / 0 | 1 / 1 |
+| `kinetic_moment` asked / kept | 11 / 5 with the mend as widened (the page, with the first mend: 3 of the 10 shorts it opened) | 6 / 2 |
+| A moment's anchors end one word before their sentence does | 6 of 11 | 3 of 6 (3 end where their sentence does) |
+| Shorts keeping a card, a shape frame, a text moment or a wipe | 9 | **11** |
+
+**What reading 1 showed, and the three changes.** (1) No plan of 12 asked for a shape frame or a transition: prompt 4 said "for a personal aside" and "only at a real change of topic", which a 30 to 90 s short of one topic never meets. The two sentences now say where the kinds belong (a line of 2 to 6 seconds said straight to the viewer; where the speaker turns to a new point, at most twice, never in the first 3 seconds or within 2 seconds of a card). (2) 6 of 11 moments ended one word before their sentence ("will run out of the will and" without "resources.", shown so in a finished short): the sentence "Its anchors run from that line's first word to its last" was read as naming the last word. It now says the end as every range's is said, and `anchors_mended` (B5-Q4) also extends a moment whose anchors end one word before their sentence's end. (3) The moments that are still dropped in reading 2 are dropped by the rules they were given: two within the short's last 2.5 s (`zone_taken`), one said in under a second and one of 12 words (`anchor_rule`).
+
+**The pass line.** The second and third lines pass in both readings. **The first does not: 6 and 7 of 12 shorts keep a card, against 8** (10 of 12 at P304, when the cards were the only new kinds). In reading 2 three plans ask for no card (conversation without a list, a number or a comparison), and two lose their only card to a rule (a `Versus` whose zone is taken, a `DefinitionCard` too near another visual). With the release's other kinds counted, 11 of 12 shorts keep a card, a shape frame, a text moment or a wipe. No sentence was added to press for cards (a card where the speaker gives no list, number or comparison is a worse short): **named for the founder in the batch report**.
+
+**The finished shorts (reading 2, eight exported as made).** `mov` 0 (a `Versus`, a `DefinitionCard`, the moment "America didn't lose the war"), 1 (a `ListBuilder` on a wide shot shown whole), 2 (a `NumberMoment`, a `Versus`); `us-f1` 0 (86 s: a `ListBuilder`, a `NumberReveal`, a `DefinitionCard`, a `NumberMoment`), 1 (a circle shape frame of 1.3 s), 2 (the moment "old and new things together into a new way"); `us-v` 0 (a rounded shape frame of 6 s), 1 (a `NumberMoment`, a diagonal wipe, a rounded shape frame). Their read is in Entry 281.
+
+---
+
 ## TE-45 — The frame budget at the heaviest preset
 
 - **Prompt:** P311.
@@ -171,7 +198,34 @@ The line is V6.5.1's first load + 300 ms: **pass** (+82 ms at most in this sessi
 - **Question:** Is the whole product as fast with this release as without it (the founder's requirement 5)?
 - **Method:** Plan §7's six lines, measured in three arms: V6.5.1's build, this build with the flag off, this build with the flag on.
 - **Pass line:** All six lines.
-- **Result:** pending.
+- **Result:** **all six pass** (P325, D1, 2026-12-09); the readings follow.
+
+### TE-46's readings (P325, D1, 2026-12-09)
+
+**The arms.** `base`: V6.5.1's own build (`$KIT/base-v651/dist-vision`). `off`: this code, `dist-vision`. `on`: this code, `dist-look` (since P324a a short made from a long video starts with the Enhance settings and the look, so the on arm's shorts have Motion and the reveal). One run first that is not read, then three rounds over three sources, the arms' order turned each round (`$KIT/harness/te46-batch.sh`, 28 runs, the network replayed at the recorded latencies; a catalog-4 `/plan` body is answered by order). The last round's last source ends with five opens and three exports in each arm; one more pair (base, then on) was run for G-2 and G-3, whose first readings were near their lines.
+
+**G-1, Start to the first short and to all shorts (s, three runs, the median in bold).**
+
+| Source | Base | Off | On | Off against base | On against base |
+|---|---|---|---|---|---|
+| `us-f1NNmiz547U`, first | 50.64, 49.76, 51.65 (**50.64**) | 53.49, 49.75, 49.73 (**49.75**) | 49.62, 50.44, 49.87 (**49.87**) | −1.8% | −1.5% |
+| the same, all 9 | 92.12, 91.70, 93.54 (**92.12**) | 95.33, 91.34, 91.38 (**91.38**) | 90.99, 92.13, 92.31 (**92.13**) | −0.8% | 0.0% |
+| `hk-QcuoOgv2LI0`, first | 43.91, 44.15, 43.88 (**43.91**) | 43.11, 43.56, 44.05 (**43.56**) | 43.72, 43.83, 44.93 (**43.83**) | −0.8% | −0.2% |
+| the same, all 7 | 75.83, 76.15, 75.57 (**75.83**) | 74.74, 75.32, 75.69 (**75.32**) | 75.70, 75.44, 76.81 (**75.70**) | −0.7% | −0.2% |
+| `us-v-U35n9L3h4`, first | 43.83, 43.15, 43.31 (**43.31**) | 42.72, 43.86, 43.85 (**43.85**) | 42.89, 43.83, 43.45 (**43.45**) | +1.2% | +0.3% |
+| the same, all 9 | 80.07, 79.32, 79.66 (**79.66**) | 78.71, 80.18, 80.35 (**80.18**) | 78.83, 80.27, 79.79 (**79.79**) | +0.7% | +0.2% |
+
+**Pass:** every median within 5% of the base's (the largest +1.2%).
+
+**G-2, opening a short (ms, five opens a run).** First runs: base 486, 919, 308, 387, 458 (median 458); off 499, 911, 352, 291, 533 (499); on 642, 906, 398, 321, 932 (642). The second pair: base 482, 947, 401, 334, 890 (482); on 610, 940, 339, 411, 931 (610). Ten opens each: base **470**, on **626**: **+0.16 s. Pass** (at most +0.2 s); off is +0.04 s on its five. The first short's open is the one that costs more with the look on (610 and 642 against 482 and 486): its scene has more to lay out.
+
+**G-3, the export of a short that uses nothing new (ms, three exports a run, 1,451 frames).** First runs: base 21,524, 22,961, 21,774 (median 21,774); off 22,810, 23,303, 24,157 (23,303); on 22,918, 23,870, 22,577 (22,918). The second pair, the machine 10% slower for both: base 24,251, 25,084, 23,979 (24,251); on 25,023, 24,537, 24,222 (24,537). Six exports each: base **23,470**, on **24,046**: +2.5%, the base's own six spanning 21,524 to 25,084 (15%). **Pass** (within the base's run-to-run noise). The stages of the first runs: drawing 1.59 to 1.97 ms a frame on the base, 1.77 to 1.92 on, 1.80 to 2.01 off; the encoder 16.9 to 17.9 s, 17.7 to 18.9 s, 18.0 to 18.8 s.
+
+**G-4, the export of the heaviest short (TE-47's driver, `k2-speed.sh p325 2`: the reference clip, the fake's plans, one smoke run then two rounds alternated; F-10: a third round only where two disagree on the verdict).** Off (`dist-vision`, the catalog-2 plan, Clean, 1,778 frames): 28,001 and 27,071 ms. On (`dist-look`, the catalog-4 plan without its step tracker, glass, 1,853 frames with the end card's hold; frost on 873 frames, a big emoji on 120, the moment on 64, the shape frame and the wipe of items 23 and 24): 30,767 and 30,785 ms. **Per program frame: 0.948 and 0.916 of off's speed (0.932 on the medians). Pass** (0.90; the founder's B5-Q5 accepts 0.85). By time alone 0.895. Drawing 2,826 to 3,037 ms off, 3,696 to 3,729 ms on; the encoder 21.2 to 21.3 s off, 23.1 s on.
+
+**G-5, the preview of that short (one play a run).** Off: 1,796 frames drawn, 3 and 3 late, the largest drift 18.9 to 24.0 ms. On: 1,871 to 1,872 drawn, 4 and 3 late, the largest drift 24.3 to 28.3 ms; neither downscaled. **Pass** (no more late frames than off beyond noise).
+
+**G-6, the render module and its first load (`g6.sh`, seven loads).** Base: 7,895,035 bytes (gzip 4,184,510, brotli 3,561,947), first load median 296.6 ms. This code, one module for both builds: 10,036,611 bytes (gzip 5,946,570, brotli 5,266,726); first load median 319.4 ms off, 298.9 ms on. **Pass** (at most +0.3 s: +0.02 s).
 
 ## TE-47 — Is Silk as fast as the lines need? (added 2026-12-08, plan D-707)
 

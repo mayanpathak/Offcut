@@ -105,24 +105,34 @@ fn look_text(rows: &[ItemSpec]) -> String {
     if let Some(name) = name_of(rows, EventKind::ShapeFrame) {
         let _ = writeln!(
             out,
-            "\nThe shape frame: use {name} at most once in a clip, for a personal aside."
+            "\nThe shape frame: use {name} at most once in a clip, on a line of 2 to 6 seconds \
+             that the speaker says straight to the viewer: a personal aside, a confession, a \
+             direct piece of advice. Most clips have one such line. Never while a card or a \
+             text moment is shown."
         );
     }
     if let Some(name) = name_of(rows, EventKind::Transition) {
         let _ = writeln!(
             out,
-            "\nTransitions: use a {name} only at a real change of topic."
+            "\nTransitions: use a {name} where the speaker turns to a new point: a new step, a \
+             new example, a turn of direction. At most twice in a clip, never in its first 3 \
+             seconds and never within 2 seconds of a card."
         );
     }
     // V6.6b (P321e, D-716): the text moment, told once. P321f (TE-49's one
-    // change): the rules the validator holds it to, said plainly.
+    // change): the rules the validator holds it to, said plainly. P325 (TE-44's
+    // second reading: 6 of 11 moments' anchors ended one word before their
+    // sentence, and no plan of 12 asked for a shape frame or a transition): the
+    // anchors' end said as every range's is, and the two sentences above say
+    // where their kinds belong.
     if let Some(name) = name_of(rows, EventKind::KineticMoment) {
         let _ = writeln!(
             out,
             "\nThe text moment: write one {name} at most, on the single most quotable line of \
              the short: one whole sentence, or one clause of it, of 4 to 9 words that takes at \
-             least a second to say. Its anchors run from that line's first word to its last; key \
-             and also are words inside them. Never the hook, never in the short's first 3 \
+             least a second to say. Its anchors hold that whole line: start is its first word's \
+             index and end is the index after its last word; key and also are words inside \
+             them. Never the hook, never in the short's first 3 \
              seconds or its last 4 seconds, never within 2 seconds of a card."
         );
     }
@@ -267,7 +277,7 @@ mod tests {
             (
                 EventKind::Transition,
                 "transition",
-                "Transitions: use a transition only at",
+                "Transitions: use a transition where the speaker turns",
             ),
         ];
         for (kind, name, start) in cases {

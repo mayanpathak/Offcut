@@ -1267,6 +1267,8 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 - [ ] The table is in the entry, every row green; `look_lists.rs` green.
 
+**F-10 (the founder, 2026-12-09):** no video is rendered here. Steps 1's run of `look-identity.spec.ts` and step 6 are omitted (rows marked so); the spec runs once in P328's look suite.
+
 ---
 
 ## Prompt 327 — The CP 3 page
@@ -1284,6 +1286,8 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 **Acceptance.**
 
 - [ ] The page opens and plays; nothing on it comes from a build that is not the product's.
+
+**F-10 (the founder, 2026-12-09):** the page's finished shorts are the ones P325's real-plan run exported; only what a question needs beyond them is exported here.
 
 ---
 
@@ -1307,6 +1311,8 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 **Acceptance.**
 
 - [ ] Every run green; M10's four lines green; push 5 done; plan §19's list ticked but its last line.
+
+**F-10 (the founder, 2026-12-09):** step 2's browser runs are the look suite whole and, of the three older suites, the specs of the plan's §14 note; counts against Entry 223's for the runs kept.
 
 ---
 

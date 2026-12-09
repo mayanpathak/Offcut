@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use offcut_plan::catalog_look::known_catalog;
 use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
-use offcut_plan::validate_moment::{moments_kept, moments_kept_on_map};
+use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map};
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
 use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, WordIdx};
 use wasm_bindgen::JsValue;
@@ -45,6 +45,14 @@ where
 {
     let catalog = catalog_of(catalog);
     move |plan, t, edits, cfg| {
+        // P325 (B5-Q4): at catalog 4, a moment whose anchors end one word before
+        // its key, or before its sentence's end, is mended first; at catalog 2 the
+        // plan is given as it is.
+        let plan = if catalog == CATALOG_VERSION {
+            plan
+        } else {
+            anchors_mended(plan, t)
+        };
         let validated = before(admit(plan), t, edits, &cfg.at_catalog(catalog));
         // P300 (D-667): a quote's text is the person's own words, exactly as
         // edited; a plan without a quote (every plan at catalog 2) is as it was.
@@ -104,6 +112,8 @@ where
         if catalog == CATALOG_VERSION {
             return before(plan, t, edits, duration);
         }
+        // P325 (B5-Q4): the moment's anchors mended, as in `validate_at`.
+        let plan = anchors_mended(plan, t);
         validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
             .map(|(valid, mut dropped)| {
                 // P321c (D-711): the text moment's rule, after the quotes; P324
@@ -367,5 +377,52 @@ mod tests {
         let read = at_4(with_wipe, &t, &edits, &cfg).unwrap();
         assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::Transition]);
         assert!(!read.1.iter().any(|d| d.kind == crowded.0));
+    }
+
+    /// P325 (the founder's B5-Q4): at catalog 4 the worker mends a moment whose
+    /// anchors end one word before its key, before `validate` reads the plan:
+    /// the plan is read as if the model had written the whole sentence. At
+    /// catalog 2 the plan is given as it is.
+    #[test]
+    fn at_catalog_4_a_moment_s_anchors_are_mended_before_validation() {
+        use std::cell::RefCell;
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let with = |anchors: (u32, u32)| {
+            let mut plan = plan(CATALOG_VERSION);
+            let params = json!({ "key": 3, "also": null });
+            plan.items = vec![item(1, "kinetic_moment", anchors, params)];
+            plan
+        };
+        // "We grew ten" with the key "times.", the word after the anchors; and the whole sentence.
+        let (early, whole) = (with((0, 3)), with((0, 4)));
+        let ends = RefCell::new(Vec::new());
+        let before = |plan: EditPlan,
+                      t: &Transcript,
+                      edits: &BTreeMap<WordIdx, String>,
+                      cfg: &PlanConfig| {
+            let given = plan.items.iter().map(|item| item.anchors.end.get());
+            ends.borrow_mut().extend(given);
+            validate(plan, t, edits, cfg)
+        };
+        for (catalog, end) in [
+            (Some(CATALOG_LOOK), 4),
+            (Some(CATALOG_VERSION), 3),
+            (None, 3),
+        ] {
+            ends.borrow_mut().clear();
+            let read = validate_at(catalog, &before)(early.clone(), &t, &edits, &cfg).unwrap();
+            assert_eq!(*ends.borrow(), [end], "{catalog:?}");
+            let as_whole = validate_at(catalog, validate)(whole.clone(), &t, &edits, &cfg).unwrap();
+            if catalog == Some(CATALOG_LOOK) {
+                assert_eq!(read, as_whole);
+            }
+        }
+        // On a clip the same: the early plan is read as the whole one is.
+        let on_clip = valid_on_clip_at(Some(CATALOG_LOOK), on_clip_before);
+        let duration = DurMs::new(6_000);
+        assert_eq!(
+            on_clip(early, &t, &edits, duration).unwrap(),
+            on_clip(whole, &t, &edits, duration).unwrap()
+        );
     }
 }
