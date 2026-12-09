@@ -114,12 +114,16 @@ fn look_text(rows: &[ItemSpec]) -> String {
             "\nTransitions: use a {name} only at a real change of topic."
         );
     }
-    // V6.6b (P321e, D-716): the text moment, told once.
+    // V6.6b (P321e, D-716): the text moment, told once. P321f (TE-49's one
+    // change): the rules the validator holds it to, said plainly.
     if let Some(name) = name_of(rows, EventKind::KineticMoment) {
         let _ = writeln!(
             out,
             "\nThe text moment: write one {name} at most, on the single most quotable line of \
-             the short, a whole sentence or clause; never the hook, never where a card is."
+             the short: one whole sentence, or one clause of it, of 4 to 9 words that takes at \
+             least a second to say. Its anchors run from that line's first word to its last; key \
+             and also are words inside them. Never the hook, never in the short's first 3 \
+             seconds or its last 4 seconds, never within 2 seconds of a card."
         );
     }
     out

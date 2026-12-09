@@ -407,7 +407,8 @@ fn scene_of(
     };
     // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
     // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
-    let validate = crate::look_api::validate_at(input.catalog, validate);
+    // V6.6b (P321f, D-711 as run): then the text moment's rule on the scene's map.
+    let validate = crate::look_api::validate_on_map_at(input.catalog, validate, &input.time_map);
     let (plan, dropped) = validate(
         input.plan,
         &input.transcript,
@@ -504,7 +505,8 @@ fn kept_ids(input: SceneInputValue) -> Vec<EventId> {
     };
     // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
     // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
-    let validate = crate::look_api::validate_at(input.catalog, validate);
+    // V6.6b (P321f, D-711 as run): then the text moment's rule on the scene's map.
+    let validate = crate::look_api::validate_on_map_at(input.catalog, validate, &input.time_map);
     validate(
         input.plan,
         &input.transcript,

@@ -239,7 +239,58 @@ The drawing stage: off 2,431 to 6,744 ms; no blur 6,458 to 8,526; the trail 5,64
 - **Question:** When the model is told of the text moment, how often does it ask for one, and for which words?
 - **Method:** At most 12 real `/plan` calls through the local API on the sources P311 used (about $0.05; the ledger before and after; at the cap or without credit the fake, each replaced call listed as "real call owed"): how many plans ask for a moment, whether its words are a whole sentence of 4 to 9 words, where it falls.
 - **Pass line:** none. The table is a fact for CP 3.
-- **Result:** pending.
+- **Result:** **a fact for CP 3 (P321f, D1, 2026-12-09): the model asks for a moment in most shorts, and the rules keep few.** Round 1 (P321e's paragraph, 12 real calls): 11 of 12 plans ask for one, 1 is kept and shown. Round 2 (the paragraph changed once, 6 real calls): 4 of 6 ask, 1 is kept and shown. 18 real calls, 79,747 micro-USD (the ledger 1,814,603 before, 1,867,325 after round 1, 1,894,350 after round 2); no real call owed. The readings are below.
+
+### TE-49's readings (P321f, D1, 2026-12-09)
+
+**Method.** The kit's `look-cp.sh` (P304's driver) on the three long videos CP 2 used (`mov-RFxIm7fcB7c`, `us-f1NNmiz547U`, `us-v-U35n9L3h4`): the look build (`dist-look`), transcription and `/shorts` replayed, the first plans of each video real `/plan` calls through the local API built at this commit (catalog 4), no export. Each real plan is checked as the page checks it (a kit test: `validate_clip` at catalog 4, `quotes_as_edited`, `moments_kept`), and the page's own list of kept items is read (the moment's rule in program time included, D-711 as run). "Whole": the anchors are exactly one sentence of the transcript (split after `.`, `!` or `?`). "Where": the first word's time from the short's first word, and its share of the short.
+
+**Round 1 (P321e's paragraph; 4 plans a video).**
+
+| Short | Asked | Words | Whole | Where | Kept | Why dropped |
+|---|---|---|---|---|---|---|
+| mov 0 (43.7 s) | "America didn't lose the" | 4 | no | 37.2 s (0.86) | no | `ParamsMismatch` (the key, "war.", is the word after the anchors) |
+| mov 1 (30.5 s) | "There's no such thing as winning" | 6 | no | 6.9 s (0.23) | no | `AnchorRule` |
+| mov 2 (40.9 s) | "Guess which one was running through will and resources?" | 9 | yes | 37.5 s (0.95) | no | `ZoneTaken` (the end's room) |
+| mov 3 (29.1 s) | "I have no doubt." | 4 | no (a clause) | 24.9 s (0.87) | no | `ZoneTaken` |
+| us-f1 0 (89.3 s) | none | | | | | |
+| us-f1 1 (38.4 s) | "Until we've metabolized alcohol and put it out of our" | 10 | no | 32.4 s (0.84) | no | `AnchorRule` (10 words) |
+| us-f1 2 (62.4 s) | "old and new things together into a new way." | 9 | no (a clause) | 27.2 s (0.44) | **yes**, and on the page | |
+| us-f1 3 (66.8 s) | "leave the brain in a state of more pristine" | 9 | no | 61.3 s (0.92) | no | `ZoneTaken` |
+| us-v 0 (50.5 s) | "It's the game, right?" | 4 | yes | 25.3 s (0.51) | no | `AnchorRule` |
+| us-v 1 (68.0 s) | "effort and be rewarded for that time and" | 8 | no | 65.3 s (0.96) | no | `ZoneTaken` |
+| us-v 2 (43.0 s) | "You could be there." | 4 | yes | 28.7 s (0.68) | no | `AnchorRule` |
+| us-v 3 (38.0 s) | "That would require a level of nuance" | 7 | no | 32.0 s (0.84) | no | `ZoneTaken` |
+
+**The one change (D-716).** Prompt 4's paragraph now says the rules the validator holds a moment to: one whole sentence, or one clause of it, of 4 to 9 words that takes at least a second to say; the anchors from its first word to its last; `key` and `also` inside them; never the hook, never in the first 3 seconds or the last 4, never within 2 seconds of a card. The two `@v4` system-prompt snapshots change by that line.
+
+**Round 2 (the new paragraph; 2 plans a video).**
+
+| Short | Asked | Words | Whole | Where | Kept | Why dropped |
+|---|---|---|---|---|---|---|
+| mov 0 | "America didn't lose the" | 4 | no | 37.2 s (0.86) | no | `ParamsMismatch` (`also` is the word after the anchors) |
+| mov 1 | none | | | | | |
+| us-f1 0 | "it cleans our" | 3 | no | 49.3 s (0.55) | no | `AnchorRule` (3 words; `also` the word after) |
+| us-f1 1 | "if you don't want to miss" | 6 | no | 26.6 s (0.69) | **yes**, and on the page | |
+| us-v 0 | none | | | | | |
+| us-v 1 | "want to put in time and effort and be" | 9 | no | 63.9 s (0.94) | no | `ParamsMismatch` (the key, "rewarded", is the word after the anchors) |
+
+**What the two rounds show.** 15 moments asked in 18 plans; 2 kept, and the page shows both (the program-time rule refused none of the moments the recording's rule kept). 3 of the 15 are whole sentences. Round 1's largest loss is the end (5 of 11 placed at 0.84 to 0.96 of the short, inside the end card's room); round 2 has no such drop. In 4 of the 15 the key or `also` is the word right after the anchors: the model reads the anchors' end as the line's last word, where the plan's anchors end one word after it, so the line loses its last word. The paragraph keeps the change (it removed the end's drops); the anchors' end is a fact for CP 3, not changed here (the 18 calls are spent).
+
+### K2's speed lines (P321f, D1, 2026-12-09): G-4 and G-5 with a moment
+
+**The short and the arms.** TE-47's driver (`$KIT/harness/te47.sh`, which counts the moment's frames) on the reference clip, the fake API, one smoke run then three rounds alternated (off, on; on, off; off, on). **Off:** this code with the look off (`dist-vision`), the fake's catalog-2 plan, Clean: a program of 59,234 ms, 1,778 frames. **On:** the look build (`dist-look`), the fake's catalog-4 plan without its step tracker (so its moment is kept: with the step tracker, the moment's rule in program time leaves it out), the cards on glass, Clean: a program of 61,734 ms, 1,853 frames (the end card's hold, B4), the moment drawn in 64 frames, a frost in 873, the big emoji in 120. Each run: the picker's pictures, one play, one export. The first smoke run read 0 moment frames (the plan with its step tracker); the batch was stopped and run again as above.
+
+**G-4, the export (ms, click to file).**
+
+| Arm | Three runs | Median | Per program frame | Speed as a share of off's | Line 0.90 |
+|---|---|---|---|---|---|
+| Off | 26,228, 27,052, 25,986 | **26,228** | 14.75 ms | | |
+| On, with the moment | 29,756, 29,741, 29,177 | **29,741** | 16.05 ms | **0.919** | **pass** |
+
+The on short is 2.5 s longer (the end card's hold), so its speed is read per program frame; its time alone is 0.882 of off's. The stages: drawing 2,728 to 2,895 ms off, 3,381 to 3,513 ms on; the encoder 20.6 to 21.2 s off, 22.0 to 23.4 s on. The files: 62.84 MB off, 63.90 to 63.94 MB on. The margin (0.919 against 0.90) is named for P325, which measures the whole product.
+
+**G-5, the preview (one play).** Off: 1,794 to 1,797 frames drawn, 2 to 4 late, the largest drift 17.5 to 28.5 ms. On: 1,869 to 1,870 frames drawn, 2 to 3 late, the largest drift 17.5 to 29.9 ms. **Pass:** no more late frames than off. The picker's pictures: 80 to 114 ms off, 160 to 172 ms on.
 
 ---
 

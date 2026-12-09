@@ -10,9 +10,11 @@
 //!
 //! Called where `quotes_as_edited` is: the worker's `validate_at` and
 //! `valid_on_clip_at` at catalog 4 (`offcut-wasm-render/src/look_api.rs`)
-//! and the scene tests' helper.
+//! and the scene tests' helper. P321f: where the scene's map is known (the
+//! worker's scene and the list of kept items), `moments_kept_on_map` then
+//! asks the same in program time.
 
-use offcut_types::{DropReason, Dropped, EventKind, Transcript};
+use offcut_types::{DropReason, Dropped, EventKind, Segment, TimeMap, TimeMs, Transcript};
 
 use crate::validate::{EVENT_HOLD_MS, ValidItem, ValidPlan};
 
@@ -32,6 +34,9 @@ pub const MOMENT_START_MS: u32 = 3_000;
 /// The end card's room: a moment's frame ends this much before the last
 /// word's end, at the latest.
 pub const MOMENT_TAIL_MS: u32 = 2_500;
+/// What a card stays on the screen after its hold, fading: the scene's
+/// `CARD_OUT_MS` (`offcut-scene/src/card.rs`; its tests hold the two equal).
+pub const MOMENT_CARD_OUT_MS: u32 = 200;
 
 /// The frame a moment takes from its words' span `(start, end)`: from its
 /// first word's start to its last word's end, then the hold and the scrim's
@@ -77,33 +82,90 @@ fn covers(kind: EventKind) -> bool {
 /// shorter than `MOMENT_MIN_MS` or longer than `MOMENT_MAX_MS`
 /// (`AnchorRule`); before the first word's start and `MOMENT_START_MS`, or
 /// after the last word's end less `MOMENT_TAIL_MS` (`ZoneTaken`); over any
-/// visual, its span and the event zone's hold (`ZoneTaken`).
+/// visual, its span and the event zone's hold (`ZoneTaken`). In the
+/// recording's time, as D-711 reads it.
 fn refused(moment: &ValidItem, items: &[ValidItem], t: &Transcript) -> Option<DropReason> {
-    let (from, until) = moment_frame((moment.span.start.get(), moment.span.end.get()));
+    refused_on(moment, items, t, (&|ms: TimeMs| ms.get(), 0))
+}
+
+/// `refused` on a clock: `at` the time of a recording instant, and `out`
+/// what a card stays after its hold, fading.
+fn refused_on(
+    moment: &ValidItem,
+    items: &[ValidItem],
+    t: &Transcript,
+    (at, out): (&dyn Fn(TimeMs) -> u32, u32),
+) -> Option<DropReason> {
+    let (from, until) = moment_frame((at(moment.span.start), at(moment.span.end)));
     if !(MOMENT_MIN_MS..=MOMENT_MAX_MS).contains(&until.saturating_sub(from)) {
         return Some(DropReason::AnchorRule);
     }
-    let first = t.words.first().map_or(0, |word| word.start_ms.get());
-    let last = t.words.last().map_or(0, |word| word.end_ms.get());
+    let first = t.words.first().map_or(0, |word| at(word.start_ms));
+    let last = t.words.last().map_or(0, |word| at(word.end_ms));
     if from < first.saturating_add(MOMENT_START_MS) || until > last.saturating_sub(MOMENT_TAIL_MS) {
         return Some(DropReason::ZoneTaken);
     }
     let over = items.iter().filter(|item| covers(item.kind)).any(|item| {
-        let held = item.span.end.get().saturating_add(EVENT_HOLD_MS);
-        item.span.start.get() < until && from < held
+        let held = at(item.span.end)
+            .saturating_add(EVENT_HOLD_MS)
+            .saturating_add(out);
+        at(item.span.start) < until && from < held
     });
     over.then_some(DropReason::ZoneTaken)
 }
 
+/// The program time of recording time `t` on `map`; where `t` is not played,
+/// the program time of the next instant that is (past the last, the
+/// program's end).
+fn program_at(map: &TimeMap, t: TimeMs) -> u32 {
+    if let Some(out) = map.to_out(t) {
+        return out.get();
+    }
+    let mut out = 0_u32;
+    for segment in map.segments() {
+        let len = match segment {
+            Segment::Source { src } if src.start > t => return out,
+            Segment::Source { src } => src.end.get().saturating_sub(src.start.get()),
+            Segment::Hold { dur, .. } => dur.get(),
+        };
+        out = out.saturating_add(len);
+    }
+    out
+}
+
 /// `plan` without the moments D-711 refuses, and what was dropped; a plan
 /// without a moment comes back as it is, with nothing dropped.
-pub fn moments_kept(mut plan: ValidPlan, t: &Transcript) -> (ValidPlan, Vec<Dropped>) {
+pub fn moments_kept(plan: ValidPlan, t: &Transcript) -> (ValidPlan, Vec<Dropped>) {
+    without_refused(plan, &|moment, items| refused(moment, items, t))
+}
+
+/// V6.6b (P321f, D-711 as run): the same rule again in program time, on
+/// `map`, the map the scene is built on, after `moments_kept`. The cuts
+/// shorten a pause, so a moment clear of a card in the recording may meet it
+/// in the program; and a card stays on the screen after its hold while it
+/// fades (`MOMENT_CARD_OUT_MS`). A plan without a moment comes back as it is.
+pub fn moments_kept_on_map(
+    plan: ValidPlan,
+    t: &Transcript,
+    map: &TimeMap,
+) -> (ValidPlan, Vec<Dropped>) {
+    let at = |ms: TimeMs| program_at(map, ms);
+    without_refused(plan, &|moment, items| {
+        refused_on(moment, items, t, (&at, MOMENT_CARD_OUT_MS))
+    })
+}
+
+/// `plan` without the moments `refuse` names a reason for, and the drops.
+fn without_refused(
+    mut plan: ValidPlan,
+    refuse: &dyn Fn(&ValidItem, &[ValidItem]) -> Option<DropReason>,
+) -> (ValidPlan, Vec<Dropped>) {
     let items = plan.items();
     let refusals: Vec<(usize, DropReason)> = items
         .iter()
         .enumerate()
         .filter(|(_, item)| item.kind == EventKind::KineticMoment)
-        .filter_map(|(at, item)| refused(item, items, t).map(|reason| (at, reason)))
+        .filter_map(|(at, item)| refuse(item, items).map(|reason| (at, reason)))
         .collect();
     if refusals.is_empty() {
         return (plan, Vec::new());
@@ -273,6 +335,72 @@ mod tests {
             ),
         ];
         assert_eq!(refused(&m, &others, &t), None);
+    }
+
+    /// The recording to 30,000 without `cut`, one cut (none for `None`).
+    fn map(cut: Option<(u32, u32)>) -> TimeMap {
+        let source = |start: u32, end: u32| Segment::Source {
+            src: Span {
+                start: TimeMs::new(start),
+                end: TimeMs::new(end),
+            },
+        };
+        let segments = match cut {
+            Some((start, end)) => vec![source(0, start), source(end, 30_000)],
+            None => vec![source(0, 30_000)],
+        };
+        TimeMap::from_segments(segments).unwrap()
+    }
+
+    /// `refused` on the program's clock of `map`, as `moments_kept_on_map` asks.
+    fn refused_in(m: &ValidItem, items: &[ValidItem], map: &TimeMap) -> Option<DropReason> {
+        let at = |ms: TimeMs| program_at(map, ms);
+        refused_on(m, items, &transcript(), (&at, MOMENT_CARD_OUT_MS))
+    }
+
+    #[test]
+    fn an_instant_cut_away_is_at_the_next_one_played() {
+        let cut = map(Some((9_000, 9_400)));
+        assert_eq!(program_at(&cut, TimeMs::new(8_000)), 8_000);
+        assert_eq!(program_at(&cut, TimeMs::new(9_200)), 9_000);
+        assert_eq!(program_at(&cut, TimeMs::new(10_000)), 9_600);
+        assert_eq!(program_at(&cut, TimeMs::new(31_000)), 29_600);
+    }
+
+    #[test]
+    fn in_the_program_a_card_s_fade_counts_too() {
+        let t = transcript();
+        let m = moment((10_000, 12_300));
+        // Held until 10,000, the moment's start: the recording's rule keeps it ...
+        let held = [card((7_000, 8_500)), m.clone()];
+        assert_eq!(refused(&m, &held, &t), None);
+        // ... but the card still fades for 200 ms: the program's rule refuses it.
+        assert_eq!(
+            refused_in(&m, &held, &map(None)),
+            Some(DropReason::ZoneTaken)
+        );
+        // Faded out at 10,000: kept.
+        let faded = [card((7_000, 8_300)), m.clone()];
+        assert_eq!(refused_in(&m, &faded, &map(None)), None);
+    }
+
+    #[test]
+    fn a_cut_between_a_card_and_the_moment_brings_them_together() {
+        let m = moment((10_000, 12_300));
+        // Clear by its fade with nothing cut; 400 ms cut from the pause before the moment: over it.
+        let before = [card((7_000, 8_300)), m.clone()];
+        assert_eq!(refused_in(&m, &before, &map(None)), None);
+        assert_eq!(
+            refused_in(&m, &before, &map(Some((9_000, 9_400)))),
+            Some(DropReason::ZoneTaken)
+        );
+        // After it: the next card starts at 13,200, 340 ms after the frame; a 400 ms cut ends that.
+        let after = [m.clone(), card((13_200, 14_000))];
+        assert_eq!(refused_in(&m, &after, &map(None)), None);
+        assert_eq!(
+            refused_in(&m, &after, &map(Some((12_500, 12_900)))),
+            Some(DropReason::ZoneTaken)
+        );
     }
 
     #[test]

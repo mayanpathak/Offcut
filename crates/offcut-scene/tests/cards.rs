@@ -2561,7 +2561,7 @@ fn the_snapshot_of_the_checklist() {
 // one by one, TE-48's trail behind each while it lands; no caption is drawn
 // then, and the short is as before outside it. No layer.
 
-use offcut_plan::validate_moment::{MOMENT_FADE_MS, MOMENT_HOLD_MS};
+use offcut_plan::validate_moment::{MOMENT_CARD_OUT_MS, MOMENT_FADE_MS, MOMENT_HOLD_MS};
 use offcut_scene::events::kinetic_moment::{
     MOMENT_DIM, MOMENT_IN_MS, MOMENT_SHIFT_MS, MOMENT_TRAIL, MOMENT_TRAIL_MS,
 };
@@ -2704,4 +2704,10 @@ fn the_snapshot_of_the_kinetic_moment() {
         })
         .collect();
     insta::assert_json_snapshot!("kinetic_moment", drawn);
+}
+
+// P321f (D-711 as run): the moment's rule counts a card's fade as the scene draws it.
+#[test]
+fn the_moment_s_rule_counts_the_card_s_fade_as_drawn() {
+    assert_eq!(MOMENT_CARD_OUT_MS, CARD_OUT_MS);
 }

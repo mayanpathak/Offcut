@@ -13,9 +13,9 @@ use std::collections::BTreeMap;
 
 use offcut_plan::catalog_look::known_catalog;
 use offcut_plan::validate_look::{admit, quotes_as_edited};
-use offcut_plan::validate_moment::moments_kept;
+use offcut_plan::validate_moment::{moments_kept, moments_kept_on_map};
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
-use offcut_types::{DurMs, EditPlan, OutMs, Transcript, WordIdx};
+use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, WordIdx};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -52,6 +52,28 @@ where
         // (every plan at catalog 2) is as it was, and nothing more is dropped.
         validated.map(|(valid, mut dropped)| {
             let (valid, refused) = moments_kept(quotes_as_edited(valid, t, edits), t);
+            dropped.extend(refused);
+            (valid, dropped)
+        })
+    }
+}
+
+/// V6.6b (P321f, D-711 as run): `validate_at` where the scene's map is known
+/// (`set_scene` and the list of kept items it answers): then the text
+/// moment's rule again in program time, on `map`. A plan without a moment
+/// (every plan at catalog 2) is as `validate_at` answers it.
+pub(crate) fn validate_on_map_at<'m, F>(
+    catalog: Option<u32>,
+    before: F,
+    map: &'m TimeMap,
+) -> impl Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated + 'm
+where
+    F: Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated + 'm,
+{
+    let at = validate_at(catalog, before);
+    move |plan, t, edits, cfg| {
+        at(plan, t, edits, cfg).map(|(valid, mut dropped)| {
+            let (valid, refused) = moments_kept_on_map(valid, t, map);
             dropped.extend(refused);
             (valid, dropped)
         })

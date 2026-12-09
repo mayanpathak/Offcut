@@ -1134,6 +1134,8 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 - [ ] The spec and `look-identity.spec.ts` green on the fresh build; G-4 and G-5 lines with their numbers; TE-49's table; MK2's lines; the push done. Gate ok.
 
+**As run (P321f, 2026-12-09).** The spec found the moment over a fading card in the program (the cuts shorten the pause after the fake's step tracker): the moment's rule is asked again in program time where the scene's map is known (plan "As run and measured (P321f)"; two lines of `scene_api.rs` outside the list, justified in Entry 275). The spec and the speed run read the fake's plan without its step tracker; the spec's fourth case proves the moment left out with it. TE-49 used its one change of the paragraph (18 calls).
+
 ---
 
 # Batch B5 — Shapes, the whole product, safety (phases 9 and 10)
