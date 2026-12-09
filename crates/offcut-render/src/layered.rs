@@ -133,6 +133,12 @@ pub fn path_of(list: &DisplayList, canvas: (u32, u32)) -> Result<DrawPath, Rende
     if crate::frost::frosted_of(list, canvas).is_ok() {
         return Ok(DrawPath::Layered);
     }
+    // V6.6b (D-683): the second path's fourth shape, a fill and one video
+    // with a mask, has its own reader too (`mask.rs`): `layers_of` refuses a
+    // mask, as it did.
+    if crate::mask::masked_of(list, canvas).is_ok() {
+        return Ok(DrawPath::Layered);
+    }
     layers_of(list, canvas).map(|_| DrawPath::Layered)
 }
 

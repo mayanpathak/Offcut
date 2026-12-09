@@ -309,6 +309,70 @@ impl Compositor {
     }
 }
 
+/// V6.6b (v6.6bimplementation D-683): the pass of a masked list. Nothing
+/// above calls this; V4's, V6.5's and the frosted lists are drawn as they
+/// were.
+impl Compositor {
+    /// Draws the fill of `fill` as `draw_layered` draws one (what `blurred`
+    /// made, or without one the plain colour), then the video `mask` was
+    /// placed for inside the pixels of `dst`, shown where its mask covers
+    /// them, then the overlay when there is one to draw, to `target`, and
+    /// submits the pass.
+    pub fn draw_masked(
+        &self,
+        gpu: &Gpu,
+        target: &wgpu::Texture,
+        (mask, dst): (&crate::mask::MaskPass, &offcut_scene::Rect),
+        (fill, blurred): (&crate::layered::Fill, Option<&Blur>),
+        with_overlay: bool,
+    ) {
+        let size = (target.width(), target.height());
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = gpu
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("masked frame"),
+            });
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("masked frame"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(match blurred {
+                            Some(_) => wgpu::Color::BLACK,
+                            None => clear_colour(fill.plain),
+                        }),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            if let Some(blur) = blurred {
+                blur.draw(&mut pass);
+            }
+            // Outside its rectangle the video draws nothing; the scissor
+            // spares the pixels it could not touch.
+            if let Some((x, y, width, height)) = pixels(dst, size) {
+                pass.set_scissor_rect(x, y, width, height);
+                mask.draw(&mut pass);
+                pass.set_scissor_rect(0, 0, size.0, size.1);
+            }
+            if with_overlay {
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &self.overlay, &[]);
+                pass.draw(0..3, 0..1);
+            }
+        }
+        gpu.queue.submit([encoder.finish()]);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use offcut_scene::{Affine, FontKey, ImageKey, PathEl, Rgba};

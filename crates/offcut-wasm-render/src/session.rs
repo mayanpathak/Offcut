@@ -184,6 +184,12 @@ pub struct RenderSession {
     /// asks for glass): such a scene needs the blur's passes too, and its
     /// frosts are their plain colour until `ready_fill` has made them.
     pub(crate) frosted: bool,
+    /// V6.6b (P322, D-683): whether the scene can draw a masked video (it
+    /// holds a shape frame): such a scene needs the mask's pass, and the
+    /// blur's for its fill; `ready_fill` makes both before its first frame.
+    /// Until then, and on a device that refuses the pass, the video is drawn
+    /// in its rectangle without its mask.
+    pub(crate) masked: bool,
     /// V6.3 (P224, TS §44.3): what the program plays of the source; its
     /// joins are the scene's `join_points`. `Assembly::whole` for a dropped clip.
     pub(crate) assembly: Assembly,
@@ -232,6 +238,7 @@ impl RenderSession {
             renderer: None,
             layered: false,
             frosted: false,
+            masked: false,
             assembly,
             media: None,
             video_config,
@@ -313,6 +320,15 @@ impl RenderSession {
     /// fill's passes were not asked for yet. False for every clip without
     /// such a shot, which then starts as before V6.5.
     pub fn needs_fill(&self) -> bool {
+        // V6.6b (P322, D-683): a scene with a masked video needs the mask's pass and the blur's.
+        if self.masked
+            && self
+                .renderer
+                .as_ref()
+                .is_some_and(|renderer| renderer.mask_pending() || renderer.blur_pending())
+        {
+            return true;
+        }
         // V6.6b (P302, D-680): a scene that can draw a frost needs the same passes.
         if self.frosted && self.renderer.as_ref().is_some_and(Renderer::blur_pending) {
             return true;
@@ -327,6 +343,13 @@ impl RenderSession {
     /// holding the session meanwhile. A frame drawn before it has the plain
     /// fill.
     pub async fn ready_fill(&mut self) {
+        // V6.6b (P322, D-683): the mask's pass, and the blur's for the fill behind it.
+        if self.masked
+            && let Some(renderer) = self.renderer.as_mut()
+        {
+            renderer.ready_mask().await;
+            renderer.ready_blur().await;
+        }
         // V6.6b (P302, D-680): the frosts' pass is made with the blur's (`ready_blur`).
         if self.frosted {
             if let Some(renderer) = self.renderer.as_mut() {

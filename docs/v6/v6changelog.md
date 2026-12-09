@@ -8076,3 +8076,31 @@ Counts: `offcut-scene` whole 488 (474 + P321d's 9 + 5 here; `INSTA_UPDATE=no`, e
 **Gate: ok.**
 
 **Next.** `Run B5` once push 4c's CI is green.
+
+## Entry 277 - 2026-12-09 - V6.6b P322: The renderer: a masked video
+
+**Batch: B5 (step 1). Pre-answers used: B5-Q1 and B5-Q5 (the founder, 2026-12-09: "if just a little time is extra like a thin margin then keep the effect ... if its a lot go for plain backdrop", pinned as "2 ms, 15% slower export (Recommended)": the mask is kept up to 2 ms a frame on D1, over that the matte). Decided unattended (reversible): the mask's pass is made on first need, not with the renderer; a frost over a masked video is its plain panel; the session's lines here, the scene told in P323.** Before this prompt: push 4c's CI run 48255526150 read, green whole (`changes`, `ci`, `e2e-media / media`).
+
+**What changes for a user.** Nothing yet. No scene makes a list with a mask before P323, with the flag on or off: every list that drew before this commit is read by the reader that read it and drawn by the code that drew it.
+
+**1. The fourth shape (D-683, DC-33).** New `offcut-render/src/mask.rs`: `masked_of(list, canvas)` accepts a `Backdrop` first (its `src` a part of the frame), then one `Video { Main }` with `mask: Some(path)` (opaque, a part of the frame, inside the canvas, the path not empty and its numbers finite), then the overlay's commands with no other video and no fill. `layered.rs` `path_of` gains three lines before its last (`Layered` for such a list); `layers_of` and `video_of` are untouched and refuse a mask as they did. `Renderer::render` and `render_to_image` gain one branch each after the frosted one.
+
+**2. The mask's texture and its draw.** `MaskPass` holds a texture as large as the target (made for the first masked frame, again only for another size) and the path it holds; `place` asks the overlay's Vello (`Overlay::render_mask`, a new entry in `vello_backend.rs`: the path alone, white over nothing) **only when the path differs by value from the one drawn last**. New `shaders/mask.wgsl`, entry `video_masked`: `video.wgsl`'s placement, the mask read at the pixel itself (`textureLoad`), premultiplied, blended over the fill inside the scissor of the video's rectangle (`Compositor::draw_masked`, a new `impl` block). **Passes: one draw in the frame's one pass; none more on a frame whose mask did not change; one Vello render of a one-path scene on a change.** No second per-frame pass.
+
+**3. The capability.** `Renderer::ready_mask` makes the pass once and awaits the device's answer (`MaskPass::checked`, an error scope, as the frost's); `mask_pending`; **`has_mask`** true once the device made it. `RenderSession.masked` (false until P323's scene sets it): `needs_fill` and `ready_fill` gain lines that ask for the mask's pass and the blur's. **Plan §15.5:** without the pass a masked list is drawn as the layered list it is without the mask (`Masked::unmasked`, `draw_layered`), the same bytes.
+
+**Differences from the plan (recorded under D-683, "As built (P322)").** (a) **Not one-channel:** Vello writes `Rgba8Unorm` only; the mask is that texture's alpha. (b) **Its own shader file**, not an entry in `video.wgsl`: `video_pass.rs`' test names that file's entries exactly and is an existing test. (c) **`ready_mask`, not made with the renderer** (P288: pipelines made at start held back every clip's first frame). (d) **The scene is told in P323**: nothing makes a masked list before it. (e) **The draw stage's reading on D1 is M9's** (P324), on the batch's look build, as P302's was read in P304.
+
+**DECLARED CHANGE: none.** No golden, snapshot or frozen test of the base changed; no existing test changed (F-3 not used). `composite.rs`, `layered.rs` (additive list): added lines only. `session.rs` (additive list): added lines only.
+
+**New golden:** `fixtures/golden/mask_circle.png` (D1's software adapter; SSIM 1.0000 read back). No new snapshot.
+
+**Tests.** New: `mask.rs` unit 4 (the shape and its `unmasked` form; a list without a mask is not read here; 13 other lists with a mask are `Unsupported` and no other reader's answer changes; the shader valid, its entry on four bindings, its `Placement` 48 bytes as `video.wgsl`'s); `tests/mask.rs` 6 + the two of `ssim` (a list without a mask is the same bytes before the pass, with it and after a masked frame: V4's, layered plain and blurred, frosted; a circle: corners the fill, centre the video, every pixel checked, the edge soft, the bar over both; **the mask drawn once over ten frames of one path**, 3 renders over the whole test; without the pass the unmasked bytes; a frost its plain panel; the golden). Run: `cargo test -p offcut-render --lib --test mask --test layered --test stage --test frost --test golden_frames --test image_draw`: lib 29, mask 8, layered 12, stage 7, frost 9, `golden_frames` 61 (every earlier golden unchanged), image_draw 3; `offcut-wasm-render` lib 50. Clippy (`-p offcut-render -p offcut-wasm-render --all-targets -D warnings`, and wasm32) and `cargo fmt` clean; the wasm32 check clean. `lib.rs` 672 lines, `mask.rs` 300 above its tests.
+
+**Files.** `crates/offcut-render/src/{mask.rs (new), shaders/mask.wgsl (new), lib.rs, layered.rs, composite.rs, vello_backend.rs}`, `tests/mask.rs` (new), `fixtures/golden/mask_circle.png` (new); `crates/offcut-wasm-render/src/session.rs`; TS §5 (three rows); the plan (§6 a line, §16 "As built (P322)", the tick); experiments.md; this changelog.
+
+**No real call. No new dependency.** Open: the D1 draw-stage reading (P324, M9); CI's lavapipe reading of `mask_circle` (push 5's run). **Found, not fixed:** none.
+
+**Gate: ok.**
+
+**Next.** P323: `ShapeFrame`.
