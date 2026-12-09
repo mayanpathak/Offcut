@@ -5,6 +5,7 @@ import { createPrivateKey, createPublicKey, type KeyObject, sign } from "node:cr
 
 import type { Page } from "@playwright/test";
 
+import { CATALOG_LOOK } from "../../src/gen/domain";
 import { DB_NAME, DB_VERSION, STORES } from "../../src/persistence/schema";
 
 export type RecordedRequest = { method: string; path: string; body: unknown };
@@ -47,10 +48,13 @@ export type FakeShorts = ({ response: unknown; delayMs?: number } | { failure: F
  * bearer: `response` after `delayMs`, or `failure`. A request without the
  * bearer is 401 whatever this says, as the server answers (D-494).
  */
-export type FakePlan = { response: unknown; delayMs?: number; cutsResponse?: unknown } | { failure: FakeFailure };
+export type FakePlan = { response: unknown; delayMs?: number; cutsResponse?: unknown; lookResponse?: unknown } | { failure: FakeFailure };
 // V6.3 (P238, F-8 A): `cutsResponse` answers a request that asks for cuts
 // (`cuts: true`, prompt v3), a plan whose `cuts` the model filled; without
 // it, such a request gets `response` as any other.
+// V6.6b (P295, D-693): `lookResponse` answers a request of catalog 4 (a build
+// with `finished_look`), with or without cuts; without it, such a request is
+// answered as any other. A request of catalog 2 never gets it.
 
 /** The account the fake holds. `null`: nobody is signed in, and `/auth/refresh` answers 401. */
 export type FakeSession = {
@@ -309,7 +313,8 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
       } else {
         await wait(answering.delayMs ?? 0);
         const v3 = answering.cutsResponse !== undefined && asksForCuts(request.postData());
-        const answer = v3 ? answering.cutsResponse : answering.response;
+        const look = answering.lookResponse !== undefined && catalogOf(request.postData()) === CATALOG_LOOK;
+        const answer = look ? answering.lookResponse : v3 ? answering.cutsResponse : answering.response;
         // The page may have stopped waiting (its own timer, a cancel).
         await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(answer) }).catch(() => undefined);
       }
@@ -384,6 +389,16 @@ function asksForCuts(body: string | null): boolean {
     return typeof parsed === "object" && parsed !== null && "cuts" in parsed && parsed.cuts === true;
   } catch {
     return false;
+  }
+}
+
+/** V6.6b (P295, D-693): the catalog a `POST /plan` body names (`PlanRequest.catalog`); `undefined` when it names none. */
+function catalogOf(body: string | null): number | undefined {
+  try {
+    const parsed: unknown = JSON.parse(body ?? "null");
+    return typeof parsed === "object" && parsed !== null && "catalog" in parsed && typeof parsed.catalog === "number" ? parsed.catalog : undefined;
+  } catch {
+    return undefined;
   }
 }
 

@@ -52,12 +52,19 @@ pub struct Track {
 /// The number at each frame of its count-up, as text. Empty when it does
 /// not count up.
 fn count_up(value: &Quantity, easing: Easing) -> Vec<String> {
+    count_up_over(value, easing, COUNT_UP_MS)
+}
+
+/// V6.6b (P299): `count_up` over a window of `ms`, for the kinds that count
+/// as NumberReveal does (`number_moment.rs`): the same numbers, formatted the
+/// same way, at each output frame of their own window.
+pub(crate) fn count_up_over(value: &Quantity, easing: Easing, ms: u32) -> Vec<String> {
     let counts = value.value.is_finite() && value.value.fract() == 0.0;
     if !counts || value.value < COUNT_UP_FROM {
         return Vec::new();
     }
     // One per output frame that starts inside the window.
-    let frames = (COUNT_UP_MS * OUTPUT_FPS).div_ceil(1_000);
+    let frames = (ms * OUTPUT_FPS).div_ceil(1_000);
     (0..frames)
         .map(|frame| {
             let x = frame as f32 / frames as f32;
@@ -273,6 +280,7 @@ mod tests {
                 | DrawCmd::FillPath { .. }
                 | DrawCmd::Video { .. }
                 | DrawCmd::Backdrop { .. }
+                | DrawCmd::Frost { .. }
                 | DrawCmd::Image { .. } => {
                     panic!("a number draws glyph runs only")
                 }

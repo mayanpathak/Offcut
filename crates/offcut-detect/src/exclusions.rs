@@ -36,6 +36,18 @@ pub fn apply(
             | EventKind::IconPop
             | EventKind::PunchIn
             | EventKind::Emoji
+            | EventKind::ListBuilder
+            | EventKind::NumberMoment
+            | EventKind::QuoteCard
+            | EventKind::Versus
+            | EventKind::DefinitionCard
+            | EventKind::StepTracker
+            | EventKind::Timeline
+            | EventKind::Checklist
+            | EventKind::ShapeFrame
+            | EventKind::Transition
+            | EventKind::EndCard
+            | EventKind::KineticMoment
             | EventKind::HookTitle => (false, false),
         };
         let excluded = cand.parts.iter().any(|part| {

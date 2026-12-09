@@ -143,6 +143,18 @@ impl DetectorConfig {
             | EventKind::IconPop
             | EventKind::PunchIn
             | EventKind::Emoji
+            | EventKind::ListBuilder
+            | EventKind::NumberMoment
+            | EventKind::QuoteCard
+            | EventKind::Versus
+            | EventKind::DefinitionCard
+            | EventKind::StepTracker
+            | EventKind::Timeline
+            | EventKind::Checklist
+            | EventKind::ShapeFrame
+            | EventKind::Transition
+            | EventKind::EndCard
+            | EventKind::KineticMoment
             | EventKind::HookTitle => f32::INFINITY,
         }
     }
@@ -160,6 +172,18 @@ impl DetectorConfig {
             | EventKind::IconPop
             | EventKind::PunchIn
             | EventKind::Emoji
+            | EventKind::ListBuilder
+            | EventKind::NumberMoment
+            | EventKind::QuoteCard
+            | EventKind::Versus
+            | EventKind::DefinitionCard
+            | EventKind::StepTracker
+            | EventKind::Timeline
+            | EventKind::Checklist
+            | EventKind::ShapeFrame
+            | EventKind::Transition
+            | EventKind::EndCard
+            | EventKind::KineticMoment
             | EventKind::HookTitle => 0,
         }
     }

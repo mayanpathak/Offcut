@@ -30,12 +30,36 @@ fn params_kind(params: &ItemParams) -> EventKind {
             EventParams::PunchIn { .. } => EventKind::PunchIn,
             EventParams::Emoji { .. } => EventKind::Emoji,
             EventParams::HookTitle { .. } => EventKind::HookTitle,
+            EventParams::ListBuilder { .. } => EventKind::ListBuilder,
+            EventParams::NumberMoment { .. } => EventKind::NumberMoment,
+            EventParams::QuoteCard { .. } => EventKind::QuoteCard,
+            EventParams::Versus { .. } => EventKind::Versus,
+            EventParams::DefinitionCard { .. } => EventKind::DefinitionCard,
+            EventParams::StepTracker { .. } => EventKind::StepTracker,
+            EventParams::Timeline { .. } => EventKind::Timeline,
+            EventParams::Checklist { .. } => EventKind::Checklist,
+            EventParams::ShapeFrame { .. } => EventKind::ShapeFrame,
+            EventParams::Transition { .. } => EventKind::Transition,
+            EventParams::EndCard { .. } => EventKind::EndCard,
+            EventParams::KineticMoment { .. } => EventKind::KineticMoment,
         },
         ItemParams::Emphasis { .. } => EventKind::Emphasis,
         ItemParams::IconPop { .. } => EventKind::IconPop,
         ItemParams::PunchIn { .. } => EventKind::PunchIn,
         ItemParams::Emoji { .. } => EventKind::Emoji,
         ItemParams::HookTitle { .. } => EventKind::HookTitle,
+        ItemParams::ListBuilder { .. } => EventKind::ListBuilder,
+        ItemParams::NumberMoment { .. } => EventKind::NumberMoment,
+        ItemParams::QuoteCard { .. } => EventKind::QuoteCard,
+        ItemParams::Versus { .. } => EventKind::Versus,
+        ItemParams::DefinitionCard { .. } => EventKind::DefinitionCard,
+        ItemParams::StepTracker { .. } => EventKind::StepTracker,
+        ItemParams::Timeline { .. } => EventKind::Timeline,
+        ItemParams::Checklist { .. } => EventKind::Checklist,
+        ItemParams::ShapeFrame { .. } => EventKind::ShapeFrame,
+        ItemParams::Transition { .. } => EventKind::Transition,
+        ItemParams::EndCard { .. } => EventKind::EndCard,
+        ItemParams::KineticMoment { .. } => EventKind::KineticMoment,
     }
 }
 
@@ -49,10 +73,52 @@ fn max_points(row: &ItemSpec) -> u32 {
             | ParamTy::QuantityRef
             | ParamTy::WordIdx
             | ParamTy::Enum(_)
+            | ParamTy::WordRange
             | ParamTy::Bool
             | ParamTy::Index { .. } => None,
         })
         .unwrap_or(0)
+}
+
+/// V6.6b (P294, D-690): `params_kind`, for `validate_look::written_in`.
+pub(crate) fn kind_of_params(params: &ItemParams) -> EventKind {
+    params_kind(params)
+}
+
+/// V6.6b (P298): the helpers `ListReveal`'s checks use, for the kinds of
+/// catalog 4 that `validate_look` checks: called there, not copied.
+pub(crate) fn points_max(row: &ItemSpec) -> u32 {
+    max_points(row)
+}
+
+/// V6.6b (P298): V-3's "a word an item points at is one of its anchors".
+pub(crate) fn word_in_anchors(anchors: WordRange, word: WordIdx) -> bool {
+    inside(anchors, word)
+}
+
+/// V6.6b (P298): when a word of the transcript starts.
+pub(crate) fn word_start(t: &Transcript, word: WordIdx) -> Option<TimeMs> {
+    start_of(t, word)
+}
+
+/// V6.6b (P299): V-3's "the words an item points at are among its anchors".
+pub(crate) fn words_in_anchors(anchors: WordRange, words: WordRange) -> bool {
+    range_inside(anchors, words)
+}
+
+/// V6.6b (P300): whether `words` lie inside one sentence, as V-3 asks of a
+/// `Push` (`zoom_fits`' sentence rule; its count, 2 to 40 words, holds for
+/// every range a row of catalog 4 takes).
+pub(crate) fn in_one_sentence(words: WordRange, t: &Transcript) -> bool {
+    zoom_fits(ZoomMotion::Push, words, t)
+}
+
+/// V6.6b (P299): V-5's reading of a number from the effective words.
+pub(crate) fn quantity_of(
+    tokens: &[Token],
+    value: QuantityRef,
+) -> Result<offcut_types::Quantity, DropReason> {
+    resolved(tokens, value)
 }
 
 /// V-2: the kind is known, the producer may write it, the params are its own
@@ -62,6 +128,12 @@ fn v2_kind_and_params(
     source: &PlanSource,
     cfg: &PlanConfig,
 ) -> Result<(&'static ItemSpec, KindLimits), DropReason> {
+    // V6.6b (P293, D-664): V-2 reads the row of the config's catalog. At catalog 2 the
+    // lookup is `spec`, as before; the name is kept so the line below reads as it did.
+    let spec = |kind: EventKind| match cfg.catalog {
+        crate::catalog_look::CATALOG_LOOK => crate::catalog_look::spec_at(cfg.catalog, kind),
+        _ => spec(kind),
+    };
     let row = spec(item.kind).ok_or(DropReason::UnknownKind)?;
     let limits = *cfg
         .per_kind
@@ -92,6 +164,18 @@ fn v2_kind_and_params(
         | ItemParams::IconPop { .. }
         | ItemParams::PunchIn { .. }
         | ItemParams::Emoji { .. }
+        | ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::EndCard { .. }
+        | ItemParams::KineticMoment { .. }
         | ItemParams::HookTitle { .. } => None,
     };
     if let Some(points) = points {
@@ -148,6 +232,20 @@ fn v3_anchors(item: &PlanItem, row: &ItemSpec, t: &Transcript) -> Result<(), Dro
         | ItemParams::Emoji { word, .. } => inside(anchors, *word),
         ItemParams::PunchIn { motion, .. } => zoom_fits(*motion, anchors, t),
         ItemParams::HookTitle { .. } => true,
+        // V6.6b (D-662): catalog 4's kinds have no row in catalog 2 and are dropped before
+        // this; their pointers are checked beside their rows, from each kind's own prompt.
+        ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::KineticMoment { .. }
+        | ItemParams::EndCard { .. } => true,
     };
     if !pointed {
         return Err(DropReason::AnchorRule);
@@ -189,6 +287,18 @@ fn detected_times_inside(detected: &EventParams, t: &Transcript) -> bool {
         | EventParams::IconPop { .. }
         | EventParams::PunchIn { .. }
         | EventParams::Emoji { .. }
+        | EventParams::ListBuilder { .. }
+        | EventParams::NumberMoment { .. }
+        | EventParams::QuoteCard { .. }
+        | EventParams::Versus { .. }
+        | EventParams::DefinitionCard { .. }
+        | EventParams::StepTracker { .. }
+        | EventParams::Timeline { .. }
+        | EventParams::Checklist { .. }
+        | EventParams::ShapeFrame { .. }
+        | EventParams::Transition { .. }
+        | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. } => true,
     }
 }
@@ -212,6 +322,18 @@ fn v4_labels(item: &PlanItem, limits: KindLimits, tokens: &[Token]) -> Result<()
         | ItemParams::IconPop { .. }
         | ItemParams::PunchIn { .. }
         | ItemParams::Emoji { .. }
+        | ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::EndCard { .. }
+        | ItemParams::KineticMoment { .. }
         | ItemParams::HookTitle { .. } => {}
     }
     let too_long = |(label, max): &(&Label, u32)| {
@@ -330,6 +452,18 @@ fn v5_params(
                 | EventParams::IconPop { .. }
                 | EventParams::PunchIn { .. }
                 | EventParams::Emoji { .. }
+                | EventParams::ListBuilder { .. }
+                | EventParams::NumberMoment { .. }
+                | EventParams::QuoteCard { .. }
+                | EventParams::Versus { .. }
+                | EventParams::DefinitionCard { .. }
+                | EventParams::StepTracker { .. }
+                | EventParams::Timeline { .. }
+                | EventParams::Checklist { .. }
+                | EventParams::ShapeFrame { .. }
+                | EventParams::Transition { .. }
+                | EventParams::EndCard { .. }
+                | EventParams::KineticMoment { .. }
                 | EventParams::HookTitle { .. } => Vec::new(),
             };
             Ok((detected.clone(), marks))
@@ -370,6 +504,20 @@ fn v5_params(
             Vec::new(),
         )),
         ItemParams::HookTitle { accent } => Ok((hook_title(*accent, row, hook)?, Vec::new())),
+        // V6.6b (D-662, P293): a kind of catalog 4 is checked and resolved in
+        // `validate_look.rs`, which answers "not in this build" until the kind's own prompt.
+        ItemParams::ListBuilder { .. }
+        | ItemParams::NumberMoment { .. }
+        | ItemParams::QuoteCard { .. }
+        | ItemParams::Versus { .. }
+        | ItemParams::DefinitionCard { .. }
+        | ItemParams::StepTracker { .. }
+        | ItemParams::Timeline { .. }
+        | ItemParams::Checklist { .. }
+        | ItemParams::ShapeFrame { .. }
+        | ItemParams::Transition { .. }
+        | ItemParams::KineticMoment { .. }
+        | ItemParams::EndCard { .. } => crate::validate_look::params(item, row, tokens, t),
     }
 }
 
@@ -385,6 +533,7 @@ fn hook_title(accent: u8, row: &ItemSpec, hook: Option<&str>) -> Result<EventPar
         | ParamTy::WordIdx
         | ParamTy::ListPoints { .. }
         | ParamTy::Enum(_)
+        | ParamTy::WordRange
         | ParamTy::Bool => None,
     });
     let words = text.split_whitespace().count();

@@ -24,6 +24,19 @@ const KIND_ICON: Record<EventKind, ReactNode> = {
   punch_in: <Crop size={16} />,
   emoji: <Sparkles size={16} />,
   hook_title: <Type size={16} />,
+  // V6.6b (D-661): catalog 4's kinds, for type completeness: the feed never lists them.
+  list_builder: <List size={16} />,
+  number_moment: <Hash size={16} />,
+  quote_card: <Type size={16} />,
+  versus: <ArrowRight size={16} />,
+  definition_card: <Type size={16} />,
+  step_tracker: <List size={16} />,
+  timeline: <List size={16} />,
+  checklist: <List size={16} />,
+  shape_frame: <Crop size={16} />,
+  transition: <Sparkles size={16} />,
+  end_card: <Type size={16} />,
+  kinetic_moment: <Type size={16} />,
 };
 
 type FeedLine = ClipState["feed"][number];
@@ -50,6 +63,20 @@ function eventText(eventKind: EventKind, display: string, displayTo: string): st
     case "punch_in":
     case "emoji":
     case "hook_title":
+      return display;
+    // V6.6b's kinds (D-661): a model writes them; the detector never finds one.
+    case "list_builder":
+    case "number_moment":
+    case "quote_card":
+    case "versus":
+    case "definition_card":
+    case "step_tracker":
+    case "timeline":
+    case "checklist":
+    case "shape_frame":
+    case "transition":
+    case "end_card":
+    case "kinetic_moment":
       return display;
     default:
       return assertNever(eventKind);

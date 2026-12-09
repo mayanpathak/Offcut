@@ -11,6 +11,8 @@ import { sceneFrame } from "../state/clip-store";
 import * as previewStore from "../state/preview-store";
 import { type Cancelled, pool, WorkerCallError, whenFree, whenReleased } from "../workers/pool";
 import type { ClockSync, PreviewStats } from "../workers/protocol";
+// V6.6b (D-673): the edit as this build draws it.
+import { drawnEdit } from "./look-defaults";
 
 /** How often the worker is told the audio's time (TS §20.2). */
 const CLOCK_SYNC_INTERVAL_MS = 250;
@@ -451,7 +453,7 @@ async function reload(): Promise<void> {
     // The worker keeps what the events were found in, for the next word edit (D-146).
     answered(await pool.render.detect({ transcript, prosody, wordEdits: edit.word_edits }));
     // V6.5 (D-641): the fresh worker's scene is framed as the one before it.
-    const report = answered(await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...sceneFrame() }));
+    const report = answered(await pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...sceneFrame() }));
     setChunks(report.chunks);
     // V6.2 (P211a, D-504): the items the list shows.
     setPlanKept(report.kept);

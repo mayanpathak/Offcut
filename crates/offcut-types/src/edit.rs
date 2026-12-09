@@ -12,6 +12,7 @@ use ts_rs::TS;
 
 use crate::enhance::Enhance;
 use crate::ids::{EventId, WordIdx};
+use crate::look::Look;
 use crate::plan::CutKey;
 
 /// Caption style (PS §12.2).
@@ -26,6 +27,21 @@ pub enum StyleId {
     /// glow, the keyword in the accent colour. After Mono in the picker; the
     /// default stays Clean.
     Glow,
+    /// V6.6b (v6.6bimplementation D-678): six presets, appended; the default
+    /// stays Clean. The page offers them only on a build with the
+    /// `finished_look` flag; a clip stored with one is drawn with it by any
+    /// build of this code. Their rows are `offcut-scene`'s `styles.rs`.
+    Punch,
+    Solo,
+    Comic,
+    Editorial,
+    Neon,
+    Type,
+    /// V6.6b (v6.6bimplementation D-701): "Silk", appended; the default
+    /// stays Clean. Offered as the six presets are, only on a build with
+    /// `finished_look`; a clip stored with it is drawn with it by any build
+    /// of this code.
+    Silk,
 }
 
 /// Horizontal crop position: -1.0 (left) ..= 1.0 (right); 0.0 is the centre.
@@ -129,6 +145,13 @@ pub struct EditState {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     #[ts(optional, as = "Option<BTreeSet<u32>>")]
     pub part_removals: BTreeSet<u32>,
+    /// V6.6b (v6.6bimplementation D-673, DC-29): the finished look's
+    /// switches. Left out of the JSON while it is `Look::none()`, so a state
+    /// of before V6.6b serializes, hashes and caches as it did; a record
+    /// without the field reads as `none()`.
+    #[serde(default = "Look::none", skip_serializing_if = "Look::is_none")]
+    #[ts(optional, as = "Option<Look>")]
+    pub look: Look,
 }
 
 /// The serde skip of `filler_cuts`: `false` is not written.
@@ -151,6 +174,7 @@ impl Default for EditState {
             cut_restores: BTreeSet::new(),
             filler_cuts: false,
             part_removals: BTreeSet::new(),
+            look: Look::none(),
         }
     }
 }
@@ -210,6 +234,43 @@ mod tests {
         );
         // Appended: the default is still Clean.
         assert_eq!(StyleId::default(), StyleId::Clean);
+    }
+
+    #[test]
+    fn the_six_presets_are_appended_and_serialize_by_their_names() {
+        // V6.6b (D-678): after Glow, in this order; the default is still Clean.
+        let cases = [
+            (StyleId::Punch, "punch"),
+            (StyleId::Solo, "solo"),
+            (StyleId::Comic, "comic"),
+            (StyleId::Editorial, "editorial"),
+            (StyleId::Neon, "neon"),
+            (StyleId::Type, "type"),
+        ];
+        for (style, name) in cases {
+            let json = serde_json::to_string(&style).unwrap();
+            assert_eq!(json, format!("\"{name}\""));
+            assert_eq!(serde_json::from_str::<StyleId>(&json).unwrap(), style);
+        }
+        assert_eq!(StyleId::default(), StyleId::Clean);
+        // A name no build knows is refused, as before.
+        assert!(serde_json::from_str::<StyleId>("\"sparkle\"").is_err());
+    }
+
+    #[test]
+    fn silk_is_appended_after_type_and_serializes_by_its_name() {
+        // V6.6b (D-701): the eleventh style; the default is still Clean.
+        let json = serde_json::to_string(&StyleId::Silk).unwrap();
+        assert_eq!(json, "\"silk\"");
+        assert_eq!(
+            serde_json::from_str::<StyleId>(&json).unwrap(),
+            StyleId::Silk
+        );
+        assert_eq!(StyleId::default(), StyleId::Clean);
+        // The names of before are read as before.
+        let type_on = serde_json::from_str::<StyleId>("\"type\"").unwrap();
+        assert_eq!(type_on, StyleId::Type);
+        assert!(serde_json::from_str::<StyleId>("\"Silk\"").is_err());
     }
 
     #[test]

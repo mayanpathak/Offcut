@@ -9,11 +9,13 @@ pub mod events;
 pub mod frame_path;
 pub mod ids;
 pub mod limits;
+pub mod look;
 pub mod media;
 pub mod params;
 pub mod plan;
 pub mod profile;
 pub mod prosody;
+pub mod shapes;
 pub mod shorts;
 pub mod source;
 pub mod stage;
@@ -33,11 +35,13 @@ pub use events::*;
 pub use frame_path::*;
 pub use ids::*;
 pub use limits::*;
+pub use look::*;
 pub use media::*;
 pub use params::*;
 pub use plan::*;
 pub use profile::*;
 pub use prosody::*;
+pub use shapes::*;
 pub use shorts::*;
 pub use source::*;
 pub use stage::*;
@@ -262,6 +266,12 @@ mod typescript {
         v.visit::<Cover>();
         v.visit::<FaceZone>();
         v.visit::<FrameKey>();
+        // V6.6b: the Look (look.rs, D-673), after every V6.5 type.
+        v.visit::<Look>();
+        // V6.6b: the closed sets of catalog 4's kinds (shapes.rs, D-661).
+        v.visit::<NumberForm>();
+        v.visit::<ShapeId>();
+        v.visit::<TransitionId>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);
@@ -356,6 +366,8 @@ mod typescript {
         // The plan's wire format and catalog (v4implementation §12).
         let _ = writeln!(out, "\nexport const PLAN_FORMAT = {PLAN_FORMAT};");
         let _ = writeln!(out, "export const CATALOG_VERSION = {};", catalog_version());
+        // V6.6b (P295, D-691): the catalog a build with `finished_look` asks for.
+        let _ = writeln!(out, "export const CATALOG_LOOK = {};", catalog_look());
 
         code_array::<ErrorCode>(&mut out, &cfg, "ERROR_CODES");
         code_array::<RejectReason>(&mut out, &cfg, "REJECT_REASONS");
@@ -525,6 +537,18 @@ export const VISION_LIMITS = {
             .expect("offcut-plan/src/catalog.rs declares `pub const CATALOG_VERSION: u32 = <n>;`")
     }
 
+    /// V6.6b (D-663): `CATALOG_LOOK` of `offcut-plan`, read from its one home,
+    /// `catalog_look.rs`, as `catalog_version` reads its constant.
+    fn catalog_look() -> u32 {
+        include_str!("../../offcut-plan/src/catalog_look.rs")
+            .lines()
+            .find_map(|line| {
+                let value = line.strip_prefix("pub const CATALOG_LOOK: u32 = ")?;
+                value.strip_suffix(';')?.parse().ok()
+            })
+            .expect("offcut-plan/src/catalog_look.rs declares `pub const CATALOG_LOOK: u32 = <n>;`")
+    }
+
     /// `ts-rs` leaves a space at the end of some lines of a documented type.
     fn without_trailing_spaces(text: &str) -> String {
         let lines: Vec<&str> = text.lines().map(str::trim_end).collect();
@@ -598,6 +622,8 @@ export const VISION_LIMITS = {
         assert!(ts.contains("\nexport const PLAN_FORMAT = 1;\n"));
         // V6.2 (D-448): the catalog of the five new kinds.
         assert!(ts.contains("\nexport const CATALOG_VERSION = 2;\n"));
+        // V6.6b (D-663): catalog 4, beside it.
+        assert!(ts.contains("\nexport const CATALOG_LOOK = 4;\n"));
 
         let limit_names: Vec<&str> = include_str!("limits.rs")
             .split("\npub const ")

@@ -227,6 +227,18 @@ mod tests {
             | EventParams::IconPop { .. }
             | EventParams::PunchIn { .. }
             | EventParams::Emoji { .. }
+            | EventParams::ListBuilder { .. }
+            | EventParams::NumberMoment { .. }
+            | EventParams::QuoteCard { .. }
+            | EventParams::Versus { .. }
+            | EventParams::DefinitionCard { .. }
+            | EventParams::StepTracker { .. }
+            | EventParams::Timeline { .. }
+            | EventParams::Checklist { .. }
+            | EventParams::ShapeFrame { .. }
+            | EventParams::Transition { .. }
+            | EventParams::EndCard { .. }
+            | EventParams::KineticMoment { .. }
             | EventParams::HookTitle { .. } => panic!("{:?}", c.params),
         }
     }

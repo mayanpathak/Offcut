@@ -1,0 +1,514 @@
+//! V6.6b (v6.6bimplementation D-664, D-691): the worker validates a plan at
+//! the catalog its input names. `validate_plan`'s, `set_scene`'s,
+//! `validate_clip`'s and `build_time_map`'s inputs carry an optional
+//! `catalog`; absent, it is catalog 2, and the plan is validated exactly as
+//! before V6.6b. A build with `finished_look` names catalog 4.
+//!
+//! Whatever the catalog, a stored plan stamped 4 is read (`admit`): at catalog
+//! 2 it keeps its old kinds and loses the rest (TS §41.3 rule 7), so a clip
+//! made with the look opens in a build without it. A plan stamped 3, or 5 and
+//! above, is refused as before.
+
+use std::collections::BTreeMap;
+
+use offcut_plan::catalog_look::known_catalog;
+use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
+use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map};
+use offcut_plan::validate_shape::{frames_kept, frames_kept_on_map};
+use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
+use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, WordIdx};
+use wasm_bindgen::JsValue;
+use wasm_bindgen::prelude::wasm_bindgen;
+
+use crate::scene_api::refused_name;
+use crate::session::RenderSession;
+use crate::to_plain;
+
+/// The catalog a worker input names: absent, catalog 2; a number that is no
+/// catalog reads as catalog 2.
+fn catalog_of(input: Option<u32>) -> u32 {
+    known_catalog(input.unwrap_or(CATALOG_VERSION))
+}
+
+/// What `validate` answers.
+type Validated = Result<(ValidPlan, Vec<Dropped>), PlanRejected>;
+
+/// `validate` at the catalog of a worker input. `before` is `validate`, as
+/// the call below it is written: it is given the plan through `admit`, and
+/// the call's own config read at that catalog (at catalog 2, that config as
+/// it is).
+pub(crate) fn validate_at<F>(
+    catalog: Option<u32>,
+    before: F,
+) -> impl Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated
+where
+    F: Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated,
+{
+    let catalog = catalog_of(catalog);
+    move |plan, t, edits, cfg| {
+        // P325 (B5-Q4): at catalog 4, a moment whose anchors end one word before
+        // its key, or before its sentence's end, is mended first; at catalog 2 the
+        // plan is given as it is.
+        let plan = if catalog == CATALOG_VERSION {
+            plan
+        } else {
+            anchors_mended(plan, t)
+        };
+        let validated = before(admit(plan), t, edits, &cfg.at_catalog(catalog));
+        // P300 (D-667): a quote's text is the person's own words, exactly as
+        // edited; a plan without a quote (every plan at catalog 2) is as it was.
+        // P321c (D-711): then the text moment's rule; a plan without a moment
+        // (every plan at catalog 2) is as it was, and nothing more is dropped.
+        // P324 (D-684): between the two, no transition within 2.5 s of a card's
+        // start; a plan without a transition (every plan at catalog 2) is as it was.
+        // P327c (CP 3): then no shape frame under 2 s, before the moment's rule; a
+        // plan without a shape frame (every plan at catalog 2) is as it was.
+        validated.map(|(valid, mut dropped)| {
+            let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
+            let (valid, short) = frames_kept(valid);
+            let (valid, refused) = moments_kept(valid, t);
+            dropped.extend(wiped);
+            dropped.extend(short);
+            dropped.extend(refused);
+            (valid, dropped)
+        })
+    }
+}
+
+/// V6.6b (P321f, D-711 as run): `validate_at` where the scene's map is known
+/// (`set_scene` and the list of kept items it answers): then the text
+/// moment's rule again in program time, on `map`; before it (P327c, CP 3) the
+/// shape frame's 2 s, in program time too. A plan without a moment or a shape
+/// frame (every plan at catalog 2) is as `validate_at` answers it.
+pub(crate) fn validate_on_map_at<'m, F>(
+    catalog: Option<u32>,
+    before: F,
+    map: &'m TimeMap,
+) -> impl Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated + 'm
+where
+    F: Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, &PlanConfig) -> Validated + 'm,
+{
+    let at = validate_at(catalog, before);
+    move |plan, t, edits, cfg| {
+        at(plan, t, edits, cfg).map(|(valid, mut dropped)| {
+            // P327c (CP 3): the shape frame's 2 s again in program time, first.
+            let (valid, short) = frames_kept_on_map(valid, map);
+            let (valid, refused) = moments_kept_on_map(valid, t, map);
+            dropped.extend(short);
+            dropped.extend(refused);
+            (valid, dropped)
+        })
+    }
+}
+
+/// What `cuts_api.rs`' `valid_on_clip` answers.
+type OnClip = Result<(ValidPlan, Vec<Dropped>), &'static str>;
+
+/// `cuts_api.rs`' `valid_on_clip` at the catalog of a worker input. At
+/// catalog 2 it is `before`, the function of before V6.6b, on the admitted
+/// plan; at catalog 4 it is `validate_clip` with that catalog's config, and a
+/// refusal is named as `before` names it.
+pub(crate) fn valid_on_clip_at<F>(
+    catalog: Option<u32>,
+    before: F,
+) -> impl Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, DurMs) -> OnClip
+where
+    F: Fn(EditPlan, &Transcript, &BTreeMap<WordIdx, String>, DurMs) -> OnClip,
+{
+    let catalog = catalog_of(catalog);
+    move |plan, t, edits, duration| {
+        let plan = admit(plan);
+        if catalog == CATALOG_VERSION {
+            return before(plan, t, edits, duration);
+        }
+        // P325 (B5-Q4): the moment's anchors mended, as in `validate_at`.
+        let plan = anchors_mended(plan, t);
+        validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
+            .map(|(valid, mut dropped)| {
+                // P321c (D-711): the text moment's rule, after the quotes; P324
+                // (D-684): the transition's rule between the two; P327c (CP 3):
+                // then the shape frame's 2 s.
+                let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
+                let (valid, short) = frames_kept(valid);
+                let (valid, refused) = moments_kept(valid, t);
+                dropped.extend(wiped);
+                dropped.extend(short);
+                dropped.extend(refused);
+                (valid, dropped)
+            })
+            .map_err(|rejected| refused_name(rejected.reason))
+    }
+}
+
+#[wasm_bindgen]
+impl RenderSession {
+    /// V6.6b (P296, v6.6bimplementation §15.1): the display list of the
+    /// frame at `t_out_ms`, as the preview and the export draw it; `null`
+    /// before a scene is set. Only development and test builds of the page
+    /// ask (D-155): `look-identity.spec.ts` compares two builds' lists.
+    pub fn frame_list(&self, t_out_ms: u32) -> JsValue {
+        self.scene
+            .as_ref()
+            .and_then(|scene| to_plain(&scene.frame_at(OutMs::new(t_out_ms))).ok())
+            .unwrap_or(JsValue::NULL)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use offcut_plan::{CATALOG_LOOK, DropReason, RejectReason, from_rules, validate};
+    use offcut_types::{EventKind, PlanItem, PlanSource};
+    use serde_json::json;
+
+    use super::*;
+
+    /// "We grew ten times." and "Then we rested.": seven words, 700 ms apart.
+    fn transcript() -> Transcript {
+        let words = ["We", "grew", "ten", "times.", "Then", "we", "rested."];
+        let words: Vec<_> = (0u32..)
+            .zip(words)
+            .map(|(i, text)| {
+                json!({ "text": text, "start_ms": 500 + i * 700, "end_ms": 800 + i * 700, "confidence": 1.0 })
+            })
+            .collect();
+        serde_json::from_value(json!({
+            "words": words,
+            "sentences": [
+                { "words": { "start": 0, "end": 4 }, "start_ms": 500, "end_ms": 2_900 },
+                { "words": { "start": 4, "end": 7 }, "start_ms": 3_300, "end_ms": 5_000 },
+            ],
+            "numbers": [],
+            "model_version": "test",
+        }))
+        .unwrap()
+    }
+
+    fn item(id: u64, kind: &str, anchors: (u32, u32), params: serde_json::Value) -> PlanItem {
+        serde_json::from_value(json!({
+            "id": id.to_string(), "kind": kind,
+            "anchors": { "start": anchors.0, "end": anchors.1 },
+            "params": { "kind": kind, "params": params },
+            "confidence": null,
+        }))
+        .unwrap()
+    }
+
+    /// A model's plan: an emphasis, an emphasis past the last word, and a
+    /// quote card (a kind of catalog 4).
+    fn plan(stamp: u32) -> EditPlan {
+        let mut plan = from_rules(&[], &transcript());
+        plan.catalog = stamp;
+        plan.source = PlanSource::Model {
+            provider: "deepseek".to_owned(),
+            model: "test".to_owned(),
+        };
+        let emphasis = json!({ "word": 1, "treatment": "colour", "size": "normal" });
+        let late = json!({ "word": 30, "treatment": "colour", "size": "normal" });
+        let quote = json!({ "quote": { "start": 4, "end": 7 } });
+        plan.items = vec![
+            item(1, "emphasis", (1, 2), emphasis),
+            item(2, "emphasis", (30, 31), late),
+            item(3, "quote_card", (4, 7), quote),
+        ];
+        plan
+    }
+
+    fn before(stamp: u32) -> Result<(ValidPlan, Vec<Dropped>), PlanRejected> {
+        validate(
+            plan(stamp),
+            &transcript(),
+            &BTreeMap::new(),
+            &PlanConfig::default(),
+        )
+    }
+
+    #[test]
+    fn without_a_catalog_and_at_catalog_2_validation_is_the_one_of_before() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let was = before(CATALOG_VERSION).unwrap();
+        for catalog in [None, Some(CATALOG_VERSION), Some(0), Some(3), Some(9)] {
+            let now =
+                validate_at(catalog, validate)(plan(CATALOG_VERSION), &t, &edits, &cfg).unwrap();
+            assert_eq!(now, was, "{catalog:?}");
+        }
+        // One kept, and two dropped: one past the transcript, one a kind catalog 2 does not hold.
+        assert_eq!(was.0.items().len(), 1);
+        let reasons: Vec<_> = was.1.iter().map(|d| (d.kind, d.reason)).collect();
+        assert_eq!(
+            reasons,
+            [
+                (Some(EventKind::Emphasis), DropReason::AnchorsOutOfRange),
+                (Some(EventKind::QuoteCard), DropReason::UnknownKind),
+            ]
+        );
+    }
+
+    fn kinds(valid: &ValidPlan) -> Vec<EventKind> {
+        valid.items().iter().map(|item| item.kind).collect()
+    }
+
+    /// P300 (replaces P293's "catalog 4 keeps what catalog 2 keeps until a
+    /// kind has its row"): at catalog 4 a kind with a row is kept beside what
+    /// catalog 2 keeps, and a quote's text is the person's words as edited.
+    #[test]
+    fn at_catalog_4_a_kind_with_a_row_is_kept_beside_what_catalog_2_keeps() {
+        let (t, cfg) = (transcript(), PlanConfig::default());
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        let look = at_4(plan(CATALOG_VERSION), &t, &BTreeMap::new(), &cfg).unwrap();
+        let was = before(CATALOG_VERSION).unwrap();
+        for item in was.0.items() {
+            assert!(look.0.items().contains(item), "{:?}", item.kind);
+        }
+        assert_eq!(kinds(&look.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        // Only the emphasis past the transcript is dropped now.
+        let reasons: Vec<_> = look.1.iter().map(|d| (d.kind, d.reason)).collect();
+        assert_eq!(
+            reasons,
+            [(Some(EventKind::Emphasis), DropReason::AnchorsOutOfRange)]
+        );
+        let quote = |plan: &ValidPlan| {
+            let found = plan.items().iter().find_map(|item| {
+                if let offcut_types::EventParams::QuoteCard { text } = &item.params {
+                    Some(text.clone())
+                } else {
+                    None
+                }
+            });
+            found.unwrap()
+        };
+        assert_eq!(quote(&look.0), "Then we rested");
+        // "rested." edited to "RESTED.": the card's text is what was typed.
+        let edits = BTreeMap::from([(WordIdx::new(6), "RESTED.".to_owned())]);
+        let edited = at_4(plan(CATALOG_VERSION), &t, &edits, &cfg).unwrap();
+        assert_eq!(quote(&edited.0), "Then we RESTED");
+    }
+
+    #[test]
+    fn a_stored_plan_stamped_4_is_read_at_either_catalog() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        // Before V6.6b, and still without `admit`: refused.
+        assert_eq!(
+            before(CATALOG_LOOK).unwrap_err().reason,
+            RejectReason::Catalog
+        );
+        // At catalog 2 it keeps its old kinds and loses the rest.
+        for catalog in [None, Some(CATALOG_VERSION)] {
+            let read =
+                validate_at(catalog, validate)(plan(CATALOG_LOOK), &t, &edits, &cfg).unwrap();
+            assert_eq!(read, before(CATALOG_VERSION).unwrap(), "{catalog:?}");
+        }
+        // At catalog 4 its stamp does not matter: it is read as one stamped 2 is.
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        assert_eq!(
+            at_4(plan(CATALOG_LOOK), &t, &edits, &cfg).unwrap(),
+            at_4(plan(CATALOG_VERSION), &t, &edits, &cfg).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_plan_stamped_3_or_above_4_is_refused_at_either_catalog() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        for stamp in [3, 5, 6] {
+            for catalog in [None, Some(CATALOG_VERSION), Some(CATALOG_LOOK)] {
+                let refused =
+                    validate_at(catalog, validate)(plan(stamp), &t, &edits, &cfg).unwrap_err();
+                assert_eq!(refused.reason, RejectReason::Catalog, "{stamp} {catalog:?}");
+            }
+        }
+    }
+
+    /// `cuts_api.rs`' own function, as it is there.
+    fn on_clip_before(
+        plan: EditPlan,
+        t: &Transcript,
+        edits: &BTreeMap<WordIdx, String>,
+        duration: DurMs,
+    ) -> OnClip {
+        validate_clip(plan, t, edits, &PlanConfig::default(), duration)
+            .map_err(|rejected| refused_name(rejected.reason))
+    }
+
+    #[test]
+    fn on_a_clip_the_same_holds() {
+        let (t, edits, duration) = (transcript(), BTreeMap::new(), DurMs::new(6_000));
+        let was = on_clip_before(plan(CATALOG_VERSION), &t, &edits, duration).unwrap();
+        for catalog in [None, Some(CATALOG_VERSION), Some(CATALOG_LOOK), Some(7)] {
+            let at = valid_on_clip_at(catalog, on_clip_before);
+            let read = at(plan(CATALOG_VERSION), &t, &edits, duration).unwrap();
+            if catalog == Some(CATALOG_LOOK) {
+                // P300: the quote has its row at catalog 4, and is kept there.
+                for item in was.0.items() {
+                    assert!(read.0.items().contains(item), "{:?}", item.kind);
+                }
+                assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+            } else {
+                assert_eq!(read, was, "{catalog:?}");
+            }
+            // A stored plan stamped 4 is read as one stamped 2 is; one stamped 3 or 5 is
+            // refused by its name.
+            assert_eq!(
+                at(plan(CATALOG_LOOK), &t, &edits, duration).unwrap(),
+                read,
+                "{catalog:?}"
+            );
+            for stamp in [3, 5] {
+                assert_eq!(
+                    at(plan(stamp), &t, &edits, duration).unwrap_err(),
+                    "PlanCatalog",
+                    "{stamp} {catalog:?}"
+                );
+            }
+        }
+        assert_eq!(
+            on_clip_before(plan(CATALOG_LOOK), &t, &edits, duration).unwrap_err(),
+            "PlanCatalog"
+        );
+    }
+
+    /// P324 (D-684): the worker's validation runs the transition's rule after
+    /// `validate`: a wipe within 2.5 s of a card's start is dropped, on a clip
+    /// too; without the card it is kept.
+    #[test]
+    fn at_catalog_4_a_transition_beside_a_card_s_start_is_dropped() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let mut with_wipe = plan(CATALOG_VERSION);
+        // "we" starts 700 ms after the quote card does.
+        let wipe = json!({ "at": 5, "kind": "circle_wipe" });
+        with_wipe.items.push(item(4, "transition", (5, 6), wipe));
+        let crowded = (Some(EventKind::Transition), DropReason::Density);
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        let read = at_4(with_wipe.clone(), &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == crowded));
+        let on_clip = valid_on_clip_at(Some(CATALOG_LOOK), on_clip_before);
+        let read = on_clip(with_wipe.clone(), &t, &edits, DurMs::new(6_000)).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == crowded));
+        // Without the card the same wipe is kept, and nothing is dropped for it.
+        with_wipe.items.remove(2);
+        let read = at_4(with_wipe, &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::Transition]);
+        assert!(!read.1.iter().any(|d| d.kind == crowded.0));
+    }
+
+    /// P327c (the founder at CP 3): the worker's validation runs the shape
+    /// frame's rule after `validate`: a frame on its words for under 2 s is
+    /// dropped, on a clip too; one of 2 s or more is kept, and dropped where
+    /// the scene's map is known and its cuts leave it under 2 s in the program.
+    #[test]
+    fn at_catalog_4_a_shape_frame_under_2_seconds_is_dropped() {
+        use offcut_types::{Segment, Span, TimeMs};
+
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let with_frame = |words: (u32, u32)| {
+            let mut plan = plan(CATALOG_VERSION);
+            let frame = json!({ "shape": "circle" });
+            plan.items.push(item(4, "shape_frame", words, frame));
+            plan
+        };
+        let short = (Some(EventKind::ShapeFrame), DropReason::AnchorRule);
+        let kept = [
+            EventKind::ShapeFrame,
+            EventKind::Emphasis,
+            EventKind::QuoteCard,
+        ];
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        let on_clip = valid_on_clip_at(Some(CATALOG_LOOK), on_clip_before);
+        // "We grew ten": 500 to 2,200, 1.7 s.
+        let read = at_4(with_frame((0, 3)), &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == short));
+        let read = on_clip(with_frame((0, 3)), &t, &edits, DurMs::new(6_000)).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == short));
+        // "We grew ten times.": 500 to 2,900, 2.4 s.
+        let read = at_4(with_frame((0, 4)), &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), kept);
+        assert!(!read.1.iter().any(|d| d.kind == short.0));
+        let read = on_clip(with_frame((0, 4)), &t, &edits, DurMs::new(6_000)).unwrap();
+        assert_eq!(kinds(&read.0), kept);
+        // The same frame on the scene's map: whole, it is kept; with 800 ms cut
+        // between "grew" and "ten" it is 1.6 s of the program, and dropped.
+        let source = |start: u32, end: u32| Segment::Source {
+            src: Span {
+                start: TimeMs::new(start),
+                end: TimeMs::new(end),
+            },
+        };
+        let map_of = |segments: Vec<Segment>| -> TimeMap {
+            serde_json::from_value(json!({ "segments": segments })).unwrap()
+        };
+        let whole = map_of(vec![source(0, 6_000)]);
+        let read = validate_on_map_at(Some(CATALOG_LOOK), validate, &whole)(
+            with_frame((0, 4)),
+            &t,
+            &edits,
+            &cfg,
+        )
+        .unwrap();
+        assert_eq!(kinds(&read.0), kept);
+        let cut = map_of(vec![source(0, 1_050), source(1_850, 6_000)]);
+        let read = validate_on_map_at(Some(CATALOG_LOOK), validate, &cut)(
+            with_frame((0, 4)),
+            &t,
+            &edits,
+            &cfg,
+        )
+        .unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == short));
+        // At catalog 2 there is no such kind, and the validation is the one of before.
+        let at_2 = validate_on_map_at(None, validate, &cut);
+        assert_eq!(
+            at_2(plan(CATALOG_VERSION), &t, &edits, &cfg),
+            before(CATALOG_VERSION)
+        );
+    }
+
+    /// P325 (the founder's B5-Q4): at catalog 4 the worker mends a moment whose
+    /// anchors end one word before its key, before `validate` reads the plan:
+    /// the plan is read as if the model had written the whole sentence. At
+    /// catalog 2 the plan is given as it is.
+    #[test]
+    fn at_catalog_4_a_moment_s_anchors_are_mended_before_validation() {
+        use std::cell::RefCell;
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let with = |anchors: (u32, u32)| {
+            let mut plan = plan(CATALOG_VERSION);
+            let params = json!({ "key": 3, "also": null });
+            plan.items = vec![item(1, "kinetic_moment", anchors, params)];
+            plan
+        };
+        // "We grew ten" with the key "times.", the word after the anchors; and the whole sentence.
+        let (early, whole) = (with((0, 3)), with((0, 4)));
+        let ends = RefCell::new(Vec::new());
+        let before = |plan: EditPlan,
+                      t: &Transcript,
+                      edits: &BTreeMap<WordIdx, String>,
+                      cfg: &PlanConfig| {
+            let given = plan.items.iter().map(|item| item.anchors.end.get());
+            ends.borrow_mut().extend(given);
+            validate(plan, t, edits, cfg)
+        };
+        for (catalog, end) in [
+            (Some(CATALOG_LOOK), 4),
+            (Some(CATALOG_VERSION), 3),
+            (None, 3),
+        ] {
+            ends.borrow_mut().clear();
+            let read = validate_at(catalog, &before)(early.clone(), &t, &edits, &cfg).unwrap();
+            assert_eq!(*ends.borrow(), [end], "{catalog:?}");
+            let as_whole = validate_at(catalog, validate)(whole.clone(), &t, &edits, &cfg).unwrap();
+            if catalog == Some(CATALOG_LOOK) {
+                assert_eq!(read, as_whole);
+            }
+        }
+        // On a clip the same: the early plan is read as the whole one is.
+        let on_clip = valid_on_clip_at(Some(CATALOG_LOOK), on_clip_before);
+        let duration = DurMs::new(6_000);
+        assert_eq!(
+            on_clip(early, &t, &edits, duration).unwrap(),
+            on_clip(whole, &t, &edits, duration).unwrap()
+        );
+    }
+}

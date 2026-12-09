@@ -145,6 +145,59 @@ fn splice(out48: &[f32], spans: &[Span]) -> Vec<f32> {
     samples
 }
 
+/// V6.6b (D-686, DC-31): the program of a map whose only hold is its last
+/// segment (`offcut-plan::timemap::with_end_hold`, the end card): the map's
+/// `Source` segments as `assemble_cuts` lays them out (a single segment from
+/// 0 is `assemble`'s voice, read to the map's length), the last
+/// `HELD_FADE_MS` of it faded to nothing so the voice does not stop on a
+/// click, then `dur × 48` zero samples. `samples.len()` is
+/// `out_duration × 48` exactly. A map with no hold, a hold anywhere else, or
+/// nothing played before the hold is `Unsupported`.
+///
+/// Why the splice is called here rather than `assemble_cuts` on a second
+/// map: only `offcut-plan` may build a map from segments (its grep test), and
+/// `assemble_cuts` on a map of `Source` segments is that splice and the
+/// loudness of its result; `program_held.rs` holds the two equal.
+/// `assemble` and `assemble_cuts` are not changed and still refuse a `Hold`
+/// (`program_identity.rs`, frozen).
+pub fn assemble_held(
+    out48: &[f32],
+    map: &TimeMap,
+    speech: &[OutSpan],
+    cfg: &ProgramConfig,
+) -> Result<ProgramAudio, DspError> {
+    // Where music ducks (V6.7); the voice is the one `cfg` names, as in `assemble`.
+    let _ = (speech, cfg);
+    let Some((Segment::Hold { dur, .. }, played)) = map.segments().split_last() else {
+        return Err(DspError::Unsupported);
+    };
+    let mut spans = Vec::with_capacity(played.len());
+    for segment in played {
+        match segment {
+            Segment::Source { src } => spans.push(*src),
+            Segment::Hold { .. } => return Err(DspError::Unsupported),
+        }
+    }
+    if spans.is_empty() {
+        return Err(DspError::Unsupported);
+    }
+    if out48.is_empty() {
+        return Err(DspError::Empty);
+    }
+    let mut samples = splice(out48, &spans);
+    let fade = (HELD_FADE_MS * PER_MS).min(samples.len());
+    let from = samples.len() - fade;
+    for (k, sample) in samples.iter_mut().skip(from).enumerate() {
+        *sample *= (fade - k) as f32 / fade as f32;
+    }
+    samples.resize(samples.len() + dur.get() as usize * PER_MS, 0.0);
+    let loudness = integrated(&samples).unwrap_or(ChainConfig::default().absolute_silence);
+    Ok(ProgramAudio { samples, loudness })
+}
+
+/// V6.6b (D-686): how long the voice fades out before an end card's hold.
+pub const HELD_FADE_MS: usize = 10;
+
 #[cfg(test)]
 mod tests {
     use offcut_types::DurMs;

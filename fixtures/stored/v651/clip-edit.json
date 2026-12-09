@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "editState": {
+      "word_edits": {},
+      "event_overrides": {},
+      "style": "clean",
+      "crop_offset": 0,
+      "caption_position": 1,
+      "highlight_numbers": true,
+      "enhance": {
+        "voice": "clean",
+        "motion": true
+      }
+    }
+  }
+}

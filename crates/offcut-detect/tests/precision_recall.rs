@@ -283,6 +283,18 @@ fn want(t: &Transcript, e: Expected, file: &str) -> Want {
         | EventKind::IconPop
         | EventKind::PunchIn
         | EventKind::Emoji
+        | EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
+        | EventKind::Transition
+        | EventKind::EndCard
+        | EventKind::KineticMoment
         | EventKind::HookTitle => panic!("{file}: {:?} is not a detector kind", e.kind),
     };
     Want {
@@ -469,6 +481,19 @@ fn name(kind: EventKind) -> &'static str {
         EventKind::PunchIn => "punch_in",
         EventKind::Emoji => "emoji",
         EventKind::HookTitle => "hook_title",
+        // V6.6b (D-661): catalog 4's kinds.
+        EventKind::ListBuilder => "list_builder",
+        EventKind::NumberMoment => "number_moment",
+        EventKind::QuoteCard => "quote_card",
+        EventKind::Versus => "versus",
+        EventKind::DefinitionCard => "definition_card",
+        EventKind::StepTracker => "step_tracker",
+        EventKind::Timeline => "timeline",
+        EventKind::Checklist => "checklist",
+        EventKind::ShapeFrame => "shape_frame",
+        EventKind::Transition => "transition",
+        EventKind::EndCard => "end_card",
+        EventKind::KineticMoment => "kinetic_moment",
     }
 }
 
@@ -497,6 +522,18 @@ fn values(e: &DetectedEvent) -> Values {
         | EventParams::IconPop { .. }
         | EventParams::PunchIn { .. }
         | EventParams::Emoji { .. }
+        | EventParams::ListBuilder { .. }
+        | EventParams::NumberMoment { .. }
+        | EventParams::QuoteCard { .. }
+        | EventParams::Versus { .. }
+        | EventParams::DefinitionCard { .. }
+        | EventParams::StepTracker { .. }
+        | EventParams::Timeline { .. }
+        | EventParams::Checklist { .. }
+        | EventParams::ShapeFrame { .. }
+        | EventParams::Transition { .. }
+        | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. } => Values::None,
     }
 }
@@ -609,6 +646,18 @@ fn with_threshold(kind: EventKind, threshold: f32) -> DetectorConfig {
         | EventKind::IconPop
         | EventKind::PunchIn
         | EventKind::Emoji
+        | EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
+        | EventKind::Transition
+        | EventKind::EndCard
+        | EventKind::KineticMoment
         | EventKind::HookTitle => {}
     }
     cfg
@@ -674,6 +723,18 @@ fn precision_over_the_labeled_set() {
                     | EventParams::IconPop { .. }
                     | EventParams::PunchIn { .. }
                     | EventParams::Emoji { .. }
+                    | EventParams::ListBuilder { .. }
+                    | EventParams::NumberMoment { .. }
+                    | EventParams::QuoteCard { .. }
+                    | EventParams::Versus { .. }
+                    | EventParams::DefinitionCard { .. }
+                    | EventParams::StepTracker { .. }
+                    | EventParams::Timeline { .. }
+                    | EventParams::Checklist { .. }
+                    | EventParams::ShapeFrame { .. }
+                    | EventParams::Transition { .. }
+                    | EventParams::EndCard { .. }
+                    | EventParams::KineticMoment { .. }
                     | EventParams::HookTitle { .. } => continue,
                 };
                 if let Some(wanted) = wanted.as_ref().filter(|x| got.as_ref() != Some(*x)) {

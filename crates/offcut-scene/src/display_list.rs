@@ -139,6 +139,18 @@ pub enum DrawCmd {
         blur: bool,
         plain: Rgba,
     },
+    /// V6.6b (v6.6bimplementation D-661, DC-30; drawn from P302): frosted glass
+    /// behind a card: the picture under the rounded rectangle `rect`, soft,
+    /// at `opacity`, darkened by `dim`; where the device cannot make that
+    /// pass, the colour `plain`. No list holds one until the cards do, and a
+    /// list with one never takes the renderer's first path.
+    Frost {
+        rect: Rect,
+        radius: f32,
+        opacity: f32,
+        dim: f32,
+        plain: Rgba,
+    },
 }
 
 impl Rgba {
@@ -229,6 +241,10 @@ impl DrawCmd {
                 *clip = clip.map(|rect| rect.shifted(dx, dy));
             }
             DrawCmd::PopLayer | DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } => {}
+            // V6.6b (D-661): a frost moves as the rectangle it is.
+            DrawCmd::Frost { rect, .. } => {
+                *rect = rect.shifted(dx, dy);
+            }
         }
     }
 }
@@ -293,6 +309,11 @@ impl DrawCmd {
             DrawCmd::Backdrop { .. } => {}
             DrawCmd::Image { rect, .. } => {
                 *rect = rect.scaled(k);
+            }
+            // V6.6b (D-661): a frost's rectangle and radius are lengths, as `FillRect`'s.
+            DrawCmd::Frost { rect, radius, .. } => {
+                *rect = rect.scaled(k);
+                *radius *= k;
             }
         }
     }

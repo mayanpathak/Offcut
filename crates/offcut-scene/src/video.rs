@@ -36,6 +36,8 @@ pub(crate) struct Track {
     /// V6.5 (D-633, DC-9): the path the crop follows; none, and the crop is
     /// `crop` at every time.
     framed: Option<Framed>,
+    /// V6.6b (D-682, P312): the scene opens with the reveal (`reveal.rs`).
+    reveal: bool,
 }
 
 /// V6.5 (D-633, DC-9): a clip's `FramePath` and what turns a program time
@@ -59,6 +61,7 @@ impl Track {
             frame: (crop.x + crop.w, crop.y + crop.h),
             jumps: Vec::new(),
             framed: None,
+            reveal: false,
         }
     }
 
@@ -71,6 +74,7 @@ impl Track {
             frame,
             jumps: Vec::new(),
             framed: None,
+            reveal: false,
         }
     }
 
@@ -218,6 +222,21 @@ impl Track {
     pub fn framed(&self) -> Option<(&[FrameKey], &ClipInfo)> {
         let framed = self.framed.as_ref()?;
         Some((framed.path.keys(), &framed.clip))
+    }
+
+    /// V6.6b (D-682, P312): the same track, opening with the reveal when `on`.
+    pub fn with_reveal(self, on: bool) -> Track {
+        Track { reveal: on, ..self }
+    }
+
+    /// V6.6b (D-682, P312): whether the scene opens with the reveal.
+    pub fn reveals(&self) -> bool {
+        self.reveal
+    }
+
+    /// The source frame's display size, which no crop leaves.
+    pub fn frame(&self) -> (f32, f32) {
+        self.frame
     }
 
     /// The `Video` command of the frame at `t`: `src_at(t)`, on the whole

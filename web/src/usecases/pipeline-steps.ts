@@ -32,10 +32,16 @@ import { useCutsOffStore } from "../state/plan-store";
 import type { AppliedCut } from "../workers/protocol";
 // V6.4 (D-587, P264): a short's removed parts, as `buildTimeMap` takes them.
 import { removedPartsOf } from "../state/short-parts";
+// V6.6b (P315, D-686): the development hook's end hold.
+import { holdEndOf } from "../state/plan-store";
+// V6.6b (P316, D-685): the item switches, for a plan that holds an end card.
+import { endCardOf } from "../state/plan-store";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 // V6.5 (D-641): the clip's vision pass, beside its plan.
 import { type Framing, startFraming } from "./frame-clip";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
+// V6.6b (D-673): the edit as this build draws it.
+import { drawnEdit } from "./look-defaults";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -124,6 +130,20 @@ function displayOf(event: DetectedEvent, transcript: Transcript): string {
     case "punch_in":
     case "emoji":
     case "hook_title":
+      return "";
+    // V6.6b's kinds (D-661): a model writes them; the detector never makes one.
+    case "list_builder":
+    case "number_moment":
+    case "quote_card":
+    case "versus":
+    case "definition_card":
+    case "step_tracker":
+    case "timeline":
+    case "checklist":
+    case "shape_frame":
+    case "transition":
+    case "end_card":
+    case "kinetic_moment":
       return "";
     default:
       return assertNever(params);
@@ -323,6 +343,8 @@ async function prepared(
         restores: edit.cut_restores ?? [],
         fillers: edit.filler_cuts === true,
         ...removedPartsOf(edit, p.short?.assembly),
+        ...holdEndOf(),
+        ...endCardOf(plan, edit),
       }),
       run.stage,
       signal,
@@ -356,7 +378,7 @@ async function prepared(
   const frame = framing.ready();
   framing.sceneSet();
   const report = answered(
-    await pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }), ...(frame !== undefined && { frame }) }),
+    await pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...(cuts && { appliedCuts: applied }), ...(frame !== undefined && { frame }) }),
     run.stage,
     signal,
   );

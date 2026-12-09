@@ -13,6 +13,7 @@ import { messages } from "../../copy/messages";
 import { usePlanStore } from "../../state/plan-store";
 import { chooseAiPlan } from "../../usecases/set-ai-plan";
 import { resetEnhance } from "../../usecases/set-enhance";
+import { resetLook } from "../../usecases/set-look";
 import { Button } from "../primitives/Button";
 import { WhatLeavesTable } from "../components/WhatLeavesTable";
 import { Switch } from "../primitives/Switch";
@@ -39,7 +40,8 @@ function EnhanceSetting() {
       <Button
         variant="secondary"
         onClick={() => {
-          void resetEnhance().then(() => {
+          // V6.6b (P313, §13): it also forgets the remembered progress bar (nothing without the flag).
+          void Promise.all([resetEnhance(), resetLook()]).then(() => {
             setDone(true);
           });
         }}

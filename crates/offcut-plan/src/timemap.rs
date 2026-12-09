@@ -409,3 +409,27 @@ fn kept_map(spans: &[(u32, u32)], duration: DurMs) -> Option<TimeMap> {
     }
     TimeMap::from_segments(segments).ok()
 }
+
+/// V6.6b (D-685, D-686, DC-31): `map` followed by a hold of `dur` on the last
+/// millisecond its last `Source` segment plays (0 when it has none), through
+/// the map's checked constructor; a `dur` of 0 is its `EmptyHold`. Applied
+/// after `build` or `build_with_removals`, which are not changed: every map
+/// without an end card stays as they make it. The program sound of the held
+/// map is `offcut-dsp::program::assemble_held`.
+pub fn with_end_hold(map: &TimeMap, dur: DurMs) -> Result<TimeMap, offcut_types::TimeMapError> {
+    let at = map
+        .segments()
+        .iter()
+        .rev()
+        .find_map(|segment| match segment {
+            Segment::Source { src } => Some(src.end.get().saturating_sub(1)),
+            Segment::Hold { .. } => None,
+        })
+        .unwrap_or(0);
+    let mut segments = map.segments().to_vec();
+    segments.push(Segment::Hold {
+        at: TimeMs::new(at),
+        dur,
+    });
+    TimeMap::from_segments(segments)
+}

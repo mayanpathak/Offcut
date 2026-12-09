@@ -43,6 +43,8 @@ import type { SourceMs } from "../gen/domain";
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 // V6.5 (v6.5implementation §6): a face the vision worker found.
 import type { FaceBox, FrameKey } from "../gen/domain";
+// V6.6b (P308, D-678): the styles a thumbnails call names.
+import type { StyleId } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -363,6 +365,13 @@ export interface RenderWorkerApi {
    */
   styleThumbnails(p: { at: OutMs; width: number; height: number }): Promise<ImageBitmap[]>;
   /**
+   * V6.6b (P308, D-678, additive): `styleThumbnails` for the styles the page
+   * names, one frame each in their order. Only a build with `finished_look`
+   * calls it, with the four styles of before and the six presets; without
+   * the flag the page calls `styleThumbnails`, as before.
+   */
+  lookThumbnails(p: { at: OutMs; width: number; height: number; styles: readonly StyleId[] }): Promise<ImageBitmap[]>;
+  /**
    * V6.4 (D-586, P261, additive): the short's poster, the program frame at
    * `atMs` with its captions and hook title, `width` wide in the preview's
    * shape, as a JPEG at quality 0.8. Drawn on a canvas of its own; the
@@ -407,6 +416,10 @@ export interface RenderWorkerApi {
     fillers: boolean;
     /** V6.4 (D-587): a short's removed parts (`EditState.part_removals`) and its assembly; absent, none. */
     removedParts?: RemovedParts;
+    /** V6.6b (P315, D-686): the map ends in the end card's hold; absent, not. */
+    holdEnd?: boolean;
+    /** V6.6b (P316, D-685): the item switches; a shown end card ends the map in its hold. Absent, all shown. */
+    eventOverrides?: EditState["event_overrides"];
   }): Promise<BuiltTimeMap>;
   /**
    * V6.3 (P236a, the founder's CP 2b answer): `transcript` with its words'
@@ -429,6 +442,11 @@ export interface RenderWorkerApi {
    * finished, or `null`. A development build's only; a production build refuses it.
    */
   devExportStages(): Promise<ExportStageTimes | null>;
+  /**
+   * V6.6b (P296, §15.1): the display list of the frame at `atMs`, as it is drawn; `null` before a scene.
+   * A development build's only; a production build refuses it.
+   */
+  devFrameList(p: { atMs: number }): Promise<unknown>;
   /**
    * V6.4 (D-602, P254, DECLARED CHANGE, additive): the body of `POST /shorts`
    * for the master transcript, each sentence's energy and pause from the whole

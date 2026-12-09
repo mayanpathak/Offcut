@@ -17,6 +17,11 @@ const FLAGS_BUILT = existsSync(fileURLToPath(new URL("dist-flags/index.html", im
 // Its server starts only where that build exists, as the flags server does.
 const VISION_URL = "http://localhost:4175";
 const VISION_BUILT = existsSync(fileURLToPath(new URL("dist-vision/index.html", import.meta.url)));
+// V6.6b (v6.6bimplementation D-659): the build with production's flags and `finished_look`,
+// `pnpm build:e2e:look` into dist-look/. Its server starts only where that build exists. Port 4176 is
+// left to the speed measurements' base build, so a server left running is never taken for this one.
+const LOOK_URL = "http://localhost:4177";
+const LOOK_BUILT = existsSync(fileURLToPath(new URL("dist-look/index.html", import.meta.url)));
 
 // The media suites take a clip through the pipeline in a real Chrome. They
 // need a build made with the test key (v2implementation D-24), and the model
@@ -135,6 +140,17 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: VISION_URL },
     },
+    // `pnpm e2e:media:look` (V6.6b, D-659): the look specs against dist-look/, on a development
+    // machine only, as the vision specs are. No look spec is tagged @no-gpu: CI builds no look build.
+    {
+      name: "media-look",
+      testMatch: "look-*.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: LOOK_URL },
+    },
     // `pnpm screens`, on D1 only: the eight states at the two reference widths
     // for the design reviews (v4implementation D-191). CI names its projects
     // and never runs this one; the pictures stay in test-results/.
@@ -191,6 +207,15 @@ export default defineConfig({
             {
               command: "pnpm exec vite preview --port 4175 --strictPort --outDir dist-vision",
               url: VISION_URL,
+              reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(LOOK_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4177 --strictPort --outDir dist-look",
+              url: LOOK_URL,
               reuseExistingServer: !process.env.CI,
             },
           ]

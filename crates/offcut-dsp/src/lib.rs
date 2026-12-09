@@ -24,6 +24,8 @@ pub use chain::{ChainOutput, Flow, run_chain};
 pub use config::ChainConfig;
 pub use level::level_only;
 pub use program::assemble_cuts;
+// V6.6b (D-686): the program of a map that ends in a hold.
+pub use program::{HELD_FADE_MS, assemble_held};
 pub use program::{MusicInput, ProgramAudio, ProgramConfig, assemble};
 pub use prosody::measure_prosody;
 pub use regions::{JOIN_XFADE, PartPcm, concat_parts};

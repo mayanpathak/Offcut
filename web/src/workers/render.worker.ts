@@ -52,10 +52,14 @@ import {
   drawPoster,
   videoMirror,
 } from "./render/preview-job";
+// V6.6b (P296): a development build's read of a frame's display list.
+import { frameList } from "./render/preview-job";
 import { liveFrames, VideoSource } from "./render/video-source";
 // V6.3 (§12.3, P230): where the frames are read from, and the joins.
 import { joinsOf, sourcePosition } from "./render/source-position";
 import type { PartDemuxer } from "../wasm/load-render";
+// V6.6b (P295, D-691): the catalog this build validates against.
+import { atCatalog } from "../wasm/look-catalog";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -293,7 +297,9 @@ async function setScene(p: {
     // scene set again from it (the low preview, the thumbnails, the poster) is framed as this one.
     // No keys, no member: the input is then the one of before V6.5.
     const framed = p.frame === undefined || p.frame.length === 0 ? {} : { frame: p.frame };
-    const kept = { transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed };
+    // V6.6b (P295, D-691): the scene names this build's catalog, and so does every scene set again
+    // from it. Without `finished_look` it is the object of before: no new member.
+    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed });
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
     // V6.5 (P288, TE-38): the blurred fill's passes are made when a scene first has a shot shown
@@ -372,6 +378,10 @@ const buildTimeMap = (p: {
   restores: CutKey[];
   fillers: boolean;
   removedParts?: RemovedParts;
+  /** V6.6b (P315, D-686): the map ends in the end card's hold; absent, not. */
+  holdEnd?: boolean;
+  /** V6.6b (P316, D-685): the item switches; a shown end card ends the map in its hold. Absent, all shown. */
+  eventOverrides?: EditState["event_overrides"];
 }): Promise<BuiltTimeMap> => {
   const { silence, ...input } = p;
   return stateless((api) => api.buildTimeMap(input, silence));
@@ -464,6 +474,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   captionMirror: (p: Parameters<typeof captionMirror>[0]) => captionMirror(p, worker),
   videoMirror: (p: Parameters<typeof videoMirror>[0]) => videoMirror(p, worker),
   styleThumbnails: (p: Parameters<typeof styleThumbnails>[0]) => styleThumbnails(p, worker),
+  // V6.6b (P308): the same drawing, for the styles the page names.
+  lookThumbnails: (p: Parameters<typeof styleThumbnails>[0]) => styleThumbnails(p, worker),
   drawPoster: (p: Parameters<typeof drawPoster>[0]) => drawPoster(p, worker),
   exportProfile,
   exportClip: (p: Parameters<typeof exportClip>[0], ctx: JobContext) => exportClip(p, ctx, worker),
@@ -481,6 +493,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortClipInfo,
   // V6.3 (D-515, P231): a development build's read of the last export's stage times.
   devExportStages: () => (DEV_FAULTS ? Promise.resolve(lastExportStages()) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
+  // V6.6b (P296, §15.1): a development build's read of a frame's display list.
+  devFrameList: (p: Parameters<typeof frameList>[0]) => (DEV_FAULTS ? frameList(p, worker) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
   shortsRequestOf,
   validateShorts,
   shortsFromRules,

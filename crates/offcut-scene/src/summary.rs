@@ -53,6 +53,35 @@ mod tests {
         assert_eq!((two.captions_emphasized, two.visual_moments), (2, 0));
     }
 
+    /// V6.6b (P298): a card is a visual moment, as every visual is.
+    #[test]
+    fn a_list_on_a_card_is_a_visual_moment() {
+        use crate::events::list_builder;
+        use crate::safe_area::{ZoneId, zone};
+        use crate::{FontSet, Theme};
+        use offcut_types::{CaptionPlacement, DurMs, ListItem, StyleId, TimeMap, TimeMs};
+        let span = OutSpan::new(OutMs::new(0), OutMs::new(4_000)).unwrap();
+        let items: Vec<ListItem> = (1u8..=2)
+            .map(|ordinal| ListItem {
+                ordinal,
+                text: "Write it down".to_owned(),
+                at: TimeMs::new(1_000 * u32::from(ordinal)),
+            })
+            .collect();
+        let place = (span, zone(ZoneId::Event, CaptionPlacement::bottom()));
+        let map = TimeMap::identity(DurMs::new(10_000));
+        let look = (&Theme::default_for(StyleId::Clean), &FontSet::embedded());
+        let list = list_builder::layout("2 steps", (&items, &[]), place, &map, look)
+            .unwrap()
+            .unwrap();
+        let pop = EventTrack::KeywordPop(keyword_pop::layout(WordIdx::new(0), span));
+        let summary = change_summary(&[EventTrack::ListBuilder(list), pop]);
+        assert_eq!(
+            (summary.captions_emphasized, summary.visual_moments),
+            (1, 1)
+        );
+    }
+
     #[test]
     fn an_emphasis_emphasizes_the_captions_as_a_keyword_pop_does() {
         use crate::events::{emphasis, punch_in};

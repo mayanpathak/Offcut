@@ -37,6 +37,8 @@ import { useShortsStore } from "../state/shorts-store";
 import { useVisionStore } from "../state/vision-store";
 import { pool, whenFree } from "../workers/pool";
 import type { FrameRead, ShortMedia } from "../workers/protocol";
+// V6.6b (D-673): the edit as this build draws it.
+import { drawnEdit } from "./look-defaults";
 
 /**
  * The pass's budget (D-630): TE-37 measured 3.0 s as the most that leaves a
@@ -342,7 +344,7 @@ async function applyLate(clipId: ClipId, keys: FrameKey[], before: Snapshot, inS
   }
   try {
     const applied = clip.cuts === undefined ? {} : { appliedCuts: [...clip.cuts.applied] };
-    const report = await whenFree(() => pool.render.setScene({ transcript, plan, edit, timeMap, profile: "preview", ...applied, frame: keys }));
+    const report = await whenFree(() => pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...applied, frame: keys }));
     if ("cancelled" in report || useClipStore.getState().clipId !== clipId) {
       return false;
     }

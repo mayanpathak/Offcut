@@ -73,4 +73,19 @@ describe("joinsOf", () => {
       { at: 4_000, next: 4_000 },
     ]);
   });
+
+  it("V6.6b (P315, D-686): a held end is no join; the cuts before it are kept", () => {
+    // Kept 0-3 s and 8-10 s, then the end card holds the last millisecond for 2.5 s.
+    const played = scene([
+      [0, 3_000],
+      [8_000, 10_000],
+    ]);
+    const held = {
+      joins: () => new Uint32Array([3_000, 5_000]),
+      join_points: () => [],
+      source_at: (tOut: OutMs): SourcePos | null => (tOut >= 5_000 ? { held: at(9_999) } : played.source_at(tOut)),
+    };
+    expect(held.source_at(7_499 as OutMs)).toEqual({ held: 9_999 });
+    expect(joinsOf(held)).toEqual([{ at: 3_000, next: 8_000 }]);
+  });
 });

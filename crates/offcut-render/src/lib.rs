@@ -6,8 +6,10 @@
 mod blur;
 pub mod check;
 mod composite;
+mod frost;
 mod gpu;
 mod layered;
+mod mask;
 mod vello_backend;
 mod video_pass;
 
@@ -18,14 +20,16 @@ pub use offcut_scene as scene;
 pub use crate::blur::{BACKDROP_DIM, BLUR_FIRST, BLUR_LEVELS};
 pub use crate::layered::{DrawPath, MAX_VIDEOS, path_of};
 
-use offcut_scene::{CropRect, DisplayList, FontSet, ImageSet, Rect};
+use offcut_scene::{CropRect, DisplayList, DrawCmd, FontSet, ImageSet, Rect};
 use offcut_types::{Px, Rotation};
 use thiserror::Error;
 
 use crate::blur::Blur;
 use crate::composite::Compositor;
+use crate::frost::{FrostPass, Frosted};
 use crate::gpu::{Frame, Gpu};
 use crate::layered::{FramePart, Layers};
+use crate::mask::{MaskPass, Masked};
 use crate::vello_backend::Overlay;
 use crate::video_pass::VideoPass;
 
@@ -47,7 +51,10 @@ pub enum RenderError {
     /// the first command or not opaque, or more than one; an image before the
     /// video, or one whose key `set_images` did not hand over (D-473, §9.2).
     /// V6.5 (D-638) draws one more shape: a fill first, then one or two
-    /// videos that do not overlap, then the overlay.
+    /// videos that do not overlap, then the overlay. V6.6b (D-680) draws a
+    /// third: one video, then the overlay with one or more frosts in it.
+    /// And a fourth (D-683): a fill, then one video with a mask, then the
+    /// overlay.
     #[error("the display list asks for what this renderer does not draw")]
     Unsupported,
 }
@@ -83,6 +90,16 @@ pub struct Renderer {
     blur: Option<Blur>,
     /// V6.5 (P288): whether the blur's passes were asked for (`ready_blur`).
     blur_asked: bool,
+    /// V6.6b (D-680): the pass that draws a list's frosts from the blur's
+    /// picture. Made with the blur's passes, and only where the device made
+    /// those: without it a frost is its plain colour.
+    frost: Option<FrostPass>,
+    /// V6.6b (D-683): the pass that draws a masked video. None before
+    /// `ready_mask` has made it, and on a device that cannot: a masked
+    /// video is then drawn in its rectangle without its mask.
+    mask: Option<MaskPass>,
+    /// V6.6b (D-683): whether the mask's pass was asked for (`ready_mask`).
+    mask_asked: bool,
 }
 
 impl Renderer {
@@ -108,13 +125,43 @@ impl Renderer {
     /// Makes the blur's passes (D-639), once: whether the device takes them
     /// is known only once it has answered, so this waits for it. Until it
     /// has been awaited a layered list draws its plain fill. A second call
-    /// does nothing.
+    /// does nothing. V6.6b (D-680): the frosts' pass is made with them, and
+    /// until then a frost is its plain colour.
     pub async fn ready_blur(&mut self) {
         if self.blur_asked {
             return;
         }
         self.blur_asked = true;
         self.blur = Blur::checked(&self.gpu.device, self.gpu.format()).await;
+        if self.blur.is_some() {
+            self.frost = FrostPass::checked(&self.gpu.device, self.gpu.format()).await;
+        }
+    }
+
+    /// V6.6b (D-683): whether `ready_mask` has still to be awaited before a
+    /// masked video is drawn under its mask.
+    pub fn mask_pending(&self) -> bool {
+        !self.mask_asked
+    }
+
+    /// V6.6b (D-683): makes the mask's pass, once, and waits for the
+    /// device's answer, as `ready_blur` does for the blur's: it is not made
+    /// with the renderer, so a clip without a masked video starts as it did.
+    /// A second call does nothing.
+    pub async fn ready_mask(&mut self) {
+        if self.mask_asked {
+            return;
+        }
+        self.mask_asked = true;
+        self.mask = MaskPass::checked(&self.gpu.device, self.gpu.format()).await;
+    }
+
+    /// V6.6b (D-683): whether a masked video is drawn under its mask: the
+    /// pass was asked for and this device made it. False before
+    /// `ready_mask`, and on a device that refused the pass: the scene then
+    /// asks for no masked video (plan §15.5).
+    pub fn has_mask(&self) -> bool {
+        self.mask.is_some()
     }
 
     /// The passes on `gpu`, at its size and in its format. The blur is made
@@ -135,6 +182,9 @@ impl Renderer {
             second,
             blur: None,
             blur_asked: false,
+            frost: None,
+            mask: None,
+            mask_asked: false,
         })
     }
 
@@ -207,6 +257,39 @@ impl Renderer {
                 self.draw(list, fonts)?
             }
             Err(RenderError::Unsupported) => {
+                // V6.6b (D-680): the third shape, read by `frost.rs`. A list with a
+                // fill is never one, so V6.5's shapes are read as they were.
+                if let Ok(frosted) = frost::frosted_of(list, self.gpu.size()) {
+                    let (src, dst) = frosted.video;
+                    self.video.load(
+                        &self.gpu.device,
+                        &self.gpu.queue,
+                        frame,
+                        src,
+                        rotation,
+                        (dst, self.gpu.size()),
+                    )?;
+                    let drawn = self.draw_frosted(&frosted, rotation, list, fonts)?;
+                    self.gpu.present(drawn);
+                    return Ok(());
+                }
+                // V6.6b (D-683): the fourth shape, read by `mask.rs`. A list
+                // without a mask is never one, so V6.5's shapes are read as
+                // they were.
+                if let Ok(masked) = mask::masked_of(list, self.gpu.size()) {
+                    let (src, dst) = masked.video;
+                    self.video.load(
+                        &self.gpu.device,
+                        &self.gpu.queue,
+                        frame,
+                        src,
+                        rotation,
+                        (dst, self.gpu.size()),
+                    )?;
+                    let drawn = self.draw_masked(&masked, rotation, list, fonts)?;
+                    self.gpu.present(drawn);
+                    return Ok(());
+                }
                 let (layers, size) = self.layers_of(list)?;
                 let (src, dst) = layers.first()?;
                 self.video.load(
@@ -281,6 +364,125 @@ impl Renderer {
         Ok(frame)
     }
 
+    /// V6.6b (D-680): the rest of a frosted frame, once its source is loaded
+    /// as its video. The blur of that video is made once, however many
+    /// frosts the list holds, and not at all when none of them shows; each
+    /// frost is then drawn from it in the frame's one pass, between the
+    /// video and the overlay. Where the device has no such pass, or no blur
+    /// can be made for this canvas, each frost is its plain colour, drawn
+    /// by the overlay in the list's order.
+    fn draw_frosted(
+        &mut self,
+        frosted: &Frosted,
+        rotation: Rotation,
+        list: &DisplayList,
+        fonts: &FontSet,
+    ) -> Result<Frame, RenderError> {
+        let size = self.gpu.size();
+        let (src, _) = frosted.video;
+        let mut blurred = false;
+        if let (Some(blur), Some(pass)) = (self.blur.as_mut(), self.frost.as_mut())
+            && frosted.shows()
+            && blur.render(
+                &self.gpu.device,
+                &self.gpu.queue,
+                &self.video,
+                (src, rotation),
+                size,
+            )?
+            && let Some(picture) = blur.picture()
+        {
+            pass.place(&self.gpu.device, &self.gpu.queue, picture, frosted, size);
+            blurred = true;
+        }
+        // The video is the first command. The overlay draws nothing for a
+        // frost its pass drew; one it did not draw is its plain panel.
+        let rest = list.cmds.get(1..).unwrap_or_default();
+        let plain;
+        let over: &[DrawCmd] = if blurred || !frosted.shows() {
+            rest
+        } else {
+            plain = frost::plain_panels(rest);
+            &plain
+        };
+        let with_overlay = over.iter().any(|cmd| !matches!(cmd, DrawCmd::Frost { .. }));
+        if with_overlay {
+            self.overlay
+                .render(&self.gpu.device, &self.gpu.queue, over, fonts)?;
+        }
+        let frame = self.gpu.frame()?;
+        self.compositor.draw_frosted(
+            &self.gpu,
+            frame.texture(),
+            &self.video,
+            self.frost.as_ref().filter(|_| blurred),
+            with_overlay,
+        );
+        Ok(frame)
+    }
+
+    /// V6.6b (D-683): the rest of a masked frame, once its source is loaded
+    /// as its video. The mask is drawn into its texture only when it is
+    /// another path than the one there; the fill is made as a layered
+    /// list's; then one pass to the target: the fill, the video under its
+    /// mask, the overlay. Where the device has no mask's pass the list is
+    /// drawn as the layered list it is without the mask. A frost among the
+    /// overlay's commands is its plain panel.
+    fn draw_masked(
+        &mut self,
+        masked: &Masked,
+        rotation: Rotation,
+        list: &DisplayList,
+        fonts: &FontSet,
+    ) -> Result<Frame, RenderError> {
+        let size = self.gpu.size();
+        let Some(pass) = self.mask.as_mut() else {
+            return self.draw_layered(&masked.unmasked(), rotation, list, fonts);
+        };
+        pass.place(
+            (&self.gpu.device, &self.gpu.queue),
+            &mut self.overlay,
+            &self.video,
+            (masked, rotation),
+            size,
+        )?;
+        let blurred = match self.blur.as_mut() {
+            Some(blur) if masked.fill.blur => blur.render(
+                &self.gpu.device,
+                &self.gpu.queue,
+                &self.video,
+                (masked.fill.src, rotation),
+                size,
+            )?,
+            Some(_) | None => false,
+        };
+        let rest = list.cmds.get(mask::OVER_FROM..).unwrap_or_default();
+        let plain;
+        let over: &[DrawCmd] = if rest.iter().any(|cmd| matches!(cmd, DrawCmd::Frost { .. })) {
+            plain = frost::plain_panels(rest);
+            &plain
+        } else {
+            rest
+        };
+        let with_overlay = !over.is_empty();
+        if with_overlay {
+            self.overlay
+                .render(&self.gpu.device, &self.gpu.queue, over, fonts)?;
+        }
+        let frame = self.gpu.frame()?;
+        let (_, dst) = &masked.video;
+        if let Some(pass) = self.mask.as_ref() {
+            self.compositor.draw_masked(
+                &self.gpu,
+                frame.texture(),
+                (pass, dst),
+                (&masked.fill, self.blur.as_ref().filter(|_| blurred)),
+                with_overlay,
+            );
+        }
+        Ok(frame)
+    }
+
     /// The part of the source and the rectangle of the list's video, on a
     /// device that is not lost, with the target's size.
     fn video_of(&self, list: &DisplayList) -> Result<(CropRect, Rect, (u32, u32)), RenderError> {
@@ -339,6 +541,21 @@ impl Renderer {
     pub fn without_blur(&mut self) {
         self.blur_asked = true;
         self.blur = None;
+        self.frost = None;
+    }
+
+    /// V6.6b (D-683): from now on this renderer draws as a device that
+    /// could not make the mask's pass does: a masked video is drawn without
+    /// its mask (the fallback's test).
+    pub fn without_mask(&mut self) {
+        self.mask_asked = true;
+        self.mask = None;
+    }
+
+    /// V6.6b (D-683): how many times a mask was drawn into its texture: once
+    /// for each run of frames with one path. 0 without the pass.
+    pub fn mask_draws(&self) -> u64 {
+        self.mask.as_ref().map_or(0, MaskPass::draws)
     }
 
     /// What the adapter says it is: its name, its backend, and whether it is
@@ -369,6 +586,34 @@ impl Renderer {
                 self.draw(list, fonts)?
             }
             Err(RenderError::Unsupported) => {
+                // V6.6b (D-680): the third shape, as `render` reads it.
+                if let Ok(frosted) = frost::frosted_of(list, self.gpu.size()) {
+                    let (src, dst) = frosted.video;
+                    self.video.load_image(
+                        &self.gpu.device,
+                        &self.gpu.queue,
+                        source,
+                        src,
+                        rotation,
+                        (dst, self.gpu.size()),
+                    )?;
+                    let drawn = self.draw_frosted(&frosted, rotation, list, fonts)?;
+                    return self.gpu.read(&drawn);
+                }
+                // V6.6b (D-683): the fourth shape, as `render` reads it.
+                if let Ok(masked) = mask::masked_of(list, self.gpu.size()) {
+                    let (src, dst) = masked.video;
+                    self.video.load_image(
+                        &self.gpu.device,
+                        &self.gpu.queue,
+                        source,
+                        src,
+                        rotation,
+                        (dst, self.gpu.size()),
+                    )?;
+                    let drawn = self.draw_masked(&masked, rotation, list, fonts)?;
+                    return self.gpu.read(&drawn);
+                }
                 let (layers, size) = self.layers_of(list)?;
                 let (src, dst) = layers.first()?;
                 self.video.load_image(

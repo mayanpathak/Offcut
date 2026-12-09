@@ -38,6 +38,10 @@ import type { TimeMap } from "../gen/domain";
 import type { DurMs, SourceSpan } from "../gen/domain";
 import { partSound, sourcePcm16 } from "../usecases/dev-faults";
 import { newSourceId } from "../usecases/import-source";
+// V6.6b (P296, §15.1): the identity proof's two hooks.
+import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
+// V6.6b (P315, D-686): the end hold, before the end card's kind.
+import { holdEnd } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -136,6 +140,14 @@ export type DevHooks = {
   partSound(file: File, span: SourceSpan, handle: DurMs, reads: { fromMs: number; toMs: number }[]): ReturnType<typeof partSound>;
   /** V6.4 (P245): `file`'s sound written as a source's `pcm16.f32` from `fromSeconds`, read back, with the level measured. */
   sourcePcm16(file: File, fromSeconds: number): ReturnType<typeof sourcePcm16>;
+  /** V6.6b (P296, §15.1): the next clip asks the API for catalog 2, as a build without `finished_look` does. */
+  startAsCatalog2(): Promise<void>;
+  /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */
+  frameList(at: number): Promise<unknown>;
+  /** V6.6b (P304, D-673): the open clip's glass on or off, as one review change; no control sets it before P313. */
+  setGlass(on: boolean): Promise<void>;
+  /** V6.6b (P315, D-686): every map built from now on ends in the end card's hold, its program in silence. */
+  holdEnd(): Promise<void>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -278,5 +290,9 @@ export function installDevHooks(): void {
     timeMap: () => useClipStore.getState().timeMap ?? null,
     partSound: (file, span, handle, reads) => partSound(file, span, handle, reads, newClipId()),
     sourcePcm16: (file, fromSeconds) => sourcePcm16(file, fromSeconds, newSourceId()),
+    startAsCatalog2,
+    frameList,
+    setGlass,
+    holdEnd,
   };
 }

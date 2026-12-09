@@ -180,6 +180,16 @@ pub struct RenderSession {
     /// key of its path that is Fit or Split): only such a scene draws the
     /// blurred fill (`needs_fill`, `ready_fill`).
     pub(crate) layered: bool,
+    /// V6.6b (P302, D-680): whether the scene can draw a frost (its edit
+    /// asks for glass): such a scene needs the blur's passes too, and its
+    /// frosts are their plain colour until `ready_fill` has made them.
+    pub(crate) frosted: bool,
+    /// V6.6b (P322, D-683): whether the scene can draw a masked video (it
+    /// holds a shape frame): such a scene needs the mask's pass, and the
+    /// blur's for its fill; `ready_fill` makes both before its first frame.
+    /// Until then, and on a device that refuses the pass, the video is drawn
+    /// in its rectangle without its mask.
+    pub(crate) masked: bool,
     /// V6.3 (P224, TS §44.3): what the program plays of the source; its
     /// joins are the scene's `join_points`. `Assembly::whole` for a dropped clip.
     pub(crate) assembly: Assembly,
@@ -193,6 +203,11 @@ pub struct RenderSession {
     /// `poster`): `render_frame` draws its hook title off the face (the
     /// founder at CP 2: "Fix the poster only").
     pub(crate) poster: bool,
+    /// V6.6b (D-679, P310): the renderer holds the big emoji's pictures too.
+    /// They are a set apart, handed over by `render_frame` before the first
+    /// frame of a scene that draws one; a session that never has such a
+    /// scene decodes what it decoded before V6.6b, and nothing more.
+    pub(crate) big_images: bool,
 }
 
 impl RenderSession {
@@ -222,10 +237,13 @@ impl RenderSession {
             scene: None,
             renderer: None,
             layered: false,
+            frosted: false,
+            masked: false,
             assembly,
             media: None,
             video_config,
             poster: false,
+            big_images: false,
         })
     }
 }
@@ -302,6 +320,19 @@ impl RenderSession {
     /// fill's passes were not asked for yet. False for every clip without
     /// such a shot, which then starts as before V6.5.
     pub fn needs_fill(&self) -> bool {
+        // V6.6b (P322, D-683): a scene with a masked video needs the mask's pass and the blur's.
+        if self.masked
+            && self
+                .renderer
+                .as_ref()
+                .is_some_and(|renderer| renderer.mask_pending() || renderer.blur_pending())
+        {
+            return true;
+        }
+        // V6.6b (P302, D-680): a scene that can draw a frost needs the same passes.
+        if self.frosted && self.renderer.as_ref().is_some_and(Renderer::blur_pending) {
+            return true;
+        }
         self.layered && self.renderer.as_ref().is_some_and(Renderer::blur_pending)
     }
 
@@ -312,6 +343,26 @@ impl RenderSession {
     /// holding the session meanwhile. A frame drawn before it has the plain
     /// fill.
     pub async fn ready_fill(&mut self) {
+        // V6.6b (P322, D-683): the mask's pass, and the blur's for the fill behind it.
+        if self.masked
+            && let Some(renderer) = self.renderer.as_mut()
+        {
+            renderer.ready_mask().await;
+            renderer.ready_blur().await;
+            // V6.6b (P323, D-684): the device refused the mask's pass: the scene's shape
+            // frame is neither drawn nor counted from here on (plan section 15.5).
+            if !renderer.has_mask() {
+                self.scene = self.scene.take().map(Scene::without_mask);
+                self.masked = false;
+            }
+        }
+        // V6.6b (P302, D-680): the frosts' pass is made with the blur's (`ready_blur`).
+        if self.frosted {
+            if let Some(renderer) = self.renderer.as_mut() {
+                renderer.ready_blur().await;
+            }
+            return;
+        }
         if !self.layered {
             return;
         }
@@ -342,6 +393,14 @@ impl RenderSession {
         let Some(renderer) = self.renderer.as_mut() else {
             return Err(failure(ErrorCode::Internal, "NoCanvas"));
         };
+        // V6.6b (D-679, P310): a list of this scene can name a big emoji's picture, and a key
+        // the renderer does not hold fails the frame: both sets, once, before such a list.
+        if !self.big_images && scene.draws_big_emoji() {
+            renderer
+                .set_images(&ImageSet::embedded().with(&ImageSet::embedded_big()))
+                .map_err(render_error)?;
+            self.big_images = true;
+        }
         let list = scene.frame_at(OutMs::new(t_out_ms));
         // V6.5 (P288c): a poster's list, for a scene set for a poster.
         let list = if self.poster {
@@ -415,6 +474,23 @@ impl RenderSession {
     /// starts to show that time.
     pub fn keyframe_at_or_before(&self, t_ms: u32) -> u32 {
         self.demuxer.keyframe_at_or_before(TimeMs::new(t_ms))
+    }
+}
+
+impl RenderSession {
+    /// V6.6b (P323, D-684): `scene` as this session can draw it, and `masked`
+    /// set from it: with its shape frame, whose masked video `ready_fill`
+    /// then makes the passes for; without it on a device that was asked for
+    /// the mask's pass and refused it (`Renderer::has_mask`), where a shape
+    /// frame is neither drawn nor counted.
+    pub(crate) fn maskable(&mut self, scene: Scene) -> Scene {
+        let refused = self
+            .renderer
+            .as_ref()
+            .is_some_and(|renderer| !renderer.mask_pending() && !renderer.has_mask());
+        let scene = if refused { scene.without_mask() } else { scene };
+        self.masked = scene.masked();
+        scene
     }
 }
 

@@ -47,3 +47,6 @@ web/dist-flags/
 
 # The e2e build with `vision` on (v6.5implementation D-624). Never committed, never deployed.
 web/dist-vision/
+
+# The e2e build with `finished_look` on (v6.6bimplementation D-659). Never committed, never deployed.
+web/dist-look/

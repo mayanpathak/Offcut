@@ -104,6 +104,7 @@ fn bounds(cmd: &DrawCmd) -> Option<(Rect, bool)> {
         | DrawCmd::PopLayer
         | DrawCmd::Video { .. }
         | DrawCmd::Backdrop { .. }
+        | DrawCmd::Frost { .. }
         | DrawCmd::Image { .. } => None,
     }
 }
@@ -118,6 +119,7 @@ fn kind(cmd: &DrawCmd) -> String {
         DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } | DrawCmd::Image { .. } => {
             "a picture".to_owned()
         }
+        DrawCmd::Frost { .. } => "a picture".to_owned(),
     }
 }
 

@@ -303,6 +303,8 @@ impl Overlay {
                 }
                 // The compositor draws the video.
                 DrawCmd::Video { .. } | DrawCmd::Backdrop { .. } => {}
+                // V6.6b (DC-30): the compositor draws the frost (P302), not the overlay.
+                DrawCmd::Frost { .. } => {}
             }
         }
         // A list that leaves a layer open is closed here, so that it cannot
@@ -319,6 +321,62 @@ impl Overlay {
         };
         self.renderer
             .render_to_texture(device, queue, &self.scene, &self.view, &params)
+            .map_err(|_| RenderError::Overlay)
+    }
+}
+
+/// V6.6b (v6.6bimplementation D-683): a texture a mask is drawn into, as
+/// large as a target of `width` by `height`. Vello writes `OVERLAY_FORMAT`
+/// and no other, so the mask is such a texture and its cover is the alpha.
+pub(crate) fn mask_sheet(device: &wgpu::Device, width: u32, height: u32) -> wgpu::TextureView {
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("mask"),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: OVERLAY_FORMAT,
+        usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    });
+    texture.create_view(&wgpu::TextureViewDescriptor::default())
+}
+
+/// V6.6b (D-683): the mask of a masked video. Nothing above calls this; the
+/// overlay of every list is drawn as it was.
+impl Overlay {
+    /// Draws the path `shape` alone into `sheet`, a texture of `size` pixels
+    /// made by `mask_sheet`: opaque where the shape covers a pixel, clear
+    /// where it does not, the edge as soft as Vello draws any edge. The
+    /// overlay's own texture and scene are left as they are.
+    pub fn render_mask(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        shape: &[PathEl],
+        sheet: &wgpu::TextureView,
+        size: (u32, u32),
+    ) -> Result<(), RenderError> {
+        let mut scene = vello::Scene::new();
+        scene.fill(
+            Fill::NonZero,
+            kurbo::Affine::IDENTITY,
+            Color::WHITE,
+            None,
+            &path(shape),
+        );
+        let params = vello::RenderParams {
+            base_color: Color::TRANSPARENT,
+            width: size.0,
+            height: size.1,
+            antialiasing_method: vello::AaConfig::Area,
+        };
+        self.renderer
+            .render_to_texture(device, queue, &scene, sheet, &params)
             .map_err(|_| RenderError::Overlay)
     }
 }

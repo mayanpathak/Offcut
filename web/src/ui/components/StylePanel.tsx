@@ -7,11 +7,13 @@
 
 import { useEffect, useRef } from "react";
 
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 import { setHighlightNumbers } from "../../usecases/set-highlight-numbers";
+import { setProgressBar } from "../../usecases/set-look";
 import { setStyle } from "../../usecases/set-style";
 import { forgetThumbnails, refreshThumbnails } from "../../usecases/style-thumbnails";
 import { PanelSection } from "../primitives/PanelSection";
@@ -57,6 +59,20 @@ export function StylePanel() {
         }}
         {...reason}
       />
+      {/* V6.6b (P313, F-2, D-673): the progress bar, under the cards, with the flag only. */}
+      {FEATURES.finished_look ? (
+        <Switch
+          checked={edit.look?.progress_bar ?? false}
+          label={messages.look.progressBar.label}
+          hint={messages.look.progressBar.hint}
+          disabled={locked}
+          {...reason}
+          onChange={(on) => {
+            void setProgressBar(on);
+          }}
+          data-testid="progress-bar"
+        />
+      ) : null}
       <Switch
         checked={edit.highlight_numbers}
         label={messages.style.highlightNumbers}

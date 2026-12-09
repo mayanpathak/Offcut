@@ -10,7 +10,12 @@ import { useClipStore } from "../state/clip-store";
 import { setCutsOff } from "../state/plan-store";
 // V6.4 (DC-24, P267): the long job ends at transcribed on the flags build.
 import { setDirectorOff } from "../state/plan-store";
+// V6.6b (P296): the next clip asks for catalog 2.
+import { setCatalog2 } from "../state/plan-store";
+// V6.6b (P315, D-686): the end hold.
+import { setHoldEnd } from "../state/plan-store";
 import { update } from "./review-update";
+import { withGlass } from "./look-defaults";
 import { pool, whenFree } from "../workers/pool";
 import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
 // V6.4 (P245): the long path's sound on any file, for `opus-audio.spec.ts`.
@@ -73,6 +78,50 @@ export async function startAsV5(): Promise<void> {
   setPlanSwitch(false);
   await setAiPlanSwitch(false);
   await setEnhanceDefault({ voice: "clean", motion: false });
+}
+
+/**
+ * V6.6b (P296, v6.6bimplementation §15.1): the next clip asks the API for
+ * catalog 2, as a build without `finished_look` does, and so gets the fake's
+ * catalog-2 plan: `look-identity.spec.ts`. Nothing else of the build changes.
+ * V6.6b (P313): and it starts with `Look::none()`, as such a build's clip does
+ * (`startLook`): the identity proof's clip uses nothing of the release
+ * (§15.1 (3)).
+ */
+export function startAsCatalog2(): Promise<void> {
+  setCatalog2(true);
+  return Promise.resolve();
+}
+
+/**
+ * V6.6b (P315, D-686): every map built from now on this page ends in the end
+ * card's hold (`END_CARD_DUR`), its program in silence: the hold is proven in
+ * the preview and the export before any plan can ask for one (P316).
+ */
+export function holdEnd(): Promise<void> {
+  setHoldEnd(true);
+  return Promise.resolve();
+}
+
+/** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */
+export async function frameList(at: number): Promise<unknown> {
+  const result = await whenFree(() => pool.render.devFrameList({ atMs: at }));
+  if (result !== null && typeof result === "object" && "cancelled" in result) {
+    throw new Error("the read of the frame's display list was cancelled");
+  }
+  return result;
+}
+
+/**
+ * V6.6b (P304, D-673): the open clip's glass on or off, as one review change
+ * of the scene. No control sets a clip's look before the progress bar's
+ * switch (P313), and a new clip does not take the look's defaults yet: this
+ * is how `look-cards.spec.ts` and the review pages' exports draw a card on
+ * glass. A build without `finished_look` draws none of it whatever is set
+ * (`look-defaults.ts`).
+ */
+export function setGlass(on: boolean): Promise<void> {
+  return update((edit) => withGlass(edit, on), "scene", null);
 }
 
 /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only, for the checkpoints. */

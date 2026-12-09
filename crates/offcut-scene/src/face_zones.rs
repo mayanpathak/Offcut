@@ -353,18 +353,59 @@ fn last_at<T: PartialOrd + Copy>(starts: impl Iterator<Item = T>, at: T) -> Opti
         .checked_sub(1)
 }
 
-fn in_zone(track: &EventTrack) -> bool {
+pub(crate) fn in_zone(track: &EventTrack) -> bool {
     match track {
         EventTrack::NumberReveal(_)
         | EventTrack::ListReveal(_)
         | EventTrack::FromTo(_)
         | EventTrack::IconPop(_) => true,
+        // V6.6b (D-679, P310): a big emoji is the zone's, as an icon is.
+        EventTrack::BigEmoji(_) => true,
+        // V6.6b (D-670): the cards.
+        EventTrack::ListBuilder(_)
+        | EventTrack::NumberMoment(_)
+        | EventTrack::QuoteCard(_)
+        | EventTrack::Versus(_) => true,
+        // V6.6b (P317): a definition's card.
+        EventTrack::DefinitionCard(_) => true,
+        // V6.6b (P318): a step tracker's card.
+        EventTrack::StepTracker(_) => true,
+        // V6.6b (P319): a timeline's card.
+        EventTrack::Timeline(_) => true,
+        // V6.6b (P320): a checklist's card.
+        EventTrack::Checklist(_) => true,
+        // V6.6b (D-688, P316): the end card stands low over the held frame, in no zone of a face.
+        EventTrack::EndCard(_) => false,
+        // V6.6b (D-712, P321e): the text moment is over the whole canvas, not moved off a face.
+        EventTrack::KineticMoment(_) => false,
+        // V6.6b (D-684, P323): a shape frame holds the video, and stands in no zone.
+        EventTrack::ShapeFrame(_) => false,
+        // V6.6b (D-684, P324): a wipe is over the whole canvas, in no zone.
+        EventTrack::Transition(_) => false,
         EventTrack::HookTitle(_)
         | EventTrack::KeywordPop(_)
         | EventTrack::PunchIn(_)
         | EventTrack::Emphasis(_)
         | EventTrack::Emoji(_) => false,
     }
+}
+
+/// V6.6b (D-670, P298): where a card taller than the event zone `zone`
+/// (`card::CARD_GROW`) goes in a stretch whose face is known and whose zone is
+/// moved by `zone_dy`: fitted into the zone there, at one scale. The zone is
+/// what `zone_move` keeps clear of the face; the room a card grows into above
+/// it is not. `None` for a card that fits the zone, and for any other track.
+fn tall_card_place(track: &EventTrack, zone: Rect, zone_dy: f32) -> Option<Place> {
+    let rect = track.card()?.rect();
+    if rect.h <= zone.h {
+        return None;
+    }
+    let placed = Rect {
+        y: zone.y + zone_dy,
+        ..zone
+    };
+    let (k, dx, dy) = crate::frame_layout::squeezed(rect, placed)?;
+    Some(Place::Fitted(k, dx, dy))
 }
 
 impl Scene {
@@ -400,9 +441,13 @@ impl Scene {
             zone_on_top: false,
         });
         let under_hook = moves.zone_on_top && self.hooked(t);
+        let zone = placement::event_zone(self.caption_block);
         let place = |track: &EventTrack| {
             if matches!(track, EventTrack::HookTitle(_)) {
                 hook
+            } else if let Some(fitted) = tall_card_place(track, zone, moves.zone_dy) {
+                // V6.6b: a tall card keeps to the zone, moved or not.
+                if under_hook { Place::NotDrawn } else { fitted }
             } else if !in_zone(track) || moves.zone_dy == 0.0 {
                 Place::Kept
             } else if under_hook {
@@ -545,6 +590,13 @@ impl Scene {
             }
         });
         let zone = placement::event_zone(self.caption_block);
+        // V6.6b (P298): a scene with a card taller than the zone draws every
+        // stretch that has a face through `frame_with`, which keeps the card
+        // to the zone; a scene without one is placed as before.
+        let tall = self
+            .tracks
+            .iter()
+            .any(|track| tall_card_place(track, zone, 0.0).is_some());
         let runs = stretches(keys);
         let shown = self.spans(&runs);
         let seen = self.seen(&shown);
@@ -602,6 +654,7 @@ impl Scene {
                 zone_on_top: placed.y == SAFE_AREA.y,
             };
             let moved = captions_dy != 0.0 || zone_dy != 0.0;
+            let moved = moved || tall;
             spans.push((*from, moved.then_some(moves)));
         }
         (report.stretches > 0).then_some(FaceText { spans, report })

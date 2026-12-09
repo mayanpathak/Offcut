@@ -32,6 +32,8 @@ import type { AppFailure } from "../workers/protocol";
 import { signalFor } from "./cancel-job";
 import { lockForExport, reloadPreview, unlockAfterExport } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
+// V6.6b (D-673): the edit as this build draws it.
+import { drawnEdit } from "./look-defaults";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -281,7 +283,8 @@ async function keyOf(clipId: ClipId, profileKind: ProfileKind): Promise<string |
     sourceHashPrefix: record.sourceHashPrefix,
     transcript,
     events,
-    edit,
+    // V6.6b (D-673): keyed as it is drawn: without the flag a stored look is in neither.
+    edit: drawnEdit(edit),
     plan,
     timeMap,
     theme: DEFAULT_THEME,

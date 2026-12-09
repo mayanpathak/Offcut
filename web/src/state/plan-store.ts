@@ -4,6 +4,8 @@
 // flag `ai_plan` off nothing reads or writes it.
 
 import { create } from "zustand";
+// V6.6b (P316): the plan and the edit an end card is read from.
+import type { EditPlan, EditState, EventId } from "../gen/domain";
 
 export type PlanSwitchState = {
   /** Whether a clip may ask for an AI plan. Read when a run reaches its prosody. */
@@ -22,6 +24,35 @@ export const useCutsOffStore = create<{ cutsOff: boolean }>(() => ({ cutsOff: fa
 
 export function setCutsOff(cutsOff: boolean): void {
   useCutsOffStore.setState({ cutsOff });
+}
+
+/**
+ * V6.6b (P296, v6.6bimplementation §15.1): the clips that start from now on
+ * this page ask the API for catalog 2, whatever the build's `finished_look`:
+ * the development hook `startAsCatalog2` sets it, for `look-identity.spec.ts`.
+ * No person can reach it; a page load forgets it.
+ */
+export const useCatalog2Store = create<{ catalog2: boolean }>(() => ({ catalog2: false }));
+
+export function setCatalog2(catalog2: boolean): void {
+  useCatalog2Store.setState({ catalog2 });
+}
+
+/**
+ * V6.6b (P315, D-686): every map built from now on this page ends in the end
+ * card's hold, as a plan with a shown `EndCard` will (P316): the development
+ * hook `holdEnd` sets it, for the hand export of P315 and
+ * `look-furniture.spec.ts`. No person can reach it; a page load forgets it.
+ */
+export const useHoldEndStore = create<{ holdEnd: boolean }>(() => ({ holdEnd: false }));
+
+export function setHoldEnd(holdEnd: boolean): void {
+  useHoldEndStore.setState({ holdEnd });
+}
+
+/** V6.6b (P315): `buildTimeMap`'s `holdEnd`, only when the hook set it. */
+export function holdEndOf(): { holdEnd?: true } {
+  return useHoldEndStore.getState().holdEnd ? { holdEnd: true } : {};
 }
 
 /**
@@ -48,4 +79,19 @@ export function directorOffInSession(): boolean {
 
 export function setPlanSwitch(switchOn: boolean): void {
   usePlanStore.setState({ switchOn });
+}
+
+/**
+ * V6.6b (P316, D-685): what `buildTimeMap` is told of the item switches: the
+ * edit's, when the plan holds an end card (a shown one ends the map in its
+ * hold, `END_CARD_DUR`); nothing for any other plan, whose call is as it was.
+ */
+export function endCardOf(plan: EditPlan, edit: EditState): { eventOverrides?: EditState["event_overrides"] } {
+  return plan.items.some((item) => item.kind === "end_card") ? { eventOverrides: edit.event_overrides } : {};
+}
+
+/** V6.6b (P316): whether an end card of `plan` is shown in one edit and not in the other: its hold comes or goes. */
+export function endCardSwitched(plan: EditPlan, a: EditState, b: EditState): boolean {
+  const shown = (edit: EditState, id: EventId): boolean => edit.event_overrides[id] !== false;
+  return plan.items.some((item) => item.kind === "end_card" && shown(a, item.id) !== shown(b, item.id));
 }

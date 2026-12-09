@@ -16,6 +16,7 @@ use crate::assets::{EmojiId, IconId};
 use crate::events::{EventKind, EventParams};
 use crate::ids::{EventId, WordIdx, WordRange};
 use crate::params::{EmojiPlace, EmphasisSize, Treatment, ZoomMotion, ZoomScale};
+use crate::shapes::{NumberForm, ShapeId, TransitionId};
 use crate::units::{Confidence, DurMs};
 
 /// The version of this wire format. A plan of another format is refused.
@@ -147,6 +148,57 @@ pub enum ItemParams {
     },
     HookTitle {
         accent: u8,
+    },
+    // V6.6b (v6.6bimplementation D-661, plan §6): the wire forms of catalog
+    // 4's kinds, which a model writes. Text is a `Label`, a number a pointer
+    // to the words that say it, a moment a word. `Versus` has both values or
+    // neither, and the counts and lengths are `validate`'s (catalog 4's rows).
+    ListBuilder {
+        header: Option<Label>,
+        items: Vec<ListPoint>,
+    },
+    NumberMoment {
+        value: QuantityRef,
+        form: NumberForm,
+        label: Option<Label>,
+    },
+    QuoteCard {
+        quote: WordRange,
+    },
+    Versus {
+        left: Label,
+        right: Label,
+        left_value: Option<QuantityRef>,
+        right_value: Option<QuantityRef>,
+    },
+    DefinitionCard {
+        term: Label,
+        gloss: Label,
+    },
+    StepTracker {
+        steps: Vec<ListPoint>,
+    },
+    Timeline {
+        points: Vec<ListPoint>,
+    },
+    Checklist {
+        items: Vec<ListPoint>,
+    },
+    ShapeFrame {
+        shape: ShapeId,
+    },
+    Transition {
+        at: WordIdx,
+        kind: TransitionId,
+    },
+    EndCard {
+        cta: Label,
+    },
+    // V6.6b (D-710, P321c): the wire of a text moment: one key word, and at most one more,
+    // inside the anchors.
+    KineticMoment {
+        key: WordIdx,
+        also: Option<WordIdx>,
     },
 }
 

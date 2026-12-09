@@ -108,6 +108,7 @@ fn centres(scene: &Scene, t: u32) -> Vec<(String, f32, f32)> {
             | DrawCmd::PopLayer
             | DrawCmd::Video { .. }
             | DrawCmd::Backdrop { .. }
+            | DrawCmd::Frost { .. }
             | DrawCmd::Image { .. } => None,
         })
         .collect()
@@ -172,6 +173,7 @@ fn a_word_is_hit_within_its_padding_and_not_beyond() {
             | DrawCmd::PopLayer
             | DrawCmd::Video { .. }
             | DrawCmd::Backdrop { .. }
+            | DrawCmd::Frost { .. }
             | DrawCmd::Image { .. } => None,
         })
         .unwrap();

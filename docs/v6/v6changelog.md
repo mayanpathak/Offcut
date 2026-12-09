@@ -6402,3 +6402,2007 @@ The panel is the product's drawing, not the source, so the reading measured the 
 **Tests (local, D1).** `cargo test -p offcut-render --test stage -- --test-threads=1`: 7 passed (Split SSIM 0.9994 on this machine's adapter). Without this change, the same run fails at the same two points as CI, so the local adapter does reproduce this test. Entry 221's line that it could not was wrong, and P2's miss could have been caught here. `cargo clippy -p offcut-render --all-targets -D warnings` and `cargo fmt --check`: clean.
 
 **Changed:** `crates/offcut-render/tests/stage.rs`, this entry.
+
+---
+
+## Entry 223 - 2026-12-06 - V6.5.1 closed: merged, live, tagged `v6.5.1`
+
+**Session:** the V6.5.1 close, the founder at the keyboard. Their words: "I merged the v6.5.1 yesterday and it works on the live app, push the tag", then "add the closing entry".
+
+**What V6.5.1 fixed.** After V6.5's close, a live export showed that Fit and Split shots dropped their engagement visuals (Entry 219's diagnosis). In `staged.rs`, pictures had no drift, PunchIn or jump zoom, and Split drew no zone visuals (List, FromTo, Number, Icon). Entry 220 restored every zoom and every visual in those shots, added the speaker's zoom, and drew a panel over the screen. Entries 221 and 222 updated the two Split goldens and the stage test's pixel reading to match. `vision` stays on, and Fit and Split are kept (the founder's call).
+
+**The merge (the founder's):** PR #27 (`v6.5.1-build`, 5 commits) became merge commit `342bdae` on 2026-12-05 at 17:25 UTC. Its `main` run, 47547787558, passed on the first try (17:25 to 18:27 UTC): changes, ci, e2e-media, deploy-api and deploy-web.
+
+**Live checks (2026-12-06):**
+- `/api/v1/healthz`: `{"ok":true,"version":"342bdae…","cloud_transcribe":true}`.
+- The live bundle (`/app/long`) has two flags objects, both listed as Entry 189 requires:
+  - The built object reads `cloud_transcribe:!0,long_video:!0,high_res:!0,ai_plan:!0,motion:!0,cuts:!0,opus_audio:!0,director:!0,vision:!0`.
+  - The defaults read all `!1` except `cloud_transcribe`.
+- `OFFCUT_FEATURES_ON` was not changed.
+- The founder confirmed the fix works on the live app.
+
+**Tag:** annotated `v6.5.1` ("V6.5.1: Fit and Split shots keep their zooms and visuals") on `342bdae`, tag object `aa36d8f`, pushed on the founder's word.
+
+**Review page:** `C:/Users/Mayan/v6.5-review/v651/index.html` (live vs fixed clips for `hk-0v1`, `hk-Qcuo` and `tar-CPD`, and the List over the screen).
+
+**Still open (unchanged from Entry 218):**
+- The tweet short is still small on a phone; a content-box crop is a possible proposal.
+- TE-40: the hook title is not moved off the face in the video.
+- Real calls owed (F-21).
+- V6.6a's items in plan §22.
+- The transcription provider switch (Groq's Developer tier is paused).
+- The spec and `from_rules.rs` disagree on the shortened pause: the spec says 0.4 s, the code keeps 600 ms.
+
+**Tests:** none run; this change is documents only. The `main` run and the live checks above are this entry's proof.
+
+**Next:** V6.6a's plan. This entry reaches `main` with the next merge.
+
+## Entry 224 - 2026-12-06 - V6.6b setup: the V6.6b documents, the gate, the floor
+
+**Session:** batch B1 of V6.6b "Graphics" (the founder typed `Run B1`), on `claude-fable-5-2`. **Batch: B1; pre-answers used: B1-Q1 (both pushes allowed; the repository is private, which the founder corrected me on), B1-Q2 (one re-run by the agent of a job that fails on a known random failure), B1-Q3 (under 10 GB free: this batch's scratch, old scratch builds, then `target/` may be deleted); decided unattended: nothing.**
+
+**V6.6b is open.** Branch `v6.6b-build` from `d4db530` (Entry 223); `origin/main` is `342bdae`, tagged `v6.5.1`, live with nine flags on. The plan is `docs/v6.6b/v6.6bimplementation.md` (decisions D-648 to D-693), the build plan `v6.6bbuildplan.md` (phases 0 to 10, milestones M0 to M10, batches B1 to B5, then a short Close), the prompts `coding-promptsv6.6b.md` (Setup, P290 to P328, Close). Entry 223's "Next: V6.6a's plan" is replaced by the founder's F-5 and F-7: V6.6a is skipped; V6.6b, then V6.7.
+
+**The founder's five requirements (2026-12-06), which come before everything else:** (1) nothing that works today is compromised: with `finished_look` off the product is V6.5.1 byte for byte, proven three ways (plan §15), and every video still renders; (2) slow and safe beats fast: a prompt too large is split, never rushed; (3) test only what is being written; (4) nothing is built before its base; (5) speed does not get worse (plan §7, three arms).
+
+**The founder's answers (plan §2.2).** F-1 the end card only when the speaker asks for something. F-2 the progress bar off by default, one switch, remembered. F-3 an existing test may gain the new names only (the mechanical class). F-4 review pages after B2, B3 and B5. F-5 V6.6a skipped. F-6 the opening blur-zoom is V6.6b's. F-7 V6.6b, then V6.7. F-8 the five requirements. (F-9, the spend cap, is asked in B2's pre-flight; B1 makes no real call.)
+
+**In (plan §1.2):** the foundation (the flag `finished_look` and its build, every new type, catalog 4 beside catalog 2, the server answering both, the identity proof); the card frame and eight card kinds; glass; four display fonts, word pages, kinetic rows, six presets, big emoji; the opening reveal; the progress bar; the end card with a hold; video in a shape and a shape wipe; the three-arm proof and the safety audit. **Out (plan §1.3):** V6.6a's picture work; any change to the rules producer or the Director; sound, B-roll, join transitions, brand colours; any new analytics event, dependency, runtime, host or paid service; sliders.
+
+**Declared changes named (plan §2.9), each proven in its own prompt:** DC-28 catalog 4 beside catalog 2; DC-29 `EditState.look`; DC-30 `DrawCmd::Frost` and the second path's third list shape; DC-31 a `Hold` is made and played; DC-32 `StyleId` gains six members and `StyleSpec` two fields; DC-33 `Video.mask` is drawn by the second path.
+
+**What this commit changes.**
+- `docs/v6.6b/`: the plan, the build plan, the prompts (as written 2026-12-06), and `experiments.md` (new: one section per experiment of plan §16, TE-28 and TE-42 to TE-46, each "pending").
+- `docs/technicalspec.md`: under §47's heading, "Where `docs/v6.6b/v6.6bimplementation.md` refines this section, the plan binds until P328 copies it back. V6.6a is skipped (the founder, 2026-12-06)."; §5 gains the row of `scripts/v66b-gate.sh`. `docs/buildplan.md`: under §8A.6's heading, the order line. No content moved.
+- **DECLARED CHANGE:** `.gitignore` gains `web/dist-look/` (D-659); `git check-ignore -q web/dist-look/x` succeeds.
+- `scripts/v66b-gate.sh` (new, D-653), from `v651-gate.sh`.
+
+**The gate and its new checks.** `BASE=d4db530`; branch `v6.6b-build`. `FROZEN` is the old list plus `timemap_identity.rs` (its one-off allowance, the old 5c2, is part of the base now) and V6.5's proofs (the four `vision-*.spec.ts`, `framed.rs`, `staged.rs`, `staged_parity.rs`, `face_zones.rs`, `layered.rs`, `stage.rs`). Checks 5b, 5c and 5c2 are removed. **Check 5d is plan §2.9's "Locked":** `offcut-entitlement` whole; the Director's `shorts.rs`, `shorts_prompt.rs`, `shorts_request.rs` (no difference) and `shorts_rules.rs` (added lines only); `server/` apart from `src/plan/route.rs`, `src/plan/parse.rs` and new test files in `server/tests/`; `offcut-dsp` apart from `src/program.rs` and `src/lib.rs` (added lines only) and new test files; `offcut-detect` (added lines only, no new file). **Check 5f is new:** each file that `$KIT/mechanical.md` names (when the file exists) must exist at the base and may differ from it by added lines only; a frozen file on that list is held by 5f instead of "no change at all". The gate can pin that list by its SHA-256 (`MECHANICAL_SHA256`, empty until P292). Check 6 (no golden or snapshot of the base modified or deleted) is kept. `ADDITIVE` is kept and gains `offcut-plan`'s `catalog.rs`, `prompt.rs`, `validate.rs`, `timemap.rs`, `offcut-scene`'s `styles.rs`, `motion.rs`, `fonts.rs`, `images.rs`, `offcut-render`'s `composite.rs`, `layered.rs`, `blur.rs`, `video_pass.rs` and `offcut-dsp`'s `program.rs`. `ALLOW` is empty and now serves 5d, 5f and 7 alike. `web/dist-look` is in the "nothing private" and ignore checks; the runner check is kept.
+
+**Differences from the plan (small, inside it).** (1) §2.9 does not name `offcut-api-types`, which the old 5d locked; the new 5d follows §2.9 and does not lock it. (2) A count literal that grows is a changed line, not an added one: 5f refuses it unless `ALLOW` holds its pattern with F-3 named (P292 adds those, in its commit). (3) The SHA-256 pin of the mechanical list is an addition of mine: the list lives outside git, so the gate can refuse a list that changed after P292 used it.
+
+**The proof of 5d and 5f (scratch changes, each undone; 16 gate runs).** Refused, as wanted: a change in `server/src/plan/quota.rs`; in the existing `server/tests/plan_route.rs`; a new file in `server/src/`; a change in `offcut-entitlement`; in `shorts.rs`; a removed line in `shorts_rules.rs`; a removed line in `offcut-detect`; a change in `offcut-dsp/src/chain.rs`; a frozen test changed with no mechanical list; a listed file with a changed line; a list naming a path the base does not have. Accepted, as wanted: a change in `plan/route.rs`; an added line in `shorts_rules.rs`, in `offcut-detect`, in `dsp/src/program.rs`; a listed frozen file with an added line only. A new test file in `server/tests/` passes 5d and is then refused only by the file tree's check until it has its TS §5 row.
+
+**The floor (lean, D-654).** Vitest, run once: **1,342 passed (95 files)**, equal to the last stated count (Entry 217's checks). `cargo test --workspace` and `pnpm e2e` were not run here: their floor is the last entry that states them (Entry 211's full runs: Rust 1,619 passed / 0 failed / 5 ignored; `e2e` 59; `e2e:media` 115 and 1 skipped; `e2e:media:flags` 76 and 1 skipped; `e2e:media:vision` 32; Entry 223 states none) and the CI run of this commit's push, read later in this batch.
+
+**`cargo deny check`:** advisories ok, bans ok, licenses ok, sources ok (cargo-deny 0.20.2; one "unmatched wrapper" warning for `getrandom`, as before). **The runner** `sh2clips/CLAUDE.md` names `v6.6b-build` and `v66b-gate.sh`; `git status` does not show it. **The kit** `C:/Users/Mayan/v6.6b-review/kit/` exists with `logs/`, `handoff.md`, `session-answers.md` and V6.5's harness (97 files, copied, not edited in place).
+
+**Tests:** Vitest 1,342 / 95 files; the gate: ok (and 16 proving runs). No product code changed.
+
+**Open:** the CI run of this push (about 40 minutes). **Found, not fixed:** nothing. **Next:** P290 (reading and measuring; milestone M0).
+
+## Entry 225 - 2026-12-06 - V6.6b P290: read before building; the base (TE-42). Milestone M0
+
+**Batch: B1; pre-answers used: B1-Q3 (disk: nothing had to be deleted but this prompt's own scratch worktree; C: went from 20 GB free to 16 GB); decided unattended (reversible): the four points marked (U) below.** No product code changed: this commit holds the plan's "As read (P290)" notes, `experiments.md`' readings and this entry. The kit (`C:/Users/Mayan/v6.6b-review/kit/`) gained `mechanical.md`, `hold.md`, `render.md`, `base.md`, the base build and the runs.
+
+**1. The mechanical list (F-3; `$KIT/mechanical.md`).** In a scratch worktree outside the repository (never the branch), one dummy member was added to each of `EventKind`, `EventParams`, `ItemParams`, `EmojiPlace`, `StyleId` and `DrawCmd`; `cargo check --workspace --all-targets --keep-going` was run in rounds, each round's sites given the dummy arm so the next crate could be reached, until the workspace compiled (7 rounds, into the repository's own `target/`); the worktree was then removed. **66 matches in 35 Rust files:** offcut-detect 24 (7 source, 17 test) in 12 files; offcut-plan 14 (11 source, 3 test) in 4; offcut-scene 24 (6 source, 18 test) in 15; offcut-render 4 (3 source, 1 test) in 4. None in offcut-types, offcut-dsp, offcut-mp4, offcut-entitlement, the wasm crates or the server. Frozen files among them: `plan_from_rules.rs` (3), `timemap_identity.rs` (2), `staged_parity.rs` (1). TypeScript, by reading: 8 sites in 6 files of the page (4 of them exhaustive `Record<EventKind, …>`); no Vitest file names a kind. `EmojiPlace` has no match anywhere. One count literal grows (`offcut-types/src/lib.rs:578`, 83 exported types).
+
+**2. The catalog, the validator, the prompt.** D-663 can be built without editing `catalog()`: `catalog_look.rs` copies its rows. D-665: the prompt's row writers are private; `prompt_look.rs` as a child module of `prompt.rs` reads them with one added line. **D-664 disagrees with the code in one place (U):** four existing tests say `validate` refuses a plan of catalog 3 (one names 4 as well), and the worker's two say the same, so V-1 cannot change inside `validate`. Seam: `PlanConfig` gains `catalog` (every literal uses `..`); a new `admit(plan)` lowers the stamp of a plan stamped exactly 4, called by the worker on an added line before `validate`; V-2 and V-6 read the config's catalog by one changed line each in the private helpers `v2_kind_and_params` and `limit` (allowed in the gate under D-664); `validate` and `validate_clip` are not edited. **(U)** An unknown kind is dropped as `UnknownKind` today, not `NotInThisBuild`: the code's reason is kept.
+
+**3. The server (D-690): confirmed.** Two branches fit `route.rs` (the refusal at line 164; the catalog-4 texts after the four lines that build today's); the existing tests refuse catalog 1 and need no edit. One thing for P294: after P292 the server's types know the new names, so the parse must skip an item whose kind has no row in the request's catalog, which for catalog 2 is today's result exactly.
+
+**4. The hold (D-689; `$KIT/hold.md`): the stop does not apply.** Both loops already walk the map's length, ask `source_at`, and read a `{ held }` answer through `recorded()`; the video source answers the same frame again without a decode. Neither loop file changes. To add around them, by added lines: `joinsOf` skips the boundary where a hold starts; `program_length_agrees` adds the hold's time; `with_end_hold` after the map's builders; `assemble_held` beside `assemble_cuts`.
+
+**5. The renderer (`$KIT/render.md`).** D-680: `video_of`'s match has no catch-all, so P292 gives it one arm that refuses a `Frost` (as it refuses a `Backdrop`); the `Frost` list shape gets its own reader in a new file; a `Frost` frame costs the blur chain a Fit frame already runs, once a frame, and one draw per `Frost`. **D-683: no contradiction**; the cost of Vello drawing the mask can only be measured (P322), and a cheaper way (the shader computes the rounded shape itself, no extra pass) is noted for that prompt.
+
+**6. The page.** The remembered default follows `enhanceDefault` (`prefs-repo.ts`). The e2e fake API answers `/plan` with what a spec hands it and does not read the body's catalog yet. `request-plan.ts` sends the generated `CATALOG_VERSION`. `gen-image-bundle.mjs` already takes `--size` and `--out`; **its source pictures are 256 px (U, for P309):** an `EMOJI_BIG_PX` above 256 would only enlarge the same picture, so TE-43 chooses up to 256 or reports that a sharper emoji needs another source (a look question for CP 2).
+
+**7. V6.5.1's build and newer data (plan §15.6), as read.** A plan of a newer catalog with known kinds: refused by V-1, the clip opens with the rules plan. A plan naming an unknown kind cannot be read (`deny_unknown_fields`; `validate_plan` fails as `E_INTERNAL`): what the page then shows is P326's to measure. An edit with the unknown field `look` is read; one with an unknown `style` is refused.
+
+**8. TE-42, the base (D1; `$KIT/base.md`, `experiments.md`).** **(U) The build:** the keyed vision build of tag `v6.5.1`'s code was made from the working tree after `git diff --quiet v6.5.1` (everything but `docs/`, `.gitignore` and the gate) answered "no difference", and written outside the repository (`$KIT/base-v651/dist-vision`); no second checkout, so no second `target/`. Chrome 158 headless, the network replayed, 9 runs, all exit 0, no real call.
+- G-1 first short ready: `us-f1` **52.94 s**, `hk-Qcuo` **45.79 s**, `us-v-U` **49.66 s**; all shorts ready: **96.44 s**, **78.88 s**, **87.70 s** (medians of 3; spreads 1.6 to 11.8 s, the largest from the batch's cold first run).
+- G-2 opening a short: **632 ms** (median of 5). G-3 exporting a 48 s short: **24,518 ms** (median of 3; spread 3,388 ms).
+- G-6 the render module: **7,895,035 bytes** (brotli 3,561,947); first load **418.6 ms** (median of 7 fresh contexts).
+- `frame_at`, native release: 0.002 ms a frame, the heaviest scene 0.0025 ms. Draw in the product: **1.9 ms a frame**.
+
+**Milestone M0.**
+- [x] `gate: ok` on `v6.6b-build`; the draft PR is open (#28); Setup's CI run is started (run 47670012112: `changes` and `ci` green, `e2e-media` still running at this commit). **Green.**
+- [x] `$KIT/mechanical.md` lists every existing match and literal P292 must widen, by file and line (66 + 8 sites). **Green.**
+- [x] `$KIT/base.md` holds TE-42's numbers (three sources, V6.5.1's build). **Green.**
+- [x] P290's reading agrees with the plan on D-683, D-686, D-689 and D-690; the other disagreements (D-662's reason name, D-664's seam, D-679's source size, the base build's making) are each recorded under their decision and in the batch report. **Green.**
+
+**Differences from the plan.** The four (U) points above. TypeScript sites were read, not compiled, as the prompt says. The scratch worktree used the repository's `target/` (the founder's instruction).
+
+**Tests:** none of the product's (no product code changed). Run for measuring: `cargo check --workspace --all-targets` in the scratch worktree (7 rounds, the last one clean); the existing ignored timing `scene_timing` (2 passed); the harness's 9 product runs and 1 module run; the gate: ok.
+
+**Open:** `e2e-media` of Setup's CI run. **Found, not fixed:** the plan expects about 30 files in the mechanical list; there are 35 Rust files and 6 of the page (no action: P292 edits exactly the list). **Next:** P291.
+
+## Entry 226 - 2026-12-06 - V6.6b P291: the flag, the look build, `Look`
+
+**Batch: B1; pre-answers used: none (this prompt has no founder point); decided unattended (reversible): the three points marked (U) below.** Nothing a user can see changes: the flag `finished_look` exists and is off, a clip's edit can hold a `Look` and holds none, and a fifth build line makes `web/dist-look/`.
+
+**1. The flag (D-658).** `web/src/config/features.ts`: `finished_look`, default off, with no dependency on another flag (three added lines and its comment). A build that does not name it is as before; `dist-vision`'s list does not name it, so `dist-vision` is the flag-off arm.
+
+**2. The look build (D-659).** Root `package.json`: `build:e2e:look` (the vision build's list plus `finished_look`, `--outDir dist-look`) and `e2e:media:look`, two added lines; the lines of `build:e2e`, `build:e2e:flags` and `build:e2e:vision` are untouched (the gate's additive check). `web/playwright.config.ts`: the project `media-look` (`look-*.spec.ts`, as `media-vision` is) and its preview server, started only where `dist-look/` exists. **(U) The fourth port is 4177**, not 4176: the speed measurements serve V6.5.1's build on 4176, and a server left running there would be taken for this one (`reuseExistingServer`). No spec named `look-*` exists yet (P296 adds the first).
+
+**3. `Look` (D-673, DC-29).** New `crates/offcut-types/src/look.rs`: `Look { progress_bar, reveal, glass }`, `none()` (all off), `is_none()`, `defaults(progress_bar)` (reveal and glass on, the bar as given), `Default` = `none()`; its `visit` line in `lib.rs` after every V6.5 type. `EditState.look`, the last field, with `#[serde(default = "Look::none", skip_serializing_if = "Look::is_none")]` and `#[ts(optional, as = "Option<Look>")]`: left out of the JSON while it is none. **The pinned JSON of `EditState` did not change: `edit.rs`' tests pass with no edit to them** (the (S) of this prompt did not arise). The generated `web/src/gen/domain.ts` gains `look?: Look` and the type.
+
+**4. The worker and the page (D-673).** `crates/offcut-wasm-render/src/scene_api.rs`: the worker's `EditInput` gains `look` (`#[serde(default = "Look::none")]`) and `scene_of`'s `EditState` literal gains `look: input.edit.look` (added lines only; it was the one full literal in the workspace). Nothing draws from it yet. New `web/src/usecases/look-defaults.ts`: **`effectiveLook(flags, stored)`**, the one function that decides: the stored look with the flag, none without it, whatever is stored. `drawnEdit(edit)` applies it to an edit and returns **the same object** when the edit has no look, so on every clip of today nothing changes.
+
+**(U) Where it is applied.** The plan says "without the flag the worker passes `Look::none()` whatever is stored" and leaves the place open. Two were possible: drop a stored look when a record is read (two lines, but a short opened while the flag is off would lose its look for good, because opening writes the edit back), or leave the record alone and take the look out at each hand-off. **Taken: the hand-offs**, so that turning the flag off and on again (plan §15.6, the roll-back) loses nothing. They are the page's six `setScene` calls (`control-preview.ts`, `frame-clip.ts`, `pipeline-steps.ts`, `review-update.ts` three times) and the export's cache key (`start-export.ts`), so the key always matches the frames: with the flag off a stored look is in neither. Every later scene of the worker (the export, the low preview, the thumbnails, the poster) is made from the one `setScene` gave it. One lint rule lets those five use-cases import `look-defaults.ts` (TS §7's edges gain the line).
+
+**(U) One line of a names-only file.** `pipeline-steps.ts` is on the mechanical list (for its `switch`, P292's), so the gate holds it to added lines. Its `setScene` line changed (`edit` to `edit: drawnEdit(edit)`); the gate's `ALLOW` gains that exact line, citing D-673. No other line of a listed file changed.
+
+**F-3, the names-only changes to an existing test (`web/src/config/features.test.ts`), each quoted.**
+- Line 9, before: `expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false });` After: the same line with `, finished_look: false` before ` });`.
+- Seven all-flags literals (the ones ending at the base's lines 26, 37, 52, 72, 90, 108 and 132): before, the literal's last member is `vision: false,` (line 132: `vision: true,`); after, one line `finished_look: false,` follows it. No assertion, value or other member changed.
+- New (not a change): one test, "V6.6b: finished_look is a name a build can turn on, alone or with the others".
+
+**Correction to P290's note.** `$KIT/mechanical.md` said the count of exported types in the types crate's `lib.rs` (`83`) would grow with `Look`. It does not: that test counts the types of a fixed list of files, and a new file is not on it. The test passed unchanged; the note is corrected for P292.
+
+**Files.** New: `crates/offcut-types/src/look.rs`, `web/src/usecases/look-defaults.ts`, `web/src/usecases/look-defaults.test.ts`. Changed: `crates/offcut-types/src/{edit,lib}.rs`, `crates/offcut-wasm-render/src/scene_api.rs`, `package.json`, `web/playwright.config.ts`, `web/eslint.config.js`, `web/src/config/features.ts` and its test, `web/src/gen/domain.ts` (generated), the five use-cases above, `scripts/v66b-gate.sh` (one `ALLOW` entry), `docs/technicalspec.md` (§5: three rows; §7: the V6.6b edges), the plan's §5 tick.
+
+**Acceptance.**
+- [x] `pnpm build:e2e:look` builds (`web/dist-look/`, 37 MB, in 4 min 20 s on D1; the built flags hold `finished_look` on; its render module is 7,896,218 bytes, 1,183 more than V6.5.1's 7,895,035; the test key was unset afterwards); the three other build lines are unchanged (the gate's additive check on `package.json`).
+- [x] `cargo test -p offcut-types`: 182 passed, 1 ignored (the library's 114 hold 8 new in `look.rs`: none is left out of the edit's JSON; a record without the field reads none; `defaults` sets reveal and glass; each switch alone is not none; a later field is read past). The features and look-defaults Vitest files: green. `gate: ok`.
+
+**Tests (once each; only what was written or changed).** `cargo test -p offcut-types` 182 passed; `cargo test -p offcut-wasm-render scene_api` 21 passed (1 new: the edit reads its look, and none without one); Vitest, 17 files, 356 passed: `features.test.ts`, the new `look-defaults.test.ts` (8 tests) and the 15 files that import one of the five use-cases changed; `cargo fmt --check`, `cargo clippy` on the two crates, ESLint on the whole page, `tsc` (page and e2e), the file-tree check (967 files): clean. `check-gen-clean` passes once the generated file is committed (it compares with the commit). Not run, by the plan: the workspace's tests, any browser suite.
+
+**Differences from the plan.** The three (U) points: the port, the place the look is taken out, the one allowed line. **Open:** `e2e-media` of Setup's CI run (47670012112) was still running when this was written. **Next:** P292.
+
+## Entry 227 - 2026-12-06 - V6.6b P292: every new type at once; the mechanical widening; the names in the page
+
+**Batch: B1; pre-answers used: none; decided unattended (reversible): the four points marked (U) below.** Nothing draws differently and no plan is answered differently: the eleven kinds of catalog 4, `EmojiPlace::Big`, `DrawCmd::Frost`, `ShapeId`, `TransitionId` and `NumberForm` exist and are inert. A kind has no row in catalog 2, so `validate` drops it (`UnknownKind`, at the row lookup, before any widened match is reached); it has no layout, so nothing draws it; no list holds a `Frost`.
+
+**1. The types (`offcut-types`, D-661, plan §6).** New `shapes.rs`: `NumberForm { Count, Bar }`, `ShapeId { Circle, Rounded }`, `TransitionId { CircleWipe, DiagonalWipe }`, each with `ALL`, `NAMES`, `name()` and its `visit` line. `EventKind` gains codes 9 to 19 in D-661's order (`ListBuilder`, `NumberMoment`, `QuoteCard`, `Versus`, `DefinitionCard`, `StepTracker`, `Timeline`, `Checklist`, `ShapeFrame`, `Transition`, `EndCard`); `ItemParams` gains the eleven wire arms exactly as plan §6 writes them; `EventParams` gains the eleven resolved arms; `EmojiPlace` gains `Big`. `event_id.rs` gives each kind its code (9 to 19); the nine bytes of the hash and the codes 0 to 8 did not move (a new test holds the twenty in order). **(U) The resolved `Transition` is `{ at: TimeMs, wipe: TransitionId }`:** plan §6 gives the wire form's member as `kind`, and `EventParams` is tagged by `kind`, so the resolved member cannot have that name; the wire form keeps `kind` as the plan says. The resolved forms the plan leaves open follow the two it gives: a label is its text, a pointed number its `Quantity`, a pointed word its time.
+
+**2. `DrawCmd::Frost { rect, radius, opacity, dim, plain }`** (`display_list.rs`, DC-30): `shift` and `scale` treat its rectangle and radius as `FillRect`'s (new arms). `video_of` and `layers_of` each gain the one arm that refuses a list with a `Frost` (`Unsupported`), as they refuse a `Backdrop`: `video_of`'s match names every command, so it had to gain it. The Vello overlay gains an arm that draws nothing for it (the compositor's, from P302). `emoji::place` answers "not placed" for `Big` (an `if` before its first line; there was no match to widen).
+
+**3. Inert in the validator and the scene (D-662).** `events::layout` answers `Ok(None)` for the eleven (one new arm). `validate_params.rs`: `params_kind` names each kind; the resolve match answers `Err(NotInThisBuild)`; the pointer, label, point-count and mark matches take the arm the V6.2 kinds have. **(U) `validate.rs`' two helpers were given the plan's final classes now**, because the gate holds the file to added lines from this commit on: `is_visual` is true for the eight cards and `ShapeFrame` and false for `Transition` and `EndCard` (D-666); `hold_ms` is the event hold for the eight cards and 0 for the other three. Neither is reached by a kind without a row. `validate`, `validate_clip`, `build_scene`, `catalog`, the prompts and the rules producer were not edited. `ChangeSummary`'s scene-side count needed no change: it counts every drawn track that is not a caption mark, so a card counts from the prompt that gives it a track.
+
+**4. The mechanical widening (F-3): exactly `$KIT/mechanical.md`'s sites, by added lines only.** 64 of its 66 matches (the two on `StyleId` are P308's), in 33 Rust files: `cargo fmt` rewrote no existing line, and the gate's check 5f now pins every listed file to "the base plus added lines" (`MECHANICAL_SHA256` is set). The whole workspace compiled with no site outside the list. **(U) One site only a test run could find was added to the list:** a count literal in `offcut-types/src/events.rs` (below). Three forms were used:
+- **(a) an arm that ends in `HookTitle`** gains the eleven names on eleven lines before its last line. Before: `| EventParams::Emoji { .. }` / `| EventParams::HookTitle { .. } => <body>`. After: the same two lines with `| EventParams::ListBuilder { .. }` … `| EventParams::EndCard { .. }` between them (for `EventKind` and `ItemParams` the same, with their own prefix). The body is not touched.
+- **(b) a match with one arm a kind** gains eleven arms after `HookTitle`'s: the codes `EventKind::ListBuilder => 9,` … `EventKind::EndCard => 19,` or the names `EventKind::ListBuilder => "list_builder",` … `EventKind::EndCard => "end_card",`.
+- **(c) a `DrawCmd` arm that ends in `Image` or `Backdrop`** gains the one line `| DrawCmd::Frost { .. }` before its last line.
+
+**The tests changed, each by names only (the base's line of the arm's last line; form).**
+- `offcut-detect/src/from_to.rs` 229 (a); `src/lib.rs` 265, 306 (a); `src/list.rs` 450, 503 (a); `src/number.rs` 308 (a): each is the `panic!("{:?}", …)` arm of a test that reads one kind's params.
+- `offcut-detect/tests/determinism.rs` 378 (b, codes 9 to 19); `tests/precision_recall.rs` 285, 499, 611, 676 (a) and 471 (b, names); `tests/redetect.rs` 169, 222 (a); `tests/rules_table.rs` 88, 333, 369 (a).
+- `offcut-plan/tests/plan_from_rules.rs` (frozen) 111, 125, 140 (a): `other @ (… | EventParams::HookTitle { .. }) => panic!("{other:?}")`.
+- `offcut-render/tests/golden_frames.rs` 263 (b, names: a kind's short name in a golden's file name; no golden was made or changed).
+- `offcut-scene/src/captions.rs` 662; `src/captions_draw.rs` 633, 655, 1220; `src/events/number_reveal.rs` 275; `src/lib.rs` 742, 1064 (c), each in its test module.
+- `offcut-scene/tests/catalog_complete.rs` 208 (c), and at 128 one new arm in `item`: before, the match ends with `EventKind::HookTitle => ( … ),`; after, it is followed by `EventKind::ListBuilder | … | EventKind::EndCard => { panic!("{kind:?} is not in the catalog yet") }`. `KINDS` still lists catalog 2's nine: a kind joins it, and gets its item, in its own prompt.
+- `offcut-scene/tests/emoji_icon.rs` 278, 329; `tests/hit.rs` 110, 174; `tests/staged_parity.rs` (frozen) 375; `tests/timemap_identity.rs` (frozen) 137 (c) and 228 (a).
+- `offcut-scene/tests/layout_safe_area.rs` 106 (c), and at 120 one new arm with the body of the arm above it: `DrawCmd::Frost { .. } => "a picture".to_owned(),` (joining that one-line arm would have rewritten it).
+- **The count literal, `offcut-types/src/events.rs` line 222** (`event_params_typescript_is_a_union_tagged_with_kind`). Before: `assert_eq!(ts.matches(r#""kind": "#).count(), 9, "{ts}");` After: the same line with `20`. The gate's `ALLOW` names that line with F-3; `mechanical.md` lists it.
+
+**The source sites (same three forms).** `offcut-detect`: `config.rs` 145, 162; `exclusions.rs` 38; `resolve.rs` 56, 105 (a); `event_id.rs` 30 and `lib.rs` 183 (b). `offcut-plan`: `shorts_rules.rs` 522 (a: the Director's rules score them 0); `validate.rs` and `validate_params.rs` as in 3. `offcut-render`: `composite.rs`, `layered.rs`, `vello_backend.rs` as in 2. `offcut-scene`: `display_list.rs`, `events/mod.rs`, `zone_panel.rs` 58 (c: a frost is not measured for the Split panel yet).
+
+**5. The page.** `pnpm gen:types` (the generated `domain.ts` gains the members). `copy/plan.ts`: the eleven names of plan §13 ("List", "Number", "Quote", "Versus", "Definition", "Steps", "Timeline", "Checklist", "Shape frame", "Transition", "End card") and their feed lines, which `messages.ts` takes in by its existing spreads (it is not edited); new `planFirstLabel`, a row's display line for a kind of catalog 4 (its header, term, side, first point or call to action; its words when it has no label). `PlanItemList.tsx` and `ProcessingFeed.tsx`: an icon for each kind from the icons already imported, and the switch cases. `pipeline-steps.ts`: the cases of its display switch. `dev-hooks.ts`' list is a fake plan of V6.2's five kinds, not a list of every kind: not changed. All by added lines.
+
+**Files.** New: `crates/offcut-types/src/shapes.rs`, `web/src/copy/plan-look.test.ts`. Changed: the 33 Rust files of the list, `offcut-types` (`events.rs`, `plan.rs`, `params.rs`, `lib.rs`), `offcut-scene/src/events/emoji.rs`, `web/src/gen/domain.ts` (generated), `web/src/copy/plan.ts`, `PlanItemList.tsx`, `ProcessingFeed.tsx`, `pipeline-steps.ts`, `scripts/v66b-gate.sh` (`MECHANICAL_SHA256`; one `ALLOW` entry), `docs/technicalspec.md` (§5: two rows), the plan's §5 tick.
+
+**Acceptance.**
+- [x] Every existing test passes with only names added; each change is quoted above. The five crates: 799 passed, 0 failed.
+- [x] No display list of any existing test changed: `display_list_snapshots.rs` and `golden_frames.rs` are green and no golden or snapshot file differs (the gate's check 6).
+- [x] `gate: ok` with check 5f active and the list's SHA-256 pinned.
+
+**Tests (once each).** `cargo check --workspace --all-targets`: clean. `cargo test -p` each of `offcut-types` 187 passed (5 new in `shapes.rs`: each set's names; the twenty codes in order; `big`; each new wire arm and each new resolved arm reads and writes its snake-case JSON), `offcut-detect` 67, `offcut-plan` 193, `offcut-scene` 280 (`display_list_snapshots` 12, `catalog_complete` 3), `offcut-render` 72 (`golden_frames` 33). Vitest: 11 files, 113 passed (the 10 files that import a page file changed, and the new `copy/plan-look.test.ts`, 5 tests: the eleven names, the old names unchanged, a row's first label). `cargo fmt --check`, `cargo clippy` on the five crates, ESLint, `tsc`, the file-tree check: clean. Not run, by the plan: the workspace's tests, the server's, any browser suite.
+
+**Differences from the plan.** The four (U) points: the resolved `Transition`'s member name; `validate.rs`' two helpers classed now; the count literal added to the list; and D-662's reason name, as P290 recorded (a kind without a row is dropped as `UnknownKind`, which is what catalog 2's code does; `NotInThisBuild` is what the resolve arm would answer). The plan expected "about 30 files" on the list: 35, of which 33 changed here. **For the later prompts:** a kind's own prompt takes its name out of the inert arms it replaces (`events/mod.rs`' `Ok(None)` arm, `catalog_complete.rs`' panic arm); those files are held to added lines, so each such prompt adds its one `ALLOW` line with D-662. **Open:** Setup's CI `e2e-media` job. **Next:** P293.
+
+## Entry 228 - 2026-12-06 - V6.6b P293: catalog 4 beside catalog 2; the validator by catalog; prompt 4
+
+**Batch: B1; pre-answers used: none; decided unattended (reversible): the three points marked (U) below.** Nothing a person sees changes and nothing is sent differently: nothing calls prompt 4 yet (P294), no build asks for catalog 4 yet (P295), and catalog 4 today is catalog 2's nine rows and nothing else. `catalog()`, `spec()`, `CATALOG_VERSION`, `system_prompt()`, `output_schema()`, their `_v3` forms, `validate` and `validate_clip` were not edited; the eight snapshot files `@v1` to `@v3` are unchanged (the gate's check 6).
+
+**1. Catalog 4 (`catalog_look.rs`, new; D-663, DC-28).** `CATALOG_LOOK = 4`. `catalog_look()` is every row of `catalog()` as it is, read from `catalog()` itself and built once, followed by `LOOK_ROWS` (empty: a kind gets its row in the prompt that makes it drawable; `emoji`'s `place` is unchanged until P310). `spec_at(catalog, kind)` and `rows_at(catalog)`: at catalog 2 they are `spec` and `catalog()`; any number but 4 reads as catalog 2 (`known_catalog`). As P290 recorded, `CATALOG` is private and not `const`-readable, so the rows are copied once at first use instead of in a `const` array; the result is the same and a test holds that catalog 4 starts with catalog 2's rows, equal one by one.
+
+**2. The config carries its catalog (`config.rs`, D-664).** `PlanConfig` gains `catalog: u32` (`default()`: 2, one added line in its literal). New `PlanConfig::for_catalog(v)`: the limits of that catalog's rows and every other field `default()`'s. Tests: `default()` equals `for_catalog(CATALOG_VERSION)`, and each field is compared with the value it had before (150 ms, 400, 6, 1,500 ms, 100 ms, 200 ms, the nine rows' limits).
+
+**3. The validator by catalog, with no existing line changed.** V-2 (`v2_kind_and_params`, `validate_params.rs`) and V-6 (`limit`, `validate.rs`) read the row of the config's catalog. **(U) How:** P290's seam was one changed line in each (`spec(kind)` to `spec_at(cfg.catalog, kind)`) with two `ALLOW` lines; instead each function gains six added lines before its lookup, a local `spec` that answers from catalog 4 when the config says 4 and calls today's `spec` otherwise, so the existing lookup line is untouched, no `ALLOW` line was needed, and at catalog 2 the code path is the one of before. V-9's visual kinds and the holds were classed in P292. **V-1:** `validate` still refuses a stamp above 2 (its six existing tests say so and are untouched); new `validate_look::admit(plan)` lowers a stamp of exactly 4 to 2 and changes nothing else, so a stored plan of catalog 4 is read, and 3, 5 and above are still refused. **(U) The worker's call of `admit` is P295's**, with the worker's optional `catalog` input, where the prompt has the worker gain lines; P293 makes and tests `admit` through `validate` and `validate_clip`. **The new params' checks** live in `validate_look::params`, one arm a kind; the existing dispatch's arm for the eleven kinds (added in P292) now calls it. Each kind answers `NotInThisBuild` there until its own prompt; before that it has no row, so V-2 has already dropped it.
+
+**4. Prompt 4 (`prompt_look.rs`, new; D-665).** `system_prompt_v4(cuts)` and `output_schema_v4(cuts)`, generated from `catalog_look()` with `prompt.rs`' own row writers. **(U) It is a child module of `prompt.rs`** (three added lines there: `#[path]`, `mod`, a re-export), P290's second seam: nothing in `prompt.rs` was made `pub(crate)` or rewritten. The schema is `output_schema()` (`output_schema_v3()` with cuts) with `catalog` held to 4 and the items of catalog 4. D-665's additions to the finished-short text are `look_text(rows)`, each paragraph written only when its kind has a row: "Cards: prefer a card … when the speaker gives [a list of three or more, a definition, steps, a comparison, a quotable line: only those with a row]. Never put two cards within 6 seconds of each other."; "Big emoji: …" only when the `emoji` row offers `big`; "The end card: … only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words" (F-1); the shape frame (at most once, a personal aside); transitions (only at a real change of topic). Today none is written.
+
+**New snapshots (read before they were accepted).** `catalog_look_snapshot__system_prompt@v4.snap` and `…@v4-cuts.snap`: the same text as `system_prompt@v2` and `@v3`, 0 differing lines. `…output_schema@v4.snap` and `…@v4-cuts.snap`: `output_schema@v2` and `@v3` with one line different, `"const": 4` for `"const": 2`.
+
+**Files.** New: `crates/offcut-plan/src/catalog_look.rs`, `prompt_look.rs`, `validate_look.rs`; `tests/catalog_look_snapshot.rs`, `tests/validate_look.rs`; the four snapshot files. Changed, by added lines only against the base: `config.rs`, `lib.rs`, `prompt.rs` (3 lines and a comment), `validate.rs` (6), `validate_params.rs` (6, and P292's own arm now calls `validate_look::params`); `docs/technicalspec.md` (§5: five rows); the plan's §5 tick.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-plan`: green, 228 passed, 0 failed, in 20 test binaries (193 before, 35 new); the `@v1` to `@v3` snapshot files unchanged (`gate: ok`).
+- [x] With no new row yet, prompt 4 without cuts differs from prompt 2 only in the catalog number it states: the instructions are the same text (they state no number) and the schema differs in `catalog` alone, compared as values and as bytes (`with_no_row_of_its_own_prompt_4_is_prompt_2_but_for_the_catalog_number`; with cuts, the same against prompt 3).
+- [x] `validate_look.rs`: a catalog-2 plan of six kinds with three drops validates the same under both configs, through `validate` and `validate_clip`; a plan stamped 4 is accepted through `admit` and refused without it; an unknown kind at catalog 2 is dropped and the rest of the plan is kept exactly.
+
+**Tests (once each).** `cargo test -p offcut-plan` (above). `cargo fmt --check`; `cargo clippy -p offcut-plan --all-targets` and with `--no-default-features` (as the browser build compiles it); `cargo check --all-targets` of the three crates that use the plan crate (`offcut-scene`, `offcut-wasm-render`, the server); the file-tree check; the gate: clean. Not run, by the plan: the workspace's tests, the server's tests (P294 runs them), any browser suite.
+
+**Differences from the plan.** (1) The prompt's text says an unknown kind at catalog 2 is dropped `NotInThisBuild`; the code's reason for a kind without a row is `UnknownKind`, kept as P290 recorded (D-662), and the test asserts it. (2) The three (U) points above. (3) Two of the new tests are written for the time before catalog 4's first row and say so when they fail (`with_no_row_of_its_own…`, `no_kind_of_catalog_4_is_kept_before_its_row`): the prompt that adds the first row (P297) replaces them with what then holds. **For the later prompts:** a kind's prompt adds its row to `LOOK_ROWS`, its arm in `validate_look::params` and, where D-665 names it, nothing in `prompt_look.rs` (its sentence appears by itself); `finished_short_text()`'s list of event-zone kinds is catalog 2's and is not extended here. **Open:** Setup's CI `e2e-media` job; the worker's `admit` call (P295). **Next:** P294.
+
+## Entry 229 - 2026-12-06 - V6.6b P294: the server answers catalog 2 and catalog 4
+
+**Batch: B1; pre-answers used: B1-Q4 (below); decided unattended (reversible): the two points marked (U).** A request of catalog 2 is answered as before V6.6b; a request of catalog 4 gets prompt 4 and a plan stamped 4; any other number is 409 `plan_catalog` as before. `PlanRequest` did not change, no migration, no new route, no new field in any request (D-692). No build asks for catalog 4 yet (P295), and production never does while the flag is off.
+
+**1. `route.rs` (D-690).** Step 3 accepts `CATALOG_VERSION` or `CATALOG_LOOK` (the condition gains `&& body.catalog != CATALOG_LOOK`). Step 6's four lines that build catalog 2's texts are untouched; one line after them calls the new `texts_by_catalog(catalog, cuts, before)`: prompt 4 (`system_prompt_v4(cuts)`, `output_schema_v4(cuts)`) for catalog 4, and for any other number the pair it was given, as it is. Step 7's parse call names the request's catalog. Three existing lines changed in all (an import, the condition with its comment, the parse call).
+
+**2. `parse.rs`.** `parse_plan` and its tests are untouched. New `parse_plan_at(text, source, catalog)`: `parse_plan`'s reading, then an item not written in that catalog is left out and counted, and the plan is stamped with the catalog. **Why the leaving out (P290's note on D-690):** before V6.6b an item naming something the server's types did not know (a new kind, `place: "big"`) did not read and was left out; since P292 the types know the new names, so without this a catalog-2 answer could carry one to a tab of the old build, whose types refuse the whole plan. With it, a catalog-2 request gets the plan it would have got before.
+
+**3. `offcut-plan`: `validate_look::written_in(catalog, item)`** (new, in P293's file): the item's kind has a row in the catalog, its params are of a kind that has a row there (in the model's arm or the detector's), and an emoji's place is one the catalog's `emoji` row offers. Those three are every name V6.6b added to a plan item's types (P292). An item mixing two old kinds still reads, as before: `validate` drops it. `validate_params.rs` gains `kind_of_params`, a `pub(crate)` door to its private `params_kind` (five added lines; nothing existing changed).
+
+**4. Tests: new file `server/tests/plan_look_route.rs`, 6 cases** (the prompt asked for two; the other four are the refusal, the left-out items and the parse on its own).
+- **Catalog 2, the bytes:** the system text the fake provider is handed for a catalog-2 request equals the file `catalog_snapshot__system_prompt@v2.snap` byte for byte, and with cuts `@v3`; the plan is stamped 2 and equals the plain parse of the fake's answer.
+- **Catalog 2, the schema. (U) Where it is tested:** the shared fake provider records the system and user texts, not the schema, and the shared harness is locked by the gate (only `route.rs`, `parse.rs` and new test files may change). So the schema is tested at `texts_by_catalog`, the one place the route chooses the pair: for catalog 2 it returns the pair it is given, and `output_schema()` / `output_schema_v3()` equal the `@v2` / `@v3` snapshot files as values and as serialized bytes. The system text read at the provider says which pair a request got, and the pair is one value.
+- **Catalog 4:** 200, a plan stamped 4 with the fake's one item (the same plan as catalog 2's but for the stamp); the system text handed is `@v4`, and with cuts `@v4-cuts` and the answer's cut comes back.
+- **Other numbers** (0, 1, 3, 5, 40): 409 `plan_catalog`, nothing sent.
+- **What catalog 2 never held:** an answer with a `quote_card`, an `emoji` with an `end_card`'s params, an `emoji` with `place: "big"` and a detected `shape_frame` keeps its two old items and counts four left out; the response holds none of the new names. Catalog 4 keeps the same two today (it has no row of its own yet).
+
+**Files.** Changed: `server/src/plan/route.rs`, `server/src/plan/parse.rs`; `crates/offcut-plan/src/validate_look.rs` (`written_in`, 5 tests), `validate_params.rs` (5 added lines); `docs/technicalspec.md` (§5: one row); the plan's §5 tick. New: `server/tests/plan_look_route.rs`.
+
+**Acceptance.**
+- [x] The plan route's files green with Postgres on 9000 (the package is `offcut-api`): `plan_route.rs` 14, `plan_cuts_request.rs` 4, `ai_cap.rs` 3, `ai_quota.rs` 4, `log_redaction.rs` 1, `deepseek_adapter.rs` 7, `deepseek_log.rs` 1, all unedited, and `plan_look_route.rs` 6: 40 passed, 0 failed; the server's unit tests under `plan::` 25 passed. `git diff --stat $BASE -- server`: `route.rs` (+30 −4), `parse.rs` (+29), and the new test file.
+- [x] `gate: ok` (check 5d: the server changed in those two files only).
+
+**Tests (once each).** The above; `cargo test -p offcut-plan --lib` 62 passed (the new `written_in` cases among them); `cargo fmt --check`; `cargo clippy --all-targets` on `offcut-plan` and `offcut-api`; the file-tree check. Not run, by the plan: the server's other test files (auth, billing, transcription: their code did not change), the workspace's tests, any browser suite.
+
+**Setup's CI (run 47670012112), read in this prompt.** `changes` and `ci` green; `e2e-media / media` red on one case, `landing-long.spec.ts:67` ("sideways at 1920", flags build), on both tries; 26 + 36 other media cases green. It is not one of the three known random failures, so no re-run was made (B1-Q2). Facts: Setup's commit changed documents and the gate script only; the same product code passed on `main` (run 47547787558); the case passes here on the V6.5.1 flags build (`$KIT/logs/setup-ci-landing-local.log`). **The founder's answer (B1-Q4): "Go on; push 1 re-checks".** If the case fails again on push 1's run, the batch stops before B2.
+
+**Differences from the plan.** (U) The schema's test sits at `texts_by_catalog` instead of at the provider (above). (U) The parse leaves out by `written_in` for both catalogs, not only "a kind without a row": an old kind carrying a new name inside it is caught too, which is what "exactly today's result" needs. **Open:** the worker's `admit` call and its `catalog` input (P295). **Next:** P295.
+
+## Entry 230 - 2026-12-06 - V6.6b P295: the client asks for its catalog; the one downgrade; the fake's catalog-4 plan
+
+**Batch: B1; pre-answers used: none; decided unattended (reversible): the six points marked (U).** A build with `finished_look` asks the API for catalog 4 and its worker validates against catalog 4; a build without it sends the request of before byte for byte and hands the worker the objects of before. Catalog 4 still has catalog 2's nine rows only (P293), so nothing a user can see changes with the flag on either.
+
+**1. `request-plan.ts` (D-691, D-692).** New `planCatalog()`: `CATALOG_LOOK` with `FEATURES.finished_look`, else `CATALOG_VERSION`. `planRequestOf`'s options gain an optional `catalog` (default `planCatalog()`); the body's members and their order are unchanged, only the value of `catalog` can differ. In `planFor`, a 409 `plan_catalog` for a catalog-4 request is asked once more with the same body at catalog 2 (new `refusedTheLook`), under the first request's signal and inside the same 20 s; a second refusal is the fallback `"catalog"` of before; no other failure is asked again, and a catalog-2 request is never asked again.
+
+**2. The worker (D-664, D-691).** `validate_plan`'s, `set_scene`'s, `validate_clip`'s and `build_time_map`'s inputs gain `#[serde(default)] catalog: Option<u32>` (absent: catalog 2). New file `crates/offcut-wasm-render/src/look_api.rs`: `validate_at(catalog, validate)` and `valid_on_clip_at(catalog, valid_on_clip)`. `scene_api.rs` and `cuts_api.rs` gain lines only: before each existing call, one line shadows the name with the function at the input's catalog (`let validate = crate::look_api::validate_at(input.catalog, validate);`), so no call line and no body of the Never-edit functions changed. New `PlanConfig::at_catalog(catalog)`: the rows and number of `for_catalog(catalog)`, every other field of the call's own config kept. `admit` (P293) is applied whatever the catalog, so a stored plan stamped 4 opens in a build without the look (it keeps its old kinds); a plan stamped 3, or 5 and above, is refused as before.
+
+**3. The page side of the worker.** New `web/src/wasm/look-catalog.ts`: `atCatalog(input)` returns the same object without the flag, and a copy with `catalog: CATALOG_LOOK` with it; wired at the four worker inputs (`load-render.ts`: `validatePlan`, `validateClip`, `buildTimeMap`; `render.worker.ts`: the stored scene every `set_scene` spreads). `CATALOG_LOOK = 4` is generated from Rust into `web/src/gen/domain.ts` (one added line; `offcut-types`' generator reads `catalog_look.rs`).
+
+**4. The fixture and the fake (D-693).** `fixtures/plans/look-a01.json`: the hand-made plan of `web/tests-e2e/fixtures/plan/speech_60s_portrait.json` (the reference clip, script a01) with `"catalog": 4`; one line differs. `fake-api.ts`: `FakePlan` gains `lookResponse`; when a spec gives one, a catalog-4 request is answered with it, and a catalog-2 request gets the answer of before; a spec that gives none is answered exactly as before. `plan-fixtures.ts`: `LOOK_PLAN_ANSWER`. New `crates/offcut-plan/tests/look_fixture.rs` holds the fixture to its derivation (5 cases): catalog 4 from a model; every item of the older fixture unchanged and in order; every item written in catalog 4; valid on the clip's committed transcript; and, while catalog 4 has no row of its own, equal to the older fixture but for its stamp (the first kind's prompt replaces that case; its first assertion says so).
+
+**Files.** New: `crates/offcut-wasm-render/src/look_api.rs`, `crates/offcut-plan/tests/look_fixture.rs`, `web/src/wasm/look-catalog.ts`, `look-catalog.test.ts`, `web/src/usecases/request-plan-look.test.ts`, `fixtures/plans/look-a01.json`. Changed (lines added; 10 lines replaced in the four web files that are not pinned): `offcut-plan/src/config.rs`, `offcut-types/src/lib.rs`, `offcut-wasm-render/src/{lib,scene_api,cuts_api}.rs`, `web/src/gen/domain.ts`, `web/src/usecases/request-plan.ts`, `web/src/wasm/load-render.ts`, `web/src/workers/render.worker.ts`, `web/tests-e2e/helpers/{fake-api,plan-fixtures}.ts`, `docs/technicalspec.md` (§5: six rows), the plan's §5 tick. No existing test edited; no golden, snapshot or stored format touched; no `ALLOW` entry added to the gate.
+
+**Stop and ask: "the request body gains or loses a field" (S): it does not.** `request-plan-look.test.ts` pins the body's keys (`catalog`, `duration`, `words`, `sentences`, and `cuts` when asked) and, with the flag off, the whole body as one string equal to the one `request-plan.test.ts` (unedited) has pinned since V6.2.
+
+**Acceptance.**
+- [x] The Vitest file green: `request-plan-look.test.ts` (16 cases: the catalog by flag; the body byte for byte with the flag off; the downgrade once, with cuts, never a third request, the second request's own reason; seven other failures and a 200 without a plan not asked again; both requests inside one 20 s; without the flag a 409 is one request). With it, `request-plan.test.ts` unedited, `look-catalog.test.ts` (4) and `render.worker.test.ts` unedited: 4 files, 68 passed.
+- [x] `cargo test -p offcut-wasm-render`: 45 passed (8 new: `look_api.rs` 5, the absent catalog in `scene_api.rs` 2 and `cuts_api.rs` 1).
+- [x] With the flag off the request body is byte for byte today's (the first case above).
+- [x] `gate: ok`.
+
+**Tests (once each).** The above; `cargo test -p offcut-plan --test look_fixture` 5 passed, `--lib config` 5 passed; `cargo test -p offcut-types --lib` 119 passed, 1 ignored; `cargo fmt --check`; `cargo clippy --all-targets -D warnings` on `offcut-plan` (also without default features), `offcut-types`, `offcut-wasm-render`; `tsc --noEmit`; ESLint on the files touched; the file-tree check (980 files). Not run: any browser spec (B1's one browser run is P296's), the server's tests (no server file changed), the workspace's tests.
+
+**Differences from the plan, all (U), decided unattended (reversible).**
+1. The worker learns the flag from the build's own define inside the worker bundle (`atCatalog`), as `pool.ts` reads `vision`: no page call site and no message type of `workers/protocol.ts` changed, and with the flag off no input gains a member.
+2. The prompt says the worker's inputs "call `PlanConfig::for_catalog`": they do through `at_catalog`, which keeps the call's other config fields, so at catalog 2 the config handed on is the call's own, field for field.
+3. `scene_api.rs` and `cuts_api.rs` may gain lines only: the existing calls are reached through a shadowing line above each, with the original function passed in.
+4. `admit` is applied at either catalog (P293 left its call to this prompt).
+5. The fixture is derived from the e2e plan fixture of the reference clip, not recorded (no real call; the fixtures rule).
+6. `choose-plan.ts` and `regenerate-plan.ts` still write `PlanRecord.catalog: CATALOG_VERSION`: nothing reads that member (the plan's own stamp is what validation reads), and changing it would touch a stored record; left for the prompt that needs it, if any.
+
+**Next.** P296: the stored-format fixtures of V6.5.1, the identity spec on `dist-vision` and `dist-look`, Milestone M1, push 1.
+
+## Entry 231 - 2026-12-07 - V6.6b P296: the identity proof; V6.5.1's stored records; push 1. Milestone M1
+
+**Batch: B1; pre-answers used: B1-Q1 (the push, after a clean `cargo deny check`), B1-Q4 (Setup's red CI case is re-checked by this push; below); decided unattended (reversible): the five points marked (U).** With `finished_look` on and nothing of the release used, the product is V6.5.1's: proven in the browser on the two builds of this code, and against records captured from V6.5.1's own build. No real API call; nothing spent.
+
+**1. `fixtures/stored/v651/` (§15.3): seven records and a README.** Captured from **V6.5.1's own build** (the keyed vision build of tag `v6.5.1`, `$KIT/base-v651/dist-vision`, the speed base's), read from the browser's database as that build left them, nothing edited: a clip's record, edit and plan (the reference clip, script a01, the fake's model plan), and a short's record, edit, plan and row of the list (`long_12min.mp4`, the fake Director's first short). No media, no transcript text; the only text is the fake answers' own. The capture's script is in the kit (`harness/capture-v651.sh`), not in the repository.
+
+**2. `crates/offcut-types/tests/stored_compat.rs` (new, 7 cases).** Each record reads into this code's types (the page's wrappers mirrored in the test with unknown members refused; `EditState`, `EditPlan`, `ClipInfo`, `SourceInfo`, `Assembly`, `PartFile` and the spec's members are the product's) and writes back with the same members in the same order and the same values. The edits' `look` is none and is never written; the plans are catalog 2; the product's own `ShortSpec` writer gives the row's spec byte for byte.
+
+**3. Two development hooks (`dev-hooks.ts`, under `DEV_HOOKS`).** `startAsCatalog2()`: the next clip asks the API for catalog 2 on a build with the flag (a switch in `plan-store.ts`, read by `planCatalog()`; a page load forgets it; no person can reach it). `frameList(at)`: the display list of the frame at a time, as it is drawn (the render module's new `frame_list`, in `look_api.rs`; the worker's `devFrameList`, refused by a production build as `devExportStages` is). The mirror costs the module 3,103 bytes (measured with and without it).
+
+**4. `web/tests-e2e/look-identity.spec.ts` (new, project `media-look`, 2 cases), flag-off build `dist-vision` against flag-on build `dist-look`, each built once.**
+- **Case 1, the clip page.** The reference clip with the fake's catalog-2 plan (on `dist-look` through `startAsCatalog2`; the fake would answer a catalog-4 request with the other plan, so a hook that did not work fails the case): the same `POST /plan` body byte for byte; the same stored clip record, transcript, edit and plan and the same render-cache key; **the same display list at 30 times, compared exactly**; the same export by the frozen `flags-identity.spec.ts`' method, copied, not loosened (identical audio packets, the same frame count and size, video PSNR of at least 40 dB). On both builds the records also equal V6.5.1's own, but for the run's id and times.
+- **Case 2, stored data.** What each build stores for the short equals V6.5.1's four records; then V6.5.1's own records are put in their place and the short is opened from them after a reload: it opens, asks for no plan, leaves the records as they were, and its display lists (10 times, exactly), plan, map and program sound on `dist-look` are `dist-vision`'s. Here `dist-look` asks for catalog 4, as it does for a person: its `/plan` bodies are `dist-vision`'s but for that one number (D-692, in the browser).
+
+**Stop and ask: "any difference in case 1" (S): there was none.** The spec passed on its first run; no comparison was changed after it was written.
+
+**Files.** New: `fixtures/stored/v651/` (7 JSON files, `README.md`), `crates/offcut-types/tests/stored_compat.rs`, `web/tests-e2e/look-identity.spec.ts`. Changed (lines added; two lines replaced, in `request-plan.ts` and in this release's own `look_api.rs` imports): `crates/offcut-wasm-render/src/look_api.rs`, `web/src/wasm/load-render.ts`, `web/src/workers/protocol.ts`, `render.worker.ts`, `render/preview-job.ts`, `web/src/state/plan-store.ts`, `web/src/usecases/request-plan.ts`, `dev-faults.ts`, `request-plan-look.test.ts` (2 cases added), `web/src/ui/dev-hooks.ts`, `docs/technicalspec.md` (§5: three rows), the plan's §5 tick. No existing test, golden, snapshot or frozen file touched; no `ALLOW` entry added.
+
+**Milestone M1: with the flag on, nothing has changed.**
+1. **Green.** Every golden and snapshot of the base is unchanged (`gate: ok`); `catalog_snapshot.rs`' eight files are unchanged and its 5 tests pass against them (`catalog_look_snapshot.rs` 6).
+2. **Green.** A catalog-2 request to the new server gets today's prompt, byte for byte: `cargo test -p offcut-api --test plan_look_route`, 6 passed (Postgres on 9000), run again here.
+3. **Green.** `look-identity.spec.ts` on D1: 2 passed (case 1 in 3.3 min, case 2 in 57 s; log `$KIT/logs/p296-look-identity.log`).
+4. **Green.** `stored_compat`: 7 passed. **What "byte for byte" is here:** the files are the browser's text, and the browser writes a whole number as `1` where Rust writes a float as `1.0` (`crop_offset`, `caption_position`, `confidence`); so a number is compared by its value and everything else (names, order, strings, shape) byte for byte, and Rust's own text is stable byte for byte. The database holds values, not text, so no stored byte differs.
+5. **Green.** No kind of this release can be drawn yet: `catalog_look()` is catalog 2's nine rows (`cargo test -p offcut-plan --lib catalog_look`, 7 passed; `look_fixture.rs`' last case holds the same).
+6. **Green at this commit:** `cargo deny check` clean (advisories, bans, licenses, sources ok), run before the commit; **push 1 is this commit's push**, its result is in the handoff and the batch report.
+
+**Tests (once each).** The above; `cargo test -p offcut-wasm-render` 45 passed; Vitest 4 files / 70 passed (`request-plan-look.test.ts` 19 with the two new cases (it held 17 at P295: Entry 230's "16" was a miscount; the total of 68 there was right), `request-plan.test.ts` and `render.worker.test.ts` unedited, `look-catalog.test.ts`); `cargo fmt --check`; `cargo clippy --all-targets -D warnings` on `offcut-wasm-render` and `offcut-types`; `tsc --noEmit`; ESLint on the files touched and the spec; the file-tree check (982 files); `gate: ok`. Builds: `build:e2e:vision` and `build:e2e:look`, once each, keyed, the key unset after. Not run: the workspace's tests, `pnpm e2e`, the other media suites.
+
+**The render module's size (requirement 5; G-6 is recorded here though the plan asks for it at P305).** `offcut_render_bg.wasm` is **8,055,895 bytes, +160,860 (+2.0%) over V6.5.1's 7,895,035**; over the wire gzip 4,214,352 (+29,842, +0.7%), brotli 3,582,926 (+20,979, +0.6%). It was +1,183 at P291: the growth came with P292 to P295's new types and catalog-4 validation, 3,103 bytes of it with this prompt's mirror. **First load** (7 fresh contexts, `dist-look`): 480.2, 263.4, 319.6, 426.7, 377.2, 321.1, 309.2 ms, **median 321.1 ms** against V6.5.1's 418.6 ms (spread 175 ms): inside the noise, and inside G-6's line (at most +300 ms). The same file is in both builds.
+
+**Setup's CI (B1-Q4).** Run 47670012112 was red on one case, `landing-long.spec.ts:67`, twice (Entry 229). The founder's answer: go on; this push's run re-checks it; if that case fails again, stop and report before B2, with no re-run by the agent. The run of this push is read at the start of B2.
+
+**Differences from the plan, all (U), decided unattended (reversible).**
+1. The records are captured from V6.5.1's own build in the kit, not from this code's `dist-vision` (the prompt's words): "exactly as V6.5.1 writes them" is then literal, and case 1 and case 2 show this code's two builds write the same.
+2. Seven records, not four: a clip's three and a short's four, because "the stored records open" has one path in the product, a short opened from the list (the clip page never reopens a stored clip), and that path reads a clip record, an edit, a plan and a row.
+3. Case 2 opens the short's records (through the long path) and compares ten display lists, the plan, the map and the program sound, not the first frame's list only.
+4. `frameList` is a new development mirror: nothing in the page could read a display list. B2's `look-cards.spec.ts` reads cards through it.
+5. `stored_compat` compares a number by its value (M1's line 4).
+
+**Next.** B2, after the founder has read this batch's report and push 1's CI run: P297 (Cards A).
+
+## Entry 232 - 2026-12-07 - V6.6b P296a: push 1's secret scan; one false finding listed
+
+**Batch: B1; pre-answer used: B1-Q5 (below); decided unattended: nothing.** Push 1's CI (run 47687262718) stopped at its first job: `changes` failed at "Scan for secrets" (gitleaks 8.18.4, one finding), so `ci` and `e2e-media` were skipped and **no test ran on CI for push 1**. Nothing of the product failed.
+
+**The finding.** `fixtures/stored/v651/short-record.json`, line 22 (commit `5bfc03d`), rule `generic-api-key`: the record's member that names the short's source holds the random id of a test video's source in the browser run the record was captured from (Entry 231); the rule reads the member's name as a key and the id as its value. It is not a secret: the same id is the row's `sourceId` in `short-row.json`, and the file holds nothing else of the kind. The record is frozen as V6.5.1 wrote it (§15.3), so it is not edited.
+
+**The fix.** One fingerprint line in `.gitleaksignore` with its reason, as V4's Entry 11 did for the file's first line. No other file changes.
+
+**B1-Q5, the founder's answer (asked at the keyboard): "Verify, fix, push".** The scanner CI uses (gitleaks 8.18.4, its Windows build, checksum equal to the release's) was downloaded into a temporary folder outside the repository and run as CI runs it (`detect --source . --redact --no-banner`): before the line, one finding with exactly this fingerprint; after it, "no leaks found" over all commits, this one included. One more push follows this commit, after `cargo deny check`: one extra CI run, allowed by the answer.
+
+**Acceptance.**
+- [x] The scanner, run locally as CI runs it: no leaks found.
+- [x] `gate: ok`.
+
+**Found, not fixed (for B2's pre-flight).** The local gate does not run the secret scan (the scanner is not installed on this machine), so a finding shows only on CI. Either the scanner is installed and the gate runs it before each push, or a fixture with an id-like value is checked by hand before a push.
+
+**Setup's CI (B1-Q4) stands:** the run of this push is the one that re-checks `landing-long.spec.ts:67`; if that case fails again, stop and report before B2.
+
+## Entry 233 - 2026-12-07 - V6.6b P297: the card frame
+
+**Batch: B2; pre-answers used: B2-Q5 ("Yes, grow up to 160 px (Recommended)": P297's (U)); decided unattended (reversible): the four points under "Differences from the plan".** The first prompt of B2. Nothing a viewer can see yet: no kind draws a card until P298, and nothing of this is reached with `finished_look` off.
+
+**Before P297: push 1's CI run is read.** `gh run view 47688530051` (commit `1442df1`): `changes`, `ci` and `e2e-media / media` succeeded (the deploy jobs are skipped on a branch push). No re-run was made. B1-Q4 is closed (`landing-long.spec.ts:67` passed there).
+
+**B2's pre-flight (the founder's answers, `$KIT/session-answers.md`).** B2-Q1: F-9's cap is **$2 for V6.6b**, counted from the ledger's reading of 1,621,138 micro-USD, so real calls end at 3,621,138. B2-Q2: gitleaks 8.18.4 is installed in the kit and run before each push. B2-Q3: push 2 without asking again; B1-Q1 to B1-Q3 stand for the rest of the release. B2-Q4: glass over 0.5 ms a frame after two changes ships as the solid panel. B2-Q5: a card may grow up to 160 lp past the zone's top. B2-Q6: TE-44's pass line failing after two prompt changes is shown on CP 1 as a fact, and B2 goes on.
+
+**1. `crates/offcut-scene/src/card.rs` (new; D-669, D-672).** `Frame` (the panel's rectangle, the body's, the title as shaped, when it enters and leaves, `glass`, the panel's colour); `frame(zone, body, title, span, hold_ms, (theme, look)) -> Option<Frame>`: as wide as what it holds and centred across the event zone; centred down the zone when it fits it, else resting on the zone's bottom and growing past its top; `None` when the body or the title is wider than the zone less the padding, or the card is taller than its room. `draw_frame(&Frame, t, out, body)`: the panel (`theme.panel` at `CARD_ALPHA`, radius `CARD_RADIUS`), the title in `theme.text`, then what the kind's `body` adds; in one `PushLayer` only while the card comes in or fades (none at rest, so a held card costs no layer); the entrance is 0.94 → 1.0 about the panel's centre with the fade, 160 ms, `easing::OUT`; the exit a linear fade over 200 ms after the hold. `fit(text, face, sizes, width)` shapes at the largest size of a ladder that fits (it shapes the top size, then only sizes that can fit); `ladder(max, min)` steps down by `CARD_STEP`. `room(zone)`, `inner_width(zone)`, `body_room(zone, title)`. `bare` and `draw_bare`: the frame alone (what the table and the snapshot draw). `glass` is carried from `Look` and not drawn until P303: a test holds that the two draw alike. `lib.rs` gains `pub mod card;` (one added line).
+
+**2. `tests/cards.rs` (new, 4 tests): the table.** Rows of `(name, what, expect)`; each row is laid out at the captions' three snap points and three checks run on it: every command lies in the card's room at the longest text (a 24-letter title of the widest letter), looked at each 20 ms; nothing is drawn before the span or after the hold and fade (and the fade is half way at its middle); the entrance starts clear at 0.94 of the size about the centre, only grows, and ends at full size with no layer. Today's seven rows are the bare frame: plain, titled, the longest title, grown, the tallest body, too tall (not drawn), a title too wide (not drawn).
+
+**3. `tests/staged_look.rs` (new, 3 tests): the table `(kind, stage)` and its checker.** The checker reads a visual's place from the display lists (what the item adds to the frame, against the plain frame: kept, moved, fitted, or fitted on a panel) on a Fit stage, a Split stage and a Single frame moved off a close face, and checks that every command lies inside it (the band above a Fit's picture, the screen's rows of a Split, clear of the eyes and in the safe area off a face). **The look's table has no row today** (the prompt's words; P298 adds the first). So that the checker is not untested code, it is proven on V6.5.1's `NumberReveal` and `ListReveal` (Fitted, Backed, Moved: what `staged.rs` and `face_zones.rs` pin), and a row naming a wrong place is shown to fail.
+
+**4. `tests/common/boxes.rs` (new):** the box a command draws in, for both tables.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__bare_frame.snap` (the titled frame half way in, held, half way out). **No golden. No existing snapshot or golden changed** (the gate's check; `git status` shows no modified `.snap` or `.png`). **No `ALLOW` line added.** No existing test changed.
+
+**Stop and ask (U), taken as answered (B2-Q5): "the event zone is too small for a six-row list at the smallest size of the ladder".** The zone is 320 lp tall; a card may now be 480 (`CARD_GROW` 160), inside the safe area (the room never leaves it: `the_room_never_leaves_the_safe_area`). Whether six rows fit is measured with the first list, in P298; it is (S) only if they still do not.
+
+**Differences from the plan, all (U), decided unattended (reversible).**
+1. `frame` takes the body's width and height, not its height alone: a card is as wide as what it holds (a number's card is not a 900 lp bar), centred across the zone. A kind that wants the full width passes `inner_width(zone)`.
+2. `draw_frame` takes the kind's body as a closure, so the body is inside the card's layer and scale; the plan's `draw_frame(&Frame, t, out)` could not put it there.
+3. `Frame`'s members are private with readers (`rect`, `body`, `enters`, `leaves`, `gone`, `glass`), because `Text` is crate-private and `events/mod.rs` is held to added lines; `bare`/`draw_bare` are the public way to the frame alone.
+4. Constants beyond the prompt's five, each named and listed in plan §16's new "As built (P297)" line: `CARD_SCALE_FROM`, `CARD_GROW`, `CARD_TITLE_MAX`, `CARD_TITLE_MIN`, `CARD_TITLE_GAP`, `CARD_STEP`.
+
+**Tests (once each).** `cargo test -p offcut-scene --test cards --test staged_look`: 4 + 3 passed. `cargo test -p offcut-scene --lib`: 134 passed (5 new in `card.rs`). `cargo clippy -p offcut-scene --all-targets -- -D warnings` clean; `cargo fmt --check`; the file tree (986 files; four rows added to TS §5); `gate: ok`.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-scene --test cards --test staged_look`: green. No existing snapshot changed.
+
+**Open (for P298 and P303).** (a) A card over a Split's screen: `ListReveal`'s arm answers `Backed`, which puts V6.5.1's panel round a visual; a card has its own panel, so its arm must not draw a second one (P298 decides it in `staged.rs`, with its `staged_look.rs` row). (b) A Fit's band is fitted from the event zone: a grown card is taller than the zone, so its arm fits the card's room, not the zone (P298). (c) **Found, not fixed here:** the card grows past the zone's top, which is right while the zone is above the captions (the default, and every placement from the middle down). With the captions moved above the middle the zone is under them, and a grown card (a list of five or six rows) would reach up into the caption block. A layout is given the zone only, and `build_scene` is not edited, so the scene's own step in P303 (where the scene learns the look) turns such a card to grow downward, or leaves it out where it cannot. No kind can be grown before P298, and nothing ships before P303.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P298, `ListBuilder`.
+
+## Entry 234 - 2026-12-07 - V6.6b P298: ListBuilder
+
+**Batch: B2; pre-answers used: B2-Q5 (a card may grow up to 160 lp), B2-Q7 ("Add new tests beside the old (Recommended)": P298's (S)); decided unattended (reversible): the five points under "Decided unattended".** The first whole kind of the look: a list that builds on a card as it is said. With `finished_look` off nothing changes: catalog 2, its prompt, its schema and its validation are untouched, and no plan of catalog 2 can hold the kind.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `list_builder` row (D-666).** Anchors 2 to 400 words; `header` optional, 24 characters; `items` up to 6 points of 32 characters; model only; zone `event`; 2 a clip; 8 s apart. Prompt 4 is generated from the rows, so it gains the row's text and the "Cards:" sentence by itself. Tests: `the_kinds_of_v6_6b_with_a_row` (replaces B1's "without a row yet"; each later kind appends its name), `the_rows_limits_are_d666_s`.
+
+**2. `offcut-plan/src/validate_look.rs`: the kind's params.** `params(item, row, tokens, t)` has the arm `ItemParams::ListBuilder` → `EventParams::ListBuilder { header, items }` with `marks` at each point's word start. Dropped: fewer than `MIN_POINTS` (2) or more than the row's 6 (`ParamsMismatch`), a blank label, a point outside the anchors (`AnchorRule`), a label or header too long (`LabelTooLong`), a digit the transcript lacks (`LabelDigits`), a word past the transcript (`AnchorsOutOfRange`). `ListReveal`'s helpers are called through three one-line wrappers added to `validate_params.rs` (`points_max`, `word_in_anchors`, `word_start`), not copied. A third list in a clip is `OverLimit` and one within 8 s is dropped by the existing density rules, read from the row.
+
+**3. `offcut-scene/src/events/list_builder.rs` (new, 5 unit tests).** `Track`, `layout`, `draw`: the header is the card's title (`card::fit` on the title's ladder); each row is a numbered badge in the accent and a label; every row has one size, the largest of 40, 36, 32, 28, 24 at which the rows fit the card's width and room; a list that cannot fit at 24 has no track, so nothing is drawn (D-672). A row comes in at its mark (rise 12 lp and fade, 140 ms); the label of a row said before the current one is at 70%; the card holds 1,500 ms after the last word. `card.rs` gains `push_text`. `events/mod.rs`: the `EventTrack::ListBuilder` member, its arms in `layout`, `draw`, `kind`, and a new `EventTrack::card()` (the card a track is drawn in; each card kind adds its arm). `summary.rs` already counts every non-caption track as a visual moment; a test now says so for a card.
+
+**4. Where the card goes when the frame is not the plain crop (D-670).** `staged.rs`: new `card_place` (added lines) and the arm for the list. `face_zones.rs`: the list is "in the zone"; new `tall_card_place`: in a stretch with a known face, a card taller than the event zone is made smaller into the zone, at its moved place. Scenes without a tall card take the same code path as before (the frozen `tests/staged.rs`, `face_zones.rs`, `framed.rs`, `staged_parity.rs` pass unedited).
+
+**5. Tests.** `tests/cards.rs`: five list rows (two rows; three and a header; six; six of the longest label, 32 capitals, under a 24-character header; one too wide, not drawn), laid out through `events::layout`; new check `a_card_that_builds_steps_at_its_marks`; the table's hold is now each row's own. `tests/staged_look.rs`: two rows (`list_builder`: Fit fitted, Split moved, Face moved; `list_builder_six`: Fit kept, Split moved, Face fitted); `Row.at` is now read from the case. `tests/common/look.rs` (new): a kind as a scene input, validated under catalog 4 as the worker does. `tests/catalog_complete.rs` (B2-Q7): `KINDS` and the three old tests are as they were; the kind's item joins `item`; new list `LOOK_KINDS` and two new tests prove for catalog 4's own rows what the old ones prove for catalog 2 (a card may reach into `card::room`). `offcut-plan/tests/validate_look.rs`: kept with its rows at their words' starts; dropped for each thing the row refuses; a third list `OverLimit`, one too close dropped. `look_fixture.rs` and `catalog_look_snapshot.rs`: the last test of each is now generic over catalog 4's own rows.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__list_builder.snap` (the second row half way in; all held; half way out). **New golden (1):** `fixtures/golden/list_builder.png` (Clean, "3 reasons", three rows, the third at full strength; viewed: correct). **Regenerated, the `@v4` snapshots only (4):** `catalog_look_snapshot__system_prompt@v4.snap` and `@v4-cuts.snap` (+4 lines each: the row's text and the "Cards:" sentence), `catalog_look_snapshot__output_schema@v4.snap` and `@v4-cuts.snap` (+90 lines each: the kind's params). **No other snapshot or golden changed**: the 33 older goldens pass as they are; catalog 2's prompt and schema snapshots are byte for byte.
+
+**`fixtures/plans/look-a01.json`:** one `list_builder` added (id 12, words 106 to 118, header "If a caption is wrong", rows at words 112 and 116), placed clear of the older items; read at catalog 2 the plan is the older plan.
+
+**Stop and ask (S), answered by the founder (B2-Q7): "`catalog_complete.rs` needs more than the kind's row and its name in the kinds list".** It did: its three tests read `catalog()` (catalog 2), which must keep nine rows. The answer: add new tests beside the old; nothing of the old ones changes. This holds for P299 to P301 and B4's kinds.
+
+**Decided unattended (reversible).**
+1. A card is placed by its own rectangle, not the zone's, and never gets V6.5.1's backing panel over a Split's screen (it has its own; two panels would show). The prompt says "the same as `ListReveal`'s"; the rules are the same (`zone_place`'s), the rectangle is the card's, because a card may be taller than the zone.
+2. A card taller than the zone, in a stretch with a close face, is made smaller into the zone, since only the zone is kept clear of the face.
+3. On a Fit stage a six-row card stays over the picture (the band would take it only under `BAND_MIN_SCALE` 0.75): V6.5.1's rule for a visual too large for the band, unchanged.
+4. 32 of the widest letter ("W") do not fit a card at the smallest size, so that list is not drawn (D-672). Real labels of 32 characters, capitals included, fit (tested).
+5. `EventTrack::card()` and the wrappers in `validate_params.rs` are new names (`git grep` showed none taken).
+
+**`ALLOW` lines: none added.** Against `d4db530` every edit to an older file is added lines only (B1 added the "not in the catalog yet" arms this prompt narrows), so the gate needed no new allowance.
+
+**Tests (once each).** `cargo test -p offcut-plan --all-features --lib --test validate_look --test catalog_look_snapshot --test look_fixture`: 65 + 11 + 6 + 5 passed. `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete`: 140 + 6 + 3 + 5 passed. The older tests of the files changed (`--test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`): 11 + 5 + 14 + 9 + 12 + 3 passed, none edited. `cargo test -p offcut-render --test golden_frames`: 34 passed (33 older, 1 new). `cargo clippy -p offcut-plan -p offcut-scene -p offcut-render --all-targets --all-features -- -D warnings` clean; `cargo fmt --check`; `node scripts/check-file-tree.mjs` ok (two rows added to TS §5); `bash scripts/v66b-gate.sh`: `gate: ok`.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-plan --test validate_look --test catalog_look_snapshot`; `cargo test -p offcut-scene --test cards --test staged_look --test catalog_complete`; `cargo test -p offcut-render --test golden_frames`: green. The list takes the renderer's old path (`path_of` answers `Simple`, asserted in the golden's test).
+
+**Open (for P303).** As Entry 233: with the captions above the middle the event zone is under them and a grown card would reach into the caption block; P303's scene step turns such a card downward or leaves it out, and tells cards about glass (layouts get `Look::none()` today). Not reachable by a user before P304 (the flag is off and no build asks for catalog 4 outside tests).
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P299, `NumberMoment`.
+
+## Entry 235 - 2026-12-07 - V6.6b P299: NumberMoment
+
+**Batch: B2; pre-answers used: B2-Q7 (new tests beside the old in `catalog_complete.rs`; holds for this kind); decided unattended (reversible): the five points under "Decided unattended".** The second kind of the look: a spoken number on a card, counting up, or filling a bar when it is a percentage. With `finished_look` off nothing changes: catalog 2 cannot hold the kind, and NumberReveal draws what it drew.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `number_moment` row (D-666 to D-668).** Anchors 1 to 6 words; `value` a `QuantityRef` (required); `form` `count` or `bar` (required); `label` optional, 24 characters; model only; zone `event`; 4 a clip; 2 s apart. Its purpose is prompt 4's sentence for it (the prompt is generated from the rows).
+
+**2. `offcut-plan/src/validate_look.rs`: the kind's params (D-667).** The model never writes the number: `value` points at words, and V-5's own reader resolves them (`quantity_of`, a one-line wrapper of `resolved` added to `validate_params.rs`, with `words_in_anchors` for V-3's rule). Dropped: the value's words outside the item's anchors (`AnchorRule`), words that say no number (`NumberUnresolved`), a label over 24 characters (`LabelTooLong`) or with a digit the transcript lacks (`LabelDigits`). `form: bar` is kept as written whatever the quantity. New helper `label_chars(row, name)`.
+
+**3. `offcut-scene/src/events/number_moment.rs` (new, 6 unit tests).** `Track`, `layout`, `draw`, `form_drawn`. Count: the number with its unit in the display font at the largest of 180 down to 72 (steps of 4) at which the widest text it shows fits the card's width and the zone's height, the label under it; a whole number of at least 10 counts from 0 over 600 ms, any other scales in (NumberReveal's 0.8 over 200 ms). Bar: the label, a track 36 lp tall, a fill in the accent to the percentage over 700 ms, the number (72 lp) at the track's end, counting with the fill. **D-668:** a bar is drawn only for `Unit::Percent` from 0 to 100; any other quantity asked as a bar is the same card as its count (tested equal, command for command). Held 1,200 ms after the last word. `events/mod.rs`: the member and its arms (`kind`, `card`, `layout`, `draw`); `staged.rs` and `face_zones.rs`: the list's arms, for this card.
+
+**4. `events/number_reveal.rs`: the count-up is shared, not copied.** `count_up`'s body is now `pub(crate) fn count_up_over(value, easing, ms)`; `count_up` calls it with `COUNT_UP_MS`. One existing line changed (`COUNT_UP_MS` became `ms` in the frames count): **`ALLOW` line added to `scripts/v66b-gate.sh`, D-667** (`crates/offcut-scene/src/events/number_reveal.rs|^    let frames = \(COUNT_UP_MS \* OUTPUT_FPS\)\.div_ceil\(1_000\);$`). NumberReveal's own tests, its snapshots (`display_list_snapshots`) and its goldens (`clean_number`, `bold_number`, `tech_number`, the watermark pair) pass unedited.
+
+**5. Tests.** `tests/cards.rs`: six number rows (count with a label; bar; a number that scales in; the longest label, 24 of the widest letter, under `$1,250,000` and over a full bar; one too long, not drawn); `Laid` gains `settles` (the entrance check now waits for a count or a bar to come to rest before asking that nothing moves); new `a_bar_on_dollars_is_drawn_as_a_count`. `tests/staged_look.rs`: one row (Fit: moved into the band at its size; Split: moved; Face: moved). `tests/common/look.rs`: `NUMBER_MOMENT`, `NUMBER_MOMENT_BAR`. `tests/catalog_complete.rs`: its item, and its name in `LOOK_KINDS` (the old list and tests untouched). `offcut-plan/tests/validate_look.rs` (4 new): kept with "10 hours" read from the words; `bar` on "50 dollars" kept as written; dropped for each thing the row refuses, and from the rules (`WrongProducer`); a fifth in a clip `OverLimit`.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__number_moment.snap` (half way through the count: "2,625 hours"; held; half way out). **New goldens (2):** `fixtures/golden/number_moment.png` ("3,000 hours", "editing by hand"), `fixtures/golden/number_moment_bar.png` ("of viewers stay", the bar at 72%, "72%"); both viewed: correct. **Regenerated, the `@v4` snapshots only (4):** `catalog_look_snapshot__system_prompt@v4.snap` and `@v4-cuts.snap` (+2 lines each: the row's text), `catalog_look_snapshot__output_schema@v4.snap` and `@v4-cuts.snap` (+101 lines each: the kind's params). **No other snapshot or golden changed.**
+
+**`fixtures/plans/look-a01.json`:** one `number_moment` added (id 13, words 23 to 25, "3000 hours", count, "editing by hand"), after the list in the file (the catalog's order); kept on the clip's transcript; read at catalog 2 the plan is the older plan.
+
+**Decided unattended (reversible).**
+1. A number's card keeps to the event zone (no `CARD_GROW`): with a label the number is a little smaller instead ("3,000 hours" is at 136, as wide as the card).
+2. A count and a bar move on `EaseOutCubic` in every style, not the style's own easing: a style that overshoots would push a bar past its track and a count past its number.
+3. The bar's number sits right of the track's end and counts with the fill; the label is above the track, on the left.
+4. The number and the label are in the theme's text colour; only the bar's fill is in the accent (the plan names the accent for the fill alone).
+5. A blank label is no label (kept, drawn without one).
+
+**A one-off, recorded, not hidden.** The first full run of `golden_frames` (36 tests) had one failure: `emoji_under` panicked inside wgpu (`wgpu_core.rs:1619`) on the software adapter, with no picture compared. Alone it passed at SSIM 1.0000, and the second full run was 36 of 36. Nothing of that golden's inputs changed in this prompt. If it returns, it is the adapter under 36 parallel renderers, and belongs in the known flakes.
+
+**A slip, fixed before the commit.** The row's purpose text was first written with its line breaks lost (runs of spaces inside the sentence); the `@v4` prompt snapshot showed it on review, the text was corrected and the four snapshots regenerated again. Only the corrected text is committed.
+
+**Tests (once each, but for the golden re-run above).** `cargo test -p offcut-plan --all-features --lib --test validate_look --test catalog_look_snapshot --test look_fixture`: 65 + 15 + 6 + 5 passed. `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete`: 146 + 8 + 3 + 5 passed. The older tests of the files changed (`--test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`): 11 + 5 + 14 + 9 + 12 + 3 passed, none edited. `cargo test -p offcut-render --test golden_frames`: 36 passed (34 older, 2 new). Clippy on the three crates clean; `cargo fmt --check`; `check-file-tree` ok (one row added to TS §5); `bash scripts/v66b-gate.sh`: `gate: ok`.
+
+**Acceptance.**
+- [x] The same three test commands as P298: green.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P300, `QuoteCard`.
+
+## Entry 236 - 2026-12-07 - V6.6b P300: QuoteCard
+
+**Batch: B2; pre-answers used: B2-Q7 (new tests beside the old in `catalog_complete.rs`); decided unattended (reversible): the six points under "Decided unattended".** The third kind of the look: a line worth quoting, on a card, in the speaker's own words. With `finished_look` off nothing changes: catalog 2 cannot hold the kind; its prompt and schema snapshots are byte for byte.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `quote_card` row (D-666, D-667).** Anchors 3 to 16 words; `quote` (required), a run of words; model only; zone `event`; 2 a clip; 6 s apart. The generated prompt 4 gains the row and names the kind in its "Cards:" sentence ("... or a quotable line (quote_card)").
+
+**2. A new parameter type, `ParamTy::WordRange` (`catalog.rs`, added lines).** The catalog had no type for a pointer at a run of words that is not a number (a `QuantityRef` is `{ words }`; a quote is `{ start, end }` on the wire, as P292 fixed it). Its text in the prompt and its schema are one added arm each in `prompt.rs`' `param_text` and `param_schema` (the schema is the anchors' own, `word_range_schema()`); one added arm in `config.rs`, two in `validate_params.rs`, one name in an existing test's match in `catalog.rs` (F-3's class). No row of catalog 2 has the type, so nothing catalog 2 sends or reads moves.
+
+**3. `offcut-plan/src/validate_look.rs`: the quote's words (D-667).** The model never writes the quote: `quote` must be the item's own anchors, inside one sentence (`in_one_sentence`, a one-line wrapper of the `Push` rule in `validate_params.rs`); else `AnchorRule`. The text is the words joined by single spaces, a hidden word left out, without the mark that closes it (`quote_text`, `QUOTE_CLOSERS`); every word hidden: dropped (`ParamsMismatch`). **Where the exact letters come from:** `validate` hands a kind's arm the edits only as lower-case tokens (and `validate` is not to be edited), so the arm reads an untouched word from the transcript and an edited word from its tokens; the new `quotes_as_edited(plan, transcript, edits)` then sets each quote to the words exactly as the person typed them. `ValidPlan` gains `pub(crate) items_mut` for it (added lines).
+
+**4. `offcut-wasm-render/src/look_api.rs`: the worker finishes the text.** `validate_at` and `valid_on_clip_at` (V6.6b's own wrappers) call `quotes_as_edited` on what `validate` and `validate_clip` answer. A plan without a quote, so every plan at catalog 2, comes back as it is (tested equal).
+
+**5. `offcut-scene/src/events/quote_card.rs` (new, 4 unit tests).** The opening mark in the accent at 120 lp; the quote beside it in `QUOTE_FONT`, on up to 4 lines, at the largest of 56 down to 32 at which it breaks into no more than 4 lines and the card keeps to the event zone; each line fades in over 160 ms, 80 ms after the one above; held 1,000 ms after the last word. A quote that cannot be set so is not laid out (D-672). The captions keep running (D-671): nothing of theirs is touched. `events/mod.rs`, `staged.rs`, `face_zones.rs`: the card's arms, as the list's.
+
+**6. Tests.** `tests/cards.rs`: four quote rows (one line; two; sixteen words; sixteen words of sixteen wide letters, not drawn); **the acceptance, `a_quote_card_shows_the_transcript_s_words_with_a_word_edit`**: with "showing" edited to "TURNING" the validated text and the texts the card draws are the transcript's words as edited, letter for letter; the entrance check now asks "no layer" once the body has settled (a quote's lines fade in after the card). `tests/staged_look.rs`: one row (moved on all three). `tests/common/look.rs`: `QUOTE_CARD`, `look_case_edited`; the helper finishes quotes as the worker does. `tests/catalog_complete.rs`: its item and its name in `LOOK_KINDS`. `offcut-plan/tests/validate_look.rs` (5 new): kept as said; follows edits (a corrected word, a change of case, two words for one, a hidden word, all hidden: dropped); `quote_text`; dropped across two sentences, at 2 words, at 17, with a quote that is not the anchors, and from the rules; a third in a clip `OverLimit`.
+
+**Three B1 tests said "catalog 4 keeps nothing of its own until a kind has its row", with the quote card as their example; the quote has its row now, so each says what is true now (all three are V6.6b's own files):** `look_api.rs`' `at_catalog_4_the_same_items_are_kept_until_a_kind_has_its_row` is now `at_catalog_4_a_kind_with_a_row_is_kept_beside_what_catalog_2_keeps` (and checks the edited text through the wrapper); its `a_stored_plan_stamped_4_is_read_at_either_catalog` and `on_a_clip_the_same_holds` compare catalog 4 with catalog 4; `server/tests/plan_look_route.rs`' last check names the three items a catalog-4 answer keeps. What they say of catalog 2 is unchanged. Two comments in `scene_api.rs` and `cuts_api.rs` (B1's lines) no longer say "no row yet".
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__quote_card.snap`. **New golden (1):** `fixtures/golden/quote_card.png` (viewed: the mark in the accent, "The work only pays when / you keep showing up"). **Regenerated, the `@v4` snapshots only (4):** the two prompts (+3 lines, 1 changed: the "Cards:" sentence), the two schemas (+81 lines each). **No other snapshot or golden changed** (37 goldens: 36 older, 1 new; no flake this time).
+
+**`fixtures/plans/look-a01.json`:** one `quote_card` added (id 14, words 60 to 67: "That change gave me my evenings back"), kept on the clip's transcript.
+
+**Decided unattended (reversible).**
+1. `ParamTy::WordRange` is a new member of a catalog enum that D-661's list does not name. It is the smallest way to offer the model the field P292 put on the wire; every edit to an older file is an added line.
+2. The quote must equal the item's anchors (the plan's row: "Anchors: the quote's words"), so the words are known wherever the item is.
+3. The exact text is finished after `validate`, in the worker's wrapper, because `validate` cannot be handed the edits themselves without changing it. A caller that skips the wrapper still gets the right words, an edited word in lower case.
+4. No italic is embedded before P305, so a quote is in the display font, upright, until then (`QUOTE_FONT`, one line for P305). The plan's "Inter italic until P305" has no font behind it.
+5. The mark is left of the quote, not above it, and a quote's card keeps to the event zone (no `CARD_GROW`).
+6. The closing mark is removed whatever it is, a question mark too (the prompt's words).
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-plan --all-features` (the whole crate: `catalog.rs`, `prompt.rs`, `config.rs`, `validate.rs` and `validate_params.rs` gained lines): 252 passed, 0 failed (`validate_look` 20, `catalog_look_snapshot` 6, `look_fixture` 5; every catalog-2 prompt and schema snapshot unchanged). `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete`: 150 + 10 + 3 + 5 passed. The older scene tests of the files changed: 11 + 5 + 14 + 9 + 12 + 3 passed, none edited. `cargo test -p offcut-render --test golden_frames`: 37 passed. `cargo test -p offcut-wasm-render --lib`: 45 passed. `cargo test -p offcut-api --test plan_look_route`: 6 passed. Clippy on the four crates clean; `cargo fmt --check`; `check-file-tree` ok (one row added to TS §5); `bash scripts/v66b-gate.sh`: `gate: ok`.
+
+**Acceptance.**
+- [x] The three test commands: green. The card's text equals the transcript's words in a test with a word edit (`cards.rs`, and `validate_look.rs`' `a_quote_card_s_text_follows_the_person_s_edits`).
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P301, `Versus`; Milestone M2.
+
+## Entry 237 - 2026-12-07 - V6.6b P301: Versus; Milestone M2
+
+**Batch: B2; pre-answers used: B2-Q7 (new tests beside the old in `catalog_complete.rs`), B2-Q5 (a card may grow; this one keeps to the zone); decided unattended (reversible): the eight points under "Decided unattended".** The fourth kind of the look: two sides compared on a card, with their numbers when both were spoken. With `finished_look` off nothing changes: catalog 2 cannot hold the kind; its prompt and schema snapshots are byte for byte.
+
+**1. `offcut-plan/src/catalog_look.rs`: the `versus` row (D-666, D-667).** Anchors 3 to 40 words; `left`, `right` (required), labels of at most 36 characters; `left_value`, `right_value` (optional), each the words that say a number; model only; zone `event`; 2 a clip; 6 s apart. Prompt 4 gains the row and names the kind in its "Cards:" sentence ("... a list of three or more (list_builder), a comparison (versus) or a quotable line (quote_card)").
+
+**2. `offcut-plan/src/validate_look.rs`: the `Versus` arm.** Each label: V-4 (length, digits only from the transcript), trimmed, never blank (`ParamsMismatch`). The numbers: **both or neither; one alone is left out and the item kept** (the prompt's rule; the lone pointer is never read). With both: each must lie in the item's anchors (`AnchorRule`) and say a number (`NumberUnresolved`, V-5's reading: never model text); a bare number takes the other side's unit (`resolve::inherit`, D-85, as a FromTo's two ends); the item's one mark is the start of the right number's first word. No older function is edited (`inherit` is called, not copied).
+
+**3. `offcut-scene/src/events/versus.rs` (new, 6 unit tests).** On the card (`card.rs`): a panel a side (the text colour at 10%), "VS" between them in the accent. Each side: its label, both labels at one size (36 down to 24, on up to 3 lines); with numbers, its number (72 down to 40, both at one size) over a bar. The bars are in proportion to the larger, which is full (the smaller at 8% at least); a bar fills over 500 ms. The left side and the mark are there from the card's start; the right side fades in, rising 12 lp over 200 ms, at the item's mark, else at the middle of the span (a mark outside the span is kept inside it). The larger number pulses once (to 1.12 and back over 320 ms) when the right bar has filled; equal numbers do not pulse. Held 1,500 ms. The card keeps to the event zone. A blank label, a word wider than a side, or a number wider than a side at the smallest size: not laid out (D-672).
+
+**4. Wiring (added lines and arms only).** `events/mod.rs`: `pub mod versus`, `EventTrack::Versus`, its arms in `kind`, `card`, `layout` (the mark through the time map) and `draw`. `staged.rs`: its arm on `card_place`. `face_zones.rs`: its name in `in_zone`'s card arm. `card.rs`: `broken` (the greedy line breaker, written for the quote) moved here from `quote_card.rs`, unchanged, so both kinds call one.
+
+**5. Tests.** `offcut-plan/tests/validate_look.rs` (+5, 25): kept with its numbers read from the words and its mark at the right number; one number alone kept without numbers (five cases); a bare number takes the other side's unit; dropped for each thing its row refuses (label too long on either side, a digit not said, a blank label, a number outside the anchors on either side, words that say no number, 2 words, 41 words, a rule as the producer); a third in a clip over the limit and one too close dropped. `offcut-scene/tests/cards.rs` (11): four rows (labels alone; with numbers; the longest labels over long numbers, in the zone; a 36-letter word, not drawn) through the three shared checks; the step check now reads each row's own numbers (`opens`, `step_adds`) so that a comparison's right side is checked to come in at its mark, or at the span's middle, under a layer of its own, and never before: the list's assertions are the same numbers as before. `staged_look.rs`: a `versus` row (`Moved` on Fit, Split and Face: a low card, as the number's). `catalog_complete.rs`: its item arm; `LOOK_KINDS` has four. `offcut-render/tests/golden_frames.rs`: the `versus` golden, and `every_frame_of_a_card_takes_the_old_path` (M2's last line).
+
+**`items_of_catalog_4` (`tests/validate_look.rs`, V6.6b's own helper):** its comparison had no numbers and so became a kept item, which then takes the event zone from an icon by `validate`'s own zone rule. The test it serves says "an item a row refuses does not disturb the old kinds"; like the three before it, the helper's comparison is now one its row refuses (both numbers outside its anchors), and the test asserts that reason too.
+
+**New snapshot (1):** `crates/offcut-scene/tests/snapshots/cards__versus.snap` (the right side half way in; the pulse's peak; held; half way out). **New golden (1):** `fixtures/golden/versus.png` (viewed: "By hand, 12 hours" with a full bar, "VS" in the accent, "In a batch, 3 hours" with a bar at a quarter). **Regenerated, the `@v4` snapshots only (4):** the two prompts (+2 lines, 1 changed: the "Cards:" sentence), the two schemas (+126 lines each). **No other snapshot or golden changed.**
+
+**`fixtures/plans/look-a01.json`:** one `versus` added (id 15, words 50 to 60, "Rough cut before" 90 minutes against "Rough cut now" 10 minutes), kept on the clip's transcript. Its card's fade (to 27.94 s) meets the quote card's entrance (27.76 s) for about 180 ms: a cross-fade in the same zone.
+
+**Decided unattended (reversible).**
+1. **Bars only between numbers that measure the same thing** (`bars_drawn`: the same unit, neither below zero, the larger above it). "3 hours" against "90 minutes" shows both numbers, no bars, no pulse: a bar there would say 90 is thirty times 3.
+2. With both numbers given, one outside the anchors or one that says no number drops the item, as a number moment's does; only "one alone" leaves the numbers out (the prompt names only that case).
+3. The plan's row says the right side comes "at the mark of its label's word"; a label is the model's text and has no word. The prompt's rule is built: the right number's first word, else the span's middle.
+4. A label takes up to 3 lines: 36 characters do not fit one line of a side. The card keeps to the event zone (no `CARD_GROW`).
+5. The numbers do not count up; the bars carry the motion. "VS" is shown from the start, with the left side.
+6. `card::broken` moved to `card.rs` (both files are V6.6b's own).
+7. The step check in `cards.rs` reads a row's own numbers instead of the list's fixed ones (V6.6b's own test; nothing weakened).
+8. The fixture's comparison sits 1.5 s before its quote card (the prompt tells the model to keep cards 6 s apart; no rule of `validate` asks it between two kinds). Left as it is: the only place in the clip with two numbers to compare. P303's look step is where two cards in one zone would be settled, if the founder wants a rule.
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-plan --all-features` (the whole crate): 257 passed, 0 failed (21 binaries; `validate_look` 25, `catalog_look_snapshot` 6, `look_fixture` 5; every catalog-2 prompt and schema snapshot unchanged). `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete` and the frozen `--test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`: 229 passed, 0 failed (10 binaries; lib 156 with `versus` 6, `cards` 11, `staged_look` 3, `catalog_complete` 5). `cargo test -p offcut-render --test golden_frames`: 38 goldens passed (87 s), and the new path test passed. `cargo test -p offcut-wasm-render --lib`: 45. `cargo test -p offcut-api --test plan_look_route`: 6. `cargo clippy --all-targets --all-features -D warnings` on the four crates: clean. `cargo fmt`; `check-file-tree`: ok (991 files; `versus.rs` 523 lines above its tests). `gate: ok`.
+
+**Milestone M2 (build plan section 3): five lines, all green.**
+- [x] `catalog_complete.rs`: the four kinds each have a row, a layout, a draw function and a golden. `the_kinds_catalog_4_adds_are_the_kinds_of_the_look_the_scene_draws` (the four rows are `LOOK_KINDS`, each laid out as its own kind on a card) and `each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names` (drawn at three placements inside the card's room): 5 of 5 passed. Goldens: `list_builder`, `number_moment`, `number_moment_bar`, `quote_card`, `versus`: 5 of 5 passed.
+- [x] `cards.rs`: each fits its zone at its longest text, draws nothing outside its time, and steps at its marks. 26 rows at 3 placements: `every_row_lies_in_its_room_at_its_longest_text`, `nothing_is_drawn_before_the_span_or_after_the_hold_and_fade`, `the_entrance_ends_at_full_size_and_opacity`, `a_card_that_builds_steps_at_its_marks` (a list's rows, a comparison's right side): 11 of 11 passed.
+- [x] `staged_look.rs`: each has a place on a Fit stage, on a Split stage and off a face. `each_kind_of_the_look_has_its_place_on_every_stage`, 5 rows by 3 stages: 3 of 3 passed.
+- [x] `validate_look.rs`: for each, a kept case and each new drop reason; a catalog-4 plan read at catalog 2 keeps only the old kinds. Per kind: kept, dropped for each thing its row refuses, over the limit and too close; `a_plan_of_catalog_4_read_at_catalog_2_keeps_its_old_kinds`; `a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row`: 25 of 25 passed.
+- [x] Every list these kinds emit still takes the renderer's old path. `every_frame_of_a_card_takes_the_old_path`: every frame (33 ms apart) of the six look cases, from before the card to after its fade, answers `path_of` = `Simple`; each golden asserts it of its own frame too: passed.
+
+**Acceptance.**
+- [x] The three test commands: green. M2's five lines green, above.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P302, the renderer's `Frost`.
+
+## Entry 238 - 2026-12-07 - V6.6b P302: the renderer's Frost
+
+**Batch: B2; pre-answers used: B2-Q4 (glass over 0.5 ms a frame after two changes ships as the solid panel; not reached: the reading is P304's); decided unattended (reversible): the five points under "Decided unattended".** The renderer can now draw frosted glass: a list of one video and an overlay with one or more `Frost` in it is drawn on the second path. No scene makes such a list yet (P303 does), so nothing the product draws changes in this commit; every list that drew before is drawn by the code that drew it.
+
+**1. `offcut-render/src/frost.rs` (new, 8 unit tests): the third shape and its pass.** `frosted_of(list, canvas)` accepts exactly: one `Video { Main }` first (V4's own rule of its video: opaque, no mask, a part of the frame, inside the canvas), then the overlay's commands with one `Frost` at least among them, each with finite numbers, and no other video and no fill. `path_of` answers `Layered` for it (the lines are added before its last line). **`layers_of` is not edited** (the plan's D-680 note: it asks for a fill first, so the frosted shape has its own reader in its own file); nor are `video_of`, `Compositor::draw` or `draw_layered`. `FrostPass`: one pipeline, one uniform buffer and bind group a frost (kept from frame to frame, made again when the blur's picture is another), one draw a frost inside a scissor of its own pixels.
+
+**2. `shaders/frost.wgsl` (new).** The fragment entry reads the blurred picture by where the pixel lies in the video's rectangle, tests the rounded box (one pixel soft at its edge), and writes the picture darkened by `dim` at `opacity`, premultiplied, blended over the video. Black where the frost reaches past the video, as the target is there.
+
+**3. One blur a frame.** `Renderer::draw_frosted` (new, `lib.rs`): `Blur::render` (unchanged) once, however many frosts the list holds, and not at all when none shows (clear, or empty); then the overlay; then one pass: the video as V4 draws it, each frost, the overlay. `Compositor::draw_frosted` and `Blur::picture` are new methods in `impl` blocks of their own, added under the existing code (`composite.rs` and `blur.rs` are on the gate's additive list: no line of either was removed).
+
+**4. Without the pass.** The frosts' pass is made in `Renderer::ready_blur`, after the blur's passes and only where the device made those; never with the renderer (V6.5's 1.3 s lesson). Where there is none, or `ready_blur` was never awaited, or no blur can be made for the canvas, each frost is a rounded rectangle of its `plain` colour at its opacity, drawn by the overlay in the list's order (`plain_panels`); a `plain` that is fully transparent draws nothing (the reveal's frost). A frame always renders.
+
+**5. The session (`offcut-wasm-render`, added lines only).** `RenderSession.frosted` is set with the scene from the edit's look (`glass`); `needs_fill` and `ready_fill` take it as one more condition beside `layered`. With the flag off the look is none, so nothing is asked for that was not asked for before.
+
+**6. Tests.** `tests/frost.rs` (new, 7 tests, software adapter): **a clear frost, an empty one and one off the canvas draw the frame without it, byte for byte** (the same bytes as the list without the frost on V4's path; SSIM 1.0 asserted too), before or after another overlay command, and a V4 list drawn after is as it was; **a whole-canvas frost at opacity 1 is the blur of the frame**: V6.5's blurred fill of the same part, dimmed the same, pixel for pixel within one step, and less than a quarter as rough as the frame, with the same mean light undimmed; inside its rounded rectangle only (every pixel outside equals the plain frame, the four corners too); opacity one half is half way between the frame and its blur, dim 0.4 is 60% of the blur; two frosts read one blur; **without the pass a frost is its plain colour** (the same bytes as V4's list with that rounded rectangle), on a renderer without the pass and on one never asked, and a frost with no plain colour draws nothing; the golden. `frost.rs`' unit tests: the shape accepted and each refusal, numbers kept to what can be drawn, the plain panel, the scissor, the uniform's bytes, and the shader read by naga (valid; the entry uses the three bindings; the uniform is 48 bytes).
+
+**New golden (1):** `fixtures/golden/frost_rounded.png` (viewed: the pattern's grid and red circle soft and a little darker inside the rounded card, sharp everywhere else, the white bar of the overlay drawn over). D1 reads it at SSIM 1.0000; CI's lavapipe reading is taken from push 2's run and recorded in `docs/v6.6b/experiments.md` at the start of B3 (TE-30's method). **No existing golden or snapshot changed. `tests/layered.rs` and `tests/stage.rs` pass unedited.**
+
+**Decided unattended (reversible).**
+1. **The cost reading (the prompt's step 5) is taken in P304**, on the batch's one look build: the same short exported with glass on and off, the draw stage per frame from the product's own record. No scene makes a `Frost` list before P303, and a scratch build is not the product's; V6.5 took P283's reading in P284 for the same reason (Entry 204). The 0.5 ms line and the solid-panel fallback (B2-Q4) are applied there, before the CP 1 page is built.
+2. The prompt says "`layers_of` reads the third shape"; the plan's own note under D-680 says the shape gets its own reader because `layers_of` needs a fill first, and `layered.rs` may only gain lines. The reader is `frost::frosted_of`; `path_of` answers `Layered`, as the prompt says.
+3. A frost is drawn under the whole overlay wherever it stands among the overlay's commands, and only its own `opacity` fades it (the plan: "one more draw per `Frost` inside the frame's one pass"). P303 gives a card's frost the card's opacity.
+4. The blurred picture is the video's part over the whole of the blur's first level (`Blur::render` as it is), read by where a pixel lies in the video's rectangle. For every list the scene makes (one video on the whole canvas) that is exactly the blur of the frame as drawn. For a video drawn smaller than the canvas the frost shows the same soft picture inside the video's rectangle and black outside it, without the black bleeding in at the video's edge; no list of the product has one.
+5. Without the pass the plain colour is drawn by the overlay (Vello), not by a second pipeline: a device that refused the blur's pipelines would refuse that one too.
+
+**A test failure that is not this change's, recorded:** the first full run of `golden_frames` (39 tests) had `parity_1080_box_filtered_is_540` panic inside wgpu at `Device::create_buffer` (`wgpu_core.rs:1619`): the same place as `emoji_under` in Entry 235, before any change to the renderer. It passed alone (SSIM 0.9996 to 0.9998) and the second full run passed 39 of 39. It looks like the software adapter running out of memory when the 1080 x 1920 tests run beside the others; it has not been seen in CI. Not touched.
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-render --lib --test frost --test layered --test stage --test golden_frames --test image_draw`: lib 25 (8 new), `frost` 9 (7 and the similarity measure's 2), `layered` 12, `stage` 7, `golden_frames` 39, `image_draw` 3: all passed. `cargo test -p offcut-wasm-render --lib`: 45. `cargo check` and `cargo clippy -D warnings` of `offcut-wasm-render` for `wasm32-unknown-unknown`: clean; `cargo clippy --all-targets --all-features -D warnings` on `offcut-render` and `offcut-wasm-render`: clean. `cargo fmt`; `check-file-tree`: ok (994 files). `gate: ok`.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-render --test frost --test layered --test stage --test golden_frames`: green; every existing golden unchanged.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P303, glass on the cards.
+
+## Entry 239 - 2026-12-07 - V6.6b P303: glass on the cards
+
+**Batch: B2; pre-answers used: none needed here (B2-Q4's solid-panel fallback is applied in P304, where the cost is read; B2-Q5's growth of up to 160 lp is what makes point 4 below necessary); decided unattended (reversible): the four points under "Decided unattended".** With the look's `glass` a card on a Single frame now sits on the blurred picture behind it. With the look off (`Look::none()`, every edit while `finished_look` is off) nothing changes: a scene with no card is the same scene, and every snapshot and golden of P297 to P301 is unchanged.
+
+**1. `offcut-scene/src/card.rs`: the glass.** `draw_frame` takes `glass`. With it a card is, in order: a `Frost { rect, radius: CARD_RADIUS, opacity: the card's, dim: GLASS_DIM, plain: the solid panel's colour }`, then the card's layer (while it comes in or fades), the panel at `GLASS_ALPHA` (0.38, D-669), a border 2 lp wide in `theme.text` at 25% (one ring path just inside the panel: an outer and an inner rounded outline that run opposite ways), the title and the body. The frost stands **before** the layer and carries the card's opacity itself (P302: a frost is under the whole overlay and only its own opacity fades it; without the blur pass it is its plain colour in list order, so inside the layer it would fade twice). It is scaled with the card during the entrance. Without `glass`: the solid panel of P297, the same commands as before.
+
+**2. `offcut-scene/src/look.rs` (new): the scene learns the look through a new entry.** `Scene::with_look(look)` sets the glass on every card of the scene; the worker's `scene_of` calls it with `edit.look` after `with_applied_cuts` (two added lines in `scene_api.rs`). **`build_scene` and `build_scene_framed` are not edited**, and their signatures are as they were: the look is given to the scene they made, the way the cuts, the joins and the frame path already are. `Scene::frosted()` says whether a scene has a card on glass; `RenderSession.frosted` is now `glass && scene.frosted()` (P302's open point: the blur's passes are asked for only by a scene that can draw a frost).
+
+**3. Single frames only (D-681).** On a Fit or a Split stage the list starts with a fill, and the renderer accepts a frost only after one video. A card's place on a stage is a new member, `staged::Place::Solid(k, dx, dy)` (`card_place` answers it; `compose` gained its arm; the one existing pattern that names every member gained the name), and it is drawn by the new `events::draw_solid`: on a stage the list with glass is the list without it, command for command. Each of the four kinds has `draw_as(track, t, glass, out)` under its `draw`. A Single frame whose texts move off a face keeps its glass: the frost moves and scales with the card.
+
+**4. A grown card is kept off captions that are above it (the open point of Entries 233 and 234).** When the captions are above the canvas's middle (the middle and top snaps), the event zone is under them, and a card taller than the zone grows upward (`CARD_GROW`, the founder's B2-Q5) into the caption block. `with_look` draws such a card fitted into the zone at one scale instead (`Frame::fit_into`, with `frame_layout::squeezed`, as a tall card near a face already is); `Frame::rect()` answers where it is drawn. Under the default placement, and for a card that fits the zone, nothing moves. This holds with glass on or off.
+
+**5. Tests.** `card.rs` (5 new unit tests; one of P297's rewritten, it said "until P303"): the commands of a card on glass, value for value; the frost fades and grows with the card and stands before its layer; the border is a ring 2 wide just inside the panel; **a card's text keeps a contrast of at least 4.5 to 1 on glass over a white picture in every style** (what `GLASS_DIM` 0.40 is for); a card fitted into a zone is drawn there whole. `look.rs` (1). `tests/cards.rs` (2 new): **with glass the first command of a card is a `Frost` on a Single frame and never on a staged one** (six cards; before, coming in, held and after; on a Fit and on a Split the list equals the list without glass; with `Look::none()` the scene equals the scene as built), and a card that grew is kept off captions that are above it. `tests/staged_look.rs` (1 new): the five rows on Fit, Split and a Single frame with a close face. `golden_frames.rs` (2 new): the golden, and **every frame a card on glass emits is a list the renderer draws** (six cards, every 33 ms: the second path while the card shows, the old path before and after, never a refusal). `offcut-wasm-render` (1 new): a card is on glass when the edit's look says so, through `scene_of`.
+
+**New golden (1):** `fixtures/golden/list_builder_glass.png` (viewed: the pattern's red circle and gradient show soft and darker through the card, the grid lines are gone inside it, a thin light border, the text as on the solid card). **New snapshots: none. No existing golden or snapshot changed** (P297 to P301's five card snapshots and six goldens included).
+
+**New constants (plan section 16, each an assumption, CP 1):** `GLASS_ALPHA` 0.38, `GLASS_DIM` 0.40, `GLASS_BORDER` 2.0, `GLASS_BORDER_ALPHA` 0.25.
+
+**Decided unattended (reversible).**
+1. The prompt says "the scene knows `look` from `input.edit.look`; `build_scene`'s signature does not change". The SAB says `build_scene` is never edited, so the look reaches the scene through `Scene::with_look`, called with `edit.look` by the one product caller. A caller that does not call it gets the solid cards.
+2. `GLASS_DIM` is 0.40: the prompt names the constant and the plan gives no value. It is the smallest round value at which every style's text passes 4.5 to 1 over a white picture (the unit test); CP 1 shows it.
+3. A card that grew under captions above it is fitted into the zone (smaller, at worst about two thirds for a six-row list) rather than left out or turned downward: one rule, the one already used near a face.
+4. On a device without the blur pass a glass card is the solid panel's colour under the glass panel and its border (a little more opaque than the solid card): the renderer's rule for a frost's `plain`, not a new one.
+
+**Open, carried to P304.** Two cards in one zone can still cross-fade for a few frames (the fixture's Versus and QuoteCard, Entry 237); with glass both frosts are drawn. The cost reading of the frost (Entry 238) is P304's.
+
+**`ALLOW` lines: none added.**
+
+**Tests (once each).** `cargo test -p offcut-scene --lib --test cards --test staged_look --test catalog_complete --test staged --test staged_parity --test face_zones --test framed --test display_list_snapshots --test determinism`: lib 161, `cards` 13, `staged_look` 4, the others as before (5, 3 and 2 ignored, 12, 14, 9, 11, 5): all passed. `cargo test -p offcut-render --test golden_frames`: 41 of 41 in one run. `cargo test -p offcut-wasm-render --lib`: 46. `cargo clippy -D warnings` on the three crates with their tests, `cargo fmt --check`, `cargo check` of `offcut-wasm-render` for `wasm32-unknown-unknown`: clean. Gate: ok.
+
+**Acceptance.**
+- [x] `cargo test -p offcut-scene --test cards --test staged_look`; `cargo test -p offcut-render --test golden_frames`: green.
+
+**Real calls: none.** Ledger 1,621,138 micro-USD.
+
+**Next.** P304: `look-cards.spec.ts`, the frost's cost, the real plans (TE-44), the CP 1 page, push 2, milestone M3.
+
+## Entry 240 - 2026-12-07 - V6.6b P304: `look-cards.spec.ts`; real plans (TE-44); CP 1; push 2. Milestone M3
+
+**Batch: B2; pre-answers used: B2-Q1 (the cap of $2 for V6.6b: real calls end at 3,621,138 micro-USD), B2-Q2 (gitleaks 8.18.4 in the kit, its checksum checked), B2-Q3 (push 2 without asking), B2-Q4 (the solid panel if glass is over 0.5 ms after two changes: not taken, point 3), B2-Q6 (TE-44's line failing after two prompt changes: not needed, it passes); decided unattended (reversible): the six points under "Decided unattended". CP 1 answer pending.** The four cards of B2 are proven in the browser, real plans use them, and the founder's page is built. With `finished_look` off nothing changed: `look-identity.spec.ts` is green, 2 of 2.
+
+**1. `web/tests-e2e/look-cards.spec.ts` (new; `media-look`, `dist-look` rebuilt once).** The reference clip with the fake's catalog-4 plan, five cases: the visuals list names List, Number, Quote and Versus, each with its switch on; the display list at each kind's time (read through `frameList`) holds the card's solid panel (opacity 209) and the kind's own text, and no `Frost`; a kind switched off is gone from the frame and back on undo; with the look's glass on, a Single frame's card starts with a `Frost`, its panel is at 97 with a border path, and the stored edit holds `look` with `glass`; off again the lists are the ones before and the stored edit holds no `look`; **one export with the cards on glass passes the verifier's 11 checks**. Green on D1, 5 of 5.
+
+**2. The development hook `setGlass` (new).** Nothing in the product gives a clip a look before P313 (D-673: a new clip does not take `Look::defaults` yet, and no control exists), so the spec, the cost reading and CP 1's exports turn the glass on through `__offcutDev.setGlass(on)`: `dev-faults.ts` calls the review path's `update` with `look-defaults.ts`' new `withGlass(edit, on)` (the look with `glass` set; no `look` at all when nothing of it is on, so an edit turned on and off is the edit it was). Development and test builds only, as every hook. One boundary line in `eslint.config.js` (`dev-faults.ts` to `look-defaults.ts`, the name `withGlass`). 3 new Vitest cases.
+
+**3. The frost's cost (M3's second line; P302's step 5).** `experiments.md`, "Readings beside the rows (P304)". The reference clip exported 9 times with glass and 9 times without, alternated: **a frame with a card on glass costs 0.45 ms more in the draw stage by the difference of the medians (V6.5's method); the line is 0.5 ms.** It is at the line: the median of the nine pairs says 0.52 ms and their mean 0.57 ms, and one pair alone varies by more than the gap. The export is not slower (33.5 s against 33.7 s, medians). By the plan's method it is not over the line: **no change to the renderer, B2-Q4's fallback not taken, glass as built**; the three numbers are on CP 1 beside two blind pairs.
+
+**4. TE-44: PASS.** `experiments.md`. 12 shorts of four corpus videos through the product itself (transcription and `/shorts` replayed from stored answers; the product's own `POST /plan`, catalog 4, to the real provider). Round 1 (the prompt as built): 9 of 12 shorts keep a card; 15 cards asked, 11 kept; the largest drop reason 13% of the cards asked; nothing outside the transcript. **It showed the number card kept 0 times of 3**, so one sentence was added to `number_moment`'s row (`catalog_look.rs`, catalog 4 only): "anchor the item to those same words and no others: one number with its unit, never a range ('seven or eight hours') and never two numbers". Round 2 (as it ships): **10 of 12 shorts keep a card; 22 cards asked, 15 kept (List 3 of 5, Number 5 of 10, Quote 1 of 1, Versus 6 of 6); the largest reason 18% (the number not read, 4 of 22); 0 items outside the transcript.** One prompt change of the two allowed.
+
+**5. CP 1's page** (`C:/Users/Mayan/v6.6b-review/cp1/index.html`, outside the repo): the facts (TE-44's table, the glass's cost, the browser checks, the cards looked at against the face), then **9 questions**, each with its recommended answer: one card of each kind at a time (4), two blind pairs of glass against the solid panel (a bright picture and a dark one; the key and my recommendation sealed in `$KIT/cp1-key.json`), one "is any part of the card over the face?", two shorts on a screen layout. 10 finished shorts (3 on a Fit or Split frame), every one exported by `dist-look` from round 2's real plans after the product's own vision pass was over. Opened in Chrome by a script: 14 of 14 clips play, 5 of 5 stills load.
+
+**Found at CP 1, not fixed (for the founder's answer; it would be `P304a`).** (a) **A card keeps the place chosen when it came in; when the picture cuts to another speaker under it, it can stand on the new shot's face**: 1 card of the 15 looked at covers a mouth for about 1.5 s (the page's question 7; recommended answer "Yes, and it bothers me"). (b) On a screen layout the solid panel (`CARD_ALPHA` 0.82) lets the screen's own words show through behind a quote (question 3; recommended "No", a darker panel on a stage). (c) "The number not read" is the largest drop reason of the older number kinds too (`number_reveal`, `from_to`) in both rounds: how this model points at numbers; nothing wrong is drawn, the item is left out.
+
+**Changed in files of earlier prompts of this release (none is a golden, a snapshot or a frozen test of the base).** `fixtures/plans/look-a01.json` (P295): the quote's words 60 to 67 became 73 to 79 (anchors and `quote`). On the page's own transcript (on-device times) the old quote began inside the Versus card's hold and V-6 dropped it (`zone_taken`), which is the product working; the Rust fixture test read the cloud answer's times, 20 ms the other side of the rule. `look_fixture.rs` 5 of 5 unedited. `catalog_look_snapshot__system_prompt@v4.snap` and `@v4-cuts.snap` (P294 to P301): the one sentence of point 4. `look-identity.spec.ts` (P296): see "Decided unattended" 4.
+
+**New goldens: none. New snapshots: none. `ALLOW` lines: none added.** Catalog 2's prompt and schema snapshots are byte for byte as they were (`catalog_snapshot` 5 of 5).
+
+**Decided unattended (reversible).**
+1. `setGlass` (point 2): the prompt asks for a glass card in the browser and D-673 gives no way to one before P313. A hook, not a control; P313 adds the real switch.
+2. The glass's cost is read as V6.5 read the blur's (the difference of the medians): 0.45 ms, under the line, so no fallback. The other two readings (0.52, 0.57) are recorded and shown, not hidden.
+3. TE-44's "nothing off-transcript" is read as: no item points outside the transcript (0), and a card's number and quote are the words themselves by construction. A label is the model's own short text (V-4); 96 of 98 label words are words the speaker says.
+4. `look-identity.spec.ts` failed twice in its second case with the render worker answering `Busy` to the read of a display list just after a short opens. A probe showed it on both builds alike, the same read answering half a second later, and the comparison then equal. Its helper now asks again while the answer is `Busy` (at most 20 times, 250 ms apart); **its comparison is untouched**, and both cases pass. The brief's "look-identity red is a stop" was read as "the two builds differ": they do not.
+5. The media-look project was run four times in all (the batch's one run failed on point "Changed in files": the fixture; a second run after the fixture; one case alone; the identity file after its helper), plus one copy with the probe: each after a change to what it reads, none "to be sure". `dist-look` and `dist-vision` were built once.
+6. CP 1 shows two blind pairs, not one (a bright picture and a dark one: on the dark one the difference is small), and 9 questions.
+
+**Real calls: 24** (TE-44's two rounds, 12 each), all `POST /plan` through the local API. **Ledger 1,621,138 before, 1,717,445 after: 96,307 micro-USD ($0.096).** The cap is 3,621,138. **"Real call owed": none.** No frame, image or pixel in any request; the only change to a request is the value of `catalog` (the request bodies are in `$KIT/runs/te44*/*/plans`).
+
+**Milestone M3.**
+- [x] `frost.rs`: an opacity of 0 is the frame without it; no blur pass gives `plain`; a list without a `Frost` takes the path it took before. `cargo test -p offcut-render --test frost` 9 of 9 and `layered` 12 of 12 unedited (Entry 238); `every_frame_of_a_card_takes_the_old_path` (Entry 237). `offcut-render/src` has not changed since.
+- [x] A glass card's golden on D1 (`list_builder_glass`, Entry 239); the draw stage's extra time recorded: 0.45 ms a frame with a card on glass (point 3; expected under 0.5).
+- [x] `look-cards.spec.ts` green on `dist-look`: the four kinds show in the preview, a kind switched off is gone, the export passes the verifier's 11 checks.
+- [x] TE-44 recorded. CP 1's page is built from the product's own build; its key is sealed in the kit. Push 2 follows this commit (`cargo deny check`: advisories, bans, licenses, sources ok; gitleaks 8.18.4 on the tree).
+
+**Tests (once each, after the last change to what each reads).** `look-cards.spec.ts` 5 of 5; `look-identity.spec.ts` 2 of 2 (D1, `media-look`). Vitest `look-defaults.test.ts` 11. `cargo test -p offcut-plan --test look_fixture` 5, `--test catalog_look_snapshot` 6, `--test catalog_snapshot` 5, `--lib catalog_look` 8, `--lib prompt_look` 7; `cargo test -p offcut-api --test plan_look_route` 6. `tsc --noEmit`, ESLint on the changed files, `check-file-tree`: clean. The gate: `gate: ok`.
+
+**Acceptance.**
+- [x] `look-cards.spec.ts` green on D1; TE-44 recorded; CP 1's page opens and plays; M3's four lines green; push 2 (after this commit); "CP 1 answer pending" in the entry.
+
+**Open.** CP 1's answers (they open B3; a change they name is `P304a…`, run first). CI's lavapipe SSIM for `frost_rounded` and `list_builder_glass` is read from push 2's run at the start of B3. The intermittent wgpu `create_buffer` panic in a full `golden_frames` run, noted earlier in this batch, was not seen (that file was not run here).
+
+**Next.** B3 (`Run B3`), after CP 1 is answered: P305, the four fonts.
+
+## Entry 241 - 2026-12-07 - V6.6b P304a: CP 1's answers; a card is solid by default
+
+**Batch: B3; pre-answers used: B3-Q1 ("Solid by default (Recommended)"), B3-Q2 ("Yes to both (Recommended)": Q8 and Q9, missing from the answers file); decided unattended (reversible): the two tests of `look.rs` that used `Look::defaults` only as a sample value now name the value (point 2).**
+
+**Before P305 (the prompts file's line for B3).** Push 2's CI run 47737104421 (commit `0556de4`) is green whole: `changes`, `ci`, `e2e-media / media` (the deploy jobs skipped, as on every branch push). No re-run was needed. Its software-GPU readings are in `experiments.md`: `list_builder_glass` 0.9997 on llvmpipe; `frost_rounded` passed (at or above 0.98; its number is not printed, because `tests/frost.rs` runs without its output shown in CI).
+
+**1. CP 1's answers (the founder, 2026-12-07; file saved 15:33 UTC; "everything is good").** Recorded in plan §18.2 with what each means.
+
+- Q1 List, Q2 Number, Q3 Quote, Q4 Versus, "would you post?": **Yes** to all four. Q3 was recommended No (the screen's words show through the solid panel on a screen layout): the founder posts it as it is, so the panel is not darkened.
+- Q5 and Q6, the blind pairs (a bright picture, a dark one): **B** both times. The key (`$KIT/cp1-key.json`, opened after the answers were read) says B is the solid panel in both; the sealed recommendation was glass.
+- Q7, the card over the second speaker's mouth at 0:17: **"Yes, but it is fine"** (recommended: "Yes, and it bothers me"). No fix in B3. The fact stays under "Found, not fixed": a card does not move when the shot changes under it (1 of the 15 cards looked at).
+- Q8 (split layout) and Q9 (fit layout), "post as it is?": not in the file; asked in B3's pre-flight: **Yes** to both.
+
+**2. The one change: `Look::defaults` leaves the glass off (`crates/offcut-types/src/look.rs`).** `glass: true` became `glass: false`, with the module's and the function's comments. Nothing in the product calls `Look::defaults` before P313 (`git grep`: its only callers are this file's tests), so no clip, no stored record, no frame and no request changes today; from P313 a new clip of a build with the flag gets a solid card. Glass stays whole and switched off: `DrawCmd::Frost`, the renderer's pass, `Scene::with_look`, each card's `draw_as`, their tests, the goldens `frost_rounded` and `list_builder_glass`. A stored look with `glass` on still draws glass.
+
+Tests of this release changed with it (all four are P291's own, none is of the base; no golden, no snapshot):
+- `defaults_sets_reveal_and_glass` is now `defaults_sets_the_reveal_and_leaves_the_glass_off` and expects `(false, true, false)` and `(true, true, false)`.
+- `look_serializes_with_snake_case_names`, `a_look_is_written_and_read_back` and `a_later_field_is_read_past` took `Look::defaults(..)` as a look with every switch on; each now writes that look out (`Look { progress_bar, reveal: true, glass: true }`). The JSON text each one holds is unchanged, so the stored form they pin is the same.
+- `web/src/usecases/look-defaults.test.ts`: one comment (its sample looks are "looks a record may hold", no longer "`Look::defaults`"); no case changed.
+
+**Differences from the plan.** D-673 said a new clip takes `reveal` and `glass` on; it now carries "as decided at CP 1" (glass off). TE-45's heaviest short keeps its glass card (G-4's wording), turned on through the development hook `setGlass`. Whether a control offers glass to a person is P313's question, with this default. DECLARED CHANGE: none (no stored format, no request, no golden).
+
+**Tests run.** `cargo test -p offcut-types --lib look` 8 passed; `cargo clippy -p offcut-types --all-targets -- -D warnings` clean; Vitest `look-defaults.test.ts` 11 passed; ESLint on that file clean; `gate: ok`. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Open.** The two cards of one zone that can cross-fade for a few frames (Entry 239). `frost_rounded`'s CI number (only its pass is known). **Found, not fixed:** a card over a face after a shot change (CP 1's Q7, accepted by the founder as it is).
+
+**Next.** P305, the four fonts (TE-28).
+
+## Entry 242 - 2026-12-07 - V6.6b P305: The four fonts (TE-28)
+
+**Batch: B3; pre-answers used: B3-Q4 ("Change the one line (Recommended)", asked in this prompt); decided unattended (reversible): the fonts come from `google/fonts` at one commit, not from each project's own repository; the italic serif's subset is renamed "Offcut Serif" (its licence reserves "Playfair Display"); its weight is a constant, 700, on the axis kept in the file; 15 typographic marks join the subset beyond the corpus' characters.**
+
+**1. TE-28: PASS (`docs/v6.6b/experiments.md`).** The first candidate of each class was taken: Montserrat (pinned at 900, "Black"), Anton, Bangers, Playfair Display Italic. All four are OFL 1.1, read from the `OFL.txt` beside each font at `github.com/google/fonts` commit `4662aa00aa3cbe69de11428b65ead922c2ab9683`. The 14 corpus transcripts hold 65,211 words and 72 distinct characters, none outside Basic Latin and Latin-1; the scene adds the em dash and the opening double quote. Each font holds every character drawn (0 missing, read from the files' character maps and again by shaping). Subsets: 35,392 + 20,136 + 32,500 + 67,588 = **155,616 bytes** (line 400,000), made with fontTools 4.67.0 (already installed; nothing was installed).
+
+**2. The licence point.** Playfair Display's licence names a Reserved Font Name; a subset is a modified version and may not carry it. The file is `OffcutSerif-Italic-Latin.ttf` and its family is "Offcut Serif"; copyright and licence stay in the file and in `LICENSES.md`. The other three name none and keep their names. `assets/fonts/LICENSES.md` gains a section saying what was done to each file (the source path, both SHA-256, the characters kept) and the four licence texts as shipped.
+
+**3. The code.** `fonts.rs`: four `include_bytes!`, `push_display` (called at the end of `build_embedded`, after every face of before: keys 0 to 4, their order and their registration order are untouched), `FontSet::{HEAVY, CONDENSED, COMIC, SERIF}` (keys 5 to 8), `SERIF_WEIGHT` 700. `theme.rs`: `FontRole::{Heavy, Condensed, Comic, Serif}`, four `Theme` fields set in `clean()` (so the same in every theme; no style of before reads one), four arms in `font`. `events/quote_card.rs`: `QUOTE_FONT` is `Serif`. TS §5: the four files' rows. Plan §16: "As built (P305)".
+
+**4. The one existing test line (F-3; the founder's answer B3-Q4).** The prompt says both "keys 5 to 8 appended" and "existing tests pass unedited"; `the_embedded_set_has_v2s_four_fonts_in_v2s_order_then_inter_800` held the end of the list. Before: `assert!(fonts.get(FontKey(5)).is_none());`. After: `assert!(fonts.get(FontKey(9)).is_none());`. Nothing else of that test, or of the file's other test, moved. The gate's `ALLOW` names the line (F-3, B3-Q4).
+
+**New tests.** `fonts.rs`: `keys_0_to_4_are_the_faces_they_were_and_5_to_8_are_the_display_faces` (the nine families, weights and files; at most 400,000 bytes; the three static files have no axis, the serif stands inside its own); `each_display_face_shapes_latin_text_with_its_own_file_and_no_missing_glyph` ("Aa0?" as the prompt asks, then each of 204 characters in each of the four faces, then an emoji's fallback). `theme.rs`: `every_style_has_the_four_display_faces_and_no_style_of_before_reads_one`.
+
+**Regenerated (this release's own, both of P300).** Snapshot `cards__quote_card.snap` (its nine glyph runs name font 8, was 4; sizes and positions follow the serif's widths) and golden `fixtures/golden/quote_card.png` (looked at: the quote in bold italic serif with its yellow mark, inside the panel). No golden or snapshot of the base changed: the other 40 goldens pass as they were (41 of 41 after the one update; the first run read the old `quote_card` at SSIM 0.9522, the expected failure).
+
+**Tests run.** `cargo test -p offcut-scene` 334 passed (every test file of the crate: the frozen ones, `cards` 13, `staged_look`, `display_list_snapshots` with `INSTA_UPDATE=no`); `cargo test -p offcut-render --test golden_frames` 41; `cargo test -p offcut-wasm-render --lib` 46; `cargo clippy -p offcut-scene -p offcut-render -p offcut-wasm-render --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean; `pnpm build:wasm` (release) builds; `gate: ok`. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**The render module (G-6, recorded as the prompt asks).** `offcut_render_bg.wasm` (release, `pnpm build:wasm`): **8,284,711 bytes**; gzip 4,308,727; brotli 3,678,648. Against the end of B2 (8,137,257): +147,454 (+1.8%). Against V6.5.1 (7,895,035; brotli 3,561,947): +389,676 (+4.9%); brotli +116,701 (+3.3%). The first-load time is read in P309 and P311 (the line: at most +0.3 s over V6.5.1's 418.6 ms).
+
+**Differences from the plan.** The source repository (above). D-677 says a missing character "falls back as today (`FontSet::EMOJI`, then Inter)": as today means the emoji face only (`lay_out`'s stack is the face, then the emoji face); nothing was changed there.
+
+**Open.** The serif's weight and the four choices are (assumption, CP 2). The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
+
+**Next.** P306, word pages.
+
+## Entry 243 - 2026-12-07 - V6.6b P306: Word pages
+
+**Batch: B3; pre-answers used: none needed; decided unattended (reversible): a run's words are shared evenly among its pages; fitting uses the line's scale down to 0.70 (not a ladder of sizes); `paging.rs` is a child module of `captions.rs`; a page also ends after `.` `!` `?` `…` inside a sentence.**
+
+**1. `styles.rs` (additive).** `Paging { Lines, Words { max: u8 } }` and `StyleSpec.paging`; the four rows gain `paging: Paging::Lines,` and nothing else. No `StyleSpec` literal elsewhere needed a change (the three there are take `..spec(id)`).
+
+**2. `paging.rs` (new).** `chunk_words(words, sentences, look, block, (punches, joins), max)`: pages of at most `max` words (0 read as 1), each one line. A page ends at a sentence's end, after a punctuation mark (`ends_a_page`), at a pause of `PAGE_PAUSE_MS` (250), at every join, and before and after a punch word, which is a page alone on `punch_line`. Between two breaks the words are shared evenly (`pages_of`: 4 at three a page are 2 + 2; 7 are 3 + 2 + 2). A page whose line would need less than `PAGE_MIN_SCALE` (0.70) of the style's size to fit the block is halved (`fitted`), again if need be; one word is never split. Each page is shown by the rule of a chunk of lines: 80 ms before its first word, never before the join before it, the page before handed over when its last word has ended, 120 ms after its own last word; `hold_for_reading` and `keep_within_joins` then apply as to any chunk.
+
+**3. `captions.rs` (one declaration) and `lib.rs` (the one call).** `captions.rs` gains `#[path = "paging.rs"] pub mod paging;`: as a child, `paging` uses `lines`, `punch_line` and `Placed` as they are, private, with no line of them changed. `build_scene`: `let mut chunks = match style.paging { Paging::Lines => captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?, Paging::Words { max } => paging::chunk_words(…)? };` The `Lines` arm is the expression that stood there, token for token; `lib.rs` also re-exports `paging` (`offcut_scene::paging`). `lib.rs` is on the gate's names-only list, so the gate's `ALLOW` names the one line that left (D-675). Before: `let mut chunks = captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?;`. After: the `match` above. No style has `Words` before P308, so nothing the product draws today takes the new arm.
+
+**The stop of this prompt did not happen.** `display_list_snapshots.rs` (12) and `line_breaks.rs` (2) pass, with `INSTA_UPDATE=no`; no snapshot file changed (`git status`).
+
+**New tests.** `tests/paging.rs`, 11: one word a page (and each page swapped for the next at once); three words a page (6, 4, 5 and 7 words; two a page; `max` 0); a break at a sentence end (with marks, and by the sentence alone on words with no mark); after a punctuation mark; at a pause of 250 ms and not at 249; at a join, and no page on both sides of one, for 1 and 3 words; the reading floor (no word moves, no page shortened, 700 ms where the silence allows); a punch word alone, its line equal to the one `chunk_at_joins` makes; a page too wide (kept whole at about 85%, split under 70%, split again to single words); capitals (Bold's glyphs are the capitals', the line measured as drawn); the four styles of before are `Lines`. `paging.rs` inline, 3: `pages_of`, `fitted`, `ends_a_page`.
+
+**Tests run.** `cargo test -p offcut-scene --test paging --test line_breaks --test display_list_snapshots` 11 + 2 + 12; `cargo test -p offcut-scene` (the whole crate: `lib.rs`, `captions.rs` and `styles.rs` changed) 348 passed; `cargo clippy -p offcut-scene --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean; `gate: ok`. No golden run: no draw code changed and no style draws a page yet (P308's goldens). No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Differences from the plan.** "Fitted by the size ladder down to 70%": by the line's own scale, the mechanism every caption line already has; the floor is the same 70%. The prompt's signature is kept. `paging.rs` under `captions` (above).
+
+**Open.** `PAGE_MIN_SCALE` and the even sharing are (assumption, CP 2). The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
+
+**Next.** P307, kinetic rows.
+
+## Entry 244 - 2026-12-07 - V6.6b P307: Kinetic rows
+
+**Batch: B3; pre-answers used: none needed; decided unattended (reversible): `Slam` and `Rise` start at the page's show start, `Cascade` at each word's own start (a word not yet spoken is not drawn); the entrance is applied to `lay_out`'s words in a new step, not inside `lay_out` or `word_scale`; a slam is cut to the safe area; a word that is in is drawn whole.**
+
+**1. `motion.rs` (additive).** `MotionPreset::{Slam, Rise, Cascade}`; `CaptionMotion.stagger_ms`; three new arms in `enter_at` that call `kinetic.rs` and give the page's opacity (`Slam` 1.0, `Rise` its fade, `Cascade` 1.0) with a word scale of 1.0. The three arms of before are untouched. The existing test helper's literal gains `stagger_ms: 0,` (an added line; the file is additive in the gate).
+
+**2. `kinetic.rs` (new).** `slam(since_ms)` and `rise(since_ms)` give (opacity, scale, how far below its place): 1.35 to 1.0 over 90 ms; 18 lp up with a fade over 140 ms; both exactly at rest at their end and after. `glyph_enter(index, since_ms, stagger_ms)` is a rise that starts `index x stagger_ms` in. `entered(words, chunk, t, style)` takes the words `lay_out` made: for `None`, `Fade`, `Pop` it returns them as they came; for `Slam` and `Rise` it scales and lowers every word with its page (runs, box, baseline), about the page's middle, the scale cut to the safe area; for `Cascade` it leaves out a word not yet spoken, and takes the glyphs of a word coming in, which `draw_entering` then draws one `GlyphRun` a glyph, each lowered by its rise, with the style's shadow and glow of its own, inside a `PushLayer` only while its opacity is under 1.
+
+**3. `captions_draw.rs` (three added lines, none removed) and `styles.rs` (additive).** The module's declaration; in `draw_marked`, `let (words, entering) = kinetic::entered(words, chunk, t, style);` after `lay_out`, and `kinetic::draw_entering(...)` after the words. Every other line of the drawing is the code that was there. `styles.rs`: `stagger_ms: 0,` in the four rows. `captions_draw.rs` is 567 lines above its tests (limit 700).
+
+**Why the entrance is not in `word_scale`.** `enter_at`'s scale is a word's, from the word's own start, and reads 0 ms for a word not yet spoken: a slam there would draw every unspoken word at 1.35. A page's entrance is from its show start, so it is applied once, to the page.
+
+**New tests.** `kinetic.rs`, 9: each curve at 0, its middle and its end, and never backwards (`slam`, `rise`, `glyph_enter`, `cascade_ms`); the four styles of before get their words back unchanged at eight instants each, with `stagger_ms` 0; a slammed page is 1.35 of its size about its own middle at its show start and, from 90 ms on, the very list a style that does not move draws; a wide page's slam is cut and stays in the safe area; a risen page starts 18 lp low at opacity 0, is 87.5% in half-way, and from 140 ms on is the list at rest; a cascade word is not drawn before it is spoken, then one run a glyph, each in its own layer; a cascade glyph that is in stands where the whole word draws it (same transform, same glyph), the one still fading is a hair lower and alone in a layer, and when every word is in the list equals the list at rest. `motion.rs`, 1: the three presets' opacity and scale from `enter_at`.
+
+**Tests run.** `cargo test -p offcut-scene` 358 passed with `INSTA_UPDATE=no` (`display_list_snapshots` 12; `styles.rs`' `no_style_moves_glyph_by_glyph` passes for the four; no snapshot file changed); `cargo clippy -p offcut-scene --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean; `gate: ok`. No golden run: no style uses a new preset before P308, whose goldens draw them. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Differences from the plan.** The prompt's step 3 puts the per-glyph emission in `captions_draw.rs` "or in `kinetic.rs` if the file would pass 700 lines": it is in `kinetic.rs` from the start, and `captions_draw.rs` only calls it. `enter_at`'s new arms call `kinetic.rs` for the opacity; the scale and the rise reach the words through `entered`.
+
+**Open.** While the only word of a `Cascade` page that has started is still coming in, the page's own shadow layer is pushed empty (two commands that draw nothing): `draw_shadow` is the code of before and was not changed for it. A panel (Tech's) does not follow a slam or a rise: no preset of D-678 has both. The pill and the cursor of a `Cascade` word appear once it is in: no preset has both. The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
+
+**Next.** P308, the six presets and the picker; Milestone M4.
+
+## Entry 245 - 2026-12-07 - V6.6b P308: The six presets and the picker. Milestone M4
+
+**Batch: B3; pre-answers used: B3-Q5 ("The real style name (Recommended)": an export in a preset is counted under that preset's name; a declared exception to D-692; `start-export.ts` is not touched). Decided unattended (reversible): every value of the six rows and their colours (assumptions, CP 2); Editorial's pair is shipped, not the fallback; Solo's word stays white while it is spoken; Neon is as spoken, not capitals; the thumbnails of ten styles are asked through a new worker call, so the call of before is not changed.**
+
+**1. `StyleId` (offcut-types, additive).** `Punch`, `Solo`, `Comic`, `Editorial`, `Neon`, `Type`, appended after Glow; the default stays Clean. The two matches P290 listed for `StyleId` gain their arms by added lines (F-3: "the new member names added to an existing match or list, nothing else"): `styles.rs`' `spec` and `theme.rs`' `Theme::default_for`. `web/src/gen/domain.ts` is regenerated (`pnpm gen:types`): the union gains the six names.
+
+**2. The rows (`styles.rs`, additive; every value an assumption, CP 2).** Punch: Montserrat Black 68 lp, capitals, pages of 3, outline 10, `Pop`. Solo: Anton 132 lp, capitals, one word a page, a glow, hard swap. Comic: Bangers 84 lp, capitals, pages of 3, a black outline 12 and a hard shadow, `Slam`. Editorial: Inter 700 64 lp on two lines, `Fade`, the keyword in the italic serif. Neon: Montserrat Black 66 lp, pages of 3, a glow in each word's colour, `Rise`. Type: Inter 800 68 lp on two lines, `Cascade` per glyph, 22 ms a glyph. `StyleSpec.keyword_font: Option<FontRole>` is new (`None` in the four rows of before: an added line each). `theme.rs`: six themes on Clean's, with four new colours (Comic's red, Editorial's cream, Neon's cyan and pink); what the cards read (the display and body faces, the panel) is Clean's in every preset.
+
+**3. Editorial's mixed pair (`pair.rs`, new; one added call in `build_scene`).** `pair::set_keywords` shapes each shown `KeywordPop` word, and each shown `Emphasis` word that is not a punch, again in the style's keyword face at the style's size; the words after it on its line move by the difference, and the line is centred and fitted as `captions::lines` does it. The chunks (which words together, and when) are made before it and are not read or changed. A style with no keyword face returns at once, so the nine other styles do not reach a chunk. `lib.rs` gains three lines and loses none.
+
+**4. The page.** `ui/components/style-cards.ts` (new): `styleCards(flags)`, the four cards of before and, with `finished_look`, the six presets; `StylePicker.tsx` reads it. Names and lines in `copy/look.ts` (new, `messages.look`). `usecases/style-thumbnails.ts`: `offeredStyles(flags)`; without the flag the page calls `styleThumbnails` exactly as before; with it, the new worker call `lookThumbnails` (`protocol.ts`, additive) names the ten styles, and the worker's one drawing loop reads `p.styles ?? THUMBNAIL_STYLES`. A clip stored with a preset is drawn with it on any build: the scene knows all ten; only the list of cards reads the flag.
+
+**The declared exception to D-692 (the founder, B3-Q5).** `export_done` has always carried the clip's style name. A clip exported in a preset now sends that preset's name. No field is new, `/plan`'s body is unchanged, nothing else leaves the device. The plan's "As built (P308)" records it.
+
+**New tests.** `offcut-scene/tests/presets.rs`, 6: one exact display list a preset at 2,110 ms of the KeywordPop chunk (six new snapshots); each word-page preset shows its page and nothing else ("FELT BRUTAL", Solo "BRUTAL"; then the next page); each preset draws in its row's face, and no style of before in a V6.6b face; Editorial's "brutal" is in the serif, starts a space after "felt" and the line is still centred in the caption block; with the item switched off the line is all Inter; Type draws one run a glyph as "brutal" is spoken (five glyphs 90 ms in) and no word not yet spoken. `styles.rs`, 3: the six rows' values; only Type is per glyph and only Editorial has a keyword face (the four of before have neither); the room beside a line. `theme.rs`, 1: each preset's face and colours. `edit.rs`, 1: the six names serialize by name, an unknown name is refused, the default is Clean. `analytics.rs`, 1: `export_done` reads and writes each preset's name, and refuses an unknown one. `offcut-render/tests/golden_frames.rs`, 6: `preset_<name>`, the same six frames (six new goldens, each looked at). Vitest `style-cards.test.ts`, 5: four cards without the flag, as they were; ten with it, the presets after the four; the names; the shipped default is four; the worker is asked for the cards' styles in the cards' order.
+
+**Tests run.** `cargo test -p offcut-scene` 368 passed with `INSTA_UPDATE=no` (`presets` 6, `styles_use_theme` 1, `display_list_snapshots` 12, `paging` 11, `line_breaks` 2; no existing snapshot file changed); `cargo test -p offcut-render --test golden_frames` 47 passed (the 41 goldens of before unchanged, 6 new); `cargo test -p offcut-types --lib edit` 25 passed; `cargo test -p offcut-api-types --lib analytics` passed; Vitest `src/copy src/ui/components src/usecases src/workers` 907 passed in 72 files; `tsc` and ESLint clean on the files changed; `cargo clippy -p offcut-types -p offcut-scene -p offcut-render -p offcut-api-types --all-targets -- -D warnings` clean; `cargo fmt --check` clean; `gate: ok`. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Milestone M4.**
+- [x] `display_list_snapshots.rs` (frozen) and every existing golden pass unchanged: 12 of 12 and 41 of 41; the four old styles did not move.
+- [x] `paging.rs`' tests: 11 of 11 (one-word and three-word pages break at sentence ends, punctuation, pauses and joins; the reading floor holds).
+- [x] One golden and one snapshot per preset (6 and 6); `styles_use_theme.rs` green.
+- [x] The four fonts are 155,616 bytes together (limit 400 kB). The render module is **8,303,136 bytes** (gzip 4,321,204, brotli 3,683,023); after P305 it was 8,284,711; V6.5.1's is 7,895,035 (G-6 is measured in P311).
+
+**Differences from the plan.** D-678 gives each row in a few words; the sizes, outlines, glows and colours are ours, for CP 2. "Editorial (Inter ...)": Inter 700, the body face, beside the serif. The picker's list moved out of `StylePicker.tsx` into `style-cards.ts` so that a test can read it; the four entries are the same four.
+
+**Open.** A keyword in Solo is white while it is spoken (the spoken colour wins over the keyword's, in the drawing of before), so its pop's size marks it. Ten cards are five rows of two in the Style tab, and ten thumbnails take about two and a half times the four's time to draw (flag on only); CP 2 looks at it. The two cards of one zone that can cross-fade (Entry 239). The empty shadow layer of a `Cascade` page (Entry 244). **Found, not fixed:** none.
+
+**Next.** P309, bigger emoji images (TE-43).
+
+## Entry 246 - 2026-12-07 - V6.6b P309: Bigger emoji images (TE-43)
+
+**Batch: B3; pre-answers used: B3-Q3 ("Smallest size, judge at CP 2": not needed, G-6 holds at 256 px). Decided unattended (reversible): 256 px plain, not quantised; the big set is a set apart from `ImageSet::embedded()`; sizes above 256 are measured for the table and not built; the first load is read on a measuring build.**
+
+**1. TE-43.** The upstream pictures (Fluent Emoji "3D") are 256 px, as P290 found, so 256 is the largest file that holds more than today's 160. The largest drawn size at 4.5 capitals is 275 px in nine of the ten styles and 511 px in Solo (Anton at 132 lp). The 48 files together: 1.53 MB at 256 px plain (0.31 MB quantised), 2.59, 3.39 and 4.59 MB as enlargements to 320, 384 and 512. The render module with the 256 px set inside is 9,838,510 bytes (after P308: 8,303,136; V6.5.1: 7,895,035) and loads first in 370.0 and 325.8 ms (medians of seven, twice); V6.5.1's build read in the same session loads in 330.5 ms. G-6's line is +300 ms: pass. **Chosen: 256 px, plain.** The tables are in `docs/v6.6b/experiments.md`.
+
+**2. `scripts/gen-image-bundle.mjs`.** `--big <px>` (16 to 256): fetches the 48 emoji from the pinned commit, refuses a file that is not the one the 160 px image was made from (the manifest's `source` and `upstream_sha256`), writes `emoji_big/<name>.png` and the manifest's new key `big` (size, format, and for each file its id, code, key, SHA-256, source, upstream SHA-256 and licence). At 256 the upstream pixels are kept (no resampling), with the colour of a fully transparent pixel cleared. It writes nothing else: the 160 px files, the icons and the licences are not touched, and the default run carries `big` over as it is. Run twice, the 48 files are identical; run at `--big 160` into a scratch folder, it gives the 48 shipped 160 px files byte for byte.
+
+**3. `images.rs` (additive).** `BIG_BASE` 2000, `EMOJI_BIG_PX` 256, `ImageKey::of_big_emoji`, the 48 files embedded, `ImageSet::embedded_big()` and `ImageSet::with`. `ImageSet::embedded()` is the 72 images of before, so every caller of today decodes exactly what it did; a renderer is given the big set only when a scene draws a big emoji (P310).
+
+**New tests.** `tests/image_bundle.rs`, 1: the manifest's `big` names every `EmojiId` in code order with the big keys; each file is 256 x 256 RGBA with the recorded SHA-256 and length, is the file `embedded_big()` holds, has no colour in a fully transparent pixel, comes from the same pinned source and upstream SHA-256 as its 160 px image, under the same licence; no big key is a key of the 72. `images.rs`, 2: the keys (2000 to 2047, past the icons, none of before moved); the big set is apart from the embedded set and `with` joins them in key order, nothing twice.
+
+**Tests run.** `cargo test -p offcut-scene --test image_bundle` 5 passed (the four cases of before unedited); `cargo test -p offcut-scene --lib images` 5 passed; `cargo clippy -p offcut-scene --all-targets -- -D warnings` clean; `cargo fmt --check` clean; `gate: ok` (no PNG of the base changed). One look build and three first-load readings for TE-43. No real call: the ledger stands at 1,717,445 of 3,621,138 micro-USD.
+
+**Differences from the plan.** The prompt's table asks for the module's size and first load "with each" of 256, 320, 384 and 512 px, plain and quantised: one build was made, the one that can ship (256 px plain); the larger sizes are enlargements of the same picture and the quantised sets were not needed. "The big set embedded beside the others": embedded in the same module, as a set of its own, because the existing tests hold `embedded()` to 72 images and a set decoded only when used costs a build without the look nothing but the download. The first load was read on a measuring build (one temporary line in `session.rs` made the set part of the module; reverted before this commit). `web/dist-look` and the generated render package hold that measuring build until P311 rebuilds them; nothing is shown from them.
+
+**Open.** The download grows by 1.52 MB compressed for every visitor, flag on or off (pictures do not compress again); G-6's line (local fetch and compile) does not see it. Quantising (to about 0.3 MB) is the first change if it must come down, at a visible cost on the pictures' gradients. Solo's 511 px: P310 caps the drawn size, CP 2 judges. A sharper big emoji would need another source (Fluent's flat vector set is a different look): a look question for CP 2, not decided here. The two cards of one zone that can cross-fade (Entry 239). **Found, not fixed:** none.
+
+**Next.** P310, `EmojiPlace::Big`.
+
+## Entry 247 - 2026-12-07 - V6.6b P310: `EmojiPlace::Big`
+
+**Batch: B3; pre-answers used: none needed (B3-Q3, "smallest size, judge at CP 2", stands: the pictures are P309's 256 px). Decided unattended (reversible): the emoji is never drawn larger than its picture (256 lp), as the small emoji never is; it holds the event zone for its word only and gives way in the scene to the zone's next visual; a stored big emoji read by a build without the look is dropped; the fake's plan gains a party popper at "evenings".**
+
+**1. Catalog 4 (`offcut-plan/src/catalog_look.rs`).** Its `emoji` row is catalog 2's row with `place` one of `beside`, `under`, `big` (`EMOJI_PARAMS`, `PLACE_BIG`) and its own sentence; `catalog_look()` reads catalog 2's rows through `as_look`, so every other row, and every other value of this one, is still catalog 2's. `catalog()`, `spec()`, prompt 2 and 3 and their schemas are not touched. Prompt 4 gains P292's line "Big emoji: give an emoji the place big, unless the caption needs it under its word." now that the row offers it. Catalog 4's four snapshots changed (this release's own): the `emoji` line and the `Big emoji:` paragraph in the two prompts, `"big"` in the two schemas.
+
+**2. The validator (`validate.rs`, added lines only; `validate_look.rs`).** Two readings of an emoji's place in V-6's loop. `place_in_row`: a big emoji is kept only where the row of the catalog being read offers `big`; at catalog 2 it is dropped `UnknownKind`, as a kind without a row is. So a plan made with the flag on and opened with the flag off loses its big emoji and keeps the rest, and no build without the look draws one. `zoned`: a big emoji's zone is `event`, so it is not started while a card or another overlay holds the zone (`ZoneTaken`). It counts for V-9 as every emoji did (`is_visual`). No plan of catalog 2 holds the place, so nothing of catalog 2's validation changes: the whole `offcut-plan` suite is green with its snapshots locked.
+
+**3. The scene (`offcut-scene/src/events/big_emoji.rs`, new; `events/mod.rs`, `lib.rs`, `staged.rs`, `face_zones.rs`).** `layout(emoji, (word, start), sentence_end, zone, cap)`: a square of `BIG_EMOJI_CAPS` 4.5 capitals of the style, at most the picture's 256 lp and what the zone holds with the bob, centred in the event zone; from the word's program start to the sentence's end (`sentence_end`: the last word of the sentence the captions show; none when the word itself is not shown), `BIG_MIN_MS` 1,500 to `BIG_MAX_MS` 4,000. `draw`: `image_pop` in (0.6 to 1.0 over 120 ms), a bob of 6 lp up then down every 1,600 ms, a scale-and-fade over its last 150 ms. The bob is a parabola each half period, not a sine: the scene has no function whose bits could differ between the browser and the native build. `settle`, after the loop: never under the hook (it starts as the hook leaves), it ends where the zone's next visual starts, and one left with less than 1.5 s is not shown. `EventTrack::BigEmoji` is its own member: `kind()` is `Emoji`, it is no card, `face_zones::in_zone` is true and `staged.rs` gives it `zone_place`, the icon's. In `build_scene` the emoji at `big` is taken before `events::layout` (added lines); `Under` and `Beside` take the code that was there, and `emoji.rs` is not edited.
+
+**4. The pictures (`offcut-wasm-render/src/session.rs`, added lines only).** A list that names a picture the renderer does not hold fails the frame, so the session hands over both sets (`ImageSet::embedded().with(&ImageSet::embedded_big())`) once, in `render_frame`, before the first frame of a scene for which `Scene::draws_big_emoji` is true (`big_images`). A session that never has such a scene decodes the 72 pictures it decoded before, and nothing more. The golden test proves the refusal: a renderer holding only the bundle's own set returns an error for the big emoji's list.
+
+**5. The fake's plan.** `fixtures/plans/look-a01.json` gains item 16: a party popper, big, at "evenings" (word 65, 29.0 s; its sentence ends 0.9 s later, so it is shown 1.5 s). `look_fixture.rs` holds it there: kept at catalog 4, dropped at catalog 2, and the file read at catalog 2 is still the older plan item for item. No older item is kept or dropped differently.
+
+**Tests.** `cargo test -p offcut-scene --test cards --test staged_look --test emoji_icon`: 18 + 6 + 6 green (`emoji_icon.rs` not edited). `cargo test -p offcut-plan --test validate_look --test catalog_look_snapshot`: 29 + 6 green. New: `big_emoji.rs` 13 unit tests (size, times, the sentence's end, the pop, the bob, the exit, six of `settle`); `cards.rs` five (inside the event zone in all ten styles at the three caption positions, at every 10 ms; from its word to its sentence's end with 1.5 s and 4 s; it leaves as a card of the zone starts; no emoji on a hidden word; the snapshot at three instants, `cards__big_emoji.snap`); `staged_look.rs` two (its place on a Fit, a Split and a close face: fitted, moved, moved off the eyes; glass changes nothing of it); `validate_look.rs` four (kept at 4; dropped at 2 with the old places kept; a card within 2.5 s dropped `Density`; a big emoji under a held card dropped `ZoneTaken`); `catalog_look.rs` and `validate_look.rs` unit tests; one golden, `fixtures/golden/big_emoji.png` (looked at: the fire, sharp, centred over the captions). Whole `offcut-plan` 263 and whole `offcut-scene` 391 with `INSTA_UPDATE=no`: no snapshot of before changed. `golden_frames` 48 (47 of before unchanged). `offcut-api --test plan_look_route` 6. `cargo clippy` on the four crates and `cargo fmt --check` clean; `offcut-wasm-render` checks for `wasm32-unknown-unknown`. Gate ok.
+
+**Tests of this release adjusted (its own, none of the base):** `catalog_look.rs`'s "catalog 4 starts with every row of catalog 2 as it is" now excepts the `emoji` row's sentence and params; `catalog_look_snapshot.rs`'s comparison of prompt 4 with prompt 2 excepts the `emoji` line and the `place` list; `validate_look.rs`'s unit test and `plan_look_route.rs` said "`big` is not catalog 4's until P310" and now say it is; `look_fixture.rs` expects the big emoji after the cards. `golden_frames.rs` gains `golden_holding` (the renderer holds the joined set); `golden` itself is not edited.
+
+**Differences from the plan.** The prompt's `layout(emoji, word, sentence_end, zone, cap)` is kept; the sentence's end and the capitals' height are found by `place`, in the same file, so `lib.rs` grows by 21 lines (648 above its tests). D-679 gives no upper size: the cap at the picture's own 256 lp is this prompt's (Bold and Comic lose under 20 lp; Solo is 256 instead of 511, which the picture could not have drawn sharp). The zone is held for the emoji's word, not for its whole stay: the prompt's own case (a card in the same 2.5 s is dropped `Density`) needs that order, and a card that starts later than 2.5 s ends the emoji with its fade. The staged row is a row of its own, not a sixth of `LOOK` (that array's glass test reads cards).
+
+**Open.** For CP 2: the size (4.5 capitals, at most 256 lp) and the stay (1.5 to 4 s). A visual of the zone that started before the emoji and is still shown after a cut brought them together is not looked for (V-6 prevents it on the plan's own times); the same class as two cards cross-fading (Entry 239). The prompt's "Zone: caption" is printed for catalog 4's `emoji` row, true for `under` and `beside` only. The browser has not drawn a big emoji yet: P311's spec does (the fake's item 16), on a rebuilt `dist-look`.
+
+**Next.** P311: the captions and emoji browser spec, TE-45, the six real plans, the CP 2 page, M5, push 3.
+
+## Entry 248 - 2026-12-08 - V6.6b P311: `look-captions.spec.ts`, the frame budget (TE-45), CP 2, push 3. Milestone M5
+
+**Batch: B3; pre-answers used: B3-Q1 ("Solid by default": TE-45's heaviest short still measures a glass card, set by the development hook), B3-Q3 ("Smallest size, judge at CP 2": the size is CP 2's Q8), the standing B2-Q3 (push 3 without asking after a clean `cargo deny check` and the secret scan). Decided unattended (reversible): (1) G-4's one measured change is a clip on a `Cascade` glyph's layers, not the plan's "`Cascade` per word": it removes the whole cost and keeps the preset as D-678 describes it; the plan's two changes were not needed and are not made. (2) 20 real plans more than the prompt's 6 (0.074 USD), so that the page shows the big emoji on more than one short. (3) CP 2 has no blind pair on the emoji's size or stay (one build draws one size): two questions at exact times instead, and a third on the face.**
+
+**1. The browser spec (`web/tests-e2e/look-captions.spec.ts`, new; `media-look`, five tests on a rebuilt `dist-look`, the fake's catalog-4 plan).** The picker shows ten styles, the four of before first, each with its thumbnail. Each of the six new styles redraws within D-488's 150 ms (read 27 to 53 ms on D1 over the runs) and is one undo step. `Solo` shows one word at a time over eight words where Clean shows more. The big emoji (the fake's item 16) is drawn from its word's start to its sentence's end, held to 1.5 to 4 s, and not a frame before or after. One export with `Type` and the big emoji passes the verifier's 11 checks. **`web/src/usecases/set-style.ts` (13 added lines):** on a build with `finished_look`, `setStyle` marks `performance.measure("offcut:style")` when the scene has taken the style, which is how the spec reads the switch (as `enhance-panel.spec.ts` reads a switch's redraw); with the flag off the function runs the one line it was.
+
+**2. TE-45 (`docs/v6.6b/experiments.md`, the tables).** The heaviest short (the reference clip, 1,778 frames: four cards on glass, the big emoji, `Type`), flag off and on, three runs an arm, alternated. **G-5 passed at once** (2 to 5 late frames of about 1,795 with the look off, 2 to 3 with it on). **G-4 failed the first reading: 35,755 ms on against 26,628 ms off, 0.745 of the speed (line 0.90).** Single exports of variants put all of it on `Type`: Clean with the cards and the emoji 26,481 ms, `Type` 37,149 ms; glass about 1.5 s; the five other presets read as Clean does. **The cause:** `draw_entering` put each glyph that fades in, and its shadow, in a layer with `clip: None`, which the renderer draws as a layer over the whole canvas: up to fourteen in a frame. **The one change (`crates/offcut-scene/src/kinetic.rs`):** `layer_clip`: those layers carry the word's box grown by the outline, the glow, the shadow, the `Rise` and a quarter of the size (`INK_SLACK`); 3.5% of the canvas in the snapshot. **Second reading: 27,555 ms on against 26,992 ms off, 0.980: pass.** **G-6 on the product:** the render module 9,845,308 bytes (brotli 5,201,556); first load 384.3 and 304.9 ms against V6.5.1's 301.9 and 306.9 ms in the same session (line +300 ms): pass.
+
+**3. The picture is the same.** `golden_frames.rs` gains `the_clip_of_a_cascade_glyphs_layers_cuts_nothing`: frames of `Type` with a glyph coming in, drawn with the clips and with them taken off, differ by at most 1 of 255 in any channel (a whole-canvas layer rounds what is under it; the differing pixels are outside the clip). `preset_type.png` is unchanged (ssim 1.0000). `kinetic.rs` gains one unit test (a glyph's two layers carry the clip; the page's own shadow layer is as it was). **A snapshot of this release changed, none of the base:** `presets__type_keyword.snap` (P308's): ten `"clip": null` are now the clip's rectangle, nothing else.
+
+**4. Real plans (the local API, the product's own `/plan`; DeepSeek).** 26 calls on every short of three long videos (the prompt's 6 first, then 20): 13 plans ask for an emoji; 15 emoji, 11 of them `big`, 4 `under`; the product keeps and draws 10 big emoji on 9 shorts, 148 to 234 px wide on the 1080 picture, shown 1.5 to 4.0 s (one 0.8 s: the short ends). The ledger: 1,717,445 to 1,814,603 micro-USD (0.097 USD; the cap ends at 3,621,138). No call was replaced: **real call owed: none.**
+
+**5. CP 2 (`C:/Users/Mayan/v6.6b-review/cp2/index.html`; made by the kit's `cp2-config.py` and `make-look-cp2.mjs`; the blind pair's key in `$KIT/cp2-key.json`).** Facts first (TE-45's table, the real plans' counts, the browser checks, the download, the spend), then 10 questions, each with its recommended answer: six "would you post this, under this name?" (one short exported in each preset); one blind pair for the default (Clean against Punch); the emoji's size at 0:13.6; its stay from 0:24.6 to 0:28.5; the face at 0:07.5. 17 clips, every one an export of `dist-look` (as rebuilt after the change) from the real plans; opened in Chrome by the kit's check: 17 of 17 play, 10 questions. **CP 2 answer pending.**
+
+**What the real exports showed (on the page, for the founder).** Of the 10 big emoji, 8 are clear of every face for their whole stay. **One is on the speaker's face for about half of its 1.8 s** (a stage speaker who bends down and up twice in two seconds: the emoji is placed where the framing path had free room at its start and holds that place; Q10). **One is at the second speaker's chin for its last 0.4 s, after the picture cuts** (Q9). The scene's own rule holds in both (the emoji is inside the event zone it was given); what it does not do is follow the face during the stay. A change, if the founder asks for one, is `P311a`.
+
+**Corrections to Entry 247.** "Shown 1.5 s" is the fixture's transcript; the page's own transcription of the same clip ends that sentence 4.5 s after the word, so in the browser the same emoji stays the 4 s maximum (both ends of the range are thus exercised). "Never over the face zone" is the scene's zone at the emoji's start, as the paragraph above says.
+
+**Mistakes of mine, none in the product.** `dist-look` was first built with `pnpm build:e2e:look` alone, without the test signing key the kit's `build-keyed.sh` adds, so the spec's export was refused ("could not be verified"); rebuilt with the kit's script. TE-45's first batch of six runs was lost to the driver waiting for a "Play" button that reads "Play again" at a clip's end.
+
+**Milestone M5.**
+- The 160 px set and its keys are unchanged; the big set has 48 files equal to its manifest: **green** (`image_bundle.rs` and `images.rs`' tests, in `cargo test -p offcut-scene`: 392 passed).
+- A big emoji stays from its word to its sentence's end (1.5 s to 4 s), never under the hook, never over the face zone: **green** as the scene defines it (`big_emoji.rs`, `cards.rs`, `staged_look.rs`; the browser spec's fourth test), with the two real-picture findings above put to the founder.
+- `look-captions.spec.ts` green: a preset switch within 150 ms; a one-word preset shown and a kinetic one exported; a big emoji in the export: **green, 5 of 5** on the final build.
+- G-4, G-5 and G-6 pass (G-4 after one measured change); CP 2's page is built; push 3: **green** (the push follows this commit).
+
+**Tests.** `cargo test -p offcut-scene` (snapshots locked): 392 passed. `cargo test -p offcut-render --test golden_frames`: 49 passed (48 old unchanged). `clippy -D warnings` on `offcut-scene` and `offcut-render`, `cargo fmt --check`: clean. Playwright `media-look`: `look-captions` 5 of 5 (twice: before and after the change), `look-cards` 5 of 5, `look-identity` 2 of 2 (their fixture changed in P310). `tsc` and `eslint` on the two web files: clean. **Gate: ok.**
+
+**Open.** CP 2's ten answers. `dist-vision` was built before the `kinetic.rs` change (the change is unreachable without the look; P328 rebuilds everything). G-4 is read again in P325 with the progress bar. The AI asks for an emoji in half of the shorts and for a big one in a third: whether the prompt should ask for more is the founder's to say after the page.
+
+**Next.** B4, after CP 2's answers: `P311a…` for any change they name, then P312.
+
+## Entry 249 - 2026-12-08 - V6.6b P311b: `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650)
+
+**Batch: B3; pre-answers used: the standing B2-Q3 (a push only after a clean `cargo deny check` and the secret scan). Decided unattended (reversible): the patch release that closes the two advisories is taken now, as its own small prompt, because CI runs the same check and no push can be green without it. It is an existing dependency at a newer patch version, not a new one.**
+
+**What happened.** Before push 3, `cargo deny check` failed: two advisories were published against `serde_json` 1.0.151 after push 2 (2026-12-07), fixed in 1.0.157. RUSTSEC-2026-0649: a `RawValue` read from a `Map` skips JSON validation. RUSTSEC-2026-0650: a crafted input that names `$serde_json::private::RawValue` can overflow the stack when it is parsed as a `Value`. Nothing of B3's code brought them: the lock file has held 1.0.151 since V1.
+
+**The change (`Cargo.toml`, `Cargo.lock`).** The workspace's `serde_json` is `"1.0.157"` (was `"1.0.151"`), by `cargo update -p serde_json --precise 1.0.157`: the lowest version with the fix. In the lock file only that package's version and checksum moved; no other package, no feature. No source line changed.
+
+**What the product is exposed to (read from the code, not tested).** No crate names `RawValue`. No route was found that takes a request body as a free `serde_json::Value` (a test in `server/src/router.rs` does); request bodies are read into typed structures, under the body limits of DC-14 and DC-15. One place parses outside text as a free `Value`: the AI provider's answer for `/shorts` (`server/src/plan/shorts_parse.rs`), which is the second advisory's case only if the provider returned such a crafted answer. **The live build (`main`, V6.5.1) carries 1.0.151**: whether it gets this bump before the merge of V6.6b is the founder's decision (the batch report asks it); nothing on `main` is touched here.
+
+**Proof that nothing moved.** `cargo test --workspace --no-fail-fast` with `.env`, a fresh debug build, every snapshot locked (`INSTA_UPDATE=no`): **153 test binaries, 1,897 passed, 0 failed, 5 ignored**. `cargo check -p offcut-wasm-render --target wasm32-unknown-unknown` and `-p offcut-wasm-core`: ok. `cargo deny check`: advisories ok, bans ok, licenses ok, sources ok. The frozen display-list snapshots, catalog 2's prompt and schema snapshots, the stored-record tests and every golden pass unedited: JSON is written and read byte for byte as before.
+
+**A random failure, recorded (not of this change).** In the first whole-suite run `server/tests/no_media_routes.rs` (`every_post_route_refuses_a_body_over_the_limit`, line 224) failed once on `/api/v1/billing/checkout`: Windows aborted the connection (os error 10053) while the test was still sending a body over the limit and the server had already answered. It passed five times of five on its own and in the second whole-suite run. A V6.x test, not edited; listed with the known random failures in the handoff.
+
+**Not rebuilt.** `web/dist*` (built before this bump; B4's first spec rebuilds `dist-look`; P328 rebuilds everything). CI's run of push 3 is the browser's proof on the bumped build. The debug build cache (`target/debug`, 23 GB) was cleared before the fresh build (13 GB were free).
+
+**A slip put right.** P311's commit ticked P311 in the plan's §5 line and left the old `P311 ☐` beside it; the stray box is removed here.
+
+**Gate: ok.** Then `cargo deny check` and the secret scan again, and push 3.
+
+**Next.** B4, after CP 2's answers.
+
+## Entry 250 - 2026-12-08 - V6.6b P311c: the tests' type check (the red line of push 3's CI)
+
+**Batch: K1 (the founder's addition of 2026-12-08: the Silk caption style before B4, the text moment after it). Pre-answers used: none needed. Decided unattended: nothing.**
+
+**Push 3's CI was red, and the fault was real.** Run `47919593975` (commit `5f2f7cc`) failed in the job `ci`, step "tsc, the tests and the tool configuration":
+
+```
+tests-e2e/look-captions.spec.ts(211,18) and (254,18): error TS2345:
+Argument of type '{ id: StyleId; name: string; } | undefined' is not assignable …
+```
+
+The two lines read `await choose(solo ?? STYLES[0]);` and `await choose(type ?? STYLES[0]);`. The tests have their own `tsconfig.json`, which counts a read by index as possibly undefined; the page's does not look at that folder. P311 ran the page's `tsc` and not the tests' one, so the fault left this machine unseen. **Because `ci` failed, the job `e2e-media` was skipped: B3's code (P305 to P311b) has not had its CI media run.** K1's push (P311i, "push 3b") gives it one.
+
+**The change (`web/tests-e2e/look-captions.spec.ts`, nothing else).** One small helper, `pickerStyle(id)`, finds a style in the spec's own list by its id and throws a plain `Error` that names the id when the list lacks it. The two tests call `choose(pickerStyle("solo"))` and `choose(pickerStyle("type"))`. No `!`, no cast, no fallback to another style: a missing style now fails the test with its name instead of quietly choosing Clean. What the two tests drive and assert is unchanged.
+
+**A name already taken.** The helper was first called `styleOf`; the spec already has a local `styleOf` (the stored style read from the browser's database), and the tests' `tsc` and the linter both said so. Renamed before anything else ran.
+
+**Tests.** `pnpm --filter web exec tsc --noEmit`: clean. `pnpm --filter web exec tsc --noEmit -p tests-e2e/tsconfig.json`: clean (it failed with the two errors above before the change). `eslint` on the file: clean. **Not run:** the spec itself. Its behaviour did not change and every local `web/dist*` is older than the `serde_json` bump; it runs in P311i on a fresh keyed build.
+
+**The rule from now on.** After any change under `web/tests-e2e/`, both `tsc` commands run before the commit.
+
+**Fence.** `git diff --stat`: the spec, the plan (the tick), this changelog. Nothing else.
+
+**Gate: ok.**
+
+**Next.** P311a: CP 2's answers into the plan; a big emoji ends when the picture cuts.
+
+## Entry 251 - 2026-12-08 - V6.6b P311a: CP 2's answers; a big emoji ends where the picture cuts
+
+**Batch: K1. Pre-answers used: CP 2's ("The length is fine, but end it when the picture cuts"). Decided unattended (reversible): what counts as a cut of the picture (below); `BIG_CUT_MIN_MS` 800 is the K brief's value.**
+
+**CP 2's answers (the founder; file `cp2-answers.json`, saved 2026-12-07T21:32:21Z; all ten answered; the sealed key opened after they were read: in the blind pair A was Punch, B was Clean).** Now recorded in plan §18.2.
+
+| Question | Answer | What follows |
+|---|---|---|
+| Punch, Solo, Comic, Editorial, Neon, Type | "Yes, keep the name", all six | Nothing |
+| Blind pair, Clean against Punch | No difference | The default style stays Clean |
+| Big emoji's size (0:13.6) | Yes | Nothing |
+| Big emoji's stay across a cut (0:24.6 to 0:28.5) | The length is fine, but end it when the picture cuts | **This prompt** |
+| Big emoji over the face (0:07.5) | Yes, but it is fine | Nothing, no fix |
+
+**The change (`crates/offcut-scene/src/events/big_emoji.rs`; two added lines in `lib.rs`).** When the picture cuts to another shot inside a big emoji's stay, the stay ends at that cut: the emoji's 150 ms scale-and-fade is over by the cut and it is not drawn on the cut's own frame. With less than `BIG_CUT_MIN_MS` (0.8 s) before the cut the emoji is not drawn at all. Its size, its place, its entrance, its bob and its length without a cut are untouched.
+
+- `shot_cuts(path, map, jumps)`: the program times where the shot changes. A shot is V6.5's: a key of the frame path marked `cut` starts one. The times are where the program plays such a key's instant, and where a join (the time map's, or a short's join point) lands in another shot.
+- `end_at_cut(track, cuts)`: the first cut strictly inside the stay ends it; a cut on the first instant or on the end is not inside.
+- `Scene::end_big_emojis_at_cuts(path)`, called from `Scene::with_frame_path` before `place_texts`. It returns at once for a scene with no big emoji, for no path, and for a path with one shot.
+
+**As read (P311a): the cuts do not reach `settle`.** The K brief expected them there. `settle` runs inside `build_scene`, which knows the time map's joins only; the shots come with the frame path, which reaches the scene afterwards in `Scene::with_frame_path` (the product calls `with_join_points`, then `with_frame_path`: `scene_api.rs:508` to `510`). So the call sits there. `lib.rs`: two added lines, no line removed (649 above its tests). The cut the founder saw at 0:28.1 was such a change of shot: the picture went to the second speaker.
+
+**Decided unattended (reversible): a join inside one shot does not end the emoji.** A pause taken out is a join: the picture jumps and still shows the same shot, where the emoji's place is as right as before. Ending the emoji at every join would shorten or drop most big emoji on a clip with its pauses shortened, which the founder did not ask for (the length "is fine"). A join that lands in another shot does end it. A scene with no frame path knows one shot and ends nothing. If the founder wants every join to end it, it is one line (`shot_cuts`' last filter).
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New, in `big_emoji.rs`' own tests (5): a cut inside the stay ends it at the cut with its exit over; no cut inside leaves it as it was (six cases: none, before, on the start, on the end, after); under 0.8 s is not shown, 0.8 s is; the picture cuts where a key starts a shot and not where the crop only moves; a join is a cut only when it lands in another shot. New, in `tests/cards.rs` (3, through `build_scene_framed` on a 1920 x 1080 recording): `a_big_emoji_ends_where_the_picture_cuts_to_another_shot`, `a_cut_outside_a_big_emoji_s_stay_leaves_it_as_it_was`, `a_big_emoji_with_under_0_8_s_before_the_cut_is_not_drawn`. Counts: `--lib big_emoji` 19 (14 + 5); `--test cards` 21 (18 + 3); `--test staged_look` 6; the crate's unit tests 202; clippy (`--all-targets`, warnings refused) and `cargo fmt --check` clean. **`cards__big_emoji.snap` passed unedited and `fixtures/golden/big_emoji.png` is untouched** (that scene has no path, so no cut). **Not run:** `golden_frames` (its scenes are built with no frame path: the new code returns before reading anything); the wasm crate's tests (no scene there has a big emoji); any browser spec (P311i).
+
+**No existing test changed. No golden or snapshot changed or added. No real call** (ledger 1,814,603 of 3,621,138 micro-USD).
+
+**Fence.** `big_emoji.rs`, `lib.rs` (two added lines), `tests/cards.rs` (added at its end), the plan (§18.2's answers, the "As decided (CP 2)" note in §16, the tick), this changelog. Nothing else.
+
+**Open.** An emoji still holds its place when the speaker moves under it inside one shot (CP 2: "Yes, but it is fine", no fix). Calling `with_frame_path` twice on one scene with two different paths would keep the first path's shortening; the product builds the scene anew each time.
+
+**Gate: ok.**
+
+**Next.** P311d: the plan gains the two additions (documents only).
+
+## Entry 252 - 2026-12-08 - V6.6b P311d: the plan gains the two additions (documents only)
+
+**Batch: K1. Pre-answers used: the founder's decision of 2026-12-08, in their words: "why not in this version only, we have already built more styles, what's the big deal in just 2 more? before B4?"; "name the style something cool yourself"; for the text moment "this you decide for yourself, I prefer speaker dimmed"; "adds all these captions end to end without breaking anything … touches only the relevant stuff, not irrelevant files, and nothing out of the design scope". Decided unattended: nothing beyond what those words leave to us (the names, the values).**
+
+**What this is.** Two things join V6.6b: the **Silk** caption style (batch K1, after B3 and before B4) and the full-screen **text moment** (batch K2, after B4 and before B5). This prompt writes them into the four documents so that every later prompt finds its decisions, files, names, constants and experiments where every prompt before it did. Appended; no line of the plan as it stood was rewritten except the tick line.
+
+**The plan (`docs/v6.6b/v6.6bimplementation.md`).**
+
+- §1.5 (new): the founder's decision, dated, in their words; what a person sees gains two lines; the honest expectation (Silk close to the reference with a different script face and a trail for a blur; the moment about two thirds of the reference).
+- §2.10 (new): **D-700 to D-709.** The highest number in use was D-693 (the plan keeps D-694 to D-699 free for decisions the build adds, and the K brief starts the additions at D-700), so D-700 is the first free one. D-700 the two batches, no new flag, the fence around every prompt, what is never touched; D-701 `StyleId::Silk`; D-702 stack pages (`Paging::Stack`, a page ends after a key word, the build-up, the fixed bottom edge); D-703 sizes and room; D-704 the two faces (`SCRIPT` key 9: Pinyon Script, else Great Vibes, else the italic serif that exists; `LIGHT` key 10: Inter at 400, no new bytes); D-705 Silk's look; D-706 `MotionPreset::Slide`, the trail, the exit, no layer; D-707 TE-47 and the two fallbacks; D-708 the Silk page (at most five questions; it does not block B4); D-709 the text moment's fixed points (the speaker dimmed, not hidden; at most one in a short; the moment is the one dropped on an overlap) and its fallback, with its own decisions left to K2's first prompt.
+- §4: five rows of new files. §5: a row each for K1 and K2; the tick line gains P311d ☑, P311e to P311i ☐, and one box for K2. §6: the new names (and P311a's). §16: TE-47, TE-48, TE-49; one paragraph with every constant of the two additions. §18.2: the Silk page's row.
+
+**The build plan (`v6.6bbuildplan.md`).** The order is now B1, B2, B3, K1, B4, K2, B5, Close: a note and a two-row table under §1's; ten rows in the dependency table (what each new step stands on); Phase 5A (K1's eight steps, milestone **MK1**) and Phase 8A (K2's six steps, milestone **MK2**); four rows of stops agreed in advance; what K1 and K2 leave.
+
+**The prompts file (`coding-promptsv6.6b.md`).** "Batch K1": its rules (the fence, no real call, both `tsc` commands after a change under `web/tests-e2e/`, no layer without a clip) and eight prompt blocks in the house form, each with its "May touch" list: P311c, P311a (with an "As built" note: the cuts reach the scene in `Scene::with_frame_path`), P311d, P311e, P311f, P311g, P311h (MK1), P311i. "Batch K2": a short section before B5 that names its start conditions; its six blocks are P321a's to write, after B4 is built. Two rows in "Who does what".
+
+**The experiments (`experiments.md`).** TE-47 (Silk's speed), TE-48 (the landing word's blur), TE-49 (real plans and the moment), each with its method and line, result pending; two rows in the table of constants tuned at a review page.
+
+**Differences from the K brief.** None in substance. The K2 section sits before B5 in the prompts file, where it runs, not inside K1's section. The font keys are written as 9 (script) and 10 (light), as the previous session's handoff has them.
+
+**Tests.** None: no code file changed. `git diff --stat`: `docs/` only (four files of `docs/v6.6b/` and this changelog). **No real call.**
+
+**Gate: ok.**
+
+**Next.** P311e: the script face and the light weight.
+
+## Entry 253 - 2026-12-08 - V6.6b P311e: the script face and the light weight
+
+**Batch: K1. Pre-answers used: B3-Q4 (the end of the fonts' list in an old test moves to the next free key). Asked during this prompt, the founder at the keyboard before a night's unattended run: K1-Q1 "Only at a shot change" (P311a stands as built); K1-Q2 "Great Vibes"; K1-Q3 "Change the one line"; K1-Q4 "Stop after K1". Decided unattended: nothing.**
+
+**What changed.** The font set holds two more faces that nothing reads yet (Silk's row, P311h, will): key **9**, a script face, and key **10**, Inter at weight 400. Keys 0 to 8 are the faces they were.
+
+**The script face is Great Vibes, by measurement (plan D-704).** Two candidates from `google/fonts` at P305's pinned commit (`4662aa00`), both under OFL 1.1 with no reserved font name in the licence file or in the font's own copyright notice, both holding every character the captions draw. D-704's line is hairlines of at least 1.5 px on a 1080 x 1920 frame at the key word's size (96 px). Read from ten key words set as Silk sets them, by the thickness of the stroke through every ink pixel, counted by length of stroke:
+
+| Candidate | Thin strokes' peak | Share of stroke length under 1.5 px | Line |
+|---|---|---|---|
+| Pinyon Script (the first choice, the closest to the reference) | 1.15 px | 36% | fails |
+| Great Vibes | 1.65 px | 4% | passes |
+
+The founder was shown both numbers and chose Great Vibes (K1-Q2). So Silk's key word is a little rounder than the reference's and holds on a phone.
+
+**Files.** `crates/offcut-scene/assets/fonts/GreatVibes-Regular-Latin.ttf` (new: 52,128 bytes, a subset cut as P305's four were: Basic Latin, Latin-1, the 15 typographic marks; fontTools 4.67; its name kept, since no name is reserved); `LICENSES.md` (its section, its row with both SHA-256 values, and its licence file as shipped); `fonts.rs` (`SCRIPT_FACE`, `LIGHT_WEIGHT` 400, `FontSet::SCRIPT` and `FontSet::LIGHT`, `push_silk`, one added line in `build_embedded`); `theme.rs` (`FontRole::{Script, Light}`, `Theme.{script_font, light_font}` set once in `clean()`, two arms in `Theme::font`); `docs/technicalspec.md` §5 (the file's row); `experiments.md` (TE-28's table gains the face, with the measurement and the module's size); the plan ("As built (P311e)", the tick). The light face is key 0's own file at one more place on its weight axis: a test asserts the two share their bytes, so nothing was added for it.
+
+**Two old test lines moved, the mechanical class (F-3: a count that grows only because this release added a member). Each quoted before and after; nothing else of either test touched.**
+
+- `fonts.rs`, `the_embedded_set_has_v2s_four_fonts_in_v2s_order_then_inter_800` (B3-Q4). Before: `assert!(fonts.get(FontKey(9)).is_none());` After: `assert!(fonts.get(FontKey(11)).is_none());`
+- `layout.rs`, `a_character_the_face_lacks_is_set_in_the_emoji_face_and_a_missing_key_fails` (K1-Q3; the K brief did not list it, the first whole run of the crate found it: with a face at key 9, shaping with key 9 no longer fails). Before: `assert_eq!(shape("ok", FontKey(9), 64.0, &fonts), Err(SceneError::Font));` After: the same call with `FontKey(11)`, which `cargo fmt` sets on four lines because it is one character longer.
+
+**As read (P311e): no new `ALLOW` line in the gate.** The K brief expected one. The gate's additive check compares `fonts.rs` with the base, where the line still reads `FontKey(5)`; P305's pattern allows exactly that line, so the gate is untouched. `layout.rs` is on none of the gate's lists.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New: `fonts.rs` `keys_0_to_8_are_the_faces_they_were_and_9_and_10_are_silk_s` (family, weight and file length of all eleven keys; key 11 empty; the light face shares key 0's file and stands elsewhere on the axis; the five display files inside D-677's 400 kB: 207,744 bytes) and `the_script_and_the_light_face_shape_latin_text_with_their_own_files` (every character of the subset, one at a time, from the face's own file and never the missing-glyph box; a character the script face lacks falls to the emoji face); `theme.rs` `every_theme_has_silk_s_two_faces_and_none_of_the_ten_styles_reads_one`. Counts: `--lib fonts` 9; `--lib theme` 6; **the whole `offcut-scene` test crate: 33 binaries, 403 passed, 0 failed, 2 ignored, no snapshot changed**; `golden_frames` **49 passed, unchanged**; clippy (`--all-targets`, warnings refused) and `cargo fmt --check` clean; the file-tree check ok (1,059 files).
+
+**The render module, built once (release, D1):** 9,902,103 bytes (gzip 5,872,526, brotli 5,230,981). Beside it: P308's 8,303,136 (before the big emoji's pictures), P309's measuring build with them 9,838,510 (gzip 5,863,346, brotli 5,199,088), P311's module 9,845,308. The script face costs +56,795 bytes over P311's module, about +32 kB compressed. First-load time (G-6) is read in P311i.
+
+**No golden or snapshot changed or added. No real call.** Downloads: the two fonts and their licence files from `raw.githubusercontent.com/google/fonts` at the pinned commit, kept with the kit (`runs/te28-script/`), beside the tool `te28-script.py` and its record.
+
+**Fence.** The font file, `LICENSES.md`, `fonts.rs`, `theme.rs`, TS §5, `experiments.md`, the plan, this changelog: inside the prompt's list. **Outside the list, because** a base test named key 9 as missing: `layout.rs` (the one assertion above). Not touched though listed: `scripts/v66b-gate.sh`.
+
+**Found, not fixed.** `web/src/copy/messages.ts` is 696 lines (the limit is 700): Silk's words (P311h) go in `copy/look.ts`.
+
+**Gate: ok.**
+
+**Next.** P311f: stack pages.
+
+## Entry 254 - 2026-12-08 - V6.6b P311f: stack pages
+
+**Batch: K1. Pre-answers used: none needed. The founder's word for the night (K1-Q4): no more questions, the brief's fallbacks, safety first. Decided unattended (reversible): the three "As read" points below.**
+
+**What changed.** The scene crate can page a caption as a **stack**: at most four lines, one word a line, each line a little larger than the one above it, built up as the words are spoken. **No style uses it yet** (Silk's row is P311h), so no video changes: with the flag off or on, every caption of today is chunked by the code that chunked it.
+
+**How a stack page is made (`src/stack.rs`, new, a child module of `paging.rs`; plan D-702, D-703).** `Paging::Stack { max }` is appended to the enum; `build_scene` gains one arm that calls `paging::stack::chunk_stack`. A page ends where a word page ends (a sentence, a punctuation mark, a pause of 250 ms, a join, around a punch word), after `max` words (a longer run is shared evenly: five words are three and two), and **after a key word**, so the key word is always the last line. Each line is the one below it divided by `SILK_STEP` 1.14; baselines are `SILK_LEADING` 0.86 of the lower line's size apart; every line is centred. A key word, when the style names a keyword face, is set in it with a capital and small letters ("SECRET" is "Secret"). A page is an ordinary `Chunk` with one `Line` a word, so the draw, the hit test and the zones read it as any chunk.
+
+**How it moves (`drop_at`, a pure function of the page, the line and the time).** A line is not drawn before its word starts. The newest line always stands on the last line's baseline; when the next line lands, the lines above move up by that line's step over `SILK_SHIFT_MS` 120 ms, eased, never jumping. So the bottom edge of the stack does not move. P311g draws with it.
+
+**As read (P311f): three points the brief left open, each taken the safe way.**
+
+1. **The stack stays inside the caption block (280 lp).** The brief's `SILK_MAX_HEIGHT` (0.26 of the canvas, 499 lp) is taller than the block, and the zone of every card and of the big emoji starts 40 lp above the block: a taller stack would be drawn under them. So the block bounds the stack and `SILK_MAX_HEIGHT` stays as a cap that does not bind today. By the planned row's numbers (96 lp) a page of four lines is drawn at about 0.82 of its size and a page of three at full size; a page that would need less than `PAGE_MIN_SCALE` 0.70 is split in two. The Silk page (P311i) shows it; P311h may choose the row's size.
+2. **`SILK_KEY_SCALE` 1.4 (new; an assumption for the Silk page).** A script face's small letters are a third of its capitals, so a key word in that face is drawn 1.4 times its line's size, or it would read smaller than the line above it.
+3. **The last baseline is at one height on every page.** Room for the deepest descent of the style (the script key word's) is kept under the last line of every page: a page with a key word and one without do not stand at two heights.
+
+Also: a key word the keyword face cannot set whole (a character it lacks: it would be dropped or set in the emoji face) is set as every other line is. A punch word is a page alone in the style's own face, as of word pages, even when the plan also marks it as a key word.
+
+**Files.** `crates/offcut-scene/src/stack.rs` (new, 404 lines above its tests), `tests/stack.rs` (new); `src/styles.rs` (the variant, two doc lines, and one arm in a test: see below); `src/paging.rs` (the module's declaration by path, five added lines); `src/lib.rs` (the arm, eight added lines: 657 above its tests, limit 700); `src/pair.rs` (`keywords` is `pub(crate)`, and `set_keywords` returns at once for a stack style, which would otherwise have its lines' sizes reset); `docs/technicalspec.md` §5 (two rows); the plan (As built, the tick); this changelog.
+
+**One old test gained an arm, the mechanical class (F-3: the new member's name added to an existing match; nothing else of the test touched).** `styles.rs`, the six presets' table test. Before: `Paging::Words { max } => (1, u32::from(max)),` / `Paging::Lines => (2, row.max_words),`. After: the same two lines, then `Paging::Stack { max } => (u32::from(max), 1),`. No preset is a stack style, so the arm is not reached there.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New, `tests/stack.rs`, 9: a page ends after a key word, which is its last line; four words at most and a run shared evenly (0 and 1 lines asked are 1); a sentence, a mark, a pause (and not a shorter one), a join and a punch word end a page; each line larger than the one above, the capitals inside the block, the last baseline the same for pages of one to four lines; a long word smaller alone, the lines around it where they would be; a page too tall drawn smaller, then split, a line alone never split; `drop_at` (not drawn before its word, the newest line on the last baseline, the lines above moving up eased and without a jump, at rest after); a word edited away or cut is in no page (a key word cut too); the key word in the script face with a capital at 1.4 times its line, the fallback for a word that face cannot set, a stack style with no keyword face. New in `stack.rs`, 3 unit tests (the numbers, the rungs, the capital). The files changed: the crate's unit tests **208 passed**; `--test paging` 11, `--test line_breaks` 2, `--test display_list_snapshots` 12, `--test presets` 6: all passed, no snapshot written. `cargo check --workspace --all-targets` clean; clippy (`--all-targets -D warnings`) and `cargo fmt` clean.
+
+**Not tested here, and why.** `build_scene`'s new arm is reached by no style until P311h gives Silk its row; P311h's preset test and golden frame run it. The browser is untouched (no page code changed).
+
+**No golden or snapshot changed or added. No real call. No new dependency.**
+
+**Fence.** `stack.rs`, `tests/stack.rs`, `styles.rs`, `paging.rs`, `lib.rs`, TS §5, the plan, this changelog: inside the prompt's list. **Outside the list, because** the stack sets its own key word and `pair::set_keywords` would reset its lines' sizes: `pair.rs` (one word of visibility, one early return for the new paging; a style of before never takes it: `pair`'s tests are among the 208). The ten rows of `styles.rs`, `captions.rs`, `captions_draw.rs`, `kinetic.rs`, `motion.rs`: not touched.
+
+**Gate: ok.**
+
+**Next.** P311g: the slide entrance and the trail.
+
+## Entry 255 - 2026-12-08 - V6.6b P311g: the slide entrance and its trail
+
+**Batch: K1. Pre-answers used: none needed. The night is unattended (K1-Q4). Decided unattended (reversible): the six "As read" points below.**
+
+**What changed.** A stack page can now be drawn, and its lines come in with `MotionPreset::Slide`. **No style uses either yet** (Silk's row is P311h), so no video changes: a style of today is drawn by the lines that drew it, and the six presets' snapshots are unchanged.
+
+**How a stack page is drawn (`src/slide.rs`, new, a child module of `captions_draw.rs`; plan D-705, D-706).** A line is drawn from its own word's start, where `stack::drop_at` puts it, so the page builds up from its bottom edge. With `Slide`: over `SILK_IN_MS` 160 ms, eased out, a line comes `SILK_SLIDE_LP` 36 lp to its place, the first of a page from the left, the next from the right, alternating; the key word comes up from below; its opacity goes from 0 to 1 with it. While it comes in, up to `SILK_TRAIL` 3 faint copies stand behind it on its way (0.30, 0.18, 0.08). The page fades over its last `SILK_OUT_MS` 120 ms.
+
+**No layer (TE-45's lesson).** A layer with no clip is the whole canvas to the renderer, so nothing here uses one: the display list of a stack page is **glyph runs only**. The shadow is one copy of the run at the shadow's opacity; the glow is strokes; every fade is the alpha of a fill or a stroke. A test asserts it at every 10 ms of a page, in four looks.
+
+**As read (P311g): six points the brief left open, each taken the careful way.**
+
+1. **`SILK_TRAIL_MS` 20 (new; an assumption for the Silk page).** The brief gives the trail's count and opacities, not its spacing. A copy stands where the line was 20, 40 and 60 ms before; there is none before the line has been on its way that long, so a copy is never drawn ahead of its line.
+2. **The fade out never starts before the page's last line is in.** When the next page takes over as the last word ends, a fade over the last 120 ms would hide the key word while it is still coming in. So the fade starts at the later of "the end less 120 ms" and "the last line's start plus 160 ms"; a last word shorter than that is swapped at once.
+3. **The soft dark shadow reuses the two fields that exist.** Every line casts the style's `shadow`. A style with a `glow` gives the key word a glow of its own colour (Neon's pattern) and every other line the same strokes in the shadow's colour: a soft dark edge, so thin letters read on a bright picture. No new field, no new drawing command.
+4. **The key word** is the line set in the keyword face, or the word the plan pops or marks; it is drawn in the style's `pop`. The spoken word has no look of its own (the newest line is the spoken word). The plan's underline and highlight bars are not drawn on a stack page: the word they mark is the key word.
+5. **A tap on the preview finds the word that is drawn there.** A page that is building up shows its newest line on the last line's place; read as it rests, a tap there would select the page's last word. `Scene::hit` and `Scene::word_box` now read a stack page as it stands at the time (`stack::stood_at`); every other style is read as before. `Scene::caption_words` lists the lines that stand.
+6. **`Slide` on a page of lines or of words is `None`;** a stack page with another entrance has its lines at once, with no trail and no fade.
+
+**Files.** `crates/offcut-scene/src/slide.rs` (new, 317 lines above its tests); `src/motion.rs` (the variant with its three doc lines, one arm in `enter_at`, one new test: added lines only); `src/captions_draw.rs` (13 added lines: the module's declaration, one import, an early return in `lay_out` and one in `draw_marked`; no line removed; 580 above its tests); `src/kinetic.rs` (one arm in `entered`, and the new name in its test helper's match); `src/stack.rs` (`stood_at`, 422 above its tests); `src/lib.rs` (five added lines in `hit` and `word_box`; 662 above its tests, limit 700); `tests/stack.rs` (one test); `docs/technicalspec.md` §5 (one row); the plan (As built, the tick); this changelog.
+
+**One old test helper gained the new name, the mechanical class (F-3).** `kinetic.rs`, the tests' `style(enter)`. Before: `| MotionPreset::Slam` / `| MotionPreset::Rise => (MotionUnit::Word, 0),`. After: `| MotionPreset::Slam` / `| MotionPreset::Rise` / `| MotionPreset::Slide => (MotionUnit::Word, 0),`. No assertion of any test changed.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`).** New in `slide.rs`, 10: the numbers; the entrance at its start, middle and end (`slide(0)` = all the way to go and clear, `slide(80)` = an eighth to go and 7/8 opaque, `slide(160)` = in) and the three sides; **a line's place and alpha in the display list at its start, middle and end** (36 lp away and alpha 0; 4.5 lp and 223 of 255; in place and 255), the third line from the left, the key word 36, 4.5 and 0 lp under its baseline; **the trail** (none before 20 ms, one, two, then three copies from 60 ms to the end, none once in; no copy has an outline or a shadow); **no `PushLayer`, with or without a clip, at any 10 ms of a page in four looks**; the exit (1.0, 0.5, 0.0 over the last 120 ms; never before the last line is in; none for a short last word); the shadow, the dark edge and the key word's glow, their order and their fading with the line; `lay_out` lists the lines that stand, one more a word, with opaque fills and no spoken look; another entrance draws the lines at once; `Slide` on a page of lines is drawn as `None`, command for command. New in `motion.rs`, 1 (`enter_at` for `Slide`). New in `tests/stack.rs`, 1 (`stood_at`). The files changed and their callers: the crate's unit tests **219 passed**; `--test stack` 10, `paging` 11, `line_breaks` 2, `display_list_snapshots` 12, `presets` 6 (**the six presets' snapshots unchanged**); the callers of `hit`, `word_box` and `caption_words`: `hit` 4, `staged` 11, `emphasis` 6, `punch_word` 5, `cut_map` 10, `emoji_icon` 6, `face_zones` 14, `hook_title` 5: all passed, no snapshot written. `cargo check --workspace --all-targets` clean; clippy (`--all-targets -D warnings`) and `cargo fmt` clean.
+
+**Not tested here, and why.** `Scene::hit` and `Scene::word_box` on a stack page need a scene of a stack style, and no style has one before P311h: `stood_at`, which they call, is tested here, and P311h's preset test runs them through the scene. Pixels are P311h's golden frame; speed is TE-47 (P311i).
+
+**No golden or snapshot changed or added. No real call. No new dependency.**
+
+**Fence.** `motion.rs`, `slide.rs` (the new child module beside `kinetic.rs`), `captions_draw.rs`, `kinetic.rs`, TS §5, the plan, this changelog: inside the prompt's list. **Outside the list, because** a tap must find the word that is drawn: `stack.rs` (`stood_at`), `lib.rs` (five added lines), `tests/stack.rs` (its test). The ten rows of `styles.rs`, `captions.rs`, `paging.rs`, `pair.rs`, the renderer: not touched.
+
+**Gate: ok.**
+
+**Next.** P311h: Silk's row, theme and picker card (Milestone MK1).
+
+## Entry 256 - 2026-12-08 - V6.6b P311h: Silk, the row, the theme and the picker. Milestone MK1
+
+**Batch: K1. Pre-answers used: B3-Q5 (a new style's name in the usage event's `style` value is the declared exception to D-692); K1-Q2 (the script face is Great Vibes). The night is unattended (K1-Q4). Decided unattended (reversible): the row's values below, each an assumption for the Silk page.**
+
+**What changed for a user.** On a build with `finished_look`, the Style tab offers an eleventh style, **Silk**: one word a line in thin white capitals, stacked and built up as the words are spoken, each line a little larger than the one above, each sliding in from the side with a short trail; the key word last, in a script face, in a warm yellow with a glow. A build without the flag offers the four styles of before and nothing else differs. **Said plainly: it is close to the reference, with a different script face (Great Vibes, chosen by measurement over Pinyon Script) and a faked blur (a short trail of faint copies, not a real blur).**
+
+**The row (`styles.rs`, `silk()`; plan D-701 to D-706).** Inter 400 (`FontRole::Light`) at `SILK_SIZE` 96 lp, capitals, no outline; the style's drop shadow and `SILK_GLOW` (3 strokes, 9 lp past the letters: a soft dark edge on the lines, a yellow glow on the key word); stack pages of at most 4 lines; `Slide`, 160 ms; the key word in the script face. **The theme (`theme.rs`, `silk()`):** Clean's white, the key word `SILK_YELLOW` `#FFD166`. `StyleId::Silk` is appended after `Type` and serialized `silk`; the default stays Clean.
+
+**As measured with the row.** Its decoration is 13 lp, so a page has 254 lp of the caption block's 280. A page of four lines is drawn at 0.80 of its size, a page of three at 0.97, of one or two at full size (P311f's "inside the caption block"). The Silk page (P311i) shows it.
+
+**The picker.** `LOOK_STYLES` gains `silk` after the six presets; `copy/look.ts` its name and one line; `gen/domain.ts` regenerated (one line: the `StyleId` union gains `"silk"`). `StylePicker.tsx` is untouched: its grid takes eleven cards as it took ten. Silk's words are in `copy/look.ts`, so `messages.ts` stays at 696 lines.
+
+**Files.** `crates/offcut-types/src/edit.rs` (the member and a test: added lines only); `crates/offcut-api-types/src/analytics.rs` (a test); `crates/offcut-scene/src/styles.rs` (the row, its constants, its arm, a test: added lines only), `src/theme.rs` (the theme, its colour, its arm, a test), `src/slide.rs` (the helper below); `tests/presets.rs` (four tests appended), `tests/cards.rs` (the list below); **new** `tests/snapshots/presets__silk_keyword.snap`; `crates/offcut-render/tests/golden_frames.rs` (one test appended); **new** `fixtures/golden/preset_silk.png`; `web/src/copy/look.ts`, `gen/domain.ts`, `usecases/style-thumbnails.ts`, `ui/components/style-cards.ts` (a comment), `style-cards.test.ts`; `docs/technicalspec.md` (§19.4: Silk's row); the plan (As built, the tick); this changelog.
+
+**Existing tests that gained the new name, the mechanical class (F-3). Each quoted before and after; no other line of them touched.**
+
+- `tests/cards.rs`, the list "every style" of the big emoji's test. Before: `const STYLES: [StyleId; 10] = [` … `StyleId::Type,` `];`. After: `const STYLES: [StyleId; 11] = [` … `StyleId::Type,` `StyleId::Silk,` `];`. The test now holds Silk to the same rule (the emoji inside the event zone at every instant) and passes.
+- `style-cards.test.ts` (P308's own test), three lists. Before: `[..., "neon", "type"]`, `[..., "Neon", "Type"]` (twice). After: `[..., "neon", "type", "silk"]`, `[..., "Neon", "Type", "Silk"]` (twice). Its "four cards without the flag" test is untouched.
+- `usecases/style-thumbnails.ts` (P308's list, not a test). Before: `["punch", "solo", "comic", "editorial", "neon", "type"]`. After: the same and `"silk"`.
+
+The six presets' lists in `styles.rs`, `theme.rs` and `tests/presets.rs` (`PRESETS`) are **not** touched: Silk has its own tests beside them.
+
+**Found and fixed: a guard test was failing since P311g's commit.** `tests/styles_use_theme.rs` forbids the text `Rgba {` outside the theme file (a colour literal). P311g's `slide.rs` had a helper `fn faded(…) -> Rgba {`: not a literal, but the same text. P311g ran the tests of the files it changed and not this guard, so commit `e3b70a4` held one failing test. The helper now returns the alpha alone (`dim`), the display list is the same (the snapshot written before the change passes after it), and the whole crate was run here.
+
+**Tests (snapshots locked, `INSTA_UPDATE=no`, except the one run that wrote the new snapshot, filtered to its test).** New: `styles.rs` `silk_has_the_row_of_its_decision` (and that no other row is of stack pages, of `Slide` or in the two new faces); `theme.rs` `silk_is_white_with_a_warm_yellow_key_word_in_the_light_and_script_faces`; `edit.rs` `silk_is_appended_after_type_and_serializes_by_its_name`; `analytics.rs` `export_done_carries_silk_as_its_style`; `tests/presets.rs`: the snapshot `silk_keyword` (13 glyph runs: two shadows, three dark strokes, three glow strokes, "FELT", three copies of the trail, "Brutal"; no layer), the page line by line through the scene ("FELT", then "FELT" and "Brutal" in key 9, then "FOR"; "THE FIRST WEEK" before; no script line with the keyword switched off), **no frame of the clip holds a layer with no clip** (every 40 ms), **a tap finds the word that is drawn** (`Scene::hit`, `word_box` and `caption_words` on a page that is building up: P311g's "not tested here" is closed); `golden_frames.rs` `preset_silk`; `style-cards.test.ts` "Silk is the eleventh card, offered only with the flag". Runs: **the whole `offcut-scene` crate once: 433 passed, 0 failed** (a new member reaches every match); `golden_frames` **50 passed (the 49 of before unchanged, and `preset_silk`)**; `offcut-types --lib edit` 26; `offcut-api-types analytics` 14; `offcut-types --test stored_compat` 7; Vitest `copy`, `ui/components`, `usecases`: 51 files, **715 passed**; clippy (`-p offcut-scene -p offcut-types -p offcut-api-types -p offcut-render --all-targets -D warnings`) and `cargo fmt` clean; both `tsc` (the page, and `tests-e2e/tsconfig.json`) clean; eslint clean on the four files changed.
+
+**New snapshot and golden (named, as the prompt asks).** `crates/offcut-scene/tests/snapshots/presets__silk_keyword.snap` (753 lines) and `fixtures/golden/preset_silk.png` (55,018 bytes; looked at: "FELT" in thin white capitals with a dark edge, "Brutal" under it in yellow script with a glow, its capital over the line above). **No snapshot or golden that existed changed.**
+
+**Milestone MK1.**
+
+1. **With the flag off the picker shows four styles and no request, stored value or frame differs: green for every test that runs outside a browser.** `style-cards.test.ts` (four cards, as they were; Silk not among them), `request-plan-look.test.ts` and `look-defaults.test.ts` (in the 715), `stored_compat` 7, `display_list_snapshots` 12 and the 49 goldens unchanged. **The browser's `look-identity.spec.ts` runs in P311i on the fresh keyed build** (the batch's one browser run): this line is closed there.
+2. **Silk draws a page as D-702 to D-706 say: green.** The snapshot and the golden above; the scene-level tests.
+3. **The ten other styles' frames are unchanged: green.** The six presets' snapshots, the 12 display-list snapshots and the 49 goldens passed with updates off.
+4. **No file outside the prompts' lists was touched from P311c to P311h, except those each entry names with its reason: green.** `git diff --stat 5f2f7cc`: 33 files. Outside a list, each recorded in its entry: `layout.rs` (P311e: one test line, K1-Q3), `pair.rs` (P311f: the stack sets its own key word), `stack.rs`, `lib.rs` and `tests/stack.rs` in P311g (a tap finds the drawn word), `tests/cards.rs` and `slide.rs` here (the list of every style; the guard). Nothing of the Director, billing, accounts, mail, transcription, `persistence/`, `offcut-mp4`, the server's routes, `.github/` or `package.json` is in the list.
+
+**No real call. No new dependency. Not run: any browser spec, the speed (TE-47): both are P311i's.**
+
+**Gate: ok.**
+
+**Next.** P311i: the browser check, Silk's speed (TE-47), the Silk page, push 3b.
+
+## Entry 257 - 2026-12-08 - V6.6b P311hb: Silk's stack is fitted as a word's box is measured (the event zone keeps its place)
+
+**Batch: K1. The night is unattended (K1-Q4). Decided unattended (reversible): a fault found while making the Silk page is fixed in Silk's own file, as its own prompt before P311i (the runner's "P<nn>b in the same batch"); P311i's builds, specs, speed readings and exports are made again on the fixed code.**
+
+**What was wrong, for a user.** With the style Silk on a clip whose framing follows a face (every short of a long video), a big emoji, and any card or icon of the same zone, was drawn at the top of the picture, over the speaker's forehead. In Clean and in the six presets the same emoji is under the chin, clear of the face. Seen on the first export made for the Silk page (the sleep podcast's short 1, the brain emoji at 0:13.6 and the broken heart at 0:36.9); it never reached a user: Silk is on no public build.
+
+**The cause.** P311f fitted a stack page to the caption block by the height of its capitals (the ink). `face_zones` (V6.5, D-642), which keeps texts off a face, reads the captions' lines from `hit::word_box`: the face's ascent and descent at the line's scale, a third taller than the capitals. So a full Silk page reached about 12 lp above the block as `zone_move` reads it; the event zone, which ends exactly `EVENT_ZONE_GAP` above the block, was then not "off the captions" where it is today, and `zone_move` gave it the next usable place: the top of the safe area, where this speaker's face is. The frames without a face path never showed it, and P311f's to P311h's tests drew no scene with one.
+
+**The fix (`crates/offcut-scene/src/stack.rs`, 17 lines out, 18 in).** A line's height in the fit is its word's box: `Set.up` is the runs' ascent for every word (the capitals' special case and `Faces.own`'s capital height are gone, with the `cap_height` import). One logical pixel is kept free above a page that fills the block (`STACK_EDGE`), so a sum of floats cannot put its top box outside. Nothing else of the page changes: the step, the leading, the bottom edge, the constant last baseline of a page at full size, the split under `PAGE_MIN_SCALE`. `face_zones.rs`, `hit.rs`, `placement.rs` and every file of before are untouched.
+
+**As measured with Silk's row.** A page of four lines is drawn at 0.755 of its size (0.795 before), a page of three at 0.902 (0.967 before), of one or two at full size. No page of four is split: the floor is 0.70. The text of a full page is 5 to 7 percent smaller than P311h's.
+
+**Tests.** New, `tests/stack.rs` `a_page_s_boxes_are_inside_the_block_so_the_event_zone_keeps_its_place`: with Silk's own row and theme, pages of one to four lines, with and without a key word; each page's `hit::word_boxes` with the decoration are inside the block, each full page is one page (not split), and `face_zones::zone_move`, asked as `placed_texts` asks it with a face clear of the zone, answers "where it is today, clear". It fails on P311h's code (top 12 lp above the block). Two of P311f's own tests in that file stated that Bold's row as a stack holds four lines at full size; with the box measured it holds them at 0.98, so they now say what is still true: `each_line_is_larger_than_the_one_above_and_the_last_baseline_is_every_page_s` (the step and the leading at the page's fit; the first line's box inside the block; the last baseline for the pages at full size; a smaller page keeps its bottom edge) and `a_key_word_is_set_in_the_script_face_with_a_capital` (its last assertion: a key word in the style's own face is not grown, read as the step from the line above). Both are K1's own tests of this file (new in P311f); no test of before is touched.
+
+**Run (snapshots locked, `INSTA_UPDATE=no`).** The whole `offcut-scene` crate, because P311g's slip was a guard that was not run: **434 passed** (433 and the new one), 0 failed; `presets__silk_keyword.snap` unchanged. `offcut-render` `golden_frames`: **50 passed**, `preset_silk.png` unchanged (its page has two lines). clippy with `-D warnings` and rustfmt clean. `stack.rs` is 423 lines above its tests.
+
+**New snapshot or golden: none. Changed: none.**
+
+**Not run here:** the browser specs, the speed and the export that shows the emoji under the chin again: P311i's, on a build of this code.
+
+**No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P311i, made again on this code: the two keyed builds, `look-captions.spec.ts` and `look-identity.spec.ts`, TE-47, the Silk page, push 3b.
+
+## Entry 258 - 2026-12-08 - V6.6b P311i: the browser check, Silk's speed (TE-47), the Silk page, push 3b
+
+**Batch: K1 (its last prompt). Pre-answers used: K1-Q4 (the night is unattended; stop after K1, do not start B4); F-9 (no real call). Decided unattended (reversible): the fault found on the page's first export was fixed as P311hb (Entry 257) and everything of this prompt was made again on the fixed code; the page's four questions and their timestamps.**
+
+**What changed for a user.** Nothing in the product: this prompt adds a browser test, measures Silk's speed and makes the founder's review page.
+
+**1. The builds.** `dist-look` and `dist-vision` built with `$KIT/harness/build-keyed.sh` from P311h's code, and again from P311hb's (the code committed): both exit 0. The render module of the second: 9,927,129 bytes (gzip 5,881,493, brotli 5,238,507); P311e's was 9,902,103 (5,872,526; 5,230,981): 25,026 bytes more, 7,526 compressed.
+
+**2. The browser test (`web/tests-e2e/look-captions.spec.ts`).** One added test, "Silk builds its page a line a word, the key word last in the script face": it chooses Silk in the picker and reads the frame's list (`frameList`) at the middle of words 36 to 43 of the look fixture. At each word the newest line is the word being spoken, in capitals, in the light face (font key 10); the lines above are those of the frame before; no `PushLayer` has no clip (TE-45's rule); the lines count 1, 2, 3, 4, 1, 2, 3, 1. Then the plan's emphasis word (word 30, "literally"): it is the last line of its page, "Literally", in the script face (key 9), and the next word starts a new page. One undo puts Clean back, so the tests after it start as they did.
+
+Existing lines changed, each where the spec counts the cards (the prompt's own class; quoted). Before: `//  1. The Style tab's picker shows ten styles: the four of before, then the six.`; `/** The picker's ten cards in order: the four of before, then D-678's six. */`; `test("the picker shows ten styles, the four of before first", …`; `// Every card has its picture: the ten thumbnails are drawn before a switch is timed.`. After: the same four with "eleven" (and "then Silk"), and one added row in the list `STYLES`: `{ id: "silk", name: messages.look.styles.silk.name },`. No assertion of an existing test changed; "each new style redraws within the edit budget and is one undo step" now also walks Silk, because it walks that list.
+
+**Two things the first run showed, and what was done.** (a) My first count was a guess (four and four); the product gives four, three and one: the last word ("cut.") comes after a silence in which nothing is shown (the programme's one cut is in the pause that word carries), and Clean shows it alone there too. Before pinning it I compared Silk with Clean frame by frame over ten seconds (9.5 s to 20.5 s, every 100 ms): Silk shows every word Clean shows and is blank only where Clean is blank. The test is pinned to what the product does; the product was not touched. (b) The key word was first read at a time worked out from the stored transcript, where nothing is drawn (the same pause); the test now looks for the script line from the word's start on, on the product's own clock. **Open, seen, not K1's:** why the scene shows "literally" and "cut." about 0.7 s after the start the stored transcript gives them was not traced; Clean does the same, so it is V6.5.1's behaviour in this fixture.
+
+**Run, on the build of the committed code (D1).** `look-captions.spec.ts` whole: **6 of 6** (the picker shows eleven styles; a switch to Silk redraws in 38 ms, and in 31 and 35 ms in the two runs on the build before; the budget is 150 ms; Solo, the big emoji and the Type export with the verifier's 11 checks as before). `look-identity.spec.ts`: **2 of 2**: with the flag off the build stores, asks, draws and exports what V6.5.1's does. Both `tsc` commands and eslint clean on the spec (run again after one comment of the new test was reworded; no code line changed after the last run). **MK1's line 1 is closed in the browser.**
+
+**3. TE-47 (`docs/v6.6b/experiments.md`): G-4 and G-5 pass; nothing was changed for speed; no fallback.** The heaviest short, three arms, three runs each, alternated, on the committed code.
+
+| Check | Flag off | Clean, look on | Silk, look on | Line | Result |
+|---|---|---|---|---|---|
+| Export, median of 3 (ms) | 27,014 | 27,869 (0.969) | **23,296 (1.160)** | at least 0.90 of off's speed | **pass** |
+| Frames drawn late in one play | 5, 3, 2 | 2, 4, 3 | **3, 2, 3** | no more than off | **pass** |
+| The picker's pictures (ms) | 111, 104, 96 (4 cards) | 149, 147, 158 (11 cards) | 147, 146, 177 (11 cards) | recorded | |
+
+A first set on P311h's code (with the one smoke run the prompt asks for: Silk's export 24,962 ms) read the same (Silk 1.173; late 3, 2, 4 against 5, 3, 3); it is in the experiments file for the record and is not the result. The second set was run with no new smoke run. The driver is `$KIT/harness/te47.sh` with `te47-batch.sh` (TE-45's driver with the style named by the caller), not `te45-variants.sh` as the prompt names it: three arms were wanted, and the flag-off arm is what G-4 and G-5 are read against.
+
+**4. The Silk page (`C:/Users/Mayan/v6.6b-review/silk/index.html`; outside the repo).** Made with copies of CP 2's tools in the kit (`silk-config.py`, `make-look-silk.mjs`, `look-silk.sh`, `zz-look-silk-tail.ts`, `silk-check.cjs`). The clips: the sleep podcast's short 1 ("Alcohol suppresses REM sleep and memory transfer", 37.7 s), the product on the keyed look build behind the local API, Start to `shorts_ready`, the plan answered from CP 2's own recording, then exported as made (Clean) and with Silk chosen in the picker. **0 real plan calls; the ledger reads 1,814,603 micro-USD before and after.** Checked in Chrome: the page opens, its 5 clips play (37.7 s, 1080 by 1920), both stills load, 4 questions, no page error. Facts first (TE-47's table; "close, with a different script face and a faked blur"; what a page holds; the fault found and fixed; the checks and the cost), then the questions, each with the recommended answer:
+
+- **Q1.** Would you post a short with these captions, under the name "Silk"? (Yes, keep the name / Yes, but rename it / No, drop this style.) Recommended: Yes, keep the name.
+- **Q2.** Silk against Clean, the same short, blind: which would you post? (A / B / No difference.) The recommendation is sealed with the key (`$KIT/silk-key.json`).
+- **Q3.** At 0:04.9: can you read the script word ("Suppresses") at a glance, at phone size? (Yes / No.) Recommended: Yes.
+- **Q4.** At 0:23.3: is the stack ("WHICH / IS / THE / CORTEX.", four lines) clear of the speaker's chin? (Yes / No.) Recommended: Yes.
+
+The page does not block B4 (D-708). **Silk page: answer pending.**
+
+**Found while making the page: the big emoji over the face with Silk.** Fixed as P311hb (Entry 257) before anything of this entry was measured for good. The page says so, with the price (full pages 5 to 7 percent smaller).
+
+**Files.** `web/tests-e2e/look-captions.spec.ts`; `docs/v6.6b/experiments.md` (TE-47's result and readings); `docs/v6.6b/v6.6bimplementation.md` (the tick, 18.2's row, "As built (P311i)"); this entry. TS §5: no new file in the repo, nothing to add. Kit files are not in the repo.
+
+**No real call (none in K1). No new dependency. Not run: anything whose inputs did not change (Vitest, the other browser specs).**
+
+**Gate: ok. Push 3b: `v6.6b-build` after `cargo deny check` and gitleaks on `5f2f7cc..HEAD`; its CI run is read at B4's start unless it ends while this session is alive.**
+
+**Next.** K1 ends here. The founder's word: `Run B4` (which reads push 3b's CI and the Silk page's answers first). K2 runs after B4's P321 and before B5.
+
+## Entry 259 - 2026-12-08 - V6.6b P311ab: P311a's join test moves beside the scene's tests (push 3b's CI)
+
+**Batch: K1 (a follow-up to its push). Pre-answers used: K1-Q4 (the night is unattended; stop after K1). Decided unattended (reversible): the fault is in a test of mine, the fix moves that test and changes no product code and no base test, so it was made at once and not left for the morning. Not pushed: the runner allows one push a batch and push 3b is used; this commit goes up with push 4.**
+
+**What changed for a user.** Nothing. No product code changes: one test moves from one file to another.
+
+**What CI found.** Push 3b (`5f2f7cc..da44e5b`) ran as run 47962855878 and ended red, in the job `ci`, step `cargo test`: `offcut-plan`'s `tests/timemap_build.rs`, the test `from_segments_is_called_only_by_build`, named `crates/offcut-scene/src/events/big_emoji.rs`. That test is a guard of the base (V6.5): it walks the whole source tree and allows the text `from_segments(` only in `crates/offcut-plan/src/timemap.rs`, `crates/offcut-types/src/timemap.rs` and any path that contains `/tests/`, so that every programme's map is made by the one builder. P311a (Entry 251) had put a helper, `played`, in the unit tests at the foot of `big_emoji.rs`, and it made a small map with `TimeMap::from_segments(` for the test `a_join_is_a_cut_only_when_it_lands_in_another_shot`. The product never called it there; the guard reads text and does not tell a file's tests from its code.
+
+**Why it was not seen before the push.** The guard lives in another crate (`offcut-plan`) than the one P311a changed (`offcut-scene`), and the runner's rule is to test the files changed. P311a ran the scene crate and its callers; nothing of `offcut-plan` changed, so its tests were not run. The same thing happened once in P311g with the scene crate's own guard (Entry 256). Lesson recorded in the handoff: a unit test inside `src/` never writes `from_segments(`; such a test goes under `tests/`.
+
+**The fix.** The guard is right and is not touched. The helper and the test left `big_emoji.rs`'s unit tests (and the two imports only they used, `Segment` and `Span`); the same test, with the same three assertions and the same name, is now the last test of `crates/offcut-scene/tests/cards.rs`, a path the guard allows. It builds its map and its two-shot frame path inside the test and calls the public `shot_cuts`, as before. `cards.rs` only gains lines.
+
+**What CI did not reach.** `cargo test` stops at the first crate that fails, so the crates after `offcut-plan` (`offcut-render`, `offcut-scene`, `offcut-types` and the rest) and the browser jobs (`e2e-media` and the deploy checks were skipped) did not run on K1's code in CI. Locally they are covered as follows: the scene crate whole in this prompt; `offcut-render`'s `golden_frames` (50) at P311hb, and nothing it reads has changed since; `look-captions` 6/6 and `look-identity` 2/2 on the committed build in P311i. Push 4's CI run is the first full run on K1's code.
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan`: 263 passed, 0 failed; `from_segments_is_called_only_by_build ... ok`.
+- `cargo test -p offcut-scene` (`INSTA_UPDATE=no`): 434 passed, 0 failed (one unit test fewer, one test more in `cards.rs`; the count is P311hb's); `a_join_is_a_cut_only_when_it_lands_in_another_shot ... ok`.
+- The other tests that walk the source tree, because CI stopped before them: `cargo test -p offcut-types` 196 passed (`assembly_readers`, `shorts_types` among them); `cargo test -p offcut-render --lib` 25 passed. Every tree-walking test of the workspace (`git grep -l read_dir`) is in one of the four crates run here or in `offcut-detect`, whose two read its fixtures only.
+- `cargo clippy -p offcut-scene --all-targets -- -D warnings`: clean. `cargo fmt -- --check`: clean.
+
+**Files.** `crates/offcut-scene/src/events/big_emoji.rs` (its unit tests only: 37 lines out, 4 in: a 3-line note and the shortened import); `crates/offcut-scene/tests/cards.rs` (+55); this entry; the plan's tick. No golden, snapshot or base test changed. No new file.
+
+**No real call. No new dependency. Not run: the browser specs and the builds (no code under test changed), Vitest.**
+
+**Gate: ok. Not pushed (see the first paragraph).**
+
+**Next.** K1 ends here. The founder's word: `Run B4`, which starts by reading the Silk page's answers; push 3b's CI is read and answered by this entry. K2 runs after B4's P321 and before B5.
+
+---
+
+## Entry 260 - 2026-12-08 - V6.6b P312: The opening reveal
+
+**Batch: B4 (step 1 of 10). Pre-answers used: B4-Q1 (the end card's fallback, not needed here), B4-Q2 (the Silk page: "Keep Silk as built"). Decided unattended (reversible): a stage's pictures are all zoomed (D-682), not only the first; the reveal is called at `frame_at`'s three ends; a poster and a style card never show it; the flag lives in the scene's video track.**
+
+**What changes for a user (only on a build with `finished_look`, and only once P313 gives a new clip its look).** A short opens with a blur-zoom: over its first 400 ms the picture goes from soft and 15% closer to sharp and its own size. Nothing else moves: the sound, the length, the captions and every item are where they were. Switching Motion off removes it. With the flag off nothing is asked for or drawn.
+
+**Before P312: the Silk page (plan §18.2).** No answers file was saved. The founder wrote "i am good with the report the caption looks fine" and, asked in the pre-flight (B4-Q2), chose "Keep Silk as built": Silk and its name stay; the blind pair and the two timed checks are not answered; no change is built. The key stays sealed. Push 3b's CI was read and answered in Entry 259.
+
+**1. The scene (`crates/offcut-scene/src/reveal.rs`, new; `video.rs`, `staged.rs`; two added lines and the module's line in `lib.rs`, 665 above its tests).** `REVEAL_MS` 400 and `REVEAL_ZOOM` 1.15. `at(t)`: the zoom and the frost's opacity on `easing::OUT`, `None` from `REVEAL_MS` on. `apply(cmds, t, frame, canvas)`: on a finished list that starts with its one video, the video's `src` through `video::zoomed` (about its centre, never past the source frame) and a `Frost` of the whole canvas put right after it, with no plain colour, so a device without the blur's pass draws the zoom alone (plan §15.5). `Scene::with_reveal(look, motion)` is a new entry like `with_look`: `build_scene` is not changed and `Scene` gains no member (the flag is `video::Track.reveal`).
+
+**As read: `frame_at` has three ends.** The prompt says "one call at its end", but a shot shown whole or split returns through `staged_frame` and a frame whose texts are moved off a face through `frame_with`. So: the plain frame at `frame_at`'s end (the two added lines); the face-moved frame at the end of `compose`, which leaves a stage's list alone because it starts with its fill; a stage's pictures in `staged_frame`, where the reveal's zoom is multiplied into the two scales that are there. Done after the fact, a Split's screen would have zoomed under the paint that covers the speaker's window; multiplied in, the paint follows the screen as it does for every other zoom. **Difference from the prompt:** every picture of a stage is zoomed (D-682: "the zoom of its pictures only"), not "the first `Video`".
+
+**2. The worker (`crates/offcut-wasm-render/src/scene_api.rs`, added lines only).** `set_scene` reads the look and Motion beside the glass and keeps `opening(scene, (look, motion), poster)`: the scene reveals when the look asks under Motion, and never when it is set for a poster. A scene that reveals sets `RenderSession.frosted`, so the blur's passes are made before its first frame, as for a card on glass.
+
+**3. The style cards (`web/src/workers/render/preview-job.ts`).** `styleThumbnails` draws its cards at the preview's position. With the playhead in the first 400 ms every card would have been the soft picture, so each card's scene is set with the look's reveal off; the preview's own scene is given back after, as before. An edit without a look is handed over as it was.
+
+**Measured before building (requirement 5).** V6.5 once lost 1.3 s a clip by making the blur's passes with every renderer (Entry 209), and the reveal needs them for every clip. On D1, on P311i's look build, three fresh browser profiles (`$KIT/harness/zz-ready-cost.spec.ts`, `$KIT/runs/p312-ready`): the first scene of a clip that needs the passes took 110, 98 and 114 ms to set; the later ones 27 to 54 ms. **So the passes cost a clip about 65 ms, once**, inside G-2's +200 ms. Waiting for them before the first frame is therefore kept (the simple, exact way). G-2 is read again on a real build in P313 (M6) and whole in P325.
+
+**The stop of this prompt did not apply.** The poster: the frame a poster draws is unchanged (tested at its time, and a poster's scene cannot reveal). The first frame's hit regions: `Scene::hit` and `word_box` answer the same at 0, 33, 200 and 399 ms over a grid of the canvas (tested).
+
+**New goldens (D1, WARP):** `fixtures/golden/reveal_000.png` (soft, zoomed), `reveal_200.png` (nearly sharp: the curve is an ease-out), `reveal_400.png` (the plain frame, on the old path). Each test also checks the renderer's path: the second while the reveal lasts, the first at 400 ms with a list equal to the scene's own. No golden or snapshot of before changed.
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-scene` (`INSTA_UPDATE=no`, the whole crate: a new source file): **443 passed**, 0 failed, in 35 binaries (434 before; `tests/reveal.rs` 6, `reveal.rs` 3). The frozen `staged.rs`, `staged_parity.rs`, `face_zones.rs`, `framed.rs`, `display_list_snapshots.rs`, `poster_title.rs` unedited and green.
+- `cargo test -p offcut-render --test golden_frames`: **53 passed** (50 + 3), in one run.
+- `cargo test -p offcut-wasm-render --lib`: 47 passed (46 + `the_scene_opens_with_the_reveal_under_motion_and_never_for_a_poster`).
+- `cargo test -p offcut-plan --test timemap_build`: 12 passed (the guard that walks the tree, Entry 259's rule).
+- Vitest `src/workers/render`: 7 files, 62 passed (`thumbnail-look.test.ts` 2, new). `tsc` and eslint clean.
+- `cargo clippy` (`offcut-scene`, `offcut-render`, `offcut-wasm-render`, all targets, `-D warnings`), `cargo fmt --check`, `cargo check --target wasm32-unknown-unknown -p offcut-wasm-render`: clean.
+
+**Existing tests changed (F-3):** none. `golden_frames.rs` only gains lines.
+
+**Files.** New: `crates/offcut-scene/src/reveal.rs`, `crates/offcut-scene/tests/reveal.rs`, `web/src/workers/render/thumbnail-look.test.ts`, the three goldens. Changed: `video.rs` (+19), `staged.rs` (+7), `lib.rs` (+3), `scene_api.rs` (added lines), `preview-job.ts`, `golden_frames.rs` (added lines), TS §5 (three rows), the plan (§5 tick, §16 "As built (P312)", §18.2 the Silk page's answer). No ALLOW line added.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency. Not run: the browser specs and the builds (P313's M6 builds `dist-look` once).**
+
+**To judge at CP 3 (said here so it is not a surprise).** On the ease-out curve the picture is nearly sharp by 200 ms. A short opened in the editor rests on its first frame, which is the soft one, until it is played; the list's poster is unchanged.
+
+**Found, not fixed.** None.
+
+**Gate: ok.**
+
+**Next.** P313, the progress bar; Milestone M6.
+
+---
+
+## Entry 261 - 2026-12-09 - V6.6b P313: The progress bar. Milestone M6
+
+**Batch: B4 (step 2 of 10). Pre-answers used: none needed (F-2 is the founder's: off by default, one switch, remembered). Decided unattended (reversible): the switch's use case in its own file `set-look.ts`; a new clip's look set where its Enhance is; the identity spec's catalog-2 hook also starts the clip with no look; a long path's short takes no look, as it takes no Enhance (reported).**
+
+**What changes for a user (only on a build with `finished_look`).** Under the Style tab's cards there is a switch, "Progress bar: A thin line that fills as the short plays." It is off unless turned on; on, a thin line along the top of the safe area fills in the accent colour as the short plays. It is one undo step, the next clip starts as it was last left, and settings' "Back to recommended" forgets it. Every new clip now also starts with the reveal on (P312) and the glass off. With the flag off nothing of this is shown, read or stored.
+
+**1. The scene (`crates/offcut-scene/src/progress_bar.rs`, new; `look.rs`; `lib.rs` +5, 671 above its tests; `staged.rs` +2).** `PROGRESS_HEIGHT` 6 lp, `PROGRESS_TRACK_ALPHA` 0.30. `layout(theme, map)`: the line along `SAFE_AREA`'s top edge, across its width; `draw`: the line in `theme.text` at 30%, then the part played in `theme.accent` from the left (left out at 0; a sliver keeps round ends). `share(t)` is `t` over the program's length less a `Hold` that ends the map: over an end card's held frame (P314 on) the line is full. `Scene::with_look` lays it out when the look asks; `Scene` gains one member, `progress_bar`: `build_scene`'s result literal gains the one line `progress_bar: None,` (an added line, as P306, P308 and P310 added lines inside `build_scene`; what it builds is unchanged, and the gate holds `lib.rs` to added lines). It is drawn after the items and before the watermark at the end of `frame_at` and of `compose`, the same place on every frame shape.
+
+**2. The page.** `persistence/schema.ts` gains the key `lookDefault`; `prefs-repo.ts` reads and writes `{ progress_bar }` there (anything else reads as none). `look-defaults.ts`: `lookDefaults(bar)` (`Look::defaults`), `startLook()` (none without the flag and no memory read; none for a clip `startAsCatalog2` starts), `withProgressBar(edit, on)` (a look with nothing on is left out, DC-29). `set-look.ts` (new): `setProgressBar(on)` is a review change in mode `scene` (one undo step), measured as `offcut:look:progress_bar`, remembered once shown; `resetLook()`. `StylePanel.tsx`: the switch, with the flag only. `SettingsPage.tsx`: "Back to recommended" also calls `resetLook`. `copy/look.ts`: the switch's words (§13). `run-pipeline.ts` step 1a: a new clip's look is `startLook()`'s, set where its Enhance is; a run that starts again keeps the clip's own. `clip-store.ts`: `setStartLook`. `eslint.config.js`: two allowances in the file's own style (`set-look.ts` to `review-update.ts` and to `look-defaults.ts`'s `withProgressBar`; `run-pipeline.ts` to `look-defaults.ts`'s `startLook`), checked by a throwaway import of another name, which the rule refused.
+
+**Differences from the prompt.** (a) The switch's use case is `set-look.ts`, a file §4 does not list: in `look-defaults.ts` it would import `review-update.ts`, which imports `look-defaults.ts`. (b) The settings' words still name only the Enhance switches: they live in `copy/plan.ts`, a file of the mechanical list (lines may only be added). (c) `startAsCatalog2` now also starts the clip with `Look::none()`: plan §15.1 (3) defines the identity proof's clip as "a catalog-2 plan and `Look::none()`", so `look-identity.spec.ts` is not edited.
+
+**As read: a long path's short takes no look.** `prepare-short.ts` starts each short from the store's empty edit, and has never taken the Enhance settings either (its Motion is off since V6.2), so the reveal could not draw on it. A long path's shorts are left as built; B4's report says so first.
+
+**`look-cards.spec.ts` (P304's, a spec of this release) changes.** It expected a new clip's stored edit to hold no look. Now: `expect("look" in (await editOf())).toBe(false)` became `expect((await editOf()).look).toEqual(started)` (`started` = `{ progress_bar: false, reveal: true, glass: false }`); the glass-on poll `{ progress_bar: false, reveal: false, glass: true }` became `{ ...started, glass: true }`; the glass-off poll `"look" in` false became `.look` equal to `started`. Its header and one comment say the same. The frames it compares are at the cards' times, after the reveal. Run in P321 with the batch's build.
+
+**New golden:** `fixtures/golden/progress_bar.png` (the NumberReveal frame at its middle, the line filled about a quarter, on the old path). No golden or snapshot of before changed.
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-scene` (`INSTA_UPDATE=no`, whole: a new source file): **450 passed**, 0 failed (443 before; `progress_bar.rs` 3; `cards.rs` 3: absent unless asked, a line and its fill under the watermark at 1080 and 540, full over a held end; `staged_look.rs` 1: the same place on a Fit, a Split and a face-moved frame).
+- `cargo test -p offcut-render --test golden_frames`: 54 passed. `cargo test -p offcut-plan --test timemap_build`: 12 passed.
+- Vitest `src/usecases`, `src/state`, `src/persistence`, `src/ui`, `src/copy` (the folders touched): **71 files, 1,029 passed** (`look-defaults.test.ts` +7: started, remembered, forgotten, ignored without the flag, the catalog-2 hook, the edit's bar twice; `set-look.test.ts` 6, new).
+- `tsc` (the page and `tests-e2e`), eslint on every changed file and the spec, `cargo clippy` (scene, render, all targets, `-D warnings`), `cargo fmt --check`: clean.
+
+**Milestone M6 (build plan §3).**
+1. From `REVEAL_MS` on every frame's list equals the list of the same scene without the reveal, value for value; Motion off draws none; the map and the duration are the same: **green** (`tests/reveal.rs`, P312: Single, Fit, Split and face-moved scenes, every frame from 400 ms and each millisecond from 400 to 433).
+2. The progress bar is one `FillRect` pair inside the safe area; off is `Look::none()` and stores nothing: **green** (`cards.rs`: the pair, inside `SAFE_AREA` at 1080 and 540; absent with `Look::none()` and with the reveal and glass alone; `look-defaults.test.ts`: off again, a look with nothing on is left out of the edit).
+3. Both are one undo step each, inside the 150 ms budget: **green.** One undo step: the bar's switch (`set-look.test.ts`), the reveal through Motion's switch (`set-enhance.test.ts`, unedited; the worker reads the reveal from the edit's Motion). The budget, measured on D1 (`$KIT/runs/p312-ready`): a look switch through the same path (a review change in mode `scene` that sets the scene with a changed look, here the glass) shows in 27 to 54 ms, and in 98 to 114 ms the first time a clip needs the blur's passes (a reveal's first scene). The bar's own switch adds two rectangles to that list. Its own measure in the browser, `offcut:look:progress_bar`, is read by `look-furniture.spec.ts` on the batch's one build (P321).
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency. Not run: the browser specs and the builds (P321 builds `dist-look` once and runs `look-furniture.spec.ts`; `look-cards.spec.ts` is type-checked and linted here).**
+
+**Found, not fixed.** A long path's shorts take neither the Enhance settings nor the look (above); a question for the founder in B4's report, not a change here.
+
+**Gate: ok.**
+
+**Next.** P314, the hold in the map and the program sound.
+
+---
+
+## Entry 262 - 2026-12-09 - V6.6b P314: The hold in the map and the program sound
+
+**Batch: B4 (step 3 of 10). Pre-answers used: B4-Q1 (the end card: if the hold needs the loops restructured, leave it out and go on), not needed here: `from_segments` takes a trailing hold as it is. Decided unattended (reversible): the hold's `at` is the last source millisecond's start (`end - 1`); the held program's source part is made by the splice `assemble_cuts` uses (below); a linear 10 ms fade.**
+
+**What changes for a user.** Nothing yet: no plan can hold an end card until P316, and nothing in the page or the worker calls the two new entries until P315 (plan §13, D-685 to D-689). They are proven on maps the tests build by hand.
+
+**1. The map (`crates/offcut-plan/src/timemap.rs` +24 lines, added only; `config.rs` +4).** `END_CARD_DUR` = 2,500 ms (D-685, CP 3's assumption). `with_end_hold(&map, dur) -> Result<TimeMap, TimeMapError>`: the map's segments, then `Hold { at, dur }` where `at` is the last millisecond its last `Source` segment plays (`end - 1`, the way `timemap_from_segments.rs` writes a hold), through the checked constructor (a `dur` of 0 is its `EmptyHold`). `build` and `build_with_removals` are not changed; the file stays the only caller of `from_segments` outside the types and the tests.
+
+**2. The program sound (`crates/offcut-dsp/src/program.rs` +53, added only; `lib.rs` +2, the re-export).** `assemble_held(out48, map, speech, cfg)`: for a map whose only hold is its last segment, the source segments laid end to end with a `CUT_XFADE` cross-fade on each of their joins (exactly what `assemble_cuts` does; on a single segment from 0, the voice itself read to the map's length), the last `HELD_FADE_MS` (10 ms, 480 samples) faded linearly to nothing so the voice does not stop on a click, then `dur × 48` zero samples. `samples.len()` is `out_duration × 48` exactly; the loudness is the chain's meter on the whole. No hold, a hold not last, two holds, or nothing played before it: `Unsupported`; no voice: `Empty`. `assemble` and `assemble_cuts` are not edited and still refuse a held map.
+
+**Difference from the prompt.** The prompt says "`assemble_cuts` over the map without it (or `assemble` when that is the identity)". Building that second map needs `TimeMap::from_segments`, and the grep test in `timemap_build.rs` (frozen) allows that call only in `offcut-plan/src/timemap.rs`, the types and tests. So `assemble_held` calls the private splice that `assemble_cuts` itself calls on a map of source segments; `program_held.rs` proves the two equal sample for sample before the fade (and equal to `assemble`'s voice on the identity). One honest edge: `assemble` on the identity returns the voice at its own length, the held program reads it to the map's length (the two agree whenever the voice is as long as the map; past its end the splice reads 0, as in `assemble_cuts`).
+
+**As read for P315 (`$KIT/hold.md`, item E).** The DSP cross-fade reads only the source part's joins, so the hold's boundary gets none; the captions' chunker sees the hold start after the last word. `held.joins()` is the map's joins plus the hold's boundary: P315's `joinsOf` skips that one (the jump-cut zoom must not punch in on the held frame).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan --test timemap_build`: **12 passed** (unedited); `--test timemap_hold` (new): **3 passed** (2,500 ms; on the identity and on a two-cut map: duration plus the hold, the map's segments kept and the hold after them, `Held(end - 1)` inside and past the hold, `to_src` and `to_out` as before it, `joins()` the map's then the hold's boundary; an empty hold refused).
+- `cargo test -p offcut-dsp --test program_held` (new): **3 passed** (a two-cut map and the identity: `out_duration × 48` long, equal to `assemble_cuts`' / the voice but the last 10 ms, those never louder and ending under 0.001, the hold all zeros; no hold, a middle hold, two holds, a hold alone refused, an empty voice `Empty`, `assemble` and `assemble_cuts` refuse the held map); `--test program_identity`: **4 passed** (unedited).
+- `cargo test -p offcut-types --test timemap_from_segments`: **3 passed** (unedited). The changed files' own unit tests: `offcut-dsp --lib program` 3 passed, `offcut-plan --lib` 67 passed.
+- `cargo clippy -p offcut-plan -p offcut-dsp --all-targets -- -D warnings`, `cargo fmt`: clean. TS §5: the two test files' rows.
+
+**No real call. No new dependency. No golden, snapshot or frozen test changed.** `offcut-dsp` differs from the base only by added lines in `program.rs` and `lib.rs` and the new test file.
+
+**Gate: ok.**
+
+**Next.** P315, the hold in the preview and the export.
+
+---
+
+## Entry 263 - 2026-12-09 - V6.6b P315: The hold in the preview and the export
+
+**Batch: B4 (step 4 of 10). Pre-answers used: B4-Q1 (if holding a frame needs the loops restructured, leave the end card out and go on): not needed, the loops hold a frame as they are. Decided unattended (reversible): the hold is asked by a `holdEnd` field of `buildTimeMap`'s input (P316 adds the plan's `EndCard`); the audio worker's three program entries each gain the held branch, so no page caller changes; the hand export used the e2e reference clip (`speech_60s_portrait.mp4`; the labeled fixtures are transcripts without media).**
+
+**What changes for a user.** Nothing: only the development hook `holdEnd()` (absent from a production build) asks for a hold until P316 gives the plan its `EndCard`.
+
+**1. The render worker (`crates/offcut-wasm-render`, added lines only).** `cuts_api.rs`: `TimeMapInput.hold_end` (`holdEnd`, default false); `held_end(built, hold)` ends the map with `with_end_hold(&map, END_CARD_DUR)` after `build` / `build_with_removals` (not changed); what each cut removed is the same. `scene_api.rs`: `program_length_agrees` gains an early branch for a map whose last segment is a hold, `held_length_agrees`: the clip less what was removed, plus the hold (the function's lines of before are as they were; a hold elsewhere is counted in the map and not there, so it is refused).
+
+**2. The audio worker (`crates/offcut-wasm-core/src/audio_api.rs`, added lines only).** `held_program(voice48, map, speech, voice)`: for a map that ends in a hold, `offcut_dsp::assemble_held`'s program, answered as the entries answer; `assemble`, `assemble_voice` and `assemble_cuts` each call it first and take their own lines for every other map. So the pipeline's choice (`assembleCuts` with applied cuts, else `assemble`) and `voice-program.ts`' three calls need no change.
+
+**3. The page.** `plan-store.ts`: `useHoldEndStore`, `setHoldEnd`, `holdEndOf()` (`{ holdEnd: true }` only when set; as `useCutsOffStore`, no person can reach it). `pipeline-steps.ts` (+3, the mechanical class's added lines) and `review-update.ts` (+3): `...holdEndOf()` in the map's `buildTimeMap` input (the pipeline's second call, which only reads what each cut removes, is unchanged). `protocol.ts`, `render.worker.ts`, `load-render.ts`: the optional `holdEnd` in the input's type. `dev-faults.ts`: `holdEnd()`; `dev-hooks.ts`: the hook. `source-position.ts` (+5): `joinsOf` skips a boundary whose far side is held (no second decoder run at the hold's start, `$KIT/hold.md` item A).
+
+**The loops are not changed (D-689 does not apply).** `export-loop.ts`, `preview-loop.ts` and `video-source.ts` have no edit: each held frame asks the source for the held millisecond; the export's `frameAtBlocking` answers the frame it shows, the preview's `frameAt` too (`$KIT/hold.md` 3, 4).
+
+**The hand export (D1, `dist-look` built once with `build-keyed.sh`, the reference clip with the hook set, `$KIT/runs/p315-hold`).** program 61734 ms (59234 played + the 2,500 ms hold); 1853 frames (expected ceil(program × 30 / 1000) = 1853); video 61.767 s, audio 61.781 s; the hold's sound digital silence (RMS and peak -inf dB from 59.4 s; the 2 s before it -23.3 dB RMS); `verify_mp4.py` (creator, the reference: the kept spans then the last frame held 2.5 s over silence) exit 0, 11 PASS; the last 75 frames: **not one hash: 75 distinct**, PSNR against the first held frame at least 48.21 dB. The source's frame is one and the same (the display lists' `Video` reads the one held frame; `export-loop.test.ts`); what moves is the scene over it, on program time: the last caption still fading on the hold's first frame (a layer at 0.45), the jump-cut zoom's step at the hold's boundary (the crop 1.0407 → 1.0007), then the camera's drift easing to 1.0000 across the hold (sub-pixel); the scrubber's max ['61734']; the export took 30364 ms.
+
+**The one reading that is not yet the plan's (for P316, not a stop here).** Plan §11 asks, of P321's spec with the card, that "the last 75 frames are the same picture under the card". The frame under it is one frame now; the scene over it still moves on program time (above: the last caption's fade on the hold's first frame, the jump zoom's step at the hold's boundary, the camera's drift). P316's scene work (D-688: "captions are over") freezes them in the hold: no caption past its start, no jump at its boundary, the drift held. P315's stop is "the loop restructured, or the verifier fails a check": neither happened (11 of 11 PASS, no loop edited).
+
+**Tests (this prompt, once each).**
+- Vitest `export-loop.test.ts` + `source-position.test.ts`: 29 passed (new: a held tail with the real `VideoSource` reads no sample through the hold, draws one frame object again, closes it once when the source closes; a held end is no join, the cuts before it are kept). The callers' tests (`src/usecases`, `src/workers/render`, `render.worker.test.ts`, `src/state`): **58 files, 974 passed**.
+- `cargo test -p offcut-wasm-render --lib`: **49 passed** (new: `hold_end_ends_the_map_in_the_end_cards_hold_and_nothing_else_changes`, `a_map_that_ends_in_a_hold_counts_the_hold_and_holds_its_frame`); `cargo test -p offcut-wasm-core --lib`: 13 passed.
+- `cargo clippy` (both crates, all targets, `-D warnings`), `cargo fmt`, `tsc`, eslint on every changed file: clean.
+- `export-creator.spec.ts` and `timeline-preserved.spec.ts` untouched (frozen).
+
+**No real call. No new dependency. No golden, snapshot or frozen test changed.**
+
+**Gate: ok.**
+
+**Next.** P316, the end card (the whole kind). Milestone M7.
+
+## Entry 264 - 2026-12-09 - V6.6b P316: EndCard
+
+**Batch: B4 (step 5 of 10). Milestone M7. Pre-answers used: B4-Q1 (if holding a frame needs the loops restructured, leave the end card out and go on): not needed, P315 held the frame with no loop edited, so the end card is built. F-1 (the end card only when the speaker asks for something). Decided unattended (reversible): the card's place is the caption block's at the default placement (no caption is shown in the hold); the item list's switch for it is the existing one (`toggleEvent`), so it is one undo step through `update`.**
+
+**What changes for a user (finished_look on).** When the speaker asks the viewer to do something, the short ends on a card for 2.5 s: the last picture held and dimmed by a quarter, the request in the speaker's words on a card low in the safe area, entering in 160 ms; no caption and no other item; the progress bar full and the watermark stay. The review list shows "End card" with its switch: off, the 2.5 s go (the map and the program are built again on the cut path), on or undo, they come back. With finished_look off nothing changes: catalog 2 has no `end_card` row, so no plan holds one and no map is held.
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `end_card` row (clip-wide, `cta` a label of 32 characters, model only, one a clip, zone `END_ZONE` "end" so V-6 sets it against nothing) whose purpose is F-1's rule, in prompt 4; the four `@v4` snapshots regenerated (each prompt +4 lines, each schema +67), V6.6b's own. `validate_look.rs`: `cta` through `label_ok` (V-4: a digit the transcript lacks, over 32 characters, blank: dropped). `fixtures/plans/look-a01.json` (the fake's plan): item 17, `end_card`, "Fix the word and move on".
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/end_card.rs` (new): laid out only on a map that ends in a hold; the card (`card::frame`) in `end_zone()`, the `cta` in the Display face from 64 lp down to 36 on two lines at most, centred; `dim` a full-canvas black `FillRect` at `END_CARD_DIM` 25%; both enter over `CARD_IN_MS` and stay to the end. `end_hold.rs` (new): `Scene::end_frame` draws the hold's one frame: the last played instant's pictures as they were drawn (a stage's, or the video at its zoom), the dim, the card (a stage's on its solid panel, D-681), the bar, the watermark. `lib.rs`: `frame_at` takes it first; `shown_chunk` stops the captions in the hold. `staged.rs`: the pictures part of `staged_frame` is `pictures()`, used by both. `events/mod.rs`, `face_zones.rs`: the new member's arms. This settles P315's note: over the hold nothing moves (no caption fade, no zoom step, no drift).
+
+**3. The worker and the page.** `cuts_api.rs`: `TimeMapInput.event_overrides` (`eventOverrides`, default none); `shows_end_card(plan, overrides)`: a valid plan keeping an end card that is not switched off ends the map in its hold, as `holdEnd` does. `plan-store.ts`: `endCardOf(plan, edit)` sends the switches only for a plan with an end card (every other call is as it was); `endCardSwitched` makes `update` build the map again (`review-update.ts`, beside `cutsDiffer`); `pipeline-steps.ts` (+3 lines) and `mapFor` send it; the types in `protocol.ts`, `render.worker.ts`, `load-render.ts`.
+
+**Milestone M7 (D1).**
+- Line 1, green: `program_identity.rs`, `timemap_build.rs` unedited and green at P314 (Entry 262), their inputs unchanged since (`git diff 3770f83` of `offcut-dsp`, `offcut-plan/src/timemap.rs`, `offcut-types`: empty); `timemap_identity.rs` green here; `assemble` and `assemble_cuts` refuse a held map (`program_held.rs`, P314).
+- Line 2, green: `program_held.rs` 3 passed at P314 (`out_duration × 48`, the hold all zeros, the part before it `assemble_cuts`' sample for sample but its 10 ms fade, as P314's prompt has it); unchanged since.
+- Line 3, green, with this reading (`$KIT/runs/p316-endcard`, `p316-endcard2`; `dist-look` built once; the reference clip and the fake's plan). With the card: the map ends `{hold, at 59999, dur 2500}`, program 61,734 ms; **1853 frames, expected ceil(61,734 × 30 / 1000) = 1853**; video 61.767 s, audio 61.781 s; `verify_mp4.py` (creator, the reference: the kept spans then the last frame held 2.5 s over silence) exit 0, **11 PASS**; the hold's sound -91 dB peak. **The last 75 frames:** the scene's display list is one and the same from 198 ms into the hold to the last millisecond (77 lists read every 33 ms; the first 6 are the 160 ms entrance of the dim and the card); the decoded frames are not one hash (71 distinct), PSNR against the last at least 51.4 dB from frame 6 on: the encoder's, as P315 read (75 distinct, at least 48.2 dB, on a frame that still moved). **Switched off in the list:** program 59,234 ms (2,500 ms less), the map without the hold; its export against the same clip whose plan has no end card: 1778 and 1778 frames, **audio equal frame for frame**, video equal but 42 frames (217 to 231, 1473 to 1499; PSNR 58 to 105 dB; each run ends at a keyframe). The second reading settles where that comes from: **the display lists of the two pages are equal at all 62 of those frames**, and **the same page's two exports of the same bare clip differ in the same way (frames 1473 to 1499, audio equal)**: a run's GPU drawing or encoding varies by a few levels, whatever the plan. So the export switched off is the short without the card to the extent any two exports of one short are equal.
+- Line 4: not applicable (P315 did not stop).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan --test validate_look` **32 passed** (new: kept; a digit the transcript lacks, over 32, blank, at catalog 2: dropped; a second: OverLimit; not clip-wide: AnchorRule), `--test catalog_look_snapshot` 6, `--test look_fixture` 5, `--test timemap_hold` 3.
+- `cargo test -p offcut-scene` (the whole crate: its lib, `events/mod.rs` and `staged.rs` changed): **458 passed**, among them `cards.rs` 29 (new: the end card's rows in its place over its hold only, its size and lines, the hold's frame in the scene, the snapshot `end_card`), `catalog_complete.rs` 5 (its row), `staged_look.rs` 8 (new: kept over the last picture on every stage, solid on a stage, glass on a Single frame); `end_card.rs`' own 3.
+- `cargo test -p offcut-render --test golden_frames` **55 passed** (new golden `end_card`, looked at: the last picture dimmed, "Follow for more" low in the safe area), `--test layered` 12, `--test stage` 7 (they read the shared helpers).
+- `cargo test -p offcut-wasm-render --lib` **50 passed** (new: a shown end card holds; switched on in words, the same; off, the map as built; another item's switch, nothing).
+- `cargo test -p offcut-api --test plan_look_route` 6 passed: catalog 4 now reads `end_card` params (item 3 of its answer, an emoji kind with them, is kept by the parse, as P300 and P310 extended this V6.6b test; V-4 on the page drops it).
+- Vitest: `end-card-switch.test.ts` (new) 4; the callers of the changed files (`edit-cuts`, `edit-parts`, `pipeline-cuts`, `pipeline-cuts-level`, and 13 more): 292 passed. `tsc`, eslint, `cargo clippy` (five crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: rows for `end_card.rs`, `end_hold.rs`, `end-card-switch.test.ts`.
+
+**Snapshots and goldens.** New: `cards__end_card.snap`, `fixtures/golden/end_card.png`. Changed: the four `@v4` snapshots of catalog 4 (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P317, `DefinitionCard`.
+
+## Entry 265 - 2026-12-09 - V6.6b P317: DefinitionCard
+
+**Batch: B4 (step 6 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): the term in the Display face and the gloss in the Body face, both in the theme's text colour, left-aligned in the card, the underline as wide as the term; the gloss's sizes 36 down to 26 lp (section 8 gives 36); the fake's definition is "Editing" over words 7 to 10 of the reference clip, 7 s before the next card and after the hook's first 2 s.**
+
+**What changes for a user (finished_look on).** When the speaker explains a term, the model may put it on a card: the term large with an underline in the accent, what it means under it on up to three lines, coming in 120 ms after the term; it stays 1.5 s after the words, then fades. At most two a short, 6 s apart. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `definition_card` row (2 to 30 words, `term` a label of 24 characters, `gloss` of 72, model only, the event zone, two a clip 6 s apart: D-666); prompt 4 names it among the cards ("a definition", D-665's order) by itself, as its paragraph lists the cards with a row; the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: V-4 on each label (length, no digit the speaker did not say), a blank one is `ParamsMismatch`; no marks. `fixtures/plans/look-a01.json`: item 18.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/definition_card.rs` (new): the term at the largest size of 56 to 36 lp no wider than the card; the underline (4 lp, the accent) under it; the gloss at the largest of 36 to 26 lp on at most three lines inside the card's room (it may grow past the zone's top, D-672); not laid out when either is blank or nothing fits. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its own rectangle as the other cards; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan --test validate_look` **35 passed** (new: kept, labels trimmed, a number said may be in the gloss; dropped: a term over 24, a gloss over 72, a digit nobody said, a blank term, a blank gloss, one word of anchors, catalog 2; a third over the limit, one 4.2 s after another too close). The sample item of `items_of_catalog_4` now holds a digit nobody said, so it is dropped by its row as the other kinds' samples are, and the test that the old kinds are kept beside them asserts that drop. `--test catalog_look_snapshot` 6, `--test look_fixture` 5, `--lib` 67 (the in-module count: five kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **462 passed**: `cards.rs` 30 (three rows: a definition in the zone, the longest the row takes in the zone, a term too wide not drawn; the snapshot `definition_card` as the gloss fades in, held, half way out; glass over the new look case), `catalog_complete.rs` 5 (its row), `staged_look.rs` 8 (its row: moved on a Fit, a Split and off a face, as the quote), the kind's own 3.
+- `cargo test -p offcut-render --test golden_frames` **56 passed** (new golden `definition_card`, looked at: "Batching" over its accent underline, the gloss under it). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6 (the prompt pinned byte for byte to the regenerated snapshots).
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/definition_card.rs`.
+
+**Snapshots and goldens.** New: `cards__definition_card.snap`, `fixtures/golden/definition_card.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P318, `StepTracker`.
+
+## Entry 266 - 2026-12-09 - V6.6b P318: StepTracker
+
+**Batch: B4 (step 7 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): the steps on one row of numbered dots joined by a track, the track growing in the accent to each step as it is said; only the latest step's label shows, under the row (the row has no room for five labels side by side); every label at one size, 36 down to 24 lp; the fake's steps are "The slow part" and "The rough cut" over words 36 to 43 of the reference clip (the one stretch free of the event zone's other items, V-9's 2.5 s and the hook).**
+
+**What changes for a user (finished_look on).** When the speaker walks through steps, the model may put them on a card: numbered dots on a line, each dot filling in the accent as its step is said, the line growing to it, the step's name under the row; it stays 1.5 s after the words, then fades. One a short. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `step_tracker` row (2 to 400 words, `steps` two to five points with labels of 32 characters, model only, the event zone, one a clip: D-666); prompt 4 already names it among the cards ("steps"), now with its row; the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: the steps read by the list's point reader (2 to the row's most, each at a word of the anchors, V-4 on each label), with their marks. `fixtures/plans/look-a01.json`: item 19.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/list_builder.rs`: its point timing and entrance made shareable (`point_times`, `entrance`), the list drawn exactly as before (its snapshot and golden unchanged). `events/step_tracker.rs` (new): the layout and the drawing above, a step's dot, number and label under one layer while it comes in. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its card's rectangle as the other cards; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan` **275 passed**: `validate_look` 38 (new: kept with its steps at their words' starts, five kept, catalog 2 unknown; dropped: one step, six, a label over 32, a digit nobody said, a step outside the anchors, a blank step; a second over the limit). The sample of `items_of_catalog_4` has one step, so it is dropped by its row (asserted). `catalog_look_snapshot` 6, `look_fixture` 5 (its failure message now names the drops), the lib's look tests (four kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **466 passed**: `cards.rs` 31 (four rows: three steps, five at the longest label, 32 wide letters still fit as a step's label has the card's width, 48 not drawn; each step adds its filled dot under one layer at its mark; the snapshot `step_tracker` with the first step in, the second coming in, all in, half way out; glass over the new look case), `catalog_complete.rs` 5, `staged_look.rs` 8 (moved on a Fit, a Split and off a face, as the definition), the kind's own 3, the list's unchanged.
+- `cargo test -p offcut-render --test golden_frames` **57 passed** (new golden `step_tracker`, looked at: three dots on the grown line, "Post" under them; `list_builder` unchanged). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6.
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/step_tracker.rs`.
+
+**Snapshots and goldens.** New: `cards__step_tracker.snap`, `fixtures/golden/step_tracker.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P319, `Timeline`.
+
+## Entry 267 - 2026-12-09 - V6.6b P319: Timeline
+
+**Batch: B4 (step 8 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): the line on the card's left with each point's label beside its dot; a point not yet said is not shown (section 8: "a point appears at its at"), the faint track shows the line's full length; the points before the latest give way to 70% as the list's rows do; every label at one size, 40 down to 24 lp; the fake's timeline is "Every week" and "Not every month" over words 120 to 126 of the reference clip (after the list's hold, 5.5 s after its start).**
+
+**What changes for a user (finished_look on).** When the speaker goes through moments in time, the model may put them on a card: a line down the card's left, a dot and its label appearing as each moment is said, the line growing down to it in the accent, the earlier ones dimmed; it stays 1.5 s after the words, then fades. One a short. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `timeline` row (2 to 400 words, `points` two to five with labels of 32 characters, model only, the event zone, one a clip: D-666); the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: the points read by the list's point reader (2 to the row's most, each at a word of the anchors, V-4 on each label), with their marks. `fixtures/plans/look-a01.json`: item 20.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/timeline.rs` (new): the layout and drawing above, a point's dot and label under one layer while it comes in; it uses `list_builder`'s `point_times`, `entrance` and `LIST_EARLIER`. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its card's rectangle; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan` **278 passed**: `validate_look` 41 (new: kept with its points at their words' starts, five kept, catalog 2 unknown; dropped: one point, six, a label over 32, a year nobody said, a point outside the anchors, a blank point; a second over the limit). The sample of `items_of_catalog_4` has one point, so it is dropped by its row (asserted). `catalog_look_snapshot` 6, `look_fixture` 5, the lib's look tests (three kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **470 passed**: `cards.rs` 32 (three rows: three points in the zone, five at the longest label grown past the zone's top as the six-row list, 48 wide letters not drawn; each point adds its dot under one layer at its mark; the snapshot `timeline` with the first point in, the second coming in, all in, half way out; glass over the new look case), `catalog_complete.rs` 5, `staged_look.rs` 8 (moved on a Fit, a Split and off a face), the kind's own 3.
+- `cargo test -p offcut-render --test golden_frames` **58 passed** (new golden `timeline`, looked at: three points down the grown line, the last at full strength, the two before at 70%). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6.
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/timeline.rs`.
+
+**Snapshots and goldens.** New: `cards__timeline.snap`, `fixtures/golden/timeline.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P320, `Checklist`.
+
+## Entry 268 - 2026-12-09 - V6.6b P320: Checklist
+
+**Batch: B4 (step 9 of 10). Pre-answers used: none beyond the plan (the prompt has no stop of its own). Decided unattended (reversible): every row shows with the card (section 8: "each a box and a label"), its box faint until it ticks; a tick fills the box in the accent and draws the check mark in the colour on the accent; the labels stay at full strength; every label at one size, 40 down to 24 lp. The fake's plan had no free stretch left for a fourth card of B: its timeline (item 20, P319) now spans words 120 to 121 ("Before: every month", "Now: every week"), held to 57.2 s, and the checklist (item 21) words 124 to 126 ("Clip published", "Caption checked") from 57.4 s, 2.6 s after it (V-9's 2.5 s, the event zone free).**
+
+**What changes for a user (finished_look on).** When the speaker ticks things off, the model may put them on a card: each thing with an empty box beside it, the box filling in the accent with a tick drawn in as each is said; it stays 1.5 s after the words, then fades. One a short. With finished_look off nothing changes (catalog 2 has no such row).
+
+**1. The kind (`crates/offcut-plan`).** `catalog_look.rs`: the `checklist` row (2 to 400 words, `items` two to six with labels of 32 characters, model only, the event zone, one a clip: D-666); the four `@v4` snapshots regenerated (V6.6b's own). `validate_look.rs`: the items read by the list's point reader (2 to the row's most, each at a word of the anchors, V-4 on each label), with their marks; two kinds of catalog 4 are left without a row (`shape_frame`, `transition`: B5). `fixtures/plans/look-a01.json`: item 21, item 20 narrowed as above.
+
+**2. The scene (`crates/offcut-scene`, added lines only in its base files).** `events/checklist.rs` (new): the layout and drawing above; the tick a path of two quadrilaterals, the first run half the thickness past the corner so the two meet without a notch, drawn to its share of the length as the tick eases in; the filled box and tick under one layer while they come in. `events/mod.rs`: the member and its arms; `staged.rs`: placed by its card's rectangle; `face_zones.rs`: the zone's. `summary.rs` needed no arm (no match on the kinds).
+
+**Tests (this prompt, once each).**
+- `cargo test -p offcut-plan` **281 passed**: `validate_look` 44 (new: kept with its items at their words' starts, six kept, catalog 2 unknown; dropped: one item, seven, a label over 32, a digit nobody said, an item outside the anchors, a blank item; a second over the limit). The sample of `items_of_catalog_4` has one item, so it is dropped by its row (asserted). `catalog_look_snapshot` 6, `look_fixture` 5 (one kept item of each kind, the timeline and checklist included), the lib's look tests (two kinds without a row).
+- `cargo test -p offcut-scene` (the whole crate) **474 passed**: `cards.rs` 33 (three rows: three items in the zone, six at the longest label grown past the zone's top, 48 wide letters not drawn; each tick adds its filled box under one layer at its mark; the snapshot `checklist` with the first ticked, the second ticking, all ticked, half way out; glass over the new look case), `catalog_complete.rs` 5, `staged_look.rs` 8, the kind's own 3 (rows and times; the tick not drawn at its instant, its first segment then both over 120 ms; inside its box).
+- `cargo test -p offcut-render --test golden_frames` **59 passed** (new golden `checklist`, looked at: three filled boxes with clean ticks, the labels beside them). `cargo test -p offcut-wasm-render --lib` 50, `cargo test -p offcut-api --test plan_look_route` 6.
+- `cargo clippy` (four crates, all targets, `-D warnings`), `cargo fmt`: clean. TS §5: the row for `events/checklist.rs`.
+
+**Snapshots and goldens.** New: `cards__checklist.snap`, `fixtures/golden/checklist.png`. Changed: the four `@v4` snapshots (V6.6b's own). No base golden, snapshot or frozen test changed. **No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321, `look-furniture.spec.ts`, M8 and push 4.
+
+## Entry 269 - 2026-12-09 - V6.6b P321: look-furniture.spec.ts. Milestone M8. Push 4
+
+**Batch: B4 (step 10 of 10). Pre-answers used: B4-Q1 (the end card is left out if the hold needs the loops restructured): not needed, the hold was built (P314 to P316). Decided unattended (reversible): the fake's plan re-placed so its cards hold on the page's own transcript (below); the end card's "last 75 frames are one picture" read as section 11 words it, "the same picture under the card".**
+
+**What changes for a user.** Nothing: a browser test and the fake's plan.
+
+**1. `web/tests-e2e/look-furniture.spec.ts` (new; `media-look`, one serial clip, six tests).** The reveal: the first frame's list has the `Frost` and its video's source rectangle is smaller than at `REVEAL_MS` (the zoom); at `REVEAL_MS` neither; with Motion off neither at 0, and back with Motion on. The progress bar: the Style tab's switch adds two rounded rectangles to the same frame's list (one line: the played part where the track starts, as high, about half of it half way through, shorter at 1 s; the same track at both times) and removes them (the list is the list it was), each within the 150 ms budget by the page's own measure, and the edit's look stores it. The cards of P317 to P320 draw their text 300 ms after their last word starts. The end card: the map ends in its hold; the export's frames, the verifier's 11 checks against a reference of the kept spans with the last frame held and silence (as M7's reading), every list of the hold draws the same picture first, one list from the card's entrance (160 ms) on, the frames from then on one picture; switched off in the list the map has no hold, the program is 2,500 ms shorter and the export has its own frame count. The bar is remembered: after "Start over" the next clip starts with it on and draws the same track.
+
+**2. The fake's plan (`fixtures/plans/look-a01.json`).** The first run dropped the step tracker and the timeline: the page transcribes the clip with its own model, whose words fall up to 1 s later than the committed cloud answer the fixture test reads, so "brutal"'s emoji came within 2.5 s of the steps (V-9) and the list's hold reached the timeline (the event zone). Re-placed to hold on both transcripts: the steps over words 38 to 42 ("The slow part", "A rough cut"); the list's anchors end at word 116 (its rows unchanged); the timeline over words 119 to 120. `look_fixture.rs` keeps one of each kind on the cloud transcript; the page keeps them all (the Visuals list and the frames, read by a kit probe, `$KIT/runs/p321-probe2`).
+
+**3. Two readings that changed the test, not the product.** ffmpeg 9 has no `-vsync` (now `-fps_mode passthrough`). The hold's first 5 frames carry the card and the dim coming in: 21 to 45 dB against the last frame, then 52.1 dB and over; M7's own export (`$KIT/runs/p316-endcard`) reads the same (23.8 to 44.7, then 51 and over). The hold frame draws no caption and no other card (`end_hold.rs`), so a card ending with the clip does not show in it.
+
+**Runs (D1, `dist-look` built once on this commit's code).** `look-furniture.spec.ts` **7 of 7** (the switch 36 ms on, 37 ms off; end card 61,734 ms, 1,853 frames, 11 checks, the tail after the entrance 52.1 dB). `look-cards.spec.ts` **7 of 7** on the re-placed plan (its export 61,734 ms with the 11 checks); it reads the same fixture, which B4 changed. `cargo test -p offcut-plan --test look_fixture` 5, `--test timemap_build` 12 (it scans every source file; B4 added some). `tsc -p tests-e2e`, eslint: clean. `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**Milestone M8 (build plan §3).**
+1. As M2, for the four kinds: **green.** `catalog_complete.rs`: each has a row, a layout, a draw and a golden; `cards.rs`: each fits its room at its longest text, draws nothing outside its time and steps at its marks; `staged_look.rs`: a place on a Fit, a Split and off a face; `validate_look.rs`: a kept case and each drop reason, catalog 2 keeps only the old kinds; each golden asserts the list takes the old path (`Simple`). (P317 to P320.)
+2. `look-furniture.spec.ts` green on `dist-look`; push 4 done: **green** (push below).
+
+**M6 and M7 in the browser.** M6's third line (the budget) now read in the browser: 36 and 37 ms. M7's third line again on this build: green, as above.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** B4's report; then `Run K2` (P321a to P321f), then `Run B5`.
+
+## Entry 270 - 2026-12-09 - V6.6b P321a: the text moment's decisions (documents only)
+
+**Batch: K2 (step 1 of 6). Pre-answers used: K2-Q1 (founder, 2026-12-09: "Yes, up to 18 calls (Recommended)": TE-49 may make 12 real `/plan` calls, and 6 more after one change of the paragraph); the K brief §5 (the founder: "this you decide for yourself, I prefer speaker dimmed"). Decided unattended (reversible): the values the brief left open (below).**
+
+**What changes for a user.** Nothing: documents only.
+
+**Start conditions (K brief §5).** P321's commit `beac068` exists, M8 is ticked, push 4 is done; its CI run 48162647268 was read before this commit. **Attempt 1 was red** in `ci`, step "Playwright, the non-media suites": `landing.spec.ts:585` (L-6) waited 20 s for a landing clip from the live asset host to reach `readyState` 2 and got 0, on the run and its retry. Not this branch's code: nothing of the landing page changed since `d4db530`, and the six clips answered 206 from the host in 0.8 to 2.2 s when probed at 21:59 UTC. One re-run of the failed job (attempt 2): `ci` **green**; `e2e-media` (B4's first media run in CI) is read in P321c's entry. L-6 is recorded as a new external flake (the asset host), not hidden.
+
+**1. Read as built.** The end card owns its frame through `Scene::end_frame` and keeps captions out by one added `if` in `shown_chunk` (P316); a card is drawn by `events::draw`, placed by `staged.rs`' `card_place` and `face_zones.rs`' `in_zone` (P320's checklist). V-6 (`validate.rs` `limit`) lets the earlier anchor win a zone and V-9 (`density_rule`) drops the later visual; neither can be edited (plan §15.2). So the moment takes a zone of its own and is not counted by V-9, and its "dropped on overlap, whichever is earlier" rule is a pass after `validate`, called where `quotes_as_edited` is (`look_api.rs`, the scene tests' helper).
+
+**2. Plan.** D-710 (the kind and its wire: `key`, `also`; `words`, `keys`, one mark a word), D-711 (the rule: one sentence, 4 to 9 words, the frame of 1.6 to 4.5 s, not in the first 3 s nor the last 2.5 s, dropped over any visual; reasons reused, no new `DropReason`), D-712 (the scrim in the ink at 0.72, no caption over the frame, `Place::Kept` in every layout, the scene's own check), D-713 (the block: lines of 1 to 3 words, equal widths at 0.80, Montserrat 900, the accent on the keys), D-714 (the landing and the pull-back; no unclipped layer), D-715 (TE-48's rule), D-716 (the paragraph, the fake's plan, TE-49, CP 3, the fallback). §4 gains `validate_moment.rs` and `look-moment.spec.ts`; §5's tick line lists P321a to P321f; §6 the contracts; §16 the constants "As planned (P321a)".
+
+**3. Values the brief left open, chosen here (each a named constant, judged at CP 3):** `MOMENT_LINE_WORDS` 3, `MOMENT_LONG_CHARS` 7, `MOMENT_LINE_CHARS` 14, `MOMENT_SIZE_MAX` 300 lp, `MOMENT_LEADING` 0.90, the scrim's colour (the ink `#101014`), the frame (span + hold + fade) on which the length and windows are measured. **As read (P321a):** "the validator keeps the first valid one" is the first by anchor (V-6 counts a kind before the pass); if the pass drops it, the short has none.
+
+**4. Prompts file.** "Batch K2" gains the fence and six blocks (P321a to P321f) in the house form.
+
+**Fence.** `git diff --stat`: the plan, the prompts file, this changelog. No code.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321b: TE-48, the landing word's blur, measured three ways.
+
+## Entry 271 - 2026-12-09 - V6.6b P321b: TE-48, the landing word's blur is the trail
+
+**Batch: K2 (step 2 of 6). Pre-answers used: none needed (D-715's rule decides). Decided unattended (reversible): the arms ran in Clean with the cards on glass, the default look, so the moment's own cost is what differs between them.**
+
+**What changes for a user.** Nothing: a measurement. Nothing of it ships.
+
+**1. Method.** A scratch arm in the scene (`zz_moment.rs`, inserted at the progress bar's call so it is drawn in every layout, never committed) drew one moment over 20.0 s to 23.6 s of the heaviest short: the scrim at 0.72, eight words of Montserrat 900 landing 400 ms apart, each from 1.30 and 48 lp below over 140 ms. Three builds (no blur, the trail, `Frost` over the landing word's box) beside `dist-vision` rebuilt on this code; one smoke run; three rounds alternated, the order turned each round; export only (`$KIT/harness/te48.sh`, `te48-batch.sh`).
+
+**2. Readings (D1).** Off 36,399 ms (median); no blur 39,522 (0.921 of off's speed); the trail 39,511 (0.921); `Frost` 39,893 (0.912). Per frame, counting the end card's 75 frames that only the look has: 0.960, 0.960, 0.951. All pass G-4's 0.90. One run of no blur (93,941 ms) is an outlier of the machine, left out by the median. The machine ran slower this session than in TE-47 (off 27,014 then): the shares are the reading.
+
+**3. The box edge.** Frames 21.20 s to 21.30 s cropped at full size: `Frost` draws a blurred rectangle on the dimmed picture before the word is seen, and its sides stay visible as the word lands. The trail reads as motion, with no edge.
+
+**4. Decision (D-715's rule): the trail**, `MOMENT_TRAIL` 3 at 0.30, 0.18, 0.08, during the entrance only. Plan D-715 "As measured (P321b)"; `experiments.md` TE-48's result and table.
+
+**Clean-up.** `zz_moment.rs`, its two inserted lines and `web/dist-zz0` to `dist-zz2` removed; the render package rebuilt clean (`pnpm build:wasm`, exit 0); `dist-look` is rebuilt in P321f. `git status` before the commit: the three documents only.
+
+**Fence.** `experiments.md`, the plan, this changelog.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321c: the kind, its catalog row, its rule after `validate`, the paragraph, the fake's plan.
+
+## Entry 272 - 2026-12-09 - V6.6b P321c: the text moment's kind, its params and its rule after validate
+
+**Batch: K2 (step 3 of 6). Pre-answers used: the K brief §5.2 (the rules of the moment). Decided unattended (reversible): the row waits for the draw (below); the page's name "Text moment" (a draft, CP 3); `covers` leaves the hook and the end card to the time windows.**
+
+**What changes for a user.** Nothing yet: catalog 4 has no row for the kind, so no plan can hold one (V-2 drops it as `UnknownKind`), and nothing draws it.
+
+**1. The types (D-710).** `EventKind::KineticMoment` (code 20, serialized `kinetic_moment`), `ItemParams::KineticMoment { key, also }`, `EventParams::KineticMoment { words, keys }`, each appended. `shapes.rs`' own lists gain it (V6.6b's lines). **F-3, a count literal quoted:** `events.rs` `assert_eq!(ts.matches(r#""kind": "#).count(), 20, "{ts}");` became `... 21 ...` (the line of V6.6b that the gate's P292 `ALLOW` already names against the base's `9`).
+
+**2. The mechanical class (F-3), by inserted lines only.** 42 sites in 20 Rust files, each the new name beside `EndCard` in the group that kind already sits in ("not the detector's", "no row in catalog 2", "no times of its own"): `offcut-detect` (`config` 2, `event_id` 1, `exclusions` 1, `from_to` 1, `lib` 3, `list` 2, `number` 1, `resolve` 2; tests `determinism` 1, `precision_recall` 5, `redetect` 2, `rules_table` 3), `offcut-plan` (`shorts_rules` 1, `validate_params` 8, `validate` 2: `hold_ms` 0 and `is_visual` false, D-710; tests `plan_from_rules` 3), `offcut-render` tests `golden_frames` 1 (the name), `offcut-scene` (`events/mod.rs` 1: `Ok(None)` until P321e; tests `timemap_identity` 1, `catalog_complete` 1: "not in the catalog yet"). The page: `copy/plan.ts` 3, `PlanItemList.tsx` 2, `ProcessingFeed.tsx` 2, `pipeline-steps.ts` 1, `copy/plan-look.test.ts` (its V6.6b list, eleven to twelve); `gen/domain.ts` regenerated. **Outside the K brief's list, because the compiler requires the arm:** `offcut-plan/src/shorts_rules.rs` (one line, the Director's exhaustive match; nothing of the Director changes).
+
+**3. The params and the rule (D-711).** `validate_look::params` gains the moment's arm (`moment`: one sentence, `key` and `also` different and inside the anchors, the shown words lower case without their closing or wrapping marks, one mark a word; a hidden key, or fewer than 4 or more than 9 shown words, drops it). New `offcut-plan/src/validate_moment.rs` (TS §5 row): the constants (`MOMENT_MIN_WORDS` 4, `MOMENT_MAX_WORDS` 9, `MOMENT_HOLD_MS` 400, `MOMENT_FADE_MS` 160, `MOMENT_MIN_MS` 1,600, `MOMENT_MAX_MS` 4,500, `MOMENT_START_MS` 3,000, `MOMENT_TAIL_MS` 2,500), `moment_frame`, `covers` (an exhaustive list, no wildcard) and `moments_kept`; `ValidPlan::retain_items` added beside `items_mut` (added lines). The worker's `validate_at` and `valid_on_clip_at` (`look_api.rs`) and the scene tests' `with_look_items` call it after `quotes_as_edited`; a plan without a moment comes back as it is, so every catalog-2 answer is unchanged.
+
+**4. As run (D-662): the row waits for its draw.** A kind gets its catalog-4 row in the prompt that makes it drawable (`catalog_complete.rs` proves every row lays out a track). The row, `MOMENT_ZONE`, prompt 4's paragraph, the four `@v4` snapshots, `LOOK_KINDS`, `plan_look_route.rs` and the fake's plan's item move to P321e (patch kept in `$KIT/p321e-row.patch`). Plan §16 "As built (P321c)"; the prompts file notes it under P321c.
+
+**5. Push 4's CI.** The re-run of run 48162647268 is green whole: `ci`, `changes`, `e2e-media / media` (B4's first media run in CI).
+
+**Tests.** New: `validate_moment.rs` 7 (the frame; kept in its room; too short or long; the first 3 s and the last 2.5 s at their bounds; over a card before or after it, the moment refused; the caption marks, the hook and the end card do not refuse it; the cover list). `offcut-types` lib 121; `offcut-plan` lib 74 (67 + 7); `plan_from_rules` 2; `offcut-detect` 67; `offcut-wasm-render` lib 50; `offcut-scene` whole 474 (`INSTA_UPDATE=no`, every snapshot unchanged); `golden_frames` 59 (unchanged). Clippy (`-D warnings`) and `cargo fmt --check` clean; both `tsc` clean; eslint clean on the five page files; Vitest `copy` 10, and the five `usecases` files that import `pipeline-steps` 79.
+
+**Fence.** The K brief's list, the mechanical list's files, `shorts_rules.rs` (above), TS §5, the plan, the prompts file, this changelog.
+
+**No real call (ledger 1,814,603 micro-USD). No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321d: the block's layout (`events/kinetic_moment.rs`).
+
+## Entry 273 - 2026-12-09 - V6.6b P321d: the text moment's block layout
+
+**Batch: K2 (step 4 of 6). Pre-answers used: none needed (P321d has no Stop and ask). Decided unattended (reversible): `MOMENT_CAP` 0.74 (where a line's baseline sits; the plan left it open); a word's colour is read at the draw from its key mark, so the track holds none.**
+
+**What changes for a user.** Nothing yet: catalog 4 has no row for the kind (it comes with the draw, P321e, D-662), and `EventParams::KineticMoment` still lays out no track.
+
+**1. The block (D-713).** New `offcut-scene/src/events/kinetic_moment.rs` (TS §5 row): `layout` packs the shown words in order into lines of 1 to `MOMENT_LINE_WORDS` 3; a key word, or a word of `MOMENT_LONG_CHARS` 7 characters or more, stands alone; otherwise a line takes the next word while it stays within `MOMENT_LINE_CHARS` 14 (spaces counted). Each line is shaped in the theme's heavy face at 100 lp, then set at the size that makes it `MOMENT_WIDTH` 0.80 of the canvas wide, at most `MOMENT_SIZE_MAX` 300 lp (a capped line is centred, narrower); lines are `MOMENT_LEADING` 0.90 of their size apart; a block taller than the safe area (1,250 lp) is scaled as a whole; each line is centred on the safe area's middle, each word's left edge the shaped width of the words before it and a space.
+
+**2. The pull-back (D-714).** The block's top with its first n lines said is precomputed (those lines centred in the safe area); `top_at(t)` holds it and, for `MOMENT_SHIFT_MS` 160 after a line starts, eases from the previous top to the new one. `placed(t)` gives each word said at `t` (from its own start) at rest: its left edge and its baseline. The entrance (scale, slide, alpha) and the trail are P321e's.
+
+**3. The frame and the room (D-711, D-712).** The frame is `validate_moment::moment_frame` (span + `MOMENT_HOLD_MS` + `MOMENT_FADE_MS`), from the plan crate, so the two checks cannot disagree. Not laid out (`Ok(None)`, the captions as on any frame, plan §15.5): a frame starting before `MOMENT_START_MS`, ending after the spoken end less `MOMENT_TAIL_MS` (the spoken end is the hold's start on a map that ends in a hold, `end_card::hold_of`), shorter than `MOMENT_MIN_MS` or longer than `MOMENT_MAX_MS` after the cuts, or fewer than `MOMENT_MIN_WORDS` shown words. A word whose mark the cuts removed is not shown. `holds(t)` is true inside the frame (the captions' added `if`, P321e).
+
+**4. Not yet wired.** `events/mod.rs` gains only its `pub mod` line; `EventParams::KineticMoment` stays `Ok(None)` until P321e adds the track, its draw and its catalog row together.
+
+**Tests.** New: 9 unit tests in `kinetic_moment.rs`: a key word and a long word stand alone, lines hold 1 to 3 words, the key marked; every line `MOMENT_WIDTH` of the canvas within 8 lp unless capped (a capped line narrower), and the sizes mixed; a block of nine seven-letter words scaled and inside the safe area; the full block centred; the lines move up only while a new line enters (constant before, between, and after `MOMENT_SHIFT_MS`); a word placed from its own start, the said lines in order; the frame is span + hold + fade and `holds` answers inside it only; out of its room (the first 3 s, the last 2.5 s at their bounds, and before an end card's hold the last 2.5 s of speech, refused at 26,941 though the program runs to 32,500) or too long, nothing; a word whose mark lies inside a cut not shown (a segment's end maps, so the cut holds the mark strictly), three words no moment. `offcut-scene` lib `kinetic_moment` 9 passed. Clippy (`-p offcut-scene --all-targets -D warnings`) and `cargo fmt --check` clean. The file is 317 lines above its tests.
+
+**Fence.** `events/kinetic_moment.rs` (new), `events/mod.rs` (its `pub mod` line), TS §5, the plan (§16 "As built (P321d)", the tick), this changelog. `theme.rs` unchanged (the heavy face and both colours are there).
+
+**No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321e: the draw, the scrim, the captions left out, the catalog row; its snapshot and golden.
+
+## Entry 274 - 2026-12-09 - V6.6b P321e: the text moment is drawn; its row, its snapshot and its golden
+
+**Batch: K2 (step 5 of 6). Pre-answers used: TE-48's choice (the trail, P321b); D-716 (the paragraph, the four `@v4` snapshots). Decided unattended (reversible): the fake's plan's moment is "Then I checked my" (below); `MOMENT_TRAIL_MS` 20 and the scrim's linear fade, as TE-48 ran them; the ink moved to `theme.rs`.**
+
+**What changes for a user.** With `finished_look` on, a plan of catalog 4 may now hold one text moment: over its frame the speaker is dimmed, the line's words land one at a time in large mixed sizes, and no caption is drawn under them. With the flag off nothing changes: catalog 2 has no row for the kind, and a catalog-2 answer is byte for byte as before (`plan_look_route.rs`).
+
+**1. The draw (D-712, D-714, D-715).** `events/kinetic_moment.rs` `draw`: one `FillRect` over the whole canvas in `theme::MOMENT_INK` (`#101014`) at `MOMENT_DIM` 0.72, faded in and out over `MOMENT_FADE_MS` 160 by its alpha; then each word said so far, from its own start, landing from `MOMENT_FROM` 1.30 of its size and `MOMENT_SLIDE_LP` 48 lp below its place over `MOMENT_IN_MS` 140 (ease out), TE-48's trail of `MOMENT_TRAIL` 3 copies behind it (0.30, 0.18, 0.08, `MOMENT_TRAIL_MS` 20 apart, none from before the word began); the words fade out with the scrim. A key word in the theme's accent, the rest in its text colour. No layer of any kind: fades and trail are fills' alphas and runs' transforms. **Added:** `MOMENT_TRAIL_MS` 20 (TE-48's step). **Moved:** the ink is `theme.rs`' `MOMENT_INK` (added lines; `styles_use_theme.rs` keeps colour values there).
+
+**2. The arms (D-712).** `EventTrack::KineticMoment` (`events/mod.rs`: its kind, no card, `layout` from the item's words, keys and marks, `draw`, `draw_solid` as `draw`); `staged.rs` `Place::Kept` (the whole canvas on a Fit or Split stage); `face_zones.rs` `in_zone` false; `Scene::shown_chunk` gains an added `if` (no caption inside a moment's frame), as P316's end hold did. No frozen entry edited, so D-716's fallback is not needed.
+
+**3. The row (D-662, D-710, D-716).** The `kinetic_moment` row of catalog 4 (`MOMENT_ZONE` "moment", 4 to 9 words, `key` and optional `also`, the model's, one a clip), written in P321c and added here with its draw; prompt 4's paragraph. **Snapshots changed on purpose (named):** `catalog_look_snapshot__system_prompt@v4`, `@v4-cuts` (the row's line and the paragraph, 4 lines each), `__output_schema@v4`, `@v4-cuts` (the params' schema, 71 lines each); insertions only. Every catalog-2 snapshot unchanged (`catalog_snapshot` 5).
+
+**4. P321c's waiting acceptance, done here.** `validate_look.rs`: 6 new tests: kept with its words (lower case, no closing mark), keys and marks; dropped for 3 words, two sentences, 10 words, a key outside, `also` the key; a second → `OverLimit`; over a card after it, a card before it, a big emoji, an icon → the moment dropped (`ZoneTaken`) and the visual kept, a caption mark kept beside it; within 3 s of the talk's first word or 2.5 s of its end → dropped; at catalog 2 `UnknownKind`, and a stored catalog-4 plan read there loses it alone. The shared sample of catalog 4's kinds gains a moment (dropped by its row); its counts 11 → 12 and `rowed()` gain the name (this release's own tests). `catalog_look` tests' `KINDS` gains it (20 → 21, missed by P321c's widening: a plain list). `look_fixture.rs`: the fake's plan keeps its moment, and `moments_kept` refuses nothing. `plan_look_route.rs`: a new test, a moment left out of a catalog-2 answer and read at catalog 4.
+
+**5. The fake's plan (decided unattended, reversible).** `fixtures/plans/look-a01.json` item 22: "Then I checked my" (words 44 to 47, key "checked"), before the big emoji. A throwaway test tried every sentence and clause of 4 to 9 words of the reference clip through `validate` and `moments_kept` on both transcripts (the cloud one, and the page's in `$KIT/runs/p321-probe2`): every whole one meets a card, an emoji or an icon of the plan; this clause's start is the only stretch that holds on both. Moving an item that `look-captions`, `look-cards` or `look-furniture` read was not taken. Those three specs read words 30 and 36 to 43 and the cards' own times, none inside the moment's frame (20.9 to 22.5 s).
+
+**6. Tests.** New: `cards.rs` 4 (the scrim follows the picture in every frame of the moment, only its words drawn, no layer, the captions hidden in more than 50 frames, full at rest and from 0 back to under 3/255 at the frame's end, the short as without the moment outside its frame, the progress bar last; each word not before its start, its trail while it lands, alone once landed; a moment the cuts bring into the first 3 s is not drawn and every frame equals the short without it; the snapshot); `staged_look.rs` 1 (kept over the whole canvas on Fit, Split and a face's frame, no caption under it); `catalog_complete.rs` (the moment in `LOOK_KINDS`, drawn over the canvas, its words at rest in the safe area); `golden_frames.rs` 2 (the golden; every frame of the moment takes the renderer's old path). Helper: `common/look.rs` `KINETIC_MOMENT` and `build_on` (`build_held` now calls it). **New files:** `cards__kinetic_moment.snap`, `fixtures/golden/kinetic_moment.png` (looked at: the dimmed pattern, "nobody" / "tells you this" / "part" in the heavy face, the key words in the accent, centred).
+
+Counts: `offcut-scene` whole 488 (474 + P321d's 9 + 5 here; `INSTA_UPDATE=no`, every snapshot but the new one unchanged), of which lib 250, `cards` 37, `catalog_complete` 5, `staged_look` 9; `golden_frames` 61 (59 + 2, every other image unchanged); `offcut-plan` lib 74, `catalog_look_snapshot` 6, `catalog_snapshot` 5, `look_fixture` 5, `validate_look` 50; `offcut-wasm-render` lib 50; `plan_look_route` 7 (Postgres on 9000). Clippy (`--workspace --all-targets -D warnings`) and `cargo fmt --check` clean; the tests' `tsc` clean. `kinetic_moment.rs` 438 lines above its tests, `lib.rs` 687.
+
+**Fence.** The K brief's list: `events/{mod,kinetic_moment}.rs`, `staged.rs`, `face_zones.rs`, `lib.rs` (added lines), `theme.rs` (added lines); `offcut-plan/src/{catalog_look,prompt_look}.rs`; `offcut-plan/tests/{validate_look,look_fixture}.rs` and the four `@v4` snapshots; `offcut-scene/tests/{cards,catalog_complete,staged_look}.rs`, `tests/common/look.rs`, the new snapshot; `offcut-render/tests/golden_frames.rs` and the new golden; `fixtures/plans/look-a01.json`; `server/tests/plan_look_route.rs`; TS §5 (the moment's and `theme.rs`' rows), the plan (§16 "As built (P321e)", the tick), the prompts file (a note under P321e), this changelog.
+
+**No real call. No new dependency.**
+
+**Gate: ok.**
+
+**Next.** P321f: `dist-look` rebuilt, `look-moment.spec.ts` and `look-identity.spec.ts`, G-4 and G-5, TE-49 (at most 12 real `/plan` calls, then 6), MK2, push 4b.
+
+## Entry 275 - 2026-12-09 - V6.6b P321f: the text moment in the browser, its speed, real plans; the rule in program time. Milestone MK2
+
+**Batch: K2 (step 6 of 6). Pre-answers used: K2-Q1 ("Yes, up to 18 calls": 12 real `/plan` calls, then 6 after one change of the paragraph). Decided unattended (reversible): the moment's rule asked again in program time (below, 1); the spec and the speed run on the fake's plan without its step tracker (2, 4); TE-49's one change of the paragraph, kept (5).**
+
+**What changes for a user.** With `finished_look` on, a text moment is now also left out where a card would still be on the screen when it starts or ends, as the viewer sees the short (after the pauses are cut, the card's fade counted). The model is told the moment's rules plainly. With the flag off nothing changes.
+
+**1. The rule in program time (D-711 as run).** `look-moment.spec.ts` found the moment drawn over a card: the fake's step tracker ends 2.08 s before the moment in the recording, but 1.59 s before it in the program (the pause between them is cut), inside the card's hold and fade (1.5 s and `CARD_OUT_MS` 0.2 s): the card's "1" was drawn in the moment's first 0.1 s. D-711's rule measured the recording. `validate_moment.rs`: `refused` becomes `refused_on` a clock (the recording's, as before, or the program's); `program_at` (a time cut away is at the next instant played); `moments_kept_on_map(plan, t, map)`, the same rule on the program's clock with `MOMENT_CARD_OUT_MS` 200 after a card's hold; `moments_kept` unchanged in behaviour. `look_api.rs`: `validate_on_map_at` (`validate_at`, then `moments_kept_on_map`). **Outside K2's list, justified:** `scene_api.rs`, two lines: `scene_of` and `kept_ids` call `validate_on_map_at` with the input's `timeMap` (the only places the scene's map is known), so the scene and the Visuals list agree. `check_plan` and `valid_on_clip_at` (no map) keep the recording's rule.
+
+**2. The browser (`look-moment.spec.ts`, new; TS §5 row).** On `dist-look` (rebuilt with `build-keyed.sh`), the fake's catalog-4 plan less its step tracker: (1) from the moment's first word to its frame's end, every 100 ms the frame holds the scrim (184/255 once in) and only its words "then i checked my", no caption, no layer; (2) before it and after its frame the captions are back and no scrim; (3) the Visuals tab lists it, its switch takes it away and brings it back; (4) with the whole plan the moment is left out: the step tracker listed, no moment row, no scrim, a caption where it would be. The fake's plan keeps its item 22 (Entry 274's finding that it holds was in the recording's time).
+
+**3. Tests.** `validate_moment` 3 new (an instant cut away maps to the next played; a card's fade counts on the program's clock; a cut before or after the moment brings a card into it); `cards.rs` 1 (`MOMENT_CARD_OUT_MS` equals `CARD_OUT_MS`). Counts: `offcut-plan` lib 77, `validate_look` 50, `look_fixture` 5, `catalog_look_snapshot` 6, `catalog_snapshot` 5; `offcut-scene` `cards` 38, `staged_look` 9, `catalog_complete` 5; `offcut-wasm-render` lib 50; `plan_look_route` 7; media-look on D1: `look-moment` 4/4, `look-identity` 2/2. Clippy (`--workspace --all-targets -D warnings`), `cargo fmt --check`, eslint and the tests' `tsc` clean.
+
+**4. G-4 and G-5 with a moment (experiments.md, "K2's speed lines").** TE-47's driver, one smoke run then three rounds alternated. Off (`dist-vision`, 1,778 frames) against on (`dist-look`, the plan less its step tracker, glass, 1,853 frames with the end card's hold; the moment in 64 frames). **G-4 pass: 0.919 per program frame** (medians 26,228 and 29,741 ms; 0.882 by time alone, the on short 2.5 s longer); the margin is named for P325. **G-5 pass:** 2 to 3 late frames on, 2 to 4 off. The first smoke run read no moment (the whole plan) and was run again.
+
+**5. TE-49 (experiments.md).** 18 real `/plan` calls on CP 2's three videos through the local API at this commit, 79,747 micro-USD (ledger 1,814,603 → 1,894,350). Round 1 (12): 11 ask for a moment, 1 kept; drops: 5 at the end's room, 4 by the anchor rule, 1 a key outside. **Changed once (D-716):** prompt 4's paragraph now says the rules (one whole sentence or clause, 4 to 9 words, a second to say, anchors from its first word to its last, key and also inside, not in the first 3 s or the last 4 s, not within 2 s of a card). **Snapshots changed on purpose (named):** `catalog_look_snapshot__system_prompt@v4`, `@v4-cuts`, that line only; every catalog-2 snapshot unchanged. Round 2 (6): 4 ask, 1 kept, no end drop. In 4 of 15 the key or `also` is the word right after the anchors (the model ends the anchors one word early): a fact for CP 3. No real call owed.
+
+**MK2.** (1) Flag off identical: `look-identity` 2/2, catalog-2 snapshots and `plan_look_route` unchanged — green. (2) Drawn as decided: P321e's snapshot and golden, `look-moment` 4/4 — green. (3) Never two, never over a card: `validate_look` 50 and the program-time tests — green. (4) G-4 0.919 and G-5 — green. (5) The fence held, one exception justified (1) — green.
+
+**Fence.** `offcut-plan/src/{validate_moment,prompt_look}.rs` and the two `@v4` system-prompt snapshots; `offcut-scene/tests/cards.rs`; `offcut-wasm-render/src/look_api.rs`, and `scene_api.rs` (justified in 1); the new spec; TS §5 (three rows), the plan ("As run and measured (P321f)", the tick), the build plan (MK2's ticks), experiments.md (TE-49, the speed lines), the prompts file (a note under P321f), this changelog.
+
+**No new dependency.** Push 4b follows this commit (`cargo deny check`, gitleaks on the batch's commits).
+
+**Gate: ok.**
+
+**Next.** `Run B5`: P322 onward, with the prompt the founder asked for (long-path shorts get Enhance and the look, `finished_look` on only).
+
+## Entry 276 - 2026-12-09 - V6.6b K2 fix: push 4b's CI, the time map's constructor called only by `timemap.rs`
+
+**Batch: K2, after push 4b (the founder: "The CI of this run failed. Check what failed and fix it"). No pre-answer needed; nothing decided unattended.**
+
+**What changes for a user.** Nothing: a test helper only. With `finished_look` off or on the product is as Entry 275 left it.
+
+**What failed.** Push 4b's CI (run 48199554364), step `cargo test`: `offcut-plan --test timemap_build`, `from_segments_is_called_only_by_build`, 11 of 12. The guard (V6.3) reads every `.rs` file under `crates/` and `server/` outside a `tests/` folder and allows `TimeMap::from_segments(` only in `offcut-plan/src/timemap.rs` and its definition in `offcut-types/src/timemap.rs`. P321f's unit tests in `validate_moment.rs` (its `#[cfg(test)]` module, the helper `map`) called the constructor directly. The product code did not; the guard reads text, so the test module counts. P321f ran the tests of the files it changed; the guard sits in a file it did not, so it was not run locally. `cargo test` stops at the first failing binary: the rest of the workspace's tests, the golden frames, ESLint, both `tsc`, the file tree, Vitest and the builds were skipped on that run.
+
+**The fix.** `validate_moment.rs`, test module only: `map` makes its map through the type's checked deserializer (`serde_json::from_value(json!({ "segments": … }))`, the path `offcut-types/tests/timemap_from_segments.rs` already uses), not the constructor. The guard is unchanged; no product line changed.
+
+**Tests (what the CI run skipped, where K2 could reach it).** `validate_moment` 10/10; `timemap_build` 12/12; `offcut-plan` `timemap_hold` 3, `timemap_removals` 7, `ui` 1, `validate` 24, `validate_cuts` 20, `validate_look` 50, `validate_rules_plans` 1, `validate_v62` 18; the other source-scanning guards, never reached on the run: `offcut-scene` `layout_safe_area` 8, `styles_use_theme` 1, `offcut-types` `assembly_readers` 3, `shorts_types` 7. `cargo fmt --check`, clippy (`offcut-plan --all-targets -D warnings`), ESLint, `tsc`, the tests' `tsc`, `check-file-tree`, `check-copy-codes`: clean. The rest runs on the push's CI.
+
+**Fence.** `crates/offcut-plan/src/validate_moment.rs` (its test module), this changelog.
+
+**No new dependency.** Push 4c follows this commit (`cargo deny check`).
+
+**Gate: ok.**
+
+**Next.** `Run B5` once push 4c's CI is green.
+
+## Entry 277 - 2026-12-09 - V6.6b P322: The renderer: a masked video
+
+**Batch: B5 (step 1). Pre-answers used: B5-Q1 and B5-Q5 (the founder, 2026-12-09: "if just a little time is extra like a thin margin then keep the effect ... if its a lot go for plain backdrop", pinned as "2 ms, 15% slower export (Recommended)": the mask is kept up to 2 ms a frame on D1, over that the matte). Decided unattended (reversible): the mask's pass is made on first need, not with the renderer; a frost over a masked video is its plain panel; the session's lines here, the scene told in P323.** Before this prompt: push 4c's CI run 48255526150 read, green whole (`changes`, `ci`, `e2e-media / media`).
+
+**What changes for a user.** Nothing yet. No scene makes a list with a mask before P323, with the flag on or off: every list that drew before this commit is read by the reader that read it and drawn by the code that drew it.
+
+**1. The fourth shape (D-683, DC-33).** New `offcut-render/src/mask.rs`: `masked_of(list, canvas)` accepts a `Backdrop` first (its `src` a part of the frame), then one `Video { Main }` with `mask: Some(path)` (opaque, a part of the frame, inside the canvas, the path not empty and its numbers finite), then the overlay's commands with no other video and no fill. `layered.rs` `path_of` gains three lines before its last (`Layered` for such a list); `layers_of` and `video_of` are untouched and refuse a mask as they did. `Renderer::render` and `render_to_image` gain one branch each after the frosted one.
+
+**2. The mask's texture and its draw.** `MaskPass` holds a texture as large as the target (made for the first masked frame, again only for another size) and the path it holds; `place` asks the overlay's Vello (`Overlay::render_mask`, a new entry in `vello_backend.rs`: the path alone, white over nothing) **only when the path differs by value from the one drawn last**. New `shaders/mask.wgsl`, entry `video_masked`: `video.wgsl`'s placement, the mask read at the pixel itself (`textureLoad`), premultiplied, blended over the fill inside the scissor of the video's rectangle (`Compositor::draw_masked`, a new `impl` block). **Passes: one draw in the frame's one pass; none more on a frame whose mask did not change; one Vello render of a one-path scene on a change.** No second per-frame pass.
+
+**3. The capability.** `Renderer::ready_mask` makes the pass once and awaits the device's answer (`MaskPass::checked`, an error scope, as the frost's); `mask_pending`; **`has_mask`** true once the device made it. `RenderSession.masked` (false until P323's scene sets it): `needs_fill` and `ready_fill` gain lines that ask for the mask's pass and the blur's. **Plan §15.5:** without the pass a masked list is drawn as the layered list it is without the mask (`Masked::unmasked`, `draw_layered`), the same bytes.
+
+**Differences from the plan (recorded under D-683, "As built (P322)").** (a) **Not one-channel:** Vello writes `Rgba8Unorm` only; the mask is that texture's alpha. (b) **Its own shader file**, not an entry in `video.wgsl`: `video_pass.rs`' test names that file's entries exactly and is an existing test. (c) **`ready_mask`, not made with the renderer** (P288: pipelines made at start held back every clip's first frame). (d) **The scene is told in P323**: nothing makes a masked list before it. (e) **The draw stage's reading on D1 is M9's** (P324), on the batch's look build, as P302's was read in P304.
+
+**DECLARED CHANGE: none.** No golden, snapshot or frozen test of the base changed; no existing test changed (F-3 not used). `composite.rs`, `layered.rs` (additive list): added lines only. `session.rs` (additive list): added lines only.
+
+**New golden:** `fixtures/golden/mask_circle.png` (D1's software adapter; SSIM 1.0000 read back). No new snapshot.
+
+**Tests.** New: `mask.rs` unit 4 (the shape and its `unmasked` form; a list without a mask is not read here; 13 other lists with a mask are `Unsupported` and no other reader's answer changes; the shader valid, its entry on four bindings, its `Placement` 48 bytes as `video.wgsl`'s); `tests/mask.rs` 6 + the two of `ssim` (a list without a mask is the same bytes before the pass, with it and after a masked frame: V4's, layered plain and blurred, frosted; a circle: corners the fill, centre the video, every pixel checked, the edge soft, the bar over both; **the mask drawn once over ten frames of one path**, 3 renders over the whole test; without the pass the unmasked bytes; a frost its plain panel; the golden). Run: `cargo test -p offcut-render --lib --test mask --test layered --test stage --test frost --test golden_frames --test image_draw`: lib 29, mask 8, layered 12, stage 7, frost 9, `golden_frames` 61 (every earlier golden unchanged), image_draw 3; `offcut-wasm-render` lib 50. Clippy (`-p offcut-render -p offcut-wasm-render --all-targets -D warnings`, and wasm32) and `cargo fmt` clean; the wasm32 check clean. `lib.rs` 672 lines, `mask.rs` 300 above its tests.
+
+**Files.** `crates/offcut-render/src/{mask.rs (new), shaders/mask.wgsl (new), lib.rs, layered.rs, composite.rs, vello_backend.rs}`, `tests/mask.rs` (new), `fixtures/golden/mask_circle.png` (new); `crates/offcut-wasm-render/src/session.rs`; TS §5 (three rows); the plan (§6 a line, §16 "As built (P322)", the tick); experiments.md; this changelog.
+
+**No real call. No new dependency.** Open: the D1 draw-stage reading (P324, M9); CI's lavapipe reading of `mask_circle` (push 5's run). **Found, not fixed:** none.
+
+**Gate: ok.**
+
+**Next.** P323: `ShapeFrame`.
+
+## Entry 278 - 2026-12-09 - V6.6b P323: ShapeFrame
+
+**Batch: B5 (step 2). Pre-answers used: B5-Q1 and B5-Q5 (the founder, 2026-12-09, pinned as "2 ms, 15% slower export (Recommended)": the mask is kept up to 2 ms a frame on D1, over that the matte; the reading is M9's, in P324). Decided unattended (reversible): the shape frame is a last step on the frame's finished list, as the reveal is, not a second layout; "inside one shot" is enforced by the scene when the path arrives (`with_frame_path`), since the validator has no shots; the session tells the scene where the device refused the mask; a shape frame that would start inside the opening reveal starts at the reveal's end; the fake's plan holds its shape frame over words 80 to 83 ("the captions write themselves.").**
+
+**What changes for a user.** With `finished_look` on, a plan may hold one **shape frame** a short: for a stretch of 3 to 60 words the speaker is shown inside a circle or a rounded square (86% of the width, centred at 40% of the height) over the same picture soft and dimmed, going in over 200 ms from the full frame and back to it by the stretch's end. Captions, items, the progress bar and the watermark are drawn over it as on any frame. With the flag off nothing changes: catalog 2 has no such row, a catalog-2 answer never holds the name, and no list holds a mask.
+
+**1. The row and the validator (D-684, D-666).** `catalog_look.rs`: the `shape_frame` row between `checklist` and `end_card` (`AnchorRule::Words { min: 3, max: 60 }`; `shape` one of `circle`, `rounded`, required; model only; zone `video`; 1 a clip; no gap), `LOOK_ROWS` 10 to 11. `validate_look.rs`: the arm resolves the shape (it answered `NotInThisBuild`); one kind is left without a row (`transition`). The `video` zone keeps a shape frame and a `PunchIn` apart, whichever the plan names first; V-9 already counts it as a visual; the text moment already never stands over one. `prompt_look.rs`' paragraph (written in P293, keyed on the row) now reads in prompt 4.
+
+**2. The scene (`events/shape_frame.rs`, new, 253 lines above its tests).** `Track { span, shape }`; `share_at(t)` 0 to 1 (`OUT` over `SHAPE_IN_MS` 200 each way, inside the span; a span shorter than two entrances goes half way in time and back); `placed(share, canvas)` the picture's place on whole pixels; `part(src, dst, share)` the part of the picture of the place's own proportions (never stretched, never outside the picture the plain frame shows), `mask(shape, dst, share)` the place's rectangle with corners that round into the shape. `apply`: a list that starts with its one unmasked video becomes `Backdrop { blur }` of that picture, the video in its place under the mask, then the rest unchanged; any other list (a stage's starts with its fill) is left alone. `Scene::shape_frame` is called after `reveal` at the end of `frame_at` (`lib.rs`, 2 lines) and of `compose` (`staged.rs`). `EventTrack::ShapeFrame` and its arms (`kind`, `card`, `card_mut`, `layout`, `draw_solid`, `draw`: it draws nothing of its own); `staged.rs` `Place::Kept`; `face_zones.rs` `in_zone` false.
+
+**3. Only inside one Single shot.** `Scene::keep_shape_frames_in_single_shots`, called by `with_frame_path` (2 lines): with a path, a shape frame stays only when every frame of its span is of one shot shown as a crop; a cut to another shot inside it, or a shot shown whole or split under any of its frames, and it is neither drawn nor counted.
+
+**4. A device without the mask (plan section 15.5).** `Scene::masked`, `Scene::without_mask`. `RenderSession::maskable` (new, `session.rs`) in `set_scene` (`scene_api.rs`, 2 lines): `masked` is the scene's, and on a renderer that was asked for the mask's pass and refused it the scene loses its shape frame; `ready_fill` does the same once the device's answer is in (6 lines). A frame drawn between the two is P322's unmasked square: a render never fails.
+
+**Differences from the plan (recorded in the plan, section 16 "As built (P323)").** (a) "`layout` answers `None` on a staged shot": the layout does not know the path, so the track is laid out and dropped by `with_frame_path`. (b) "without a mask": told by the session, when the device has answered. (c) Added: the opening reveal plays whole before a shape frame.
+
+**Known, left as the plan has it (for P325's read and CP 3).** A card is in the `event` zone and a shape frame in the `video` zone, so a plan may show a card while the speaker is in a shape (V-9 keeps their starts 2.5 s apart, no more): the card then stands over the circle, and on glass its frost is drawn as its plain panel while the video is masked (P322).
+
+**DECLARED CHANGE: none of the base.** No golden, snapshot or frozen test of the base changed. Changed, all V6.6b's own: the four `@v4` snapshots (insertions only, 146 lines: the row, the schema's arm, the paragraph); `plan_look_route.rs`' catalog-4 expectation gains item 5 (the detector's arm naming `shape_frame` reads at catalog 4 now that the name is catalog 4's; the page drops it, `WrongProducer`); `catalog_complete.rs`, `validate_look.rs`' shared sample and `catalog_look.rs`' lists gain the name. Additive list (`session.rs`, `scene_api.rs`): added lines only. `lib.rs` 691 lines above its tests.
+
+**New golden:** `fixtures/golden/shape_frame.png` (D1's software adapter; reviewed: the pattern in a circle over the soft fill, the caption under it). **New snapshot:** `cards__shape_frame` (half way in, at rest, half way out, the rounded square at rest). **Fixture:** `fixtures/plans/look-a01.json` item 23 (kept on the cloud transcript, 37.30 to 39.40 s, and on the page's own, 37.66 to 39.88 s; nothing else of the plan kept or dropped differently on either).
+
+**Tests.** `shape_frame.rs` unit 8. `cards.rs` +6 (every millisecond of the way in and out and every frame between: the list is the renderer's masked shape, the fill is the plain frame's picture, the video a part of it of the place's proportions, the place and the mask inside the canvas on whole pixels, the rest of the frame as without it, no jump; one visual moment, and without a mask not drawn or counted; the bar and the watermark over it; the reveal first; the preview's canvas; the snapshot). `staged_look.rs` +2 (not drawn on a Fit or a Split, drawn on a Single shot with a face; eight paths: kept when the shots change outside the span, dropped for a cut inside it or a staged shot under it). `catalog_complete.rs` (the row, the `video` zone). `validate_look.rs` +8 (kept in both shapes over its words; 2 and 61 words dropped, 3 and 60 kept; a shape outside the set does not read; its params under another kind dropped; a second over the limit; a punch-in and a shape frame never overlap, the first named kept; dropped for density beside a card; unknown at catalog 2). `golden_frames.rs` +3 (the golden on the second path; every frame of the case in both shapes, and with the bar, the watermark, glass and the reveal, is a list `path_of` accepts; a frame half way in is drawn with the mask and without it). `plan_look_route.rs` +1 (left out of a catalog-2 answer, read at catalog 4). Run: the files changed, once (plan lib 77, `validate_look` 58, `look_fixture` 5, `catalog_look_snapshot` 6; scene lib, `cards` 44, `staged_look` 11, `catalog_complete` 5; render `golden_frames` 64, `mask` 8, `layered` 12, `stage` 7, `frost` 9; wasm-render lib; `plan_look_route` 8); clippy (native and wasm32) and fmt clean.
+
+**Files.** `crates/offcut-plan/src/{catalog_look.rs, validate_look.rs}`, `tests/validate_look.rs`, the four `@v4` snapshots; `crates/offcut-scene/src/events/{shape_frame.rs (new), mod.rs}`, `src/{lib.rs, staged.rs, face_zones.rs}`, `tests/{cards.rs, staged_look.rs, catalog_complete.rs, common/look.rs}`, `tests/snapshots/cards__shape_frame.snap` (new); `crates/offcut-wasm-render/src/{session.rs, scene_api.rs}`; `crates/offcut-render/tests/golden_frames.rs`; `server/tests/plan_look_route.rs`; `fixtures/golden/shape_frame.png` (new), `fixtures/plans/look-a01.json`; TS section 5 (one row); the plan (section 16 "As built (P323)", the tick); this changelog.
+
+**No real call. No new dependency. No web change** (the page already names the kind: its label, its row, its feed line). Open: the D1 draw-stage reading with a mask (P324, M9); the shape frame in the browser (P325's `look-shapes.spec.ts`); CI's lavapipe readings of `mask_circle` and `shape_frame` (push 5's run). **Found, not fixed:** none.
+
+**Gate: ok.**
+
+**Next.** P324: `Transition`, then Milestone M9.
+
+## Entry 279 - 2026-12-09 - V6.6b P324: Transition (Milestone M9)
+
+**Batch: B5 (step 3). Pre-answers used: B5-Q1 and B5-Q5 (the founder, 2026-12-09: "if just a little time is extra like a thin margin then keep the effect ... if its a lot go for plain backdrop", pinned as "2 ms, 15% slower export (Recommended)"): the mask is kept up to 2 ms a frame on D1, over that the matte. The mask measured about 0.17 ms a masked frame, under the plan's 1 ms: neither the 2 ms allowance nor the matte was needed. Decided unattended (reversible): the wipe's hold is centred on its word's start; "never within 2.5 s of a card's start" is a rule of its own run after `validate` (as the text moment's is), and the card always stays; "never before the hook's end" is kept by the scene at draw time; the wipe is drawn over the progress bar and under the watermark; the fake's plan holds a circle wipe at word 95 ("Now").**
+
+**What changes for a user.** With `finished_look` on, a plan may hold up to three **transitions** a short, at least 8 s apart: where the speaker changes topic, a shape in the theme's accent colour sweeps over the frame (a circle growing from the centre, or a diagonal edge from the top-left corner), covers it for 40 ms as the new topic's first word starts, and leaves the other way. It is drawn from 200 ms before the word to 200 ms after. It is never drawn while the hook is on screen, and never within 2.5 s of a card's start. It has a switch in the Visuals list as every item has. With the flag off nothing changes: catalog 2 has no such row and a catalog-2 answer never holds the name.
+
+**1. The row and the validator (D-684, D-666).** `catalog_look.rs`: the `transition` row between `shape_frame` and `end_card` (`AnchorRule::Point`; `at` a word index, required; `kind` one of `circle_wipe`, `diagonal_wipe`, required; model only; zone `wipe` (`WIPE_ZONE`, new, its own); 3 a clip; 8,000 ms apart), `LOOK_ROWS` 11 to 12: **every kind of catalog 4 now has its row**, and `validate_look.rs` answers `NotInThisBuild` for none. The arm: `at` outside the anchors is `AnchorRule`; a word past the transcript `AnchorsOutOfRange`; the wipe is kept at its word's start (one instant). `wipes_kept(plan)` (new, `validate_look.rs`) is a rule after `validate`, **which is not edited** (plan section 15.2; `validate.rs` is unchanged by this prompt): it is called where `quotes_as_edited` is, in the worker's `validate_at` and `valid_on_clip_at` (`look_api.rs`), after the quotes and before the text moment's rule, so a moment gives way only to a transition that is kept. A plan without a transition (every plan of catalog 2) comes back as it is. A transition whose start is within `DENSITY_WINDOW_MS` (2,500 ms) of the start of any of the eight cards is dropped (`Density`), whichever the plan names first. A transition is not one of V-9's visuals (`is_visual` unchanged). `prompt_look.rs`' paragraph (written in P293, keyed on the row) now reads in prompt 4.
+
+**2. The scene (`events/transition.rs`, new, 246 lines above its tests).** `Track { at, wipe, color }` (the colour the theme's accent); `phase_at(t)`: `In(share)` over `WIPE_IN_MS` 180, `Held` for `WIPE_HOLD_MS` 40 centred on `at`, `Out(share)` over `WIPE_OUT_MS` 180, eased by `IN_OUT` each way, nothing outside; `path(wipe, phase)`: the circle grows from the canvas' centre until it covers the corners, then a hole grows the same way inside the full canvas (one path, the hole wound the other way, non-zero fill) and the colour leaves by the corners; the diagonal is an edge parallel to the canvas' other diagonal, in by the top-left corner, out by the bottom-right. `draw`: one `FillPath`. `Scene::wipes(t, cmds)` is called after the progress bar and before the watermark at the end of `frame_at` (`lib.rs`, 1 line) and of `compose` (`staged.rs`, 1 line): over everything but the watermark. A wipe whose first instant is before the hook's end is not drawn. `EventTrack::Transition`: `events::draw` and `draw_solid` draw nothing for it, it is no card, it is in no face zone, a staged shot keeps it. A word the cuts removed: no track (not drawn, not counted).
+
+**3. Milestone M9.**
+- **Line 1 (green): an unmasked list takes the path it took before; the mask is redrawn only on a change of path; the draw stage's gain on D1.** The base's goldens are unchanged and green (`golden_frames.rs`, the files of the base not touched by this batch; `every_frame_of_a_shape_frame_is_a_list_the_renderer_draws` and `every_frame_of_a_transition_takes_the_old_path`). `mask.rs` (tests): `a_list_without_a_mask_is_drawn_as_it_was` (`mask_draws` 0), `the_mask_is_drawn_once_for_a_run_of_frames_with_one_path` (ten frames one draw; a new path one more). **Measured (D1, the look build of this commit, headless Chromium, `speech_60s_portrait`, one shape frame over 48 words inside the clip's first shot, 616 of the export's 1,778 frames, exported with the item on and switched off, alternated, 5 rounds each; `$KIT/runs/mask-cost/`):** the draw stage's summed time with the shape 3,278, 3,388, 3,116, 3,310, 3,401 ms (median 3,310) and without it 3,072, 3,263, 3,202, 3,288, 3,143 ms (median 3,202): **+108 ms over 616 masked frames, about 0.17 ms a masked frame** (the mean of the five pairs the same, +105 ms; the worst pair +258 ms, 0.42 ms a frame; one arm's own spread run to run is about as large as the gain). This is the mask and its soft fill together. **Under the 1 ms line: the mask is kept; no fallback.** The whole export: median 29,134 ms with the shape, 28,618 ms without (+1.8% on a 59 s clip with 22 s in a shape); the speed gate's own lines are P325's (TE-46). A first set of 3 rounds (`a/`) is kept and not used: the machine's own speed changed during it (the same plain export drew in 4,392 and 3,228 ms). The build measured is this commit's less the move of the wipe's rule out of `validate` (made after it; the plan under test holds no transition and the draw code is the same); P325 builds `dist-look` again. The shape was put inside the first shot (0 to 27.1 s of the clip's stored path) because one that crosses a change of shot is not drawn (line 2).
+- **Line 2 (green): `ShapeFrame` only on a Single shot and only with a mask.** `staged_look.rs` (not drawn on a Fit or a Split; eight paths: dropped for a cut inside its span or a staged shot under it), `cards.rs` (without a mask not drawn and not counted), `session.rs` (`maskable`, and `ready_fill` once the device has answered), all green in this prompt's run.
+- **Line 3 (green): `Transition` covers the whole canvas at its word's start and is gone 220 ms later; its list takes the old path.** `cards.rs` `a_transition_covers_the_canvas_at_its_word_s_start_and_is_gone_220_ms_later` (every millisecond: drawn for 399 ms, the canvas covered at the word's start, nothing 220 ms later); `golden_frames.rs` `every_frame_of_a_transition_takes_the_old_path` and the two goldens.
+- **Line 4 (green): `catalog_complete.rs`: every kind of catalog 4 has a row** (the build plan says eleven: it was written before the founder's text moment; twelve rows now, `LOOK_KINDS` 12), each laid out, drawn, switched and snapshotted; none is left inert.
+
+**Differences from the plan (recorded in the plan, section 16 "As built (P324)").** (a) The hold is centred on the word's start (the plan: "holds 40 ms on the word's start"), so the same is hidden either side of the change of topic; "gone 220 ms later" holds with 20 ms to spare. (b) The card rule is a pass after `validate`, not a zone: a wipe must lose to a card the plan names after it as well. As the text moment's rule, it is the page's: the server's answer may hold a transition the page then drops. (c) "Never before `hook_until`" is the scene's, at draw time: the validator does not know the hook's length in program time.
+
+**DECLARED CHANGE: none of the base.** No golden, snapshot or frozen test of the base changed. Changed, all V6.6b's own: the four `@v4` snapshots (insertions only, 156 lines: the row, the schema's arm, the paragraph); `catalog_look_snapshot.rs`' bound on the look's own paragraphs (5 to 6, with the two lines named); `validate_look.rs`' shared sample, `catalog_complete.rs` and `catalog_look.rs`' lists gain the name. `look_api.rs` (V6.6b's own): the rule's call in its two validations. `lib.rs` within the limit (the tree check: ok).
+
+**New goldens:** `fixtures/golden/transition.png` (the circle half way in over the picture and the caption) and `transition_out.png` (the hole opening); D1's software adapter, both reviewed. **New snapshot:** `cards__transition`. **Fixture:** `fixtures/plans/look-a01.json` item 24 (kept on the cloud transcript at 45.74 s and on the page's own at 45.88 s; nothing else of the plan kept or dropped differently on either).
+
+**Tests.** `transition.rs` unit 6 (drawn from 200 ms before to 200 ms after; covered for 40 ms about the word; no jump in or out; the circle to the corners and the hole after it; the diagonal in by the top-left and out by the bottom-right; a word in the first 200 ms). `cards.rs` +6, 50 (covers the canvas at the word's start and gone 220 ms later; over the bar, under the watermark; the preview's canvas; never before the hook's end; a cut word not drawn or counted; the snapshot). `staged_look.rs` +1, 12 (covers the canvas on every stage). `catalog_complete.rs` 5 (the row, the `wipe` zone). `validate_look.rs` +6, 64 (kept at its word's start in both kinds; `at` outside its anchors, a word past the end, an unknown kind; a fourth over the limit and one under 8 s after another; within 2.5 s of a card dropped whichever is first; nothing taken from a visual or a shape frame; unknown at catalog 2). `catalog_look_snapshot.rs` 6. `look_fixture.rs` 5 (the fixture's transition passes its own rule). `look_api.rs` +1 (the worker drops a wipe beside a card's start, on a clip too; alone it is kept). `golden_frames.rs` +3. `plan_look_route.rs` +1 (left out of a catalog-2 answer, read at catalog 4). Also run, green: `offcut-plan --lib` 77 and its `validate`, `catalog_snapshot` files; `offcut-scene --lib`, `face_zones`, `staged`, `framed`; `offcut-wasm-render --lib`; clippy (native and wasm32) and `cargo fmt --check`.
+
+**Files.** `crates/offcut-plan/src/{catalog_look.rs, validate_look.rs}`, `tests/{validate_look.rs, catalog_look_snapshot.rs, look_fixture.rs}`, the four `@v4` snapshots; `crates/offcut-scene/src/events/{transition.rs (new), mod.rs}`, `src/{lib.rs, staged.rs, face_zones.rs}`, `tests/{cards.rs, staged_look.rs, catalog_complete.rs, common/look.rs}`, `tests/snapshots/cards__transition.snap` (new); `crates/offcut-wasm-render/src/look_api.rs`; `crates/offcut-render/tests/golden_frames.rs`; `server/tests/plan_look_route.rs`; `fixtures/golden/{transition.png, transition_out.png}` (new), `fixtures/plans/look-a01.json`; TS section 5 (one row); the plan (section 16 "As built (P324)", the tick); this changelog.
+
+**No real call. No new dependency. No web change** (the page already names the kind: its label, its row, its feed line). Open: the wipe and the shape frame in the browser (P325's `look-shapes.spec.ts`); CI's lavapipe readings of `mask_circle`, `shape_frame`, `transition`, `transition_out` (push 5's run); a card over a shape frame (Entry 278), for P325's read and CP 3. **Found, not fixed:** none.
+
+**Gate: ok.**
+
+**Next.** P324a (the founder's addition): a short made from a long video starts with the remembered Enhance settings and the look, with `finished_look` on only. Then P325.
+
+## Entry 280 - 2026-12-09 - V6.6b P324a: A short made from a long video starts as a clip does
+
+**Batch: B5 (step 3a, the founder's addition). Pre-answers used: K2's "Long-path shorts take neither Enhance nor the look: Fix in B5 (Recommended): one small prompt in B5, finished_look on only" (the founder, 2026-12-09), and B5's note on it: after M9, before P325; with the flag off nothing changes; an old entry edited or a frozen test of the base changed beyond F-3 is (S) (neither was needed). Decided unattended (reversible): the start is set at the top of every run of a short, as a clip's is at the top of every run of a clip (so a Retry keeps the short's own); the identity spec's flag-on line for a new short's edit is restated (below).**
+
+**What changes for a user.** With `finished_look` on, a short made from a long video now starts the way a clip does: with the Enhance settings the person last left (Motion and the voice; the recommended ones when nothing is remembered) and with the look (the opening blur-zoom, and the progress bar if they last left it on). Until now these shorts started with neither, whatever the person had chosen on their clips (found in P313). A short that was prepared before this opens exactly as it was stored. With the flag off nothing changes.
+
+**1. The start (`web/src/usecases/start-short.ts`, new).** `startShortEdit(flags)`: nothing without `finished_look`; with it, where the short's edit has no Enhance settings, `startEnhance()` (the remembered ones, else `{ clean, motion }`; nothing with `motion` off; V5's leave the edit without the member, DC-16), and where it has no look, `startLook(flags)` (`lookDefaults` with the remembered bar; nothing for the development hook `startAsCatalog2`). The same two functions, in the same order, as `run-pipeline.ts`' step 1a.
+
+**2. The call (`prepare-short.ts`, added lines only).** At the top of `fromParts`, which every run of a short goes through (the queue's `prepareCopied`, a Retry's `restartShort`, the development hook's `prepareShort`): `if (FEATURES.finished_look) { await startShortEdit(); }`. With the flag off the call is not made, so the run has no added step: no memory is read, and steps 11 to 14 are given the empty edit, which is stored as V6.5.1 stores it. An opened short (`load-prepared.ts`) does not come this way: it is drawn from its stored edit.
+
+**3. The linter's edges (`web/eslint.config.js`, added lines only, 699 lines).** `start-short.ts` may import `set-enhance.ts` and `look-defaults.ts`' `startLook`; `prepare-short.ts` may import `start-short.ts`.
+
+**DECLARED CHANGE: none of the base; one line of V6.6b's own identity spec restated.** `web/tests-e2e/look-identity.spec.ts`, case 2 (P296, plan 15.3) said that each build stores for a new short what V6.5.1 stored. On `dist-vision` (the flag off) the line is unchanged: the four records are V6.5.1's. On `dist-look` it now says: the record, the plan and the row are V6.5.1's, and the edit is V6.5.1's with exactly the two members a new short starts with there (`enhance` `{ clean, motion: true }`, `look` `{ progress_bar: false, reveal: true, glass: false }`). Every other assertion of the case is as it was: V6.5.1's own records put in their place are left as they were by both builds, and the short opened from them draws the same lists, plan, map and program sound on both; the `/plan` bodies differ by the catalog's number only. **Edited, not yet run: the spec needs `dist-vision` and `dist-look` of this code; it is run in P326, as the plan has it (15.1 (3)), after P325 builds them.** No golden, snapshot or frozen test changed; `prepare-short.test.ts` and `prepare-shorts.test.ts` are unchanged and green (the flag is off there).
+
+**The prompt's text** is added to `coding-promptsv6.6b.md` ("Prompt 324a"), before P325. **The plan:** section 16 "As built (P324a)", the tick.
+
+**Tests.** `start-short.test.ts` (new) 10: the flag off (the empty edit; no memory read, by the parameter and by the build's own flag); the flag on with nothing remembered (the recommended settings and the look's defaults, nothing else of the edit touched); remembered (the levelled voice, Motion off, the bar on); V5's settings remembered (no member; the look still set); a short's own kept and no memory read; `motion` off (no Enhance settings; the look set); the catalog-2 hook (no look); a short's whole run with fake workers, flag off (steps 11 to 14 given the empty edit, no memory read) and on (given the start; a second short given what was remembered by then); a failed short started again keeps its own. Also run, green: `prepare-short.test.ts` 14, `prepare-shorts.test.ts` 15, `look-defaults.test.ts` 18 (57 in the four files); `tsc` for the page and for `tests-e2e`; the linter on the changed files and its own config.
+
+**Files.** `web/src/usecases/{start-short.ts (new), start-short.test.ts (new), prepare-short.ts}`; `web/eslint.config.js`; `web/tests-e2e/look-identity.spec.ts`; TS section 5 (two rows); the plan (section 16, the tick); `docs/v6.6b/coding-promptsv6.6b.md` (the prompt's text); this changelog.
+
+**No real call. No new dependency. No Rust change. No request changes** (the request to `/plan` does not hold the edit). Open: `look-identity.spec.ts` on the two builds (P326); the look on a short in P325's read of real shorts. **Found, not fixed:** none.
+
+**Gate: ok.**
+
+**Next.** P325: the real product in three arms (TE-46), real plans on the corpus, `look-shapes.spec.ts`, the fix list.
+
+## Entry 281 - 2026-12-09 - V6.6b P325: The real product: three arms (TE-46); real plans; `look-shapes.spec.ts`
+
+**Batch: B5 (step 4). Pre-answers used:** B5-Q3 "real calls within the cap" (the ledger 1,894,350 before, 2,003,397 after, the stop set at 2,294,350); B5-Q4 "a moment cut one word short is repaired in code"; B5-Q5 "G-4 at 0.85 of V6.5.1's export speed is accepted"; **F-10 / B5-Q6 (the founder, 2026-12-09, typed during this prompt): "there are no real users on the app currently… make this quick dont render videos… skip tests that are unnecessary very intelligently… the quality of the product must not be compromized"**, written into plan §2.2, §14 and §15.7, the build plan's M10 and the prompts of P326 to P328 in this commit. **Decided unattended (reversible):** the mend widened to a moment that ends one word before its sentence; three sentences of prompt 4; the analysis run without the sources; G-4 read on two rounds; 8 of 12 shorts exported and 5 measured (the founder's "10, not 100").
+
+**What changes for a user.** With `finished_look` on, real plans now use the shape frame and the wipe (neither was asked once in 12 shorts before), and a text moment shows the speaker's whole line instead of stopping one word early. With the flag off nothing changes.
+
+**1. The speed gate (TE-46), three arms on D1: all six lines pass.** G-1 (the six stage medians): on is within -1.8% to +1.2% of V6.5.1. G-2 (opening a short, 10 opens): 470 ms on V6.5.1, 499 ms off (5 opens), 626 ms on (+0.16 s; the first reading was +184 ms, one more pair of runs was taken and the two pooled). G-3 (six exports): 23,470 ms on V6.5.1, 24,046 ms on (+2.5%; +5.3% on the first reading, pooled as G-2). G-4 (export speed with every kind on, per program frame): 0.932 of flag off (0.948 and 0.916; off 28,001 and 27,071 ms for 1,778 frames, on 30,767 and 30,785 ms for 1,853), over the accepted 0.85. G-5 (late frames in the preview): 3 and 3 off, 4 and 3 on. G-6: the render wasm 7,895,035 → 10,036,611 bytes (the build this entry commits is 70 bytes more, 10,036,681); first load 296.6 ms V6.5.1, 319.4 off, 298.9 on. The readings are in `experiments.md` (TE-46).
+
+**2. Real plans (TE-44 again): 24 real calls, 109,047 micro-USD.** Reading 1, before the fixes, 12 shorts of 3 long videos: 132 items asked, 103 kept; cards 17 asked, 10 kept; 6 of 12 shorts keep a card; shape frame, transition and end card asked 0 times; 11 moments asked, 6 of them ending one word before their sentence. Reading 2, after the fixes: 135 asked, 102 kept; cards 17 and 11; **7 of 12 shorts keep a card (TE-44's first line asks 8: not met)**; shape frame 7 asked, 6 kept; transition 2 and 2; end card 1 and 1; moments 6 asked, 2 kept (2 `zone_taken` near the clip's end, 2 `anchor_rule`); 11 of 12 shorts keep a card, a shape, a moment or a wipe (9 in reading 1). **Real call owed: none.**
+
+**3. The fix list.** (a) `validate_moment.rs` `anchors_mended` (B5-Q4, new in P321's file, catalog 4 only): a moment whose anchors end one word before its key, or one word before its sentence's end, gets the word back before `admit`; called in `look_api.rs` (`validate_at` and `valid_on_clip_at`, after the catalog-2 early return, so a catalog-2 plan is read as before) and in the tests' `common/look.rs`. (b) `prompt_look.rs` `look_text`, three sentences: the shape frame "on a line of 2 to 6 seconds that the speaker says straight to the viewer… Most clips have one such line"; the transition "where the speaker turns to a new point… At most twice in a clip"; the moment "Its anchors hold that whole line: start is its first word's index and end is the index after its last word". **Snapshots changed, V6.6b's own (not the base's): `catalog_look_snapshot__system_prompt@v4.snap` and `@v4-cuts.snap`, 6 lines each;** `@v2` and `@v3` are untouched, and so is every request at catalog 2. One test of V6.6b's own follows the new text (`each_other_sentence_is_written_only_with_its_row`: "Transitions: use a transition where the speaker turns"). No test of the base changed (F-3 not used).
+
+**4. `web/tests-e2e/look-shapes.spec.ts` (new, project `media-look`, a row in TS §5).** Four cases on `dist-look`: the shape frame (the soft fill and the speaker under a mask over its words; the plain frame before, after and switched off), the transition (one path covers the frame as its word starts; none 280 ms either side), one export with both through the verifier's 11 checks, and a long video through `/app/long` on the fake API (six catalog-4 shorts, posters, P324a's start, `Frost` on the first frame). It finds each time on the scene, because the page plans on the heard words (V6.3) and stores the recogniser's.
+
+**5. The read of finished shorts (the lab, 5 of the 8 exports of reading 2, and 3 of reading 1).** Caption onset p50 -99 to -145 ms (the references' p50 is -111); loudness -14.0 to -14.5 LUFS; no black or flash frame. The shape frames (a circle of 1.3 s, two rounded ones), the diagonal wipe and the two moments draw as designed. Run without `--source` (the sources are 29 min long): the cut checks did not run; V6.6b changes no cut.
+
+**Tests run.** `offcut-plan` lib 77; `validate_look` 68 (4 new or changed of this prompt); `catalog_look_snapshot` 6; `offcut-scene` `cards` 50 and `staged_look` 12; `offcut-wasm-render` `look_api` 7 (1 new); `offcut-api` `plan::` 25 and `plan_look_route` 9 (with `.env`); `look-shapes.spec.ts` 4 of 4 on the build this entry commits (3.8 min); clippy (native and wasm32) and `cargo fmt` clean; `check-file-tree: ok`.
+
+**Open, for CP 3 and the batch report.** TE-44's first line, 7 of 12 against 8: no sentence was added to press for cards (11 of 12 shorts carry a V6.6b visual; recommended: accept). The end card's one use reads "Is that right?" (the model's misjudgement of F-1, 1 short of 12, not yet exported: P327 exports it). One shape frame lasts 1.3 s (the prompt asks 2 to 6 s; no rule sets a minimum). One shape frame ends one word before its sentence. A `Versus` card is small on a moved zone (CP 1's). **Found, not fixed (outside V6.6b or by design):** the hook title over the speaker's eyes in the first 2 s (V6.5's `hook_over_eyes`, D-642); the first caption after the hook 165 to 735 ms late (the base hides captions under the hook); the first caption after a moment 0.3 to 0.5 s late (the moment's hold and fade, D-711); the wipe hides the first 120 ms of its word's caption; a moment's entering word is 1% outside the lab's safe zone for 140 ms. The first real-plan run stalled while the analysis ran beside it (the machine's CPU, a harness matter; run 2, alone, was clean).
+
+**No new dependency. No request changes but prompt 4's text at catalog 4. No golden, snapshot or frozen test of the base changed.**
+
+**Gate: ok.**
+
+**Next.** P326: the safety audit as F-10 cuts it (no video): the gate, the function diffs, `stored_compat`, the byte-for-byte case, the property test of 200 plans.
+
+## Entry 282 - 2026-12-09 - V6.6b P326: The safety audit
+
+**Batch: B5 (step 5). Pre-answers used: F-10 / B5-Q6 (the founder, 2026-12-09): "this can be ommitted cuz there are no real users on the app currently… make this quick dont render videos"**: no video is rendered here; §15.6 and this prompt's own run of `look-identity.spec.ts` are omitted, their rows say so and are not counted green. **Decided unattended (reversible):** where the property test lives (below); the reading of §15.2's row for `build_scene` (below, and first in the batch report).
+
+**What changes for a user.** Nothing. This prompt proves; it adds one test file and one test-only manifest line.
+
+**The table (plan §15, line by line).**
+
+| § | What it says | Proof run here | Result |
+|---|---|---|---|
+| 15.1 (1) | In Rust the gate refuses a changed golden, snapshot or frozen test of the base | `bash scripts/v66b-gate.sh` at this commit | **green** (`gate: ok`) |
+| 15.1 (2) | In the browser with the flag off the product is V6.5.1 | P328's runs (as F-10 lists them) | not this prompt's |
+| 15.1 (3) | Flag on with nothing used exports the same bytes (`look-identity.spec.ts`) | none | **omitted (founder, F-10)**; the spec runs once in P328's look suite |
+| 15.2 | New code is beside old code: the named functions are not edited | `$KIT/harness/p326-fn-diff.py`: 20 functions cut out of `d4db530` and of HEAD by their braces and compared | **green as declared**: 16 identical; 3 with added lines only; `build_scene` as below |
+| 15.3 | Stored data of V6.5.1 reads and writes back byte for byte | `cargo test -p offcut-types --test stored_compat`: 7 passed | **green** in Rust; the records opened on `dist-look` are `look-identity.spec.ts`'s, in P328 |
+| 15.4 | A catalog-2 request is answered byte for byte as before | `cargo test -p offcut-api --test plan_look_route`: 9 passed, among them `a_catalog_2_request_is_handed_the_v2_text_and_with_cuts_the_v3_text` and `the_schema_of_a_catalog_2_request_is_the_v2_file_s_and_with_cuts_the_v3_file_s` | **green** |
+| 15.5 | A render can never fail because of this release | `look_lists.rs` (new): 200 seeded plans, 4,000 lists, none refused | **green** |
+| 15.6 | Roll-back: records of `dist-look` on `dist-vision` and on V6.5.1's build | none | **omitted (founder, F-10)** |
+
+**15.2 in full.** Identical: `build_scene_framed`, `Renderer::video_of`, `validate`, both `validate_clip`, `offcut-dsp`'s `assemble` and `assemble_cuts`, `timemap::build`, `build_with_removals`, `system_prompt`, `output_schema`, their `_v3` forms, `catalog`, `crop_rect`, `from_rules`. Added lines only: `composite::video_of` (2 lines: the arm for `Frost`, P292); the wasm wrappers `assemble` and `assemble_cuts` in `audio_api.rs` (4 lines each: an early return for a map that ends in the end card's hold, P315). **`build_scene`: 41 lines added, 1 replaced.** Each was declared in the entry that made it: Entry 243 (P306, D-675: the one chunking call became the `Lines` arm of `match style.paging`, token for token; the gate's one allowance for `lib.rs`), Entry 245 (P308, D-678: `pair::set_keywords`), Entry 247 (P310, D-679: the big emoji's lines), Entry 254 (P311f, D-702: the `Stack` arm), Entry 261 (P313: `progress_bar: None`). So the SAB's "not edited, ever" holds for what `build_scene` builds with a style, a plan and an edit of before (the frozen display-list snapshots and goldens, which the gate keeps and which ran in those prompts), and not for its text. Nothing was changed here; it is stated first in the batch report so the founder reads it before the merge.
+
+**15.5, the property test (`crates/offcut-render/tests/look_lists.rs`, new; a row in TS §5).** For each of 200 seeds: one of the 31 labeled clips in turn; a model's plan of catalog 4 with three to seven items of the look's twelve kinds (each kind first in turn), often a hook, and up to five items of the kinds of before; one of the eleven styles; a random `Look`, caption position and Motion; a tall recording, or a wide one on a path of one to three shots (`Single` with or without a face, `Fit`, `Split`). The plan is kept as the worker keeps it (`anchors_mended`, `admit`, `validate`, `quotes_as_edited`, `wipes_kept`, `moments_kept`) and the scene made as the worker makes it (`build_scene`, `with_look`, `with_frame_path`, `with_reveal`; the end card's hold when the plan keeps one). At 20 times (the opening, each kept item's first and last 350 ms and its middle, anywhere) `path_of` must accept the frame's list. **Result: 4,000 lists, none refused; 1,948 on the old path and 2,052 on the second, 685 with a frost and 159 with a mask; 64 plans end in the hold; each of the twelve kinds is kept in 20 plans or more** (the text moment 20, the checklist 25, … the end card 64). The test asserts those floors (5 plans a kind, both paths, the frost and the mask), so it cannot pass empty; with the canvas given half as wide it fails on its first list (tried, then put back).
+
+**Differences from the plan.** The file is in `offcut-render/tests`, not `offcut-scene/tests` (plan §4's table): `path_of` is the renderer's and the renderer depends on the scene crate; the renderer's tests already read the scene crate's inputs by path. It reads the labeled files, so `crates/offcut-render/Cargo.toml` gains the test-only line `serde_json = { workspace = true }` (a workspace dependency already, as `png` and `sha2` were for `offcut-scene` in P195; `Cargo.lock` gains the one name under `offcut-render`). **No new crate enters the workspace.**
+
+**Tests run.** `look_lists` 1 (2.7 s); `stored_compat` 7; `plan_look_route` 9 (with `.env`); clippy on `offcut-render`'s tests and `cargo fmt` clean; `check-file-tree: ok` (1,090 files).
+
+**No real call. No video rendered. No golden, snapshot or frozen test changed. No request changes.** Open: `look-identity.spec.ts` (P328's look suite, with P324a's restated line never yet run); §15.6, omitted at the founder's word: before real users make data with the flag on, the Close's notes should say that an older build was not tried on it.
+
+**Gate: ok.**
+
+**Next.** P327: the CP 3 page.
+
+## Entry 283 - 2026-12-09 - V6.6b P327: The CP 3 page
+
+**Batch: B5 (step 6). Pre-answers used: F-10 / B5-Q6 (the founder, 2026-12-09): the page's finished shorts are the ones P325's real-plan run exported; only what a question needs beyond them is exported here.** No real call (the ledger stays at 2,003,397; the three extra exports replayed P325's recorded plans). **Decided unattended (reversible):** the three answers offered for the end card and for the shape frame; question 9 (the line of 8 shorts with a card, met by 7) asked on the page and not pressed in code.
+
+**What changes for a user.** Nothing: no file of the product changes. The page is `C:/Users/Mayan/v6.6b-review/final/index.html` (outside the repository), made by `$KIT/harness/cp3-config.py` and `make-look-cp3.mjs`.
+
+**Facts first (four blocks).** (1) TE-46's six lines in three arms, each with its line and "Pass". (2) Plan §15 in plain words, one row a promise: what was checked and the result, with `build_scene`'s 41 added lines said outright, and the two rows left out at the founder's word marked "not run". (3) Real plans: before and after this batch's fixes (shape frame in 6 of 12 shorts, wipe in 2, end card in 1, moment in 2; 7 of 12 keep a card against the line of 8). (4) What CP 1, CP 2, the Silk page and the founder's request of 2026-12-09 changed. Then five notes: every video is the product's own export; the sources are two podcasts and a stage talk (no screen recording among them); the hook over the eyes is V6.5's; the late first caption after a hook and after a moment; what F-10 left out.
+
+**The ten questions, each with a recommended answer.** Q1 the opening at three lengths, blind (A, B, C or no difference; recommended, sealed: 400 ms as built, or no difference). Q2 the end card at 1:04.9 (the one real short of 12 that keeps one; the model wrote "Is that right?", the speaker's question to the other person, against F-1): keep it and tighten its instruction first (recommended), keep as built, or leave it out. Q3 the shape frame at 0:17.3 to 0:23.3: yes; yes, but never one shorter than 2 s (recommended: one of the six lasts 1.4 s); no. Q4 the wipe at 0:49.0: yes (recommended) or no. Q5 the moment of 5 words at 0:34.4: yes (recommended) or no. Q6 the moment of 9 words at 0:27.2: yes (recommended); yes, but cap a moment at 6 words; no. Q7 and Q8 two whole shorts, "would you post this short as it is?": yes (recommended) or no. Q9 accept 7 of 12: yes (recommended) or press for more cards. Q10 merge: yes (recommended) or not yet. After them the eight finished shorts in one row. **The key (which opening is which, and Q1's recommendation) is sealed in `$KIT/cp3-key.json`.**
+
+**What was exported here (three exports, 12 minutes).** For Q1: `us-f1NNmiz547U` short 1 on two builds of the look that differ from the product's only in `REVEAL_MS` (300 and 500; `$KIT/harness/build-reveal.sh` sets the constant, builds outside the repository into `$KIT/builds/`, and puts `reveal.rs` back; `git status` clean after each). The three exports are the same frame at 0 ms and differ until 300, 400 and 500 ms (PSNR frame by frame over the first 0.7 s: 300 against 400 is back over 43 dB at frame 11, 500 against either at frame 14). For Q2: the same video's short 3 on `dist-look`. **Nothing on the page comes from a build that is not the product's, but for those two, which are the product with one number changed and are shown only blind, for the choice of that number** (D-682: "CP 3 offers 300, 400, 500").
+
+**Checked.** The page opened headless (`cp3-shot.mjs`): 10 questions, 18 videos and 5 stills all loaded, every video 1080 x 1920, a video plays, an answer counts, no console error, not wider than a desktop or a phone screen.
+
+**Tests run.** None of the product's: no code of the product changed. `gate: ok`.
+
+**Open.** CP 3's ten answers. A change they name becomes `P327a…` in the Close, with its tests and the gate.
+
+**Gate: ok.**
+
+**CP 3 answer pending.**
+
+## Entry 284 - 2026-12-09 - V6.6b P328: Copy-back, the broad runs, cargo deny, the PR; push 5. Milestone M10
+
+**Batch: B5 (step 7, the last). Pre-answers used: F-10 / B5-Q6 (the founder, 2026-12-09): the look suite whole; of the three older media suites only the specs of plan §14's note; what was not run is listed.** No real call (the ledger stays at 2,003,397; real call owed: none). **Decided unattended (reversible):** the two cases of `look-captions.spec.ts` restated as below; the one red case of `ai-plan.spec.ts` read as a race in code of before and recorded, not fixed (it is not this release's, and with the flag off the product stays V6.5.1's).
+
+**What changes for a user.** Nothing: no file of the product's own code changes (one test module, one browser spec, three documents).
+
+**Copy-back (plan §20).** `docs/technicalspec.md`: §47 (V6.6a skipped, catalog 4, the kinds as built with `KineticMoment`, the progress bar as a setting, the limits), §47.3 (fonts, presets, pages, Silk, the big emoji), §47.4 (the reveal built; the grade not built), §40.2 to §40.6 (the members, `CATALOG_LOOK`, the rules after `validate`, `Frost`, the mask, `assemble_held`; `build_scene`'s 41 added lines said), §41.2 (DC-18 not built; DC-28 to DC-33), §41.3 (`finished_look`), §41.5, §42 (V6.6b, then V6.7). `docs/product.md`: §9's rows (Picture skipped; Finished look built, the bar a switch off by default, the end card only when the speaker asks, glass built and off, Silk and the text moment added) and §12.16 (the captions as built, Colour and light skipped, a row for cards, shapes and the opening, the Enhance panel as built). `docs/buildplan.md` §8A.6: the order as built, V6.6a skipped, parts A to E and the founder's additions built, the exit as built. `docs/v6.6b/experiments.md` holds TE-28 and TE-42 to TE-49.
+
+**The runs, once each, at `bc08757` (`$KIT/harness/p328-runs.sh`, logs `$KIT/logs/p328-*.log`).** The four keyed builds: exit 0; one render module in all four, 10,036,681 bytes; `REVEAL_MS` 400 (the variant of P327 is gone).
+
+| Run | Result | Floor |
+|---|---|---|
+| `cargo test --workspace` (with `.env`, every binary run to its end) | 2,119 passed, **1 failed**, 5 ignored, 159 binaries; the failed one passes after the fix below, run on its own | 1,897 passed, 153 binaries (P311b); Entry 211: 1,619, 140 |
+| Vitest | 1,419 passed, 104 files | 1,342, 95 files (Setup); Entry 211: 1,337, 93 |
+| `pnpm e2e` (non-media) | 59 passed | Entry 211: 59 |
+| `media`, six specs (F-10) | 69 passed (26.1 min): the 2 set-up cases and `export-creator` 18, `review-edit` 16, `pipeline-preview` 15, `timeline-preserved` 11, `preview-sync` 6, `image-parity` 1 | the same cases as V6.5.1's: the six files are unchanged since `d4db530` |
+| `media-flags`, four specs (F-10) | 20 passed, **1 failed** (8.2 min): the 2 set-up cases and `ai-plan` 11 of 12, `long-to-shorts` 4, `cuts_applied` 2, `stitched` 1; the failed case alone, five times: 5 passed | the four files are unchanged since `d4db530` |
+| `media-vision`, three specs (F-10) | 15 passed (9.3 min): the 2 set-up cases and `vision-layouts` 7, `vision-long` 4, `vision-privacy` 2 | the three files are unchanged since `d4db530` |
+| `media-look`, whole | 24 passed (the 2 set-up cases and 22), **1 failed**, 3 did not run (20.6 min); after the fix below `look-captions.spec.ts` whole: 6 passed. In all 26 cases: identity 2, cards 5, captions 6, furniture 5, moment 4, shapes 4 | this release's own suite |
+| `cargo deny check` | advisories ok, bans ok, licenses ok, sources ok | |
+| `cargo fmt --all --check`, `check-file-tree`, clippy on `offcut-scene`, ESLint and the tests' `tsc` on the changed spec | clean; 1,090 files, the longest source file 699 lines | |
+
+Entry 223 records no counts; the floor is Entry 211's and the release's own readings, as since Setup.
+
+**Three red cases, each read to its cause.**
+
+1. **Rust, `offcut-scene/tests/styles_use_theme.rs` (this release's, P324; fixed here).** The test module of `events/transition.rs` wrote its test colour as an `Rgba { … }` literal, which D-136 keeps to `theme.rs`. P324 ran the tests of the files it changed, and this guard is another file's. The constant is now `Rgba::opaque([250, 204, 21])`, the same value; nothing outside `#[cfg(test)]` changes, so the builds are the ones tested. Re-run: `styles_use_theme` 1 passed; the transition's unit tests 6 passed.
+2. **`look-captions.spec.ts`, two cases (this release's, stale since P318; fixed here).** The Silk case and the Solo case read words 36 to 43 as words with no card over them. P318 put the plan's step tracker on words 38 to 43, and the spec last ran in P311i. The Silk case counted the card's two entrance layers as a stack page's; the Solo case read the card's labels as caption words. Restated without loosening: before the card (words 36 and 37) the frame has no layer without a clip and no other text, as before; under the card, no such layer is the captions' (one that holds a line in Silk's two faces, or no text of another face), and Solo's caption is read by its face (the condensed one, key 6, which no card's text is in). Read: layers with no clip at words 36 to 43: 0, 0, 2, 0, 0, 1, 0, 0, all the card's; Silk's lines 1, 2, 3, 4, 1, 2, 3, 1. The four cases that had not run since B3 (Silk, Solo, the big emoji, the export with the verifier's 11 checks) are green.
+3. **`ai-plan.spec.ts:417`, "the switch off: no request to /plan" (not this release's; recorded, not fixed).** One `/plan` request (catalog 2) was seen in the suite's run; alone, five runs of five passed. Read from the code, not shown by a run at the base: the case clicks the switch on `/settings` and loads `/app` at once; `chooseAiPlan` sets the page's state and writes the choice without waiting (`metaSet` first awaits the database's opening), so a page load that follows within that moment reads the choice as absent, which means on. `set-ai-plan.ts`, `db.ts`, `start-app.ts` and the switch's lines of `SettingsPage.tsx` are unchanged since `d4db530`; this release added one key name and three functions beside them. For a person it means: a reload within a moment of switching the AI plan off can lose the choice (the Settings page then shows it on). **For the founder:** a fix belongs after the merge (the choice written before the page may leave, or the case waiting for the write), not in this release, whose flag-off product is V6.5.1's.
+
+**Not run, at the founder's word (F-10).** `cloud-transcribe`, `cancel`, `model-download`, `rejections`, `export-free`, `opus-audio`, `flags-identity`, `enhance-panel`, `route-long`, `long-resume`, `long-shorts-resume`, `high-res`, `cuts-list`, `landing-long`, `vision-framing`; §15.1's third proof on the audit's own builds and §15.6's roll-back rehearsal (Entry 282). CI's run of push 5 is the broad run of the Rust tests, Vitest and the non-media suite on a second machine; its lavapipe SSIM cases for `mask_circle`, `shape_frame`, `transition` and `transition_out` are read at the Close.
+
+**Milestone M10: ready to merge.**
+
+- [x] **§7's six lines pass in three arms** (TE-46, Entry 281): G-1 every median within 5% of V6.5.1's (the largest +1.2%); G-2 +0.16 s (at most +0.2 s); G-3 +2.5%, inside the base's own 15% spread; G-4 0.932 of the flag-off speed (at least 0.90); G-5 no more late frames than off; G-6 first load +0.02 s (at most +0.3 s).
+- [x] **§15's table is green as cut by F-10** (Entry 282): the catalog-2 answer byte for byte, the stored records, the property test over 200 plans (4,000 lists, none refused), the identity spec (both cases green again in this run's look suite, P324a's restated line with them). Said outright there and here: `build_scene` gained 41 lines over the release, each declared in its prompt. Omitted, not green: 15.6 and the audit's own identity run.
+- [x] **The runs are green** after the two fixes above, with one case of before recorded as a race (5 of 5 on its own); counts at or above the floor; `cargo deny check` clean; `gate: ok`.
+- [x] **TS, PS and BP carry what was built.** The PR stays a draft: the founder marks it ready after CP 3.
+
+**Plan §19:** ticked but its first clause's end and its last line: CP 3's answer and the merge are the Close's.
+
+**Tests run.** The table above; nothing else.
+
+**Open.** CP 3's ten answers; the switch's race (3 above); the open items of Entries 281 to 283.
+
+**Gate: ok.**
+
+## Entry 285 - 2026-12-10 - V6.6b P327a: CP 3's answers; the opening lasts 500 ms
+
+**Batch: Close (step 1). CP 3 answered (the founder's file `cp3-answers.json`, 2026-12-09T18:28Z):** the opening "B"; the end card "Keep it, and tighten its instruction first"; the shape frame "Yes, but never one shorter than 2 seconds"; the wipe "Yes"; the first moment "Yes"; the second "Yes, but cap a moment at 6 words"; both shorts "Yes" (would post); 7 of 12 with a card "Yes, accept it"; the merge "Yes, merge". **Pre-answers used (the Close's round, 2026-12-10):** up to 24 real calls for the new wording (about $0.10); a shape frame under 2 seconds is dropped, not stretched; after the merge and a green `main` run the agent adds `finished_look` to the variable, runs the live checks and tags if they pass; the AI-plan switch's race (Entry 284) is fixed in V6.7's first prompt, not here. Decided unattended: none.
+
+**What the answers name.** Four changes: P327a the opening (this entry), P327b the end card's instruction, P327c the shape frame's 2 seconds, P327d the moment's 6 words. Push 5's CI run 48354784247 is green whole (`changes`, `ci`, `e2e-media`), read before this prompt.
+
+**What changes for a user (with `finished_look`).** Every short's opening blur-zoom lasts 0.5 s instead of 0.4 s. The sealed key (`$KIT/cp3-key.json`): A 300 ms, **B 500 ms**, C 400 ms as built; the page recommended 400 or "no difference", and the founder chose blind.
+
+**The change.** `offcut-scene/src/reveal.rs`: `REVEAL_MS` 400 to 500; nothing else of the reveal moves (the zoom 1.15, the curve, the frost). `tests/reveal.rs`: the reveal's frames at 30 a second are 15 (were 12). The goldens, this release's own (P312): `reveal_000` is unchanged (the first frame does not depend on the length); `reveal_200` becomes `reveal_250`, the same half-way point, its image unchanged byte for byte; `reveal_400` becomes `reveal_500`, the frame at the reveal's end, which is the scene's own frame at 500 ms (looked at: sharp, no frost). `look-furniture.spec.ts`: its `REVEAL_MS` 500 (run on the Close's one look build, P327d). TS §5, §47 and §47.4, PS §12.16 and BP §8A.6a say 500; plan §18.2 holds the answers.
+
+**Speed.** Not measured again: the reveal's frames take the second path for 15 frames instead of 12 (three more of about 1,800 in the heaviest short); G-2 and G-4 passed with room (Entry 281).
+
+**Tests run.** `offcut-scene`: the reveal's unit tests (10 by the filter), `tests/reveal.rs` 6, `tests/cards.rs` 50 (it reads `REVEAL_MS`). `offcut-render --test golden_frames`: `reveal_000`, `reveal_250`, `reveal_500` green without the update switch. `offcut-wasm-render`: the reveal's case. `cargo fmt --check`, clippy on the two crates, ESLint on the spec: clean.
+
+**Open.** P327b to P327d; the look build and its specs after them.
+
+**Gate: ok.**
+
+## Entry 286 - 2026-12-10 - V6.6b P327b: The end card's instruction, tightened (CP 3)
+
+**Batch: Close (step 1). Pre-answers used: CP 3, the end card: "Keep it, and tighten its instruction first".** Decided unattended (reversible): the paragraph's words.
+
+**What changes for a user (with `finished_look`).** Nothing a person can see until a plan is made: the model is told more exactly when a short ends on a card. The one end card of 12 real shorts (Entry 281; `us-f1NNmiz547U` short 3) carried "Is that right?", the speaker's question to the other person in the conversation, against F-1 (the end card only when the speaker asks the viewer for something).
+
+**The change.** `offcut-plan/src/prompt_look.rs`, `look_text`, the end card's paragraph of prompt 4 (catalog 4 only; a catalog-2 request's prompt is untouched, as the gate holds). Before: "write an end_card only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words." Now: "write an end_card only when the speaker tells the viewer, the person watching the short, to do something: follow, subscribe, comment, share, try it, go somewhere. Its cta is that request in the speaker's own words, as an instruction. A question, and anything the speaker says to another person in the conversation, is not a request to the viewer: then write no end_card. Most clips have none." The catalog row, the kind, its rule and its drawing are unchanged; no rule in code was added (the founder's answer names the instruction).
+
+**Snapshots.** This release's own two, `catalog_look_snapshot__system_prompt@v4` and `@v4-cuts`: one line each, the paragraph above; reviewed as a diff. The output schema's two are unchanged.
+
+**Tests run.** `offcut-plan`: `prompt_look`'s unit tests 7; `--test catalog_look_snapshot` 6 (2 red before the snapshots were accepted, as expected). `cargo fmt --check` clean.
+
+**Open.** Whether the model follows it: the real plans of P327e (up to 24 calls, pre-answered).
+
+**Gate: ok.**
+
+## Entry 287 - 2026-12-10 - V6.6b P327c: A shape frame is never shorter than 2 seconds (CP 3)
+
+**Batch: Close (step 1). Pre-answers used: CP 3, the shape frame: "Yes, but never one shorter than 2 seconds"; the Close's round, Q2: "Drop it (Recommended)": the speaker stays full-frame for that line; a short frame is not stretched.** Decided unattended (reversible): the reason a dropped frame is given (`AnchorRule`, as a moment of the wrong length); the time under the opening is not counted; the prompt's added sentence.
+
+**What changes for a user (with `finished_look`).** A shape frame that would be on the screen for under 2 seconds is not drawn: the speaker stays in the full picture for that line. One of the six shape frames of the 12 real shorts lasted 1.4 s (Entry 281).
+
+**The change.** New `offcut-plan/src/validate_shape.rs`: `SHAPE_MIN_MS` 2,000; `frames_kept` drops a `ShapeFrame` whose words take less than that in the recording; `frames_kept_on_map` asks again in program time on the scene's map (the cuts shorten a pause, P321f's lesson), counting the frame from `SHAPE_OPEN_MS` 500 on (the reveal's length: a frame starts no earlier; `offcut-scene/tests/reveal.rs` holds the two constants equal). A pass over what `validate` answers, as `wipes_kept` and `moments_kept` are: **`validate` is not edited**, and a plan without a shape frame (every plan of catalog 2) comes back as it is. What `validate` decided beside the frame stands (a punch-in it dropped under the frame is not brought back). `offcut-wasm-render/src/look_api.rs`: the rule runs after the transition's and before the moment's in `validate_at` and `valid_on_clip_at`, and before the moment's in `validate_on_map_at`. `validate_moment.rs`: `program_at` is `pub(crate)` (one word). `prompt_look.rs`: the shape frame's paragraph gains "A line that takes under 2 seconds to say gets no shape_frame." (prompt 4 only; two snapshots, one line each).
+
+**Tests.** `validate_shape.rs` 4 (2,000 ms kept and 1,999 not; only a shape frame is asked; a cut inside the frame shortens it in the program; the time under the opening is not counted). `tests/validate_look.rs` +1, through `validate` itself (three words, 1.7 s, dropped as `AnchorRule`; four, 2.4 s, kept; what stands beside it kept in order; a catalog-2 plan unchanged): 69 passed. `look_api.rs` +1 (dropped by `validate_at` and on a clip; kept at 2.4 s; dropped on a map whose cut leaves 1.6 s; catalog 2 as before): 8 passed, the crate's unit tests 53. The three test copies of the worker's chain run the rule (`offcut-scene/tests/common/look.rs`, which also asserts no frame of the fixture is too short; `offcut-render/tests/look_lists.rs`; `offcut-plan/tests/look_fixture.rs`): `cards` 50, `catalog_complete` 5, `staged_look` 12, `reveal` 7, `look_lists` 1 (4,000 lists, every kind still kept in its share of plans), `look_fixture` 5, `catalog_look_snapshot` 6. `cargo fmt --check` and clippy on the four crates: clean.
+
+**Open.** The look build and its specs (after P327d); the real plans of P327e.
+
+**Gate: ok.**
+
+## Entry 288 - 2026-12-10 - V6.6b P327d: A text moment is at most 6 words (CP 3)
+
+**Batch: Close (step 1). Pre-answers used: CP 3, the second moment (9 words, `us-f1NNmiz547U` short 2, 0:27.2 to 0:30.2): "Yes, but cap a moment at 6 words".** Decided unattended: none (the number is the founder's; the least stays 4).
+
+**What changes for a user (with `finished_look`).** The full-screen text moment shows a line of 4 to 6 words. A line of 7 or more that the model asks for is not shown as a moment: the captions carry it as they do any other line.
+
+**The change.** `offcut-plan/src/validate_moment.rs`: `MOMENT_MAX_WORDS` 9 to 6. The constant is the row's limit (`catalog_look.rs`: `AnchorRule::Words { min: 4, max: 6 }`, read by `validate` through `spec_at`, and by `validate_look.rs`' count of the words the person still shows), so no rule is added and `validate` is not edited. The row's purpose and prompt 4's paragraph say "4 to 6 words" (catalog 4 only; the two prompt snapshots, two lines each; the output schema's two unchanged). A moment whose anchors the mend extends past six words is dropped, as one the model wrote so (P325's rule, unchanged). The block's layout is untouched.
+
+**Tests.** `catalog_look.rs`: the row's limits (max 6). `tests/validate_look.rs`: seven words and ten dropped as `AnchorRule`, six kept; six words and the key the seventh, mended to seven, dropped. `offcut-plan` whole: 320 passed. `offcut-scene` whole (the fixture's moment is four words): 519 passed. `offcut-wasm-render` unit tests: 53. `offcut-render --test look_lists`: its generator now writes moments of 4 to 6 words, as the model is asked to; 4,000 lists, none refused, the moment kept in 7 of 200 plans (the line asks 5), every other kind in 20 or more. `cargo fmt --check`, clippy on the four crates: clean.
+
+**Open.** The look build and its specs; the real plans of P327e.
+
+**Gate: ok.**
+
+## Entry 289 - 2026-12-10 - V6.6b P327e: CP 3's three changes read on real plans; the look suite on the new build
+
+**Batch: Close (step 1). Pre-answers used: Close-Q1 "Yes, up to 24 calls" (real DeepSeek calls for the new wording, about $0.10); CP 3's end card, shape frame and moment answers (Entries 285 to 288).** Decided unattended (reversible): no second wording round (below). No product file changes in this commit.
+
+**What was run.** At `d4f4d40`: the server, `build:e2e:vision` and `build:e2e:look` rebuilt once (the render wasm 10,040,823 bytes in both, from 10,036,681: `frames_kept`); the local stack; the 12 real catalog-4 plans of P325's four videos made again with prompt 4 as it now reads (no export, per F-10), read with the kit's checker, which follows the worker's chain with `frames_kept` in it, and from each short's page; then `e2e:media:look` whole on the new `dist-look`.
+
+**The end card (P327b).** Asked in 0 of 12 plans. Before the change it was asked once, wrongly ("Is that right?", a question to the other speaker). None of the 12 shorts holds a request to the viewer, so 0 is the right count. Two further real calls checked that the card still comes when it should, each a clip of the set with one spoken request added to its last line: "So follow me for more, and tell me your story in the comments." gave an end card, cta "Follow me for more"; "If this helped you, subscribe and share it with a friend." gave an end card, cta "Subscribe and share it with a friend", 36 characters, over the row's 32, which validation drops as it did before this release's change (the prompt already says "text of at most 32 characters"). One case of two is not a rate; the wording is left as it is.
+
+**The shape frame (P327c).** Asked 3 times. `us-f1` short 3: 13 words, on screen 59,500 to 63,600 ms, 4.1 s. `us-v` short 0: 4 words, 1.7 s, dropped (by `validate`'s density first; `frames_kept` would drop it too). `us-f1` short 1: 25 words, 8.2 s, kept by validation and listed on the page, but not drawn: the scene's own rule removes a frame that crosses a shot. No shape frame under 2 seconds is on screen. CP 3's 1.4 s frame was a 4-word, 1.3 s line in P325's stored plan: the new rule is the one that catches it.
+
+**The moment (P327d).** Asked 8 times, of 3, 4, 4, 4, 4, 4, 5 and 6 words: none over 6. The checker keeps 2 (3 dropped as `zone_taken`, 3 as `anchor_rule`, the row's word count or its least time); the pages list 3.
+
+**The rest.** Transitions asked 2, kept 2. 7 of 12 shorts keep a card, as before (accepted at CP 3). The opening's frost is on screen from 0 to 400 ms at 100 ms steps (P327a; the golden at 500 ms is the plain frame).
+
+**Tests.** `e2e:media:look` on the new `dist-look`: 28 passed (26 cases and the 2 set-up), 0 failed, 24.1 minutes. Nothing else ran: the Rust tests of the three changes are in Entries 285 to 288, and no other suite's input changed.
+
+**Spend.** The ledger 2,003,397 to 2,069,333 micro-USD: 14 real calls, $0.066, of the 24 allowed. Real call owed: none.
+
+**Open (none of it new in this release's Close, none blocks the merge).** (1) A shape frame that crosses a shot is listed on the review page though the scene does not draw it: the list and the scene disagree. (2) The prompt asks a shape frame of 2 to 6 seconds; nothing enforces the 6. (3) A cta over 32 characters loses the whole end card; shortening it instead would be a product change. (4) One moment (`us-v` short 0, "It is the game.") is listed by the page and dropped by the checker: the two read its word times differently by a few tens of ms around the 1,600 ms least. (5) The AI-plan switch race of Entry 284: the first prompt of V6.7 (Close-Q4).
+
+**Gate: ok.**

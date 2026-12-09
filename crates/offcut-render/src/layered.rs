@@ -98,6 +98,8 @@ pub(crate) fn layers_of(list: &DisplayList, canvas: (u32, u32)) -> Result<Layers
                 videos.push((*src, *dst));
             }
             DrawCmd::Backdrop { .. } => return Err(RenderError::Unsupported),
+            // V6.6b (DC-30): no layered shape holds a frost until P302 adds the third.
+            DrawCmd::Frost { .. } => return Err(RenderError::Unsupported),
             DrawCmd::Image { .. }
             | DrawCmd::FillRect { .. }
             | DrawCmd::FillPath { .. }
@@ -124,6 +126,18 @@ pub(crate) fn layers_of(list: &DisplayList, canvas: (u32, u32)) -> Result<Layers
 pub fn path_of(list: &DisplayList, canvas: (u32, u32)) -> Result<DrawPath, RenderError> {
     if video_of(list, canvas).is_ok() {
         return Ok(DrawPath::Simple);
+    }
+    // V6.6b (D-680): the second path's third shape, one video and an overlay
+    // with frosts, has its own reader (`frost.rs`): `layers_of` asks for a
+    // fill first, and that shape has none.
+    if crate::frost::frosted_of(list, canvas).is_ok() {
+        return Ok(DrawPath::Layered);
+    }
+    // V6.6b (D-683): the second path's fourth shape, a fill and one video
+    // with a mask, has its own reader too (`mask.rs`): `layers_of` refuses a
+    // mask, as it did.
+    if crate::mask::masked_of(list, canvas).is_ok() {
+        return Ok(DrawPath::Layered);
     }
     layers_of(list, canvas).map(|_| DrawPath::Layered)
 }

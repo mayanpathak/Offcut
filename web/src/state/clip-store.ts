@@ -26,6 +26,8 @@ import type { AppliedCut } from "../workers/protocol";
 import type { Assembly } from "../gen/domain";
 // V6.5 (D-641): the keys of the clip's path.
 import type { FrameKey } from "../gen/domain";
+// V6.6b (P313): a new clip's look (`setStartLook`).
+import type { Look } from "../gen/domain";
 import { clear as clearHistory } from "./history";
 import { CLIP_MACHINE, type ClipEvent, type ClipStatus } from "./machines/clip-machine";
 import { transition } from "./machines/transition";
@@ -436,6 +438,16 @@ export function setProgram(prog48: Float32Array): void {
 export function setStartEnhance(enhance: Enhance): void {
   const { edit } = useClipStore.getState();
   useClipStore.setState({ edit: { ...edit, enhance } });
+}
+
+/**
+ * V6.6b (D-673, P313): a new clip's look, set before its first scene, as its
+ * Enhance settings are. Not a review change: nothing to undo. The clip's
+ * state does not change.
+ */
+export function setStartLook(look: Look): void {
+  const { edit } = useClipStore.getState();
+  useClipStore.setState({ edit: { ...edit, look } });
 }
 
 /** The chunks of the scene built last (D-182). The clip's state does not change. */

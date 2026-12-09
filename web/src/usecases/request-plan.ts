@@ -7,9 +7,11 @@
 
 import { FEATURES } from "../config/features";
 import type { ApiErrorCode, PlanRequest } from "../gen/api";
-import { CATALOG_VERSION, type DurMs, type EditPlan, type ErrorCode, type Prosody, type Transcript } from "../gen/domain";
+import { CATALOG_LOOK, CATALOG_VERSION, type DurMs, type EditPlan, type ErrorCode, type Prosody, type Transcript } from "../gen/domain";
 import { PLAN_CLIENT_TIMEOUT_MS, requestPlan } from "../net/api-client";
 import { useAuthStore } from "../state/auth-store";
+// V6.6b (P296): the development hook's switch.
+import { useCatalog2Store } from "../state/plan-store";
 
 /** Why a clip uses the rules plan (D-466; the outcomes of `plan_result`, D-490). */
 export type PlanFallback = "off" | "signed_out" | "offline" | "quota" | "unavailable" | "invalid" | "timeout" | "catalog";
@@ -32,17 +34,28 @@ export type PlanInput = {
 };
 
 /**
+ * V6.6b (v6.6bimplementation D-691): the catalog this build asks for: 4 with
+ * `finished_look`, else 2, as before. The render worker validates against the
+ * same one (`wasm/look-catalog.ts` reads the same build flag).
+ */
+export function planCatalog(): number {
+  // P296: the development hook `startAsCatalog2` asks for catalog 2 on a build with the flag.
+  return FEATURES.finished_look && !useCatalog2Store.getState().catalog2 ? CATALOG_LOOK : CATALOG_VERSION;
+}
+
+/**
  * The body of `POST /plan` (TS §40.7): each word's heard text, timings and
  * prosody, and each sentence's words. Nothing else of the clip or the person.
+ * V6.6b (D-692): the only thing the look changes in it is the value of `catalog`.
  */
 export function planRequestOf(
   transcript: Transcript,
   prosody: Prosody,
   duration: DurMs,
-  o: { cuts: boolean } = { cuts: false },
+  o: { cuts: boolean; catalog?: number } = { cuts: false },
 ): PlanRequest {
   const body: PlanRequest = {
-    catalog: CATALOG_VERSION,
+    catalog: o.catalog ?? planCatalog(),
     duration,
     words: transcript.words.map((word, i) => ({
       text: word.text,
@@ -81,6 +94,11 @@ const BY_FAILURE: Partial<Record<ErrorCode, PlanFallback>> = {
 function fallbackOf(failed: Extract<Awaited<ReturnType<typeof requestPlan>>, { ok: false }>): PlanFallback {
   const answered = failed.apiError === undefined ? undefined : BY_ANSWER[failed.apiError.code];
   return answered ?? BY_FAILURE[failed.failure.code] ?? "unavailable";
+}
+
+/** V6.6b (D-691): a request of catalog 4 that the API answered with 409 `plan_catalog`. */
+function refusedTheLook(sent: Awaited<ReturnType<typeof requestPlan>> | "timeout", body: PlanRequest): boolean {
+  return sent !== "timeout" && !sent.ok && body.catalog === CATALOG_LOOK && sent.apiError?.code === "plan_catalog";
 }
 
 function isPlanResponse(data: unknown): data is { plan: EditPlan; plans_remaining: number | null } {
@@ -129,7 +147,11 @@ export async function planFor(input: PlanInput): Promise<PlanChoice> {
   });
   try {
     const body = planRequestOf(input.transcript, input.prosody, input.duration, { cuts: input.cuts === true });
-    const sent = await Promise.race([requestPlan(body, signal), timedOut]);
+    const first = await Promise.race([requestPlan(body, signal), timedOut]);
+    // V6.6b (D-691): the API may be older than the page for a minute during a deploy, or rolled
+    // back. A refusal of catalog 4 is asked once more at catalog 2, the body of a build without
+    // the look, inside the same 20 s; a second refusal is the rules plan as "catalog", as before.
+    const sent = refusedTheLook(first, body) ? await Promise.race([requestPlan({ ...body, catalog: CATALOG_VERSION }, signal), timedOut]) : first;
     if (sent === "timeout") {
       return { source: "rules", why: "timeout" };
     }

@@ -10,6 +10,9 @@
 //! nothing here checks an item against the transcript.
 
 use offcut_plan::CATALOG_VERSION;
+// V6.6b (P294, D-690): the plan of a request of catalog 2 or 4.
+use offcut_plan::catalog_look::known_catalog;
+use offcut_plan::validate_look::written_in;
 use offcut_types::{EditPlan, PLAN_FORMAT, PlanItem, PlanSource};
 use serde_json::{Map, Value};
 
@@ -116,6 +119,32 @@ pub fn parse_plan(text: &str, source: PlanSource) -> Result<ParsedPlan, ParseFai
     Ok(ParsedPlan {
         plan,
         items_skipped,
+    })
+}
+
+/// V6.6b (D-690): the plan in `text` for a request of `catalog`. It is
+/// `parse_plan`'s reading; then an item that is not written in that catalog
+/// (a kind, params or an emoji place the catalog does not hold) is left out
+/// and counted, as an item that does not read is; and the plan is stamped
+/// with the catalog. At catalog 2 the result is what the parse gave before
+/// V6.6b: the types of that build had no name for what is left out here, so
+/// such an item did not read.
+pub fn parse_plan_at(
+    text: &str,
+    source: PlanSource,
+    catalog: u32,
+) -> Result<ParsedPlan, ParseFailure> {
+    let ParsedPlan {
+        mut plan,
+        items_skipped,
+    } = parse_plan(text, source)?;
+    let read = plan.items.len();
+    plan.items.retain(|item| written_in(catalog, item));
+    let left_out = u32::try_from(read.saturating_sub(plan.items.len())).unwrap_or(u32::MAX);
+    plan.catalog = known_catalog(catalog);
+    Ok(ParsedPlan {
+        plan,
+        items_skipped: items_skipped.saturating_add(left_out),
     })
 }
 

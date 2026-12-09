@@ -86,6 +86,18 @@ fn shown(t: &Transcript, e: &DetectedEvent) -> (EventKind, String) {
         | EventParams::IconPop { .. }
         | EventParams::PunchIn { .. }
         | EventParams::Emoji { .. }
+        | EventParams::ListBuilder { .. }
+        | EventParams::NumberMoment { .. }
+        | EventParams::QuoteCard { .. }
+        | EventParams::Versus { .. }
+        | EventParams::DefinitionCard { .. }
+        | EventParams::StepTracker { .. }
+        | EventParams::Timeline { .. }
+        | EventParams::Checklist { .. }
+        | EventParams::ShapeFrame { .. }
+        | EventParams::Transition { .. }
+        | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. } => panic!("{:?}", e.params),
     };
     (e.kind, text)
@@ -331,6 +343,18 @@ fn row_1_and_2_labels() {
             | EventParams::IconPop { .. }
             | EventParams::PunchIn { .. }
             | EventParams::Emoji { .. }
+            | EventParams::ListBuilder { .. }
+            | EventParams::NumberMoment { .. }
+            | EventParams::QuoteCard { .. }
+            | EventParams::Versus { .. }
+            | EventParams::DefinitionCard { .. }
+            | EventParams::StepTracker { .. }
+            | EventParams::Timeline { .. }
+            | EventParams::Checklist { .. }
+            | EventParams::ShapeFrame { .. }
+            | EventParams::Transition { .. }
+            | EventParams::EndCard { .. }
+            | EventParams::KineticMoment { .. }
             | EventParams::HookTitle { .. }) => panic!("{other:?}"),
         }
     };
@@ -367,6 +391,18 @@ fn row_13_shows_three_items() {
         | EventParams::IconPop { .. }
         | EventParams::PunchIn { .. }
         | EventParams::Emoji { .. }
+        | EventParams::ListBuilder { .. }
+        | EventParams::NumberMoment { .. }
+        | EventParams::QuoteCard { .. }
+        | EventParams::Versus { .. }
+        | EventParams::DefinitionCard { .. }
+        | EventParams::StepTracker { .. }
+        | EventParams::Timeline { .. }
+        | EventParams::Checklist { .. }
+        | EventParams::ShapeFrame { .. }
+        | EventParams::Transition { .. }
+        | EventParams::EndCard { .. }
+        | EventParams::KineticMoment { .. }
         | EventParams::HookTitle { .. }) => panic!("{other:?}"),
     }
 }

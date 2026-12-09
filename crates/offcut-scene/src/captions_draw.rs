@@ -18,6 +18,16 @@ use crate::safe_area::SAFE_AREA;
 use crate::styles::{CURSOR_WIDTH_EM, PILL_PADDING, PILL_RADIUS, PanelSpec, StyleSpec};
 use crate::theme::{Role, Theme};
 
+// V6.6b (D-676): the kinetic entrances. A child of this module, in
+// `src/kinetic.rs`, so that it is given the words `lay_out` made as they are.
+#[path = "kinetic.rs"]
+pub(crate) mod kinetic;
+// V6.6b (D-706): a stack page's draw and the slide entrance of its lines.
+// A child of this module, in `src/slide.rs`, as `kinetic.rs` is.
+#[path = "slide.rs"]
+pub(crate) mod slide;
+use crate::styles::Paging;
+
 /// What a chunk's words are emphasized by besides the spoken word (D-169).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Emphasis {
@@ -206,6 +216,10 @@ pub(crate) fn lay_out<'a>(
     emphasis: &Emphasis,
     marks: &[Mark],
 ) -> Vec<Drawn<'a>> {
+    // V6.6b (D-706): a stack page's words are where its lines stand at `t`.
+    if matches!(style.paging, Paging::Stack { .. }) {
+        return slide::laid_out(chunk, t, (style, theme), emphasis, marks);
+    }
     let mut drawn = Vec::new();
     for line in &chunk.lines {
         let words: Vec<_> = line
@@ -456,6 +470,10 @@ pub fn draw_marked(
     marks: &[Mark],
     out: &mut Vec<DrawCmd>,
 ) {
+    // V6.6b (D-706): a stack page is drawn whole by `slide.rs`, with no layer.
+    if matches!(style.paging, Paging::Stack { .. }) {
+        return slide::draw(chunk, t, (style, theme), emphasis, marks, out);
+    }
     let treatment = style.motion.active;
     let stroke = (style.stroke_width > 0.0).then_some(Stroke {
         width: style.stroke_width,
@@ -482,6 +500,8 @@ pub fn draw_marked(
     }
 
     let words = lay_out(chunk, t, (style, theme), emphasis, marks);
+    // V6.6b (D-676): `None`, `Fade` and `Pop` get their words back as they are.
+    let (words, entering) = kinetic::entered(words, chunk, t, style);
     let spoken = words.iter().find(|word| word.active);
     let on_pill = matches!(treatment, ActiveTreatment::Pill);
     // The pill exists only while a word is spoken. It comes from the word
@@ -537,6 +557,7 @@ pub fn draw_marked(
             out.push(DrawCmd::PopLayer);
         }
     }
+    kinetic::draw_entering(&entering, (style, theme), stroke, out);
     if matches!(treatment, ActiveTreatment::Cursor)
         && let Some(spoken) = spoken
     {
@@ -631,6 +652,7 @@ mod tests {
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
                 | DrawCmd::Backdrop { .. }
+                | DrawCmd::Frost { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()
@@ -653,6 +675,7 @@ mod tests {
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
                 | DrawCmd::Backdrop { .. }
+                | DrawCmd::Frost { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()
@@ -1218,6 +1241,7 @@ mod tests {
                 | DrawCmd::PopLayer
                 | DrawCmd::Video { .. }
                 | DrawCmd::Backdrop { .. }
+                | DrawCmd::Frost { .. }
                 | DrawCmd::Image { .. } => None,
             })
             .collect()

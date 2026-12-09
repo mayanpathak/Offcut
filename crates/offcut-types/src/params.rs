@@ -43,4 +43,7 @@ pub enum ZoomMotion {
 pub enum EmojiPlace {
     Beside,
     Under,
+    /// V6.6b (v6.6bimplementation D-661): large, on its own, not against a
+    /// caption line. Drawn from P309 on; until then it is not placed (D-662).
+    Big,
 }

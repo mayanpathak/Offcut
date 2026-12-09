@@ -9,8 +9,11 @@ pub mod anim;
 pub mod camera;
 pub mod captions;
 mod captions_draw;
+pub mod card;
 pub mod display_list;
 pub mod easing;
+// V6.6b (D-688, P316): the frame an end card's hold shows.
+mod end_hold;
 pub mod events;
 pub mod face_zones;
 pub mod fonts;
@@ -20,10 +23,14 @@ pub mod hit;
 pub mod images;
 pub mod layout;
 pub mod lockup;
+mod look;
 pub mod motion;
+pub mod pair;
 pub mod placement;
 pub mod poster_title;
+pub mod progress_bar;
 pub mod readability;
+pub mod reveal;
 pub mod safe_area;
 mod staged;
 pub mod styles;
@@ -42,9 +49,12 @@ use offcut_types::{
 };
 // V6.5 (D-633): the framed entry's own names.
 use offcut_types::{CropOffset, FramePath};
+// V6.6b (D-679, P310): the place of a big emoji.
+use offcut_types::EmojiPlace;
 use thiserror::Error;
 
 use crate::captions::Chunk;
+pub use crate::captions::paging;
 pub use crate::display_list::{
     Affine, CropRect, DisplayList, DrawCmd, FontKey, ImageKey, PathEl, PositionedGlyph, Rect, Rgba,
     Stroke, VideoSlot,
@@ -53,6 +63,7 @@ use crate::events::EventTrack;
 pub use crate::fonts::{FontFace, FontSet};
 pub use crate::hit::Hit;
 pub use crate::images::ImageSet;
+use crate::styles::Paging;
 use crate::styles::StyleSpec;
 pub use crate::theme::{FontRole, Role, Theme};
 // V6.3 (D-552): the jump-cut zoom, for the tests of the joins.
@@ -109,6 +120,8 @@ pub struct Scene {
     tracks: Vec<EventTrack>,
     /// Drawn over everything when the export profile asks (INV-9).
     watermark: Option<watermark::Track>,
+    /// V6.6b (D-673, P313): the progress bar, when the scene's look has one.
+    progress_bar: Option<progress_bar::Track>,
     /// V6.2 (P211a, D-505): whether the program's voice is the clean chain's;
     /// with Voice cleanup off it is only levelled (D-487).
     voice_cleaned: bool,
@@ -162,9 +175,29 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
     let look = (&style, theme, fonts);
     // V6.3 (P223): a join is a hard break, and no page is shown across one.
     let joins = map.joins();
-    let mut chunks = captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?;
+    // V6.6b (D-675): a style of word pages is chunked by `paging`; every
+    // style of before is `Lines`, and takes the call that was here.
+    let mut chunks = match style.paging {
+        Paging::Lines => {
+            captions::chunk_at_joins(&words, sentences, look, block, (&punches, &joins))?
+        }
+        Paging::Words { max } => {
+            paging::chunk_words(&words, sentences, look, block, (&punches, &joins), max)?
+        }
+        // V6.6b (D-702): a style of stack pages, one word a line, a key word last.
+        Paging::Stack { max } => {
+            let (keys, cuts) = (
+                pair::keywords(input.plan.items(), &shown),
+                (&punches[..], &joins[..]),
+            );
+            paging::stack::chunk_stack(&words, sentences, look, block, cuts, &keys, max)?
+        }
+    };
     readability::hold_for_reading(&mut chunks, OutMs::new(map.out_duration().get()));
     captions::keep_within_joins(&mut chunks, &joins);
+    // V6.6b (D-678): a style with a keyword face (Editorial) sets its shown
+    // keywords in it. No style of before has one: nothing is read or moved.
+    pair::set_keywords(&mut chunks, (input.plan.items(), &shown), look, block)?;
 
     let mut tracks = Vec::new();
     let mut emphasis = captions_draw::Emphasis {
@@ -173,6 +206,8 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
     };
     let mut marks = Vec::new();
     let (mut emojis, mut cap) = (Vec::new(), None);
+    // V6.6b (P310): each track's item's program start, for `big_emoji::settle`.
+    let mut starts: Vec<OutMs> = Vec::new();
     for item in input.plan.items() {
         if !shown(&item.id) {
             continue;
@@ -181,6 +216,20 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         let Some(span) = program_span(item, input.transcript, map)? else {
             continue;
         };
+        // V6.6b (D-679, P310): an emoji at the place `big` is the event zone's, for its
+        // sentence; a word the captions do not show has none. Every other emoji goes on.
+        if let EventParams::Emoji {
+            word,
+            emoji,
+            place: EmojiPlace::Big,
+        } = item.params
+        {
+            let ground = (&words[..], &sentences[..], event_zone);
+            let big = events::big_emoji::place((word, emoji), span.start, ground, look)?;
+            tracks.extend(big.map(EventTrack::BigEmoji));
+            starts.resize(tracks.len(), span.start);
+            continue;
+        }
         let (when, t) = ((span, event_zone), input.transcript);
         let Some(mut track) = events::layout(item, when, t, map, &style, theme, fonts)? else {
             continue;
@@ -236,7 +285,10 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
                 EventTrack::IconPop(events::icon_pop::attach(icon, word, zones, chunk.show.end));
         }
         tracks.push(track);
+        starts.resize(tracks.len(), span.start);
     }
+    // V6.6b (P310): each big emoji off the hook and out before the zone's next visual.
+    let tracks = events::big_emoji::settle(tracks, &starts);
 
     let watermark = if input.profile.watermark {
         Some(watermark::layout(theme, fonts)?)
@@ -268,6 +320,7 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         }),
         tracks,
         watermark,
+        progress_bar: None,
         voice_cleaned: input.edit.enhance.voice == VoiceMode::Clean,
         clip_duration: input.clip.duration,
         pauses_shortened: 0,
@@ -402,6 +455,16 @@ impl Scene {
         if self.hooked(t) {
             return None;
         }
+        // V6.6b (D-688, P316): no caption over an end card's hold.
+        if self.in_end_hold(t) {
+            return None;
+        }
+        // V6.6b (D-712, P321e): none over a text moment's frame.
+        let moment =
+            |track: &EventTrack| matches!(track, EventTrack::KineticMoment(m) if m.holds(t));
+        if self.tracks.iter().any(moment) {
+            return None;
+        }
         self.chunks.iter().find(|chunk| chunk.visible_at(t))
     }
 
@@ -409,6 +472,10 @@ impl Scene {
     /// caption chunk that is shown (none under the plan's hook), every item
     /// that is shown, and the watermark when the profile asks.
     pub fn frame_at(&self, t: OutMs) -> DisplayList {
+        // V6.6b (D-688, P316): an end card's hold has its own frame.
+        if let Some(held) = self.end_frame(t) {
+            return held;
+        }
         // V6.5 (D-637): a shot shown whole or split has its own list.
         if let Some(stage) = self.video.stage_at(t) {
             return self.staged_frame(t, &stage);
@@ -430,6 +497,10 @@ impl Scene {
         for track in &self.tracks {
             events::draw(track, t, &mut cmds);
         }
+        // V6.6b (D-673, P313): the progress bar, over the items, under the watermark.
+        self.progress_bar(t, &mut cmds);
+        // V6.6b (D-684, P324): a wipe, over everything but the watermark.
+        self.wipes(t, &mut cmds);
         if let Some(mark) = &self.watermark {
             watermark::draw(mark, &mut cmds);
         }
@@ -437,6 +508,10 @@ impl Scene {
         for cmd in &mut cmds {
             cmd.scale(self.scale);
         }
+        // V6.6b (D-682, P312): the opening reveal, over the first `REVEAL_MS`.
+        self.reveal(t, &mut cmds);
+        // V6.6b (D-684, P323): then the shape the video is held in, when one holds `t`.
+        self.shape_frame(t, &mut cmds);
         DisplayList { cmds }
     }
 
@@ -445,6 +520,9 @@ impl Scene {
     /// the video. `None` outside the canvas.
     pub fn hit(&self, t: OutMs, x: f32, y: f32) -> Option<Hit> {
         let shown = self.shown_chunk(t);
+        // V6.6b (D-702): a stack page's lines are where they stand at `t`.
+        let stood = shown.and_then(|page| paging::stack::stood_at(page, t, self.style.paging));
+        let shown = stood.as_ref().or(shown);
         // V6.5 (D-637): in a Split frame the captions are in another block.
         let dy = self.caption_shift(t);
         if dy != 0.0 {
@@ -458,6 +536,8 @@ impl Scene {
     /// when no chunk shown then holds it.
     pub fn word_box(&self, t: OutMs, word: WordIdx) -> Option<Rect> {
         let shown = self.shown_chunk(t)?;
+        let stood = paging::stack::stood_at(shown, t, self.style.paging);
+        let shown = stood.as_ref().unwrap_or(shown);
         let dy = self.caption_shift(t);
         let mut boxes = hit::word_boxes(shown).into_iter();
         let moved = |r: Rect| Rect { y: r.y + dy, ..r };
@@ -575,6 +655,10 @@ impl Scene {
         self.video = self
             .video
             .with_frame_path(frame, &self.time_map, clip, offset);
+        // V6.6b (P311a, CP 2): a big emoji ends where the picture cuts to another shot.
+        self.end_big_emojis_at_cuts(frame);
+        // V6.6b (D-684, P323): a shape frame stays only inside one Single shot.
+        self.keep_shape_frames_in_single_shots();
         self.place_texts();
         self
     }
@@ -740,6 +824,7 @@ pub(crate) mod testing {
             DrawCmd::PushLayer { .. }
             | DrawCmd::PopLayer
             | DrawCmd::Video { .. }
+            | DrawCmd::Frost { .. }
             | DrawCmd::Backdrop { .. } => return None,
         };
         let fold = |pick: fn(&(f32, f32)) -> f32, by: fn(f32, f32) -> f32, from: f32| {
@@ -1062,6 +1147,7 @@ mod tests {
                     | DrawCmd::PopLayer
                     | DrawCmd::Video { .. }
                     | DrawCmd::Backdrop { .. }
+                    | DrawCmd::Frost { .. }
                     | DrawCmd::Image { .. } => None,
                 })
                 .collect();

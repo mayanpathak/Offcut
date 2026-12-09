@@ -14,10 +14,14 @@ use offcut_render::scene::{FontSet, Hit, Rect, Rgba, Scene, SceneInput, Theme, b
 // V6.2 (P209, DC-16): the video mirror.
 use offcut_render::scene::{CropRect, DrawCmd, VideoSlot};
 use offcut_types::Enhance;
+// V6.6b (D-673): the look of the edit.
+use offcut_types::Look;
 // V6.3 (D-541): the cut restores of the edit.
 use offcut_types::CutKey;
 // V6.3 (DC-5, P223): the cuts the map applied, and the check of its length.
 use offcut_plan::timemap::AppliedCut;
+// V6.6b (P315, D-686): a map that ends in the end card's hold.
+use offcut_types::Segment;
 use offcut_types::{
     CaptionPlacement, ClipInfo, CropOffset, DetectedEvent, EditPlan, EditState, ErrorCode, EventId,
     ExportProfile, OutMs, SrcPos, StyleId, TimeMap, Transcript, WordRange,
@@ -56,6 +60,9 @@ struct EditInput {
     /// V6.4 (D-587): absent in every record before V6.4 and while empty.
     #[serde(default)]
     part_removals: BTreeSet<u32>,
+    /// V6.6b (D-673): absent in every record before V6.6b and while `none()`.
+    #[serde(default = "Look::none")]
+    look: Look,
 }
 
 /// `EditState`'s default for `highlight_numbers`, read from its one home.
@@ -76,6 +83,9 @@ struct SceneInputValue {
     /// `time_map`; none for the identity map.
     #[serde(default, rename = "appliedCuts")]
     applied_cuts: Vec<AppliedCut>,
+    /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
+    #[serde(default)]
+    catalog: Option<u32>,
 }
 
 /// V6.5 (v6.5implementation D-633, DC-9): the one member `set_scene` reads
@@ -287,6 +297,9 @@ struct PlanCheckInput {
     plan: EditPlan,
     #[serde(rename = "wordEdits")]
     word_edits: BTreeMap<String, String>,
+    /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
+    #[serde(default)]
+    catalog: Option<u32>,
 }
 
 /// What `validate_plan` answers: how many items the plan keeps and what it
@@ -317,6 +330,9 @@ struct ExtrasValue {
 /// plan. `Err` is a detail of `E_INTERNAL`: the page built every part.
 fn check_plan(input: PlanCheckInput) -> Result<PlanCheck, &'static str> {
     let edits = word_edits(input.word_edits).ok_or("PlanCheckInput")?;
+    // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
+    // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
+    let validate = crate::look_api::validate_at(input.catalog, validate);
     match validate(
         input.plan,
         &input.transcript,
@@ -387,7 +403,12 @@ fn scene_of(
         cut_restores: input.edit.cut_restores,
         filler_cuts: input.edit.filler_cuts,
         part_removals: input.edit.part_removals,
+        look: input.edit.look,
     };
+    // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
+    // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
+    // V6.6b (P321f, D-711 as run): then the text moment's rule on the scene's map.
+    let validate = crate::look_api::validate_on_map_at(input.catalog, validate, &input.time_map);
     let (plan, dropped) = validate(
         input.plan,
         &input.transcript,
@@ -409,7 +430,16 @@ fn scene_of(
     })
     .map_err(scene_error_name)?;
     let scene = scene.with_applied_cuts(&input.applied_cuts);
+    // V6.6b (P303, D-673): the edit's look; a scene with no card is not changed by it.
+    let scene = scene.with_look(edit.look);
     Ok((scene, dropped))
+}
+
+/// V6.6b (P312, D-674, D-682): `scene` as `set_scene` keeps it: opening with the reveal when the
+/// edit's look asks for it and Motion is on. A scene set for a poster never does: a poster is a
+/// picture of the short, not a frame of its opening.
+fn opening(scene: Scene, (look, motion): (Look, bool), poster: bool) -> Scene {
+    scene.with_reveal(look, motion && !poster)
 }
 
 /// V6.3 (DC-5, founder B3-Q13): whether `map` lasts as long as the program
@@ -418,6 +448,11 @@ fn scene_of(
 /// that touch and reports each cut's own, so two may overlap; P224). The
 /// identity map with no cut is V4's input and always agrees.
 fn program_length_agrees(map: &TimeMap, applied: &[AppliedCut], clip: &ClipInfo) -> bool {
+    // V6.6b (P315, D-686): a map that ends in the end card's hold is the clip
+    // less what was removed, plus the hold.
+    if let Some(Segment::Hold { dur, .. }) = map.segments().last() {
+        return held_length_agrees(map, dur.get(), applied, clip);
+    }
     if map.is_identity() && applied.is_empty() {
         return true;
     }
@@ -436,6 +471,26 @@ fn program_length_agrees(map: &TimeMap, applied: &[AppliedCut], clip: &ClipInfo)
     program == Some(u64::from(map.out_duration().get()))
 }
 
+/// V6.6b (P315, D-686): `program_length_agrees` for a map whose last
+/// segment is a hold of `hold` ms: the clip less what `applied` removed, plus
+/// the hold, is the map's length; one hold only (any other is counted in the
+/// map and not here, so it disagrees).
+fn held_length_agrees(map: &TimeMap, hold: u32, applied: &[AppliedCut], clip: &ClipInfo) -> bool {
+    let mut spans: Vec<(u32, u32)> = applied
+        .iter()
+        .map(|cut| (cut.removed.start.get(), cut.removed.end.get()))
+        .collect();
+    spans.sort_unstable();
+    let (mut removed, mut until) = (0u64, 0u32);
+    for (start, end) in spans {
+        let from = start.max(until);
+        removed += u64::from(end.saturating_sub(from));
+        until = until.max(end);
+    }
+    let played = u64::from(clip.duration.get()).checked_sub(removed);
+    played.map(|played| played + u64::from(hold)) == Some(u64::from(map.out_duration().get()))
+}
+
 /// V6.3 (P224): the detail of a refused plan, for `cuts_api.rs`' entries.
 pub(crate) fn refused_name(reason: RejectReason) -> &'static str {
     reject_name(reason)
@@ -448,6 +503,10 @@ fn kept_ids(input: SceneInputValue) -> Vec<EventId> {
     let Some(edits) = word_edits(input.edit.word_edits) else {
         return Vec::new();
     };
+    // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
+    // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
+    // V6.6b (P321f, D-711 as run): then the text moment's rule on the scene's map.
+    let validate = crate::look_api::validate_on_map_at(input.catalog, validate, &input.time_map);
     validate(
         input.plan,
         &input.transcript,
@@ -476,6 +535,10 @@ impl RenderSession {
             .is_ok_and(|input| input.poster);
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let offset = input.edit.crop_offset;
+        // V6.6b (P302, D-680): glass is what makes a scene draw a frost.
+        let glass = input.edit.look.glass;
+        // V6.6b (P312, D-674, D-682): the opening reveal, when the look asks for it under Motion.
+        let (look, motion) = (input.edit.look, input.edit.enhance.motion);
         let (scene, dropped) =
             scene_of(input, &self.clip).map_err(|detail| failure(ErrorCode::Internal, detail))?;
         // V6.3 (P224, D-552, TS §44.3): the `Assembly`'s joins are the
@@ -488,6 +551,12 @@ impl RenderSession {
             .keys()
             .iter()
             .any(|key| !matches!(key.layout, FrameLayout::Single));
+        let scene = opening(scene, (look, motion), self.poster);
+        self.frosted = glass && scene.frosted();
+        // V6.6b (P312): the reveal's first frames hold a frost of the whole canvas.
+        self.frosted |= scene.reveals();
+        // V6.6b (P323, D-684): a shape frame's video is masked; none where the device has no mask.
+        let scene = self.maskable(scene);
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         let report = SceneReport { dropped, chunks };
@@ -1028,6 +1097,57 @@ mod tests {
         assert!(serde_json::from_value::<Vec<AppliedCut>>(value["appliedCuts"].clone()).is_err());
     }
 
+    /// V6.6b (P315, D-686): a map that ends in the end card's hold is the
+    /// clip less what was removed, plus the hold; held in the hold; a wrong
+    /// count is refused as before.
+    #[test]
+    fn a_map_that_ends_in_a_hold_counts_the_hold_and_holds_its_frame() {
+        let hold = json!({ "kind": "hold", "at": 9_499, "dur": 2_500 });
+        let gap =
+            json!({ "key": "gap:3", "kind": "gap", "removed": { "start": 1_000, "end": 2_000 } });
+        let trail = json!({ "key": "trail", "kind": "trail", "removed": { "start": 9_500, "end": 10_000 } });
+        let held = |applied: Value| {
+            let mut value = cut_input(applied);
+            let mut map = serde_json::to_value(&value.time_map).unwrap();
+            map["segments"].as_array_mut().unwrap().push(hold.clone());
+            value.time_map = serde_json::from_value(map).unwrap();
+            value
+        };
+        let (scene, dropped) =
+            scene_of(held(json!([gap.clone(), trail.clone()])), &clip()).unwrap();
+        assert_eq!(dropped, []);
+        assert_eq!(scene.duration(), DurMs::new(8_500 + 2_500));
+        assert_eq!(
+            scene.source_at(OutMs::new(8_499)),
+            SrcPos::At(TimeMs::new(9_499))
+        );
+        for t in [8_500, 9_750, 10_999, 11_000] {
+            assert_eq!(
+                scene.source_at(OutMs::new(t)),
+                SrcPos::Held(TimeMs::new(9_499))
+            );
+        }
+        // The identity with a hold, and a held map one cut short.
+        let identity = input(|v| {
+            v["timeMap"] = json!({ "segments": [
+                { "kind": "source", "src": { "start": 0, "end": 10_000 } },
+                { "kind": "hold", "at": 9_999, "dur": 2_500 },
+            ] });
+        });
+        let (scene, _) = scene_of(identity, &clip()).unwrap();
+        assert_eq!(scene.duration(), DurMs::new(12_500));
+        assert_eq!(refused(held(json!([gap]))), "TimeMapDuration");
+        // A hold that is not the last segment is counted in the map and not here.
+        let middle = input(|v| {
+            v["timeMap"] = json!({ "segments": [
+                { "kind": "source", "src": { "start": 0, "end": 5_000 } },
+                { "kind": "hold", "at": 4_999, "dur": 2_500 },
+                { "kind": "source", "src": { "start": 5_000, "end": 10_000 } },
+            ] });
+        });
+        assert_eq!(refused(middle), "TimeMapDuration");
+    }
+
     #[test]
     fn without_applied_cuts_the_identity_scene_is_summed_up_as_before() {
         let read = input(|_| {});
@@ -1151,5 +1271,158 @@ mod tests {
             serde_json::to_value(HitValue::Picture).unwrap(),
             json!({ "kind": "picture" })
         );
+    }
+
+    #[test]
+    fn the_edit_reads_its_look_and_none_without_one() {
+        // V6.6b (D-673, DC-29): every record of before V6.6b has no `look`.
+        assert_eq!(input(|_| {}).edit.look, Look::none());
+        let with = input(|v| {
+            v["edit"]["look"] = json!({ "progress_bar": true, "reveal": true, "glass": false });
+        });
+        let look = Look {
+            progress_bar: true,
+            reveal: true,
+            glass: false,
+        };
+        assert_eq!(with.edit.look, look);
+        // This plan has no card: the scene is built, and nothing is dropped.
+        let (_, dropped) = scene_of(with, &clip()).unwrap();
+        assert_eq!(dropped, []);
+    }
+    /// V6.6b (P295, D-691): `validate_plan`'s input may name its catalog.
+    /// Absent, it is catalog 2: the answer of before, whatever the key says
+    /// for a plan that holds none of catalog 4's own kinds.
+    #[test]
+    fn validate_plan_s_optional_catalog_absent_is_catalog_2() {
+        let with = |catalog: Value| {
+            let mut input =
+                json!({ "transcript": four_words(), "plan": model_plan(&[1, 9]), "wordEdits": {} });
+            if !catalog.is_null() {
+                input["catalog"] = catalog;
+            }
+            check_plan(serde_json::from_value(input).unwrap()).unwrap()
+        };
+        let absent = with(Value::Null);
+        assert_eq!(absent, check(model_plan(&[1, 9]), json!({})).unwrap());
+        assert!(
+            matches!(absent, PlanCheck::Valid { kept: 1, .. }),
+            "{absent:?}"
+        );
+        assert_eq!(with(json!(offcut_plan::CATALOG_VERSION)), absent);
+        assert_eq!(with(json!(offcut_plan::CATALOG_LOOK)), absent);
+        // A stored plan stamped 4 is read at either catalog; before V6.6b's stamp 3 is not.
+        let stamped = |stamp: u32, catalog: Value| {
+            let mut plan = model_plan(&[1, 9]);
+            plan.catalog = stamp;
+            let mut input = json!({ "transcript": four_words(), "plan": plan, "wordEdits": {} });
+            if !catalog.is_null() {
+                input["catalog"] = catalog;
+            }
+            check_plan(serde_json::from_value(input).unwrap()).unwrap()
+        };
+        for catalog in [Value::Null, json!(2), json!(4)] {
+            assert_eq!(stamped(offcut_plan::CATALOG_LOOK, catalog.clone()), absent);
+            assert_eq!(
+                stamped(3, catalog),
+                PlanCheck::Refused {
+                    refused: "PlanCatalog"
+                }
+            );
+        }
+    }
+
+    /// V6.6b (P295, D-691): the same for `set_scene`'s input and the ids it keeps.
+    #[test]
+    fn set_scene_s_optional_catalog_absent_is_catalog_2() {
+        let scene = |catalog: Option<u32>| {
+            let made = input(|value| {
+                if let Some(catalog) = catalog {
+                    value["catalog"] = json!(catalog);
+                }
+            });
+            assert_eq!(made.catalog, catalog);
+            let ids = kept_ids(input(|value| {
+                if let Some(catalog) = catalog {
+                    value["catalog"] = json!(catalog);
+                }
+            }));
+            let (scene, dropped) = scene_of(made, &clip()).unwrap();
+            (format!("{scene:?}"), dropped, ids)
+        };
+        let absent = scene(None);
+        assert_eq!(scene(Some(offcut_plan::CATALOG_VERSION)), absent);
+        assert_eq!(scene(Some(offcut_plan::CATALOG_LOOK)), absent);
+    }
+
+    /// V6.6b (P303, D-673): the scene is given the edit's look. A card of a
+    /// catalog-4 plan is on glass when the look says so, and only such a
+    /// scene asks for the renderer's frost (`RenderSession.frosted`).
+    #[test]
+    fn a_card_is_on_glass_when_the_edit_s_look_says_so() {
+        let scene = |glass: bool| {
+            let made = input(|value| {
+                let mut plan = model_plan(&[]);
+                plan.catalog = offcut_plan::CATALOG_LOOK;
+                let quote = json!({
+                    "id": "3", "kind": "quote_card",
+                    "anchors": { "start": 0, "end": 4 },
+                    "params": { "kind": "quote_card", "params": { "quote": { "start": 0, "end": 4 } } },
+                    "confidence": null,
+                });
+                plan.items = vec![serde_json::from_value(quote).unwrap()];
+                value["transcript"] = json!(four_words());
+                value["plan"] = json!(plan);
+                value["catalog"] = json!(offcut_plan::CATALOG_LOOK);
+                value["edit"]["look"] =
+                    json!({ "progress_bar": false, "reveal": false, "glass": glass });
+            });
+            let (scene, dropped) = scene_of(made, &clip()).unwrap();
+            assert_eq!(dropped, []);
+            scene
+        };
+        // While the card is held, after its last word.
+        let frost = |scene: &Scene| {
+            let cmds = scene.frame_at(OutMs::new(2_300)).cmds;
+            assert!(cmds.len() > 1, "the card is drawn");
+            cmds.iter().any(|cmd| matches!(cmd, DrawCmd::Frost { .. }))
+        };
+        let (solid, glazed) = (scene(false), scene(true));
+        assert!(glazed.frosted() && frost(&glazed));
+        assert!(!solid.frosted() && !frost(&solid));
+    }
+
+    /// V6.6b (P312, D-674, D-682): the scene `set_scene` keeps opens with the reveal when the
+    /// edit's look asks for it under Motion, and only then: not with Motion off, not without
+    /// the look's switch, and never for a poster. From `REVEAL_MS` on it is the scene's own frame.
+    #[test]
+    fn the_scene_opens_with_the_reveal_under_motion_and_never_for_a_poster() {
+        use offcut_render::scene::reveal::REVEAL_MS;
+        let (scene, _) = scene_of(input(|_| {}), &clip()).unwrap();
+        let asked = Look {
+            progress_bar: false,
+            reveal: true,
+            glass: false,
+        };
+        let frost = |scene: &Scene, ms: u32| {
+            let cmds = scene.frame_at(OutMs::new(ms)).cmds;
+            cmds.iter().any(|cmd| matches!(cmd, DrawCmd::Frost { .. }))
+        };
+        let revealed = opening(scene.clone(), (asked, true), false);
+        assert!(revealed.reveals() && frost(&revealed, 0) && frost(&revealed, 366));
+        assert!(!frost(&revealed, REVEAL_MS));
+        assert_eq!(
+            revealed.frame_at(OutMs::new(REVEAL_MS)),
+            scene.frame_at(OutMs::new(REVEAL_MS))
+        );
+        for (edit, poster) in [
+            ((asked, false), false),
+            ((Look::none(), true), false),
+            ((asked, true), true),
+        ] {
+            let plain = opening(scene.clone(), edit, poster);
+            assert!(!plain.reveals() && !frost(&plain, 0), "{edit:?} {poster}");
+            assert_eq!(plain, scene, "{edit:?} {poster}");
+        }
     }
 }

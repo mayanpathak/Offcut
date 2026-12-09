@@ -6,20 +6,20 @@
 
 import { useLayoutEffect, useRef } from "react";
 
-import { messages } from "../../copy/messages";
 import type { StyleId } from "../../gen/domain";
 import { THUMB_HEIGHT, THUMB_WIDTH } from "../../usecases/style-thumbnails";
 import { Skeleton } from "../primitives/Skeleton";
 import { Tooltip } from "../primitives/Tooltip";
 import styles from "../styles/panel.module.css";
 
-/** In the order the worker draws them (`THUMBNAIL_STYLES` of `render/preview-job.ts`). */
-const STYLES: readonly { id: StyleId; name: string; line: string }[] = [
-  { id: "clean", name: messages.style.clean, line: messages.style.cleanLine },
-  { id: "bold", name: messages.style.bold, line: messages.style.boldLine },
-  { id: "tech", name: messages.style.mono, line: messages.style.monoLine },
-  { id: "glow", name: messages.plan.glow, line: messages.plan.glowLine },
-];
+import { styleCards } from "./style-cards";
+
+/**
+ * In the order the worker draws them (`THUMBNAIL_STYLES` of `render/preview-job.ts`). V6.6b (P308,
+ * D-678): the list is `style-cards.ts`': the four of before, and the six presets on a build with
+ * `finished_look`.
+ */
+const STYLES = styleCards();
 
 /** A card's frame: the bitmap drawn on a canvas of its size, kept by the store (which closes it when replaced). */
 function Frame({ bitmap }: { bitmap: ImageBitmap }) {

@@ -4,6 +4,7 @@
 //! `ValidPlan`. A pure crate: no clock, randomness, browser or GPU (D-122).
 
 pub mod catalog;
+pub mod catalog_look;
 pub mod config;
 pub mod from_rules;
 pub mod heard;
@@ -19,10 +20,15 @@ pub mod shorts_rules;
 pub mod timemap;
 pub mod validate;
 pub mod validate_cuts;
+pub mod validate_look;
+// V6.6b (P321c, D-711): the text moment's rule, after `validate`.
+pub mod validate_moment;
 mod validate_params;
+pub mod validate_shape;
 pub use validate_cuts::{ValidCut, validate_clip};
 
 pub use catalog::{AnchorRule, CATALOG_VERSION, ItemSpec, ParamSpec, ParamTy, Producers, catalog};
+pub use catalog_look::{CATALOG_LOOK, catalog_look, spec_at};
 pub use config::PlanConfig;
 pub use from_rules::from_rules;
 pub use from_rules::{backfill_rules_cuts, from_rules_cuts};

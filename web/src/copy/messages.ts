@@ -10,6 +10,7 @@ import { FEATURES } from "../config/features";
 import { type ErrorCode, type EventKind, LIMITS, type RouteReject, SOURCE_LIMITS, type UnsupportedReason } from "../gen/domain";
 import { landingCopy, pricingCopy } from "./landing";
 import { longCopy, longRejections } from "./long";
+import { lookCopy } from "./look";
 import { cutsCopy } from "./cuts";
 import { planCopy, planFoundLines, planKindNames } from "./plan";
 import { transcriptionCopy } from "./transcription";
@@ -98,6 +99,8 @@ export const messages = {
   long: longCopy,
   // V6.2's AI plan: copy/plan.ts (v6.2implementation D-491).
   plan: planCopy,
+  // V6.6b's six caption styles: copy/look.ts (v6.6bimplementation D-678).
+  look: lookCopy,
   // V6.3's cuts: copy/cuts.ts (v6.3implementation §13).
   cuts: cutsCopy,
 

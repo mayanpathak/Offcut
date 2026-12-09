@@ -3,6 +3,15 @@
 //! 800, appended for Clean (D-170). No other font is
 //! ever read: the shaping collection is built without the fonts of the
 //! machine, from the faces of a `FontSet` only.
+//!
+//! V6.6b (D-677, TE-28) appends the four display faces, keys 5 to 8: a heavy
+//! geometric sans, a condensed display, a comic display and an italic serif.
+//! Each is a Latin subset of its font (`assets/fonts/LICENSES.md`). Keys 0 to
+//! 4 are the faces they were, registered first and in the order they were.
+//!
+//! V6.6b (D-704, the Silk style) appends keys 9 and 10: a script face (a
+//! Latin subset of Great Vibes) and Inter at 400, one more place on the axis
+//! of the file that is key 0. Keys 0 to 8 are the faces they were.
 
 use std::cell::{OnceCell, RefCell};
 use std::fmt;
@@ -20,6 +29,19 @@ use crate::display_list::FontKey;
 static INTER: &[u8] = include_bytes!("../assets/fonts/Inter-Variable.ttf");
 static JETBRAINS_MONO: &[u8] = include_bytes!("../assets/fonts/JetBrainsMono-Variable.ttf");
 static NOTO_EMOJI: &[u8] = include_bytes!("../assets/fonts/NotoEmoji-Variable.ttf");
+static MONTSERRAT_BLACK: &[u8] = include_bytes!("../assets/fonts/Montserrat-Black-Latin.ttf");
+static ANTON: &[u8] = include_bytes!("../assets/fonts/Anton-Regular-Latin.ttf");
+static BANGERS: &[u8] = include_bytes!("../assets/fonts/Bangers-Regular-Latin.ttf");
+static SERIF_ITALIC: &[u8] = include_bytes!("../assets/fonts/OffcutSerif-Italic-Latin.ttf");
+static SCRIPT_FACE: &[u8] = include_bytes!("../assets/fonts/GreatVibes-Regular-Latin.ttf");
+
+/// The weight the italic serif is set at, on its axis of 400 to 900
+/// (assumption, CP 2): bold, so that its thin strokes hold over a video.
+pub const SERIF_WEIGHT: f32 = 700.0;
+
+/// The weight of Silk's lines on Inter's axis (D-704; assumption, the Silk
+/// page): regular, the thin capitals of the style.
+pub const LIGHT_WEIGHT: f32 = 400.0;
 
 /// One font file at one weight. All three embedded files are variable fonts:
 /// `coords` say where on its axes the face stands, so that a backend draws
@@ -53,11 +75,22 @@ impl fmt::Debug for FontFace {
 impl FontSet {
     /// What a character no face of the set has is set in.
     pub const EMOJI: FontKey = FontKey(3);
+    /// The display faces of V6.6b (D-677): Montserrat Black, Anton, Bangers,
+    /// and the italic serif at `SERIF_WEIGHT`.
+    pub const HEAVY: FontKey = FontKey(5);
+    pub const CONDENSED: FontKey = FontKey(6);
+    pub const COMIC: FontKey = FontKey(7);
+    pub const SERIF: FontKey = FontKey(8);
+    /// Silk's two faces (V6.6b, D-704): the script face its key word is set
+    /// in, and Inter at `LIGHT_WEIGHT`.
+    pub const SCRIPT: FontKey = FontKey(9);
+    pub const LIGHT: FontKey = FontKey(10);
 
     /// The embedded faces, keys 0 to 4: Inter 700, Inter 900, JetBrains Mono
     /// 700, Noto Emoji, Inter 800. Built once per thread. When an embedded file cannot
     /// be read the set is empty, and every use of it fails as
     /// `SceneError::Font`: the files are part of the program.
+    /// V6.6b: then keys 5 to 8, the display faces (`push_display`).
     pub fn embedded() -> FontSet {
         EMBEDDED.with(|cell| {
             cell.get_or_init(|| build_embedded().unwrap_or_default())
@@ -254,8 +287,69 @@ fn build_embedded() -> Result<FontSet, SceneError> {
                 coords: coords_of(shaper, data, (family, weight), &families.2, probe)?,
             });
         }
+        push_display(shaper, &families.2, &mut faces)?;
+        push_silk(shaper, (&inter, &families.0), &families.2, &mut faces)?;
         Ok(FontSet { faces })
     })
+}
+
+/// Keys 5 to 8 (V6.6b, D-677), after every face of before: Montserrat Black,
+/// Anton, Bangers, the italic serif. Each file is registered once, after the
+/// three of before, and its face stands where its weight is on the file's
+/// axes (the three static files have none).
+fn push_display(
+    shaper: &mut Shaper,
+    emoji: &str,
+    faces: &mut Vec<FontFace>,
+) -> Result<(), SceneError> {
+    let rows = [
+        (MONTSERRAT_BLACK, 900.0),
+        (ANTON, 400.0),
+        (BANGERS, 400.0),
+        (SERIF_ITALIC, SERIF_WEIGHT),
+    ];
+    for (file, weight) in rows {
+        let data = Arc::<[u8]>::from(file);
+        let family = shaper.register(&data)?;
+        let coords = coords_of(shaper, &data, (&family, weight), emoji, TEXT_PROBE)?;
+        faces.push(FontFace {
+            data,
+            family,
+            weight,
+            coords,
+        });
+    }
+    Ok(())
+}
+
+/// Keys 9 and 10 (V6.6b, D-704), after every face of before: the script
+/// face, a static file registered once after the seven of before, and Inter
+/// at `LIGHT_WEIGHT`, which is `inter`'s file and family (key 0's) at one
+/// more place on its weight axis: no file is added for it.
+fn push_silk(
+    shaper: &mut Shaper,
+    inter: (&Arc<[u8]>, &str),
+    emoji: &str,
+    faces: &mut Vec<FontFace>,
+) -> Result<(), SceneError> {
+    let data = Arc::<[u8]>::from(SCRIPT_FACE);
+    let family = shaper.register(&data)?;
+    let coords = coords_of(shaper, &data, (&family, 400.0), emoji, TEXT_PROBE)?;
+    faces.push(FontFace {
+        data,
+        family,
+        weight: 400.0,
+        coords,
+    });
+    let (data, family) = inter;
+    let coords = coords_of(shaper, data, (family, LIGHT_WEIGHT), emoji, TEXT_PROBE)?;
+    faces.push(FontFace {
+        data: Arc::clone(data),
+        family: family.to_owned(),
+        weight: LIGHT_WEIGHT,
+        coords,
+    });
+    Ok(())
 }
 
 thread_local! {
@@ -327,7 +421,7 @@ mod tests {
                 ("Inter Variable", 800.0, INTER.len()),
             ]
         );
-        assert!(fonts.get(FontKey(5)).is_none());
+        assert!(fonts.get(FontKey(11)).is_none());
         assert_eq!(FontSet::EMOJI, FontKey(3));
         // Inter 700, 900 and 800 are one file.
         let (inter, black, extra_bold) = (
@@ -337,5 +431,198 @@ mod tests {
         );
         assert!(Arc::ptr_eq(&inter.data, &black.data));
         assert!(Arc::ptr_eq(&inter.data, &extra_bold.data));
+    }
+
+    /// The characters a subset holds for a caption: Basic Latin, Latin-1
+    /// without the soft hyphen (not drawn) and the micro sign (the italic
+    /// serif has none, TE-28), and the typographic punctuation.
+    fn latin() -> String {
+        let punctuation = [
+            0x2013, 0x2014, 0x2018, 0x2019, 0x201A, 0x201C, 0x201D, 0x201E, 0x2022, 0x2026, 0x2039,
+            0x203A, 0x20AC, 0x2122, 0x2212,
+        ];
+        (0x21..=0x7E_u32)
+            .chain(0xA1..=0xFF)
+            .filter(|code| ![0xAD, 0xB5].contains(code))
+            .chain(punctuation)
+            .filter_map(char::from_u32)
+            .collect()
+    }
+
+    /// The glyphs `text` is set in with the face of `key`: for each, whether
+    /// it comes from that face's own file, and its number in the file.
+    fn glyphs_of(fonts: &FontSet, key: FontKey, text: &str) -> Vec<(bool, u32)> {
+        let face = fonts.get(key).unwrap();
+        let emoji = fonts.get(FontSet::EMOJI).unwrap();
+        with(|shaper| {
+            shaper.ensure(fonts)?;
+            let layout = shaper.lay_out(text, (&face.family, face.weight), &emoji.family, 64.0);
+            let mut glyphs = Vec::new();
+            for line in layout.lines() {
+                for item in line.items() {
+                    let PositionedLayoutItem::GlyphRun(glyph_run) = item else {
+                        continue;
+                    };
+                    let blob = glyph_run.run().font().data.id();
+                    let own = shaper.key_of(blob, key, fonts) == Some(key);
+                    glyphs.extend(glyph_run.glyphs().map(|glyph| (own, glyph.id)));
+                }
+            }
+            Ok(glyphs)
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn keys_0_to_4_are_the_faces_they_were_and_5_to_8_are_the_display_faces() {
+        let fonts = FontSet::embedded();
+        let faces: Vec<(&str, f32, usize)> = (0..9)
+            .map(|key| {
+                let face = fonts.get(FontKey(key)).unwrap();
+                (face.family.as_str(), face.weight, face.data.len())
+            })
+            .collect();
+        assert_eq!(
+            faces,
+            [
+                ("Inter Variable", 700.0, INTER.len()),
+                ("Inter Variable", 900.0, INTER.len()),
+                ("JetBrains Mono", 700.0, JETBRAINS_MONO.len()),
+                ("Noto Emoji", 700.0, NOTO_EMOJI.len()),
+                ("Inter Variable", 800.0, INTER.len()),
+                ("Montserrat", 900.0, MONTSERRAT_BLACK.len()),
+                ("Anton", 400.0, ANTON.len()),
+                ("Bangers", 400.0, BANGERS.len()),
+                ("Offcut Serif", SERIF_WEIGHT, SERIF_ITALIC.len()),
+            ]
+        );
+        assert_eq!(
+            [
+                FontSet::HEAVY,
+                FontSet::CONDENSED,
+                FontSet::COMIC,
+                FontSet::SERIF
+            ],
+            [FontKey(5), FontKey(6), FontKey(7), FontKey(8)]
+        );
+        // D-677: at most 400 kB for the four together.
+        let together = MONTSERRAT_BLACK.len() + ANTON.len() + BANGERS.len() + SERIF_ITALIC.len();
+        assert!(together <= 400_000, "{together}");
+        // The three static files have no axis; the serif stands between the
+        // ends of its weight axis (400 to 900), away from its default.
+        for key in [FontSet::HEAVY, FontSet::CONDENSED, FontSet::COMIC] {
+            assert!(fonts.get(key).unwrap().coords.is_empty(), "{key:?}");
+        }
+        let serif = &fonts.get(FontSet::SERIF).unwrap().coords;
+        assert!(
+            serif.iter().any(|coord| *coord > 0 && *coord < 16384),
+            "{serif:?}"
+        );
+    }
+
+    #[test]
+    fn each_display_face_shapes_latin_text_with_its_own_file_and_no_missing_glyph() {
+        let fonts = FontSet::embedded();
+        for key in [
+            FontSet::HEAVY,
+            FontSet::CONDENSED,
+            FontSet::COMIC,
+            FontSet::SERIF,
+        ] {
+            let probe = glyphs_of(&fonts, key, "Aa0?");
+            assert_eq!(probe.len(), 4, "{key:?} {probe:?}");
+            assert!(
+                probe.iter().all(|(own, id)| *own && *id != 0),
+                "{key:?} {probe:?}"
+            );
+            // Every character of the subset, one at a time, so that a
+            // character the file lacks is named.
+            for ch in latin().chars() {
+                let glyphs = glyphs_of(&fonts, key, &ch.to_string());
+                assert!(
+                    !glyphs.is_empty() && glyphs.iter().all(|(own, id)| *own && *id != 0),
+                    "{key:?} U+{:04X} {glyphs:?}",
+                    u32::from(ch)
+                );
+            }
+        }
+        // A character no display face has is set in the emoji face, as a
+        // character Inter lacks is.
+        let emoji = glyphs_of(&fonts, FontSet::HEAVY, EMOJI_PROBE);
+        assert!(emoji.iter().all(|(own, id)| !*own && *id != 0), "{emoji:?}");
+    }
+
+    // --- P311e (D-704): the script face and the light weight.
+
+    #[test]
+    fn keys_0_to_8_are_the_faces_they_were_and_9_and_10_are_silk_s() {
+        let fonts = FontSet::embedded();
+        let faces: Vec<(&str, f32, usize)> = (0..11)
+            .map(|key| {
+                let face = fonts.get(FontKey(key)).unwrap();
+                (face.family.as_str(), face.weight, face.data.len())
+            })
+            .collect();
+        assert_eq!(
+            faces,
+            [
+                ("Inter Variable", 700.0, INTER.len()),
+                ("Inter Variable", 900.0, INTER.len()),
+                ("JetBrains Mono", 700.0, JETBRAINS_MONO.len()),
+                ("Noto Emoji", 700.0, NOTO_EMOJI.len()),
+                ("Inter Variable", 800.0, INTER.len()),
+                ("Montserrat", 900.0, MONTSERRAT_BLACK.len()),
+                ("Anton", 400.0, ANTON.len()),
+                ("Bangers", 400.0, BANGERS.len()),
+                ("Offcut Serif", SERIF_WEIGHT, SERIF_ITALIC.len()),
+                ("Great Vibes", 400.0, SCRIPT_FACE.len()),
+                ("Inter Variable", LIGHT_WEIGHT, INTER.len()),
+            ]
+        );
+        assert_eq!(
+            (FontSet::SCRIPT, FontSet::LIGHT, LIGHT_WEIGHT),
+            (FontKey(9), FontKey(10), 400.0)
+        );
+        assert!(fonts.get(FontKey(11)).is_none());
+        // The light face is key 0's file, not a copy of it: no new bytes,
+        // and it stands at its own place on the weight axis.
+        let (bold, light) = (
+            fonts.get(FontKey(0)).unwrap(),
+            fonts.get(FontSet::LIGHT).unwrap(),
+        );
+        assert!(Arc::ptr_eq(&bold.data, &light.data));
+        assert_ne!(bold.coords, light.coords);
+        for heavier in [FontKey(1), FontKey(4)] {
+            assert_ne!(fonts.get(heavier).unwrap().coords, light.coords);
+        }
+        // The script face is a static file; with it the display faces are
+        // still inside D-677's 400 kB.
+        assert!(fonts.get(FontSet::SCRIPT).unwrap().coords.is_empty());
+        let together = MONTSERRAT_BLACK.len()
+            + ANTON.len()
+            + BANGERS.len()
+            + SERIF_ITALIC.len()
+            + SCRIPT_FACE.len();
+        assert!(together <= 400_000, "{together}");
+    }
+
+    #[test]
+    fn the_script_and_the_light_face_shape_latin_text_with_their_own_files() {
+        let fonts = FontSet::embedded();
+        for key in [FontSet::SCRIPT, FontSet::LIGHT] {
+            let probe = glyphs_of(&fonts, key, "Aa0?");
+            assert_eq!(probe.len(), 4, "{key:?} {probe:?}");
+            for ch in latin().chars() {
+                let glyphs = glyphs_of(&fonts, key, &ch.to_string());
+                assert!(
+                    !glyphs.is_empty() && glyphs.iter().all(|(own, id)| *own && *id != 0),
+                    "{key:?} U+{:04X} {glyphs:?}",
+                    u32::from(ch)
+                );
+            }
+        }
+        // A character the script face lacks is set in the emoji face only.
+        let emoji = glyphs_of(&fonts, FontSet::SCRIPT, EMOJI_PROBE);
+        assert!(emoji.iter().all(|(own, id)| !*own && *id != 0), "{emoji:?}");
     }
 }

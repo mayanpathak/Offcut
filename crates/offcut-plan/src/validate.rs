@@ -73,6 +73,19 @@ impl ValidPlan {
     }
 
     /// `validate_clip` only: the plan with the cuts V-7 kept.
+    /// V6.6b (P300): the items, to finish a text that is read from the
+    /// person's own words (`validate_look::quotes_as_edited`). Nothing else
+    /// writes a valid plan's items.
+    pub(crate) fn items_mut(&mut self) -> &mut [ValidItem] {
+        &mut self.items
+    }
+
+    /// V6.6b (P321c, D-711): the items `keep` keeps, in their order: the text
+    /// moment's rule (`validate_moment::moments_kept`) drops a moment with it.
+    pub(crate) fn retain_items(&mut self, keep: impl FnMut(&ValidItem) -> bool) {
+        self.items.retain(keep);
+    }
+
     pub(crate) fn with_cuts(self, cuts: Vec<ValidCut>) -> ValidPlan {
         ValidPlan { cuts, ..self }
     }
@@ -243,6 +256,21 @@ fn hold_ms(kind: EventKind) -> u32 {
         // the camera and the hook take a zone nothing else shares, or none.
         EventKind::IconPop => EVENT_HOLD_MS,
         EventKind::Emphasis | EventKind::PunchIn | EventKind::Emoji | EventKind::HookTitle => 0,
+        // V6.6b (D-661, D-666): a card holds the event zone as the other overlays do; a shape
+        // frame, a transition and the end card take no zone others share. None has a row in
+        // catalog 2, so none reaches this until its own prompt gives it one (D-662).
+        EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist => EVENT_HOLD_MS,
+        EventKind::ShapeFrame | EventKind::Transition | EventKind::EndCard => 0,
+        // V6.6b (D-710, P321c): the text moment takes a zone of its own; its rule is
+        // `validate_moment::moments_kept`, after this.
+        EventKind::KineticMoment => 0,
     }
 }
 
@@ -261,9 +289,21 @@ fn limit(
     // Zone, first instant, and the instant it is free again.
     let mut held: Vec<(&'static str, u32, u32)> = Vec::new();
     let mut kept = Vec::with_capacity(items.len());
+    // V6.6b (P293, D-664): V-6 reads the row of the config's catalog. At catalog 2 the
+    // lookup is `spec`, as before; the name is kept so the loop below reads as it did.
+    let spec = |kind: EventKind| match cfg.catalog {
+        crate::catalog_look::CATALOG_LOOK => crate::catalog_look::spec_at(cfg.catalog, kind),
+        _ => spec(kind),
+    };
     for item in items {
         let reason = match (spec(item.kind), cfg.per_kind.get(&item.kind)) {
+            // V6.6b (P310, D-679): a big emoji is read only where the catalog's row offers it.
+            (Some(row), _) if !crate::validate_look::place_in_row(row, &item.params) => {
+                Some(DropReason::UnknownKind)
+            }
             (Some(row), Some(limits)) => {
+                // V6.6b (P310, D-666): a big emoji claims the event zone; any other row is itself.
+                let row = &crate::validate_look::zoned(row, &item.params);
                 let (start, end) = (item.span.start.get(), item.span.end.get());
                 let until = end.saturating_add(hold_ms(item.kind));
                 let so_far = count.get(&item.kind).copied().unwrap_or(0);
@@ -477,8 +517,23 @@ fn is_visual(kind: EventKind) -> bool {
         | EventKind::FromTo
         | EventKind::IconPop
         | EventKind::Emoji
+        | EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist
+        | EventKind::ShapeFrame
         | EventKind::HookTitle => true,
         EventKind::KeywordPop | EventKind::Emphasis | EventKind::PunchIn => false,
+        // V6.6b (D-666): the eight cards and the shape frame are visuals (above); a transition
+        // and the end card are not counted by V-9.
+        EventKind::Transition | EventKind::EndCard => false,
+        // V6.6b (D-710, P321c): nor the text moment: a moment is the one dropped where it
+        // meets a visual (`validate_moment`), whichever is earlier.
+        EventKind::KineticMoment => false,
     }
 }
 

@@ -21,6 +21,11 @@ use crate::fonts::FontSet;
 use crate::layout::{ShapedRun, shape};
 use crate::placement::line_drop;
 use crate::readability::{Limits, Unit, chunk_break_cost, chunk_cost, text_of};
+
+// V6.6b (D-675): word pages. A child of this module, in `src/paging.rs`, so
+// that a page's line is laid out by `lines` and `punch_line` as they are.
+#[path = "paging.rs"]
+pub mod paging;
 use crate::styles::{Case, StyleSpec};
 use crate::theme::Theme;
 
@@ -660,6 +665,7 @@ mod tests {
                     DrawCmd::FillPath { .. }
                     | DrawCmd::Video { .. }
                     | DrawCmd::Backdrop { .. }
+                    | DrawCmd::Frost { .. }
                     | DrawCmd::Image { .. } => {
                         panic!("a caption draws no path, video or image")
                     }

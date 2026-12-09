@@ -220,6 +220,13 @@ export async function videoMirror(p: { atMs: number }, w: WorkerState): Promise<
   return Promise.resolve(state === undefined ? null : state.session.video_mirror(frameTime(state, at)));
 }
 
+/** V6.6b (P296, §15.1): the display list of the frame at `atMs` as it is drawn, for development and test builds; `null` before a scene. */
+export async function frameList(p: { atMs: number }, w: WorkerState): Promise<unknown> {
+  const state = w.open();
+  const at = Math.max(0, Math.round(p.atMs)) as OutMs;
+  return Promise.resolve(state === undefined ? null : state.session.frame_list(frameTime(state, at)));
+}
+
 /** The styles of the cards, in their order on the page (D-186); V6.2 adds Glow after Mono (D-480). */
 const THUMBNAIL_STYLES: readonly StyleId[] = ["clean", "bold", "tech", "glow"];
 
@@ -232,7 +239,7 @@ const THUMBNAIL_STYLES: readonly StyleId[] = ["clean", "bold", "tech", "glow"];
  * worker refuses it beside a play.
  */
 export async function styleThumbnails(
-  p: { at: OutMs; width: number; height: number },
+  p: { at: OutMs; width: number; height: number; styles?: readonly StyleId[] },
   w: WorkerState,
 ): Promise<ImageBitmap[]> {
   const state = w.opened();
@@ -252,8 +259,13 @@ export async function styleThumbnails(
   const bitmaps: ImageBitmap[] = [];
   try {
     await state.source.whileSessionHeld(() => state.session.attach_canvas(canvas, profile.width, profile.height));
-    for (const style of THUMBNAIL_STYLES) {
-      state.session.set_scene({ ...scene, edit: { ...scene.edit, style }, profile });
+    // V6.6b (P308, D-678): `lookThumbnails` names its styles; without them, the four cards of before.
+    // V6.6b (P312, D-682): a card shows the style, not the short's opening: drawn at a position in
+    // the first frames it would be the soft, zoomed picture of the reveal. An edit without a look
+    // (every edit of a build without `finished_look`) is the object of before.
+    const look = scene.edit.look === undefined ? {} : { look: { ...scene.edit.look, reveal: false } };
+    for (const style of p.styles ?? THUMBNAIL_STYLES) {
+      state.session.set_scene({ ...scene, edit: { ...scene.edit, style, ...look }, profile });
       state.session.render_frame(frame, t);
       bitmaps.push(canvas.transferToImageBitmap());
     }

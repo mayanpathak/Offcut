@@ -25,6 +25,10 @@ pub(crate) enum Place {
     /// V6.5.1 (V651-A7): `Fitted`, on a panel (`zone_panel`): a visual of the
     /// event zone over a Split's screen.
     Backed(f32, f32, f32),
+    /// V6.6b (D-681, P303): a card on a stage: `Fitted` (1, 0, 0 where it
+    /// is kept), and on its solid panel whatever the look says: a list that
+    /// starts with a fill holds no `Frost`.
+    Solid(f32, f32, f32),
 }
 
 /// `dst`, in logical pixels, on whole pixels of a canvas `scale` times the
@@ -185,11 +189,111 @@ impl Scene {
         frame_layout::fitted(zone, room).map_or(Place::Kept, |(k, dx, dy)| Place::Fitted(k, dx, dy))
     }
 
+    /// V6.6b (D-670, P298): where a card goes on `stage`: `zone_place`'s
+    /// rules, by the card's own rectangle `rect` and not the event zone (a
+    /// card may be taller than the zone, `card::CARD_GROW`). It is never
+    /// `Backed`: a card is on its own panel, and on a stage that panel is
+    /// the solid one (`Place::Solid`, D-681).
+    fn card_place(&self, rect: Rect, stage: &Stage, hook_in_band: bool) -> Place {
+        const KEPT: Place = Place::Solid(1.0, 0.0, 0.0);
+        let Some(room) = stage.events.filter(|_| self.texts_move()) else {
+            return KEPT;
+        };
+        let place =
+            |fit: Option<(f32, f32, f32)>| fit.map_or(KEPT, |(k, dx, dy)| Place::Solid(k, dx, dy));
+        if stage.zone_in_screen {
+            let dy = stage.captions.y - self.caption_block.y;
+            let (top, bottom) = (rect.y + dy, rect.y + dy + rect.h);
+            if room.y <= top && bottom <= room.y + room.h {
+                return Place::Solid(1.0, 0.0, dy);
+            }
+            return place(frame_layout::squeezed(rect, room));
+        }
+        if hook_in_band {
+            return KEPT;
+        }
+        place(frame_layout::fitted(rect, room))
+    }
+
     /// `frame_at` for a time whose shot is shown on `stage`: the fill, the
     /// pictures, each zoomed in its box by the scale the video of a Single
     /// frame has at `t` (V6.5.1; was: none), then what `frame_at` draws over
     /// the video, each text where the stage has it.
     pub(crate) fn staged_frame(&self, t: OutMs, stage: &Stage) -> DisplayList {
+        let cmds = self.pictures(t, stage);
+        let hook_in_band = self.tracks.iter().any(|track| {
+            matches!(track, EventTrack::HookTitle(hook)
+                if t < hook.until && self.hook_place(hook, stage) != Place::Kept)
+        });
+        let place = |track: &EventTrack| match track {
+            EventTrack::HookTitle(hook) => self.hook_place(hook, stage),
+            // V6.5.1 (V651-A7): words over a Split's screen sit on a panel;
+            // an icon has its own disc.
+            EventTrack::NumberReveal(_) | EventTrack::ListReveal(_) | EventTrack::FromTo(_) => {
+                match self.zone_place(stage, hook_in_band) {
+                    Place::Fitted(k, dx, dy) if stage.zone_in_screen => Place::Backed(k, dx, dy),
+                    place @ (Place::Kept
+                    | Place::NotDrawn
+                    | Place::Fitted(..)
+                    | Place::Backed(..)
+                    | Place::Solid(..)) => place,
+                }
+            }
+            EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
+            // V6.6b (D-679, P310): a big emoji goes where an icon goes.
+            EventTrack::BigEmoji(_) => self.zone_place(stage, hook_in_band),
+            // V6.6b (D-670): a card, by its own rectangle, on its own panel.
+            EventTrack::ListBuilder(list) => {
+                self.card_place(list.frame().rect(), stage, hook_in_band)
+            }
+            EventTrack::NumberMoment(number) => {
+                self.card_place(number.frame().rect(), stage, hook_in_band)
+            }
+            EventTrack::QuoteCard(quote) => {
+                self.card_place(quote.frame().rect(), stage, hook_in_band)
+            }
+            EventTrack::Versus(versus) => {
+                self.card_place(versus.frame().rect(), stage, hook_in_band)
+            }
+            // V6.6b (P317): a definition's card, by its own rectangle too.
+            EventTrack::DefinitionCard(definition) => {
+                self.card_place(definition.frame().rect(), stage, hook_in_band)
+            }
+            // V6.6b (P318): a step tracker's card.
+            EventTrack::StepTracker(steps) => {
+                self.card_place(steps.frame().rect(), stage, hook_in_band)
+            }
+            // V6.6b (P319): a timeline's card.
+            EventTrack::Timeline(timeline) => {
+                self.card_place(timeline.frame().rect(), stage, hook_in_band)
+            }
+            // V6.6b (P320): a checklist's card.
+            EventTrack::Checklist(checklist) => {
+                self.card_place(checklist.frame().rect(), stage, hook_in_band)
+            }
+            // Drawn by the captions, or by the pictures' zoom (a PunchIn):
+            // nothing of their own. V6.6b (D-688, P316): the end card is
+            // drawn by the hold's own frame (`Scene::end_frame`), never here.
+            EventTrack::KeywordPop(_)
+            | EventTrack::PunchIn(_)
+            | EventTrack::Emphasis(_)
+            | EventTrack::Emoji(_)
+            | EventTrack::EndCard(_) => Place::Kept,
+            // V6.6b (D-712, P321e): the text moment is over the whole canvas in every frame.
+            EventTrack::KineticMoment(_) => Place::Kept,
+            // V6.6b (D-684, P323): a shape frame draws nothing of its own, and none on a stage.
+            EventTrack::ShapeFrame(_) => Place::Kept,
+            // V6.6b (D-684, P324): a wipe is drawn by `wipes`, over the bar, on every frame.
+            EventTrack::Transition(_) => Place::Kept,
+        };
+        self.compose(t, cmds, self.caption_shift(t), place)
+    }
+
+    /// V6.6b (P316): a staged frame's pictures at `t`, in output pixels: the
+    /// fill, each picture at its zoom, and the cover of the speaker's window,
+    /// as `staged_frame` draws them under its texts; and as the end card's
+    /// hold draws the last played instant (`Scene::end_frame`).
+    pub(crate) fn pictures(&self, t: OutMs, stage: &Stage) -> Vec<DrawCmd> {
         let mut cmds = vec![DrawCmd::Backdrop {
             src: stage.fill,
             blur: true,
@@ -205,6 +309,10 @@ impl Scene {
         } else {
             scale
         };
+        // V6.6b (D-682, P312): a staged opening is the zoom of its pictures,
+        // with no frost (D-681); 1.0 from `REVEAL_MS` on, and without it.
+        let opening = self.opening_zoom(t);
+        let (scale, screen_scale) = (scale * opening, screen_scale * opening);
         for (i, picture) in stage.pictures.iter().enumerate() {
             let scale = if i == 0 { screen_scale } else { scale };
             cmds.push(DrawCmd::Video {
@@ -235,32 +343,7 @@ impl Scene {
                 color: cover.color,
             });
         }
-        let hook_in_band = self.tracks.iter().any(|track| {
-            matches!(track, EventTrack::HookTitle(hook)
-                if t < hook.until && self.hook_place(hook, stage) != Place::Kept)
-        });
-        let place = |track: &EventTrack| match track {
-            EventTrack::HookTitle(hook) => self.hook_place(hook, stage),
-            // V6.5.1 (V651-A7): words over a Split's screen sit on a panel;
-            // an icon has its own disc.
-            EventTrack::NumberReveal(_) | EventTrack::ListReveal(_) | EventTrack::FromTo(_) => {
-                match self.zone_place(stage, hook_in_band) {
-                    Place::Fitted(k, dx, dy) if stage.zone_in_screen => Place::Backed(k, dx, dy),
-                    place @ (Place::Kept
-                    | Place::NotDrawn
-                    | Place::Fitted(..)
-                    | Place::Backed(..)) => place,
-                }
-            }
-            EventTrack::IconPop(_) => self.zone_place(stage, hook_in_band),
-            // Drawn by the captions, or by the pictures' zoom (a PunchIn):
-            // nothing of their own.
-            EventTrack::KeywordPop(_)
-            | EventTrack::PunchIn(_)
-            | EventTrack::Emphasis(_)
-            | EventTrack::Emoji(_) => Place::Kept,
-        };
-        self.compose(t, cmds, self.caption_shift(t), place)
+        cmds
     }
 
     /// What any frame draws over its video, after `cmds` (the video, or the
@@ -294,6 +377,16 @@ impl Scene {
             match place(track) {
                 Place::Kept => events::draw(track, t, &mut cmds),
                 Place::NotDrawn => {}
+                // V6.6b (D-681): a stage's card, on its solid panel.
+                Place::Solid(k, dx, dy) => {
+                    let first = cmds.len();
+                    events::draw_solid(track, t, &mut cmds);
+                    let kept = k == 1.0 && dx == 0.0 && dy == 0.0;
+                    for cmd in cmds.iter_mut().skip(first).filter(|_| !kept) {
+                        cmd.scale(k);
+                        cmd.shift(dx, dy);
+                    }
+                }
                 Place::Fitted(k, dx, dy) | Place::Backed(k, dx, dy) => {
                     let mut drawn = Vec::new();
                     events::draw(track, t, &mut drawn);
@@ -308,12 +401,21 @@ impl Scene {
                 }
             }
         }
+        // V6.6b (D-673, P313): the progress bar, where every frame has it.
+        self.progress_bar(t, &mut cmds);
+        // V6.6b (D-684, P324): a wipe, over everything but the watermark.
+        self.wipes(t, &mut cmds);
         if let Some(mark) = &self.watermark {
             watermark::draw(mark, &mut cmds);
         }
         for cmd in &mut cmds {
             cmd.scale(self.scale);
         }
+        // V6.6b (D-682, P312): the opening reveal of a Single frame drawn
+        // here (its texts moved off a face); a stage's list is not touched.
+        self.reveal(t, &mut cmds);
+        // V6.6b (D-684, P323): and the shape the video is held in, the same way.
+        self.shape_frame(t, &mut cmds);
         DisplayList { cmds }
     }
 }

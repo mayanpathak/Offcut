@@ -319,6 +319,35 @@ const layerPolicies = [
     from: fromFile("usecases", "run-pipeline.ts"),
     allow: { to: to("usecases", "set-enhance.ts") },
   },
+  // V6.6b (v6.6bimplementation D-673, P291): the edit as this build draws it
+  // is made in one place (look-defaults.ts, a function of the flags and the
+  // stored look) for every scene the page sets and for the export's cache key.
+  {
+    from: fromFile("usecases", "control-preview.ts", "frame-clip.ts", "pipeline-steps.ts", "review-update.ts", "start-export.ts"),
+    allow: { to: to("usecases", "look-defaults.ts") },
+  },
+  // V6.6b (P313, F-2): the progress bar's switch is a review change, its edit made with
+  // `withProgressBar`; the pipeline starts a new clip's look (`startLook`), as its Enhance.
+  {
+    from: fromFile("usecases", "set-look.ts"),
+    allow: [
+      { to: to("usecases", "review-update.ts") },
+      { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["withProgressBar"] } },
+    ],
+  },
+  {
+    from: fromFile("usecases", "run-pipeline.ts"),
+    allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["startLook"] } },
+  },
+  // V6.6b (P324a, the founder's addition): a short starts as a clip does: start-short.ts reads the two starts.
+  { from: fromFile("usecases", "start-short.ts"), allow: { to: to("usecases", "set-enhance.ts") } },
+  { from: fromFile("usecases", "start-short.ts"), allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["startLook"] } } },
+  { from: fromFile("usecases", "prepare-short.ts"), allow: { to: to("usecases", "start-short.ts") } },
+  // V6.6b (P304): the development hook `setGlass` changes an edit's look with `withGlass`.
+  {
+    from: fromFile("usecases", "dev-faults.ts"),
+    allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["withGlass"] } },
+  },
   {
     from: fromFile("usecases", "review-update.ts", "pipeline-steps.ts", "start-export.ts"),
     allow: { to: to("usecases", "voice-program.ts") },

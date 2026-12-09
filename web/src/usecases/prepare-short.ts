@@ -37,6 +37,7 @@ import {
   type Run,
   settle,
 } from "./pipeline-steps";
+import { startShortEdit } from "./start-short";
 
 /**
  * `offcut-dsp`'s `JOIN_XFADE` (TS §44.5): each join of a short is faded over
@@ -215,6 +216,14 @@ async function fromParts(p: Prepared, startedAt: number, run: Run, signal: Abort
   const { clipId, clipInfo, assembly, files } = p;
   // V6.4 (D-598): a short the queue prepares sends none of a clip's events.
   const quiet = o.background === true;
+
+  // 2a. V6.6b (P324a, the founder's addition): with `finished_look`, the
+  //     short starts with the remembered Enhance settings and the look, as a
+  //     clip does (`run-pipeline.ts`' 1a), before its first scene. Without
+  //     the flag this is the run of before: nothing is read, nothing is set.
+  if (FEATURES.finished_look) {
+    await startShortEdit();
+  }
 
   // 3. Every part's sound from its file, a stretch shared by two parts decoded once (D-513).
   const regions = regionsOf(assembly, files);
