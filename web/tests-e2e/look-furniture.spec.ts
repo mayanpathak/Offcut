@@ -42,7 +42,7 @@ import { storedPath } from "./helpers/vision";
 const CLIP = genFixture("speech/speech_60s_portrait.mp4");
 
 /** The reveal's length (`REVEAL_MS`), the end card's hold (D-685), the edit budget (D-488). */
-const REVEAL_MS = 400;
+const REVEAL_MS = 500;
 const HOLD_MS = 2_500;
 const EDIT_BUDGET_MS = 150;
 /** The hold's frames; the card's entrance over the held picture (`CARD_IN_MS`), its first 5 frames; how close each frame after it is to the last (luma PSNR at a quarter size). */

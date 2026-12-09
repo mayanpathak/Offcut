@@ -951,7 +951,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 - [ ] `grade.rs` (each step's bound; an already-good shot gives `None`; a grade changes only at a shot boundary), `blur.rs`, goldens with a grade and with the blur; `golden_frames.rs` and `composite.rs`: every `grade: None` list and every simple list unchanged.
 - [ ] `enhance.rs`: Colour & light off equals no grade. TE-29 recorded. Tagged `v6.6a`.
-- [x] **(v1.7, the founder's decision of 2026-11-28) The opening reveal (TS §47.4):** goldens at 0, 200 and 400 ms of a short's start; every frame from `REVEAL_MS` on equals the list without the reveal, byte for byte; the map, the program sound and the duration unchanged; Motion off draws none. `REVEAL_MS` (300–500 ms) chosen by the founder on finished shorts at TE-29's panel. **Built in V6.6b (P312):** the goldens `reveal_000`, `reveal_200` and `reveal_400`; `REVEAL_MS` 400, offered to the founder at 300, 400 and 500 ms on the CP 3 page.
+- [x] **(v1.7, the founder's decision of 2026-11-28) The opening reveal (TS §47.4):** goldens at 0, 200 and 400 ms of a short's start; every frame from `REVEAL_MS` on equals the list without the reveal, byte for byte; the map, the program sound and the duration unchanged; Motion off draws none. `REVEAL_MS` (300–500 ms) chosen by the founder on finished shorts at TE-29's panel. **Built in V6.6b (P312):** `REVEAL_MS` 400, offered to the founder at 300, 400 and 500 ms on the CP 3 page. **CP 3 (2026-12-10, P327a): the founder chose 500, blind;** the goldens are `reveal_000`, `reveal_250` and `reveal_500`.
 
 #### 8A.6b V6.6b - Graphics (M1.12, M1.13, M1.14)
 

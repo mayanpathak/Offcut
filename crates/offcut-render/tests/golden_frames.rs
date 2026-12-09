@@ -1238,13 +1238,13 @@ fn reveal_000() {
 }
 
 #[test]
-fn reveal_200() {
-    reveal_golden("reveal_200", 200);
+fn reveal_250() {
+    reveal_golden("reveal_250", 250);
 }
 
 #[test]
-fn reveal_400() {
-    reveal_golden("reveal_400", 400);
+fn reveal_500() {
+    reveal_golden("reveal_500", 500);
 }
 
 /// The progress bar (V6.6b, v6.6bimplementation F-2, D-673; P313): the

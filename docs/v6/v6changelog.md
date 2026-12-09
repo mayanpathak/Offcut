@@ -8322,3 +8322,21 @@ Entry 223 records no counts; the floor is Entry 211's and the release's own read
 **Open.** CP 3's ten answers; the switch's race (3 above); the open items of Entries 281 to 283.
 
 **Gate: ok.**
+
+## Entry 285 - 2026-12-10 - V6.6b P327a: CP 3's answers; the opening lasts 500 ms
+
+**Batch: Close (step 1). CP 3 answered (the founder's file `cp3-answers.json`, 2026-12-09T18:28Z):** the opening "B"; the end card "Keep it, and tighten its instruction first"; the shape frame "Yes, but never one shorter than 2 seconds"; the wipe "Yes"; the first moment "Yes"; the second "Yes, but cap a moment at 6 words"; both shorts "Yes" (would post); 7 of 12 with a card "Yes, accept it"; the merge "Yes, merge". **Pre-answers used (the Close's round, 2026-12-10):** up to 24 real calls for the new wording (about $0.10); a shape frame under 2 seconds is dropped, not stretched; after the merge and a green `main` run the agent adds `finished_look` to the variable, runs the live checks and tags if they pass; the AI-plan switch's race (Entry 284) is fixed in V6.7's first prompt, not here. Decided unattended: none.
+
+**What the answers name.** Four changes: P327a the opening (this entry), P327b the end card's instruction, P327c the shape frame's 2 seconds, P327d the moment's 6 words. Push 5's CI run 48354784247 is green whole (`changes`, `ci`, `e2e-media`), read before this prompt.
+
+**What changes for a user (with `finished_look`).** Every short's opening blur-zoom lasts 0.5 s instead of 0.4 s. The sealed key (`$KIT/cp3-key.json`): A 300 ms, **B 500 ms**, C 400 ms as built; the page recommended 400 or "no difference", and the founder chose blind.
+
+**The change.** `offcut-scene/src/reveal.rs`: `REVEAL_MS` 400 to 500; nothing else of the reveal moves (the zoom 1.15, the curve, the frost). `tests/reveal.rs`: the reveal's frames at 30 a second are 15 (were 12). The goldens, this release's own (P312): `reveal_000` is unchanged (the first frame does not depend on the length); `reveal_200` becomes `reveal_250`, the same half-way point, its image unchanged byte for byte; `reveal_400` becomes `reveal_500`, the frame at the reveal's end, which is the scene's own frame at 500 ms (looked at: sharp, no frost). `look-furniture.spec.ts`: its `REVEAL_MS` 500 (run on the Close's one look build, P327d). TS §5, §47 and §47.4, PS §12.16 and BP §8A.6a say 500; plan §18.2 holds the answers.
+
+**Speed.** Not measured again: the reveal's frames take the second path for 15 frames instead of 12 (three more of about 1,800 in the heaviest short); G-2 and G-4 passed with room (Entry 281).
+
+**Tests run.** `offcut-scene`: the reveal's unit tests (10 by the filter), `tests/reveal.rs` 6, `tests/cards.rs` 50 (it reads `REVEAL_MS`). `offcut-render --test golden_frames`: `reveal_000`, `reveal_250`, `reveal_500` green without the update switch. `offcut-wasm-render`: the reveal's case. `cargo fmt --check`, clippy on the two crates, ESLint on the spec: clean.
+
+**Open.** P327b to P327d; the look build and its specs after them.
+
+**Gate: ok.**

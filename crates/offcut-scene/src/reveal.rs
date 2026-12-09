@@ -26,9 +26,9 @@ use crate::display_list::{DrawCmd, Rect, Rgba};
 use crate::easing::{OUT, bezier};
 use crate::{Scene, video};
 
-/// How long the reveal lasts, from the program's start (assumption; CP 3
-/// offers 300, 400 and 500).
-pub const REVEAL_MS: u32 = 400;
+/// How long the reveal lasts, from the program's start: the founder's choice
+/// at CP 3 (2026-12-10), blind among 300, 400 and 500 (P327a; 400 until then).
+pub const REVEAL_MS: u32 = 500;
 
 /// How much the first frame is zoomed when the reveal starts (assumption,
 /// CP 3).

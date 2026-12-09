@@ -293,8 +293,8 @@ fn the_picture_sharpens_and_comes_back_frame_by_frame() {
         last = (width, frost[0].1);
         drawn += 1;
     }
-    // 400 ms at 30 frames a second.
-    assert_eq!(drawn, 12);
+    // 500 ms at 30 frames a second.
+    assert_eq!(drawn, 15);
     assert!(last.1 > 0.0 && last.1 < 0.05, "nearly clear: {}", last.1);
 }
 
