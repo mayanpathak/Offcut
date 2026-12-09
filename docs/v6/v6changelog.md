@@ -8220,3 +8220,36 @@ Counts: `offcut-scene` whole 488 (474 + P321d's 9 + 5 here; `INSTA_UPDATE=no`, e
 **Gate: ok.**
 
 **Next.** P326: the safety audit as F-10 cuts it (no video): the gate, the function diffs, `stored_compat`, the byte-for-byte case, the property test of 200 plans.
+
+## Entry 282 - 2026-12-09 - V6.6b P326: The safety audit
+
+**Batch: B5 (step 5). Pre-answers used: F-10 / B5-Q6 (the founder, 2026-12-09): "this can be ommitted cuz there are no real users on the app currently… make this quick dont render videos"**: no video is rendered here; §15.6 and this prompt's own run of `look-identity.spec.ts` are omitted, their rows say so and are not counted green. **Decided unattended (reversible):** where the property test lives (below); the reading of §15.2's row for `build_scene` (below, and first in the batch report).
+
+**What changes for a user.** Nothing. This prompt proves; it adds one test file and one test-only manifest line.
+
+**The table (plan §15, line by line).**
+
+| § | What it says | Proof run here | Result |
+|---|---|---|---|
+| 15.1 (1) | In Rust the gate refuses a changed golden, snapshot or frozen test of the base | `bash scripts/v66b-gate.sh` at this commit | **green** (`gate: ok`) |
+| 15.1 (2) | In the browser with the flag off the product is V6.5.1 | P328's runs (as F-10 lists them) | not this prompt's |
+| 15.1 (3) | Flag on with nothing used exports the same bytes (`look-identity.spec.ts`) | none | **omitted (founder, F-10)**; the spec runs once in P328's look suite |
+| 15.2 | New code is beside old code: the named functions are not edited | `$KIT/harness/p326-fn-diff.py`: 20 functions cut out of `d4db530` and of HEAD by their braces and compared | **green as declared**: 16 identical; 3 with added lines only; `build_scene` as below |
+| 15.3 | Stored data of V6.5.1 reads and writes back byte for byte | `cargo test -p offcut-types --test stored_compat`: 7 passed | **green** in Rust; the records opened on `dist-look` are `look-identity.spec.ts`'s, in P328 |
+| 15.4 | A catalog-2 request is answered byte for byte as before | `cargo test -p offcut-api --test plan_look_route`: 9 passed, among them `a_catalog_2_request_is_handed_the_v2_text_and_with_cuts_the_v3_text` and `the_schema_of_a_catalog_2_request_is_the_v2_file_s_and_with_cuts_the_v3_file_s` | **green** |
+| 15.5 | A render can never fail because of this release | `look_lists.rs` (new): 200 seeded plans, 4,000 lists, none refused | **green** |
+| 15.6 | Roll-back: records of `dist-look` on `dist-vision` and on V6.5.1's build | none | **omitted (founder, F-10)** |
+
+**15.2 in full.** Identical: `build_scene_framed`, `Renderer::video_of`, `validate`, both `validate_clip`, `offcut-dsp`'s `assemble` and `assemble_cuts`, `timemap::build`, `build_with_removals`, `system_prompt`, `output_schema`, their `_v3` forms, `catalog`, `crop_rect`, `from_rules`. Added lines only: `composite::video_of` (2 lines: the arm for `Frost`, P292); the wasm wrappers `assemble` and `assemble_cuts` in `audio_api.rs` (4 lines each: an early return for a map that ends in the end card's hold, P315). **`build_scene`: 41 lines added, 1 replaced.** Each was declared in the entry that made it: Entry 243 (P306, D-675: the one chunking call became the `Lines` arm of `match style.paging`, token for token; the gate's one allowance for `lib.rs`), Entry 245 (P308, D-678: `pair::set_keywords`), Entry 247 (P310, D-679: the big emoji's lines), Entry 254 (P311f, D-702: the `Stack` arm), Entry 261 (P313: `progress_bar: None`). So the SAB's "not edited, ever" holds for what `build_scene` builds with a style, a plan and an edit of before (the frozen display-list snapshots and goldens, which the gate keeps and which ran in those prompts), and not for its text. Nothing was changed here; it is stated first in the batch report so the founder reads it before the merge.
+
+**15.5, the property test (`crates/offcut-render/tests/look_lists.rs`, new; a row in TS §5).** For each of 200 seeds: one of the 31 labeled clips in turn; a model's plan of catalog 4 with three to seven items of the look's twelve kinds (each kind first in turn), often a hook, and up to five items of the kinds of before; one of the eleven styles; a random `Look`, caption position and Motion; a tall recording, or a wide one on a path of one to three shots (`Single` with or without a face, `Fit`, `Split`). The plan is kept as the worker keeps it (`anchors_mended`, `admit`, `validate`, `quotes_as_edited`, `wipes_kept`, `moments_kept`) and the scene made as the worker makes it (`build_scene`, `with_look`, `with_frame_path`, `with_reveal`; the end card's hold when the plan keeps one). At 20 times (the opening, each kept item's first and last 350 ms and its middle, anywhere) `path_of` must accept the frame's list. **Result: 4,000 lists, none refused; 1,948 on the old path and 2,052 on the second, 685 with a frost and 159 with a mask; 64 plans end in the hold; each of the twelve kinds is kept in 20 plans or more** (the text moment 20, the checklist 25, … the end card 64). The test asserts those floors (5 plans a kind, both paths, the frost and the mask), so it cannot pass empty; with the canvas given half as wide it fails on its first list (tried, then put back).
+
+**Differences from the plan.** The file is in `offcut-render/tests`, not `offcut-scene/tests` (plan §4's table): `path_of` is the renderer's and the renderer depends on the scene crate; the renderer's tests already read the scene crate's inputs by path. It reads the labeled files, so `crates/offcut-render/Cargo.toml` gains the test-only line `serde_json = { workspace = true }` (a workspace dependency already, as `png` and `sha2` were for `offcut-scene` in P195; `Cargo.lock` gains the one name under `offcut-render`). **No new crate enters the workspace.**
+
+**Tests run.** `look_lists` 1 (2.7 s); `stored_compat` 7; `plan_look_route` 9 (with `.env`); clippy on `offcut-render`'s tests and `cargo fmt` clean; `check-file-tree: ok` (1,090 files).
+
+**No real call. No video rendered. No golden, snapshot or frozen test changed. No request changes.** Open: `look-identity.spec.ts` (P328's look suite, with P324a's restated line never yet run); §15.6, omitted at the founder's word: before real users make data with the flag on, the Close's notes should say that an older build was not tried on it.
+
+**Gate: ok.**
+
+**Next.** P327: the CP 3 page.

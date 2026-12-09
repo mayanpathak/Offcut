@@ -32,3 +32,7 @@ wgpu = { workspace = true, features = ["vulkan", "dx12", "wgsl"] }
 offcut-text = { workspace = true }
 offcut-detect = { workspace = true }
 offcut-plan = { workspace = true }
+# The property test of the look's lists (tests/look_lists.rs, v6.6bimplementation
+# 15.5, P326) reads the labeled clips' files. Test-only; a workspace dependency
+# already, as `png` and `sha2` were for `offcut-scene` (P195).
+serde_json = { workspace = true }

@@ -1850,6 +1850,7 @@ dependencies = [
  "offcut-text",
  "offcut-types",
  "png",
+ "serde_json",
  "thiserror",
  "vello",
  "web-sys",
