@@ -8168,3 +8168,29 @@ Counts: `offcut-scene` whole 488 (474 + P321d's 9 + 5 here; `INSTA_UPDATE=no`, e
 **Gate: ok.**
 
 **Next.** P324a (the founder's addition): a short made from a long video starts with the remembered Enhance settings and the look, with `finished_look` on only. Then P325.
+
+## Entry 280 - 2026-12-09 - V6.6b P324a: A short made from a long video starts as a clip does
+
+**Batch: B5 (step 3a, the founder's addition). Pre-answers used: K2's "Long-path shorts take neither Enhance nor the look: Fix in B5 (Recommended): one small prompt in B5, finished_look on only" (the founder, 2026-12-09), and B5's note on it: after M9, before P325; with the flag off nothing changes; an old entry edited or a frozen test of the base changed beyond F-3 is (S) (neither was needed). Decided unattended (reversible): the start is set at the top of every run of a short, as a clip's is at the top of every run of a clip (so a Retry keeps the short's own); the identity spec's flag-on line for a new short's edit is restated (below).**
+
+**What changes for a user.** With `finished_look` on, a short made from a long video now starts the way a clip does: with the Enhance settings the person last left (Motion and the voice; the recommended ones when nothing is remembered) and with the look (the opening blur-zoom, and the progress bar if they last left it on). Until now these shorts started with neither, whatever the person had chosen on their clips (found in P313). A short that was prepared before this opens exactly as it was stored. With the flag off nothing changes.
+
+**1. The start (`web/src/usecases/start-short.ts`, new).** `startShortEdit(flags)`: nothing without `finished_look`; with it, where the short's edit has no Enhance settings, `startEnhance()` (the remembered ones, else `{ clean, motion }`; nothing with `motion` off; V5's leave the edit without the member, DC-16), and where it has no look, `startLook(flags)` (`lookDefaults` with the remembered bar; nothing for the development hook `startAsCatalog2`). The same two functions, in the same order, as `run-pipeline.ts`' step 1a.
+
+**2. The call (`prepare-short.ts`, added lines only).** At the top of `fromParts`, which every run of a short goes through (the queue's `prepareCopied`, a Retry's `restartShort`, the development hook's `prepareShort`): `if (FEATURES.finished_look) { await startShortEdit(); }`. With the flag off the call is not made, so the run has no added step: no memory is read, and steps 11 to 14 are given the empty edit, which is stored as V6.5.1 stores it. An opened short (`load-prepared.ts`) does not come this way: it is drawn from its stored edit.
+
+**3. The linter's edges (`web/eslint.config.js`, added lines only, 699 lines).** `start-short.ts` may import `set-enhance.ts` and `look-defaults.ts`' `startLook`; `prepare-short.ts` may import `start-short.ts`.
+
+**DECLARED CHANGE: none of the base; one line of V6.6b's own identity spec restated.** `web/tests-e2e/look-identity.spec.ts`, case 2 (P296, plan 15.3) said that each build stores for a new short what V6.5.1 stored. On `dist-vision` (the flag off) the line is unchanged: the four records are V6.5.1's. On `dist-look` it now says: the record, the plan and the row are V6.5.1's, and the edit is V6.5.1's with exactly the two members a new short starts with there (`enhance` `{ clean, motion: true }`, `look` `{ progress_bar: false, reveal: true, glass: false }`). Every other assertion of the case is as it was: V6.5.1's own records put in their place are left as they were by both builds, and the short opened from them draws the same lists, plan, map and program sound on both; the `/plan` bodies differ by the catalog's number only. **Edited, not yet run: the spec needs `dist-vision` and `dist-look` of this code; it is run in P326, as the plan has it (15.1 (3)), after P325 builds them.** No golden, snapshot or frozen test changed; `prepare-short.test.ts` and `prepare-shorts.test.ts` are unchanged and green (the flag is off there).
+
+**The prompt's text** is added to `coding-promptsv6.6b.md` ("Prompt 324a"), before P325. **The plan:** section 16 "As built (P324a)", the tick.
+
+**Tests.** `start-short.test.ts` (new) 10: the flag off (the empty edit; no memory read, by the parameter and by the build's own flag); the flag on with nothing remembered (the recommended settings and the look's defaults, nothing else of the edit touched); remembered (the levelled voice, Motion off, the bar on); V5's settings remembered (no member; the look still set); a short's own kept and no memory read; `motion` off (no Enhance settings; the look set); the catalog-2 hook (no look); a short's whole run with fake workers, flag off (steps 11 to 14 given the empty edit, no memory read) and on (given the start; a second short given what was remembered by then); a failed short started again keeps its own. Also run, green: `prepare-short.test.ts` 14, `prepare-shorts.test.ts` 15, `look-defaults.test.ts` 18 (57 in the four files); `tsc` for the page and for `tests-e2e`; the linter on the changed files and its own config.
+
+**Files.** `web/src/usecases/{start-short.ts (new), start-short.test.ts (new), prepare-short.ts}`; `web/eslint.config.js`; `web/tests-e2e/look-identity.spec.ts`; TS section 5 (two rows); the plan (section 16, the tick); `docs/v6.6b/coding-promptsv6.6b.md` (the prompt's text); this changelog.
+
+**No real call. No new dependency. No Rust change. No request changes** (the request to `/plan` does not hold the edit). Open: `look-identity.spec.ts` on the two builds (P326); the look on a short in P325's read of real shorts. **Found, not fixed:** none.
+
+**Gate: ok.**
+
+**Next.** P325: the real product in three arms (TE-46), real plans on the corpus, `look-shapes.spec.ts`, the fix list.

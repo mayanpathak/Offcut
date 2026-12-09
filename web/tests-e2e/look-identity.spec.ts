@@ -17,7 +17,9 @@
 // (`fixtures/stored/v651/`), but for the run's id and times.
 //
 // Case 2, stored data. One short of the long path (`long_12min.mp4`, the fake
-// Director): what each build stores for it is what V6.5.1 stored; then
+// Director): what each build stores for it is what V6.5.1 stored (on dist-look,
+// since P324a, but for the two members a new short starts with there: its
+// Enhance settings and its look); then
 // V6.5.1's own records are put in their place and the short is opened from
 // them after a reload. It opens, its records are left as they were, and its
 // display lists, plan, map and program sound on dist-look are dist-vision's.
@@ -401,7 +403,14 @@ test("V6.5.1's stored records: both builds store them for a short, and opened fr
     row: neutral(V651.shortRow, V651_SHORT),
   };
   expect(off.own).toEqual(v651Short);
-  expect(on.own).toEqual(v651Short);
+  // P324a (the founder's addition, 2026-12-09): with `finished_look` a new short starts as a new clip
+  // does, with the Enhance settings (here nothing is remembered: the recommended ones) and the look's
+  // defaults. On dist-look its edit is V6.5.1's with exactly those two members; its record, plan and
+  // row are V6.5.1's.
+  const v651Edit = v651Short.edit as Versioned;
+  const started = { enhance: { voice: "clean", motion: true }, look: { progress_bar: false, reveal: true, glass: false } };
+  const startedEdit = { ...v651Edit, value: { ...v651Edit.value, editState: { ...(v651Edit.value.editState as Record<string, unknown>), ...started } } };
+  expect(on.own).toEqual({ ...v651Short, edit: startedEdit });
 
   // Opened from V6.5.1's own records: they are left as they were, with no member added.
   expect(off.after).toEqual(off.placed);

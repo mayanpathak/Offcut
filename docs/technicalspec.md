@@ -1003,6 +1003,8 @@ offcut/
 │   │   │   ├── control-preview.ts
 │   │   │   ├── start-export.ts
 │   │   │   ├── start-export.test.ts
+│   │   │   ├── start-short.ts         (V6.6b, P324a, the founder's addition) startShortEdit: with finished_look a short made from a long video starts as a clip does at run-pipeline.ts' step 1a: its Enhance settings the remembered ones, else the recommended (startEnhance; V5's leave the edit as it is), its look lookDefaults with the remembered progress bar (startLook), each only where the short's edit has none; called at the top of prepare-short.ts' fromParts, inside `if (FEATURES.finished_look)`. Without the flag nothing is read or set: the short's edit is the empty one, stored as V6.5.1 stores it. An opened short (load-prepared.ts) never comes here
+│   │   │   ├── start-short.test.ts    (V6.6b, P324a) flag off: the empty edit, no memory read; flag on: recommended, remembered, V5's, a short's own kept, motion off, the catalog-2 hook; a short's whole run with fake workers: what steps 11 to 14 are given, and a Retry
 │   │   │   ├── cancel-job.ts
 │   │   │   ├── dev-faults.ts          (V4) development builds only: crash, hang, fail a call on purpose (v4implementation D-155, G 14.5); (V6.4) partSound, sourcePcm16: the long path's sound on any file, for opus-audio.spec.ts; (V6.6b, P296, P304) frameList, startAsCatalog2, setGlass (an edit's glass on or off, as one review change: the cards' glass before its switch exists)
 │   │   │   ├── restore-clip.ts

@@ -339,6 +339,10 @@ const layerPolicies = [
     from: fromFile("usecases", "run-pipeline.ts"),
     allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["startLook"] } },
   },
+  // V6.6b (P324a, the founder's addition): a short starts as a clip does: start-short.ts reads the two starts.
+  { from: fromFile("usecases", "start-short.ts"), allow: { to: to("usecases", "set-enhance.ts") } },
+  { from: fromFile("usecases", "start-short.ts"), allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["startLook"] } } },
+  { from: fromFile("usecases", "prepare-short.ts"), allow: { to: to("usecases", "start-short.ts") } },
   // V6.6b (P304): the development hook `setGlass` changes an edit's look with `withGlass`.
   {
     from: fromFile("usecases", "dev-faults.ts"),

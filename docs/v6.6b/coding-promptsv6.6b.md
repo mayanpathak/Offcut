@@ -1200,6 +1200,26 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 ---
 
+## Prompt 324a — A short made from a long video starts as a clip does (added 2026-12-09)
+
+**The founder's addition ("Fix in B5", 2026-12-09; found in P313).** It runs after M9 and before P325. **Effort: Low.** **Depends on:** P313, P324.
+
+**Objective.** With `finished_look`, a new short made from a long video starts with the remembered Enhance settings and the look, as a new clip does. With the flag off nothing changes.
+
+**Read first.** `run-pipeline.ts`' step 1a (`startEnhance`, `startLook`); `prepare-short.ts` (`fromParts`, its three entries); `load-prepared.ts` (an opened short); `look-identity.spec.ts`' case 2; plan D-673, D-674, 15.3.
+
+**Do.** A new entry, `web/src/usecases/start-short.ts`: `startShortEdit` sets the short's Enhance settings and look exactly as step 1a sets a clip's, each only where the short's edit has none. `prepare-short.ts` calls it at the top of `fromParts`, inside `if (FEATURES.finished_look)`. Nothing else of the long path changes: an opened short is drawn from its stored edit. `look-identity.spec.ts`' case 2: on `dist-look` the new short's edit is V6.5.1's with exactly the two members it starts with; every other assertion stays. Vitest: the flag off (the empty edit, no memory read), the flag on (recommended, remembered, V5's, a short's own kept, `motion` off, the catalog-2 hook), a short's whole run and a Retry.
+
+**Stop and ask.** An old entry would be edited, or a frozen test of the base would change beyond F-3: **(S)**.
+
+**Acceptance.**
+
+- [ ] The new Vitest file and `prepare-short.test.ts`, `prepare-shorts.test.ts` (unchanged): green; `tsc` (page and `tests-e2e`), the linter: clean.
+- [ ] With the flag off a short's run reads no memory and steps 11 to 14 are given the empty edit.
+- [ ] `look-identity.spec.ts` is run on the look build in P326, as the plan has it.
+
+---
+
 ## Prompt 325 — The real product: three arms (TE-46); real plans; `look-shapes.spec.ts`
 
 **Effort: High.** **Depends on:** M9.
