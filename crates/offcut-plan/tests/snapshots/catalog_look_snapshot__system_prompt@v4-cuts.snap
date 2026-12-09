@@ -66,7 +66,7 @@ Cards: prefer a card to plain captions when the speaker gives a list of three or
 
 Big emoji: give an emoji the place big, unless the caption needs it under its word.
 
-The end card: write an end_card only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words.
+The end card: write an end_card only when the speaker tells the viewer, the person watching the short, to do something: follow, subscribe, comment, share, try it, go somewhere. Its cta is that request in the speaker's own words, as an instruction. A question, and anything the speaker says to another person in the conversation, is not a request to the viewer: then write no end_card. Most clips have none.
 
 The shape frame: use shape_frame at most once in a clip, on a line of 2 to 6 seconds that the speaker says straight to the viewer: a personal aside, a confession, a direct piece of advice. Most clips have one such line. Never while a card or a text moment is shown.
 

@@ -8340,3 +8340,19 @@ Entry 223 records no counts; the floor is Entry 211's and the release's own read
 **Open.** P327b to P327d; the look build and its specs after them.
 
 **Gate: ok.**
+
+## Entry 286 - 2026-12-10 - V6.6b P327b: The end card's instruction, tightened (CP 3)
+
+**Batch: Close (step 1). Pre-answers used: CP 3, the end card: "Keep it, and tighten its instruction first".** Decided unattended (reversible): the paragraph's words.
+
+**What changes for a user (with `finished_look`).** Nothing a person can see until a plan is made: the model is told more exactly when a short ends on a card. The one end card of 12 real shorts (Entry 281; `us-f1NNmiz547U` short 3) carried "Is that right?", the speaker's question to the other person in the conversation, against F-1 (the end card only when the speaker asks the viewer for something).
+
+**The change.** `offcut-plan/src/prompt_look.rs`, `look_text`, the end card's paragraph of prompt 4 (catalog 4 only; a catalog-2 request's prompt is untouched, as the gate holds). Before: "write an end_card only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words." Now: "write an end_card only when the speaker tells the viewer, the person watching the short, to do something: follow, subscribe, comment, share, try it, go somewhere. Its cta is that request in the speaker's own words, as an instruction. A question, and anything the speaker says to another person in the conversation, is not a request to the viewer: then write no end_card. Most clips have none." The catalog row, the kind, its rule and its drawing are unchanged; no rule in code was added (the founder's answer names the instruction).
+
+**Snapshots.** This release's own two, `catalog_look_snapshot__system_prompt@v4` and `@v4-cuts`: one line each, the paragraph above; reviewed as a diff. The output schema's two are unchanged.
+
+**Tests run.** `offcut-plan`: `prompt_look`'s unit tests 7; `--test catalog_look_snapshot` 6 (2 red before the snapshots were accepted, as expected). `cargo fmt --check` clean.
+
+**Open.** Whether the model follows it: the real plans of P327e (up to 24 calls, pre-answered).
+
+**Gate: ok.**

@@ -95,11 +95,18 @@ fn look_text(rows: &[ItemSpec]) -> String {
             "\nBig emoji: give an emoji the place big, unless the caption needs it under its word."
         );
     }
+    // P327b (CP 3, 2026-12-10): the one end card of 12 real shorts carried "Is
+    // that right?", the speaker's question to the other person. The founder:
+    // keep the card, tighten its instruction. So: who is asked, what counts,
+    // what does not.
     if let Some(name) = name_of(rows, EventKind::EndCard) {
         let _ = writeln!(
             out,
-            "\nThe end card: write an {name} only when the speaker asks the viewer to do \
-             something; its cta is that request in the speaker's own words."
+            "\nThe end card: write an {name} only when the speaker tells the viewer, the person \
+             watching the short, to do something: follow, subscribe, comment, share, try it, go \
+             somewhere. Its cta is that request in the speaker's own words, as an instruction. \
+             A question, and anything the speaker says to another person in the conversation, \
+             is not a request to the viewer: then write no {name}. Most clips have none."
         );
     }
     if let Some(name) = name_of(rows, EventKind::ShapeFrame) {
