@@ -8253,3 +8253,25 @@ Counts: `offcut-scene` whole 488 (474 + P321d's 9 + 5 here; `INSTA_UPDATE=no`, e
 **Gate: ok.**
 
 **Next.** P327: the CP 3 page.
+
+## Entry 283 - 2026-12-09 - V6.6b P327: The CP 3 page
+
+**Batch: B5 (step 6). Pre-answers used: F-10 / B5-Q6 (the founder, 2026-12-09): the page's finished shorts are the ones P325's real-plan run exported; only what a question needs beyond them is exported here.** No real call (the ledger stays at 2,003,397; the three extra exports replayed P325's recorded plans). **Decided unattended (reversible):** the three answers offered for the end card and for the shape frame; question 9 (the line of 8 shorts with a card, met by 7) asked on the page and not pressed in code.
+
+**What changes for a user.** Nothing: no file of the product changes. The page is `C:/Users/Mayan/v6.6b-review/final/index.html` (outside the repository), made by `$KIT/harness/cp3-config.py` and `make-look-cp3.mjs`.
+
+**Facts first (four blocks).** (1) TE-46's six lines in three arms, each with its line and "Pass". (2) Plan §15 in plain words, one row a promise: what was checked and the result, with `build_scene`'s 41 added lines said outright, and the two rows left out at the founder's word marked "not run". (3) Real plans: before and after this batch's fixes (shape frame in 6 of 12 shorts, wipe in 2, end card in 1, moment in 2; 7 of 12 keep a card against the line of 8). (4) What CP 1, CP 2, the Silk page and the founder's request of 2026-12-09 changed. Then five notes: every video is the product's own export; the sources are two podcasts and a stage talk (no screen recording among them); the hook over the eyes is V6.5's; the late first caption after a hook and after a moment; what F-10 left out.
+
+**The ten questions, each with a recommended answer.** Q1 the opening at three lengths, blind (A, B, C or no difference; recommended, sealed: 400 ms as built, or no difference). Q2 the end card at 1:04.9 (the one real short of 12 that keeps one; the model wrote "Is that right?", the speaker's question to the other person, against F-1): keep it and tighten its instruction first (recommended), keep as built, or leave it out. Q3 the shape frame at 0:17.3 to 0:23.3: yes; yes, but never one shorter than 2 s (recommended: one of the six lasts 1.4 s); no. Q4 the wipe at 0:49.0: yes (recommended) or no. Q5 the moment of 5 words at 0:34.4: yes (recommended) or no. Q6 the moment of 9 words at 0:27.2: yes (recommended); yes, but cap a moment at 6 words; no. Q7 and Q8 two whole shorts, "would you post this short as it is?": yes (recommended) or no. Q9 accept 7 of 12: yes (recommended) or press for more cards. Q10 merge: yes (recommended) or not yet. After them the eight finished shorts in one row. **The key (which opening is which, and Q1's recommendation) is sealed in `$KIT/cp3-key.json`.**
+
+**What was exported here (three exports, 12 minutes).** For Q1: `us-f1NNmiz547U` short 1 on two builds of the look that differ from the product's only in `REVEAL_MS` (300 and 500; `$KIT/harness/build-reveal.sh` sets the constant, builds outside the repository into `$KIT/builds/`, and puts `reveal.rs` back; `git status` clean after each). The three exports are the same frame at 0 ms and differ until 300, 400 and 500 ms (PSNR frame by frame over the first 0.7 s: 300 against 400 is back over 43 dB at frame 11, 500 against either at frame 14). For Q2: the same video's short 3 on `dist-look`. **Nothing on the page comes from a build that is not the product's, but for those two, which are the product with one number changed and are shown only blind, for the choice of that number** (D-682: "CP 3 offers 300, 400, 500").
+
+**Checked.** The page opened headless (`cp3-shot.mjs`): 10 questions, 18 videos and 5 stills all loaded, every video 1080 x 1920, a video plays, an answer counts, no console error, not wider than a desktop or a phone screen.
+
+**Tests run.** None of the product's: no code of the product changed. `gate: ok`.
+
+**Open.** CP 3's ten answers. A change they name becomes `P327a…` in the Close, with its tests and the gate.
+
+**Gate: ok.**
+
+**CP 3 answer pending.**
