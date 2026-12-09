@@ -136,7 +136,7 @@ fn look_text(rows: &[ItemSpec]) -> String {
         let _ = writeln!(
             out,
             "\nThe text moment: write one {name} at most, on the single most quotable line of \
-             the short: one whole sentence, or one clause of it, of 4 to 9 words that takes at \
+             the short: one whole sentence, or one clause of it, of 4 to 6 words that takes at \
              least a second to say. Its anchors hold that whole line: start is its first word's \
              index and end is the index after its last word; key and also are words inside \
              them. Never the hook, never in the short's first 3 \

@@ -2061,13 +2061,19 @@ fn a_text_moment_is_dropped_for_each_thing_its_row_refuses() {
         one(moment(1, at(4, 10), 7, Some(7))),
         [(kind, DropReason::ParamsMismatch)]
     );
-    // Ten words of one sentence.
+    // Seven words of one sentence, and ten (P327d, the founder at CP 3: at most six;
+    // nine until then). Six are kept.
     let t = long_transcript(40);
-    let plan = admit(look_plan(vec![moment(1, at(10, 20), 12, None)]));
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
-    let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
-    assert!(valid.items().is_empty());
-    assert_eq!(reasons(&dropped), [(kind, DropReason::AnchorRule)]);
+    let read = |anchors: WordRange| {
+        let plan = admit(look_plan(vec![moment(1, anchors, 12, None)]));
+        let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
+        (valid.items().len(), reasons(&dropped))
+    };
+    let refused = vec![(kind, DropReason::AnchorRule)];
+    assert_eq!(read(at(10, 17)), (0, refused.clone()), "seven words");
+    assert_eq!(read(at(10, 20)), (0, refused), "ten words");
+    assert_eq!(read(at(10, 16)), (1, vec![]), "six words");
 }
 
 /// `with_moments` on the plan with its moments' anchors mended first, as the worker
@@ -2164,9 +2170,9 @@ fn a_mended_text_moment_is_dropped_where_any_other_rule_refuses_it() {
         one(moment(1, at(10, 14), 14, Some(15))),
         [(kind, DropReason::ParamsMismatch)]
     );
-    // Nine words and the key the tenth: mended, it is ten words.
+    // Six words and the key the seventh: mended, it is seven words (P327d: at most six).
     let t = long_transcript(40);
-    let plan = look_plan(vec![moment(1, at(10, 19), 19, None)]);
+    let plan = look_plan(vec![moment(1, at(10, 16), 16, None)]);
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
     let read = validate(admit(anchors_mended(plan, &t)), &t, &BTreeMap::new(), &cfg).unwrap();
     assert!(read.0.items().is_empty());

@@ -8370,3 +8370,17 @@ Entry 223 records no counts; the floor is Entry 211's and the release's own read
 **Open.** The look build and its specs (after P327d); the real plans of P327e.
 
 **Gate: ok.**
+
+## Entry 288 - 2026-12-10 - V6.6b P327d: A text moment is at most 6 words (CP 3)
+
+**Batch: Close (step 1). Pre-answers used: CP 3, the second moment (9 words, `us-f1NNmiz547U` short 2, 0:27.2 to 0:30.2): "Yes, but cap a moment at 6 words".** Decided unattended: none (the number is the founder's; the least stays 4).
+
+**What changes for a user (with `finished_look`).** The full-screen text moment shows a line of 4 to 6 words. A line of 7 or more that the model asks for is not shown as a moment: the captions carry it as they do any other line.
+
+**The change.** `offcut-plan/src/validate_moment.rs`: `MOMENT_MAX_WORDS` 9 to 6. The constant is the row's limit (`catalog_look.rs`: `AnchorRule::Words { min: 4, max: 6 }`, read by `validate` through `spec_at`, and by `validate_look.rs`' count of the words the person still shows), so no rule is added and `validate` is not edited. The row's purpose and prompt 4's paragraph say "4 to 6 words" (catalog 4 only; the two prompt snapshots, two lines each; the output schema's two unchanged). A moment whose anchors the mend extends past six words is dropped, as one the model wrote so (P325's rule, unchanged). The block's layout is untouched.
+
+**Tests.** `catalog_look.rs`: the row's limits (max 6). `tests/validate_look.rs`: seven words and ten dropped as `AnchorRule`, six kept; six words and the key the seventh, mended to seven, dropped. `offcut-plan` whole: 320 passed. `offcut-scene` whole (the fixture's moment is four words): 519 passed. `offcut-wasm-render` unit tests: 53. `offcut-render --test look_lists`: its generator now writes moments of 4 to 6 words, as the model is asked to; 4,000 lists, none refused, the moment kept in 7 of 200 plans (the line asks 5), every other kind in 20 or more. `cargo fmt --check`, clippy on the four crates: clean.
+
+**Open.** The look build and its specs; the real plans of P327e.
+
+**Gate: ok.**

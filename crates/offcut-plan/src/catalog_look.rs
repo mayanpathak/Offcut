@@ -310,7 +310,7 @@ const LOOK_ROWS: [ItemSpec; 12] = [
         name: "kinetic_moment",
         purpose: "The short's single most quotable line, shown full screen over the dimmed \
                   speaker, each word landing as it is said: a whole sentence or clause of 4 \
-                  to 9 words. key is its strongest word; also, optionally, one more.",
+                  to 6 words. key is its strongest word; also, optionally, one more.",
         anchor: AnchorRule::Words {
             min: MOMENT_MIN_WORDS,
             max: MOMENT_MAX_WORDS,
@@ -628,10 +628,10 @@ mod tests {
             limits(EventKind::EndCard),
             (1, 0, END_ZONE, AnchorRule::ClipWide)
         );
-        // P321e (D-710): one a clip, 4 to 9 words, in a zone of its own.
+        // P321e (D-710), P327d (CP 3): one a clip, 4 to 6 words, in a zone of its own.
         assert_eq!(
             limits(EventKind::KineticMoment),
-            (1, 0, MOMENT_ZONE, AnchorRule::Words { min: 4, max: 9 })
+            (1, 0, MOMENT_ZONE, AnchorRule::Words { min: 4, max: 6 })
         );
     }
 

@@ -48,7 +48,7 @@ transition: A shape in the accent colour sweeps across the frame where the speak
 
 end_card: The short ends on a card over its last frame, held 2.5 s, carrying what the speaker asks the viewer to do: cta is that request in the speaker's own words. Anchors: the whole clip, written {"start": 0, "end": the number of words}. Params: cta (required): text of at most 32 characters. Zone: end. At most 1 in a clip, at least 0 ms apart.
 
-kinetic_moment: The short's single most quotable line, shown full screen over the dimmed speaker, each word landing as it is said: a whole sentence or clause of 4 to 9 words. key is its strongest word; also, optionally, one more. Anchors: from 4 to 9 words in a row. Params: key (required): the index of one word; also (optional): the index of one word. Zone: moment. At most 1 in a clip, at least 0 ms apart.
+kinetic_moment: The short's single most quotable line, shown full screen over the dimmed speaker, each word landing as it is said: a whole sentence or clause of 4 to 6 words. key is its strongest word; also, optionally, one more. Anchors: from 4 to 6 words in a row. Params: key (required): the index of one word; also (optional): the index of one word. Zone: moment. At most 1 in a clip, at least 0 ms apart.
 
 A finished short: open with the hook title; zoom only on the sentences that land hardest, so most sentences have no zoom; never stack two visuals, so at most one visual (a number, a list, a from-to, an icon, an emoji or the hook title) starts in any 2.5 seconds; end on the payoff, not a call to action, unless the speaker asks for one.
 
@@ -72,7 +72,7 @@ The shape frame: use shape_frame at most once in a clip, on a line of 2 to 6 sec
 
 Transitions: use a transition where the speaker turns to a new point: a new step, a new example, a turn of direction. At most twice in a clip, never in its first 3 seconds and never within 2 seconds of a card.
 
-The text moment: write one kinetic_moment at most, on the single most quotable line of the short: one whole sentence, or one clause of it, of 4 to 9 words that takes at least a second to say. Its anchors hold that whole line: start is its first word's index and end is the index after its last word; key and also are words inside them. Never the hook, never in the short's first 3 seconds or its last 4 seconds, never within 2 seconds of a card.
+The text moment: write one kinetic_moment at most, on the single most quotable line of the short: one whole sentence, or one clause of it, of 4 to 6 words that takes at least a second to say. Its anchors hold that whole line: start is its first word's index and end is the index after its last word; key and also are words inside them. Never the hook, never in the short's first 3 seconds or its last 4 seconds, never within 2 seconds of a card.
 
 Rules:
 - Never write a number: point at the words that say it.

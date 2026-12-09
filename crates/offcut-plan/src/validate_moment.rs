@@ -23,7 +23,8 @@ use crate::validate::{EVENT_HOLD_MS, ValidItem, ValidPlan};
 
 /// The fewest and the most words a moment shows (D-710).
 pub const MOMENT_MIN_WORDS: u32 = 4;
-pub const MOMENT_MAX_WORDS: u32 = 9;
+/// The most: 6 since P327d (the founder at CP 3, 2026-12-10; 9 until then).
+pub const MOMENT_MAX_WORDS: u32 = 6;
 /// How long the block stays after its last word ends (D-711).
 pub const MOMENT_HOLD_MS: u32 = 400;
 /// The scrim's fade, in and out (D-712).
@@ -167,7 +168,7 @@ pub fn moments_kept_on_map(
 /// its anchors, and a moment whose anchors end one word before the end of
 /// the sentence of `t` their last word is in. Nothing is decided here: every
 /// rule is then asked of the mended item as of any other, so a moment the
-/// word takes out of its sentence, or past 9 words, or past its frame's
+/// word takes out of its sentence, or past 6 words, or past its frame's
 /// room, is dropped as it would be had the model written it so. Any other
 /// item, and a plan without such a moment, comes back as it is.
 ///

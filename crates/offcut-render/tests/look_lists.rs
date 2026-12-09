@@ -283,7 +283,7 @@ fn look_item(rng: &mut Rng, t: &Transcript, kind: EventKind) -> Option<(WordRang
             },
         ),
         EventKind::KineticMoment => {
-            let (start, end) = sentence(rng, t, 4, 9)?;
+            let (start, end) = sentence(rng, t, 4, 6)?;
             let key = WordIdx::new(start + rng.below(end - start));
             let also = Some(WordIdx::new(start + rng.below(end - start)))
                 .filter(|also| *also != key && rng.chance(50));
@@ -379,7 +379,7 @@ fn plan_of(rng: &mut Rng, t: &Transcript, first: EventKind) -> EditPlan {
     for _ in 0..2 + rng.below(4) {
         kinds.push(rng.pick(&LOOK_KINDS));
     }
-    // The text moment's rule keeps few (a line of 4 to 9 words with room around
+    // The text moment's rule keeps few (a line of 4 to 6 words with room around
     // it): it is tried more often, so that it is drawn in more than a few plans.
     if rng.chance(40) {
         kinds.push(EventKind::KineticMoment);

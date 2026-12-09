@@ -415,7 +415,7 @@ fn as_read(tokens: &[Token], t: &Transcript, range: WordRange) -> Vec<String> {
 /// the person still shows is a word of the block: lower case, without the
 /// marks that close or wrap it, its mark its start. A hidden word is left
 /// out, and so is a moment whose key is hidden (`ParamsMismatch`) or that
-/// shows fewer than 4 or more than 9 words (`AnchorRule`).
+/// shows fewer than 4 or more than 6 words (`AnchorRule`; 9 until P327d).
 fn moment(
     item: &PlanItem,
     (key, also): (WordIdx, Option<WordIdx>),
