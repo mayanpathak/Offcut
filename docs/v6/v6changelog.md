@@ -8384,3 +8384,25 @@ Entry 223 records no counts; the floor is Entry 211's and the release's own read
 **Open.** The look build and its specs; the real plans of P327e.
 
 **Gate: ok.**
+
+## Entry 289 - 2026-12-10 - V6.6b P327e: CP 3's three changes read on real plans; the look suite on the new build
+
+**Batch: Close (step 1). Pre-answers used: Close-Q1 "Yes, up to 24 calls" (real DeepSeek calls for the new wording, about $0.10); CP 3's end card, shape frame and moment answers (Entries 285 to 288).** Decided unattended (reversible): no second wording round (below). No product file changes in this commit.
+
+**What was run.** At `d4f4d40`: the server, `build:e2e:vision` and `build:e2e:look` rebuilt once (the render wasm 10,040,823 bytes in both, from 10,036,681: `frames_kept`); the local stack; the 12 real catalog-4 plans of P325's four videos made again with prompt 4 as it now reads (no export, per F-10), read with the kit's checker, which follows the worker's chain with `frames_kept` in it, and from each short's page; then `e2e:media:look` whole on the new `dist-look`.
+
+**The end card (P327b).** Asked in 0 of 12 plans. Before the change it was asked once, wrongly ("Is that right?", a question to the other speaker). None of the 12 shorts holds a request to the viewer, so 0 is the right count. Two further real calls checked that the card still comes when it should, each a clip of the set with one spoken request added to its last line: "So follow me for more, and tell me your story in the comments." gave an end card, cta "Follow me for more"; "If this helped you, subscribe and share it with a friend." gave an end card, cta "Subscribe and share it with a friend", 36 characters, over the row's 32, which validation drops as it did before this release's change (the prompt already says "text of at most 32 characters"). One case of two is not a rate; the wording is left as it is.
+
+**The shape frame (P327c).** Asked 3 times. `us-f1` short 3: 13 words, on screen 59,500 to 63,600 ms, 4.1 s. `us-v` short 0: 4 words, 1.7 s, dropped (by `validate`'s density first; `frames_kept` would drop it too). `us-f1` short 1: 25 words, 8.2 s, kept by validation and listed on the page, but not drawn: the scene's own rule removes a frame that crosses a shot. No shape frame under 2 seconds is on screen. CP 3's 1.4 s frame was a 4-word, 1.3 s line in P325's stored plan: the new rule is the one that catches it.
+
+**The moment (P327d).** Asked 8 times, of 3, 4, 4, 4, 4, 4, 5 and 6 words: none over 6. The checker keeps 2 (3 dropped as `zone_taken`, 3 as `anchor_rule`, the row's word count or its least time); the pages list 3.
+
+**The rest.** Transitions asked 2, kept 2. 7 of 12 shorts keep a card, as before (accepted at CP 3). The opening's frost is on screen from 0 to 400 ms at 100 ms steps (P327a; the golden at 500 ms is the plain frame).
+
+**Tests.** `e2e:media:look` on the new `dist-look`: 28 passed (26 cases and the 2 set-up), 0 failed, 24.1 minutes. Nothing else ran: the Rust tests of the three changes are in Entries 285 to 288, and no other suite's input changed.
+
+**Spend.** The ledger 2,003,397 to 2,069,333 micro-USD: 14 real calls, $0.066, of the 24 allowed. Real call owed: none.
+
+**Open (none of it new in this release's Close, none blocks the merge).** (1) A shape frame that crosses a shot is listed on the review page though the scene does not draw it: the list and the scene disagree. (2) The prompt asks a shape frame of 2 to 6 seconds; nothing enforces the 6. (3) A cta over 32 characters loses the whole end card; shortening it instead would be a product change. (4) One moment (`us-v` short 0, "It is the game.") is listed by the page and dropped by the checker: the two read its word times differently by a few tens of ms around the 1,600 ms least. (5) The AI-plan switch race of Entry 284: the first prompt of V6.7 (Close-Q4).
+
+**Gate: ok.**
