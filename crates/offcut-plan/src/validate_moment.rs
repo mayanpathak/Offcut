@@ -337,7 +337,9 @@ mod tests {
         assert_eq!(refused(&m, &others, &t), None);
     }
 
-    /// The recording to 30,000 without `cut`, one cut (none for `None`).
+    /// The recording to 30,000 without `cut`, one cut (none for `None`),
+    /// through the map's checked deserializer: `timemap.rs` stays the only
+    /// caller of its constructor (`timemap_build`'s guard).
     fn map(cut: Option<(u32, u32)>) -> TimeMap {
         let source = |start: u32, end: u32| Segment::Source {
             src: Span {
@@ -349,7 +351,7 @@ mod tests {
             Some((start, end)) => vec![source(0, start), source(end, 30_000)],
             None => vec![source(0, 30_000)],
         };
-        TimeMap::from_segments(segments).unwrap()
+        serde_json::from_value(json!({ "segments": segments })).unwrap()
     }
 
     /// `refused` on the program's clock of `map`, as `moments_kept_on_map` asks.

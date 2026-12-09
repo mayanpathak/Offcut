@@ -8056,3 +8056,23 @@ Counts: `offcut-scene` whole 488 (474 + P321d's 9 + 5 here; `INSTA_UPDATE=no`, e
 **Gate: ok.**
 
 **Next.** `Run B5`: P322 onward, with the prompt the founder asked for (long-path shorts get Enhance and the look, `finished_look` on only).
+
+## Entry 276 - 2026-12-09 - V6.6b K2 fix: push 4b's CI, the time map's constructor called only by `timemap.rs`
+
+**Batch: K2, after push 4b (the founder: "The CI of this run failed. Check what failed and fix it"). No pre-answer needed; nothing decided unattended.**
+
+**What changes for a user.** Nothing: a test helper only. With `finished_look` off or on the product is as Entry 275 left it.
+
+**What failed.** Push 4b's CI (run 48199554364), step `cargo test`: `offcut-plan --test timemap_build`, `from_segments_is_called_only_by_build`, 11 of 12. The guard (V6.3) reads every `.rs` file under `crates/` and `server/` outside a `tests/` folder and allows `TimeMap::from_segments(` only in `offcut-plan/src/timemap.rs` and its definition in `offcut-types/src/timemap.rs`. P321f's unit tests in `validate_moment.rs` (its `#[cfg(test)]` module, the helper `map`) called the constructor directly. The product code did not; the guard reads text, so the test module counts. P321f ran the tests of the files it changed; the guard sits in a file it did not, so it was not run locally. `cargo test` stops at the first failing binary: the rest of the workspace's tests, the golden frames, ESLint, both `tsc`, the file tree, Vitest and the builds were skipped on that run.
+
+**The fix.** `validate_moment.rs`, test module only: `map` makes its map through the type's checked deserializer (`serde_json::from_value(json!({ "segments": … }))`, the path `offcut-types/tests/timemap_from_segments.rs` already uses), not the constructor. The guard is unchanged; no product line changed.
+
+**Tests (what the CI run skipped, where K2 could reach it).** `validate_moment` 10/10; `timemap_build` 12/12; `offcut-plan` `timemap_hold` 3, `timemap_removals` 7, `ui` 1, `validate` 24, `validate_cuts` 20, `validate_look` 50, `validate_rules_plans` 1, `validate_v62` 18; the other source-scanning guards, never reached on the run: `offcut-scene` `layout_safe_area` 8, `styles_use_theme` 1, `offcut-types` `assembly_readers` 3, `shorts_types` 7. `cargo fmt --check`, clippy (`offcut-plan --all-targets -D warnings`), ESLint, `tsc`, the tests' `tsc`, `check-file-tree`, `check-copy-codes`: clean. The rest runs on the push's CI.
+
+**Fence.** `crates/offcut-plan/src/validate_moment.rs` (its test module), this changelog.
+
+**No new dependency.** Push 4c follows this commit (`cargo deny check`).
+
+**Gate: ok.**
+
+**Next.** `Run B5` once push 4c's CI is green.
