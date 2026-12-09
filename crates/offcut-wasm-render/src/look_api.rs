@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use offcut_plan::catalog_look::known_catalog;
 use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
 use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map};
+use offcut_plan::validate_shape::{frames_kept, frames_kept_on_map};
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
 use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, WordIdx};
 use wasm_bindgen::JsValue;
@@ -60,10 +61,14 @@ where
         // (every plan at catalog 2) is as it was, and nothing more is dropped.
         // P324 (D-684): between the two, no transition within 2.5 s of a card's
         // start; a plan without a transition (every plan at catalog 2) is as it was.
+        // P327c (CP 3): then no shape frame under 2 s, before the moment's rule; a
+        // plan without a shape frame (every plan at catalog 2) is as it was.
         validated.map(|(valid, mut dropped)| {
             let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
+            let (valid, short) = frames_kept(valid);
             let (valid, refused) = moments_kept(valid, t);
             dropped.extend(wiped);
+            dropped.extend(short);
             dropped.extend(refused);
             (valid, dropped)
         })
@@ -72,8 +77,9 @@ where
 
 /// V6.6b (P321f, D-711 as run): `validate_at` where the scene's map is known
 /// (`set_scene` and the list of kept items it answers): then the text
-/// moment's rule again in program time, on `map`. A plan without a moment
-/// (every plan at catalog 2) is as `validate_at` answers it.
+/// moment's rule again in program time, on `map`; before it (P327c, CP 3) the
+/// shape frame's 2 s, in program time too. A plan without a moment or a shape
+/// frame (every plan at catalog 2) is as `validate_at` answers it.
 pub(crate) fn validate_on_map_at<'m, F>(
     catalog: Option<u32>,
     before: F,
@@ -85,7 +91,10 @@ where
     let at = validate_at(catalog, before);
     move |plan, t, edits, cfg| {
         at(plan, t, edits, cfg).map(|(valid, mut dropped)| {
+            // P327c (CP 3): the shape frame's 2 s again in program time, first.
+            let (valid, short) = frames_kept_on_map(valid, map);
             let (valid, refused) = moments_kept_on_map(valid, t, map);
+            dropped.extend(short);
             dropped.extend(refused);
             (valid, dropped)
         })
@@ -117,10 +126,13 @@ where
         validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
             .map(|(valid, mut dropped)| {
                 // P321c (D-711): the text moment's rule, after the quotes; P324
-                // (D-684): the transition's rule between the two.
+                // (D-684): the transition's rule between the two; P327c (CP 3):
+                // then the shape frame's 2 s.
                 let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
+                let (valid, short) = frames_kept(valid);
                 let (valid, refused) = moments_kept(valid, t);
                 dropped.extend(wiped);
+                dropped.extend(short);
                 dropped.extend(refused);
                 (valid, dropped)
             })
@@ -377,6 +389,80 @@ mod tests {
         let read = at_4(with_wipe, &t, &edits, &cfg).unwrap();
         assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::Transition]);
         assert!(!read.1.iter().any(|d| d.kind == crowded.0));
+    }
+
+    /// P327c (the founder at CP 3): the worker's validation runs the shape
+    /// frame's rule after `validate`: a frame on its words for under 2 s is
+    /// dropped, on a clip too; one of 2 s or more is kept, and dropped where
+    /// the scene's map is known and its cuts leave it under 2 s in the program.
+    #[test]
+    fn at_catalog_4_a_shape_frame_under_2_seconds_is_dropped() {
+        use offcut_types::{Segment, Span, TimeMs};
+
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let with_frame = |words: (u32, u32)| {
+            let mut plan = plan(CATALOG_VERSION);
+            let frame = json!({ "shape": "circle" });
+            plan.items.push(item(4, "shape_frame", words, frame));
+            plan
+        };
+        let short = (Some(EventKind::ShapeFrame), DropReason::AnchorRule);
+        let kept = [
+            EventKind::ShapeFrame,
+            EventKind::Emphasis,
+            EventKind::QuoteCard,
+        ];
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        let on_clip = valid_on_clip_at(Some(CATALOG_LOOK), on_clip_before);
+        // "We grew ten": 500 to 2,200, 1.7 s.
+        let read = at_4(with_frame((0, 3)), &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == short));
+        let read = on_clip(with_frame((0, 3)), &t, &edits, DurMs::new(6_000)).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == short));
+        // "We grew ten times.": 500 to 2,900, 2.4 s.
+        let read = at_4(with_frame((0, 4)), &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), kept);
+        assert!(!read.1.iter().any(|d| d.kind == short.0));
+        let read = on_clip(with_frame((0, 4)), &t, &edits, DurMs::new(6_000)).unwrap();
+        assert_eq!(kinds(&read.0), kept);
+        // The same frame on the scene's map: whole, it is kept; with 800 ms cut
+        // between "grew" and "ten" it is 1.6 s of the program, and dropped.
+        let source = |start: u32, end: u32| Segment::Source {
+            src: Span {
+                start: TimeMs::new(start),
+                end: TimeMs::new(end),
+            },
+        };
+        let map_of = |segments: Vec<Segment>| -> TimeMap {
+            serde_json::from_value(json!({ "segments": segments })).unwrap()
+        };
+        let whole = map_of(vec![source(0, 6_000)]);
+        let read = validate_on_map_at(Some(CATALOG_LOOK), validate, &whole)(
+            with_frame((0, 4)),
+            &t,
+            &edits,
+            &cfg,
+        )
+        .unwrap();
+        assert_eq!(kinds(&read.0), kept);
+        let cut = map_of(vec![source(0, 1_050), source(1_850, 6_000)]);
+        let read = validate_on_map_at(Some(CATALOG_LOOK), validate, &cut)(
+            with_frame((0, 4)),
+            &t,
+            &edits,
+            &cfg,
+        )
+        .unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == short));
+        // At catalog 2 there is no such kind, and the validation is the one of before.
+        let at_2 = validate_on_map_at(None, validate, &cut);
+        assert_eq!(
+            at_2(plan(CATALOG_VERSION), &t, &edits, &cfg),
+            before(CATALOG_VERSION)
+        );
     }
 
     /// P325 (the founder's B5-Q4): at catalog 4 the worker mends a moment whose

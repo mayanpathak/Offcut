@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use offcut_plan::validate_look::{admit, quote_text, quotes_as_edited, wipes_kept};
 // P321e (D-711): the text moment's own rule, after `validate`.
 use offcut_plan::validate_moment::{anchors_mended, moments_kept};
+use offcut_plan::validate_shape::frames_kept;
 use offcut_plan::{
     CATALOG_LOOK, CATALOG_VERSION, DropReason, Dropped, PlanConfig, RejectReason, ValidPlan,
     catalog, catalog_look, spec_at, validate, validate_clip,
@@ -2334,6 +2335,42 @@ fn a_shape_frame_is_dropped_under_3_words_and_over_60() {
     assert_eq!(read(at(20, 23)), (1, vec![]), "three words");
     assert_eq!(read(at(20, 80)), (1, vec![]), "sixty words");
     assert_eq!(read(at(20, 81)), (0, refused), "sixty-one words");
+}
+
+/// P327c (the founder at CP 3): a shape frame is never on the screen for less than 2
+/// seconds. The rule is `frames_kept`, after `validate` (which is as it was: it keeps
+/// a frame of three words whatever their time); a shorter one is dropped, not stretched.
+#[test]
+fn a_shape_frame_under_2_seconds_is_dropped_after_validate() {
+    // Word `i` is said from 500 + 700 i for 300 ms: three words from "You" (10) are
+    // 7,500 to 9,200, 1.7 s; four are 7,500 to 9,900, 2.4 s.
+    let (valid, dropped) = at_4(vec![shape_frame(1, at(10, 13), "circle")]);
+    assert_eq!(
+        (valid.items().len(), dropped),
+        (1, vec![]),
+        "validate keeps it"
+    );
+    let (kept, short) = frames_kept(valid);
+    assert!(kept.items().is_empty());
+    assert_eq!(
+        reasons(&short),
+        [(Some(EventKind::ShapeFrame), DropReason::AnchorRule)]
+    );
+    let (valid, _) = at_4(vec![shape_frame(1, at(10, 14), "rounded"), icon(2, 20)]);
+    assert_eq!(frames_kept(valid.clone()), (valid, Vec::new()));
+    // Only the frame goes: what stands beside it is kept, in its order.
+    let (valid, _) = at_4(vec![
+        icon(2, 4),
+        shape_frame(1, at(10, 13), "circle"),
+        icon(3, 20),
+    ]);
+    let (kept, short) = frames_kept(valid);
+    assert_eq!(short.len(), 1);
+    let kinds_kept: Vec<EventKind> = kept.items().iter().map(|item| item.kind).collect();
+    assert_eq!(kinds_kept, [EventKind::IconPop, EventKind::IconPop]);
+    // A plan without a shape frame comes back as it is: every plan of catalog 2.
+    let (before, _) = run(plan_of_catalog_2(), &PlanConfig::default());
+    assert_eq!(frames_kept(before.clone()), (before, Vec::new()));
 }
 
 #[test]

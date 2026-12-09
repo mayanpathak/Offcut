@@ -387,3 +387,11 @@ fn only_the_picture_moves() {
         assert_eq!(revealed.poster_frame(poster), plain.poster_frame(poster));
     }
 }
+
+/// P327c (CP 3): the shape frame's 2 seconds are counted from the reveal's
+/// end (`offcut-plan/src/validate_shape.rs`, which cannot read this crate):
+/// its constant is the reveal's length.
+#[test]
+fn the_plan_s_opening_is_the_reveal_s_length() {
+    assert_eq!(offcut_plan::validate_shape::SHAPE_OPEN_MS, REVEAL_MS);
+}

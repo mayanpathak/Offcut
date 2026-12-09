@@ -120,7 +120,7 @@ fn refused_on(
 /// The program time of recording time `t` on `map`; where `t` is not played,
 /// the program time of the next instant that is (past the last, the
 /// program's end).
-fn program_at(map: &TimeMap, t: TimeMs) -> u32 {
+pub(crate) fn program_at(map: &TimeMap, t: TimeMs) -> u32 {
     if let Some(out) = map.to_out(t) {
         return out.get();
     }

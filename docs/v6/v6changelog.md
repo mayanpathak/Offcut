@@ -8356,3 +8356,17 @@ Entry 223 records no counts; the floor is Entry 211's and the release's own read
 **Open.** Whether the model follows it: the real plans of P327e (up to 24 calls, pre-answered).
 
 **Gate: ok.**
+
+## Entry 287 - 2026-12-10 - V6.6b P327c: A shape frame is never shorter than 2 seconds (CP 3)
+
+**Batch: Close (step 1). Pre-answers used: CP 3, the shape frame: "Yes, but never one shorter than 2 seconds"; the Close's round, Q2: "Drop it (Recommended)": the speaker stays full-frame for that line; a short frame is not stretched.** Decided unattended (reversible): the reason a dropped frame is given (`AnchorRule`, as a moment of the wrong length); the time under the opening is not counted; the prompt's added sentence.
+
+**What changes for a user (with `finished_look`).** A shape frame that would be on the screen for under 2 seconds is not drawn: the speaker stays in the full picture for that line. One of the six shape frames of the 12 real shorts lasted 1.4 s (Entry 281).
+
+**The change.** New `offcut-plan/src/validate_shape.rs`: `SHAPE_MIN_MS` 2,000; `frames_kept` drops a `ShapeFrame` whose words take less than that in the recording; `frames_kept_on_map` asks again in program time on the scene's map (the cuts shorten a pause, P321f's lesson), counting the frame from `SHAPE_OPEN_MS` 500 on (the reveal's length: a frame starts no earlier; `offcut-scene/tests/reveal.rs` holds the two constants equal). A pass over what `validate` answers, as `wipes_kept` and `moments_kept` are: **`validate` is not edited**, and a plan without a shape frame (every plan of catalog 2) comes back as it is. What `validate` decided beside the frame stands (a punch-in it dropped under the frame is not brought back). `offcut-wasm-render/src/look_api.rs`: the rule runs after the transition's and before the moment's in `validate_at` and `valid_on_clip_at`, and before the moment's in `validate_on_map_at`. `validate_moment.rs`: `program_at` is `pub(crate)` (one word). `prompt_look.rs`: the shape frame's paragraph gains "A line that takes under 2 seconds to say gets no shape_frame." (prompt 4 only; two snapshots, one line each).
+
+**Tests.** `validate_shape.rs` 4 (2,000 ms kept and 1,999 not; only a shape frame is asked; a cut inside the frame shortens it in the program; the time under the opening is not counted). `tests/validate_look.rs` +1, through `validate` itself (three words, 1.7 s, dropped as `AnchorRule`; four, 2.4 s, kept; what stands beside it kept in order; a catalog-2 plan unchanged): 69 passed. `look_api.rs` +1 (dropped by `validate_at` and on a clip; kept at 2.4 s; dropped on a map whose cut leaves 1.6 s; catalog 2 as before): 8 passed, the crate's unit tests 53. The three test copies of the worker's chain run the rule (`offcut-scene/tests/common/look.rs`, which also asserts no frame of the fixture is too short; `offcut-render/tests/look_lists.rs`; `offcut-plan/tests/look_fixture.rs`): `cards` 50, `catalog_complete` 5, `staged_look` 12, `reveal` 7, `look_lists` 1 (4,000 lists, every kind still kept in its share of plans), `look_fixture` 5, `catalog_look_snapshot` 6. `cargo fmt --check` and clippy on the four crates: clean.
+
+**Open.** The look build and its specs (after P327d); the real plans of P327e.
+
+**Gate: ok.**

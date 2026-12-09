@@ -20,6 +20,7 @@ use std::path::PathBuf;
 use offcut_plan::validate_look::{admit, wipes_kept, written_in};
 // P321e (D-711): the text moment's own rule, after `validate`.
 use offcut_plan::validate_moment::moments_kept;
+use offcut_plan::validate_shape::frames_kept;
 use offcut_plan::{CATALOG_LOOK, CATALOG_VERSION, PlanConfig, catalog, catalog_look, validate};
 use offcut_text::{RawWord, normalize_transcript};
 use offcut_types::{EditPlan, EmojiPlace, EventKind, EventParams, Transcript};
@@ -191,6 +192,8 @@ fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
     assert_eq!(moments, valid);
     // P324 (D-684): and the transition its own: no card starts within 2.5 s of it.
     assert_eq!(wipes_kept(valid.clone()), (valid.clone(), Vec::new()));
+    // P327c (CP 3): and the shape frame its own: it is on its words for 2 s or more.
+    assert_eq!(frames_kept(valid.clone()), (valid.clone(), Vec::new()));
     let big = valid.items().iter().filter(|item| is_big(&item.params));
     assert_eq!(big.count(), 1, "the big emoji is kept");
     // A build without the look reads the same file as the older plan.

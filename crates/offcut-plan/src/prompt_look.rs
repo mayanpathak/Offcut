@@ -114,8 +114,8 @@ fn look_text(rows: &[ItemSpec]) -> String {
             out,
             "\nThe shape frame: use {name} at most once in a clip, on a line of 2 to 6 seconds \
              that the speaker says straight to the viewer: a personal aside, a confession, a \
-             direct piece of advice. Most clips have one such line. Never while a card or a \
-             text moment is shown."
+             direct piece of advice. Most clips have one such line. A line that takes under 2 \
+             seconds to say gets no {name}. Never while a card or a text moment is shown."
         );
     }
     if let Some(name) = name_of(rows, EventKind::Transition) {

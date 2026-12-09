@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
 use offcut_plan::validate_moment::{anchors_mended, moments_kept};
+use offcut_plan::validate_shape::frames_kept;
 use offcut_plan::{CATALOG_LOOK, PlanConfig, validate};
 use offcut_types::{
     EditPlan, EventId, EventKind, ItemParams, Label, ListPoint, NumberForm, PlanItem, PlanSource,
@@ -366,6 +367,14 @@ pub fn with_look_items(mut case: Case, items: Vec<PlanItem>) -> Case {
         wiped,
         [],
         "{}: no transition of the plan is dropped",
+        case.name
+    );
+    // P327c (CP 3): then the shape frame's 2 s.
+    let (quoted, short) = frames_kept(quoted);
+    assert_eq!(
+        short,
+        [],
+        "{}: no shape frame of the plan is too short",
         case.name
     );
     let (kept, refused) = moments_kept(quoted, &case.transcript);

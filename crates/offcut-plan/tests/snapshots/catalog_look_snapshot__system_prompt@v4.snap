@@ -68,7 +68,7 @@ Big emoji: give an emoji the place big, unless the caption needs it under its wo
 
 The end card: write an end_card only when the speaker tells the viewer, the person watching the short, to do something: follow, subscribe, comment, share, try it, go somewhere. Its cta is that request in the speaker's own words, as an instruction. A question, and anything the speaker says to another person in the conversation, is not a request to the viewer: then write no end_card. Most clips have none.
 
-The shape frame: use shape_frame at most once in a clip, on a line of 2 to 6 seconds that the speaker says straight to the viewer: a personal aside, a confession, a direct piece of advice. Most clips have one such line. Never while a card or a text moment is shown.
+The shape frame: use shape_frame at most once in a clip, on a line of 2 to 6 seconds that the speaker says straight to the viewer: a personal aside, a confession, a direct piece of advice. Most clips have one such line. A line that takes under 2 seconds to say gets no shape_frame. Never while a card or a text moment is shown.
 
 Transitions: use a transition where the speaker turns to a new point: a new step, a new example, a turn of direction. At most twice in a clip, never in its first 3 seconds and never within 2 seconds of a card.
 

@@ -32,6 +32,7 @@ use offcut_plan::config::END_CARD_DUR;
 use offcut_plan::timemap::with_end_hold;
 use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
 use offcut_plan::validate_moment::{anchors_mended, moments_kept};
+use offcut_plan::validate_shape::frames_kept;
 use offcut_plan::{CATALOG_LOOK, PlanConfig, ValidPlan, validate};
 use offcut_render::scene::{DrawCmd, FontSet, Scene, SceneInput, Theme, build_scene};
 use offcut_render::{DrawPath, path_of};
@@ -415,6 +416,7 @@ fn kept(plan: EditPlan, case: &Case) -> ValidPlan {
     let (valid, _) = validate(plan, &case.transcript, edits, &cfg).unwrap();
     let quoted = quotes_as_edited(valid, &case.transcript, edits);
     let (quoted, _) = wipes_kept(quoted);
+    let (quoted, _) = frames_kept(quoted);
     let (kept, _) = moments_kept(quoted, &case.transcript);
     kept
 }
