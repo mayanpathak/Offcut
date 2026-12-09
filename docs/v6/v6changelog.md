@@ -8275,3 +8275,50 @@ Counts: `offcut-scene` whole 488 (474 + P321d's 9 + 5 here; `INSTA_UPDATE=no`, e
 **Gate: ok.**
 
 **CP 3 answer pending.**
+
+## Entry 284 - 2026-12-09 - V6.6b P328: Copy-back, the broad runs, cargo deny, the PR; push 5. Milestone M10
+
+**Batch: B5 (step 7, the last). Pre-answers used: F-10 / B5-Q6 (the founder, 2026-12-09): the look suite whole; of the three older media suites only the specs of plan §14's note; what was not run is listed.** No real call (the ledger stays at 2,003,397; real call owed: none). **Decided unattended (reversible):** the two cases of `look-captions.spec.ts` restated as below; the one red case of `ai-plan.spec.ts` read as a race in code of before and recorded, not fixed (it is not this release's, and with the flag off the product stays V6.5.1's).
+
+**What changes for a user.** Nothing: no file of the product's own code changes (one test module, one browser spec, three documents).
+
+**Copy-back (plan §20).** `docs/technicalspec.md`: §47 (V6.6a skipped, catalog 4, the kinds as built with `KineticMoment`, the progress bar as a setting, the limits), §47.3 (fonts, presets, pages, Silk, the big emoji), §47.4 (the reveal built; the grade not built), §40.2 to §40.6 (the members, `CATALOG_LOOK`, the rules after `validate`, `Frost`, the mask, `assemble_held`; `build_scene`'s 41 added lines said), §41.2 (DC-18 not built; DC-28 to DC-33), §41.3 (`finished_look`), §41.5, §42 (V6.6b, then V6.7). `docs/product.md`: §9's rows (Picture skipped; Finished look built, the bar a switch off by default, the end card only when the speaker asks, glass built and off, Silk and the text moment added) and §12.16 (the captions as built, Colour and light skipped, a row for cards, shapes and the opening, the Enhance panel as built). `docs/buildplan.md` §8A.6: the order as built, V6.6a skipped, parts A to E and the founder's additions built, the exit as built. `docs/v6.6b/experiments.md` holds TE-28 and TE-42 to TE-49.
+
+**The runs, once each, at `bc08757` (`$KIT/harness/p328-runs.sh`, logs `$KIT/logs/p328-*.log`).** The four keyed builds: exit 0; one render module in all four, 10,036,681 bytes; `REVEAL_MS` 400 (the variant of P327 is gone).
+
+| Run | Result | Floor |
+|---|---|---|
+| `cargo test --workspace` (with `.env`, every binary run to its end) | 2,119 passed, **1 failed**, 5 ignored, 159 binaries; the failed one passes after the fix below, run on its own | 1,897 passed, 153 binaries (P311b); Entry 211: 1,619, 140 |
+| Vitest | 1,419 passed, 104 files | 1,342, 95 files (Setup); Entry 211: 1,337, 93 |
+| `pnpm e2e` (non-media) | 59 passed | Entry 211: 59 |
+| `media`, six specs (F-10) | 69 passed (26.1 min): the 2 set-up cases and `export-creator` 18, `review-edit` 16, `pipeline-preview` 15, `timeline-preserved` 11, `preview-sync` 6, `image-parity` 1 | the same cases as V6.5.1's: the six files are unchanged since `d4db530` |
+| `media-flags`, four specs (F-10) | 20 passed, **1 failed** (8.2 min): the 2 set-up cases and `ai-plan` 11 of 12, `long-to-shorts` 4, `cuts_applied` 2, `stitched` 1; the failed case alone, five times: 5 passed | the four files are unchanged since `d4db530` |
+| `media-vision`, three specs (F-10) | 15 passed (9.3 min): the 2 set-up cases and `vision-layouts` 7, `vision-long` 4, `vision-privacy` 2 | the three files are unchanged since `d4db530` |
+| `media-look`, whole | 24 passed (the 2 set-up cases and 22), **1 failed**, 3 did not run (20.6 min); after the fix below `look-captions.spec.ts` whole: 6 passed. In all 26 cases: identity 2, cards 5, captions 6, furniture 5, moment 4, shapes 4 | this release's own suite |
+| `cargo deny check` | advisories ok, bans ok, licenses ok, sources ok | |
+| `cargo fmt --all --check`, `check-file-tree`, clippy on `offcut-scene`, ESLint and the tests' `tsc` on the changed spec | clean; 1,090 files, the longest source file 699 lines | |
+
+Entry 223 records no counts; the floor is Entry 211's and the release's own readings, as since Setup.
+
+**Three red cases, each read to its cause.**
+
+1. **Rust, `offcut-scene/tests/styles_use_theme.rs` (this release's, P324; fixed here).** The test module of `events/transition.rs` wrote its test colour as an `Rgba { … }` literal, which D-136 keeps to `theme.rs`. P324 ran the tests of the files it changed, and this guard is another file's. The constant is now `Rgba::opaque([250, 204, 21])`, the same value; nothing outside `#[cfg(test)]` changes, so the builds are the ones tested. Re-run: `styles_use_theme` 1 passed; the transition's unit tests 6 passed.
+2. **`look-captions.spec.ts`, two cases (this release's, stale since P318; fixed here).** The Silk case and the Solo case read words 36 to 43 as words with no card over them. P318 put the plan's step tracker on words 38 to 43, and the spec last ran in P311i. The Silk case counted the card's two entrance layers as a stack page's; the Solo case read the card's labels as caption words. Restated without loosening: before the card (words 36 and 37) the frame has no layer without a clip and no other text, as before; under the card, no such layer is the captions' (one that holds a line in Silk's two faces, or no text of another face), and Solo's caption is read by its face (the condensed one, key 6, which no card's text is in). Read: layers with no clip at words 36 to 43: 0, 0, 2, 0, 0, 1, 0, 0, all the card's; Silk's lines 1, 2, 3, 4, 1, 2, 3, 1. The four cases that had not run since B3 (Silk, Solo, the big emoji, the export with the verifier's 11 checks) are green.
+3. **`ai-plan.spec.ts:417`, "the switch off: no request to /plan" (not this release's; recorded, not fixed).** One `/plan` request (catalog 2) was seen in the suite's run; alone, five runs of five passed. Read from the code, not shown by a run at the base: the case clicks the switch on `/settings` and loads `/app` at once; `chooseAiPlan` sets the page's state and writes the choice without waiting (`metaSet` first awaits the database's opening), so a page load that follows within that moment reads the choice as absent, which means on. `set-ai-plan.ts`, `db.ts`, `start-app.ts` and the switch's lines of `SettingsPage.tsx` are unchanged since `d4db530`; this release added one key name and three functions beside them. For a person it means: a reload within a moment of switching the AI plan off can lose the choice (the Settings page then shows it on). **For the founder:** a fix belongs after the merge (the choice written before the page may leave, or the case waiting for the write), not in this release, whose flag-off product is V6.5.1's.
+
+**Not run, at the founder's word (F-10).** `cloud-transcribe`, `cancel`, `model-download`, `rejections`, `export-free`, `opus-audio`, `flags-identity`, `enhance-panel`, `route-long`, `long-resume`, `long-shorts-resume`, `high-res`, `cuts-list`, `landing-long`, `vision-framing`; §15.1's third proof on the audit's own builds and §15.6's roll-back rehearsal (Entry 282). CI's run of push 5 is the broad run of the Rust tests, Vitest and the non-media suite on a second machine; its lavapipe SSIM cases for `mask_circle`, `shape_frame`, `transition` and `transition_out` are read at the Close.
+
+**Milestone M10: ready to merge.**
+
+- [x] **§7's six lines pass in three arms** (TE-46, Entry 281): G-1 every median within 5% of V6.5.1's (the largest +1.2%); G-2 +0.16 s (at most +0.2 s); G-3 +2.5%, inside the base's own 15% spread; G-4 0.932 of the flag-off speed (at least 0.90); G-5 no more late frames than off; G-6 first load +0.02 s (at most +0.3 s).
+- [x] **§15's table is green as cut by F-10** (Entry 282): the catalog-2 answer byte for byte, the stored records, the property test over 200 plans (4,000 lists, none refused), the identity spec (both cases green again in this run's look suite, P324a's restated line with them). Said outright there and here: `build_scene` gained 41 lines over the release, each declared in its prompt. Omitted, not green: 15.6 and the audit's own identity run.
+- [x] **The runs are green** after the two fixes above, with one case of before recorded as a race (5 of 5 on its own); counts at or above the floor; `cargo deny check` clean; `gate: ok`.
+- [x] **TS, PS and BP carry what was built.** The PR stays a draft: the founder marks it ready after CP 3.
+
+**Plan §19:** ticked but its first clause's end and its last line: CP 3's answer and the merge are the Close's.
+
+**Tests run.** The table above; nothing else.
+
+**Open.** CP 3's ten answers; the switch's race (3 above); the open items of Entries 281 to 283.
+
+**Gate: ok.**

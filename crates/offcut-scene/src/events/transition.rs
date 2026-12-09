@@ -248,12 +248,7 @@ impl Scene {
 mod tests {
     use super::*;
 
-    const INK: Rgba = Rgba {
-        r: 250,
-        g: 204,
-        b: 21,
-        a: 255,
-    };
+    const INK: Rgba = Rgba::opaque([250, 204, 21]);
 
     fn track(wipe: TransitionId) -> Track {
         layout(OutMs::new(5_000), wipe, INK)

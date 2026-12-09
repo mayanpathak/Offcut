@@ -227,15 +227,43 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
       return lines;
     };
     const unclipped = (list: List): number => list.cmds.filter((cmd) => cmd.PushLayer !== undefined && cmd.PushLayer.clip === null).length;
+    /**
+     * (P328) The layers with no clip that are the captions': one that holds a line of Silk's, or no
+     * text of another face. Since P318 the plan's step tracker is on words 38 to 43, and a card or a
+     * step that is entering draws in a layer with no clip, its own text inside it.
+     */
+    const ofCaptions = (list: List): number => {
+      const open: { whole: boolean; silk: number; other: number }[] = [];
+      const mine = (layer: { whole: boolean; silk: number; other: number }): boolean => layer.whole && (layer.silk > 0 || layer.other === 0);
+      let found = 0;
+      for (const cmd of list.cmds as unknown[]) {
+        if (cmd === "PopLayer") {
+          const layer = open.pop();
+          if (layer !== undefined && mine(layer)) found += 1;
+          continue;
+        }
+        const { PushLayer: push, GlyphRun: run } = cmd as Cmd;
+        if (push !== undefined) open.push({ whole: push.clip === null, silk: 0, other: 0 });
+        if (run === undefined) continue;
+        const silk = run.font === LIGHT || run.font === SCRIPT;
+        for (const layer of open) {
+          if (silk) layer.silk += 1;
+          else layer.other += 1;
+        }
+      }
+      return found + open.filter(mine).length;
+    };
     const middle = (i: number): number => startOf(i) + Math.round(lengthOf(i) / 2);
     await choose(pickerStyle("silk"));
 
-    // Words 36 to 43, "The slow part was always a rough cut.": no card, no emoji, no hook over them.
+    // Words 36 to 43, "The slow part was always a rough cut.": no emoji, no hook, no key word over
+    // them (and, since P318, the step tracker's card from word 38 on).
     // Eight words with no key word among them would be two pages of four lines; in this programme
     // the last word comes after a silence in which nothing is shown (the programme's cut is in the
     // pause that word carries; Clean shows "cut." alone there too), so it is a page of its own.
     const said = [36, 37, 38, 39, 40, 41, 42, 43];
     const counts: number[] = [];
+    const whole: number[] = [];
     let before: string[] = [];
     for (const i of said) {
       const list = await frameList(page, middle(i));
@@ -252,10 +280,16 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
         expect(texts.slice(0, -1), `word ${String(i)}: the lines above`).toEqual(before);
       }
       // TE-45: a layer with no clip is the whole canvas to the renderer; a stack page has none.
-      expect(unclipped(list), `word ${String(i)}: layers with no clip`).toBe(0);
+      // Before the card (words 36 and 37) the frame has none at all; under the card, none is the captions'.
+      expect(ofCaptions(list), `word ${String(i)}: the captions' layers with no clip`).toBe(0);
+      if (i < 38) {
+        expect(unclipped(list), `word ${String(i)}: layers with no clip`).toBe(0);
+      }
+      whole.push(unclipped(list));
       counts.push(texts.length);
       before = texts;
     }
+    process.stdout.write(`      look-captions: layers with no clip at words 36 to 43: ${whole.join(", ")} (the card's)\n`);
     process.stdout.write(`      look-captions: Silk's lines at words 36 to 43: ${counts.join(", ")}
 `);
     expect(counts).toEqual([1, 2, 3, 4, 1, 2, 3, 1]);
@@ -294,15 +328,24 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
   });
 
   test("Solo shows one word at a time", async () => {
-    // Words 36 to 43, "The slow part was always a rough cut.": no card, no emoji, no hook over them.
+    // Words 36 to 43, "The slow part was always a rough cut.": no emoji, no hook over them.
+    // (P328) Since P318 the step tracker's card is over words 38 to 43, and its labels are words of
+    // this sentence. So Clean's line is read before the card (words 36 and 37), and Solo's caption is
+    // read by its face: the condensed one, key 6 of the font set, which no card's text is in. Before
+    // the card that word is the frame's whole text.
+    const CONDENSED = 6;
     const said = [36, 37, 38, 39, 40, 41, 42, 43];
     const middle = (i: number): number => startOf(i) + Math.round(lengthOf(i) / 2);
-    const inClean = await Promise.all(said.map(async (i) => wordsOf(await frameList(page, middle(i)))));
+    const inClean = await Promise.all(said.filter((i) => i < 38).map(async (i) => wordsOf(await frameList(page, middle(i)))));
     expect(Math.max(...inClean.map((words) => words.length)), "Clean shows a line").toBeGreaterThan(1);
     await choose(pickerStyle("solo"));
     for (const i of said) {
-      const words = wordsOf(await frameList(page, middle(i)));
+      const list = await frameList(page, middle(i));
+      const words = wordsOf({ cmds: list.cmds.filter((cmd) => cmd.GlyphRun?.font === CONDENSED) });
       expect(words, `word ${String(i)} at ${String(middle(i))} ms`).toEqual([plain(transcript.words[i]?.text ?? "")]);
+      if (i < 38) {
+        expect(wordsOf(list), `word ${String(i)}: nothing else is written`).toEqual(words);
+      }
     }
   });
 

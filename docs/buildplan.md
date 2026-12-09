@@ -927,13 +927,15 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ### 8A.6 V6.6 - Finished look, in two releases (v1.5): V6.6a Picture, V6.6b Graphics
 
-Order (the founder, 2026-12-06): V6.6a is skipped; V6.6b, then V6.7. The opening reveal is V6.6b's.
+**Order as built (the founder, 2026-12-06): V6.6a is skipped; V6.6b is built (2026-12-09, branch `v6.6b-build`, flag `finished_look`, plan `docs/v6.6b/v6.6bimplementation.md`); V6.7 is next.** The opening reveal was built in V6.6b.
 
 **v1.5 (founder, 2026-11-09).** v1.3's V6.6 grew past 30 prompts with the benchmark's additions, so it ships as two releases, each with its own branch, gate and tag. The founding release no longer follows it: it moves to after V6.8 (§8A.8).
 
-**Order (the founder, 2026-12-03; v6.5implementation F-14): V6.6a, then V6.7, then V6.6b.** V6.7's plan starts with a licence report for a small bundled music set beside the person's own music (F-15). V6.5 already built what V6.6a needs from it: `blur.rs`, the Backdrop and the second render path, and a face zone per key.
+**Order (the founder, 2026-12-03; v6.5implementation F-14): V6.6a, then V6.7, then V6.6b.** V6.7's plan starts with a licence report for a small bundled music set beside the person's own music (F-15). V6.5 already built what V6.6a needs from it: `blur.rs`, the Backdrop and the second render path, and a face zone per key. *(Superseded on 2026-12-06 by the order above.)*
 
 #### 8A.6a V6.6a - Picture (M1.23)
+
+**Skipped (the founder, 2026-12-06).** Nothing of this release was built but the opening reveal, which V6.6b built (TS §47.4); the grade, colour statistics, camera matching, the "Colour & light" switch and the flag `picture` do not exist, and no tag `v6.6a` is made.
 
 **Goal.** Every shot looks graded and every camera matches, without the person touching a control, and a good picture is left alone. The blur that later layouts and cards need is built once, here. What an engine on the computer can do that a server tool like Submagic does not.
 
@@ -949,7 +951,7 @@ Order (the founder, 2026-12-06): V6.6a is skipped; V6.6b, then V6.7. The opening
 
 - [ ] `grade.rs` (each step's bound; an already-good shot gives `None`; a grade changes only at a shot boundary), `blur.rs`, goldens with a grade and with the blur; `golden_frames.rs` and `composite.rs`: every `grade: None` list and every simple list unchanged.
 - [ ] `enhance.rs`: Colour & light off equals no grade. TE-29 recorded. Tagged `v6.6a`.
-- [ ] **(v1.7, the founder's decision of 2026-11-28) The opening reveal (TS §47.4):** goldens at 0, 200 and 400 ms of a short's start; every frame from `REVEAL_MS` on equals the list without the reveal, byte for byte; the map, the program sound and the duration unchanged; Motion off draws none. `REVEAL_MS` (300–500 ms) chosen by the founder on finished shorts at TE-29's panel.
+- [x] **(v1.7, the founder's decision of 2026-11-28) The opening reveal (TS §47.4):** goldens at 0, 200 and 400 ms of a short's start; every frame from `REVEAL_MS` on equals the list without the reveal, byte for byte; the map, the program sound and the duration unchanged; Motion off draws none. `REVEAL_MS` (300–500 ms) chosen by the founder on finished shorts at TE-29's panel. **Built in V6.6b (P312):** the goldens `reveal_000`, `reveal_200` and `reveal_400`; `REVEAL_MS` 400, offered to the founder at 300, 400 and 500 ms on the CP 3 page.
 
 #### 8A.6b V6.6b - Graphics (M1.12, M1.13, M1.14)
 
@@ -957,17 +959,18 @@ Order (the founder, 2026-12-06): V6.6a is skipped; V6.6b, then V6.7. The opening
 
 | Part | Build | Exit, besides goldens per kind and style |
 |---|---|---|
-| **A** Core visuals | `ListBuilder`, `NumberMoment`, `QuoteCard`, `Versus`; V-9 density rule; (v1.5) the glass treatment over V6.6a's blur | V-5 cases for each number-bearing kind |
-| **C** Kinetic captions (v1.5: before B, as the benchmark weighs captions above cards) | `CaptionMotion` rows, per-glyph animation; **(v1.5, TS §47.3)** four OFL display fonts (TE-28), six presets with our own names, word pages of one word and one to three words. v1.4's caption families: the lockup is built in V6.2; the mixed-font pair beside the head is a cost check by name. **(v1.7, the founder's decision of 2026-11-28, TS §47.3)** Big emoji that stay: the emoji images re-derived at 512 px, `EmojiPlace::Big` at about 4.5 × the cap height clear of the face (the default for model emoji), on screen for the whole sentence (1.5–4 s) with a pop in, an idle motion and a fade out | `frame_at` within budget at the heaviest preset on D1; TE-28 recorded; (v1.7) big-emoji goldens (entry, hold, exit); the size and hold chosen by the founder on finished shorts |
-| **E** Furniture | `ProgressBar`, `EndCard` with a `Hold` segment | End-card export duration equals the map's |
-| **B** More cards | `DefinitionCard`, `StepTracker`, `Timeline`, `Checklist` | Same as A |
-| **D** Shapes | `Video.mask` in the renderer's second path; `ShapeFrame`; shape `Transition` at topic shifts | **`composite.rs`: a simple list takes the old path, byte for byte (DC-8)**; render budget held |
+| **A** Core visuals | `ListBuilder`, `NumberMoment`, `QuoteCard`, `Versus`; V-9 density rule; (v1.5) the glass treatment over V6.6a's blur | V-5 cases for each number-bearing kind. **Built (P297 to P304):** the four cards on one card frame; glass built on V6.5's blur and off by default (CP 1) |
+| **C** Kinetic captions (v1.5: before B, as the benchmark weighs captions above cards) | `CaptionMotion` rows, per-glyph animation; **(v1.5, TS §47.3)** four OFL display fonts (TE-28), six presets with our own names, word pages of one word and one to three words. v1.4's caption families: the lockup is built in V6.2; the mixed-font pair beside the head is a cost check by name. **(v1.7, the founder's decision of 2026-11-28, TS §47.3)** Big emoji that stay: the emoji images re-derived at 512 px, `EmojiPlace::Big` at about 4.5 × the cap height clear of the face (the default for model emoji), on screen for the whole sentence (1.5–4 s) with a pop in, an idle motion and a fade out | `frame_at` within budget at the heaviest preset on D1; TE-28 recorded; (v1.7) big-emoji goldens (entry, hold, exit); the size and hold chosen by the founder on finished shorts. **Built (P305 to P311, and Silk in P311d to P311i):** six fonts, seven presets, word pages and Silk's stack pages; the big emoji's images are 256 px, and it ends where the picture cuts (CP 2) |
+| **E** Furniture | `ProgressBar`, `EndCard` with a `Hold` segment | End-card export duration equals the map's. **Built (P312 to P316):** the opening reveal; the progress bar as a setting of the clip, not a kind (off by default, remembered); `EndCard` with its `Hold` of 2.5 s |
+| **B** More cards | `DefinitionCard`, `StepTracker`, `Timeline`, `Checklist` | Same as A. **Built (P317 to P320)** |
+| **D** Shapes | `Video.mask` in the renderer's second path; `ShapeFrame`; shape `Transition` at topic shifts | **`composite.rs`: a simple list takes the old path, byte for byte (DC-8)**; render budget held. **Built (P322 to P324):** the mask's cost is within the founder's line (TE-46, G-4: 0.93 of the flag-off export speed) |
+| **Added by the founder** (2026-12-08, 2026-12-09) | The caption style Silk (K1); the full-screen text moment, `KineticMoment` (K2, P321a to P321f); a short made from a long video starts with the Enhance settings and the look, as a clip does (P324a) | **Built** |
 
 **Demo.** Switch between the six new presets live; a one-word-at-a-time preset; (v1.7) a big emoji beside the speaker that stays for its whole sentence; "three reasons" builds item by item; "from 800 ms to 120 ms" becomes two bars; a quote on glass; the speaker framed in a circle; a shape wipe between two topics; a progress bar and an end card.
 
-**Depends on.** V6.2 for the catalog; V6.3 for `EndCard`'s map; V6.6a for the blur and the second path. Parts A, C and E may ship before B and D.
+**Depends on.** V6.2 for the catalog; V6.3 for `EndCard`'s map; V6.6a for the blur and the second path. Parts A, C and E may ship before B and D. *(As built: the blur and the second path are V6.5's; V6.6a is skipped.)*
 
-**Exit.** The part rows above; `catalog_complete.rs`; existing goldens unchanged. Tagged `v6.6b`.
+**Exit.** The part rows above; `catalog_complete.rs`; existing goldens unchanged. Tagged `v6.6b`. **As built (2026-12-09):** every part row is built; `catalog_complete.rs` is green; every golden, snapshot and frozen test of before is unchanged (the gate on every commit); the speed gate's six lines pass in three arms (TE-46); three review pages (CP 1, CP 2, CP 3). The tag `v6.6b` is made at the founder's word after the merge.
 
 ---
 
