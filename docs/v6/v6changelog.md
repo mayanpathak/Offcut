@@ -8406,3 +8406,26 @@ Entry 223 records no counts; the floor is Entry 211's and the release's own read
 **Open (none of it new in this release's Close, none blocks the merge).** (1) A shape frame that crosses a shot is listed on the review page though the scene does not draw it: the list and the scene disagree. (2) The prompt asks a shape frame of 2 to 6 seconds; nothing enforces the 6. (3) A cta over 32 characters loses the whole end card; shortening it instead would be a product change. (4) One moment (`us-v` short 0, "It is the game.") is listed by the page and dropped by the checker: the two read its word times differently by a few tens of ms around the 1,600 ms least. (5) The AI-plan switch race of Entry 284: the first prompt of V6.7 (Close-Q4).
 
 **Gate: ok.**
+
+## Entry 290 - 2026-12-10 - V6.6b Close a: the merge's `main` run, and serde 1.0.230 (1.0.229 yanked)
+
+**Batch: Close (step 2). Pre-answers used: CP 3's "Yes, merge".** The founder's decision at the keyboard: this fix is merged without waiting for its pull request's run, because the `main` run repeats every check and deploys only if they pass.
+
+**Push 5b and the merge.**
+- Push 5b (`2a8a943..17b2b51`, P327a to P327e): run 48388244042 green whole (changes, ci, e2e-media).
+- The founder merged PR #28: `main` is `d96bedf`.
+- **`main` run 48406861872 failed at `cargo deny`**: "detected yanked crate (try `cargo update -p serde`)", and the same for `serde_core` and `serde_derive`. `changes` passed; `e2e-media`, `deploy-api` and `deploy-web` were skipped, so **nothing deployed**, and production is still V6.5.1.
+- `serde` 1.0.229 was yanked upstream between the pull request's green run (19:38 UTC) and the merge (21:14 UTC). No commit touched a dependency. The same event as Entry 187 (V6.4's close).
+
+**What changed:** `Cargo.lock` only. `cargo update -p serde -p serde_core -p serde_derive` moves the three from 1.0.229 to 1.0.230 (a patch release; six lines of the lock). Nothing else in the lock moved, no crate was added and no `Cargo.toml` changed: not a new dependency (TS §41 / SAB 6), the same kind of fix as Entry 187.
+
+**Tests (what serde writes).**
+- `cargo deny check`: advisories ok, bans ok, licenses ok, sources ok.
+- `cargo test -p offcut-plan` (the request bodies, the prompt and schema snapshots of catalogs 2 and 4 with `INSTA_UPDATE=no`, the stored formats): 320 passed, 0 failed.
+- `cargo test -p offcut-api` (with `.env`): 371 passed, 0 failed.
+- `cargo check` of `offcut-wasm-render` and `offcut-wasm-core` for `wasm32-unknown-unknown`: ok.
+- Not run here: the other crates' tests and the browser suites. The `main` run after the merge runs them all, and its deploy jobs wait on them.
+
+**Next:** this commit goes to `main` through a new pull request from `v6.6b-build`, which the founder merges at once. Then the `main` run, `finished_look` into the variable, the live checks in the founder's signed-in window, the tag if they pass, and the closing entry.
+
+**Gate: ok.**
