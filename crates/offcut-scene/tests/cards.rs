@@ -3020,3 +3020,255 @@ fn the_snapshot_of_the_shape_frame() {
         .collect();
     insta::assert_json_snapshot!("shape_frame", drawn);
 }
+
+// --- P324 (D-684): the transition. A shape in the accent colour grows to cover
+// the canvas over 180 ms, covers it for 40 ms about its word's start, and
+// leaves over 180 ms: one filled path, over everything but the watermark, and
+// nothing else of the frame changes. Never while the plan's hook is shown.
+
+use offcut_scene::events::transition::{WIPE_HOLD_MS, WIPE_IN_MS, WIPE_OUT_MS};
+
+/// The transition's case, its scene, and the program time its word starts.
+fn wipe_scene() -> (scenes::Case, Scene, u32) {
+    let case = look::look_case(&look::TRANSITION, StyleId::Clean);
+    let at = case.plan.items()[0].span.start.get();
+    let scene = scenes::build(&case, 1080);
+    (case, scene, at)
+}
+
+/// The whole canvas `scale` output pixels a logical pixel, as a wipe's path.
+fn whole_canvas(scale: f32) -> Vec<PathEl> {
+    let (w, h) = (1080.0 * scale, 1920.0 * scale);
+    vec![
+        PathEl::MoveTo(0.0, 0.0),
+        PathEl::LineTo(w, 0.0),
+        PathEl::LineTo(w, h),
+        PathEl::LineTo(0.0, h),
+        PathEl::Close,
+    ]
+}
+
+/// The wipe of a frame: the path of its one fill in the accent colour that
+/// `bare` (the same frame without the item) lacks, and where it is.
+fn wipe_of(cmds: &[DrawCmd], bare: &[DrawCmd], t: u32) -> Option<(usize, Vec<PathEl>)> {
+    if cmds.len() == bare.len() {
+        assert_eq!(cmds, bare, "{t}");
+        return None;
+    }
+    assert_eq!(cmds.len(), bare.len() + 1, "{t}: one command more");
+    let at = (0..bare.len())
+        .find(|i| cmds[*i] != bare[*i])
+        .unwrap_or(bare.len());
+    assert_eq!(cmds[..at], bare[..at], "{t}");
+    assert_eq!(
+        cmds[at + 1..],
+        bare[at..],
+        "{t}: the rest of the frame is unchanged"
+    );
+    let DrawCmd::FillPath { path, color } = &cmds[at] else {
+        panic!("{t}: a filled path: {:?}", cmds[at]);
+    };
+    assert_eq!(*color, Theme::default_for(StyleId::Clean).accent, "{t}");
+    Some((at, path.clone()))
+}
+
+#[test]
+fn a_transition_covers_the_canvas_at_its_word_s_start_and_is_gone_220_ms_later() {
+    let (case, scene, at) = wipe_scene();
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    assert_eq!((WIPE_IN_MS, WIPE_HOLD_MS, WIPE_OUT_MS), (180, 40, 180));
+    let frame = |scene: &Scene, t: u32| scene.frame_at(OutMs::new(t)).cmds;
+    // At its word's start, and for 20 ms each side, the whole canvas is covered; the
+    // wipe is the frame's last command (no watermark here).
+    for t in at - WIPE_HOLD_MS / 2..=at + WIPE_HOLD_MS / 2 {
+        let (cmds, plain) = (frame(&scene, t), frame(&bare, t));
+        let (index, path) = wipe_of(&cmds, &plain, t).expect("the wipe");
+        assert_eq!(path, whole_canvas(1.0), "{t}");
+        assert_eq!(index, cmds.len() - 1, "{t}");
+    }
+    // 220 ms after, and 220 ms before, nothing is drawn; nor anywhere else in the clip.
+    let (from, until) = (
+        at - WIPE_HOLD_MS / 2 - WIPE_IN_MS,
+        at + WIPE_HOLD_MS / 2 + WIPE_OUT_MS,
+    );
+    assert_eq!((from, until), (at - 200, at + 200));
+    for t in [at - 220, from, until, at + 220] {
+        assert_eq!(frame(&scene, t), frame(&bare, t), "{t}");
+    }
+    for t in (0..case.length)
+        .step_by(100)
+        .filter(|t| *t <= from || *t >= until)
+    {
+        assert_eq!(frame(&scene, t), frame(&bare, t), "{t}");
+    }
+    // Every millisecond between: one path more than the frame without it, and no layer.
+    let mut drawn = 0;
+    for t in from + 1..until {
+        let (cmds, plain) = (frame(&scene, t), frame(&bare, t));
+        let (_, path) = wipe_of(&cmds, &plain, t).expect("the wipe");
+        assert!(matches!(path.last(), Some(PathEl::Close)), "{t}");
+        let layers = |cmds: &[DrawCmd]| {
+            let layer = |c: &&DrawCmd| matches!(c, DrawCmd::PushLayer { .. });
+            cmds.iter().filter(layer).count()
+        };
+        assert_eq!(layers(&cmds), layers(&plain), "{t}");
+        assert!(matches!(cmds[0], DrawCmd::Video { mask: None, .. }), "{t}");
+        drawn += 1;
+    }
+    assert_eq!(drawn, 399);
+    assert_eq!(
+        scene.summary().visual_moments,
+        bare.summary().visual_moments + 1
+    );
+}
+
+#[test]
+fn a_transition_is_over_the_progress_bar_and_under_the_watermark() {
+    let (case, _, at) = wipe_scene();
+    let off = look::switched_off(&case);
+    let at = OutMs::new(at);
+    // With the bar and the watermark: the wipe comes after the bar's two parts, and
+    // the watermark's commands close the list.
+    let marked = scenes::build_with(&case, 1080, true).with_look(BAR);
+    let plain = scenes::build_with(&off, 1080, true).with_look(BAR);
+    let unmarked = scenes::build_with(&off, 1080, false).with_look(BAR);
+    let (cmds, bare) = (marked.frame_at(at).cmds, plain.frame_at(at).cmds);
+    let (index, path) = wipe_of(&cmds, &bare, at.get()).expect("the wipe");
+    assert_eq!(path, whole_canvas(1.0));
+    let (parts, first) = progress_bar(&cmds, 1.0);
+    assert_eq!(parts.len(), 2);
+    assert_eq!(index, first + parts.len(), "right after the bar");
+    let before_mark = unmarked.frame_at(at).cmds.len();
+    assert_eq!(
+        index, before_mark,
+        "the watermark's commands follow the wipe"
+    );
+    assert!(cmds.len() > index + 1, "the watermark is drawn");
+}
+
+#[test]
+fn a_transition_on_a_preview_canvas_covers_that_canvas() {
+    let (case, _, at) = wipe_scene();
+    let scene = scenes::build(&case, 540);
+    let bare = scenes::build(&look::switched_off(&case), 540);
+    let t = OutMs::new(at);
+    let (cmds, plain) = (scene.frame_at(t).cmds, bare.frame_at(t).cmds);
+    let (_, path) = wipe_of(&cmds, &plain, at).expect("the wipe");
+    assert_eq!(path, whole_canvas(0.5));
+}
+
+/// A wipe that would start while the plan's hook is shown (the program's
+/// first 2 s) is not drawn at any instant; one that starts at the hook's end
+/// or after is.
+#[test]
+fn a_transition_is_never_drawn_before_the_hook_s_end() {
+    use offcut_scene::events::hook_title::HOOK_DUR_MS;
+    let words = look::look_case(&look::TRANSITION, StyleId::Clean)
+        .transcript
+        .words;
+    let starts: Vec<u32> = words.iter().map(|word| word.start_ms.get()).collect();
+    let early = |start: &&u32| **start > 300 && **start < HOOK_DUR_MS + 200;
+    let early = starts
+        .iter()
+        .rposition(|s| early(&s))
+        .expect("a word in the hook");
+    let late = starts
+        .iter()
+        .position(|start| *start >= HOOK_DUR_MS + 200)
+        .expect("a word after the hook");
+    for (word, drawn) in [(early, false), (late, true)] {
+        let case = look::hooked_case(&look::TRANSITION, "How I plan a week", word as u32);
+        let wipe = case
+            .plan
+            .items()
+            .iter()
+            .find(|item| item.kind == EventKind::Transition)
+            .expect("the transition is kept");
+        let at = wipe.span.start.get();
+        assert_eq!(at, starts[word]);
+        let scene = scenes::build(&case, 1080);
+        // The same short with the transition switched off: its hook and nothing else.
+        let mut edit = case.edit.clone();
+        edit.event_overrides.insert(wipe.id, false);
+        let off = scenes::Case {
+            name: case.name.clone(),
+            transcript: case.transcript.clone(),
+            plan: case.plan.clone(),
+            edit,
+            length: case.length,
+        };
+        let bare = scenes::build(&off, 1080);
+        let differs = |t: u32| scene.frame_at(OutMs::new(t)) != bare.frame_at(OutMs::new(t));
+        let frames = (0..case.length).filter(|t| differs(*t)).count();
+        if drawn {
+            // Its 399 ms, about its word's start; the canvas covered at that start.
+            assert_eq!(frames, 399, "word {word} at {at}");
+            assert!(differs(at) && !differs(at - 200) && !differs(at + 200));
+            let cmds = scene.frame_at(OutMs::new(at)).cmds;
+            let plain = bare.frame_at(OutMs::new(at)).cmds;
+            let (_, path) = wipe_of(&cmds, &plain, at).expect("the wipe");
+            assert_eq!(path, whole_canvas(1.0));
+        } else {
+            assert_eq!(frames, 0, "word {word} at {at}: a wipe inside the hook");
+        }
+    }
+}
+
+/// A wipe whose word the cuts removed is not laid out: nothing is drawn or counted.
+#[test]
+fn a_transition_whose_word_is_cut_is_not_drawn_or_counted() {
+    use offcut_types::Segment;
+    let (case, _, at) = wipe_scene();
+    // The second sentence's first word is cut, with 300 ms each side of its start.
+    let map = TimeMap::from_segments(vec![
+        Segment::Source {
+            src: Span::new(TimeMs::new(0), TimeMs::new(at - 300)).unwrap(),
+        },
+        Segment::Source {
+            src: Span::new(TimeMs::new(at + 300), TimeMs::new(case.length)).unwrap(),
+        },
+    ])
+    .unwrap();
+    assert_eq!(map.to_out(TimeMs::new(at)), None);
+    let scene = look::build_on(&case, &map, 1080, false);
+    let bare = look::build_on(&look::switched_off(&case), &map, 1080, false);
+    assert_eq!(scene.summary(), bare.summary());
+    for t in (0..map.out_duration().get()).step_by(20) {
+        let t = OutMs::new(t);
+        assert_eq!(scene.frame_at(t), bare.frame_at(t), "{t:?}");
+    }
+}
+
+/// P324's snapshot: the wipe's path coming in, covering, and leaving, for the
+/// circle and for the diagonal.
+#[test]
+fn the_snapshot_of_the_transition() {
+    let (case, scene, at) = wipe_scene();
+    let diagonal = look::LookInput {
+        params: || offcut_types::ItemParams::Transition {
+            at: WordIdx::new(9),
+            kind: offcut_types::TransitionId::DiagonalWipe,
+        },
+        ..look::TRANSITION
+    };
+    let swept = scenes::build(&look::look_case(&diagonal, StyleId::Clean), 1080);
+    let bare = scenes::build(&look::switched_off(&case), 1080);
+    let instants = [
+        ("circle_in", at - 110, &scene),
+        ("circle_held", at, &scene),
+        ("circle_out", at + 110, &scene),
+        ("diagonal_in", at - 110, &swept),
+        ("diagonal_held", at, &swept),
+        ("diagonal_out", at + 110, &swept),
+    ];
+    let drawn: Vec<(&str, u32, Vec<PathEl>)> = instants
+        .iter()
+        .map(|(name, t, scene)| {
+            let cmds = scene.frame_at(OutMs::new(*t)).cmds;
+            let plain = bare.frame_at(OutMs::new(*t)).cmds;
+            let (_, path) = wipe_of(&cmds, &plain, *t).unwrap_or_else(|| panic!("{name}"));
+            (*name, *t, path)
+        })
+        .collect();
+    insta::assert_json_snapshot!("transition", drawn);
+}

@@ -44,6 +44,8 @@ checklist: Things the speaker ticks off, each done or checked as they say it: tw
 
 shape_frame: For one stretch the speaker is shown inside a shape over a soft blurred background, as for a personal aside: shape is circle, or rounded for a rounded square. Anchors: from 3 to 60 words in a row. Params: shape (required): one of circle, rounded. Zone: video. At most 1 in a clip, at least 0 ms apart.
 
+transition: A shape in the accent colour sweeps across the frame where the speaker moves to a new topic: at is the first word of the new topic; kind is circle_wipe or diagonal_wipe. Anchors: exactly one word. Params: at (required): the index of one word; kind (required): one of circle_wipe, diagonal_wipe. Zone: wipe. At most 3 in a clip, at least 8000 ms apart.
+
 end_card: The short ends on a card over its last frame, held 2.5 s, carrying what the speaker asks the viewer to do: cta is that request in the speaker's own words. Anchors: the whole clip, written {"start": 0, "end": the number of words}. Params: cta (required): text of at most 32 characters. Zone: end. At most 1 in a clip, at least 0 ms apart.
 
 kinetic_moment: The short's single most quotable line, shown full screen over the dimmed speaker, each word landing as it is said: a whole sentence or clause of 4 to 9 words. key is its strongest word; also, optionally, one more. Anchors: from 4 to 9 words in a row. Params: key (required): the index of one word; also (optional): the index of one word. Zone: moment. At most 1 in a clip, at least 0 ms apart.
@@ -67,6 +69,8 @@ Big emoji: give an emoji the place big, unless the caption needs it under its wo
 The end card: write an end_card only when the speaker asks the viewer to do something; its cta is that request in the speaker's own words.
 
 The shape frame: use shape_frame at most once in a clip, for a personal aside.
+
+Transitions: use a transition only at a real change of topic.
 
 The text moment: write one kinetic_moment at most, on the single most quotable line of the short: one whole sentence, or one clause of it, of 4 to 9 words that takes at least a second to say. Its anchors run from that line's first word to its last; key and also are words inside them. Never the hook, never in the short's first 3 seconds or its last 4 seconds, never within 2 seconds of a card.
 

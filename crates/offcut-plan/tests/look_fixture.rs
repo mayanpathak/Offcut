@@ -17,7 +17,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use offcut_plan::validate_look::{admit, written_in};
+use offcut_plan::validate_look::{admit, wipes_kept, written_in};
 // P321e (D-711): the text moment's own rule, after `validate`.
 use offcut_plan::validate_moment::moments_kept;
 use offcut_plan::{CATALOG_LOOK, CATALOG_VERSION, PlanConfig, catalog, catalog_look, validate};
@@ -189,6 +189,8 @@ fn it_holds_one_kept_item_of_each_kind_catalog_4_adds() {
     let (moments, refused) = moments_kept(valid.clone(), &t);
     assert_eq!(refused, [], "the moment holds where it is");
     assert_eq!(moments, valid);
+    // P324 (D-684): and the transition its own: no card starts within 2.5 s of it.
+    assert_eq!(wipes_kept(valid.clone()), (valid.clone(), Vec::new()));
     let big = valid.items().iter().filter(|item| is_big(&item.params));
     assert_eq!(big.count(), 1, "the big emoji is kept");
     // A build without the look reads the same file as the older plan.

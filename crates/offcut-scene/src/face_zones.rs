@@ -380,6 +380,8 @@ pub(crate) fn in_zone(track: &EventTrack) -> bool {
         EventTrack::KineticMoment(_) => false,
         // V6.6b (D-684, P323): a shape frame holds the video, and stands in no zone.
         EventTrack::ShapeFrame(_) => false,
+        // V6.6b (D-684, P324): a wipe is over the whole canvas, in no zone.
+        EventTrack::Transition(_) => false,
         EventTrack::HookTitle(_)
         | EventTrack::KeywordPop(_)
         | EventTrack::PunchIn(_)

@@ -1694,6 +1694,80 @@ expression: output_schema_v4(false)
                 "type": "string"
               },
               "kind": {
+                "const": "transition"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "transition"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "kind": {
+                        "enum": [
+                          "circle_wipe",
+                          "diagonal_wipe"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "kind"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "params"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "anchors",
+              "params",
+              "confidence"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "anchors": {
+                "additionalProperties": false,
+                "properties": {
+                  "end": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "start": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "type": "object"
+              },
+              "confidence": {
+                "type": "null"
+              },
+              "id": {
+                "pattern": "^(0|[1-9][0-9]*)$",
+                "type": "string"
+              },
+              "kind": {
                 "const": "end_card"
               },
               "params": {

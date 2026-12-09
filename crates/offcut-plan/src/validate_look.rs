@@ -27,7 +27,7 @@ use offcut_types::{
 use crate::catalog::{CATALOG_VERSION, EVENT_ZONE, ItemSpec, ParamTy};
 use crate::catalog_look::{CATALOG_LOOK, PLACE_BIG, spec_at};
 use crate::resolve::{inherit, label_digits_ok};
-use crate::validate::{DropReason, ValidPlan};
+use crate::validate::{DENSITY_WINDOW_MS, DropReason, Dropped, ValidItem, ValidPlan};
 use crate::validate_moment::{MOMENT_MAX_WORDS, MOMENT_MIN_WORDS};
 use crate::validate_params::{
     in_one_sentence, kind_of_params, points_max, quantity_of, word_in_anchors, word_start,
@@ -246,7 +246,19 @@ pub(crate) fn params(
         ItemParams::ShapeFrame { shape } => {
             Ok((EventParams::ShapeFrame { shape: *shape }, Vec::new()))
         }
-        ItemParams::Transition { .. } => Err(DropReason::NotInThisBuild),
+        // P324 (D-684): the word the wipe lands on is the item's own word; the wipe's time
+        // is that word's start.
+        ItemParams::Transition { at, kind } => {
+            if !(item.anchors.start <= *at && *at < item.anchors.end) {
+                return Err(DropReason::AnchorRule);
+            }
+            let start = word_start(t, *at).ok_or(DropReason::AnchorsOutOfRange)?;
+            let wipe = EventParams::Transition {
+                at: start,
+                wipe: *kind,
+            };
+            Ok((wipe, vec![start]))
+        }
         // P316 (F-1, D-685): the request, V-4 on its text (its length, no digit
         // the speaker did not say); a blank one is no request.
         ItemParams::EndCard { cta } => {
@@ -277,6 +289,70 @@ pub(crate) fn params(
         | ItemParams::Emoji { .. }
         | ItemParams::HookTitle { .. } => Err(DropReason::ParamsMismatch),
     }
+}
+
+/// Whether `kind` is one of the eight cards (D-666).
+fn is_card(kind: EventKind) -> bool {
+    match kind {
+        EventKind::ListBuilder
+        | EventKind::NumberMoment
+        | EventKind::QuoteCard
+        | EventKind::Versus
+        | EventKind::DefinitionCard
+        | EventKind::StepTracker
+        | EventKind::Timeline
+        | EventKind::Checklist => true,
+        EventKind::NumberReveal
+        | EventKind::ListReveal
+        | EventKind::FromTo
+        | EventKind::KeywordPop
+        | EventKind::Emphasis
+        | EventKind::IconPop
+        | EventKind::PunchIn
+        | EventKind::Emoji
+        | EventKind::HookTitle
+        | EventKind::ShapeFrame
+        | EventKind::Transition
+        | EventKind::EndCard
+        | EventKind::KineticMoment => false,
+    }
+}
+
+/// P324 (D-684): a transition is not one of V-9's visuals, but none sweeps within
+/// `DENSITY_WINDOW_MS` of a card's start, before it or after: that transition is dropped
+/// (`Density`), whichever the plan names first, and the card is kept. A plan without a
+/// transition (every plan of catalog 2) comes back as it is, with nothing dropped.
+///
+/// A rule of its own after `validate`, which is not edited (plan section 15.2): called
+/// where `quotes_as_edited` is, before the text moment's rule (a moment gives way only
+/// to a transition that is kept).
+pub fn wipes_kept(mut plan: ValidPlan) -> (ValidPlan, Vec<Dropped>) {
+    let cards: Vec<u32> = plan
+        .items()
+        .iter()
+        .filter(|item| is_card(item.kind))
+        .map(|item| item.span.start.get())
+        .collect();
+    let crowded = |item: &ValidItem| {
+        let at = item.span.start.get();
+        item.kind == EventKind::Transition
+            && cards
+                .iter()
+                .any(|card| at.abs_diff(*card) < DENSITY_WINDOW_MS)
+    };
+    let dropped: Vec<Dropped> = plan
+        .items()
+        .iter()
+        .filter(|item| crowded(item))
+        .map(|item| Dropped {
+            kind: Some(item.kind),
+            reason: DropReason::Density,
+        })
+        .collect();
+    if !dropped.is_empty() {
+        plan.retain_items(|item| !crowded(item));
+    }
+    (plan, dropped)
 }
 
 /// The marks that close a sentence or a clause: a quote on a card ends
@@ -595,7 +671,13 @@ mod tests {
                 item.kind
             );
         }
-        assert_eq!(left, 1);
+        // P324: none is left. Every kind of catalog 4 has its row and its arm.
+        assert_eq!(left, 0);
+        assert!(
+            items
+                .iter()
+                .all(|item| spec_at(CATALOG_LOOK, item.kind).is_some())
+        );
     }
 
     #[test]

@@ -121,7 +121,15 @@ fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
             );
         }
         assert!(added.iter().any(|line| line.starts_with("Cards:")));
-        assert!(added.len() <= own.len() + 5, "{added:?}");
+        // P324: with the transition's row the look's own paragraphs are six: the cards, the
+        // big emoji, the end card, the shape frame, the transitions and the text moment.
+        assert!(
+            added
+                .iter()
+                .any(|line| line.starts_with("The shape frame:"))
+        );
+        assert!(added.iter().any(|line| line.starts_with("Transitions:")));
+        assert!(added.len() <= own.len() + 6, "{added:?}");
     }
     for (v4, old) in [
         (output_schema_v4(false), output_schema()),

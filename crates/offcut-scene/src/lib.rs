@@ -499,6 +499,8 @@ impl Scene {
         }
         // V6.6b (D-673, P313): the progress bar, over the items, under the watermark.
         self.progress_bar(t, &mut cmds);
+        // V6.6b (D-684, P324): a wipe, over everything but the watermark.
+        self.wipes(t, &mut cmds);
         if let Some(mark) = &self.watermark {
             watermark::draw(mark, &mut cmds);
         }

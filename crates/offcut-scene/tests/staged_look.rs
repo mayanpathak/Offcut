@@ -854,3 +854,48 @@ fn a_shape_frame_that_crosses_a_cut_or_touches_a_staged_shot_is_not_drawn() {
         assert_eq!(held > 0, stays, "{keys:?}");
     }
 }
+
+// --- P324 (D-684): the transition, over the whole canvas on every stage: the
+// same filled path as on the plain frame, after everything else of the frame.
+
+#[test]
+fn a_transition_covers_the_canvas_on_every_stage() {
+    let case = look_case(&look::TRANSITION, StyleId::Clean);
+    let at = case.plan.items()[0].span.start.get();
+    let bare = without_the_item(&case);
+    let canvas = Rect {
+        x: 0.0,
+        y: 0.0,
+        w: CANVAS_WIDTH,
+        h: CANVAS_HEIGHT,
+    };
+    for t in [at - 110, at, at + 110] {
+        let now = OutMs::new(t);
+        let plain = scene(&case, None).frame_at(now).cmds;
+        let Some(wipe @ DrawCmd::FillPath { .. }) = plain.last() else {
+            panic!("{t}: the plain frame ends with its wipe");
+        };
+        if t == at {
+            assert_eq!(bounds(wipe), Some(canvas));
+        }
+        for stage in [Stage::Fit, Stage::Split, Stage::Face] {
+            let frame = path(stage);
+            let staged = scene(&case, Some(&frame)).frame_at(now).cmds;
+            let without = scene(&bare, Some(&frame)).frame_at(now).cmds;
+            // The stage's own frame, then the wipe as the plain frame has it.
+            assert_eq!(staged.len(), without.len() + 1, "{stage:?} at {t}");
+            assert_eq!(staged[..without.len()], without[..], "{stage:?} at {t}");
+            assert_eq!(staged.last(), Some(wipe), "{stage:?} at {t}");
+        }
+    }
+    // Gone 220 ms after its word's start, on every stage.
+    for stage in [Stage::Fit, Stage::Split, Stage::Face] {
+        let frame = path(stage);
+        let t = OutMs::new(at + 220);
+        assert_eq!(
+            scene(&case, Some(&frame)).frame_at(t),
+            scene(&bare, Some(&frame)).frame_at(t),
+            "{stage:?}"
+        );
+    }
+}

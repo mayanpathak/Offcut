@@ -12,7 +12,7 @@
 use std::collections::BTreeMap;
 
 use offcut_plan::catalog_look::known_catalog;
-use offcut_plan::validate_look::{admit, quotes_as_edited};
+use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
 use offcut_plan::validate_moment::{moments_kept, moments_kept_on_map};
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
 use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, WordIdx};
@@ -50,8 +50,12 @@ where
         // edited; a plan without a quote (every plan at catalog 2) is as it was.
         // P321c (D-711): then the text moment's rule; a plan without a moment
         // (every plan at catalog 2) is as it was, and nothing more is dropped.
+        // P324 (D-684): between the two, no transition within 2.5 s of a card's
+        // start; a plan without a transition (every plan at catalog 2) is as it was.
         validated.map(|(valid, mut dropped)| {
-            let (valid, refused) = moments_kept(quotes_as_edited(valid, t, edits), t);
+            let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
+            let (valid, refused) = moments_kept(valid, t);
+            dropped.extend(wiped);
             dropped.extend(refused);
             (valid, dropped)
         })
@@ -102,8 +106,11 @@ where
         }
         validate_clip(plan, t, edits, &PlanConfig::for_catalog(catalog), duration)
             .map(|(valid, mut dropped)| {
-                // P321c (D-711): the text moment's rule, after the quotes.
-                let (valid, refused) = moments_kept(quotes_as_edited(valid, t, edits), t);
+                // P321c (D-711): the text moment's rule, after the quotes; P324
+                // (D-684): the transition's rule between the two.
+                let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
+                let (valid, refused) = moments_kept(valid, t);
+                dropped.extend(wiped);
                 dropped.extend(refused);
                 (valid, dropped)
             })
@@ -334,5 +341,31 @@ mod tests {
             on_clip_before(plan(CATALOG_LOOK), &t, &edits, duration).unwrap_err(),
             "PlanCatalog"
         );
+    }
+
+    /// P324 (D-684): the worker's validation runs the transition's rule after
+    /// `validate`: a wipe within 2.5 s of a card's start is dropped, on a clip
+    /// too; without the card it is kept.
+    #[test]
+    fn at_catalog_4_a_transition_beside_a_card_s_start_is_dropped() {
+        let (t, edits, cfg) = (transcript(), BTreeMap::new(), PlanConfig::default());
+        let mut with_wipe = plan(CATALOG_VERSION);
+        // "we" starts 700 ms after the quote card does.
+        let wipe = json!({ "at": 5, "kind": "circle_wipe" });
+        with_wipe.items.push(item(4, "transition", (5, 6), wipe));
+        let crowded = (Some(EventKind::Transition), DropReason::Density);
+        let at_4 = validate_at(Some(CATALOG_LOOK), validate);
+        let read = at_4(with_wipe.clone(), &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == crowded));
+        let on_clip = valid_on_clip_at(Some(CATALOG_LOOK), on_clip_before);
+        let read = on_clip(with_wipe.clone(), &t, &edits, DurMs::new(6_000)).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::QuoteCard]);
+        assert!(read.1.iter().any(|d| (d.kind, d.reason) == crowded));
+        // Without the card the same wipe is kept, and nothing is dropped for it.
+        with_wipe.items.remove(2);
+        let read = at_4(with_wipe, &t, &edits, &cfg).unwrap();
+        assert_eq!(kinds(&read.0), [EventKind::Emphasis, EventKind::Transition]);
+        assert!(!read.1.iter().any(|d| d.kind == crowded.0));
     }
 }

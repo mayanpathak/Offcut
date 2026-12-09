@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use offcut_plan::validate_look::{admit, quote_text, quotes_as_edited};
+use offcut_plan::validate_look::{admit, quote_text, quotes_as_edited, wipes_kept};
 // P321e (D-711): the text moment's own rule, after `validate`.
 use offcut_plan::validate_moment::moments_kept;
 use offcut_plan::{
@@ -25,7 +25,7 @@ use offcut_text::{RawWord, normalize_transcript};
 use offcut_types::{
     Cut, DurMs, EditPlan, EmojiId, EmojiPlace, EmphasisSize, EventId, EventKind, EventParams,
     IconId, ItemParams, Label, ListItem, NumberForm, PlanItem, PlanSource, QuantityRef, ShapeId,
-    TimeMs, Transcript, Treatment, Unit, WordIdx, WordRange, ZoomMotion, ZoomScale,
+    TimeMs, Transcript, TransitionId, Treatment, Unit, WordIdx, WordRange, ZoomMotion, ZoomScale,
 };
 use serde_json::json;
 
@@ -360,6 +360,7 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
             EventKind::Timeline,
             EventKind::Checklist,
             EventKind::ShapeFrame,
+            EventKind::Transition,
             EventKind::EndCard,
             EventKind::KineticMoment
         ]
@@ -438,6 +439,12 @@ fn a_kind_of_catalog_4_is_read_only_under_its_catalog_and_only_with_a_row() {
         look.1
             .iter()
             .any(|d| d.kind == Some(EventKind::ShapeFrame) && d.reason == DropReason::ZoneTaken)
+    );
+    // P324: its transition is anchored to six words, not to one: dropped by its row.
+    assert!(
+        look.1
+            .iter()
+            .any(|d| d.kind == Some(EventKind::Transition) && d.reason == DropReason::AnchorRule)
     );
     // P316: its end card is not anchored to the whole clip: dropped by its row.
     assert!(
@@ -2322,6 +2329,194 @@ fn a_shape_frame_is_unknown_at_catalog_2_and_a_stored_plan_read_there_loses_it_a
     let mut stored = plan_of_catalog_2();
     stored.catalog = CATALOG_LOOK;
     stored.items.push(shape_frame(50, at(14, 20), "circle"));
+    let (valid, dropped) = run(admit(stored), &PlanConfig::for_catalog(CATALOG_VERSION));
+    let (was, was_dropped) = run(plan_of_catalog_2(), &PlanConfig::default());
+    assert_eq!(valid, was);
+    assert_eq!(dropped.len(), was_dropped.len() + 1);
+    let lost: Vec<(Option<EventKind>, DropReason)> = reasons(&dropped)
+        .into_iter()
+        .filter(|(k, _)| *k == kind)
+        .collect();
+    assert_eq!(lost, [(kind, DropReason::UnknownKind)]);
+}
+
+// --- P324 (D-684, D-666): the transition. Its row: one word, the word it points at;
+// a wipe of the closed set; three a clip, 8 s apart; a zone of its own, so it takes
+// nothing from another item. It is not one of V-9's visuals, but none is kept within
+// 2.5 s of a card's start (`wipes_kept`), whichever the plan names first.
+
+/// A transition on the word `word`, as a model writes it.
+fn transition(id: u64, word: u32, wipe: &str) -> PlanItem {
+    look_item(
+        id,
+        EventKind::Transition,
+        at(word, word + 1),
+        json!({ "at": word, "kind": wipe }),
+    )
+}
+
+#[test]
+fn a_transition_is_kept_at_its_word_s_start_with_its_wipe() {
+    for (name, wipe) in [
+        ("circle_wipe", TransitionId::CircleWipe),
+        ("diagonal_wipe", TransitionId::DiagonalWipe),
+    ] {
+        let (valid, dropped) = at_4(vec![transition(1, 10, name)]);
+        assert_eq!(dropped, [], "{name}");
+        let [kept] = valid.items() else {
+            panic!("one item kept: {:?}", valid.items());
+        };
+        // Word `i` starts at 500 + 700 i: "You" (10).
+        let start = TimeMs::new(7_500);
+        assert_eq!(kept.kind, EventKind::Transition);
+        assert_eq!(kept.params, EventParams::Transition { at: start, wipe });
+        assert_eq!(kept.marks, [start]);
+        assert_eq!(kept.span.start, start);
+    }
+}
+
+#[test]
+fn a_transition_is_dropped_for_each_thing_its_row_refuses() {
+    let refused = |item: PlanItem| {
+        let (valid, dropped) = at_4(vec![item]);
+        assert!(valid.items().is_empty());
+        reasons(&dropped)
+    };
+    let kind = Some(EventKind::Transition);
+    // Anchored to two words: a transition is a point.
+    let two = look_item(
+        1,
+        EventKind::Transition,
+        at(10, 12),
+        json!({ "at": 10, "kind": "circle_wipe" }),
+    );
+    assert_eq!(refused(two), [(kind, DropReason::AnchorRule)]);
+    // Pointed at a word that is not its own.
+    let other = look_item(
+        1,
+        EventKind::Transition,
+        at(10, 11),
+        json!({ "at": 12, "kind": "circle_wipe" }),
+    );
+    assert_eq!(refused(other), [(kind, DropReason::AnchorRule)]);
+    // Outside the transcript.
+    let beyond = transition(1, 40, "circle_wipe");
+    assert_eq!(refused(beyond).len(), 1);
+    // A wipe that is not of the closed set does not read.
+    let params = json!({ "kind": "transition", "params": { "at": 10, "kind": "star_wipe" } });
+    assert!(serde_json::from_value::<ItemParams>(params).is_err());
+}
+
+/// D-666: at most three transitions in a clip, at least 8 s apart.
+#[test]
+fn a_fourth_transition_is_over_the_limit_and_one_too_close_is_dropped() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let read = |words: &[u32]| {
+        let items = (1u64..)
+            .zip(words)
+            .map(|(id, word)| transition(id, *word, "circle_wipe"))
+            .collect();
+        let (valid, dropped) =
+            validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap();
+        let kept: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
+        (kept, reasons(&dropped))
+    };
+    let kind = Some(EventKind::Transition);
+    // Words 700 ms apart: 30 words are 21 s.
+    assert_eq!(read(&[10, 40, 70]), (vec![1, 2, 3], vec![]));
+    assert_eq!(
+        read(&[10, 40, 70, 100]),
+        (vec![1, 2, 3], vec![(kind, DropReason::OverLimit)])
+    );
+    // Five words on: 3.5 s after the one before.
+    assert_eq!(
+        read(&[10, 15, 40]),
+        (vec![1, 3], vec![(kind, DropReason::TooClose)])
+    );
+    // Twelve words on: 8.4 s.
+    assert_eq!(read(&[10, 22]), (vec![1, 2], vec![]));
+}
+
+/// `at_4`, then the transition's own rule, as the worker runs the two (`look_api.rs`).
+fn wiped(items: Vec<PlanItem>) -> (ValidPlan, Vec<Dropped>) {
+    let (valid, mut dropped) = at_4(items);
+    let (valid, crowded) = wipes_kept(valid);
+    dropped.extend(crowded);
+    (valid, dropped)
+}
+
+/// D-684: no transition within 2.5 s of a card's start, before it or after,
+/// whichever the plan names first; the card is kept. The rule is `wipes_kept`,
+/// after `validate` (which is as it was: it keeps both).
+#[test]
+fn a_transition_within_2_5_s_of_a_card_s_start_is_dropped_and_the_card_kept() {
+    let kinds_kept = |valid: &ValidPlan| -> Vec<EventKind> {
+        valid.items().iter().map(|item| item.kind).collect()
+    };
+    let crowded = vec![(Some(EventKind::Transition), DropReason::Density)];
+    // The list starts at word 10 (7,500 ms). Word 12 starts 1.4 s after it, word 8 1.4 s
+    // before it.
+    for word in [12, 8] {
+        for list_first in [true, false] {
+            let (card, wipe) = (list(1, two_rows()), transition(2, word, "circle_wipe"));
+            let items = if list_first {
+                vec![card, wipe]
+            } else {
+                vec![wipe, card]
+            };
+            let (valid, dropped) = wiped(items);
+            assert_eq!(kinds_kept(&valid), [EventKind::ListBuilder], "{word}");
+            assert_eq!(reasons(&dropped), crowded, "{word} {list_first}");
+        }
+    }
+    // Word 6 starts 2.8 s before the list: both are kept.
+    let (valid, dropped) = wiped(vec![list(1, two_rows()), transition(2, 6, "circle_wipe")]);
+    assert_eq!(dropped, []);
+    assert_eq!(
+        kinds_kept(&valid),
+        [EventKind::Transition, EventKind::ListBuilder]
+    );
+    // A plan without a transition comes back as it is, with nothing dropped: every plan
+    // of catalog 2, and the whole sample of catalog 4's other kinds.
+    let (before, _) = at_4(vec![list(1, two_rows()), icon(2, 20)]);
+    assert_eq!(wipes_kept(before.clone()), (before, Vec::new()));
+    let (before, _) = run(plan_of_catalog_2(), &PlanConfig::default());
+    assert_eq!(wipes_kept(before.clone()), (before, Vec::new()));
+}
+
+/// D-666: a transition is not one of V-9's visuals and takes no zone another
+/// item is in: an icon on the same word is kept beside it.
+#[test]
+fn a_transition_takes_nothing_from_a_visual_on_the_same_word() {
+    let (valid, dropped) = wiped(vec![icon(1, 13), transition(2, 13, "diagonal_wipe")]);
+    assert_eq!(dropped, []);
+    assert_eq!(
+        kinds(&valid),
+        BTreeSet::from([EventKind::IconPop, EventKind::Transition])
+    );
+    // Nor from a shape frame it lands in.
+    let (valid, dropped) = wiped(vec![
+        shape_frame(1, at(10, 18), "circle"),
+        transition(2, 16, "circle_wipe"),
+    ]);
+    assert_eq!(dropped, []);
+    assert_eq!(valid.items().len(), 2);
+}
+
+#[test]
+fn a_transition_is_unknown_at_catalog_2_and_a_stored_plan_read_there_loses_it_alone() {
+    let kind = Some(EventKind::Transition);
+    let (valid, dropped) = run(
+        admit(look_plan(vec![transition(1, 10, "circle_wipe")])),
+        &PlanConfig::default(),
+    );
+    assert!(valid.items().is_empty());
+    assert_eq!(reasons(&dropped), [(kind, DropReason::UnknownKind)]);
+    // A stored plan of catalog 4 with a transition, read by a build without the look.
+    let mut stored = plan_of_catalog_2();
+    stored.catalog = CATALOG_LOOK;
+    stored.items.push(transition(50, 16, "circle_wipe"));
     let (valid, dropped) = run(admit(stored), &PlanConfig::for_catalog(CATALOG_VERSION));
     let (was, was_dropped) = run(plan_of_catalog_2(), &PlanConfig::default());
     assert_eq!(valid, was);

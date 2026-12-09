@@ -1601,3 +1601,86 @@ fn a_frame_going_into_its_shape_is_drawn_with_the_mask_and_without_it() {
         Ok(offcut_render::DrawPath::Simple)
     );
 }
+
+// --- V6.6b (P324, D-684): the transition. One filled path over the frame, on
+// the renderer's old path at every instant.
+
+/// The circle wipe's case and the program time its word starts.
+fn wipe_case() -> (scenes::Case, u32) {
+    let case = look::look_case(&look::TRANSITION, StyleId::Clean);
+    let at = case.plan.items()[0].span.start.get();
+    (case, at)
+}
+
+/// `transition`: the circle wipe 110 ms before its word: a disc in the accent
+/// colour about the canvas' centre, half way to the corners, over the
+/// picture and the caption.
+#[test]
+fn transition() {
+    let (case, at) = wipe_case();
+    let scene = scenes::build_with(&case, WIDTH, false);
+    let list = scene.frame_at(OutMs::new(at - 110));
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Simple),
+        "the old path"
+    );
+    golden("transition", (&pattern(1080, 1920), Rotation::R0), &list);
+}
+
+/// `transition_out`: the same wipe 110 ms after its word: the colour leaves
+/// by the corners, the picture back inside a hole about the centre (the
+/// path's second contour, wound the other way).
+#[test]
+fn transition_out() {
+    let (case, at) = wipe_case();
+    let scene = scenes::build_with(&case, WIDTH, false);
+    let list = scene.frame_at(OutMs::new(at + 110));
+    assert_eq!(
+        offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+        Ok(offcut_render::DrawPath::Simple),
+        "the old path"
+    );
+    golden(
+        "transition_out",
+        (&pattern(1080, 1920), Rotation::R0),
+        &list,
+    );
+}
+
+/// V6.6b (P324, milestone M9): every list a transition's case emits takes
+/// the renderer's old path: each millisecond from before the wipe to after
+/// it, for both wipes, with the watermark and the progress bar.
+#[test]
+fn every_frame_of_a_transition_takes_the_old_path() {
+    let diagonal = look::LookInput {
+        params: || offcut_types::ItemParams::Transition {
+            at: offcut_types::WordIdx::new(9),
+            kind: offcut_types::TransitionId::DiagonalWipe,
+        },
+        ..look::TRANSITION
+    };
+    let bar = offcut_types::Look {
+        progress_bar: true,
+        reveal: false,
+        glass: false,
+    };
+    for input in [&look::TRANSITION, &diagonal] {
+        let case = look::look_case(input, StyleId::Clean);
+        let at = case.plan.items()[0].span.start.get();
+        let scene = scenes::build_with(&case, WIDTH, true).with_look(bar);
+        let mut wiped = 0;
+        for t in at - 260..=at + 260 {
+            let list = scene.frame_at(OutMs::new(t));
+            let fills = |cmd: &&DrawCmd| matches!(cmd, DrawCmd::FillPath { .. });
+            wiped += u32::from(list.cmds.iter().filter(fills).count() > 0);
+            assert_eq!(
+                offcut_render::path_of(&list, (WIDTH, HEIGHT)),
+                Ok(offcut_render::DrawPath::Simple),
+                "{} at {t}",
+                input.name
+            );
+        }
+        assert!(wiped >= 399, "{}: {wiped} frames with the wipe", input.name);
+    }
+}

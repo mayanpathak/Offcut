@@ -24,6 +24,8 @@ pub mod quote_card;
 pub mod shape_frame;
 pub mod step_tracker;
 pub mod timeline;
+// V6.6b (D-684, P324): the wipe at a change of topic.
+pub mod transition;
 pub mod versus;
 
 use offcut_plan::ValidItem;
@@ -78,6 +80,8 @@ pub enum EventTrack {
     KineticMoment(kinetic_moment::Track),
     /// V6.6b (D-684, P323): the video inside a circle or a rounded square.
     ShapeFrame(shape_frame::Track),
+    /// V6.6b (D-684, P324): a shape in the accent colour sweeping across.
+    Transition(transition::Track),
 }
 
 impl EventTrack {
@@ -106,6 +110,7 @@ impl EventTrack {
             EventTrack::Checklist(_) => EventKind::Checklist,
             EventTrack::KineticMoment(_) => EventKind::KineticMoment,
             EventTrack::ShapeFrame(_) => EventKind::ShapeFrame,
+            EventTrack::Transition(_) => EventKind::Transition,
         }
     }
 
@@ -134,6 +139,7 @@ impl EventTrack {
             | EventTrack::BigEmoji(_)
             | EventTrack::KineticMoment(_)
             | EventTrack::ShapeFrame(_)
+            | EventTrack::Transition(_)
             | EventTrack::HookTitle(_) => None,
         }
     }
@@ -162,6 +168,7 @@ impl EventTrack {
             | EventTrack::BigEmoji(_)
             | EventTrack::KineticMoment(_)
             | EventTrack::ShapeFrame(_)
+            | EventTrack::Transition(_)
             | EventTrack::HookTitle(_) => None,
         }
     }
@@ -298,9 +305,11 @@ pub fn layout(
         EventParams::ShapeFrame { shape } => Ok(Some(EventTrack::ShapeFrame(shape_frame::layout(
             *shape, span,
         )))),
-        // V6.6b (D-662): a kind of catalog 4 has no layout until its own prompt: no track, so
-        // nothing is drawn and nothing is counted.
-        EventParams::Transition { .. } => Ok(None),
+        // V6.6b (D-684, P324): the wipe at the program time its word starts; none when the
+        // cuts removed that instant.
+        EventParams::Transition { at, wipe } => Ok(map
+            .to_out(*at)
+            .map(|at| EventTrack::Transition(transition::layout(at, *wipe, theme.accent)))),
         // V6.6b (D-712, P321e): the moment's words, each landing at its own mark; none
         // when it is out of its room after the cuts (D-711).
         EventParams::KineticMoment { words, keys } => {
@@ -336,6 +345,7 @@ pub(crate) fn draw_solid(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         | EventTrack::BigEmoji(_)
         | EventTrack::KineticMoment(_)
         | EventTrack::ShapeFrame(_)
+        | EventTrack::Transition(_)
         | EventTrack::HookTitle(_) => draw(track, t, out),
     }
 }
@@ -364,6 +374,9 @@ pub fn draw(track: &EventTrack, t: OutMs, out: &mut Vec<DrawCmd>) {
         EventTrack::Checklist(track) => checklist::draw(track, t, out),
         EventTrack::KineticMoment(track) => kinetic_moment::draw(track, t, out),
         EventTrack::ShapeFrame(track) => shape_frame::draw(track, t, out),
+        // V6.6b (D-684, P324): a wipe is over the progress bar too: `Scene::wipes` draws
+        // it after the bar, not here among the items.
+        EventTrack::Transition(_) => {}
     }
 }
 

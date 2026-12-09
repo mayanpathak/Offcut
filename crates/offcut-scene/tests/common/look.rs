@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use offcut_plan::validate_look::{admit, quotes_as_edited};
+use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
 use offcut_plan::validate_moment::moments_kept;
 use offcut_plan::{CATALOG_LOOK, PlanConfig, validate};
 use offcut_types::{
@@ -321,6 +321,24 @@ pub const SHAPE_FRAME: LookInput = LookInput {
     hold_ms: 0,
 };
 
+/// P324 (D-684): the speaker moves on, "Now, the edit takes me ten minutes.": a circle
+/// wipe on "Now," (word 9). A wipe has no hold: it is gone 200 ms after its word's start.
+pub const TRANSITION: LookInput = LookInput {
+    kind: EventKind::Transition,
+    name: "transition",
+    sentences: &[
+        "That is how I plan a week of shorts.",
+        "Now, the edit takes me ten minutes.",
+        TAIL,
+    ],
+    anchors: (9, 10),
+    params: || ItemParams::Transition {
+        at: WordIdx::new(9),
+        kind: offcut_types::TransitionId::CircleWipe,
+    },
+    hold_ms: 0,
+};
+
 /// The id of a look case's one item.
 pub const LOOK_ID: u64 = 9_800;
 
@@ -341,6 +359,14 @@ pub fn with_look_items(mut case: Case, items: Vec<PlanItem>) -> Case {
     // As the worker does (`look_api.rs`): a quote's text from the edits themselves,
     // then the text moment's rule (P321c, D-711).
     let quoted = quotes_as_edited(valid, &case.transcript, edits);
+    // P324 (D-684): between the two, the transition's rule.
+    let (quoted, wiped) = wipes_kept(quoted);
+    assert_eq!(
+        wiped,
+        [],
+        "{}: no transition of the plan is dropped",
+        case.name
+    );
     let (kept, refused) = moments_kept(quoted, &case.transcript);
     assert_eq!(
         refused,
@@ -349,6 +375,59 @@ pub fn with_look_items(mut case: Case, items: Vec<PlanItem>) -> Case {
         case.name
     );
     case.plan = kept;
+    case
+}
+
+/// P324: `input`'s case with the plan's hook as well: a `HookTitle` over the whole clip
+/// (`extras.hook` its text), then the input's item pointed at the word `at` instead of
+/// its own. Both are kept.
+pub fn hooked_case(input: &LookInput, hook: &str, at: u32) -> Case {
+    let mut case = written(
+        input.name,
+        input.sentences,
+        Default::default(),
+        |edit, _| {
+            edit.style = StyleId::Clean;
+        },
+    );
+    let words = u32::try_from(case.transcript.words.len()).unwrap();
+    let range = |start: u32, end: u32| WordRange {
+        start: WordIdx::new(start),
+        end: WordIdx::new(end),
+    };
+    let ItemParams::Transition { kind, .. } = (input.params)() else {
+        panic!("{}: a hooked case is a transition's", input.name);
+    };
+    let mut plan = EditPlan::empty_rules(CATALOG_LOOK);
+    plan.source = PlanSource::Model {
+        provider: "deepseek".to_owned(),
+        model: "test".to_owned(),
+    };
+    plan.extras.hook = Some(label(hook));
+    plan.items = vec![
+        PlanItem {
+            id: EventId::new(1),
+            kind: EventKind::HookTitle,
+            anchors: range(0, words),
+            params: ItemParams::HookTitle { accent: 0 },
+            confidence: None,
+        },
+        PlanItem {
+            id: EventId::new(LOOK_ID),
+            kind: input.kind,
+            anchors: range(at, at + 1),
+            params: ItemParams::Transition {
+                at: WordIdx::new(at),
+                kind,
+            },
+            confidence: None,
+        },
+    ];
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let edits = &case.edit.word_edits;
+    let (valid, dropped) = validate(admit(plan), &case.transcript, edits, &cfg).unwrap();
+    assert_eq!(dropped, [], "{}: the hook and the item are kept", case.name);
+    case.plan = valid;
     case
 }
 

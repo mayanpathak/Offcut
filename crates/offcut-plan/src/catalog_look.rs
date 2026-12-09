@@ -32,12 +32,17 @@ pub const CATALOG_LOOK: u32 = 4;
 /// word, which no other kind takes (V-6 compares zones by name).
 pub const END_ZONE: &str = "end";
 
+/// V6.6b (P324, D-684): the transition's zone, which no other row names: a wipe is over
+/// the whole frame for a moment and takes nothing from another item (V-6 compares zones
+/// by name); its own rule beside the cards is `validate_look::wipes_kept`.
+pub const WIPE_ZONE: &str = "wipe";
+
 /// V6.6b (P321e, D-710): the text moment's zone, which no other row names: V-6 never
 /// drops another item because of a moment (its own rule is `validate_moment`).
 pub const MOMENT_ZONE: &str = "moment";
 
 /// The rows catalog 4 adds to catalog 2's, in code order (D-661's order).
-const LOOK_ROWS: [ItemSpec; 11] = [
+const LOOK_ROWS: [ItemSpec; 12] = [
     // P298 (plan section 8, D-666): a list on a card, a row at a time.
     ItemSpec {
         kind: EventKind::ListBuilder,
@@ -254,6 +259,32 @@ const LOOK_ROWS: [ItemSpec; 11] = [
         zone: VIDEO_ZONE,
         max_per_clip: 1,
         min_gap_ms: 0,
+    },
+    // P324 (D-684, D-666): a shape wipe at a change of topic: a point, three a clip, 8 s
+    // apart, in a zone of its own.
+    ItemSpec {
+        kind: EventKind::Transition,
+        name: "transition",
+        purpose: "A shape in the accent colour sweeps across the frame where the speaker moves \
+                  to a new topic: at is the first word of the new topic; kind is circle_wipe \
+                  or diagonal_wipe.",
+        anchor: AnchorRule::Point,
+        params: &[
+            ParamSpec {
+                name: "at",
+                ty: ParamTy::WordIdx,
+                required: true,
+            },
+            ParamSpec {
+                name: "kind",
+                ty: ParamTy::Enum(&["circle_wipe", "diagonal_wipe"]),
+                required: true,
+            },
+        ],
+        producers: Producers::Model,
+        zone: WIPE_ZONE,
+        max_per_clip: 3,
+        min_gap_ms: 8_000,
     },
     // P316 (F-1, D-685, D-688): the short ends on a card over its held last frame.
     ItemSpec {
@@ -522,6 +553,7 @@ mod tests {
                 EventKind::Timeline,
                 EventKind::Checklist,
                 EventKind::ShapeFrame,
+                EventKind::Transition,
                 EventKind::EndCard,
                 EventKind::KineticMoment
             ]
@@ -585,6 +617,11 @@ mod tests {
         assert_eq!(
             limits(EventKind::ShapeFrame),
             (1, 0, VIDEO_ZONE, AnchorRule::Words { min: 3, max: 60 })
+        );
+        // P324 (D-684): three a clip, 8 s apart, a point, in a zone of its own.
+        assert_eq!(
+            limits(EventKind::Transition),
+            (3, 8_000, WIPE_ZONE, AnchorRule::Point)
         );
         // P316 (D-685): one a clip, clip-wide, in a zone of its own.
         assert_eq!(

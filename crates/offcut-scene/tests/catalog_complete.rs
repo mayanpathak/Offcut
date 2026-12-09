@@ -26,6 +26,9 @@ use offcut_plan::catalog::VIDEO_ZONE;
 use offcut_scene::card;
 use offcut_scene::events::end_card;
 use offcut_scene::events::shape_frame;
+// V6.6b (P324, D-684): the transition's zone and its own draw.
+use offcut_plan::catalog_look::WIPE_ZONE;
+use offcut_scene::events::transition;
 use offcut_scene::events::{self, EventTrack};
 use offcut_scene::placement::{SNAP_BOTTOM, SNAP_MIDDLE, SNAP_TOP};
 use offcut_scene::safe_area::{CANVAS_HEIGHT, CANVAS_WIDTH, SAFE_AREA};
@@ -240,11 +243,14 @@ fn item(kind: EventKind) -> ValidItem {
             },
             Vec::new(),
         ),
-        // V6.6b (D-662): a kind of catalog 4 without a row yet; each joins `LOOK_KINDS` and
-        // gets its item here in its own prompt.
-        EventKind::Transition => {
-            panic!("{kind:?} is not in the catalog yet")
-        }
+        // V6.6b (P324, D-684): a circle wipe on the word that starts at 2,000 ms.
+        EventKind::Transition => (
+            EventParams::Transition {
+                at: TimeMs::new(2_000),
+                wipe: offcut_types::TransitionId::CircleWipe,
+            },
+            vec![TimeMs::new(2_000)],
+        ),
         // V6.6b (P321e): four words, the last the key, each at its mark from 4,000 ms.
         EventKind::KineticMoment => (
             EventParams::KineticMoment {
@@ -430,7 +436,7 @@ fn each_kind_is_drawn_in_the_zone_the_catalog_names() {
 /// catalog 2's nine, each from its own prompt (P298 on). `KINDS` and the
 /// three tests above stay as they are: they prove catalog 2. The two tests
 /// below prove the same of catalog 4's own rows.
-const LOOK_KINDS: [EventKind; 11] = [
+const LOOK_KINDS: [EventKind; 12] = [
     EventKind::ListBuilder,
     EventKind::NumberMoment,
     EventKind::QuoteCard,
@@ -440,6 +446,7 @@ const LOOK_KINDS: [EventKind; 11] = [
     EventKind::Timeline,
     EventKind::Checklist,
     EventKind::ShapeFrame,
+    EventKind::Transition,
     EventKind::EndCard,
     EventKind::KineticMoment,
 ];
@@ -511,6 +518,34 @@ fn each_kind_of_the_look_is_drawn_in_the_zone_catalog_4_names() {
                 }
                 // Held inside its span (1,000 to 3,000 ms) and nowhere else.
                 assert_eq!(held, 199);
+                continue;
+            }
+            // V6.6b (P324, D-684): the zone "wipe": drawn by the scene over the bar
+            // (`Scene::wipes`), not among the items; at its word's start (2,000 ms) its one
+            // path is the whole canvas, and 220 ms later nothing is drawn.
+            if row.zone == WIPE_ZONE {
+                assert!(out.is_empty(), "{:?}", row.kind);
+                let EventTrack::Transition(wipe) = &track else {
+                    panic!("{:?} is in the wipe's zone", row.kind);
+                };
+                let mut held = Vec::new();
+                transition::draw(wipe, OutMs::new(2_000), &mut held);
+                let [cover @ DrawCmd::FillPath { .. }] = held.as_slice() else {
+                    panic!("one filled path: {held:?}");
+                };
+                let corners: Vec<(f32, f32)> = points(cover);
+                for corner in [
+                    (0.0, 0.0),
+                    (CANVAS_WIDTH, 0.0),
+                    (CANVAS_WIDTH, CANVAS_HEIGHT),
+                    (0.0, CANVAS_HEIGHT),
+                ] {
+                    assert!(corners.contains(&corner), "{corner:?}");
+                }
+                let mut gone = Vec::new();
+                transition::draw(wipe, OutMs::new(2_220), &mut gone);
+                transition::draw(wipe, OutMs::new(1_780), &mut gone);
+                assert!(gone.is_empty());
                 continue;
             }
             assert!(!out.is_empty(), "{:?}", row.kind);
