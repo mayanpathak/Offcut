@@ -1712,7 +1712,10 @@ expression: output_schema_v4(false)
                       "kind": {
                         "enum": [
                           "circle_wipe",
-                          "diagonal_wipe"
+                          "diagonal_wipe",
+                          "slide_wipe",
+                          "blinds_wipe",
+                          "shutter_wipe"
                         ]
                       }
                     },

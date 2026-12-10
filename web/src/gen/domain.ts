@@ -752,7 +752,7 @@ export type ShapeId = "circle" | "rounded";
 /**
  * The shape that sweeps across at a `Transition` (D-684).
  */
-export type TransitionId = "circle_wipe" | "diagonal_wipe";
+export type TransitionId = "circle_wipe" | "diagonal_wipe" | "slide_wipe" | "blinds_wipe" | "shutter_wipe";
 
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,

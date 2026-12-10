@@ -11,6 +11,13 @@
 //! - `DiagonalWipe`: the colour comes in from the top-left corner behind an
 //!   edge parallel to the canvas' other diagonal, and leaves by the
 //!   bottom-right corner behind the same edge.
+//! - `SlideWipe` (QT3): the colour rises from the bottom edge to the top,
+//!   and leaves by the top edge.
+//! - `BlindsWipe` (QT3): `BLINDS` bars, one to a band of the canvas, each
+//!   growing down from its band's top until the bands are full; then each
+//!   leaves the same way, its top edge going down.
+//! - `ShutterWipe` (QT3): two halves come in from the left and right edges
+//!   and meet in the middle; then they part up and down.
 //!
 //! It is drawn over everything but the watermark (`Scene::wipes`, after the
 //! progress bar), and never while the plan's hook is shown: a wipe that
@@ -95,6 +102,9 @@ impl Track {
         }
     }
 }
+
+/// How many bars a `BlindsWipe` has (assumption, QT3).
+pub const BLINDS: u16 = 6;
 
 /// The whole canvas, clockwise from its top-left corner.
 fn canvas() -> Vec<PathEl> {
@@ -190,6 +200,51 @@ fn after_edge(c: f32) -> Vec<PathEl> {
     }
 }
 
+/// The canvas' rows from `top` to `bottom`, each a share of its height:
+/// clockwise; nothing when there is no row between them.
+fn band(top: f32, bottom: f32) -> Vec<PathEl> {
+    let (w, h) = (CANVAS_WIDTH, CANVAS_HEIGHT);
+    let (top, bottom) = (top.clamp(0.0, 1.0), bottom.clamp(0.0, 1.0));
+    if bottom <= top {
+        return Vec::new();
+    }
+    vec![
+        PathEl::MoveTo(0.0, top * h),
+        PathEl::LineTo(w, top * h),
+        PathEl::LineTo(w, bottom * h),
+        PathEl::LineTo(0.0, bottom * h),
+        PathEl::Close,
+    ]
+}
+
+/// The canvas' columns from `left` to `right`, each a share of its width.
+fn column(left: f32, right: f32) -> Vec<PathEl> {
+    let (w, h) = (CANVAS_WIDTH, CANVAS_HEIGHT);
+    let (left, right) = (left.clamp(0.0, 1.0), right.clamp(0.0, 1.0));
+    if right <= left {
+        return Vec::new();
+    }
+    vec![
+        PathEl::MoveTo(left * w, 0.0),
+        PathEl::LineTo(right * w, 0.0),
+        PathEl::LineTo(right * w, h),
+        PathEl::LineTo(left * w, h),
+        PathEl::Close,
+    ]
+}
+
+/// `BLINDS` bars, one to a band of the canvas: each covers its band from
+/// `from` to `to`, shares of the band's height.
+fn blinds(from: f32, to: f32) -> Vec<PathEl> {
+    let bands = f32::from(BLINDS);
+    let mut bars = Vec::new();
+    for i in 0..BLINDS {
+        let top = f32::from(i);
+        bars.extend(band((top + from) / bands, (top + to) / bands));
+    }
+    bars
+}
+
 /// The shape of `wipe` in `phase`, in logical pixels of the canvas; empty
 /// when nothing of it is left.
 pub fn path(wipe: TransitionId, phase: Phase) -> Vec<PathEl> {
@@ -198,6 +253,20 @@ pub fn path(wipe: TransitionId, phase: Phase) -> Vec<PathEl> {
         Phase::In(share) => match wipe {
             TransitionId::CircleWipe => circle(reach() * share, false),
             TransitionId::DiagonalWipe => before_edge(2.0 * share),
+            // The three of QT3 are made of pieces that meet edge to edge when
+            // the canvas is covered: covered, they are the canvas itself.
+            TransitionId::SlideWipe | TransitionId::BlindsWipe | TransitionId::ShutterWipe
+                if share >= 1.0 =>
+            {
+                canvas()
+            }
+            TransitionId::SlideWipe => band(1.0 - share, 1.0),
+            TransitionId::BlindsWipe => blinds(0.0, share),
+            TransitionId::ShutterWipe => {
+                let mut halves = column(0.0, share / 2.0);
+                halves.extend(column(1.0 - share / 2.0, 1.0));
+                halves
+            }
         },
         Phase::Out(share) if share >= 1.0 => Vec::new(),
         Phase::Out(share) => match wipe {
@@ -209,6 +278,19 @@ pub fn path(wipe: TransitionId, phase: Phase) -> Vec<PathEl> {
                 ring
             }
             TransitionId::DiagonalWipe => after_edge(2.0 * share),
+            TransitionId::SlideWipe | TransitionId::BlindsWipe | TransitionId::ShutterWipe
+                if share <= 0.0 =>
+            {
+                canvas()
+            }
+            TransitionId::SlideWipe => band(0.0, 1.0 - share),
+            TransitionId::BlindsWipe => blinds(share, 1.0),
+            TransitionId::ShutterWipe => {
+                let half = (1.0 - share) / 2.0;
+                let mut halves = band(0.0, half);
+                halves.extend(band(1.0 - half, 1.0));
+                halves
+            }
         },
     }
 }
@@ -420,5 +502,145 @@ mod tests {
         ));
         assert_eq!(track.phase_at(OutMs::new(100)), Some(Phase::Held));
         assert!(drawn(&track, 300).is_empty());
+    }
+    /// The three kinds of QT3.
+    const NEW: [TransitionId; 3] = [
+        TransitionId::SlideWipe,
+        TransitionId::BlindsWipe,
+        TransitionId::ShutterWipe,
+    ];
+
+    /// A path of straight pieces as its sub-paths' corners.
+    fn rings(path: &[PathEl]) -> Vec<Vec<(f32, f32)>> {
+        let (mut rings, mut ring) = (Vec::new(), Vec::new());
+        for el in path {
+            match *el {
+                PathEl::MoveTo(x, y) | PathEl::LineTo(x, y) => ring.push((x, y)),
+                PathEl::QuadTo(..) | PathEl::CurveTo(..) => panic!("straight pieces only"),
+                PathEl::Close => rings.push(std::mem::take(&mut ring)),
+            }
+        }
+        assert!(ring.is_empty(), "every sub-path is closed");
+        rings
+    }
+
+    /// The area a path of straight pieces fills: its sub-paths' areas added.
+    fn area(path: &[PathEl]) -> f32 {
+        rings(path)
+            .iter()
+            .map(|ring| {
+                let twice: f32 = (0..ring.len())
+                    .map(|i| {
+                        let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+                        a.0 * b.1 - b.0 * a.1
+                    })
+                    .sum();
+                twice.abs() / 2.0
+            })
+            .sum()
+    }
+
+    /// A ring's box: left, top, right, bottom.
+    fn bounds(ring: &[(f32, f32)]) -> (f32, f32, f32, f32) {
+        let fold = |pick: fn(&(f32, f32)) -> f32, least: bool| {
+            ring.iter()
+                .map(pick)
+                .fold(if least { f32::MAX } else { f32::MIN }, |a, b| {
+                    if least { a.min(b) } else { a.max(b) }
+                })
+        };
+        (
+            fold(|p| p.0, true),
+            fold(|p| p.1, true),
+            fold(|p| p.0, false),
+            fold(|p| p.1, false),
+        )
+    }
+
+    fn near(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
+        (a.0 - b.0).abs() < 0.01
+            && (a.1 - b.1).abs() < 0.01
+            && (a.2 - b.2).abs() < 0.01
+            && (a.3 - b.3).abs() < 0.01
+    }
+
+    #[test]
+    fn the_three_of_qt3_cover_as_much_of_the_canvas_as_their_share_says() {
+        let whole = CANVAS_WIDTH * CANVAS_HEIGHT;
+        for wipe in NEW {
+            for share in [0.01, 0.25, 0.5, 0.75, 0.99] {
+                let coming = path(wipe, Phase::In(share));
+                let leaving = path(wipe, Phase::Out(share));
+                assert!(
+                    (area(&coming) - whole * share).abs() < whole * 1e-4,
+                    "{wipe:?} in {share}"
+                );
+                assert!(
+                    (area(&leaving) - whole * (1.0 - share)).abs() < whole * 1e-4,
+                    "{wipe:?} out {share}"
+                );
+                for (x, y) in points(&coming).into_iter().chain(points(&leaving)) {
+                    assert!((0.0..=CANVAS_WIDTH).contains(&x), "{wipe:?} {share}: {x}");
+                    assert!((0.0..=CANVAS_HEIGHT).contains(&y), "{wipe:?} {share}: {y}");
+                }
+            }
+            // Covered, each is the canvas itself: no seam where its pieces meet.
+            assert_eq!(path(wipe, Phase::In(1.0)), canvas(), "{wipe:?}");
+            assert_eq!(path(wipe, Phase::Out(0.0)), canvas(), "{wipe:?}");
+            assert!(path(wipe, Phase::Out(1.0)).is_empty(), "{wipe:?}");
+        }
+    }
+
+    #[test]
+    fn the_slide_rises_from_the_bottom_and_leaves_by_the_top() {
+        let (w, h) = (CANVAS_WIDTH, CANVAS_HEIGHT);
+        let coming = rings(&path(TransitionId::SlideWipe, Phase::In(0.25)));
+        let [ring] = coming.as_slice() else {
+            panic!("one piece: {coming:?}");
+        };
+        assert!(near(bounds(ring), (0.0, 0.75 * h, w, h)));
+        let leaving = rings(&path(TransitionId::SlideWipe, Phase::Out(0.25)));
+        let [ring] = leaving.as_slice() else {
+            panic!("one piece: {leaving:?}");
+        };
+        assert!(near(bounds(ring), (0.0, 0.0, w, 0.75 * h)));
+    }
+
+    #[test]
+    fn the_blinds_are_bars_that_fill_their_bands_from_the_top_and_leave_downwards() {
+        let (w, h) = (CANVAS_WIDTH, CANVAS_HEIGHT);
+        let band = h / f32::from(BLINDS);
+        let coming = rings(&path(TransitionId::BlindsWipe, Phase::In(0.5)));
+        assert_eq!(coming.len(), usize::from(BLINDS));
+        for (i, ring) in coming.iter().enumerate() {
+            let top = band * i as f32;
+            assert!(near(bounds(ring), (0.0, top, w, top + band / 2.0)), "{i}");
+        }
+        let leaving = rings(&path(TransitionId::BlindsWipe, Phase::Out(0.25)));
+        assert_eq!(leaving.len(), usize::from(BLINDS));
+        for (i, ring) in leaving.iter().enumerate() {
+            let top = band * i as f32;
+            assert!(
+                near(bounds(ring), (0.0, top + band / 4.0, w, top + band)),
+                "{i}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_shutter_closes_from_the_sides_and_parts_up_and_down() {
+        let (w, h) = (CANVAS_WIDTH, CANVAS_HEIGHT);
+        let coming = rings(&path(TransitionId::ShutterWipe, Phase::In(0.5)));
+        let [left, right] = coming.as_slice() else {
+            panic!("two halves: {coming:?}");
+        };
+        assert!(near(bounds(left), (0.0, 0.0, 0.25 * w, h)));
+        assert!(near(bounds(right), (0.75 * w, 0.0, w, h)));
+        let leaving = rings(&path(TransitionId::ShutterWipe, Phase::Out(0.5)));
+        let [upper, lower] = leaving.as_slice() else {
+            panic!("two halves: {leaving:?}");
+        };
+        assert!(near(bounds(upper), (0.0, 0.0, w, 0.25 * h)));
+        assert!(near(bounds(lower), (0.0, 0.75 * h, w, h)));
     }
 }

@@ -2598,6 +2598,9 @@ fn a_transition_is_kept_at_its_word_s_start_with_its_wipe() {
     for (name, wipe) in [
         ("circle_wipe", TransitionId::CircleWipe),
         ("diagonal_wipe", TransitionId::DiagonalWipe),
+        ("slide_wipe", TransitionId::SlideWipe),
+        ("blinds_wipe", TransitionId::BlindsWipe),
+        ("shutter_wipe", TransitionId::ShutterWipe),
     ] {
         let (valid, dropped) = at_4(vec![transition(1, 10, name)]);
         assert_eq!(dropped, [], "{name}");

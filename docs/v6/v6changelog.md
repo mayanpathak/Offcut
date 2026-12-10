@@ -8504,3 +8504,38 @@ Frames of the exported shorts, before over after (`sheet_ba.png` in the kit's sc
 **Open.** QT3 (the exact window). The founder's answer on whole lines (Entry 291). Before and after pictures for the founder.
 
 **Gate: ok.**
+
+## Entry 293 - 2026-12-11 - V6.6b QT3: Three more transitions (a slide, blinds, a shutter)
+
+**Batch: quality tuning (after the Close; `finished_look` live, `v6.6b` not tagged). Pre-answers used: the founder, 2026-12-10: "Also, I want you to add more transitions."; QT-Q1: "Don't change the code from behind, just change the code from 6.6b. Nothing else. Run the quality tuning as per your wish." Decided unattended (reversible): the three shapes and `BLINDS` 6.**
+
+**Hypothesis.** QT1 made a plan ask for more transitions (1.50 kept a short), but V6.6b had two shapes only, so a short with three wipes had to show one twice and every short looked alike. More shapes, and one sentence asking for a different one each time, give variety at no cost: a wipe is one filled path on the renderer's old path, so the preview and the export draw it from the same list.
+
+**The change (all in V6.6b's own files; the kind is added whole).**
+- `offcut-types/src/shapes.rs`: `TransitionId` gains `SlideWipe`, `BlindsWipe`, `ShutterWipe` (`slide_wipe`, `blinds_wipe`, `shutter_wipe`); `ALL` and `NAMES` are five. `web/src/gen/domain.ts` written again by `gen-types.sh` (one line).
+- `offcut-scene/src/events/transition.rs`: the three shapes in `path`, straight pieces only. Slide: the colour rises from the bottom edge and leaves by the top. Blinds: `BLINDS` 6 bars, each filling its band from the top, then leaving downwards. Shutter: two halves in from the sides, then parting up and down. Covered, each is the canvas itself, so no seam shows where the pieces meet. The timing (180 in, 40 held, 180 out) is the one of P324.
+- `offcut-plan/src/catalog_look.rs`: the `transition` row's `kind` lists the five; its purpose names them. `offcut-plan/src/prompt_look.rs`, the Transitions paragraph: "Give each transition of a clip a different kind."
+- `docs/technicalspec.md` §5: the two lines for `shapes.rs` and `transition.rs`.
+
+**A build that does not know the new names** (an open tab from before the deploy) drops such an item at its own row's check and keeps the rest of the plan (`a_transition_is_dropped_for_each_thing_its_row_refuses`); the server and the app deploy from one commit. A catalog-2 request is not touched: its prompt, schema and answer are the frozen ones (`plan_look_route` 9).
+
+**Read on real plans (`p327e-real.sh qt3-real`: the three videos of P325, 4 shorts each, through the local product on the rebuilt `dist-look` and the rebuilt local API).** 12 real DeepSeek calls: ledger 2,261,369 → 2,325,272 micro-USD (**$0.064**; the tuning's total is $0.256 for 48 of the 50 calls the founder allowed).
+
+| 12 shorts | QT1 (third reading) | QT3 |
+|---|---|---|
+| transitions kept a short (kept of asked) | 1.50 (18 of 26) | **1.75 (21 of 31)** |
+| kinds asked | circle 14, diagonal 12 | circle 10, diagonal 10, **slide 9, blinds 2**, shutter 0 |
+| kinds kept | circle and diagonal only | circle 7, diagonal 7, **slide 6, blinds 1**, shutter 0 |
+| shorts with two or more kept that repeat a kind | 1 of 7 | **0 of 9** |
+
+The other kinds moved as one reading differs from the next (the prompt gained one sentence): text moments 0.83 → 0.67, shape frames 0.58 → 0.33 (4 of 6 asked), number cards 0.67 → 0.67, emoji 1.75 → 2.00, emphasised words 6.50 → 5.92. The shape frames' fall is not explained by this change and is not chased: two calls of the 50 are left.
+
+**The shutter was not asked for in this reading** (the model takes the list in order and a clip has at most four). To see it rendered, a copy of one stored plan had its `circle_wipe` renamed by hand (`runs/qt3-view-plans`, kit only, used for looking and for nothing else).
+
+**Seen in real exports (`look-p325.sh us-f1NNmiz547U qt3-view`, stored plans, 0 calls, two shorts as the product makes them).** Contact sheets at ten frames a second: short 0 at 0:35 the slide (rising, covered, a strip leaving at the top) and at 0:59 the blinds (six bars closing over a cut to the other speaker); short 1 at 0:14 the shutter (two halves closing from the sides, then a gap opening in the middle). Each hides the picture for the two covered frames only.
+
+**Tests.** `transition.rs` 10 (4 new: the three cover as much of the canvas as their share says, stay on it, and covered are the canvas itself; the slide's, the blinds' and the shutter's own shapes; the two tests that walk `TransitionId::ALL` ms by ms now walk five). `cargo test -p offcut-types`: 121 passed, 1 ignored. `cargo test -p offcut-plan`: 327 passed (`a_transition_is_kept_at_its_word_s_start_with_its_wipe` reads five names; the four catalog-4 snapshots written again once, then read with the default). `offcut-scene`: `--test cards` 50, `--test staged_look` 12, `--test catalog_complete` 5. `offcut-wasm-render` 53. `offcut-api --test plan_look_route` 9. `clippy -D warnings` on the three crates clean; `cargo fmt --check` 0. Browser, on the rebuilt `dist-look`: `look-shapes.spec.ts` 6 passed. Existing tests of older releases changed: none.
+
+**Open.** The founder's answer on whole lines (Entry 291). The exact speaker window (Entry 292). Before and after pictures for the founder. No golden frame was added for the new shapes (the geometry is tested as numbers and seen in real exports).
+
+**Gate: ok.**

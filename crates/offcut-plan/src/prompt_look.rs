@@ -178,7 +178,7 @@ fn look_text(rows: &[ItemSpec]) -> String {
              a new example, a turn of direction (\"but\", \"now\", \"the second thing\"). A clip \
              of 30 seconds or more has at least two such turns: mark each, up to {most} in a \
              clip, at least {apart} seconds apart, never in its first 3 seconds and never \
-             within 3 seconds of a card."
+             within 3 seconds of a card. Give each {name} of a clip a different kind."
         );
     }
     // V6.6b (P321e, D-716): the text moment, told once. P321f (TE-49's one

@@ -267,8 +267,8 @@ const LOOK_ROWS: [ItemSpec; 12] = [
         kind: EventKind::Transition,
         name: "transition",
         purpose: "A shape in the accent colour sweeps across the frame where the speaker moves \
-                  to a new topic: at is the first word of the new topic; kind is circle_wipe \
-                  or diagonal_wipe.",
+                  to a new topic: at is the first word of the new topic; kind is circle_wipe, \
+                  diagonal_wipe, slide_wipe, blinds_wipe or shutter_wipe.",
         anchor: AnchorRule::Point,
         params: &[
             ParamSpec {
@@ -278,7 +278,14 @@ const LOOK_ROWS: [ItemSpec; 12] = [
             },
             ParamSpec {
                 name: "kind",
-                ty: ParamTy::Enum(&["circle_wipe", "diagonal_wipe"]),
+                // QT3 (the founder: "add more transitions"): three more shapes.
+                ty: ParamTy::Enum(&[
+                    "circle_wipe",
+                    "diagonal_wipe",
+                    "slide_wipe",
+                    "blinds_wipe",
+                    "shutter_wipe",
+                ]),
                 required: true,
             },
         ],
