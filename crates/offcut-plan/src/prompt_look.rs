@@ -18,7 +18,7 @@ use super::{
     PREAMBLE, RULES, TRANSCRIPT_FORMAT, cuts_text, finished_short_text, item_schema, output_schema,
     output_schema_v3, row_text, seconds,
 };
-use crate::catalog::{ItemSpec, ParamTy};
+use crate::catalog::{AnchorRule, ItemSpec, ParamTy};
 use crate::catalog_look::{CATALOG_LOOK, catalog_look};
 
 /// D-665: the model is told never to put two cards within this of each other.
@@ -61,6 +61,27 @@ fn emoji_has_big(rows: &[ItemSpec]) -> bool {
         })
 }
 
+/// QT1: whether `rows` hold a kind of catalog 4's own (a card, a shape
+/// frame, a transition, a text moment or the end card): false for catalog 2.
+fn has_look_row(rows: &[ItemSpec]) -> bool {
+    const OWN: [EventKind; 4] = [
+        EventKind::ShapeFrame,
+        EventKind::Transition,
+        EventKind::KineticMoment,
+        EventKind::EndCard,
+    ];
+    rows.iter()
+        .any(|row| CARDS.contains(&row.kind) || OWN.contains(&row.kind))
+}
+
+/// QT1: a kind's name in `rows`, the most of it a clip holds and the seconds
+/// two of it keep apart, from its row; `None` without a row.
+fn limits_of(rows: &[ItemSpec], kind: EventKind) -> Option<(&'static str, u8, f64)> {
+    rows.iter()
+        .find(|row| row.kind == kind)
+        .map(|row| (row.name, row.max_per_clip, seconds(row.min_gap_ms)))
+}
+
 /// D-665's additions to "what a finished short looks like", for the rows of
 /// a catalog: one paragraph each, and each only when its kind has a row.
 fn look_text(rows: &[ItemSpec]) -> String {
@@ -89,17 +110,44 @@ fn look_text(rows: &[ItemSpec]) -> String {
         );
         let _ = writeln!(out, "\n{line}");
     }
+    // QT1 (2026-12-11, the founder: "the number thing that you do is very few"): 12 real
+    // plans kept 0.25 number moments a short, and 3 of the 7 asked for pointed at a range
+    // ("70 to 80%"), a date ("February, 2027,") or no number ("employee number").
+    if let Some(name) = name_of(rows, EventKind::NumberMoment) {
+        let _ = writeln!(
+            out,
+            "\nNumbers: give every number the point turns on (money, a percentage, a count, a \
+             length of time) a {name}. Its value is one number, with the one unit word right \
+             after it when there is one: never a range (\"70 to 80%\"), a date, a year or \
+             words that say no number. value points at the words that say the number and \
+             nothing before them: \"1%\", not \"top 1%\"; \"54\", not \"employee number 54\"."
+        );
+    }
+    // QT1 (the founder: "caption emphasis is not drawn", "not a lot of emojis"): the same
+    // plans asked for 1.25 emphasised words and 0.17 emojis a short (V6.5.1's: 2.8, 0.65).
+    if has_look_row(rows)
+        && let Some(name) = name_of(rows, EventKind::Emphasis)
+    {
+        let _ = writeln!(
+            out,
+            "\nEmphasis in a finished short: mark the word that carries the sentence with an \
+             {name} in about every second sentence; a clip of 30 seconds has six or more."
+        );
+    }
     if emoji_has_big(rows) {
         let _ = writeln!(
             out,
-            "\nBig emoji: give an emoji the place big, unless the caption needs it under its word."
+            "\nBig emoji: give an emoji to each concrete thing, feeling or action an emoji \
+             shows well, about one every 10 seconds of the clip, and give it the place big, \
+             unless the caption needs it under its word."
         );
     }
     // P327b (CP 3, 2026-12-10): the one end card of 12 real shorts carried "Is
     // that right?", the speaker's question to the other person. The founder:
     // keep the card, tighten its instruction. So: who is asked, what counts,
     // what does not.
-    if let Some(name) = name_of(rows, EventKind::EndCard) {
+    let end_card = name_of(rows, EventKind::EndCard);
+    if let Some(name) = end_card {
         let _ = writeln!(
             out,
             "\nThe end card: write an {name} only when the speaker tells the viewer, the person \
@@ -109,21 +157,28 @@ fn look_text(rows: &[ItemSpec]) -> String {
              is not a request to the viewer: then write no {name}. Most clips have none."
         );
     }
-    if let Some(name) = name_of(rows, EventKind::ShapeFrame) {
+    // QT1 (the founder: "shape frames are also very few"; 3 asked in 12 real plans): up to
+    // the row's own count, and said as something most clips have.
+    if let Some((name, most, apart)) = limits_of(rows, EventKind::ShapeFrame) {
         let _ = writeln!(
             out,
-            "\nThe shape frame: use {name} at most once in a clip, on a line of 2 to 6 seconds \
-             that the speaker says straight to the viewer: a personal aside, a confession, a \
-             direct piece of advice. Most clips have one such line. A line that takes under 2 \
-             seconds to say gets no {name}. Never while a card or a text moment is shown."
+            "\nThe shape frame: use {name} on a line of 2 to 6 seconds that the speaker says \
+             straight to the viewer: a personal aside, a confession, a direct piece of advice, \
+             a question to the viewer. Most clips have one such line and many have two: use \
+             {name} on each, up to {most} in a clip, at least {apart} seconds apart. A line \
+             that takes under 2 seconds to say gets no {name}. Never while a card or a text \
+             moment is shown."
         );
     }
-    if let Some(name) = name_of(rows, EventKind::Transition) {
+    // QT1 (the founder: "add more transitions"; 2 asked in 12 real plans).
+    if let Some((name, most, apart)) = limits_of(rows, EventKind::Transition) {
         let _ = writeln!(
             out,
-            "\nTransitions: use a {name} where the speaker turns to a new point: a new step, a \
-             new example, a turn of direction. At most twice in a clip, never in its first 3 \
-             seconds and never within 2 seconds of a card."
+            "\nTransitions: use a {name} wherever the speaker turns to a new point: a new step, \
+             a new example, a turn of direction (\"but\", \"now\", \"the second thing\"). A clip \
+             of 30 seconds or more has at least two such turns: mark each, up to {most} in a \
+             clip, at least {apart} seconds apart, never in its first 3 seconds and never \
+             within 3 seconds of a card."
         );
     }
     // V6.6b (P321e, D-716): the text moment, told once. P321f (TE-49's one
@@ -131,16 +186,51 @@ fn look_text(rows: &[ItemSpec]) -> String {
     // second reading: 6 of 11 moments' anchors ended one word before their
     // sentence, and no plan of 12 asked for a shape frame or a transition): the
     // anchors' end said as every range's is, and the two sentences above say
-    // where their kinds belong.
-    if let Some(name) = name_of(rows, EventKind::KineticMoment) {
+    // where their kinds belong. QT1 (the founder: the full-screen words "also
+    // very few"; 2 kept of 8 asked in 12 real plans): up to the row's own count;
+    // a line said fast is held, not dropped (`MOMENT_FLOOR_MS`), so "takes at
+    // least a second to say" is gone; the last 4 seconds are the end card's
+    // only; and what a moment may not stand on is named.
+    if let Some((name, most, apart)) = limits_of(rows, EventKind::KineticMoment) {
+        let tail = if end_card.is_some() {
+            ", never in its last 4 seconds when the plan has an end card"
+        } else {
+            ""
+        };
+        // QT1, second reading (12 real plans: 0 moments kept of 12; 5 were lines of 7 to 9
+        // words once their end was mended, 4 met a transition): the row's most said as the
+        // most, a shorter line asked for, the count spelled out; and a transition named
+        // as what a moment may stand beside (`validate_moment::swept`). Third reading (11
+        // moments kept of 15, but 5 of the 11 stopped mid-thought, "one of the last"): the
+        // words must be a finished thought read alone, with examples of both.
+        let most_words = rows
+            .iter()
+            .find(|row| row.kind == EventKind::KineticMoment)
+            .map_or(0, |row| match row.anchor {
+                AnchorRule::Words { max, .. } => max,
+                AnchorRule::Point | AnchorRule::ClipWide => 0,
+            });
+        let over = most_words.saturating_add(1);
+        let beside = name_of(rows, EventKind::Transition).map_or_else(String::new, |wipe| {
+            format!(" A {wipe} may come right before one or right after it.")
+        });
         let _ = writeln!(
             out,
-            "\nThe text moment: write one {name} at most, on the single most quotable line of \
-             the short: one whole sentence, or one clause of it, of 4 to 6 words that takes at \
-             least a second to say. Its anchors hold that whole line: start is its first word's \
-             index and end is the index after its last word; key and also are words inside \
-             them. Never the hook, never in the short's first 3 \
-             seconds or its last 4 seconds, never within 2 seconds of a card."
+            "\nThe text moment: write a {name} on each line a viewer would repeat: a punchline, \
+             a claim, the sentence the clip turns on. Nearly every clip has one, and a clip of \
+             40 seconds or more usually has two: up to {most} in a clip, at least {apart} \
+             seconds apart. Each is one whole sentence, or one clause of it, and short: 4 or 5 \
+             words is best and {most_words} is the most. Read those words alone, without the \
+             rest of the sentence: they must be a finished thought (\"It is the game.\", \"it \
+             cleans our brain\"), never the start of one (\"one of the last\", \"That would \
+             require a\", \"if you don't want to miss\"). A sentence with no such words gets \
+             no {name}. Count the words before you write it: \
+             a line of {over} words or more is never a {name}. Its anchors hold that whole \
+             line: start is its first word's index and end is the index after its last word, \
+             so end minus start is the number of words; key and also are indexes from start \
+             to end minus 1.{beside} Never the hook, \
+             never in the short's first 3 seconds{tail}, and never on the words of a card, a \
+             number, an icon, an emoji or a shape frame, or within 2 seconds after one."
         );
     }
     out
@@ -200,7 +290,7 @@ pub fn output_schema_v4(cuts: bool) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::{AnchorRule, EVENT_ZONE, ParamSpec, Producers, catalog};
+    use crate::catalog::{EVENT_ZONE, ParamSpec, Producers, catalog};
     use crate::prompt::{system_prompt, system_prompt_v3};
 
     /// A row of a kind, as far as the text here reads one: its kind and name.
@@ -279,12 +369,12 @@ mod tests {
             (
                 EventKind::ShapeFrame,
                 "shape_frame",
-                "The shape frame: use shape_frame at most once",
+                "The shape frame: use shape_frame on a line of 2 to 6 seconds",
             ),
             (
                 EventKind::Transition,
                 "transition",
-                "Transitions: use a transition where the speaker turns",
+                "Transitions: use a transition wherever the speaker turns",
             ),
         ];
         for (kind, name, start) in cases {
@@ -308,7 +398,9 @@ mod tests {
         };
         assert_eq!(
             look_text(&[big]),
-            "\nBig emoji: give an emoji the place big, unless the caption needs it under its word.\n"
+            "\nBig emoji: give an emoji to each concrete thing, feeling or action an emoji shows \
+             well, about one every 10 seconds of the clip, and give it the place big, unless the \
+             caption needs it under its word.\n"
         );
         // The place on another kind's row does not count.
         let elsewhere = ItemSpec {
@@ -316,6 +408,82 @@ mod tests {
             ..row(EventKind::IconPop, "icon_pop")
         };
         assert_eq!(look_text(&[elsewhere]), "");
+    }
+
+    /// QT1: the numbers' sentence comes with the number moment's row, and the
+    /// emphasis' only beside a row of catalog 4's own.
+    #[test]
+    fn the_numbers_and_the_emphasis_sentences_need_their_rows() {
+        let number = look_text(&[row(EventKind::NumberMoment, "number_moment")]);
+        assert!(
+            number.contains(
+                "
+Numbers: give every number the point turns on"
+            ),
+            "{number}"
+        );
+        assert!(
+            number.contains("a number_moment. Its value is one number"),
+            "{number}"
+        );
+        let emphasis = row(EventKind::Emphasis, "emphasis");
+        assert_eq!(look_text(&[emphasis]), "");
+        let with = look_text(&[emphasis, row(EventKind::EndCard, "end_card")]);
+        let start = "
+Emphasis in a finished short: mark the word that carries the sentence";
+        assert!(with.starts_with(start), "{with}");
+        assert!(
+            with.contains("with an emphasis in about every second sentence"),
+            "{with}"
+        );
+    }
+
+    /// QT1: each count and distance the text says is its row's own.
+    #[test]
+    fn the_counts_and_the_distances_are_the_rows_own() {
+        let two = ItemSpec {
+            max_per_clip: 2,
+            min_gap_ms: 8_000,
+            ..row(EventKind::KineticMoment, "kinetic_moment")
+        };
+        let text = look_text(&[two]);
+        assert!(
+            text.contains("up to 2 in a clip, at least 8 seconds apart"),
+            "{text}"
+        );
+        assert!(!text.contains("end card"), "{text}");
+        // The transition is named beside the moment only with its row.
+        assert!(!text.contains("may come right before one"), "{text}");
+        let five = ItemSpec {
+            max_per_clip: 5,
+            min_gap_ms: 6_500,
+            ..row(EventKind::Transition, "transition")
+        };
+        assert!(look_text(&[five]).contains("up to 5 in a clip, at least 6.5 seconds apart"));
+        // The last 4 seconds are named only with the end card's row.
+        let both = look_text(&[two, row(EventKind::EndCard, "end_card")]);
+        assert!(
+            both.contains("never in its last 4 seconds when the plan has an end card"),
+            "{both}"
+        );
+        // Catalog 4's own text says what its rows hold.
+        let look = look_text(catalog_look());
+        for said in [
+            "use shape_frame on each, up to 2 in a clip, at least 8 seconds apart",
+            "mark each, up to 4 in a clip, at least 6 seconds apart",
+            "write a kinetic_moment on each line a viewer would repeat",
+            "usually has two: up to 2 in a clip, at least 8 seconds apart",
+            "4 or 5 words is best and 6 is the most",
+            "a line of 7 words or more is never a kinetic_moment",
+            "they must be a finished thought",
+            "A sentence with no such words gets no kinetic_moment.",
+            "A transition may come right before one or right after it.",
+            "\"1%\", not \"top 1%\"",
+            "an emphasis in about every second sentence",
+            "about one every 10 seconds of the clip",
+        ] {
+            assert!(look.contains(said), "{said}: {look}");
+        }
     }
 
     #[test]

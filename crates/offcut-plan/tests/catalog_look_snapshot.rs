@@ -129,7 +129,14 @@ fn prompt_4_is_prompt_2_with_catalog_4_s_rows_and_the_look_s_text_added() {
                 .any(|line| line.starts_with("The shape frame:"))
         );
         assert!(added.iter().any(|line| line.starts_with("Transitions:")));
-        assert!(added.len() <= own.len() + 6, "{added:?}");
+        // QT1 (2026-12-11): and two more, the numbers and the emphasis: eight.
+        assert!(added.iter().any(|line| line.starts_with("Numbers:")));
+        assert!(
+            added
+                .iter()
+                .any(|line| line.starts_with("Emphasis in a finished short:"))
+        );
+        assert!(added.len() <= own.len() + 8, "{added:?}");
     }
     for (v4, old) in [
         (output_schema_v4(false), output_schema()),

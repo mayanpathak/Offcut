@@ -324,8 +324,8 @@ fn is_card(kind: EventKind) -> bool {
 /// transition (every plan of catalog 2) comes back as it is, with nothing dropped.
 ///
 /// A rule of its own after `validate`, which is not edited (plan section 15.2): called
-/// where `quotes_as_edited` is, before the text moment's rule (a moment gives way only
-/// to a transition that is kept).
+/// where `quotes_as_edited` is, before the text moment's rule (QT1: a transition kept
+/// here gives way to a moment that is kept, `validate_moment::swept`).
 pub fn wipes_kept(mut plan: ValidPlan) -> (ValidPlan, Vec<Dropped>) {
     let cards: Vec<u32> = plan
         .items()
