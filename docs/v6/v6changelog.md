@@ -8539,3 +8539,17 @@ The other kinds moved as one reading differs from the next (the prompt gained on
 **Open.** The founder's answer on whole lines (Entry 291). The exact speaker window (Entry 292). Before and after pictures for the founder. No golden frame was added for the new shapes (the geometry is tested as numbers and seen in real exports).
 
 **Gate: ok.**
+
+## Entry 294 - 2026-12-11 - V6.6b QT4: lettre 0.11.26 (five advisories against 0.11.24)
+
+**Batch: quality tuning, before its push. Decided unattended (reversible): the lock moves two patch versions, as in Entries 187 and 290.**
+
+**What happened.** `cargo deny check`, run before the push as the rules ask, failed at `advisories`: RUSTSEC-2026-0665 to 0669, all against `lettre` 0.11.24, the server's mail library (a path traversal in `FileTransport::read`; a quadratic conversion of line endings; predictable MIME boundaries on `wasm32`; CR and LF in custom header names; line breaks in SMTP command arguments). They were published after the Close's green run; no commit touched a dependency. CI runs the same check, so a push or a merge would have stopped there and nothing would deploy.
+
+**What changed:** `Cargo.lock` only. `cargo update -p lettre` moves `lettre` 0.11.24 to 0.11.26 and its `email-encoding` 0.4.3 to 0.4.4 (patch releases; eight lines of the lock). No crate was added, no `Cargo.toml` changed, no source file changed: not a new dependency (TS §41 / SAB 6). The server uses `lettre` for SMTP only (`server/src/mail/smtp_mailer.rs`); it has no `FileTransport` and sets no custom header name, and it does not run on `wasm32`.
+
+**Tests.** `cargo deny check`: advisories ok, bans ok, licenses ok, sources ok. The server built on the new lock; `cargo test -p offcut-api --lib mail`: 8 passed; `--test auth_flow` (the sign-in mail's path): 29 passed; `clippy -D warnings` on `offcut-api` clean.
+
+**For the founder.** This is the one change of the tuning outside V6.6b's own code: a lock line of the mail library, made because the check that guards every deploy requires it. Production still runs 0.11.24 until this branch is merged.
+
+**Gate: ok.**
