@@ -8468,3 +8468,39 @@ Zooms went from 4.67 to 3.83 a short (the model's own choice; V-9's density is n
 **Open.** The founder's answer on whole lines (above). QT2 (framing under the look). Before and after renders for the founder. `experiments.md` is not changed: the readings are here and in the kit (`runs/qt1-real`, `qt1b-real`, `qt1c-real`, `qt1-final`).
 
 **Gate: ok.**
+
+## Entry 292 - 2026-12-11 - V6.6b QT2: Under the finished look a screen recording keeps one framing for the whole short
+
+**Batch: quality tuning (after the Close; `finished_look` live, `v6.6b` not tagged). Pre-answers used: QT-Q1, the founder, 2026-12-10: "Don't change the code from behind, just change the code from 6.6b. Nothing else. Run the quality tuning as per your wish." Decided unattended (reversible): the rule's two numbers, below.**
+
+**Hypothesis.** The founder: "the framing can also be done better". Read on the real screen recording of P325 (`hk-QcuoOgv2LI0`, a screen with the speaker's camera in its corner): the path is decided part by part, and a part the quick pass read too little of (fewer than `MAPS_MIN` 3 cell maps, or no face found) falls back on its own. So one short changed framing at its joins: of the 17 parts of its 7 shorts, as stored after the quick pass, 9 were the screen over the speaker with the corner covered, 6 were a single crop of the canvas (4 of them a corner crop at `cx` 0.84), 1 was the split **without** its cover (the speaker shown twice) and 1 was the whole canvas letterboxed. After the finishing pass, short 0's 38.2 to 42.1 s part was still a single crop, and short 1's speaker picture changed size at a join (`y` 0.750 to 0.806).
+
+**The change.** One new entry beside the old one; nothing of V6.5 is edited.
+- `offcut-vision/src/look_path.rs` (new, 327 lines): `build_path_look(samples, maps, joins, clip)`. It calls the old `build_path_with` first and keeps its path wherever the rule below does not speak. The rule: the clip's **window** is the split of the part that was read best (most cell maps; the earliest on a tie); every other part that shows the same thing takes that window, with one bottom and one cover for the whole short. A part shows the same thing when its own split's speaker picture sits inside the window (at most `WINDOW_SAME` 2.0 times its size), or when its faces were found in at least `SEEN_SHARE` of its samples and lie inside the window in at least `SURE_SHARE` of those; a part with no sample goes with its read neighbours; a part under `MIN_LAYOUT_MS` follows its longer neighbour, as the base does. A part with a camera shot, or a window somewhere else, keeps the base's framing. No window, nothing taken, or more than `MAX_FRAME_KEYS`: the base path, unchanged.
+- `offcut-vision/src/lib.rs`: the module and its two exports. `offcut-wasm-core/src/vision_api.rs`: `build_frame_path_look` beside `build_frame_path`.
+- Web, a new entry beside the old one: `wasm/load-core.ts` (`buildFramePathLook`); `workers/protocol.ts` (`frameClipLook`, with `frameClip`'s request; `frameClip`'s own line is not touched); `workers/vision.worker.ts` (its handler: the same pass, the look's path); `usecases/frame-clip.ts` (asks `frameClipLook` only when `FEATURES.finished_look` is on). With the flag off the entry asked, the request and the function called are the ones of V6.5.1.
+- `docs/technicalspec.md` §5: the two new files in the file tree.
+- The gate's first run refused the first wiring, rightly: a `look?: true` member on `frameClip` changed a line of the protocol, which is additive only (§2.9), and the new test file was not in TS §5's tree. Reworked as above; the look build was made again and both real reads below were run again on it.
+
+**Decided unattended (reversible).** `WINDOW_SAME` 2.0 (a speaker picture up to twice the window's size is still the same window; the base's refinements differ by a cell or two between parts) and "the part with most maps" as the one that names the window. Both are constants or one function in the new file.
+
+**Read on the real product (`dist-look` rebuilt with the rule; the same video, the same stored plans through `ZZ_PLANS_FROM`; 0 real DeepSeek calls, ledger unchanged at 2,261,369 micro-USD).**
+
+| `hk-QcuoOgv2LI0` | before (the CP 1 run) | after |
+|---|---|---|
+| quick pass, 17 parts of 7 shorts: screen over speaker, corner covered | 9 | **17** |
+| quick pass: a single crop of the canvas | 6 | **0** |
+| quick pass: the split without its cover (speaker twice) | 1 | **0** |
+| quick pass: the whole canvas letterboxed | 1 | **0** |
+| quick pass: shorts with one framing throughout | 1 of 7 | **7 of 7** |
+| finished pass, the 3 opened shorts (9 parts): one bottom and one cover a short | 1 of 3 | **3 of 3** |
+
+Frames of the exported shorts, before over after (`sheet_ba.png` in the kit's scratch, made from `cp1x/…/short-*-glass.mp4` and `qt2-hk/…/short-*-asmade.mp4`): short 0 at 40 s shows the screen over the speaker where it showed a centre crop of the canvas; short 1's speaker picture is the same size in both of its parts.
+
+**What it does not fix.** The cover and the speaker picture are still as coarse as the 32 by 18 cell maps: in the quick pass short 0's cover is as large as 28% by 50% of the screen half, and the picture misses the camera's left strip (`x` 0.764 to 0.781; the camera is about `x` 0.764 to 1.0, `y` 0.763 to 1.0). An exact window needs the 160 by 90 luma grids the sampler already holds; that is the next candidate (QT3). The rule was read on one screen recording; the two talking-head videos of P325 have no window and so keep the base path (the first test below).
+
+**Tests.** New `offcut-vision/tests/look_path.rs`, 8: a clip with no window equals the base; an under-read part no longer shows the speaker twice; a scrolling part is not a corner crop; the cover and the picture hold their place at a join, each part's own cover colour kept; a part with no sample goes with its neighbours, not when it stands beside a camera part; a camera part keeps its framing; a window somewhere else is another layout; a short part follows its longer neighbour. `cargo test -p offcut-vision`: 74 passed, 0 failed (66 before). `offcut-wasm-core` vision tests: 2 passed. Vitest, the two files touched (`usecases/frame-clip.test.ts`, one new test: under the look the entry asked is `frameClipLook`, with `frameClip`'s request member for member; `workers/vision/core-rules.worker.test.ts`, one new test: the look path of a plain clip equals the base keys): 48 passed. `eslint` 0, `tsc --noEmit` 0, `cargo fmt --check` 0, `clippy -D warnings` on the two crates clean. Browser, on the rebuilt `dist-look`: `look-shapes.spec.ts` (it reads the frame path) 6 passed. Existing tests changed: `frame-clip.test.ts`'s flag mock gains `finished_look: false` and its worker mock the entry `frameClipLook` (F-3's class: the new names only).
+
+**Open.** QT3 (the exact window). The founder's answer on whole lines (Entry 291). Before and after pictures for the founder.
+
+**Gate: ok.**

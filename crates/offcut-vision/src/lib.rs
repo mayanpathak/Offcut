@@ -5,6 +5,7 @@
 //! found in the vision worker; the scene reads the path.
 
 pub mod layout;
+pub mod look_path;
 pub mod shots;
 pub mod tracking;
 pub mod window;
@@ -14,6 +15,7 @@ pub use layout::{
     SCREEN_STILL_EMPTY, SCREEN_STILL_PLAIN, SCREEN_TEXT, SEEN_SHARE, STRAY_SHARE, WINDOW_FACE_MAX,
     WINDOW_GROW, WINDOW_MAX, WINDOW_STILL, decide,
 };
+pub use look_path::{WINDOW_SAME, build_path_look};
 pub use shots::{
     JUMP_MIN, JUMP_SPEED, SHOT_DIFF, STILL_DROP, STILL_GAP_MS, Shot, changed_at_once, cut_between,
     face_jump, luma_diff, shots_of,

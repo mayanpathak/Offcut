@@ -198,7 +198,10 @@ async function pass(
     if ("cancelled" in warm || !warm.ready || stopped()) {
       return undefined;
     }
-    const framed = await pool.vision.frameClip({ files, clipInfo: media.clipInfo, joins, budgetMs });
+    // V6.6b (QT2): a build with `finished_look` asks the look's entry (the clip's one speaker's window);
+    // without the look the call is the one of before, member for member.
+    const ask = { files, clipInfo: media.clipInfo, joins, budgetMs };
+    const framed = FEATURES.finished_look === true ? await pool.vision.frameClipLook(ask) : await pool.vision.frameClip(ask);
     if ("cancelled" in framed || stopped()) {
       return undefined;
     }

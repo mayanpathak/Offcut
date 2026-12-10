@@ -53,6 +53,8 @@ import { route_probe_with } from "./pkg/core/offcut_core";
 // V6.5 (P276): the vision pass.
 import type { FaceSample, FrameKey } from "../gen/domain";
 import { build_frame_path, cut_between, face_jump, same_shot } from "./pkg/core/offcut_core";
+// V6.6b (QT2): the path with the clip's one speaker's window, for a build with `finished_look`.
+import { build_frame_path_look } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -211,6 +213,12 @@ export type CoreApi = {
    * `maps` (P288a): each sample's cell map, `VISION_LIMITS.CELL_MAP_BYTES` apiece, or empty.
    */
   buildFramePath(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo, maps?: Uint8Array): FrameKey[];
+  /**
+   * V6.6b (QT2): `build_frame_path_look`: `buildFramePath`'s arguments and its path, with every shot that
+   * shows the speaker in the clip's window framed by that one window (offcut-vision `look_path.rs`).
+   * Called only on a build with `finished_look`.
+   */
+  buildFramePathLook(samples: readonly FaceSample[], joins: readonly number[], clip: ClipInfo, maps?: Uint8Array): FrameKey[];
   /** V6.5 (D-634): whether two samples' luma histograms are one shot's, by the core's own rule. */
   sameShot(a: readonly number[], b: readonly number[]): boolean;
   /** V6.5 (P280a): whether the one sure face of `before` is, in `after`, where a person could not have got to, by the core's own rule. */
@@ -383,6 +391,7 @@ const api: CoreApi = {
   sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
   buildFramePath: (samples, joins, clip, maps) => build_frame_path(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],
+  buildFramePathLook: (samples, joins, clip, maps) => build_frame_path_look(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],
   sameShot: (a, b) => same_shot(Uint8Array.from(a), Uint8Array.from(b)),
   faceJump: (before, after) => face_jump(before, after),
   cutBetween: (before, at, after) => cut_between(before, at, after ?? null),

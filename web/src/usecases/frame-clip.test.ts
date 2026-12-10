@@ -27,7 +27,7 @@ function deferred<T>(): Deferred<T> {
 }
 
 const m = vi.hoisted(() => ({
-  flags: { ai_plan: false, motion: false, cuts: false, vision: true },
+  flags: { ai_plan: false, motion: false, cuts: false, vision: true, finished_look: false },
   session: new Map<string, string>(),
   events: [] as string[],
   calls: [] as string[],
@@ -127,6 +127,12 @@ vi.mock("../workers/pool", async () => {
         },
         frameClip: (params: unknown) => {
           m.calls.push("vision.frameClip");
+          m.framed.push(params);
+          const next = m.passes.shift();
+          return next === undefined ? Promise.reject(new Error("no pass was expected")) : next();
+        },
+        frameClipLook: (params: unknown) => {
+          m.calls.push("vision.frameClipLook");
           m.framed.push(params);
           const next = m.passes.shift();
           return next === undefined ? Promise.reject(new Error("no pass was expected")) : next();
@@ -927,5 +933,20 @@ describe("the line and the warm-up", () => {
     warmVision();
     await flush();
     expect(m.calls).toEqual(["vision.warm", "vision.warm"]);
+  });
+});
+
+describe("V6.6b (QT2): the path asked for under the finished look", () => {
+  it("a build with `finished_look` asks the look's entry, with the same request", async () => {
+    m.flags.finished_look = true;
+    try {
+      m.passes.push(() => Promise.resolve(FRAMED));
+      await runSteps();
+      expect(m.calls.filter((name) => name.startsWith("vision."))).toEqual(["vision.warm", "vision.frameClipLook"]);
+      expect(m.framed).toEqual([{ files: [{ path: "clips/clip-1/source", startsAt: 0, fromMs: 0, toMs: 20_000, at: 0 }], clipInfo: INFO, joins: [], budgetMs: VISION_BUDGET_MS }]);
+    } finally {
+      m.flags.finished_look = false;
+    }
+    // Without the look the entry asked is `frameClip`: the case "in time" above reads the calls and the whole request.
   });
 });

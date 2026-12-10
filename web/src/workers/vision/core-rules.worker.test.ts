@@ -96,5 +96,8 @@ describe("the core's rules, through the binding", () => {
     ]);
     expect(keys[0]?.cx).toBeCloseTo(0.3);
     expect(keys[1]?.cx).toBeCloseTo(0.7);
+    // V6.6b (QT2): a clip with no speaker's window has the same path under the finished look, key for key.
+    expect(core.buildFramePathLook(samples, [], CLIP)).toEqual(keys);
+    expect(core.buildFramePathLook([], [], CLIP)).toEqual([]);
   });
 });
