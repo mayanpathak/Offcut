@@ -470,6 +470,7 @@ offcut/
 │   │   │   ├── validate_look.rs           (V6.6b) admit: a stored plan stamped CATALOG_LOOK as validate reads it; params: the checks of catalog 4's own kinds, one arm a kind (D-662, D-664)
 │   │   │   ├── validate_moment.rs         (V6.6b) moments_kept: the text moment's rule after validate: dropped over a visual, outside its room, or too short or long (D-711); moments_kept_on_map (P321f): the same rule in program time on the scene's map, a card's fade counted (MOMENT_CARD_OUT_MS)
 │   │   │   ├── validate_shape.rs          (V6.6b, P327c, CP 3) frames_kept: a shape frame on its words for under SHAPE_MIN_MS (2 s) is dropped (AnchorRule), after validate and before the moment's rule; frames_kept_on_map: the same in program time, counted from SHAPE_OPEN_MS (the reveal's 500 ms)
+│   │   │   ├── validate_wipes.rs          (V6.6b, QT10) wipes_varied: the transitions a plan keeps take the five shapes in turn (TransitionId::ALL), from the shape that follows from the first one's second; where each lands is not touched and nothing is dropped; a rule of its own after validate, called last in the worker (look_api.rs); a plan without a transition (every plan of catalog 2) comes back as it is
 │   │   │   ├── validate_cuts.rs       [ONLY constructor of ValidCut] (V6.3) V-7, validate_clip (v6.3implementation §7.2, D-543, D-544)
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")

@@ -158,16 +158,23 @@ fn look_text(rows: &[ItemSpec]) -> String {
         );
     }
     // QT1 (the founder: "shape frames are also very few"; 3 asked in 12 real plans): up to
-    // the row's own count, and said as something most clips have.
+    // the row's own count, and said as something most clips have. QT10 (the founder:
+    // "steadier shape frames"; two readings of the same 12 shorts asked 10 then 6, never
+    // two in a short but once, and 2 of each reading's were dropped as under 2 seconds):
+    // said as what a clip of a given length gets, as the transitions' sentence is, and
+    // the line's length is to be read from the words' own times.
     if let Some((name, most, apart)) = limits_of(rows, EventKind::ShapeFrame) {
         let _ = writeln!(
             out,
-            "\nThe shape frame: use {name} on a line of 2 to 6 seconds that the speaker says \
-             straight to the viewer: a personal aside, a confession, a direct piece of advice, \
-             a question to the viewer. Most clips have one such line and many have two: use \
-             {name} on each, up to {most} in a clip, at least {apart} seconds apart. A line \
-             that takes under 2 seconds to say gets no {name}. Never while a card or a text \
-             moment is shown."
+            "\nThe shape frame: every clip of 20 seconds or more gets one {name}, and a clip \
+             of 45 seconds or more gets a second: up to {most} in a clip, at least {apart} \
+             seconds apart. Put it on the line the speaker says most directly to the viewer: a \
+             personal aside, a confession, a direct piece of advice, a question to the viewer; \
+             where the clip has no such line, on the sentence that states its main point. The \
+             line takes 3 to 6 seconds to say: read that from the words' own times, the start \
+             of its first word to the end of its last. A line that takes under 2 seconds to \
+             say gets no {name}: choose a longer line. Never while a card or a text moment is \
+             shown."
         );
     }
     // QT1 (the founder: "add more transitions"; 2 asked in 12 real plans).
@@ -369,7 +376,7 @@ mod tests {
             (
                 EventKind::ShapeFrame,
                 "shape_frame",
-                "The shape frame: use shape_frame on a line of 2 to 6 seconds",
+                "The shape frame: every clip of 20 seconds or more gets one shape_frame",
             ),
             (
                 EventKind::Transition,
@@ -469,7 +476,8 @@ Emphasis in a finished short: mark the word that carries the sentence";
         // Catalog 4's own text says what its rows hold.
         let look = look_text(catalog_look());
         for said in [
-            "use shape_frame on each, up to 2 in a clip, at least 8 seconds apart",
+            "gets a second: up to 2 in a clip, at least 8 seconds apart",
+            "The line takes 3 to 6 seconds to say: read that from the words' own times",
             "mark each, up to 4 in a clip, at least 6 seconds apart",
             "write a kinetic_moment on each line a viewer would repeat",
             "usually has two: up to 2 in a clip, at least 8 seconds apart",

@@ -8599,3 +8599,40 @@ The frames still counted as "no face" in the last rows are the hook title and a 
 **Open.** The founder's rule for a shot the app is not sure of (2026-12-12: "Whole frame on blur") is the next entry's. The review page with before and after frames.
 
 **Gate: ok.**
+
+## Entry 296 - 2026-12-12 - V6.6b QT10: The transitions take the five shapes in turn, and the shape frame is asked for more plainly
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-11: "Vary the transitions" and "Steadier shape frames" picked; QT-Q1: "just change the code from 6.6b"; the founder's own numbers stay (a shape frame is never under 2 s: dropped, not stretched); real calls: "make upto 50 calls for this round of tuning idc but i want good results"; 2026-12-12: "Everything is approved. Go ahead." Decided unattended (reversible): the order of the five shapes and where the turn starts; the wording of the shape frame's paragraph.**
+
+**To go back.** `git revert` of this commit alone: the shape is the model's again and the prompt's paragraph is the one of Entry 293.
+
+**Hypothesis.** (1) The model chooses where a transition goes, and was also asked to choose its shape. It chose the same few: of 21 transitions kept in 12 real plans (`kit/runs/qt3-real`), 7 were the circle, 7 the diagonal, 6 the slide, 1 the blinds and none the shutter. Two of the five shapes built in B5 were in effect never seen. (2) The shape frame was asked for 6 times in those 12 plans and kept 4 times: two were asked on a line said in under 2 seconds, which the founder's rule drops. The prompt said where a shape frame goes but not how long its line must be, nor that a clip of 20 seconds or more should have one.
+
+**The change (V6.6b's files; `validate` is not edited).**
+- `offcut-plan/src/validate_wipes.rs` (new), `wipes_varied`: the transitions a plan keeps take the five shapes in turn, in the order of `TransitionId::ALL` (circle, diagonal, slide, blinds, shutter). The turn starts at the shape of the whole second the plan's first transition lands on (second modulo 5), so two clips do not open with the same shape. Where a transition lands is not touched and nothing is dropped; the same plan gives the same shapes every time it is read. A plan with no transition (every plan of catalog 2) comes back as it is.
+- `offcut-wasm-render/src/look_api.rs` (V6.6b's): called last, after `wipes_kept`, `frames_kept` and `moments_kept`, so the turn is over the transitions that are drawn.
+- `offcut-plan/src/prompt_look.rs` (the catalog-4 prompt only), the shape frame's paragraph: every clip of 20 seconds or more gets one and a clip of 45 seconds or more a second; it goes on the line said most directly to the viewer, or on the sentence that states the clip's main point; the line takes 3 to 6 seconds to say, read from the words' own times; a line under 2 seconds gets none. The two `@v4` prompt snapshots (V6.6b's own, made in B5) are accepted with that paragraph and nothing else changed. The catalog-2 prompt and its snapshots are untouched: a catalog-2 request is answered as before, byte for byte.
+- `web/tests-e2e/look-shapes.spec.ts` (V6.6b's): the transition's case now reads which of the five shapes is drawn (by the frame's edges the path touches coming and going) and holds it to the rule; the stored plan names the shape drawn.
+- `docs/technicalspec.md` §5: the new file's line.
+
+**With `finished_look` off** no catalog-4 plan exists and `look_api.rs` is not reached.
+
+**Read on the real product (24 real catalog-4 plans: the same three long videos and twelve shorts as `kit/runs/qt3-real`, read twice, `qt10-real-a` and `qt10-real-b`; 130,697 micro-USD, the ledger 2,325,272 to 2,455,969; every plan validated by the product's own rules, the checker green).**
+
+| | Before (12 plans) | Reading A (12) | Reading B (12) |
+|---|---|---|---|
+| Transitions kept | 21 | 24 | 22 |
+| circle / diagonal / slide / blinds / shutter | 7 / 7 / 6 / 1 / 0 | 4 / 5 / 5 / 6 / 4 | 2 / 5 / 6 / 6 / 3 |
+| Shorts that repeat a shape | 0 | 0 | 0 |
+| Shape frames asked | 6 | 12 | 13 |
+| Shape frames kept (shorts with one) | 4 (4) | 8 (8) | 7 (7) |
+
+Of the ten shape frames asked and not kept in the two readings, the kept rules say why: the line was crowded by other items (`validate`'s density rule), it was said in under 2 seconds (the founder's rule: dropped, not stretched), or a card or a text moment was on it. The model still names lines longer than the 6 seconds asked (up to 23 words); those are kept as they are.
+
+**What it does not fix.** The shape is no longer the model's judgement of the moment: a hard cut in the talk gets whichever shape is next. The founder's first tuning page asks whether the slide, blinds and shutter stay (questions 5 and 6, not yet answered): a shape answered "no" there is taken out of the turn in one line.
+
+**Tests.** `validate_wipes.rs` 4 (new, in the file); `prompt_look.rs`' two paragraph tests updated to the new words; `clippy -D warnings`, `cargo fmt --check` clean. `cargo test -p offcut-plan -p offcut-wasm-render` 384 green. `look-shapes.spec.ts` on the final `dist-look`: 6 passed.
+
+**Open.** The first page's questions 5 and 6.
+
+**Gate: ok.**

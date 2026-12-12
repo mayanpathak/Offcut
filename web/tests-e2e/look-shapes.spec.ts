@@ -1,4 +1,4 @@
-// V6.6b (P325; v6.6bimplementation Â§8, D-683, D-684; Milestone M9): the shape
+// V6.6b (P325; v6.6bimplementation §8, D-683, D-684; Milestone M9): the shape
 // frame and the transition in the browser, and the long path with the look.
 // Project `media-look`, a development machine only: the flag-on build
 // (dist-look/, port 4177), real workers, the fake API.
@@ -10,7 +10,10 @@
 //     frame is the plain one.
 //  2. The transition (P324): as its word starts one path covers the whole
 //     frame, drawn last; 100 ms either side it is still on its way; 280 ms
-//     either side there is none; switched off, none at all.
+//     either side there is none; switched off, none at all. QT10: its shape
+//     is not the one the plan names (the fake's is always the diagonal) but
+//     the one the second its word starts in gives (`validate_wipes.rs`), and
+//     on its way in and out it is that shape, by the edges it touches.
 //     The page plans on the words as the voice has them (`heard_words`, V6.3)
 //     and stores the recogniser's, so each time is found on the scene, within
 //     half a second of the stored word's.
@@ -102,6 +105,30 @@ function reaches(path: unknown, canvas: Box): boolean {
   return Math.min(...xs) <= canvas.x + 0.5 && Math.max(...xs) >= canvas.x + canvas.w - 0.5 && Math.min(...ys) <= canvas.y + 0.5 && Math.max(...ys) >= canvas.y + canvas.h - 0.5;
 }
 
+/** The edges of `canvas` that `path` touches, of "LTRB" (left, top, right, bottom), in that order. */
+function edgesOf(path: unknown, canvas: Box): string {
+  const numbers = numbersOf(path);
+  const xs = numbers.filter((_, i) => i % 2 === 0);
+  const ys = numbers.filter((_, i) => i % 2 === 1);
+  const touched = [Math.min(...xs) <= canvas.x + 0.5, Math.min(...ys) <= canvas.y + 0.5, Math.max(...xs) >= canvas.x + canvas.w - 0.5, Math.max(...ys) >= canvas.y + canvas.h - 0.5];
+  return ["L", "T", "R", "B"].filter((_, i) => touched[i]).join("");
+}
+
+/**
+ * QT10: the five shapes in the order they are taken in (`TransitionId::ALL`), each with the edges it touches 100 ms
+ * before the frame is covered and 100 ms after, and how many numbers its path then has (`events/transition.rs`):
+ * the circle grows from the middle and leaves as the frame with a hole; the diagonal comes from the top left corner
+ * and leaves by the bottom right; the slide rises from the bottom and leaves by the top; six blinds fill from their
+ * tops and leave downwards; the shutter's halves come from the sides and part up and down.
+ */
+const WIPES = [
+  { kind: "circle_wipe", coming: "", going: "LTRB", numbers: 34 },
+  { kind: "diagonal_wipe", coming: "LT", going: "LTRB", numbers: 10 },
+  { kind: "slide_wipe", coming: "LRB", going: "LTR", numbers: 8 },
+  { kind: "blinds_wipe", coming: "LTR", going: "LRB", numbers: 48 },
+  { kind: "shutter_wipe", coming: "LTRB", going: "LTRB", numbers: 16 },
+] as const;
+
 /** The frame's last command when it is a filled path: where a wipe is drawn (a Creator's export has no watermark over it). */
 const lastPath = (list: List): { path: unknown; color: unknown } | undefined => list.cmds.at(-1)?.FillPath as { path: unknown; color: unknown } | undefined;
 /** The four corners of `canvas` and nothing else: the wipe while it covers the frame. */
@@ -170,6 +197,8 @@ test.describe.serial("the shape frame and the transition on dist-look", () => {
   let shape: { from: number; until: number };
   /** The program time of the first frame the transition covers. */
   let wipeAt: number;
+  /** The second of the recording the transition's stored word starts in, and the next nearest: the plan's word (`heard_words`) starts within half a second of it. */
+  let wipeSeconds: number[];
   /** The whole frame, as the preview draws it: a plain frame's video. */
   let canvas: Box;
 
@@ -205,6 +234,8 @@ test.describe.serial("the shape frame and the transition on dist-look", () => {
     // The whole frame: where a plain frame's video is drawn.
     canvas = videoOf(await frameList(page, shape.from - 200)).dst;
     const word = words[Number(itemOf("transition").params.params.at)];
+    const heard = word?.start_ms ?? 0;
+    wipeSeconds = [Math.floor(heard / 1000), Math.floor((heard + (heard % 1000 < 500 ? -500 : 500)) / 1000)];
     const starts = programAt(map, word?.start_ms ?? -1);
     expect(starts, "the transition's word plays").not.toBeNull();
     const covered = await firstFrame(page, starts ?? 0, (list) => isCanvas(lastPath(list)?.path, canvas));
@@ -276,14 +307,21 @@ test.describe.serial("the shape frame and the transition on dist-look", () => {
     // The list under it is the frame's own: without its last command it is the frame with the item off (below).
     const under = covered.cmds.slice(0, -1);
 
-    // 100 ms before it is on its way in (it does not reach every edge yet); 100 ms after, on its way out (a hole in it).
+    // 100 ms before it is on its way in, 100 ms after on its way out: the same colour, and not the whole frame.
     const coming = lastPath(await frameList(page, wipeAt - 100));
     expect(coming?.color, "the same colour on its way in").toEqual(wipe?.color);
-    expect(reaches(coming?.path, canvas)).toBe(false);
+    expect(isCanvas(coming?.path, canvas)).toBe(false);
     const going = lastPath(await frameList(page, wipeAt + 100));
     expect(going?.color, "the same colour on its way out").toEqual(wipe?.color);
-    expect(reaches(going?.path, canvas)).toBe(true);
-    expect(numbersOf(going?.path).length, "the frame with a hole in it").toBeGreaterThan(8);
+    expect(isCanvas(going?.path, canvas)).toBe(false);
+    // QT10: which of the five shapes it is, by the edges it touches coming and going; one shape and only one.
+    const drawn = WIPES.filter((one) => one.coming === edgesOf(coming?.path, canvas) && one.going === edgesOf(going?.path, canvas) && one.numbers === numbersOf(going?.path).length);
+    expect(drawn, `coming ${edgesOf(coming?.path, canvas)}, going ${edgesOf(going?.path, canvas)} with ${String(numbersOf(going?.path).length)} numbers`).toHaveLength(1);
+    // The answer names the diagonal (below); the shape drawn is the one its word's second gives, in the order of
+    // the five, and the stored plan names the shape drawn.
+    const ruled = wipeSeconds.map((second) => WIPES[second % WIPES.length]?.kind);
+    expect(ruled, `the word starts in second ${String(wipeSeconds[0])} of the recording`).toContain(drawn[0]?.kind);
+    expect(itemOf("transition").params.params.kind).toBe(drawn[0]?.kind);
 
     // 280 ms either side: no path of the wipe's colour is the last command.
     for (const t of [wipeAt - WIPE_GONE_MS, wipeAt + WIPE_GONE_MS]) {
@@ -297,7 +335,7 @@ test.describe.serial("the shape frame and the transition on dist-look", () => {
     await switchOf(page, "transition").click();
     await expect(switchOf(page, "transition")).toHaveAttribute("aria-checked", "true");
     await expect.poll(async () => JSON.stringify(await frameList(page, wipeAt)), { timeout: 30_000 }).toBe(JSON.stringify(covered));
-    process.stdout.write(`      look-shapes: the wipe at ${String(wipeAt)} ms, colour ${JSON.stringify(wipe?.color)}\n`);
+    process.stdout.write(`      look-shapes: the wipe at ${String(wipeAt)} ms, colour ${JSON.stringify(wipe?.color)}, drawn as ${String(drawn[0]?.kind)} (second ${String(wipeSeconds[0])})\n`);
   });
 
   test("one export with the shape frame and the transition passes the verifier's 11 checks", async () => {
