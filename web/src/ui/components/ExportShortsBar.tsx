@@ -5,6 +5,8 @@
 // and the summary with "Try again" for the failed ones and, when Free left
 // some out, the upgrade prompt.
 
+import { FEATURES } from "../../config/features";
+import { fasterCopy } from "../../copy/look";
 import { shortsCopy } from "../../copy/shorts";
 import { messages } from "../../copy/messages";
 import { useEntitlementStore } from "../../state/entitlement-store";
@@ -82,6 +84,19 @@ export function ExportShortsBar() {
         >
           {copy.button(kept)}
         </Button>
+        {/* V6.6b (QT22): "Faster: 720p" for a Creator (no count left: Creator), with the finished look. */}
+        {FEATURES.finished_look && left === null ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="shorts-export-faster"
+            onClick={() => {
+              void beginExport(undefined, true);
+            }}
+          >
+            {fasterCopy.button}
+          </Button>
+        ) : null}
         {left === null ? null : (
           <p className={long.hint} data-testid="shorts-export-free">
             {copy.free(left)}

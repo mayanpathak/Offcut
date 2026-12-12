@@ -8927,3 +8927,31 @@ TS §5: the tree's line for `profile_api.rs` names the new export.
 Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), eslint and the file tree are clean. The browser case (a real export at 720p, read by `ffprobe`) runs at the end of Night 1 on the night's `dist-look`.
 
 **Gate: ok.**
+
+## Entry 309 - 2026-12-13 - V6.6b QT22: With the finished look, a Creator can export all kept shorts at 720p
+
+**Batch: known issues, Night 1 (step 7 of 8, end; report issue 3, the second half of its web prompt). Pre-answers used: the founder's Q6 (2026-12-12): a second choice inside Export, on the single-short page and in "Export kept shorts"; not remembered. Decided unattended (reversible): the names `offcut-<yyyymmdd-hhmm>-<n>-720p.mp4`.**
+
+**To go back.** `git revert` of this commit alone; or the flag off.
+
+**The change.**
+- `state/shorts-store.ts`: `ExportBatch.faster?: true`, absent for every batch of before.
+- `usecases/export-shorts.ts`:
+  - `beginExport(only?, faster = false)`. The batch is marked `faster` only for a Creator (no count left) with `finished_look`. Free is 720p already.
+  - `runBatch` gives each short's `startExport` the option (QT21) and names its file `-720p`.
+  - "Try again" keeps the batch's size.
+- `usecases/export-delivery.ts`: `batchName`, `intoFolder` and `afterClick` take an optional `faster`. Their default gives the names of before.
+- `ui/components/ExportShortsBar.tsx`: "Faster: 720p" beside "Export kept shorts", secondary, for a Creator with `finished_look`.
+
+**Tests.**
+- `export-shorts.test.ts` +4 (16), with `FEATURES` mocked to the real defaults so the cases of before are unchanged:
+  - with the look, a Creator's batch asks each export at 720p, names each file `-720p` and marks the batch;
+  - without the look, the batch is the one of before;
+  - on Free the choice is not taken;
+  - Try again keeps the size.
+- `export-delivery.test.ts` +1 assertion (the `-720p` name).
+- `export-shorts-bar.test.ts` and the state tests (245) pass.
+- `tsc` and eslint: clean.
+- No browser case for the batch: QT21's `look-export-720.spec.ts` proves the 720p file, and the batch only passes the option on.
+
+**Gate: ok.**

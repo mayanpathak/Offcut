@@ -311,3 +311,65 @@ describe("what a batch says (P266, D-589, D-592)", () => {
     expect(tracked.mock.calls.filter(([event]) => event.name === "short_action")).toEqual([]);
   });
 });
+
+// --- V6.6b QT22: a batch of "Faster: 720p", with the finished look, for a Creator ---
+const flags: Record<string, unknown> = vi.hoisted(() => ({}));
+vi.mock("../config/features", async () => {
+  const actual = await vi.importActual<typeof import("../config/features")>("../config/features");
+  Object.assign(flags, actual.FEATURES, { finished_look: false });
+  return { ...actual, FEATURES: flags };
+});
+
+describe("\"Faster: 720p\" (V6.6b QT22)", () => {
+  afterEach(() => {
+    flags.finished_look = false;
+  });
+
+  async function fasterIn(folder: boolean): Promise<(boolean | undefined)[]> {
+    const exporter = await import("./start-export");
+    const started = vi.spyOn(exporter, "startExport");
+    m.picker = folder;
+    m.folder = folder ? { name: "Shorts" } : null;
+    await clickThrough(beginExport(undefined, true));
+    return started.mock.calls.map(([, o]) => o?.faster);
+  }
+
+  it("with the look, a Creator's batch asks each export at 720p and names each file -720p", async () => {
+    flags.finished_look = true;
+    expect(await fasterIn(true)).toEqual([true, true, true]);
+    expect(m.saved.map((n) => n.replace(/^offcut-\d{8}-\d{4}-/, ""))).toEqual(["1-720p.mp4", "2-720p.mp4", "3-720p.mp4"]);
+    expect(batch()).toMatchObject({ phase: "done", done: 3, faster: true });
+  });
+
+  it("without the look the choice is not taken: the batch of before", async () => {
+    expect(await fasterIn(true)).toEqual([undefined, undefined, undefined]);
+    expect(m.saved.map((n) => n.replace(/^offcut-\d{8}-\d{4}-/, ""))).toEqual(["1.mp4", "2.mp4", "3.mp4"]);
+    expect(batch()).not.toHaveProperty("faster");
+  });
+
+  it("on Free it is not taken: Free is 720p already", async () => {
+    flags.finished_look = true;
+    m.plan = { plan: "free", freeExportsRemaining: 5 };
+    m.serverLeft = 5;
+    const exporter = await import("./start-export");
+    const started = vi.spyOn(exporter, "startExport");
+    await beginExport(undefined, true);
+    expect(batch()).not.toHaveProperty("faster");
+    await clickThrough(confirmExport());
+    expect(started.mock.calls.map(([, o]) => o?.faster)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("Try again keeps the batch's size", async () => {
+    flags.finished_look = true;
+    m.exportFails.add(5);
+    expect(await fasterIn(false)).toEqual([true, true, true]);
+    m.exportFails.clear();
+    const exporter = await import("./start-export");
+    vi.restoreAllMocks();
+    const again = vi.spyOn(exporter, "startExport");
+    await clickThrough(retryFailed());
+    expect(again.mock.calls.map(([, o]) => o?.faster)).toEqual([true]);
+    expect(batch()).toMatchObject({ phase: "done", done: 1, faster: true });
+  });
+});
+
