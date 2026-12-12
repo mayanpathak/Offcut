@@ -8636,3 +8636,23 @@ Of the ten shape frames asked and not kept in the two readings, the kept rules s
 **Open.** The first page's questions 5 and 6.
 
 **Gate: ok.**
+
+## Entry 297 - 2026-12-12 - V6.6b QT11: Under the finished look an emphasised word is in the accent colour from the moment its line appears
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-10, on a live export: "caption emphasis is not drawn"; 2026-12-11: "Emphasis colour from line start" picked; QT-Q1: "just change the code from 6.6b"; 2026-12-12: "Everything is approved. Go ahead." Decided unattended (reversible): the colour treatment only; the mark's end is not moved.**
+
+**To go back.** `git revert` of this commit alone (one function body and one test file).
+
+**Hypothesis.** A plan's emphasis colours its word from the word's own start to the end of its caption line (V6.2, `captions_draw.rs`). On a line of three or four words the emphasised word is often the last one, so it is in the accent colour for a few tenths of a second before the line is replaced: read at normal speed, the emphasis is not seen. A word coloured for as long as its line is on the screen is seen.
+
+**The change (V6.6b's own file; V6.2's drawing is not edited).** `offcut-scene/src/look.rs`, `Scene::with_look`: where the look is not `Look::none()`, each caption mark whose treatment is `Colour` starts at the start of the chunk (the caption line) it belongs to, if that is earlier than its own start. Its end is as it was. Highlight and underline, which are drawn in over the word as it is said, keep their own start. `with_look` is the one place a built scene learns of the look (P303), so `build_scene` and `captions_draw.rs` are untouched.
+
+**With `finished_look` off** the look is `Look::none()` and no mark is moved: every frame is the one `build_scene` gives (`without_a_look_no_frame_changes` walks a whole scene frame by frame). The same holds on a build with the flag for a clip whose three look switches are all off.
+
+**Read on the real product (the interview's first short, its stored real plan, the same short exported on the build of Entry 293 and on this one; frames five times a second from 9.0 s).** The plan colours "completely" in the line "is completely different". Before: the word is white while "is" is said (0.6 s of the line's 1.6 s), then in the accent. After: it is in the accent from the line's first frame. Nothing else in the frames differs.
+
+**Tests.** `offcut-scene/tests/look_emphasis.rs` 4 (new): under a look a coloured word is in the accent from the first frame of its line, and was not before the change's rule (the same scene without a look colours it later); the same word in another line is not coloured; a highlight and an underline are drawn in at the word as before; without a look no frame changes. `tests/emphasis.rs` 6 (V6.2's, unchanged) pass. `cargo test -p offcut-scene` 527 green; `clippy -D warnings` clean.
+
+**Open.** Whether highlight and underline should also hold for the whole line (not asked; they animate at the word, which reads well).
+
+**Gate: ok.**

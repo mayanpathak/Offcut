@@ -18,8 +18,11 @@
 //!   `placement::event_zone`) would stand on the captions: it is drawn fitted
 //!   into the zone instead, at one scale, as a tall card near a face is
 //!   (`face_zones`).
+//!
+//! And one of the captions (QT11): with any switch of the look on, a word an
+//! Emphasis colours is in its colour from the moment its line is shown.
 
-use offcut_types::Look;
+use offcut_types::{Look, Treatment};
 
 use crate::display_list::Rect;
 use crate::{Scene, placement, progress_bar};
@@ -31,8 +34,8 @@ fn under(zone: Rect, block: Rect) -> bool {
 
 impl Scene {
     /// The scene with the edit's look (`EditState.look`). `Look::none()`
-    /// asks for no glass; whatever the look, a grown card is kept off
-    /// captions that are above it.
+    /// asks for no glass and moves no mark; whatever the look, a grown card
+    /// is kept off captions that are above it.
     #[must_use]
     pub fn with_look(mut self, look: Look) -> Scene {
         let zone = placement::event_zone(self.caption_block);
@@ -49,6 +52,23 @@ impl Scene {
         if moved {
             // The stretches' texts were placed by the cards' old rectangles.
             self.place_texts();
+        }
+        // V6.6b (QT11; the founder, 2026-12-11): under a look, a word an Emphasis colours is in
+        // its colour from the moment its line is shown, not from the moment it is said (a
+        // word that changes colour in a line already on screen reads as a flicker). Its
+        // highlight and its underline are drawn in at the word, as before; without a look
+        // (`Look::none()`, every build without `finished_look`) no mark is touched.
+        if !look.is_none() {
+            for mark in &mut self.marks {
+                let shown = |chunk: &&crate::captions::Chunk| {
+                    chunk.words.iter().any(|word| word.word == mark.word)
+                };
+                if mark.treatment == Treatment::Colour
+                    && let Some(chunk) = self.chunks.iter().find(shown)
+                {
+                    mark.start = mark.start.min(chunk.show.start);
+                }
+            }
         }
         // V6.6b (F-2, D-673, P313): the progress bar, only when the look asks.
         self.progress_bar = look
