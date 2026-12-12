@@ -16,6 +16,7 @@ import {
   type FrameDeps,
   type FrameLike,
   type FrameSource,
+  CALM_STEP_MS,
   KEY_STEP_MS,
   type Picture,
   pictureStats,
@@ -387,6 +388,115 @@ describe("frameClip: the refinement", () => {
     const w = world({ a: fileOf(15, 5).source }, { faceAt: moving, failDecodeAt: 50 });
     const framed = await frameClip({ files: [whole("a", 15)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w.deps);
     expect(framed).toMatchObject({ outcome: "partial", samples: 3 });
+    expect(w.frames.closed).toBe(w.frames.made);
+  });
+});
+
+describe("frameClip: every stretch, under the finished look (V6.6b QT6)", () => {
+  it("a still face in short groups of pictures is looked at twice a second all the same, and its tail is read whole", async () => {
+    // Keyframes at 0, 2, 4 and 6 of 8 s: without `every` nothing of it is refined (the test above).
+    const w = world({ a: fileOf(8, 2).source });
+    const framed = await frameClip({ files: [whole("a", 8)], clipInfo: CLIP, joins: [], budgetMs: 100_000, every: true }, w.deps);
+    const tail = Array.from({ length: 9 }, (_, i) => 6200 + i * 200);
+    expect(framed).toMatchObject({ outcome: "ok", samples: 4 + 9 + 9 });
+    // The four keyframes; the last keyframe's own group; then the calm stretches, the first two as one (four
+    // seconds, `LONG_GOP_MS`, is the most that is read as one) and the third alone. None is decoded twice.
+    expect(w.log.filter((line) => line.startsWith("decode "))).toEqual(["decode 1", "decode 1", "decode 1", "decode 1", "decode 60", "decode 120", "decode 60"]);
+    // A look every 500 ms; a keyframe inside a stretch was sampled before and is not sampled again.
+    expect(times(w)).toEqual([0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, ...tail]);
+    expect(CALM_STEP_MS).toBe(500);
+    expect(w.frames.closed).toBe(w.frames.made);
+  });
+
+  it("a speaker who leans out and back inside a calm stretch is seen by its looks, and the frames around each jump are read", async () => {
+    // Between the keyframes at 2 s and 4 s, which both show the face where it was.
+    const faceAt = (ptsUs: number): number => (ptsUs >= 2_500_000 && ptsUs < 3_500_000 ? 0.7 : 0.3);
+    const w = world({ a: fileOf(8, 2).source }, { faceAt });
+    const framed = await frameClip({ files: [whole("a", 8)], clipInfo: CLIP, joins: [], budgetMs: 100_000, every: true }, w.deps);
+    expect(framed).toMatchObject({ outcome: "ok" });
+    const taken = times(w);
+    expect(new Set(taken).size).toBe(taken.length);
+    for (const look of [2500, 3000, 3500]) {
+      expect(taken).toContain(look);
+    }
+    // The 14 frames between the two looks the face jumps between, out and back (P280a), and no other frame.
+    const between = taken.filter((t) => t % 500 !== 0 && t < 6000);
+    expect(between.filter((t) => t > 2000 && t < 2500)).toHaveLength(14);
+    expect(between.filter((t) => t > 3000 && t < 3500)).toHaveLength(14);
+    expect(between).toHaveLength(28);
+    // No stretch is decoded whole a second time: the two jumps are read from the stretch's start up to the jump.
+    expect(w.log.filter((line) => line === "decode 120")).toHaveLength(1);
+    expect(w.frames.closed).toBe(w.frames.made);
+  });
+
+  it("a calm stretch whose two ends are two shots is read five times a second, and its cut to the frame", async () => {
+    // Another picture from 2.5 s on, the face in the same place: V6.5 reads nothing between the keyframes at 2 s and 4 s.
+    const o = { faceAt: () => 0.5, cutAtUs: 2_500_000 };
+    const before = world({ a: fileOf(8, 2).source }, o);
+    await frameClip({ files: [whole("a", 8)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, before.deps);
+    expect(times(before).filter((t) => t > 2000 && t < 4000)).toEqual([]);
+    const w = world({ a: fileOf(8, 2).source }, o);
+    await frameClip({ files: [whole("a", 8)], clipInfo: CLIP, joins: [], budgetMs: 100_000, every: true }, w.deps);
+    const taken = times(w);
+    expect(new Set(taken).size).toBe(taken.length);
+    const inside = taken.filter((t) => t > 2000 && t < 4000);
+    expect(inside.filter((t) => t % 200 === 0)).toEqual(Array.from({ length: 9 }, (_, i) => 2200 + i * 200));
+    // And the five frames between the two samples the picture changes between (P280a), as in any refined stretch.
+    expect(inside.filter((t) => t % 200 !== 0)).toHaveLength(5);
+    expect(inside.filter((t) => t % 200 !== 0).every((t) => t > 2400 && t < 2600)).toBe(true);
+    // The stretches either side of it are one shot each: looked at twice a second, and not read as one with it.
+    expect(taken.filter((t) => t > 0 && t < 2000)).toEqual([500, 1000, 1500]);
+    expect(taken.filter((t) => t > 4000 && t < 6000)).toEqual([4500, 5000, 5500]);
+  });
+
+  it("a look is never more than 16 frames after the one before: a clip of 60 frames a second is looked at more often", async () => {
+    const fast = fileOf(4, 2);
+    for (const one of fast.source.samples) {
+      one.durationUs = 16_667;
+    }
+    const w = world({ a: fast.source });
+    await frameClip({ files: [whole("a", 4)], clipInfo: CLIP, joins: [], budgetMs: 100_000, every: true }, w.deps);
+    // 16 frames of 16.667 ms are 267 ms: the first frame shown at or after each such step (the fake's frames are
+    // still shown 33 ms apart, so that is every ninth of them), not one every 500 ms.
+    expect(times(w).filter((t) => t < 2000)).toEqual([0, 300, 600, 900, 1200, 1500, 1800]);
+  });
+
+  it("the calm stretches come last: the one where the face moved is read first, and the answer is partial until all are", async () => {
+    // The face moves between the keyframes at 4 s and 6 s; everywhere else it holds.
+    const faceAt = (ptsUs: number): number => (ptsUs < 6_000_000 ? 0.3 : 0.6);
+    const w = world({ a: fileOf(8, 2).source }, { faceAt, detectMs: 100 });
+    // The four keyframes take 400 ms and a stretch 900 ms (9 detections): a second one like it would end past the budget.
+    const framed = await frameClip({ files: [whole("a", 8)], clipInfo: CLIP, joins: [], budgetMs: 400 + 1500 + 200, every: true }, w.deps);
+    expect(framed).toMatchObject({ outcome: "partial", samples: 4 + 9 });
+    const refined = times(w).filter((t) => t % 2000 !== 0);
+    expect(Math.min(...refined)).toBeGreaterThan(4000);
+    expect(Math.max(...refined)).toBeLessThan(6000);
+    // The same clip without `every`, and all the time it wants: that one stretch is all it reads, and the answer is ok.
+    const w2 = world({ a: fileOf(8, 2).source }, { faceAt, detectMs: 100 });
+    expect(await frameClip({ files: [whole("a", 8)], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, w2.deps)).toMatchObject({ outcome: "ok" });
+    const read = times(w2).filter((t) => t % 2000 !== 0);
+    expect(read.length).toBeGreaterThanOrEqual(9);
+    expect(Math.min(...read)).toBeGreaterThan(4000);
+    expect(Math.max(...read)).toBeLessThan(6000);
+  });
+
+  it("a part's first second before its first keyframe is read, where a head of four seconds or less was left out", async () => {
+    // The part plays the file's 9 s to 12 s as the clip's 0 s to 3 s: its one keyframe (the file's 10 s) is the clip's 1 s.
+    const read: FrameRead = { path: "a", startsAt: 100_000, fromMs: 109_000, toMs: 112_000, at: 0 };
+    const without = world({ a: fileOf(30, 10).source }, { faceAt: () => 0.5 });
+    await frameClip({ files: [read], clipInfo: CLIP, joins: [], budgetMs: 100_000 }, without.deps);
+    expect(times(without)).toEqual([1000]);
+    const part = fileOf(30, 10);
+    const w = world({ a: part.source }, { faceAt: () => 0.5 });
+    const framed = await frameClip({ files: [read], clipInfo: CLIP, joins: [], budgetMs: 100_000, every: true }, w.deps);
+    expect(framed).toMatchObject({ outcome: "ok" });
+    const taken = times(w);
+    expect(taken[0]).toBe(0);
+    expect(taken.filter((t) => t < 1000)).toHaveLength(5);
+    expect(Math.max(...taken)).toBe(2800);
+    expect(taken.every((t) => t >= 0 && t < 3000)).toBe(true);
+    // Decoded from the file's first keyframe: nothing can be shown from the middle of a group.
+    expect(part.reads).toContain(0);
     expect(w.frames.closed).toBe(w.frames.made);
   });
 });

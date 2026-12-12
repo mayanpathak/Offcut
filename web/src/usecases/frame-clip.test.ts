@@ -10,6 +10,7 @@ import type { ClipId, ClipInfo, EditState, FrameKey, Transcript } from "../gen/d
 import type { StoredFrame } from "../persistence/frame-store";
 import * as clipStore from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
+import { setCatalog2 } from "../state/plan-store";
 import { useShortsStore } from "../state/shorts-store";
 import type { FramedClip, ShortMedia } from "../workers/protocol";
 import type { Run } from "./pipeline-steps";
@@ -948,5 +949,18 @@ describe("V6.6b (QT2): the path asked for under the finished look", () => {
       m.flags.finished_look = false;
     }
     // Without the look the entry asked is `frameClip`: the case "in time" above reads the calls and the whole request.
+  });
+
+  it("QT6: a clip the identity proof's hook starts as a build without the flag is read as that build reads it", async () => {
+    m.flags.finished_look = true;
+    setCatalog2(true);
+    try {
+      m.passes.push(() => Promise.resolve(FRAMED));
+      await runSteps();
+      expect(m.calls.filter((name) => name.startsWith("vision."))).toEqual(["vision.warm", "vision.frameClip"]);
+    } finally {
+      setCatalog2(false);
+      m.flags.finished_look = false;
+    }
   });
 });

@@ -28,11 +28,14 @@ import { DEV_HOOKS } from "../config/env";
 import { FEATURES } from "../config/features";
 import faceModel from "../config/models/face.json";
 import type { ClipId, ClipInfo, EditPlan, FrameKey } from "../gen/domain";
+// V6.6b (QT6): the clip's record, for the full read before an export.
+import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
 import * as shortsRepo from "../persistence/shorts-repo";
 import { setFrame, useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
+import { useCatalog2Store } from "../state/plan-store";
 import { useShortsStore } from "../state/shorts-store";
 import { useVisionStore } from "../state/vision-store";
 import { pool, whenFree } from "../workers/pool";
@@ -201,7 +204,7 @@ async function pass(
     // V6.6b (QT2): a build with `finished_look` asks the look's entry (the clip's one speaker's window);
     // without the look the call is the one of before, member for member.
     const ask = { files, clipInfo: media.clipInfo, joins, budgetMs };
-    const framed = FEATURES.finished_look === true ? await pool.vision.frameClipLook(ask) : await pool.vision.frameClip(ask);
+    const framed = lookRead() ? await pool.vision.frameClipLook(ask) : await pool.vision.frameClip(ask);
     if ("cancelled" in framed || stopped()) {
       return undefined;
     }
@@ -297,6 +300,120 @@ export function finishStored(clipId: ClipId, media: FramedMedia, signal: AbortSi
   const settledJob = job.catch((): "left" => "left");
   line = settledJob;
   return settledJob;
+}
+
+/**
+ * V6.6b (QT6): whether this page's clips get the look's read (`frameClipLook`, and an export that waits for it):
+ * on a build with `finished_look`, but for a clip the development hook `startAsCatalog2` starts as a build without
+ * the flag does (v6.6bimplementation §15.1 (3): the identity proof's clip uses nothing of the release, its framing
+ * included). No person can reach that hook, so with the flag every clip is read the look's way.
+ */
+function lookRead(): boolean {
+  return FEATURES.finished_look === true && !useCatalog2Store.getState().catalog2;
+}
+
+/**
+ * V6.6b (QT6; the founder, 2026-12-11: "no frame which is out of focus and no speaker is there", and an export
+ * with the look on first finishes the full read). Called by `startExport` only, and only on a build with
+ * `finished_look`: a clip whose stored path its budget left `partial` and nobody has read again is read now, with
+ * `finishBudget`, ahead of any pass that only makes a path finer; and the clip on screen then takes its stored
+ * path: the worker's scene is set with it, then the store's `frame` (the export draws that scene, and its key
+ * holds that `frame`). A clip whose crop the person moved by hand is left as they saw it: nothing is read and
+ * nothing is set. `signal` is the export's: its abort stops the read. Never fails and never stops an export: with
+ * no model, a worker that fails, a scene that cannot be set or a cancel, the clip is exported with the path it has.
+ */
+export async function readWholeForExport(clipId: ClipId, signal: AbortSignal): Promise<void> {
+  if (!visionOn() || !lookRead()) {
+    return;
+  }
+  // Nothing here is a failure of the export.
+  await wholeRead(clipId, signal).catch(() => undefined);
+  held = undefined;
+}
+
+/**
+ * V6.6b (QT6): the clip an export under the look is about to wait for. Its own finishing pass, where one runs
+ * (the short was opened a moment ago), is then not stopped by that export: `readWholeForExport` waits for it
+ * and reads nothing twice. Never set without `finished_look`, so without it an export halts every pass (P280a).
+ */
+let held: ClipId | undefined;
+
+/** Called by `startExport` before its export is in the store, and only on a build with `finished_look`. */
+export function holdReadForExport(clipId: ClipId): void {
+  held = visionOn() && lookRead() ? clipId : undefined;
+}
+
+/** `readWholeForExport`'s work. What it throws is dropped by its caller. */
+async function wholeRead(clipId: ClipId, signal: AbortSignal): Promise<void> {
+  const shown = useClipStore.getState();
+  if (shown.clipId === clipId && shown.edit.crop_offset !== 0) {
+    // The person moved the crop by hand, on the path they saw: that is what is exported (D-641's rule, kept).
+    return;
+  }
+  if (held === clipId && !signal.aborted) {
+    // Whatever is in the line: the clip's own finishing pass (not halted), or passes that end at once.
+    const gone = new Promise<void>((resolve) => {
+      signal.addEventListener("abort", () => resolve(), { once: true });
+    });
+    await Promise.race([line.catch(() => undefined), gone]);
+  }
+  let stored = await frameStore.read(clipId);
+  if (stored !== undefined && stored.outcome === "partial" && stored.finished !== true && !signal.aborted) {
+    const record = await clipsRepo.get(clipId).catch(() => undefined);
+    if (record !== undefined) {
+      const short = record.short;
+      const media: FramedMedia = { clipInfo: record.clipInfo, ...(short !== undefined && { short: { assembly: short.assembly, partFiles: short.partFiles } }) };
+      // A pass that is asked for comes before one that only makes a path finer.
+      asked += 1;
+      haltFinishing?.();
+      let reading = false;
+      const stop = (): void => {
+        if (reading) {
+          void pool.cancel("vision");
+        }
+      };
+      signal.addEventListener("abort", stop, { once: true });
+      const job = line.then(() =>
+        pass(
+          clipId,
+          media,
+          finishBudget(record.clipInfo),
+          () => signal.aborted,
+          (on) => {
+            reading = on;
+          },
+        ),
+      );
+      // The line never breaks.
+      const more = await (line = job.catch(() => undefined)).then(
+        (done) => done,
+        () => undefined,
+      );
+      signal.removeEventListener("abort", stop);
+      if (more !== undefined && !signal.aborted) {
+        // Read with all the time it needs: with nothing to follow the first pass's path stays, and the clip is not read again.
+        const next = more.keys.length > 0 ? { keys: more.keys, outcome: more.outcome, found: more.found, late: true, finished: true } : { ...stored, finished: true };
+        if (await frameStore.write(clipId, next)) {
+          stored = next;
+        }
+      }
+    }
+  }
+  const clip = useClipStore.getState();
+  const { transcript, plan, timeMap, edit } = clip;
+  if (stored === undefined || stored.keys.length === 0 || clip.clipId !== clipId || signal.aborted || JSON.stringify(clip.frame ?? []) === JSON.stringify(stored.keys)) {
+    return;
+  }
+  if (transcript === undefined || plan === undefined || timeMap === undefined) {
+    return;
+  }
+  // The export draws the worker's scene (its key holds the store's `frame`): the scene first, then the store, as `applyLate`.
+  const keys = stored.keys;
+  const applied = clip.cuts === undefined ? {} : { appliedCuts: [...clip.cuts.applied] };
+  const report = await whenFree(() => pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...applied, frame: keys }));
+  if (!("cancelled" in report) && useClipStore.getState().clipId === clipId) {
+    setFrame(keys);
+  }
 }
 
 /** The state of the clip's edit when its scene was set: a late path is applied only while it still holds. */
@@ -456,7 +573,7 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
    */
   const finish = async (since: number): Promise<void> => {
     await settled(clipId);
-    if (stopped || asked !== since || !onScreen(clipId) || exportingNow()) {
+    if (stopped || asked !== since || !onScreen(clipId) || (exportingNow() && held !== clipId)) {
       return;
     }
     let halted = false;
@@ -472,7 +589,8 @@ export function startFraming(clipId: ClipId, media: FramedMedia, signal: AbortSi
     };
     haltFinishing = halt;
     const offExport = useExportStore.subscribe(() => {
-      if (exportingNow()) {
+      // V6.6b (QT6): `held` is the clip an export under the look waits for (`holdReadForExport`); never set without the look.
+      if (exportingNow() && held !== clipId) {
         halt();
       }
     });

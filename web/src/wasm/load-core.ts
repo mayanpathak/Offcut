@@ -55,6 +55,8 @@ import type { FaceSample, FrameKey } from "../gen/domain";
 import { build_frame_path, cut_between, face_jump, same_shot } from "./pkg/core/offcut_core";
 // V6.6b (QT2): the path with the clip's one speaker's window, for a build with `finished_look`.
 import { build_frame_path_look } from "./pkg/core/offcut_core";
+// V6.6b (QT6): the cut rule the sampler asks under the look.
+import { cut_between_look } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -229,6 +231,11 @@ export type CoreApi = {
    */
   cutBetween(before: FaceSample, at: FaceSample, after: FaceSample | undefined): boolean;
   /**
+   * V6.6b (QT6): `cut_between_look`: `cutBetween`, or the look's own rule (offcut-vision `look_shots.rs`: a picture
+   * that is all new, its histogram moved, the followed face not where it was). Called only on a build with `finished_look`.
+   */
+  cutBetweenLook(before: FaceSample, at: FaceSample, after: FaceSample | undefined): boolean;
+  /**
    * V6.4 (D-562, DC-23): `route_probe_with`: `routeProbe` with the browser's
    * answer for an Opus track (D-567) and the build's acceptance of Opus
    * (`FEATURES.opus_audio`). With `accept.opus` false it is `routeProbe`.
@@ -395,6 +402,7 @@ const api: CoreApi = {
   sameShot: (a, b) => same_shot(Uint8Array.from(a), Uint8Array.from(b)),
   faceJump: (before, after) => face_jump(before, after),
   cutBetween: (before, at, after) => cut_between(before, at, after ?? null),
+  cutBetweenLook: (before, at, after) => cut_between_look(before, at, after ?? null),
   routeProbeWith: (probe, detail, answers, entry, flags, accept) =>
     route_probe_with(probe, detail, answers.video, answers.opus, entry, flags, accept.opus) as Routed,
 };

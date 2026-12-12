@@ -96,7 +96,7 @@ async function openOn(page: Page, lookAnswer: typeof LOOK_PLAN_ANSWER): Promise<
     .poll(
       async () => {
         const now = await storedPath(page);
-        return now.stored !== null && now.stored.outcome !== "partial" && JSON.stringify(now.scene) === JSON.stringify(now.stored.keys);
+        return now.stored !== null && (now.stored.outcome !== "partial" || now.stored.finished === true) && JSON.stringify(now.scene) === JSON.stringify(now.stored.keys);
       },
       { timeout: 120_000 },
     )

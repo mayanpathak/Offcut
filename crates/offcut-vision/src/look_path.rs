@@ -20,17 +20,22 @@
 //! goes with the shots beside it, and a shot shorter than `MIN_LAYOUT_MS`
 //! with its longer neighbour, as the base's does.
 //!
-//! A clip with no such Split, and every shot that does not show the speaker
-//! in the window, keeps the base's keys, key for key.
+//! QT6 to QT8 (`look_shots.rs`): the shots are the base's and the cuts the
+//! base does not see; and a shot the window does not frame is the base's
+//! with three rules of the look: two speakers are shown whole, a followed
+//! speaker is held on the place the face rests at and moved to slowly, and
+//! a shot nobody is found in is framed as its camera's other shots are.
+//! A shot none of this says anything of keeps the base's keys, key for key.
 
 use std::cmp::Reverse;
 
 use offcut_types::{
-    CELL_MAP_BYTES, ClipInfo, Cover, FaceSample, FrameKey, FrameLayout, FramePath,
+    CELL_MAP_BYTES, ClipInfo, Cover, FaceSample, FrameKey, FrameLayout, FramePath, LUMA_BINS,
     MAX_FACE_SAMPLES, MAX_FRAME_KEYS, NormRect, TimeMs,
 };
 
 use crate::layout::{Decision, MIN_LAYOUT_MS, SEEN_SHARE, WINDOW_GROW, decide};
+use crate::look_shots::{at_rest, joins_with_cuts, picture, same_camera, slow_pans, two_speakers};
 use crate::shots::{Shot, shots_of};
 use crate::tracking::{SURE_SHARE, build_path_with, sure};
 use crate::window::{CellMap, without_window};
@@ -283,7 +288,55 @@ fn key_of(shot: &Shot, window: &Window, rgb: Option<[u8; 3]>) -> FrameKey {
     }
 }
 
-/// `build_path_with`'s path with the clip's one window (the module's rule).
+/// One key of a shot shown whole.
+fn fit_key(shot: &Shot) -> FrameKey {
+    FrameKey {
+        at: shot.start,
+        cx: 0.5,
+        cut: true,
+        layout: FrameLayout::Fit,
+        zone: None,
+    }
+}
+
+/// Whether a shot's keys are the base's centre crop of a shot nobody was
+/// found in: one key, the crop in the middle, no face's zone.
+fn blind(keys: &[FrameKey], inside: &[&FaceSample]) -> bool {
+    let nobody = inside.iter().all(|sample| sure(sample).next().is_none());
+    let [key] = keys else {
+        return false;
+    };
+    nobody && key.layout == FrameLayout::Single && key.zone.is_none() && key.cx == 0.5
+}
+
+/// The base's keys of one shot under the look's rules (`look_shots.rs`):
+/// two speakers shown whole; a followed speaker held where the face rests,
+/// and moved to slowly. A shot too short for a layout of its own, a clip
+/// no wider than the crop, and every other shot keep the base's keys.
+fn framed(
+    own: Vec<FrameKey>,
+    shot: &Shot,
+    decision: Decision,
+    inside: &[&FaceSample],
+    crop: f32,
+    end: TimeMs,
+) -> Vec<FrameKey> {
+    if crop >= 1.0 || length(shot) < MIN_LAYOUT_MS {
+        return own;
+    }
+    match decision {
+        Decision::Single | Decision::Group if two_speakers(inside) => vec![fit_key(shot)],
+        Decision::Single => {
+            let mut own = own;
+            at_rest(&mut own, inside, crop, end);
+            slow_pans(&mut own, crop, end);
+            own
+        }
+        Decision::Group | Decision::Split { .. } | Decision::Fit | Decision::Centre => own,
+    }
+}
+
+/// `build_path_with`'s path under the finished look (the module's rules).
 /// The same arguments, read the same way.
 pub fn build_path_look(
     samples: &[FaceSample],
@@ -291,35 +344,71 @@ pub fn build_path_look(
     joins: &[TimeMs],
     clip: &ClipInfo,
 ) -> FramePath {
-    let base = build_path_with(samples, maps, joins, clip);
     let Some(crop) = crop_share(clip) else {
-        return base;
+        return build_path_with(samples, maps, joins, clip);
     };
     let (read, read_maps) = ordered(samples, maps);
-    let shots = shots_of(&read, joins);
+    let joins = joins_with_cuts(&read, joins);
+    let base = build_path_with(samples, maps, &joins, clip);
+    let shots = shots_of(&read, &joins);
     let seen: Vec<Seen> = shots
         .iter()
         .map(|shot| seen_in(shot, &read, &read_maps, crop))
         .collect();
-    let Some(window) = window_of(&seen) else {
-        return base;
-    };
-    let takes = taken(&shots, &seen, &window);
-    if !takes.contains(&true) {
-        return base;
-    }
-    let mut keys: Vec<FrameKey> = Vec::with_capacity(base.keys().len());
+    let window = window_of(&seen);
+    let takes = window
+        .as_ref()
+        .map_or_else(Vec::new, |window| taken(&shots, &seen, window));
+    let mut parts: Vec<Vec<FrameKey>> = Vec::with_capacity(shots.len());
+    let mut insides: Vec<Vec<&FaceSample>> = Vec::with_capacity(shots.len());
     for (i, shot) in shots.iter().enumerate() {
         let from = (i > 0).then_some(shot.start);
         let until = shots.get(i + 1).map(|next| next.start);
-        if takes.get(i).copied().unwrap_or(false) {
-            keys.push(key_of(shot, &window, colour(&seen, &takes, i)));
-        } else {
-            keys.extend(base.keys().iter().copied().filter(|key| {
-                from.is_none_or(|start| key.at >= start) && until.is_none_or(|end| key.at < end)
-            }));
+        let inside: Vec<&FaceSample> = read.iter().filter(|s| shot.holds(s.at)).collect();
+        let taken = takes.get(i).copied().unwrap_or(false);
+        let keys = match (&window, taken, seen.get(i)) {
+            (Some(window), true, _) => vec![key_of(shot, window, colour(&seen, &takes, i))],
+            (_, _, shot_seen) => {
+                let own: Vec<FrameKey> = base
+                    .keys()
+                    .iter()
+                    .copied()
+                    .filter(|key| {
+                        from.is_none_or(|start| key.at >= start)
+                            && until.is_none_or(|end| key.at < end)
+                    })
+                    .collect();
+                match shot_seen {
+                    Some(one) => {
+                        framed(own, shot, one.own, &inside, crop, until.unwrap_or(shot.end))
+                    }
+                    None => own,
+                }
+            }
+        };
+        parts.push(keys);
+        insides.push(inside);
+    }
+    // A shot nobody is found in, beside its camera's shots that follow a face.
+    let followed: Vec<([u8; LUMA_BINS], f32)> = parts
+        .iter()
+        .zip(&insides)
+        .filter_map(|(keys, inside)| {
+            let first = keys.first()?;
+            (first.layout == FrameLayout::Single && first.zone.is_some())
+                .then(|| (picture(inside), first.cx))
+        })
+        .collect();
+    for (keys, inside) in parts.iter_mut().zip(&insides) {
+        if crop < 1.0
+            && blind(keys, inside)
+            && let Some(cx) = same_camera(&picture(inside), &followed)
+            && let Some(key) = keys.first_mut()
+        {
+            key.cx = cx;
         }
     }
+    let keys: Vec<FrameKey> = parts.into_iter().flatten().collect();
     if keys.len() > MAX_FRAME_KEYS {
         return base;
     }

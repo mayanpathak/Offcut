@@ -101,6 +101,25 @@ pub fn cut_between(before: JsValue, at: JsValue, after: JsValue) -> bool {
     }
 }
 
+/// V6.6b (QT6): `cut_between` for a build with `finished_look`: the base's
+/// rule, or the look's (`offcut_vision::cut_between_look`: a picture that
+/// is all new, its histogram moved, the face not where it was). The vision
+/// worker gives it to the sampler only when the page says the look is on;
+/// `cut_between` is called as before without it, and is not edited.
+#[wasm_bindgen]
+pub fn cut_between_look(before: JsValue, at: JsValue, after: JsValue) -> bool {
+    match (
+        serde_wasm_bindgen::from_value::<FaceSample>(before),
+        serde_wasm_bindgen::from_value::<FaceSample>(at),
+    ) {
+        (Ok(before), Ok(at)) => {
+            let after = serde_wasm_bindgen::from_value::<FaceSample>(after).ok();
+            offcut_vision::cut_between_look(&before, &at, after.as_ref())
+        }
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use offcut_types::{FaceSample, FrameKey};

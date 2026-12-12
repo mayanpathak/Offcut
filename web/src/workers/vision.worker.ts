@@ -126,7 +126,10 @@ async function frameClip(
   ctx: JobContext,
   /** Development builds only (`dumpClip`): given the samples the path is built from. */
   seen?: (samples: readonly FaceSample[]) => void,
-  /** V6.6b (QT2), `frameClipLook` only: the path with the clip's one speaker's window. */
+  /**
+   * V6.6b (QT2), `frameClipLook` only: the path with the clip's one speaker's window. QT6: and the look's own
+   * reading: every stretch between two keyframes (`every`), and the look's cut rule for the sampler.
+   */
   look?: true,
 ): Promise<FramedClip | typeof CANCELLED> {
   if (!detectorOpen()) {
@@ -135,7 +138,7 @@ async function frameClip(
   const core = await loadCore();
   // V6.5 (P278, D-644): where a face was found, read off the samples the path is built from.
   let found: number[] = [];
-  const framed = await sampleClip(p, {
+  const framed = await sampleClip(look === true ? { ...p, every: true } : p, {
     open: openInPlace,
     decoder: (output, failed) => {
       const decoder = new VideoDecoder({ output, error: failed });
@@ -172,7 +175,7 @@ async function frameClip(
       return core.buildFramePath(samples, joins, clip, maps);
     },
     sameShot: (a, b) => core.sameShot(a, b),
-    cutBetween: (before, at, after) => core.cutBetween(before, at, after),
+    cutBetween: (before, at, after) => (look === true ? core.cutBetweenLook(before, at, after) : core.cutBetween(before, at, after)),
     now: () => performance.now(),
     cancelled: () => ctx.isCancelled(),
   });

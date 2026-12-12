@@ -161,7 +161,7 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
       .poll(
         async () => {
           const now = await storedPath(page);
-          return now.stored !== null && now.stored.outcome !== "partial" && JSON.stringify(now.scene) === JSON.stringify(now.stored.keys);
+          return now.stored !== null && (now.stored.outcome !== "partial" || now.stored.finished === true) && JSON.stringify(now.scene) === JSON.stringify(now.stored.keys);
         },
         { timeout: 120_000 },
       )

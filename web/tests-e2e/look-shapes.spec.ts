@@ -1,4 +1,4 @@
-// V6.6b (P325; v6.6bimplementation §8, D-683, D-684; Milestone M9): the shape
+// V6.6b (P325; v6.6bimplementation Â§8, D-683, D-684; Milestone M9): the shape
 // frame and the transition in the browser, and the long path with the look.
 // Project `media-look`, a development machine only: the flag-on build
 // (dist-look/, port 4177), real workers, the fake API.
@@ -182,7 +182,7 @@ test.describe.serial("the shape frame and the transition on dist-look", () => {
       .poll(
         async () => {
           const now = await storedPath(page);
-          return now.stored !== null && now.stored.outcome !== "partial" && JSON.stringify(now.scene) === JSON.stringify(now.stored.keys);
+          return now.stored !== null && (now.stored.outcome !== "partial" || now.stored.finished === true) && JSON.stringify(now.scene) === JSON.stringify(now.stored.keys);
         },
         { timeout: 120_000 },
       )

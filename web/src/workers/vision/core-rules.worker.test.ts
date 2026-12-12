@@ -100,4 +100,36 @@ describe("the core's rules, through the binding", () => {
     expect(core.buildFramePathLook(samples, [], CLIP)).toEqual(keys);
     expect(core.buildFramePathLook([], [], CLIP)).toEqual([]);
   });
+
+  it("V6.6b (QT6) cutBetweenLook: the base's cuts, and a picture that is all new, its histogram moved and the face not where it was", async () => {
+    const core = await loadCore();
+    /** A sample with one sure face at `cx` (none for `null`), `still`, and another camera's histogram for `other`. */
+    const shot = (at: number, cx: number | null, still: number, other: boolean): FaceSample =>
+      ({ ...sample(at, cx === null ? [] : [[cx, 0.9]]), still, luma: other ? [60, 60, 30, 60, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : [60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }) as unknown as FaceSample;
+    // The other camera of one room, nobody found in it, and a picture that goes on moving: no cut to the base.
+    const [before, at, after] = [shot(4_000, 0.3, 0.9, false), shot(4_200, null, 0.02, true), shot(4_400, null, 0.3, true)];
+    expect(core.cutBetween(before, at, after)).toBe(false);
+    expect(core.cutBetweenLook(before, at, after)).toBe(true);
+    expect(core.cutBetweenLook(before, at, undefined)).toBe(true);
+    // The face where it was (a punch-in), the histogram as it was (a knocked camera), a picture not all new: no cut.
+    expect(core.cutBetweenLook(before, shot(4_200, 0.32, 0.02, true), after)).toBe(false);
+    expect(core.cutBetweenLook(before, shot(4_200, null, 0.02, false), after)).toBe(false);
+    expect(core.cutBetweenLook(before, shot(4_200, null, 0.2, true), after)).toBe(false);
+    // The base's own cut is the look's too; anything that is not two samples is no cut.
+    const jumped = [sample(2_000, [[0.3, 0.9]]), sample(2_200, [[0.7, 0.9]])] as const;
+    expect(core.cutBetween(jumped[0], jumped[1], undefined)).toBe(true);
+    expect(core.cutBetweenLook(jumped[0], jumped[1], undefined)).toBe(true);
+    expect(core.cutBetweenLook({} as unknown as FaceSample, at, after)).toBe(false);
+  });
+
+  it("V6.6b (QT6 to QT8) buildFramePathLook: two speakers side by side are shown whole, where the base crops the pair", async () => {
+    const core = await loadCore();
+    const samples: FaceSample[] = [];
+    for (let i = 0; i <= 30; i += 1) {
+      // A camera's picture, not a screen's: it moves a little.
+      samples.push({ ...sample(i * 200, [[0.45, 0.9], [0.55, 0.9]]), still: 0.8, edges: 0.12, faces: [0.45, 0.55].map((cx) => ({ rect: { x: cx - 0.05, y: 0.2, w: 0.1, h: 0.2 }, eyes_y: 0.27, mouth_y: 0.35, score: 0.9 })) });
+    }
+    expect(core.buildFramePath(samples, [], CLIP).map((key) => key.layout)).toEqual([{ kind: "single" }]);
+    expect(core.buildFramePathLook(samples, [], CLIP)).toEqual([{ at: 0, cx: 0.5, cut: true, layout: { kind: "fit" }, zone: null }]);
+  });
 });

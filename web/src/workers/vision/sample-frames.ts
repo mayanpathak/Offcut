@@ -43,6 +43,17 @@ export const FACE_FPS = 5;
 export const REFINE_MOVE = 0.1;
 /** A group of pictures longer than this asks for refinement, after every stretch that moved. */
 export const LONG_GOP_MS = 4000;
+/**
+ * V6.6b (QT6, `every` only): a calm stretch whose two ends are one shot is looked at once every this long, not
+ * `FACE_FPS` times a second: on the reference machine a 60 s clip read five times a second everywhere did not
+ * end inside its budget (a look costs about 57 ms). A shot that comes and goes between two looks is still found
+ * to the frame (step 4 reads the frames between two neighbours, which is why a look is never more than
+ * `JUMP_FRAMES_MAX` frames after the one before). A calm stretch whose ends are two shots holds a cut for
+ * certain and is read `FACE_FPS` times a second: finding its cut between two looks cost more than the looks saved.
+ */
+export const CALM_STEP_MS = 500;
+/** `Stretch.rank` of a calm stretch whose two ends are one shot (V6.6b QT6, `every` only): read last, by looks. */
+const RANK_LOOKS = 4;
 /** A face the detector scores at least this is followed (`offcut-vision`'s `SURE_SCORE`). */
 const SURE_SCORE = 0.6;
 /** P280a: at most this many jumps of a stretch are read frame by frame (a group of pictures rarely holds two cuts). */
@@ -110,7 +121,19 @@ export type FrameDeps = {
   cancelled(): boolean;
 };
 
-export type FrameClipParams = { files: readonly FrameRead[]; clipInfo: ClipInfo; joins: readonly number[]; budgetMs: number };
+export type FrameClipParams = {
+  files: readonly FrameRead[];
+  clipInfo: ClipInfo;
+  joins: readonly number[];
+  budgetMs: number;
+  /**
+   * V6.6b (QT6; the vision worker's `frameClipLook` only): every stretch between two keyframe samples is read,
+   * the calm ones last, and a region's head and tail whatever their length. Without it a stretch whose two ends
+   * show the same face in the same place, no longer than `LONG_GOP_MS`, is never read: on the product a 3.4 s
+   * shot of a podcast's other camera fell between two keyframes of the first and was drawn with the first's crop.
+   */
+  every?: true;
+};
 export type FrameClipResult = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number };
 
 const NONE = (ms: number): FrameClipResult => ({ keys: [], outcome: "none", ms, samples: 0 });
@@ -221,16 +244,18 @@ type Stretch = { read: FrameRead; source: FrameSource; startIndex: number; until
  * keyframe sample, and those before its first, are a long group of pictures too when they last longer
  * than `LONG_GOP_MS` (P279: with a keyframe every 5 s, the last seconds of a clip had no sample at all).
  */
-function stretchesOf(keyed: readonly Keyed[], sameShot: FrameDeps["sameShot"]): Stretch[] {
+function stretchesOf(keyed: readonly Keyed[], sameShot: FrameDeps["sameShot"], every = false): Stretch[] {
   const out: Stretch[] = [];
   const step = 1_000_000 / FACE_FPS;
+  // V6.6b (QT6, `every`): a head or a tail longer than one step is read; without it, one longer than `LONG_GOP_MS`.
+  const endMin = every ? step : LONG_GOP_MS * 1000;
   keyed.forEach((from, i) => {
     const { read, source } = from;
     const before = keyed[i - 1];
     const to = keyed[i + 1];
     const regionFrom = (read.fromMs - read.startsAt) * 1000;
     const regionTo = (read.toMs - read.startsAt) * 1000;
-    if (before?.read !== read && from.key.ptsUs - regionFrom > LONG_GOP_MS * 1000) {
+    if (before?.read !== read && from.key.ptsUs - regionFrom > endMin) {
       // The head: decoded from the keyframe before the region, sampled from the region's start.
       const start = source.samples.findLast((s) => s.key && s.ptsUs <= regionFrom);
       if (start !== undefined) {
@@ -239,7 +264,7 @@ function stretchesOf(keyed: readonly Keyed[], sameShot: FrameDeps["sameShot"]): 
     }
     if (to?.read !== read) {
       // The tail: the group of pictures of the last keyframe sample, up to the region's end.
-      if (regionTo - from.key.ptsUs > LONG_GOP_MS * 1000) {
+      if (regionTo - from.key.ptsUs > endMin) {
         const next = source.samples.findIndex((s, at) => at > from.key.index && s.key);
         out.push({
           read,
@@ -259,8 +284,15 @@ function stretchesOf(keyed: readonly Keyed[], sameShot: FrameDeps["sameShot"]): 
     const moved = oneShot && from.centre !== undefined && to.centre !== undefined ? Math.abs(from.centre - to.centre) : 0;
     const lost = oneShot && (from.centre === undefined) !== (to.centre === undefined);
     const long = to.key.ptsUs - from.key.ptsUs > LONG_GOP_MS * 1000;
-    const rank = moved > REFINE_MOVE ? 0 : lost ? 1 : long ? 2 : 3;
-    if (rank < 3) {
+    const calm = moved <= REFINE_MOVE && !lost && !long;
+    const rank = moved > REFINE_MOVE ? 0 : lost ? 1 : long ? 2 : every && oneShot ? RANK_LOOKS : 3;
+    // V6.6b (QT6, `every`): a calm stretch is read too, after every other; and the ones read by looks that follow
+    // one another are read as one, up to `LONG_GOP_MS` (a decoder set up once a second costs more than its looks).
+    const run = out.at(-1);
+    if (rank === RANK_LOOKS && run?.rank === RANK_LOOKS && run.read === read && run.untilIndex === from.key.index && to.key.ptsUs - (run.firstUs - step) <= LONG_GOP_MS * 1000) {
+      run.untilIndex = to.key.index;
+      run.untilUs = to.key.ptsUs;
+    } else if (!calm || every) {
       out.push({ read, source, startIndex: from.key.index, untilIndex: to.key.index, firstUs: from.key.ptsUs + step, untilUs: to.key.ptsUs, rank, moved });
     }
   });
@@ -390,7 +422,7 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
     let outcome: "ok" | "partial" = "ok";
     let lastStretchMs = STRETCH_GUESS_MS;
     const step = 1_000_000 / FACE_FPS;
-    for (const stretch of stretchesOf(keyed, (a, b) => deps.sameShot(a, b))) {
+    for (const stretch of stretchesOf(keyed, (a, b) => deps.sameShot(a, b), p.every === true)) {
       if (deps.cancelled()) {
         return "cancelled";
       }
@@ -411,11 +443,16 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
       }
       configure(stretch.source);
       pictures.length = 0;
-      let next = stretch.firstUs;
+      // V6.6b (QT6, `every`): a calm stretch of one shot is looked at every `CALM_STEP_MS`, a look at most `JUMP_FRAMES_MAX`
+      // frames after the one before; it may hold keyframes already sampled (`stretchesOf`), which are not sampled again.
+      const calm = stretch.rank === RANK_LOOKS;
+      const everyUs = calm ? Math.min(CALM_STEP_MS * 1000, JUMP_FRAMES_MAX * (stretch.source.samples[stretch.startIndex]?.durationUs ?? step)) : step;
+      const had = new Set(calm ? taken.filter((t) => t.read === stretch.read).map((t) => t.ptsUs) : []);
+      let next = stretch.firstUs - step + everyUs;
       want = (ptsUs) => {
         if (ptsUs >= next && ptsUs < stretch.untilUs) {
-          next = ptsUs + step;
-          return true;
+          next = ptsUs + everyUs;
+          return !had.has(ptsUs);
         }
         return false;
       };

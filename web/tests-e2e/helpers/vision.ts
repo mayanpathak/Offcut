@@ -21,7 +21,7 @@ import type { Rgba } from "./ssim";
 /** What a pass gives (`workers/protocol.ts` `FramedClip`, read through the development hook). */
 export type Framed = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number };
 /** A clip's `frame.json` (`persistence/frame-store.ts`). */
-export type Stored = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; found: number[]; late?: boolean };
+export type Stored = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; found: number[]; late?: boolean; finished?: boolean };
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /** The development hooks the vision specs call (`web/src/ui/dev-hooks.ts`). */
