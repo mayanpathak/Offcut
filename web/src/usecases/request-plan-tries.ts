@@ -9,7 +9,8 @@
 // that says no plan could be had now (`unavailable`: a 502 to 504, a 5xx, a
 // 429 of the rate groups), waiting what a 429 asks or 2 s, then 6 s (with up
 // to 1 s of jitter). Nothing else is asked again: a quota, a signed-out or
-// offline browser, a refused catalog, an answer that is not a plan. The
+// offline browser, a refused catalog, an answer that is not a plan, a 404
+// (an API without the plan route: a lasting answer, Entry 311). The
 // caller's cancel stops every try at once. The body is `planFor`'s, byte for
 // byte (D-692).
 //
@@ -39,8 +40,14 @@ export const LOOK_PLAN_MIN_TRY_MS = 20_000;
 export const QUEUE_PLANS_PER_MINUTE = 6;
 const MINUTE_MS = 60_000;
 
-/** `PlanChoice`, and with a 429 the wait the server asked for, for the toast (Entry 303). */
-export type LookPlanChoice = Exclude<PlanChoice, { source: "rules" }> | { source: "rules"; why: PlanFallback; retryAfterSecs?: number };
+/**
+ * `PlanChoice`, and with a 429 the wait the server asked for, for the toast (Entry 303).
+ * `lasting`: the API answered 404, it has no plan route (Entry 311); asking again
+ * later would get the same answer, so the rules plan is kept as V6.5.1 keeps it.
+ */
+export type LookPlanChoice =
+  | Exclude<PlanChoice, { source: "rules" }>
+  | { source: "rules"; why: PlanFallback; retryAfterSecs?: number; lasting?: true };
 
 export type LookPlanInput = PlanInput & {
   /** A short the queue prepares: it takes a place of `QUEUE_PLANS_PER_MINUTE` first. */
@@ -99,9 +106,14 @@ export async function takeQueuePlace(signal: AbortSignal, deps: LookPlanDeps = D
 
 type Sent = Awaited<ReturnType<typeof requestPlan>>;
 
+/** A 404: the API has no plan route (an older deploy), so no try would be answered. */
+function noPlanRoute(sent: Sent): boolean {
+  return !sent.ok && sent.apiError?.code === "not_found";
+}
+
 /** How long to wait before the next try after `sent`, or `undefined` when it is not tried again. */
 function waitBefore(sent: Sent, tried: number, deps: LookPlanDeps): number | undefined {
-  if (sent.ok || tried >= LOOK_PLAN_TRIES || fallbackOf(sent) !== "unavailable") {
+  if (sent.ok || tried >= LOOK_PLAN_TRIES || noPlanRoute(sent) || fallbackOf(sent) !== "unavailable") {
     return undefined;
   }
   const asked = sent.apiError?.code === "rate_limited" ? sent.apiError.retry_after_secs : null;
@@ -116,6 +128,9 @@ function waitBefore(sent: Sent, tried: number, deps: LookPlanDeps): number | und
 function choiceOf(sent: Sent): LookPlanChoice {
   if (!sent.ok) {
     const why = fallbackOf(sent);
+    if (noPlanRoute(sent)) {
+      return { source: "rules", why, lasting: true };
+    }
     const asked = sent.apiError?.code === "rate_limited" ? sent.apiError.retry_after_secs : null;
     return asked === null || asked === undefined ? { source: "rules", why } : { source: "rules", why, retryAfterSecs: asked };
   }

@@ -179,7 +179,9 @@ export async function choosePlan(
   const source = plan === rules ? "rules" : "model";
   // V6.6b (Entry 302): with the finished look, a rules plan the AI could not be reached for
   // (timeout, unavailable) is not kept, so the short asks again when it is next opened or run.
-  const unreached = FEATURES.finished_look && source === "rules" && (outcome === "timeout" || outcome === "unavailable");
+  // Entry 311: an API without the plan route (404) is a lasting answer: the rules plan is kept, as before.
+  const lasting = "lasting" in choice && choice.lasting === true;
+  const unreached = FEATURES.finished_look && source === "rules" && !lasting && (outcome === "timeout" || outcome === "unavailable");
   if (asked && !unreached) {
     const record: PlanRecord = { plan, source, requestedAt, catalog: CATALOG_VERSION };
     // A plan that cannot be kept is still this run's: a later run asks again.

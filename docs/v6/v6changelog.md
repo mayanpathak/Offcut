@@ -8971,3 +8971,25 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 **Tests.** `scene_api`: the year test now also checks two things. At catalog 4 without a look in the edit, the caption is the one of before ("1,947"). A look named in the edit, even with every switch off, is a look; no look and `null` are none. `offcut-wasm-render` lib: 60 passed. clippy (`-D warnings`) and fmt: clean.
 
 **Gate: ok.**
+
+## Entry 311 - 2026-12-13 - V6.6b QT24: A 404 from the plan route is a lasting answer, so the rules plan is kept as V6.5.1 keeps it
+
+**Batch: known issues, Night 1 (a fix to QT15, found by the night's browser run). Pre-answers used: the founder's requirement 1 (nothing that works today is compromised; §15.1 (3)) and N1-Q3 ("up to ~45 s, then keep trying"). Decided unattended (reversible): what counts as a lasting answer, below.**
+
+**To go back.** `git revert` of this commit alone (a 404 is then tried again and its rules plan is not kept, as in QT15).
+
+**What was wrong.** The night's run of `look-identity.spec.ts` (M1's proof) failed in case 2: on the flag build, a new short of the long path stored no plan record, while V6.5.1 stores the rules plan. The test's fake API answers `/plan` with 404 (`not_found`) because it has no plan to give. QT15 (Entry 302) read every failure the page cannot name as `unavailable`, tried it again, and did not keep its rules plan, so the short would ask again on every visit. A real API never answers 404 there: off or at its cap it answers 503 `plan_unavailable`. A 404 means the route is not there at all (an older deploy), so asking again gets the same answer.
+
+**The change.**
+- `usecases/request-plan-tries.ts`: `noPlanRoute` (an answer with the API's `not_found`) is never tried again. Its choice is the rules plan as `unavailable` with `lasting: true` (a new optional member of `LookPlanChoice`).
+- `usecases/choose-plan.ts`: a lasting choice is not "unreached", so its rules plan is stored as before. Nothing else changes. The toast, `plan_result` and the late plan (QT16) are as they were, and the late plan does not ask, because the record is there.
+- No other answer changes. A 503, a 5xx, a 429 and a timeout are tried and left unkept as in QT15.
+
+**Tests.**
+- `request-plan-tries.test.ts`: a 404 gives one request, no wait, and `{ rules, unavailable, lasting }`.
+- `choose-plan-tries.test.ts`: a lasting rules plan is kept under the flag.
+- The plan files and their callers (`choose-plan*`, `request-plan*`, `regenerate-plan*`, `pipeline*`): 152 passed.
+- `tsc` and eslint: clean.
+- `look-identity.spec.ts` is re-run on a fresh `dist-look`; the result is in the night's report.
+
+**Gate: ok.**

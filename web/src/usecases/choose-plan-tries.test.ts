@@ -10,6 +10,7 @@ import { setPlanSwitch } from "../state/plan-store";
 import { useShortsStore } from "../state/shorts-store";
 import { choosePlan, type Planned, startPlan } from "./choose-plan";
 import type { PlanChoice } from "./request-plan";
+import type { LookPlanChoice } from "./request-plan-tries";
 
 const m = vi.hoisted(() => ({
   flags: { ai_plan: true, finished_look: true },
@@ -93,6 +94,13 @@ describe("choosePlan: what is kept", () => {
     const plan = await choosePlan(asked({ source: "model", plan: MODEL, plansRemaining: 3 }), RULES, "c1" as never, keeps, undefined, { background: true });
     expect(plan).toBe(MODEL);
     expect(m.put.mock.calls[0]?.[1]).toMatchObject({ source: "model" });
+  });
+
+  it("a rules plan for a 404 (no plan route) is kept with the finished look, as before (Entry 311)", async () => {
+    const lasting: LookPlanChoice = { source: "rules", why: "unavailable", lasting: true };
+    await choosePlan(asked(lasting), RULES, "c1" as never, keeps, undefined, { background: true });
+    expect(m.put).toHaveBeenCalledTimes(1);
+    expect(m.put.mock.calls[0]?.[1]).toMatchObject({ source: "rules" });
   });
 
   it("with the flag off, a rules plan for timeout is kept, as before", async () => {

@@ -167,6 +167,13 @@ describe("planForLook: never tried again", () => {
     });
   }
 
+  it("a 404 (an API without the plan route): one request, the rules plan as a lasting answer (Entry 311)", async () => {
+    m.look.mockResolvedValue(failure("E_API_4XX", "not_found"));
+    expect(await planForLook(input(), deps)).toEqual({ source: "rules", why: "unavailable", lasting: true });
+    expect(m.look).toHaveBeenCalledTimes(1);
+    expect(waits).toEqual([]);
+  });
+
   it("a 200 that is not a plan: invalid, one request", async () => {
     m.look.mockResolvedValue({ ok: true, status: 200, data: { nothing: true } });
     expect(await planForLook(input(), deps)).toEqual({ source: "rules", why: "invalid" });
