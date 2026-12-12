@@ -14,12 +14,14 @@ use std::collections::BTreeMap;
 
 use offcut_plan::catalog_look::known_catalog;
 use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
-use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map};
+use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map_with};
 use offcut_plan::validate_shape::{frames_kept, frames_kept_on_map};
 use offcut_plan::validate_wipes::wipes_varied;
 use offcut_plan::{
-    CATALOG_LOOK, CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip,
+    CATALOG_LOOK, CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidItem, ValidPlan,
+    validate_clip,
 };
+use offcut_render::scene::events::kinetic_moment::refused_on_scene;
 use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, Unit, WordIdx};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -99,7 +101,10 @@ where
         at(plan, t, edits, cfg).map(|(valid, mut dropped)| {
             // P327c (CP 3): the shape frame's 2 s again in program time, first.
             let (valid, short) = frames_kept_on_map(valid, map);
-            let (valid, refused) = moments_kept_on_map(valid, t, map);
+            // QT19 (Entry 306): and the scene's own refusal of a moment, so the list and the
+            // picture keep the same moments.
+            let scene = |moment: &ValidItem| refused_on_scene(moment, t, map);
+            let (valid, refused) = moments_kept_on_map_with(valid, t, map, &scene);
             dropped.extend(short);
             dropped.extend(refused);
             (valid, dropped)

@@ -196,6 +196,28 @@ pub fn moments_kept_on_map(
     )
 }
 
+/// QT19 (Entry 306, known issue 9): `moments_kept_on_map` with one more
+/// refusal, `also`, asked of each moment the rule keeps: the scene's own
+/// (`offcut-scene`'s `refused_on_scene`, on the same map). A moment the
+/// picture would not draw is then dropped here, where the Visuals list reads
+/// the plan, and a wipe only it swept is kept. `also` answering `None` for
+/// every moment is `moments_kept_on_map`.
+pub fn moments_kept_on_map_with(
+    plan: ValidPlan,
+    t: &Transcript,
+    map: &TimeMap,
+    also: &dyn Fn(&ValidItem) -> Option<DropReason>,
+) -> (ValidPlan, Vec<Dropped>) {
+    let at = |ms: TimeMs| program_at(map, ms);
+    without_refused(
+        plan,
+        &|moment, items| {
+            refused_on(moment, items, t, (&at, MOMENT_CARD_OUT_MS)).or_else(|| also(moment))
+        },
+        &at,
+    )
+}
+
 /// V6.6b (P325, the founder's B5-Q4): a model often writes a moment's last
 /// word where the anchors' end belongs, one word early (TE-49: 4 of 15 real
 /// plans had the `key` right after the anchors; P325's 12 real plans: 6 of

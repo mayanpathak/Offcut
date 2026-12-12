@@ -8837,3 +8837,40 @@ The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`
 - `offcut-plan` lib: 90 passed. clippy (both crates, `-D warnings`) and fmt: clean.
 
 **Gate: ok.**
+
+## Entry 306 - 2026-12-13 - V6.6b QT19: The Visuals list and the picture keep the same text moments
+
+**Batch: known issues, Night 1 (step 6 of 8; report issue 9, Entry 289's open item (4)). Pre-answers used: the founder's decision A (2026-12-12): shape frames' listing is left as it is. Decided unattended (reversible): the drop reasons below.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (catalog 2 has no moment, and `validate_on_map_at` is then `validate_at`).
+
+**What was wrong.** The Visuals list names the plan's items that `kept_ids` keeps, and `kept_ids` validates as `scene_of` does (`validate_on_map_at`). But the scene checks a moment a second time in `kinetic_moment::layout`, on the program span `build_scene` maps (`program_span`), and that check can refuse what validation kept:
+- a moment with a cut inside it shows only the words whose times the program plays, and three words are no moment;
+- on a cut map the scene counts the moment's recorded length, while validation counts the shortened one.
+
+So the list could name a moment the picture never showed, and a transition dropped to make room for that moment stayed dropped.
+
+Entry 289's own case (`us-v` short 0, "It is the game.", the 1,600 ms least) came from a plan made before QT1, which holds a moment's frame to at least 1,800 ms, so that least no longer refuses one. The kit's checker is not the product: the product's list and picture had never been compared. This entry closes the gap that remained.
+
+**The change.**
+- `offcut-scene/src/events/kinetic_moment.rs`: `layout`'s refusals before a word is measured become two functions: `out_of_room` (the room: `ZoneTaken`; the times: `AnchorRule`) and `shown_words`. `layout` calls them and lays out exactly as before. New `refused_on_scene(item, t, map)` asks the same of a kept moment on the span `build_scene` maps: it calls `program_span` (a private function of the crate's root, reached from its child module; its line is not changed), then `out_of_room`, then the shown-word count (`AnchorRule`). Any other kind: `None`.
+- `offcut-plan/src/validate_moment.rs`: new `moments_kept_on_map_with(plan, t, map, also)`, which is `moments_kept_on_map` with one more refusal asked of each moment. A transition only that moment swept is then kept, as `gone` decides.
+- `offcut-wasm-render/src/look_api.rs` `validate_on_map_at`: moments are kept with the scene's refusal added. `kept_ids` (the list) and `scene_of` (the picture) both call it, so they keep the same moments, and a refused moment is in `dropped` with its reason.
+- Shape frames: not touched. A frame that crosses a shot is still listed and still not drawn (decision A).
+
+**Tests.**
+- `offcut-scene` lib +1 (269):
+  - `refused_on_scene` answers what `layout` answers, over more than 60 cases: three maps (identity, a cut, an end card's hold), nine starts from the hook's room to past the end, and 3, 4 and 8 words.
+  - It gives its reasons: the first 3 s are `ZoneTaken`, three words are `AnchorRule`, four words with one cut are `AnchorRule`.
+  - It does not refuse another kind.
+  - The nine tests of `layout` from before are unchanged and green.
+- `offcut-wasm-render` lib +1 (59):
+  - "It is the game." (Entry 289's moment, its words placed in a 10 s clip) with a shape frame. On the identity map the moment is listed and drawn (no caption over its frame).
+  - With "the" cut, it is neither listed nor drawn, and its `AnchorRule` drop is in `dropped`.
+  - The shape frame is listed both times.
+  - Run against the validation of before, the cut case fails: listed, not drawn.
+- `offcut-plan` `validate_moment` 13.
+- `offcut-scene` `cards` 50, `catalog_complete` 5, `staged_look` 12, `timemap_identity` 1 (the moment's callers).
+- clippy (`-D warnings`, the three crates) and fmt: clean.
+
+**Gate: ok.**

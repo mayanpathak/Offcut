@@ -32,11 +32,12 @@
 //! lasts longer than the plan allows after the cuts is not laid out, and the
 //! captions are drawn as on any frame (plan §15.5).
 
+use offcut_plan::ValidItem;
 use offcut_plan::validate_moment::{
     MOMENT_FADE_MS, MOMENT_MAX_MS, MOMENT_MIN_MS, MOMENT_MIN_SAID_MS, MOMENT_MIN_WORDS,
     MOMENT_START_MS, moment_frame, moment_tail,
 };
-use offcut_types::{OutMs, OutSpan, TimeMap, TimeMs};
+use offcut_types::{DropReason, EventParams, OutMs, OutSpan, TimeMap, TimeMs, Transcript};
 
 use crate::SceneError;
 use crate::display_list::{Affine, DrawCmd, Rect, Rgba};
@@ -225,6 +226,76 @@ fn packed(shown: &[(&str, bool)]) -> Vec<Vec<usize>> {
     lines
 }
 
+/// QT19 (Entry 306, known issue 9): why a moment's track is not laid out on
+/// `span` before a word is measured: its frame starts before
+/// `MOMENT_START_MS` of the program or ends after its spoken end less the end
+/// card's room (`ZoneTaken`); its words are said faster than
+/// `MOMENT_MIN_SAID_MS`, or its frame is outside `MOMENT_MIN_MS` to
+/// `MOMENT_MAX_MS` (`AnchorRule`). `None` when it has its room.
+fn out_of_room(span: OutSpan, map: &TimeMap) -> Option<DropReason> {
+    let (from, until) = moment_frame((span.start.get(), span.end.get()));
+    // QT1: the end card's room only where the map ends in its hold.
+    let held = hold_of(map);
+    let tail = moment_tail(held.is_some());
+    let spoken = held.map_or(map.out_duration().get(), |hold| hold.start.get());
+    let long = until.saturating_sub(from);
+    let said = span.end.get().saturating_sub(span.start.get());
+    if from < MOMENT_START_MS || until > spoken.saturating_sub(tail) {
+        return Some(DropReason::ZoneTaken);
+    }
+    let timed = said >= MOMENT_MIN_SAID_MS && (MOMENT_MIN_MS..=MOMENT_MAX_MS).contains(&long);
+    (!timed).then_some(DropReason::AnchorRule)
+}
+
+/// The shown words of a moment: those whose mark the program plays, each
+/// with whether it is a key and its program time, from the frame's start.
+fn shown_words<'w>(
+    (words, keys): (&'w [String], &[u8]),
+    marks: &[TimeMs],
+    span: OutSpan,
+    map: &TimeMap,
+) -> Vec<(&'w str, bool, OutMs)> {
+    let mut shown = Vec::new();
+    for (i, word) in words.iter().enumerate() {
+        let Some(at) = marks.get(i).and_then(|mark| map.to_out(*mark)) else {
+            continue;
+        };
+        let word = word.trim();
+        if word.is_empty() {
+            continue;
+        }
+        let key = u8::try_from(i).is_ok_and(|i| keys.contains(&i));
+        shown.push((word, key, at.max(span.start)));
+    }
+    shown
+}
+
+/// QT19 (Entry 306, known issue 9): why the scene lays out no track for
+/// `item`, a moment its validation kept, on `map`: its program span as
+/// `build_scene` maps it (`program_span`), then `layout`'s own refusals
+/// before a word is measured (`out_of_room`, fewer than `MOMENT_MIN_WORDS`
+/// words played: `AnchorRule`). `None` when the scene draws it, and for any
+/// other kind. The plan's check asks it on the scene's map
+/// (`offcut-wasm-render`'s `validate_on_map_at`), so the Visuals list and the
+/// picture keep the same moments.
+pub fn refused_on_scene(item: &ValidItem, t: &Transcript, map: &TimeMap) -> Option<DropReason> {
+    let EventParams::KineticMoment { words, keys } = &item.params else {
+        return None;
+    };
+    // An error is the scene's own failure (D-164), not a drop: the scene then fails as before.
+    let span = match crate::program_span(item, t, map) {
+        Ok(Some(span)) => span,
+        Ok(None) => return Some(DropReason::AnchorRule),
+        Err(_) => return None,
+    };
+    if let Some(reason) = out_of_room(span, map) {
+        return Some(reason);
+    }
+    let shown = shown_words((words, keys), &item.marks, span, map);
+    let few = u32::try_from(shown.len()).unwrap_or(u32::MAX) < MOMENT_MIN_WORDS;
+    few.then_some(DropReason::AnchorRule)
+}
+
 /// `words` as a moment over `span` (its keys the places `keys` names, each
 /// word landing at its mark), or `None` when it is out of its room, too short
 /// or too long in the program, or shows fewer than `MOMENT_MIN_WORDS` words.
@@ -237,32 +308,11 @@ pub fn layout(
     (theme, fonts): (&Theme, &FontSet),
 ) -> Result<Option<Track>, SceneError> {
     let (from, until) = moment_frame((span.start.get(), span.end.get()));
-    // QT1: the end card's room only where the map ends in its hold.
-    let held = hold_of(map);
-    let tail = moment_tail(held.is_some());
-    let spoken = held.map_or(map.out_duration().get(), |hold| hold.start.get());
-    let long = until.saturating_sub(from);
-    let said = span.end.get().saturating_sub(span.start.get());
-    if from < MOMENT_START_MS
-        || until > spoken.saturating_sub(tail)
-        || said < MOMENT_MIN_SAID_MS
-        || !(MOMENT_MIN_MS..=MOMENT_MAX_MS).contains(&long)
-    {
+    // QT19: the room and the times, as `refused_on_scene` reads them for the list.
+    if out_of_room(span, map).is_some() {
         return Ok(None);
     }
-    // The shown words: those whose mark the program plays, from the frame's start.
-    let mut shown: Vec<(&str, bool, OutMs)> = Vec::new();
-    for (i, word) in words.iter().enumerate() {
-        let Some(at) = marks.get(i).and_then(|mark| map.to_out(*mark)) else {
-            continue;
-        };
-        let word = word.trim();
-        if word.is_empty() {
-            continue;
-        }
-        let key = u8::try_from(i).is_ok_and(|i| keys.contains(&i));
-        shown.push((word, key, at.max(span.start)));
-    }
+    let shown = shown_words((words, keys), marks, span, map);
     if u32::try_from(shown.len()).unwrap_or(u32::MAX) < MOMENT_MIN_WORDS {
         return Ok(None);
     }
@@ -691,5 +741,113 @@ mod tests {
         assert_eq!(track.words.len(), SAID.len() - 1);
         assert!(!track.line_words().concat().contains(&"part".to_owned()));
         assert!(lay(&SAID[..3], &[]).is_none(), "three words are no moment");
+    }
+
+    /// QT19 (Entry 306, known issue 9): `refused_on_scene` answers what
+    /// `layout` does on the span `build_scene` maps (`program_span`): on the
+    /// identity map, a map with a cut and one ending in an end card's hold,
+    /// for moments of 3, 4 and 8 words from the program's start to past its
+    /// end; and it says why.
+    #[test]
+    fn the_scene_s_refusal_is_layout_s_on_the_mapped_span() {
+        use offcut_types::{EventId, EventKind, WordIdx, WordRange};
+        let theme = Theme::default_for(StyleId::Clean);
+        let maps: [TimeMap; 3] = [
+            TimeMap::identity(DurMs::new(30_000)),
+            serde_json::from_value(serde_json::json!({ "segments": [
+                Segment::Source { src: Span { start: TimeMs::new(0), end: TimeMs::new(10_700) } },
+                Segment::Source { src: Span { start: TimeMs::new(11_100), end: TimeMs::new(30_000) } },
+            ] }))
+            .unwrap(),
+            serde_json::from_value(serde_json::json!({ "segments": [
+                Segment::Source { src: Span { start: TimeMs::new(0), end: TimeMs::new(30_000) } },
+                Segment::Hold { at: TimeMs::new(29_999), dur: DurMs::new(2_500) },
+            ] }))
+            .unwrap(),
+        ];
+        let moment = |start: u32, n: usize| {
+            let words: Vec<String> = SAID[..n].iter().map(|w| (*w).to_owned()).collect();
+            let marks: Vec<TimeMs> = (0u32..)
+                .take(n)
+                .map(|i| TimeMs::new(start + 400 * i))
+                .collect();
+            let end = start + 400 * (n as u32 - 1) + 300;
+            let said: Vec<serde_json::Value> = words
+                .iter()
+                .zip(&marks)
+                .map(|(w, m)| serde_json::json!({ "text": w, "start_ms": m.get(), "end_ms": m.get() + 300, "confidence": 1.0 }))
+                .collect();
+            let t: Transcript = serde_json::from_value(serde_json::json!({
+                "words": said, "sentences": [], "numbers": [], "model_version": "test",
+            }))
+            .unwrap();
+            let item = ValidItem {
+                id: EventId::new(1),
+                kind: EventKind::KineticMoment,
+                anchors: WordRange {
+                    start: WordIdx::new(0),
+                    end: WordIdx::new(n as u32),
+                },
+                span: Span {
+                    start: TimeMs::new(start),
+                    end: TimeMs::new(end),
+                },
+                params: EventParams::KineticMoment {
+                    words,
+                    keys: Vec::new(),
+                },
+                marks,
+                confidence: None,
+            };
+            (item, t)
+        };
+        let mut cases = 0;
+        for map in &maps {
+            for start in [
+                1_000, 2_700, 3_000, 9_600, 10_000, 24_000, 26_400, 27_000, 29_000,
+            ] {
+                for n in [3, 4, 8] {
+                    let (item, t) = moment(start, n);
+                    let refused = refused_on_scene(&item, &t, map);
+                    let Ok(Some(span)) = crate::program_span(&item, &t, map) else {
+                        assert_eq!(refused, None, "the scene fails or skips it as before");
+                        continue;
+                    };
+                    let EventParams::KineticMoment { words, keys } = &item.params else {
+                        unreachable!()
+                    };
+                    let look = (&theme, &FontSet::embedded());
+                    let laid = layout((words, keys), &item.marks, span, map, look).unwrap();
+                    assert_eq!(refused.is_none(), laid.is_some(), "{start} {n} {map:?}");
+                    cases += 1;
+                }
+            }
+        }
+        assert!(cases > 60, "{cases}");
+        // Why: the first 3 s are the hook's (zone), three words are no moment.
+        assert_eq!(
+            refused_on_scene(&moment(1_000, 4).0, &moment(1_000, 4).1, &maps[0]),
+            Some(DropReason::ZoneTaken)
+        );
+        assert_eq!(
+            refused_on_scene(&moment(10_000, 3).0, &moment(10_000, 3).1, &maps[0]),
+            Some(DropReason::AnchorRule)
+        );
+        // Four words, one of them cut: three are shown, no moment; uncut, it is drawn.
+        let (four, t) = moment(9_600, 4);
+        assert_eq!(
+            refused_on_scene(&four, &t, &maps[1]),
+            Some(DropReason::AnchorRule)
+        );
+        assert_eq!(refused_on_scene(&four, &t, &maps[0]), None);
+        // Any other kind is not the moment's to refuse.
+        let other = ValidItem {
+            kind: EventKind::ShapeFrame,
+            params: EventParams::ShapeFrame {
+                shape: offcut_types::ShapeId::Rounded,
+            },
+            ..four
+        };
+        assert_eq!(refused_on_scene(&other, &t, &maps[1]), None);
     }
 }
