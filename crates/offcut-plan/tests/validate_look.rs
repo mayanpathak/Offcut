@@ -1411,6 +1411,67 @@ fn an_end_card_is_kept_with_its_request_as_said() {
     assert_eq!((valid.items().len(), dropped), (1, Vec::new()));
 }
 
+/// Entry 305 (known issue 10, the founder's Q8 "Shorten the call to action"):
+/// a request over the row's 32 characters is kept, shortened at a word
+/// boundary and without a closing small word, and checked as shortened.
+#[test]
+fn an_end_card_s_long_request_is_shortened_at_a_word() {
+    for (said, shown) in [
+        (
+            "Subscribe and share it with a friend",
+            "Subscribe and share it",
+        ),
+        (
+            "Batch every single edit you make on Sunday",
+            "Batch every single edit you make",
+        ),
+        (
+            "Follow for more tips, every single week of the year",
+            "Follow for more tips, every",
+        ),
+    ] {
+        assert!(said.chars().count() > 32, "{said}");
+        let (valid, dropped) = at_4(vec![end_card(1, said)]);
+        assert_eq!(dropped, [], "{said}");
+        let [kept] = valid.items() else {
+            panic!("one item kept: {:?}", valid.items());
+        };
+        assert_eq!(
+            kept.params,
+            EventParams::EndCard {
+                cta: shown.to_owned()
+            },
+            "{said}"
+        );
+        assert!(shown.chars().count() <= 32);
+    }
+    // A digit the transcript lacks is still refused in what is left.
+    let (_, dropped) = at_4(vec![end_card(
+        1,
+        "Save 20 hours by batching every single edit",
+    )]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::EndCard), DropReason::LabelDigits)]
+    );
+}
+
+#[test]
+fn a_request_is_fitted_word_by_word() {
+    use offcut_plan::validate_look::cta_fitted;
+    assert_eq!(
+        cta_fitted("  Rest well  ", 32).as_deref(),
+        Some("Rest well")
+    );
+    assert_eq!(
+        cta_fitted("Share this with the team", 10).as_deref(),
+        Some("Share")
+    );
+    assert_eq!(cta_fitted("Try it, and then", 9).as_deref(), Some("Try it"));
+    assert_eq!(cta_fitted("Unbelievably", 5), None);
+    assert_eq!(cta_fitted("a the and", 5), None);
+}
+
 #[test]
 fn an_end_card_is_dropped_for_each_thing_its_row_refuses() {
     // A digit the transcript lacks (V-4).
@@ -1420,8 +1481,9 @@ fn an_end_card_is_dropped_for_each_thing_its_row_refuses() {
         reasons(&dropped),
         [(Some(EventKind::EndCard), DropReason::LabelDigits)]
     );
-    // Longer than 32 characters.
-    let long = "Batch every single edit you make on Sunday";
+    // Longer than 32 characters with no word boundary inside them (Entry 305:
+    // a longer request is shortened, `an_end_card_s_long_request_is_shortened_at_a_word`).
+    let long = "Supercalifragilisticexpialidocious-ish";
     assert!(long.chars().count() > 32);
     let (_, dropped) = at_4(vec![end_card(1, long)]);
     assert_eq!(

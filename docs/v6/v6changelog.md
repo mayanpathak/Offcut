@@ -8813,3 +8813,27 @@ The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`
 **Tests.** `set-ai-plan.test.ts` +2 (6): the page holds the choice only once it is stored, both ways; a failed write still holds it, no throw; the four cases of before unchanged and green. `look-plan-late.spec.ts` +1 (`media-look`): on `/settings` the switch turned off, the page loaded again the moment it shows off, still off: ten runs of ten (run at the end of Night 1 with the night's one `dist-look` build). `ai-plan.spec.ts:417` runs on the build without the look, where the switch is V6.2's on purpose (flag off is V6.5.1): it is not the proof of this fix. `tsc` (app, e2e), `eslint` (the changed files): clean.
 
 **Gate: ok.**
+
+## Entry 305 - 2026-12-13 - V6.6b QT18: With the finished look, a year in the captions reads "1947", not "1,947"; an end card's long request is shortened at a word instead of losing the card
+
+**Batch: known issues, Night 1 (step 5 of 8; report issues 5 and 10). Pre-answers used: the founder's Q8 (2026-12-12): "shorten the request at a word boundary to 32 characters or fewer"; QT2-Q2 "Leave it" (number cards for years stay as they are). Decided unattended (reversible): the year rule's cue words and range below.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (the scene is then not stamped catalog 4: the transcript is drawn as it is, and catalog 4 is not asked).
+
+**What was wrong.** (5) The transcript's number spans carry a display made by `offcut-text`'s normaliser (V6.0), which writes every whole number over 999 with a comma: a speaker's "in 1947" was captioned "1,947". (10) An end card whose request (`cta`) was over the row's 32 characters was dropped whole (`LabelTooLong`): the speaker's ask was lost for a few words too many.
+
+**The change.**
+- `offcut-wasm-render/src/look_api.rs`: new `years_for_look(transcript, catalog)`. At any catalog but 4, or none, it returns the transcript borrowed, untouched (flag off: V6.5.1 byte for byte). At catalog 4, the stamp every scene of a build with the flag carries, in the preview and the export alike (`wasm/look-catalog.ts`), a number span is shown as a year (its display without the comma) when its unit is none, its value is whole, between 1000 and 2100, and either not a round hundred or after a cue word ("in", "since", "after", "before", "by", "until", "till", "from", "around", "circa", "year", "during", "between"). Only spans whose display holds a comma are touched; any other span, word or time is kept as it was.
+- Why the catalog and not the clip's `Look`: the preview sends the look with the reveal off (`preview-job.ts`), so with the glass and the bar off (their defaults) it reads as none there. Gating on the look would caption "1,947" in the preview and "1947" in the export.
+- `scene_api.rs` `scene_of` (additive, §2.9: lines added only): once the plan is validated, a new binding `input` (`YearsShown`) holds that transcript, beside the profile and the applied cuts (moved) and the map (borrowed, since `validate` holds it), so `build_scene` reads it with its call unchanged. `build_scene` itself is not changed (look.rs's rule). Only the captions read the transcript's display in the scene. Number cards, from-to cards and versus cards read the quantities that validation resolved from the original transcript, so they still show "1,947" (QT2-Q2: left as they are).
+- `offcut-plan/src/validate_look.rs`: new `cta_fitted(text, max)`. A request that fits is kept as it is. A longer one keeps its words from the start while they fit, then drops any closing small word ("a", "the", "and", "with", "your"… 17 in all) or trailing mark. Only when no word fits is the card dropped (`LabelTooLong`, as before). The EndCard arm checks the shortened text with V-4 (`label_ok`: its length, no digit the speaker did not say). The end card's event carries the shortened text. This is catalog 4's row only: catalog 2 has no end card, so its answers do not change by a byte.
+
+**Known, not changed.** The Visuals list names an end card by its request as the plan wrote it (`copy/plan.ts`, a mechanical-list file): a request that is shortened is listed whole, while the picture shows the shortened one. Before this entry such a card was not listed at all.
+
+**Tests.**
+- `offcut-wasm-render` lib +5 (58 in all). `scene_api`: the same clip, "In 1947 we started.", is captioned "1,947" with no catalog and "1947" at catalog 4. `look_api`: the years are shown as years with and without a cue word, a round "2000" is shown as a year only after "in", and "1500" with no cue stays "1,500"; no catalog, catalog 2 and an unknown one return the transcript borrowed and equal; spans without a comma are untouched; other spans and every word are kept.
+- `offcut-plan` tests `validate_look` +2 (73 in all): a long request is shortened at a word and kept; requests fitted word by word, closing small words dropped, `None` when nothing fits.
+- The existing P316 test `an_end_card_is_dropped_for_each_thing_its_row_refuses` keeps its `LabelTooLong` case, now with a single word longer than 32 characters. Under Q8, a long request of several words is no longer refused, so the old text would have been shortened instead.
+- `offcut-plan` lib: 90 passed. clippy (both crates, `-D warnings`) and fmt: clean.
+
+**Gate: ok.**

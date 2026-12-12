@@ -88,6 +88,16 @@ struct SceneInputValue {
     catalog: Option<u32>,
 }
 
+/// V6.6b (Entry 305): what `scene_of` reads of its input once the plan is validated, the
+/// transcript as the captions show it.
+struct YearsShown<'a> {
+    transcript: std::borrow::Cow<'a, Transcript>,
+    profile: ExportProfile,
+    /// Borrowed: `validate` above holds the map until the scene is built.
+    time_map: std::borrow::Cow<'a, TimeMap>,
+    applied_cuts: Vec<AppliedCut>,
+}
+
 /// V6.5 (v6.5implementation D-633, DC-9): the one member `set_scene` reads
 /// beside `SceneInputValue`'s: the keys of the clip's stored `FramePath`.
 /// Absent, there is no path.
@@ -418,6 +428,14 @@ fn scene_of(
     .map_err(|rejected| reject_name(rejected.reason))?;
     let theme = Theme::default_for(edit.style);
     let fonts = FontSet::embedded();
+    // V6.6b (Entry 305, known issue 5): at catalog 4 (the flag), a year in the captions is shown
+    // as one ("1947"); without it, the transcript as it is. Validation above read it as it is.
+    let input = YearsShown {
+        transcript: crate::look_api::years_for_look(&input.transcript, input.catalog),
+        profile: input.profile,
+        time_map: std::borrow::Cow::Borrowed(&input.time_map),
+        applied_cuts: input.applied_cuts,
+    };
     let scene = build_scene(SceneInput {
         transcript: &input.transcript,
         plan: &plan,
@@ -1424,5 +1442,50 @@ mod tests {
             assert!(!plain.reveals() && !frost(&plain, 0), "{edit:?} {poster}");
             assert_eq!(plain, scene, "{edit:?} {poster}");
         }
+    }
+
+    /// V6.6b (Entry 305, known issue 5): at catalog 4 a year is captioned as one ("1947"); without
+    /// a catalog (a build without `finished_look`) the caption is the transcript's, as before.
+    #[test]
+    fn at_catalog_4_a_year_is_captioned_without_its_comma() {
+        let transcript: Transcript = serde_json::from_value(json!({
+            "words": [
+                { "text": "In", "start_ms": 500, "end_ms": 800, "confidence": 1.0 },
+                { "text": "1947", "start_ms": 900, "end_ms": 1_400, "confidence": 1.0 },
+                { "text": "we", "start_ms": 1_500, "end_ms": 1_700, "confidence": 1.0 },
+                { "text": "started.", "start_ms": 1_800, "end_ms": 2_200, "confidence": 1.0 },
+            ],
+            "sentences": [{ "words": { "start": 0, "end": 4 }, "start_ms": 500, "end_ms": 2_200 }],
+            "numbers": [{
+                "words": { "start": 1, "end": 2 },
+                "quantity": { "value": 1947.0, "unit": "none", "display": "1,947" },
+            }],
+            "model_version": "test",
+        }))
+        .unwrap();
+        let caption = |catalog: Option<u32>| {
+            let made = input(|value| {
+                let mut plan = from_rules(&[], &transcript);
+                if let Some(catalog) = catalog {
+                    plan.catalog = catalog;
+                    value["catalog"] = json!(catalog);
+                }
+                value["transcript"] = json!(transcript);
+                value["plan"] = json!(plan);
+            });
+            let (scene, _) = scene_of(made, &clip()).unwrap();
+            let words: Vec<String> = scene
+                .caption_words(OutMs::new(1_000))
+                .into_iter()
+                .map(|(text, _)| text)
+                .collect();
+            words.join(" ")
+        };
+        let (before, looked) = (caption(None), caption(Some(offcut_plan::CATALOG_LOOK)));
+        assert!(before.contains("1,947"), "{before}");
+        assert!(
+            looked.contains("1947") && !looked.contains("1,947"),
+            "{looked}"
+        );
     }
 }

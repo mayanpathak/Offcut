@@ -261,8 +261,14 @@ pub(crate) fn params(
         }
         // P316 (F-1, D-685): the request, V-4 on its text (its length, no digit
         // the speaker did not say); a blank one is no request.
+        // Entry 305 (known issue 10, the founder's Q8): a request over the row's
+        // length is shortened at a word boundary (`cta_fitted`) and checked as
+        // shortened; only one with nothing left that fits is dropped.
         ItemParams::EndCard { cta } => {
-            label_ok(cta, label_chars(row, "cta"), tokens)?;
+            let max = label_chars(row, "cta");
+            let fitted = cta_fitted(cta.as_str(), max).ok_or(DropReason::LabelTooLong)?;
+            let cta = &Label::new(fitted);
+            label_ok(cta, max, tokens)?;
             let text = cta.as_str().trim();
             if text.is_empty() {
                 return Err(DropReason::ParamsMismatch);
@@ -534,6 +540,44 @@ fn label_limits(row: &ItemSpec) -> (u32, u32) {
         }
     }
     (header, label)
+}
+
+/// Entry 305: words a shortened request does not end on ("Subscribe and share it with a" → "Subscribe and share it").
+const CTA_TAIL_WORDS: [&str; 17] = [
+    "a", "an", "the", "and", "or", "but", "with", "to", "for", "of", "in", "on", "at", "your",
+    "my", "our", "this",
+];
+
+/// Entry 305 (known issue 10): an end card's request that fits in
+/// `max_chars`: itself when it fits; else its words from the start while they
+/// fit, without a closing small word or mark; `None` when no word fits.
+pub fn cta_fitted(text: &str, max_chars: u32) -> Option<String> {
+    let text = text.trim();
+    let max = usize::try_from(max_chars).unwrap_or(usize::MAX);
+    if text.chars().count() <= max {
+        return Some(text.to_owned());
+    }
+    let mut kept: Vec<&str> = Vec::new();
+    let mut length = 0usize;
+    for word in text.split_whitespace() {
+        let more = word.chars().count() + usize::from(!kept.is_empty());
+        if length + more > max {
+            break;
+        }
+        length += more;
+        kept.push(word);
+    }
+    while let Some(last) = kept.last() {
+        let bare = last.trim_end_matches([',', ';', ':', '-', '–', '—']);
+        if bare.is_empty() || CTA_TAIL_WORDS.contains(&bare.to_lowercase().as_str()) {
+            kept.pop();
+        } else {
+            break;
+        }
+    }
+    let fitted = kept.join(" ");
+    let fitted = fitted.trim_end_matches([',', ';', ':', '-', '–', '—']);
+    (!fitted.is_empty()).then(|| fitted.to_owned())
 }
 
 /// V-4 for one label: its length, in characters, and no digit the transcript

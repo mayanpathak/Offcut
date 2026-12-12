@@ -9,6 +9,7 @@
 //! made with the look opens in a build without it. A plan stamped 3, or 5 and
 //! above, is refused as before.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use offcut_plan::catalog_look::known_catalog;
@@ -16,8 +17,10 @@ use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
 use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map};
 use offcut_plan::validate_shape::{frames_kept, frames_kept_on_map};
 use offcut_plan::validate_wipes::wipes_varied;
-use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
-use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, WordIdx};
+use offcut_plan::{
+    CATALOG_LOOK, CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip,
+};
+use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, Unit, WordIdx};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -141,6 +144,67 @@ where
             })
             .map_err(|rejected| refused_name(rejected.reason))
     }
+}
+
+/// V6.6b (Entry 305, known issue 5): the word before a number that says it is
+/// a year ("after 1947", "in 2000", "since 1990"), lower case, no closing mark.
+const YEAR_CUES: [&str; 13] = [
+    "in", "since", "after", "before", "by", "until", "till", "from", "around", "circa", "year",
+    "during", "between",
+];
+
+/// V6.6b (Entry 305): whether a spoken number is a year as the captions show
+/// one: a whole number from 1000 to 2100 with no unit (no currency, no
+/// counting word), that is not a round hundred, or that follows a year cue.
+fn is_year(value: f64, unit: &Unit, before: Option<&str>) -> bool {
+    let whole = value.is_finite() && value.fract() == 0.0 && (1000.0..=2100.0).contains(&value);
+    let cued = before.is_some_and(|word| {
+        let bare = word
+            .trim_end_matches([',', '.', ';', ':', '!', '?'])
+            .to_lowercase();
+        YEAR_CUES.contains(&bare.as_str())
+    });
+    whole && *unit == Unit::None && (value % 100.0 != 0.0 || cued)
+}
+
+/// V6.6b (Entry 305, known issue 5): the transcript the scene is built from.
+/// At catalog 4 (every scene of a build with `finished_look`, the preview's and
+/// the export's alike: `wasm/look-catalog.ts`), a year said or written as a
+/// number is shown as a year ("1947", not "1,947"); every other number keeps
+/// its display. At any other catalog, or none (every build without the flag),
+/// the transcript as it is, borrowed: the scene of before, value for value.
+/// Only the scene reads it; the plan's check and the stored transcript are
+/// unchanged. Not the clip's `Look`: the preview sends it with the reveal off,
+/// so with the glass and the bar off (their defaults) it reads as none there.
+pub fn years_for_look(transcript: &Transcript, catalog: Option<u32>) -> Cow<'_, Transcript> {
+    if catalog != Some(CATALOG_LOOK) {
+        return Cow::Borrowed(transcript);
+    }
+    let years: Vec<usize> = transcript
+        .numbers
+        .iter()
+        .enumerate()
+        .filter(|(_, span)| {
+            let at = span.words.start.get() as usize;
+            let before = at
+                .checked_sub(1)
+                .and_then(|i| transcript.words.get(i))
+                .map(|w| w.text.as_str());
+            let q = &span.quantity;
+            is_year(q.value, &q.unit, before) && q.display.contains(',')
+        })
+        .map(|(i, _)| i)
+        .collect();
+    if years.is_empty() {
+        return Cow::Borrowed(transcript);
+    }
+    let mut shown = transcript.clone();
+    for i in years {
+        if let Some(span) = shown.numbers.get_mut(i) {
+            span.quantity.display = format!("{}", span.quantity.value as u32);
+        }
+    }
+    Cow::Owned(shown)
 }
 
 #[wasm_bindgen]
@@ -513,5 +577,125 @@ mod tests {
             on_clip(early, &t, &edits, duration).unwrap(),
             on_clip(whole, &t, &edits, duration).unwrap()
         );
+    }
+
+    /// V6.6b (Entry 305): "Rule after 1947 and 1500 then 2000 in 2000 we had 1947 people."
+    /// with each number a span as the transcript's normalization writes it.
+    fn with_numbers() -> Transcript {
+        use offcut_types::{NormalizedSpan, Quantity, WordRange};
+        let text = [
+            "Rule", "after", "1947", "and", "1500", "then", "2000", "in", "2000", "we", "had",
+            "1947", "people.",
+        ];
+        let mut t = transcript();
+        t.words = (0u32..)
+            .zip(text)
+            .map(|(i, text)| {
+                serde_json::from_value(json!({ "text": text, "start_ms": 500 + i * 400, "end_ms": 800 + i * 400, "confidence": 1.0 }))
+                    .unwrap()
+            })
+            .collect();
+        let span = |start: u32, end: u32, value: f64, unit: Unit, display: &str| NormalizedSpan {
+            words: WordRange {
+                start: WordIdx::new(start),
+                end: WordIdx::new(end),
+            },
+            quantity: Quantity {
+                value,
+                unit,
+                display: display.to_owned(),
+            },
+        };
+        t.numbers = vec![
+            span(2, 3, 1947.0, Unit::None, "1,947"),
+            span(4, 5, 1500.0, Unit::None, "1,500"),
+            span(6, 7, 2000.0, Unit::None, "2,000"),
+            span(8, 9, 2000.0, Unit::None, "2,000"),
+            span(
+                11,
+                13,
+                1947.0,
+                Unit::Count {
+                    noun: "people".to_owned(),
+                },
+                "1,947 people",
+            ),
+        ];
+        t
+    }
+
+    fn displays(t: &Transcript) -> Vec<&str> {
+        t.numbers
+            .iter()
+            .map(|span| span.quantity.display.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn with_the_look_a_year_is_shown_as_a_year_and_every_other_number_as_before() {
+        let t = with_numbers();
+        let shown = years_for_look(&t, Some(CATALOG_LOOK));
+        // "after 1947" and "in 2000" are years; a round 1,500 or 2,000 with no
+        // cue, and a count of people, keep their display.
+        assert_eq!(
+            displays(&shown),
+            ["1947", "1,500", "2,000", "2000", "1,947 people"]
+        );
+        // Only the displays change: the words, the spans and their values are the transcript's.
+        assert_eq!(shown.words, t.words);
+        let values: Vec<f64> = shown
+            .numbers
+            .iter()
+            .map(|span| span.quantity.value)
+            .collect();
+        assert_eq!(values, [1947.0, 1500.0, 2000.0, 2000.0, 1947.0]);
+    }
+
+    #[test]
+    fn without_the_look_the_transcript_is_the_one_given() {
+        let t = with_numbers();
+        for catalog in [None, Some(CATALOG_VERSION), Some(7)] {
+            let shown = years_for_look(&t, catalog);
+            assert!(matches!(shown, Cow::Borrowed(_)), "{catalog:?}");
+            assert_eq!(*shown, t);
+        }
+    }
+
+    #[test]
+    fn a_year_is_a_whole_number_from_1000_to_2100_with_no_unit() {
+        assert!(
+            is_year(1990.0, &Unit::None, None),
+            "not a round hundred: a year with no cue"
+        );
+        assert!(is_year(1900.0, &Unit::None, Some("Since")));
+        assert!(
+            is_year(2027.0, &Unit::None, Some("in,")) && is_year(2100.0, &Unit::None, Some("by"))
+        );
+        assert!(
+            !is_year(1900.0, &Unit::None, Some("about")),
+            "a round hundred needs a cue"
+        );
+        assert!(!is_year(2101.0, &Unit::None, None) && !is_year(999.0, &Unit::None, Some("in")));
+        assert!(!is_year(1947.5, &Unit::None, None), "not whole");
+        assert!(!is_year(1947.0, &Unit::Usd, None), "money keeps its comma");
+        assert!(!is_year(
+            1947.0,
+            &Unit::Count {
+                noun: "people".to_owned()
+            },
+            Some("in")
+        ));
+        assert!(!is_year(f64::NAN, &Unit::None, None));
+    }
+
+    #[test]
+    fn a_year_already_written_without_a_comma_is_left_alone() {
+        let mut t = with_numbers();
+        t.numbers.truncate(1);
+        t.numbers[0].quantity.display = "1947".to_owned();
+        assert!(matches!(
+            years_for_look(&t, Some(CATALOG_LOOK)),
+            Cow::Borrowed(_)
+        ));
     }
 }
