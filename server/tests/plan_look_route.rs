@@ -484,3 +484,175 @@ async fn a_transition_is_left_out_of_a_catalog_2_answer_and_read_at_catalog_4() 
             .contains("diagonal_wipe")
     );
 }
+
+/// V6.6b (Entry 301): a request of catalog 4 has more time and makes a call
+/// that timed out once more; catalog 2 is as before (one call, no retry for a
+/// provider failure, `PLAN_DEADLINE`). A request has at most one retry of
+/// either kind, so it costs at most two calls.
+mod look_retry {
+    use std::time::Duration;
+
+    use offcut_api::plan::deepseek::PLAN_UPSTREAM_TIMEOUT;
+    use offcut_api::plan::provider::{PlanProviderError, Usage};
+    use offcut_api::plan::route::{
+        LOOK_PLAN_DEADLINE, LOOK_TIMEOUT_RETRY_LEFT, PLAN_DEADLINE, deadline_of,
+    };
+    use offcut_api_types::{ApiError, ApiErrorCode, PlanResponse};
+    use offcut_plan::{CATALOG_LOOK, CATALOG_VERSION};
+    use reqwest::StatusCode;
+    use serde_json::{Value, json};
+
+    use crate::common::TestApp;
+    use crate::common::plan::{person, plans_counted, post, request, this_month};
+
+    fn body_of(catalog: u32) -> Value {
+        let mut body = serde_json::to_value(request()).unwrap();
+        body["catalog"] = json!(catalog);
+        body
+    }
+
+    fn queue(app: &TestApp, answers: Vec<Result<String, PlanProviderError>>) {
+        app.plan.answers.lock().unwrap().extend(answers);
+    }
+
+    fn sent(app: &TestApp) -> usize {
+        app.plan.received.lock().unwrap().len()
+    }
+
+    async fn refused(response: reqwest::Response, status: StatusCode, code: ApiErrorCode) {
+        assert_eq!(response.status(), status);
+        let body: ApiError = response.json().await.unwrap();
+        assert_eq!(body.code, code);
+    }
+
+    #[test]
+    fn catalog_4_has_its_own_deadline_with_room_for_one_more_call() {
+        assert_eq!(deadline_of(CATALOG_VERSION), PLAN_DEADLINE);
+        assert_eq!(
+            PLAN_DEADLINE,
+            Duration::from_secs(18),
+            "catalog 2's is D-498's"
+        );
+        assert_eq!(PLAN_UPSTREAM_TIMEOUT, Duration::from_secs(15));
+        assert_eq!(deadline_of(CATALOG_LOOK), LOOK_PLAN_DEADLINE);
+        // A first call cut at the adapter's limit leaves the retry its room, and
+        // the retry a whole call of its own.
+        assert!(PLAN_UPSTREAM_TIMEOUT + LOOK_TIMEOUT_RETRY_LEFT <= LOOK_PLAN_DEADLINE);
+        assert!(LOOK_PLAN_DEADLINE - PLAN_UPSTREAM_TIMEOUT >= PLAN_UPSTREAM_TIMEOUT);
+        // The page waits 45 s for the whole plan: the server answers inside it.
+        assert!(LOOK_PLAN_DEADLINE + Duration::from_secs(4) <= Duration::from_secs(45));
+    }
+
+    #[tokio::test]
+    async fn a_catalog_4_call_that_timed_out_is_made_once_more_and_its_plan_answered() {
+        let app = TestApp::spawn().await;
+        let (user, token) = person(&app).await;
+        queue(&app, vec![Err(PlanProviderError::Timeout)]);
+
+        let response = post(&app, Some(&token), &body_of(CATALOG_LOOK)).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let body: PlanResponse = response.json().await.unwrap();
+        assert_eq!(body.plan.catalog, CATALOG_LOOK);
+        assert_eq!(body.plan.items.len(), 1);
+        assert_eq!(sent(&app), 2, "the timeout's one retry");
+        // Both calls carried the same texts: the retry is the same question.
+        let received = app.plan.received.lock().unwrap().clone();
+        assert_eq!(received[0], received[1]);
+        assert_eq!(plans_counted(&app, user, this_month()).await, 1);
+    }
+
+    #[tokio::test]
+    async fn a_catalog_4_request_that_times_out_twice_is_504_and_not_counted() {
+        let app = TestApp::spawn().await;
+        let (user, token) = person(&app).await;
+        queue(
+            &app,
+            vec![
+                Err(PlanProviderError::Timeout),
+                Err(PlanProviderError::Timeout),
+            ],
+        );
+
+        refused(
+            post(&app, Some(&token), &body_of(CATALOG_LOOK)).await,
+            StatusCode::GATEWAY_TIMEOUT,
+            ApiErrorCode::PlanUnavailable,
+        )
+        .await;
+        assert_eq!(sent(&app), 2, "one retry, never a third call");
+        assert_eq!(plans_counted(&app, user, this_month()).await, 0);
+    }
+
+    #[tokio::test]
+    async fn a_catalog_4_provider_failure_other_than_a_timeout_is_not_retried() {
+        let app = TestApp::spawn().await;
+        let (_, token) = person(&app).await;
+        let blocked = Usage {
+            input_tokens: 10,
+            cached_input_tokens: 0,
+            output_tokens: 0,
+        };
+        queue(
+            &app,
+            vec![
+                Err(PlanProviderError::Unavailable),
+                Err(PlanProviderError::Blocked(blocked)),
+            ],
+        );
+        for _ in 0..2 {
+            refused(
+                post(&app, Some(&token), &body_of(CATALOG_LOOK)).await,
+                StatusCode::BAD_GATEWAY,
+                ApiErrorCode::PlanUnavailable,
+            )
+            .await;
+        }
+        // D-459: a refusal (429 included) and a withheld answer are never asked again.
+        assert_eq!(sent(&app), 2);
+    }
+
+    #[tokio::test]
+    async fn after_a_timeout_s_retry_a_bad_answer_is_not_asked_again() {
+        let app = TestApp::spawn().await;
+        let (_, token) = person(&app).await;
+        queue(
+            &app,
+            vec![Err(PlanProviderError::Timeout), Ok("not json".to_owned())],
+        );
+
+        refused(
+            post(&app, Some(&token), &body_of(CATALOG_LOOK)).await,
+            StatusCode::BAD_GATEWAY,
+            ApiErrorCode::PlanInvalid,
+        )
+        .await;
+        assert_eq!(sent(&app), 2, "at most one retry of either kind");
+    }
+
+    #[tokio::test]
+    async fn a_catalog_4_bad_answer_keeps_its_one_retry() {
+        let app = TestApp::spawn().await;
+        let (_, token) = person(&app).await;
+        queue(&app, vec![Ok("not json".to_owned())]);
+
+        let response = post(&app, Some(&token), &body_of(CATALOG_LOOK)).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(sent(&app), 2, "the parse failure's retry, as for catalog 2");
+    }
+
+    #[tokio::test]
+    async fn a_catalog_2_timeout_is_still_answered_at_once_with_no_retry() {
+        let app = TestApp::spawn().await;
+        let (user, token) = person(&app).await;
+        queue(&app, vec![Err(PlanProviderError::Timeout)]);
+
+        refused(
+            post(&app, Some(&token), &body_of(CATALOG_VERSION)).await,
+            StatusCode::GATEWAY_TIMEOUT,
+            ApiErrorCode::PlanUnavailable,
+        )
+        .await;
+        assert_eq!(sent(&app), 1, "catalog 2: one call, as before");
+        assert_eq!(plans_counted(&app, user, this_month()).await, 0);
+    }
+}

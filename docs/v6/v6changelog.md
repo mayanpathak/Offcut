@@ -8731,3 +8731,27 @@ The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`
 **Checked.** On D1 in Git Bash under `set -eu`: `SYSTEMROOT` is set, the command unpacks a zip into its folders, and `cygpath -w` gives the folder as the step's next line needs it. The proof on the runner is the CI run of this push: it is also the first run of the media suite on Entries 295 to 299.
 
 **Tests.** None added: no code. **Gate: ok.**
+
+## Entry 301 - 2026-12-13 - V6.6b QT14: A plan of the finished look gets more time on the server, and a call that timed out is made once more
+
+**Batch: known issues, Night 1 (step 1 of 8; report `v6.6b-known-issues-2026-12-12.md` issue 1, fix F1.2). Pre-answers used: the founder, 2026-12-12: "we have to fix the other issues" (the report's §0 D); 2026-12-13 N1-Q3 "Up to ~45 s, then keep trying" (the page's budget, which this deadline sits under). Decided unattended (reversible): the two numbers below (35 s, 12 s), and keeping to `route.rs` (next paragraph).**
+
+**To go back.** `git revert` of this commit alone (one server file and its tests; no page, no stored format).
+
+**Why.** The founder saw a short of a long video open on the rules plan ("2 of 2 visuals on") with nothing said, and "Regenerate plan" fail four times before it worked: "in real life this means a lost user". Since V6.2 a plan request gets one provider call of at most 15 s inside 18 s; a provider timeout is answered at once (504) and only a malformed answer is asked again. Tuning round 1 (Entry 291) made the finished look's plans much longer answers, so a slow minute of the provider now ends nearer that limit. Which cause it was on 2026-12-12 is in Render's log (the founder's dashboard, not read); this fix and the page's (Entries 302, 303) cover each one.
+
+**The lock kept.** The report's F1.2 asked for a longer limit per provider call (about 30 s). That limit is the DeepSeek adapter's (`deepseek.rs`, 15 s), and the V6.6b gate (§2.9) allows the server to change only in `plan/route.rs` and `plan/parse.rs`. Tried first, refused by the gate, reverted: the adapter is untouched. Inside `route.rs` the same aim is reached with two calls of up to 15 s each (the slowest of the 176 real catalog-4 calls on record was 11.1 s).
+
+**The change (`plan/route.rs`; catalog 4 only, chosen by the request's catalog as `texts_by_catalog` does since P294).**
+- `deadline_of(catalog)`: catalog 4 `LOOK_PLAN_DEADLINE` = 35 s, any other `PLAN_DEADLINE` = 18 s as before.
+- A catalog-4 call that times out is made once more, with the same texts (`retries_timeout`), when the request has not retried yet and `LOOK_TIMEOUT_RETRY_LEFT` = 12 s of the deadline are left: a call cut at 15 s leaves 20 s, a whole call. A timeout of the route's own deadline is never retried (less than 12 s are left).
+- A request still has at most one retry of either kind (the timeout's, or the parse failure's), so it costs at most two calls. A refusal (429 included, D-459), an unavailable provider and a withheld answer are never asked again. `call` itself is unchanged; the request is built by a closure so the retry asks the same question.
+- The page waits 45 s for a catalog-4 plan (Entry 302): 35 s here leaves room for the answer's way back.
+
+**Catalog 2 is as before, byte for byte:** the same constants, one call, no retry for a provider failure. `tests/plan_route.rs` (14) and the nine earlier cases of `tests/plan_look_route.rs` pass untouched; `a_catalog_2_timeout_is_still_answered_at_once_with_no_retry` says it again beside the catalog-4 cases.
+
+**Tests.** `server/tests/plan_look_route.rs`, a new module `look_retry` (7): the deadlines by catalog and their room; a catalog-4 timeout then a plan → 200, two calls with the same texts, counted once; two timeouts → 504, two calls, not counted; unavailable and blocked → 502, one call each; a timeout then a bad answer → 502 `plan_invalid`, two calls; a bad answer alone keeps its one retry; catalog 2's timeout → 504, one call. `cargo test -p offcut-api --test plan_look_route` 16, `--test plan_route` 14, the crate's `plan::` unit tests 25: green. `clippy --tests -D warnings`, `cargo fmt --check`: clean.
+
+**Not changed.** The DeepSeek adapter and its 15 s, the rate limits (`PlanIp`, `PlanUser` 10 a minute), the quota, the prompt, the request and answer bodies, the log line's fields.
+
+**Gate: ok.**

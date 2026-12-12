@@ -41,6 +41,15 @@ pub const PLAN_DEADLINE: Duration = Duration::from_secs(18);
 /// The parse failure's one retry is made only with this much of the deadline
 /// left (Flash's p90 in TE-15 was 3.3 s).
 pub const MIN_RETRY_LEFT: Duration = Duration::from_secs(4);
+/// V6.6b (Entry 301): a catalog-4 request's whole time with the provider:
+/// room for a call cut at the adapter's 15 s (`PLAN_UPSTREAM_TIMEOUT`) and one
+/// more whole call after it. Under the page's 45 s for the whole plan
+/// (`request-plan-look.ts`), with room for the answer to come back.
+pub const LOOK_PLAN_DEADLINE: Duration = Duration::from_secs(35);
+/// V6.6b (Entry 301): a catalog-4 call that timed out is made once more only
+/// with this much of the deadline left. A request has at most one retry, of
+/// either kind (a timeout, or the parse failure's).
+pub const LOOK_TIMEOUT_RETRY_LEFT: Duration = Duration::from_secs(12);
 /// Room for `plans_remaining` and the braces around the plan in the answer.
 const RESPONSE_WRAPPER: usize = 64;
 
@@ -216,16 +225,24 @@ pub async fn plan(
     let (system, schema) = texts_by_catalog(body.catalog, body.cuts, (system, schema));
 
     // 7. The provider; the parse; its one retry with the error appended.
-    let deadline = started + PLAN_DEADLINE;
+    // V6.6b (Entry 301): catalog 4 has its own deadline and its timeout's one retry.
+    let deadline = started + deadline_of(body.catalog);
     let mut calls = Calls::default();
     let mut note = String::new();
     let parsed = loop {
-        let request = ProviderRequest {
+        let ask = |note: &str| ProviderRequest {
             system: system.clone(),
             user: format!("{user_text}{note}"),
             schema: schema.clone(),
         };
-        let output = call(&state, &mut calls, month, deadline, request).await?;
+        let first = call(&state, &mut calls, month, deadline, ask(&note)).await;
+        let output = match first {
+            Err(AppError::PlanTimeout) if retries_timeout(body.catalog, &calls, deadline) => {
+                calls.retried = true;
+                call(&state, &mut calls, month, deadline, ask(&note)).await?
+            }
+            other => other?,
+        };
         let source = PlanSource::Model {
             provider: plan_state.provider_id.to_owned(),
             model: output.model,
@@ -280,6 +297,25 @@ pub fn texts_by_catalog(
     } else {
         before
     }
+}
+
+/// V6.6b (Entry 301): the whole request's time with the provider, by its
+/// catalog: catalog 4 `LOOK_PLAN_DEADLINE`, any other `PLAN_DEADLINE` as before.
+pub fn deadline_of(catalog: u32) -> Duration {
+    if catalog == CATALOG_LOOK {
+        LOOK_PLAN_DEADLINE
+    } else {
+        PLAN_DEADLINE
+    }
+}
+
+/// V6.6b (Entry 301): whether a call that timed out is made once more: only
+/// for catalog 4, only if the request has not retried yet, and only with
+/// `LOOK_TIMEOUT_RETRY_LEFT` of the deadline left. Catalog 2 never is (D-498).
+fn retries_timeout(catalog: u32, calls: &Calls, deadline: Instant) -> bool {
+    catalog == CATALOG_LOOK
+        && !calls.retried
+        && deadline.saturating_duration_since(Instant::now()) >= LOOK_TIMEOUT_RETRY_LEFT
 }
 
 /// One provider call within the deadline, its cost charged whatever came of
