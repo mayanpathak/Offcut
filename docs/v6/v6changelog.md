@@ -8656,3 +8656,23 @@ Of the ten shape frames asked and not kept in the two readings, the kept rules s
 **Open.** Whether highlight and underline should also hold for the whole line (not asked; they animate at the word, which reads well).
 
 **Gate: ok.**
+
+## Entry 298 - 2026-12-12 - V6.6b QT9: The exact corner cover was tried and is not shipped (a record; no code)
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-11: "Exact corner cover" picked; 2026-12-12: "Make sure don't break anything"; N-4, shown the measurement below: "Leave it out, framing first". Decided unattended (reversible, the safe side): nothing of QT9 is in the product; the patch over the speaker's camera is the one of Entry 292 (QT2).**
+
+**What was asked.** On a screen recording with the speaker's camera in a corner, the patch painted over the camera on the screen half is up to a cell too large on each side (on the real video: 4% of the width and 10% of the height too much, hiding what is on the screen beside the camera). QT9 was to end the patch at the camera's own edges.
+
+**What was built and measured.** For every point of the sampler's fine grid (160 by 90), how often the point changed between two neighbouring samples: a screen holds still and a camera's picture does not, so the count steps up at the window's edge. The patch's sides were moved to that step. Read on the product, on the three shorts of the real screen recording exported after their whole read (`kit/runs/qt9-hk7`; the camera's window measured on the source frame is x 0.7625 to 1, y 0.763 to 1):
+
+| Short | Patch of Entry 292 (kept) | Patch as QT9 set it | By eye |
+|---|---|---|---|
+| 0 | x 0.719 to 1, y 0.667 to 1 | x 0.750 to 1, y 0.756 to 1 | right: the text beside the camera is seen again |
+| 1 | x 0.781 to 1, y 0.667 to 1 | x 0.831 to 0.931, y 0.756 to 1 | **wrong: a strip of the camera's wall shows on each side of the patch** |
+| 2 | x 0.719 to 1, y 0.667 to 1 | x 0.756 to 0.931, y 0.756 to 1 | **wrong: a strip of the camera shows at the frame's right edge, and the speaker's picture is narrower** |
+
+**Why it fails.** The part of the camera's picture that never changes (a wall, a staircase behind the speaker) cannot be told from the still screen by counting changes: the step is then at the speaker's outline, inside the window. A patch that is too small shows part of the camera on the screen half, which is worse than a patch that is a little too large. No number of the rule fixes this: on short 1 the wrong step is as clear as the right one on short 0.
+
+**Decision.** QT9 is left out: no file, no entry point and no test of it is in the repository, and the patch is Entry 292's. Its four files are kept outside the repository (`kit/qt-round2-full/`), and the lines that joined them to the product are recorded in `kit/harness/qt-split.py`, for a second attempt. That attempt needs another signal, the window's own straight border in the still picture, and more than one screen recording to prove it on: proposed to the founder, not started.
+
+**Tests.** None: nothing changed. **Gate: ok.**
