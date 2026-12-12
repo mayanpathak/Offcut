@@ -8874,3 +8874,27 @@ Entry 289's own case (`us-v` short 0, "It is the game.", the 1,600 ms least) cam
 - clippy (`-D warnings`, the three crates) and fmt: clean.
 
 **Gate: ok.**
+
+## Entry 307 - 2026-12-13 - V6.6b QT20: The worker can give a Creator the export size "Faster: 720p", the account still deciding
+
+**Batch: known issues, Night 1 (step 7 of 8; report issue 3, first of its two prompts). Pre-answers used: the founder's Q6 (2026-12-12): "Faster: 720p" is a second choice inside Export, not remembered. N1-Q4 (2026-12-13, asked at this prompt): "Keep the lock": `offcut-entitlement` stays byte for byte, and the worker makes the 720p profile from the verified Creator profile. Decided unattended (reversible): the bitrate, 5 Mb/s.**
+
+**To go back.** `git revert` of this commit alone. Nothing calls the new export until QT21, and QT21 calls it only with `finished_look`.
+
+**Why not the report's plan.** The report put `export_profile_sized` inside `offcut-entitlement`. The gate locks that crate whole (§2.9), because it holds the one rule of who gets which export (INV-9). The founder kept the lock (N1-Q4).
+
+**The change.** `offcut-wasm-render/src/profile_api.rs`, lines added only:
+- `FASTER_VIDEO_BITRATE` = 5 Mb/s. Creator's 8 Mb/s scaled by the pixels is 3.6 Mb/s, which is under Free's 4 Mb/s at the same size, so it is rounded up above Free's.
+- `faster(profile)`: a Creator profile becomes Free's size (720 × 1280, `offcut_types::limits`) at that bitrate. It keeps no watermark, its kind (`creator`) and its audio (160 kb/s). Any other profile is returned exactly as it is: Free, a Creator whose claims ran out (which `export_profile` already makes Free), and the preview.
+- New wasm export `export_profile_720_from_token(token, keys, now)`: the token is verified as in `export_profile_from_token`, with the same refusals (`E_ENTITLEMENT_INVALID` and its five names, `Now`). Then `faster(export_profile(...))`. The token goes to `verify_token` only.
+- `export_profile`, `export_profile_from_token` and `preview_profile` are not changed.
+
+TS §5: the tree's line for `profile_api.rs` names the new export.
+
+**Tests.** `profile_api` +1 (2):
+- the Creator's 720p profile is 720 × 1280, 5 Mb/s (above Free's 4), no watermark, kind and audio kept;
+- Free, a Creator past its period and the preview are given exactly what `export_profile` gives.
+
+`offcut-wasm-render` lib: 60 passed. clippy (`-D warnings`) and fmt: clean.
+
+**Gate: ok.**

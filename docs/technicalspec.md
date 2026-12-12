@@ -702,7 +702,7 @@ offcut/
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
 │           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691); (P321f) `validate_on_map_at`: `validate_at` then the moment's rule on the scene's map, for `set_scene` and its kept list
 │           ├── detect_api.rs          detect, redetect_sentence
-│           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53)
+│           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53); export_profile_720_from_token (V6.6b QT20)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)
 │           ├── part_api.rs            (V6.3) PartDemuxer: a short's other part files, demuxed for the video decoder (D-514)
 │           ├── shorts_api.rs          (V6.4) shorts_request_of, validate_shorts (with the rules' top-up), shorts_from_rules: the Director's stateless entries (D-602, P254)
