@@ -86,6 +86,26 @@ struct SceneInputValue {
     /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
     #[serde(default)]
     catalog: Option<u32>,
+    /// V6.6b (QT23, Entry 310): whether the edit names a look (`LookGiven`), set by `set_scene`.
+    #[serde(skip)]
+    looked: bool,
+}
+
+/// V6.6b (QT23, Entry 310): whether `set_scene`'s input names a look in its
+/// edit. The page gives one only for a clip with the finished look
+/// (`drawnEdit`; the preview's with its reveal off, so with the glass and the
+/// bar off it reads as `Look::none()`), never for a clip of before, one
+/// started as catalog 2, or any scene of a build without the flag. Read on its
+/// own, as `PosterInput` is.
+#[derive(Deserialize)]
+struct LookGiven {
+    edit: LookMember,
+}
+
+#[derive(Deserialize)]
+struct LookMember {
+    #[serde(default)]
+    look: Option<Look>,
 }
 
 /// V6.6b (Entry 305): what `scene_of` reads of its input once the plan is validated, the
@@ -430,8 +450,11 @@ fn scene_of(
     let fonts = FontSet::embedded();
     // V6.6b (Entry 305, known issue 5): at catalog 4 (the flag), a year in the captions is shown
     // as one ("1947"); without it, the transcript as it is. Validation above read it as it is.
+    // QT23 (Entry 310): and only for an edit that names a look: a clip of before, or one started
+    // as catalog 2, is drawn as V6.5.1 draws it on a build with the flag too (§15.1 (3)).
+    let shown_at = input.catalog.filter(|_| input.looked);
     let input = YearsShown {
-        transcript: crate::look_api::years_for_look(&input.transcript, input.catalog),
+        transcript: crate::look_api::years_for_look(&input.transcript, shown_at),
         profile: input.profile,
         time_map: std::borrow::Cow::Borrowed(&input.time_map),
         applied_cuts: input.applied_cuts,
@@ -551,7 +574,11 @@ impl RenderSession {
             .map_or_else(|_| FramePath::none(), FrameInput::path);
         self.poster = serde_wasm_bindgen::from_value::<PosterInput>(input.clone())
             .is_ok_and(|input| input.poster);
+        // V6.6b (QT23): whether the edit names a look, read on its own.
+        let looked = serde_wasm_bindgen::from_value::<LookGiven>(input.clone())
+            .is_ok_and(|given| given.edit.look.is_some());
         let input: SceneInputValue = from_js(input, "SceneInput")?;
+        let input = SceneInputValue { looked, ..input };
         let offset = input.edit.crop_offset;
         // V6.6b (P302, D-680): glass is what makes a scene draw a frost.
         let glass = input.edit.look.glass;
@@ -1463,7 +1490,7 @@ mod tests {
             "model_version": "test",
         }))
         .unwrap();
-        let caption = |catalog: Option<u32>| {
+        let caption = |catalog: Option<u32>, looked: bool| {
             let made = input(|value| {
                 let mut plan = from_rules(&[], &transcript);
                 if let Some(catalog) = catalog {
@@ -1473,6 +1500,7 @@ mod tests {
                 value["transcript"] = json!(transcript);
                 value["plan"] = json!(plan);
             });
+            let made = SceneInputValue { looked, ..made };
             let (scene, _) = scene_of(made, &clip()).unwrap();
             let words: Vec<String> = scene
                 .caption_words(OutMs::new(1_000))
@@ -1481,12 +1509,26 @@ mod tests {
                 .collect();
             words.join(" ")
         };
-        let (before, looked) = (caption(None), caption(Some(offcut_plan::CATALOG_LOOK)));
+        let look = Some(offcut_plan::CATALOG_LOOK);
+        let (before, looked) = (caption(None, false), caption(look, true));
         assert!(before.contains("1,947"), "{before}");
         assert!(
             looked.contains("1947") && !looked.contains("1,947"),
             "{looked}"
         );
+        // QT23: at catalog 4 without a look in the edit (a clip of before, or started as
+        // catalog 2, on a build with the flag), the caption of before.
+        let unlooked = caption(look, false);
+        assert!(unlooked.contains("1,947"), "{unlooked}");
+        // A look named in the edit, even with every switch off (the preview's), is a look.
+        let given = |edit: Value| {
+            let read: LookGiven = serde_json::from_value(json!({ "edit": edit })).unwrap();
+            read.edit.look.is_some()
+        };
+        assert!(given(
+            json!({ "look": { "progress_bar": false, "reveal": false, "glass": false } })
+        ));
+        assert!(!given(json!({ "style": "clean" })) && !given(json!({ "look": null })));
     }
 
     /// QT19 (Entry 306, known issue 9): the Visuals list (`kept_ids`) and the

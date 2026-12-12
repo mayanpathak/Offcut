@@ -8955,3 +8955,19 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - No browser case for the batch: QT21's `look-export-720.spec.ts` proves the 720p file, and the batch only passes the option on.
 
 **Gate: ok.**
+
+## Entry 310 - 2026-12-13 - V6.6b QT23: A year is shown as one only for a clip with the look, so a clip of before is drawn as V6.5.1 draws it on a build with the flag
+
+**Batch: known issues, Night 1 (a fix to QT18, found before the night's browser run). Pre-answers used: the founder's requirement 1 (nothing that works today is compromised; §15.1 (3)). Decided unattended (reversible): the signal below.**
+
+**To go back.** `git revert` of this commit alone (QT18's rule is then on catalog 4 only).
+
+**What was wrong.** QT18 (Entry 305) showed a year as one at catalog 4. But on a build with the flag, every scene is stamped catalog 4 (`wasm/look-catalog.ts`): a clip started as catalog 2 by the development hook, and a clip whose records V6.5.1 stored, too. M1's proof (`look-identity.spec.ts`) holds that such a clip draws exactly what V6.5.1 draws. Its clip happens to say no year, so the proof would have passed, but a clip that said one would have been captioned differently. The clip's `Look` switches are not the signal either: the preview sends the look with the reveal off, so with the glass and the bar off (their defaults) it reads as none there, and the preview would say "1,947" while the export says "1947".
+
+**The change.** `offcut-wasm-render/src/scene_api.rs` (additive against the base):
+- `set_scene` reads, on its own as it reads `poster`, whether the input's edit names a look (`LookGiven`). The page names one only for a clip with the finished look (`drawnEdit`; the preview's too, with its reveal off), never for a clip of before, one started as catalog 2, or any scene of a build without the flag.
+- `SceneInputValue.looked` (not read from the input) carries it to `scene_of`, which shows years as years only at catalog 4 with a look named.
+
+**Tests.** `scene_api`: the year test now also checks two things. At catalog 4 without a look in the edit, the caption is the one of before ("1,947"). A look named in the edit, even with every switch off, is a look; no look and `null` are none. `offcut-wasm-render` lib: 60 passed. clippy (`-D warnings`) and fmt: clean.
+
+**Gate: ok.**
