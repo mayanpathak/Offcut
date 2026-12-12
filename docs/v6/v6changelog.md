@@ -8799,3 +8799,17 @@ The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`
 **Tests.** New `regenerate-plan-late.test.ts` (14): Regenerate through `planForLook`, a 429's wait back, a timeout as before, a success clears the line, `planFor` with the flag off; the unedited swap (request, check, scene, kept, extras, "ready"); the edited offer and "Use the AI plan" (the word edit kept); offered while an export runs; a kept plan asks nothing; once a visit and Try again; quota; a plan the check drops whole; never during the shorts' export, with the flag off or for a clip not ready; a clip left stops the request and asks again on its next opening. New `ui/components/late-plan.test.ts` (3): the toast's two new reasons and every other reason's words of before. `regenerate-plan.test.ts` (V6.2, 17) untouched, green; with the test files importing the changed files: 33. New browser spec `look-plan-late.spec.ts` (`media-look`, two cases): run once at the end of Night 1 on one `dist-look` build with every change of the night, its result in that entry. `tsc` (app and e2e), `eslint` (the changed files), `check-file-tree`: clean.
 
 **Gate: ok.**
+
+## Entry 304 - 2026-12-13 - V6.6b QT17: With the finished look, the "AI edit plan" switch moves once its choice is stored, so a page loaded at once cannot lose it
+
+**Batch: known issues, Night 1 (step 4 of 8; report issue 2, Entry 284's "switch race"). Pre-answers used: the founder, 2026-12-12: "we have to fix the other issues" (the report's §0 D; Close-Q4 had put it as V6.7's first prompt, the report moved it here beside issue 1). Decided unattended (reversible): none beyond the report's fix.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (the switch then calls `chooseAiPlan`, as before).
+
+**What was wrong (Entry 284 (3)).** `chooseAiPlan` (V6.2) holds the choice for the page at once and writes it without waiting; the write first awaits the database's opening. A page loaded within that moment read the choice as absent, which means on: `ai-plan.spec.ts:417` saw one `/plan` request with the switch off, 1 run in 6 in P328. For a person: switching the AI plan off and reloading at once could find it on again.
+
+**The change.** `usecases/set-ai-plan.ts`: new `chooseAiPlanSaved(on)` beside `chooseAiPlan` (unchanged): the choice is written first (`metaSet`, whose `db.put` resolves once its transaction has committed), then held for the page. A write that fails still holds the choice for this page, as `chooseAiPlan` does; it never rejects. `ui/pages/SettingsPage.tsx`: the switch's `onChange` is `chooseAiPlanSaved` with `finished_look`, `chooseAiPlan` without. The switch moves a few milliseconds later than before (the write), which is what makes the next load see it.
+
+**Tests.** `set-ai-plan.test.ts` +2 (6): the page holds the choice only once it is stored, both ways; a failed write still holds it, no throw; the four cases of before unchanged and green. `look-plan-late.spec.ts` +1 (`media-look`): on `/settings` the switch turned off, the page loaded again the moment it shows off, still off: ten runs of ten (run at the end of Night 1 with the night's one `dist-look` build). `ai-plan.spec.ts:417` runs on the build without the look, where the switch is V6.2's on purpose (flag off is V6.5.1): it is not the proof of this fix. `tsc` (app, e2e), `eslint` (the changed files): clean.
+
+**Gate: ok.**

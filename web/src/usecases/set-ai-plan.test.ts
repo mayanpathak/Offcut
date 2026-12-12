@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getAiPlanSwitch } from "../persistence/prefs-repo";
 import { usePlanStore } from "../state/plan-store";
-import { chooseAiPlan } from "./set-ai-plan";
+import { chooseAiPlan, chooseAiPlanSaved } from "./set-ai-plan";
 
 const meta = vi.hoisted(() => ({ values: new Map<string, unknown>(), failRead: false, failWrite: false }));
 
@@ -58,6 +58,27 @@ describe("the AI plan switch", () => {
     chooseAiPlan(false);
     expect(usePlanStore.getState().switchOn).toBe(false);
     await Promise.resolve();
+    expect(meta.values.has("aiPlan")).toBe(false);
+  });
+});
+
+describe("the AI plan switch with the finished look (Entry 304)", () => {
+  it("the choice is stored before the page holds it", async () => {
+    const choosing = chooseAiPlanSaved(false);
+    // Not yet written: the page still holds the choice of before.
+    expect(usePlanStore.getState().switchOn).toBe(true);
+    await choosing;
+    expect(meta.values.get("aiPlan")).toBe(false);
+    expect(usePlanStore.getState().switchOn).toBe(false);
+    await chooseAiPlanSaved(true);
+    expect(meta.values.get("aiPlan")).toBe(true);
+    expect(usePlanStore.getState().switchOn).toBe(true);
+  });
+
+  it("a write that fails still holds the choice for this page, with no throw", async () => {
+    meta.failWrite = true;
+    await expect(chooseAiPlanSaved(false)).resolves.toBeUndefined();
+    expect(usePlanStore.getState().switchOn).toBe(false);
     expect(meta.values.has("aiPlan")).toBe(false);
   });
 });

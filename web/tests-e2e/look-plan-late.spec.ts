@@ -9,13 +9,15 @@
 //     the panel says "The AI plan didn't load." with "Try again" once the
 //     late try has failed too; the API then answers, "Try again" is pressed,
 //     and the AI plan takes the built-in plan's place ("AI plan ready.").
+//  3. (Entry 304, known issue 2) The "AI edit plan" switch turned off, then the
+//     page loaded again at once: the switch is still off, ten times in ten.
 
 import { expect, type Page, test } from "@playwright/test";
 
 import { latePlanCopy } from "../src/copy/look";
 import { messages } from "../src/copy/messages";
-import type { FakeApi } from "./helpers/fake-api";
-import { genFixture, openTab, patient } from "./helpers/fixtures";
+import { type FakeApi, installFakeApi } from "./helpers/fake-api";
+import { genFixture, openTab, patient, routeAssets } from "./helpers/fixtures";
 import { openClipSignedIn } from "./helpers/long-windows";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
@@ -103,5 +105,22 @@ test.describe("the AI plan when the API is busy, on dist-look", () => {
     expect(planRequests(api)).toBe(7);
     const after = await listedKinds(page);
     expect(after.length).toBeGreaterThan(before.length);
+  });
+
+  test("the switch turned off holds through a load at once, ten times in ten", async ({ page }) => {
+    await installFakeApi(page, { session: { plan: "creator" } });
+    await routeAssets(page);
+    for (let run = 0; run < 10; run += 1) {
+      await page.goto("/settings");
+      const toggle = page.getByTestId("ai-plan-switch");
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", "false");
+      // No wait: the page is loaded again the moment the switch shows the choice.
+      await page.goto("/settings");
+      await expect(page.getByTestId("ai-plan-switch"), `run ${String(run + 1)}`).toHaveAttribute("aria-checked", "false");
+      await page.getByTestId("ai-plan-switch").click();
+      await expect(page.getByTestId("ai-plan-switch")).toHaveAttribute("aria-checked", "true");
+    }
   });
 });
