@@ -8898,3 +8898,32 @@ TS §5: the tree's line for `profile_api.rs` names the new export.
 `offcut-wasm-render` lib: 60 passed. clippy (`-D warnings`) and fmt: clean.
 
 **Gate: ok.**
+
+## Entry 308 - 2026-12-13 - V6.6b QT21: With the finished look, a Creator can export one short at 720p ("Faster: 720p")
+
+**Batch: known issues, Night 1 (step 7 of 8, continued; report issue 3, second prompt, split in two: this one the single short, QT22 the "Export kept shorts" bar). Pre-answers used: the founder's Q6 (2026-12-12): a second choice inside Export, not remembered, 1080p the main button. N1-Q4 (2026-12-13): keep the lock. Decided unattended (reversible): the button's place (beside Export, secondary, small) and the file name `offcut-<yyyymmdd-hhmm>-720p.mp4`.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (no button, and `faster` is ignored).
+
+**The change.**
+- `workers/protocol.ts` (additive): two new entries, `exportProfile720` and `exportClip720`, with the parameters and answers of `exportProfile` and `exportClip`. No member is added to an old entry.
+- `workers/render.worker.ts`: `worker720` is the worker's state with its `exportProfile` read through the new wasm export (QT20). `exportClip720` runs the same `exportClip` job with it, so the token is verified again inside the export, as before (D-220). `wasm/load-render.ts` binds `export_profile_720_from_token`.
+- `usecases/start-export.ts`: a new option `faster`, taken only with `finished_look`.
+  - The profile comes from `exportProfile720` and the render from `exportClip720`.
+  - The cache key gains `size: "720p"`. The key of every other export is the one of before, byte for byte, because `canonicalJson` leaves out what is absent. So 720p and 1080p of one edit are two files, and neither answers for the other.
+  - With no hand-over given, the download is named `-720p` (`deliver` takes an optional name; its default is today's).
+  - Without the option, nothing changes: the same calls in the same order.
+- `persistence/render-cache-repo.ts`: `CacheInputs.size?: "720p"`.
+- `ui/components/FasterExport.tsx` (new, TS §5): "Faster: 720p" beside Export, secondary, only for a Creator (Free already exports at 720p). It is disabled, with Export's tooltip, whenever Export is. `ExportButton.tsx` shows it with `finished_look`. `copy/look.ts`: `fasterCopy`.
+- Analytics are unchanged: `export_done` says `creator` for both sizes. The server's event schema is locked.
+
+**Tests.** `start-export.test.ts` +5 (108). The mocked pool gains the two new method names (F-3, the mechanical class). The five:
+- without the look, `faster` is ignored: 1080p, today's name;
+- with the look, an export without the choice is the one of before;
+- the choice calls `exportProfile720` then `exportClip720` and nothing else of the render, and the file is named `-720p`;
+- 1080p then 720p is a miss, the same 720p again is a hit, and 1080p after it is a miss;
+- a batch's own hand-over is kept.
+
+Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), eslint and the file tree are clean. The browser case (a real export at 720p, read by `ffprobe`) runs at the end of Night 1 on the night's `dist-look`.
+
+**Gate: ok.**

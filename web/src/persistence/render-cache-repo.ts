@@ -44,6 +44,12 @@ export type CacheInputs = {
    * file and another key.
    */
   frame?: readonly FrameKey[];
+  /**
+   * V6.6b (QT21, known issue 3): "720p" for the export "Faster: 720p", which
+   * is another file; absent for every other export, whose key is then the
+   * one of before byte for byte.
+   */
+  size?: "720p";
 };
 
 /** `value` with the keys of every object in order, at every depth. */

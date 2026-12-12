@@ -35,3 +35,12 @@ export const latePlanCopy = {
   regenerateBusy: (seconds: number): string =>
     `Couldn't make a new plan: too many requests in a minute. Try again in ${String(seconds)} s. Your edit is unchanged.`,
 } as const;
+
+/**
+ * V6.6b (QT21, known issue 3): the export's second choice, for a Creator, with
+ * the finished look (the founder's Q6, 2026-12-12: inside Export, not
+ * remembered; 1080p stays the main button).
+ */
+export const fasterCopy = {
+  button: "Faster: 720p",
+} as const;

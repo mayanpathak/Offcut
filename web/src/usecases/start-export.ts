@@ -208,18 +208,24 @@ function downloadName(at: Date): string {
   return `offcut-${day}-${two(at.getHours())}${two(at.getMinutes())}.mp4`;
 }
 
-/** Hands the file to the browser as a download (C-10). */
-function deliver(file: File): void {
+/** Hands the file to the browser as a download (C-10). V6.6b (QT21): under `name`, today's by default. */
+function deliver(file: File, name = downloadName(new Date())): void {
   const url = URL.createObjectURL(file);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = downloadName(new Date());
+  anchor.download = name;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, REVOKE_AFTER_MS);
+}
+
+/** V6.6b (QT21): the download of "Faster: 720p", its name saying the size: `offcut-<yyyymmdd-hhmm>-720p.mp4`. */
+function deliver720(file: File): Promise<void> {
+  deliver(file, downloadName(new Date()).replace(/\.mp4$/, "-720p.mp4"));
+  return Promise.resolve();
 }
 
 /** What was thrown, as the failure the export store keeps; `null` for what is a fault of this file. */
@@ -274,7 +280,7 @@ function answered<T>(result: T | Cancelled): T {
  * source's hash is in the clip's record, not the clip store. Nothing the page
  * read from the token itself reaches this (v5implementation D-220, INV-9).
  */
-async function keyOf(clipId: ClipId, profileKind: ProfileKind): Promise<string | null> {
+async function keyOf(clipId: ClipId, profileKind: ProfileKind, faster = false): Promise<string | null> {
   const record = await clipsRepo.get(clipId).catch(() => undefined);
   const { status, transcript, events, edit, plan, timeMap, frame } = useClipStore.getState();
   // A change that began before the preview locked is not yet in the worker's scene.
@@ -297,6 +303,8 @@ async function keyOf(clipId: ClipId, profileKind: ProfileKind): Promise<string |
     ...(record.short !== undefined && { assembly: record.short.assembly }),
     // V6.5 (D-640, §10): the path the worker's scene is built with, only when the clip has one: without, the key is V6.4's.
     ...(frame !== undefined && { frame }),
+    // V6.6b (QT21): "Faster: 720p" is another file; without it the key is the one of before.
+    ...(faster && { size: "720p" as const }),
   });
 }
 
@@ -326,6 +334,7 @@ async function renderAndDeliver(
   key: string | null,
   signal: AbortSignal,
   handOver?: Deliver,
+  faster = false,
 ): Promise<ChangeSummary> {
   // V7: `quota.ensureFree` takes this sweep's place (v2implementation §25).
   // Until then one export is kept (D-40): the row goes, then the file (TS
@@ -348,7 +357,9 @@ async function renderAndDeliver(
       : await programOn(clipId, voice, timeMap, cuts?.applied);
   goOn(signal);
 
-  const result = await pool.render.exportClip(
+  // V6.6b (QT21): "Faster: 720p" renders through its own entry, at the profile it verifies.
+  const exportOn = faster ? pool.render.exportClip720 : pool.render.exportClip;
+  const result = await exportOn(
     { exportId, entitlementToken, prog48 },
     {
       transfer: [prog48.buffer],
@@ -495,7 +506,7 @@ function exportDone(values: ReturnType<typeof editValues>, profile: ExportedAs, 
  * V6.4 (D-590): `deliver`, a batch's hand-over of the file (`export-delivery.ts`).
  * (D-592) `fromShort`: `export_done` says the export was a short of the shorts page.
  */
-export async function startExport(clipId: ClipId, options: { lastConfirmed?: boolean; deliver?: Deliver; fromShort?: true } = {}): Promise<void> {
+export async function startExport(clipId: ClipId, options: { lastConfirmed?: boolean; deliver?: Deliver; fromShort?: true; faster?: true } = {}): Promise<void> {
   // 1, 2. The gate (v6implementation §12).
   if (useClipStore.getState().clipId !== clipId || !(await passGate(options.lastConfirmed === true))) {
     return;
@@ -506,6 +517,9 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
   if (forExport() !== null || entitlementToken === null || claims === null) {
     return;
   }
+  // V6.6b (QT21, known issue 3): "Faster: 720p", asked with the finished look only (the founder's Q6).
+  const faster = FEATURES.finished_look === true && options.faster === true;
+  const handOver = faster && options.deliver === undefined ? deliver720 : options.deliver;
 
   // 3. The export stays in `gating` until step 9.
   const last = exportStore.useExportStore.getState().status;
@@ -541,17 +555,17 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     }
     // 5. The token as the worker verifies it: this, and never the claims the page
     //    read, says what the device may be given (D-220, INV-9).
-    const profile = answered(await whenFree(() => pool.render.exportProfile({ entitlementToken })));
+    const profile = answered(await whenFree(() => (faster ? pool.render.exportProfile720({ entitlementToken }) : pool.render.exportProfile({ entitlementToken }))));
     exportedAs = profile.kind === "creator" ? "creator" : "free";
 
     // 6.
-    const key = await keyOf(clipId, profile.kind);
+    const key = await keyOf(clipId, profile.kind, faster);
     const hit = key === null ? undefined : await renderCacheRepo.lookup(key);
 
     // 7.
     if (hit !== undefined) {
       started = true;
-      await deliverStored(clipId, hit, options.deliver);
+      await deliverStored(clipId, hit, handOver);
       unlockAfterExport();
       exportDone(values, exportedAs, startedAt, true, options.fromShort === true);
       if (exportedAs === "free") {
@@ -574,7 +588,7 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     started = true;
 
     // 10, 11.
-    summary = await renderAndDeliver(clipId, exportId, entitlementToken, key, signal, options.deliver);
+    summary = await renderAndDeliver(clipId, exportId, entitlementToken, key, signal, handOver, faster);
   } catch (error) {
     const during = exportStore.useExportStore.getState().status;
     if (signal.aborted) {
