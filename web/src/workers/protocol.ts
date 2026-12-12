@@ -211,6 +211,12 @@ export interface VisionWorkerApi {
    * the pass does not take, a detector that is not warm, or any failure: never a failed job.
    */
   frameClip(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<FramedClip>;
+  /**
+   * V6.6b (QT2): `frameClip` as a build with `finished_look` asks it: the same pass over the same
+   * files, its path built with the clip's one speaker's window (`build_frame_path_look`). A build
+   * without the look never calls it.
+   */
+  frameClipLook(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<FramedClip>;
   /** Development builds only (P280a; P281's tables): `frameClip`, with the samples the path was built from. */
   dumpClip(p: { files: FrameRead[]; clipInfo: ClipInfo; joins: number[]; budgetMs: number }): Promise<DumpedClip>;
 }

@@ -65,20 +65,42 @@ impl ShapeId {
 pub enum TransitionId {
     CircleWipe,
     DiagonalWipe,
+    /// QT3 (the founder: "add more transitions"): the colour rises from the
+    /// bottom edge and leaves by the top.
+    SlideWipe,
+    /// QT3: bars close like a blind, then open the same way.
+    BlindsWipe,
+    /// QT3: two halves close from the sides, then part up and down.
+    ShutterWipe,
 }
 
 impl TransitionId {
     /// Every member, in code order.
-    pub const ALL: [TransitionId; 2] = [TransitionId::CircleWipe, TransitionId::DiagonalWipe];
+    pub const ALL: [TransitionId; 5] = [
+        TransitionId::CircleWipe,
+        TransitionId::DiagonalWipe,
+        TransitionId::SlideWipe,
+        TransitionId::BlindsWipe,
+        TransitionId::ShutterWipe,
+    ];
 
     /// Every name, in code order.
-    pub const NAMES: [&'static str; 2] = ["circle_wipe", "diagonal_wipe"];
+    pub const NAMES: [&'static str; 5] = [
+        "circle_wipe",
+        "diagonal_wipe",
+        "slide_wipe",
+        "blinds_wipe",
+        "shutter_wipe",
+    ];
 
     /// The name on the wire and in the catalog's `Enum` param.
     pub const fn name(self) -> &'static str {
         match self {
             TransitionId::CircleWipe => "circle_wipe",
             TransitionId::DiagonalWipe => "diagonal_wipe",
+            TransitionId::SlideWipe => "slide_wipe",
+            TransitionId::BlindsWipe => "blinds_wipe",
+            TransitionId::ShutterWipe => "shutter_wipe",
         }
     }
 }

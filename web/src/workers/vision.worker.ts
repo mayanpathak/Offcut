@@ -126,6 +126,11 @@ async function frameClip(
   ctx: JobContext,
   /** Development builds only (`dumpClip`): given the samples the path is built from. */
   seen?: (samples: readonly FaceSample[]) => void,
+  /**
+   * V6.6b (QT2), `frameClipLook` only: the path with the clip's one speaker's window. QT6: and the look's own
+   * reading: every stretch between two keyframes (`every`), and the look's cut rule for the sampler.
+   */
+  look?: true,
 ): Promise<FramedClip | typeof CANCELLED> {
   if (!detectorOpen()) {
     return { keys: [], outcome: "none", ms: 0, samples: 0, found: [] };
@@ -133,7 +138,7 @@ async function frameClip(
   const core = await loadCore();
   // V6.5 (P278, D-644): where a face was found, read off the samples the path is built from.
   let found: number[] = [];
-  const framed = await sampleClip(p, {
+  const framed = await sampleClip(look === true ? { ...p, every: true } : p, {
     open: openInPlace,
     decoder: (output, failed) => {
       const decoder = new VideoDecoder({ output, error: failed });
@@ -163,10 +168,14 @@ async function frameClip(
         .filter((sample) => sample.faces.length > 0)
         .map((sample) => sample.at)
         .sort((a, b) => a - b);
+      if (look === true) {
+        // V6.6b (QT2): under the finished look, the clip's one speaker's window.
+        return core.buildFramePathLook(samples, joins, clip, maps);
+      }
       return core.buildFramePath(samples, joins, clip, maps);
     },
     sameShot: (a, b) => core.sameShot(a, b),
-    cutBetween: (before, at, after) => core.cutBetween(before, at, after),
+    cutBetween: (before, at, after) => (look === true ? core.cutBetweenLook(before, at, after) : core.cutBetween(before, at, after)),
     now: () => performance.now(),
     cancelled: () => ctx.isCancelled(),
   });
@@ -188,6 +197,12 @@ async function dumpClip(
   return framed === CANCELLED ? CANCELLED : { ...framed, dump };
 }
 
-const handlers: Handlers<VisionWorkerApi> = { warm, detect, frameClip: (p, ctx) => frameClip(p, ctx), dumpClip };
+const handlers: Handlers<VisionWorkerApi> = {
+  warm,
+  detect,
+  frameClip: (p, ctx) => frameClip(p, ctx),
+  frameClipLook: (p, ctx) => frameClip(p, ctx, undefined, true),
+  dumpClip,
+};
 
 serveWorker(handlers, { stage: "preview", oneWay: [], duringPreview: [] });

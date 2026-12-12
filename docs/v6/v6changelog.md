@@ -8429,3 +8429,305 @@ Entry 223 records no counts; the floor is Entry 211's and the release's own read
 **Next:** this commit goes to `main` through a new pull request from `v6.6b-build`, which the founder merges at once. Then the `main` run, `finished_look` into the variable, the live checks in the founder's signed-in window, the tag if they pass, and the closing entry.
 
 **Gate: ok.**
+
+## Entry 291 - 2026-12-11 - V6.6b QT1: A plan asks for more of the look (transitions, shape frames, text moments, numbers, emphasis, emoji)
+
+**Batch: quality tuning (after the Close; `finished_look` live, `v6.6b` not tagged). Pre-answers used: QT-Q1, the founder, 2026-12-10: "Don't change the code from behind, just change the code from 6.6b. Nothing else. Run the quality tuning as per your wish."** and their ask: "the transitions are very few, the number thing that you do is very few ... shape frames are also very few. And the words that is written on the whole screen thing, that is also very few ... add it into the prompt"; "I give you the authority to generate 50 plans". Decided in tuning (reversible): the items marked (T) below. Only catalog 4 changes: a build without `finished_look` asks for catalog 2 and gets prompt 2 and its rules, byte for byte.
+
+**Hypothesis.** The plans are sparse because prompt 4 says so and the rows allow little: 12 real plans (P327e) kept 0.17 transitions, 0.17 shape frames, 0.17 text moments, 0.25 number cards, 0.17 emoji and 1.25 emphasised words a short; 6 of 8 text moments asked for were dropped by the moment's own rule.
+
+**The change (all in V6.6b's files).**
+- `offcut-plan/src/catalog_look.rs`, three rows (T): `shape_frame` 1 a clip to 2, at least 8 s apart; `transition` 3 to 4, 8 s apart to 6 s; `kinetic_moment` 1 to 2, 8 s apart, its purpose "A line worth repeating" (was "The short's single most quotable line"). The moment's 4 to 6 words stay: the 6 is the founder's (Entry 288).
+- `offcut-plan/src/prompt_look.rs`, prompt 4's own paragraphs: two new ones, "Numbers:" (a number card for every number the point turns on; `value` is the number's own words: no range, date or year, "1%" not "top 1%") and "Emphasis in a finished short:" (about every second sentence; only beside a row of catalog 4's own); the big emoji asked for about every 10 seconds; the shape frame, the transition and the text moment said as things most clips have, with each row's own count and distance (`limits_of`); the text moment's word count spelled out ("4 or 5 words is best and 6 is the most ... a line of 7 words or more is never" one; "end minus start is the number of words"), that its words must be "a finished thought" read alone, with examples of both kinds, and "A transition may come right before one or right after it". Prompt 2's and 3's texts are not touched (`PREAMBLE`, the rules, the rows of catalog 2).
+- `offcut-plan/src/validate_moment.rs`, the moment's own rule (T): a frame is at least `MOMENT_FLOOR_MS` 1,800 ms, so a line said fast is held, not dropped (it was dropped under 1,600 ms); a line said in under `MOMENT_MIN_SAID_MS` 600 ms is still dropped; the last 2.5 s are kept free only when the plan has an end card (`moment_tail`); **a transition no longer refuses a moment: the transition whose wipe would sweep a kept moment's frame, or come within `MOMENT_WIPE_MS` 500 ms of it, is dropped (`Density`) and the moment stays** (`swept`, `gone`; in the recording's time and again in the program's). This departs from D-709's "the moment is the one dropped" for the transition only: with four transitions a clip, 4 of the 12 moments of the first reading met one (decided in tuning, reversible). Every card, number, icon, emoji and shape frame still wins over the moment. `anchors_mended`: an `also` that is not a word of the line, or is the key again, is left out and the line is judged without it (2 of the first 27 real moments); the `key` is never mended.
+- `offcut-scene/src/events/kinetic_moment.rs`: `layout` reads the same floor, least time and tail from the plan crate, so the scene and the rule agree.
+- `offcut-plan/src/validate_look.rs`: one comment (the wipe's rule now gives way to a kept moment).
+
+**Read on real plans (the kit's `p327e-real.sh`: the three videos of P325, 4 shorts each, 596 s in all, through the local product on `dist-look`; no export, per F-10).** 36 real DeepSeek calls through the local API, three readings of 12: ledger 2,069,333 → 2,133,926 → 2,196,359 → 2,261,369 micro-USD, 192,036 in all (about $0.19, under the tuning rule's $1; 36 of the 50 calls the founder allowed).
+
+| a short keeps (kept of asked) | before (P327e) | after (third reading) | shorts of 12 with one, before → after |
+|---|---|---|---|
+| text moments | 0.17 (2 of 8) | **0.83 (10 of 17)** | 2 → 7 |
+| transitions | 0.17 (2 of 2) | **1.50 (18 of 26)** | 2 → 10 |
+| shape frames | 0.17 (2 of 3) | **0.58 (7 of 10)** | 2 → 7 |
+| number cards | 0.25 (3 of 7) | **0.67 (8 of 16)** | 2 → 3 |
+| emoji | 0.17 (2 of 2) | **1.75 (21 of 25)** | 1 → 12 |
+| emphasised words | 1.25 (15 of 15) | **6.50 (78 of 78)** | 7 → 12 |
+| every item | 9.2 (110) | **17.6 (211)** | |
+
+Zooms went from 4.67 to 3.83 a short (the model's own choice; V-9's density is not changed). The three readings: (1) the first wording ("of 4 to 6 words") kept **no** moment of 12: 5 were lines of 7 to 9 words once their end was mended, 6 stood on a transition or in a card's hold; (2) the count spelled out and the transition's rule: 11 kept of 15 (the stored plans read again with the final rules, no call); (3) "a finished thought": 10 of 17. The other kinds moved little between the readings (transitions 23, 21, 18; emphasis 93, 70, 78).
+
+**What the numbers do not show (for the founder).** Read line by line, **4 of the third reading's 10 kept moments stop mid-thought** ("leave the brain in a", "You're just going to have"); 6 are whole ("It is the game.", "no such thing as winning marriage."). In the second reading it was 5 of 11: the sentence added for the third reading helped little. Every one of the 9 broken lines ends without a full stop or a comma, and 8 of the 12 whole ones end with one. A rule "a moment ends where the speaker ends a sentence or a clause" would have kept about 5 moments in 12 shorts, all whole. It is **not** made here: it is a choice between more moments and cleaner ones, it meets the founder's 6-word number (most whole clauses of these speakers are 7 to 9 words), and the fixture's own moment ("Then I checked my", `look-a01.json`) is such a broken line, so the look's proofs that stand on it would be made again. Asked in the tuning report. Number cards: 8 of 16 asked are dropped, 7 because `value` points at words that are not one number ("70 to 80%", "REM sleep", "top 1%" still); validation is not loosened, a wrong number on screen is worse than none.
+
+**V6.6b's own tests changed (old entries' tests: none).** `catalog_look.rs` `the_rows_limits_are_d666_s`: the three rows' new limits. `validate_moment.rs`: `a_frame_too_short_or_too_long_is_refused` became `a_line_said_too_fast_or_a_frame_too_long_is_refused` (a 1,000 ms line is held to 1,800 ms; under 600 ms dropped); `the_first_3_s_and_the_last_2_5_s...` became `..._with_an_end_card_the_last_2_5_s...`; `every_kind_is_named_once_by_the_cover_list` also says the transition does not cover; new: `a_line_said_fast_is_held_to_the_floor`, `a_transition_gives_way_to_a_kept_moment_and_never_refuses_it`, `a_refused_moment_takes_no_transition_with_it`. `tests/validate_look.rs`: `a_second_text_moment_is_over_the_limit` became `a_third_text_moment_is_over_the_limit_and_one_too_close_is_dropped`; `a_second_shape_frame_is_over_the_limit` became `a_third_shape_frame_...`; `a_fourth_transition_...` became `a_fifth_transition_...` (four kept, 5.6 s too close, 8.4 s not); in `a_mended_text_moment_is_dropped_where_any_other_rule_refuses_it` the case of an `also` outside the mended line is now kept without it (was `ParamsMismatch`); new: `a_transition_in_a_kept_text_moments_frame_gives_way`, `a_text_moments_also_outside_its_line_is_left_out_and_the_line_kept`. `prompt_look.rs`: the paragraphs' new first words; new: `the_numbers_and_the_emphasis_sentences_need_their_rows`, `the_counts_and_the_distances_are_the_rows_own`. `tests/catalog_look_snapshot.rs`: the two new paragraphs are named, and the look's paragraphs may be 8 more than its kinds (was 6). `kinetic_moment.rs` `out_of_its_room_or_too_long_it_is_not_laid_out`: the floor and the tail. **Snapshots changed: `system_prompt@v4` and `@v4-cuts` only** (three row lines and the look's paragraphs; read line by line). The schema's snapshots, and every snapshot and golden of catalog 2 and of the base, are unchanged.
+
+**Tests.** `cargo test -p offcut-plan`: 327 passed, 0 failed (320 at Entry 290; the two prompt snapshots written again once, then read with the default). `offcut-scene`: `--lib kinetic` 20, `--test cards` 50, `--test staged_look` 12, `--test catalog_complete` 5. `offcut-wasm-render`: 53. `offcut-render --test look_lists`: 1 (4,000 lists, none refused, every kind of the look kept in 5 plans or more). `offcut-api --test plan_look_route` (with `.env`): 9. `look-moment.spec.ts` on `dist-look`, built once from the final rules: 6 passed (2.8 min). `cargo fmt --check`, clippy on `offcut-plan` and `offcut-scene` with `-D warnings`: clean. Not run: the other suites, whose inputs did not change (requirement 3).
+
+**Found, not fixed (older code, reported to the founder; QT-Q1).** The "regenerate AI plan" button: locally 14 of 14 plan calls answered (13 under 5 s), so the key works; the likely live causes are the server's 10 plans a minute, the 15 s upstream and 20 s client limits, and the free quota, all shown as one toast (`web/src/copy/plan.ts`); a background short falls back to the rules plan without saying so (`choose-plan.ts`). The emphasis colour is drawn only after its word is spoken (`captions_draw.rs`, V6.2). The framing faults (the speaker shown twice in the quick pass, the corner crop, the cover's place) are QT2's, as new entries beside V6.5's.
+
+**Open.** The founder's answer on whole lines (above). QT2 (framing under the look). Before and after renders for the founder. `experiments.md` is not changed: the readings are here and in the kit (`runs/qt1-real`, `qt1b-real`, `qt1c-real`, `qt1-final`).
+
+**Gate: ok.**
+
+## Entry 292 - 2026-12-11 - V6.6b QT2: Under the finished look a screen recording keeps one framing for the whole short
+
+**Batch: quality tuning (after the Close; `finished_look` live, `v6.6b` not tagged). Pre-answers used: QT-Q1, the founder, 2026-12-10: "Don't change the code from behind, just change the code from 6.6b. Nothing else. Run the quality tuning as per your wish." Decided unattended (reversible): the rule's two numbers, below.**
+
+**Hypothesis.** The founder: "the framing can also be done better". Read on the real screen recording of P325 (`hk-QcuoOgv2LI0`, a screen with the speaker's camera in its corner): the path is decided part by part, and a part the quick pass read too little of (fewer than `MAPS_MIN` 3 cell maps, or no face found) falls back on its own. So one short changed framing at its joins: of the 17 parts of its 7 shorts, as stored after the quick pass, 9 were the screen over the speaker with the corner covered, 6 were a single crop of the canvas (4 of them a corner crop at `cx` 0.84), 1 was the split **without** its cover (the speaker shown twice) and 1 was the whole canvas letterboxed. After the finishing pass, short 0's 38.2 to 42.1 s part was still a single crop, and short 1's speaker picture changed size at a join (`y` 0.750 to 0.806).
+
+**The change.** One new entry beside the old one; nothing of V6.5 is edited.
+- `offcut-vision/src/look_path.rs` (new, 327 lines): `build_path_look(samples, maps, joins, clip)`. It calls the old `build_path_with` first and keeps its path wherever the rule below does not speak. The rule: the clip's **window** is the split of the part that was read best (most cell maps; the earliest on a tie); every other part that shows the same thing takes that window, with one bottom and one cover for the whole short. A part shows the same thing when its own split's speaker picture sits inside the window (at most `WINDOW_SAME` 2.0 times its size), or when its faces were found in at least `SEEN_SHARE` of its samples and lie inside the window in at least `SURE_SHARE` of those; a part with no sample goes with its read neighbours; a part under `MIN_LAYOUT_MS` follows its longer neighbour, as the base does. A part with a camera shot, or a window somewhere else, keeps the base's framing. No window, nothing taken, or more than `MAX_FRAME_KEYS`: the base path, unchanged.
+- `offcut-vision/src/lib.rs`: the module and its two exports. `offcut-wasm-core/src/vision_api.rs`: `build_frame_path_look` beside `build_frame_path`.
+- Web, a new entry beside the old one: `wasm/load-core.ts` (`buildFramePathLook`); `workers/protocol.ts` (`frameClipLook`, with `frameClip`'s request; `frameClip`'s own line is not touched); `workers/vision.worker.ts` (its handler: the same pass, the look's path); `usecases/frame-clip.ts` (asks `frameClipLook` only when `FEATURES.finished_look` is on). With the flag off the entry asked, the request and the function called are the ones of V6.5.1.
+- `docs/technicalspec.md` §5: the two new files in the file tree.
+- The gate's first run refused the first wiring, rightly: a `look?: true` member on `frameClip` changed a line of the protocol, which is additive only (§2.9), and the new test file was not in TS §5's tree. Reworked as above; the look build was made again and both real reads below were run again on it.
+
+**Decided unattended (reversible).** `WINDOW_SAME` 2.0 (a speaker picture up to twice the window's size is still the same window; the base's refinements differ by a cell or two between parts) and "the part with most maps" as the one that names the window. Both are constants or one function in the new file.
+
+**Read on the real product (`dist-look` rebuilt with the rule; the same video, the same stored plans through `ZZ_PLANS_FROM`; 0 real DeepSeek calls, ledger unchanged at 2,261,369 micro-USD).**
+
+| `hk-QcuoOgv2LI0` | before (the CP 1 run) | after |
+|---|---|---|
+| quick pass, 17 parts of 7 shorts: screen over speaker, corner covered | 9 | **17** |
+| quick pass: a single crop of the canvas | 6 | **0** |
+| quick pass: the split without its cover (speaker twice) | 1 | **0** |
+| quick pass: the whole canvas letterboxed | 1 | **0** |
+| quick pass: shorts with one framing throughout | 1 of 7 | **7 of 7** |
+| finished pass, the 3 opened shorts (9 parts): one bottom and one cover a short | 1 of 3 | **3 of 3** |
+
+Frames of the exported shorts, before over after (`sheet_ba.png` in the kit's scratch, made from `cp1x/…/short-*-glass.mp4` and `qt2-hk/…/short-*-asmade.mp4`): short 0 at 40 s shows the screen over the speaker where it showed a centre crop of the canvas; short 1's speaker picture is the same size in both of its parts.
+
+**What it does not fix.** The cover and the speaker picture are still as coarse as the 32 by 18 cell maps: in the quick pass short 0's cover is as large as 28% by 50% of the screen half, and the picture misses the camera's left strip (`x` 0.764 to 0.781; the camera is about `x` 0.764 to 1.0, `y` 0.763 to 1.0). An exact window needs the 160 by 90 luma grids the sampler already holds; that is the next candidate (QT3). The rule was read on one screen recording; the two talking-head videos of P325 have no window and so keep the base path (the first test below).
+
+**Tests.** New `offcut-vision/tests/look_path.rs`, 8: a clip with no window equals the base; an under-read part no longer shows the speaker twice; a scrolling part is not a corner crop; the cover and the picture hold their place at a join, each part's own cover colour kept; a part with no sample goes with its neighbours, not when it stands beside a camera part; a camera part keeps its framing; a window somewhere else is another layout; a short part follows its longer neighbour. `cargo test -p offcut-vision`: 74 passed, 0 failed (66 before). `offcut-wasm-core` vision tests: 2 passed. Vitest, the two files touched (`usecases/frame-clip.test.ts`, one new test: under the look the entry asked is `frameClipLook`, with `frameClip`'s request member for member; `workers/vision/core-rules.worker.test.ts`, one new test: the look path of a plain clip equals the base keys): 48 passed. `eslint` 0, `tsc --noEmit` 0, `cargo fmt --check` 0, `clippy -D warnings` on the two crates clean. Browser, on the rebuilt `dist-look`: `look-shapes.spec.ts` (it reads the frame path) 6 passed. Existing tests changed: `frame-clip.test.ts`'s flag mock gains `finished_look: false` and its worker mock the entry `frameClipLook` (F-3's class: the new names only).
+
+**Open.** QT3 (the exact window). The founder's answer on whole lines (Entry 291). Before and after pictures for the founder.
+
+**Gate: ok.**
+
+## Entry 293 - 2026-12-11 - V6.6b QT3: Three more transitions (a slide, blinds, a shutter)
+
+**Batch: quality tuning (after the Close; `finished_look` live, `v6.6b` not tagged). Pre-answers used: the founder, 2026-12-10: "Also, I want you to add more transitions."; QT-Q1: "Don't change the code from behind, just change the code from 6.6b. Nothing else. Run the quality tuning as per your wish." Decided unattended (reversible): the three shapes and `BLINDS` 6.**
+
+**Hypothesis.** QT1 made a plan ask for more transitions (1.50 kept a short), but V6.6b had two shapes only, so a short with three wipes had to show one twice and every short looked alike. More shapes, and one sentence asking for a different one each time, give variety at no cost: a wipe is one filled path on the renderer's old path, so the preview and the export draw it from the same list.
+
+**The change (all in V6.6b's own files; the kind is added whole).**
+- `offcut-types/src/shapes.rs`: `TransitionId` gains `SlideWipe`, `BlindsWipe`, `ShutterWipe` (`slide_wipe`, `blinds_wipe`, `shutter_wipe`); `ALL` and `NAMES` are five. `web/src/gen/domain.ts` written again by `gen-types.sh` (one line).
+- `offcut-scene/src/events/transition.rs`: the three shapes in `path`, straight pieces only. Slide: the colour rises from the bottom edge and leaves by the top. Blinds: `BLINDS` 6 bars, each filling its band from the top, then leaving downwards. Shutter: two halves in from the sides, then parting up and down. Covered, each is the canvas itself, so no seam shows where the pieces meet. The timing (180 in, 40 held, 180 out) is the one of P324.
+- `offcut-plan/src/catalog_look.rs`: the `transition` row's `kind` lists the five; its purpose names them. `offcut-plan/src/prompt_look.rs`, the Transitions paragraph: "Give each transition of a clip a different kind."
+- `docs/technicalspec.md` §5: the two lines for `shapes.rs` and `transition.rs`.
+
+**A build that does not know the new names** (an open tab from before the deploy) drops such an item at its own row's check and keeps the rest of the plan (`a_transition_is_dropped_for_each_thing_its_row_refuses`); the server and the app deploy from one commit. A catalog-2 request is not touched: its prompt, schema and answer are the frozen ones (`plan_look_route` 9).
+
+**Read on real plans (`p327e-real.sh qt3-real`: the three videos of P325, 4 shorts each, through the local product on the rebuilt `dist-look` and the rebuilt local API).** 12 real DeepSeek calls: ledger 2,261,369 → 2,325,272 micro-USD (**$0.064**; the tuning's total is $0.256 for 48 of the 50 calls the founder allowed).
+
+| 12 shorts | QT1 (third reading) | QT3 |
+|---|---|---|
+| transitions kept a short (kept of asked) | 1.50 (18 of 26) | **1.75 (21 of 31)** |
+| kinds asked | circle 14, diagonal 12 | circle 10, diagonal 10, **slide 9, blinds 2**, shutter 0 |
+| kinds kept | circle and diagonal only | circle 7, diagonal 7, **slide 6, blinds 1**, shutter 0 |
+| shorts with two or more kept that repeat a kind | 1 of 7 | **0 of 9** |
+
+The other kinds moved as one reading differs from the next (the prompt gained one sentence): text moments 0.83 → 0.67, shape frames 0.58 → 0.33 (4 of 6 asked), number cards 0.67 → 0.67, emoji 1.75 → 2.00, emphasised words 6.50 → 5.92. The shape frames' fall is not explained by this change and is not chased: two calls of the 50 are left.
+
+**The shutter was not asked for in this reading** (the model takes the list in order and a clip has at most four). To see it rendered, a copy of one stored plan had its `circle_wipe` renamed by hand (`runs/qt3-view-plans`, kit only, used for looking and for nothing else).
+
+**Seen in real exports (`look-p325.sh us-f1NNmiz547U qt3-view`, stored plans, 0 calls, two shorts as the product makes them).** Contact sheets at ten frames a second: short 0 at 0:35 the slide (rising, covered, a strip leaving at the top) and at 0:59 the blinds (six bars closing over a cut to the other speaker); short 1 at 0:14 the shutter (two halves closing from the sides, then a gap opening in the middle). Each hides the picture for the two covered frames only.
+
+**Tests.** `transition.rs` 10 (4 new: the three cover as much of the canvas as their share says, stay on it, and covered are the canvas itself; the slide's, the blinds' and the shutter's own shapes; the two tests that walk `TransitionId::ALL` ms by ms now walk five). `cargo test -p offcut-types`: 121 passed, 1 ignored. `cargo test -p offcut-plan`: 327 passed (`a_transition_is_kept_at_its_word_s_start_with_its_wipe` reads five names; the four catalog-4 snapshots written again once, then read with the default). `offcut-scene`: `--test cards` 50, `--test staged_look` 12, `--test catalog_complete` 5. `offcut-wasm-render` 53. `offcut-api --test plan_look_route` 9. `clippy -D warnings` on the three crates clean; `cargo fmt --check` 0. Browser, on the rebuilt `dist-look`: `look-shapes.spec.ts` 6 passed. Existing tests of older releases changed: none.
+
+**Open.** The founder's answer on whole lines (Entry 291). The exact speaker window (Entry 292). Before and after pictures for the founder. No golden frame was added for the new shapes (the geometry is tested as numbers and seen in real exports).
+
+**Gate: ok.**
+
+## Entry 294 - 2026-12-11 - V6.6b QT4: lettre 0.11.26 (five advisories against 0.11.24)
+
+**Batch: quality tuning, before its push. Decided unattended (reversible): the lock moves two patch versions, as in Entries 187 and 290.**
+
+**What happened.** `cargo deny check`, run before the push as the rules ask, failed at `advisories`: RUSTSEC-2026-0665 to 0669, all against `lettre` 0.11.24, the server's mail library (a path traversal in `FileTransport::read`; a quadratic conversion of line endings; predictable MIME boundaries on `wasm32`; CR and LF in custom header names; line breaks in SMTP command arguments). They were published after the Close's green run; no commit touched a dependency. CI runs the same check, so a push or a merge would have stopped there and nothing would deploy.
+
+**What changed:** `Cargo.lock` only. `cargo update -p lettre` moves `lettre` 0.11.24 to 0.11.26 and its `email-encoding` 0.4.3 to 0.4.4 (patch releases; eight lines of the lock). No crate was added, no `Cargo.toml` changed, no source file changed: not a new dependency (TS §41 / SAB 6). The server uses `lettre` for SMTP only (`server/src/mail/smtp_mailer.rs`); it has no `FileTransport` and sets no custom header name, and it does not run on `wasm32`.
+
+**Tests.** `cargo deny check`: advisories ok, bans ok, licenses ok, sources ok. The server built on the new lock; `cargo test -p offcut-api --lib mail`: 8 passed; `--test auth_flow` (the sign-in mail's path): 29 passed; `clippy -D warnings` on `offcut-api` clean.
+
+**For the founder.** This is the one change of the tuning outside V6.6b's own code: a lock line of the mail library, made because the check that guards every deploy requires it. Production still runs 0.11.24 until this branch is merged.
+
+**Gate: ok.**
+
+## Entry 295 - 2026-12-12 - V6.6b QT6: Under the finished look the speaker stays in the frame (missed cuts, two speakers whole, the speaker centred, the export reads the whole short)
+
+**Batch: quality tuning, round 2 (QT5 to QT8 in one commit; `finished_look` live, `v6.6b` not tagged). Pre-answers used: the founder, 2026-12-11: "harden the speaker framing like if in a frame there seem 2 speakers show the whole frame with blur background and make sure in middle of the short taken from a video in which there are speakers there should be no frame which is out of focus and no speaker is there make sure the speaker is there and camera slowly moves the speaker to the centre"; QT-Q1: "Don't change the code from behind, just change the code from 6.6b."; 2026-12-12: "Everything is approved. Go ahead." and "if I don't like the final outcome, remember everything so we can revert back to the current settings". Decided unattended (reversible): every number named below.**
+
+**To go back.** The settings before this round are `v6.6b-build` at `9101c5e`. This entry's commit is undone by `git revert` of it alone; Entries 296 and 297 are separate commits. Inside it, the two-speaker rule and the centring are each one line of `framed` (`look_path.rs`).
+
+**What was wrong (QT5, measured before anything was changed).** A face detector was run over every frame of six exported shorts of three real videos (`kit/harness/facecheck.py`, 5 frames a second). Exported some seconds after a short is opened, as a person does: no face in 9.0% and 10.1% of the frames of the two interview shorts, and a face cut by the frame's side in 7.4% of both. Three causes, all found in the code first and then on frames:
+1. **A camera cut that is not seen.** V6.5 calls a change a cut only when the picture after it is still again; a cut to a moving picture, or between two cameras in one dark room, was no cut, and the crop of the shot before stayed on the new picture (a host drawn half out of the frame for 3.4 s).
+2. **The short was exported on its quick read.** A short's first read has a 3-second budget; the full read runs afterwards while the person looks at it, and an export stopped it. 25 of 26 shorts in a list had only the quick read: 4 cuts found where the full read finds 15.
+3. **Two people far apart were shown whole already; two close together were cropped as a pair, or one of them alone.**
+
+**The change (V6.6b's files and new entries; V6.5's rules are called, not edited).**
+- `offcut-vision/src/look_shots.rs` (new): `look_cuts` / `cut_between_look` (a sample whose picture is nearly all new, `NEW_STILL` 0.05, with its histogram moved, `NEW_LUMA` 0.10, far less still than its shot has been, `NEW_DROP` 0.10, and the followed face not where it was, `STAYED` 0.05, starts a shot); `same_camera` (a shot with no face found is framed where the shots of the same camera are, `SAME_CAMERA` 0.12, and not by the centre crop); `two_speakers` (two sure faces, the smaller at least `TWO_SHARE` 0.25 of the larger: the shot is drawn whole on the blurred backdrop, the layout V6.5 already has); `at_rest` (while the crop holds for `REST_MIN_MS` 1.5 s it holds on the place the face rests at) and `slow_pans` (a small move, up to `SLOW_PAN_FAR` 0.15 of the crop, before a rest takes `SLOW_PAN_MS` 1 s instead of 0.4 s).
+- `offcut-vision/src/look_path.rs` (QT2's): `build_path_look` builds the base's path on the joins plus the look's cuts, then frames each shot by `framed`.
+- `offcut-wasm-core/src/vision_api.rs`, `web/src/wasm/load-core.ts`: `cut_between_look` / `cutBetweenLook`, a new entry beside `cut_between`.
+- `web/src/workers/vision/sample-frames.ts` (V6.5's, one optional argument): `every?: true` reads every stretch of the clip, the calm ones last and the first and last seconds whatever their length. A calm stretch between two keyframes of one shot is read by a look every `CALM_STEP_MS` (500 ms), and to the frame where two looks disagree (V6.5's own step, P280a); a calm stretch whose two ends are different shots is read five times a second, as any refined stretch. (Reading every calm stretch five times a second was built first and measured: it found the same cuts and made an export wait 10 to 32 s; the looks find them in 4 to 25 s.) Not passed without the look: the sampler then reads what it read before, sample for sample (`sample-frames.test.ts`).
+- `web/src/workers/vision.worker.ts`: the look's entry passes `every` and `cutBetweenLook`.
+- `web/src/usecases/frame-clip.ts` (V6.5's, new entries): `holdReadForExport` and `readWholeForExport`. Under `finished_look` an export of a short whose path is still partial first lets the read finish (the one already running is kept, not started again), stores the path as finished, gives it to the render worker's scene (`setScene`, then the store), and then renders. Nothing happens for a finished path, for a crop the person moved by hand, without vision, or without the look. `lookRead`: the look's read (QT2's entry and these two) is the build's with `finished_look`, but for a clip the development hook `startAsCatalog2` starts as a build without the flag does (plan §15.1 (3): the identity proof's clip uses nothing of the release). QT2 chose by the flag alone and `look-identity.spec.ts` held only because QT2's rule did nothing on its clip; the look's read gives that clip another path (the base's read guesses four cuts between its keyframes in one continuous take; the look's read sees none), so the proof's clip now takes the base's read, as it takes `Look::none()`. No person can reach the hook: with the flag every clip is read the look's way. `web/src/usecases/start-export.ts`: the two calls, both inside `if (FEATURES.finished_look === true)`. `web/eslint.config.js`: the one new edge, `start-export.ts` to `frame-clip.ts`, for the two names.
+- `docs/technicalspec.md` §5: the new files' lines and the edge.
+
+**With `finished_look` off nothing is reached:** every call above is behind the flag or behind the look's worker entry, `build_path_with` and the sampler without `every` are as they were (the base's 74 vision tests and V6.5's `frame-clip.test.ts` and `sample-frames.test.ts` cases pass unchanged), and `start-export.test.ts` holds the export's order without the look call for call.
+
+**Read on the real product (stored real plans, 0 AI calls; the same three videos; each short exported about 3 s after it is opened; `kit/runs/qt5-before-fast` is the build of Entry 293, `qt5-after7` this one).**
+
+| Short | No face found | Face cut by the side | Speaker over 0.15 off centre | Median distance from centre |
+|---|---|---|---|---|
+| interview, short 0 | 9.0% → **0.5%** | 7.4% → **0.0%** | 9.5% → **0.0%** | 0.041 → 0.026 |
+| interview, short 1 | 10.1% → **2.1%** | 7.4% → **0.0%** | 14.2% → **0.0%** | 0.050 → 0.024 |
+| talk, short 0 | 0.8% → 1.2% | 0.4% → 0.0% | 4.2% → 1.3% | 0.042 → 0.025 |
+| talk, short 1 | 0.9% → 0.9% | 0.0% → 0.0% | 0.0% → 0.0% | 0.039 → 0.028 |
+| film clip, short 0 | 4.9% → 4.4% | 1.0% → 0.5% | 2.1% → 2.1% | 0.041 → 0.035 |
+
+The frames still counted as "no face" in the last rows are the hook title and a text moment drawn over the face. The sixth short (a speaker small on a stage, text over the picture) reads about 77% no-face on both builds: the detector's limit, checked by eye, the framing is right. On the 70 real clips of V6.5's kit the new cut rule finds 42 cuts the base missed (18 looked at by eye: all real).
+
+**Two speakers, on a real clip** (64 s of a two-person conversation, one clip through the product, fake plan): before, the speakers half cut by the frame's sides and 3-second pans across an empty wall at each camera change; after, cuts at 14.0, 35.8 and 50.7 s, each speaker centred in the single shots, and the shots holding both drawn whole on the blurred backdrop.
+
+**What it costs, said plainly: an export started right after a short is opened waits for the read.** Measured on the same six exports, the time outside the render's own stages (the wait): before 0.5 to 1.1 s; after, two runs on the final sampler: 25, 9, 12, 15, 7, 4 s and 28, 16, 14, 16, 7, 5 s: **4 to 28 s, 12 to 14 s on average**. The estimate given to the founder before the build was 10 to 15 s; the 86-second interview short is the one well over it. The wait is zero when the read finished while the person watched the short (it runs from the moment a short is opened), and it is once per short. During it the export shows "Rendering video 0%". **The founder, 2026-12-12, asked with these numbers: "Accept the wait".** In one of the twelve exports the read's budget ended first (a 38-second short, the path stored `partial`): what is then unread is calm stretches only (the stretches that moved, lost a face or changed shot are read first), and that export's frames read the same as the other run's (no face cut by the side).
+
+**What it does not fix.** A speaker the detector never finds in any shot of a camera is still framed by the centre crop. Three people are treated as V6.5 treats them. A short exported with the look off is V6.5.1's.
+
+**Tests.** `offcut-vision/tests/look_shots.rs` 13 (new); `tests/look_path.rs` 8 and the crate's other tests unchanged: `cargo test -p offcut-vision -p offcut-wasm-core` 100 green. `web/src/usecases/frame-clip-export.test.ts` 17 (new: the whole read and the scene set before the export goes on; a finished path not read again; a hand-moved crop left alone; failures and a cancel never fail the export; the running read kept, not restarted; nothing without the look; nothing for the identity proof's clip). `frame-clip.test.ts` +1 (the proof's clip is read the base's way), `start-export.test.ts` +2, `sample-frames.test.ts` +6 (the looks, the leaning speaker, a calm stretch of two shots, 60 frames a second, the budget, the head), `core-rules.worker.test.ts` +2 (through the built wasm): 229 green in the eight files. `tsc`, `eslint`, `clippy -D warnings`, `cargo fmt --check` clean. On the final `dist-look` and a `dist-vision` built from the same source: `look-identity.spec.ts` 4 passed (dist-look with a catalog-2 plan stores, asks, draws and exports what dist-vision does), `look-shapes.spec.ts` 6 passed. The six look specs' set-up waits for a path that is not `partial` or is `finished` (one line each in five of them; the identity spec is untouched), and `helpers/vision.ts`' `Stored` type gains the optional `finished` the stored record already has. A whole run of the look suite before the last two fixes: 21 passed, 3 failed, 4 not run; the three were the identity proof (above: the proof's clip now takes the base's read, and both builds must be built from one source: the export's key holds the render wasm's hash), a transition check of QT10 written wrong, and the progress bar's switch at 243 ms against 150 ms on a machine hot from a build (35 ms on and 41 ms off when the spec ran alone, 7 passed).
+
+**Open.** The founder's rule for a shot the app is not sure of (2026-12-12: "Whole frame on blur") is the next entry's. The review page with before and after frames.
+
+**Gate: ok.**
+
+## Entry 296 - 2026-12-12 - V6.6b QT10: The transitions take the five shapes in turn, and the shape frame is asked for more plainly
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-11: "Vary the transitions" and "Steadier shape frames" picked; QT-Q1: "just change the code from 6.6b"; the founder's own numbers stay (a shape frame is never under 2 s: dropped, not stretched); real calls: "make upto 50 calls for this round of tuning idc but i want good results"; 2026-12-12: "Everything is approved. Go ahead." Decided unattended (reversible): the order of the five shapes and where the turn starts; the wording of the shape frame's paragraph.**
+
+**To go back.** `git revert` of this commit alone: the shape is the model's again and the prompt's paragraph is the one of Entry 293.
+
+**Hypothesis.** (1) The model chooses where a transition goes, and was also asked to choose its shape. It chose the same few: of 21 transitions kept in 12 real plans (`kit/runs/qt3-real`), 7 were the circle, 7 the diagonal, 6 the slide, 1 the blinds and none the shutter. Two of the five shapes built in B5 were in effect never seen. (2) The shape frame was asked for 6 times in those 12 plans and kept 4 times: two were asked on a line said in under 2 seconds, which the founder's rule drops. The prompt said where a shape frame goes but not how long its line must be, nor that a clip of 20 seconds or more should have one.
+
+**The change (V6.6b's files; `validate` is not edited).**
+- `offcut-plan/src/validate_wipes.rs` (new), `wipes_varied`: the transitions a plan keeps take the five shapes in turn, in the order of `TransitionId::ALL` (circle, diagonal, slide, blinds, shutter). The turn starts at the shape of the whole second the plan's first transition lands on (second modulo 5), so two clips do not open with the same shape. Where a transition lands is not touched and nothing is dropped; the same plan gives the same shapes every time it is read. A plan with no transition (every plan of catalog 2) comes back as it is.
+- `offcut-wasm-render/src/look_api.rs` (V6.6b's): called last, after `wipes_kept`, `frames_kept` and `moments_kept`, so the turn is over the transitions that are drawn.
+- `offcut-plan/src/prompt_look.rs` (the catalog-4 prompt only), the shape frame's paragraph: every clip of 20 seconds or more gets one and a clip of 45 seconds or more a second; it goes on the line said most directly to the viewer, or on the sentence that states the clip's main point; the line takes 3 to 6 seconds to say, read from the words' own times; a line under 2 seconds gets none. The two `@v4` prompt snapshots (V6.6b's own, made in B5) are accepted with that paragraph and nothing else changed. The catalog-2 prompt and its snapshots are untouched: a catalog-2 request is answered as before, byte for byte.
+- `web/tests-e2e/look-shapes.spec.ts` (V6.6b's): the transition's case now reads which of the five shapes is drawn (by the frame's edges the path touches coming and going) and holds it to the rule; the stored plan names the shape drawn.
+- `docs/technicalspec.md` §5: the new file's line.
+
+**With `finished_look` off** no catalog-4 plan exists and `look_api.rs` is not reached.
+
+**Read on the real product (24 real catalog-4 plans: the same three long videos and twelve shorts as `kit/runs/qt3-real`, read twice, `qt10-real-a` and `qt10-real-b`; 130,697 micro-USD, the ledger 2,325,272 to 2,455,969; every plan validated by the product's own rules, the checker green).**
+
+| | Before (12 plans) | Reading A (12) | Reading B (12) |
+|---|---|---|---|
+| Transitions kept | 21 | 24 | 22 |
+| circle / diagonal / slide / blinds / shutter | 7 / 7 / 6 / 1 / 0 | 4 / 5 / 5 / 6 / 4 | 2 / 5 / 6 / 6 / 3 |
+| Shorts that repeat a shape | 0 | 0 | 0 |
+| Shape frames asked | 6 | 12 | 13 |
+| Shape frames kept (shorts with one) | 4 (4) | 8 (8) | 7 (7) |
+
+Of the ten shape frames asked and not kept in the two readings, the kept rules say why: the line was crowded by other items (`validate`'s density rule), it was said in under 2 seconds (the founder's rule: dropped, not stretched), or a card or a text moment was on it. The model still names lines longer than the 6 seconds asked (up to 23 words); those are kept as they are.
+
+**What it does not fix.** The shape is no longer the model's judgement of the moment: a hard cut in the talk gets whichever shape is next. The founder's first tuning page asks whether the slide, blinds and shutter stay (questions 5 and 6, not yet answered): a shape answered "no" there is taken out of the turn in one line.
+
+**Tests.** `validate_wipes.rs` 4 (new, in the file); `prompt_look.rs`' two paragraph tests updated to the new words; `clippy -D warnings`, `cargo fmt --check` clean. `cargo test -p offcut-plan -p offcut-wasm-render` 384 green. `look-shapes.spec.ts` on the final `dist-look`: 6 passed.
+
+**Open.** The first page's questions 5 and 6.
+
+**Gate: ok.**
+
+## Entry 297 - 2026-12-12 - V6.6b QT11: Under the finished look an emphasised word is in the accent colour from the moment its line appears
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-10, on a live export: "caption emphasis is not drawn"; 2026-12-11: "Emphasis colour from line start" picked; QT-Q1: "just change the code from 6.6b"; 2026-12-12: "Everything is approved. Go ahead." Decided unattended (reversible): the colour treatment only; the mark's end is not moved.**
+
+**To go back.** `git revert` of this commit alone (one function body and one test file).
+
+**Hypothesis.** A plan's emphasis colours its word from the word's own start to the end of its caption line (V6.2, `captions_draw.rs`). On a line of three or four words the emphasised word is often the last one, so it is in the accent colour for a few tenths of a second before the line is replaced: read at normal speed, the emphasis is not seen. A word coloured for as long as its line is on the screen is seen.
+
+**The change (V6.6b's own file; V6.2's drawing is not edited).** `offcut-scene/src/look.rs`, `Scene::with_look`: where the look is not `Look::none()`, each caption mark whose treatment is `Colour` starts at the start of the chunk (the caption line) it belongs to, if that is earlier than its own start. Its end is as it was. Highlight and underline, which are drawn in over the word as it is said, keep their own start. `with_look` is the one place a built scene learns of the look (P303), so `build_scene` and `captions_draw.rs` are untouched.
+
+**With `finished_look` off** the look is `Look::none()` and no mark is moved: every frame is the one `build_scene` gives (`without_a_look_no_frame_changes` walks a whole scene frame by frame). The same holds on a build with the flag for a clip whose three look switches are all off.
+
+**Read on the real product (the interview's first short, its stored real plan, the same short exported on the build of Entry 293 and on this one; frames five times a second from 9.0 s).** The plan colours "completely" in the line "is completely different". Before: the word is white while "is" is said (0.6 s of the line's 1.6 s), then in the accent. After: it is in the accent from the line's first frame. Nothing else in the frames differs.
+
+**Tests.** `offcut-scene/tests/look_emphasis.rs` 4 (new): under a look a coloured word is in the accent from the first frame of its line, and was not before the change's rule (the same scene without a look colours it later); the same word in another line is not coloured; a highlight and an underline are drawn in at the word as before; without a look no frame changes. `tests/emphasis.rs` 6 (V6.2's, unchanged) pass. `cargo test -p offcut-scene` 527 green; `clippy -D warnings` clean.
+
+**Open.** Whether highlight and underline should also hold for the whole line (not asked; they animate at the word, which reads well).
+
+**Gate: ok.**
+
+## Entry 298 - 2026-12-12 - V6.6b QT9: The exact corner cover was tried and is not shipped (a record; no code)
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-11: "Exact corner cover" picked; 2026-12-12: "Make sure don't break anything"; N-4, shown the measurement below: "Leave it out, framing first". Decided unattended (reversible, the safe side): nothing of QT9 is in the product; the patch over the speaker's camera is the one of Entry 292 (QT2).**
+
+**What was asked.** On a screen recording with the speaker's camera in a corner, the patch painted over the camera on the screen half is up to a cell too large on each side (on the real video: 4% of the width and 10% of the height too much, hiding what is on the screen beside the camera). QT9 was to end the patch at the camera's own edges.
+
+**What was built and measured.** For every point of the sampler's fine grid (160 by 90), how often the point changed between two neighbouring samples: a screen holds still and a camera's picture does not, so the count steps up at the window's edge. The patch's sides were moved to that step. Read on the product, on the three shorts of the real screen recording exported after their whole read (`kit/runs/qt9-hk7`; the camera's window measured on the source frame is x 0.7625 to 1, y 0.763 to 1):
+
+| Short | Patch of Entry 292 (kept) | Patch as QT9 set it | By eye |
+|---|---|---|---|
+| 0 | x 0.719 to 1, y 0.667 to 1 | x 0.750 to 1, y 0.756 to 1 | right: the text beside the camera is seen again |
+| 1 | x 0.781 to 1, y 0.667 to 1 | x 0.831 to 0.931, y 0.756 to 1 | **wrong: a strip of the camera's wall shows on each side of the patch** |
+| 2 | x 0.719 to 1, y 0.667 to 1 | x 0.756 to 0.931, y 0.756 to 1 | **wrong: a strip of the camera shows at the frame's right edge, and the speaker's picture is narrower** |
+
+**Why it fails.** The part of the camera's picture that never changes (a wall, a staircase behind the speaker) cannot be told from the still screen by counting changes: the step is then at the speaker's outline, inside the window. A patch that is too small shows part of the camera on the screen half, which is worse than a patch that is a little too large. No number of the rule fixes this: on short 1 the wrong step is as clear as the right one on short 0.
+
+**Decision.** QT9 is left out: no file, no entry point and no test of it is in the repository, and the patch is Entry 292's. Its four files are kept outside the repository (`kit/qt-round2-full/`), and the lines that joined them to the product are recorded in `kit/harness/qt-split.py`, for a second attempt. That attempt needs another signal, the window's own straight border in the still picture, and more than one screen recording to prove it on: proposed to the founder, not started.
+
+**Tests.** None: nothing changed. **Gate: ok.**
+
+## Entry 299 - 2026-12-12 - V6.6b QT12: Under the finished look a followed face the crop does not hold is shown whole
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-12, before an unattended night: "I don't want to see any user's face cut, trimmed down, or anything like that"; N-2, for a shot in which the speaker's place is not known: "Whole frame on blur"; N-5, the same day, after seeing a B-roll-heavy clip letterboxed by the first version of this rule: "B-roll full screen"; QT-Q1: "just change the code from 6.6b". Decided unattended (reversible): the four numbers below; a tight close-up whose face is whole but whose hair is cut is left as it is.**
+
+**To go back.** `git revert` of this commit alone (two source files of the look, one export line, one test file). The round's revert point is `9101c5e`.
+
+**Hypothesis.** After Entry 295 the faults left in a short are the shots where the crop follows a speaker and still cuts the face: a film close-up that fills the 16:9 frame (the face is wider than a 9:16 crop can show), and a speaker so near the frame's side that the crop, which cannot leave the frame, cuts the face. Such a shot shown whole on its own blurred copy (the base's `Fit` layout, as a screen recording is shown) cuts nobody.
+
+**The change (V6.6b's own files; the base's `layout.rs`, `tracking.rs` and `build_path_with` are not edited).**
+- `offcut-vision/src/look_shots.rs`: `cut_by(face, cx, crop)`: a face is cut when more than `CUT_SHARE` (a quarter) of its width is outside the crop placed at `cx`. `not_held(keys, inside, crop)`: in `CUT_MIN_SAMPLES` (2) samples or more, and in at least `CUT_SHOT_SHARE` (15%) of the samples the face is found in, the face is cut by the crop where the keys move it, or is wider than `WIDE_SHARE` (85%) of the crop.
+- `offcut-vision/src/look_path.rs`, `build_path_look`, its last loop: a shot of `MIN_LAYOUT_MS` (1.5 s, the base's own floor for a layout, D-636) or longer whose keys follow one speaker and which `not_held` names takes one `Fit` key. A shot nobody is found in is as Entry 295 left it: the crop of its camera's other shots where the camera is known, the base's centred full-screen crop where it is not.
+- `lib.rs` exports the four numbers and the two functions. TS §5: the two `look_shots.rs` lines.
+
+**The first version, and why it was changed.** It also showed whole every shot nobody was found in whose camera was not known (N-2). On a talk with much B-roll (`matt-s337`) 76% of the short was then letterboxed, B-roll included. Shown the picture, the founder chose "B-roll full screen": that clause was removed, and the wide-face clause (`WIDE_SHARE`) added for the film close-ups the first version still cut.
+
+**With `finished_look` off** `build_path_look` is not called (`lookRead()`, Entry 295): the path is the base's, key for key. Under the look a shot none of the rules names keeps the base's keys (`a_shot_no_rule_names_keeps_the_base_keys`, unchanged and green).
+
+**Read on the real product (one-minute clips of other videos than the six of the round, the single-clip flow, the fake API, no AI call; exports read five times a second by `kit/harness/facecheck.py`; "side" is the share of frames in which a found face is within 2% of the frame's side).**
+
+| Clip | First version (build `qt18`) | This rule (build `qt19`) | What is left |
+|---|---|---|---|
+| A film review with close-ups (`tarA-s965`) | side 19.3%, 15.2 to 25.6 s | side 7.0%; 15.0 to 21.8 s now whole | 21.8 to 25.6 s: a tight close-up, the face whole, the hair cut |
+| The same channel, another video (`tarC-s304`) | side 7.6%, 41.2 to 43.2 and 47.2 to 48.0 s | side 3.8%; 41.1 to 43.1 s now whole | 47.2 to 48.0 s: a shot under 1.5 s, which the base's rule keeps from a layout of its own |
+| Two people on camera (`two-s826`) | side 0.0% | side 0.0%, whole on blur 25% | nothing |
+| A talk with B-roll (`matt-s337`) | whole on blur 76%, side 4.7% | whole on blur 60% (the base's own choices, as on the live site), side 6.0% | the side reading is passers-by in street B-roll, not speakers |
+| A walking vlog (`mkb`) | side 1.7% | side 2.1%, whole on blur 16% | a walking shot with the head at the frame's left, about 52 s |
+
+The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`, `hkC`, `koe`, `stoic`) were between 0.0% and 2.4% and were not read again: the final rule differs from the first only in the two clauses named above.
+
+**The round's six real shorts, exported again on this build (stored real plans, no AI call): nothing moved.** The face check reads what it read on Entry 295's build, short for short (a face at the frame's side in 0.0% of the frames of five shorts and 0.5% of one; no short gains a part shown whole). All six reads finished (`ok`; one ended `partial` before), and the export waited 4.7 to 26.7 s for the read (Entry 295's build: 5.2 to 28.0 s).
+
+**The B-roll clip on the build with the look off (`dist-vision`), to check "as on the live site".** The base itself shows 0 to 6.6 s and 36.5 to 45.6 s of it whole on blur; the look agrees there. The look differs in three places: 6.6 to 9.9 s, a street shot in which the base follows a passer-by, is shown whole; 11.4 to 15.1 s is the full-screen crop where the base shows it whole; and the chart from 45.6 s is shown whole (the base's read had not reached it when it exported, and cropped it).
+
+**Found and not changed (not of this round).** A 1080p clip at 60 frames a second (`tarB-s385`) does not reach "ready" within 15 minutes in the single-clip flow, on the build with the look off as well: the base's behaviour (or the harness's limit), reported to the founder.
+
+**Tests.** `offcut-vision/tests/look_shots.rs` 17 (13, and four new): a shot nobody is found in whose camera is not known keeps its full-screen crop; a close-up wider than the crop is shown whole; a face is cut when a quarter of it is outside the crop; a followed face the crop does not hold shows the shot whole. `cargo test -p offcut-vision` 91 green; `clippy -D warnings` and `cargo fmt --check` clean. **Not run again locally (the founder, 2026-12-12: "are you again testing unnecessarily?"):** the browser's identity and shape specs, green on Entry 296's build and whose inputs this entry does not touch with the look off; the push's CI run runs them.
+
+**Open.** A tight close-up under `WIDE_SHARE` (the hair cut, the face whole); a cut face in a shot under 1.5 s; a walking shot whose speaker drifts to the frame's side faster than the slow follow.
+
+**Gate: ok.**
+
+## Entry 300 - 2026-12-12 - V6.6b QT13: CI: the media job unpacks ffmpeg with Windows' own tar (the runner no longer has `unzip`)
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-12, shown the failure and the one-line fix: "do it". A file from before V6.6b (a workflow, no product code), edited at the founder's word.**
+
+**To go back.** `git revert` of this commit alone (one line of one workflow).
+
+**What failed.** The CI run of Entry 299's push (run 48943059290, commit `0b96238`): the `ci` job green; the job `e2e-media / media` stopped in its step "Install ffmpeg" before any test, `unzip: command not found`, exit 127. One re-run of the failed job stopped at the same line. The runner's image is `windows-2025-vs2026`, version 20261207.335.1; this push did not touch the workflow, and the same step passed on the run of Entry 294's push (48643866358).
+
+**The change.** `.github/workflows/e2e-media.yml`, the step "Install ffmpeg": `unzip -q ffmpeg.zip` becomes `"$SYSTEMROOT/System32/tar.exe" -xf ffmpeg.zip` (Windows' own tar, which reads a zip and is part of Windows itself). The download, its SHA-256 check and the lines after it are as they were. Nothing of the product, of a test or of the other workflow changes.
+
+**Checked.** On D1 in Git Bash under `set -eu`: `SYSTEMROOT` is set, the command unpacks a zip into its folders, and `cygpath -w` gives the folder as the step's next line needs it. The proof on the runner is the CI run of this push: it is also the first run of the media suite on Entries 295 to 299.
+
+**Tests.** None added: no code. **Gate: ok.**

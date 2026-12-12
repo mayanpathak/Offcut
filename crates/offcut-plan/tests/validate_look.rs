@@ -2150,6 +2150,32 @@ fn a_text_moment_whose_anchors_end_one_word_before_its_sentence_is_mended_and_ke
     assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
 }
 
+/// QT1: an `also` that is not a word of the line, or is the key again, is left out
+/// and the line is kept with its key alone; a key outside the line is not mended.
+#[test]
+fn a_text_moments_also_outside_its_line_is_left_out_and_the_line_kept() {
+    let words = ["you", "batch", "every", "edit", "on", "sunday"];
+    let alone = EventParams::KineticMoment {
+        words: words.map(str::to_owned).to_vec(),
+        keys: vec![3],
+    };
+    // Words 10 to 15, the key "edit" (13); `also` two words past the line, before it, and the key.
+    for also in [17, 8, 13] {
+        let (valid, dropped) = mended(vec![moment(1, at(10, 16), 13, Some(also))]);
+        assert_eq!(dropped, [], "{also}");
+        assert_eq!(valid.items()[0].params, alone, "{also}");
+    }
+    // An `also` inside the line stays.
+    let plan = look_plan(vec![moment(1, at(10, 16), 13, Some(11))]);
+    assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
+    // The key is not mended.
+    let (_, dropped) = mended(vec![moment(1, at(10, 16), 18, Some(11))]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::KineticMoment), DropReason::ParamsMismatch)]
+    );
+}
+
 /// The mend is one word and nothing else: every rule is still asked of the mended item.
 #[test]
 fn a_mended_text_moment_is_dropped_where_any_other_rule_refuses_it() {
@@ -2165,10 +2191,19 @@ fn a_mended_text_moment_is_dropped_where_any_other_rule_refuses_it() {
         one(moment(1, at(10, 16), 16, None)),
         [(kind, DropReason::AnchorRule)]
     );
-    // `also` after the key's own extra word: one word is added, not two.
+    // `also` after the key's own extra word: one word is added, not two. QT1: that
+    // `also`, now outside the line, is left out and the five words are kept (it was
+    // `ParamsMismatch` until then).
+    let (valid, dropped) = mended(vec![moment(1, at(10, 14), 14, Some(15))]);
+    assert_eq!(dropped, []);
     assert_eq!(
-        one(moment(1, at(10, 14), 14, Some(15))),
-        [(kind, DropReason::ParamsMismatch)]
+        valid.items()[0].params,
+        EventParams::KineticMoment {
+            words: ["you", "batch", "every", "edit", "on"]
+                .map(str::to_owned)
+                .to_vec(),
+            keys: vec![4],
+        }
     );
     // Six words and the key the seventh: mended, it is seven words (P327d: at most six).
     let t = long_transcript(40);
@@ -2203,18 +2238,38 @@ fn a_plan_with_nothing_to_mend_comes_back_as_it_is() {
     assert_eq!(anchors_mended(plan.clone(), &transcript()), plan);
 }
 
+/// QT1 (the row as tuned; one a clip until then): at most two text moments in a
+/// clip, at least 8 s apart.
 #[test]
-fn a_second_text_moment_is_over_the_limit() {
-    let (valid, dropped) = with_moments(vec![
-        moment(1, at(10, 16), 11, None),
-        moment(2, at(16, 22), 18, None),
-    ]);
+fn a_third_text_moment_is_over_the_limit_and_one_too_close_is_dropped() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    let read = |starts: &[u32]| {
+        let items = (1u64..)
+            .zip(starts)
+            .map(|(id, word)| moment(id, at(*word, word + 6), word + 1, None))
+            .collect();
+        let (valid, mut dropped) =
+            validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap();
+        let (valid, refused) = moments_kept(valid, &t);
+        dropped.extend(refused);
+        let kept: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
+        (kept, reasons(&dropped))
+    };
+    let kind = Some(EventKind::KineticMoment);
+    // Words 700 ms apart, six to a moment: 30 words on is 17.2 s after the first one's end.
+    assert_eq!(read(&[10, 40]), (vec![1, 2], vec![]));
     assert_eq!(
-        reasons(&dropped),
-        [(Some(EventKind::KineticMoment), DropReason::OverLimit)]
+        read(&[10, 40, 70]),
+        (vec![1, 2], vec![(kind, DropReason::OverLimit)])
     );
-    let ids: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
-    assert_eq!(ids, [1]);
+    // Ten words on: 3.2 s after the first one's end.
+    assert_eq!(
+        read(&[10, 20, 70]),
+        (vec![1, 3], vec![(kind, DropReason::TooClose)])
+    );
+    // Twenty words on: 10.2 s.
+    assert_eq!(read(&[10, 30]), (vec![1, 2], vec![]));
 }
 
 #[test]
@@ -2407,22 +2462,35 @@ fn a_shape_frame_s_params_under_another_kind_are_dropped() {
     }
 }
 
-/// D-666: one shape frame in a clip.
+/// QT1 (D-666's row as tuned; one a clip until then): at most two shape frames in a
+/// clip, at least 8 s apart.
 #[test]
-fn a_second_shape_frame_is_over_the_limit() {
+fn a_third_shape_frame_is_over_the_limit_and_one_too_close_is_dropped() {
     let t = long_transcript(150);
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
-    let plan = admit(look_plan(vec![
-        shape_frame(1, at(10, 20), "circle"),
-        shape_frame(2, at(80, 90), "rounded"),
-    ]));
-    let (valid, dropped) = validate(plan, &t, &BTreeMap::new(), &cfg).unwrap();
-    let kept: Vec<EventId> = valid.items().iter().map(|item| item.id).collect();
-    assert_eq!(kept, [EventId::new(1)]);
+    let read = |starts: &[u32]| {
+        let items = (1u64..)
+            .zip(starts)
+            .map(|(id, word)| shape_frame(id, at(*word, word + 10), "circle"))
+            .collect();
+        let (valid, dropped) =
+            validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap();
+        let kept: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
+        (kept, reasons(&dropped))
+    };
+    let kind = Some(EventKind::ShapeFrame);
+    assert_eq!(read(&[10, 80]), (vec![1, 2], vec![]));
     assert_eq!(
-        reasons(&dropped),
-        [(Some(EventKind::ShapeFrame), DropReason::OverLimit)]
+        read(&[10, 80, 120]),
+        (vec![1, 2], vec![(kind, DropReason::OverLimit)])
     );
+    // Words 700 ms apart, ten to a frame: 20 words on starts 7.4 s after the first one's end.
+    assert_eq!(
+        read(&[10, 30, 80]),
+        (vec![1, 3], vec![(kind, DropReason::TooClose)])
+    );
+    // Thirty words on: 14.4 s.
+    assert_eq!(read(&[10, 40]), (vec![1, 2], vec![]));
 }
 
 /// D-684: the video's zone is one thing's at a time: a shape frame and a
@@ -2530,6 +2598,9 @@ fn a_transition_is_kept_at_its_word_s_start_with_its_wipe() {
     for (name, wipe) in [
         ("circle_wipe", TransitionId::CircleWipe),
         ("diagonal_wipe", TransitionId::DiagonalWipe),
+        ("slide_wipe", TransitionId::SlideWipe),
+        ("blinds_wipe", TransitionId::BlindsWipe),
+        ("shutter_wipe", TransitionId::ShutterWipe),
     ] {
         let (valid, dropped) = at_4(vec![transition(1, 10, name)]);
         assert_eq!(dropped, [], "{name}");
@@ -2577,9 +2648,10 @@ fn a_transition_is_dropped_for_each_thing_its_row_refuses() {
     assert!(serde_json::from_value::<ItemParams>(params).is_err());
 }
 
-/// D-666: at most three transitions in a clip, at least 8 s apart.
+/// QT1 (D-666's row as tuned; three, 8 s apart until then): at most four transitions
+/// in a clip, at least 6 s apart.
 #[test]
-fn a_fourth_transition_is_over_the_limit_and_one_too_close_is_dropped() {
+fn a_fifth_transition_is_over_the_limit_and_one_too_close_is_dropped() {
     let t = long_transcript(150);
     let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
     let read = |words: &[u32]| {
@@ -2594,18 +2666,49 @@ fn a_fourth_transition_is_over_the_limit_and_one_too_close_is_dropped() {
     };
     let kind = Some(EventKind::Transition);
     // Words 700 ms apart: 30 words are 21 s.
-    assert_eq!(read(&[10, 40, 70]), (vec![1, 2, 3], vec![]));
+    assert_eq!(read(&[10, 40, 70, 100]), (vec![1, 2, 3, 4], vec![]));
     assert_eq!(
-        read(&[10, 40, 70, 100]),
-        (vec![1, 2, 3], vec![(kind, DropReason::OverLimit)])
+        read(&[10, 40, 70, 100, 130]),
+        (vec![1, 2, 3, 4], vec![(kind, DropReason::OverLimit)])
     );
     // Five words on: 3.5 s after the one before.
     assert_eq!(
         read(&[10, 15, 40]),
         (vec![1, 3], vec![(kind, DropReason::TooClose)])
     );
-    // Twelve words on: 8.4 s.
+    // Eight words on, 5.6 s, is too close still; twelve words on, 8.4 s, is not.
+    assert_eq!(
+        read(&[10, 18, 40]),
+        (vec![1, 3], vec![(kind, DropReason::TooClose)])
+    );
     assert_eq!(read(&[10, 22]), (vec![1, 2], vec![]));
+}
+
+/// QT1: a transition whose wipe would sweep a kept text moment's frame gives way
+/// (`Density`) and the moment stays; one clear of the frame is kept.
+#[test]
+fn a_transition_in_a_kept_text_moments_frame_gives_way() {
+    let t = long_transcript(150);
+    let cfg = PlanConfig::for_catalog(CATALOG_LOOK);
+    // The moment: words 10 to 15, on screen 7,500 to 11,860 ms. Word 12 starts at 8,900;
+    // word 40 at 28,500.
+    let items = vec![
+        moment(1, at(10, 16), 11, None),
+        transition(2, 12, "circle_wipe"),
+        transition(3, 40, "diagonal_wipe"),
+    ];
+    let (valid, mut dropped) =
+        validate(admit(look_plan(items)), &t, &BTreeMap::new(), &cfg).unwrap();
+    let (valid, crowded) = wipes_kept(valid);
+    dropped.extend(crowded);
+    let (valid, refused) = moments_kept(valid, &t);
+    dropped.extend(refused);
+    let kept: Vec<u64> = valid.items().iter().map(|item| item.id.get()).collect();
+    assert_eq!(kept, [1, 3]);
+    assert_eq!(
+        reasons(&dropped),
+        [(Some(EventKind::Transition), DropReason::Density)]
+    );
 }
 
 /// `at_4`, then the transition's own rule, as the worker runs the two (`look_api.rs`).

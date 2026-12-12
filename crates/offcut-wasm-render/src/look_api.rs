@@ -15,6 +15,7 @@ use offcut_plan::catalog_look::known_catalog;
 use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
 use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map};
 use offcut_plan::validate_shape::{frames_kept, frames_kept_on_map};
+use offcut_plan::validate_wipes::wipes_varied;
 use offcut_plan::{CATALOG_VERSION, Dropped, PlanConfig, PlanRejected, ValidPlan, validate_clip};
 use offcut_types::{DurMs, EditPlan, OutMs, TimeMap, Transcript, WordIdx};
 use wasm_bindgen::JsValue;
@@ -63,6 +64,8 @@ where
         // start; a plan without a transition (every plan at catalog 2) is as it was.
         // P327c (CP 3): then no shape frame under 2 s, before the moment's rule; a
         // plan without a shape frame (every plan at catalog 2) is as it was.
+        // QT10: last, the transitions that are kept take the five shapes in turn; a
+        // plan without a transition (every plan at catalog 2) is as it was.
         validated.map(|(valid, mut dropped)| {
             let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
             let (valid, short) = frames_kept(valid);
@@ -70,7 +73,7 @@ where
             dropped.extend(wiped);
             dropped.extend(short);
             dropped.extend(refused);
-            (valid, dropped)
+            (wipes_varied(valid), dropped)
         })
     }
 }
@@ -127,14 +130,14 @@ where
             .map(|(valid, mut dropped)| {
                 // P321c (D-711): the text moment's rule, after the quotes; P324
                 // (D-684): the transition's rule between the two; P327c (CP 3):
-                // then the shape frame's 2 s.
+                // then the shape frame's 2 s. QT10: last, the transitions' shapes in turn.
                 let (valid, wiped) = wipes_kept(quotes_as_edited(valid, t, edits));
                 let (valid, short) = frames_kept(valid);
                 let (valid, refused) = moments_kept(valid, t);
                 dropped.extend(wiped);
                 dropped.extend(short);
                 dropped.extend(refused);
-                (valid, dropped)
+                (wipes_varied(valid), dropped)
             })
             .map_err(|rejected| refused_name(rejected.reason))
     }

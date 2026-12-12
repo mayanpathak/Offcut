@@ -1322,3 +1322,42 @@ describe("export_done's from_short (P266, D-589, D-592)", () => {
     expect(named("export_done")[0]?.props).not.toHaveProperty("from_short");
   });
 });
+
+// --- V6.6b QT6: under the finished look the clip is read whole before its export ---
+// Every case before this block runs without `finished_look`: nothing is read there.
+vi.mock("./frame-clip", () => ({
+  holdReadForExport: (clipId: unknown) => {
+    m.calls.push(`frame.hold:${String(clipId)}:${exportStore.useExportStore.getState().status}`);
+  },
+  readWholeForExport: (clipId: unknown) => {
+    m.calls.push(`frame.readWhole:${String(clipId)}`);
+    return Promise.resolve();
+  },
+}));
+
+describe("the clip's full read before its export (V6.6b QT6)", () => {
+  const readAt = () => m.calls.findIndex((call) => call.startsWith("frame.readWhole"));
+
+  afterEach(() => {
+    Object.assign(flags, { finished_look: false });
+  });
+
+  it("without the finished look nothing is read and no read is kept", async () => {
+    await exportNow();
+    expect(readAt()).toBe(-1);
+    expect(m.calls.some((call) => call.startsWith("frame."))).toBe(false);
+    expect(has("render.exportClip")).toBe(true);
+  });
+
+  it("with it the clip is read once, before the profile is asked and the file is rendered", async () => {
+    Object.assign(flags, { finished_look: true });
+    await exportNow();
+    expect(m.calls.filter((call) => call.startsWith("frame.readWhole"))).toEqual([`frame.readWhole:${String(CLIP)}`]);
+    // A read of the clip that is running is kept before the export is in the store (an export in the store halts a read).
+    expect(m.calls.filter((call) => call.startsWith("frame.hold"))).toEqual([`frame.hold:${String(CLIP)}:idle`]);
+    expect(m.calls.findIndex((call) => call.startsWith("frame.hold"))).toBeLessThan(readAt());
+    expect(readAt()).toBeLessThan(m.calls.indexOf("render.exportProfile"));
+    expect(readAt()).toBeLessThan(m.calls.indexOf("render.exportClip"));
+    expect(store().status).toBe("done");
+  });
+});

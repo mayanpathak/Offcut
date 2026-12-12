@@ -25,6 +25,7 @@ pub mod validate_look;
 pub mod validate_moment;
 mod validate_params;
 pub mod validate_shape;
+pub mod validate_wipes;
 pub use validate_cuts::{ValidCut, validate_clip};
 
 pub use catalog::{AnchorRule, CATALOG_VERSION, ItemSpec, ParamSpec, ParamTy, Producers, catalog};

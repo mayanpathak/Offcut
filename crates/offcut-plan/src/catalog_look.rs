@@ -257,8 +257,9 @@ const LOOK_ROWS: [ItemSpec; 12] = [
         }],
         producers: Producers::Model,
         zone: VIDEO_ZONE,
-        max_per_clip: 1,
-        min_gap_ms: 0,
+        // QT1 (2026-12-11, the founder: "shape frames are also very few"): two a clip, 8 s apart.
+        max_per_clip: 2,
+        min_gap_ms: 8_000,
     },
     // P324 (D-684, D-666): a shape wipe at a change of topic: a point, three a clip, 8 s
     // apart, in a zone of its own.
@@ -266,8 +267,8 @@ const LOOK_ROWS: [ItemSpec; 12] = [
         kind: EventKind::Transition,
         name: "transition",
         purpose: "A shape in the accent colour sweeps across the frame where the speaker moves \
-                  to a new topic: at is the first word of the new topic; kind is circle_wipe \
-                  or diagonal_wipe.",
+                  to a new topic: at is the first word of the new topic; kind is circle_wipe, \
+                  diagonal_wipe, slide_wipe, blinds_wipe or shutter_wipe.",
         anchor: AnchorRule::Point,
         params: &[
             ParamSpec {
@@ -277,14 +278,22 @@ const LOOK_ROWS: [ItemSpec; 12] = [
             },
             ParamSpec {
                 name: "kind",
-                ty: ParamTy::Enum(&["circle_wipe", "diagonal_wipe"]),
+                // QT3 (the founder: "add more transitions"): three more shapes.
+                ty: ParamTy::Enum(&[
+                    "circle_wipe",
+                    "diagonal_wipe",
+                    "slide_wipe",
+                    "blinds_wipe",
+                    "shutter_wipe",
+                ]),
                 required: true,
             },
         ],
         producers: Producers::Model,
         zone: WIPE_ZONE,
-        max_per_clip: 3,
-        min_gap_ms: 8_000,
+        // QT1 (the founder: "add more transitions"): four a clip, 6 s apart (were 3 and 8 s).
+        max_per_clip: 4,
+        min_gap_ms: 6_000,
     },
     // P316 (F-1, D-685, D-688): the short ends on a card over its held last frame.
     ItemSpec {
@@ -308,9 +317,9 @@ const LOOK_ROWS: [ItemSpec; 12] = [
     ItemSpec {
         kind: EventKind::KineticMoment,
         name: "kinetic_moment",
-        purpose: "The short's single most quotable line, shown full screen over the dimmed \
-                  speaker, each word landing as it is said: a whole sentence or clause of 4 \
-                  to 6 words. key is its strongest word; also, optionally, one more.",
+        purpose: "A line worth repeating, shown full screen over the dimmed speaker, each \
+                  word landing as it is said: a whole sentence or clause of 4 to 6 words. key \
+                  is its strongest word; also, optionally, one more.",
         anchor: AnchorRule::Words {
             min: MOMENT_MIN_WORDS,
             max: MOMENT_MAX_WORDS,
@@ -329,8 +338,9 @@ const LOOK_ROWS: [ItemSpec; 12] = [
         ],
         producers: Producers::Model,
         zone: MOMENT_ZONE,
-        max_per_clip: 1,
-        min_gap_ms: 0,
+        // QT1 (the founder: the full-screen words "also very few"): two a clip, 8 s apart.
+        max_per_clip: 2,
+        min_gap_ms: 8_000,
     },
 ];
 
@@ -613,25 +623,28 @@ mod tests {
             limits(EventKind::Checklist),
             (1, 0, EVENT_ZONE, AnchorRule::Words { min: 2, max: 400 })
         );
-        // P323 (D-684): one a clip, 3 to 60 words, in the video's zone.
+        // P323 (D-684), QT1 (the founder, 2026-12-11): two a clip, 8 s apart (was one), 3 to
+        // 60 words, in the video's zone.
         assert_eq!(
             limits(EventKind::ShapeFrame),
-            (1, 0, VIDEO_ZONE, AnchorRule::Words { min: 3, max: 60 })
+            (2, 8_000, VIDEO_ZONE, AnchorRule::Words { min: 3, max: 60 })
         );
-        // P324 (D-684): three a clip, 8 s apart, a point, in a zone of its own.
+        // P324 (D-684), QT1: four a clip, 6 s apart (were three and 8 s), a point, in a zone
+        // of its own.
         assert_eq!(
             limits(EventKind::Transition),
-            (3, 8_000, WIPE_ZONE, AnchorRule::Point)
+            (4, 6_000, WIPE_ZONE, AnchorRule::Point)
         );
         // P316 (D-685): one a clip, clip-wide, in a zone of its own.
         assert_eq!(
             limits(EventKind::EndCard),
             (1, 0, END_ZONE, AnchorRule::ClipWide)
         );
-        // P321e (D-710), P327d (CP 3): one a clip, 4 to 6 words, in a zone of its own.
+        // P321e (D-710), P327d (CP 3), QT1: two a clip, 8 s apart (was one), 4 to 6 words,
+        // in a zone of its own.
         assert_eq!(
             limits(EventKind::KineticMoment),
-            (1, 0, MOMENT_ZONE, AnchorRule::Words { min: 4, max: 6 })
+            (2, 8_000, MOMENT_ZONE, AnchorRule::Words { min: 4, max: 6 })
         );
     }
 

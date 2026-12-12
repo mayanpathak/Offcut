@@ -30,6 +30,27 @@ pub fn build_frame_path(
     to_js(&offcut_vision::build_path_with(&samples, maps, &joins, &clip).keys())
 }
 
+/// V6.6b (QT2): `build_frame_path` for a build with `finished_look`: the
+/// same arguments, read the same way, and the base's path with the clip's
+/// one speaker's window (`offcut_vision::build_path_look`). The vision
+/// worker calls it only when the page says the look is on; without the
+/// look `build_frame_path` is called as before, and is not edited.
+#[wasm_bindgen]
+pub fn build_frame_path_look(
+    samples: JsValue,
+    joins: JsValue,
+    clip: JsValue,
+    maps: &[u8],
+) -> Result<JsValue, JsValue> {
+    let samples: Vec<FaceSample> = serde_wasm_bindgen::from_value(samples)
+        .map_err(|_| failure(ErrorCode::Internal, "FaceSamples"))?;
+    let joins: Vec<TimeMs> =
+        serde_wasm_bindgen::from_value(joins).map_err(|_| failure(ErrorCode::Internal, "Joins"))?;
+    let clip: ClipInfo = serde_wasm_bindgen::from_value(clip)
+        .map_err(|_| failure(ErrorCode::Internal, "ClipInfo"))?;
+    to_js(&offcut_vision::build_path_look(&samples, maps, &joins, &clip).keys())
+}
+
 /// Whether two samples' luma histograms (16 bins each) are one shot's, by
 /// `offcut-vision`'s own rule (D-634): the sampler does not take a jump
 /// across a cut for a move. Histograms of another length are not one shot.
@@ -75,6 +96,25 @@ pub fn cut_between(before: JsValue, at: JsValue, after: JsValue) -> bool {
         (Ok(before), Ok(at)) => {
             let after = serde_wasm_bindgen::from_value::<FaceSample>(after).ok();
             offcut_vision::cut_between(&before, &at, after.as_ref())
+        }
+        _ => false,
+    }
+}
+
+/// V6.6b (QT6): `cut_between` for a build with `finished_look`: the base's
+/// rule, or the look's (`offcut_vision::cut_between_look`: a picture that
+/// is all new, its histogram moved, the face not where it was). The vision
+/// worker gives it to the sampler only when the page says the look is on;
+/// `cut_between` is called as before without it, and is not edited.
+#[wasm_bindgen]
+pub fn cut_between_look(before: JsValue, at: JsValue, after: JsValue) -> bool {
+    match (
+        serde_wasm_bindgen::from_value::<FaceSample>(before),
+        serde_wasm_bindgen::from_value::<FaceSample>(at),
+    ) {
+        (Ok(before), Ok(at)) => {
+            let after = serde_wasm_bindgen::from_value::<FaceSample>(after).ok();
+            offcut_vision::cut_between_look(&before, &at, after.as_ref())
         }
         _ => false,
     }

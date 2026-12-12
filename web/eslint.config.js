@@ -343,6 +343,7 @@ const layerPolicies = [
   { from: fromFile("usecases", "start-short.ts"), allow: { to: to("usecases", "set-enhance.ts") } },
   { from: fromFile("usecases", "start-short.ts"), allow: { to: to("usecases", "look-defaults.ts"), dependency: { specifiers: ["startLook"] } } },
   { from: fromFile("usecases", "prepare-short.ts"), allow: { to: to("usecases", "start-short.ts") } },
+  { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["holdReadForExport", "readWholeForExport"] } } }, // V6.6b (QT6): under `finished_look` an export first finishes the clip's vision read.
   // V6.6b (P304): the development hook `setGlass` changes an edit's look with `withGlass`.
   {
     from: fromFile("usecases", "dev-faults.ts"),

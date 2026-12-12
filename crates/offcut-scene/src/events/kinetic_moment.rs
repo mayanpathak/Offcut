@@ -25,15 +25,16 @@
 //! fill's alpha and the run's transform: no layer.
 //!
 //! The frame (D-711, D-712): from the first word's start to the last word's
-//! end, then `MOMENT_HOLD_MS` and the fade-out, as the plan crate measures it
-//! (`validate_moment`); a moment whose frame starts before `MOMENT_START_MS`
-//! of the program, ends after its spoken end less `MOMENT_TAIL_MS`, or is
-//! shorter or longer than the plan allows after the cuts is not laid out,
-//! and the captions are drawn as on any frame (plan §15.5).
+//! end, then `MOMENT_HOLD_MS` and the fade-out (QT1: `MOMENT_FLOOR_MS` at
+//! least), as the plan crate measures it (`validate_moment`); a moment whose
+//! frame starts before `MOMENT_START_MS` of the program, ends after its
+//! spoken end less the end card's room (`moment_tail`), or is said faster or
+//! lasts longer than the plan allows after the cuts is not laid out, and the
+//! captions are drawn as on any frame (plan §15.5).
 
 use offcut_plan::validate_moment::{
-    MOMENT_FADE_MS, MOMENT_MAX_MS, MOMENT_MIN_MS, MOMENT_MIN_WORDS, MOMENT_START_MS,
-    MOMENT_TAIL_MS, moment_frame,
+    MOMENT_FADE_MS, MOMENT_MAX_MS, MOMENT_MIN_MS, MOMENT_MIN_SAID_MS, MOMENT_MIN_WORDS,
+    MOMENT_START_MS, moment_frame, moment_tail,
 };
 use offcut_types::{OutMs, OutSpan, TimeMap, TimeMs};
 
@@ -236,10 +237,15 @@ pub fn layout(
     (theme, fonts): (&Theme, &FontSet),
 ) -> Result<Option<Track>, SceneError> {
     let (from, until) = moment_frame((span.start.get(), span.end.get()));
-    let spoken = hold_of(map).map_or(map.out_duration().get(), |hold| hold.start.get());
+    // QT1: the end card's room only where the map ends in its hold.
+    let held = hold_of(map);
+    let tail = moment_tail(held.is_some());
+    let spoken = held.map_or(map.out_duration().get(), |hold| hold.start.get());
     let long = until.saturating_sub(from);
+    let said = span.end.get().saturating_sub(span.start.get());
     if from < MOMENT_START_MS
-        || until > spoken.saturating_sub(MOMENT_TAIL_MS)
+        || until > spoken.saturating_sub(tail)
+        || said < MOMENT_MIN_SAID_MS
         || !(MOMENT_MIN_MS..=MOMENT_MAX_MS).contains(&long)
     {
         return Ok(None);
@@ -637,10 +643,21 @@ mod tests {
         };
         assert!(at(2_999, 6_000).is_none(), "the first 3 s");
         assert!(at(3_000, 6_000).is_some());
-        // The program ends at 30,000: the frame ends by 27,500.
+        // QT1: the program ends at 30,000 with no end card's hold: the last 2.5 s are
+        // not kept for one (was: the frame ends by 27,500), and the frame ends by 30,000.
         assert!(at(24_000, 26_940).is_some());
-        assert!(at(24_000, 26_941).is_none(), "the last 2.5 s");
+        assert!(at(24_000, 26_941).is_some());
+        assert!(at(26_000, 29_440).is_some());
+        assert!(at(26_000, 29_441).is_none(), "past the program's end");
         assert!(at(10_000, 14_000).is_none(), "4,560 ms is too long");
+        // QT1: a line said fast is held to the floor (was: not laid out under 1,600 ms);
+        // one said in under 600 ms is not laid out.
+        assert_eq!(
+            at(10_000, 11_000).map(|track| track.until),
+            Some(OutMs::new(11_800))
+        );
+        assert!(at(10_000, 10_600).is_some());
+        assert!(at(10_000, 10_599).is_none(), "said in under 600 ms");
         // Before an end card's hold, the room is counted from the hold's start.
         let held: TimeMap = serde_json::from_value(serde_json::json!({ "segments": [
             Segment::Source { src: Span { start: TimeMs::new(0), end: TimeMs::new(30_000) } },

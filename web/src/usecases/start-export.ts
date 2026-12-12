@@ -34,6 +34,8 @@ import { lockForExport, reloadPreview, unlockAfterExport } from "./control-previ
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit } from "./look-defaults";
+// V6.6b (QT6): under the finished look, the clip's full read before its export.
+import { holdReadForExport, readWholeForExport } from "./frame-clip";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -511,6 +513,10 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     exportStore.reset();
   }
   const exportId = newExportId();
+  // V6.6b (QT6): a read of this clip that is running is kept for step 4a, where the export waits for it.
+  if (FEATURES.finished_look === true) {
+    holdReadForExport(clipId);
+  }
   exportStore.start(exportId);
   const signal = signalFor("export");
   const startedAt = performance.now();
@@ -527,6 +533,12 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
   let summary: ChangeSummary;
   try {
     goOn(signal);
+    // V6.6b (QT6; the founder, 2026-12-11): a build with `finished_look` first reads the clip whole, where its
+    // budget left the path partial, so the export is framed by every shot of it. Without the look nothing is called.
+    if (FEATURES.finished_look === true) {
+      await readWholeForExport(clipId, signal);
+      goOn(signal);
+    }
     // 5. The token as the worker verifies it: this, and never the claims the page
     //    read, says what the device may be given (D-220, INV-9).
     const profile = answered(await whenFree(() => pool.render.exportProfile({ entitlementToken })));
