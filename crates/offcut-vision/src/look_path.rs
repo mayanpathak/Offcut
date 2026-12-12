@@ -25,6 +25,8 @@
 //! with three rules of the look: two speakers are shown whole, a followed
 //! speaker is held on the place the face rests at and moved to slowly, and
 //! a shot nobody is found in is framed as its camera's other shots are.
+//! QT12: a followed shot whose crop does not hold the face (the face cut by
+//! the crop's side, or wider than the crop can show) is shown whole.
 //! A shot none of this says anything of keeps the base's keys, key for key.
 
 use std::cmp::Reverse;
@@ -35,7 +37,9 @@ use offcut_types::{
 };
 
 use crate::layout::{Decision, MIN_LAYOUT_MS, SEEN_SHARE, WINDOW_GROW, decide};
-use crate::look_shots::{at_rest, joins_with_cuts, picture, same_camera, slow_pans, two_speakers};
+use crate::look_shots::{
+    at_rest, joins_with_cuts, not_held, picture, same_camera, slow_pans, two_speakers,
+};
 use crate::shots::{Shot, shots_of};
 use crate::tracking::{SURE_SHARE, build_path_with, sure};
 use crate::window::{CellMap, without_window};
@@ -299,14 +303,26 @@ fn fit_key(shot: &Shot) -> FrameKey {
     }
 }
 
-/// Whether a shot's keys are the base's centre crop of a shot nobody was
-/// found in: one key, the crop in the middle, no face's zone.
-fn blind(keys: &[FrameKey], inside: &[&FaceSample]) -> bool {
-    let nobody = inside.iter().all(|sample| sure(sample).next().is_none());
+/// Whether a shot's keys are the base's centre crop: one key, the crop in
+/// the middle, no face's zone.
+fn centred(keys: &[FrameKey]) -> bool {
     let [key] = keys else {
         return false;
     };
-    nobody && key.layout == FrameLayout::Single && key.zone.is_none() && key.cx == 0.5
+    key.layout == FrameLayout::Single && key.zone.is_none() && key.cx == 0.5
+}
+
+/// Whether a shot's keys are the base's centre crop of a shot nobody was
+/// found in.
+fn blind(keys: &[FrameKey], inside: &[&FaceSample]) -> bool {
+    inside.iter().all(|sample| sure(sample).next().is_none()) && centred(keys)
+}
+
+/// Whether a shot's keys follow one speaker: every key the single crop,
+/// the first with a face's zone.
+fn follows(keys: &[FrameKey]) -> bool {
+    keys.first().is_some_and(|key| key.zone.is_some())
+        && keys.iter().all(|key| key.layout == FrameLayout::Single)
 }
 
 /// The base's keys of one shot under the look's rules (`look_shots.rs`):
@@ -399,13 +415,23 @@ pub fn build_path_look(
                 .then(|| (picture(inside), first.cx))
         })
         .collect();
-    for (keys, inside) in parts.iter_mut().zip(&insides) {
-        if crop < 1.0
-            && blind(keys, inside)
-            && let Some(cx) = same_camera(&picture(inside), &followed)
-            && let Some(key) = keys.first_mut()
-        {
-            key.cx = cx;
+    // QT12 (the founder, 2026-12-12: "I don't want to see any user's face cut"): and a followed
+    // shot whose crop does not hold the face (cut by the crop's side, or wider than the crop can
+    // show) is shown whole. Never a shot too short for a layout of its own (the base's rule,
+    // D-636). A shot nobody is found in whose camera is not known keeps the base's full-screen
+    // crop (the founder, the same day: "B-roll full screen").
+    for ((keys, inside), shot) in parts.iter_mut().zip(&insides).zip(&shots) {
+        if crop >= 1.0 {
+            continue;
+        }
+        if blind(keys, inside) {
+            if let Some(cx) = same_camera(&picture(inside), &followed)
+                && let Some(key) = keys.first_mut()
+            {
+                key.cx = cx;
+            }
+        } else if length(shot) >= MIN_LAYOUT_MS && follows(keys) && not_held(keys, inside, crop) {
+            *keys = vec![fit_key(shot)];
         }
     }
     let keys: Vec<FrameKey> = parts.into_iter().flatten().collect();

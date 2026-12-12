@@ -8676,3 +8676,44 @@ Of the ten shape frames asked and not kept in the two readings, the kept rules s
 **Decision.** QT9 is left out: no file, no entry point and no test of it is in the repository, and the patch is Entry 292's. Its four files are kept outside the repository (`kit/qt-round2-full/`), and the lines that joined them to the product are recorded in `kit/harness/qt-split.py`, for a second attempt. That attempt needs another signal, the window's own straight border in the still picture, and more than one screen recording to prove it on: proposed to the founder, not started.
 
 **Tests.** None: nothing changed. **Gate: ok.**
+
+## Entry 299 - 2026-12-12 - V6.6b QT12: Under the finished look a followed face the crop does not hold is shown whole
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-12, before an unattended night: "I don't want to see any user's face cut, trimmed down, or anything like that"; N-2, for a shot in which the speaker's place is not known: "Whole frame on blur"; N-5, the same day, after seeing a B-roll-heavy clip letterboxed by the first version of this rule: "B-roll full screen"; QT-Q1: "just change the code from 6.6b". Decided unattended (reversible): the four numbers below; a tight close-up whose face is whole but whose hair is cut is left as it is.**
+
+**To go back.** `git revert` of this commit alone (two source files of the look, one export line, one test file). The round's revert point is `9101c5e`.
+
+**Hypothesis.** After Entry 295 the faults left in a short are the shots where the crop follows a speaker and still cuts the face: a film close-up that fills the 16:9 frame (the face is wider than a 9:16 crop can show), and a speaker so near the frame's side that the crop, which cannot leave the frame, cuts the face. Such a shot shown whole on its own blurred copy (the base's `Fit` layout, as a screen recording is shown) cuts nobody.
+
+**The change (V6.6b's own files; the base's `layout.rs`, `tracking.rs` and `build_path_with` are not edited).**
+- `offcut-vision/src/look_shots.rs`: `cut_by(face, cx, crop)`: a face is cut when more than `CUT_SHARE` (a quarter) of its width is outside the crop placed at `cx`. `not_held(keys, inside, crop)`: in `CUT_MIN_SAMPLES` (2) samples or more, and in at least `CUT_SHOT_SHARE` (15%) of the samples the face is found in, the face is cut by the crop where the keys move it, or is wider than `WIDE_SHARE` (85%) of the crop.
+- `offcut-vision/src/look_path.rs`, `build_path_look`, its last loop: a shot of `MIN_LAYOUT_MS` (1.5 s, the base's own floor for a layout, D-636) or longer whose keys follow one speaker and which `not_held` names takes one `Fit` key. A shot nobody is found in is as Entry 295 left it: the crop of its camera's other shots where the camera is known, the base's centred full-screen crop where it is not.
+- `lib.rs` exports the four numbers and the two functions. TS §5: the two `look_shots.rs` lines.
+
+**The first version, and why it was changed.** It also showed whole every shot nobody was found in whose camera was not known (N-2). On a talk with much B-roll (`matt-s337`) 76% of the short was then letterboxed, B-roll included. Shown the picture, the founder chose "B-roll full screen": that clause was removed, and the wide-face clause (`WIDE_SHARE`) added for the film close-ups the first version still cut.
+
+**With `finished_look` off** `build_path_look` is not called (`lookRead()`, Entry 295): the path is the base's, key for key. Under the look a shot none of the rules names keeps the base's keys (`a_shot_no_rule_names_keeps_the_base_keys`, unchanged and green).
+
+**Read on the real product (one-minute clips of other videos than the six of the round, the single-clip flow, the fake API, no AI call; exports read five times a second by `kit/harness/facecheck.py`; "side" is the share of frames in which a found face is within 2% of the frame's side).**
+
+| Clip | First version (build `qt18`) | This rule (build `qt19`) | What is left |
+|---|---|---|---|
+| A film review with close-ups (`tarA-s965`) | side 19.3%, 15.2 to 25.6 s | side 7.0%; 15.0 to 21.8 s now whole | 21.8 to 25.6 s: a tight close-up, the face whole, the hair cut |
+| The same channel, another video (`tarC-s304`) | side 7.6%, 41.2 to 43.2 and 47.2 to 48.0 s | side 3.8%; 41.1 to 43.1 s now whole | 47.2 to 48.0 s: a shot under 1.5 s, which the base's rule keeps from a layout of its own |
+| Two people on camera (`two-s826`) | side 0.0% | side 0.0%, whole on blur 25% | nothing |
+| A talk with B-roll (`matt-s337`) | whole on blur 76%, side 4.7% | whole on blur 60% (the base's own choices, as on the live site), side 6.0% | the side reading is passers-by in street B-roll, not speakers |
+| A walking vlog (`mkb`) | side 1.7% | side 2.1%, whole on blur 16% | a walking shot with the head at the frame's left, about 52 s |
+
+The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`, `hkC`, `koe`, `stoic`) were between 0.0% and 2.4% and were not read again: the final rule differs from the first only in the two clauses named above.
+
+**The round's six real shorts, exported again on this build (stored real plans, no AI call): nothing moved.** The face check reads what it read on Entry 295's build, short for short (a face at the frame's side in 0.0% of the frames of five shorts and 0.5% of one; no short gains a part shown whole). All six reads finished (`ok`; one ended `partial` before), and the export waited 4.7 to 26.7 s for the read (Entry 295's build: 5.2 to 28.0 s).
+
+**The B-roll clip on the build with the look off (`dist-vision`), to check "as on the live site".** The base itself shows 0 to 6.6 s and 36.5 to 45.6 s of it whole on blur; the look agrees there. The look differs in three places: 6.6 to 9.9 s, a street shot in which the base follows a passer-by, is shown whole; 11.4 to 15.1 s is the full-screen crop where the base shows it whole; and the chart from 45.6 s is shown whole (the base's read had not reached it when it exported, and cropped it).
+
+**Found and not changed (not of this round).** A 1080p clip at 60 frames a second (`tarB-s385`) does not reach "ready" within 15 minutes in the single-clip flow, on the build with the look off as well: the base's behaviour (or the harness's limit), reported to the founder.
+
+**Tests.** `offcut-vision/tests/look_shots.rs` 17 (13, and four new): a shot nobody is found in whose camera is not known keeps its full-screen crop; a close-up wider than the crop is shown whole; a face is cut when a quarter of it is outside the crop; a followed face the crop does not hold shows the shot whole. `cargo test -p offcut-vision` 91 green; `clippy -D warnings` and `cargo fmt --check` clean. **Not run again locally (the founder, 2026-12-12: "are you again testing unnecessarily?"):** the browser's identity and shape specs, green on Entry 296's build and whose inputs this entry does not touch with the look off; the push's CI run runs them.
+
+**Open.** A tight close-up under `WIDE_SHARE` (the hair cut, the face whole); a cut face in a shot under 1.5 s; a walking shot whose speaker drifts to the frame's side faster than the slow follow.
+
+**Gate: ok.**

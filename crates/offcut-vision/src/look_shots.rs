@@ -21,8 +21,15 @@
 //! - **The speaker in the middle** (`at_rest`, `slow_pans`): while the crop
 //!   holds, it holds on the place the face rests at, not where the face was
 //!   when the crop arrived; and a move takes a second, not 0.4 s.
+//! - **A face the crop does not hold** (QT12; the founder, 2026-12-12: "I
+//!   don't want to see any user's face cut, trimmed down"). `not_held`: in
+//!   a share of a followed shot's samples the crop cuts the speaker's face
+//!   by its side, or the face is wider than the crop can show (a close-up
+//!   that fills the frame). `build_path_look` shows such a shot whole. A
+//!   shot nobody is found in keeps its full-screen crop (the founder, the
+//!   same day: "B-roll full screen").
 
-use offcut_types::{FaceSample, FrameKey, LUMA_BINS, TimeMs};
+use offcut_types::{FaceSample, FrameKey, FramePath, LUMA_BINS, NormRect, TimeMs};
 
 use crate::layout::median;
 use crate::shots::{STILL_GAP_MS, cut_between, luma_diff};
@@ -292,4 +299,49 @@ pub fn slow_pans(keys: &mut [FrameKey], crop: f32, end: TimeMs) {
             key.at = TimeMs::new(at);
         }
     }
+}
+
+/// A face is cut by a crop when more than this share of its width is
+/// outside the crop.
+pub const CUT_SHARE: f32 = 0.25;
+/// A face is wider than a crop can show when its box (which leaves out the
+/// hair and the ears) is over this share of the crop's width.
+pub const WIDE_SHARE: f32 = 0.85;
+/// A shot is not held by its crop when the face is cut in at least this
+/// many of its samples…
+pub const CUT_MIN_SAMPLES: usize = 2;
+/// …and in at least this share of the samples the face is found in.
+pub const CUT_SHOT_SHARE: f32 = 0.15;
+
+/// Whether the crop of width `crop` (a share of the frame's) centred at
+/// `cx` cuts `face`: more than `CUT_SHARE` of the face's width is outside
+/// it. The crop never leaves the frame.
+pub fn cut_by(face: &NormRect, cx: f32, crop: f32) -> bool {
+    let left = (cx - crop / 2.0).clamp(0.0, (1.0 - crop).max(0.0));
+    let right = left + crop;
+    let outside = (left - face.x).max(0.0) + (face.x + face.w - right).max(0.0);
+    outside > CUT_SHARE * face.w
+}
+
+/// Whether the crop of a followed shot (`keys`, the shot's own) does not
+/// hold its speaker: the speaker's face (`the_face`) is cut by the crop, as
+/// the keys move it, or is wider than `WIDE_SHARE` of the crop, in
+/// `CUT_MIN_SAMPLES` samples or more and in at least `CUT_SHOT_SHARE` of
+/// the samples the face is found in.
+pub fn not_held(keys: &[FrameKey], inside: &[&FaceSample], crop: f32) -> bool {
+    let path = FramePath::from_stored(keys.to_vec());
+    let faced: Vec<(&FaceSample, &NormRect)> = inside
+        .iter()
+        .filter_map(|sample| the_face(sample).map(|face| (*sample, &face.rect)))
+        .collect();
+    let cut = faced
+        .iter()
+        .filter(|(sample, rect)| {
+            rect.w > WIDE_SHARE * crop
+                || path
+                    .cx_at(sample.at)
+                    .is_some_and(|cx| cut_by(rect, cx, crop))
+        })
+        .count();
+    cut >= CUT_MIN_SAMPLES && cut as f32 >= CUT_SHOT_SHARE * faced.len() as f32
 }

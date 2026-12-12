@@ -16,8 +16,9 @@ use offcut_types::{
     NormRect, Orientation, Px, Rotation, TimeMs,
 };
 use offcut_vision::{
-    MIN_PAN_MS, REST_SLACK, SLOW_PAN_MS, build_path_look, build_path_with, cut_between,
-    cut_between_look, look_cuts, same_camera, two_speakers,
+    CUT_MIN_SAMPLES, CUT_SHARE, CUT_SHOT_SHARE, MIN_PAN_MS, REST_SLACK, SLOW_PAN_MS, WIDE_SHARE,
+    build_path_look, build_path_with, cut_between, cut_between_look, cut_by, look_cuts, not_held,
+    same_camera, two_speakers,
 };
 
 /// The 9:16 crop's width in a 16:9 frame.
@@ -414,4 +415,104 @@ fn two_neighbours_tell_the_sampler_where_a_cut_of_the_look_is() {
     other.luma[9] = 255;
     assert!(cut_between(&before, &other, None));
     assert!(cut_between_look(&before, &other, None));
+}
+
+#[test]
+fn a_shot_nobody_is_found_in_whose_camera_is_not_known_keeps_its_full_screen_crop() {
+    // The founder, 2026-12-12: "B-roll full screen". The guest, 3 s of another camera in which
+    // nobody is found, the guest again: the middle crop, as the base's, never the whole frame.
+    let mut samples = speaker(0, 41, 0.42, false);
+    samples.extend(nobody(8_200, 16, true));
+    samples.extend(speaker(11_400, 21, 0.42, false));
+    let (_, look) = paths(&samples);
+    assert_eq!(cuts(&look), [0, 8_200, 11_400]);
+    let shown = key_at(&look, 9_000);
+    assert_eq!((shown.layout, shown.cx), (FrameLayout::Single, 0.5));
+}
+
+#[test]
+fn a_close_up_wider_than_the_crop_is_shown_whole() {
+    // QT12: the speaker, then 4 s of a close-up whose face is 0.32 of the frame's width (the
+    // crop shows 0.316), the speaker again.
+    let big = |cx: f32| {
+        let mut b = face(cx, 0.6);
+        b.rect.x = cx - 0.16;
+        b.rect.w = 0.32;
+        b
+    };
+    let mut samples = speaker(0, 41, 0.42, false);
+    samples.extend(run(8_200, 20, true, |i| {
+        (vec![big(0.5)], if i == 0 { 0.02 } else { 0.8 })
+    }));
+    samples.extend(speaker(12_200, 21, 0.42, false));
+    let (base, look) = paths(&samples);
+    assert_eq!(key_at(&base, 10_000).layout, FrameLayout::Single);
+    assert_eq!(key_at(&look, 10_000).layout, FrameLayout::Fit);
+    // The speaker's own shots are followed as before.
+    assert_eq!(key_at(&look, 4_000).layout, FrameLayout::Single);
+    assert_eq!(key_at(&look, 13_000).layout, FrameLayout::Single);
+    // A close-up too short for a layout of its own keeps its crop (the base's rule, D-636).
+    let mut flash = speaker(0, 41, 0.42, false);
+    flash.extend(run(8_200, 6, true, |i| {
+        (vec![big(0.5)], if i == 0 { 0.02 } else { 0.8 })
+    }));
+    flash.extend(speaker(9_400, 21, 0.42, false));
+    let (_, look) = paths(&flash);
+    assert_eq!(key_at(&look, 8_800).layout, FrameLayout::Single);
+    assert!((WIDE_SHARE - 0.85).abs() < f32::EPSILON);
+}
+
+#[test]
+fn a_face_is_cut_when_a_quarter_of_it_is_outside_the_crop() {
+    let rect = |x: f32| NormRect {
+        x,
+        y: 0.2,
+        w: 0.10,
+        h: 0.25,
+    };
+    // The crop at 0.5 runs from 0.342 to 0.658 of a 16:9 frame.
+    let left = 0.5 - CROP / 2.0;
+    assert!(!cut_by(&rect(left), 0.5, CROP));
+    assert!(
+        !cut_by(&rect(left - 0.02), 0.5, CROP),
+        "a fifth outside is not cut"
+    );
+    assert!(cut_by(&rect(left - 0.03), 0.5, CROP));
+    assert!(cut_by(&rect(0.5 + CROP / 2.0 - 0.07), 0.5, CROP));
+    // A crop asked beyond the frame's edge stays in the frame, and holds a face at the edge.
+    assert!(!cut_by(&rect(0.9), 0.95, CROP));
+    assert!((CUT_SHARE - 0.25).abs() < f32::EPSILON);
+}
+
+#[test]
+fn a_followed_face_the_crop_does_not_hold_shows_the_shot_whole() {
+    // Keys that hold the crop at 0.42 while the face is at 0.70 in half the samples.
+    let key = |at: u32, cx: f32, cut: bool| FrameKey {
+        at: TimeMs::new(at),
+        cx,
+        cut,
+        layout: FrameLayout::Single,
+        zone: None,
+    };
+    let held = [key(0, 0.42, true)];
+    let mut samples = speaker(0, 10, 0.42, false);
+    let inside: Vec<&FaceSample> = samples.iter().collect();
+    assert!(!not_held(&held, &inside, CROP));
+    samples.extend(speaker(2_000, 10, 0.70, false));
+    let inside: Vec<&FaceSample> = samples.iter().collect();
+    assert!(not_held(&held, &inside, CROP));
+    // One sample of twenty is a detector's slip, not a shot the crop does not hold.
+    let mut slip = speaker(0, 19, 0.42, false);
+    slip.extend(speaker(3_800, 1, 0.70, false));
+    let inside: Vec<&FaceSample> = slip.iter().collect();
+    assert!(!not_held(&held, &inside, CROP));
+    // Keys that move with the face hold it.
+    let moving = [
+        key(0, 0.42, true),
+        key(1_800, 0.42, false),
+        key(2_200, 0.70, false),
+    ];
+    let inside: Vec<&FaceSample> = samples.iter().collect();
+    assert!(!not_held(&moving, &inside, CROP));
+    assert_eq!((CUT_MIN_SAMPLES, CUT_SHOT_SHARE), (2, 0.15));
 }
