@@ -8755,3 +8755,28 @@ The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`
 **Not changed.** The DeepSeek adapter and its 15 s, the rate limits (`PlanIp`, `PlanUser` 10 a minute), the quota, the prompt, the request and answer bodies, the log line's fields.
 
 **Gate: ok.**
+
+## Entry 302 - 2026-12-13 - V6.6b QT15: With the finished look, the page tries the AI plan again for up to 45 s, the shorts queue leaves room, and a plan that could not be reached is not kept as final
+
+**Batch: known issues, Night 1 (step 2 of 8; report issue 1, fixes F1.1 and F1.5, and the first half of F1.3). Pre-answers used: N1-Q3 (founder, 2026-12-13): "Up to ~45 s, then keep trying (Recommended)": retries quietly for up to ~45 s; then the built-in plan, with the later swap-in of Entry 303. Decided unattended (reversible): the waits (2 s, 6 s, up to 1 s of jitter), the 20 s a new try needs, the queue's six a minute.**
+
+**To go back.** `git revert` of this commit alone; or the flag off, which takes every line of it out of use.
+
+**Why.** `planFor` (V6.2) makes one request in 20 s and gives the rules plan on any failure; the rules plan was then kept for the clip (`plansRepo`), and an opened short reads only what was kept, so one failed minute left a short on "2 of 2 visuals on" for good, with nothing said.
+
+**The change (each line chosen only with `finished_look`; flag off is V6.5.1's path, call for call).**
+- New `usecases/request-plan-tries.ts`, `planForLook`: the body is `request-plan.ts`' own (`planRequestOf`), byte for byte (D-692); up to `LOOK_PLAN_TRIES` = 3 requests inside `LOOK_PLAN_BUDGET_MS` = 45 s (the server answers within its 35 s, Entry 301). Tried again only after an `unavailable` answer (a 502 to 504, a 5xx, a 429 of the rate groups): waiting what a 429 asks (`retry_after_secs`), else 2 s then 6 s, plus up to 1 s. A try is started only with 20 s of the budget left (`LOOK_PLAN_MIN_TRY_MS`), so a 504 after the server's whole deadline costs no third call. Never asked again: a quota, a session gone, offline, an answer that is not a plan, a refused catalog (asked once at catalog 2, as `planFor` does, D-691). The caller's cancel stops every try. A request of catalog 2 (the development hook) is `planFor`'s, unchanged. A 429 that asks longer than the budget allows comes back with its seconds (`retryAfterSecs`, for Entry 303's toast).
+- F1.5: a short the shorts queue prepares first takes one of `QUEUE_PLANS_PER_MINUTE` = 6 places a minute (this page), so the short a person opens or their "Regenerate plan" still finds room in the server's ten a minute (`PlanUser`, unchanged).
+- `net/api-client.ts`: `requestPlanLook(body, signal, timeoutMs)` beside `requestPlan` (each try gets what is left of the 45 s); `requestPlan` and its 20 s unchanged.
+- `choose-plan.ts`: `startPlan` asks through `planForLook` with the flag (else `planFor`, as before); a run while the shorts queue runs (`useShortsStore` `queue: "running"`) is the queue's short and is asked for as `background` (an opened short asks for nothing, D-585); `choosePlan` does not keep a rules plan whose reason is `timeout` or `unavailable` with the flag, so the short asks again when next run or opened (Entry 303). Every other plan is kept as before (a model's; a rules plan for quota, catalog, invalid).
+- `pipeline-steps.ts` is not changed: it is on the gate's mechanical list (F-3, names only). A first version passed `background` from there; the gate refused the changed line, so `startPlan` reads the queue's state instead.
+- `request-plan.ts`: `fallbackOf`, `refusedTheLook`, `isPlanResponse` exported (no line of their bodies changed).
+- `eslint.config.js`: the plan's rule widened in place to `request-plan-tries.ts` (the file stays at 700 lines). TS §5: the three new files and the edge (`request-plan.ts` stays the one use-case that builds a `PlanRequest`).
+
+**A slip, put right before the commit.** The new test file was first written as `request-plan-look.test.ts`, a name P295's test already had, and its content was replaced in the working tree. It was restored from git unchanged (its tests pass) and the new files took the free name `request-plan-tries`.
+
+**Tests.** New `request-plan-tries.test.ts` (21): the first answer (one request, catalog 4, `planFor`'s body, the whole budget); off and signed out ask nothing; catalog 2 is `planFor`'s, never tried again; unavailable twice then a plan (waits 2.5 s, 6.5 s, each try the time left); three unavailable, no fourth; a 429's own wait; a 429 too long for the budget, its seconds kept; no try after an answer that took 35 s; quota, session, offline, invalid, a non-plan 200: one request each; the catalog-4 refusal asked once at catalog 2; no answer in 45 s is `timeout`; a cancel in a wait; a throw is `unavailable`; the queue's seventh request waits for the minute; a queued short takes a place, an opened one none; a cancel while waiting. New `choose-plan-tries.test.ts` (10): the look's planner with and without `background`, `planFor` with the flag off; what is kept for each outcome, flag on and off. Run: those two, `request-plan-look.test.ts`, `request-plan.test.ts`, `choose-plan.test.ts`, `regenerate-plan.test.ts`, and the 15 test files that import the changed files (342 tests, before `pipeline-steps.ts` was put back as it was): green; after it, the three plan files again (37). `eslint` (the changed files), `tsc --noEmit`, `check-file-tree`: clean.
+
+**Not yet (Entry 303).** The short that was opened on the rules plan getting the AI plan later; the Visuals panel's words; "Regenerate plan" through this planner and its toast's reasons.
+
+**Gate: ok.**

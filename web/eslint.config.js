@@ -227,8 +227,8 @@ const layerPolicies = [
     allow: { to: to("usecases", "choose-plan.ts") },
   },
   {
-    from: fromFile("usecases", "choose-plan.ts", "regenerate-plan.ts"),
-    allow: { to: to("usecases", "request-plan.ts") },
+    from: fromFile("usecases", "choose-plan.ts", "regenerate-plan.ts", "request-plan-tries.ts"), // V6.6b (Entry 302): the look's planner, which sends request-plan.ts' body
+    allow: { to: [to("usecases", "request-plan.ts"), to("usecases", "request-plan-tries.ts")] },
   },
   // V6.4 (D-595, P255): the Director's request checks the AI switch with
   // `/plan`'s own `reasonNotToAsk`, so the two cannot disagree on when

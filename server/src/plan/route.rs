@@ -44,7 +44,7 @@ pub const MIN_RETRY_LEFT: Duration = Duration::from_secs(4);
 /// V6.6b (Entry 301): a catalog-4 request's whole time with the provider:
 /// room for a call cut at the adapter's 15 s (`PLAN_UPSTREAM_TIMEOUT`) and one
 /// more whole call after it. Under the page's 45 s for the whole plan
-/// (`request-plan-look.ts`), with room for the answer to come back.
+/// (`request-plan-tries.ts`), with room for the answer to come back.
 pub const LOOK_PLAN_DEADLINE: Duration = Duration::from_secs(35);
 /// V6.6b (Entry 301): a catalog-4 call that timed out is made once more only
 /// with this much of the deadline left. A request has at most one retry, of
