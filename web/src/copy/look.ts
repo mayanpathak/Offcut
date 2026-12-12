@@ -17,3 +17,21 @@ export const lookCopy = {
     silk: { name: "Silk", line: "Soft and elegant: thin capitals stacked a word a line, the key word in script." },
   },
 } as const;
+
+/**
+ * V6.6b (Entry 303, known issue 1): the Visuals panel's line about the AI plan
+ * asked for again after a clip opened on the built-in plan, and the reasons
+ * "Regenerate plan" gives with the finished look. The founder chose the
+ * behaviour (N1-Q2, N1-Q3, 2026-12-13); the words are drafts.
+ */
+export const latePlanCopy = {
+  trying: "The AI plan didn't load yet. Trying again…",
+  failed: "The AI plan didn't load.",
+  tryAgain: "Try again",
+  ready: "AI plan ready.",
+  offered: "AI plan ready. Your edits are kept until you use it.",
+  use: "Use the AI plan",
+  regenerateTimeout: "Couldn't make a new plan: it took too long. Your edit is unchanged.",
+  regenerateBusy: (seconds: number): string =>
+    `Couldn't make a new plan: too many requests in a minute. Try again in ${String(seconds)} s. Your edit is unchanged.`,
+} as const;

@@ -48,13 +48,15 @@ export type FakeShorts = ({ response: unknown; delayMs?: number } | { failure: F
  * bearer: `response` after `delayMs`, or `failure`. A request without the
  * bearer is 401 whatever this says, as the server answers (D-494).
  */
-export type FakePlan = { response: unknown; delayMs?: number; cutsResponse?: unknown; lookResponse?: unknown } | { failure: FakeFailure };
+export type FakePlan = { response: unknown; delayMs?: number; cutsResponse?: unknown; lookResponse?: unknown; failFirst?: { count: number; failure: FakeFailure } } | { failure: FakeFailure };
 // V6.3 (P238, F-8 A): `cutsResponse` answers a request that asks for cuts
 // (`cuts: true`, prompt v3), a plan whose `cuts` the model filled; without
 // it, such a request gets `response` as any other.
 // V6.6b (P295, D-693): `lookResponse` answers a request of catalog 4 (a build
 // with `finished_look`), with or without cuts; without it, such a request is
 // answered as any other. A request of catalog 2 never gets it.
+// V6.6b (Entry 303): `failFirst` answers the first `count` requests (with the
+// bearer) with `failure`, then answers as above: a busy minute that passes.
 
 /** The account the fake holds. `null`: nobody is signed in, and `/auth/refresh` answers 401. */
 export type FakeSession = {
@@ -266,6 +268,8 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
   const notifyMe = options.notifyMe ?? { status: 204 };
   const account: FakeAccount = options.account ?? { session: options.session === undefined ? null : { ...options.session }, receipts: new Set<string>() };
   let plan = options.plan;
+  /** V6.6b (Entry 303): the requests `failFirst` has failed so far. */
+  let planFailed = 0;
   let shorts = options.shorts;
   const shortsSources: string[] = [];
 
@@ -309,6 +313,11 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
         await route.fulfill({ status: 401, contentType: JSON_TYPE, body: JSON.stringify({ code: "unauthorized", retry_after_secs: null }) });
       } else if ("failure" in answering) {
         const failure = errorAnswer(answering.failure.status, answering.failure.code, answering.failure.retryAfterSecs);
+        await route.fulfill({ status: failure.status, contentType: JSON_TYPE, body: JSON.stringify(failure.json) });
+      } else if (answering.failFirst !== undefined && planFailed < answering.failFirst.count) {
+        planFailed += 1;
+        const { failure: first } = answering.failFirst;
+        const failure = errorAnswer(first.status, first.code, first.retryAfterSecs);
         await route.fulfill({ status: failure.status, contentType: JSON_TYPE, body: JSON.stringify(failure.json) });
       } else {
         await wait(answering.delayMs ?? 0);

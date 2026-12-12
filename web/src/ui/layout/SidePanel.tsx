@@ -15,6 +15,8 @@ import { EnhancePanel } from "../components/EnhancePanel";
 import { ExportOutcome } from "../components/ChangeSummary";
 import { ExportFailure } from "../components/ExportProgress";
 import { FramingPanel } from "../components/FramingPanel";
+// V6.6b (Entry 303): the AI plan asked for again once a clip is ready, with the finished look.
+import { LatePlanTrigger } from "../components/LatePlan";
 import { PlanItemList } from "../components/PlanItemList";
 import { StylePanel } from "../components/StylePanel";
 import { TextExtrasPanel } from "../components/TextExtrasPanel";
@@ -86,6 +88,7 @@ export function SidePanel({ ready }: { ready: boolean }) {
         <ExportFailure />
         <ExportOutcome />
         <UpgradePrompt />
+        {FEATURES.finished_look ? <LatePlanTrigger /> : null}
       </div>
       <div className={styles.tabs}>
         <Tabs tabs={TABS} selected={tab} onSelect={selectTab} label={messages.panel.label} disabled={!ready}>

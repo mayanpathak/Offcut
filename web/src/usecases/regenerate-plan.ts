@@ -17,12 +17,22 @@ import { useCutsOffStore } from "../state/plan-store";
 import { pool, whenFree } from "../workers/pool";
 import { planFor } from "./request-plan";
 import { replacePlan } from "./review-update";
+// V6.6b (Entry 303): the finished look's planner, and the plan asked for again after a clip opened on the rules plan.
+import type { ClipId } from "../gen/domain";
+import { clearLatePlan, setLatePlan, useLatePlanStore } from "../state/late-plan-store";
+import { useShortsStore } from "../state/shorts-store";
+import type { PlanExtras } from "../workers/protocol";
+import { reasonNotToAsk } from "./request-plan";
+import { planForLook } from "./request-plan-tries";
 
 /**
  * How a regeneration ended. `busy`: the clip was not ready, went, or could
  * not take the plan; `failed`: the render worker could not check it.
  */
-export type RegenerateOutcome = { ok: true } | { ok: false; why: Exclude<PlanOutcome, "ok"> | "busy" | "failed" };
+export type RegenerateOutcome =
+  | { ok: true }
+  // V6.6b (Entry 303): with the finished look, a 429's wait, for the toast.
+  | { ok: false; why: Exclude<PlanOutcome, "ok"> | "busy" | "failed"; retryAfterSecs?: number };
 
 export async function regeneratePlan(): Promise<RegenerateOutcome> {
   if (!FEATURES.ai_plan) {
@@ -35,16 +45,19 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
   const requestedAt = Date.now();
   // V6.3 (§12.7): with the cuts path on, the request asks for cuts (F-8).
   const cuts = FEATURES.cuts === true && !useCutsOffStore.getState().cutsOff;
-  const choice = await planFor({
+  const request = {
     transcript,
     prosody,
     duration: clipInfo.duration,
     switchOn: usePlanStore.getState().switchOn,
     signal: new AbortController().signal,
     ...(cuts && { cuts: true }),
-  });
+  };
+  // V6.6b (Entry 303): with the finished look, tried again inside 45 s (Entry 302); otherwise one request, as before.
+  const choice = FEATURES.finished_look ? await planForLook(request) : await planFor(request);
   if (choice.source === "rules") {
-    return { ok: false, why: choice.why };
+    const wait = "retryAfterSecs" in choice && typeof choice.retryAfterSecs === "number" ? choice.retryAfterSecs : undefined;
+    return wait === undefined ? { ok: false, why: choice.why } : { ok: false, why: choice.why, retryAfterSecs: wait };
   }
   // The clip may have gone while the request was out.
   if (useClipStore.getState().clipId !== clipId) {
@@ -88,6 +101,10 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
   }
   // A plan that cannot be kept still shows now; a run again would ask for it again.
   await plansRepo.put(clipId, { plan: stored, source: "model", requestedAt, catalog: CATALOG_VERSION }).catch(() => undefined);
+  // V6.6b (Entry 303): the clip has its AI plan now; the late plan's line has nothing left to say.
+  if (FEATURES.finished_look && useLatePlanStore.getState().clipId === clipId) {
+    clearLatePlan();
+  }
   return { ok: true };
 }
 
@@ -106,4 +123,144 @@ async function withRulesCuts(model: EditPlan): Promise<EditPlan | null> {
   }
   const merged = await whenFree(() => pool.render.backfillRulesCuts({ model, rules }));
   return "cancelled" in merged ? null : merged;
+}
+
+// --- V6.6b (Entry 303, known issue 1): the AI plan asked for again --------------------
+//
+// With the finished look, a clip that is ready with no plan kept for it (its
+// AI plan could not be reached: `choosePlan` keeps none then, Entry 302; or a
+// short opened before its queue asked) asks once more, in the background,
+// through `planForLook`. The answer is checked as "Regenerate plan" checks
+// one. If the person has not edited the clip's words, visuals or cuts, it
+// takes the rules plan's place at once ("AI plan ready", the founder's N1-Q2:
+// "Swap if unedited"); otherwise it waits for "Use the AI plan". A clip whose
+// plan is kept (a model's, or a rules plan for a reason a new request would
+// not change) asks nothing. Once a clip per page visit, and again on "Try
+// again". Not while the shorts are exported one after another.
+
+/** The clips asked for in this visit. */
+const lateAsked = new Set<ClipId>();
+let lateStop: AbortController | undefined;
+
+/** Whether the person has changed the clip's words, visuals or restored cuts. */
+function editedByPerson(): boolean {
+  const { edit } = useClipStore.getState();
+  return Object.keys(edit.word_edits).length > 0 || Object.keys(edit.event_overrides).length > 0 || (edit.cut_restores?.length ?? 0) > 0;
+}
+
+/** A model's plan checked as `regeneratePlan` checks it; `undefined` when nothing of it can be used. */
+async function checkedLate(plan: EditPlan, cuts: boolean): Promise<{ plan: EditPlan; extras: PlanExtras } | undefined> {
+  const { transcript, clipInfo, edit } = useClipStore.getState();
+  if (transcript === undefined || clipInfo === undefined) {
+    return undefined;
+  }
+  try {
+    const model = cuts ? await withRulesCuts(plan) : plan;
+    if (model === null) {
+      return undefined;
+    }
+    const checked = await whenFree(() =>
+      cuts
+        ? pool.render.validateClip({ transcript, plan: model, wordEdits: edit.word_edits, duration: clipInfo.duration })
+        : pool.render.validatePlan({ transcript, plan: model, wordEdits: edit.word_edits }),
+    );
+    if ("cancelled" in checked || "refused" in checked || checked.kept === 0) {
+      return undefined;
+    }
+    return { plan: model, extras: checked.extras };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The checked plan in place of the clip's, kept for it; offered instead when the clip cannot take it now. */
+async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras }, requestedAt: number): Promise<boolean> {
+  if (!(await replacePlan(late.plan))) {
+    if (useClipStore.getState().clipId === clipId) {
+      setLatePlan(clipId, "offered", { offered: late });
+    }
+    return false;
+  }
+  if (useClipStore.getState().clipId === clipId) {
+    setPlanExtras(late.extras);
+  }
+  await plansRepo.put(clipId, { plan: late.plan, source: "model", requestedAt, catalog: CATALOG_VERSION }).catch(() => undefined);
+  setLatePlan(clipId, "ready");
+  return true;
+}
+
+/**
+ * Asks for the ready clip's AI plan once more, as above. `again`: the
+ * person's "Try again", which asks even if this visit asked already. Never
+ * throws; a clip that went meanwhile is left alone.
+ */
+export async function tryLatePlan(o: { again?: boolean } = {}): Promise<void> {
+  if (!FEATURES.finished_look || !FEATURES.ai_plan) {
+    return;
+  }
+  const { status, clipId, transcript, prosody, clipInfo } = useClipStore.getState();
+  if (status !== "ready" || clipId === undefined || transcript === undefined || prosody === undefined || clipInfo === undefined) {
+    return;
+  }
+  const switchOn = usePlanStore.getState().switchOn;
+  if ((lateAsked.has(clipId) && o.again !== true) || useShortsStore.getState().exporting !== null || reasonNotToAsk(switchOn) !== undefined) {
+    return;
+  }
+  lateAsked.add(clipId);
+  if ((await plansRepo.get(clipId).catch(() => undefined)) !== undefined) {
+    return;
+  }
+  lateStop?.abort();
+  const stop = new AbortController();
+  lateStop = stop;
+  const gone = (): boolean => stop.signal.aborted || useClipStore.getState().clipId !== clipId;
+  setLatePlan(clipId, "trying");
+  const cuts = FEATURES.cuts === true && !useCutsOffStore.getState().cutsOff;
+  const requestedAt = Date.now();
+  const choice = await planForLook({ transcript, prosody, duration: clipInfo.duration, switchOn, signal: stop.signal, ...(cuts && { cuts: true }) });
+  if (gone()) {
+    // Not answered for this clip: its next opening asks again.
+    lateAsked.delete(clipId);
+    return;
+  }
+  if (choice.source === "rules") {
+    setLatePlan(clipId, "failed", choice.why === "quota" ? { quota: true } : {});
+    return;
+  }
+  const late = await checkedLate(choice.plan, cuts);
+  if (gone()) {
+    lateAsked.delete(clipId);
+    return;
+  }
+  if (late === undefined) {
+    setLatePlan(clipId, "failed");
+    return;
+  }
+  if (editedByPerson()) {
+    setLatePlan(clipId, "offered", { offered: late });
+    return;
+  }
+  await swapIn(clipId, late, requestedAt);
+}
+
+/** "Use the AI plan": the offered plan in place of the clip's. `false` when there is none or the clip cannot take it now. */
+export async function takeOfferedPlan(): Promise<boolean> {
+  const { clipId, status, offered } = useLatePlanStore.getState();
+  if (status !== "offered" || offered === undefined || clipId === null || clipId !== useClipStore.getState().clipId) {
+    return false;
+  }
+  return swapIn(clipId, offered, Date.now());
+}
+
+/** The clip was left (another opened, or the editor closed): its request stops and its line goes. */
+export function stopLatePlan(): void {
+  lateStop?.abort();
+  lateStop = undefined;
+  clearLatePlan();
+}
+
+/** For tests: this visit asked for nothing yet. */
+export function resetLatePlan(): void {
+  lateAsked.clear();
+  stopLatePlan();
 }

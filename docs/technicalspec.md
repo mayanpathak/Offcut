@@ -900,6 +900,7 @@ offcut/
 │   │   │   ├── auth-store.ts
 │   │   │   ├── cloud-store.ts         (cloud transcription) what /healthz said, and this device's choice
 │   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on)
+│   │   │   ├── late-plan-store.ts     (V6.6b, Entry 303) where the AI plan asked for again after a clip opened on the built-in plan stands (trying, failed, ready, offered), for the Visuals panel; nothing kept
 │   │   │   ├── entitlement-store.ts
 │   │   │   ├── entitlement-store.test.ts
 │   │   │   ├── ui-store.ts            selected tab, follow switch, editing word, toasts, save state (v4implementation §17)
@@ -980,6 +981,7 @@ offcut/
 │   │   │   ├── choose-plan-tries.test.ts  (V6.6b, Entry 302) with `finished_look`, `startPlan` asks through `request-plan-tries.ts` and a rules plan for `timeout` or `unavailable` is not kept; flag off as before
 │   │   │   ├── regenerate-plan.ts     (V6.2) "Regenerate plan": the only request for a clip that has a plan; on success the plan is replaced in the update queue and kept, on failure nothing changes (§8.3)
 │   │   │   ├── regenerate-plan.test.ts  (V6.2) success; each failure leaves the clip as it was; a clip that went; not ready or flag off asks nothing
+│   │   │   ├── regenerate-plan-late.test.ts  (V6.6b, Entry 303) Regenerate through the look's planner and a 429's wait; `tryLatePlan`: an unedited clip takes the AI plan, an edited one is offered it, a kept plan asks nothing, once a visit, never during the shorts' export, a clip left stops it
 │   │   │   ├── set-ai-plan.ts         (V6.2) the settings switch "AI edit plan", for the page and the next visit
 │   │   │   ├── set-ai-plan.test.ts    (V6.2) on by default and when unreadable; kept under `aiPlan`; a failed write
 │   │   │   ├── set-enhance.ts         (V6.2) the Enhance switches: a review change each (one undo step), remembered under `enhanceDefault`; a new clip's start; "Back to recommended" (v6.2implementation §11, D-486, D-488)
@@ -1215,6 +1217,7 @@ offcut/
 │   │       │   ├── CaptionEditor.tsx
 │   │       │   ├── CaptionWordControls.tsx  a transcript word's field and menu (v4implementation D-182)
 │   │       │   ├── PlanItemList.tsx       the Visuals tab: one row per plan item; (V6.2) the five kinds' icons and "Regenerate plan"
+│   │       │   ├── LatePlan.tsx           (V6.6b, Entry 303) with `finished_look`: the Visuals panel's line about the late AI plan (Try again, Use the AI plan), "Regenerate plan" with the toast's reasons (too long; the minute's requests), and the trigger that asks once a clip is ready
 │   │       │   ├── TextExtrasPanel.tsx    (V6.2) "Text for your post": the hook, caption and hashtags that passed, each with Copy (v6.2implementation D-454)
 │   │       │   ├── StylePanel.tsx         the style cards (four since V6.2: Glow) and Highlight numbers
 │   │       │   ├── EnhancePanel.tsx       (V6.2) Voice cleanup and Motion under the Style tab's cards, with `motion` on (v6.2implementation §11)
@@ -1245,6 +1248,7 @@ offcut/
 │   │       │   ├── change-summary.test.ts  (V6.3) the cuts' line when the map removed time (D-542)
 │   │       │   ├── CutsList.tsx           (V6.3) the Cuts tab: a row per applied or kept cut (Keep this / Cut this), the filler switch, the total (P237, v6.3implementation §1.3, §13)
 │   │       │   ├── cuts-list.test.ts      (V6.3) the cuts list's rows (applied, kept, none for a filler off), the total, the row times, its words
+│   │       │   ├── late-plan.test.ts      (V6.6b, Entry 303) the look's Regenerate toast: too long, the minute's requests with the seconds, else the words of before
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
 │   │       │   ├── parts-list.test.ts     (V6.4) a part's row: label, words or Removed, the button, the last part's reason
 │   │       │   ├── PostExportQuestion.tsx
@@ -1316,6 +1320,7 @@ offcut/
 │       ├── look-furniture.spec.ts      (V6.6b, P321; `media-look`) the short's furniture and the cards of P317 to P320 on dist-look with the fake's catalog-4 plan: the reveal (the first frame's frost and zoom, none at REVEAL_MS, none with Motion off); the progress bar's switch (drawn and removed, within the 150 ms budget by `offcut:look:progress_bar`, stored in the edit's look, remembered for the next clip); the four cards in the preview; the end card's export (ceil((program + 2,500) x 30 / 1000) frames, the verifier's 11 checks against the kept spans with the last frame held, the same picture under the card through the hold) and, switched off, the short's own length
 │       ├── look-identity.spec.ts       (V6.6b, P296; `media-look`) with `finished_look` on and nothing of the release used: the reference clip stores, asks, draws (display lists, exactly) and exports on dist-look what it does on dist-vision; V6.5.1's stored records are what both builds store, and a short opened from them draws the same (v6.6bimplementation §15.1, §15.3) (P304: the read of a display list is asked again while the render worker answers `Busy`, as it does for an instant after a short opens, on both builds alike; what is read is compared as before)
 │       ├── look-moment.spec.ts        (V6.6b, P321f; `media-look`) the text moment on dist-look with the fake's catalog-4 plan less its step tracker (item 22, "Then I checked my"): while it is shown the frame's list holds its scrim (a fill of the whole canvas in #101014, at 0.72 once in) and its words only, no caption and no layer; before it and after its frame the captions are back and no scrim; the Visuals tab lists it and its switch takes it away and back; with the whole plan (its step tracker still fading in the program) the moment is left out: no row, no scrim
+│       ├── look-plan-late.spec.ts     (V6.6b, Entry 303; `media-look`) the AI plan when the fake API is busy: two failures then an answer open on the AI plan with nothing said; every request failing shows the line, and Try again brings the plan in
 │       ├── look-shapes.spec.ts        (V6.6b, P325; `media-look`) the shape frame and the transition on dist-look with the fake's catalog-4 plan (items 23 and 24), and the long path with the look: over the shape frame's words the frame's list starts with the soft fill then the one video under a mask, in a square 86% of the width centred at 40% of the height once in, between the whole frame and the square on its way in and out, plain before, after and switched off; the wipe is the frame's last command, the whole canvas as its word starts, on its way 100 ms either side, none 280 ms either side or switched off (each time found on the scene within half a second of the stored word's, since the page plans on the heard words); one export with both passes the verifier's 11 checks; one long video through `/app/long` with the fake API ends with six shorts whose plans are asked and stored at catalog 4 with both kinds, whose posters are drawn, and whose edits start with Enhance and the look (P324a): the first frame of an opened short has the reveal's frost
 │       ├── enhance-panel.spec.ts      (V6.2) the Enhance switches on the flags-on build: Motion off shows the crop, Voice off plays lvl48, the edit budget, undo, the memory, Back to recommended
 │       ├── ai-plan.spec.ts            (V6.2) the AI plan on the flags-on build through the fake /plan: drawn, switched, copied, run again, regenerated; signed out, the switch off, the fallbacks; the network rules (D-468)

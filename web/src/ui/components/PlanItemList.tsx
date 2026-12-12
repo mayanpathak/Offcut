@@ -26,6 +26,8 @@ import { PanelSection } from "../primitives/PanelSection";
 import { Switch } from "../primitives/Switch";
 import styles from "../styles/panel.module.css";
 import { CutsSection } from "./CutsSection";
+// V6.6b (Entry 303): with the finished look, the late plan's line and the toast's reasons.
+import { RegeneratePlanLook } from "./LatePlan";
 
 const KIND_ICON: Record<EventKind, ReactNode> = {
   number_reveal: <Hash />,
@@ -64,6 +66,9 @@ function RegeneratePlan() {
   const [busy, setBusy] = useState(false);
   if (!FEATURES.ai_plan || !switchOn) {
     return null;
+  }
+  if (FEATURES.finished_look) {
+    return <RegeneratePlanLook />;
   }
   const copy = messages.plan;
   return (
