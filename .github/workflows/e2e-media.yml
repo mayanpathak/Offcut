@@ -116,7 +116,8 @@ jobs:
           archive="ffmpeg-$FFMPEG_VERSION-essentials_build"
           curl --fail --silent --show-error --location --retry 3 --output ffmpeg.zip "https://github.com/GyanD/codexffmpeg/releases/download/$FFMPEG_VERSION/$archive.zip"
           echo "$FFMPEG_SHA256  ffmpeg.zip" | sha256sum --check --quiet -
-          unzip -q ffmpeg.zip
+          # Windows' own tar reads a zip; the runner image of 2026-12-07 has no unzip.
+          "$SYSTEMROOT/System32/tar.exe" -xf ffmpeg.zip
           # The path as Windows writes it: later steps read it from there.
           cygpath -w "$PWD/$archive/bin" >> "$GITHUB_PATH"
           "$archive/bin/ffmpeg" -version > ffmpeg-version.txt

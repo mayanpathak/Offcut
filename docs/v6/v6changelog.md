@@ -8717,3 +8717,17 @@ The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`
 **Open.** A tight close-up under `WIDE_SHARE` (the hair cut, the face whole); a cut face in a shot under 1.5 s; a walking shot whose speaker drifts to the frame's side faster than the slow follow.
 
 **Gate: ok.**
+
+## Entry 300 - 2026-12-12 - V6.6b QT13: CI: the media job unpacks ffmpeg with Windows' own tar (the runner no longer has `unzip`)
+
+**Batch: quality tuning, round 2. Pre-answers used: the founder, 2026-12-12, shown the failure and the one-line fix: "do it". A file from before V6.6b (a workflow, no product code), edited at the founder's word.**
+
+**To go back.** `git revert` of this commit alone (one line of one workflow).
+
+**What failed.** The CI run of Entry 299's push (run 48943059290, commit `0b96238`): the `ci` job green; the job `e2e-media / media` stopped in its step "Install ffmpeg" before any test, `unzip: command not found`, exit 127. One re-run of the failed job stopped at the same line. The runner's image is `windows-2025-vs2026`, version 20261207.335.1; this push did not touch the workflow, and the same step passed on the run of Entry 294's push (48643866358).
+
+**The change.** `.github/workflows/e2e-media.yml`, the step "Install ffmpeg": `unzip -q ffmpeg.zip` becomes `"$SYSTEMROOT/System32/tar.exe" -xf ffmpeg.zip` (Windows' own tar, which reads a zip and is part of Windows itself). The download, its SHA-256 check and the lines after it are as they were. Nothing of the product, of a test or of the other workflow changes.
+
+**Checked.** On D1 in Git Bash under `set -eu`: `SYSTEMROOT` is set, the command unpacks a zip into its folders, and `cygpath -w` gives the folder as the step's next line needs it. The proof on the runner is the CI run of this push: it is also the first run of the media suite on Entries 295 to 299.
+
+**Tests.** None added: no code. **Gate: ok.**
