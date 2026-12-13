@@ -509,7 +509,10 @@ const SILK_GLOW: Glow = Glow {
 };
 /// Silk's size (V6.6b, D-703; assumption, the Silk page): the last line of
 /// a page, in logical pixels; each line above is smaller by `SILK_STEP`.
-pub const SILK_SIZE: f32 = 96.0;
+/// QT26 (the founder's Q7, 2026-12-12: "larger words"): one step larger,
+/// 96 x `SILK_STEP` (1.14) rounded; a page still fits the caption block, so
+/// a long one holds a line fewer.
+pub const SILK_SIZE: f32 = 110.0;
 
 /// V6.6b (D-701 to D-706; every value an assumption, the Silk page): "Silk":
 /// stack pages of one word a line, in thin capitals (Inter 400) with no
@@ -575,7 +578,7 @@ mod tests {
         let row = spec(StyleId::Silk);
         assert_eq!(
             (row.font, row.size, row.case),
-            (FontRole::Light, 96.0, Case::Upper)
+            (FontRole::Light, 110.0, Case::Upper)
         );
         assert_eq!(row.paging, Paging::Stack { max: 4 });
         assert_eq!((row.max_lines, row.max_words), (4, 1));

@@ -9021,3 +9021,28 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `offcut-scene` lib and the touched files' tests (`face_zones`, `staged_look`, `look_emphasis`, `cards`, `staged`, `staged_parity`, `framed`, `display_list_snapshots`): green. `offcut-render` `golden_frames` + `look_lists`: 68 passed, no golden changed. `offcut-wasm-render` lib: 60 passed. Clippy and fmt clean.
 
 **Gate: ok.**
+
+## Entry 313 - 2026-12-13 - V6.6b QT26: Silk has a lighter trail, words one step larger and a darker edge, so it reads in a still frame and over a busy picture
+
+**Batch: known issues, Night 2 (issue 8). Pre-answers used: the founder's Q7, 2026-12-12: "Lighter trail, larger words" (Silk only; recorded as: 2 copies, one size larger, soft shadow). Decided unattended (reversible): "one size" is one of Silk's own steps (`SILK_STEP` 1.14: 96 to 110 lp); the soft shadow is Silk's dark edge made darker (0.16 to 0.28), the key word's glow unchanged; a stack page keeps the smallest size it had (`STACK_MIN_SCALE`), so a page that was one page stays one.**
+
+**To go back.** `git revert` of this commit alone (Silk as K1 made it).
+
+**What was wrong.** In the founder's short of 2026-12-12, at 24.5 s "RAYA'S" showed a faint doubled copy: the trail of three copies at 0.30, 0.18 and 0.08 (D-706). It reads as motion blur in play, and as doubled letters in a still frame or a thumbnail. Single words were small (96 lp, Inter 400, no outline), and a thin white word over hair or a busy picture was hard to read.
+
+**The change (Silk only; the other ten styles and their goldens are unchanged).**
+- `slide.rs`: `SILK_TRAIL` 2 (was 3), `SILK_TRAIL_ALPHAS` [0.18, 0.06] (was [0.30, 0.18, 0.08]); new `SILK_EDGE_ALPHA` 0.28, the dark edge's opacity on every line but the key word (was the glow's 0.16, which the key word's glow keeps).
+- `styles.rs`: `SILK_SIZE` 110 (was 96): one `SILK_STEP` up, rounded.
+- `paging/stack.rs`: new `STACK_MIN_SCALE` = `PAGE_MIN_SCALE` × 96 / `SILK_SIZE` (0.61), the floor under which a stack page is split (was `PAGE_MIN_SCALE` 0.70, which the other styles' word and line pages keep). A page is still bounded by the caption block, so a full four-word page is drawn at the size it had and stays one page. A page with room (one to three words) is drawn up to 14% larger.
+- TS §5's lines of `stack.rs` and `slide.rs` name the new floor, the two copies and the edge.
+- With QT25: a stack's top is where it was (1,178 lp at the clip's own place, measured on the four drill inputs), so a Silk block under the lips of a zoomed face stays there.
+
+**Tests.**
+- `slide.rs`: the numbers, the two copies at 40 and 20 ms (0.06, 0.18), "both from 40 ms, none once in", the dark edge at 0.28 (the key word at the glow's 0.16).
+- `styles.rs`: Silk's row at 110.
+- `tests/stack.rs`: the floor asserts read `STACK_MIN_SCALE`; every page that was one page is one page.
+- `tests/presets.rs`: `presets__silk_keyword.snap` rewritten. The diff is sizes, x positions, alphas and one fewer trail copy, nothing else.
+- `offcut-render` goldens: `preset_silk.png` rewritten (Silk's own, K1; compared by eye: larger words, a darker edge on "FELT", the key word's glow as before); the other 66 goldens unchanged. `look_lists`: green.
+- `offcut-scene` lib 269, `cards` 50, `staged_look` 12, `look_emphasis` 4, `display_list_snapshots` 12, `mouth_first` 6: green. Clippy and fmt clean.
+
+**Gate: ok.**

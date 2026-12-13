@@ -10,16 +10,17 @@
 //!   the left, the next from the right, alternating; the key word comes up
 //!   from below. Its opacity goes from 0 to 1 with it.
 //! - **The trail:** while a line comes in, up to `SILK_TRAIL` faint copies
-//!   of it stand where it was `SILK_TRAIL_MS`, twice and three times that
-//!   long before, at `SILK_TRAIL_ALPHAS`. None once it is in.
+//!   of it stand where it was `SILK_TRAIL_MS` and twice that long before, at
+//!   `SILK_TRAIL_ALPHAS`. None once it is in. (QT26: two copies, fainter;
+//!   was three, at 0.30, 0.18 and 0.08.)
 //! - **The exit (`Slide`):** the whole page fades over the last
 //!   `SILK_OUT_MS` it is shown, never before its last line is in: a page
 //!   whose last word is that short is swapped at once.
 //! - **What sets a line off:** every line casts the style's shadow, one
 //!   copy under itself. A style with a glow gives the key word a glow of its
 //!   own colour (Neon's pattern) and every other line the same strokes in
-//!   the shadow's colour: a soft dark edge, so thin letters read on a bright
-//!   picture.
+//!   the shadow's colour at `SILK_EDGE_ALPHA`: a soft dark edge, so thin
+//!   letters read on a bright or busy picture.
 //! - **Colours:** the key word in the style's `pop`, a number in the accent
 //!   when numbers are highlighted, every other line in the style's fill.
 //!   The spoken word has no look of its own: the newest line is the spoken
@@ -47,10 +48,18 @@ use crate::theme::Theme;
 pub const SILK_IN_MS: u32 = 160;
 /// From this far to one side, or below, in logical pixels (D-706).
 pub const SILK_SLIDE_LP: f32 = 36.0;
-/// The most copies of a line behind it while it comes in (D-706).
-pub const SILK_TRAIL: usize = 3;
-/// Their opacities, the nearest to the line first (D-706).
-pub const SILK_TRAIL_ALPHAS: [f32; SILK_TRAIL] = [0.30, 0.18, 0.08];
+/// The most copies of a line behind it while it comes in (D-706; QT26, the
+/// founder's Q7, 2026-12-12: "lighter trail": two, was three; in a still
+/// frame three copies read as doubled letters).
+pub const SILK_TRAIL: usize = 2;
+/// Their opacities, the nearest to the line first (QT26: was 0.30, 0.18 and
+/// 0.08).
+pub const SILK_TRAIL_ALPHAS: [f32; SILK_TRAIL] = [0.18, 0.06];
+/// The opacity of the dark edge every line but the key word has: the glow's
+/// strokes in the shadow's colour (QT26, the founder's Q7: "a soft shadow",
+/// so a thin word reads over a busy picture; was the glow's own 0.16, which
+/// the key word keeps).
+pub const SILK_EDGE_ALPHA: f32 = 0.28;
 /// Each copy stands where the line was this long before the copy nearer to
 /// it (assumption, the Silk page): at 30 frames a second a line comes in
 /// over five frames, and its copies are spread over the two before.
@@ -281,14 +290,14 @@ pub(crate) fn draw(
         };
         // The key word glows in its own colour; every other line has the
         // same strokes in the shadow's colour, a soft dark edge.
-        let own = match shadow {
-            Some((_, color, _)) if !line.key => color,
-            _ => line.drawn.fill,
+        let (own, edge) = match shadow {
+            Some((_, color, _)) if !line.key => (color, SILK_EDGE_ALPHA),
+            _ => (line.drawn.fill, glow.alpha),
         };
         for layer in (1..=glow.layers).rev() {
             let stroke = Some(Stroke {
                 width: outline + glow.spread * f32::from(layer),
-                color: own.with_alpha(dim(own, glow.alpha * line.alpha)),
+                color: own.with_alpha(dim(own, edge * line.alpha)),
             });
             for &(run, transform) in &line.drawn.runs {
                 out.push(glyph_run(run, own.with_alpha(0), stroke, transform));
@@ -446,8 +455,10 @@ mod tests {
     fn the_numbers_are_d_706_s() {
         assert_eq!((SILK_IN_MS, SILK_OUT_MS), (160, 120));
         assert_eq!(SILK_SLIDE_LP, 36.0);
-        assert_eq!(SILK_TRAIL, 3);
-        assert_eq!(SILK_TRAIL_ALPHAS, [0.30, 0.18, 0.08]);
+        // QT26 (the founder's Q7): a lighter trail and a darker edge.
+        assert_eq!(SILK_TRAIL, 2);
+        assert_eq!(SILK_TRAIL_ALPHAS, [0.18, 0.06]);
+        assert_eq!(SILK_EDGE_ALPHA, 0.28);
         assert_eq!(SILK_TRAIL_MS, 20);
     }
 
@@ -492,18 +503,18 @@ mod tests {
         assert!(close(at[1].3.1, last));
 
         // Half way in (80 ms): an eighth of the way to go, 7/8 opaque, its
-        // three copies behind it; the line above is already up by a step.
+        // two copies behind it (QT26); the line above is already up by a step.
         let at = runs(&drawn(&page, 1_380, &silk));
         assert_eq!(at.len(), 2 + SILK_TRAIL, "{at:?}");
-        let (line, copies) = (&at[4], &at[1..4]);
+        let (line, copies) = (&at[3], &at[1..3]);
         assert_eq!(
             (line.0.as_str(), line.1),
             ("MOVED", text.with_alpha(alpha(0.875)))
         );
         assert!(close(line.3.0, rest[1].0 + 4.5) && close(line.3.1, last));
-        // The farthest copy is drawn first: where the line was 60, 40 and
-        // 20 ms before, at 0.08, 0.18 and 0.30.
-        for (copy, (before, opacity)) in copies.iter().zip([(60, 0.08), (40, 0.18), (20, 0.30)]) {
+        // The farthest copy is drawn first: where the line was 40 and 20 ms
+        // before, at 0.06 and 0.18.
+        for (copy, (before, opacity)) in copies.iter().zip([(40, 0.06), (20, 0.18)]) {
             let was = SILK_SLIDE_LP * slide(80 - before).0;
             assert_eq!(copy.0, "MOVED");
             assert_eq!(copy.1, text.with_alpha(alpha(opacity)));
@@ -551,9 +562,9 @@ mod tests {
         // on its way for `SILK_TRAIL_MS`, then one more each 20 ms.
         assert_eq!([0, 19].map(copies), [0, 0]);
         assert_eq!([20, 39].map(copies), [1, 1]);
-        assert_eq!([40, 59].map(copies), [2, 2]);
-        // All of them from 60 ms to the end of the entrance, never more.
-        for since in (60..SILK_IN_MS).step_by(10) {
+        // Both of them (QT26) from 40 ms to the end of the entrance, never
+        // more.
+        for since in (40..SILK_IN_MS).step_by(10) {
             assert_eq!(copies(since), SILK_TRAIL, "{since}");
         }
         // None once the line is in.
@@ -568,7 +579,8 @@ mod tests {
             .iter()
             .filter(|run| run.0 == "MOVED" && run.2.is_none() && run.1.a > 0 && run.1.a < 100)
             .collect();
-        // Its three copies (20, 46 and 77 of 255); its shadow is the fourth.
+        // Its two copies (QT26: 0.06 and 0.18 of the line's opacity); its
+        // shadow is the third.
         let text = theme().color(full.fill);
         let trail: Vec<&&Run> = faint
             .iter()
@@ -669,12 +681,16 @@ mod tests {
             assert!(close(shadow.3.0, rest.0 + offset.0) && close(shadow.3.1, rest.1 + offset.1));
             // The key word glows in its own colour; the other lines have a
             // dark edge.
-            let own = if line == 3 { pop } else { dark };
+            let (own, edge) = if line == 3 {
+                (pop, GLOW.alpha)
+            } else {
+                (dark, SILK_EDGE_ALPHA)
+            };
             let widths: Vec<f32> = part[1..].iter().map(|run| run.2.unwrap().width).collect();
             assert_eq!(widths, [18.0, 12.0, 6.0], "line {line}");
             for stroked in &part[1..] {
                 assert_eq!(stroked.1, own.with_alpha(0));
-                assert_eq!(stroked.2.unwrap().color, own.with_alpha(alpha(GLOW.alpha)));
+                assert_eq!(stroked.2.unwrap().color, own.with_alpha(alpha(edge)));
                 assert!(close(stroked.3.0, rest.0) && close(stroked.3.1, rest.1));
             }
         }
@@ -696,7 +712,7 @@ mod tests {
         let coming: Vec<&Run> = at.iter().filter(|run| run.0 == "MOVED").collect();
         assert_eq!(coming[0].1, dark.with_alpha(alpha(opacity * 0.875)));
         let edge = coming[1].2.unwrap().color;
-        assert_eq!(edge, dark.with_alpha(alpha(GLOW.alpha * 0.875)));
+        assert_eq!(edge, dark.with_alpha(alpha(SILK_EDGE_ALPHA * 0.875)));
     }
 
     #[test]

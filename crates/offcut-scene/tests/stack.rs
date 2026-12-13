@@ -22,11 +22,12 @@ use offcut_scene::captions::{CaptionWord, Chunk, words};
 use offcut_scene::face_zones::{Band, Bands, zone_move};
 use offcut_scene::hit::word_boxes;
 use offcut_scene::layout::shape;
+use offcut_scene::paging::PAGE_PAUSE_MS;
+use offcut_scene::paging::stack::STACK_MIN_SCALE;
 use offcut_scene::paging::stack::{
     SILK_KEY_SCALE, SILK_LEADING, SILK_MAX_LINES, SILK_SHIFT_MS, SILK_STEP, chunk_stack, drop_at,
     stood_at,
 };
-use offcut_scene::paging::{PAGE_MIN_SCALE, PAGE_PAUSE_MS};
 use offcut_scene::placement::event_zone;
 use offcut_scene::safe_area::{ZoneId, zone};
 use offcut_scene::styles::{Paging, StyleSpec, spec};
@@ -360,7 +361,7 @@ fn each_line_is_larger_than_the_one_above_and_the_last_baseline_is_every_page_s(
     // is measured (P311hb): the page is drawn a little smaller, whole. Each
     // line above the last is the one below divided by the step.
     let fit = four.lines[3].scale;
-    assert!((PAGE_MIN_SCALE..1.0).contains(&fit), "{fit}");
+    assert!((STACK_MIN_SCALE..1.0).contains(&fit), "{fit}");
     for pair in four.lines.windows(2) {
         let (upper, lower) = (&pair[0], &pair[1]);
         assert!(close(upper.scale * SILK_STEP, lower.scale), "{four:?}");
@@ -439,7 +440,7 @@ fn a_page_too_tall_is_drawn_smaller_then_split() {
     let chunks = row.chunks_in(low(220.0));
     assert_eq!(texts(&chunks), ["We moved everything today."]);
     let fit = chunks[0].lines[3].scale;
-    assert!(fit > PAGE_MIN_SCALE && fit < 0.9, "{fit}");
+    assert!(fit > STACK_MIN_SCALE && fit < 0.9, "{fit}");
     for pair in chunks[0].lines.windows(2) {
         assert!(close(pair[0].scale * SILK_STEP, pair[1].scale));
     }
@@ -448,13 +449,13 @@ fn a_page_too_tall_is_drawn_smaller_then_split() {
     let chunks = row.chunks_in(low(160.0));
     assert_eq!(texts(&chunks), ["We moved", "everything today."]);
     for page in scales(&chunks) {
-        assert!(page[1] > PAGE_MIN_SCALE && page[1] <= 1.0, "{page:?}");
+        assert!(page[1] > STACK_MIN_SCALE && page[1] <= 1.0, "{page:?}");
     }
     // A line alone is never split: it is drawn as small as the block asks.
     let chunks = row.chunks_in(low(60.0));
     assert_eq!(texts(&chunks), ["We", "moved", "everything", "today."]);
     for page in scales(&chunks) {
-        assert!(page[0] > 0.0 && page[0] < PAGE_MIN_SCALE, "{page:?}");
+        assert!(page[0] > 0.0 && page[0] < STACK_MIN_SCALE, "{page:?}");
     }
     // Whatever the block, the bottom edge is the block's: the last baseline
     // is never under it.
@@ -612,7 +613,7 @@ fn a_key_word_is_set_in_the_script_face_with_a_capital() {
     // It is the last line, drawn `SILK_KEY_SCALE` times that line's size;
     // the lines above keep their sizes.
     let fit = chunks[0].lines[2].scale * SILK_STEP;
-    assert!(fit > PAGE_MIN_SCALE && fit <= 1.0, "{fit}");
+    assert!(fit > STACK_MIN_SCALE && fit <= 1.0, "{fit}");
     assert!(close(chunks[0].lines[3].scale, SILK_KEY_SCALE * fit));
     assert!(close(
         chunks[0].lines[1].scale * SILK_STEP,
@@ -713,7 +714,7 @@ fn a_page_s_boxes_are_inside_the_block_so_the_event_zone_keeps_its_place() {
         let page = &pages[0];
         assert_eq!(page.lines.len(), lines, "{text}");
         let fit = page.lines[lines - 1].scale;
-        assert!(fit >= PAGE_MIN_SCALE, "{text}: {fit}");
+        assert!(fit >= STACK_MIN_SCALE, "{text}: {fit}");
         let boxes = word_boxes(page);
         let top = boxes.iter().map(|(_, r)| r.y).fold(f32::MAX, f32::min) - around;
         let bottom = boxes.iter().map(|(_, r)| r.y + r.h).fold(0.0, f32::max) + around;
