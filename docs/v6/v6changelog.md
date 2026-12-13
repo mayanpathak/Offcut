@@ -8993,3 +8993,31 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `look-identity.spec.ts` is re-run on a fresh `dist-look`; the result is in the night's report.
 
 **Gate: ok.**
+
+## Entry 312 - 2026-12-13 - V6.6b QT25: Under a look, captions under the lips stay under the mouth when the picture zooms in, instead of jumping onto the forehead
+
+**Batch: known issues, Night 2 (issue 6). Pre-answers used: the founder's Q3, 2026-12-12: "Under the mouth first, even over the microphone; above the eyes only when there is no room below". Decided unattended (reversible): the lips' depth `LIP_BELOW` (0.04 face heights), and that a look with every switch off is placed as V6.5 places it (as QT11).**
+
+**To go back.** `git revert` of this commit alone (every clip is then placed by V6.5's rule, as before).
+
+**What was wrong.** In the founder's short of 2026-12-12 (Silk, captions at Bottom), from 57 s to the end the captions sat on the hair and forehead. V6.5's "text off the face" (D-642, `face_zones.rs`) keeps a stretch's captions clear of the mouth band, which reaches 0.07 face heights under the mouth's line, read at the stretch's largest zoom. When no lower placement is clear, they go above the eyes. Measured: at the punch-ins' zoom (≈ 1.31) that face's mouth band ends at 1,174 lp, and a stack of four Silk words, with its glow, starts above that at the clip's own (lowest) place. So the whole stretch went up. The block cannot go lower: the stack already reaches the caption floor (1,431 of 1,444).
+
+**The change.**
+- `mouth_first.rs` (new): `lips(zone, clip, zoom)` is the band from `MOUTH_ABOVE` over the mouth's line to `LIP_BELOW` (0.04) under it, through the crop and the zoom, as `face_zones::bands` reads the others. `stretch_lips` gives it for a stretch's keys. `under_mouth(texts, bands, lips)` is true when every box is below the lips and clear of the eyes.
+- `face_zones.rs` `placed_texts`: under a look, a stretch whose caption boxes are `under_mouth` at the clip's own place keeps it (no move). Any other stretch is placed by V6.5's rule, unchanged: the stay, `caption_move`, and above the eyes when nothing under the lips fits. The event zone follows the block as before.
+- `Scene.mouth_first` (new field, false from `build_scene`) is set by `with_look` for any look that is not `Look::none()`. The texts are placed again when it changes after a path. A build without `finished_look` gives `Look::none()`, so nothing changes there; an old clip with no look is drawn as V6.5.1 draws it.
+- TS §5's tree lists `src/mouth_first.rs` and `tests/mouth_first.rs`.
+- Not done: "never higher than the top of the head", from the report. No zone measures the top of the head, and above the eyes is now only taken where V6.5 took it with the lips in the way (a face that fills the frame).
+
+**Tests.**
+- `tests/mouth_first.rs` (new, 6):
+  - the lips on the canvas at 1.0 and through a 1.31 zoom (the founder's frames: lips end at 1,147, the band at 1,174);
+  - `under_mouth` cases;
+  - the founder's zoomed face in Silk: V6.5 moves the block above the eyes, the look keeps it at 1,164 with every word under the lips and clear of the eyes;
+  - a close face (0.55) whose lips reach the stack: frames identical with and without the look;
+  - `Look::none()` gives the same scene value; Clean (already clear) is unchanged;
+  - a look given after the path places the texts again.
+- `staged_look.rs` (V6.6b's P310 and P313, not a base proof): "glass changes nothing" and "the bar moves nothing" are now measured against a look without that switch (`NO_GLASS`), since any look now keeps captions under the lips on the Face stage. Their claim is unchanged.
+- `offcut-scene` lib and the touched files' tests (`face_zones`, `staged_look`, `look_emphasis`, `cards`, `staged`, `staged_parity`, `framed`, `display_list_snapshots`): green. `offcut-render` `golden_frames` + `look_lists`: 68 passed, no golden changed. `offcut-wasm-render` lib: 60 passed. Clippy and fmt clean.
+
+**Gate: ok.**

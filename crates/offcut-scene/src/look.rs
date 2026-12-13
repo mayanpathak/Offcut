@@ -49,8 +49,14 @@ impl Scene {
             let keep = captions_above && card.grew_above(zone);
             moved |= card.fit_into(keep.then_some(zone));
         }
-        if moved {
-            // The stretches' texts were placed by the cards' old rectangles.
+        // V6.6b (QT25; the founder's Q3, 2026-12-12): under a look, captions under the lips
+        // stay under the mouth (`mouth_first`); without one (`Look::none()`) they are placed
+        // as V6.5 places them.
+        let mouth_first = !look.is_none();
+        let rule_changed = mouth_first != self.mouth_first && self.face.is_some();
+        self.mouth_first = mouth_first;
+        if moved || rule_changed {
+            // The stretches' texts were placed by the cards' old rectangles, or by the other rule.
             self.place_texts();
         }
         // V6.6b (QT11; the founder, 2026-12-11): under a look, a word an Emphasis colours is in

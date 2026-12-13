@@ -25,6 +25,7 @@ pub mod layout;
 pub mod lockup;
 mod look;
 pub mod motion;
+pub mod mouth_first;
 pub mod pair;
 pub mod placement;
 pub mod poster_title;
@@ -134,6 +135,8 @@ pub struct Scene {
     /// V6.5 (D-642): where each shot's texts go to stay off the face; none
     /// without a path that has zones.
     face: Option<face_zones::FaceText>,
+    /// V6.6b (QT25): under a look, captions under the lips stay (`mouth_first`).
+    mouth_first: bool,
 }
 
 pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
@@ -326,6 +329,7 @@ pub fn build_scene(input: SceneInput<'_>) -> Result<Scene, SceneError> {
         pauses_shortened: 0,
         join_points: Vec::new(),
         face: None,
+        mouth_first: false,
     })
 }
 
