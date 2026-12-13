@@ -626,9 +626,19 @@ impl Scene {
             let stay = |dy: &f32| {
                 same_shot && !clear_at(&texts, bands, 0.0) && clear_at(&texts, bands, *dy)
             };
-            let (captions_dy, cleared) = stays
-                .filter(stay)
-                .map_or_else(|| caption_move(&texts, bands), |dy| (dy, Cleared::Both));
+            // V6.6b (QT25): under a look, a block under the lips is under the mouth where it is.
+            let lips = runs.get(*run).filter(|_| self.mouth_first).and_then(|run| {
+                let keys = keys.get(run.first..=run.last)?;
+                crate::mouth_first::stretch_lips(keys, clip, seen.zoom)
+            });
+            let (captions_dy, cleared) =
+                if lips.is_some_and(|lips| crate::mouth_first::under_mouth(&texts, bands, lips)) {
+                    (0.0, Cleared::Both)
+                } else {
+                    stays
+                        .filter(stay)
+                        .map_or_else(|| caption_move(&texts, bands), |dy| (dy, Cleared::Both))
+                };
             stays = Some(captions_dy);
             let block = Rect {
                 y: self.caption_block.y + captions_dy,

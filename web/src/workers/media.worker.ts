@@ -26,6 +26,13 @@ import type { PartRead } from "./protocol";
 import type { AudioAccept } from "./protocol";
 // V6.4 (D-571, P254): the whole source's profile, for the Director.
 import { silenceOfPcm16 } from "./media/source-silence";
+// V6.6b (QT30): an AV1 or VP9 file converted on the clip page, with `finished_look`.
+import type { VideoCodec } from "../gen/domain";
+import { convertClip } from "./media/convert-clip";
+// V6.6b (QT31): an AV1 or VP9 long video's shorts, converted span by span.
+import type { ConvertibleVideo } from "../wasm/load-core";
+import { ConvertError } from "./media/convert";
+import { asConverted, conversionCodec, convertibleOf, convertPart, keepKind } from "./media/convert-source";
 
 /** The rate an Opus decoder always outputs (RFC 7845 §4.2; `opus.rs`' `OPUS_RATE`). */
 const OPUS_RATE = 48_000;
@@ -199,11 +206,18 @@ async function routeOpened(
   entry: Entry,
   flags: RouteFlags,
   given: AudioAccept | undefined,
+  found: ConvertibleVideo | null = null,
 ): Promise<Routed> {
   const probe = d.probe(size);
   const detail = d.videoDetail();
   // V6.4 (D-562): the build's acceptance; the browser is asked only when the build accepts Opus.
   const accept = { opus: given?.opus === true };
+  // V6.6b (QT31): an AV1 or VP9 file this browser can convert is routed as the H.264 it becomes.
+  const codec = found === null ? null : await conversionCodec(found, (probe.video?.avg_fps ?? 0) / 1000 || 30);
+  if (found !== null && codec !== null) {
+    const converting = { video: true, opus: accept.opus && (await opusSupported(d, probe)) };
+    return keepKind(core.routeProbeWith(asConverted(probe, codec), detail, converting, entry, flags, accept), found.kind);
+  }
   const answers = {
     video: await decodeSupported(d, probe, detail),
     opus: accept.opus && (await opusSupported(d, probe)),
@@ -242,13 +256,26 @@ function openInPlace(core: CoreApi, file: File): CoreSourceDemuxer | { rejected:
 }
 
 async function routeFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed> {
+  return routeFileAs(p, false);
+}
+
+/** V6.6b (QT31): `routeFile` with an AV1 or VP9 MP4 or MOV routed as the H.264 it will be converted to. */
+async function routeConvertFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed> {
+  return routeFileAs(p, true);
+}
+
+async function routeFileAs(
+  p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept },
+  convert: boolean,
+): Promise<Routed | SourceFailed> {
   const core = await loadCore();
   const d = openInPlace(core, p.file);
   if ("rejected" in d || "failed" in d) {
     return d;
   }
   try {
-    return await routeOpened(core, d, p.file.size as Bytes, p.entry, p.flags, p.accept);
+    const found = convert ? convertibleOf(core, fileRandomAccess(p.file)) : null;
+    return await routeOpened(core, d, p.file.size as Bytes, p.entry, p.flags, p.accept, found);
   } catch (thrown) {
     const failed = asSourceFailed(thrown);
     if (failed !== undefined) {
@@ -261,15 +288,26 @@ async function routeFile(p: { file: File; entry: Entry; flags: RouteFlags; accep
 }
 
 async function importAndRoute(
-  p: { clipId: ClipId; file: File; flags: RouteFlags; accept?: AudioAccept },
+  p: { clipId: ClipId; file: File; flags: RouteFlags; accept?: AudioAccept; convert?: boolean },
   ctx: JobContext,
-): Promise<{ ok: ClipInfo } | { rejected: RouteReject } | typeof CANCELLED> {
+): Promise<{ ok: ClipInfo } | { rejected: RouteReject; unconvertible?: VideoCodec } | typeof CANCELLED> {
   // The size rule comes before any copy; 16 GB with `high_res` on (DC-3).
   const limit = p.flags.high_res ? SOURCE_LIMITS.MAX_FILE_SIZE_HIGH_RES : LIMITS.MAX_FILE_SIZE;
   if ((p.file.size as Bytes) > limit) {
     return { rejected: "REJECT_FILE_SIZE" };
   }
-  const handle = await importToOpfs(
+  // V6.6b (QT30): from `importConvertAndRoute`, an AV1 or VP9 file is converted in place of the copy.
+  const conversion =
+    p.convert === true
+      ? await convertClip(await loadCore(), { clipId: p.clipId, file: p.file, maxDuration: LIMITS.MAX_CLIP_DURATION }, ctx)
+      : { none: true as const };
+  if (conversion === CANCELLED || "rejected" in conversion) {
+    return conversion;
+  }
+  if ("unconvertible" in conversion) {
+    return { rejected: "REJECT_VIDEO_CODEC", unconvertible: conversion.unconvertible };
+  }
+  const handle = "converted" in conversion ? conversion.converted : await importToOpfs(
     p.clipId,
     p.file,
     () => ctx.isCancelled(),
@@ -442,6 +480,62 @@ async function remuxRange(p: {
   }
 }
 
+/**
+ * V6.6b (QT31): `remuxRange` for an AV1 or VP9 source: the span converted to H.264 (`convertPart`)
+ * into the same part file, laid out as a copied one. A conversion that cannot be made fails `E_MUX`,
+ * as a copy does; a cancel, read at each frame, stops it and nothing of it stays.
+ */
+async function convertRange(
+  p: { file: Blob; span: SourceSpan; handle: DurMs; clipId: ClipId; part: number },
+  ctx: JobContext,
+): Promise<{ file: PartFile; bytes: Bytes } | SourceFailed | typeof CANCELLED> {
+  const core = await loadCore();
+  const path = paths.clipPart(p.clipId, p.part);
+  let opfs: OpfsSink;
+  try {
+    opfs = await OpfsSink.open(path);
+  } catch (thrown) {
+    throw storageFailure(thrown);
+  }
+  let writeFailure: unknown;
+  const sink: PartSink = {
+    writeAt(offset, data) {
+      try {
+        opfs.writeAt(offset, data);
+      } catch (thrown) {
+        writeFailure = thrown;
+        throw thrown;
+      }
+    },
+  };
+  const cancel = new AbortController();
+  try {
+    const copy = await convertPart(core, fileRandomAccess(p.file), { span: p.span, handle: p.handle, sink }, undefined, {
+      signal: cancel.signal,
+      onProgress: () => {
+        if (ctx.isCancelled()) {
+          cancel.abort();
+        }
+      },
+    });
+    await opfs.close();
+    return { file: { covers: copy.covers, starts_at: copy.starts_at, path }, bytes: copy.bytes };
+  } catch (thrown) {
+    await opfs.abort();
+    const failed = asSourceFailed(thrown);
+    if (failed !== undefined) {
+      return failed;
+    }
+    if (writeFailure === undefined && thrown instanceof ConvertError) {
+      if (thrown.reason === "cancelled") {
+        return CANCELLED;
+      }
+      throw new WorkerFailure("E_MUX", thrown.message);
+    }
+    throw storageFailure(writeFailure ?? thrown);
+  }
+}
+
 /** V6.3 (D-539): the `SourceInfo` of `file`, read in place. */
 async function sourceInfo(p: { file: Blob }): Promise<{ info: SourceInfo | null } | { rejected: RejectReason } | SourceFailed> {
   const core = await loadCore();
@@ -570,11 +664,22 @@ async function sourceSilence(p: { sourceId: SourceId }): Promise<{ silence: Floa
   }
 }
 
+/** V6.6b (QT30): `importAndRoute` with an AV1 or VP9 file converted to H.264 in place of the copy. */
+function importConvertAndRoute(
+  p: { clipId: ClipId; file: File; flags: RouteFlags; accept?: AudioAccept },
+  ctx: JobContext,
+): ReturnType<typeof importAndRoute> {
+  return importAndRoute({ ...p, convert: true }, ctx);
+}
+
 const handlers: Handlers<MediaWorkerApi> = {
   importAndProbe,
   extractAudio,
   routeFile,
   importAndRoute,
+  importConvertAndRoute,
+  routeConvertFile,
+  convertRange,
   extractSourcePcm16,
   remuxRange,
   sourceInfo,

@@ -119,7 +119,12 @@ export async function dropSource(file: File): Promise<DropOutcome> {
   try {
     hash = await clipsRepo.hashPrefix(file);
     // V6.4 (D-562): the build's acceptance of Opus; the worker reads no flag.
-    routed = await pool.media.routeFile({ file, entry: "long", flags: flags(), accept: { opus: FEATURES.opus_audio } });
+    if (FEATURES.finished_look) {
+      // V6.6b (QT31, known issue 4): an AV1 or VP9 video is routed as the H.264 its shorts are converted to.
+      routed = await pool.media.routeConvertFile({ file, entry: "long", flags: flags(), accept: { opus: FEATURES.opus_audio } });
+    } else {
+      routed = await pool.media.routeFile({ file, entry: "long", flags: flags(), accept: { opus: FEATURES.opus_audio } });
+    }
   } catch (error) {
     const failure = error instanceof WorkerCallError ? error.failure : undefined;
     useSourceStore.getState().patch({ failure: { code: failure?.code ?? "E_SOURCE_READ" } });

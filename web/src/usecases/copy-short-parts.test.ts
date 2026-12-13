@@ -39,6 +39,11 @@ vi.mock("../workers/pool", async () => {
         },
       },
       media: {
+        // V6.6b (QT31): an AV1 or VP9 source's parts.
+        convertRange: (p: { clipId: string; part: number; span: SourceSpan }) => {
+          m.calls.push(`media.convertRange:${p.clipId}:${String(p.part)}`);
+          return Promise.resolve({ file: { covers: p.span, starts_at: p.span.start, path: `clips/${p.clipId}/parts/${String(p.part)}.mp4` }, bytes: 4_000 });
+        },
         remuxRange: (p: { clipId: string; part: number; span: SourceSpan }) => {
           m.calls.push(`media.remuxRange:${p.clipId}:${String(p.part)}`);
           const answer = m.remux.get(p.clipId);
@@ -84,7 +89,8 @@ vi.mock("../persistence/shorts-repo", () => ({
   },
 }));
 
-const { copyShortParts, copyRoomBytes, copySourceShorts, keepCopiedOnly, POSTER_ROOM_BYTES, rowsToCopy } = await import("./copy-short-parts");
+const { convertedBytesPerMs, copyShortParts, copyRoomBytes, copySourceShorts, isConverted, keepCopiedOnly, POSTER_ROOM_BYTES, rowsToCopy } =
+  await import("./copy-short-parts");
 const { WorkerCallError } = await vi.importActual<typeof import("../workers/rpc")>("../workers/rpc");
 
 const SOURCE = "s1" as SourceId;
@@ -251,5 +257,40 @@ describe("D-601: Continue with the shorts already kept", () => {
     expect(await keepCopiedOnly(SOURCE)).toBe(0);
     expect(m.removedRows).toEqual([]);
     expect(useShortsStore.getState().rows).toHaveLength(2);
+  });
+});
+
+describe("V6.6b (QT31): an AV1 or VP9 long video", () => {
+  const AV1 = { duration: 600_000, video_codec: "av1", display_width: 1280, display_height: 720 } as SourceInfo;
+
+  it("converts each planned span where an H.264 source's are copied, and keeps the record as today's", async () => {
+    const copied = await copyShortParts(
+      { sourceKey: SOURCE, sourceInfo: AV1, assembly: assembly([10_000, 20_000], [40_000, 50_000]), sourceHashPrefix: "source-prefix" },
+      file,
+      clipId("clip-0"),
+      { run: run(), signal: new AbortController().signal },
+    );
+    expect(m.calls).toEqual(["render.shortClipInfo", "render.planPartFiles", "media.convertRange:clip-0:0", "media.convertRange:clip-0:1", "clipsRepo.put"]);
+    expect("files" in copied && copied.files.map((f: PartFile) => f.path)).toEqual(["clips/clip-0/parts/0.mp4", "clips/clip-0/parts/1.mp4"]);
+    expect((m.puts[0] as { sourceBytes: number }).sourceBytes).toBe(8_000);
+  });
+
+  it("only AV1 and VP9 are converted", () => {
+    for (const codec of ["av1", "vp9"] as const) {
+      expect(isConverted({ video_codec: codec })).toBe(true);
+    }
+    for (const codec of ["h264", "hevc", "pro_res", "other"] as const) {
+      expect(isConverted({ video_codec: codec })).toBe(false);
+    }
+  });
+
+  it("the room adds the conversion's rate to the source's bytes per ms", () => {
+    const record = { ...RECORD, sourceInfo: AV1 };
+    const needed = copyRoomBytes(record, [{ spans: [span(9_000, 21_000)], parts: [span(10_000, 20_000)] }]);
+    // 720p: 10 Mb/s x (1280 x 720) / (1920 x 1080) = 4,444,444 b/s, 555.6 bytes a ms.
+    expect(convertedBytesPerMs(AV1)).toBeCloseTo(4_444_444 / 8 / 1000, 3);
+    expect(needed).toBe(Math.ceil(POSTER_ROOM_BYTES + 12_000 * (100 + convertedBytesPerMs(AV1)) + 3 * 4 * 48 * 10_000));
+    expect(convertedBytesPerMs({ display_width: 320, display_height: 180 } as unknown as SourceInfo)).toBe(2_000_000 / 8 / 1000);
+    expect(convertedBytesPerMs({ display_width: 7680, display_height: 4320 } as unknown as SourceInfo)).toBe(40_000_000 / 8 / 1000);
   });
 });

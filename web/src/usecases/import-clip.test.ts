@@ -17,7 +17,18 @@ const dev = vi.hoisted(() => ({
   /** The names under `clips/` in OPFS. */
   dirs: [] as string[],
   newest: undefined as { sourceId: string; createdAt: number } | undefined,
-  features: { cloud_transcribe: true, long_video: true, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false },
+  features: {
+    cloud_transcribe: true,
+    long_video: true,
+    high_res: false,
+    ai_plan: false,
+    motion: false,
+    cuts: false,
+    opus_audio: false,
+    finished_look: false,
+  },
+  /** V6.6b (QT30): the media worker's `importAndRoute` and `importConvertAndRoute`, with `high_res` on; the method is logged. */
+  route: undefined as undefined | ((params: Record<string, unknown>, o?: { onProgress?: (p: unknown) => void }) => Promise<unknown>),
   controller: new AbortController(),
 }));
 
@@ -35,7 +46,17 @@ vi.mock("./cancel-job", () => ({ signalFor: () => dev.controller.signal }));
 vi.mock("./run-pipeline", () => ({ runPipeline: () => log("run"), startTimer: () => undefined }));
 vi.mock("../workers/pool", () => ({
   pool: {
-    media: { importAndProbe: () => Promise.resolve({ ok: { duration: 20_000, orientation: "portrait" } as unknown as ClipInfo }) },
+    media: {
+      importAndProbe: () => Promise.resolve({ ok: { duration: 20_000, orientation: "portrait" } as unknown as ClipInfo }),
+      importAndRoute: (params: Record<string, unknown>, o?: { onProgress?: (p: unknown) => void }) => {
+        dev.calls.push("media.importAndRoute");
+        return dev.route?.(params, o);
+      },
+      importConvertAndRoute: (params: Record<string, unknown>, o?: { onProgress?: (p: unknown) => void }) => {
+        dev.calls.push("media.importConvertAndRoute");
+        return dev.route?.(params, o);
+      },
+    },
     render: { previewPause: () => log("render.previewPause"), closeSession: () => log("render.closeSession") },
   },
   whenReleased: (operation: () => Promise<void>) => operation(),
@@ -127,6 +148,9 @@ beforeEach(() => {
   dev.dirs.length = 0;
   dev.newest = undefined;
   dev.features.ai_plan = false;
+  dev.features.high_res = false;
+  dev.features.finished_look = false;
+  dev.route = undefined;
   dev.controller = new AbortController();
   // Back to an empty idle clip, whatever the test before left (the machine has no reset from idle).
   useClipStore.setState((state) => {
@@ -235,5 +259,56 @@ describe("a cancelled import (D-581, path 3)", () => {
     expect(after.slice(1)).toEqual(["clips.all", `clips.remove ${String(own)}`]);
     expect([...dev.clips.keys()]).toEqual(["short-a", "short-b", "short-old", "clip-before"]);
     expect(dev.calls).not.toContain("clips.clear");
+  });
+});
+
+describe("V6.6b (QT30): an AV1 or VP9 clip converted while it imports", () => {
+  const ACCEPTED = { ok: { duration: 20_000, orientation: "portrait" } as unknown as ClipInfo };
+
+  it("without the finished look: today's route call, with today's fields and no options", async () => {
+    dev.features.high_res = true;
+    const seen: unknown[] = [];
+    dev.route = (params, o) => {
+      seen.push(params, o);
+      return Promise.resolve(ACCEPTED);
+    };
+    await importClip(file, "user");
+    expect(Object.keys(seen[0] as object)).toEqual(["clipId", "file", "flags", "accept"]);
+    expect(seen[1]).toBeUndefined();
+    expect(dev.calls).toContain("media.importAndRoute");
+    expect(dev.calls).not.toContain("media.importConvertAndRoute");
+  });
+
+  it("with it: the converting call, its frames shown while importing, and gone once the import goes on", async () => {
+    dev.features.high_res = true;
+    dev.features.finished_look = true;
+    const shown: unknown[] = [];
+    dev.route = (params, o) => {
+      expect(Object.keys(params)).toEqual(["clipId", "file", "flags", "accept"]);
+      o?.onProgress?.({ type: "progress", jobId: 1, stage: "import", done: 1, total: 4 });
+      shown.push(useClipStore.getState().converting);
+      o?.onProgress?.({ type: "progress", jobId: 1, stage: "import", convert: true, done: 30, total: 120 });
+      shown.push(useClipStore.getState().converting);
+      return Promise.resolve(ACCEPTED);
+    };
+    await importClip(file, "user");
+    expect(dev.calls).toContain("media.importConvertAndRoute");
+    expect(shown).toEqual([undefined, expect.objectContaining({ done: 30, total: 120 })]);
+    expect(useClipStore.getState().converting).toBeUndefined();
+  });
+
+  it("a clip the browser cannot convert is refused with its codec, and the progress is gone", async () => {
+    dev.features.high_res = true;
+    dev.features.finished_look = true;
+    dev.route = (_params, o) => {
+      o?.onProgress?.({ type: "progress", jobId: 1, stage: "import", convert: true, done: 0, total: 120 });
+      return Promise.resolve({ rejected: "REJECT_VIDEO_CODEC", unconvertible: "vp9" });
+    };
+    await importClip(file, "user");
+    const state = useClipStore.getState();
+    expect(state.status).toBe("rejected");
+    expect(state.reject).toBe("REJECT_VIDEO_CODEC");
+    expect(state.unconvertible).toBe("vp9");
+    expect(state.converting).toBeUndefined();
   });
 });

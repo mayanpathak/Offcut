@@ -458,6 +458,10 @@ impl StreamResamplerHandle {
     }
 }
 
+// V6.6b (QT29): the conversion of an AV1 or VP9 file, through this file's reader and sink.
+#[path = "convert_api.rs"]
+mod convert_api;
+
 #[cfg(test)]
 mod tests {
     use super::*;

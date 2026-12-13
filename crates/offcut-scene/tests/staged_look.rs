@@ -566,6 +566,13 @@ fn a_big_emoji_has_its_place_on_every_stage() {
     check(&BIG);
 }
 
+/// A look with no glass and no bar: since QT25 any look keeps captions under
+/// the lips under the mouth, so a switch is measured against it on a face.
+const NO_GLASS: offcut_types::Look = offcut_types::Look {
+    reveal: true,
+    ..offcut_types::Look::none()
+};
+
 /// Glass changes nothing of a big emoji: it has no panel.
 #[test]
 fn glass_changes_nothing_of_a_big_emoji() {
@@ -573,7 +580,10 @@ fn glass_changes_nothing_of_a_big_emoji() {
     let at = OutMs::new((BIG.at)(&case));
     for stage in [Stage::Fit, Stage::Split, Stage::Face] {
         let frame = path(stage);
-        let solid = scene(&case, Some(&frame)).frame_at(at).cmds;
+        let solid = scene(&case, Some(&frame))
+            .with_look(NO_GLASS)
+            .frame_at(at)
+            .cmds;
         let glazed = scene(&case, Some(&frame)).with_look(look::GLASS);
         assert_eq!(glazed.frame_at(at).cmds, solid, "{stage:?}");
     }
@@ -608,7 +618,7 @@ fn the_progress_bar_is_where_a_plain_frame_has_it_on_every_stage() {
     assert_eq!(want.len(), 2, "the line and the part played");
     for stage in [Stage::Fit, Stage::Split, Stage::Face] {
         let frame = path(stage);
-        let was = scene(&case, Some(&frame)).frame_at(at);
+        let was = scene(&case, Some(&frame)).with_look(NO_GLASS).frame_at(at);
         let now = scene(&case, Some(&frame)).with_look(bar).frame_at(at);
         let drawn: Vec<&DrawCmd> = now.cmds.iter().filter(|cmd| is_bar(cmd)).collect();
         assert_eq!(drawn, want, "{stage:?}");

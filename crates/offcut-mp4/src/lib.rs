@@ -4,6 +4,7 @@
 
 pub mod boxes;
 pub mod colr;
+pub mod convert_codec;
 pub mod demux;
 // V6.3 (P233a): the decoder configuration, `avcC` or `hvcC`.
 pub mod decoder_config;

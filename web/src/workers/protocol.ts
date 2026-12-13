@@ -45,6 +45,8 @@ import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/
 import type { FaceBox, FrameKey } from "../gen/domain";
 // V6.6b (P308, D-678): the styles a thumbnails call names.
 import type { StyleId } from "../gen/domain";
+// V6.6b (QT30): the codec an unconvertible file is named by.
+import type { VideoCodec } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -67,6 +69,8 @@ export type Progress = {
   done: number;
   total: number;
   feed?: FeedLine;
+  /** V6.6b (QT30): an `import` progress that counts frames converted to H.264, not bytes copied. */
+  convert?: true;
 };
 
 export type Cancel = { type: "cancel"; jobId: JobId };
@@ -94,6 +98,13 @@ export interface MediaWorkerApi {
   extractAudio(p: { clipId: ClipId }): Promise<{ pcm48: Float32Array; pcm16: Float32Array }>;
   /** V6.1 (§6.4): which path a dropped file takes, read in place; nothing is copied. */
   routeFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed>;
+  /**
+   * V6.6b (QT31, known issue 4): `routeFile` for a build with `finished_look`: an AV1 or VP9 MP4
+   * or MOV this browser can convert is routed as the H.264 it becomes. A long one's `SourceInfo`
+   * keeps the file's own `video_codec` (its shorts' parts are converted, `convertRange`) and has
+   * the H.264 `video_codec_string` they hold. Any other file is `routeFile`'s.
+   */
+  routeConvertFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed>;
   /** V6.1 (D-427): `importAndProbe` for the clip page with `high_res` on: copy, then `route_probe`. */
   importAndRoute(p: {
     clipId: ClipId;
@@ -101,6 +112,18 @@ export interface MediaWorkerApi {
     flags: RouteFlags;
     accept?: AudioAccept;
   }): Promise<{ ok: ClipInfo } | { rejected: RouteReject }>;
+  /**
+   * V6.6b (QT30, known issue 4): `importAndRoute` for a build with `finished_look`: an AV1 or VP9
+   * file of at most 90 s that this browser can decode is converted to H.264 in place of the copy
+   * (progress `{ stage: "import", convert: true, done, total }` in frames); one it cannot convert
+   * is refused for its codec, `unconvertible` naming it. Any other file is `importAndRoute`'s.
+   */
+  importConvertAndRoute(p: {
+    clipId: ClipId;
+    file: File;
+    flags: RouteFlags;
+    accept?: AudioAccept;
+  }): Promise<{ ok: ClipInfo } | { rejected: RouteReject; unconvertible?: VideoCodec }>;
   /**
    * V6.1 (§7.2): the source's sound as `sources/<id>/pcm16.f32`, from `fromSeconds` on. Progress is
    * `{ stage: "import", done, total }` in milliseconds of sound; `done` is flushed to disk.
@@ -120,6 +143,18 @@ export interface MediaWorkerApi {
    * stays.
    */
   remuxRange(p: {
+    file: Blob;
+    span: SourceSpan;
+    handle: DurMs;
+    clipId: ClipId;
+    part: number;
+  }): Promise<{ file: PartFile; bytes: Bytes } | SourceFailed>;
+  /**
+   * V6.6b (QT31): `remuxRange` for a source routed by `routeConvertFile` as AV1 or VP9: the span
+   * converted to H.264 into the same part file, laid out as a copied one. A conversion that cannot
+   * be made fails `E_MUX`, a full disk `E_STORAGE_QUOTA`, and nothing of it stays.
+   */
+  convertRange(p: {
     file: Blob;
     span: SourceSpan;
     handle: DurMs;

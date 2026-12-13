@@ -8993,3 +8993,231 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `look-identity.spec.ts` is re-run on a fresh `dist-look`; the result is in the night's report.
 
 **Gate: ok.**
+
+## Entry 312 - 2026-12-13 - V6.6b QT25: Under a look, captions under the lips stay under the mouth when the picture zooms in, instead of jumping onto the forehead
+
+**Batch: known issues, Night 2 (issue 6). Pre-answers used: the founder's Q3, 2026-12-12: "Under the mouth first, even over the microphone; above the eyes only when there is no room below". Decided unattended (reversible): the lips' depth `LIP_BELOW` (0.04 face heights), and that a look with every switch off is placed as V6.5 places it (as QT11).**
+
+**To go back.** `git revert` of this commit alone (every clip is then placed by V6.5's rule, as before).
+
+**What was wrong.** In the founder's short of 2026-12-12 (Silk, captions at Bottom), from 57 s to the end the captions sat on the hair and forehead. V6.5's "text off the face" (D-642, `face_zones.rs`) keeps a stretch's captions clear of the mouth band, which reaches 0.07 face heights under the mouth's line, read at the stretch's largest zoom. When no lower placement is clear, they go above the eyes. Measured: at the punch-ins' zoom (≈ 1.31) that face's mouth band ends at 1,174 lp, and a stack of four Silk words, with its glow, starts above that at the clip's own (lowest) place. So the whole stretch went up. The block cannot go lower: the stack already reaches the caption floor (1,431 of 1,444).
+
+**The change.**
+- `mouth_first.rs` (new): `lips(zone, clip, zoom)` is the band from `MOUTH_ABOVE` over the mouth's line to `LIP_BELOW` (0.04) under it, through the crop and the zoom, as `face_zones::bands` reads the others. `stretch_lips` gives it for a stretch's keys. `under_mouth(texts, bands, lips)` is true when every box is below the lips and clear of the eyes.
+- `face_zones.rs` `placed_texts`: under a look, a stretch whose caption boxes are `under_mouth` at the clip's own place keeps it (no move). Any other stretch is placed by V6.5's rule, unchanged: the stay, `caption_move`, and above the eyes when nothing under the lips fits. The event zone follows the block as before.
+- `Scene.mouth_first` (new field, false from `build_scene`) is set by `with_look` for any look that is not `Look::none()`. The texts are placed again when it changes after a path. A build without `finished_look` gives `Look::none()`, so nothing changes there; an old clip with no look is drawn as V6.5.1 draws it.
+- TS §5's tree lists `src/mouth_first.rs` and `tests/mouth_first.rs`.
+- Not done: "never higher than the top of the head", from the report. No zone measures the top of the head, and above the eyes is now only taken where V6.5 took it with the lips in the way (a face that fills the frame).
+
+**Tests.**
+- `tests/mouth_first.rs` (new, 6):
+  - the lips on the canvas at 1.0 and through a 1.31 zoom (the founder's frames: lips end at 1,147, the band at 1,174);
+  - `under_mouth` cases;
+  - the founder's zoomed face in Silk: V6.5 moves the block above the eyes, the look keeps it at 1,164 with every word under the lips and clear of the eyes;
+  - a close face (0.55) whose lips reach the stack: frames identical with and without the look;
+  - `Look::none()` gives the same scene value; Clean (already clear) is unchanged;
+  - a look given after the path places the texts again.
+- `staged_look.rs` (V6.6b's P310 and P313, not a base proof): "glass changes nothing" and "the bar moves nothing" are now measured against a look without that switch (`NO_GLASS`), since any look now keeps captions under the lips on the Face stage. Their claim is unchanged.
+- `offcut-scene` lib and the touched files' tests (`face_zones`, `staged_look`, `look_emphasis`, `cards`, `staged`, `staged_parity`, `framed`, `display_list_snapshots`): green. `offcut-render` `golden_frames` + `look_lists`: 68 passed, no golden changed. `offcut-wasm-render` lib: 60 passed. Clippy and fmt clean.
+
+**Gate: ok.**
+
+## Entry 313 - 2026-12-13 - V6.6b QT26: Silk has a lighter trail, words one step larger and a darker edge, so it reads in a still frame and over a busy picture
+
+**Batch: known issues, Night 2 (issue 8). Pre-answers used: the founder's Q7, 2026-12-12: "Lighter trail, larger words" (Silk only; recorded as: 2 copies, one size larger, soft shadow). Decided unattended (reversible): "one size" is one of Silk's own steps (`SILK_STEP` 1.14: 96 to 110 lp); the soft shadow is Silk's dark edge made darker (0.16 to 0.28), the key word's glow unchanged; a stack page keeps the smallest size it had (`STACK_MIN_SCALE`), so a page that was one page stays one.**
+
+**To go back.** `git revert` of this commit alone (Silk as K1 made it).
+
+**What was wrong.** In the founder's short of 2026-12-12, at 24.5 s "RAYA'S" showed a faint doubled copy: the trail of three copies at 0.30, 0.18 and 0.08 (D-706). It reads as motion blur in play, and as doubled letters in a still frame or a thumbnail. Single words were small (96 lp, Inter 400, no outline), and a thin white word over hair or a busy picture was hard to read.
+
+**The change (Silk only; the other ten styles and their goldens are unchanged).**
+- `slide.rs`: `SILK_TRAIL` 2 (was 3), `SILK_TRAIL_ALPHAS` [0.18, 0.06] (was [0.30, 0.18, 0.08]); new `SILK_EDGE_ALPHA` 0.28, the dark edge's opacity on every line but the key word (was the glow's 0.16, which the key word's glow keeps).
+- `styles.rs`: `SILK_SIZE` 110 (was 96): one `SILK_STEP` up, rounded.
+- `paging/stack.rs`: new `STACK_MIN_SCALE` = `PAGE_MIN_SCALE` × 96 / `SILK_SIZE` (0.61), the floor under which a stack page is split (was `PAGE_MIN_SCALE` 0.70, which the other styles' word and line pages keep). A page is still bounded by the caption block, so a full four-word page is drawn at the size it had and stays one page. A page with room (one to three words) is drawn up to 14% larger.
+- TS §5's lines of `stack.rs` and `slide.rs` name the new floor, the two copies and the edge.
+- With QT25: a stack's top is where it was (1,178 lp at the clip's own place, measured on the four drill inputs), so a Silk block under the lips of a zoomed face stays there.
+
+**Tests.**
+- `slide.rs`: the numbers, the two copies at 40 and 20 ms (0.06, 0.18), "both from 40 ms, none once in", the dark edge at 0.28 (the key word at the glow's 0.16).
+- `styles.rs`: Silk's row at 110.
+- `tests/stack.rs`: the floor asserts read `STACK_MIN_SCALE`; every page that was one page is one page.
+- `tests/presets.rs`: `presets__silk_keyword.snap` rewritten. The diff is sizes, x positions, alphas and one fewer trail copy, nothing else.
+- `offcut-render` goldens: `preset_silk.png` rewritten (Silk's own, K1; compared by eye: larger words, a darker edge on "FELT", the key word's glow as before); the other 66 goldens unchanged. `look_lists`: green.
+- `offcut-scene` lib 269, `cards` 50, `staged_look` 12, `look_emphasis` 4, `display_list_snapshots` 12, `mouth_first` 6: green. Clippy and fmt clean.
+
+**Gate: ok.**
+
+## Entry 314 - 2026-12-13 - V6.6b QT27: The probe reads an AV1 or VP9 track's configuration, so a page can ask the browser whether it can decode it
+
+**Batch: known issues, Night 2 (issue 4, the first of its prompts). Pre-answers used: the founder's decision C ("convert the YouTube download") and Q1 ("MP4/MOV only tonight"). Decided unattended (reversible): a VP9 level left at 0 is read as 1.0 (`10`), the lowest the WebCodecs registry names.**
+
+**To go back.** `git revert` of this commit alone (nothing calls it before QT29).
+
+**What was missing.** YouTube downloads come as AV1 (or VP9) in MP4. The probe names the codec (`av01`, `vp09`) and gives the bare fourcc as the codec string, and the sample-entry walk keeps only `hvcC` and `colr`. A browser cannot be asked "can you decode this?" without the full string, and an AV1 decoder wants the `av1C` body as its description.
+
+**The change.**
+- `demux.rs`: `VideoEntryBoxes` also keeps `av1C` and `vpcC` (two new fields, two match arms in the walk). Nothing that read it before reads them.
+- `convert_codec.rs` (new): `av1_codec_string` (`av01.P.LLT.DD`: profile, level of operating point 0, tier `M`/`H`, bit depth 8/10/12), `vp9_codec_string` (`vp09.PP.LL.DD`, the same high nibble in `vpcC` versions 0 and 1), and `convertible(d)`: `{ kind, codec, description }` for an `av01` entry with an `av1C` (description: that body) or a `vp09` entry with a `vpcC` (no description); `None` for anything else.
+- `probe`, `validate_probe` and `route_probe*` are not changed: the AV1 file is still refused for its codec (the test below says so).
+
+**Tests.**
+- `convert_codec.rs` units: three AV1 configurations, two VP9 ones, a level of 0, and malformed bodies.
+- `tests/convert_codec.rs` (new, 3): `rej_av1.mp4` is convertible as `av01.0.xxM.08` with its `av1C`; `ok_bframes.mp4` and `rej_hevc.mov` are not; `rej_av1.mp4` is still `REJECT_VIDEO_CODEC`.
+- `offcut-mp4` lib (64), `demux_fixtures`, `decoder_config`, `probe_rejections`: green.
+- Clippy and fmt clean. TS §5's tree lists both files.
+
+**Gate: ok.**
+
+## Entry 315 - 2026-12-13 - V6.6b QT28: An AV1 or VP9 range can be written as an H.264 part file, laid out as a copied part is
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: the founder's decision C and Q1. Decided unattended (reversible): the converter is a twin of `remux_range` in a child module, so `remux_range` is not changed; the clip page converts a whole clip as one span through it (a clip is at most 90 s, so its frames fit in memory and `moov` stays first).**
+
+**To go back.** `git revert` of this commit alone (nothing calls it before QT29).
+
+**Why a twin of the copy.** A short of a long source is made of part files (`remux_range`): a range from the key frame before it, its audio from `AAC_PREROLL` before it with an edit list, `moov` first. A converted part must be the same file with H.264 frames, so everything after it (the short's sources, vision, posters, the render worker, the export) reads it as today.
+
+**The change.**
+- `remux.rs`: one line declares `convert_part` as its child module. `remux_range` and its helpers are not changed.
+- `convert_part.rs` (new):
+  - `convert_plan(src, span, handle)`: the source frames to decode, in decode order (`sample`, `pts_us`, `duration_us`, `key`). These are the samples `remux_range` would copy.
+  - `convert_range(src, span, handle, encoded, out)`: `remux_range`'s video range, covered times, audio choice and layout. The video track's `stsd` is a new `avc1` (`mux_boxes::stsd_video`) around the encoder's `avcC` at the source's coded size. Its samples are the encoded frames, its sync table the encoder's key frames. Its times and its `tkhd` matrix (rotation) are the source's.
+  - It refuses: `Codec` for anything but AV1 or VP9 video with copyable audio (AAC, Opus), and for a track shown out of decode order. `Read` when the frame count is not the plan's; `NoSyncSample` when the first frame is not a key frame.
+
+**Tests.**
+- `tests/convert_part.rs` (new, 3), with `rej_av1.mp4` as the source and an H.264 fixture's samples standing in for the encoder:
+  - The whole clip: 60 frames from the first key frame; the part reads back as H.264 320×180 with the encoder's `avcC`, bytes and key marks, at the source's times. Its audio is the source's byte for byte, its duration the source's (±1 ms), and `validate_probe` accepts it.
+  - 1.2 to 1.8 s: from the key frame at 1.0 s, covering to at least 1.8 s, with audio.
+  - A frame short, a first frame that is not a key frame, and an H.264 source: refused.
+- `remux` (10) and `remux_opus` (5): unchanged and green. Clippy and fmt clean. TS §5 lists both files.
+
+**Gate: ok.**
+
+## Entry 316 - 2026-12-13 - V6.6b QT29: The worker can convert a span of an AV1 or VP9 source to H.264 in the browser
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: the founder's decision C and Q1 (MP4 and MOV only; WebM stays refused). Decided unattended (reversible): H.264 at the source's coded size, High then Main then Baseline, hardware then software, a key frame every 2 s, 10 Mb/s at 1080p scaled by area (2 to 40 Mb/s). Nothing calls it until QT30.**
+
+**To go back.** `git revert` of this commit alone.
+
+**The change.**
+- `offcut-wasm-core/src/convert_api.rs` (new, a child module of `source_api.rs`, so it reuses that file's reader, sink and failure helpers without widening them):
+  - `convertible_video(reader)`: an AV1 or VP9 file's WebCodecs string, its configuration (`av1C`; none for VP9) and coded size, or `null`.
+  - `convert_plan(reader, span, handle_ms)`: QT28's plan.
+  - The `ConvertedVideo` class (the encoder's `avcC` and its frames) and `convert_range(reader, span, handle_ms, video, sink)`: QT28's part, through a sink.
+- `wasm/load-core.ts`: the four calls on `CoreApi`, with types. Nothing else changes.
+- `workers/media/convert.ts` (new): `convertSpan(core, reader, demuxer, found, {span, handle, sink}, {signal, onProgress, codecs})`.
+  - It reads the planned frames, decodes them with a `VideoDecoder` and encodes them with the first supported `VideoEncoder` configuration.
+  - It asks for a key frame every 2 s of the source's timestamps, and keeps at most 8 frames in flight.
+  - It hands the encoded frames to `ConvertedVideo`, then writes the part when the encoder gave back one frame per planned frame.
+  - `canDecode(found)` asks `VideoDecoder.isConfigSupported` first.
+  - A failure is a `ConvertError` (`decode_unsupported`, `encode_unsupported`, `cancelled`, `codec`). Every path closes the decoder, the encoder and every frame, and frees the wasm object.
+  - The codecs are injectable, so the tests run without a browser.
+
+**Tests.**
+- `convert.test.ts` (new, 7), with fake codecs and a fake core:
+  - every planned frame decoded in order, encoded with a key frame every 2 s, and written;
+  - cancel: nothing written, everything closed and freed;
+  - a codec's error, and a frame the decoder never gave back, thrown;
+  - no supported encoder refused;
+  - the configurations tried (profiles, hardware then software, level by size);
+  - the first supported one taken;
+  - the decoder asked with AV1's description and without one for VP9.
+- The tests of the files changed: `media.worker.test.ts`, `rpc.test.ts`, `pool-vision.test.ts`, `restore-timing.test.ts` and `core-rules.worker.test.ts` (they load `load-core.ts`) are green.
+- `tsc`, ESLint, `cargo check --target wasm32-unknown-unknown` and clippy are clean. TS §5 lists the new files.
+
+**Gate: ok.**
+
+## Entry 317 - 2026-12-13 - V6.6b QT30: On the clip page, an AV1 or VP9 video is converted to H.264 before it is used, with the finished look
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: decision C and Q1 (MP4 and MOV; WebM stays refused); N2-Q1, the refusal's words: "This video is AV1, common in YouTube downloads. Your browser can't convert it. Download it as H.264 (for example yt-dlp -S "vcodec:h264,acodec:aac" <link>) and drop it again." Decided unattended (reversible): the line "Converting your video so Offcut can edit it… 34%" and, after 5 s, "About N min left." (drafts); the duration rule runs before the conversion.**
+
+**To go back.** `git revert` of this commit alone; or the flag off.
+
+**Without `finished_look`: unchanged.** Today's `importAndRoute` call is made, its text and fields unchanged, with no options (a test reads the keys). The worker converts nothing, the store's two new fields are never set, and the note and the panel render as before. `protocol.ts` only gains lines (the gate's additive rule).
+
+**The change.**
+- `workers/media/convert-clip.ts` (new): `convertClip(core, {clipId, file, maxDuration}, ctx)`.
+  - It opens the dropped file in place. A file that is not AV1 or VP9 in MP4 or MOV, or does not open, is `none`: today's path.
+  - Over 90 s is `REJECT_DURATION` (the long page takes it, as today). A codec this browser cannot decode, or one that fails while converting, is `unconvertible` with its codec.
+  - Otherwise QT29's `convertSpan` writes the whole clip as one span into `clips/<id>/source`, with progress `{stage: "import", convert: true}` in frames and the cancel read at each frame. A failed write throws as the copy's does.
+  - The file is closed and the demuxer freed on every path.
+  - Its own `storageFailure` copies `import.ts`'s, which is frozen.
+- `protocol.ts` (additions only): a new method `importConvertAndRoute` (today's parameters; the refusal may name `unconvertible`), and `convert?: true` on a progress.
+- `media.worker.ts`: the new handler calls the `importAndRoute` handler with an internal `convert`. Then `convertClip` runs in place of the copy, and its handle goes on through today's probe and route, so the clip's `ClipInfo` is H.264 and everything after it is unchanged. A cancel and the refusals return as today's do; `unconvertible` is `REJECT_VIDEO_CODEC` with the codec. Called as before, the handler is unchanged.
+- `canDecode` (QT29) answers no, without throwing, in a browser with no WebCodecs. That file is refused as today; the import does not fail.
+- `usecases/import-clip.ts`:
+  - with the flag (and `high_res`, on in every build that has it): `importConvertAndRoute`, with an `onProgress` that sets the store's progress from the `convert` ones;
+  - the progress is cleared when the call ends;
+  - `rejectedUnconvertible` replaces `rejected` when the worker names a codec.
+- `state/clip-store.ts`: `unconvertible`, `converting`, `setConverting`, `convertDone`, `rejectedUnconvertible`. Old transitions are not changed.
+- `ui/components/ConvertingNote.tsx` (new), shown on `ProcessingCard` (one line). `RejectionPanel` shows `convertCopy.unconvertible` when the store names a codec. `copy/look.ts`: `convertCopy`.
+
+**Tests.**
+- New: `convert-clip.test.ts` (7), `converting-note.test.ts` (3), 3 in `import-clip.test.ts` (flag off: today's call and fields, no options, not the new method; flag on: the new method, only its convert progress shown, then gone; an unconvertible refusal with its codec), and 1 in `convert.test.ts` (no WebCodecs).
+- The tests of the files changed are green: `import-clip`, `media.worker`, `rpc`, `convert`, `late-plan`, `style-cards`, `src/state`.
+- `tsc` and ESLint are clean. TS §5 lists the new files.
+
+**Gate: ok.**
+
+## Entry 318 - 2026-12-13 - V6.6b QT31: On the long page, an AV1 or VP9 video is accepted and its shorts' parts are converted to H.264, with the finished look
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: decision C and Q1 (MP4 and MOV). Decided unattended (reversible):**
+- Only the spans the shorts use are converted, never the whole video.
+- A long source's `SourceInfo` keeps the file's own `video_codec` (the analytics' `codec` says `av1` or `vp9`, a value the event's schema already has). Its `video_codec_string` is the H.264 one the conversion writes, which is what its shorts' parts hold and what their decoders are given.
+- A long video this browser cannot convert is refused with today's long-page words.
+- The disk check counts a converted part at the conversion's rate.
+- A conversion that fails is `E_MUX`, as a copy that cannot be made.
+
+**To go back.** `git revert` of this commit alone; or the flag off.
+
+**Without `finished_look`: unchanged.** `import-source.ts` calls `routeFile` as today, so an AV1 or VP9 file is refused (rule 5) and never reaches the copy. `copy-short-parts.ts` calls `remuxRange` for every source that is not AV1 or VP9, with today's fields, and its room check is today's for them (the V6.4 test is unchanged and green).
+
+**The change.**
+- `workers/media/convert-source.ts` (new):
+  - `convertibleOf`.
+  - `conversionCodec`: `canDecode`, then the first supported encoder, so the string is the one `convertSpan` will use.
+  - `asConverted`: the probe with the track as H.264, so every other rule (resolution, frame rate, HDR, audio, decode) is today's.
+  - `keepKind` and `convertPart`.
+- `protocol.ts` (additions only): `routeConvertFile` (`routeFile`'s parameters) and `convertRange` (`remuxRange`'s).
+- `media.worker.ts`:
+  - `routeFile` and `routeConvertFile` both call `routeFileAs`, which is `routeFile`'s old body.
+  - `routeOpened` takes an optional `found`. When it is absent, its lines are today's.
+  - `convertRange` is `remuxRange`'s write and failure handling around `convertPart`, and stops on a cancel at each frame.
+  - 691 lines.
+- `usecases/import-source.ts`: with the flag, `routeConvertFile`.
+- `usecases/copy-short-parts.ts`:
+  - `isConverted`: such a source's spans go to `convertRange`;
+  - `copyRoomBytes` adds `convertedBytesPerMs` (the conversion's bitrate, written again here because this layer may not import the worker's; both tests pin the same rates).
+
+**Tests.**
+- New: `convert-source.test.ts` (6), 3 in `copy-short-parts.test.ts` (an AV1 source's spans converted and its record written; only AV1 and VP9 converted; the room), and 1 in `import-source.test.ts` (with and without the flag).
+- The tests of the files changed are green: `import-source`, `copy-short-parts`, `replace-source`, `media.worker`, `convert`, `convert-clip`.
+- `tsc` and ESLint are clean. TS §5 lists the new files.
+
+**Gate: ok.**
+
+## Entry 319 - 2026-12-13 - V6.6b QT32: AV1 and VP9 conversion proven in the browser, and on the founder's YouTube download
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: decision C, Q1, N2-Q1. Decided unattended (reversible):**
+- The test videos are made from the committed fixtures by ffmpeg when the spec starts. There is no new recording and no new recipe in `gen_fixtures.sh`, so CI's fixtures and their stamp are unchanged.
+- The spec reads OPFS files inside the page and returns only what it found. The helper `opfsFile` copies a whole file across, which crashed the tab on a 23 MB converted source.
+
+**To go back.** `git revert` of this commit alone (a spec and a TS line; no product code).
+
+**The change.**
+- `web/tests-e2e/look-convert.spec.ts` (new). Project `media-look` on `dist-look/`, run on D1 only, like the other look specs; CI builds no look build.
+- TS §5 lists it.
+
+**Run on D1, `dist-look/` built at 009b4d2.** Logs `n2-convert-specs2`, `3` and `4` in the kit; every case is green.
+
+| Case | Result |
+|---|---|
+| AV1 clip, 576×1024 60 s, Opus | The converting line shown with its percent. Ready 78.9 s after the drop. Its ClipInfo is `avc1.…`. Its source is 22.8 MB, with an `avc1` entry, no `av01`, and the Opus sound kept. |
+| Its Creator export | The verifier's 11 checks pass, measured against the AV1 file's kept spans. |
+| VP9 clip in MP4, 360×640 | Ready; its source is H.264, with no `vp09`. |
+| VP9 in WebM (`rej_vp9.webm`) | Refused with the manifest's code, as today (Q1). |
+| `long_12min.mp4` as AV1 + Opus | 6 shorts, all ready; 8 parts converted to H.264; ClipInfo `avc1.…`; the source keeps `av1`; Start to the list in 66.0 s. |
+| The founder's "The Only Cyber Roadmap You Need!" (AV1 1280×720, Opus, 17:56; `OFFCUT_AV1_LONG`) | 6 shorts, all ready; 8 parts converted; Start to the list in 70.5 s. Today it is refused. |
+
+On the founder's file the transcription and the shorts' plan were the fake API's: no frame or word of it left the machine, and no real call was made.
+
+**Gate: ok.**

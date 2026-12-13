@@ -18,7 +18,7 @@
 //!   word's, when the style has a keyword face): the last line of a page
 //!   with a key word and of one without stand at one height. Each line is
 //!   centred across the block. A page taller than the block is drawn
-//!   smaller, down to `PAGE_MIN_SCALE`, then split in two; a word wider than
+//!   smaller, down to `STACK_MIN_SCALE`, then split in two; a word wider than
 //!   the block is drawn smaller alone. A line's height is its word's box
 //!   (`hit::word_box`: the face's ascent and descent at the line's scale),
 //!   as the taps, the pill and the face zones measure a word: so a page's
@@ -53,6 +53,13 @@ use crate::theme::Theme;
 pub const SILK_MAX_LINES: u8 = 4;
 /// Each line is the one below it divided by this (D-703; assumption).
 pub const SILK_STEP: f32 = 1.14;
+/// A page is drawn smaller down to this share of the style's size before it
+/// is split (QT26). Silk was made one step larger (`styles::SILK_SIZE`, 96 to
+/// 110 lp, the founder's Q7: "larger words"); its pages keep the smallest
+/// size they had, `PAGE_MIN_SCALE` of 96 lp, so a page that was one page
+/// stays one, and a page with room in the block is drawn larger. Was
+/// `PAGE_MIN_SCALE`, which the pages of the other styles keep.
+pub const STACK_MIN_SCALE: f32 = PAGE_MIN_SCALE * 96.0 / crate::styles::SILK_SIZE;
 /// From one baseline to the next: this share of the lower line's size
 /// (D-703; assumption).
 pub const SILK_LEADING: f32 = 0.86;
@@ -167,7 +174,7 @@ fn rungs(count: usize, size: f32) -> Vec<(f32, f32)> {
 }
 
 /// The lines of the page `sets`, placed; or the page given back when it
-/// would have to be drawn under `PAGE_MIN_SCALE` to fit `block` down, and so
+/// would have to be drawn under `STACK_MIN_SCALE` to fit `block` down, and so
 /// is to be split. A page of one line is never split.
 fn stacked(sets: Vec<Set>, faces: &Faces<'_>, block: Rect) -> Result<Vec<Line>, Vec<Set>> {
     let style = faces.style;
@@ -188,7 +195,7 @@ fn stacked(sets: Vec<Set>, faces: &Faces<'_>, block: Rect) -> Result<Vec<Line>, 
     } else {
         1.0
     };
-    if fit < PAGE_MIN_SCALE && sets.len() > 1 {
+    if fit < STACK_MIN_SCALE && sets.len() > 1 {
         return Err(sets);
     }
     // The bottom edge is the block's, less the decoration, for every page.
