@@ -9046,3 +9046,24 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `offcut-scene` lib 269, `cards` 50, `staged_look` 12, `look_emphasis` 4, `display_list_snapshots` 12, `mouth_first` 6: green. Clippy and fmt clean.
 
 **Gate: ok.**
+
+## Entry 314 - 2026-12-13 - V6.6b QT27: The probe reads an AV1 or VP9 track's configuration, so a page can ask the browser whether it can decode it
+
+**Batch: known issues, Night 2 (issue 4, the first of its prompts). Pre-answers used: the founder's decision C ("convert the YouTube download") and Q1 ("MP4/MOV only tonight"). Decided unattended (reversible): a VP9 level left at 0 is read as 1.0 (`10`), the lowest the WebCodecs registry names.**
+
+**To go back.** `git revert` of this commit alone (nothing calls it before QT29).
+
+**What was missing.** YouTube downloads come as AV1 (or VP9) in MP4. The probe names the codec (`av01`, `vp09`) and gives the bare fourcc as the codec string, and the sample-entry walk keeps only `hvcC` and `colr`. A browser cannot be asked "can you decode this?" without the full string, and an AV1 decoder wants the `av1C` body as its description.
+
+**The change.**
+- `demux.rs`: `VideoEntryBoxes` also keeps `av1C` and `vpcC` (two new fields, two match arms in the walk). Nothing that read it before reads them.
+- `convert_codec.rs` (new): `av1_codec_string` (`av01.P.LLT.DD`: profile, level of operating point 0, tier `M`/`H`, bit depth 8/10/12), `vp9_codec_string` (`vp09.PP.LL.DD`, the same high nibble in `vpcC` versions 0 and 1), and `convertible(d)`: `{ kind, codec, description }` for an `av01` entry with an `av1C` (description: that body) or a `vp09` entry with a `vpcC` (no description); `None` for anything else.
+- `probe`, `validate_probe` and `route_probe*` are not changed: the AV1 file is still refused for its codec (the test below says so).
+
+**Tests.**
+- `convert_codec.rs` units: three AV1 configurations, two VP9 ones, a level of 0, and malformed bodies.
+- `tests/convert_codec.rs` (new, 3): `rej_av1.mp4` is convertible as `av01.0.xxM.08` with its `av1C`; `ok_bframes.mp4` and `rej_hevc.mov` are not; `rej_av1.mp4` is still `REJECT_VIDEO_CODEC`.
+- `offcut-mp4` lib (64), `demux_fixtures`, `decoder_config`, `probe_rejections`: green.
+- Clippy and fmt clean. TS §5's tree lists both files.
+
+**Gate: ok.**

@@ -355,6 +355,7 @@ offcut/
 │   │   │   ├── hevc.rs                (V6.1) hvcC and the HEVC codec string (v6.1implementation D-396)
 │   │   │   ├── decoder_config.rs      (V6.3, P233a) video_decoder_config(): the decoder's configuration, avcC or an HEVC track's hvcC
 │   │   │   ├── colr.rs                (V6.1) the colour box; is_hdr from nclx or nclc (D-397)
+│   │   │   ├── convert_codec.rs       (V6.6b, QT27) an AV1 or VP9 track as a conversion's decoder sees it: the WebCodecs string from `av1C` (av01.P.LLT.DD) or `vpcC` (vp09.PP.LL.DD), the `av1C` body as its description; `convertible`; probe, validate and route unchanged
 │   │   │   ├── route.rs               (V6.1) route_probe(): which path a file takes (§43.1, D-395); re-exported by validate.rs; (V6.4) route_probe_with: the browser's Opus answer and the build's acceptance (D-562)
 │   │   │   ├── validate.rs            [ONLY] validate_probe(): PS §9.4 limits -> RejectReason
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
@@ -370,6 +371,7 @@ offcut/
 │   │       ├── route_opus.rs          (V6.4) route_probe_with: Opus only with opus_audio and the browser's answer; rule 1 still refuses it; closed, it is route_probe on every fixture (D-562, DC-23)
 │   │       ├── short_clip_info.rs     (V6.3) a short's ClipInfo: the assembly's duration, the rest from the source (D-539)
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
+│   │       ├── convert_codec.rs       (V6.6b, QT27) rej_av1.mp4 is convertible with its av1C's string; H.264 and HEVC are not; the file is still refused for its codec
 │   │       ├── demux_opus.rs          (V6.4) Opus in MP4: codec string, dOps, placement with edit list 312, 336 (yt-dlp) and none; no description; family 1 refused
 │   │       ├── mux_reorder.rs         real B-frames through the muxer, read by ffprobe and ffmpeg (v5implementation D-212)
 │   │       ├── remux_opus.rs          (V6.4) Opus parts of ffmpeg's MP4 and yt-dlp's structure: sync start, every sample of the range and the pre-roll byte for byte, the edit list, stsd with dOps verbatim, the clip probe; family 1 refused (D-565, D-566)

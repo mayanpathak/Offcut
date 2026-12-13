@@ -219,6 +219,10 @@ pub struct VideoEntryBoxes {
     pub fourcc: Option<[u8; 4]>,
     pub hvcc: Option<Vec<u8>>,
     pub colr: Option<Vec<u8>>,
+    /// V6.6b (QT27): an AV1 entry's `av1C` and a VP9 entry's `vpcC`, for
+    /// the conversion of a YouTube download (`convert_codec`).
+    pub av1c: Option<Vec<u8>>,
+    pub vpcc: Option<Vec<u8>>,
 }
 
 /// The most bytes of an `hvcC` or `colr` body. A real `hvcC` is a few kB.
@@ -270,6 +274,8 @@ impl<R: RandomAccess> Demuxer<R> {
             let slot = match &child.kind {
                 b"hvcC" => &mut out.hvcc,
                 b"colr" => &mut out.colr,
+                b"av1C" => &mut out.av1c,
+                b"vpcC" => &mut out.vpcc,
                 _ => continue,
             };
             if slot.is_none() {
