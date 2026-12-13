@@ -185,9 +185,28 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
 
   // 7. A cancel stops the copy (D-152); a media worker restarted because the
   //    copy did not stop in time fails the call as a crash, which is the cancel too.
-  let probed: Awaited<ReturnType<typeof pool.media.importAndProbe | typeof pool.media.importAndRoute>>;
+  let probed: Awaited<
+    ReturnType<typeof pool.media.importAndProbe | typeof pool.media.importAndRoute | typeof pool.media.importConvertAndRoute>
+  >;
   try {
-    if (FEATURES.high_res) {
+    if (FEATURES.high_res && FEATURES.finished_look) {
+      // V6.6b (QT30, known issue 4): an AV1 or VP9 clip is converted to H.264 first, with the finished look.
+      probed = await pool.media.importConvertAndRoute(
+        {
+          clipId,
+          file,
+          flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: false },
+          accept: { opus: FEATURES.opus_audio },
+        },
+        {
+          onProgress: (p) => {
+            if (p.convert === true) {
+              clipStore.setConverting(p.done, p.total);
+            }
+          },
+        },
+      );
+    } else if (FEATURES.high_res) {
       // V6.1 (D-427, DC-2, DC-3): 4K H.264 and the 16 GB limit, through `route_probe`.
       probed = await pool.media.importAndRoute({
         clipId,
@@ -200,6 +219,7 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
       probed = await pool.media.importAndProbe({ clipId, file });
     }
   } catch (error) {
+    clipStore.convertDone();
     if (signal.aborted) {
       await importCancelled(clipId);
       return;
@@ -211,6 +231,7 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
     await importFailed(clipId, error.failure);
     return;
   }
+  clipStore.convertDone();
   if (signal.aborted) {
     await importCancelled(clipId);
     return;
@@ -223,7 +244,11 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
 
   // 8. A clip that cannot be used is not an error (TS §11.3). Its code alone is sent (D-97, INV-18).
   if ("rejected" in probed) {
-    clipStore.rejected(probed.rejected);
+    if ("unconvertible" in probed && probed.unconvertible !== undefined) {
+      clipStore.rejectedUnconvertible(probed.unconvertible);
+    } else {
+      clipStore.rejected(probed.rejected);
+    }
     // V6.1: REJECT_HDR is not an analytics value yet (open item 26); every V5 code is sent as before.
     if (probed.rejected !== "REJECT_HDR") {
       track({ name: "clip_rejected", props: { reject_reason: probed.rejected } });

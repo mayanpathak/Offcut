@@ -236,6 +236,11 @@ describe("the encoder and the decoder asked", () => {
     expect(await chooseEncoder(1280, 720, 30, fakeCodecs(log, { supported: () => false }))).toBeNull();
   });
 
+  it("answers no, without throwing, in a browser with no WebCodecs", async () => {
+    expect(typeof VideoDecoder).toBe("undefined");
+    expect(await canDecode(AV1)).toBe(false);
+  });
+
   it("asks the decoder with the AV1 description, and VP9 without one", async () => {
     const { log } = fresh();
     expect(decoderConfig(AV1)).toEqual({ codec: "av01.0.04M.08", codedWidth: 1280, codedHeight: 720, description: AV1.description });

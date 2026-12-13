@@ -45,6 +45,8 @@ import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/
 import type { FaceBox, FrameKey } from "../gen/domain";
 // V6.6b (P308, D-678): the styles a thumbnails call names.
 import type { StyleId } from "../gen/domain";
+// V6.6b (QT30): the codec an unconvertible file is named by.
+import type { VideoCodec } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 
@@ -67,6 +69,8 @@ export type Progress = {
   done: number;
   total: number;
   feed?: FeedLine;
+  /** V6.6b (QT30): an `import` progress that counts frames converted to H.264, not bytes copied. */
+  convert?: true;
 };
 
 export type Cancel = { type: "cancel"; jobId: JobId };
@@ -101,6 +105,18 @@ export interface MediaWorkerApi {
     flags: RouteFlags;
     accept?: AudioAccept;
   }): Promise<{ ok: ClipInfo } | { rejected: RouteReject }>;
+  /**
+   * V6.6b (QT30, known issue 4): `importAndRoute` for a build with `finished_look`: an AV1 or VP9
+   * file of at most 90 s that this browser can decode is converted to H.264 in place of the copy
+   * (progress `{ stage: "import", convert: true, done, total }` in frames); one it cannot convert
+   * is refused for its codec, `unconvertible` naming it. Any other file is `importAndRoute`'s.
+   */
+  importConvertAndRoute(p: {
+    clipId: ClipId;
+    file: File;
+    flags: RouteFlags;
+    accept?: AudioAccept;
+  }): Promise<{ ok: ClipInfo } | { rejected: RouteReject; unconvertible?: VideoCodec }>;
   /**
    * V6.1 (§7.2): the source's sound as `sources/<id>/pcm16.f32`, from `fromSeconds` on. Progress is
    * `{ stage: "import", done, total }` in milliseconds of sound; `done` is flushed to disk.

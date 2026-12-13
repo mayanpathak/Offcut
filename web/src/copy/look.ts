@@ -44,3 +44,20 @@ export const latePlanCopy = {
 export const fasterCopy = {
   button: "Faster: 720p",
 } as const;
+
+/**
+ * V6.6b (QT30, known issue 4): an AV1 or VP9 clip converted to H.264 in the
+ * browser before it is used, with the finished look (the founder's decision C
+ * and Q1, 2026-12-12: MP4 and MOV; WebM stays refused). The refusal's words
+ * are the founder's (N2-Q1, 2026-12-13: name yt-dlp).
+ */
+export const convertCopy = {
+  converting: (percent: number): string => `Converting your video so Offcut can edit it… ${String(percent)}%`,
+  left: (seconds: number): string =>
+    seconds < 60 ? "Less than a minute left." : `About ${String(Math.round(seconds / 60))} min left.`,
+  unconvertible: (codec: "AV1" | "VP9") => ({
+    title: `This video is ${codec}`,
+    body: `This video is ${codec}, common in YouTube downloads. Your browser can't convert it.`,
+    action: 'Download it as H.264 (for example yt-dlp -S "vcodec:h264,acodec:aac" <link>) and drop it again.',
+  }),
+} as const;

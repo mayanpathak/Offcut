@@ -28,6 +28,8 @@ import type { Assembly } from "../gen/domain";
 import type { FrameKey } from "../gen/domain";
 // V6.6b (P313): a new clip's look (`setStartLook`).
 import type { Look } from "../gen/domain";
+// V6.6b (QT30): the codec of a clip the browser could not convert.
+import type { VideoCodec } from "../gen/domain";
 import { clear as clearHistory } from "./history";
 import { CLIP_MACHINE, type ClipEvent, type ClipStatus } from "./machines/clip-machine";
 import { transition } from "./machines/transition";
@@ -106,6 +108,10 @@ export type ClipState = {
    */
   cuts?: { silence: Float32Array; applied: readonly AppliedCut[]; known?: readonly AppliedCut[]; assembly?: Assembly };
   reject?: RouteReject;
+  /** V6.6b (QT30, known issue 4): with REJECT_VIDEO_CODEC, the AV1 or VP9 clip this browser could not convert. */
+  unconvertible?: VideoCodec;
+  /** V6.6b (QT30): while importing, how far an AV1 or VP9 clip's conversion to H.264 is, in frames, since when and as of when. */
+  converting?: { done: number; total: number; startedAt: number; at: number };
   failure?: AppFailure;
   /**
    * Where a failure of a clip that stays `ready` happened: in a review
@@ -260,6 +266,32 @@ export function accepted(info: ClipInfo): void {
 /** importing → rejected: the clip cannot be used, and why. */
 export function rejected(reason: RouteReject): void {
   apply("reject", (current) => ({ ...settled(current), reject: reason }));
+}
+
+/** V6.6b (QT30): how far the conversion of the importing clip is. Ignored in any other state. */
+export function setConverting(done: number, total: number): void {
+  const current = useClipStore.getState();
+  if (current.status === "importing") {
+    const at = Date.now();
+    useClipStore.setState({ converting: { done, total, startedAt: current.converting?.startedAt ?? at, at } });
+  }
+}
+
+/** V6.6b (QT30): the conversion ended, in any way; the import goes on or has ended. */
+export function convertDone(): void {
+  const { converting, ...rest } = useClipStore.getState();
+  if (converting !== undefined) {
+    useClipStore.setState(rest, true);
+  }
+}
+
+/** V6.6b (QT30): importing → rejected: an AV1 or VP9 clip this browser cannot convert. */
+export function rejectedUnconvertible(codec: VideoCodec): void {
+  apply("reject", (current) => {
+    const rest: Fields = { ...settled(current), reject: "REJECT_VIDEO_CODEC", unconvertible: codec };
+    delete rest.converting;
+    return rest;
+  });
 }
 
 /** While processing: a plan request went out (`asking`) or came back in any way (`answered`), D-521. */

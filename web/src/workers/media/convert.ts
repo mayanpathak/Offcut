@@ -76,9 +76,13 @@ export function decoderConfig(found: ConvertibleVideo): VideoDecoderConfig {
 }
 
 /** Whether this browser can decode `found`: the question a page asks before it offers to convert. */
-export async function canDecode(found: ConvertibleVideo, codecs: Codecs = browserCodecs()): Promise<boolean> {
+export async function canDecode(found: ConvertibleVideo, codecs?: Codecs): Promise<boolean> {
+  // A browser without WebCodecs cannot convert: the file is refused as today, the import does not fail.
+  if (codecs === undefined && typeof VideoDecoder === "undefined") {
+    return false;
+  }
   try {
-    const answer = await codecs.VideoDecoder.isConfigSupported(decoderConfig(found));
+    const answer = await (codecs ?? browserCodecs()).VideoDecoder.isConfigSupported(decoderConfig(found));
     return answer.supported === true;
   } catch {
     return false;

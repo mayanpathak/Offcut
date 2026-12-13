@@ -9125,3 +9125,35 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `tsc`, ESLint, `cargo check --target wasm32-unknown-unknown` and clippy are clean. TS §5 lists the new files.
 
 **Gate: ok.**
+
+## Entry 317 - 2026-12-13 - V6.6b QT30: On the clip page, an AV1 or VP9 video is converted to H.264 before it is used, with the finished look
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: decision C and Q1 (MP4 and MOV; WebM stays refused); N2-Q1, the refusal's words: "This video is AV1, common in YouTube downloads. Your browser can't convert it. Download it as H.264 (for example yt-dlp -S "vcodec:h264,acodec:aac" <link>) and drop it again." Decided unattended (reversible): the line "Converting your video so Offcut can edit it… 34%" and, after 5 s, "About N min left." (drafts); the duration rule runs before the conversion.**
+
+**To go back.** `git revert` of this commit alone; or the flag off.
+
+**Without `finished_look`: unchanged.** Today's `importAndRoute` call is made, its text and fields unchanged, with no options (a test reads the keys). The worker converts nothing, the store's two new fields are never set, and the note and the panel render as before. `protocol.ts` only gains lines (the gate's additive rule).
+
+**The change.**
+- `workers/media/convert-clip.ts` (new): `convertClip(core, {clipId, file, maxDuration}, ctx)`.
+  - It opens the dropped file in place. A file that is not AV1 or VP9 in MP4 or MOV, or does not open, is `none`: today's path.
+  - Over 90 s is `REJECT_DURATION` (the long page takes it, as today). A codec this browser cannot decode, or one that fails while converting, is `unconvertible` with its codec.
+  - Otherwise QT29's `convertSpan` writes the whole clip as one span into `clips/<id>/source`, with progress `{stage: "import", convert: true}` in frames and the cancel read at each frame. A failed write throws as the copy's does.
+  - The file is closed and the demuxer freed on every path.
+  - Its own `storageFailure` copies `import.ts`'s, which is frozen.
+- `protocol.ts` (additions only): a new method `importConvertAndRoute` (today's parameters; the refusal may name `unconvertible`), and `convert?: true` on a progress.
+- `media.worker.ts`: the new handler calls the `importAndRoute` handler with an internal `convert`. Then `convertClip` runs in place of the copy, and its handle goes on through today's probe and route, so the clip's `ClipInfo` is H.264 and everything after it is unchanged. A cancel and the refusals return as today's do; `unconvertible` is `REJECT_VIDEO_CODEC` with the codec. Called as before, the handler is unchanged.
+- `canDecode` (QT29) answers no, without throwing, in a browser with no WebCodecs. That file is refused as today; the import does not fail.
+- `usecases/import-clip.ts`:
+  - with the flag (and `high_res`, on in every build that has it): `importConvertAndRoute`, with an `onProgress` that sets the store's progress from the `convert` ones;
+  - the progress is cleared when the call ends;
+  - `rejectedUnconvertible` replaces `rejected` when the worker names a codec.
+- `state/clip-store.ts`: `unconvertible`, `converting`, `setConverting`, `convertDone`, `rejectedUnconvertible`. Old transitions are not changed.
+- `ui/components/ConvertingNote.tsx` (new), shown on `ProcessingCard` (one line). `RejectionPanel` shows `convertCopy.unconvertible` when the store names a codec. `copy/look.ts`: `convertCopy`.
+
+**Tests.**
+- New: `convert-clip.test.ts` (7), `converting-note.test.ts` (3), 3 in `import-clip.test.ts` (flag off: today's call and fields, no options, not the new method; flag on: the new method, only its convert progress shown, then gone; an unconvertible refusal with its codec), and 1 in `convert.test.ts` (no WebCodecs).
+- The tests of the files changed are green: `import-clip`, `media.worker`, `rpc`, `convert`, `late-plan`, `style-cards`, `src/state`.
+- `tsc` and ESLint are clean. TS §5 lists the new files.
+
+**Gate: ok.**

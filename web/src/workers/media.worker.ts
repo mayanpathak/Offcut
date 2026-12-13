@@ -26,6 +26,9 @@ import type { PartRead } from "./protocol";
 import type { AudioAccept } from "./protocol";
 // V6.4 (D-571, P254): the whole source's profile, for the Director.
 import { silenceOfPcm16 } from "./media/source-silence";
+// V6.6b (QT30): an AV1 or VP9 file converted on the clip page, with `finished_look`.
+import type { VideoCodec } from "../gen/domain";
+import { convertClip } from "./media/convert-clip";
 
 /** The rate an Opus decoder always outputs (RFC 7845 §4.2; `opus.rs`' `OPUS_RATE`). */
 const OPUS_RATE = 48_000;
@@ -261,15 +264,26 @@ async function routeFile(p: { file: File; entry: Entry; flags: RouteFlags; accep
 }
 
 async function importAndRoute(
-  p: { clipId: ClipId; file: File; flags: RouteFlags; accept?: AudioAccept },
+  p: { clipId: ClipId; file: File; flags: RouteFlags; accept?: AudioAccept; convert?: boolean },
   ctx: JobContext,
-): Promise<{ ok: ClipInfo } | { rejected: RouteReject } | typeof CANCELLED> {
+): Promise<{ ok: ClipInfo } | { rejected: RouteReject; unconvertible?: VideoCodec } | typeof CANCELLED> {
   // The size rule comes before any copy; 16 GB with `high_res` on (DC-3).
   const limit = p.flags.high_res ? SOURCE_LIMITS.MAX_FILE_SIZE_HIGH_RES : LIMITS.MAX_FILE_SIZE;
   if ((p.file.size as Bytes) > limit) {
     return { rejected: "REJECT_FILE_SIZE" };
   }
-  const handle = await importToOpfs(
+  // V6.6b (QT30): from `importConvertAndRoute`, an AV1 or VP9 file is converted in place of the copy.
+  const conversion =
+    p.convert === true
+      ? await convertClip(await loadCore(), { clipId: p.clipId, file: p.file, maxDuration: LIMITS.MAX_CLIP_DURATION }, ctx)
+      : { none: true as const };
+  if (conversion === CANCELLED || "rejected" in conversion) {
+    return conversion;
+  }
+  if ("unconvertible" in conversion) {
+    return { rejected: "REJECT_VIDEO_CODEC", unconvertible: conversion.unconvertible };
+  }
+  const handle = "converted" in conversion ? conversion.converted : await importToOpfs(
     p.clipId,
     p.file,
     () => ctx.isCancelled(),
@@ -570,11 +584,20 @@ async function sourceSilence(p: { sourceId: SourceId }): Promise<{ silence: Floa
   }
 }
 
+/** V6.6b (QT30): `importAndRoute` with an AV1 or VP9 file converted to H.264 in place of the copy. */
+function importConvertAndRoute(
+  p: { clipId: ClipId; file: File; flags: RouteFlags; accept?: AudioAccept },
+  ctx: JobContext,
+): ReturnType<typeof importAndRoute> {
+  return importAndRoute({ ...p, convert: true }, ctx);
+}
+
 const handlers: Handlers<MediaWorkerApi> = {
   importAndProbe,
   extractAudio,
   routeFile,
   importAndRoute,
+  importConvertAndRoute,
   extractSourcePcm16,
   remuxRange,
   sourceInfo,

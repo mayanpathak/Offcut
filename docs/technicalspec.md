@@ -1120,6 +1120,8 @@ offcut/
 │   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── media/convert.ts       (V6.6b, QT29) convertSpan: a span of an AV1 or VP9 source decoded (VideoDecoder) and encoded as H.264 (VideoEncoder, hardware then software, High then Main then Baseline, at the coded size, a key frame every 2 s), then written by convert_range; canDecode; ConvertError (decode_unsupported, encode_unsupported, cancelled, codec)
 │   │   │   ├── media/convert.test.ts  (V6.6b, QT29) with fake codecs: the decoder's configuration, the encoder chosen, key frames every 2 s, frames handed to the core in order, cancel, a frame short, codecs closed on every path
+│   │   │   ├── media/convert-clip.ts  (V6.6b, QT30) convertClip: on the clip page with `finished_look`, an AV1 or VP9 file of at most 90 s that this browser can decode, written as H.264 into the clip's source in place of the copy (one span, progress in frames, cancel at each frame); `none` for any other file (today's path), REJECT_DURATION, `unconvertible` (the codec), a failed write as the copy's storage failure
+│   │   │   ├── media/convert-clip.test.ts  (V6.6b, QT30) with fakes: H.264 and unopenable files left to today's path, the whole clip written with progress, over the limit and undecodable refused before writing, cancel, a codec failure, a write failure; the file closed and the demuxer freed on every path
 │   │   │   ├── asr.worker.ts
 │   │   │   ├── asr/whisper-runtime.ts
 │   │   │   ├── asr/model-cache-adapter.ts   serves model files from OPFS; blocks remote loads
@@ -1217,6 +1219,8 @@ offcut/
 │   │       │   ├── ModelDownloadPanel.tsx
 │   │       │   ├── ProcessingFeed.tsx
 │   │       │   ├── ProcessingCard.tsx     the processing state's card (v4implementation D-188)
+│   │       │   ├── ConvertingNote.tsx     (V6.6b, QT30) the card's line while an AV1 or VP9 clip converts: the percent and, after 5 s, the time left (`convertProgress`); nothing without the store's `converting`
+│   │       │   ├── converting-note.test.ts  (V6.6b, QT30) the percent, the time left after 5 s, the words, the refusal in the founder's words (N2-Q1)
 │   │       │   ├── FirstRunNote.tsx       (V6.5, P286; D-647) "Setting up framing (once)": one line under the stage while the face model and its runtime are fetched for the first time (the long page's stages, the shorts list's stage line, the processing card)
 │   │       │   ├── processing-steps.ts  (V6.3, D-521) the card's steps and where each is; "Planning the edit" after the four while a plan is asked for
 │   │       │   ├── processing-steps.test.ts  (V6.3) the four steps unchanged without a plan; the plan's step running, then done

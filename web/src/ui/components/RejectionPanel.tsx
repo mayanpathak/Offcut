@@ -7,6 +7,7 @@
 import { useNavigate } from "react-router";
 
 import { FEATURES } from "../../config/features";
+import { convertCopy } from "../../copy/look";
 import { messages } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
 import { dismissClip } from "../../usecases/import-clip";
@@ -17,7 +18,14 @@ import styles from "../styles/components.module.css";
 export function RejectionPanel() {
   const navigate = useNavigate();
   const code = useClipStore((state) => state.reject);
-  const copy = code === undefined ? undefined : messages.rejections[code];
+  // V6.6b (QT30): an AV1 or VP9 clip the browser could not convert has the founder's words (N2-Q1).
+  const unconvertible = useClipStore((state) => state.unconvertible);
+  const copy =
+    unconvertible !== undefined
+      ? convertCopy.unconvertible(unconvertible === "vp9" ? "VP9" : "AV1")
+      : code === undefined
+        ? undefined
+        : messages.rejections[code];
   return (
     <section className={styles.card} role="alert" data-testid="clip-rejected" data-reject={code}>
       <span className={styles.cardIconWarn}>
