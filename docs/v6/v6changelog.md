@@ -9157,3 +9157,40 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `tsc` and ESLint are clean. TS §5 lists the new files.
 
 **Gate: ok.**
+
+## Entry 318 - 2026-12-13 - V6.6b QT31: On the long page, an AV1 or VP9 video is accepted and its shorts' parts are converted to H.264, with the finished look
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: decision C and Q1 (MP4 and MOV). Decided unattended (reversible):**
+- Only the spans the shorts use are converted, never the whole video.
+- A long source's `SourceInfo` keeps the file's own `video_codec` (the analytics' `codec` says `av1` or `vp9`, a value the event's schema already has). Its `video_codec_string` is the H.264 one the conversion writes, which is what its shorts' parts hold and what their decoders are given.
+- A long video this browser cannot convert is refused with today's long-page words.
+- The disk check counts a converted part at the conversion's rate.
+- A conversion that fails is `E_MUX`, as a copy that cannot be made.
+
+**To go back.** `git revert` of this commit alone; or the flag off.
+
+**Without `finished_look`: unchanged.** `import-source.ts` calls `routeFile` as today, so an AV1 or VP9 file is refused (rule 5) and never reaches the copy. `copy-short-parts.ts` calls `remuxRange` for every source that is not AV1 or VP9, with today's fields, and its room check is today's for them (the V6.4 test is unchanged and green).
+
+**The change.**
+- `workers/media/convert-source.ts` (new):
+  - `convertibleOf`.
+  - `conversionCodec`: `canDecode`, then the first supported encoder, so the string is the one `convertSpan` will use.
+  - `asConverted`: the probe with the track as H.264, so every other rule (resolution, frame rate, HDR, audio, decode) is today's.
+  - `keepKind` and `convertPart`.
+- `protocol.ts` (additions only): `routeConvertFile` (`routeFile`'s parameters) and `convertRange` (`remuxRange`'s).
+- `media.worker.ts`:
+  - `routeFile` and `routeConvertFile` both call `routeFileAs`, which is `routeFile`'s old body.
+  - `routeOpened` takes an optional `found`. When it is absent, its lines are today's.
+  - `convertRange` is `remuxRange`'s write and failure handling around `convertPart`, and stops on a cancel at each frame.
+  - 691 lines.
+- `usecases/import-source.ts`: with the flag, `routeConvertFile`.
+- `usecases/copy-short-parts.ts`:
+  - `isConverted`: such a source's spans go to `convertRange`;
+  - `copyRoomBytes` adds `convertedBytesPerMs` (the conversion's bitrate, written again here because this layer may not import the worker's; both tests pin the same rates).
+
+**Tests.**
+- New: `convert-source.test.ts` (6), 3 in `copy-short-parts.test.ts` (an AV1 source's spans converted and its record written; only AV1 and VP9 converted; the room), and 1 in `import-source.test.ts` (with and without the flag).
+- The tests of the files changed are green: `import-source`, `copy-short-parts`, `replace-source`, `media.worker`, `convert`, `convert-clip`.
+- `tsc` and ESLint are clean. TS §5 lists the new files.
+
+**Gate: ok.**

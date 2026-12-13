@@ -9,9 +9,23 @@ import type { SourceInfo } from "../gen/domain";
 type Fake = { routed: unknown; free: number | null; cloud: "available" | "unavailable"; calls: string[] };
 const fake: Fake = vi.hoisted((): Fake => ({ routed: undefined, free: 100e9, cloud: "available", calls: [] }));
 
+// V6.6b (QT31): which route each drop asked for.
+const routes = vi.hoisted(() => [] as string[]);
 vi.mock("../config/features", () => ({ FEATURES: { cloud_transcribe: true, long_video: true, high_res: false } }));
 vi.mock("../workers/pool", () => ({
-  pool: { media: { routeFile: () => Promise.resolve(fake.routed) } },
+  pool: {
+    media: {
+      routeFile: () => {
+        routes.push("routeFile");
+        return Promise.resolve(fake.routed);
+      },
+      // V6.6b (QT31): the route with the finished look.
+      routeConvertFile: () => {
+        routes.push("routeConvertFile");
+        return Promise.resolve(fake.routed);
+      },
+    },
+  },
   WorkerCallError: class extends Error {},
 }));
 vi.mock("../persistence/clips-repo", () => ({ hashPrefix: () => Promise.resolve("hash") }));
@@ -207,5 +221,33 @@ describe("import-source, V6.4 (P266)", () => {
     await startSource();
     expect(fake.calls).toEqual(["removeAll", "put", "run"]);
     (await flags()).director = false;
+  });
+});
+
+describe("import-source, V6.6b (QT31)", () => {
+  const AV1 = { duration: 1_076_000, display_width: 1280, display_height: 720, video_codec: "av1", video_codec_string: "avc1.640028" } as unknown as SourceInfo;
+  const flags = async () => (await import("../config/features")).FEATURES as Record<string, boolean>;
+
+  beforeEach(() => {
+    fake.routed = { long: AV1 };
+    routes.length = 0;
+    useSourceStore.setState({ status: "idle" });
+    useSourceStore.getState().clear();
+    useCapabilityStore.setState({ status: "supported" });
+    useClipStore.setState({ status: "idle" });
+  });
+
+  it("with the finished look, the drop is routed for conversion; without it, as today", async () => {
+    (await flags()).finished_look = true;
+    await dropSource(file);
+    expect(routes[0]).toBe("routeConvertFile");
+    expect(routes).not.toContain("routeFile");
+    routes.length = 0;
+    useSourceStore.getState().clear();
+    useSourceStore.setState({ status: "idle" });
+    (await flags()).finished_look = false;
+    await dropSource(file);
+    expect(routes[0]).toBe("routeFile");
+    expect(routes).not.toContain("routeConvertFile");
   });
 });

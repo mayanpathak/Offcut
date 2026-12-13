@@ -65,7 +65,13 @@ export async function copyShortParts(spec: CopySpec, file: Blob, clipId: ClipId,
   const files: PartFile[] = [];
   let bytes = 0;
   for (const [part, span] of spans.entries()) {
-    const copied = answered(await pool.media.remuxRange({ file, span, handle: durationOf(0), clipId, part }), run.stage, signal);
+    // V6.6b (QT31): an AV1 or VP9 source's parts are converted to H.264; any other's are copied, as today.
+    const params = { file, span, handle: durationOf(0), clipId, part };
+    const copied = answered(
+      await (isConverted(spec.sourceInfo) ? pool.media.convertRange(params) : pool.media.remuxRange(params)),
+      run.stage,
+      signal,
+    );
     if ("failed" in copied) {
       return copied;
     }
@@ -117,7 +123,9 @@ function spanMs(span: SourceSpan): number {
  * the sum of its parts, never less than its joined length.
  */
 export function copyRoomBytes(record: Pick<SourceRecord, "sourceBytes" | "sourceInfo">, shorts: readonly { spans: readonly SourceSpan[]; parts: readonly SourceSpan[] }[]): number {
-  const perMs = record.sourceInfo.duration > 0 ? record.sourceBytes / record.sourceInfo.duration : 0;
+  const sourcePerMs = record.sourceInfo.duration > 0 ? record.sourceBytes / record.sourceInfo.duration : 0;
+  // V6.6b (QT31): a converted part holds H.264 at the conversion's rate, added to the source's own.
+  const perMs = isConverted(record.sourceInfo) ? sourcePerMs + convertedBytesPerMs(record.sourceInfo) : sourcePerMs;
   let needed = POSTER_ROOM_BYTES;
   for (const short of shorts) {
     const copied = short.spans.reduce((n, s) => n + spanMs(s), 0);
@@ -125,6 +133,21 @@ export function copyRoomBytes(record: Pick<SourceRecord, "sourceBytes" | "source
     needed += copied * perMs + AUDIO_FILES * FLOAT_BYTES * SAMPLES_PER_MS * length;
   }
   return Math.ceil(needed);
+}
+
+/** V6.6b (QT31): a long source whose shorts' parts are converted, AV1 or VP9 (`routeConvertFile` keeps its kind). */
+export function isConverted(info: Pick<SourceInfo, "video_codec">): boolean {
+  return info.video_codec === "av1" || info.video_codec === "vp9";
+}
+
+/**
+ * V6.6b (QT31): the bytes a millisecond of converted video takes: the conversion's bitrate
+ * (`workers/media/convert.ts`' `convertBitrate`: 10 Mb/s at 1080p, by area, 2 to 40 Mb/s), which
+ * this layer may not import; this file's test and `convert.test.ts` pin the same rates.
+ */
+export function convertedBytesPerMs(info: Pick<SourceInfo, "display_width" | "display_height">): number {
+  const bitrate = Math.min(40_000_000, Math.max(2_000_000, Math.round((10_000_000 * info.display_width * info.display_height) / (1920 * 1080))));
+  return bitrate / 8 / 1000;
 }
 
 /** How the copying stage ended. */
