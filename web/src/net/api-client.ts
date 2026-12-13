@@ -225,6 +225,22 @@ export function requestPlan(body: PlanRequest, signal: AbortSignal): Promise<Htt
 }
 
 /**
+ * V6.6b (Entry 302): `POST /plan` as `requestPlan`, given `timeoutMs` for the
+ * attempt: the finished look's planner (`request-plan-tries.ts`) gives each
+ * attempt what is left of its 45 s.
+ */
+export function requestPlanLook(body: PlanRequest, signal: AbortSignal, timeoutMs: number): Promise<HttpResult<PlanResponse>> {
+  return authed<PlanResponse>({
+    method: "POST",
+    path: "/plan",
+    body,
+    retry: "none",
+    attemptTimeoutMs: timeoutMs,
+    signal,
+  });
+}
+
+/**
  * V6.4 (D-579 as answered in B4, option A): how long the whole Director
  * request may take: the route's 105 s deadline and a little more, under
  * Vercel's 120 s for a proxied request.

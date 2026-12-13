@@ -7,6 +7,7 @@
 
 import { useEffect } from "react";
 
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { LIMITS } from "../../gen/domain";
 import { useAuthStore } from "../../state/auth-store";
@@ -18,6 +19,7 @@ import { closeGate, confirmLastExport, startExport } from "../../usecases/start-
 import { Download } from "../icons";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
+import { FasterExport } from "./FasterExport";
 import { GateDialog, SignInDialog } from "./SignInDialog";
 
 /** The words of a blocker. */
@@ -99,6 +101,8 @@ export function ExportButton() {
       >
         {messages.export.button}
       </Button>
+      {/* V6.6b (QT21): the second choice, "Faster: 720p", with the finished look. */}
+      {FEATURES.finished_look ? <FasterExport clipId={clipId} disabled={disabled} {...(disabled ? { disabledReason: blockerText(blocker) } : {})} /> : null}
       {gate === "sign_in" ? <SignInDialog onClose={closeGate} /> : null}
       {gate === "confirm_last" && clipId !== undefined ? (
         <LastExportDialog

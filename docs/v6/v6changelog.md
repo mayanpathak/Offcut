@@ -8731,3 +8731,265 @@ The other seven clips of the first reading (`two-s261`, `tarA-s371`, `cs`, `hkB`
 **Checked.** On D1 in Git Bash under `set -eu`: `SYSTEMROOT` is set, the command unpacks a zip into its folders, and `cygpath -w` gives the folder as the step's next line needs it. The proof on the runner is the CI run of this push: it is also the first run of the media suite on Entries 295 to 299.
 
 **Tests.** None added: no code. **Gate: ok.**
+
+## Entry 301 - 2026-12-13 - V6.6b QT14: A plan of the finished look gets more time on the server, and a call that timed out is made once more
+
+**Batch: known issues, Night 1 (step 1 of 8; report `v6.6b-known-issues-2026-12-12.md` issue 1, fix F1.2). Pre-answers used: the founder, 2026-12-12: "we have to fix the other issues" (the report's §0 D); 2026-12-13 N1-Q3 "Up to ~45 s, then keep trying" (the page's budget, which this deadline sits under). Decided unattended (reversible): the two numbers below (35 s, 12 s), and keeping to `route.rs` (next paragraph).**
+
+**To go back.** `git revert` of this commit alone (one server file and its tests; no page, no stored format).
+
+**Why.** The founder saw a short of a long video open on the rules plan ("2 of 2 visuals on") with nothing said, and "Regenerate plan" fail four times before it worked: "in real life this means a lost user". Since V6.2 a plan request gets one provider call of at most 15 s inside 18 s; a provider timeout is answered at once (504) and only a malformed answer is asked again. Tuning round 1 (Entry 291) made the finished look's plans much longer answers, so a slow minute of the provider now ends nearer that limit. Which cause it was on 2026-12-12 is in Render's log (the founder's dashboard, not read); this fix and the page's (Entries 302, 303) cover each one.
+
+**The lock kept.** The report's F1.2 asked for a longer limit per provider call (about 30 s). That limit is the DeepSeek adapter's (`deepseek.rs`, 15 s), and the V6.6b gate (§2.9) allows the server to change only in `plan/route.rs` and `plan/parse.rs`. Tried first, refused by the gate, reverted: the adapter is untouched. Inside `route.rs` the same aim is reached with two calls of up to 15 s each (the slowest of the 176 real catalog-4 calls on record was 11.1 s).
+
+**The change (`plan/route.rs`; catalog 4 only, chosen by the request's catalog as `texts_by_catalog` does since P294).**
+- `deadline_of(catalog)`: catalog 4 `LOOK_PLAN_DEADLINE` = 35 s, any other `PLAN_DEADLINE` = 18 s as before.
+- A catalog-4 call that times out is made once more, with the same texts (`retries_timeout`), when the request has not retried yet and `LOOK_TIMEOUT_RETRY_LEFT` = 12 s of the deadline are left: a call cut at 15 s leaves 20 s, a whole call. A timeout of the route's own deadline is never retried (less than 12 s are left).
+- A request still has at most one retry of either kind (the timeout's, or the parse failure's), so it costs at most two calls. A refusal (429 included, D-459), an unavailable provider and a withheld answer are never asked again. `call` itself is unchanged; the request is built by a closure so the retry asks the same question.
+- The page waits 45 s for a catalog-4 plan (Entry 302): 35 s here leaves room for the answer's way back.
+
+**Catalog 2 is as before, byte for byte:** the same constants, one call, no retry for a provider failure. `tests/plan_route.rs` (14) and the nine earlier cases of `tests/plan_look_route.rs` pass untouched; `a_catalog_2_timeout_is_still_answered_at_once_with_no_retry` says it again beside the catalog-4 cases.
+
+**Tests.** `server/tests/plan_look_route.rs`, a new module `look_retry` (7): the deadlines by catalog and their room; a catalog-4 timeout then a plan → 200, two calls with the same texts, counted once; two timeouts → 504, two calls, not counted; unavailable and blocked → 502, one call each; a timeout then a bad answer → 502 `plan_invalid`, two calls; a bad answer alone keeps its one retry; catalog 2's timeout → 504, one call. `cargo test -p offcut-api --test plan_look_route` 16, `--test plan_route` 14, the crate's `plan::` unit tests 25: green. `clippy --tests -D warnings`, `cargo fmt --check`: clean.
+
+**Not changed.** The DeepSeek adapter and its 15 s, the rate limits (`PlanIp`, `PlanUser` 10 a minute), the quota, the prompt, the request and answer bodies, the log line's fields.
+
+**Gate: ok.**
+
+## Entry 302 - 2026-12-13 - V6.6b QT15: With the finished look, the page tries the AI plan again for up to 45 s, the shorts queue leaves room, and a plan that could not be reached is not kept as final
+
+**Batch: known issues, Night 1 (step 2 of 8; report issue 1, fixes F1.1 and F1.5, and the first half of F1.3). Pre-answers used: N1-Q3 (founder, 2026-12-13): "Up to ~45 s, then keep trying (Recommended)": retries quietly for up to ~45 s; then the built-in plan, with the later swap-in of Entry 303. Decided unattended (reversible): the waits (2 s, 6 s, up to 1 s of jitter), the 20 s a new try needs, the queue's six a minute.**
+
+**To go back.** `git revert` of this commit alone; or the flag off, which takes every line of it out of use.
+
+**Why.** `planFor` (V6.2) makes one request in 20 s and gives the rules plan on any failure; the rules plan was then kept for the clip (`plansRepo`), and an opened short reads only what was kept, so one failed minute left a short on "2 of 2 visuals on" for good, with nothing said.
+
+**The change (each line chosen only with `finished_look`; flag off is V6.5.1's path, call for call).**
+- New `usecases/request-plan-tries.ts`, `planForLook`: the body is `request-plan.ts`' own (`planRequestOf`), byte for byte (D-692); up to `LOOK_PLAN_TRIES` = 3 requests inside `LOOK_PLAN_BUDGET_MS` = 45 s (the server answers within its 35 s, Entry 301). Tried again only after an `unavailable` answer (a 502 to 504, a 5xx, a 429 of the rate groups): waiting what a 429 asks (`retry_after_secs`), else 2 s then 6 s, plus up to 1 s. A try is started only with 20 s of the budget left (`LOOK_PLAN_MIN_TRY_MS`), so a 504 after the server's whole deadline costs no third call. Never asked again: a quota, a session gone, offline, an answer that is not a plan, a refused catalog (asked once at catalog 2, as `planFor` does, D-691). The caller's cancel stops every try. A request of catalog 2 (the development hook) is `planFor`'s, unchanged. A 429 that asks longer than the budget allows comes back with its seconds (`retryAfterSecs`, for Entry 303's toast).
+- F1.5: a short the shorts queue prepares first takes one of `QUEUE_PLANS_PER_MINUTE` = 6 places a minute (this page), so the short a person opens or their "Regenerate plan" still finds room in the server's ten a minute (`PlanUser`, unchanged).
+- `net/api-client.ts`: `requestPlanLook(body, signal, timeoutMs)` beside `requestPlan` (each try gets what is left of the 45 s); `requestPlan` and its 20 s unchanged.
+- `choose-plan.ts`: `startPlan` asks through `planForLook` with the flag (else `planFor`, as before); a run while the shorts queue runs (`useShortsStore` `queue: "running"`) is the queue's short and is asked for as `background` (an opened short asks for nothing, D-585); `choosePlan` does not keep a rules plan whose reason is `timeout` or `unavailable` with the flag, so the short asks again when next run or opened (Entry 303). Every other plan is kept as before (a model's; a rules plan for quota, catalog, invalid).
+- `pipeline-steps.ts` is not changed: it is on the gate's mechanical list (F-3, names only). A first version passed `background` from there; the gate refused the changed line, so `startPlan` reads the queue's state instead.
+- `request-plan.ts`: `fallbackOf`, `refusedTheLook`, `isPlanResponse` exported (no line of their bodies changed).
+- `eslint.config.js`: the plan's rule widened in place to `request-plan-tries.ts` (the file stays at 700 lines). TS §5: the three new files and the edge (`request-plan.ts` stays the one use-case that builds a `PlanRequest`).
+
+**A slip, put right before the commit.** The new test file was first written as `request-plan-look.test.ts`, a name P295's test already had, and its content was replaced in the working tree. It was restored from git unchanged (its tests pass) and the new files took the free name `request-plan-tries`.
+
+**Tests.** New `request-plan-tries.test.ts` (21): the first answer (one request, catalog 4, `planFor`'s body, the whole budget); off and signed out ask nothing; catalog 2 is `planFor`'s, never tried again; unavailable twice then a plan (waits 2.5 s, 6.5 s, each try the time left); three unavailable, no fourth; a 429's own wait; a 429 too long for the budget, its seconds kept; no try after an answer that took 35 s; quota, session, offline, invalid, a non-plan 200: one request each; the catalog-4 refusal asked once at catalog 2; no answer in 45 s is `timeout`; a cancel in a wait; a throw is `unavailable`; the queue's seventh request waits for the minute; a queued short takes a place, an opened one none; a cancel while waiting. New `choose-plan-tries.test.ts` (10): the look's planner with and without `background`, `planFor` with the flag off; what is kept for each outcome, flag on and off. Run: those two, `request-plan-look.test.ts`, `request-plan.test.ts`, `choose-plan.test.ts`, `regenerate-plan.test.ts`, and the 15 test files that import the changed files (342 tests, before `pipeline-steps.ts` was put back as it was): green; after it, the three plan files again (37). `eslint` (the changed files), `tsc --noEmit`, `check-file-tree`: clean.
+
+**Not yet (Entry 303).** The short that was opened on the rules plan getting the AI plan later; the Visuals panel's words; "Regenerate plan" through this planner and its toast's reasons.
+
+**Gate: ok.**
+
+## Entry 303 - 2026-12-13 - V6.6b QT16: With the finished look, a clip that opened on the built-in plan gets its AI plan later, and the Visuals panel says where it stands
+
+**Batch: known issues, Night 1 (step 3 of 8; report issue 1, fixes F1.3 and F1.4). Pre-answers used: N1-Q2 (founder, 2026-12-13): "Swap if unedited (Recommended)": not yet edited, the AI plan replaces the built-in one with a quiet "AI plan ready"; edited, a "Use the AI plan" button and nothing replaced. N1-Q3: "Up to ~45 s, then keep trying". Decided unattended (reversible): the words (drafts, in `copy/look.ts`), what counts as edited (the words, the visuals' switches, a restored cut), once a clip per visit.**
+
+**To go back.** `git revert` of this commit alone; or the flag off, which renders none of it and calls none of it.
+
+**The change (each piece only with `finished_look`).**
+- `usecases/regenerate-plan.ts`: "Regenerate plan" asks through `planForLook` (Entry 302) with the flag, `planFor` without, and hands back a 429's wait (`retryAfterSecs`, an optional member of `RegenerateOutcome`'s failure); a success clears the late plan's line. Beside it, new: `tryLatePlan`: a ready clip with **no plan kept for it** (its AI plan could not be reached, so `choosePlan` kept none, Entry 302; or a short opened before its queue asked), signed in, the switch on, not while the shorts are exported one after another, asks once more through `planForLook`; the answer is checked as Regenerate checks one (the cuts path's rules cuts joined, `validateClip` or `validatePlan`). Not edited: it takes the rules plan's place through `replacePlan` (the update queue), is kept, its text extras shown: "AI plan ready." Edited, or the clip cannot take it now (an export running): offered, and `takeOfferedPlan` ("Use the AI plan") puts it in. A plan kept for the clip (a model's, or a rules plan for quota, catalog or invalid) asks nothing. Once a clip per visit; "Try again" asks again; a clip left stops the request (`stopLatePlan`) and its next opening asks again. It sits beside `regeneratePlan` because it is the same operation (ask, check, replace) and reuses `withRulesCuts`; `regeneratePlan`'s own lines are unchanged but the planner switch and the clearing.
+- New `state/late-plan-store.ts`: trying, failed (with `quota`), ready, offered; for the open clip; nothing kept.
+- New `ui/components/LatePlan.tsx`: the line above "Regenerate plan" ("The AI plan didn't load yet. Trying again…"; "The AI plan didn't load." with Try again, or this month's quota line with none; "AI plan ready."; "AI plan ready. Your edits are kept until you use it." with Use the AI plan); `RegeneratePlanLook`, whose toast now says "it took too long" for a timeout and "too many requests in a minute. Try again in N s." for a 429, every other reason in the words of before; `LatePlanTrigger`, which asks once the clip is ready, whichever tab is open.
+- `PlanItemList.tsx` (mechanical list, F-3: lines added only): the import, and in `RegeneratePlan`, after its hooks and its switch check, `if (FEATURES.finished_look) return <RegeneratePlanLook />`. `SidePanel.tsx`: `{FEATURES.finished_look ? <LatePlanTrigger /> : null}`. `copy/look.ts`: `latePlanCopy`.
+- `tests-e2e/helpers/fake-api.ts`: `FakePlan` may say `failFirst: { count, failure }` (the first requests fail, then it answers); nothing else of the fake changes.
+
+**Not done, said plainly.** A swap is not an undo step: "Regenerate plan" is not one either (the edit history holds the person's edits). An edited clip is therefore never swapped without the person's press. The rules plans kept on this browser before this change (for a timeout) are not asked again: a stored rules plan is final, as before.
+
+**Tests.** New `regenerate-plan-late.test.ts` (14): Regenerate through `planForLook`, a 429's wait back, a timeout as before, a success clears the line, `planFor` with the flag off; the unedited swap (request, check, scene, kept, extras, "ready"); the edited offer and "Use the AI plan" (the word edit kept); offered while an export runs; a kept plan asks nothing; once a visit and Try again; quota; a plan the check drops whole; never during the shorts' export, with the flag off or for a clip not ready; a clip left stops the request and asks again on its next opening. New `ui/components/late-plan.test.ts` (3): the toast's two new reasons and every other reason's words of before. `regenerate-plan.test.ts` (V6.2, 17) untouched, green; with the test files importing the changed files: 33. New browser spec `look-plan-late.spec.ts` (`media-look`, two cases): run once at the end of Night 1 on one `dist-look` build with every change of the night, its result in that entry. `tsc` (app and e2e), `eslint` (the changed files), `check-file-tree`: clean.
+
+**Gate: ok.**
+
+## Entry 304 - 2026-12-13 - V6.6b QT17: With the finished look, the "AI edit plan" switch moves once its choice is stored, so a page loaded at once cannot lose it
+
+**Batch: known issues, Night 1 (step 4 of 8; report issue 2, Entry 284's "switch race"). Pre-answers used: the founder, 2026-12-12: "we have to fix the other issues" (the report's §0 D; Close-Q4 had put it as V6.7's first prompt, the report moved it here beside issue 1). Decided unattended (reversible): none beyond the report's fix.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (the switch then calls `chooseAiPlan`, as before).
+
+**What was wrong (Entry 284 (3)).** `chooseAiPlan` (V6.2) holds the choice for the page at once and writes it without waiting; the write first awaits the database's opening. A page loaded within that moment read the choice as absent, which means on: `ai-plan.spec.ts:417` saw one `/plan` request with the switch off, 1 run in 6 in P328. For a person: switching the AI plan off and reloading at once could find it on again.
+
+**The change.** `usecases/set-ai-plan.ts`: new `chooseAiPlanSaved(on)` beside `chooseAiPlan` (unchanged): the choice is written first (`metaSet`, whose `db.put` resolves once its transaction has committed), then held for the page. A write that fails still holds the choice for this page, as `chooseAiPlan` does; it never rejects. `ui/pages/SettingsPage.tsx`: the switch's `onChange` is `chooseAiPlanSaved` with `finished_look`, `chooseAiPlan` without. The switch moves a few milliseconds later than before (the write), which is what makes the next load see it.
+
+**Tests.** `set-ai-plan.test.ts` +2 (6): the page holds the choice only once it is stored, both ways; a failed write still holds it, no throw; the four cases of before unchanged and green. `look-plan-late.spec.ts` +1 (`media-look`): on `/settings` the switch turned off, the page loaded again the moment it shows off, still off: ten runs of ten (run at the end of Night 1 with the night's one `dist-look` build). `ai-plan.spec.ts:417` runs on the build without the look, where the switch is V6.2's on purpose (flag off is V6.5.1): it is not the proof of this fix. `tsc` (app, e2e), `eslint` (the changed files): clean.
+
+**Gate: ok.**
+
+## Entry 305 - 2026-12-13 - V6.6b QT18: With the finished look, a year in the captions reads "1947", not "1,947"; an end card's long request is shortened at a word instead of losing the card
+
+**Batch: known issues, Night 1 (step 5 of 8; report issues 5 and 10). Pre-answers used: the founder's Q8 (2026-12-12): "shorten the request at a word boundary to 32 characters or fewer"; QT2-Q2 "Leave it" (number cards for years stay as they are). Decided unattended (reversible): the year rule's cue words and range below.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (the scene is then not stamped catalog 4: the transcript is drawn as it is, and catalog 4 is not asked).
+
+**What was wrong.** (5) The transcript's number spans carry a display made by `offcut-text`'s normaliser (V6.0), which writes every whole number over 999 with a comma: a speaker's "in 1947" was captioned "1,947". (10) An end card whose request (`cta`) was over the row's 32 characters was dropped whole (`LabelTooLong`): the speaker's ask was lost for a few words too many.
+
+**The change.**
+- `offcut-wasm-render/src/look_api.rs`: new `years_for_look(transcript, catalog)`. At any catalog but 4, or none, it returns the transcript borrowed, untouched (flag off: V6.5.1 byte for byte). At catalog 4, the stamp every scene of a build with the flag carries, in the preview and the export alike (`wasm/look-catalog.ts`), a number span is shown as a year (its display without the comma) when its unit is none, its value is whole, between 1000 and 2100, and either not a round hundred or after a cue word ("in", "since", "after", "before", "by", "until", "till", "from", "around", "circa", "year", "during", "between"). Only spans whose display holds a comma are touched; any other span, word or time is kept as it was.
+- Why the catalog and not the clip's `Look`: the preview sends the look with the reveal off (`preview-job.ts`), so with the glass and the bar off (their defaults) it reads as none there. Gating on the look would caption "1,947" in the preview and "1947" in the export.
+- `scene_api.rs` `scene_of` (additive, §2.9: lines added only): once the plan is validated, a new binding `input` (`YearsShown`) holds that transcript, beside the profile and the applied cuts (moved) and the map (borrowed, since `validate` holds it), so `build_scene` reads it with its call unchanged. `build_scene` itself is not changed (look.rs's rule). Only the captions read the transcript's display in the scene. Number cards, from-to cards and versus cards read the quantities that validation resolved from the original transcript, so they still show "1,947" (QT2-Q2: left as they are).
+- `offcut-plan/src/validate_look.rs`: new `cta_fitted(text, max)`. A request that fits is kept as it is. A longer one keeps its words from the start while they fit, then drops any closing small word ("a", "the", "and", "with", "your"… 17 in all) or trailing mark. Only when no word fits is the card dropped (`LabelTooLong`, as before). The EndCard arm checks the shortened text with V-4 (`label_ok`: its length, no digit the speaker did not say). The end card's event carries the shortened text. This is catalog 4's row only: catalog 2 has no end card, so its answers do not change by a byte.
+
+**Known, not changed.** The Visuals list names an end card by its request as the plan wrote it (`copy/plan.ts`, a mechanical-list file): a request that is shortened is listed whole, while the picture shows the shortened one. Before this entry such a card was not listed at all.
+
+**Tests.**
+- `offcut-wasm-render` lib +5 (58 in all). `scene_api`: the same clip, "In 1947 we started.", is captioned "1,947" with no catalog and "1947" at catalog 4. `look_api`: the years are shown as years with and without a cue word, a round "2000" is shown as a year only after "in", and "1500" with no cue stays "1,500"; no catalog, catalog 2 and an unknown one return the transcript borrowed and equal; spans without a comma are untouched; other spans and every word are kept.
+- `offcut-plan` tests `validate_look` +2 (73 in all): a long request is shortened at a word and kept; requests fitted word by word, closing small words dropped, `None` when nothing fits.
+- The existing P316 test `an_end_card_is_dropped_for_each_thing_its_row_refuses` keeps its `LabelTooLong` case, now with a single word longer than 32 characters. Under Q8, a long request of several words is no longer refused, so the old text would have been shortened instead.
+- `offcut-plan` lib: 90 passed. clippy (both crates, `-D warnings`) and fmt: clean.
+
+**Gate: ok.**
+
+## Entry 306 - 2026-12-13 - V6.6b QT19: The Visuals list and the picture keep the same text moments
+
+**Batch: known issues, Night 1 (step 6 of 8; report issue 9, Entry 289's open item (4)). Pre-answers used: the founder's decision A (2026-12-12): shape frames' listing is left as it is. Decided unattended (reversible): the drop reasons below.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (catalog 2 has no moment, and `validate_on_map_at` is then `validate_at`).
+
+**What was wrong.** The Visuals list names the plan's items that `kept_ids` keeps, and `kept_ids` validates as `scene_of` does (`validate_on_map_at`). But the scene checks a moment a second time in `kinetic_moment::layout`, on the program span `build_scene` maps (`program_span`), and that check can refuse what validation kept:
+- a moment with a cut inside it shows only the words whose times the program plays, and three words are no moment;
+- on a cut map the scene counts the moment's recorded length, while validation counts the shortened one.
+
+So the list could name a moment the picture never showed, and a transition dropped to make room for that moment stayed dropped.
+
+Entry 289's own case (`us-v` short 0, "It is the game.", the 1,600 ms least) came from a plan made before QT1, which holds a moment's frame to at least 1,800 ms, so that least no longer refuses one. The kit's checker is not the product: the product's list and picture had never been compared. This entry closes the gap that remained.
+
+**The change.**
+- `offcut-scene/src/events/kinetic_moment.rs`: `layout`'s refusals before a word is measured become two functions: `out_of_room` (the room: `ZoneTaken`; the times: `AnchorRule`) and `shown_words`. `layout` calls them and lays out exactly as before. New `refused_on_scene(item, t, map)` asks the same of a kept moment on the span `build_scene` maps: it calls `program_span` (a private function of the crate's root, reached from its child module; its line is not changed), then `out_of_room`, then the shown-word count (`AnchorRule`). Any other kind: `None`.
+- `offcut-plan/src/validate_moment.rs`: new `moments_kept_on_map_with(plan, t, map, also)`, which is `moments_kept_on_map` with one more refusal asked of each moment. A transition only that moment swept is then kept, as `gone` decides.
+- `offcut-wasm-render/src/look_api.rs` `validate_on_map_at`: moments are kept with the scene's refusal added. `kept_ids` (the list) and `scene_of` (the picture) both call it, so they keep the same moments, and a refused moment is in `dropped` with its reason.
+- Shape frames: not touched. A frame that crosses a shot is still listed and still not drawn (decision A).
+
+**Tests.**
+- `offcut-scene` lib +1 (269):
+  - `refused_on_scene` answers what `layout` answers, over more than 60 cases: three maps (identity, a cut, an end card's hold), nine starts from the hook's room to past the end, and 3, 4 and 8 words.
+  - It gives its reasons: the first 3 s are `ZoneTaken`, three words are `AnchorRule`, four words with one cut are `AnchorRule`.
+  - It does not refuse another kind.
+  - The nine tests of `layout` from before are unchanged and green.
+- `offcut-wasm-render` lib +1 (59):
+  - "It is the game." (Entry 289's moment, its words placed in a 10 s clip) with a shape frame. On the identity map the moment is listed and drawn (no caption over its frame).
+  - With "the" cut, it is neither listed nor drawn, and its `AnchorRule` drop is in `dropped`.
+  - The shape frame is listed both times.
+  - Run against the validation of before, the cut case fails: listed, not drawn.
+- `offcut-plan` `validate_moment` 13.
+- `offcut-scene` `cards` 50, `catalog_complete` 5, `staged_look` 12, `timemap_identity` 1 (the moment's callers).
+- clippy (`-D warnings`, the three crates) and fmt: clean.
+
+**Gate: ok.**
+
+## Entry 307 - 2026-12-13 - V6.6b QT20: The worker can give a Creator the export size "Faster: 720p", the account still deciding
+
+**Batch: known issues, Night 1 (step 7 of 8; report issue 3, first of its two prompts). Pre-answers used: the founder's Q6 (2026-12-12): "Faster: 720p" is a second choice inside Export, not remembered. N1-Q4 (2026-12-13, asked at this prompt): "Keep the lock": `offcut-entitlement` stays byte for byte, and the worker makes the 720p profile from the verified Creator profile. Decided unattended (reversible): the bitrate, 5 Mb/s.**
+
+**To go back.** `git revert` of this commit alone. Nothing calls the new export until QT21, and QT21 calls it only with `finished_look`.
+
+**Why not the report's plan.** The report put `export_profile_sized` inside `offcut-entitlement`. The gate locks that crate whole (§2.9), because it holds the one rule of who gets which export (INV-9). The founder kept the lock (N1-Q4).
+
+**The change.** `offcut-wasm-render/src/profile_api.rs`, lines added only:
+- `FASTER_VIDEO_BITRATE` = 5 Mb/s. Creator's 8 Mb/s scaled by the pixels is 3.6 Mb/s, which is under Free's 4 Mb/s at the same size, so it is rounded up above Free's.
+- `faster(profile)`: a Creator profile becomes Free's size (720 × 1280, `offcut_types::limits`) at that bitrate. It keeps no watermark, its kind (`creator`) and its audio (160 kb/s). Any other profile is returned exactly as it is: Free, a Creator whose claims ran out (which `export_profile` already makes Free), and the preview.
+- New wasm export `export_profile_720_from_token(token, keys, now)`: the token is verified as in `export_profile_from_token`, with the same refusals (`E_ENTITLEMENT_INVALID` and its five names, `Now`). Then `faster(export_profile(...))`. The token goes to `verify_token` only.
+- `export_profile`, `export_profile_from_token` and `preview_profile` are not changed.
+
+TS §5: the tree's line for `profile_api.rs` names the new export.
+
+**Tests.** `profile_api` +1 (2):
+- the Creator's 720p profile is 720 × 1280, 5 Mb/s (above Free's 4), no watermark, kind and audio kept;
+- Free, a Creator past its period and the preview are given exactly what `export_profile` gives.
+
+`offcut-wasm-render` lib: 60 passed. clippy (`-D warnings`) and fmt: clean.
+
+**Gate: ok.**
+
+## Entry 308 - 2026-12-13 - V6.6b QT21: With the finished look, a Creator can export one short at 720p ("Faster: 720p")
+
+**Batch: known issues, Night 1 (step 7 of 8, continued; report issue 3, second prompt, split in two: this one the single short, QT22 the "Export kept shorts" bar). Pre-answers used: the founder's Q6 (2026-12-12): a second choice inside Export, not remembered, 1080p the main button. N1-Q4 (2026-12-13): keep the lock. Decided unattended (reversible): the button's place (beside Export, secondary, small) and the file name `offcut-<yyyymmdd-hhmm>-720p.mp4`.**
+
+**To go back.** `git revert` of this commit alone; or the flag off (no button, and `faster` is ignored).
+
+**The change.**
+- `workers/protocol.ts` (additive): two new entries, `exportProfile720` and `exportClip720`, with the parameters and answers of `exportProfile` and `exportClip`. No member is added to an old entry.
+- `workers/render.worker.ts`: `worker720` is the worker's state with its `exportProfile` read through the new wasm export (QT20). `exportClip720` runs the same `exportClip` job with it, so the token is verified again inside the export, as before (D-220). `wasm/load-render.ts` binds `export_profile_720_from_token`.
+- `usecases/start-export.ts`: a new option `faster`, taken only with `finished_look`.
+  - The profile comes from `exportProfile720` and the render from `exportClip720`.
+  - The cache key gains `size: "720p"`. The key of every other export is the one of before, byte for byte, because `canonicalJson` leaves out what is absent. So 720p and 1080p of one edit are two files, and neither answers for the other.
+  - With no hand-over given, the download is named `-720p` (`deliver` takes an optional name; its default is today's).
+  - Without the option, nothing changes: the same calls in the same order.
+- `persistence/render-cache-repo.ts`: `CacheInputs.size?: "720p"`.
+- `ui/components/FasterExport.tsx` (new, TS §5): "Faster: 720p" beside Export, secondary, only for a Creator (Free already exports at 720p). It is disabled, with Export's tooltip, whenever Export is. `ExportButton.tsx` shows it with `finished_look`. `copy/look.ts`: `fasterCopy`.
+- Analytics are unchanged: `export_done` says `creator` for both sizes. The server's event schema is locked.
+
+**Tests.** `start-export.test.ts` +5 (108). The mocked pool gains the two new method names (F-3, the mechanical class). The five:
+- without the look, `faster` is ignored: 1080p, today's name;
+- with the look, an export without the choice is the one of before;
+- the choice calls `exportProfile720` then `exportClip720` and nothing else of the render, and the file is named `-720p`;
+- 1080p then 720p is a miss, the same 720p again is a hit, and 1080p after it is a miss;
+- a batch's own hand-over is kept.
+
+Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), eslint and the file tree are clean. The browser case (a real export at 720p, read by `ffprobe`) runs at the end of Night 1 on the night's `dist-look`.
+
+**Gate: ok.**
+
+## Entry 309 - 2026-12-13 - V6.6b QT22: With the finished look, a Creator can export all kept shorts at 720p
+
+**Batch: known issues, Night 1 (step 7 of 8, end; report issue 3, the second half of its web prompt). Pre-answers used: the founder's Q6 (2026-12-12): a second choice inside Export, on the single-short page and in "Export kept shorts"; not remembered. Decided unattended (reversible): the names `offcut-<yyyymmdd-hhmm>-<n>-720p.mp4`.**
+
+**To go back.** `git revert` of this commit alone; or the flag off.
+
+**The change.**
+- `state/shorts-store.ts`: `ExportBatch.faster?: true`, absent for every batch of before.
+- `usecases/export-shorts.ts`:
+  - `beginExport(only?, faster = false)`. The batch is marked `faster` only for a Creator (no count left) with `finished_look`. Free is 720p already.
+  - `runBatch` gives each short's `startExport` the option (QT21) and names its file `-720p`.
+  - "Try again" keeps the batch's size.
+- `usecases/export-delivery.ts`: `batchName`, `intoFolder` and `afterClick` take an optional `faster`. Their default gives the names of before.
+- `ui/components/ExportShortsBar.tsx`: "Faster: 720p" beside "Export kept shorts", secondary, for a Creator with `finished_look`.
+
+**Tests.**
+- `export-shorts.test.ts` +4 (16), with `FEATURES` mocked to the real defaults so the cases of before are unchanged:
+  - with the look, a Creator's batch asks each export at 720p, names each file `-720p` and marks the batch;
+  - without the look, the batch is the one of before;
+  - on Free the choice is not taken;
+  - Try again keeps the size.
+- `export-delivery.test.ts` +1 assertion (the `-720p` name).
+- `export-shorts-bar.test.ts` and the state tests (245) pass.
+- `tsc` and eslint: clean.
+- No browser case for the batch: QT21's `look-export-720.spec.ts` proves the 720p file, and the batch only passes the option on.
+
+**Gate: ok.**
+
+## Entry 310 - 2026-12-13 - V6.6b QT23: A year is shown as one only for a clip with the look, so a clip of before is drawn as V6.5.1 draws it on a build with the flag
+
+**Batch: known issues, Night 1 (a fix to QT18, found before the night's browser run). Pre-answers used: the founder's requirement 1 (nothing that works today is compromised; §15.1 (3)). Decided unattended (reversible): the signal below.**
+
+**To go back.** `git revert` of this commit alone (QT18's rule is then on catalog 4 only).
+
+**What was wrong.** QT18 (Entry 305) showed a year as one at catalog 4. But on a build with the flag, every scene is stamped catalog 4 (`wasm/look-catalog.ts`): a clip started as catalog 2 by the development hook, and a clip whose records V6.5.1 stored, too. M1's proof (`look-identity.spec.ts`) holds that such a clip draws exactly what V6.5.1 draws. Its clip happens to say no year, so the proof would have passed, but a clip that said one would have been captioned differently. The clip's `Look` switches are not the signal either: the preview sends the look with the reveal off, so with the glass and the bar off (their defaults) it reads as none there, and the preview would say "1,947" while the export says "1947".
+
+**The change.** `offcut-wasm-render/src/scene_api.rs` (additive against the base):
+- `set_scene` reads, on its own as it reads `poster`, whether the input's edit names a look (`LookGiven`). The page names one only for a clip with the finished look (`drawnEdit`; the preview's too, with its reveal off), never for a clip of before, one started as catalog 2, or any scene of a build without the flag.
+- `SceneInputValue.looked` (not read from the input) carries it to `scene_of`, which shows years as years only at catalog 4 with a look named.
+
+**Tests.** `scene_api`: the year test now also checks two things. At catalog 4 without a look in the edit, the caption is the one of before ("1,947"). A look named in the edit, even with every switch off, is a look; no look and `null` are none. `offcut-wasm-render` lib: 60 passed. clippy (`-D warnings`) and fmt: clean.
+
+**Gate: ok.**
+
+## Entry 311 - 2026-12-13 - V6.6b QT24: A 404 from the plan route is a lasting answer, so the rules plan is kept as V6.5.1 keeps it
+
+**Batch: known issues, Night 1 (a fix to QT15, found by the night's browser run). Pre-answers used: the founder's requirement 1 (nothing that works today is compromised; §15.1 (3)) and N1-Q3 ("up to ~45 s, then keep trying"). Decided unattended (reversible): what counts as a lasting answer, below.**
+
+**To go back.** `git revert` of this commit alone (a 404 is then tried again and its rules plan is not kept, as in QT15).
+
+**What was wrong.** The night's run of `look-identity.spec.ts` (M1's proof) failed in case 2: on the flag build, a new short of the long path stored no plan record, while V6.5.1 stores the rules plan. The test's fake API answers `/plan` with 404 (`not_found`) because it has no plan to give. QT15 (Entry 302) read every failure the page cannot name as `unavailable`, tried it again, and did not keep its rules plan, so the short would ask again on every visit. A real API never answers 404 there: off or at its cap it answers 503 `plan_unavailable`. A 404 means the route is not there at all (an older deploy), so asking again gets the same answer.
+
+**The change.**
+- `usecases/request-plan-tries.ts`: `noPlanRoute` (an answer with the API's `not_found`) is never tried again. Its choice is the rules plan as `unavailable` with `lasting: true` (a new optional member of `LookPlanChoice`).
+- `usecases/choose-plan.ts`: a lasting choice is not "unreached", so its rules plan is stored as before. Nothing else changes. The toast, `plan_result` and the late plan (QT16) are as they were, and the late plan does not ask, because the record is there.
+- No other answer changes. A 503, a 5xx, a 429 and a timeout are tried and left unkept as in QT15.
+
+**Tests.**
+- `request-plan-tries.test.ts`: a 404 gives one request, no wait, and `{ rules, unavailable, lasting }`.
+- `choose-plan-tries.test.ts`: a lasting rules plan is kept under the flag.
+- The plan files and their callers (`choose-plan*`, `request-plan*`, `regenerate-plan*`, `pipeline*`): 152 passed.
+- `tsc` and eslint: clean.
+- `look-identity.spec.ts` is re-run on a fresh `dist-look`; the result is in the night's report.
+
+**Gate: ok.**

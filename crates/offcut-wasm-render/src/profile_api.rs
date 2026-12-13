@@ -5,6 +5,9 @@
 use js_sys::{Array, Uint8Array};
 use offcut_entitlement::{TokenError, export_profile, verify_token};
 use offcut_types::{ErrorCode, UnixSecs};
+// V6.6b (QT20): the Creator's second size.
+use offcut_types::limits::{FREE_HEIGHT, FREE_WIDTH};
+use offcut_types::{BitsPerSec, ExportProfile, ProfileKind};
 use wasm_bindgen::prelude::wasm_bindgen;
 use wasm_bindgen::{JsCast, JsValue};
 
@@ -60,6 +63,48 @@ pub fn export_profile_from_token(
     ))
 }
 
+/// V6.6b (QT20, known issue 3; the founder's Q6 and N1-Q4 "Keep the lock"):
+/// the video bitrate of the Creator's second size, "Faster: 720p": Creator's
+/// 8 Mb/s scaled by the pixels (3.6 Mb/s) is under Free's 4 Mb/s at the same
+/// size, so it is rounded up above it (assumption: measured at the end of
+/// Night 1).
+pub const FASTER_VIDEO_BITRATE: BitsPerSec = BitsPerSec::new(5_000_000);
+
+/// V6.6b (QT20): `profile` at the Creator's second size: a Creator profile at
+/// Free's size (720 x 1280) and `FASTER_VIDEO_BITRATE`, still without the
+/// watermark, its audio as it is; any other profile (Free, a Creator whose
+/// claims ran out and so is Free, the preview) exactly as it is.
+/// `offcut-entitlement` is not changed: the account decides who may have it,
+/// there as before; the person only asks for less.
+fn faster(profile: ExportProfile) -> ExportProfile {
+    if profile.kind != ProfileKind::Creator {
+        return profile;
+    }
+    ExportProfile {
+        width: FREE_WIDTH,
+        height: FREE_HEIGHT,
+        video_bitrate: FASTER_VIDEO_BITRATE,
+        ..profile
+    }
+}
+
+/// V6.6b (QT20): `export_profile_from_token` for the export "Faster: 720p":
+/// the token verified as there, every refusal the same, then `faster`.
+#[wasm_bindgen]
+pub fn export_profile_720_from_token(
+    token: &str,
+    public_keys: Array,
+    now_unix_secs: f64,
+) -> Result<JsValue, JsValue> {
+    if !now_unix_secs.is_finite() {
+        return Err(failure(ErrorCode::Internal, "Now"));
+    }
+    let claims = verify_token(token, &keys(&public_keys))
+        .map_err(|error| failure(ErrorCode::EntitlementInvalid, token_error_name(error)))?;
+    let now = UnixSecs::new(now_unix_secs as i64);
+    to_js(&faster(export_profile(Some(&claims), now)))
+}
+
 /// The profile the preview is drawn with: no token, no watermark (D-53).
 #[wasm_bindgen]
 pub fn preview_profile() -> JsValue {
@@ -86,5 +131,38 @@ mod tests {
         // The code all five are thrown with, as JavaScript reads it.
         let code = serde_json::to_value(ErrorCode::EntitlementInvalid).unwrap();
         assert_eq!(code, "E_ENTITLEMENT_INVALID");
+    }
+
+    /// V6.6b (QT20): the Creator's second size is Free's, at 5 Mb/s, without
+    /// the watermark; Free, a Creator whose claims ran out, and the preview
+    /// are given exactly what `export_profile` gives them.
+    #[test]
+    fn faster_is_720p_without_the_watermark_for_creator_only() {
+        use offcut_entitlement::EntitlementClaims;
+        let claims = |plan: &str| -> EntitlementClaims {
+            serde_json::from_value(serde_json::json!({
+                "v": 1, "sub": "00000000-0000-0000-0000-000000000001", "plan": plan,
+                "free_exports_remaining": 3, "period_end": 2_000, "iat": 1_000, "exp": 3_000,
+            }))
+            .unwrap()
+        };
+        let (creator, free) = (claims("creator"), claims("free"));
+        let full = export_profile(Some(&creator), UnixSecs::new(1_500));
+        let fast = faster(full.clone());
+        assert_eq!((fast.width, fast.height), (FREE_WIDTH, FREE_HEIGHT));
+        assert_eq!(fast.video_bitrate, FASTER_VIDEO_BITRATE);
+        assert!(!fast.watermark);
+        assert_eq!(
+            (fast.kind, fast.audio_bitrate),
+            (ProfileKind::Creator, full.audio_bitrate)
+        );
+        assert!(fast.video_bitrate > offcut_entitlement::profile::FREE_VIDEO_BITRATE);
+        let free_now = export_profile(Some(&free), UnixSecs::new(1_500));
+        let ran_out = export_profile(Some(&creator), UnixSecs::new(2_500));
+        let preview = export_profile(None, UnixSecs::new(0));
+        assert_eq!(ran_out.kind, ProfileKind::Free);
+        for given in [free_now, ran_out, preview] {
+            assert_eq!(faster(given.clone()), given);
+        }
     }
 }

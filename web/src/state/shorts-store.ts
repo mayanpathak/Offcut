@@ -51,6 +51,8 @@ export type ExportBatch = {
   at: number;
   done: number;
   failed: ShortId[];
+  /** V6.6b (QT22, known issue 3): the batch is "Faster: 720p" (Creator, with the finished look); absent: 1080p, as before. */
+  faster?: true;
 };
 
 export type ShortsState = {

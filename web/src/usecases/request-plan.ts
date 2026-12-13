@@ -91,17 +91,17 @@ const BY_FAILURE: Partial<Record<ErrorCode, PlanFallback>> = {
  * without the API's body, a 400, a 429 of the rate groups) is `unavailable`:
  * no plan could be had now.
  */
-function fallbackOf(failed: Extract<Awaited<ReturnType<typeof requestPlan>>, { ok: false }>): PlanFallback {
+export function fallbackOf(failed: Extract<Awaited<ReturnType<typeof requestPlan>>, { ok: false }>): PlanFallback {
   const answered = failed.apiError === undefined ? undefined : BY_ANSWER[failed.apiError.code];
   return answered ?? BY_FAILURE[failed.failure.code] ?? "unavailable";
 }
 
 /** V6.6b (D-691): a request of catalog 4 that the API answered with 409 `plan_catalog`. */
-function refusedTheLook(sent: Awaited<ReturnType<typeof requestPlan>> | "timeout", body: PlanRequest): boolean {
+export function refusedTheLook(sent: Awaited<ReturnType<typeof requestPlan>> | "timeout", body: PlanRequest): boolean {
   return sent !== "timeout" && !sent.ok && body.catalog === CATALOG_LOOK && sent.apiError?.code === "plan_catalog";
 }
 
-function isPlanResponse(data: unknown): data is { plan: EditPlan; plans_remaining: number | null } {
+export function isPlanResponse(data: unknown): data is { plan: EditPlan; plans_remaining: number | null } {
   return typeof data === "object" && data !== null && "plan" in data && typeof data.plan === "object" && data.plan !== null;
 }
 

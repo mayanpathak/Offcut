@@ -12,15 +12,16 @@ import { saveInto, type SaveFolder } from "../platform/save-folder";
 const REVOKE_AFTER_MS = 60_000;
 
 /** `offcut-<yyyymmdd-hhmm>-<n>.mp4`, in local time from the batch's start (D-590). Never derived from the source. */
-export function batchName(at: Date, n: number): string {
+export function batchName(at: Date, n: number, faster = false): string {
   const two = (v: number): string => String(v).padStart(2, "0");
   const day = `${String(at.getFullYear())}${two(at.getMonth() + 1)}${two(at.getDate())}`;
-  return `offcut-${day}-${two(at.getHours())}${two(at.getMinutes())}-${String(n)}.mp4`;
+  // V6.6b (QT22): a batch of "Faster: 720p" says its size: `offcut-<yyyymmdd-hhmm>-<n>-720p.mp4`.
+  return `offcut-${day}-${two(at.getHours())}${two(at.getMinutes())}-${String(n)}${faster ? "-720p" : ""}.mp4`;
 }
 
 /** The `n`th short's file, written into `folder` (D-590). */
-export function intoFolder(folder: SaveFolder, at: Date, n: number): (file: File) => Promise<void> {
-  return (file) => saveInto(folder, batchName(at, n), file);
+export function intoFolder(folder: SaveFolder, at: Date, n: number, faster = false): (file: File) => Promise<void> {
+  return (file) => saveInto(folder, batchName(at, n, faster), file);
 }
 
 /** The file waiting for its click; one at a time. */
@@ -30,10 +31,10 @@ let waiting: { file: File; name: string; resolve: () => void } | null = null;
  * The `n`th short's file, held until "Download short n of m" is clicked
  * (AQ-6): `onWait` shows the button; the export ends only after the click.
  */
-export function afterClick(at: Date, n: number, onWait: () => void): (file: File) => Promise<void> {
+export function afterClick(at: Date, n: number, onWait: () => void, faster = false): (file: File) => Promise<void> {
   return (file) =>
     new Promise<void>((resolve) => {
-      waiting = { file, name: batchName(at, n), resolve };
+      waiting = { file, name: batchName(at, n, faster), resolve };
       onWait();
     });
 }

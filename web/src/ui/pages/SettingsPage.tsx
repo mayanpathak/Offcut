@@ -12,6 +12,8 @@ import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { usePlanStore } from "../../state/plan-store";
 import { chooseAiPlan } from "../../usecases/set-ai-plan";
+// V6.6b (Entry 304): with the finished look, the switch moves once its choice is stored.
+import { chooseAiPlanSaved } from "../../usecases/set-ai-plan";
 import { resetEnhance } from "../../usecases/set-enhance";
 import { resetLook } from "../../usecases/set-look";
 import { Button } from "../primitives/Button";
@@ -24,7 +26,13 @@ function AiPlanSetting() {
   const copy = messages.plan.settings;
   return (
     <div className={styles.setting} data-testid="ai-plan-setting">
-      <Switch checked={switchOn} label={copy.label} hint={copy.help} onChange={chooseAiPlan} data-testid="ai-plan-switch" />
+      <Switch
+        checked={switchOn}
+        label={copy.label}
+        hint={copy.help}
+        onChange={FEATURES.finished_look ? (on: boolean) => void chooseAiPlanSaved(on) : chooseAiPlan}
+        data-testid="ai-plan-switch"
+      />
     </div>
   );
 }

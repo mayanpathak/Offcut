@@ -28,6 +28,8 @@ describe("a batch's deliveries (D-590)", () => {
   it("names each file offcut-<yyyymmdd-hhmm>-<n>.mp4 in local time", () => {
     expect(batchName(AT, 1)).toBe("offcut-20261127-0905-1.mp4");
     expect(batchName(AT, 12)).toBe("offcut-20261127-0905-12.mp4");
+    // V6.6b (QT22): a batch of "Faster: 720p" says its size.
+    expect(batchName(AT, 3, true)).toBe("offcut-20261127-0905-3-720p.mp4");
   });
 
   it("into the folder: the file written under its name", async () => {

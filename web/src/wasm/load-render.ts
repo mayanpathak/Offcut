@@ -47,6 +47,8 @@ import initRender, {
   rules_plan,
   validate_plan,
 } from "./pkg/render/offcut_render";
+// V6.6b (QT21, known issue 3): the profile of "Faster: 720p".
+import { export_profile_720_from_token } from "./pkg/render/offcut_render";
 // V6.3 (§12.2, P229b): additive entries.
 import {
   backfill_rules_cuts,
@@ -242,6 +244,8 @@ export type RenderApi = {
   ): DetectedEvent[];
   /** The profile of a token that one of `keys` verifies, at the time `now`. Throws `E_ENTITLEMENT_INVALID` for any other token. */
   exportProfileFromToken(token: string, keys: readonly Uint8Array[], now: UnixSecs): ExportProfile;
+  /** V6.6b (QT21): the same token verified the same way; a Creator's profile at 720 x 1280, any other as above. */
+  exportProfile720FromToken(token: string, keys: readonly Uint8Array[], now: UnixSecs): ExportProfile;
   previewProfile(): ExportProfile;
   openSession(clip: ClipInfo, source: FileSystemSyncAccessHandle): Promise<RenderSession>;
   newMuxer(
@@ -339,6 +343,7 @@ const api: RenderApi = {
   redetectSentence: (transcript, prosody, edits, sentence, prev) =>
     redetect_sentence(transcript, prosody, edits, sentence, [...prev]) as DetectedEvent[],
   exportProfileFromToken: (token, keys, now) => export_profile_from_token(token, [...keys], now) as ExportProfile,
+  exportProfile720FromToken: (token, keys, now) => export_profile_720_from_token(token, [...keys], now) as ExportProfile,
   previewProfile: () => preview_profile() as ExportProfile,
   openSession: (clip, source) => open_session(clip, source),
   newMuxer: (sink, v, asc) => new Mp4MuxerHandle(sink, v.width, v.height, v.avcc, v.frameCountHint, asc),

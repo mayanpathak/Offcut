@@ -6,6 +6,8 @@
 // is told once. Only with `ai_plan` on: the pipeline calls neither otherwise.
 
 import { track } from "../analytics/client";
+// V6.6b (Entry 302): the finished look's planner and its rule for what is kept.
+import { FEATURES } from "../config/features";
 import type { LatencyBucket, PlanOutcome } from "../gen/api";
 import {
   CATALOG_VERSION,
@@ -21,8 +23,11 @@ import * as plansRepo from "../persistence/plans-repo";
 import type { PlanRecord } from "../persistence/schema";
 import * as clipStore from "../state/clip-store";
 import { usePlanStore } from "../state/plan-store";
+// V6.6b (Entry 302): a short the queue prepares is asked for with the queue running.
+import { useShortsStore } from "../state/shorts-store";
 import type { PlanCheck } from "../workers/protocol";
 import { type PlanChoice, planFor, reasonNotToAsk } from "./request-plan";
+import { planForLook } from "./request-plan-tries";
 
 /** `plan_result`'s caps (TS §22.6, D-490): the items, and each count of drops. */
 const MAX_COUNT = 10_000;
@@ -85,7 +90,11 @@ export async function startPlan(
     clipStore.planningEdit("asking");
   }
   // V6.3 (§12.7): with the cuts path on, the request asks for cuts (F-8); otherwise V6.2's.
-  const choice = await planFor({ transcript, prosody, duration, switchOn, signal, ...(o.cuts === true && { cuts: true }) });
+  const request = { transcript, prosody, duration, switchOn, signal, ...(o.cuts === true && { cuts: true }) };
+  // V6.6b (Entry 302): with the finished look, tried up to three times in 45 s; otherwise one request, as before.
+  // A run while the shorts queue runs is the queue's short (an opened short asks for nothing, D-585).
+  const queued = useShortsStore.getState().queue === "running";
+  const choice = FEATURES.finished_look ? await planForLook({ ...request, ...(queued && { background: true }) }) : await planFor(request);
   if (asked) {
     clipStore.planningEdit("answered");
   }
@@ -168,7 +177,12 @@ export async function choosePlan(
   }
 
   const source = plan === rules ? "rules" : "model";
-  if (asked) {
+  // V6.6b (Entry 302): with the finished look, a rules plan the AI could not be reached for
+  // (timeout, unavailable) is not kept, so the short asks again when it is next opened or run.
+  // Entry 311: an API without the plan route (404) is a lasting answer: the rules plan is kept, as before.
+  const lasting = "lasting" in choice && choice.lasting === true;
+  const unreached = FEATURES.finished_look && source === "rules" && !lasting && (outcome === "timeout" || outcome === "unavailable");
+  if (asked && !unreached) {
     const record: PlanRecord = { plan, source, requestedAt, catalog: CATALOG_VERSION };
     // A plan that cannot be kept is still this run's: a later run asks again.
     await plansRepo.put(clipId, record).catch(() => undefined);

@@ -14,6 +14,7 @@
 
 import { shortActionProps } from "../analytics/buckets";
 import { track } from "../analytics/client";
+import { FEATURES } from "../config/features";
 import type { ShortId } from "../gen/domain";
 import { canChooseFolder, chooseFolder, type SaveFolder } from "../platform/save-folder";
 import { effectiveNow } from "../state/blockers";
@@ -70,7 +71,7 @@ export function exportingShorts(): boolean {
  * "Export kept shorts" (D-589), in its click. On Free, the one confirm is
  * asked first (`shorts.export.confirmFree`); on Creator the batch starts here.
  */
-export async function beginExport(only?: readonly ShortId[]): Promise<void> {
+export async function beginExport(only?: readonly ShortId[], faster = false): Promise<void> {
   if (exportingShorts()) {
     return;
   }
@@ -79,7 +80,9 @@ export async function beginExport(only?: readonly ShortId[]): Promise<void> {
     return;
   }
   const left = exportsLeft();
-  useShortsStore.getState().setExporting(planned(ids, left));
+  // V6.6b (QT22, known issue 3): "Faster: 720p" for a Creator with the finished look; Free is 720p already.
+  const fast = faster && left === null && FEATURES.finished_look === true;
+  useShortsStore.getState().setExporting({ ...planned(ids, left), ...(fast && { faster: true as const }) });
   if (left === null) {
     await runBatch(false);
   }
@@ -103,8 +106,9 @@ export function retryFailed(): Promise<void> {
   if (batch()?.phase !== "done" || failed.length === 0) {
     return Promise.resolve();
   }
+  const faster = batch()?.faster === true;
   useShortsStore.getState().setExporting(null);
-  return beginExport(failed);
+  return beginExport(failed, faster);
 }
 
 /** The upgrade prompt, when Free left kept shorts out (D-589), as the gate shows it at the limit. */
@@ -152,8 +156,9 @@ async function runBatch(confirmed: boolean): Promise<void> {
       failed.push(shortId);
       continue;
     }
-    const deliver = folder !== null ? intoFolder(folder, startedAt, n) : afterClick(startedAt, n, () => setBatch({ phase: "waiting", at: n }));
-    await startExport(clipId, { lastConfirmed: confirmed, deliver, fromShort: true });
+    const faster = planned.faster === true;
+    const deliver = folder !== null ? intoFolder(folder, startedAt, n, faster) : afterClick(startedAt, n, () => setBatch({ phase: "waiting", at: n }), faster);
+    await startExport(clipId, { lastConfirmed: confirmed, deliver, fromShort: true, ...(faster && { faster: true as const }) });
     const outcome = outcomeOf();
     if (outcome === "done") {
       done += 1;

@@ -86,6 +86,36 @@ struct SceneInputValue {
     /// V6.6b (D-691): the catalog the plan is validated against; absent, catalog 2.
     #[serde(default)]
     catalog: Option<u32>,
+    /// V6.6b (QT23, Entry 310): whether the edit names a look (`LookGiven`), set by `set_scene`.
+    #[serde(skip)]
+    looked: bool,
+}
+
+/// V6.6b (QT23, Entry 310): whether `set_scene`'s input names a look in its
+/// edit. The page gives one only for a clip with the finished look
+/// (`drawnEdit`; the preview's with its reveal off, so with the glass and the
+/// bar off it reads as `Look::none()`), never for a clip of before, one
+/// started as catalog 2, or any scene of a build without the flag. Read on its
+/// own, as `PosterInput` is.
+#[derive(Deserialize)]
+struct LookGiven {
+    edit: LookMember,
+}
+
+#[derive(Deserialize)]
+struct LookMember {
+    #[serde(default)]
+    look: Option<Look>,
+}
+
+/// V6.6b (Entry 305): what `scene_of` reads of its input once the plan is validated, the
+/// transcript as the captions show it.
+struct YearsShown<'a> {
+    transcript: std::borrow::Cow<'a, Transcript>,
+    profile: ExportProfile,
+    /// Borrowed: `validate` above holds the map until the scene is built.
+    time_map: std::borrow::Cow<'a, TimeMap>,
+    applied_cuts: Vec<AppliedCut>,
 }
 
 /// V6.5 (v6.5implementation D-633, DC-9): the one member `set_scene` reads
@@ -418,6 +448,17 @@ fn scene_of(
     .map_err(|rejected| reject_name(rejected.reason))?;
     let theme = Theme::default_for(edit.style);
     let fonts = FontSet::embedded();
+    // V6.6b (Entry 305, known issue 5): at catalog 4 (the flag), a year in the captions is shown
+    // as one ("1947"); without it, the transcript as it is. Validation above read it as it is.
+    // QT23 (Entry 310): and only for an edit that names a look: a clip of before, or one started
+    // as catalog 2, is drawn as V6.5.1 draws it on a build with the flag too (§15.1 (3)).
+    let shown_at = input.catalog.filter(|_| input.looked);
+    let input = YearsShown {
+        transcript: crate::look_api::years_for_look(&input.transcript, shown_at),
+        profile: input.profile,
+        time_map: std::borrow::Cow::Borrowed(&input.time_map),
+        applied_cuts: input.applied_cuts,
+    };
     let scene = build_scene(SceneInput {
         transcript: &input.transcript,
         plan: &plan,
@@ -533,7 +574,11 @@ impl RenderSession {
             .map_or_else(|_| FramePath::none(), FrameInput::path);
         self.poster = serde_wasm_bindgen::from_value::<PosterInput>(input.clone())
             .is_ok_and(|input| input.poster);
+        // V6.6b (QT23): whether the edit names a look, read on its own.
+        let looked = serde_wasm_bindgen::from_value::<LookGiven>(input.clone())
+            .is_ok_and(|given| given.edit.look.is_some());
         let input: SceneInputValue = from_js(input, "SceneInput")?;
+        let input = SceneInputValue { looked, ..input };
         let offset = input.edit.crop_offset;
         // V6.6b (P302, D-680): glass is what makes a scene draw a frost.
         let glass = input.edit.look.glass;
@@ -1423,6 +1468,165 @@ mod tests {
             let plain = opening(scene.clone(), edit, poster);
             assert!(!plain.reveals() && !frost(&plain, 0), "{edit:?} {poster}");
             assert_eq!(plain, scene, "{edit:?} {poster}");
+        }
+    }
+
+    /// V6.6b (Entry 305, known issue 5): at catalog 4 a year is captioned as one ("1947"); without
+    /// a catalog (a build without `finished_look`) the caption is the transcript's, as before.
+    #[test]
+    fn at_catalog_4_a_year_is_captioned_without_its_comma() {
+        let transcript: Transcript = serde_json::from_value(json!({
+            "words": [
+                { "text": "In", "start_ms": 500, "end_ms": 800, "confidence": 1.0 },
+                { "text": "1947", "start_ms": 900, "end_ms": 1_400, "confidence": 1.0 },
+                { "text": "we", "start_ms": 1_500, "end_ms": 1_700, "confidence": 1.0 },
+                { "text": "started.", "start_ms": 1_800, "end_ms": 2_200, "confidence": 1.0 },
+            ],
+            "sentences": [{ "words": { "start": 0, "end": 4 }, "start_ms": 500, "end_ms": 2_200 }],
+            "numbers": [{
+                "words": { "start": 1, "end": 2 },
+                "quantity": { "value": 1947.0, "unit": "none", "display": "1,947" },
+            }],
+            "model_version": "test",
+        }))
+        .unwrap();
+        let caption = |catalog: Option<u32>, looked: bool| {
+            let made = input(|value| {
+                let mut plan = from_rules(&[], &transcript);
+                if let Some(catalog) = catalog {
+                    plan.catalog = catalog;
+                    value["catalog"] = json!(catalog);
+                }
+                value["transcript"] = json!(transcript);
+                value["plan"] = json!(plan);
+            });
+            let made = SceneInputValue { looked, ..made };
+            let (scene, _) = scene_of(made, &clip()).unwrap();
+            let words: Vec<String> = scene
+                .caption_words(OutMs::new(1_000))
+                .into_iter()
+                .map(|(text, _)| text)
+                .collect();
+            words.join(" ")
+        };
+        let look = Some(offcut_plan::CATALOG_LOOK);
+        let (before, looked) = (caption(None, false), caption(look, true));
+        assert!(before.contains("1,947"), "{before}");
+        assert!(
+            looked.contains("1947") && !looked.contains("1,947"),
+            "{looked}"
+        );
+        // QT23: at catalog 4 without a look in the edit (a clip of before, or started as
+        // catalog 2, on a build with the flag), the caption of before.
+        let unlooked = caption(look, false);
+        assert!(unlooked.contains("1,947"), "{unlooked}");
+        // A look named in the edit, even with every switch off (the preview's), is a look.
+        let given = |edit: Value| {
+            let read: LookGiven = serde_json::from_value(json!({ "edit": edit })).unwrap();
+            read.edit.look.is_some()
+        };
+        assert!(given(
+            json!({ "look": { "progress_bar": false, "reveal": false, "glass": false } })
+        ));
+        assert!(!given(json!({ "style": "clean" })) && !given(json!({ "look": null })));
+    }
+
+    /// QT19 (Entry 306, known issue 9): the Visuals list (`kept_ids`) and the
+    /// picture keep the same text moments. "It is the game." (the `us-v`
+    /// short's moment of Entry 289, its words placed in a 10 s clip): on the
+    /// identity map it is listed and drawn (no caption over its frame); with
+    /// "the" cut, three of its words would play, so the scene draws nothing,
+    /// and the list no longer names it (was: listed, not drawn), the drop
+    /// said. A shape frame is listed as before either way (founder's decision A).
+    #[test]
+    fn the_list_and_the_scene_keep_the_same_moments() {
+        let said = [
+            ("So", 500),
+            ("here", 1_000),
+            ("is", 1_500),
+            ("what", 2_000),
+            ("matters.", 2_500),
+            ("It", 4_000),
+            ("is", 4_300),
+            ("the", 4_600),
+            ("game.", 4_900),
+            ("And", 6_500),
+            ("that", 7_000),
+            ("is", 7_500),
+            ("everything.", 8_600),
+        ];
+        let words: Vec<Value> = said
+            .iter()
+            .map(|(text, at)| json!({ "text": text, "start_ms": at, "end_ms": at + 200, "confidence": 1.0 }))
+            .collect();
+        let transcript: Transcript = serde_json::from_value(json!({
+            "words": words,
+            "sentences": [
+                { "words": { "start": 0, "end": 5 }, "start_ms": 500, "end_ms": 2_700 },
+                { "words": { "start": 5, "end": 9 }, "start_ms": 4_000, "end_ms": 5_100 },
+                { "words": { "start": 9, "end": 13 }, "start_ms": 6_500, "end_ms": 8_800 },
+            ],
+            "numbers": [],
+            "model_version": "test",
+        }))
+        .unwrap();
+        let mut plan = from_rules(&[], &transcript);
+        plan.catalog = offcut_plan::CATALOG_LOOK;
+        plan.source = offcut_types::PlanSource::Model {
+            provider: "deepseek".to_owned(),
+            model: "test".to_owned(),
+        };
+        let moment = json!({
+            "id": "15", "kind": "kinetic_moment",
+            "anchors": { "start": 5, "end": 9 },
+            "params": { "kind": "kinetic_moment", "params": { "key": 8, "also": null } },
+            "confidence": null,
+        });
+        let frame = json!({
+            "id": "13", "kind": "shape_frame",
+            "anchors": { "start": 9, "end": 13 },
+            "params": { "kind": "shape_frame", "params": { "shape": "rounded" } },
+            "confidence": null,
+        });
+        plan.items = vec![
+            serde_json::from_value(moment).unwrap(),
+            serde_json::from_value(frame).unwrap(),
+        ];
+        let made = |cut: bool| {
+            input(|value| {
+                value["transcript"] = json!(transcript);
+                value["plan"] = json!(plan);
+                value["catalog"] = json!(offcut_plan::CATALOG_LOOK);
+                if cut {
+                    // 4,550 to 4,650 is cut: the mark of "the" (4,600) is not played.
+                    value["timeMap"] = json!({ "segments": [
+                        { "kind": "source", "src": { "start": 0, "end": 4_550 } },
+                        { "kind": "source", "src": { "start": 4_650, "end": 10_000 } },
+                    ] });
+                    value["appliedCuts"] = json!([
+                        { "key": "gap:7", "kind": "gap", "removed": { "start": 4_550, "end": 4_650 } },
+                    ]);
+                }
+            })
+        };
+        let (moment_id, frame_id) = (EventId::new(15), EventId::new(13));
+        for cut in [false, true] {
+            let listed = kept_ids(made(cut));
+            let (scene, dropped) = scene_of(made(cut), &clip()).unwrap();
+            // "game." is said at 4,900 in the recording, 4,800 in the cut program.
+            let at = OutMs::new(if cut { 4_800 } else { 4_900 });
+            let drawn = scene.caption_words(at).is_empty();
+            assert_eq!(listed.contains(&moment_id), drawn, "cut {cut}");
+            assert_eq!(drawn, !cut, "cut {cut}");
+            assert!(
+                listed.contains(&frame_id),
+                "cut {cut}: the shape frame is listed as before"
+            );
+            let refused = dropped.iter().any(|d| {
+                d.kind == Some(offcut_types::EventKind::KineticMoment)
+                    && d.reason == offcut_plan::DropReason::AnchorRule
+            });
+            assert_eq!(refused, cut, "cut {cut}: the drop is said");
         }
     }
 }

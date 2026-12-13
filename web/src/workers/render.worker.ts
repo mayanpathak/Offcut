@@ -445,6 +445,26 @@ export const worker: WorkerState = {
 };
 
 /**
+ * V6.6b (QT21, known issue 3): this worker's state for "Faster: 720p": the
+ * same in all but the profile, which the token gives through
+ * `exportProfile720FromToken`, verified here as `worker`'s is.
+ */
+const worker720: WorkerState = {
+  ...worker,
+  exportProfile: (entitlementToken) =>
+    opened().api.exportProfile720FromToken(entitlementToken, ENTITLEMENT_PUBLIC_KEYS, now()),
+};
+
+/** V6.6b (QT21): `exportProfile` for "Faster: 720p", for the render cache's key. */
+function exportProfile720(p: { entitlementToken: string }): Promise<ExportProfile> {
+  try {
+    return Promise.resolve(worker720.exportProfile(p.entitlementToken));
+  } catch (thrown) {
+    throw staged(thrown, "render_encode");
+  }
+}
+
+/**
  * The profile a token gives now, for the render cache's key (v5implementation
  * D-220). `exportClip` still verifies the token itself: the worker trusts
  * nothing the page says about a profile.
@@ -479,6 +499,9 @@ const handlers: Handlers<RenderWorkerApi> = {
   drawPoster: (p: Parameters<typeof drawPoster>[0]) => drawPoster(p, worker),
   exportProfile,
   exportClip: (p: Parameters<typeof exportClip>[0], ctx: JobContext) => exportClip(p, ctx, worker),
+  // V6.6b (QT21): the same export at the profile of "Faster: 720p".
+  exportProfile720,
+  exportClip720: (p: Parameters<typeof exportClip>[0], ctx: JobContext) => exportClip(p, ctx, worker720),
   closeSession,
   // V6.2 (TE-30): a development build's check; a production build folds
   // `DEV_FAULTS` to false and keeps neither the check nor its file.

@@ -50,7 +50,7 @@ const m = vi.hoisted(() => {
     };
   const pool = {
     media: { importAndProbe: method("media.importAndProbe") },
-    render: { exportProfile: method("render.exportProfile"), exportClip: method("render.exportClip"), notify: () => undefined },
+    render: { exportProfile: method("render.exportProfile"), exportClip: method("render.exportClip"), exportProfile720: method("render.exportProfile720"), exportClip720: method("render.exportClip720"), notify: () => undefined },
     cancel: () => {
       for (const [name, hold] of held) {
         held.delete(name);
@@ -1361,3 +1361,73 @@ describe("the clip's full read before its export (V6.6b QT6)", () => {
     expect(store().status).toBe("done");
   });
 });
+
+// --- V6.6b QT21: "Faster: 720p", the export's second choice, with the finished look ---
+describe("\"Faster: 720p\" (V6.6b QT21)", () => {
+  const CREATOR_720 = { ...CREATOR, width: 720, height: 1280, video_bitrate: 5_000_000 } as unknown as ExportProfile;
+
+  beforeEach(() => {
+    m.answers.set("render.exportProfile720", () => Promise.resolve(CREATOR_720));
+    m.answers.set("render.exportClip720", (p: { exportId: string }) => {
+      const opfsPath = `exports/${p.exportId}.mp4`;
+      m.files.set(opfsPath, FILE_BYTES);
+      return Promise.resolve({ opfsPath, summary: SUMMARY, stageTimings: [{ stage: "render_encode", durationMs: 50 }] });
+    });
+  });
+
+  afterEach(() => {
+    Object.assign(flags, { finished_look: false });
+  });
+
+  async function fasterNow(): Promise<void> {
+    m.calls.length = 0;
+    m.events.length = 0;
+    await startExport(CLIP, { faster: true });
+  }
+
+  it("without the finished look the choice is not taken: the export of before, at 1080p, under today's name", async () => {
+    await fasterNow();
+    expect(has("render.exportProfile720") || has("render.exportClip720")).toBe(false);
+    expect(has("render.exportProfile") && has("render.exportClip")).toBe(true);
+    expect(anchors.at(-1)?.download).toMatch(/^offcut-\d{8}-\d{4}\.mp4$/);
+  });
+
+  it("with it, the export without the choice is the one of before", async () => {
+    Object.assign(flags, { finished_look: true });
+    await exportNow();
+    expect(has("render.exportProfile720") || has("render.exportClip720")).toBe(false);
+    expect(has("render.exportClip")).toBe(true);
+    expect(anchors.at(-1)?.download).toMatch(/^offcut-\d{8}-\d{4}\.mp4$/);
+  });
+
+  it("with it, the choice asks the 720p profile and renders through its own entry, the file named -720p", async () => {
+    Object.assign(flags, { finished_look: true });
+    await fasterNow();
+    expect(m.calls.filter((call) => call.startsWith("render."))).toEqual(["render.exportProfile720", "render.exportClip720"]);
+    expect(store().status).toBe("done");
+    expect(anchors.at(-1)?.download).toMatch(/^offcut-\d{8}-\d{4}-720p\.mp4$/);
+    expect(named("export_done")[0]?.props).toMatchObject({ profile: "creator", from_cache: false });
+  });
+
+  it("720p and 1080p are two files: one does not answer for the other, and the same choice again is a hit", async () => {
+    Object.assign(flags, { finished_look: true });
+    await exportNow();
+    await fasterNow();
+    expect(has("render.exportClip720")).toBe(true);
+    await fasterNow();
+    expect(has("render.exportClip720")).toBe(false);
+    expect(anchors.at(-1)?.download).toMatch(/-720p\.mp4$/);
+    await exportNow();
+    expect(has("render.exportClip")).toBe(true);
+  });
+
+  it("a batch's own hand-over is kept: the name is the batch's", async () => {
+    Object.assign(flags, { finished_look: true });
+    const given: File[] = [];
+    m.calls.length = 0;
+    await startExport(CLIP, { faster: true, deliver: (file) => { given.push(file); return Promise.resolve(); } });
+    expect(given).toHaveLength(1);
+    expect(has("render.exportClip720")).toBe(true);
+  });
+});
+

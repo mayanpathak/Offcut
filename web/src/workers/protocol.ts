@@ -396,6 +396,19 @@ export interface RenderWorkerApi {
     /** The program's audio; transferred (TS §40.9 S-8). */
     prog48: Float32Array;
   }): Promise<{ opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] }>;
+  /**
+   * V6.6b (QT21, known issue 3): `exportProfile` for "Faster: 720p": a
+   * Creator's profile at 720 x 1280, verified here as there; any other
+   * profile as `exportProfile` gives it. Keeps nothing.
+   */
+  exportProfile720(p: { entitlementToken: string }): Promise<ExportProfile>;
+  /** V6.6b (QT21): `exportClip` at the profile `exportProfile720` gives, verified again. */
+  exportClip720(p: {
+    exportId: ExportId;
+    entitlementToken: string;
+    /** The program's audio; transferred (TS §40.9 S-8). */
+    prog48: Float32Array;
+  }): Promise<{ opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] }>;
   closeSession(): Promise<void>;
   /**
    * V6.2 (TE-30, D-474): draws `image_basic`'s frame in this worker and reads
