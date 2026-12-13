@@ -219,6 +219,10 @@ pub fn remux_range(
     })
 }
 
+// V6.6b (QT28): an AV1 or VP9 range written as H.264, from these helpers.
+#[path = "convert_part.rs"]
+pub mod convert_part;
+
 const IDENTITY: [i32; 9] = [0x1_0000, 0, 0, 0, 0x1_0000, 0, 0, 0, 0x4000_0000];
 
 /// The audio a part copies: AAC (`mp4a`, object type 0x40) and, from V6.4,

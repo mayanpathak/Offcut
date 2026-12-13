@@ -9067,3 +9067,27 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - Clippy and fmt clean. TS §5's tree lists both files.
 
 **Gate: ok.**
+
+## Entry 315 - 2026-12-13 - V6.6b QT28: An AV1 or VP9 range can be written as an H.264 part file, laid out as a copied part is
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: the founder's decision C and Q1. Decided unattended (reversible): the converter is a twin of `remux_range` in a child module, so `remux_range` is not changed; the clip page converts a whole clip as one span through it (a clip is at most 90 s, so its frames fit in memory and `moov` stays first).**
+
+**To go back.** `git revert` of this commit alone (nothing calls it before QT29).
+
+**Why a twin of the copy.** A short of a long source is made of part files (`remux_range`): a range from the key frame before it, its audio from `AAC_PREROLL` before it with an edit list, `moov` first. A converted part must be the same file with H.264 frames, so everything after it (the short's sources, vision, posters, the render worker, the export) reads it as today.
+
+**The change.**
+- `remux.rs`: one line declares `convert_part` as its child module. `remux_range` and its helpers are not changed.
+- `convert_part.rs` (new):
+  - `convert_plan(src, span, handle)`: the source frames to decode, in decode order (`sample`, `pts_us`, `duration_us`, `key`). These are the samples `remux_range` would copy.
+  - `convert_range(src, span, handle, encoded, out)`: `remux_range`'s video range, covered times, audio choice and layout. The video track's `stsd` is a new `avc1` (`mux_boxes::stsd_video`) around the encoder's `avcC` at the source's coded size. Its samples are the encoded frames, its sync table the encoder's key frames. Its times and its `tkhd` matrix (rotation) are the source's.
+  - It refuses: `Codec` for anything but AV1 or VP9 video with copyable audio (AAC, Opus), and for a track shown out of decode order. `Read` when the frame count is not the plan's; `NoSyncSample` when the first frame is not a key frame.
+
+**Tests.**
+- `tests/convert_part.rs` (new, 3), with `rej_av1.mp4` as the source and an H.264 fixture's samples standing in for the encoder:
+  - The whole clip: 60 frames from the first key frame; the part reads back as H.264 320×180 with the encoder's `avcC`, bytes and key marks, at the source's times. Its audio is the source's byte for byte, its duration the source's (±1 ms), and `validate_probe` accepts it.
+  - 1.2 to 1.8 s: from the key frame at 1.0 s, covering to at least 1.8 s, with audio.
+  - A frame short, a first frame that is not a key frame, and an H.264 source: refused.
+- `remux` (10) and `remux_opus` (5): unchanged and green. Clippy and fmt clean. TS §5 lists both files.
+
+**Gate: ok.**

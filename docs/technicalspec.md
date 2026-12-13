@@ -362,6 +362,7 @@ offcut/
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
 │   │   │   ├── opus.rs                (V6.4) dOps (OpusConfig), and an Opus track's start with no edit list (v6.4implementation D-561, D-563, D-564)
 │   │   │   ├── remux.rs               [ONLY] (V6.3) remux_range: a source's range copied without re-encoding, moov first (§44.8, D-512, D-549); (V6.4) Opus with a dOps V6.4 decodes, copied as AAC (v6.4implementation D-566)
+│   │   │   ├── convert_part.rs        (V6.6b, QT28) a child of remux.rs: `convert_plan` (the source frames a conversion of a span decodes: those remux_range copies) and `convert_range` (the span written as an H.264 part: remux_range's range, covered times, audio copied with its stsd and edit list, and layout; the video an avc1 around the encoder's avcC at the source's coded size, its frames the encoder's, its sync samples the encoder's key frames); AV1 and VP9 shown in decode order only
 │   │   │   └── remux_boxes.rs         (V6.3) a part file's moov: the source's stsd and matrix, rebuilt tables, the edit
 │   │   └── tests/
 │   │       ├── demux_fixtures.rs
@@ -375,6 +376,7 @@ offcut/
 │   │       ├── demux_opus.rs          (V6.4) Opus in MP4: codec string, dOps, placement with edit list 312, 336 (yt-dlp) and none; no description; family 1 refused
 │   │       ├── mux_reorder.rs         real B-frames through the muxer, read by ffprobe and ffmpeg (v5implementation D-212)
 │   │       ├── remux_opus.rs          (V6.4) Opus parts of ffmpeg's MP4 and yt-dlp's structure: sync start, every sample of the range and the pre-roll byte for byte, the edit list, stsd with dOps verbatim, the clip probe; family 1 refused (D-565, D-566)
+│   │       ├── convert_part.rs        (V6.6b, QT28) the AV1 fixture as an H.264 part, whole and from the key frame before a span: H.264 at the source's times, the encoder's bytes and key marks, the audio byte for byte, accepted by validate_probe; a frame short, a first frame not a key frame and an H.264 source refused
 │   │       └── remux.rs               (V6.3) H.264 ranges: B-frames, rotation, between keyframes, start and end, stsd byte for byte, no udta, batches, one read at a time
 │   ├── offcut-text/
 │   │   ├── Cargo.toml
