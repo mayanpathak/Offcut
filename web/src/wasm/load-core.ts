@@ -57,6 +57,9 @@ import { build_frame_path, cut_between, face_jump, same_shot } from "./pkg/core/
 import { build_frame_path_look } from "./pkg/core/offcut_core";
 // V6.6b (QT6): the cut rule the sampler asks under the look.
 import { cut_between_look } from "./pkg/core/offcut_core";
+// V6.6b (QT29): the conversion of an AV1 or VP9 file to H.264, for a build with `finished_look`.
+import { ConvertedVideo, convert_plan, convert_range, convertible_video } from "./pkg/core/offcut_core";
+import type { VideoCodec } from "../gen/domain";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -131,6 +134,13 @@ export type PartSink = { writeAt(offset: Bytes, data: Uint8Array): void };
 /** V6.3 (§11.3): what a part file holds: the source range it covers, the source time of its first frame, its size. */
 export type PartCopy = { covers: SourceSpan; starts_at: SourceMs; bytes: Bytes };
 
+/** V6.6b (QT29): an AV1 or VP9 track as a decoder is asked about it; `width` and `height` are the coded size. */
+export type ConvertibleVideo = { kind: VideoCodec; codec: string; description: Uint8Array | null; width: number; height: number };
+/** V6.6b (QT29): a source frame a conversion decodes, in decode order: its sample number and its times (µs). */
+export type PlannedFrame = { sample: number; pts_us: number; duration_us: number; key: boolean };
+/** V6.6b (QT29): the encoder's output for a plan, a frame at a time, in the plan's order. */
+export type CoreConvertedVideo = { push(data: Uint8Array, key: boolean): void; frames(): number; free(): void };
+
 /**
  * What the module offers. A rejection is a value; a failure is thrown as the
  * plain object `{ code, detail }` the module made (TS §11.1, §11.3).
@@ -203,6 +213,14 @@ export type CoreApi = {
   remuxRange(reader: ByteReader, span: SourceSpan, handle: DurMs, sink: PartSink): PartCopy;
   /** V6.3 (D-539): the `SourceInfo` of the file behind `reader`, read in place; `null` without a video and an audio track. */
   sourceInfo(reader: ByteReader): SourceInfo | null;
+  /** V6.6b (QT29): the AV1 or VP9 track of the file behind `reader`; `null` for any other. */
+  convertibleVideo(reader: ByteReader): ConvertibleVideo | null;
+  /** V6.6b (QT29): the source frames a conversion of `span`, widened by `handle`, decodes (the frames `remuxRange` copies). */
+  convertPlan(reader: ByteReader, span: SourceSpan, handle: DurMs): PlannedFrame[];
+  /** V6.6b (QT29): an empty encoder output with the encoder's `avcC`. */
+  newConvertedVideo(avcc: Uint8Array): CoreConvertedVideo;
+  /** V6.6b (QT29): `span`, widened by `handle`, written as an H.264 part with `video` as its frames; throws as `remuxRange`. */
+  convertRange(reader: ByteReader, span: SourceSpan, handle: DurMs, video: CoreConvertedVideo, sink: PartSink): PartCopy;
   /**
    * V6.3 (§11.1, TS §44.4, P229b): a short's transcript on its own timeline,
    * from the source's `master`. Here, not in the render module: TS §7 keeps
@@ -396,6 +414,13 @@ const api: CoreApi = {
     assemble_cuts(voice48, voice, timeMap, [...speech]) as { prog48: Float32Array<ArrayBuffer>; loudness: Lufs },
   remuxRange: (reader, span, handle, sink) => remux_range(reader, span, handle, sink) as PartCopy,
   sourceInfo: (reader) => source_info(reader) as SourceInfo | null,
+  convertibleVideo: (reader) => {
+    const found = convertible_video(reader) as (Omit<ConvertibleVideo, "description"> & { description: number[] | null }) | null;
+    return found === null ? null : { ...found, description: found.description === null ? null : Uint8Array.from(found.description) };
+  },
+  convertPlan: (reader, span, handle) => convert_plan(reader, span, handle) as PlannedFrame[],
+  newConvertedVideo: (avcc) => new ConvertedVideo(avcc),
+  convertRange: (reader, span, handle, video, sink) => convert_range(reader, span, handle, video as ConvertedVideo, sink) as PartCopy,
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
   buildFramePath: (samples, joins, clip, maps) => build_frame_path(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],
   buildFramePathLook: (samples, joins, clip, maps) => build_frame_path_look(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],

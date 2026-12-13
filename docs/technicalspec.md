@@ -694,6 +694,7 @@ offcut/
 │   │       ├── lib.rs                 panic hook, init
 │   │       ├── media_api.rs           open_demuxer, probe_and_validate, resample; the DemuxerHandle probe and audio-sample methods, validate (v2implementation D-53)
 │   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
+│   │       ├── convert_api.rs         (V6.6b, QT29) a child of source_api.rs: convertible_video (an AV1 or VP9 file's WebCodecs string, configuration and coded size, or null), convert_plan, the ConvertedVideo class (the encoder's avcC and frames) and convert_range (a span written as an H.264 part through a sink)
 │   │       ├── text_api.rs            normalize_transcript
 │   │       ├── vision_api.rs          (V6.5) build_frame_path: face samples, joins and the clip to the path's keys (v6.5implementation §6)
 │   │       ├── audio_api.rs           run_chain, measure_prosody
@@ -1084,6 +1085,7 @@ offcut/
 │   │   │   └── receipt-outbox.test.ts
 │   │   ├── wasm/
 │   │   │   ├── load-core.ts           [ONLY] instantiate offcut_core.wasm
+│   │   │   │                          (V6.6b, QT29) convertibleVideo, convertPlan, newConvertedVideo, convertRange
 │   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
 │   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
@@ -1116,6 +1118,8 @@ offcut/
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
 │   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
 │   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
+│   │   │   ├── media/convert.ts       (V6.6b, QT29) convertSpan: a span of an AV1 or VP9 source decoded (VideoDecoder) and encoded as H.264 (VideoEncoder, hardware then software, High then Main then Baseline, at the coded size, a key frame every 2 s), then written by convert_range; canDecode; ConvertError (decode_unsupported, encode_unsupported, cancelled, codec)
+│   │   │   ├── media/convert.test.ts  (V6.6b, QT29) with fake codecs: the decoder's configuration, the encoder chosen, key frames every 2 s, frames handed to the core in order, cancel, a frame short, codecs closed on every path
 │   │   │   ├── asr.worker.ts
 │   │   │   ├── asr/whisper-runtime.ts
 │   │   │   ├── asr/model-cache-adapter.ts   serves model files from OPFS; blocks remote loads

@@ -9091,3 +9091,37 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `remux` (10) and `remux_opus` (5): unchanged and green. Clippy and fmt clean. TS §5 lists both files.
 
 **Gate: ok.**
+
+## Entry 316 - 2026-12-13 - V6.6b QT29: The worker can convert a span of an AV1 or VP9 source to H.264 in the browser
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: the founder's decision C and Q1 (MP4 and MOV only; WebM stays refused). Decided unattended (reversible): H.264 at the source's coded size, High then Main then Baseline, hardware then software, a key frame every 2 s, 10 Mb/s at 1080p scaled by area (2 to 40 Mb/s). Nothing calls it until QT30.**
+
+**To go back.** `git revert` of this commit alone.
+
+**The change.**
+- `offcut-wasm-core/src/convert_api.rs` (new, a child module of `source_api.rs`, so it reuses that file's reader, sink and failure helpers without widening them):
+  - `convertible_video(reader)`: an AV1 or VP9 file's WebCodecs string, its configuration (`av1C`; none for VP9) and coded size, or `null`.
+  - `convert_plan(reader, span, handle_ms)`: QT28's plan.
+  - The `ConvertedVideo` class (the encoder's `avcC` and its frames) and `convert_range(reader, span, handle_ms, video, sink)`: QT28's part, through a sink.
+- `wasm/load-core.ts`: the four calls on `CoreApi`, with types. Nothing else changes.
+- `workers/media/convert.ts` (new): `convertSpan(core, reader, demuxer, found, {span, handle, sink}, {signal, onProgress, codecs})`.
+  - It reads the planned frames, decodes them with a `VideoDecoder` and encodes them with the first supported `VideoEncoder` configuration.
+  - It asks for a key frame every 2 s of the source's timestamps, and keeps at most 8 frames in flight.
+  - It hands the encoded frames to `ConvertedVideo`, then writes the part when the encoder gave back one frame per planned frame.
+  - `canDecode(found)` asks `VideoDecoder.isConfigSupported` first.
+  - A failure is a `ConvertError` (`decode_unsupported`, `encode_unsupported`, `cancelled`, `codec`). Every path closes the decoder, the encoder and every frame, and frees the wasm object.
+  - The codecs are injectable, so the tests run without a browser.
+
+**Tests.**
+- `convert.test.ts` (new, 7), with fake codecs and a fake core:
+  - every planned frame decoded in order, encoded with a key frame every 2 s, and written;
+  - cancel: nothing written, everything closed and freed;
+  - a codec's error, and a frame the decoder never gave back, thrown;
+  - no supported encoder refused;
+  - the configurations tried (profiles, hardware then software, level by size);
+  - the first supported one taken;
+  - the decoder asked with AV1's description and without one for VP9.
+- The tests of the files changed: `media.worker.test.ts`, `rpc.test.ts`, `pool-vision.test.ts`, `restore-timing.test.ts` and `core-rules.worker.test.ts` (they load `load-core.ts`) are green.
+- `tsc`, ESLint, `cargo check --target wasm32-unknown-unknown` and clippy are clean. TS §5 lists the new files.
+
+**Gate: ok.**
