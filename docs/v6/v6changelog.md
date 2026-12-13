@@ -9194,3 +9194,30 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 - `tsc` and ESLint are clean. TS §5 lists the new files.
 
 **Gate: ok.**
+
+## Entry 319 - 2026-12-13 - V6.6b QT32: AV1 and VP9 conversion proven in the browser, and on the founder's YouTube download
+
+**Batch: known issues, Night 2 (issue 4). Pre-answers used: decision C, Q1, N2-Q1. Decided unattended (reversible):**
+- The test videos are made from the committed fixtures by ffmpeg when the spec starts. There is no new recording and no new recipe in `gen_fixtures.sh`, so CI's fixtures and their stamp are unchanged.
+- The spec reads OPFS files inside the page and returns only what it found. The helper `opfsFile` copies a whole file across, which crashed the tab on a 23 MB converted source.
+
+**To go back.** `git revert` of this commit alone (a spec and a TS line; no product code).
+
+**The change.**
+- `web/tests-e2e/look-convert.spec.ts` (new). Project `media-look` on `dist-look/`, run on D1 only, like the other look specs; CI builds no look build.
+- TS §5 lists it.
+
+**Run on D1, `dist-look/` built at 009b4d2.** Logs `n2-convert-specs2`, `3` and `4` in the kit; every case is green.
+
+| Case | Result |
+|---|---|
+| AV1 clip, 576×1024 60 s, Opus | The converting line shown with its percent. Ready 78.9 s after the drop. Its ClipInfo is `avc1.…`. Its source is 22.8 MB, with an `avc1` entry, no `av01`, and the Opus sound kept. |
+| Its Creator export | The verifier's 11 checks pass, measured against the AV1 file's kept spans. |
+| VP9 clip in MP4, 360×640 | Ready; its source is H.264, with no `vp09`. |
+| VP9 in WebM (`rej_vp9.webm`) | Refused with the manifest's code, as today (Q1). |
+| `long_12min.mp4` as AV1 + Opus | 6 shorts, all ready; 8 parts converted to H.264; ClipInfo `avc1.…`; the source keeps `av1`; Start to the list in 66.0 s. |
+| The founder's "The Only Cyber Roadmap You Need!" (AV1 1280×720, Opus, 17:56; `OFFCUT_AV1_LONG`) | 6 shorts, all ready; 8 parts converted; Start to the list in 70.5 s. Today it is refused. |
+
+On the founder's file the transcription and the shorts' plan were the fake API's: no frame or word of it left the machine, and no real call was made.
+
+**Gate: ok.**
