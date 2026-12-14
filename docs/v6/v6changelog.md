@@ -9440,7 +9440,7 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 - `web/src/sound/library.ts` (new): the manifest's types, `SOUND_LIBRARY`, `LIBRARY_VERSION`, `libraryTrackIds`, `libraryTrack` and `librarySound`.
 - `crates/offcut-plan/src/music_library.rs` (new): `MUSIC_LIBRARY = 1`, `LibraryTrack { id, energy, label, about }` with the existing `MusicEnergy`, `library(version)` and `music_library_ids()`. Each `about` is its generation brief, cut at a sentence or comma to at most 120 characters. 4 tests. `lib.rs` gains the `mod` line and one `pub use` line.
 - `crates/offcut-wasm-render/src/sound_api.rs` (new): `music_library_ids()`, 1 test. `lib.rs` gains one `mod` line.
-- `web/wasm/load-render.ts`: the import, `RenderApi.musicLibraryIds` and its one line in `api`. `render.worker.ts`: the stateless handler `musicLibraryIds`.
+- `web/src/wasm/load-render.ts`: the import, `RenderApi.musicLibraryIds` and its one line in `api`. `render.worker.ts`: the stateless handler `musicLibraryIds`.
 - `web/src/workers/protocol-sound.ts` (new): `RenderWorkerApi.musicLibraryIds(): Promise<string[]>`. It is declared by merging into `protocol.ts`' interface (`declare module "./protocol"`), so `protocol.ts` (650 lines, D-724) is unchanged. **Decided unattended (reversible):** the merge is how `protocol-sound.ts` adds "new entries only" without a line in `protocol.ts`.
 - **The equality Vitest** (`render.worker.test.ts`, two new cases, lines added only):
   - Through the worker's real `musicLibraryIds` on the built render module, the ids are the manifest's, in the same order (11), and `LIBRARY_VERSION` is 1.
@@ -9460,3 +9460,34 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 - The protocol merge above.
 
 **Found, not fixed:** `upbeat-hype`'s brief says 140 bpm, while the beat fit reads 93.34 (two thirds of it: a half-time trap feel). The brief is kept as the model's description.
+
+## Entry 327 - 2026-12-15 - V6.7 P333: `sound-identity.spec.ts`; push 1 (Milestone M1)
+
+**What changed.**
+- `web/tests-e2e/sound-identity.spec.ts` (new, project `media-sound`; TS §5 row). Its design follows two facts of the product:
+  - A clip's records live in the origin's IndexedDB and OPFS. So the spec "moves" a clip by serving `dist-look` and then `dist-sound` in turn on one origin (its own `vite preview` on port 4179, as the config's servers run it). The context and its storage stay; only the code changes.
+  - The clip page never reopens a dropped clip (a new drop clears it). The one clip opened from its records alone is an opened short, so the clip is the first short of `long_12min.mp4` (the fake Director).
+- **Case 1.** The short is made, opened and exported on `dist-look`. It is then opened on `dist-sound` with `Sound::none()` and exported again; its render cache is emptied first, so the second file is rendered, not read back. The spec checks:
+  - The same audio packets (`streams`), the same frame count and size, and video PSNR of at least 40 dB (`look-identity.spec.ts`' measure).
+  - The same display list at each of 10 times.
+  - The same cache key.
+  - The records (clip record, transcript, edit, plan record, row) are byte for byte what `dist-look` wrote, with none of V6.7's members: the edit's `sound`, the plan record's `music` (the plan's older `MusicCue` member is not one), the record's `soundBed` and `speechSignals`.
+- **Case 2.** V6.6b's own records (`fixtures/stored/v66b/`: the short's record, and the edit V6.6b stored, P331b), under this run's ids, open on `dist-sound` after a fresh load. They draw at every time read, and are left as they were.
+- The first run failed at the step back to the list: an opened short is on the clip page, so a reload there shows the drop zone. The helper now loads `/app/long`, the list's page, as `look-identity`'s reload does from the list.
+- Entry 326's path `web/wasm/load-render.ts` is corrected to `web/src/wasm/load-render.ts`.
+
+**Builds** (keyed, from this tree; the app code is P332's commit): `build:e2e:look` and `build:e2e:sound`, both exit 0. The built flag objects, every match listed: `dist-look` has every flag on but `music:!1`; `dist-sound` has every flag on, `music:!0` included.
+
+**Milestone M1** (with the flag on and nothing used, nothing has changed):
+1. Every golden and snapshot of the base is unchanged: `gate: ok`, and `git diff f254865 -- '*.snap'` is empty. Prompts 2, 3 and 4's snapshots are unchanged: `catalog_snapshot` 5 passed, `catalog_look_snapshot` 6 passed. **Green.**
+2. `edit.rs`' pinned JSON is unchanged: no line of `edit.rs` is removed, and `offcut-types`' tests are green (Entry 324). Existing tests changed only by D-769's mechanical class: since `f254865` the only lines removed from any existing test are `features.test.ts`' `DEFAULTS` line (Entry 323) and `offcut-api-types/src/lib.rs`' `names.len()` 60 → 61 (Entry 324), each quoted before and after. **Green.**
+3. `sound-identity.spec.ts`: 1 passed (53.1 s; `media-setup`'s 2 passed before it). **Green.**
+4. `stored_compat`: V6.6b's edit, plan record, clip record and short's record read and write back byte for byte (11 passed, Entry 325). **Green.**
+5. All 12 library files on the asset host answer 200 with their sha256 and content type (Entry 326). The two manifests' ids are equal (`render.worker.test.ts`, through the worker's real `musicLibraryIds`). **Green.**
+6. Push 1 after `cargo deny check` (advisories ok, bans ok, licenses ok, sources ok): the run is named in the batch report. **Green** when pushed.
+
+**Setup's CI run** (49348332251) finished green: `ci` 34 min; `e2e-media` 22 min, with 26 passed and 1 skipped, then 37 passed and 1 skipped; deploys skipped. About 56 minutes in all.
+
+**Batch: B1; pre-answers used:** none apply. **Decided unattended (reversible):** the same-origin swap as the spec's way of moving a clip's records between builds; the short as the clip that is opened.
+
+**Found, not fixed:** none.
