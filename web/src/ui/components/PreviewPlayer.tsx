@@ -15,6 +15,8 @@ import { programLength, useClipStore } from "../../state/clip-store";
 import { type PreviewState, usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 import { attach, detach, pause, play, scrub, seekDone, seekStart } from "../../usecases/control-preview";
+// V6.7 (D-758, P343): after the preview opens on the voice, the stereo mix swaps in when ready.
+import { attachStereo } from "../../usecases/control-preview-sound";
 import { cachedPlan } from "../../usecases/start-export";
 import { TRANSCRIPT_ID } from "./CaptionEditor";
 import { Pause, Play } from "../icons";
@@ -125,6 +127,11 @@ export function PreviewPlayer() {
     const { prog48 } = useClipStore.getState();
     if (element !== null && prog48 !== null) {
       inTurn(() => attach(element, prog48));
+      // V6.7 (D-758): the preview never waits for the music: the mix is asked for after the attach, not awaited.
+      inTurn(() => {
+        void attachStereo();
+        return Promise.resolve();
+      });
     }
     return () => {
       inTurn(detach);

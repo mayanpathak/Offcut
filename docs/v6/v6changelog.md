@@ -9843,3 +9843,34 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 - The pack's index is held for the page, not per clip.
 
 **Found, not fixed:** `web/src/sound/` is not one of ESLint's layers (Entry 334). Imports of it from the use-cases pass unchecked.
+
+## Entry 337 - 2026-12-15 - V6.7 P343: the preview: the live swap
+
+**What.**
+- **`control-preview.ts`** (lines added only; 484 → 526 with its earlier lines, 0 removed) gains `swapBufferLive(buffer)` (D-758), after `$KIT/preview.md`'s outline.
+  - **Paused or stopped:** the buffer is set for the next play, as `swapAudio` does.
+  - **Playing:** the position is read once from the context's clock. The sounding node is re-routed through a gain ramping 1 → 0 over `SWAP_RAMP_S` (0.025 s) and stopped at its end. The new buffer starts at that position through a gain ramping 0 → 1. `startedAt` and `startOffsetMs` take the new node's values, so `positionMs` goes on without a jump. The worker's loop, its turn and the clock's timer are not touched. Nothing existing changes.
+- **`web/src/usecases/control-preview-sound.ts`:**
+  - **`swapStereo()`** calls `soundProgramOn` on the clip's program and stored `Sound`. A mix becomes a two-channel `AudioBuffer` and goes through `swapBufferLive`. The identity path swaps nothing. A fallback after a mix swaps the mono program back; a fallback with no mix swaps nothing. An answer is dropped when a later ask, another clip, a new program or a detached preview has made it stale; the older ask's signal is aborted. Without the `music` flag it returns at once.
+  - **`attachStereo()`** is the same, for a newly attached preview.
+- **The calls** (lines added only):
+  - `review-update.ts`: `void swapStereo();` after its `swapAudio(prog48)`, so the voice switch does not leave the preview on mono.
+  - The development hook `setSound` swaps after its change.
+  - `ui/components/PreviewPlayer.tsx`, the one caller of `attach`: one more `inTurn` step after it, which starts `attachStereo` and does not wait for it. The preview opens on the voice as today.
+- **`eslint.sound.js`:** the P343 edges. **TS §5:** four rows and the edges.
+
+**Differences from the plan.** The plan names no caller of `attachStereo`. The smallest one is `PreviewPlayer.tsx`'s effect, beside its `attach`. It changes by four added lines and none removed. It is not on the gate's lists.
+
+**Proven.**
+- `control-preview-swap.test.ts`: 3 passed. It runs the real `control-preview.ts` on a Web Audio double.
+  - **Playing** at 3.25 s: the new node starts at the same moment, at 3.250 s (the position kept, within 10 ms: exactly). The old node fades 1 → 0 and the new 0 → 1 over 25 ms, and the old stops at +25 ms. A pause 1 s later reads 4,250 ms.
+  - **Paused:** nothing sounds, and the next play takes the new buffer from 2 s.
+  - **Detached:** nothing happens.
+- `control-preview-sound.test.ts`: 5 passed. The identity path never calls `swapBufferLive`; the flag off asks nothing; the mix goes in as two channels; a fallback goes back to mono; stale answers are dropped.
+- The callers' tests (`edit-cuts`, `edit-parts`, `end-card-switch`, `pipeline-cuts`, `regenerate-plan`, `regenerate-plan-late`, `run-pipeline`, `run-source-pipeline`, `set-enhance`, `set-look`, `start-export`): 298 passed.
+- `tsc --noEmit` and ESLint on the changed files: clean. `check-file-tree`: ok. `gate: ok`.
+
+**Batch: B3; pre-answers used:** B3-Q1 ("Measure now, you listen at CP 1"). This prompt's Vitest proves the ramps and the position; P345 measures the swap in Chrome on `dist-sound`. The click/stall stop is read there. **Decided unattended (reversible):**
+- `attachStereo`'s call is placed in `PreviewPlayer.tsx`.
+- A fallback after a mix swaps the mono program back.
+- The gains come from `createGain()`.

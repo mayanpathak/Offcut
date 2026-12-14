@@ -53,6 +53,8 @@ import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit } from "./look-defaults";
+// V6.7 (D-758, P343): the voice switch swaps the clip's stereo mix in again, so the preview does not fall back to mono.
+import { swapStereo } from "./control-preview-sound";
 
 /** What `review_action` names a change: one of the server's list, which holds every review control since Prompt 120 (§13). */
 export type ReviewAction = ReviewActionKind;
@@ -239,6 +241,8 @@ async function commit(before: TimeMap, map: CutMap, prog48: Float32Array<ArrayBu
   if (prog48 !== undefined) {
     clipStore.setProgram(prog48);
     swapAudio(prog48);
+    // V6.7 (D-758): the mix of the new program, swapped in when ready; nothing waits for it.
+    void swapStereo();
   }
   const { position } = usePreviewStore.getState();
   if (moved && position !== undefined) {

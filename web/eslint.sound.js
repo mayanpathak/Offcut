@@ -14,5 +14,18 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "sound-program.ts"),
       allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["effectiveSound", "isSilent"] } },
     },
+    // P343 (D-758): the live swap makes the mix and hands it to the preview.
+    {
+      from: fromFile("usecases", "control-preview-sound.ts"),
+      allow: [
+        { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["swapBufferLive"] } },
+        { to: to("usecases", "sound-program.ts"), dependency: { specifiers: ["soundProgramOn"] } },
+      ],
+    },
+    // P343 (D-758): a change of the voice, and the development hook's change of the sound, swap the mix again.
+    {
+      from: fromFile("usecases", "review-update.ts", "dev-faults.ts"),
+      allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["swapStereo"] } },
+    },
   ];
 }
