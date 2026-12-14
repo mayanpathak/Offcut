@@ -445,6 +445,7 @@ offcut/
 │   │       ├── music_fit.rs           (V6.7) click tracks at 80/124/128 bpm: whole-bar jumps, the ending on the last sample; every fallback 3 s to 300 s; your own file (P335)
 │   │       ├── sound_place.rs         (V6.7) by peak and onset to the sample; level by body loudness ±0.2 dB; the edges; the sum in mix_program (P336)
 │   │       ├── cp0_mix.rs             (V6.7) TE-52 offline: the product's mix of CP 0's five shorts, stems to $KIT/te52 (feature stems, #[ignore], reads OFFCUT_CP0_DIR; P337)
+│   │       ├── te53_fit.rs            (V6.7) TE-53: each library track as Chrome decodes it fitted at 3 to 120 s, every jump whole bars ±10 ms; writes fit.json (#[ignore], reads OFFCUT_TE53_DIR; P341)
 │   │       ├── level_only.rs          (V6.2) length, loudness at the target, the ceiling, one gain only; run_chain unchanged (D-487)
 │   │       ├── program_splice.rs      (V6.3) assemble_cuts: level ±1 dB on noise, +3.1 dB in phase, no click, the removed side's extra, exact length (v6.3implementation §9)
 │   │       ├── regions.rs             (V6.3) concat_parts: sum(body), level ±1 dB on noise, +3.1 dB in phase, no click, butt and short-handle joins, the handles' extra (v6.3implementation §11.2)
@@ -907,6 +908,8 @@ offcut/
 │   │   │   └── broadcast.ts           BroadcastChannel "offcut-auth"
 │   │   ├── sound/
 │   │   │   ├── library.ts             (V6.7, P332) the library manifest's types and reads: SOUND_LIBRARY, libraryTrackIds, libraryTrack, librarySound (v6.7implementation D-732)
+│   │   │   ├── decode.ts              (V6.7, P341) one decoder, OfflineAudioContext(2, 1, 48000).decodeAudioData: one channel to both, two kept, more down-mixed with the ITU coefficients; libraryMusic: the decoded_samples check (a shift within one AAC frame, beyond it fitted by time); packIndex (v6.7implementation D-733, D-755)
+│   │   │   ├── decode.test.ts         (V6.7, P341) 1, 2 and 6 channels; a copy to the decoder, 48 kHz only; the shift and by time; the pack's 8 sounds at their offsets
 │   │   │   ├── sound-store.ts         (V6.7, P340) trackFile, packFile: from OPFS sound/lib-v1/ when bytes and SHA-256 match, else one query-free GET once processing has ended, checked and kept; a failure or offline is { unavailable }, never a throw; cancel by AbortSignal (v6.7implementation D-754)
 │   │   │   └── sound-store.test.ts    (V6.7, P340) cached not fetched again; a bad SHA-256 refused and deleted; offline and host failure unavailable; cancel; no fetch while processing
 │   │   ├── state/

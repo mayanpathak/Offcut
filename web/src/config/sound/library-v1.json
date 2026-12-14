@@ -1,7 +1,7 @@
 {
   "library": 1,
   "licence": "Generated with ElevenLabs for Offcut (tracks: model music_v2_5; sounds: the sound-effects model) and shipped without a separate licence, at the founder's decision F-10 (v6.7implementation §2.2), who owns the licence risk. A track or sound can be swapped by changing this manifest (D-734).",
-  "timing_note": "first_downbeat_s and natural_end_s are the first guesses on ffmpeg's decode (P332); P341 replaces them with the browser's decodeAudioData at 48 kHz (D-733). lead_samples is recorded only.",
+  "timing_note": "Measured on what the page decodes (D-733, TE-53, P341): Chrome's decodeAudioData at 48 kHz through decode.ts gives each track's decoded_samples, with a decoder delay of 0 samples against ffmpeg's decode, and bpm, first_downbeat_s and natural_end_s measured on that decode (CP 0's tempo fit; the first downbeat is the first beat at or after the first sound). lead_samples is recorded only.",
   "tracks": [
     {
       "id": "calm-acoustic",

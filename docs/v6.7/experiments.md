@@ -62,7 +62,27 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
 - **Method.** Each track is decoded by `decodeAudioData` in the browser: a scratch page saves the decoded PCM, and `te53_fit.rs` fits it. Measured: decoder delay, `decoded_samples`, precise bpm (CP 0's `tempo.py` fit), first downbeat, natural end. Fits at 3, 8, 20, 45, 90, 95 and 120 s, and which fallback step each used. P329 writes the kit side: first guesses in `$KIT/library/timing-guess.json`.
 - **Passes when.** Every jump is a whole number of bars at the fitted bpm (|Dp − k·bar| ≤ 10 ms) on all 11 tracks. Beat phase at the seam is reported only (CP 0's `upbeat-drive` read −232 ms with an exact 16-bar jump).
 - **If it fails.** Swapping in the track's other take is (U). Leaving a track out of version 1 is (S).
-- **Result.** Pending (P329 kit side, P341).
+- **Result (P341, 2026-12-15): pass, 11 of 11.** Each track and the pack were decoded on `dist-sound`'s origin (vite preview, port 4178) in the installed Chrome (as the media specs run), by the product's `decode.ts` (`OfflineAudioContext(2, 1, 48000).decodeAudioData`), from the kit's copies, whose SHA-256 are the manifest's (`$KIT/te53/te53-page.mjs`, `decoded.json`). `$KIT/te53/te53.py` measured each decode (`timing.json`). `crates/offcut-dsp/tests/te53_fit.rs` (`#[ignore]`, `OFFCUT_TE53_DIR`) fitted each decode with the manifest's timing, after the music's EQ, under a voice that speaks 2.6 s and pauses 0.4 s (`fit.json`).
+
+  | Track | Delay vs ffmpeg m4a / mp3 (samples) | `decoded_samples` | bpm | First downbeat (s) | Natural end (s) | Worst jump − whole bars (ms) | Step used, by length (s) | Seam beat shift (ms, reported) |
+  |---|---|---|---|---|---|---|---|---|
+  | calm-acoustic | 0 / 0 | 3,601,152 | 179.99 | 0.040 | 74.50 | 10.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −10 to +6 |
+  | calm-ambient | 0 / 0 | 3,601,152 | 140.00 | 0.027 | 74.20 | 0.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −214 to +1 |
+  | calm-lofi | 0 / 0 | 3,601,152 | 79.99 | 0.769 | 74.55 | 10.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −11 to −1 |
+  | steady-explainer | 0 / 0 | 3,601,152 | 99.99 | 0.320 | 69.25 | 0.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −291 to +299 |
+  | steady-groove | 0 / 0 | 3,601,152 | 92.01 | 0.033 | 74.15 | 10.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −4 to +9 |
+  | steady-podcast | 0 / 0 | 3,601,152 | 96.01 | 0.031 | 74.35 | 10.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −309 to +1 |
+  | upbeat-drive | 0 / 0 | 3,601,152 | 128.01 | 0.264 | 71.60 | 0.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −232 to +232 |
+  | upbeat-electro | 0 / 0 | 3,601,152 | 124.01 | 0.028 | 72.90 | 10.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −240 to +239 |
+  | upbeat-funk | 0 / 0 | 3,601,152 | 112.00 | 0.023 | 74.15 | 0.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −3 to +2 |
+  | upbeat-happy | 0 / 0 | 3,601,152 | 118.01 | 0.026 | 73.60 | 0.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −251 to +254 |
+  | upbeat-hype | 0 / 0 | 3,601,152 | 93.34 | 0.028 | 71.25 | 10.0 | NoJump 3, 8; Jump 20, 45, 90, 95, 120 | −215 to +215 |
+
+  - **Chrome decodes as ffmpeg does.** Every track is 2 channels and 3,601,152 samples, the manifest's `decoded_samples` (`decode.ts`' shift 0, none fitted by time). The lag that best aligns Chrome's decode with ffmpeg's of the same `.m4a`, and with ffmpeg's of the take's mp3, is 0 samples: the encoder's 1,024 priming samples are trimmed by both decoders. So P332's numbers, measured on ffmpeg's decode, are the browser's. The bpm, the natural end and the first sound measured on Chrome's decode equal P332's to the last digit, and the manifest's numbers do not change; its `timing_note` now says where they come from.
+  - **The first downbeat** stays the first beat at or after the track's first sound. The bar's phase was also measured as the beat with the strongest accent (the full-band and low-band onsets over the body). It is decisive on one track only, `calm-acoustic` (relative margin 0.40, the same beat). On the other ten the four beats differ by 0 to 0.14 of the strongest. Nine of the eleven tracks start on a beat (within 20 ms), so the start is taken as the bar's first beat. `steady-explainer` and `upbeat-drive` start half a beat off the grid (−300 and +225 ms); their first downbeat is the next beat.
+  - **Every jump is whole bars:** the worst is 10.0 ms, which is the fit's own fine-tune step (±40 ms in 10 ms steps, CP 0's), on the bound within the float's rounding (1e-9 s). The 3 s and 8 s shorts take no jump (step 2); every other length takes one jump under speech (the first step). Steps 1, 3 and 4 were not needed.
+  - **The seam's beat phase** (reported only) is within ±11 ms on four tracks. On six it reaches about half a beat (±208 to ±309 ms) at some lengths, as CP 0's `upbeat-drive` did with an exact 16-bar jump: those tracks' accents move between the beat and the off-beat. Heard at CP 1.
+  - **The pack:** 2 channels, each of the 8 sounds found by `packIndex` at its offset (the view's offset is the manifest's), the 200 ms before each silent, sound from its first sample, its loudest sample at −1.00 dBFS. The loudest sample's place differs from the manifest's `peak_offset_s` by up to 26 ms (`whoosh-soft`: 0.124 against 0.150), because `peak_offset_s` is CP 0's peak, the start of the loudest 5 ms frame, not a single sample (TE-52 reads the whoosh the same way).
 
 ## TE-54: What does the mix cost?
 

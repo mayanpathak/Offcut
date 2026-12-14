@@ -9763,3 +9763,40 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 - An unknown track id gives `{ unavailable: "unknown_track" }`.
 
 **Found, not fixed:** `web/src/sound/` (P332's folder) is not one of ESLint's boundary layers. Its files' imports are therefore not checked by the layer rules, and its tests may import only their own folder. So `sound-store.test.ts` reaches `OpfsError` through a hoisted `vi.mock`, as `frame-clip.test.ts` does. Adding a `sound` layer would change `eslint.config.js`, which is at the 700-line limit and is not in this prompt.
+
+## Entry 335 - 2026-12-15 - V6.7 P341: one decoder; TE-53 in the browser (Milestone M4)
+
+**What.**
+- **`web/src/sound/decode.ts`** (D-733, D-755):
+  - `browserDecoder`: `OfflineAudioContext(2, 1, 48000).decodeAudioData`. `decodeStereo(bytes)` hands the decoder a copy (it detaches what it is given) and refuses a decode that is not at 48 kHz.
+  - `toStereo`: one channel to the same left and right, two kept, more down-mixed with ITU-R BS.775's −3 dB for the centre and the surrounds, the LFE left out (Web Audio's channel order: 3 L R C; 4 L R SL SR; 5 L R C SL SR; 6 L R C LFE SL SR; further pairs as surrounds).
+  - `libraryMusic(stereo, track)`: the `decoded_samples` check. Lengths equal: the manifest's timing. A difference within one AAC frame (1,024 samples): `first_downbeat_s` and `natural_end_s` shift by it. Beyond: the track is fitted by time (`kind: "own"` with its body loudness, D-739). It gives the `MixMusic` that `mixProgram` takes (P337).
+  - `packIndex(pack)`: each of the manifest's sounds that the cue list names (`CueSound`), as views at its offset and length, with its peak offset and body loudness; a sound outside the pack is left out.
+- **TE-53** (plan §16), in the browser:
+  - `pnpm build:e2e:sound` once (kit script, log `$KIT/logs/p341-dist-sound.log`).
+  - A scratch page in the kit (`$KIT/te53/te53-page.mjs`) on `dist-sound`'s origin, in the installed Chrome, decoded every track and the pack with the product's `decode.ts` (bundled by `$KIT/te53/bundle-decode.mjs`) and saved the PCM to `$KIT/te53/`.
+  - `$KIT/te53/te53.py` measured each decode.
+  - **`crates/offcut-dsp/tests/te53_fit.rs`** (new, `#[ignore]`, reads `OFFCUT_TE53_DIR`) fits each decode with the manifest's timing at 3, 8, 20, 45, 90, 95 and 120 s and writes `fit.json`.
+  - The table is in `docs/v6.7/experiments.md` (TE-53).
+- **`library-v1.json`:** Chrome's decode gives the same numbers as P332's guesses: 3,601,152 samples, decoder delay 0 against ffmpeg, the same bpm, downbeat and end. So no number changes. Only `timing_note` changes: it now says the numbers are measured on the page's decode.
+- TS §5: three rows.
+
+**Milestone M4** (every track decodes where the manifest says):
+1. **Green.** TE-53 holds on all 11 tracks: every jump is a whole number of bars at the bpm. The worst is 10.0 ms, the fit's own 10 ms fine-tune step, on the bound within the float's 1e-9 s. Each track's decoder delay (0 samples) and `decoded_samples` (3,601,152) are recorded.
+2. **Green.** `sound-store`'s Vitest (P340, 9 passed, unchanged since): a bad SHA-256 is refused; offline gives no music; no fetch runs during processing.
+3. **Green.** The pack's index finds each of the 8 sounds at its offset:
+   - in Chrome, on the real pack: each view's offset is the manifest's, the 200 ms before is silent, there is sound from the first sample, and the peak is at −1.00 dBFS;
+   - in Vitest, on a pack whose samples are their indices.
+
+**Proven.**
+- `vitest run src/sound/decode.test.ts`: 9 passed.
+- `OFFCUT_TE53_DIR=$KIT/te53 cargo test -p offcut-dsp --release --test te53_fit -- --ignored`: 1 passed (77 fits).
+- `tsc --noEmit`, ESLint on both files, `cargo clippy -p offcut-dsp --all-targets`, `cargo fmt`, `check-file-tree`: clean. `gate: ok`.
+
+**Batch: B3; pre-answers used:** B1-Q1 (takes by measurement) would have made a failing take's swap (U); none failed. **Decided unattended (reversible):**
+- **The first downbeat** stays the first beat at or after the first sound. The accent measure is decisive on one track only, and agrees there; nine of the eleven tracks start on a beat.
+- **The bound.** A jump exactly 10 ms from whole bars (the fine-tune step) passes within 1e-9 s of float rounding.
+- **The browser.** TE-53 ran in the installed Chrome (`channel: "chrome"`, as the media specs do); Playwright's own Chromium is not installed here.
+- **The timing note** in `library-v1.json` was reworded; no number changed.
+
+**Reported only:** the seam's beat phase reaches about half a beat (±208 to ±309 ms) on six tracks at some lengths, as CP 0's `upbeat-drive` did; it is heard at CP 1. `peak_offset_s` is CP 0's 5 ms-frame peak, up to 26 ms before the loudest single sample.
