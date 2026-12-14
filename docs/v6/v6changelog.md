@@ -9347,3 +9347,21 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Batch: B1; pre-answers used:** B1-Q3 "Up to 60 calls, $0.75 (Recommended)", but no call could be made. **Decided unattended (reversible):** the three "As read" notes above; each live case "not reproduced", measured on the nearest short by its part-T prompt.
 
 **Found, not fixed:** none. **Open:** the replays (M0 line 4).
+
+## Entry 323 - 2026-12-14 - V6.7 P330: the flag `music`, the sound build, `media-sound`
+
+**What changed.**
+- `web/src/config/features.ts` (additive): `music` (D-726), default off. A build with `music` and without `finished_look` throws "music needs finished_look: a build that turns music on must have finished_look on (D-726)", beside the `director` rule. `music` is read like every other name.
+- `web/src/config/features.test.ts`: one new case. It checks `music` is off by default, `finished_look,music` turns both on, the whole look list plus `music` gives every flag on, and `music` alone and `music` with `director` but no `finished_look` both throw. **D-769's mechanical class**, quoted:
+  - The `DEFAULTS` expectation (line 9). Before: `expect(DEFAULTS).toEqual({ … vision: false, finished_look: false });`. After: `… finished_look: false, music: false });`. This one line changes, so the gate's `ALLOW` names it (D-769), as the exact line.
+  - The 8 full flag objects. Each gains `      music: false,` after its `finished_look: false,` (or `finished_look: true,`) line and nothing else.
+- Root `package.json`: `build:e2e:sound` is `build:e2e:look`'s line with `music` added to the list and `--outDir dist-sound`. `e2e:media:sound` runs `--project=media-sound`. The existing `build:e2e*` lines are unchanged.
+- `web/playwright.config.ts`: `SOUND_URL` (port 4178), `SOUND_BUILT` (`dist-sound/index.html`), the `media-sound` project (`testMatch: "sound-*.spec.ts"`, after `media-setup`), and its `vite preview --port 4178 --strictPort --outDir dist-sound` server, started only where `dist-sound` is built, as `media-look`'s is.
+- `scripts/v67-gate.sh`: the `ALLOW` line above, citing D-769.
+
+**Proven.**
+- The features Vitest: 30 passed, together with `request-plan-look.test.ts` (2 files). `tsc --noEmit` clean; ESLint clean.
+- `pnpm build:e2e:sound` once, keyed (the kit's `build-keyed-v67.sh`, which does not read `.env`): exit 0. The bundle holds two flag objects, read with every match listed. The defaults have every flag `!1` but `cloud_transcribe`. The built one, four times (the page and its workers), has every flag `!0`, `music:!0` included, so it is the look build's plus `music`.
+- `gate: ok`.
+
+**Batch: B1; pre-answers used:** none apply. **Decided unattended:** none. **Found, not fixed:** none.

@@ -29,6 +29,9 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 # pattern here, with the D-number that allows it, in the same commit (D-759's
 # six for the export's right plane). Empty at the start of V6.7.
 ALLOW=(
+  # P330, D-769: the `DEFAULTS` expectation of features.test.ts is one line, so the new member
+  # `music: false` changes it ("… finished_look: false });" → "… finished_look: false, music: false });").
+  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false \}\);$'  # D-769
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

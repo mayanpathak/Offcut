@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -25,6 +25,7 @@ describe("feature flags", () => {
       director: false,
       vision: false,
       finished_look: false,
+      music: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -37,6 +38,7 @@ describe("feature flags", () => {
       director: false,
       vision: false,
       finished_look: false,
+      music: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -53,6 +55,7 @@ describe("feature flags", () => {
       director: false,
       vision: false,
       finished_look: false,
+      music: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -74,6 +77,7 @@ describe("feature flags", () => {
       director: false,
       vision: false,
       finished_look: false,
+      music: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
   });
@@ -93,6 +97,7 @@ describe("feature flags", () => {
       director: false,
       vision: false,
       finished_look: false,
+      music: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
   });
@@ -112,6 +117,7 @@ describe("feature flags", () => {
       director: true,
       vision: false,
       finished_look: false,
+      music: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
     expect(() => featureFlags("director", undefined)).toThrow("director needs cuts");
@@ -137,6 +143,7 @@ describe("feature flags", () => {
       director: true,
       vision: true,
       finished_look: false,
+      music: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
     expect(() => featureFlags("vision", "vision")).toThrow("both name vision");
@@ -157,11 +164,39 @@ describe("feature flags", () => {
       director: true,
       vision: true,
       finished_look: true,
+      music: false,
     });
     // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
     expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision", undefined).finished_look).toBe(false);
     expect(featureFlags("vision", "finished_look")).toEqual({ ...DEFAULTS, vision: true });
     expect(() => featureFlags("finished_look", "finished_look")).toThrow("both name finished_look");
+  });
+
+  // V6.7 (D-726, D-727): `music` joins, off; a build may turn it on only with `finished_look`; `build:e2e:sound` is the look build's list plus it.
+  it("V6.7: music is a name a build can turn on with finished_look, and a build with music and without finished_look stops", () => {
+    expect(DEFAULTS.music).toBe(false);
+    expect(featureFlags("finished_look,music", undefined)).toEqual({ ...DEFAULTS, finished_look: true, music: true });
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look,music", undefined)).toEqual({
+      cloud_transcribe: true,
+      long_video: true,
+      high_res: true,
+      ai_plan: true,
+      motion: true,
+      cuts: true,
+      opus_audio: true,
+      director: true,
+      vision: true,
+      finished_look: true,
+      music: true,
+    });
+    // Stops as an unknown name does: alone, with every other flag, or with finished_look turned off by name.
+    expect(() => featureFlags("music", undefined)).toThrow("music needs finished_look");
+    expect(() => featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,music", undefined)).toThrow("music needs finished_look");
+    expect(() => featureFlags("music", "finished_look")).toThrow("music needs finished_look");
+    expect(() => featureFlags("music", "music")).toThrow("both name music");
+    // The look build's list leaves it off (`dist-look` is the flag-off arm), and off by name is any build of today.
+    expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look", undefined).music).toBe(false);
+    expect(featureFlags("finished_look", "music")).toEqual({ ...DEFAULTS, finished_look: true });
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {
