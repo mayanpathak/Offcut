@@ -342,7 +342,14 @@ part_removals?: Array<number>,
  * of before V6.6b serializes, hashes and caches as it did; a record
  * without the field reads as `none()`.
  */
-look?: Look, };
+look?: Look,
+/**
+ * V6.7 (v6.7implementation D-748, DC-35): the clip's music and sound
+ * effects switches and its track. Left out of the JSON while it is
+ * `Sound::none()`, so a state of before V6.7 serializes, hashes and
+ * caches as it did; a record without the field reads as `none()`.
+ */
+sound?: Sound, };
 
 /**
  * One stretch of the program, in program order.
@@ -753,6 +760,94 @@ export type ShapeId = "circle" | "rounded";
  * The shape that sweeps across at a `Transition` (D-684).
  */
 export type TransitionId = "circle_wipe" | "diagonal_wipe" | "slide_wipe" | "blinds_wipe" | "shutter_wipe";
+
+/**
+ * A clip's two switches and its track. `track: None` means the suggestion's
+ * first track (F-1, D-753).
+ */
+export type Sound = { effects: boolean, music: boolean, track?: TrackRef, };
+
+/**
+ * The track a person picked: one of the library's, or their own file's.
+ */
+export type TrackRef = { "kind": "library", id: MusicTrackId, } | { "kind": "own", id: OwnTrackId, };
+
+/**
+ * A library track's id, checked on read (`[a-z0-9-]{1,32}`).
+ */
+export type MusicTrackId = string;
+
+/**
+ * An own file's id: the first 16 hex digits of its kept PCM's SHA-256 (D-761).
+ */
+export type OwnTrackId = string;
+
+/**
+ * Whether a clip's source already has music under the voice (F-6, D-763).
+ */
+export type SoundBed = "music" | "quiet";
+
+/**
+ * The speech measured by rules (F-1, D-746). `loudness_range_lu` is `None`
+ * under 3 s of audio, and is then left out of the JSON.
+ */
+export type SpeechSignals = {
+/**
+ * Words a minute of speaking time.
+ */
+pace_wpm: number,
+/**
+ * Gaps of 300 ms or more, over the duration.
+ */
+pause_share: number, loudness_range_lu?: number,
+/**
+ * Words with `energy_z` of 1.5 or more.
+ */
+emphasis_share: number,
+/**
+ * Words with `|pitch_z|` of 1.5 or more.
+ */
+pitch_share: number, };
+
+/**
+ * The AI's music answer (D-749, D-750): a mood and 1 to 3 different ids.
+ * The server's parse is lenient and builds it only from a clean list; this
+ * type holds the invariant.
+ */
+export type MusicAnswer = { energy: MusicEnergy, tracks: Array<MusicTrackId>, };
+
+/**
+ * Whose suggestion a clip's tracks are (D-751).
+ */
+export type SuggestedBy = "ai" | "rules";
+
+/**
+ * The suggested tracks, first the default (F-1, D-753).
+ */
+export type MusicSuggestion = { tracks: Array<MusicTrackId>, from: SuggestedBy, };
+
+/**
+ * The pack's sounds (D-729, §9); each is named as its id in the pack.
+ */
+export type CueSound = "whoosh-soft" | "whoosh-fast" | "punch-hit" | "pop" | "pop-soft" | "click" | "ding" | "swish-tiny";
+
+/**
+ * How a cue's sound meets its time: by its peak, or by its onset (D-740).
+ */
+export type Align = "peak" | "onset";
+
+/**
+ * One sound at one time of the program (D-743 to D-745).
+ */
+export type SoundCue = { at: OutMs, sound: CueSound, align: Align,
+/**
+ * Its level from the voice's loudness, in dB.
+ */
+rel_db: number,
+/**
+ * Higher is kept first when two cues are too close (D-744).
+ */
+priority: number, };
 
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,

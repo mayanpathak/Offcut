@@ -16,6 +16,8 @@ use offcut_render::scene::{CropRect, DrawCmd, VideoSlot};
 use offcut_types::Enhance;
 // V6.6b (D-673): the look of the edit.
 use offcut_types::Look;
+// V6.7 (D-748): the sound of the edit.
+use offcut_types::Sound;
 // V6.3 (D-541): the cut restores of the edit.
 use offcut_types::CutKey;
 // V6.3 (DC-5, P223): the cuts the map applied, and the check of its length.
@@ -63,6 +65,9 @@ struct EditInput {
     /// V6.6b (D-673): absent in every record before V6.6b and while `none()`.
     #[serde(default = "Look::none")]
     look: Look,
+    /// V6.7 (D-748, D-769): absent in every record before V6.7 and while `none()`.
+    #[serde(default = "Sound::none")]
+    sound: Sound,
 }
 
 /// `EditState`'s default for `highlight_numbers`, read from its one home.
@@ -434,6 +439,7 @@ fn scene_of(
         filler_cuts: input.edit.filler_cuts,
         part_removals: input.edit.part_removals,
         look: input.edit.look,
+        sound: input.edit.sound,
     };
     // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
     // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.

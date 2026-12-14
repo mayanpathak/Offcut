@@ -279,6 +279,8 @@ pub async fn plan(
     Ok(Json(PlanResponse {
         plan: parsed.plan,
         plans_remaining: quota::remaining(tier, used),
+        // V6.7 (D-769): no answer about music until P348 asks for one.
+        music: None,
     }))
 }
 
@@ -401,6 +403,7 @@ mod tests {
             ],
             sentences: vec![range(0, 1), range(1, 3)],
             cuts: false,
+            music: None,
         }
     }
 

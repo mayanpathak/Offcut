@@ -9365,3 +9365,38 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 - `gate: ok`.
 
 **Batch: B1; pre-answers used:** none apply. **Decided unattended:** none. **Found, not fixed:** none.
+
+## Entry 324 - 2026-12-14 - V6.7 P331: every new type at once; `EditState.sound`; the request and the answer
+
+**What changed.**
+- `crates/offcut-types/src/sound.rs` (new, 300 lines above its tests; TS §5 row after `look.rs`). It holds:
+  - `Sound { effects, music, track }`, with `none()`, `is_none()`, `defaults()` and `Default` = `none()`.
+  - `TrackRef` (`kind`: `library { id }` or `own { id }`).
+  - `MusicTrackId` (at most 32 characters, checked on read) and `OwnTrackId` (16 lower-case hex digits).
+  - `SoundBed`, and `SpeechSignals` (`loudness_range_lu` left out while unmeasured).
+  - `MusicAnswer` (1 to 3 different ids, checked on read), `SuggestedBy` and `MusicSuggestion`.
+  - `CueSound` (the 8 sounds, kebab-case), `Align`, and `SoundCue { at, sound, align, rel_db, priority }`.
+  - 8 inline tests.
+- `offcut-types/src/edit.rs` (additive): `EditState.sound`, `#[serde(default = "Sound::none", skip_serializing_if = "Sound::is_none")]`, optional in TypeScript. `Default` holds `Sound::none()`. A record without the field reads as `none()`, and a state at identity serializes, hashes and caches as before (DC-35). `lib.rs`: `pub mod sound;`, the re-export, and the 12 types visited for `domain.ts`.
+- `offcut-api-types/src/plan.rs` (additive): `PlanRequest.music: Option<MusicAsk>` and `PlanResponse.music: Option<MusicAnswer>`, both left out when `None` (DC-34). `MusicAsk { library, loudness_range_lu }` uses `deny_unknown_fields`. Two new tests:
+  - A request without `music` is unchanged byte for byte.
+  - An answer without `music` (`fixtures/plans/look-a01.json`) is unchanged byte for byte.
+- `web/src/gen/domain.ts` and `api.ts` regenerated (`scripts/gen-types.sh`): `sound?: Sound`, `music?: MusicAsk`, `music?: MusicAnswer`, and the new types.
+- `web/src/usecases/request-plan-look.test.ts`: new case "V6.7: no plan request body has a music key with the flag off".
+
+**D-769's mechanical class, quoted** (each file gains the new member and nothing else):
+- `offcut-wasm-render/src/scene_api.rs` gains `use offcut_types::Sound;`. `EditInput` gains `#[serde(default = "Sound::none")] sound: Sound,`. The one `EditState` literal gains `sound: input.edit.sound,` after `look: input.edit.look,`.
+- `server/tests/common/plan.rs` (line 84), and `route.rs`'s test `body()` (line 394), gain `music: None,` after `cuts: false,`.
+- **Found by `cargo check --workspace --all-targets`:** `route.rs`'s one `PlanResponse` literal (line 279, production code). After `plans_remaining: quota::remaining(tier, used),` it gains `// V6.7 (D-769): no answer about music until P348 asks for one.` and `music: None,`. These are lines added only, and P348 fills the member. Recorded in the plan under D-769 (**As read (P330, P331)**).
+- `offcut-api-types/src/lib.rs`'s generator test (inline; not on the gate's lists) gains `v.visit::<MusicAsk>();`. `assert_eq!(names.len(), 60);` → `assert_eq!(names.len(), 61);` with a comment, and `"MusicAnswer",` is added to the imports list after `"FailureStage",`. Its one changed line is the count, the same widening as D-769's.
+- No other literal: every other `EditState` in a test ends in `..EditState::default()` or `..case.edit.clone()`. `ChangeSummary`'s fields are P344b's.
+
+**Proven.**
+- `cargo check --workspace --all-targets`: clean. `cargo fmt` applied.
+- `cargo test -p offcut-types`: every binary green, including `stored_compat` (V6.5.1's 7 records, unchanged) and `edit.rs`' pinned JSON. 129 passed in the lib.
+- `cargo test -p offcut-api-types`: 44 passed. `cargo test -p offcut-wasm-render --lib`: 60 passed.
+- `offcut-api`: `--lib plan::` 25 passed; `--test plan_route` 14, `plan_look_route` 16, `plan_cuts_request` 4. The local Postgres was given by `DATABASE_URL`, not `.env`.
+- `gen-types.sh`: both generator tests pass. Vitest (`request-plan-look.test.ts` with `features.test.ts`): 30 passed. `tsc --noEmit` clean.
+- `gate: ok`.
+
+**Batch: B1; pre-answers used:** none apply. **Decided unattended (reversible):** the `route.rs:279` literal joins D-769's list (P331's "add any other literal it finds"). **Found, not fixed:** none.

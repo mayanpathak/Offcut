@@ -14,6 +14,7 @@ use crate::enhance::Enhance;
 use crate::ids::{EventId, WordIdx};
 use crate::look::Look;
 use crate::plan::CutKey;
+use crate::sound::Sound;
 
 /// Caption style (PS §12.2).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -152,6 +153,13 @@ pub struct EditState {
     #[serde(default = "Look::none", skip_serializing_if = "Look::is_none")]
     #[ts(optional, as = "Option<Look>")]
     pub look: Look,
+    /// V6.7 (v6.7implementation D-748, DC-35): the clip's music and sound
+    /// effects switches and its track. Left out of the JSON while it is
+    /// `Sound::none()`, so a state of before V6.7 serializes, hashes and
+    /// caches as it did; a record without the field reads as `none()`.
+    #[serde(default = "Sound::none", skip_serializing_if = "Sound::is_none")]
+    #[ts(optional, as = "Option<Sound>")]
+    pub sound: Sound,
 }
 
 /// The serde skip of `filler_cuts`: `false` is not written.
@@ -175,6 +183,7 @@ impl Default for EditState {
             filler_cuts: false,
             part_removals: BTreeSet::new(),
             look: Look::none(),
+            sound: Sound::none(),
         }
     }
 }
