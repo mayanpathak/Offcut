@@ -9303,3 +9303,47 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Batch: B1; pre-answers used** (`$KIT/session-answers.md`): B1-Q1 "By measurement (Recommended)"; B1-Q2 "You upload when P332 asks (Recommended)" (the four `ASSET_S3_*` variables were empty in the agent's shell); B1-Q3 "Up to 60 calls, $0.75 (Recommended)" (ledger at the start 2,560,719 micro-USD); B1-Q4 "Clear offcut/target first (Recommended)" (26 GB cleared, C: 12 → 37 GB free). **Decided unattended:** none.
 
 **Found, not fixed:** none. **Open:** the draft PR and this push's CI run (read in P329).
+
+## Entry 322 - 2026-12-14 - V6.7 P329: the readings, the base build and arm, the replays (Milestone M0)
+
+**No product code.** The plan's "read in P329" claims are checked at `f254865`; notes in the kit (`$KIT/sound-path.md`, `export.md`, `preview.md`, `base.md`, `replay/cases.md`, `library/timing-guess.json`).
+
+**The readings (two lines each).**
+- **The sound at `/plan` time (D-746, D-763).** `pcm48` is dropped when the audio worker's `runChain` returns (`audio.worker.ts:35-54`); `out48` is held until after `/plan` starts (`pipeline-steps.ts:264` → `:284`). Long-path shorts ask `/plan` through the same `startPlan` and are judged by `choosePlan`.
+  `loudness_range` runs in `measureProsody` on `kept` (no extra memory). `bed_of` needs `pcm48` kept in a new worker variable beside `keptLevel`, only with `music` on (about 17 MB for 90 s). **As read (P329), D-763**, (U).
+- **The export (D-759).** The audio feed is `export-loop.ts`'s `feedAudio` (:337-355). An optional `right` adds two lines there and one in `export-job.ts`. With `right` absent, nothing new runs, so the mono path stays byte for byte today's.
+  The six statements are confirmed by their text. The cache write's condition is at `start-export.ts:395`, not :394 (**As read (P329)**, (U)).
+- **The live swap (D-758).** `control-preview.ts`'s `player` is private (:40), its position is `positionMs` (:56), and `swapAudio` (:170) sets the buffer for the next play. `review-update.ts:241` is the one call.
+  `swapBufferLive` is outlined in `$KIT/preview.md`: it restarts the node at `positionMs`, on the same turn.
+- **The records.** `ClipRecord` is at `schema.ts:64`, `PlanRecord` at :211, and the openers at `db.ts:155` and :197. `choose-plan.ts:185` writes a plan record, and so do `regenerate-plan.ts:103` and :187 (**As read (P329), D-751**: P349 treats all three the same, (U)). D-769's literals are at `plan.rs:84`, `route.rs:394` and `scene_api.rs:425`.
+- **The server (D-750).** `route.rs` holds `json_rejection` (:173), `PlanCatalog` (:178), the `texts_by_catalog` call (:225) and its definition (:290). It builds `PlanResponse` once (:279), and `PlanRequest` keeps `deny_unknown_fields`. There is one call site for `music::texts_for`, and a request without `music` cannot reach it.
+- **The e2e asset path.** `assetUrl` (`asset-fetch.ts:52-57`) reads `VITE_ASSET_BASE_URL`. `fixtures.ts`'s `routeAssets` (:465-519) answers it from `fixtures/.cache/`. P340 adds `sound/lib-v1/` the same way.
+- No reading contradicts D-735, D-759, D-758 or D-750.
+
+**The base build (plan §7).** The worktree `$KIT/base-v66b` is at tag `v6.6b` (`a4f1184`), built with `build:e2e:look`, keyed, and served on port 4176. **As read (P329), §7:** `build:wasm` reads the relative `target/`, so the base uses the worktree's own `target/` (with `CARGO_TARGET_DIR` set, the build fails). The asset host is taken from `web/vercel.json`'s CSP, because the worktree has no `web/.env.local`.
+
+**The base arm** (`$KIT/base.md`; 3 sources × 3 runs, network replayed, d1, 23:15 to 23:39):
+- G-7 first short / all shorts (medians, s):
+  - `hk-QcuoOgv2LI0`: 47.981 / 108.533
+  - `us-f1NNmiz547U`: 57.833 / 128.883
+  - `us-v-U35n9L3h4`: 47.024 / 117.915
+- G-8 open: median 610 ms.
+- G-11 export: median 23,437 ms.
+- G-12: render wasm 10,058,701 bytes (gzip 5,955,962). First load median 335 ms, which is noisy on d1.
+
+**The replays (plan §13): real calls owed.** The provider key and `OFFCUT_AV1_LONG` are only in `.env`, which this run may not open, so the local API holds placeholders. About 15 calls (about $0.10) are owed, and the ledger is unchanged at 2,560,719 micro-USD. `cases.md` maps each named live case to "not reproduced" with a stand-in from CP 0's round 2. F2, F3 and F8a's black open have no stand-in, so they are needed before B6. (U), reported.
+
+**TE-53's kit side.** For the 11 picked tracks (B1-Q1, by measurement), `tempo.py`'s fit and ffmpeg's guesses are in `timing-guess.json`. **As read (P329), §10:** for `steady-explainer`, CP 0's natural-end rule reads 69.25 s, and 58 s is where its fade begins; P341 decides.
+
+**The floor** (Setup's CI run 49348332251, job `ci`, success in 34 min): cargo **2,273 passed in 188 binaries**, Vitest **1,540 in 113 files**, e2e **59**. Entry 284 had 2,119 / 159, 1,419 and 59, so the floor is at or above it. The `e2e-media` job was still running at this commit; it is read in P333.
+
+**Milestone M0.**
+1. `gate: ok` on `v6.7-build`; draft PR #33 open; Setup's CI run started (`ci` green). **Green.**
+2. The gate's new checks (the `offcut-dsp` and `server/` locks, check 6's allow-list) were each proven by a scratch change, 17 in all (Entry 321). **Green.**
+3. `$KIT/base.md` holds the base arm: three sources on the `v6.6b` build. **Green.**
+4. `$KIT/replay/<source>/` with both founder sources: **not green, real call owed.** `cases.md` maps each case to a stand-in. **Question for the batch report:** may the local API read `.env` in its own process, or will the founder set `PLAN_API_KEY` and `OFFCUT_AV1_LONG` in the agent's shell? The recordings are needed before B6, and none of B2 to B5 waits on them.
+5. The readings agree with the plan. Three (U) notes were recorded: D-763's new holding, D-759's line 395 and D-751's other two writers. There is no disagreement on D-735, D-759, D-758 or D-750. **Green.**
+
+**Batch: B1; pre-answers used:** B1-Q3 "Up to 60 calls, $0.75 (Recommended)", but no call could be made. **Decided unattended (reversible):** the three "As read" notes above; each live case "not reproduced", measured on the nearest short by its part-T prompt.
+
+**Found, not fixed:** none. **Open:** the replays (M0 line 4).
