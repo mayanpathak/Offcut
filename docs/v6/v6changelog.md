@@ -9738,3 +9738,28 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 - The 10 readings were each settled in the export's frames.
 
 **Found, not fixed:** in short 5, today's scene keeps a shape frame at 17.05 s; its span lies inside one shot of the stored path. V6.6b round 2's export (`0b96238`) drew none. Its swish is dropped by neither CP 0 nor the scene. This is reported only; it is no sound matter.
+
+## Entry 334 - 2026-12-15 - V6.7 P340: the download: fetch after processing, verify, cache
+
+**What.**
+- **`web/src/sound/sound-store.ts`** (D-754): `trackFile(id, signal)` and `packFile(signal)`. Each gives `{ bytes, from: "cache" | "network" }` or `{ unavailable: "offline" | "download" | "hash" | "aborted" | "unknown_track" }`, never a throw.
+  - A file kept in OPFS `sound/lib-v1/<stored name>` (the manifest path's last segment, hash included) is used when its length and SHA-256 are the manifest's. A kept file that is not is deleted, and fetched again.
+  - Otherwise one GET of the manifest's `sound/lib-v1/<file>` through `fetchAsset` (no query, no credential; the only file that fetches from the asset host stays the only one). Length and SHA-256 are checked in memory before anything is written; a bad download is refused and nothing is kept.
+  - **No fetch while processing runs:** the call waits until the clip is not `importing`, `processing` or `updating` and the source is not `probing`, `extracting_audio` or `transcribing` (the states `blockers.ts` reads as the pipeline's). A kept file is used at once, even during processing: it makes no request.
+  - Cancel: the `AbortSignal` ends the wait and is passed to the fetch.
+  - `createSoundStore(deps)` takes the host, OPFS, the hash and the processing state, for the tests.
+- **The e2e asset host** (`tests-e2e/helpers/fixtures.ts`, lines added only): `soundLibraryFiles` (each track's file and the pack's, from `library-v1.json`); `fillAssetCache` fills them into `fixtures/.cache/` with their SHA-256 checked; `localFile` answers them as it answers the model's. No spec here (P345's).
+- TS §5: two rows under `web/src/sound/`.
+
+**Differences from the plan.** None in behaviour. The file is kept through one writable stream (`opfs.fileHandle` + `createWritable`), which replaces the file only when it closes, so a closed tab leaves the old file or none. The models' part-file-then-move path needs a `Bytes` value, which only the eleven minting files may make (D-59).
+
+**Proven.**
+- `vitest run src/sound/sound-store.test.ts`: 9 passed. A fetched file is kept and not fetched again; a bad SHA-256 download is refused and nothing kept; a bad kept file is deleted and fetched again; offline and a 503 give unavailable; cancel before the call and through the fetch's signal; no fetch while processing runs, the call waits for its end; a cancel while waiting fetches nothing; a kept file is used during processing with no request; a storage failure while keeping loses only the cache.
+- `tsc --noEmit -p .` and `-p tests-e2e`: clean. ESLint on the three files: clean. `check-file-tree`: ok. `gate: ok`.
+
+**Batch: B3; pre-answers used:** B3-Q1 (the live swap measured, listened at CP 1) does not apply here. **Decided unattended (reversible):**
+- "Processing" is read as the clip's and the source's working states above (the opened short's preparation goes through the clip's `processing`).
+- The file is kept by a writable stream, not a part file and a move (above).
+- An unknown track id gives `{ unavailable: "unknown_track" }`.
+
+**Found, not fixed:** `web/src/sound/` (P332's folder) is not one of ESLint's boundary layers. Its files' imports are therefore not checked by the layer rules, and its tests may import only their own folder. So `sound-store.test.ts` reaches `OpfsError` through a hoisted `vi.mock`, as `frame-clip.test.ts` does. Adding a `sound` layer would change `eslint.config.js`, which is at the 700-line limit and is not in this prompt.

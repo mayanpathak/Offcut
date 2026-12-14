@@ -906,7 +906,9 @@ offcut/
 │   │   │   ├── save-folder.test.ts    (V6.4) no picker, chosen, cancelled or refused, a write closed, a failed write aborted
 │   │   │   └── broadcast.ts           BroadcastChannel "offcut-auth"
 │   │   ├── sound/
-│   │   │   └── library.ts             (V6.7, P332) the library manifest's types and reads: SOUND_LIBRARY, libraryTrackIds, libraryTrack, librarySound (v6.7implementation D-732)
+│   │   │   ├── library.ts             (V6.7, P332) the library manifest's types and reads: SOUND_LIBRARY, libraryTrackIds, libraryTrack, librarySound (v6.7implementation D-732)
+│   │   │   ├── sound-store.ts         (V6.7, P340) trackFile, packFile: from OPFS sound/lib-v1/ when bytes and SHA-256 match, else one query-free GET once processing has ended, checked and kept; a failure or offline is { unavailable }, never a throw; cancel by AbortSignal (v6.7implementation D-754)
+│   │   │   └── sound-store.test.ts    (V6.7, P340) cached not fetched again; a bad SHA-256 refused and deleted; offline and host failure unavailable; cancel; no fetch while processing
 │   │   ├── state/
 │   │   │   ├── capability-store.ts
 │   │   │   ├── model-store.ts
