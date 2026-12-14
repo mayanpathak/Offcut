@@ -424,6 +424,9 @@ offcut/
 │   │   │   ├── compressor.rs
 │   │   │   ├── limiter.rs
 │   │   │   ├── loudness.rs
+│   │   │   ├── mix.rs                 (V6.7) mix_program: the mix after assemble*, stereo, the voice's length; the duck, the music EQ, the loudness match (v6.7 D-735 to D-742)
+│   │   │   ├── mix_config.rs          [ONLY] (V6.7) the mixer's numbers, MixConfig, MIX_VERSION (v6.7 plan §8)
+│   │   │   ├── stereo_limit.rs        (V6.7) limit_stereo: the mono limit on the louder channel, one linked gain (D-741)
 │   │   │   ├── chain.rs               run_chain() (length-preserving)
 │   │   │   ├── level.rs               (V6.2) level_only(): loudness and the limiter only, lvl48 (v6.2implementation D-487)
 │   │   │   ├── prosody.rs             measure_prosody()
@@ -436,6 +439,7 @@ offcut/
 │   │       ├── duration_preserved.rs
 │   │       ├── stream_resample.rs     (V6.1) StreamResampler in pieces equals resample_mono, sample for sample (v6.1implementation D-401)
 │   │       ├── prosody.rs
+│   │       ├── mix.rs                 (V6.7) the identity; the duck and the EQ against mix.py; no pumping; loudness ±0.1 LU; the ceiling; deterministic; lengths (P334)
 │   │       ├── level_only.rs          (V6.2) length, loudness at the target, the ceiling, one gain only; run_chain unchanged (D-487)
 │   │       ├── program_splice.rs      (V6.3) assemble_cuts: level ±1 dB on noise, +3.1 dB in phase, no click, the removed side's extra, exact length (v6.3implementation §9)
 │   │       ├── regions.rs             (V6.3) concat_parts: sum(body), level ±1 dB on noise, +3.1 dB in phase, no click, butt and short-handle joins, the handles' extra (v6.3implementation §11.2)

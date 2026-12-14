@@ -9491,3 +9491,39 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Batch: B1; pre-answers used:** none apply. **Decided unattended (reversible):** the same-origin swap as the spec's way of moving a clip's records between builds; the short as the clip that is opened.
 
 **Found, not fixed:** none.
+
+## Entry 328 - 2026-12-15 - V6.7 P334: the mix: duck, EQ, sum, loudness, the stereo limiter
+
+**What changed** (D-735 to D-737, D-740 to D-742, plan §8; CP 0's `mix.py` ported formula for formula).
+- `crates/offcut-dsp/src/mix_config.rs` (new): every mixer constant of §8. `MUSIC_PAUSE_LU` −7 (CP 0's −10 + 3, F-9), `MUSIC_DUCK_DB` −9, `SPEECH_BELOW_P95_DB` 22, the 10 ms frame, the duck's 100/250/60/400 ms, the EQ (60 Hz high-pass, Q 0.707 as `mix.py` writes it; −3 dB at 2.5 kHz, Q 1), the fit's numbers for P335, `TRACK_BODY` 5 to 60 s, the own-file numbers, `MIX_VERSION` 1. `MixConfig` takes them as its default, with the ceiling `LIMIT_CEILING_DBFS`.
+- `mix.rs` (new): `StereoProgram`, `TrackTiming`, `MusicBed`, `PlacedSound` (§6), and `mix_program`.
+  - With no music and no sound, `mix_program` is the identity (left = right = voice).
+  - Otherwise it builds the speech mask from the voice's 10 ms envelope (numpy's linear p95 − 22 dB). The duck bridges gaps of 250 ms or less, reads 100 ms ahead, and moves at one-pole attack 60 ms and release 400 ms toward −9 dB, interpolated from the frames' starts.
+  - The music EQ is a high-pass and a peak, RBJ coefficients in f64 DF2T from rest, as `lfilter`.
+  - The music is set at `MUSIC_PAUSE_LU` from the voice's loudness by its body loudness, ducked, then summed.
+  - The sum is scaled so its two-channel loudness equals the voice's. The voice is read by `loudness::integrated` as `DualMono`, which is what the voice alone reads in stereo, so the identity and the match agree.
+  - Then `limit_stereo`.
+  - Helpers, all public: `speech_mask`, `duck_gain`, `music_eq`, `env_db`, `stereo_integrated`, `track_body_lufs`.
+  - `mix_program_stems` and `Stems` are behind `#[cfg(any(test, feature = "stems"))]`. They hold the voice, music and sound buses after the match's gain, before the limiter.
+- `stereo_limit.rs` (new): `limit_stereo` runs the frozen mono `limit` on the link signal (the louder channel at each sample) and applies the gain it took there to both channels. No limiter code is copied or changed.
+- Lines added only:
+  - `lib.rs`: three `mod` lines and the `pub use` lines.
+  - `Cargo.toml`: `[features] stems = []`, no dependency.
+- TS §5: four rows.
+- **The staging point with P335:** until P335, `mix.rs`' private `fit` places the music plainly: from the track's first downbeat (an own file from its start), cut at the program's length, 30 ms in and 300 ms out. P335 replaces its body with `fit_library` and `fit_own`.
+- **The sounds' slot** is an empty bus that P336 fills.
+- `.gitleaksignore` (B2-Q1): `21cbde5…:fixtures/stored/v66b/short-record.json:generic-api-key:22`.
+  - Push 1's secret scan (run 49366563951) stopped on that line, so `ci` and `e2e-media` were skipped.
+  - The line is the `sourceKey` of P331b's stored record: a test video's random id, not a secret. It is the same false positive the file already lists for the V6.5.1 copy (P296a).
+
+**Against `mix.py`** (its own functions run on the same synthetic voice, 2026-12-15): the duck at 16 times (0.5 to 6.99 s) within 0.01 dB, e.g. −5.6891 dB at 0.95 s and −3.2292 dB at 5.4 s; the EQ at 40 Hz −7.8283, 1 kHz −0.5509, 2.5 kHz −3.0000 dB, within 0.02 dB. The 0.5 dB stop was not reached.
+
+**Proven.**
+- `cargo test -p offcut-dsp --test mix`: 9 passed. The identity; the duck against `mix.py`; no pumping over 2.0 to 4.9 s across the 200 ms gap (within 0.01 dB of −9); the EQ; the loudness match ±0.1 LU at 9, 31 and 58 s; peaks under the ceiling; the same samples twice; six lengths from 1 sample; `Empty` and `NonFinite`.
+- `cargo test -p offcut-dsp` (the crate): lib 46 passed (3 new: `mix_config`, 2 `stereo_limit`, the pause level by the stems), and every existing test file green: `program_identity` 4, `program_held` 3, `program_splice` 5, `loudness_target` 11, `chain_no_clicks` 7, `duration_preserved` 7, `level_only` 5, `prosody` 10, `regions` 10, `stream_resample` 4.
+- `cargo clippy -p offcut-dsp --all-targets`, with and without `--features stems`: clean. `cargo fmt`: clean.
+- `check-file-tree`: ok. `gate: ok` (`limiter.rs`, `program_identity.rs`, `program_held.rs` unchanged).
+
+**Batch: B2; pre-answers used:** B2-Q1 "Ignore line, in P334 (Recommended)". **Decided unattended (reversible):** the high-pass Q is 0.707, `mix.py`'s literal, not 1/√2. The window of the pumping test ends at 4.9 s, because the second stretch's release starts at its last frame (4.99 s).
+
+**Found, not fixed:** none.

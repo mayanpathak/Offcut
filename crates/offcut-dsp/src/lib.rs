@@ -13,12 +13,16 @@ pub mod highpass;
 pub mod level;
 pub mod limiter;
 pub mod loudness;
+// V6.7 (P334, D-735 to D-742): the mix, a stage after `assemble*`.
+pub mod mix;
+pub mod mix_config;
 pub mod program;
 pub mod prosody;
 // V6.3 (P226, D-546): a short's audio from its parts.
 pub mod regions;
 pub mod resample;
 pub mod silence;
+pub mod stereo_limit;
 
 pub use chain::{ChainOutput, Flow, run_chain};
 pub use config::ChainConfig;
@@ -30,6 +34,12 @@ pub use program::{MusicInput, ProgramAudio, ProgramConfig, assemble};
 pub use prosody::measure_prosody;
 pub use regions::{JOIN_XFADE, PartPcm, concat_parts};
 pub use silence::{silence_profile, silence_profile_16k};
+// V6.7 (P334): the mix.
+pub use mix::{MusicBed, PlacedSound, StereoProgram, TrackTiming, mix_program};
+#[cfg(any(test, feature = "stems"))]
+pub use mix::{Stems, mix_program_stems};
+pub use mix_config::{MIX_VERSION, MixConfig};
+pub use stereo_limit::limit_stereo;
 
 use thiserror::Error;
 

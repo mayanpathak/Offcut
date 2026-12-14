@@ -7,6 +7,11 @@ publish = false
 [lints]
 workspace = true
 
+# V6.7 (P334, P337): `mix_program_stems`, the mix's buses for TE-52's
+# offline measure (`tests/cp0_mix.rs`). No dependency.
+[features]
+stems = []
+
 [dependencies]
 offcut-types = { workspace = true }
 # The FFT resampler: synchronous, for a fixed pair of rates.
