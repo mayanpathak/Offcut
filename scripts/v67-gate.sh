@@ -32,6 +32,10 @@ ALLOW=(
   # P330, D-769: the `DEFAULTS` expectation of features.test.ts is one line, so the new member
   # `music: false` changes it ("… finished_look: false });" → "… finished_look: false, music: false });").
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false \}\);$'  # D-769
+  # P344, D-759: the parameter lines of writeExport (:112) and exportClip (:208), textually identical,
+  # each gain `right?: Float32Array` (the stereo program's right channel). One entry for each.
+  'web/src/workers/render/export-job.ts|^  p: \{ exportId: ExportId; entitlementToken: string; prog48: Float32Array \},$'  # D-759 (writeExport)
+  'web/src/workers/render/export-job.ts|^  p: \{ exportId: ExportId; entitlementToken: string; prog48: Float32Array \},$'  # D-759 (exportClip)
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

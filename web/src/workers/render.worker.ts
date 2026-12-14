@@ -58,6 +58,8 @@ import { liveFrames, VideoSource } from "./render/video-source";
 // V6.3 (§12.3, P230): where the frames are read from, and the joins.
 import { joinsOf, sourcePosition } from "./render/source-position";
 import type { PartDemuxer } from "../wasm/load-render";
+// V6.7 (P344, D-759): the stereo exports.
+import { exportClipSound, exportClipSound720, type StereoExport } from "./render/export-job-sound";
 // V6.7 (P339, D-745): the scene's sound cues.
 import { soundCues } from "./render/sound-cues";
 // V6.6b (P295, D-691): the catalog this build validates against.
@@ -507,6 +509,9 @@ const handlers: Handlers<RenderWorkerApi> = {
   // V6.6b (QT21): the same export at the profile of "Faster: 720p".
   exportProfile720,
   exportClip720: (p: Parameters<typeof exportClip>[0], ctx: JobContext) => exportClip(p, ctx, worker720),
+  // V6.7 (P344, D-759): the same two exports with a stereo program.
+  exportClipSound: (p: StereoExport, ctx: JobContext) => exportClipSound(p, ctx, worker),
+  exportClipSound720: (p: StereoExport, ctx: JobContext) => exportClipSound720(p, ctx, worker720),
   closeSession,
   // V6.2 (TE-30): a development build's check; a production build folds
   // `DEV_FAULTS` to false and keeps neither the check nor its file.

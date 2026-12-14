@@ -245,6 +245,8 @@ type ExportArgs = {
   source: VideoSource;
   profile: ExportProfile;
   prog48: Float32Array;
+  /** V6.7 (P344, D-759): the stereo program's right channel, as long as `prog48` (its left); absent, the mono program in both planes as before. */
+  right?: Float32Array;
   sink: OpfsSink;
   canvas: OffscreenCanvas;
   onProgress: (done: number, total: number) => void;
@@ -352,6 +354,8 @@ async function attempt(a: ExportArgs, config: VideoEncoderConfig): Promise<Expor
       for (let channel = 1; channel < AUDIO_CHANNELS; channel += 1) {
         planes.copyWithin(channel * count, 0, count);
       }
+      // V6.7 (P344, D-759): a stereo program's right channel over the second plane; it is as long as `prog48`, so the padded tail stays silent.
+      if (a.right !== undefined) planes.set(a.right.subarray(start, start + count), count);
       encoding("E_ENCODE_AUDIO", () => {
         const data = new AudioData({
           format: "f32-planar",

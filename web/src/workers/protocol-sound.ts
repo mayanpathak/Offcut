@@ -3,7 +3,8 @@
 // declared here and merged into its worker interfaces; each later prompt adds
 // its own (P337, P339, P344, P346, P350).
 
-import type { Lufs, SoundCue } from "../gen/domain";
+import type { ChangeSummary, ExportId, Lufs, SoundCue } from "../gen/domain";
+import type { StageTiming } from "./protocol";
 import type { MixMusic, MixSound } from "../wasm/load-core";
 
 export type { MixMusic, MixSound };
@@ -37,5 +38,23 @@ declare module "./protocol" {
      * pack's sounds, to the audio worker's `mixProgram`.
      */
     soundCues(): Promise<SoundCue[]>;
+    /**
+     * V6.7 (P344, D-759): `exportClip` with a stereo program: `prog48` is the
+     * left channel and `right` the right, as long as it; both transferred.
+     * The file is what `exportClip` writes but for the second audio plane.
+     */
+    exportClipSound(p: {
+      exportId: ExportId;
+      entitlementToken: string;
+      prog48: Float32Array;
+      right: Float32Array;
+    }): Promise<{ opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] }>;
+    /** V6.7 (P344, D-759): `exportClipSound` at the profile of "Faster: 720p", as `exportClip720`. */
+    exportClipSound720(p: {
+      exportId: ExportId;
+      entitlementToken: string;
+      prog48: Float32Array;
+      right: Float32Array;
+    }): Promise<{ opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] }>;
   }
 }

@@ -416,6 +416,41 @@ describe("the export loop", () => {
     expect(samples).toBe(longer.length);
   });
 
+  // V6.7 (P344, D-759): the right plane. Absent, each frame's planes are the
+  // mono program in both channels, as before; present, the second is `right`.
+  function framePlanes(left: Float32Array, right: Float32Array, total: number): Float32Array[] {
+    const out: Float32Array[] = [];
+    for (let start = 0; start < total; start += AAC_FRAME) {
+      const count = Math.min(AAC_FRAME, total - start);
+      const planes = new Float32Array(count * 2);
+      planes.set(left.subarray(start, start + count));
+      planes.set(right.subarray(start, start + count), count);
+      out.push(planes);
+    }
+    return out;
+  }
+
+  it("V6.7 (P344): with `right` absent the planes are today's, sample for sample", async () => {
+    const frames = 90;
+    const voice = Float32Array.from({ length: frames * SAMPLES_PER_FRAME - 500 }, (_, i) => Math.sin(i / 7) * 0.5);
+    const t = setup({ frames, prog48: voice });
+    await runExport(t.args);
+    const given = FakeAudioEncoder.made[0]?.given ?? [];
+    expect(AAC_ENCODE_CONFIG.numberOfChannels).toBe(2);
+    expect(given).toEqual(framePlanes(voice, voice, frames * SAMPLES_PER_FRAME));
+  });
+
+  it("V6.7 (P344): with `right`, the first plane is `prog48` and the second `right`, the tail silent in both", async () => {
+    const frames = 90;
+    const length = frames * SAMPLES_PER_FRAME - 500;
+    const left = Float32Array.from({ length }, (_, i) => Math.sin(i / 7) * 0.5);
+    const right = Float32Array.from({ length }, (_, i) => Math.cos(i / 11) * 0.25);
+    const t = setup({ frames, prog48: left });
+    await runExport({ ...t.args, right });
+    const given = FakeAudioEncoder.made[0]?.given ?? [];
+    expect(given).toEqual(framePlanes(left, right, frames * SAMPLES_PER_FRAME));
+  });
+
   it("backpressure: never more than the limit is queued at the video encoder", async () => {
     FakeVideoEncoder.slow = true;
     const t = setup({ frames: 40 });

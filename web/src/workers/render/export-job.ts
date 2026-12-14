@@ -109,7 +109,7 @@ type ExportRun = {
  * to its place. What must be undone when it does not get there is in `run`.
  */
 async function writeExport(
-  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array },
+  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array; right?: Float32Array },
   ctx: JobContext,
   run: ExportRun,
   w: WorkerState,
@@ -140,6 +140,7 @@ async function writeExport(
     source: state.source,
     profile,
     prog48: p.prog48,
+    ...(p.right !== undefined && { right: p.right }),
     sink,
     canvas,
     onProgress: (done, total) => {
@@ -205,7 +206,7 @@ async function afterExport(run: ExportRun, w: WorkerState): Promise<void> {
 }
 
 export async function exportClip(
-  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array },
+  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array; right?: Float32Array },
   ctx: JobContext,
   w: WorkerState,
 ): Promise<Exported | typeof CANCELLED> {

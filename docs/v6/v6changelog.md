@@ -9874,3 +9874,35 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 - `attachStereo`'s call is placed in `PreviewPlayer.tsx`.
 - A fallback after a mix swaps the mono program back.
 - The gains come from `createGain()`.
+
+## Entry 338 - 2026-12-15 - V6.7 P344: the export's worker side: the right plane
+
+**What.**
+- **`workers/render/export-loop.ts`** (lines added only, 492 → 496):
+  - `ExportArgs` gains `right?: Float32Array`, the stereo program's right channel, as long as `prog48` (its left).
+  - In `feedAudio`, after the existing copy loop, one line: `if (a.right !== undefined) planes.set(a.right.subarray(start, start + count), count);`. With `right` absent nothing new runs, so the planes are today's. With it present the second plane is `right`; in the padded tail it stays silent, as the copied left does.
+- **`workers/render/export-job.ts`:**
+  - The parameter lines of `writeExport` (:112) and `exportClip` (:208) gain `right?: Float32Array`. These are D-759's two changed statements.
+  - `runExport` receives `...(p.right !== undefined && { right: p.right })` after `prog48: p.prog48,` (a line added).
+- **`workers/render/export-job-sound.ts`** (new): `exportClipSound` and `exportClipSound720`. They are thin wrappers that give `right` (required) to `exportClip` at the worker's profile and at the 720p worker's, as `render.worker.ts` does for `exportClip` and `exportClip720`.
+- **`render.worker.ts`:** one import and two registrations (lines added only).
+- **`protocol-sound.ts`:** their two `RenderWorkerApi` entries, both planes transferred.
+- **`scripts/v67-gate.sh`:** two `ALLOW` entries citing D-759, one for each of the two parameter lines. The lines are textually identical, so both entries have the same pattern; each names its function.
+- **TS §5:** one row.
+
+**Differences from the plan.** None. P329's reading noted that one pattern covers both lines. The prompt says each line is added to `ALLOW`, so there are two entries, one for each line. The gate's result is the same either way.
+
+**Proven.**
+- `export-loop.test.ts`: 25 passed (23 before, 2 added).
+  - **With `right` absent,** every AAC frame's planes equal today's construction, sample for sample: the program in both planes, the padded tail zero.
+  - **With `right`,** the first plane is `prog48` and the second `right`, frame by frame, the tail silent in both.
+- The tests of the changed files' callers (`render.worker`, `poster`, `poster-title`, `thumbnail-look`, `source-position`): 30 passed.
+- `tsc --noEmit` and ESLint on the changed files: clean.
+- `check-file-tree`: ok.
+- `gate: ok`. The only removed lines of the additive files are the two `ALLOW` lines.
+
+**Stop and ask.** (S) if the mono path's planes changed with `right` absent: they did not (the first case above). No stop.
+
+**Batch: B3; pre-answers used:** none apply to this prompt (B3-Q1 is P345's). **Decided unattended (reversible):**
+- Two `ALLOW` entries with the same pattern (one per line), rather than one entry.
+- `StereoExport` (the `exportClip` parameter with `right` required) is the wrappers' type.
