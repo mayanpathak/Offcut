@@ -55,6 +55,13 @@ pub const MAX_BAR_JUMPS: usize = 4;
 pub const MUSIC_FADE_IN_MS: u32 = 30;
 pub const MUSIC_END_FADE_MS: u32 = 300;
 
+/// The loudness match (D-741, §8 "the voice program's, ±0.1 LU"): the sum is
+/// limited and read again, and its gain corrected, at most this many times,
+/// until it is within this of the voice (P337, TE-52: the limiter holding the
+/// voice's own peaks down took up to 0.23 LU back after one pass).
+pub const MATCH_PASSES: usize = 3;
+pub const MATCH_TOLERANCE_LU: f32 = 0.05;
+
 /// `TRACK_BODY`: a library track's loudness is read over this stretch (or to
 /// its `natural_end` if earlier), on two channels, after the EQ.
 pub const TRACK_BODY_START_S: f64 = 5.0;
@@ -99,6 +106,8 @@ pub struct MixConfig {
     pub own_loop_xfade_ms: u32,
     /// The stereo limiter's ceiling (`LIMIT_CEILING_DBFS`, D-741).
     pub ceiling: Dbfs,
+    pub match_passes: usize,
+    pub match_tolerance_lu: f32,
 }
 
 impl Default for MixConfig {
@@ -132,6 +141,8 @@ impl Default for MixConfig {
             own_fade_out_ms: OWN_FADE_OUT_MS,
             own_loop_xfade_ms: OWN_LOOP_XFADE_MS,
             ceiling: dbfs(LIMIT_CEILING_DBFS),
+            match_passes: MATCH_PASSES,
+            match_tolerance_lu: MATCH_TOLERANCE_LU,
         }
     }
 }

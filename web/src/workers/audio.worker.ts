@@ -26,6 +26,8 @@ import type { DurMs } from "../gen/domain";
 import { loadCore } from "../wasm/load-core";
 import type { AudioWorkerApi } from "./protocol";
 import type { PartPcm } from "./protocol";
+// V6.7 (P337): the mix's entries, declared in `protocol-sound.ts`.
+import type { MixMusic, MixSound } from "./protocol-sound";
 import { CANCELLED, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
 // The cleaned voice of the clip in work, from `runChain` until `measureProsody` hands it over.
@@ -145,6 +147,25 @@ async function assembleCuts(p: {
   return core.assembleCuts(p.voice48, p.voice, p.timeMap, p.speech);
 }
 
+/**
+ * V6.7 (P337, D-735, D-756): the stereo mix of the voice program with the
+ * track and the sounds. Nothing is kept: `left` and `right` are transferred out.
+ */
+async function mixProgram(p: {
+  voice48: Float32Array;
+  music?: MixMusic;
+  sounds: MixSound[];
+}): Promise<{ left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loudness: Lufs }> {
+  const core = await loadCore();
+  return core.mixProgram(p.voice48, p.music, p.sounds);
+}
+
+/** V6.7 (D-760): `MIX_VERSION`. */
+async function mixVersion(): Promise<number> {
+  const core = await loadCore();
+  return core.mixVersion();
+}
+
 const handlers: Handlers<AudioWorkerApi> = {
   runChain,
   measureProsody,
@@ -156,6 +177,8 @@ const handlers: Handlers<AudioWorkerApi> = {
   silenceProfile,
   concatParts,
   assembleCuts,
+  mixProgram,
+  mixVersion,
 };
 
 serveWorker(handlers, { stage: "audio_chain", oneWay: ["release"], duringPreview: [] });

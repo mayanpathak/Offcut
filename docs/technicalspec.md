@@ -444,6 +444,7 @@ offcut/
 │   │       ├── mix.rs                 (V6.7) the identity; the duck and the EQ against mix.py; no pumping; loudness ±0.1 LU; the ceiling; deterministic; lengths (P334)
 │   │       ├── music_fit.rs           (V6.7) click tracks at 80/124/128 bpm: whole-bar jumps, the ending on the last sample; every fallback 3 s to 300 s; your own file (P335)
 │   │       ├── sound_place.rs         (V6.7) by peak and onset to the sample; level by body loudness ±0.2 dB; the edges; the sum in mix_program (P336)
+│   │       ├── cp0_mix.rs             (V6.7) TE-52 offline: the product's mix of CP 0's five shorts, stems to $KIT/te52 (feature stems, #[ignore], reads OFFCUT_CP0_DIR; P337)
 │   │       ├── level_only.rs          (V6.2) length, loudness at the target, the ceiling, one gain only; run_chain unchanged (D-487)
 │   │       ├── program_splice.rs      (V6.3) assemble_cuts: level ±1 dB on noise, +3.1 dB in phase, no click, the removed side's extra, exact length (v6.3implementation §9)
 │   │       ├── regions.rs             (V6.3) concat_parts: sum(body), level ±1 dB on noise, +3.1 dB in phase, no click, butt and short-handle joins, the handles' extra (v6.3implementation §11.2)
@@ -703,6 +704,7 @@ offcut/
 │   │   └── src/
 │   │       ├── lib.rs                 panic hook, init
 │   │       ├── media_api.rs           open_demuxer, probe_and_validate, resample; the DemuxerHandle probe and audio-sample methods, validate (v2implementation D-53)
+│   │       ├── sound_api.rs           (V6.7) mix_program (the stereo mix for the audio worker, MixConfig::default()), mix_version (D-735, D-760)
 │   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
 │   │       ├── convert_api.rs         (V6.6b, QT29) a child of source_api.rs: convertible_video (an AV1 or VP9 file's WebCodecs string, configuration and coded size, or null), convert_plan, the ConvertedVideo class (the encoder's avcC and frames) and convert_range (a span written as an H.264 part through a sink)
 │   │       ├── text_api.rs            normalize_transcript

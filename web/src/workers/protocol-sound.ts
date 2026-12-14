@@ -3,9 +3,30 @@
 // declared here and merged into its worker interfaces; each later prompt adds
 // its own (P337, P339, P344, P346, P350).
 
-export {};
+import type { Lufs } from "../gen/domain";
+import type { MixMusic, MixSound } from "../wasm/load-core";
+
+export type { MixMusic, MixSound };
 
 declare module "./protocol" {
+  interface AudioWorkerApi {
+    /**
+     * V6.7 (P337, D-735, D-756): the stereo mix of the voice program `voice48`
+     * with the track and the cues' sounds, as long as `voice48`, at its
+     * loudness on two channels. Every plane is copied in once; `left` and
+     * `right` are transferred out; the worker keeps nothing. With no music and
+     * no sound, the voice in both channels (the page's identity path never
+     * asks). The mix runs with the product's settings (`MixConfig::default()`):
+     * a tuning is a new `MIX_VERSION`, never a value the page sends.
+     */
+    mixProgram(p: {
+      voice48: Float32Array;
+      music?: MixMusic;
+      sounds: MixSound[];
+    }): Promise<{ left: Float32Array; right: Float32Array; loudness: Lufs }>;
+    /** V6.7 (D-760): `MIX_VERSION`, for the render-cache key's `soundVersion`. */
+    mixVersion(): Promise<number>;
+  }
   interface RenderWorkerApi {
     /** V6.7 (P332, D-732): the ids of the library this code ships, in its order (`offcut-plan`'s `music_library.rs`). */
     musicLibraryIds(): Promise<string[]>;

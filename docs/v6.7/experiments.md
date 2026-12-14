@@ -43,7 +43,19 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
   - Sample peak ≤ −1.5 dBFS, and true peak ≤ −0.9 dBTP (CP 0's worst, heard as fine).
   - Words heard with music equal those without, ±1 a short.
 - **If it fails.** A difference is a bug of the port, fixed until it passes. Still failing at the prompt's end: (S).
-- **Result.** Pending (P337, P345).
+- **Result, offline (P337, 2026-12-15): pass, 5 of 5.** The product's `mix_program` on each short's as-made voice (the two channels' mean, as CP 0 read it), its library take (`library/tracks/*.m4a`, measured timing) and CP 0's kept cues from the pack (`crates/offcut-dsp/tests/cp0_mix.rs`, feature `stems`, `#[ignore]`). Measured by `$KIT/te52/te52.py`, which applies `verify.py`'s formulas.
+
+  | Short | Music under the voice (dB) | CP 0 + 3 | Mix / voice LUFS | Sample peak | True peak | Whoosh peak − cover | Fit |
+  |---|---|---|---|---|---|---|---|
+  | 1-sleep-podcast | −16.66 | −16.5 | −14.35 / −14.32 | −1.50 | −1.41 | 0, 0 ms | one jump |
+  | 2-alcohol-rem | −16.66 | −16.6 | −14.53 / −14.50 | −1.50 | −1.46 | 0, 0, 0 ms | one jump |
+  | 3-battle-war | −16.97 | −17.1 | −14.35 / −14.33 | −1.50 | −1.41 | (no wipe) | one jump |
+  | 4-marriage | −14.13 | −14.6 | −14.11 / −14.09 | −1.50 | −1.43 | 0, 0 ms | one jump |
+  | 5-youtube-views | −16.36 | −16.6 | −14.02 / −14.01 | −1.50 | −1.43 | 0, 0 ms | one jump |
+
+  - Two bugs were found on the way, and fixed in P337. First, the harness's `ffmpeg -ac 1` folded the export's two equal channels 3 dB hot; it now decodes two channels and takes their mean. Second, one pass of the loudness match left `4-marriage` 0.23 LU under its voice: the limiter holding the voice's own −1.5 dBFS peaks took loudness back. The match now reads again after the limiter and corrects, at most 3 passes, until within 0.05 LU.
+  - The whoosh is read as CP 0 defines a sound's peak: the start of the loudest 5 ms frame.
+  - "Words heard with music" and the export's loudness against the same short without sound are P345's, through the export.
 
 ## TE-53: Are the bars where the manifest says?
 

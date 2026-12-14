@@ -60,6 +60,9 @@ import { cut_between_look } from "./pkg/core/offcut_core";
 // V6.6b (QT29): the conversion of an AV1 or VP9 file to H.264, for a build with `finished_look`.
 import { ConvertedVideo, convert_plan, convert_range, convertible_video } from "./pkg/core/offcut_core";
 import type { VideoCodec } from "../gen/domain";
+// V6.7 (P337, D-735): the mix.
+import { mix_program, mix_version } from "./pkg/core/offcut_core";
+import type { Align } from "../gen/domain";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -145,6 +148,31 @@ export type CoreConvertedVideo = { push(data: Uint8Array, key: boolean): void; f
  * What the module offers. A rejection is a value; a failure is thrown as the
  * plain object `{ code, detail }` the module made (TS §11.1, §11.3).
  */
+/**
+ * V6.7 (P337, D-735): the track for `mixProgram`, two planes at 48 kHz: a
+ * library track with its measured timing (`library-v1.json`), or your own
+ * file with its body loudness.
+ */
+export type MixMusic =
+  | {
+      kind: "library";
+      left: Float32Array;
+      right: Float32Array;
+      timing: { bpm: number; firstDownbeatS: number; naturalEndS: number; bodyLufs: number };
+    }
+  | { kind: "own"; left: Float32Array; right: Float32Array; bodyLufs: number };
+
+/** V6.7 (P337, D-740): one cue's sound for `mixProgram`, at its time on the program. */
+export type MixSound = {
+  left: Float32Array;
+  right: Float32Array;
+  atS: number;
+  align: Align;
+  relDb: number;
+  bodyLufs: number;
+  peakOffsetS: number;
+};
+
 export type CoreApi = {
   coreVersion(): string;
   openDemuxer(handle: FileSystemSyncAccessHandle): CoreDemuxer | { rejected: RejectReason };
@@ -266,6 +294,18 @@ export type CoreApi = {
     flags: RouteFlags,
     accept: { opus: boolean },
   ): Routed;
+  /**
+   * V6.7 (P337, D-735): the stereo mix of `voice48` with the track and the
+   * sounds, as long as `voice48`; with neither, the voice in both channels.
+   * Throws `E_DSP` (`Empty`, `NonFinite`) or `E_INTERNAL` (`Music`, `Sounds`).
+   */
+  mixProgram(
+    voice48: Float32Array,
+    music: MixMusic | undefined,
+    sounds: readonly MixSound[],
+  ): { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loudness: Lufs };
+  /** V6.7 (D-760): `MIX_VERSION`, part of the render-cache key. */
+  mixVersion(): number;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -430,6 +470,9 @@ const api: CoreApi = {
   cutBetweenLook: (before, at, after) => cut_between_look(before, at, after ?? null),
   routeProbeWith: (probe, detail, answers, entry, flags, accept) =>
     route_probe_with(probe, detail, answers.video, answers.opus, entry, flags, accept.opus) as Routed,
+  mixProgram: (voice48, music, sounds) =>
+    mix_program(voice48, music, [...sounds]) as { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loudness: Lufs },
+  mixVersion: () => mix_version(),
 };
 
 /**

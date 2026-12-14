@@ -154,17 +154,13 @@ fn run(
         add_into(&mut left, bl);
         add_into(&mut right, br);
     }
-    let gain_db = match (measured, stereo_integrated(&left, &right)) {
-        (Some(v), Some(m)) => v - m,
-        (Some(_) | None, Some(_) | None) => 0.0,
-    };
-    let g = 10_f32.powf(gain_db / 20.0);
-    scale(&mut left, g);
-    scale(&mut right, g);
-
+    // The match (D-741): the gain that brings the sum to the voice's loudness,
+    // then the limiter; read again after it, since holding the voice's own
+    // peaks down takes some loudness back, and the gain corrected, at most
+    // `match_passes` times, until within `match_tolerance_lu`.
+    let (left, right, gain_db, loudness) = match_and_limit(left, right, measured, cfg);
     let stems = keep_stems(keep, voice, [music_bus, sound_bus], gain_db, trimmed);
-    limit_stereo(&mut left, &mut right, cfg.ceiling);
-    let loudness = stereo_integrated(&left, &right)
+    let loudness = loudness
         .or(measured)
         .map_or_else(|| lufs(ABSOLUTE_SILENCE_LUFS), lufs);
     Ok((
@@ -175,6 +171,38 @@ fn run(
         },
         stems,
     ))
+}
+
+/// The sum scaled to `measured` and limited: the planes, the gain used and
+/// their loudness. Without a voice loudness the sum is only limited.
+fn match_and_limit(
+    sum_l: Vec<f32>,
+    sum_r: Vec<f32>,
+    measured: Option<f32>,
+    cfg: &MixConfig,
+) -> (Vec<f32>, Vec<f32>, f32, Option<f32>) {
+    let mut gain_db = match (measured, stereo_integrated(&sum_l, &sum_r)) {
+        (Some(v), Some(m)) => v - m,
+        (Some(_) | None, Some(_) | None) => 0.0,
+    };
+    let mut pass = 0;
+    loop {
+        let g = 10_f32.powf(gain_db / 20.0);
+        let (mut l, mut r) = (sum_l.clone(), sum_r.clone());
+        scale(&mut l, g);
+        scale(&mut r, g);
+        limit_stereo(&mut l, &mut r, cfg.ceiling);
+        let after = stereo_integrated(&l, &r);
+        pass += 1;
+        let off = match (measured, after) {
+            (Some(v), Some(a)) => v - a,
+            (Some(_) | None, Some(_) | None) => 0.0,
+        };
+        if off.abs() <= cfg.match_tolerance_lu || pass >= cfg.match_passes {
+            return (l, r, gain_db, after);
+        }
+        gain_db += off;
+    }
 }
 
 #[cfg(any(test, feature = "stems"))]

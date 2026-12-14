@@ -9592,3 +9592,59 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Batch: B2; pre-answers used:** none apply. **Decided unattended (reversible):** a sound whose time is past the program is moved whole to the end, rather than cut at its peak.
 
 **Found, not fixed:** none.
+
+## Entry 331 - 2026-12-15 - V6.7 P337: the audio worker's `mixProgram`; TE-52 offline (Milestone M2)
+
+**What changed** (D-735, D-736, D-741, D-756, D-760, plan §6, §16).
+- `crates/offcut-wasm-core/src/sound_api.rs` (new), and one `mod` line in `lib.rs`:
+  - `mix_program(voice48, music, sounds)` reads the track (`{ kind: "library", left, right, timing }` or `{ kind: "own", left, right, bodyLufs }`) and the sounds (`{ left, right, atS, align, relDb, bodyLufs, peakOffsetS }`). Each plane is copied in once. It answers `{ left, right, loudness }`, each plane a new array the worker transfers. Errors: `E_INTERNAL` `Music`/`Sounds` for a shape it cannot read; `E_DSP` `Empty`/`NonFinite`.
+  - `mix_version()` is `MIX_VERSION`.
+  - The mix itself goes through a pure `mix(...)` with 3 native tests.
+- `web/src/wasm/load-core.ts` (lines added): the types `MixMusic` and `MixSound`, `CoreApi.mixProgram` and `mixVersion`, and their `api` lines.
+- `web/src/workers/protocol-sound.ts`: `AudioWorkerApi.mixProgram` and `mixVersion`, merged into `protocol.ts`' interface like P332's entry. `protocol.ts` is unchanged.
+- `audio.worker.ts` (lines added): the two handlers and their registration.
+- `audio.worker.test.ts` (lines added): 4 cases through the worker's real entries on the built core module:
+  - `mixVersion` is 1.
+  - The identity: both channels are the voice, transferred out.
+  - A track and a sound: the voice's length, a stereo mix, the same samples twice.
+  - `E_DSP` `Empty` and `E_INTERNAL` `Music`.
+- **A fix of the port found by TE-52:** `mix.rs`' loudness match reads again after the limiter and corrects its gain, at most `MATCH_PASSES` (3) times, until within `MATCH_TOLERANCE_LU` (0.05). These are two new `mix_config.rs` constants with `MixConfig` fields. One pass left `4-marriage` 0.23 LU under its voice, because the limiter holding the voice's own −1.5 dBFS peaks took loudness back, and §8 asks ±0.1 after the mix.
+- `crates/offcut-dsp/tests/cp0_mix.rs` (new): `#![cfg(feature = "stems")]`, `#[ignore]`, reading `OFFCUT_CP0_DIR`, `OFFCUT_LIBRARY_DIR` and `OFFCUT_TE52_OUT`.
+  - **Inputs:** CP 0's five shorts. The voice is the as-made export's two channels averaged, as CP 0 read it. The track is the library's own take (`tracks/<id>.m4a`) with `measured.json`'s timing. The sounds are CP 0's kept cues (`work/<name>.mix.json`) from `sfx-v1.wav`.
+  - **Outputs** to `$KIT/te52/`: each mix, the stems (the voice as it came, the music and the sounds after the match, as CP 0's stems) and a record with the fit.
+  - The measure is `$KIT/te52/te52.py`, `verify.py`'s formulas. It is in the kit, not staged.
+- `docs/v6.7/experiments.md`: TE-52's result table. TS §5: two rows.
+
+**As read / decided unattended (reversible):**
+- §6's `mixProgram(p: { voice48; music?; sounds; cfg })`: the binding takes no `cfg`. It mixes with `MixConfig::default()`, as the chain's binding does (D-110), because a tuning must be a new `MIX_VERSION` in the cache key (D-760), never a value the page sends.
+- The harness first decoded the voice with `ffmpeg -ac 1`, which folds two equal channels 3 dB hot (peaks +1.54 dBFS, −11.08 LUFS). It now averages the two channels, as CP 0 did. This was a bug of the harness, not of the mixer.
+
+**TE-52 offline (M2 line 1): pass, 5 of 5.**
+
+| Short | Under the voice | CP 0 + 3 | LUFS mix / voice | Peak | True peak | Whoosh − cover |
+|---|---|---|---|---|---|---|
+| 1-sleep-podcast | −16.66 | −16.5 | −14.35 / −14.32 | −1.50 | −1.41 | 0, 0 ms |
+| 2-alcohol-rem | −16.66 | −16.6 | −14.53 / −14.50 | −1.50 | −1.46 | 0, 0, 0 ms |
+| 3-battle-war | −16.97 | −17.1 | −14.35 / −14.33 | −1.50 | −1.41 | — |
+| 4-marriage | −14.13 | −14.6 | −14.11 / −14.09 | −1.50 | −1.43 | 0, 0 ms |
+| 5-youtube-views | −16.36 | −16.6 | −14.02 / −14.01 | −1.50 | −1.43 | 0, 0 ms |
+
+Each fit took one whole-bar jump.
+
+**Milestone M2** (the product's mixer sounds like CP 0, 3 dB louder):
+1. TE-52 offline on CP 0's five shorts: music under the voice within 0.47 dB of CP 0 + 3.0 (±1.0 asked); loudness within 0.03 LU of the voice (±0.1); sample peak −1.50 dBFS (≤ −1.5); true peak at most −1.41 dBTP (≤ −0.9). **Green.**
+2. The identity: `mix_program(voice, None, &[], cfg)` gives left = right = voice (`tests/mix.rs`, `sound_api` and the worker's Vitest), and the same inputs give the same samples twice (`tests/mix.rs`, the worker's Vitest). **Green.**
+3. Every fit returns, for every length tested (3 s to 300 s), with the music's last sample on the program's (`tests/music_fit.rs`, 4 passed, Entry 329). **Green.**
+4. `program_identity.rs`, `program_held.rs` and `limiter.rs` are unchanged: `gate: ok`, and `git diff f254865` on the three is empty. **Green.**
+
+**Proven.**
+- `pnpm build:wasm`: core 1,075,019 bytes (+53,795 on P336's 1,021,224), render unchanged at 10,074,774.
+- `cargo test -p offcut-wasm-core --lib`: 16 passed.
+- `cargo test -p offcut-dsp`: `--test mix` 9, `--test music_fit` 4, `--test sound_place` 4, `--lib` 50. `--features stems --test cp0_mix -- --ignored`: 1 passed (27 s).
+- `audio.worker.test.ts`: 11 passed (4 new). `tsc --noEmit`, ESLint on the four files, `cargo clippy -p offcut-dsp --all-targets` (with and without `stems`) and `-p offcut-wasm-core`: clean. `check-file-tree`: ok. `gate: ok`.
+
+**Batch: B2; pre-answers used:** none apply. **Decided unattended (reversible):** the two points above, and the match's re-read after the limiter.
+
+**Open:** TE-52 through the export (the same short without sound ±0.2 LU; words heard with music) is P345's.
+
+**Found, not fixed:** none.

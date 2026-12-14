@@ -157,3 +157,65 @@ describe("adoptVoice (D-585)", () => {
     expect((measured.answer.result as { out48: Float32Array }).out48).toEqual(flat(480, 0.1));
   });
 });
+
+// V6.7 (P337, D-735, D-760): the mix, through the worker's real entries.
+describe("mixProgram and mixVersion (D-735, D-760)", () => {
+  /** `n` samples of a sine at `hz`, amplitude `a`. */
+  const sine = (n: number, hz: number, a: number): Float32Array =>
+    Float32Array.from({ length: n }, (_, i) => Math.sin((2 * Math.PI * hz * i) / 48_000) * a);
+
+  const track = () => ({
+    kind: "library" as const,
+    left: sine(480_000, 220, 0.2),
+    right: sine(480_000, 330, 0.2),
+    timing: { bpm: 120, firstDownbeatS: 0, naturalEndS: 10, bodyLufs: -17 },
+  });
+
+  const cue = () => ({
+    left: sine(4_800, 1_000, 0.5),
+    right: sine(4_800, 1_000, 0.5),
+    atS: 1,
+    align: "onset" as const,
+    relDb: -9,
+    bodyLufs: -9,
+    peakOffsetS: 0,
+  });
+
+  it("mixVersion is MIX_VERSION, 1", async () => {
+    const { answer } = await call("mixVersion", {});
+    expect(answer.ok).toBe(true);
+    expect(answer.result).toBe(1);
+  });
+
+  it("with no music and no sound, both channels are the voice, transferred out", async () => {
+    const voice48 = sine(48_000, 300, 0.3);
+    const { answer, transfer } = await call("mixProgram", { voice48, sounds: [] });
+    expect(answer.ok).toBe(true);
+    const { left, right, loudness } = answer.result as { left: Float32Array; right: Float32Array; loudness: number };
+    expect(left).toEqual(voice48);
+    expect(right).toEqual(voice48);
+    expect(Number.isFinite(loudness)).toBe(true);
+    expect(transfer).toEqual([left.buffer, right.buffer]);
+  });
+
+  it("a track and a sound: the voice's length, a stereo mix, the same samples twice", async () => {
+    const voice48 = sine(96_000, 300, 0.3);
+    const first = await call("mixProgram", { voice48, music: track(), sounds: [cue()] });
+    const again = await call("mixProgram", { voice48, music: track(), sounds: [cue()] });
+    expect(first.answer.ok).toBe(true);
+    const a = first.answer.result as { left: Float32Array; right: Float32Array };
+    const b = again.answer.result as { left: Float32Array; right: Float32Array };
+    expect(a.left.length).toBe(96_000);
+    expect(a.right.length).toBe(96_000);
+    expect(a.left).not.toEqual(a.right);
+    expect(a.left).not.toEqual(voice48);
+    expect(b).toEqual(a);
+  });
+
+  it("refuses an empty voice and a track it cannot read", async () => {
+    const empty = await call("mixProgram", { voice48: new Float32Array(0), sounds: [] });
+    expect(empty.answer.failure).toMatchObject({ code: "E_DSP", detail: "Empty" });
+    const odd = await call("mixProgram", { voice48: sine(4_800, 300, 0.3), music: { kind: "other" }, sounds: [] });
+    expect(odd.answer.failure).toMatchObject({ code: "E_INTERNAL", detail: "Music" });
+  });
+});
