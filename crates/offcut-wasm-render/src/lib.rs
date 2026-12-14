@@ -20,6 +20,8 @@ mod scene_api;
 mod session;
 // V6.4 (D-602, P254): the Director's stateless entries.
 mod shorts_api;
+// V6.7 (P332, D-732): the sound's entries, beginning with the library's ids.
+mod sound_api;
 
 use std::collections::BTreeMap;
 use std::panic::{self, PanicHookInfo};

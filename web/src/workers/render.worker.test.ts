@@ -30,6 +30,8 @@ import type { ShortsCheck } from "./protocol";
 import { readTestFile } from "./worker-test-files";
 // V6.4 (P258): the master's events.
 import type { DetectedEvent } from "../gen/domain";
+import { LIBRARY_VERSION, SOUND_LIBRARY, librarySound, libraryTrackIds } from "../sound/library";
+import type { CueSound } from "../gen/domain";
 
 type Answer = { ok?: boolean; result?: unknown; failure?: { code: string; detail?: string } };
 type Posted = { type: string; jobId?: number } & Answer;
@@ -492,5 +494,28 @@ describe("setScene with a path (P277)", () => {
       expect((await call("setScene", { ...scene, frame })).failure).toBeUndefined();
       expect(mirror(1_000)?.src.x).toBe(656.25);
     }
+  });
+});
+
+// V6.7 (P332, D-732): the page's manifest and the render module name the same tracks.
+describe("musicLibraryIds (P332)", () => {
+  it("is the ids of config/sound/library-v1.json, in the same order, and the manifest's library is MUSIC_LIBRARY", async () => {
+    const ids = await ok<string[]>("musicLibraryIds", {});
+    expect(ids).toHaveLength(11);
+    expect(ids).toEqual(libraryTrackIds());
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(LIBRARY_VERSION).toBe(1);
+  });
+
+  it("holds the eight sounds of the cue table in one pack, one after another with 250 ms between", () => {
+    const sounds: CueSound[] = ["whoosh-soft", "whoosh-fast", "punch-hit", "pop", "pop-soft", "click", "ding", "swish-tiny"];
+    let end = 0;
+    for (const id of sounds) {
+      const sound = librarySound(id);
+      expect(sound, id).toBeDefined();
+      expect(sound?.offset_samples, id).toBe(end === 0 ? 0 : end + 12_000);
+      end = (sound?.offset_samples ?? 0) + (sound?.length_samples ?? 0);
+    }
+    expect(SOUND_LIBRARY.sounds.items).toHaveLength(8);
   });
 });

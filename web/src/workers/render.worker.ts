@@ -422,6 +422,9 @@ const shortsFromRules = (p: ShortsInput): Promise<ShortsPlan> => {
   return stateless((api) => api.shortsFromRules(input, silence));
 };
 
+// V6.7 (P332, D-732): the library's ids as the render module holds them (`protocol-sound.ts`).
+const musicLibraryIds = (): Promise<string[]> => stateless((api) => api.musicLibraryIds());
+
 // V6.4 (P258, B5 Q2): the master's events with a neutral prosody; no session is read or written.
 const sourceEvents = (p: { transcript: Transcript }): Promise<DetectedEvent[]> => {
   const prosody: Prosody = { per_word: p.transcript.words.map(() => ({ energy_z: 0, pitch_z: 0 })) };
@@ -522,6 +525,7 @@ const handlers: Handlers<RenderWorkerApi> = {
   validateShorts,
   shortsFromRules,
   sourceEvents,
+  musicLibraryIds,
 };
 
 serveWorker(handlers, {

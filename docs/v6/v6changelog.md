@@ -9424,3 +9424,39 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Proven.** `cargo test -p offcut-types --test stored_compat`: 11 passed (7 of V6.5.1's, 4 new). **Every V6.6b record reads into today's types and writes back byte for byte**, numbers compared by value as before, so P331b's (S) does not apply. `gate: ok`.
 
 **Batch: B1; pre-answers used:** none apply. **Decided unattended:** none. **Found, not fixed:** none. The record's `catalog` 2 beside a plan stamped 4 is V6.6b's behaviour, kept as stored.
+
+## Entry 326 - 2026-12-15 - V6.7 P332: the library: files, manifests, the host
+
+**The files** (D-729, D-730; made by the kit tool `$KIT/tools/make-library.py`, outside the repo, from `v6.7 music/`; nothing of `$LIB` or `$KIT/library/` staged).
+- **11 tracks**, AAC-LC `.m4a`, 192 kbps, stereo, 48 kHz (`ffprobe` checked each), 1.83 to 1.89 MB each. The takes are B1-Q1's, by measurement: plan §10's eight, plus the steadier of two for `steady-groove` (v1), `upbeat-funk` (v1) and `upbeat-happy` (v2), each passing D-729's measure (on tempo, no quiet spot, first three quarters within 3 dB).
+- The encode is deterministic: a second encode of a track gave the same sha256.
+- **`sfx-v1.wav`**, 1,132,056 bytes: the 8 sounds of the cue table, 16-bit stereo 48 kHz. Each sound's lead silence is cut (everything before the first sample within 40 dB of its peak), its peak is set to −1 dBFS, and there are 250 ms between sounds.
+- **Measured per track** on ffmpeg's decode of the `.m4a` (first guesses; P341 replaces them with `decodeAudioData`'s, D-733): bpm, `first_downbeat_s`, `natural_end_s`, `lead_samples` (the edit list's priming, 1,024 for every track; recorded only), `decoded_samples`, and `body_lufs` (two channels after D-737's EQ, over `TRACK_BODY` 5 to 60 s), between −16.31 (`calm-lofi`) and −13.23 (`steady-groove`).
+- **Measured per sound:** offset, length, peak offset and body loudness.
+- `steady-explainer`'s `natural_end_s` reads 69.25 s, as in P329's note; P341 decides.
+
+**The manifests (D-732).**
+- `web/src/config/sound/library-v1.json`: `library: 1`, the licence note naming F-10, each track's file (host path, bytes, sha256), timing, levels and origin. A track's origin is model `music_v2_5`, its date and song id from `ledger.jsonl`. The pack has each sound's place and origin: date, prompt, the generated file's bytes, and "request id not recorded".
+- `web/src/sound/library.ts` (new): the manifest's types, `SOUND_LIBRARY`, `LIBRARY_VERSION`, `libraryTrackIds`, `libraryTrack` and `librarySound`.
+- `crates/offcut-plan/src/music_library.rs` (new): `MUSIC_LIBRARY = 1`, `LibraryTrack { id, energy, label, about }` with the existing `MusicEnergy`, `library(version)` and `music_library_ids()`. Each `about` is its generation brief, cut at a sentence or comma to at most 120 characters. 4 tests. `lib.rs` gains the `mod` line and one `pub use` line.
+- `crates/offcut-wasm-render/src/sound_api.rs` (new): `music_library_ids()`, 1 test. `lib.rs` gains one `mod` line.
+- `web/wasm/load-render.ts`: the import, `RenderApi.musicLibraryIds` and its one line in `api`. `render.worker.ts`: the stateless handler `musicLibraryIds`.
+- `web/src/workers/protocol-sound.ts` (new): `RenderWorkerApi.musicLibraryIds(): Promise<string[]>`. It is declared by merging into `protocol.ts`' interface (`declare module "./protocol"`), so `protocol.ts` (650 lines, D-724) is unchanged. **Decided unattended (reversible):** the merge is how `protocol-sound.ts` adds "new entries only" without a line in `protocol.ts`.
+- **The equality Vitest** (`render.worker.test.ts`, two new cases, lines added only):
+  - Through the worker's real `musicLibraryIds` on the built render module, the ids are the manifest's, in the same order (11), and `LIBRARY_VERSION` is 1.
+  - The pack holds the 8 cue sounds one after another, 12,000 samples apart.
+- `scripts/upload-assets.sh` (additive, D-731): the folder form `sound/<id>` (one segment of `[a-z0-9-]`), `m4a) audio/mp4` and `wav) audio/wav`, and their comment lines. Checked: `sound/Lib` is refused, and nothing is sent without the credentials.
+- TS §5: rows for the five new files and the `sound/` folder.
+
+**The host.** The founder answered within the turn. They first asked the agent to run the upload. The four `ASSET_S3_*` variables were not in the agent's shell, so the agent asked again, and the founder chose **"Load .env.deploy for it"**: a one-off exception, `.env.deploy` loaded inside the upload command's own subshell, nothing printed, stored or staged. `sh scripts/upload-assets.sh sound/lib-v1 <11 tracks> sfx-v1.wav` printed 12 paths. **Each file was checked by one GET on the public host:** 12 of 12 answered 200, with the right type (`audio/mp4` ×11, `audio/wav` ×1) and the manifest's sha256.
+
+**Proven.**
+- `cargo test -p offcut-plan --lib`: 94 passed. `cargo test -p offcut-wasm-render --lib`: 61 passed. `cargo clippy -p offcut-plan -p offcut-wasm-render --all-targets`: clean. `cargo fmt --check`: clean.
+- `pnpm build:wasm`: the render module is 10,074,774 bytes, +16,073 on V6.6b's 10,058,701 (G-12 reads it in M1).
+- `render.worker.test.ts`: 16 passed. `tsc --noEmit` and ESLint clean. `check-file-tree`: ok. `gate: ok`.
+
+**Batch: B1; pre-answers used:** B1-Q1 "By measurement (Recommended)"; B1-Q2 "You upload when P332 asks (Recommended)", changed in the turn as above. **Decided unattended (reversible):**
+- `ding` v2 keeps one inner gap. Every take of `ding` has one (its ring), and CP 0's rule picks v2.
+- The protocol merge above.
+
+**Found, not fixed:** `upbeat-hype`'s brief says 140 bpm, while the beat fit reads 93.34 (two thirds of it: a half-time trap feel). The brief is kept as the model's description.

@@ -8,6 +8,8 @@ pub mod catalog_look;
 pub mod config;
 pub mod from_rules;
 pub mod heard;
+// V6.7 (P332, D-732): the music library as the model and the rules read it.
+pub mod music_library;
 pub mod part_edges;
 #[cfg(feature = "prompt")]
 pub mod prompt;
@@ -33,6 +35,7 @@ pub use catalog_look::{CATALOG_LOOK, catalog_look, spec_at};
 pub use config::PlanConfig;
 pub use from_rules::from_rules;
 pub use from_rules::{backfill_rules_cuts, from_rules_cuts};
+pub use music_library::{LibraryTrack, MUSIC_LIBRARY, library};
 pub use part_edges::{last_part_span, part_span, start_after_first_word};
 pub use shorts::{
     FINISH_MAX, SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts,

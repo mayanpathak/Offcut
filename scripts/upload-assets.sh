@@ -10,6 +10,9 @@
 # `models/<modelId>`: one more segment of lower-case letters, digits and
 # hyphens, the `modelId` of `web/src/config/model-manifest.json`.
 #
+# V6.7: or `sound/<id>`, a sound library's folder (`sound/lib-v1`), named in
+# `web/src/config/sound/library-v1.json`'s paths.
+#
 # A file is stored as <folder>/<name>.<hash>.<extension>, where <hash> is the
 # start of the SHA-256 of its content. A changed file therefore gets a new
 # path, and the old one can be cached for ever: every upload is sent with
@@ -52,6 +55,13 @@ case "$folder" in
       "" | *[!a-z0-9-]*) fail "a model id may hold only lower-case letters, digits and '-': $folder" ;;
     esac
     ;;
+  # V6.7 (D-731): `sound/<id>`, a library of music and sounds (`sound/lib-v1`), one segment as a model's.
+  sound/*)
+    sound_id=${folder#sound/}
+    case "$sound_id" in
+      "" | *[!a-z0-9-]*) fail "a sound library id may hold only lower-case letters, digits and '-': $folder" ;;
+    esac
+    ;;
   *) fail "the folder must be media, models or models/<modelId>, not: $folder" ;;
 esac
 
@@ -74,6 +84,9 @@ content_type() {
     json) echo "application/json" ;;
     wasm) echo "application/wasm" ;;
     onnx | bin) echo "application/octet-stream" ;;
+    # V6.7 (D-731): the library's tracks (AAC in MP4) and its pack of sounds.
+    m4a) echo "audio/mp4" ;;
+    wav) echo "audio/wav" ;;
     *) return 1 ;;
   esac
 }
