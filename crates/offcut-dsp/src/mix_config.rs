@@ -43,6 +43,13 @@ pub const JUMP_WINDOW: (f64, f64) = (0.35, 0.65);
 pub const JUMP_WINDOW_WIDE: (f64, f64) = (0.2, 0.8);
 /// The jump's two ends keep this far from the track's start and its end.
 pub const JUMP_MARGIN_S: f64 = 6.0;
+/// CP 0's `arrange`, inside its search (not in §8's table; recorded here as
+/// D-725 asks of every tuned value): the music either side of a jump is
+/// compared over this window; the jump's place is tried in these steps; and a
+/// later start into the intro costs this much of the match per second.
+pub const JUMP_MATCH_WINDOW_S: f64 = 1.5;
+pub const JUMP_STEP_S: f64 = 0.25;
+pub const JUMP_START_PENALTY: f64 = 0.05;
 /// D-738's third step: at most this many whole-bar jumps back.
 pub const MAX_BAR_JUMPS: usize = 4;
 pub const MUSIC_FADE_IN_MS: u32 = 30;

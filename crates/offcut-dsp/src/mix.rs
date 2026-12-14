@@ -1,7 +1,7 @@
 //! The mix (v6.7 D-735 to D-742): a new stage after `assemble*`, which leaves
 //! the voice program as it is. The voice is mono 48 kHz; the mix is stereo, of
 //! exactly its length: the voice centred in both channels, the music fitted to
-//! the program (`music_fit`, P335), equalised (D-737), set at `MUSIC_PAUSE_LU`
+//! the program (`music_fit`), equalised (D-737), set at `MUSIC_PAUSE_LU`
 //! from the voice by its body loudness and ducked under speech read from the
 //! voice's own envelope (D-736), the sounds placed after the duck (D-740,
 //! `sound_place`, P336), the sum scaled to the voice's loudness on two channels
@@ -15,6 +15,7 @@ use crate::DspError;
 use crate::config::{ABSOLUTE_SILENCE_LUFS, BLOCK_SAMPLES, SAMPLE_RATE, TARGET_LOUDNESS, lufs};
 use crate::loudness::integrated;
 use crate::mix_config::{MixConfig, ms_samples};
+use crate::music_fit::{fit_library, fit_own};
 use crate::stereo_limit::limit_stereo;
 
 /// The mix: two planes as long as the voice, and their loudness on two
@@ -279,31 +280,20 @@ fn music_bus(
     Some([fl, fr])
 }
 
-/// The music fitted to `n` samples. P334's placement, replaced by
-/// `music_fit`'s in P335: the track from its first downbeat (your own file
-/// from its start), cut at the program's length, with the fade-in and the end
-/// fade.
+/// The music fitted to `n` samples (D-738, D-739; `music_fit`).
 fn fit(
     bed: MusicBed<'_>,
     eq: [Vec<f32>; 2],
     n: usize,
-    _mask: &[bool],
+    mask: &[bool],
     cfg: &MixConfig,
 ) -> [Vec<f32>; 2] {
-    let start = match bed {
-        MusicBed::Library { timing, .. } => (timing.first_downbeat_s.max(0.0) * 48_000.0) as usize,
-        MusicBed::Own { .. } => 0,
+    let [l, r] = &eq;
+    let fitted = match bed {
+        MusicBed::Library { timing, .. } => fit_library([l, r], &timing, n, mask, cfg),
+        MusicBed::Own { .. } => fit_own([l, r], n, cfg),
     };
-    eq.map(|plane| {
-        let mut out: Vec<f32> = plane.iter().skip(start).take(n).copied().collect();
-        out.resize(n, 0.0);
-        apply_fades(
-            &mut out,
-            ms_samples(cfg.music_fade_in_ms),
-            ms_samples(cfg.music_end_fade_ms),
-        );
-        out
-    })
+    fitted.planes
 }
 
 /// A linear fade-in over the first `fade_in` samples and a linear fade-out over

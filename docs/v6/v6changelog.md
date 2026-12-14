@@ -9527,3 +9527,42 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Batch: B2; pre-answers used:** B2-Q1 "Ignore line, in P334 (Recommended)". **Decided unattended (reversible):** the high-pass Q is 0.707, `mix.py`'s literal, not 1/√2. The window of the pumping test ends at 4.9 s, because the second stretch's release starts at its last frame (4.99 s).
 
 **Found, not fixed:** none.
+
+## Entry 329 - 2026-12-15 - V6.7 P335: the fit: whole bars, the four fallbacks, your own file by time
+
+**What changed** (D-738, D-739, plan §8; CP 0's `arrange` and `onset_env` ported).
+- `crates/offcut-dsp/src/music_fit.rs` (new): `fit_library(track, timing, length, speech_mask, cfg) -> Fitted` and `fit_own(pcm, length, cfg) -> Fitted`. `Fitted` holds the planes, the `FitStep` used, the start in the track, the jumps (`Jump { at_s, by_s }`) and where in the track the program's last sample falls (none for a loop).
+  - **The jump** (CP 0's search): one whole-bar jump, `k = floor((natural_end − length) / bar)`, fine-tuned ±40 ms in 10 ms steps. Its place is tried every 0.25 s between 35% and 65% of the short, where the voice speaks, scored by the onset match over ±1.5 s minus 0.05 per second of start. Both ends stay at least `JUMP_MARGIN_S` (6 s) from the track's start and its `natural_end`. The start falls under one bar into the intro, and the track's ending lands on the last sample.
+  - The seam is a 120 ms equal-power cross-fade centred on the jump, built exactly as `arrange` builds it. Then the 30 ms fade-in and the 300 ms end fade.
+  - **D-738's fallbacks, in order:**
+    1. `Wide`: the 0.2 to 0.8 window, no speech condition.
+    2. `NoJump`, a short shorter than the track: the start is the bar (from the first downbeat) nearest `natural_end − length`, or the bar before if the file would run out.
+    3. `JumpsBack`, a longer short: as few whole-bar jumps back as fit, at most `MAX_BAR_JUMPS` (4). Each is centred in the track, `(L + k·bar)/2` back to `(L − k·bar)/2`, which keeps both margins and adds up to the program's length exactly. Each is moved, both ends together and within half its neighbouring stretches, to a frame where the voice speaks if one is in reach, at the best onset match. These jumps are exact whole bars, without the fine-tune.
+    4. `Loop`: the track from its first downbeat to its `natural_end`, looped by time with 2 s equal-power cross-fades, the fade-in, and the 1.5 s fade-out on the last sample.
+  - A track with no tempo or no length also loops.
+  - **`fit_own`:** the lead below −50 dBFS (louder channel) is cut. A file as long as the short is trimmed (`Trim`); a shorter one loops with 2 s equal-power cross-fades (`Loop`). Both end with the 1.5 s fade-out.
+  - `onset_env`: spectral flux of the mono mix in 10 ms frames (Hann, `ln(1 + |X|)`, positive differences, normalised), as `audio.py`. The frame is zero-padded to a 512-point transform: a small in-file radix-2 FFT, because the crate has no FFT of its own and no dependency is added.
+- `mix_config.rs` (lines added): `JUMP_MATCH_WINDOW_S` 1.5, `JUMP_STEP_S` 0.25, `JUMP_START_PENALTY` 0.05. These are CP 0's `arrange` internals, not in §8's table, named here as D-725 asks of every tuned value.
+- `mix.rs`: P334's staging `fit` now calls `fit_library` (library) or `fit_own` (own file) on the equalised planes, with the voice's raw speech mask, as `mix.py` passes it.
+- `lib.rs`: one `mod` line and one `pub use` line.
+- TS §5: two rows.
+
+**Differences from CP 0, decided unattended (reversible):**
+- The onset match reads the envelope at the two times themselves, linear between frames, where `arrange` read whole frames. On whole frames, the ±10 ms fine-tune can prefer a jump 10 ms off the bar on an exact-tempo track (frame rounding). With the finer read, the 1 ms check holds at 80, 124 and 128 bpm.
+- The `a ≤ natural_end − 3` of `arrange` becomes the plan's `JUMP_MARGIN_S` on both ends, which for CP 0's shorts (shorter than their tracks) changes nothing.
+- The 512-point transform in place of a 480-point one.
+
+**Proven.**
+- `cargo test -p offcut-dsp --test music_fit`: 4 passed.
+  - At 80, 124 and 128 bpm, skip (40 s) and repeat (85 s): the jump is whole bars within 1 ms, between 35% and 65%, the start under a bar, and the program's last sample at `natural_end` within 1 ms.
+  - Every fallback on a track ending at 58 s: 3 s and 8 s `NoJump`; 30 s with no speech between 30% and 70% `Wide`; 95 s `Jump`; 120 s and 200 s `JumpsBack`; 300 s `Loop`; 200 s with at most 2 jumps `Loop`. Each is the program's length and not silent in the second before the end fade.
+  - The jumps back sit under speech.
+  - Your own file starts at its first sound, fades to 0, and loops with a cross-fade within 1.5 dB of its level.
+- `--test mix` 9 passed. `--lib` 48 passed (2 new: the FFT against a plain DFT, the loop's cover).
+- `cargo clippy -p offcut-dsp --all-targets`, with and without `stems`: clean. `cargo fmt`: clean. `check-file-tree`: ok. `gate: ok`.
+
+**Milestone M2, line 3** (read here; written into M2 by P337): every fit returns for every length tested, 3 s to 300 s, with the music's last sample on the program's.
+
+**Batch: B2; pre-answers used:** none apply. **Decided unattended (reversible):** the three differences above.
+
+**Found, not fixed:** none.

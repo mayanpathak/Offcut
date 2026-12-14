@@ -16,6 +16,8 @@ pub mod loudness;
 // V6.7 (P334, D-735 to D-742): the mix, a stage after `assemble*`.
 pub mod mix;
 pub mod mix_config;
+// V6.7 (P335, D-738, D-739): the music fitted to the program.
+pub mod music_fit;
 pub mod program;
 pub mod prosody;
 // V6.3 (P226, D-546): a short's audio from its parts.
@@ -39,6 +41,7 @@ pub use mix::{MusicBed, PlacedSound, StereoProgram, TrackTiming, mix_program};
 #[cfg(any(test, feature = "stems"))]
 pub use mix::{Stems, mix_program_stems};
 pub use mix_config::{MIX_VERSION, MixConfig};
+pub use music_fit::{FitStep, Fitted, Jump, fit_library, fit_own};
 pub use stereo_limit::limit_stereo;
 
 use thiserror::Error;
