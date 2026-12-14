@@ -429,3 +429,242 @@ fn a_list_of_six_rows_keeps_450_ms_between_its_cues() {
     assert_eq!(times, expected);
     assert_eq!(plain(&case).sound_cues(), thinned);
 }
+
+// --- P339 (D-743, D-744, M3 line 2): CP 0's five plans in the real scene ---
+
+/// CP 0's five shorts: their name, their source's folder and the short's id.
+const CP0: [(&str, &str, u64); 5] = [
+    ("1-sleep-podcast", "us-f1NNmiz547U", 0),
+    ("2-alcohol-rem", "us-f1NNmiz547U", 1),
+    ("3-battle-war", "mov-RFxIm7fcB7c", 0),
+    ("4-marriage", "mov-RFxIm7fcB7c", 1),
+    ("5-youtube-views", "us-v-U35n9L3h4", 0),
+];
+
+/// One frame of the 30 fps export: CP 0 measured each wipe's covered frame.
+const FRAME_MS: f64 = 1_000.0 / 30.0;
+
+fn read_json(path: &std::path::Path) -> serde_json::Value {
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+    serde_json::from_str(&text).unwrap()
+}
+
+fn record(list: &serde_json::Value, id: u64) -> &serde_json::Value {
+    let records = list.as_array().unwrap();
+    records
+        .iter()
+        .find(|r| r["shortId"].as_u64() == Some(id))
+        .unwrap()
+}
+
+fn typed<T: serde::de::DeserializeOwned>(value: &serde_json::Value) -> T {
+    serde_json::from_value(value.clone()).unwrap()
+}
+
+/// The short's scene as the render worker's `set_scene` keeps it for the
+/// export (`scene_of`, then the joins, the path and the opening), at the build's
+/// catalog (4, `finished_look`): on the heard transcript, as the page runs plan,
+/// cuts and captions (`heard_words` on the clip's silence profile,
+/// `heard/<src>-<id>.silence.f32`: the clip's parts decoded from the source and
+/// measured as `silence_profile` measures, the voice chain not run); the plan
+/// validated as `validate_on_map_at` validates it; the stored map; the stored
+/// path. Left out: the captions' years (`years_for_look`, the words' text only)
+/// and the applied cuts (the summary's count only); neither moves a drawn
+/// instant.
+fn cp0_scene(dir: &std::path::Path, src: &str, id: u64) -> Scene {
+    use offcut_plan::heard::heard_words;
+    use offcut_plan::validate_look::{admit, quotes_as_edited, wipes_kept};
+    use offcut_plan::validate_moment::{anchors_mended, moments_kept, moments_kept_on_map_with};
+    use offcut_plan::validate_shape::{frames_kept, frames_kept_on_map};
+    use offcut_plan::validate_wipes::wipes_varied;
+    use offcut_plan::{CATALOG_LOOK, PlanConfig, ValidItem, validate};
+    use offcut_scene::events::kinetic_moment::refused_on_scene;
+    use offcut_scene::{FontSet, SceneInput, Theme, build_scene};
+    use offcut_types::{
+        Assembly, BitsPerSec, ClipInfo, EditPlan, EditState, ExportProfile, FrameKey, FramePath,
+        ProfileKind, Px, SilenceProfile, TimeMap, Transcript,
+    };
+    let folder = dir.join("round2").join(src);
+    let short = read_json(&folder.join("shorts.json"));
+    let short = record(&short, id);
+    let opened = read_json(&folder.join("opened.json"));
+    let map: TimeMap = typed(&record(&opened, id)["timeMap"]);
+    let recognised: Transcript = typed(&short["transcript"]["value"]["transcript"]);
+    let plan: EditPlan = typed(&short["plan"]["value"]["plan"]);
+    let edit: EditState = typed(&short["edit"]["value"]["editState"]);
+    let clip: ClipInfo = typed(&short["clip"]["value"]["clipInfo"]);
+    let silence = std::fs::read(dir.join("heard").join(format!("{src}-{id}.silence.f32"))).unwrap();
+    let rms_db_10ms = silence
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| f32::from_le_bytes(*b))
+        .collect();
+    let t = heard_words(&recognised, &SilenceProfile { rms_db_10ms }, clip.duration);
+    let assembly: Assembly = typed(&short["clip"]["value"]["short"]["assembly"]);
+    let keys: Vec<FrameKey> = typed(&short["path"]["keys"]);
+    let edits = &edit.word_edits;
+    let cfg = PlanConfig::default().at_catalog(CATALOG_LOOK);
+    let (valid, _) = validate(admit(anchors_mended(plan, &t)), &t, edits, &cfg).unwrap();
+    let (valid, _) = wipes_kept(quotes_as_edited(valid, &t, edits));
+    let (valid, _) = frames_kept(valid);
+    let (valid, _) = moments_kept(valid, &t);
+    let (valid, _) = frames_kept_on_map(wipes_varied(valid), &map);
+    let on_scene = |moment: &ValidItem| refused_on_scene(moment, &t, &map);
+    let (valid, _) = moments_kept_on_map_with(valid, &t, &map, &on_scene);
+    let profile = ExportProfile {
+        kind: ProfileKind::Creator,
+        width: Px::new(1080),
+        height: Px::new(1920),
+        watermark: false,
+        video_bitrate: BitsPerSec::new(8_000_000),
+        audio_bitrate: BitsPerSec::new(160_000),
+    };
+    build_scene(SceneInput {
+        transcript: &t,
+        plan: &valid,
+        edit: &edit,
+        clip: &clip,
+        profile: &profile,
+        time_map: &map,
+        theme: &Theme::default_for(edit.style),
+        fonts: &FontSet::embedded(),
+    })
+    .unwrap()
+    .with_look(edit.look)
+    .with_join_points(&assembly.joins())
+    .with_frame_path(&FramePath::from_stored(keys), &clip, edit.crop_offset)
+    .with_reveal(edit.look, edit.enhance.motion)
+}
+
+/// One of CP 0's cues read again in the export: short, sound, CP 0's ms, shown.
+type Reading = (&'static str, &'static str, Option<u32>, Option<(u32, u32)>);
+
+/// CP 0's cues that V6.6b's export contradicts (P339's (U): the scene's time
+/// wins), each read in the export's own frames: the short, the sound, CP 0's
+/// ms (`None`: CP 0 dropped the cue), and the frames between which the export
+/// shows the item (`None`: it never draws it; V6.6b's own kept list agrees).
+const CP0_READINGS: [Reading; 10] = [
+    // The brain, a big emoji under the hook: no emoji from 1.9 s to 3.2 s.
+    ("1-sleep-podcast", "pop", Some(1_900), None),
+    // The hourglass: not on screen at 25.9 s, on at 26.1 s (CP 0's Whisper word: 25.58 s).
+    (
+        "1-sleep-podcast",
+        "pop",
+        Some(25_580),
+        Some((25_900, 26_100)),
+    ),
+    // A number card V6.6b did not keep: none at 5.5 s or 6.2 s.
+    ("2-alcohol-rem", "ding", Some(5_600), None),
+    // An emoji V6.6b did not keep: none at 28.2 s or 28.8 s.
+    ("2-alcohol-rem", "pop", Some(28_280), None),
+    // The money bag: off at 33.15 s, on at 33.3 s, 1.29 s after the wipe, so kept
+    // (CP 0 timed its word at 32.92 s and dropped it for the wipe).
+    ("2-alcohol-rem", "pop", None, Some((33_150, 33_300))),
+    // The hourglass: off at 22.3 s, on at 22.4 s (CP 0: 22.56 s).
+    ("3-battle-war", "pop", Some(22_560), Some((22_300, 22_400))),
+    // The list's second row: one row at 20.15 s, two at 20.35 s (CP 0: 20.0 s).
+    ("4-marriage", "click", Some(20_000), Some((20_150, 20_350))),
+    // Its fourth row: three rows at 23.5 s, four at 23.95 s (CP 0: 22.58 s).
+    ("4-marriage", "click", Some(22_580), Some((23_500, 23_950))),
+    // A text moment V6.6b did not keep: the picture is not dimmed at 23.1 s or 23.5 s.
+    ("5-youtube-views", "punch-hit", Some(23_071), None),
+    // The money bag: off at 29.92 s, on at 29.99 s (CP 0: 30.055 s).
+    (
+        "5-youtube-views",
+        "pop",
+        Some(30_055),
+        Some((29_920, 29_990)),
+    ),
+];
+
+/// How far a cue CP 0 timed by its Whisper reading of the export may be from
+/// it: two frames (its readings run 20 to 40 ms from the heard words the scene
+/// is built on). A wipe CP 0 measured in the picture: one frame.
+const WHISPER_FRAMES: f64 = 2.0;
+
+/// What a kept cue must be: its sound, and the window its instant must be in.
+#[derive(Debug)]
+struct Expected {
+    sound: String,
+    window: (f64, f64),
+}
+
+/// CP 0's kept cues of `name`, each wipe to one frame and each other cue to
+/// `WHISPER_FRAMES`, with `CP0_READINGS` applied; in time order.
+fn cp0_expected(dir: &std::path::Path, name: &str) -> Vec<Expected> {
+    let mix = read_json(&dir.join("work").join(format!("{name}.mix.json")));
+    let mut expected = Vec::new();
+    for cue in mix["kept"].as_array().unwrap() {
+        let sound = cue["sound"].as_str().unwrap().to_owned();
+        let t = (cue["t"].as_f64().unwrap() * 1_000.0).round();
+        let wipe = cue["kind"].as_str() == Some("transition");
+        let near = if wipe {
+            FRAME_MS
+        } else {
+            WHISPER_FRAMES * FRAME_MS
+        };
+        let reading = CP0_READINGS.iter().find(|(short, s, ms, _)| {
+            *short == name && *s == sound && ms.is_some_and(|ms| f64::from(ms) == t)
+        });
+        let window = match reading {
+            Some((_, _, _, shown)) => shown.map(|(lo, hi)| (f64::from(lo), f64::from(hi))),
+            None => Some((t - near, t + near)),
+        };
+        expected.extend(window.map(|window| Expected { sound, window }));
+    }
+    for (short, sound, ms, shown) in CP0_READINGS {
+        if let (true, None, Some((lo, hi))) = (short == name, ms, shown) {
+            let window = (f64::from(lo), f64::from(hi));
+            expected.push(Expected {
+                sound: sound.to_owned(),
+                window,
+            });
+        }
+    }
+    expected.sort_by(|a, b| a.window.0.total_cmp(&b.window.0));
+    expected
+}
+
+fn sound_id(sound: CueSound) -> String {
+    serde_json::to_value(sound)
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// M3 line 2: CP 0's five plans, built into the real scene, give CP 0's kept
+/// cues, in order and sound for sound, each at CP 0's instant to one frame
+/// (each wipe at the frame CP 0 measured in the picture), but where the
+/// export's own frames show CP 0's reading off (`CP0_READINGS`). Reads
+/// `OFFCUT_CP0_DIR` (`$KIT/cp0`: the stored shorts and maps of `round2/`, the
+/// clips' silence of `heard/`, the kept cues of `work/`): private recordings,
+/// so no fixture.
+#[test]
+#[ignore = "reads CP 0's recordings from OFFCUT_CP0_DIR (P339, run once)"]
+fn cp0_s_five_plans_give_cp0_s_kept_cues() {
+    let dir = std::path::PathBuf::from(std::env::var("OFFCUT_CP0_DIR").unwrap());
+    let mut wrong = Vec::new();
+    for (name, src, id) in CP0 {
+        let ours = cp0_scene(&dir, src, id).sound_cues();
+        let expected = cp0_expected(&dir, name);
+        let sounds: Vec<String> = ours.iter().map(|c| sound_id(c.sound)).collect();
+        let wanted: Vec<&String> = expected.iter().map(|e| &e.sound).collect();
+        if sounds.iter().collect::<Vec<_>>() != wanted {
+            wrong.push(format!("{name}: ours {sounds:?}, CP 0's {wanted:?}"));
+            continue;
+        }
+        for (cue, e) in ours.iter().zip(&expected) {
+            let at = f64::from(cue.at.get());
+            eprintln!("{name}: {} at {at} in {:?}", e.sound, e.window);
+            if at < e.window.0 || at > e.window.1 {
+                wrong.push(format!(
+                    "{name}: {} at {at}, not in {:?}",
+                    e.sound, e.window
+                ));
+            }
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+}

@@ -1164,6 +1164,7 @@ offcut/
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
 │   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)
+│   │   │   ├── render/sound-cues.ts       (V6.7, P339) `soundCues` (D-745): the kept sound cues of the open session's scene (`RenderSession::sound_cues`), numbers and ids only; none with no session or scene
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
 │   │   │   ├── render/preview-loop.ts

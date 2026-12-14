@@ -3,7 +3,7 @@
 // declared here and merged into its worker interfaces; each later prompt adds
 // its own (P337, P339, P344, P346, P350).
 
-import type { Lufs } from "../gen/domain";
+import type { Lufs, SoundCue } from "../gen/domain";
 import type { MixMusic, MixSound } from "../wasm/load-core";
 
 export type { MixMusic, MixSound };
@@ -30,5 +30,12 @@ declare module "./protocol" {
   interface RenderWorkerApi {
     /** V6.7 (P332, D-732): the ids of the library this code ships, in its order (`offcut-plan`'s `music_library.rs`). */
     musicLibraryIds(): Promise<string[]>;
+    /**
+     * V6.7 (P339, D-745): the kept sound cues of the scene the session holds
+     * (`Scene::sound_cues`), in time order: numbers and ids only. `[]` before
+     * a scene is set or with no session. The page gives them, with the
+     * pack's sounds, to the audio worker's `mixProgram`.
+     */
+    soundCues(): Promise<SoundCue[]>;
   }
 }

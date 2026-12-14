@@ -9691,3 +9691,50 @@ Each fit took one whole-bar jump.
 - A `NumberMoment` dings when its card enters, because the count starts there. CP 0 cued the value's words; P339 compares the two.
 
 **Found, not fixed:** none.
+
+## Entry 333 - 2026-12-15 - V6.7 P339: the render worker's `soundCues`; CP 0's plans (Milestone M3)
+
+**What.**
+- **The render module:** a new session entry, `RenderSession::sound_cues()` in `offcut-wasm-render/src/sound_api.rs` (D-745). It returns the scene's kept cues (`Scene::sound_cues`) as numbers and ids only: `at`, `sound`, `align`, `rel_db`, `priority`. It is `[]` before a scene is set.
+- **The page side:** `RenderWorkerApi.soundCues()` in `protocol-sound.ts`. Its handler is the new `workers/render/sound-cues.ts`, which `render.worker.ts` registers with one import and one entry. `load-render.ts` types the session's `sound_cues`. TS §5 gains a row.
+- **The CP 0 test:** `cp0_s_five_plans_give_cp0_s_kept_cues`, in `offcut-scene/tests/sound_cues.rs`. It reads `OFFCUT_CP0_DIR` and is `#[ignore]`d: CP 0's recordings are private, so there is no fixture. It was run here once.
+
+**How the CP 0 test builds each short's scene.** It follows the render worker's export path step by step, with the same public calls:
+1. **The heard transcript.** The page builds its scene from the heard transcript, while the record stores the recogniser's. So the test runs `heard_words` on the clip's silence profile. That profile was made by the product's own `run_chain(ChainConfig::default())` and `silence_profile`, on the short's parts decoded from `corpus/long/` (`$KIT/cp0/heard/`, NOTE.md). The chain's loudness for the five clips (−14.31, −14.50, −14.38, −14.21 and −14.03 LUFS) is CP 0's voice.
+2. **Validation:** at catalog 4, as `validate_on_map_at` does it.
+3. **The map and the path:** the stored time map (V6.6b's `opened.json`, copied into `$KIT/cp0/round2/`) and the stored path.
+4. **The scene:** `build_scene`, then `with_look`, `with_join_points`, `with_frame_path` and `with_reveal`.
+
+The first build used the recogniser's words, and one wipe was 128 ms off. The export's frames showed why: the page draws on the heard words.
+
+**CP 0's readings, checked in V6.6b's own export.** CP 0 timed its cues by Whisper and cued from the plan. The test lists 10 readings that the export's frames contradict (`CP0_READINGS`), and for these the scene's time wins (P339's (U)):
+- **Four items the export never draws.** V6.6b's own kept list agrees on each:
+  - the brain emoji under the hook;
+  - short 2's number card;
+  - short 2's emoji at 28.3 s;
+  - short 5's text moment.
+- **One cue CP 0 dropped wrongly.** Short 2's money-bag emoji shows at 33.15 to 33.3 s, 1.29 s after the wipe, so it is kept.
+- **Five cues CP 0 timed early or late by Whisper.** Each is checked against the frames between which the item appears.
+
+Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue to two (`WHISPER_FRAMES`).
+
+**Milestone M3** (the right cues at the right times):
+1. **Green.** Per kind: a drawn item gives one cue at its drawn time; one not drawn or switched off gives none (`tests/sound_cues.rs`, Entry 332).
+2. **Green.** CP 0's five plans give CP 0's 36 kept cues, sound for sound and in order. The 9 wipes are at CP 0's measured frames within 20 ms (±1 frame asked).
+3. **Green.** Thinning's gaps hold: 1.2 s; the same sound 4 s, a ding 8 s; 0.45 s among a list's own cues; the rows are exempt from the same-sound gap, the card is not (Entry 332).
+4. **Green.** Push 2 is done after `cargo deny check`: advisories, bans, licenses and sources all ok.
+
+**Proven.**
+- `cargo test -p offcut-scene --test sound_cues -- --include-ignored`: 15 passed.
+- `cargo test -p offcut-wasm-render --lib sound_api`: 2 passed.
+- `pnpm build:wasm`: render 10,099,814 bytes (+25,040), core unchanged.
+- `render.worker.test.ts`: 18 passed (2 new).
+- `tsc --noEmit` and ESLint on the five files: clean. Clippy on `offcut-scene` and `offcut-wasm-render --all-targets`: clean. `check-file-tree`: ok. `gate: ok`.
+
+**Batch: B2; pre-answers used:** none apply. **Decided unattended (reversible):**
+- The CP 0 test calls the worker's steps itself, from `offcut-scene`, where the prompt puts it.
+- The heard transcript is rebuilt from the product's chain. The joins' crossfade is left out, a few ms at each join.
+- A Whisper-timed cue may be two frames from CP 0's time.
+- The 10 readings were each settled in the export's frames.
+
+**Found, not fixed:** in short 5, today's scene keeps a shape frame at 17.05 s; its span lies inside one shot of the stored path. V6.6b round 2's export (`0b96238`) drew none. Its swish is dropped by neither CP 0 nor the scene. This is reported only; it is no sound matter.

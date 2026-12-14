@@ -58,6 +58,8 @@ import { liveFrames, VideoSource } from "./render/video-source";
 // V6.3 (§12.3, P230): where the frames are read from, and the joins.
 import { joinsOf, sourcePosition } from "./render/source-position";
 import type { PartDemuxer } from "../wasm/load-render";
+// V6.7 (P339, D-745): the scene's sound cues.
+import { soundCues } from "./render/sound-cues";
 // V6.6b (P295, D-691): the catalog this build validates against.
 import { atCatalog } from "../wasm/look-catalog";
 import { toAppFailure } from "./rpc";
@@ -526,6 +528,7 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortsFromRules,
   sourceEvents,
   musicLibraryIds,
+  soundCues: () => soundCues(worker),
 };
 
 serveWorker(handlers, {

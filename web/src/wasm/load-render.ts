@@ -33,6 +33,8 @@ import type { Assembly, Cut, CutKey, DurMs, Part, PartFile, SourceInfo, SourceSp
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 // V6.5 (P277, D-633): the keys of a clip's path.
 import type { FrameKey } from "../gen/domain";
+// V6.7 (P339, D-745): the scene's sound cues.
+import type { SoundCue } from "../gen/domain";
 import initRender, {
   check_source,
   detect,
@@ -161,6 +163,7 @@ export type RenderSession = Omit<
   | "assembly"
   | "part_files"
   | "source_position"
+  | "sound_cues"
 > & {
   /**
    * V6.3 (§12.3, INV-27, P230): the file the frame of recording time `tMs`
@@ -197,6 +200,8 @@ export type RenderSession = Omit<
   video_mirror(tOut: OutMs): VideoMirror | null;
   /** V6.6b (P296): the frame's display list at `tOut` as it is drawn, for development builds' tests; `null` before a scene is set. */
   frame_list(tOut: OutMs): unknown;
+  /** V6.7 (P339, D-745): the scene's kept sound cues, in time order; `[]` before a scene is set. */
+  sound_cues(): SoundCue[];
 };
 
 /**
