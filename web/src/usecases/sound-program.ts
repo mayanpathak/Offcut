@@ -1,0 +1,237 @@
+// V6.7 (v6.7implementation D-756, D-757, D-772): a clip's stereo program,
+// made on the page and never stored. From the voice program the caller made
+// exactly as today (`readProgram` or `programOn`), the clip's `Sound`, its
+// track (`sound-store` + `decode`, held in memory for the open clip), the
+// scene's cues (`soundCues`, unless the effects are off) and the pack, the
+// audio worker's `mixProgram` makes the left and right planes.
+//
+// The identity path (no flag, `Sound` none, or both switches off) returns
+// `undefined` and asks nothing of any worker: the caller plays and exports
+// today's mono program. Any failure on the way returns `{ fallback }` with its
+// reason, and the caller goes on with the voice alone: a render never fails
+// because of this release.
+
+import { FEATURES, type FeatureFlags } from "../config/features";
+import type { ClipId, CueSound, Sound, SoundCue, TrackRef } from "../gen/domain";
+import { type DecodedTrack, decodeStereo, libraryMusic, packIndex, type PackSound, type Stereo } from "../sound/decode";
+import { libraryTrack } from "../sound/library";
+import { packFile, type SoundFile, trackFile } from "../sound/sound-store";
+import { type Cancelled, pool, whenFree } from "../workers/pool";
+import { effectiveSound, isSilent } from "./sound-defaults";
+
+type MixRequest = Parameters<typeof pool.audio.mixProgram>[0];
+type MixAnswer = Exclude<Awaited<ReturnType<typeof pool.audio.mixProgram>>, Cancelled>;
+type MixMusic = NonNullable<MixRequest["music"]>;
+type MixSound = MixRequest["sounds"][number];
+
+/** Why a clip with sound goes out with the voice alone (D-772). */
+export type SoundFallback =
+  /** Music is on and no track is chosen yet (the suggestion is P349's). */
+  | "no_track"
+  /** Your own track is not on this computer (D-753; your own file is P352's). */
+  | "own_track"
+  /** The track or the pack could not be downloaded, or not checked (D-754). */
+  | "download"
+  /** The track or the pack could not be decoded. */
+  | "decode"
+  /** The scene's cue list could not be had. */
+  | "cues"
+  /** The mix failed. */
+  | "mix"
+  /** The caller's signal ended the work. */
+  | "aborted";
+
+/** The stereo program, and what the summary says of it. */
+export type StereoProgram = {
+  left: Float32Array<ArrayBuffer>;
+  right: Float32Array<ArrayBuffer>;
+  /** The library track under the voice, when the music is on. */
+  trackId?: string;
+  /** The sounds placed. */
+  effects: number;
+  /** The track was fitted by time (its decode differed from the manifest's by more than a frame, D-733). */
+  byTime: boolean;
+};
+
+export type SoundProgramResult = StereoProgram | { fallback: SoundFallback };
+
+export type SoundProgramDeps = {
+  flags: Pick<FeatureFlags, "music">;
+  trackFile: (id: string, signal: AbortSignal) => Promise<SoundFile>;
+  packFile: (signal: AbortSignal) => Promise<SoundFile>;
+  decode: (bytes: Uint8Array<ArrayBuffer>) => Promise<Stereo>;
+  soundCues: () => Promise<SoundCue[] | Cancelled>;
+  mixProgram: (p: MixRequest) => Promise<MixAnswer | Cancelled>;
+};
+
+/** What a stage gives: its value, or why the clip goes out with the voice alone. */
+type Staged<T> = { ok: T } | { fallback: SoundFallback };
+
+/** A worker's answer in a buffer of its own, which this thread can hand on. */
+function owned(pcm: Float32Array): Float32Array<ArrayBuffer> {
+  const { buffer } = pcm;
+  if (!(buffer instanceof ArrayBuffer)) {
+    throw new Error("PCM from a worker is not in a buffer of its own");
+  }
+  return new Float32Array(buffer, pcm.byteOffset, pcm.length);
+}
+
+function unavailable(file: Exclude<SoundFile, { bytes: unknown }>, signal: AbortSignal): SoundFallback {
+  return signal.aborted || file.unavailable === "aborted" ? "aborted" : "download";
+}
+
+export function createSoundProgram(deps: SoundProgramDeps): {
+  soundProgramOn: (
+    clipId: ClipId,
+    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal },
+  ) => Promise<SoundProgramResult | undefined>;
+} {
+  /** The open clip's decoded track: one at a time, for the clip that asked last. */
+  let heldTrack: { clipId: ClipId; id: string; track: DecodedTrack } | undefined;
+  /** The pack's index: the same pack for every clip of this page. */
+  let heldPack: Map<CueSound, PackSound> | undefined;
+
+  async function trackOf(clipId: ClipId, ref: TrackRef | undefined, signal: AbortSignal): Promise<Staged<DecodedTrack & { id: string }>> {
+    if (ref === undefined) {
+      return { fallback: "no_track" };
+    }
+    if (ref.kind === "own") {
+      return { fallback: "own_track" };
+    }
+    const id = ref.id;
+    if (heldTrack?.clipId === clipId && heldTrack.id === id) {
+      return { ok: { ...heldTrack.track, id } };
+    }
+    const manifest = libraryTrack(id);
+    if (manifest === undefined) {
+      return { fallback: "no_track" };
+    }
+    const file = await deps.trackFile(id, signal);
+    if ("unavailable" in file) {
+      return { fallback: unavailable(file, signal) };
+    }
+    let track: DecodedTrack;
+    try {
+      track = libraryMusic(await deps.decode(file.bytes), manifest);
+    } catch {
+      return { fallback: "decode" };
+    }
+    heldTrack = { clipId, id, track };
+    return { ok: { ...track, id } };
+  }
+
+  async function packOf(signal: AbortSignal): Promise<Staged<Map<CueSound, PackSound>>> {
+    if (heldPack !== undefined) {
+      return { ok: heldPack };
+    }
+    const file = await deps.packFile(signal);
+    if ("unavailable" in file) {
+      return { fallback: unavailable(file, signal) };
+    }
+    try {
+      heldPack = packIndex(await deps.decode(file.bytes));
+    } catch {
+      return { fallback: "decode" };
+    }
+    return { ok: heldPack };
+  }
+
+  /** The scene's kept cues as the mixer's sounds, each from the pack. */
+  async function soundsOf(signal: AbortSignal): Promise<Staged<MixSound[]>> {
+    let cues: SoundCue[] | Cancelled;
+    try {
+      cues = await deps.soundCues();
+    } catch {
+      return { fallback: "cues" };
+    }
+    if ("cancelled" in cues) {
+      return { fallback: "cues" };
+    }
+    if (cues.length === 0) {
+      return { ok: [] };
+    }
+    const pack = await packOf(signal);
+    if ("fallback" in pack) {
+      return pack;
+    }
+    const sounds: MixSound[] = [];
+    for (const cue of cues) {
+      const sound = pack.ok.get(cue.sound);
+      if (sound !== undefined) {
+        sounds.push({ ...sound, atS: cue.at / 1000, align: cue.align, relDb: cue.rel_db });
+      }
+    }
+    return { ok: sounds };
+  }
+
+  async function soundProgramOn(
+    clipId: ClipId,
+    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal },
+  ): Promise<SoundProgramResult | undefined> {
+    const sound = effectiveSound(deps.flags, o.stored);
+    if (isSilent(sound)) {
+      return undefined;
+    }
+    let music: MixMusic | undefined;
+    let trackId: string | undefined;
+    let byTime = false;
+    if (sound.music) {
+      const track = await trackOf(clipId, sound.track, o.signal);
+      if ("fallback" in track) {
+        return track;
+      }
+      ({ music, byTime } = track.ok);
+      trackId = track.ok.id;
+    }
+    let sounds: MixSound[] = [];
+    if (sound.effects) {
+      const placed = await soundsOf(o.signal);
+      if ("fallback" in placed) {
+        return placed;
+      }
+      sounds = placed.ok;
+    }
+    if (o.signal.aborted) {
+      return { fallback: "aborted" };
+    }
+    let mixed: MixAnswer | Cancelled;
+    try {
+      mixed = await deps.mixProgram({ voice48: o.prog48, ...(music !== undefined && { music }), sounds });
+    } catch {
+      return { fallback: "mix" };
+    }
+    if ("cancelled" in mixed) {
+      return { fallback: "mix" };
+    }
+    return {
+      left: owned(mixed.left),
+      right: owned(mixed.right),
+      ...(trackId !== undefined && { trackId }),
+      effects: sounds.length,
+      byTime,
+    };
+  }
+
+  return { soundProgramOn };
+}
+
+const program = createSoundProgram({
+  flags: FEATURES,
+  trackFile,
+  packFile,
+  decode: (bytes) => decodeStereo(bytes),
+  soundCues: () => whenFree(() => pool.render.soundCues()),
+  mixProgram: (p) => whenFree(() => pool.audio.mixProgram(p)),
+});
+
+/**
+ * The stereo program of `clipId` from its voice program `prog48` (not
+ * transferred: the caller keeps it), or `undefined` on the identity path, or
+ * `{ fallback }`: the voice alone.
+ */
+export function soundProgramOn(
+  clipId: ClipId,
+  o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal },
+): Promise<SoundProgramResult | undefined> {
+  return program.soundProgramOn(clipId, o);
+}

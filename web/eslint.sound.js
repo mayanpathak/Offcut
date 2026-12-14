@@ -1,0 +1,18 @@
+// V6.7 (v6.7implementation D-724, §4; As read (P342)): the sound's use-cases may
+// import each other along these edges, and only these, in the form of the
+// layer policies of `eslint.config.js` (which is at the line limit, so the
+// sound's edges are kept here and spread into its `layerPolicies`).
+
+/**
+ * The sound's use-case edges. `to` and `fromFile` are `eslint.config.js`' own
+ * helpers, so these entries read as its others do.
+ */
+export function soundPolicies(to, fromFile) {
+  return [
+    // P342 (D-756, D-757): the mix reads the one place that says what sound this build plays.
+    {
+      from: fromFile("usecases", "sound-program.ts"),
+      allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["effectiveSound", "isSilent"] } },
+    },
+  ];
+}

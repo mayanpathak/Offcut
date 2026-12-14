@@ -9800,3 +9800,46 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 - **The timing note** in `library-v1.json` was reworded; no number changed.
 
 **Reported only:** the seam's beat phase reaches about half a beat (±208 to ±309 ms) on six tracks at some lengths, as CP 0's `upbeat-drive` did; it is heard at CP 1. `peak_offset_s` is CP 0's 5 ms-frame peak, up to 26 ms before the loudest single sample.
+
+## Entry 336 - 2026-12-15 - V6.7 P342: `soundProgramOn`; `effectiveSound`; the development hook
+
+**What.**
+- **`web/src/usecases/sound-defaults.ts`** (D-726, D-757):
+  - `SOUND_NONE`;
+  - `isSilent` (neither switch on: the identity path, whatever the track);
+  - `effectiveSound(flags, stored)`: the stored sound with the flag, `SOUND_NONE` without it, whatever a record holds.
+  
+  It is read by `sound-program.ts` now, and by `start-export.ts`' key lines in P344b. The scene never reads the sound, so no `setScene` call is touched.
+- **`web/src/usecases/sound-program.ts`** (D-756, D-772): `soundProgramOn(clipId, { stored, prog48, signal })`.
+  - **The identity path** (no flag, `Sound` none, or both switches off) returns `undefined` and asks nothing of any worker, file or host.
+  - **Otherwise:**
+    - **the track:** `TrackRef::Library` through `trackFile` and `decodeStereo` + `libraryMusic`. It is held in memory for the open clip; another clip, or another track, replaces it.
+    - **the cues:** the render worker's `soundCues`, unless the effects are off.
+    - **the pack:** `packFile` and `packIndex`, held for the page.
+    - **the mix:** the audio worker's `mixProgram(voice48 = prog48, music, sounds)`.
+  - **It gives** `{ left, right, trackId?, effects, byTime }`.
+  - **Any failure gives `{ fallback }`** with its reason: `no_track`, `own_track`, `download`, `decode`, `cues`, `mix` or `aborted`. The caller goes on with the voice alone.
+  - **The voice program is the caller's,** made exactly as today (`readProgram` or `programOn`). It is not transferred, so the caller keeps it.
+  - `createSoundProgram(deps)` is for the tests.
+- **The development hook `setSound(sound)`** (`dev-faults.ts` and `dev-hooks.ts`, lines added only): the open clip's `Sound` as one review change (`update(…, "scene", null)`). It is for an explicit library track until B4. It is refused where `DEV_HOOKS` is false (a production build, whose bundle has no `__offcutDev` at all, as `check-hosts.mjs` checks) and on a build without `music`.
+- **As read (P342), under D-756 in the plan:** `eslint.config.js` holds the use-cases' boundary edges and is at the 700-line limit. So the sound's edges are kept in a new `web/eslint.sound.js` (`soundPolicies(to, fromFile)`). `eslint.config.js` gains one import line and one spread line, and loses two blank lines (still 700). The first edge: `sound-program.ts` to `sound-defaults.ts` (`effectiveSound`, `isSilent`). TS §5: rows, and the V6.7 edges paragraph.
+
+**Differences from the plan.**
+- `soundProgramOn` takes the voice program from its caller rather than reading it, so the preview's program and the export's own copy are each used as they are today.
+- `TrackRef::Own` gives `own_track` until P352 imports your own file.
+- A Sound with music on and no track gives `no_track` until B4's suggestion.
+
+**Proven.**
+- `vitest run`:
+  - `sound-program.test.ts`: 9 passed. `effectiveSound` without the flag; `isSilent`; the identity path asks nothing (4 cases); the mix's request at the manifest's timing; the track held for the open clip and fetched again for another; effects only fetch no track, with each cue's time, align and level; a failed decode, a failed or cancelled download, no track, your own track, failed or cancelled cues, a failed or cancelled mix.
+  - `dev-faults-sound.test.ts`: 3 passed. One review change; refused without the development hooks; refused without the flag.
+  - The callers of `dev-faults.ts`: `edit-cuts`, `pipeline-cuts` and `run-source-pipeline`, 73 passed.
+- `tsc --noEmit` and ESLint on the changed files and `eslint.config.js`/`eslint.sound.js`: clean. `check-file-tree`: ok. `gate: ok`.
+
+**Batch: B3; pre-answers used:** none apply. **Decided unattended (reversible):**
+- The boundary edges are kept in `eslint.sound.js` (As read, above).
+- The voice program is the caller's.
+- A Sound with music on and no track gives `no_track`; your own track gives `own_track`.
+- The pack's index is held for the page, not per clip.
+
+**Found, not fixed:** `web/src/sound/` is not one of ESLint's layers (Entry 334). Imports of it from the use-cases pass unchecked.

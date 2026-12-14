@@ -34,6 +34,10 @@ import * as clipsRepo from "../persistence/clips-repo";
 import type { DumpedClip } from "../workers/protocol";
 import type { FrameKey } from "../gen/domain";
 import * as frameStore from "../persistence/frame-store";
+// V6.7 (P342, D-726): the open clip's sound, set by hand until the defaults and the suggestion (B4).
+import { DEV_HOOKS } from "../config/env";
+import { FEATURES } from "../config/features";
+import type { Sound } from "../gen/domain";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -101,6 +105,19 @@ export function startAsCatalog2(): Promise<void> {
 export function holdEnd(): Promise<void> {
   setHoldEnd(true);
   return Promise.resolve();
+}
+
+/**
+ * V6.7 (P342, D-726): the open clip's `Sound`, as one review change: an
+ * explicit `TrackRef::Library` until B4 brings the defaults and the
+ * suggestion. It exists in development and e2e builds only, and refuses on a
+ * build without the `music` flag, which writes nothing of the sound (D-726).
+ */
+export function setSound(sound: Sound): Promise<void> {
+  if (!DEV_HOOKS || !FEATURES.music) {
+    return Promise.reject(new Error("setSound: this build has no development hooks or no music flag (D-726)"));
+  }
+  return update((edit) => ({ ...edit, sound }), "scene", null);
 }
 
 /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */
