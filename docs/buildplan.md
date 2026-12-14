@@ -976,6 +976,8 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ### 8A.7 V6.7 - Music and sound (M1.11)
 
+Where `docs/v6.7/v6.7implementation.md` refines this section, the plan binds until P366 copies it back.
+
 **Goal.** Music that dips under every sentence, and short sound cues at moments and joins. **(v1.5)** Every visual entry lands with a sound made by Offcut itself, and the voice is tuned only as far as it needs.
 
 **Demo.** A short with music ducking under speech, fading at the end, a whoosh at a join. **(v1.5)** Whooshes as cards come in, pops on emoji, a riser before the hook, never two within 0.8 s. A muddy laptop-mic recording comes out clearer; a studio-mic recording is left nearly as it was. Switch "Sound effects" off: only the plan's own cues remain.

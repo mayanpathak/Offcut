@@ -9267,3 +9267,39 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Tests:** none run; this change is documents only. The `main` run and the live check above are this entry's proof.
 
 **Next:** V6.7's plan (music + the findings above). This entry reaches `main` with the next merge.
+
+## Entry 321 - 2026-12-14 - V6.7 setup: the V6.7 documents, the gate, the floor
+
+**V6.7 "Sound" is open** on `v6.7-build`, made from `v6.6b-build` at `f254865` (D-717). Preconditions checked (plan §1A): `origin/main` `a4f1184`, tag `v6.6b`, only `docs/v6.7/` untracked. The runner (`sh2clips/CLAUDE.md`) is outside the repo and untracked.
+
+**The founder's five requirements (F-12).** Nothing that works today is compromised (`music` off = V6.6b's sound byte for byte, `finished_look` off = V6.5.1). Slow and safe beats fast. Test only what is being written. Nothing is built before its base. Speed does not get worse. F-1 to F-12 are plan §2.2.
+
+**In this release (plan §1.2):** the flag `music`; the mixer in `offcut-dsp`; cues read from the scene; download, decode, preview and export; the choice of track (rules, plus the AI in the same `/plan` call); sources with their own music; the panel and your own file; part T (F1, F2, F5, F8, F6, F3, F7). **Not in it (§1.3):** voice tuning (F-5), Hindi captions (F-8), synthesized sounds and `MixInput` (DC-40), any new kind or catalog, the Director.
+
+**Declared changes named:** DC-34 (`PlanRequest.music`, prompt 4m, `PlanResponse.music`), DC-35 (`EditState.sound`, `PlanRecord.music`), DC-36 (the stereo program), DC-37 (local storage), DC-38 (the bundled library), DC-39 (part T), DC-40 (§47.1's sounds not built). TS §41.2 gains them in P366.
+
+**What changed.**
+- `docs/v6.7/`: the plan, the build plan and the prompts committed; `experiments.md` (TE-50 to TE-55 from plan §16, CP 0's numbers as the reference, every result pending); `goldens-changed.md` (D-770, DC-39; empty table).
+- TS §47 and §47.1, and BP §8A.7: one line each, "the plan binds until P366 copies it back". TS §5 gains `scripts/v67-gate.sh`'s row.
+- `.gitignore` gains `web/dist-sound/`. **DECLARED CHANGE** (D-727). `git check-ignore -q web/dist-sound/x` succeeds.
+- `scripts/v67-gate.sh` (D-722, D-770), from `v66b-gate.sh`, base `f254865`, branch `v6.7-build`:
+  - `FROZEN`: V6.6b's list, plus the four `catalog_look_snapshot` `@v4` and `@v4-cuts` snapshots, `offcut-dsp/tests/program_held.rs` and the whole of `offcut-dsp/src/limiter.rs`.
+  - `offcut-dsp` lock: no existing `src/` file changes except `lib.rs` and `program.rs`. `lib.rs`, `program.rs` and `Cargo.toml` take added lines only. New `src/` files are allowed only by name (the seven of D-770), and new test files are allowed.
+  - `server/` lock: `plan/route.rs`, `plan/mod.rs` and `tests/common/plan.rs` take added lines only. `plan/parse.rs` is as in V6.6b. The one new source file is `plan/music.rs`, and new test files are allowed. The Director, entitlement and detect locks are unchanged.
+  - Check 6 reads `goldens-changed.md`. A changed or deleted golden or snapshot of the base fails unless it is listed, and always fails if it existed at `d4db530`. An existing test takes added lines only, unless it is a V6.6b test listed there.
+  - `ADDITIVE` gains D-770's files and D-769's (`features.test.ts`, `server/tests/common/plan.rs`, `offcut-scene/src/summary.rs`). The export store and its panel are read as `web/src/state/export-store.ts` and `ExportProgress.tsx`; P329 confirms them.
+  - `ALLOW` is emptied. `MECHANICAL` and its SHA are removed. `web/dist-sound` is added to checks 8. Check 10's two exemptions gain `v67-gate.sh`.
+- **The gate proven (M0 line 2):** 17 scratch changes, each undone, the tree clean after. 11 failed as they must:
+  - `offcut-dsp`: an existing `src/` file changed; an unnamed new `src/` file; a line removed from `lib.rs`; a line removed from `Cargo.toml`.
+  - `server/`: `config.rs` changed; an unnamed `plan/other.rs`; a line removed from `plan/mod.rs`; a line removed from `tests/common/plan.rs`.
+  - Check 6: a V6.6b snapshot not listed; a V6.5.1 snapshot listed anyway; a V6.6b test line removed, not listed; a V6.5.1 test line removed, listed anyway.
+
+  6 allowed changes passed: `mix.rs`, a new `offcut-dsp` test, `plan/music.rs`, and a listed V6.6b snapshot and test.
+
+**The kit** (`C:/Users/Mayan/v6.7-review/kit/`, outside the repo, 667 MB): `handoff.md`, `session-answers.md`, `harness/`, `cp0/` (the 12 named scripts and `batch2.json`, `work/verify*.json` and the cue lists, `replay/`, `runs/`), `cp0/round2/` (3 sources, 6 as-made shorts: CP 0 used 5), `tools/gitleaks/`, `library/`, `logs/`.
+
+**The floor (lean).** Vitest run once: **1,540 passed, 113 files** (Entry 284: 1,419, 104). `cargo test --workspace` and `pnpm e2e` were not run locally: their floor is this commit's CI counts, written in P329. `cargo deny check`: advisories ok, bans ok, licenses ok, sources ok. `gate: ok`.
+
+**Batch: B1; pre-answers used** (`$KIT/session-answers.md`): B1-Q1 "By measurement (Recommended)"; B1-Q2 "You upload when P332 asks (Recommended)" (the four `ASSET_S3_*` variables were empty in the agent's shell); B1-Q3 "Up to 60 calls, $0.75 (Recommended)" (ledger at the start 2,560,719 micro-USD); B1-Q4 "Clear offcut/target first (Recommended)" (26 GB cleared, C: 12 → 37 GB free). **Decided unattended:** none.
+
+**Found, not fixed:** none. **Open:** the draft PR and this push's CI run (read in P329).

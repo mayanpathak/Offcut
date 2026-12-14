@@ -1402,6 +1402,7 @@ offcut/
 │   ├── v65-gate.sh                    (V6.5) every prompt's gate in one run: §2.8's frozen list, framing.rs' inline tests, F-17 row 5's P282 guard, nothing changed under server/ or the Director's crates (5d), no .onnx outside the face model's folder (5e), the additive check, corpus/long/ and web/dist-vision/ ignored and never staged, no Tooscut name outside docs/ (v6.5implementation D-617)
 │   ├── v651-gate.sh                   (V6.5.1) `v65-gate.sh` with its branch check on `v6.5.1-build` (and itself exempt from the study-folder check); the same base and lists
 │   ├── v66b-gate.sh                   (V6.6b) every prompt's gate in one run, from `v651-gate.sh` with the base `d4db530` and the branch `v6.6b-build`: plan §2.9's frozen list (V6.5's proofs added), the locked folders (the server apart from `plan/route.rs` and `plan/parse.rs`, the Director, `offcut-entitlement`, `offcut-dsp`, `offcut-detect`), the mechanical class (each file of the kit's `mechanical.md` differs from the base by added lines only, F-3), no golden or snapshot of the base changed, the additive list, `web/dist-look/` ignored
+│   ├── v67-gate.sh                    (V6.7) every prompt's gate in one run, from `v66b-gate.sh` with the base `f254865` and the branch `v6.7-build` (D-722, D-770): V6.6b's frozen list plus its `@v4`/`@v4-cuts` snapshots, `program_held.rs` and `offcut-dsp/src/limiter.rs`; the locks rewritten (`offcut-dsp`: new `src/` files only by name, `lib.rs`/`program.rs`/`Cargo.toml` lines added only; `server/`: `plan/route.rs`, `plan/mod.rs`, `tests/common/plan.rs` lines added only, `plan/parse.rs`, one new source file `plan/music.rs`); check 6 reads `docs/v6.7/goldens-changed.md` (V6.5.1's goldens and tests never change); the additive list with D-769's mechanical class; `web/dist-sound/` ignored
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -5769,6 +5770,8 @@ If it is reopened: `ShortsRequest` has `deny_unknown_fields`, so any field sent 
 
 ## 47. The Catalog at Launch and the Finished Look (V6.2, V6.6a, V6.6b, V6.7, V6.8, V6.11)
 
+Where `docs/v6.7/v6.7implementation.md` refines this section, the plan binds until P366 copies it back.
+
 **V6.6a is skipped (the founder, 2026-12-06): no grade and no colour or light work exists (§47.4). V6.6b "Graphics" is built (2026-12-09, flag `finished_look`, §41.3).** This section says what was built where it says "built"; `docs/v6.6b/v6.6bimplementation.md` keeps every decision (D-648 to D-716) and, in its §16, every constant with its value and the review page that judged it.
 
 **v1.5: the quality bar is now written down (the founder's decisions of 2026-11-09).** Offcut survives only if its shorts match or beat Submagic's. The founder's benchmark (Submagic-made shorts read frame by frame on 2026-11-09, kept outside git) showed that the gap is not the captions but motion, sound, B-roll and following the speaker: something changes about every 2 s, every shot moves, whooshes and pops land on each visual entry, punch words jump in size, and the crop follows whoever talks. §47.1-§47.6 make each of these a rule rather than a model's choice, so the worst short is good, not only the best one; each has a switch in the Enhance panel (§47.5).
@@ -5796,6 +5799,8 @@ If it is reopened: `ShortsRequest` has `deny_unknown_fields`, so any field sent 
 **Prompt additions (V6.2 onward).** The prompt tells the model what a finished short looks like, in generated text: open with the hook title (V6.2 D-503: always, with the hook; `validate` adds it when a model leaves it out); punch in on the sentence's key claim; never stack two visuals; end on the payoff, not a call to action, unless the speaker asks for one. `catalog_snapshot.rs` covers all of it. **V6.6b:** prompt 4 (`offcut-plan/src/prompt_look.rs`) is prompt 2's text, or prompt 3's with cuts, with one sentence for each new row, written only with its row; its snapshots are `catalog_look_snapshot.rs`' four files (`@v4`, `@v4-cuts`, each a prompt and a schema). Prompts 2 and 3 and their snapshots are untouched (DC-28).
 
 ### 47.1 Sound (V6.7)
+
+Where `docs/v6.7/v6.7implementation.md` refines this section, the plan binds until P366 copies it back.
 
 Music, ducking and bed values are §40.6, unchanged. Sound cues are short sounds mixed in `assemble` after ducking at `SFX_LEVEL = -18 dB` (assumption, E-2). `assemble`'s `MusicInput` becomes part of a `MixInput { music, sounds, broll_audio }`, and `MixInput::none()` is the identity (`program_identity.rs` unchanged).
 
