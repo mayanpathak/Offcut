@@ -36,6 +36,12 @@ ALLOW=(
   # each gain `right?: Float32Array` (the stereo program's right channel). One entry for each.
   'web/src/workers/render/export-job.ts|^  p: \{ exportId: ExportId; entitlementToken: string; prog48: Float32Array \},$'  # D-759 (writeExport)
   'web/src/workers/render/export-job.ts|^  p: \{ exportId: ExportId; entitlementToken: string; prog48: Float32Array \},$'  # D-759 (exportClip)
+  # P344b, D-759: renderAndDeliver's four statements: the entry's choice, its arguments, its transfer
+  # list (the stereo program's channels) and the cache write's condition (no cache for a fallback, D-760).
+  'web/src/usecases/start-export.ts|^  const exportOn = faster \? pool\.render\.exportClip720 : pool\.render\.exportClip;$'  # D-759 (the entry's choice)
+  'web/src/usecases/start-export.ts|^    \{ exportId, entitlementToken, prog48 \},$'  # D-759 (its arguments)
+  'web/src/usecases/start-export.ts|^      transfer: \[prog48\.buffer\],$'  # D-759 (its transfer list)
+  'web/src/usecases/start-export.ts|^  if \(key !== null\) \{$'  # D-759 (the cache write's condition)
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

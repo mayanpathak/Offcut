@@ -27,5 +27,18 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "review-update.ts", "dev-faults.ts"),
       allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["swapStereo"] } },
     },
+    // P344b (D-759, D-760): the export's sound reads what this build plays and makes its mix.
+    {
+      from: fromFile("usecases", "export-sound.ts"),
+      allow: [
+        { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["effectiveSound", "isSilent"] } },
+        { to: to("usecases", "sound-program.ts"), dependency: { specifiers: ["soundProgramOn", "SoundFallback"] } },
+      ],
+    },
+    // P344b (D-759, D-760): the export asks its sound, its key and its entry.
+    {
+      from: fromFile("usecases", "start-export.ts"),
+      allow: { to: to("usecases", "export-sound.ts"), dependency: { specifiers: ["exportEntry", "soundForExport", "soundKeyOf"] } },
+    },
   ];
 }

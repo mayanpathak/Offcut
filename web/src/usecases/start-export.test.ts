@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChangeSummary, ClipInfo, DetectedEvent, EditPlan, EditState, ExportProfile, TimeMap, Transcript } from "../gen/domain";
 import type { CacheInputs } from "../persistence/render-cache-repo";
 import { cacheKey, canonicalJson, RENDERER_VERSION } from "../persistence/render-cache-repo";
+// V6.7 (P344b): the library the key names.
+import { SOUND_LIBRARY } from "../sound/library";
 import { useAuthStore } from "../state/auth-store";
 import { useCapabilityStore } from "../state/capability-store";
 import { listedItems, setPlanKept, useClipStore } from "../state/clip-store";
@@ -1431,3 +1433,124 @@ describe("\"Faster: 720p\" (V6.6b QT21)", () => {
   });
 });
 
+
+// --- V6.7 P344b: the export's sound (v6.7implementation D-759, D-760, D-772) ---
+// `soundProgramOn` is scripted: the mix itself is `sound-program.test.ts`'s.
+// Every case before this block runs without `music`, so it is never asked.
+
+const soundOf = vi.hoisted((): { answer: unknown } => ({ answer: undefined }));
+vi.mock("./sound-program", () => ({
+  soundProgramOn: () => {
+    m.calls.push("sound.programOn");
+    return Promise.resolve(soundOf.answer);
+  },
+}));
+
+describe("the export's sound (V6.7 P344b)", () => {
+  const TRACK = SOUND_LIBRARY.tracks[0];
+  const PACK8 = SOUND_LIBRARY.sounds.file.sha256.slice(0, 8);
+  const stereo = (o: { trackId?: string; effects: number }) => ({ left: new Float32Array(4).fill(1), right: new Float32Array(4).fill(-1), byTime: false, ...o });
+  let rights: number[] = [];
+
+  /** The key the clip's inputs give with `edit` and the sound's members. */
+  const keyWith = (edit: EditState, sound: { musicId?: string; soundVersion?: string }): Promise<string> =>
+    cacheKey({
+      sourceHashPrefix: "source-hash",
+      transcript: TRANSCRIPT,
+      events: EVENTS,
+      edit,
+      plan: PLAN,
+      timeMap: TIME_MAP,
+      theme: "default",
+      musicId: null,
+      profileKind: "creator",
+      rendererVersion: RENDERER_VERSION,
+      ...sound,
+    });
+
+  beforeEach(() => {
+    rights = [];
+    soundOf.answer = undefined;
+    Object.assign(m.pool, {
+      audio: {
+        mixVersion: () => {
+          m.calls.push("audio.mixVersion");
+          return Promise.resolve(1);
+        },
+      },
+    });
+    Object.assign(m.pool.render, {
+      exportClipSound: (p: { exportId: string; prog48: Float32Array; right: Float32Array }) => {
+        m.calls.push("render.exportClipSound");
+        rights.push(...p.right);
+        const opfsPath = `exports/${p.exportId}.mp4`;
+        m.files.set(opfsPath, FILE_BYTES);
+        return Promise.resolve({ opfsPath, summary: SUMMARY, stageTimings: [] });
+      },
+    });
+  });
+
+  afterEach(() => {
+    Object.assign(flags, { music: false });
+  });
+
+  it("without `music` a stored sound changes nothing: today's entry and key, and nothing of the sound is asked", async () => {
+    const edit = { ...EDIT, sound: { effects: true, music: true, track: { kind: "library" as const, id: TRACK?.id ?? "" } } };
+    editIs(edit);
+    await exportNow();
+    expect(has("render.exportClip")).toBe(true);
+    expect(has("sound.programOn") || has("audio.mixVersion") || has("render.exportClipSound")).toBe(false);
+    expect([...m.rows.keys()]).toEqual([await keyWith(edit, {})]);
+    expect(store().summary).toEqual(SUMMARY);
+  });
+
+  it("a library track: keyed lib1:<id>:<sha8> with the mixer's version, exported stereo, the summary naming it", async () => {
+    Object.assign(flags, { music: true });
+    const id = TRACK?.id ?? "";
+    const edit = { ...EDIT, sound: { effects: true, music: true, track: { kind: "library" as const, id } } };
+    editIs(edit);
+    soundOf.answer = stereo({ trackId: id, effects: 3 });
+    await exportNow();
+    expect(has("render.exportClipSound")).toBe(true);
+    expect(has("render.exportClip")).toBe(false);
+    expect(rights).toEqual([-1, -1, -1, -1]);
+    const key = await keyWith(edit, { musicId: `lib1:${id}:${TRACK?.file.sha256.slice(0, 8) ?? ""}`, soundVersion: `1:${PACK8}` });
+    expect([...m.rows.keys()]).toEqual([key]);
+    expect(store().summary).toEqual({ ...SUMMARY, music_label: id, effects_count: 3 });
+    expect(store().gettingMusic).toBe(false);
+  });
+
+  it("effects only: the mixer's version in the key and no music", async () => {
+    Object.assign(flags, { music: true });
+    const edit = { ...EDIT, sound: { effects: true, music: false } };
+    editIs(edit);
+    soundOf.answer = stereo({ effects: 2 });
+    await exportNow();
+    expect(has("render.exportClipSound")).toBe(true);
+    expect([...m.rows.keys()]).toEqual([await keyWith(edit, { soundVersion: `1:${PACK8}` })]);
+    expect(store().summary).toEqual({ ...SUMMARY, effects_count: 2 });
+  });
+
+  it("no sound: the key of before, today's entry, nothing of the sound asked", async () => {
+    Object.assign(flags, { music: true });
+    const edit = { ...EDIT, sound: { effects: false, music: false } };
+    editIs(edit);
+    await exportNow();
+    expect(has("render.exportClip")).toBe(true);
+    expect(has("sound.programOn") || has("audio.mixVersion") || has("render.exportClipSound")).toBe(false);
+    expect([...m.rows.keys()]).toEqual([await keyWith(edit, {})]);
+    expect(store().summary).toEqual(SUMMARY);
+  });
+
+  it("a fallback: the voice alone through today's entry, the summary says why, and nothing is cached", async () => {
+    Object.assign(flags, { music: true });
+    editIs({ sound: { effects: true, music: true, track: { kind: "library", id: TRACK?.id ?? "" } } });
+    soundOf.answer = { fallback: "download" };
+    await exportNow();
+    expect(has("render.exportClip")).toBe(true);
+    expect(has("render.exportClipSound")).toBe(false);
+    expect(m.rows.size).toBe(0);
+    expect(store().status).toBe("done");
+    expect(store().summary).toEqual({ ...SUMMARY, sound_fallback: "download" });
+  });
+});

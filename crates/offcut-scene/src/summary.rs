@@ -26,6 +26,9 @@ pub fn change_summary(tracks: &[EventTrack]) -> ChangeSummary {
         visual_moments: count(false),
         pauses_shortened: 0,
         time_removed: DurMs::new(0),
+        music_label: None,
+        effects_count: None,
+        sound_fallback: None,
     }
 }
 

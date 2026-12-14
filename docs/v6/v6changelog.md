@@ -9906,3 +9906,52 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 **Batch: B3; pre-answers used:** none apply to this prompt (B3-Q1 is P345's). **Decided unattended (reversible):**
 - Two `ALLOW` entries with the same pattern (one per line), rather than one entry.
 - `StereoExport` (the `exportClip` parameter with `right` required) is the wrappers' type.
+
+## Entry 339 - 2026-12-15 - V6.7 P344b: the export's page side: the cache key, the wait, the summary
+
+**What.**
+- **`usecases/export-sound.ts`** (new):
+  - **`soundForExport`:** before rendering, a clip with sound gets its stereo program (`soundProgramOn`). The export store says "Getting the music…" while it is got, for at most `MUSIC_WAIT_S` (20 s). Cancel aborts the wait and the fetch at once. The mix's left channel goes where the voice went and its right is passed beside it, both transferred. Any fallback (`no_track`, `own_track`, `download`, `decode`, `cues`, `mix`; a wait that ran out counts as `download`) exports the voice alone, says why in the summary, and is marked not to cache. Without `music`, or with no sound, it is the voice alone as before: the same buffer, nothing asked.
+  - **`exportEntry`:** today's entry itself for the voice alone. `exportClipSound` or `exportClipSound720` when there is a right channel. Either way, the worker's summary is filled with `music_label`, `effects_count` or `sound_fallback`.
+  - **`soundKeyOf`:** `musicId` = `lib1:<id>:<sha8>` (the track file's hash) or `own:<sha16>`; `soundVersion` = `MIX_VERSION:<pack sha8>` (from `mixVersion()`), present whenever the sound is not none (effects only included). `undefined` with no sound or no flag, so the key is V6.6b's. `null` when the mixer's version cannot be had, and the export then goes on with no cache.
+- **`start-export.ts`:**
+  - One import, and in `keyOf` lines added: the sound's part, and after `musicId: null,` the line `...(soundKey !== null && { musicId: soundKey }),` with `soundVersion`.
+  - In `renderAndDeliver`, the call and D-759's four statements: the entry's choice, its arguments (`prog48: sound.left`), its transfer list, and the cache write's condition (`&& !sound.fallback`). These are the four `ALLOW` entries, each citing D-759. 677 → 691 lines.
+- **`render-cache-repo.ts`:** `CacheInputs.soundVersion?` (lines added).
+- **The export store:** `gettingMusic` and its action (lines added; not a state of the machine).
+- **`ExportProgress.tsx`:** lines added; while `gettingMusic` holds it shows the new `ExportMusicWait.tsx` ("Getting the music…" and Cancel).
+- **`copy/sound.ts`** (new): the export's two lines of §12. P351 adds the rest.
+- **`ChangeSummary`** (`offcut-types/src/summary.rs`, lines added): `music_label` (the library track's id; the words are the page's), `effects_count` and `sound_fallback`. Each is an `Option`, `#[serde(default, skip_serializing_if = "Option::is_none")]` and `#[ts(optional)]`. Types regenerated.
+- **D-769's mechanical class, quoted:** the two test literals of `offcut-types/src/summary.rs` and the literal of `offcut-scene/src/summary.rs` each gained `music_label: None,` `effects_count: None,` `sound_fallback: None,` after `time_removed: DurMs::new(0),`, and nothing else.
+- **`eslint.sound.js`:** the edges `export-sound` → `sound-defaults` and `sound-program`, and `start-export` → `export-sound`. **TS §5:** four rows.
+
+**Proven.**
+- **`export-sound.test.ts`:** 17 passed.
+  - The voice alone as before.
+  - The mix's planes and summary, and "Getting the music…" on and then off.
+  - The wait runs out at exactly `MUSIC_WAIT_S`.
+  - Cancel aborts at once and leaves no timer.
+  - Each of the six fallbacks.
+  - The entry chosen at both sizes.
+  - The key's parts: track, own file, effects only, no track, and the version unavailable.
+- **`start-export.test.ts`:** 113 passed, 5 of them new (no flag, library track, effects only, none, fallback not cached). The old cases are unchanged.
+- **The callers' and UI tests:** 387 passed in 24 files.
+- **`offcut-types` summary tests:** 6 passed (1 new: none is left out and the JSON is V6.2's; set fields round-trip; the TS fields are optional).
+- **`offcut-scene` summary tests:** 5 passed.
+- **Checks:** clippy on both crates clean; `tsc` and ESLint clean; `gate: ok`. The only lines removed from the additive files are D-759's six `ALLOW` lines.
+- **`pnpm build:e2e:sound` once** (`$KIT/logs/p344b-dist-sound.log`, exit 0). `dist-look` was built from the same tree for P345.
+- **One manual export on `dist-sound`** (the reference clip, `calm-lofi` and effects set through `setSound`):
+  - The stages read "Rendering video" → "Getting the music…" → "Rendering video".
+  - The file is AAC with 2 channels at 48 kHz, and L−R reads RMS −42 dB, peak −9 dB: the music is stereo and the voice centred.
+  - Checks 1 to 7 and 9 to 11 pass, check 7 at −14.5 LUFS on the stereo stream.
+  - **Check 8 fails, identically with the sound off** on the same build (sound off: offsets 1.1 and 33.3 ms, one flash 1,775 frames from the reference's, loudness −14.4 LUFS). The cause is the verifier's reference on this build (cuts with the finished look; reference made from the map's kept spans), not the sound.
+  - The library's GETs (`sound/lib-v1/calm-lofi.2d43319086c38c1f.m4a`, `sfx-v1.2eb9c1e9baf090dd.wav`) are query-free and come after processing.
+
+**Open (for P345).** The track was fetched twice. `setSound`'s `update` makes `review-update` call `swapStereo`, and the hook's own `.then(swapStereo)` then aborts that ask mid-download and asks again (P343's code). P345's spec records every request, and P345 settles it.
+
+**Batch: B3; pre-answers used:** none apply to this prompt (B3-Q1 is P345's). **Decided unattended (reversible):**
+- `music_label` holds the track's id. The words come from `copy/sound.ts` in P351, so a cached summary never holds stale words.
+- `sound_fallback` is the reason code, as a string.
+- "Getting the music…" shows for the whole preparation of the sound (fetch, decode, cues, mix), and `MUSIC_WAIT_S` bounds that whole wait.
+- The wait's pill is a new component, `ExportMusicWait.tsx`, so `ExportProgress.tsx` gains lines only.
+- Check 8 is judged against the same build's sound-off export, as above.

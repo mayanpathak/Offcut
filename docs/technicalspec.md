@@ -888,6 +888,7 @@ offcut/
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
+│   │   │   ├── sound.ts               (V6.7, P344b) the sound's words, `soundCopy` (v6.7 §12): the export's "Getting the music…" and its voice-alone line; P351 adds the rest of §12
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
@@ -1053,6 +1054,8 @@ offcut/
 │   │   │   ├── control-preview-swap.test.ts  (V6.7, P343) swapBufferLive on a Web Audio double: the ramps, the position kept, paused, detached
 │   │   │   ├── control-preview-sound.ts  (V6.7, P343) attachStereo (after the preview opens, never awaited) and swapStereo: soundProgramOn, a two-channel AudioBuffer, swapBufferLive; a stale answer dropped; a fallback after a mix swaps the mono program back (v6.7 D-758)
 │   │   │   ├── control-preview-sound.test.ts  (V6.7, P343) the identity path never swaps; the flag off asks nothing; the mix swapped in; the fallback back to mono; stale answers dropped
+│   │   │   ├── export-sound.ts        (V6.7, P344b) soundForExport (the stereo program before rendering, "Getting the music…" at most MUSIC_WAIT_S, Cancel passed through, any fallback the voice alone and not cached), exportEntry (today's entry for the voice alone, exportClipSound[720] with a right channel, the summary filled), soundKeyOf (musicId lib1:<id>:<sha8> or own:<sha16>, soundVersion MIX_VERSION:<pack sha8>) (v6.7 D-759, D-760, D-772)
+│   │   │   ├── export-sound.test.ts   (V6.7, P344b) the voice alone as before; the mix's planes and summary; the wait runs out; Cancel; each fallback; the entry chosen; the key's sound part
 │   │   │   ├── start-export.ts        (V6.6b QT6) under `finished_look`: `holdReadForExport` before the export is in the store and `readWholeForExport` before the first render step
 │   │   │   ├── start-export.test.ts
 │   │   │   ├── start-short.ts         (V6.6b, P324a, the founder's addition) startShortEdit: with finished_look a short made from a long video starts as a clip does at run-pipeline.ts' step 1a: its Enhance settings the remembered ones, else the recommended (startEnhance; V5's leave the edit as it is), its look lookDefaults with the remembered progress bar (startLook), each only where the short's edit has none; called at the top of prepare-short.ts' fromParts, inside `if (FEATURES.finished_look)`. Without the flag nothing is read or set: the short's edit is the empty one, stored as V6.5.1 stores it. An opened short (load-prepared.ts) never comes here
@@ -1294,6 +1297,7 @@ offcut/
 │   │       │   ├── ExportButton.tsx
 │   │       │   ├── FasterExport.tsx       (V6.6b, Entry 308) with `finished_look`, for a Creator: "Faster: 720p", the export's second choice (720 x 1280, the file named "-720p"; not remembered)
 │   │       │   ├── ExportProgress.tsx
+│   │       │   ├── ExportMusicWait.tsx    (V6.7, P344b) the export's pill while it gets its music: "Getting the music…" and Cancel; ExportProgress shows it while the export store's `gettingMusic` holds (v6.7 D-759)
 │   │       │   ├── SignInDialog.tsx
 │   │       │   ├── ChangeSummary.tsx
 │   │       │   ├── change-summary.test.ts  (V6.3) the cuts' line when the map removed time (D-542)

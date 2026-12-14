@@ -388,7 +388,23 @@ pauses_shortened?: number,
 /**
  * V6.3 (D-542): everything the time map removed. Left out while 0.
  */
-time_removed?: DurMs, };
+time_removed?: DurMs,
+/**
+ * V6.7 (v6.7implementation D-759): the music under the voice: the
+ * library track's id (the words are the page's, `copy/sound.ts`).
+ * Left out while none.
+ */
+music_label?: string,
+/**
+ * V6.7 (D-759): the sound effects placed. Left out while none.
+ */
+effects_count?: number,
+/**
+ * V6.7 (D-759, D-772): why a short with sound went out with the voice
+ * alone (the page's `SoundFallback`: `no_track`, `own_track`,
+ * `download`, `decode`, `cues` or `mix`). Left out when it did not.
+ */
+sound_fallback?: string, };
 
 export type PipelineStage = "probe_audio" | "asr" | "audio_chain" | "detect_scene" | "render_encode" | "mux";
 

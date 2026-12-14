@@ -35,6 +35,8 @@ export type ExportState = {
   partsRemoved?: number;
   /** Whether this export's question has been answered (D-234). */
   answered: boolean;
+  /** V6.7 (P344b, D-759): before rendering, the track and the sounds are being got ("Getting the music…"); absent or false, not. */
+  gettingMusic?: boolean;
 };
 
 /** What a state holds beside its status. */
@@ -73,6 +75,15 @@ function apply(event: ExportEvent, next: (current: Fields) => Fields = (current)
 /** idle → gating */
 export function start(exportId: ExportId): void {
   apply("start", () => ({ ...empty(), exportId, startedAt: Date.now() }));
+}
+
+/**
+ * V6.7 (P344b, D-759): the wait for the track and the sounds before
+ * rendering begins, or its end. Not a state of the machine: the export is
+ * rendering, and the pill says what it waits for.
+ */
+export function gettingMusic(on: boolean): void {
+  useExportStore.setState({ gettingMusic: on });
 }
 
 /** gating → idle: a blocker stands in the way. */
