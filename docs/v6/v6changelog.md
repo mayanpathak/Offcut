@@ -9566,3 +9566,29 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 **Batch: B2; pre-answers used:** none apply. **Decided unattended (reversible):** the three differences above.
 
 **Found, not fixed:** none.
+
+## Entry 330 - 2026-12-15 - V6.7 P336: placing the sounds
+
+**What changed** (D-740, plan §9; CP 0's `mix.py` placement and `sfx_loudness`).
+- `crates/offcut-dsp/src/sound_place.rs` (new):
+  - **`place_sounds(sounds, reference, n) -> Option<SoundBus { planes, trimmed }>`.** Each `PlacedSound` sits at its time, as `mix.py`'s `round((t − off) × 48000)`: its peak there (`Align::Peak`, `peak_offset_s`), or its first sample (`Align::Onset`; the pack's sounds start at their onset, their lead cut in P332).
+  - **The level** is `10^((reference + rel_db − body_lufs) / 20)`, from the voice's loudness on two loudspeakers.
+  - **At the edges**, a sound that would start before 0 is cut there with a 5 ms fade-in, and its peak keeps its time. A sound that would end after the program is cut with a 5 ms fade-out. A sound whose time is past the program is moved, whole, to end on its last sample. None is dropped, and `trimmed` counts those cut or moved. `SOUND_EDGE_FADE_MS` = 5 is the prompt's number.
+  - **`sound_body_lufs`** is `sfx_loudness` ported: BS.1770's K-weighting (CP 0's 48 kHz coefficients), 20 ms frames summed over both channels, the mean power of the frames within 20 dB of the loudest.
+- `mix.rs`: the sounds' slot calls `place_sounds` with the same reference the music uses. The sound bus joins the sum after the music's duck and is not ducked. `Stems` gains `trimmed`.
+- `lib.rs`: one `mod` line and one `pub use` line. TS §5: two rows.
+
+**Proven.**
+- `cargo test -p offcut-dsp --test sound_place`: 4 passed.
+  - By peak: the loudest sample at 96,000 for 2.0 s. By onset: the first sample at 72,000 for 1.5 s.
+  - The level by body loudness, at −6, −9 and −12: within 0.2 dB for a 1.2 s sound placed anywhere, and within 0.01 dB on the measure's own frames.
+  - At the edges: the head cut with its peak still at 10 ms and its first sample 0; the tail fading to 0 on the last sample; a sound past the end moved, whole, with its peak inside. The counts are 2 and 1.
+  - Through `mix_program`: two sounds summed, left = right, loudness the voice's ±0.1 LU, under the ceiling, and away from the sounds the mix is the voice times the match's gain.
+- `--test mix`: 9 passed. `--lib`: 50 passed (2 new: silence has no body; a sound past the end is moved, not dropped).
+- `cargo clippy -p offcut-dsp --all-targets`, with and without `stems`: clean. `cargo fmt`: clean. `check-file-tree`: ok. `gate: ok`.
+
+**Found in testing (a property of CP 0's measure, recorded):** on a short sound, where its 20 ms frames fall moves the body reading by up to about 0.28 dB, from one partial frame more or less (`10 log10(15/16)` on a 0.3 s sound). The placement's gain is exact: the same sound measured placed and unplaced reads the same to the last digit, with a difference of 0 at a gain of 1. The ±0.2 dB check therefore uses a 1.2 s sound for an arbitrary place, and the frame-aligned check holds to 0.01 dB.
+
+**Batch: B2; pre-answers used:** none apply. **Decided unattended (reversible):** a sound whose time is past the program is moved whole to the end, rather than cut at its peak.
+
+**Found, not fixed:** none.

@@ -4,7 +4,7 @@
 //! the program (`music_fit`), equalised (D-737), set at `MUSIC_PAUSE_LU`
 //! from the voice by its body loudness and ducked under speech read from the
 //! voice's own envelope (D-736), the sounds placed after the duck (D-740,
-//! `sound_place`, P336), the sum scaled to the voice's loudness on two channels
+//! `sound_place`), the sum scaled to the voice's loudness on two channels
 //! and limited with one linked gain (D-741). CP 0's `mix.py`, ported formula
 //! for formula. Deterministic: no clock, no randomness, a fixed order (D-742).
 
@@ -16,6 +16,7 @@ use crate::config::{ABSOLUTE_SILENCE_LUFS, BLOCK_SAMPLES, SAMPLE_RATE, TARGET_LO
 use crate::loudness::integrated;
 use crate::mix_config::{MixConfig, ms_samples};
 use crate::music_fit::{fit_library, fit_own};
+use crate::sound_place::place_sounds;
 use crate::stereo_limit::limit_stereo;
 
 /// The mix: two planes as long as the voice, and their loudness on two
@@ -75,6 +76,8 @@ pub struct Stems {
     pub music: [Vec<f32>; 2],
     pub sounds: [Vec<f32>; 2],
     pub gain_db: f32,
+    /// How many sounds were trimmed at an edge or moved (`sound_place`).
+    pub trimmed: usize,
 }
 
 /// The mix of `voice` with `music` and `sounds` (D-735). With no music and no
@@ -104,6 +107,7 @@ pub fn mix_program_stems(
         music: [vec![0.0; voice.len()], vec![0.0; voice.len()]],
         sounds: [vec![0.0; voice.len()], vec![0.0; voice.len()]],
         gain_db: 0.0,
+        trimmed: 0,
     });
     Ok((program, stems))
 }
@@ -138,8 +142,10 @@ fn run(
     let mask = speech_mask(voice, cfg);
 
     let music_bus = music.and_then(|bed| music_bus(bed, n, reference, &mask, cfg));
-    // The sounds' sum: placed after the duck and not ducked (D-740, P336).
-    let sound_bus: Option<[Vec<f32>; 2]> = None;
+    // The sounds' sum: placed after the duck and not ducked (D-740).
+    let placed = place_sounds(sounds, reference, n);
+    let trimmed = placed.as_ref().map_or(0, |p| p.trimmed);
+    let sound_bus = placed.map(|p| p.planes);
 
     let mut left = voice.to_vec();
     let mut right = voice.to_vec();
@@ -156,7 +162,7 @@ fn run(
     scale(&mut left, g);
     scale(&mut right, g);
 
-    let stems = keep_stems(keep, voice, music_bus, sound_bus, gain_db, n);
+    let stems = keep_stems(keep, voice, [music_bus, sound_bus], gain_db, trimmed);
     limit_stereo(&mut left, &mut right, cfg.ceiling);
     let loudness = stereo_integrated(&left, &right)
         .or(measured)
@@ -175,14 +181,14 @@ fn run(
 fn keep_stems(
     keep: bool,
     voice: &[f32],
-    music: Option<[Vec<f32>; 2]>,
-    sounds: Option<[Vec<f32>; 2]>,
+    [music, sounds]: [Option<[Vec<f32>; 2]>; 2],
     gain_db: f32,
-    n: usize,
+    trimmed: usize,
 ) -> MaybeStems {
     if !keep {
         return None;
     }
+    let n = voice.len();
     let g = 10_f32.powf(gain_db / 20.0);
     let scaled = |bus: Option<[Vec<f32>; 2]>| {
         bus.map_or_else(
@@ -201,6 +207,7 @@ fn keep_stems(
         music: scaled(music),
         sounds: scaled(sounds),
         gain_db,
+        trimmed,
     })
 }
 
@@ -208,10 +215,9 @@ fn keep_stems(
 fn keep_stems(
     _keep: bool,
     _voice: &[f32],
-    _music: Option<[Vec<f32>; 2]>,
-    _sounds: Option<[Vec<f32>; 2]>,
+    _buses: [Option<[Vec<f32>; 2]>; 2],
     _gain_db: f32,
-    _n: usize,
+    _trimmed: usize,
 ) -> MaybeStems {
     None
 }

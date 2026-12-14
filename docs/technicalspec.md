@@ -427,6 +427,7 @@ offcut/
 │   │   │   ├── mix.rs                 (V6.7) mix_program: the mix after assemble*, stereo, the voice's length; the duck, the music EQ, the loudness match (v6.7 D-735 to D-742)
 │   │   │   ├── mix_config.rs          [ONLY] (V6.7) the mixer's numbers, MixConfig, MIX_VERSION (v6.7 plan §8)
 │   │   │   ├── music_fit.rs           (V6.7) fit_library by whole bars with D-738's four fallbacks; fit_own by time (D-739); onset_env
+│   │   │   ├── sound_place.rs         (V6.7) place_sounds: by peak or onset, at rel_db by body loudness, trimmed or moved and counted; sound_body_lufs (D-740)
 │   │   │   ├── stereo_limit.rs        (V6.7) limit_stereo: the mono limit on the louder channel, one linked gain (D-741)
 │   │   │   ├── chain.rs               run_chain() (length-preserving)
 │   │   │   ├── level.rs               (V6.2) level_only(): loudness and the limiter only, lvl48 (v6.2implementation D-487)
@@ -442,6 +443,7 @@ offcut/
 │   │       ├── prosody.rs
 │   │       ├── mix.rs                 (V6.7) the identity; the duck and the EQ against mix.py; no pumping; loudness ±0.1 LU; the ceiling; deterministic; lengths (P334)
 │   │       ├── music_fit.rs           (V6.7) click tracks at 80/124/128 bpm: whole-bar jumps, the ending on the last sample; every fallback 3 s to 300 s; your own file (P335)
+│   │       ├── sound_place.rs         (V6.7) by peak and onset to the sample; level by body loudness ±0.2 dB; the edges; the sum in mix_program (P336)
 │   │       ├── level_only.rs          (V6.2) length, loudness at the target, the ceiling, one gain only; run_chain unchanged (D-487)
 │   │       ├── program_splice.rs      (V6.3) assemble_cuts: level ±1 dB on noise, +3.1 dB in phase, no click, the removed side's extra, exact length (v6.3implementation §9)
 │   │       ├── regions.rs             (V6.3) concat_parts: sum(body), level ±1 dB on noise, +3.1 dB in phase, no click, butt and short-handle joins, the handles' extra (v6.3implementation §11.2)

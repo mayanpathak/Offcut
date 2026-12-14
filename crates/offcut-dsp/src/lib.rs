@@ -24,6 +24,8 @@ pub mod prosody;
 pub mod regions;
 pub mod resample;
 pub mod silence;
+// V6.7 (P336, D-740): the sounds on their times.
+pub mod sound_place;
 pub mod stereo_limit;
 
 pub use chain::{ChainOutput, Flow, run_chain};
@@ -42,6 +44,7 @@ pub use mix::{MusicBed, PlacedSound, StereoProgram, TrackTiming, mix_program};
 pub use mix::{Stems, mix_program_stems};
 pub use mix_config::{MIX_VERSION, MixConfig};
 pub use music_fit::{FitStep, Fitted, Jump, fit_library, fit_own};
+pub use sound_place::{SoundBus, place_sounds, sound_body_lufs};
 pub use stereo_limit::limit_stereo;
 
 use thiserror::Error;
