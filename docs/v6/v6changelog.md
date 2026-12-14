@@ -9648,3 +9648,46 @@ Each fit took one whole-bar jump.
 **Open:** TE-52 through the export (the same short without sound ±0.2 LU; words heard with music) is P345's.
 
 **Found, not fixed:** none.
+
+## Entry 332 - 2026-12-15 - V6.7 P338: the cues from the scene; thinning
+
+**What.** `offcut-scene/src/sound_cues.rs` (new). `Scene::sound_cues()` returns the kept cues, in time order, with one cue for each item the scene draws, at the instant it is drawn (D-743), thinned as CP 0's `cues.py` thinned (D-744). `Scene::drawn_cues()` is the list before thinning. `thin` is pure. Plan §9's table is constants: `OPEN`, `TRANSITION`, `KINETIC_MOMENT`, `EMOJI`, `POP_SOFT`, `LIST_CARD`, `LIST_ROW`, `NUMBER`, `VERSUS`, `TEXT_CARD`, `SWISH`, `STEP_CARD`, `STEP`, `END_CARD`, and `OPEN_AFTER_MS` 150. The gaps: `CUE_MIN_GAP_MS` 1,200, `SAME_SOUND_GAP_MS` 4,000, `DING_GAP_MS` 8,000, `LIST_GAP_MS` 450. `lib.rs` gains one line, `pub mod sound_cues;`. TS §5 gains two rows.
+
+**Where each cue is, and what decides that it is drawn.** Each is read from the drawing, by calling it; nothing is copied.
+- **A wipe:** at its word's start. If it would start under the hook, it is not drawn and gets no cue; this is `Scene::wipes`'s own test.
+- **A text moment:** at `from()`, where the dim starts. A refused moment has no track.
+- **A card:** at `enters()`. Its rows, steps, points and ticks get a click at `row_times`, `step_times`, `point_times` and `tick_times`. A card that does not fit has no track.
+- **`NumberReveal` and `FromTo`:** at the first instant their own `visible_at` holds.
+- **A `ListReveal`'s rows:** where its own `draw` starts one more line.
+- **An emoji by its word:** at its entry, unless the hook hides it then. A big emoji and an icon cue at their start.
+- **A keyword pop:** when the caption chunk shown at that instant holds its word (`shown_chunk`, `chunk_holding`).
+- **A shape frame:** at the first instant `shape_frame` draws it.
+- **The end card:** at its hold.
+- **The opening:** at 150 ms when `reveals()`. With Motion off there is no reveal and no opening cue.
+- **At any instant:** nothing but the end card is drawn over the end card's hold, and a zone visual moved to the top under the hook is not drawn (`face_moves`, `in_zone`).
+
+**Every kind of §9 reached:** no frozen entry was edited, so no kind falls back to "no cue in version 1".
+
+**Tests** (`tests/sound_cues.rs`, 14 passed; `--lib sound_cues`, 2 passed):
+- Every kind, drawn: one cue of its rule at its instant. Switched off: none.
+- The wipe under the hook: none. After the hook: one.
+- The four lists: the card, then a click at each mark.
+- The opening: present only with the reveal and Motion.
+- Each gap at its edge: 1,199 against 1,200, 3,999 against 4,000, 7,999 against 8,000, 449 against 450.
+- The priorities, and the earlier one wins at equal priority.
+- The rows are exempt from the same-sound gap; the card is not.
+- The list of six rows: thinned to cues at least 450 ms apart, exactly as the rule predicts.
+
+**Proven.**
+- `cargo test -p offcut-scene`: 550 passed, 2 ignored as before.
+- `cargo clippy -p offcut-scene --all-targets`: clean.
+- `check-file-tree`: ok. `lib.rs` is within 700 counted lines. `gate: ok`.
+
+**Batch: B2; pre-answers used:** none apply. **Decided unattended (reversible):**
+- The mod line is `pub mod`, so the tests reach `thin` and the table. It is still one `mod` line.
+- `LIST_GAP_MS` applies to one list's own cues only (D-744: "a list's own"). CP 0 applied it to any two list cues; its plans never had two lists within 1.2 s.
+- A `ListReveal`'s header counts as its first row's click.
+- An emoji whose entry is under the hook gets no cue: it appears later without its pop.
+- A `NumberMoment` dings when its card enters, because the count starts there. CP 0 cued the value's words; P339 compares the two.
+
+**Found, not fixed:** none.
