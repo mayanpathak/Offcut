@@ -9221,3 +9221,49 @@ Also: `render.worker.test.ts` and the copy tests (28) pass; `tsc` (app, e2e), es
 On the founder's file the transcription and the shorts' plan were the fake API's: no frame or word of it left the machine, and no real call was made.
 
 **Gate: ok.**
+
+## Entry 320 - 2026-12-14 - V6.6b closed: merged, live, tagged `v6.6b`
+
+**Session:** the V6.6b close, the founder at the keyboard. Their words: "tag v6.6b now we will quality tune further in next version save the report and remember it".
+
+**What V6.6b shipped (behind `finished_look`, on in production since 2026-12-10).**
+- B1 to B5 (Entries 224 to 284) and K1/K2: catalog 4 beside catalog 2, the card kinds, glass, four fonts and six caption presets, Silk, big emoji, the reveal, the progress bar, the end card, the text moment, shape frames, transitions, and the opening blur-zoom.
+- The Close (Entries 285 to 290): CP 3's answers, then the merge (`d96bedf`, then `909b2b5`), and the flag added to `OFFCUT_FEATURES_ON`.
+- Tuning round 1 (QT1 to QT4, Entries 291 to 294) and round 2 (QT5 to QT13, Entries 295 to 300). Both were merged as PR #30, `main` = `5ebba8d`.
+- Night 1 (QT14 to QT24, Entries 301 to 311), merged as PR #31 (`04d5f6b`):
+  - the AI plan works on the first try;
+  - the plan switch race is fixed;
+  - Creators get "Faster: 720p";
+  - a year reads "1947";
+  - long end-card requests are shortened;
+  - the Visuals list matches the picture.
+- Night 2 (QT25 to QT32, Entries 312 to 319), merged as PR #32 (`a4f1184`):
+  - captions stay under the mouth when the picture zooms;
+  - Silk reads better;
+  - AV1/VP9 MP4 and MOV sources are converted to H.264 in the browser.
+- With `finished_look` off, the product is V6.5.1 byte for byte, as plan §15 requires.
+
+**The merge (the founder's):** PR #32 became merge commit `a4f1184` on 2026-12-13. Its `main` run 49106749391 passed, including deploy-api and deploy-web.
+
+**Live check (2026-12-14):** `/api/v1/healthz` answers `{"ok":true,"version":"a4f1184…","cloud_transcribe":true}`. `OFFCUT_FEATURES_ON` was not changed by this close. The founder ran 10 exports on the live app on 2026-12-13/14 and gave the word to tag.
+
+**Tag:** annotated `v6.6b` ("V6.6b: Graphics") on `a4f1184`, tag object `63a743d`, pushed on the founder's word.
+
+**Carried to V6.7 (the founder: "we will quality tune further in next version").**
+- The review of the 10 live exports is `sh2clips/v6.7-findings-2026-12-14.md`. It is outside the repo and never staged; the lab runs are `offcut-lab/runs/live1214-*`.
+- Its findings, in the order proposed for V6.7 tuning:
+  - F1: "Export all" shorts go out letterboxed.
+  - F2: a two-person shot framed on the empty wall.
+  - F5: an empty highlight pill.
+  - F8: hook rules.
+  - F6: Silk readability.
+  - F3: double captions over burnt-in subtitles.
+  - F7: "4000 rupees" shown as "4 ₹0".
+  - F4: Hindi speech captioned in English.
+- Its §4 holds five yes/no questions for the founder, still unanswered.
+- V6.7 adds music and sound effects (the library was generated 2026-12-12). A source that already has a music bed must not get a second one.
+- Still open from the tuning: tuning page Q9 and tuning2's next-step questions; a shape frame named in the list but dropped when a cut falls inside it; burnt-in captions cropped; a 1080p 60 fps clip slow to get ready; the Visuals list shows the end card's request unshortened.
+
+**Tests:** none run; this change is documents only. The `main` run and the live check above are this entry's proof.
+
+**Next:** V6.7's plan (music + the findings above). This entry reaches `main` with the next merge.
