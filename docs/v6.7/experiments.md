@@ -89,7 +89,22 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
 - **Method.** `mixProgram` on 30, 60 and 90 s shorts on D1 (P345).
 - **Passes when.** A 60 s short mixes in at most 250 ms (G-9's share).
 - **If it fails.** G-9's two changes.
-- **Result.** Pending (P345).
+- **Result (P345, 2026-12-15): fails.** The product's core wasm (`web/src/wasm/pkg/core`, as built for `dist-sound`) in Node on D1: `mix_program` with `calm-lofi` (decoded by P341) and 12 sounds of the pack, 5 runs each, the first discarded (`$KIT/te54/te54.mjs`, `te54.json`):
+
+  | Short | Runs (ms) | Median |
+  |---|---|---|
+  | 30 s | 774, 510, 456, 456, 419 | 456 |
+  | 60 s | 1,031, 908, 1,059, 1,040, 994 | **1,017** (limit 250) |
+  | 90 s | 1,536, 1,522, 1,510, 1,467, 1,534 | 1,516 |
+
+  - **Where the time goes** (native, release, a 60 s voice with `calm-lofi`, no sounds: 621 ms in all):
+    - The loudness match with the limiter: about 350 ms (each stereo loudness pass is 49 ms, up to 3 passes).
+    - The fit, with the onset envelope of the whole track: 95 ms (the envelope alone 83 ms).
+    - `duck_gain`: 87 ms.
+    - The music's EQ of the whole track: 66 ms.
+    - The voice's loudness: 22 ms.
+    - The speech mask: 3 ms.
+  - **G-9's two named changes, estimated from these times; not built.** Keeping the track and cues in the audio worker saves their copy in, and the EQ and envelope only when the track stays the same. Re-mixing only the music bus saves the voice's side: about 110 ms native. Together they remove about 15 to 25% of a mix: G-9 near 1 s, not 400 ms. (S): the question is in B3's report.
 
 ## TE-55: Your own file
 

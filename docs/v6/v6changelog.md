@@ -9955,3 +9955,33 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 - "Getting the music…" shows for the whole preparation of the sound (fetch, decode, cues, mix), and `MUSIC_WAIT_S` bounds that whole wait.
 - The wait's pill is a new component, `ExportMusicWait.tsx`, so `ExportProgress.tsx` gains lines only.
 - Check 8 is judged against the same build's sound-off export, as above.
+
+## Entry 340 - 2026-12-15 - V6.7 P345 (part 1): sound-export.spec.ts, TE-54, the first speed reading; G-9 stops (S)
+
+**What.**
+- **`web/tests-e2e/sound-export.spec.ts`** (new; project `media-sound`, on `dist-sound` as P344b built it). One clip (the reference clip), its sound set through `setSound` with an explicit `TrackRef::Library` (`calm-lofi`, effects on):
+  - **The preview** opens on the voice (the buffer it starts has 1 channel) and then plays the mix (2 channels).
+  - **The export** has "Getting the music…" among its stages and is stereo. It passes the verifier's checks 1 to 7 and 9 to 11 against the map, check 7 on the stereo stream. Check 8 reads the same as the same clip's export with no sound: the same flashes, and each window's audio offset within 2 ms.
+    - This build cuts and draws the finished look, so check 8 does not pass against the source on this build, with or without sound (P344b).
+  - **The summary** stored with the file names `calm-lofi` and the sounds.
+  - **Both switches off:** the same audio packets as the clip with no sound stored (the mono path), and the same frames as the sound export.
+  - **The requests:** the export asks the asset host nothing; the sound's requests are GETs of the manifest's `sound/lib-v1/` files, with no query, after processing; nothing leaves for any other host.
+- **TS §5:** one row. **experiments.md:** TE-54's result and where the mix's time goes.
+
+**Proven.** `sound-export.spec.ts`: 5 passed with `media-setup`, in 5.4 min (`$KIT/logs/p345-sound-export.log`). `tsc -p tests-e2e` and ESLint: clean. `gate: ok`.
+
+**The first speed reading** (D1, the reference clip, 70.1 s program; `$KIT/harness/zz-p345-speed.spec.ts`; runs in `$KIT/runs/p345-speed-{sound,look}/`):
+- **G-9** (a change of track until the new mix is ready to play; the tracks cached; timed to the mix's two-channel `AudioBuffer`, made just before the 25 ms swap): 1,336, 1,186, 990, 1,354, 1,213 ms. Median **1,213 ms**, limit 400 ms: **fails**.
+- **G-8, music in** (music switched on from none with a cached track, until the mix is ready): 967, 936, 1,283 ms. Median **967 ms**, limit 1.0 s: passes, narrowly. "Until the preview plays" was not measured here: the preview opens on the voice as before and never waits (D-758).
+- **G-10** (export with music and sounds, against the same clip with `music` off on `dist-look`): on 49.6, 33.5, 35.6 s; off 78.4, 45.2, 38.7 s (the first of each includes the warm-up). Medians 35.6 s and 45.2 s, speed ratio 1.27, at least 0.95: **passes**.
+- An earlier reading taken while a Rust build ran on the same machine is discarded.
+- **TE-54 fails:** 1,017 ms for 60 s (limit 250 ms).
+
+**Stop and ask (S).** G-9 fails, and its two named changes cannot bring it to 400 ms. From the stage times measured natively, they remove about 15 to 25% of a mix. The question is at the top of B3's report. Not done, waiting for the answer: the two changes built and measured, or what the answer names; TE-52's export half; M5; push 3.
+
+**Open.**
+- After `setSound`, the track was fetched twice in P344b's manual run. The spec's requests are all query-free GETs of the manifest's files after processing (M5's line holds), but a second fetch of the same file is waste. Its cause is not found yet: one ask makes one GET, and a sound change does not remake the voice program.
+
+**Batch: B3; pre-answers used:** B3-Q1 ("Measure now, you listen at CP 1"): the swap is measured by the spec (1 channel, then 2) and by P343's Vitest (no gap, the position kept). The listened check is owed at CP 1. **Decided unattended (reversible):**
+- Check 8 is judged against the same build's sound-off export.
+- G-9 and G-8's music-in are timed to the mix's `AudioBuffer`, not to an audible start.
