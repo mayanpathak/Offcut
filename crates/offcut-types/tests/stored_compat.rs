@@ -28,6 +28,8 @@ use offcut_types::{
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+// V6.7 (P331b, D-771): the sound of an edit, none in every record before V6.7.
+use offcut_types::Sound;
 
 // --- The page's records (web/src/persistence/schema.ts), in their stored order ---
 
@@ -291,4 +293,74 @@ fn the_short_s_record_reads_and_writes_back() {
         stored.source,
     );
     assert_eq!(serde_json::to_string(&spec).unwrap(), as_stored);
+}
+
+// --- V6.7 (P331b, D-771, §15.3): the records V6.6b stores ------------------------
+//
+// `fixtures/stored/v66b/` holds four records exactly as V6.6b's own look build
+// left them (see the folder's README): a clip's record, edit and plan (a
+// catalog-4 plan, a look), and a short's record. Each reads into the types of
+// this code and writes back as it was, by the same comparison as V6.5.1's.
+
+fn text_of_v66b(file: &str) -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/stored/v66b")
+        .join(file);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{file}: {e}"))
+}
+
+fn round_trip_v66b<T: Serialize + DeserializeOwned>(file: &str) -> T {
+    let stored = text_of_v66b(file);
+    assert!(!stored.contains('\r'), "{file}: the file's lines end in LF");
+    let record: T = serde_json::from_str(&stored).unwrap_or_else(|e| panic!("{file}: {e}"));
+    let back = written(&record);
+    assert_eq!(numbers_by_value(&back), numbers_by_value(&stored), "{file}");
+    let again: T = serde_json::from_str(&back).unwrap_or_else(|e| panic!("{file}, again: {e}"));
+    assert_eq!(written(&again), back, "{file}: Rust's own text");
+    record
+}
+
+#[test]
+fn v66b_the_clip_s_edit_reads_and_writes_back_with_its_look_and_no_sound() {
+    let record: Versioned<EditsRecord> = round_trip_v66b("clip-edit.json");
+    assert_eq!(record.schema_version, 1);
+    let edit = record.value.edit_state;
+    // V6.6b's look is kept as it was stored.
+    assert!(!edit.look.is_none());
+    assert!(text_of_v66b("clip-edit.json").contains("\"look\""));
+    // V6.7's sound: none when absent, and never written at none (DC-35).
+    assert_eq!(edit.sound, Sound::none());
+    assert!(!text_of_v66b("clip-edit.json").contains("sound"));
+    assert!(!written(&edit).contains("sound"));
+}
+
+#[test]
+fn v66b_the_clip_s_plan_reads_and_writes_back_and_is_catalog_4() {
+    let record: Versioned<PlanRecord> = round_trip_v66b("clip-plan.json");
+    let stored = record.value;
+    // The plan is stamped 4; the record keeps the build's catalog version, 2, as V6.6b wrote it.
+    assert_eq!(stored.plan.catalog, 4);
+    assert_eq!(stored.catalog, 2);
+    assert_eq!(stored.source, "model");
+    assert!(matches!(stored.plan.source, PlanSource::Model { .. }));
+    assert!(!stored.plan.items.is_empty());
+    // The plan's own older `music` member is null, and the record has no V6.7 `music` member.
+    assert!(stored.plan.music.is_none());
+    assert!(text_of_v66b("clip-plan.json").contains("\"music\": null\n    },\n    \"source\""));
+}
+
+#[test]
+fn v66b_the_clip_s_record_reads_and_writes_back() {
+    let record: Versioned<ClipRecord> = round_trip_v66b("clip-record.json");
+    assert!(record.value.short.is_none());
+    assert_eq!(record.value.created_at, record.value.last_opened_at);
+}
+
+#[test]
+fn v66b_the_short_s_record_reads_and_writes_back() {
+    let record: Versioned<ClipRecord> = round_trip_v66b("short-record.json");
+    let short = record.value.short.expect("a short's record");
+    assert!(short.source_clip.is_none());
+    assert!(!short.part_files.is_empty());
+    assert!(!short.assembly.parts().is_empty());
 }

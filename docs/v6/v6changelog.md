@@ -9400,3 +9400,27 @@ On the founder's file the transcription and the shorts' plan were the fake API's
 - `gate: ok`.
 
 **Batch: B1; pre-answers used:** none apply. **Decided unattended (reversible):** the `route.rs:279` literal joins D-769's list (P331's "add any other literal it finds"). **Found, not fixed:** none.
+
+## Entry 325 - 2026-12-14 - V6.7 P331b: the stored fixtures of V6.6b; `stored_compat`
+
+**What changed.**
+- `fixtures/stored/v66b/` (new, frozen, D-771, §15.3) holds four records exactly as V6.6b's own build stored them, with a README:
+  - `clip-record.json`
+  - `clip-edit.json`: the recommended Enhance and a look, `reveal` on.
+  - `clip-plan.json`: a model's plan, `plan.catalog` 4, with cuts. The record's own `catalog` is 2, the build's `CATALOG_VERSION`, as `choose-plan.ts:186` writes it. The plan's older `music` member (a `MusicCue`) is `null`.
+  - `short-record.json`: the first short of `long_12min.mp4`.
+- How they were made: through the `v6.6b` look build on port 4176, by a scratch Playwright script in the kit (`$KIT/harness/capture-v66b.sh`, `zz-capture-v66b.spec.ts`; copied in for the one run and deleted). The clip was `speech_60s_portrait.mp4`, signed in, with the fake API answering the catalog-4 `/plan` with `look-a01.json`. The short came through the long path with the fake Director. The run took 2.4 min; no real API was called and `.env` was not read.
+- Opening the short left its record, edit and plan unchanged (compared with `cmp`).
+- Checked for anything private: no media, no file name and no transcript word, only the fake answers' text. The one path is a part file's OPFS path, made of the run's ids.
+- `crates/offcut-types/tests/stored_compat.rs` (a V6.6b test; lines added only, check 6): one `use offcut_types::Sound;` line, two helpers (`text_of_v66b`, `round_trip_v66b`, the same comparison as V6.5.1's) and four new cases:
+  - The clip's edit: its look is kept; its `sound` is `none()`, never in the file and never written.
+  - The clip's plan: catalog 4 in the plan and 2 in the record, the model's; the plan's `music` is null, and the record has no V6.7 `music` member.
+  - The clip's record.
+  - The short's record.
+
+  V6.5.1's seven cases are unchanged.
+- TS §5: the `stored/v66b/` row, and the `stored_compat.rs` row names the new folder.
+
+**Proven.** `cargo test -p offcut-types --test stored_compat`: 11 passed (7 of V6.5.1's, 4 new). **Every V6.6b record reads into today's types and writes back byte for byte**, numbers compared by value as before, so P331b's (S) does not apply. `gate: ok`.
+
+**Batch: B1; pre-answers used:** none apply. **Decided unattended:** none. **Found, not fixed:** none. The record's `catalog` 2 beside a plan stamped 4 is V6.6b's behaviour, kept as stored.
