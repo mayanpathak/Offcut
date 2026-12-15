@@ -292,3 +292,39 @@ describe("ownBodyLufs (D-761)", () => {
     expect(silent.answer).toMatchObject({ ok: true, result: null });
   });
 });
+
+// V6.7 (P354a, CP 1 Q9): a long source's bed, read once on its kept windows, through the worker's real entries.
+describe("sourceBedWindows and sourceBed (P354a, D-763)", () => {
+  /** A window of 12 words of a 140 Hz buzz at 16 kHz, each followed by 600 ms of silence; its spans. */
+  function window16(): { pcm16: Float32Array; spans: Uint32Array } {
+    const pcm16 = new Float32Array(12 * 14_400);
+    const spans: number[] = [];
+    for (let k = 0; k < 12; k += 1) {
+      for (let i = 0; i < 4_800; i += 1) {
+        pcm16[k * 14_400 + i] = 0.3 * Math.sin((2 * Math.PI * 140 * i) / 16_000);
+      }
+      spans.push(k * 900, k * 900 + 300);
+    }
+    return { pcm16, spans: Uint32Array.from(spans) };
+  }
+
+  it("names the windows at a fifth, a half and four fifths of the source", async () => {
+    expect((await call("sourceBedWindows", { windowCount: 10 })).answer.result).toEqual([2, 5, 8]);
+    expect((await call("sourceBedWindows", { windowCount: 1 })).answer.result).toEqual([0]);
+  });
+
+  it("reads the windows' gaps together; quiet gaps are quiet; no window read is null", async () => {
+    const read = await call("sourceBed", { windows: [window16(), window16()] });
+    expect(read.answer.ok).toBe(true);
+    expect(read.answer.result).toBe("quiet");
+    expect((await call("sourceBed", { windows: [{ pcm16: new Float32Array(0), spans: new Uint32Array(0) }] })).answer.result).toBeNull();
+    expect((await call("sourceBed", { windows: [] })).answer.result).toBeNull();
+  });
+
+  it("touches none of a clip's kept audio: the bed measureProsody read is still handed over", async () => {
+    const pcm48 = new Float32Array(48_000 * 3);
+    await call("runChain", { pcm48, keepSource: true });
+    await call("sourceBed", { windows: [window16()] });
+    expect((await call("measureProsody", { words: [], sentences: [] })).answer.ok).toBe(true);
+  });
+});

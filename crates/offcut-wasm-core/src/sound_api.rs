@@ -135,6 +135,44 @@ pub fn bed_of(pcm48: &[f32], clean48: &[f32], spans: &[u32]) -> String {
     .to_owned()
 }
 
+/// V6.7 (P354a, CP 1 Q9): the windows of a source of `window_count` 90 s
+/// windows whose bed is read (`offcut_dsp::bed::source_bed_windows`).
+#[wasm_bindgen]
+pub fn source_bed_windows(window_count: u32) -> Vec<u32> {
+    offcut_dsp::bed::source_bed_windows(window_count)
+}
+
+/// V6.7 (P354a, CP 1 Q9, D-763): one window of a long source read for its
+/// bed (`offcut_dsp::bed::source_bed_window`): `pcm16` mono 16 kHz, `spans`
+/// its words' `[start_ms, end_ms]` pairs from its start, flat. Answers
+/// `[gaps, bed_gaps]`, or nothing when the chain refuses the window.
+#[wasm_bindgen]
+pub fn source_bed_window(pcm16: &[f32], spans: &[u32]) -> Vec<u32> {
+    let words: Vec<(u32, u32)> = spans
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[s, e]| (*s, *e))
+        .collect();
+    offcut_dsp::bed::source_bed_window(pcm16, &words).map_or_else(Vec::new, |(g, b)| {
+        vec![
+            u32::try_from(g).unwrap_or(u32::MAX),
+            u32::try_from(b).unwrap_or(u32::MAX),
+        ]
+    })
+}
+
+/// V6.7 (P354a): a long source's windows' gaps judged together
+/// (`offcut_dsp::bed::source_bed_verdict`): `"music"` or `"quiet"`.
+#[wasm_bindgen]
+pub fn source_bed_verdict(gaps: u32, bed_gaps: u32) -> String {
+    match offcut_dsp::bed::source_bed_verdict(gaps as usize, bed_gaps as usize) {
+        offcut_types::SoundBed::Music => "music",
+        offcut_types::SoundBed::Quiet => "quiet",
+    }
+    .to_owned()
+}
+
 fn dsp_detail(e: DspError) -> &'static str {
     match e {
         DspError::Empty => "Empty",
@@ -238,6 +276,24 @@ mod tests {
         assert_eq!(bed_of(&source, &clean, &spans), "music");
         assert_eq!(bed_of(&quiet, &clean, &spans), "quiet");
         assert_eq!(bed_of(&[], &[], &[]), "quiet");
+    }
+
+    #[test]
+    fn a_long_source_is_read_window_by_window_and_judged_together() {
+        assert_eq!(source_bed_windows(10), vec![2, 5, 8]);
+        // An empty window is not read; a quiet one answers its gaps.
+        assert!(source_bed_window(&[], &[0, 300]).is_empty());
+        let mut quiet = Vec::new();
+        let mut spans = Vec::new();
+        for k in 0..12_u32 {
+            spans.extend([k * 900, k * 900 + 300]);
+            quiet.extend(tone(4_800, 140.0, 0.3));
+            quiet.extend(std::iter::repeat_n(0.0, 9_600));
+        }
+        assert_eq!(source_bed_window(&quiet, &spans).len(), 2);
+        assert_eq!(source_bed_verdict(8, 4), "music");
+        assert_eq!(source_bed_verdict(8, 3), "quiet");
+        assert_eq!(source_bed_verdict(7, 7), "quiet");
     }
 
     #[test]

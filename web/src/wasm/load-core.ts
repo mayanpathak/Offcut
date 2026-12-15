@@ -66,6 +66,8 @@ import { mix_program, mix_version } from "./pkg/core/offcut_core";
 import { loudness_range } from "./pkg/core/offcut_core";
 // V6.7 (P350, D-763): the source's bed.
 import { bed_of } from "./pkg/core/offcut_core";
+// V6.7 (P354a, CP 1 Q9): a long source's bed, read once on its kept sound.
+import { source_bed_verdict, source_bed_window, source_bed_windows } from "./pkg/core/offcut_core";
 // V6.7 (P352, D-761): your own file's body loudness.
 import { own_body_lufs } from "./pkg/core/offcut_core";
 import type { Align } from "../gen/domain";
@@ -316,6 +318,12 @@ export type CoreApi = {
   loudnessRange(pcm48: Float32Array): number | undefined;
   /** V6.7 (P350, D-763): the source's bed, read on it and its cleaned voice; `spans` the words' [start, end] ms, flat. */
   bedOf(pcm48: Float32Array, clean48: Float32Array, spans: Uint32Array): string;
+  /** V6.7 (P354a): the windows of a source of `windowCount` 90 s windows whose bed is read. */
+  sourceBedWindows(windowCount: number): Uint32Array;
+  /** V6.7 (P354a): one window (mono 16 kHz) of a long source read for its bed: `[gaps, bedGaps]`, empty when not read. */
+  sourceBedWindow(pcm16: Float32Array, spans: Uint32Array): Uint32Array;
+  /** V6.7 (P354a): a long source's gaps judged together: `"music"` or `"quiet"`. */
+  sourceBedVerdict(gaps: number, bedGaps: number): string;
   /** V6.7 (P352, D-761): your own file's body loudness on its two kept channels, after the EQ; `undefined` when not measurable. */
   ownBodyLufs(left: Float32Array, right: Float32Array): number | undefined;
 };
@@ -487,6 +495,9 @@ const api: CoreApi = {
   mixVersion: () => mix_version(),
   loudnessRange: (pcm48) => loudness_range(pcm48),
   bedOf: (pcm48, clean48, spans) => bed_of(pcm48, clean48, spans),
+  sourceBedWindows: (windowCount) => source_bed_windows(windowCount),
+  sourceBedWindow: (pcm16, spans) => source_bed_window(pcm16, spans),
+  sourceBedVerdict: (gaps, bedGaps) => source_bed_verdict(gaps, bedGaps),
   ownBodyLufs: (left, right) => own_body_lufs(left, right),
 };
 

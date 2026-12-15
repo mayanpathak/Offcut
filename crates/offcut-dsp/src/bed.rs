@@ -16,9 +16,11 @@
 //! fewer than `BED_MIN_GAPS` gaps to read (too little to tell: music is
 //! added, as for any clip). The thresholds are TE-51's.
 
-use offcut_types::SoundBed;
+use offcut_types::{Hz, SoundBed};
 
 use crate::music_fit::Fft;
+use crate::resample::resample_mono;
+use crate::{ChainConfig, Flow, run_chain};
 
 const RATE: f64 = 48_000.0;
 /// The shortest gap between two words that is read (D-763).
@@ -137,6 +139,110 @@ pub fn bed_reading(pcm48: &[f32], clean48: &[f32], words: &[(u32, u32)]) -> BedR
             SoundBed::Quiet
         },
     }
+}
+
+// --- V6.7 (P354a, CP 1 Q9, D-763): the bed read once on the whole source ---
+//
+// A long source's shorts are dense: a 41 s short holds fewer than
+// `BED_MIN_GAPS` voice-free runs, so it read `Quiet` although its source has
+// music throughout (`two-80lpa`, CP 1). The source is read once instead, on
+// TE-51's set-up: three 90 s windows (at 20, 50 and 80 % of it) of the sound
+// the source keeps on disk (`pcm16.f32`, mono 16 kHz), each brought to
+// 48 kHz and cleaned by the chain as a clip is, read by `bed_reading`; their
+// gaps are pooled and judged by the same rule (`BED_MIN_GAPS`, `BED_SHARE`),
+// as one sound would be. Every short of the source takes that reading.
+
+/// Where a long source's bed is read: the windows at these shares of it (TE-51's set-up).
+pub const SOURCE_BED_AT: [f64; 3] = [0.2, 0.5, 0.8];
+
+/// The windows of a source of `window_count` windows that `source_bed` reads:
+/// those at `SOURCE_BED_AT`, each once, in order.
+pub fn source_bed_windows(window_count: u32) -> Vec<u32> {
+    let mut at: Vec<u32> = Vec::new();
+    for share in SOURCE_BED_AT {
+        let k = (share * f64::from(window_count)).floor() as u32;
+        if k < window_count && !at.contains(&k) {
+            at.push(k);
+        }
+    }
+    at
+}
+
+/// The source's bed from its windows: each `(pcm16, words)` is mono 16 kHz
+/// with its words' `(start, end)` in ms from the window's start, read by
+/// `source_bed_window`; the gaps of all are judged together
+/// (`source_bed_verdict`). A window the chain refuses (empty, not finite)
+/// adds no gap.
+pub fn source_bed(windows: &[SourceWindow<'_>]) -> SourceBedReading {
+    let mut reading = SourceBedReading {
+        windows: 0,
+        gaps: 0,
+        bed_gaps: 0,
+        bed: SoundBed::Quiet,
+    };
+    for (pcm16, words) in windows {
+        if let Some((gaps, bed_gaps)) = source_bed_window(pcm16, words) {
+            reading.windows += 1;
+            reading.gaps += gaps;
+            reading.bed_gaps += bed_gaps;
+        }
+    }
+    reading.bed = source_bed_verdict(reading.gaps, reading.bed_gaps);
+    reading
+}
+
+/// One window of a source (`pcm16`, mono 16 kHz, its words from its start):
+/// brought to 48 kHz, cleaned by the chain (`run_chain`, the default config),
+/// read by `bed_reading`: its gaps and those holding a bed. `None` when the
+/// chain refuses it (empty, not finite).
+pub fn source_bed_window(pcm16: &[f32], words: &[(u32, u32)]) -> Option<(usize, usize)> {
+    let pcm48 = resample_mono(pcm16, Hz::new(16_000), Hz::new(48_000));
+    let clean = run_chain(&pcm48, &ChainConfig::default(), &mut |_| Flow::Continue).ok()??;
+    let r = bed_reading(&pcm48, &clean.samples, words);
+    Some((r.gaps.len(), r.bed_gaps))
+}
+
+/// The source's gaps judged together, by the rule of one sound: `Music` when
+/// there are at least `BED_MIN_GAPS` and `BED_SHARE` of them hold a bed.
+pub fn source_bed_verdict(gaps: usize, bed_gaps: usize) -> SoundBed {
+    if gaps >= BED_MIN_GAPS && bed_gaps as f64 >= BED_SHARE * gaps as f64 {
+        SoundBed::Music
+    } else {
+        SoundBed::Quiet
+    }
+}
+
+/// `source_bed` on windows already at 48 kHz with their cleaned voice
+/// (`(pcm48, clean48, words)`): each read by `bed_reading`, their gaps judged
+/// together (`source_bed_verdict`).
+pub fn source_bed_read(windows: &[CleanedWindow<'_>]) -> SourceBedReading {
+    let (mut gaps, mut bed_gaps) = (0, 0);
+    for (pcm48, clean48, words) in windows {
+        let r = bed_reading(pcm48, clean48, words);
+        gaps += r.gaps.len();
+        bed_gaps += r.bed_gaps;
+    }
+    SourceBedReading {
+        windows: windows.len(),
+        gaps,
+        bed_gaps,
+        bed: source_bed_verdict(gaps, bed_gaps),
+    }
+}
+
+/// A window of a source as it is kept: its mono 16 kHz sound and its words' `(start, end)` ms from its start.
+pub type SourceWindow<'a> = (&'a [f32], Vec<(u32, u32)>);
+
+/// A window at 48 kHz with its cleaned voice and its words: `(pcm48, clean48, words)`.
+pub type CleanedWindow<'a> = (&'a [f32], &'a [f32], &'a [(u32, u32)]);
+
+/// What `source_bed` read: the windows the chain cleaned, their gaps pooled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SourceBedReading {
+    pub windows: usize,
+    pub gaps: usize,
+    pub bed_gaps: usize,
+    pub bed: SoundBed,
 }
 
 /// The samples of `[start, end)` ms, if any lie in `pcm`.

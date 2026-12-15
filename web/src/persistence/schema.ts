@@ -191,6 +191,12 @@ export type SourceRecord = {
    * source, which waits for the button. Optional, so records stay at `schemaVersion` 1.
    */
   direct?: true;
+  /**
+   * V6.7 (P354a, CP 1 Q9, D-763): the source's bed, read once with `music`
+   * on (`source-bed.ts`) and given to every short made from it; left out
+   * while unknown. Optional, so records stay at `schemaVersion` 1.
+   */
+  soundBed?: SoundBed;
 };
 
 /** One cloud window's words, relative to the window, not yet merged (D-406). */

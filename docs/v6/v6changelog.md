@@ -10427,3 +10427,29 @@ D-720, D-753, D-758, D-762, D-763, plan §12, §14, §18.2.
 - **`two-80lpa`'s short got music on top of its own.** The bed is read on each short's own audio after its pauses are shortened. A dense 41 s short has fewer than `BED_MIN_GAPS` (8) voice-free runs of 200 ms, so it reads quiet, although TE-51 read the source as music on 3 of 3 windows. The film reads quiet as TE-51 measured (0 of 9), which B4-Q2 accepted.
 
 CP 1 answer pending.
+
+## Entry 353 - 2026-12-16 - V6.7 P354a: the bed read once on the whole source (CP 1 Q9)
+
+D-763, D-764, F-6, plan §7 (G-7), §18.2. CP 1's answers recorded (below and in plan §18.2's CP 1 row).
+
+**What changed.**
+- **`offcut-dsp/src/bed.rs`** (V6.7's own): `SOURCE_BED_AT` [0.2, 0.5, 0.8] (TE-51's set-up), `source_bed_windows`, `source_bed_window` (a window of the kept 16 kHz sound brought to 48 kHz, cleaned by `run_chain`, read by `bed_reading`: its gaps and bed gaps), `source_bed_verdict` (the gaps pooled, judged by `BED_MIN_GAPS` and `BED_SHARE` as one sound), `source_bed`, `source_bed_read`. No threshold changed.
+- **`offcut-wasm-core` `sound_api.rs`**: `source_bed_windows`, `source_bed_window`, `source_bed_verdict`. **Audio worker**: `sourceBedWindows`, `sourceBed` (window by window, cancelled between windows; touches none of a clip's kept audio), declared in `protocol-sound.ts`.
+- **New `web/src/usecases/source-bed.ts`**: `startSourceBed` (called in `run-source-pipeline.ts`' directing stage: the audio worker is idle while the Director answers and the parts are copied), `sourceBedRead` (the preparing stage awaits it before the queue, because the audio worker takes one job at a time; after a reload with no bed kept it reads it from the master), `sourceBedOfClip`. `SourceRecord.soundBed` (schema.ts, lines added). `measureSpeech`: a short takes its source's bed, and its own reading only while that is unknown. The worker's own reading is still taken (and cleared).
+- **The clip path is unchanged.** As read, a clip's bed is already read on its whole decoded sound before cuts (`run-pipeline.ts` keeps `pcm48` whole). A short made from a clip takes that clip's reading.
+- `run-source-pipeline.ts`: lines added only, both behind `music`. eslint.sound.js: three edges. TS §5: two rows and the edges note. Plan: D-763's "As answered (CP 1 Q9, P354a)"; §5 tick.
+
+**Measured (TE-51's windows at 16 kHz, `te51_each_source_read_once_at_16_khz`, `#[ignore]`):** `two-80lpa` Music (50 of 62 gaps); CP 0's sources all Quiet (`mov-RFxIm7fcB7c` 14/69, `us-f1NNmiz547U` 11/29, `us-v-U35n9L3h4` 0/64). The film `tar-CPDUw2ZZkT0` Quiet (1 gap), as B4-Q2 accepted. TE-51's 3 probable real beds, re-read at source level: `hk-0v1MKQDr7d8` **Music** (21 of 21 gaps: its other two windows hold a bed too, with too few gaps alone); `hk-JVhiHjqQNwc` Quiet (27/75); `us-EF3R5tkxrwo` Quiet (7/15). The 16 kHz reading gives the same verdict as the 48 kHz windows pooled, on all 14 sources. Native release time is about 2.7 s per source (3 windows). The browser checks (`two-80lpa`'s shorts read Music and start with music off; a CP 0 source's shorts keep their music; G-7's added time; `sound-plan.spec.ts` again) run on the one `dist-sound` built from P354b's commit, and are recorded in Entry 354.
+
+**Tests.** `cargo test -p offcut-dsp --test bed` 13 passed (+5); `offcut-wasm-core --lib sound_api` 6 passed (+1); TE-51's new ignored test 1 passed; clippy (both crates, all targets) clean; fmt. Vitest: `source-bed.test.ts` 10 new; `sound-defaults-music.test.ts` +4; `audio.worker.test.ts` +3 (built wasm): 49 passed. Callers and touched files: `run-source-pipeline`, `sound-defaults-start`, `run-pipeline`, `prepare-short`, `prepare-shorts`, `set-sound`, `dev-faults-sound`, `sources-repo`, `pipeline-cuts`, `pipeline-options`, `pipeline-cuts-level`: 11 files, 181 passed. tsc, eslint clean. `gate: ok`.
+
+**CP 1's answers (2026-12-16):** Q1, Q2 "Either: no real difference" (F-1 stands); Q3 "Yes" (the level stays); Q4 to Q6 "Yes, keep it" (§9's analogy rows confirmed; ListReveal stays as mapped); Q7 "Yes, keep it" (the end card's whoosh); Q8 "Yes" (your own file's ending); Q9 "Yes: fix it in P354a" (this entry); Q10 "Yes: fix it in P354a", run as its own prompt, P354b.
+
+**Batch: B6; pre-answers used:** CP 1 Q9. No real call (the bed is read locally).
+
+**Decided unattended (reversible):**
+- Pooled gaps, not a vote of windows. It is the same rule as one sound, so no new threshold is needed. On TE-51 a 2-of-3 vote gives the same verdicts except `hk-0v1MKQDr7d8` (1 of 1 window read), whose every read gap holds a bed.
+- Read from the kept 16 kHz sound, because the file may not be in hand after copying. Validated above against the 48 kHz reading.
+- Started at the Director and awaited before the queue, rather than inside the first short (about 5 to 8 s in wasm would fail G-7's 5% of about 48 to 58 s). G-7's added time is measured in P354b's window.
+
+**Found, not fixed:** none new. TE-51's film reading stands (B4-Q2).

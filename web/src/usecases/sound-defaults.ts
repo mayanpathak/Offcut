@@ -31,6 +31,8 @@ import type { EditState, SoundBed } from "../gen/domain";
 import { setStartSound, useClipStore } from "../state/clip-store";
 import { pool, whenFree } from "../workers/pool";
 import { planRequestOf } from "./request-plan";
+// V6.7 (P354a, CP 1 Q9): a short's source's bed.
+import { sourceBedOfClip } from "./source-bed";
 
 /** `Sound::none()`: no music, no sound effects, no track. An edit without the member is this. */
 export const SOUND_NONE: Sound = Object.freeze({ effects: false, music: false });
@@ -145,8 +147,10 @@ export async function measureSpeech(
   const range = typeof measured === "number" ? measured : null;
   const { words } = planRequestOf(transcript, prosody, duration, { cuts: false, catalog: CATALOG_LOOK });
   const signals: unknown = await whenFree(() => pool.render.speechSignals({ words, durationMs: duration, loudnessRangeLu: range })).catch(() => null);
-  const bed: unknown = await whenFree(() => pool.audio.takeBed()).catch(() => null);
-  const first = await keepMeasured(clipId, isSignals(signals) ? signals : undefined, bed === "music" || bed === "quiet" ? bed : undefined);
+  const own: unknown = await whenFree(() => pool.audio.takeBed()).catch(() => null);
+  // V6.7 (P354a, CP 1 Q9): a short takes its source's bed, read once on the whole source; its own only while that is unknown.
+  const bed = (await sourceBedOfClip(clipId)) ?? (own === "music" || own === "quiet" ? own : undefined);
+  const first = await keepMeasured(clipId, isSignals(signals) ? signals : undefined, bed);
   return { ask: musicAskOf(range), edit: first ? withSourceMusic(clipId, edit) : edit };
 }
 

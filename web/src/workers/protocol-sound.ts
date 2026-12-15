@@ -47,6 +47,19 @@ declare module "./protocol" {
      * `null` when it cannot be measured. The planes are copied in; nothing is kept.
      */
     ownBodyLufs(p: { left: Float32Array; right: Float32Array }): Promise<number | null>;
+    /**
+     * V6.7 (P354a, CP 1 Q9, D-763): the windows of a long source of
+     * `windowCount` 90 s windows whose bed is read (`SOURCE_BED_AT`).
+     */
+    sourceBedWindows(p: { windowCount: number }): Promise<number[]>;
+    /**
+     * V6.7 (P354a, CP 1 Q9, D-763): a long source's bed, read once on its
+     * windows of its kept sound (mono 16 kHz, `spans` each window's words'
+     * `[start_ms, end_ms]` from its start, flat): each cleaned by the chain
+     * and read, their gaps judged together. `null` when no window could be
+     * read. Cancelled between windows. The planes are transferred in; nothing is kept.
+     */
+    sourceBed(p: { windows: { pcm16: Float32Array; spans: Uint32Array }[] }): Promise<SoundBed | null>;
   }
   interface RenderWorkerApi {
     /** V6.7 (P332, D-732): the ids of the library this code ships, in its order (`offcut-plan`'s `music_library.rs`). */

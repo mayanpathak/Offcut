@@ -23,6 +23,21 @@ export function soundPolicies(to, fromFile) {
         { to: to("usecases", "sound-program.ts"), dependency: { specifiers: ["soundProgramOn", "SoundFallback"] } },
       ],
     },
+    // P354a (CP 1 Q9, D-763): the source's bed is read once, while the Director answers, and the shorts wait for it.
+    {
+      from: fromFile("usecases", "run-source-pipeline.ts"),
+      allow: { to: to("usecases", "source-bed.ts"), dependency: { specifiers: ["sourceBedRead", "startSourceBed"] } },
+    },
+    // P354a: a short takes its source's bed.
+    {
+      from: fromFile("usecases", "sound-defaults.ts"),
+      allow: { to: to("usecases", "source-bed.ts"), dependency: { specifiers: ["sourceBedOfClip"] } },
+    },
+    // P354a: the source's windows, as its transcription reads them.
+    {
+      from: fromFile("usecases", "source-bed.ts"),
+      allow: { to: to("usecases", "transcribe-source.ts"), dependency: { specifiers: ["windowCount", "windowOffsetMs"] } },
+    },
     // P343 (D-758): a change of the voice, and the development hook's change of the sound, swap the mix again.
     {
       from: fromFile("usecases", "review-update.ts", "dev-faults.ts"),

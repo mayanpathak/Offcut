@@ -17,6 +17,8 @@ const m = vi.hoisted(() => ({
   bed: vi.fn(),
   get: vi.fn(),
   put: vi.fn(),
+  // V6.7 (P354a): the short's source's bed (`source-bed.ts`); unknown unless a test says.
+  sourceBed: vi.fn(),
 }));
 
 vi.mock("../config/features", () => ({ FEATURES: m.flags }));
@@ -25,6 +27,7 @@ vi.mock("../workers/pool", () => ({
   whenFree: (call: () => Promise<unknown>) => call(),
 }));
 vi.mock("../persistence/clips-repo", () => ({ get: m.get, put: m.put }));
+vi.mock("./source-bed", () => ({ sourceBedOfClip: m.sourceBed }));
 
 const TRANSCRIPT = {
   words: [
@@ -55,6 +58,7 @@ beforeEach(() => {
   m.bed.mockReset().mockResolvedValue(null);
   m.get.mockReset().mockResolvedValue(RECORD);
   m.put.mockReset().mockResolvedValue(undefined);
+  m.sourceBed.mockReset().mockResolvedValue(undefined);
 });
 
 describe("measureSpeech", () => {
@@ -177,5 +181,43 @@ describe("the source's bed (P350, D-763, D-764)", () => {
     expect(soundBedOf(undefined)).toBe("quiet");
     expect(soundBedOf({})).toBe("quiet");
     expect(soundBedOf({ soundBed: "music" })).toBe("music");
+  });
+});
+
+describe("a short takes its source's bed (P354a, CP 1 Q9)", () => {
+  async function run(edit: EditState = EDIT) {
+    return measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, edit, m.flags);
+  }
+
+  it("a dense short read quiet on its own sound takes its source's music: kept, and its music off", async () => {
+    m.bed.mockResolvedValue("quiet");
+    m.sourceBed.mockResolvedValue("music");
+    useClipStore.setState({ clipId: "other" as never });
+    const out = await run();
+    expect(m.sourceBed).toHaveBeenCalledWith("c1");
+    expect(m.put).toHaveBeenCalledWith({ ...RECORD, speechSignals: SIGNALS, soundBed: "music" });
+    expect(out?.edit.sound).toEqual({ effects: true, music: false });
+  });
+
+  it("a quiet source wins over a short's own reading of music", async () => {
+    m.bed.mockResolvedValue("music");
+    m.sourceBed.mockResolvedValue("quiet");
+    expect((await run())?.edit).toBe(EDIT);
+    expect(m.put).toHaveBeenLastCalledWith({ ...RECORD, speechSignals: SIGNALS, soundBed: "quiet" });
+  });
+
+  it("the source's bed unknown: the short's own reading, as before; the worker's is taken either way", async () => {
+    m.bed.mockResolvedValue("music");
+    m.sourceBed.mockResolvedValue(undefined);
+    expect((await run())?.edit.sound).toEqual({ effects: true, music: false });
+    m.sourceBed.mockResolvedValue("quiet");
+    await run();
+    expect(m.bed).toHaveBeenCalledTimes(2);
+  });
+
+  it("without the flag: no source read", async () => {
+    m.flags.music = false;
+    expect(await run()).toBeUndefined();
+    expect(m.sourceBed).not.toHaveBeenCalled();
   });
 });

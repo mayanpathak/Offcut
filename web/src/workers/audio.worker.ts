@@ -218,6 +218,40 @@ async function ownBodyLufs(p: { left: Float32Array; right: Float32Array }): Prom
   return core.ownBodyLufs(p.left, p.right) ?? null;
 }
 
+/** V6.7 (P354a, CP 1 Q9): the windows of a long source whose bed is read. */
+async function sourceBedWindows(p: { windowCount: number }): Promise<number[]> {
+  const core = await loadCore();
+  return [...core.sourceBedWindows(p.windowCount)];
+}
+
+/**
+ * V6.7 (P354a, CP 1 Q9, D-763): a long source's bed, read window by window
+ * (the chain on each), cancelled between them, the gaps judged together;
+ * `null` when no window could be read. Touches none of the clip's kept audio.
+ */
+async function sourceBed(p: { windows: { pcm16: Float32Array; spans: Uint32Array }[] }, ctx: JobContext): Promise<SoundBed | null | typeof CANCELLED> {
+  const core = await loadCore();
+  let gaps = 0;
+  let bedGaps = 0;
+  let read = 0;
+  for (const w of p.windows) {
+    if (ctx.isCancelled()) {
+      return CANCELLED;
+    }
+    const [g, b] = core.sourceBedWindow(w.pcm16, w.spans);
+    if (g !== undefined && b !== undefined) {
+      gaps += g;
+      bedGaps += b;
+      read += 1;
+    }
+  }
+  if (read === 0) {
+    return null;
+  }
+  const bed = core.sourceBedVerdict(gaps, bedGaps);
+  return bed === "music" || bed === "quiet" ? bed : null;
+}
+
 const handlers: Handlers<AudioWorkerApi> = {
   runChain,
   measureProsody,
@@ -234,6 +268,8 @@ const handlers: Handlers<AudioWorkerApi> = {
   loudnessRange,
   takeBed,
   ownBodyLufs,
+  sourceBedWindows,
+  sourceBed,
 };
 
 serveWorker(handlers, { stage: "audio_chain", oneWay: ["release"], duringPreview: [] });
