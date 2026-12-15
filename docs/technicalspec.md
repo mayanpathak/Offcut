@@ -795,6 +795,7 @@ offcut/
 │   │   │   ├── deepseek.rs            (V6.2) the only file that names the AI provider (v6.2implementation D-500)
 │   │   │   ├── parse.rs               (V6.2) the model's answer to an EditPlan, item by item; the server sets format, catalog, source
 │   │   │   ├── route.rs               POST /plan
+│   │   │   ├── music.rs               (V6.7, P348) accepts (music only at catalog 4 with MUSIC_LIBRARY), texts_for (prompt 4m + the signals block), take_music and the lenient music_answer: the music answer in the same call (v6.7 D-750)
 │   │   │   ├── shorts.rs              POST /shorts
 │   │   │   ├── shorts_route.rs        (V6.4) POST /shorts and /shorts/allowance: checks before the provider, X-Offcut-Source, the 70 s deadline and one retry, counts-only log (D-579, D-580)
 │   │   │   ├── shorts_quota.rs        (V6.4) long videos a month as ai_shorts_grants rows, D-599's keyed hash, the grant under the person's row lock (D-580, D-599)
@@ -832,6 +833,7 @@ offcut/
 │       ├── migration_rollback.rs      (V6.2) a rollback across a migration: V6.1 after §14.4's step, V6.2 back, unknown versions ignored
 │       ├── plan_route.rs
 │       ├── plan_cuts_request.rs   (V6.3) F-8: no cuts field or false → prompt v2, true → v3, an unknown field 400 (v6.3implementation §7.5, D-530)
+│       ├── plan_music_route.rs    (V6.7, P348) POST /plan with music: without it the bytes captured before P348 (catalogs 2 and 4, cuts or not); prompt 4m and the signals block; 409 at another catalog or library; a garbage music is 200, the same plan, no music, one call (v6.7 D-750, §15.4)
 │       ├── plan_look_route.rs     (V6.6b) POST /plan by catalog: catalog 2 handed the @v2/@v3 texts byte for byte, catalog 4 prompt 4 and a plan stamped 4, any other number 409; what catalog 2 never held is left out of its answer (v6.6bimplementation D-690, §15.4)
 │       ├── shorts_route.rs
 │       ├── chat_route.rs

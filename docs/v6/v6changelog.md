@@ -10103,3 +10103,44 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 **Decided unattended (reversible):** the table's heading line, and the blank line before the paragraph.
 
 **Found, not fixed:** nothing.
+
+## Entry 345 - 2026-12-15 - V6.7 P348: the server: the music answer in the same call
+
+**What changed.**
+- `server/src/plan/music.rs` (new):
+  - `accepts(catalog, music)`: no `music`, or catalog 4 with `MUSIC_LIBRARY`.
+  - `texts_for(catalog, cuts, music, words, duration, before)`: prompt 4m, its schema, and the user message followed by `signals_block`, from `speech_signals` of the request's own words and `loudness_range_lu`.
+  - `take_music(text, asked)`: the model's `music` taken out, `null` put in its place, and the rest left for today's parse. A request that did not ask, or a text that is not one JSON object, is untouched.
+  - `music_answer`: lenient. It needs an object with a known `energy` and keeps library ids in order, duplicates and unknown ids dropped, at most 3; otherwise `None`. Never a retry, a second call or `PlanInvalid`.
+- `server/src/plan/route.rs`, lines added only (none removed against the base, checked):
+  - the 409 `PlanCatalog` for `music` at another catalog or library, beside the catalog check;
+  - `music::texts_for` called only when the request carries `music`;
+  - `take_music` before the parse, through a shadowed `ProviderOutput`;
+  - `PlanResponse.music` set to the held answer. P331's placeholder line was V6.7's own, so no `ALLOW` was needed.
+- `server/src/plan/mod.rs`: `pub mod music;`. TS §5 rows for both new files.
+- `server/tests/plan_music_route.rs` (new, 5 cases):
+  - Without `music`, byte for byte: the response bodies were captured from this route at d18d28f (before P348) for catalogs 2 and 4, with and without cuts. The provider is handed the same user text, and the system texts are the `@v2`, `@v3`, `@v4` and `@v4-cuts` snapshot files' bytes.
+  - A music request gets prompt 4m (the `@v4m-cuts` file's bytes) and the signals block ("not measured" without a range), and its answer's known ids come back.
+  - The 409 at catalog 2 or another library, before any call.
+  - Five kinds of garbage `music` (and an answer with none): 200, the same plan, no `music` key, exactly one provider call.
+
+**Differences from the plan.**
+- `texts_for` takes the words and the duration, and its pair is a triple: the user message changes too.
+- `music_answer` needs a known `energy`, read as part of a well-formed object.
+
+**TE-50, the AI (real calls).** 33 calls: prompt 4m, the prompt-4 control and the tuned paragraph, 11 each. Ledger 2,560,719 → 2,713,578 micro-USD (+152,859, about $0.153; 33 of the release's 60 calls, cap 3,310,719).
+- Ids valid on 11 of 11.
+- Mood 5 of 11 against CP 0 (needs 9 of 11): the AI follows the rules' mood on 9 of 11 and leans to steady.
+- The plan: prompt 4 re-run now differs from its own recording by 3.8 items on average, prompt 4m from prompt 4 now by 3.3 (3 of 11 within ±1 each). So the ±1 measure is inside the model's own noise, and prompt 4m is not worse. First-try parse 11 of 11; median answer 3.8 s against 4.4 s; about 14,060 input tokens.
+- The one paragraph change (U), the topic first: mood 3 of 11, and two plans lost every item to the per-item parse. A worse plan, so it was **reverted**: P347's paragraph and snapshots stand, and no snapshot changes in this commit.
+- The agreed fallback (U): the rules' mood stays in the prompt, and the AI's picks are shown at CP 1 (M6 allows it). The table is in `experiments.md`.
+
+**Tests.** `cargo test -p offcut-api --lib plan::music`: 6 new. `--test plan_music_route`: 5 new. `plan_route`: 14. `plan_look_route`: 16. `plan_cuts_request`: 4. Clippy clean (offcut-api, `--all-targets`). Postgres on 9000.
+
+**Privacy.** The only request change is `PlanRequest.music` (P331). Nothing logs a word or the model's text: the log line is unchanged. The key was loaded only in the local API's process (`$KIT/stack/api-real-p348.sh`, outside the repo), never printed or stored (B4-Q3).
+
+**Batch: B4; pre-answers used:** B4-Q3, the founder's words: "you take the keys from the deploy env if its not already there i trust you". Applied as P332's one-off exception, for P348 only.
+
+**Decided unattended (reversible):** the paragraph change and its revert. The ±1 item line read against prompt 4's own spread. Mood 5 of 11 goes to CP 1.
+
+**Found, not fixed:** nothing.

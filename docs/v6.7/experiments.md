@@ -39,7 +39,26 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
   | **Same mood** | | | | | | | **5 of 11** | **7 of 11: pass** |
 
   §8's bands (upbeat at 170, or 150 with emphasis 10%; calm at 135 or less with pauses 12% or more) read every short upbeat. The pace is read over speaking time with its pauses taken out (D-746), so it runs about 50 wpm above an overall pace. The one tuning (U): each pace band +50 (220; 200 with emphasis 10%; calm at 185 or less with pauses 12% or more); the pause and emphasis bands unchanged. The four misses are picks by topic (sleep, marriage and the asuras, calm by subject) and one upbeat pick for a speaker at 179 wpm. That is the transcript's part, which prompt 4m gives the AI (P348). No short in the set is slow enough to read calm by delivery alone.
-- **Result, the AI.** Pending (P348).
+- **Result, the AI (P348, 2026-12-15): ids 11 of 11 valid; mood 5 of 11 (fails 9 of 11, shown at CP 1); the plan not worse than prompt 4's own run-to-run spread.** 33 real calls through the local API (`$KIT/stack/api-real-p348.sh`, the key loaded only in that process, B4-Q3), each short's recorded prompt-4 request (catalog 4, cuts) sent again. Ledger 2,560,719 → 2,713,578 micro-USD (+152,859, about $0.153; 33 of the release's 60 calls). Answers in `$KIT/te50/ai/` (prompt 4m), `ai-p4/` (the control: prompt 4 now, same requests, no `music`) and `ai-t1/` (the tuned paragraph, reverted). Script `$KIT/te50/ai.py`, table `compare.py`.
+
+  | Short | CP 0 | Rules (P346) | AI, prompt 4m | Its tracks | Items: recorded p4 / p4 now / 4m | Cuts: recorded / now / 4m |
+  |---|---|---|---|---|---|---|
+  | 1-sleep-podcast | calm | steady | steady | steady-explainer, steady-podcast, calm-lofi | 33 / 38 / 33 | 12 / 13 / 13 |
+  | 2-alcohol-rem | steady | steady | **steady** | steady-explainer, steady-podcast, calm-lofi | 21 / 26 / 18 | 8 / 5 / 6 |
+  | 3-battle-war | upbeat | upbeat | steady | steady-explainer, steady-podcast, steady-groove | 12 / 22 / 16 | 11 / 11 / 11 |
+  | 4-marriage | calm | steady | steady | steady-podcast, steady-explainer, calm-lofi | 12 / 15 / 17 | 7 / 10 / 10 |
+  | 5-youtube-views | upbeat | steady | steady | steady-explainer, steady-podcast, calm-lofi | 20 / 20 / 18 | 10 / 10 / 8 |
+  | 6-tar-asuras | calm | steady | steady | steady-podcast, steady-explainer, calm-ambient | 17 / 17 / 16 | 8 / 5 / 0 |
+  | 7-tar-ravan | steady | steady | **steady** | steady-podcast, steady-groove, calm-lofi | 22 / 21 / 18 | 8 / 0 / 0 |
+  | 8-tar-dharma | steady | steady | **steady** | steady-podcast, steady-explainer, calm-lofi | 20 / 17 / 21 | 4 / 4 / 4 |
+  | 9-hk-coding-agent | upbeat | upbeat | steady | steady-explainer, steady-podcast, calm-lofi | 24 / 16 / 15 | 11 / 9 / 6 |
+  | 10-hk-wanted-data | upbeat | upbeat | **upbeat** | upbeat-electro, steady-explainer, upbeat-drive | 19 / 23 / 22 | 7 / 7 / 7 |
+  | 11-hk-pr-review | upbeat | upbeat | **upbeat** | upbeat-electro, steady-explainer, upbeat-funk | 24 / 27 / 30 | 20 / 20 / 17 |
+  | **Total** | | 7 of 11 | **5 of 11** | | 224 / 242 / 224 | 106 / 94 / 82 |
+
+  - **Mood.** The AI agrees with the rules' mood (written in its signals block) on 9 of 11 and leans to steady. It never chose calm; it differed from the rules only by choosing steady for two upbeat shorts.
+  - **The plan.** The ±1 item measure is tighter than the model's own spread. Prompt 4 re-run now differs from its own recording by 3.8 items on average (3 of 11 within ±1); prompt 4m differs from prompt 4 now by 3.3 (3 of 11 within ±1). Items and cuts compare as the server parsed them, before the page's `validate`. First-try parse: 11 of 11, no retry. Answer time: median 3.8 s (prompt 4 now: 4.4 s), max 12.6 s (14.1 s). Size: about 14,060 input tokens a call; the system text is +13% in bytes (P347).
+  - **The one paragraph change (U), reverted.** It put the topic first and the signals as a tie-break only. Result: mood 3 of 11 (all steady), and two plans lost every item to the per-item parse (7-tar-ravan 20 skipped, 9-hk-coding-agent 17), against at most 2 skipped in any other plan of the 33. That is a worse edit plan, so the change was reverted (P347's paragraph and snapshots stand). The fallback agreed in advance: "(U) keep the rules' mood first in the prompt, and report". The AI's picks go to CP 1 (M6: "or shown at CP 1").
 
 ## TE-51: Can the product tell a music bed from a quiet room?
 

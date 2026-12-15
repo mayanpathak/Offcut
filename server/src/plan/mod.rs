@@ -8,6 +8,8 @@
 use std::sync::Arc;
 
 pub mod deepseek;
+// V6.7 (P348, D-750): the music answer in the same call.
+pub mod music;
 pub mod parse;
 pub mod provider;
 pub mod quota;
