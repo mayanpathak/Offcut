@@ -32,6 +32,7 @@ import { readTestFile } from "./worker-test-files";
 import type { DetectedEvent } from "../gen/domain";
 import { LIBRARY_VERSION, SOUND_LIBRARY, librarySound, libraryTrackIds } from "../sound/library";
 import type { CueSound, SoundCue } from "../gen/domain";
+import type { MusicSuggestion, SpeechSignals } from "../gen/domain";
 
 type Answer = { ok?: boolean; result?: unknown; failure?: { code: string; detail?: string } };
 type Posted = { type: string; jobId?: number } & Answer;
@@ -549,5 +550,37 @@ describe("soundCues (P339)", () => {
     await call("closeSession", {});
     await openPortrait({ ...EDIT, look: REVEAL, enhance: { voice: "clean", motion: false } });
     expect(await ok<SoundCue[]>("soundCues", {})).toEqual([]);
+  });
+});
+
+// V6.7 (P346, D-746, D-751): the speech signals and the suggestion, as the server computes them.
+describe("speechSignals and musicOf (P346)", () => {
+  /** Ten words of 250 ms, 50 ms apart, one 500 ms pause after the fifth; two emphasised. */
+  const words = Array.from({ length: 10 }, (_, i) => {
+    const start = 1_000 + i * 300 + (i > 4 ? 450 : 0);
+    return { start: ms(start), end: ms(start + 250), energy_z: i === 2 || i === 7 ? 1.5 : 0.2, pitch_z: i === 4 ? -1.6 : 0 };
+  });
+
+  it("measures pace, pauses and shares, and keeps the loudness range", async () => {
+    const s = await ok<SpeechSignals>("speechSignals", { words, durationMs: 10_000, loudnessRangeLu: 6.5 });
+    expect(s.pace_wpm).toBeCloseTo((10 * 60_000) / 2_900, 3);
+    expect(s.pause_share).toBeCloseTo(0.05, 6);
+    expect(s.emphasis_share).toBeCloseTo(0.2, 6);
+    expect(s.pitch_share).toBeCloseTo(0.1, 6);
+    expect(s.loudness_range_lu).toBe(6.5);
+    const none = await ok<SpeechSignals>("speechSignals", { words: [], durationMs: 0, loudnessRangeLu: null });
+    expect(none).toEqual({ pace_wpm: 0, pause_share: 0, emphasis_share: 0, pitch_share: 0 });
+  });
+
+  it("keeps the AI's known ids, and falls back to the rules' track of the mood", async () => {
+    const fast: SpeechSignals = { pace_wpm: 230, pause_share: 0, emphasis_share: 0, pitch_share: 0 };
+    const answer = { energy: "calm", tracks: ["calm-lofi", "gone-track"] };
+    const ai = await ok<MusicSuggestion>("musicOf", { answer, signals: fast, clip: "c1" });
+    expect(ai).toEqual({ tracks: ["calm-lofi"], from: "ai" });
+    const rules = await ok<MusicSuggestion>("musicOf", { answer: null, signals: fast, clip: "c1" });
+    expect(rules.from).toBe("rules");
+    expect(rules.tracks).toHaveLength(1);
+    expect(rules.tracks[0]).toMatch(/^upbeat-/);
+    expect(await ok<MusicSuggestion>("musicOf", { answer: null, signals: fast, clip: "c1" })).toEqual(rules);
   });
 });

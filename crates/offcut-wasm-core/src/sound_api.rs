@@ -109,6 +109,13 @@ pub fn mix_version() -> u32 {
     MIX_VERSION
 }
 
+/// V6.7 (P346, D-746): the loudness range of the voice program `pcm48` in
+/// LU (`offcut_dsp::lra::loudness_range`); `undefined` under 3 s.
+#[wasm_bindgen]
+pub fn loudness_range(pcm48: &[f32]) -> Option<f32> {
+    offcut_dsp::lra::loudness_range(pcm48)
+}
+
 fn dsp_detail(e: DspError) -> &'static str {
     match e {
         DspError::Empty => "Empty",

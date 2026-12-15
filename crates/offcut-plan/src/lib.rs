@@ -15,10 +15,12 @@ pub mod part_edges;
 pub mod prompt;
 pub mod resolve;
 pub mod shorts;
+// V6.7 (P346, D-746, D-747): the speech signals, the rules' mood and track.
 #[cfg(feature = "prompt")]
 pub mod shorts_prompt;
 pub mod shorts_request;
 pub mod shorts_rules;
+pub mod signals;
 pub mod timemap;
 pub mod validate;
 pub mod validate_cuts;
@@ -44,6 +46,7 @@ pub use shorts_request::{sentence_energy, shorts_request_of};
 pub use shorts_rules::{
     RULES_MAX_SHORTS, RULES_RUN_MAX, RULES_RUN_MIN, RULES_WHY, rules_top_up, shorts_from_rules,
 };
+pub use signals::{SignalWord, mood_by_rules, music_of, rules_track, speech_signals};
 pub use validate::{
     DropReason, Dropped, PlanRejected, RejectReason, ValidExtras, ValidItem, ValidPlan, validate,
 };

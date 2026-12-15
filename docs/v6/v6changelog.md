@@ -10052,3 +10052,28 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 **Batch: B4; pre-answers used:** none needed (the fix was described to the founder in the turn before `Run B4`).
 
 **Decided unattended (reversible):** the gate's new check 11.
+
+## Entry 343 - 2026-12-15 - V6.7 P346: the speech signals, the rules, the loudness range
+
+**What changed.**
+- `crates/offcut-dsp/src/lra.rs` (new): `loudness_range(pcm48) -> Option<f32>`, EBU R 128 LRA by `ebur128` (`Mode::LRA`, `DualMono`, as `loudness::integrated`). Returns `None` under `LRA_MIN_S` = 3 s, or when the meter fails or reads a non-finite value.
+- `crates/offcut-plan/src/signals.rs` (new): `SignalWord`, `speech_signals`, `mood_by_rules`, `rules_track` (FNV-1a 32 of the clip id over the mood's tracks in library order), `music_of` (the AI's ids the library knows, in order, duplicates dropped, at most `MUSIC_TRACKS_MAX`; else the rules' track, `SuggestedBy::Rules`), and the band words with their functions (`pace_word`, `pauses_word`, `range_word`, `emphasis_word`, `pitch_word`) for P347's `signals_block`. Constants are §8's: `PAUSE_MIN_MS` 300, `EMPHASIS_Z` and `PITCH_Z` 1.5, `LRA_MAX_LU` 40.
+- Workers: `loudness_range` (`offcut-wasm-core/src/sound_api.rs`) is the audio worker's `loudnessRange({ pcm48 }) -> number | null`. `speech_signals` and `music_of` (`offcut-wasm-render/src/sound_api.rs`) are the render worker's stateless `speechSignals` and `musicOf`. Their entries are in `protocol-sound.ts`, `load-core.ts` and `load-render.ts`. `speechSignals` reads a `PlanWord`'s times and prosody and ignores its text. Nothing calls them yet: P349 and P350 do, with `music` on.
+- TS §5: rows for `lra.rs` and `signals.rs`.
+
+**Differences from the plan.**
+- `rules_track` returns `Option<MusicTrackId>` (§6 wrote `MusicTrackId`). An id is checked on construction and non-test code takes no `unwrap`. `None` is unreachable while every library id is valid, which `music_library.rs`'s test holds. `music_of` gives an empty list only then.
+- Pace is words over speaking time: the first word's start to the last word's end, less the pauses (D-746). The pause share counts gaps between words only, not before the first or after the last.
+- **TE-50's one tuning (U):** §8's pace bands +50 wpm (`UPBEAT_PACE_WPM` 220, `UPBEAT_LIVELY_PACE_WPM` 200, `CALM_PACE_WPM` 185). Agreement went from 5 of 11 to 7 of 11 (pass). The reason is that pace over speaking time runs about 50 wpm above overall pace. The plan's §8 row now carries the tuned values. The table is in `experiments.md` (TE-50, the rules).
+
+**TE-50, the rules:** 7 of 11 against CP 0's picks. The misses are 1-sleep-podcast, 4-marriage and 6-tar-asuras (calm by topic) and 5-youtube-views (upbeat at 179 wpm). Signals are in `$KIT/te50/signals.json`, from `$KIT/te50/prepare.py` and a temporary `zz_te50.rs` that ran the product's functions and was deleted.
+
+**Tests.** `cargo test -p offcut-plan --lib`: 104 passed (10 new in `signals`). `-p offcut-dsp --lib lra`: 3 new. `-p offcut-wasm-render --lib sound_api`: 3 (1 new). `-p offcut-wasm-core --lib sound_api`: 3. Clippy clean on offcut-plan, offcut-dsp, offcut-wasm-core and offcut-wasm-render (`--all-targets`, and offcut-plan without default features). Vitest: `audio.worker.test.ts` and `render.worker.test.ts`, 32 passed (3 new). tsc and eslint clean. The wasm bundles were rebuilt (render 10,112,630 bytes).
+
+**Not changed.** No golden, snapshot or base test. No request. No real call (ledger 2,560,719).
+
+**Batch: B4; pre-answers used:** none needed by this prompt.
+
+**Decided unattended (reversible):** TE-50's tuning of the pace bands. `rules_track`'s `Option`.
+
+**Found, not fixed:** nothing.

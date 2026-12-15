@@ -166,6 +166,12 @@ async function mixVersion(): Promise<number> {
   return core.mixVersion();
 }
 
+/** V6.7 (P346, D-746): the voice's loudness range in LU, `null` under 3 s. */
+async function loudnessRange(p: { pcm48: Float32Array }): Promise<number | null> {
+  const core = await loadCore();
+  return core.loudnessRange(p.pcm48) ?? null;
+}
+
 const handlers: Handlers<AudioWorkerApi> = {
   runChain,
   measureProsody,
@@ -179,6 +185,7 @@ const handlers: Handlers<AudioWorkerApi> = {
   assembleCuts,
   mixProgram,
   mixVersion,
+  loudnessRange,
 };
 
 serveWorker(handlers, { stage: "audio_chain", oneWay: ["release"], duringPreview: [] });

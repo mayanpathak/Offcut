@@ -424,6 +424,7 @@ offcut/
 │   │   │   ├── compressor.rs
 │   │   │   ├── limiter.rs
 │   │   │   ├── loudness.rs
+│   │   │   ├── lra.rs                 (V6.7, P346) loudness_range: the voice's EBU R 128 LRA in LU, None under 3 s (v6.7 D-746)
 │   │   │   ├── mix.rs                 (V6.7) mix_program: the mix after assemble*, stereo, the voice's length; the duck, the music EQ, the loudness match (v6.7 D-735 to D-742)
 │   │   │   ├── mix_config.rs          [ONLY] (V6.7) the mixer's numbers, MixConfig, MIX_VERSION (v6.7 plan §8)
 │   │   │   ├── music_fit.rs           (V6.7) fit_library by whole bars with D-738's four fallbacks; fit_own by time (D-739); onset_env
@@ -491,6 +492,7 @@ offcut/
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
 │   │   │   ├── shorts_request.rs      (V6.4) shorts_request_of, sentence_energy: the one builder of POST /shorts' body (D-572, D-602)
+│   │   │   ├── signals.rs             (V6.7, P346) SignalWord, speech_signals (pace over speaking time, pause, emphasis and pitch shares, the loudness range clamped), mood_by_rules, rules_track (FNV-1a of the clip id), music_of, the band words (v6.7 D-746, D-747, §8, tuned by TE-50)
 │   │   │   ├── music_library.rs       (V6.7, P332) MUSIC_LIBRARY = 1, LibraryTrack (id, energy, label, the brief in at most 120 characters), library(version), music_library_ids: what the model and the rules read (v6.7implementation D-732, §10)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
 │   │   │   ├── chat_prompt.rs         (V6.9) the chat prompt and schema (feature "prompt")

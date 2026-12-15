@@ -26,6 +26,7 @@ import { OpfsError, paths } from "../persistence/opfs";
 import { loadRender, type RenderSession } from "../wasm/load-render";
 import { openPartFile, openSource } from "./media/import";
 import type { FailureStage, PlanCheck, RenderWorkerApi, SceneReport } from "./protocol";
+import type { MusicSuggestion, SpeechSignals } from "../gen/domain";
 // V6.3 (§12.2, P229b): the cuts' and the short's entries.
 import type { Assembly, CutKey, DurMs, Part, SourceInfo, SourceSpan, TimeMs } from "../gen/domain";
 import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } from "./protocol";
@@ -428,6 +429,11 @@ const shortsFromRules = (p: ShortsInput): Promise<ShortsPlan> => {
 
 // V6.7 (P332, D-732): the library's ids as the render module holds them (`protocol-sound.ts`).
 const musicLibraryIds = (): Promise<string[]> => stateless((api) => api.musicLibraryIds());
+// V6.7 (P346, D-746, D-751): the speech signals and the suggestion, stateless (`protocol-sound.ts`).
+const speechSignals = (p: Parameters<RenderWorkerApi["speechSignals"]>[0]): Promise<SpeechSignals> =>
+  stateless((api) => api.speechSignals(p.words, p.durationMs, p.loudnessRangeLu));
+const musicOf = (p: Parameters<RenderWorkerApi["musicOf"]>[0]): Promise<MusicSuggestion> =>
+  stateless((api) => api.musicOf(p.answer, p.signals, p.clip));
 
 // V6.4 (P258, B5 Q2): the master's events with a neutral prosody; no session is read or written.
 const sourceEvents = (p: { transcript: Transcript }): Promise<DetectedEvent[]> => {
@@ -533,6 +539,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortsFromRules,
   sourceEvents,
   musicLibraryIds,
+  speechSignals,
+  musicOf,
   soundCues: () => soundCues(worker),
 };
 

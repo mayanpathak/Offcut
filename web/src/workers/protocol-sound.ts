@@ -4,6 +4,8 @@
 // its own (P337, P339, P344, P346, P350).
 
 import type { ChangeSummary, ExportId, Lufs, SoundCue } from "../gen/domain";
+import type { MusicAnswer, MusicSuggestion, SpeechSignals } from "../gen/domain";
+import type { PlanWord } from "../gen/api";
 import type { StageTiming } from "./protocol";
 import type { MixMusic, MixSound } from "../wasm/load-core";
 
@@ -27,10 +29,32 @@ declare module "./protocol" {
     }): Promise<{ left: Float32Array; right: Float32Array; loudness: Lufs }>;
     /** V6.7 (D-760): `MIX_VERSION`, for the render-cache key's `soundVersion`. */
     mixVersion(): Promise<number>;
+    /**
+     * V6.7 (P346, D-746): the loudness range of the voice program `pcm48` in
+     * LU (EBU R 128 LRA), `null` under 3 s. `pcm48` is copied in; nothing is kept.
+     */
+    loudnessRange(p: { pcm48: Float32Array }): Promise<number | null>;
   }
   interface RenderWorkerApi {
     /** V6.7 (P332, D-732): the ids of the library this code ships, in its order (`offcut-plan`'s `music_library.rs`). */
     musicLibraryIds(): Promise<string[]>;
+    /**
+     * V6.7 (P346, D-746): the speech signals of `words` (times and prosody;
+     * a `PlanWord`'s text is ignored) over a clip of `durationMs`, with the
+     * audio worker's `loudnessRange` (`null` when not measured). The server
+     * computes the same with the same function. Stateless.
+     */
+    speechSignals(p: {
+      words: Pick<PlanWord, "start" | "end" | "energy_z" | "pitch_z">[];
+      durationMs: number;
+      loudnessRangeLu: number | null;
+    }): Promise<SpeechSignals>;
+    /**
+     * V6.7 (P346, D-751, D-753): the clip's suggestion: the AI's known ids
+     * (`answer`, the plan's `music`, `null` when none is held), else the
+     * rules' track for the signals' mood, hashed by `clip`. Stateless.
+     */
+    musicOf(p: { answer: MusicAnswer | null; signals: SpeechSignals; clip: string }): Promise<MusicSuggestion>;
     /**
      * V6.7 (P339, D-745): the kept sound cues of the scene the session holds
      * (`Scene::sound_cues`), in time order: numbers and ids only. `[]` before

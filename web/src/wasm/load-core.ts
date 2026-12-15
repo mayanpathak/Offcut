@@ -62,6 +62,8 @@ import { ConvertedVideo, convert_plan, convert_range, convertible_video } from "
 import type { VideoCodec } from "../gen/domain";
 // V6.7 (P337, D-735): the mix.
 import { mix_program, mix_version } from "./pkg/core/offcut_core";
+// V6.7 (P346, D-746): the voice's loudness range.
+import { loudness_range } from "./pkg/core/offcut_core";
 import type { Align } from "../gen/domain";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
@@ -306,6 +308,8 @@ export type CoreApi = {
   ): { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loudness: Lufs };
   /** V6.7 (D-760): `MIX_VERSION`, part of the render-cache key. */
   mixVersion(): number;
+  /** V6.7 (P346, D-746): the loudness range of `pcm48` in LU; `undefined` under 3 s. */
+  loudnessRange(pcm48: Float32Array): number | undefined;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -473,6 +477,7 @@ const api: CoreApi = {
   mixProgram: (voice48, music, sounds) =>
     mix_program(voice48, music, [...sounds]) as { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loudness: Lufs },
   mixVersion: () => mix_version(),
+  loudnessRange: (pcm48) => loudness_range(pcm48),
 };
 
 /**

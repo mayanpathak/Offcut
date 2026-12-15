@@ -13,6 +13,8 @@ pub mod highpass;
 pub mod level;
 pub mod limiter;
 pub mod loudness;
+// V6.7 (P346, D-746): the voice's loudness range, a speech signal.
+pub mod lra;
 // V6.7 (P334, D-735 to D-742): the mix, a stage after `assemble*`.
 pub mod mix;
 pub mod mix_config;

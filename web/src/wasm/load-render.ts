@@ -35,6 +35,11 @@ import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/
 import type { FrameKey } from "../gen/domain";
 // V6.7 (P339, D-745): the scene's sound cues.
 import type { SoundCue } from "../gen/domain";
+import type { MusicAnswer, MusicSuggestion, SpeechSignals } from "../gen/domain";
+import type { PlanWord } from "../gen/api";
+
+/** V6.7 (P346): a word as `speech_signals` reads it: its times and prosody. */
+type SignalWordIn = Pick<PlanWord, "start" | "end" | "energy_z" | "pitch_z">;
 import initRender, {
   check_source,
   detect,
@@ -68,6 +73,8 @@ import { open_part_demuxer, type PartDemuxer as ModulePartDemuxer } from "./pkg/
 import { shorts_from_rules, shorts_request_of, validate_shorts } from "./pkg/render/offcut_render";
 // V6.7 (P332, D-732): the library's ids, for the page's manifest to match.
 import { music_library_ids } from "./pkg/render/offcut_render";
+// V6.7 (P346, D-746, D-751): the speech signals and the suggestion.
+import { music_of, speech_signals } from "./pkg/render/offcut_render";
 import renderWasmUrl from "./pkg/render/offcut_render_bg.wasm?url";
 // V6.6b (P295, D-691): the catalog this build validates against.
 import { atCatalog } from "./look-catalog";
@@ -315,6 +322,10 @@ export type RenderApi = {
   shortsFromRules(input: ShortsInput, silence: Float32Array): ShortsPlan;
   /** V6.7 (P332, D-732): the ids of the library this code ships, in its order. */
   musicLibraryIds(): string[];
+  /** V6.7 (P346, D-746): `offcut_plan::speech_signals` of the words over `durationMs`. */
+  speechSignals(words: readonly SignalWordIn[], durationMs: number, loudnessRangeLu: number | null): SpeechSignals;
+  /** V6.7 (P346, D-751): `offcut_plan::music_of`. */
+  musicOf(answer: MusicAnswer | null, signals: SpeechSignals, clip: string): MusicSuggestion;
 };
 
 /** V6.4: what the Director's entries read beside the profile: the master transcript, its events, the source's length. */
@@ -373,6 +384,9 @@ const api: RenderApi = {
     validate_shorts({ ...input, events: [...input.events] }, silence) as ShortsCheckValue,
   shortsFromRules: (input, silence) => shorts_from_rules({ ...input, events: [...input.events] }, silence) as ShortsPlan,
   musicLibraryIds: () => music_library_ids() as string[],
+  speechSignals: (words, durationMs, loudnessRangeLu) =>
+    speech_signals([...words], durationMs, loudnessRangeLu ?? undefined) as SpeechSignals,
+  musicOf: (answer, signals, clip) => music_of(answer, signals, clip) as MusicSuggestion,
 };
 
 /** Instantiates the compiled module, compiling it first if needed. For the render worker. */

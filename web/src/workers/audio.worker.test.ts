@@ -219,3 +219,21 @@ describe("mixProgram and mixVersion (D-735, D-760)", () => {
     expect(odd.answer.failure).toMatchObject({ code: "E_INTERNAL", detail: "Music" });
   });
 });
+
+// V6.7 (P346, D-746): the voice's loudness range, through the worker's real entry.
+describe("loudnessRange (D-746)", () => {
+  const tone = (seconds: number, a: number): Float32Array =>
+    Float32Array.from({ length: Math.round(seconds * 48_000) }, (_, i) => Math.sin((2 * Math.PI * 440 * i) / 48_000) * a);
+
+  it("is null under 3 s, and about 12 LU for a loud half and a half 12 dB quieter", async () => {
+    const short = await call("loudnessRange", { pcm48: tone(2.9, 0.3) });
+    expect(short.answer).toMatchObject({ ok: true, result: null });
+    const halves = new Float32Array(960_000);
+    halves.set(tone(10, 0.4));
+    halves.set(tone(10, 0.4 * 10 ** (-12 / 20)), 480_000);
+    const { answer } = await call("loudnessRange", { pcm48: halves });
+    expect(answer.ok).toBe(true);
+    expect(answer.result).toBeGreaterThanOrEqual(9);
+    expect(answer.result).toBeLessThanOrEqual(13);
+  });
+});

@@ -21,7 +21,25 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
   - The AI gives valid ids on 11 of 11, and the same mood on at least 9 of 11 (or the founder prefers the AI's pick at CP 1).
   - The plan keeps within ±1 item of prompt 4's, with no new parse failure.
 - **If it fails.** Tune the bands (rules) or the paragraph (AI) once each. Then (U): keep the rules' mood first in the prompt, and report.
-- **Result.** Pending (P346, P348).
+- **Result, the rules (P346, 2026-12-15).** Inputs: each short's plan request (`plans/NN-request.json`, request NN = short NN-1, checked by duration), its words' times, `energy_z` and `pitch_z`, and its duration. The loudness range is measured by ffmpeg's `ebur128` on the as-made audio. The signals are computed by the product's `speech_signals` and `mood_by_rules` (a temporary Rust test), into `$KIT/te50/signals.json` (script `$KIT/te50/prepare.py`).
+
+  | Short | CP 0 pick | Pace (wpm, speaking time) | Pauses | Emphasis | Pitch | LRA (LU) | Rules, §8's bands | Rules, tuned |
+  |---|---|---|---|---|---|---|---|---|
+  | 1-sleep-podcast | calm | 213 | 5.7% | 4.0% | 10.4% | 3.5 | upbeat | steady |
+  | 2-alcohol-rem | steady | 202 | 3.4% | 4.8% | 12.0% | 3.4 | upbeat | **steady** |
+  | 3-battle-war | upbeat | 223 | 13.1% | 6.4% | 11.4% | 5.5 | **upbeat** | **upbeat** |
+  | 4-marriage | calm | 216 | 22.3% | 6.0% | 15.5% | 13.1 | upbeat | steady |
+  | 5-youtube-views | upbeat | 179 | 8.1% | 1.4% | 11.6% | 3.0 | **upbeat** | steady |
+  | 6-tar-asuras | calm | 193 | 0.0% | 8.4% | 12.2% | 1.1 | upbeat | steady |
+  | 7-tar-ravan | steady | 192 | 0.0% | 4.2% | 14.7% | 1.0 | upbeat | **steady** |
+  | 8-tar-dharma | steady | 202 | 4.5% | 6.0% | 10.9% | 2.0 | upbeat | **steady** |
+  | 9-hk-coding-agent | upbeat | 229 | 4.2% | 4.1% | 12.3% | 3.9 | **upbeat** | **upbeat** |
+  | 10-hk-wanted-data | upbeat | 227 | 4.4% | 6.2% | 14.9% | 3.0 | **upbeat** | **upbeat** |
+  | 11-hk-pr-review | upbeat | 256 | 7.4% | 4.9% | 12.4% | 3.5 | **upbeat** | **upbeat** |
+  | **Same mood** | | | | | | | **5 of 11** | **7 of 11: pass** |
+
+  §8's bands (upbeat at 170, or 150 with emphasis 10%; calm at 135 or less with pauses 12% or more) read every short upbeat. The pace is read over speaking time with its pauses taken out (D-746), so it runs about 50 wpm above an overall pace. The one tuning (U): each pace band +50 (220; 200 with emphasis 10%; calm at 185 or less with pauses 12% or more); the pause and emphasis bands unchanged. The four misses are picks by topic (sleep, marriage and the asuras, calm by subject) and one upbeat pick for a speaker at 179 wpm. That is the transcript's part, which prompt 4m gives the AI (P348). No short in the set is slow enough to read calm by delivery alone.
+- **Result, the AI.** Pending (P348).
 
 ## TE-51: Can the product tell a music bed from a quiet room?
 
