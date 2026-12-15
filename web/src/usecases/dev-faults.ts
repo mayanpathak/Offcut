@@ -42,6 +42,9 @@ import type { Sound } from "../gen/domain";
 import type { SoundCue } from "../gen/domain";
 // V6.7 (P343, D-758): the change of the sound swaps the preview's mix.
 import { swapStereo } from "./control-preview-sound";
+// V6.7 (P350): the open clip's sound, suggestion and bed (`soundNow`).
+import type { MusicSuggestion, SoundBed } from "../gen/domain";
+import { soundAsPlayed, soundBedOf, suggestionOf } from "./sound-defaults";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -134,6 +137,26 @@ export async function soundCuesNow(): Promise<SoundCue[]> {
     throw new Error("the read of the sound cues was cancelled");
   }
   return cues;
+}
+
+/**
+ * V6.7 (P350, D-751, D-753, D-763): the open clip's sound as stored, its
+ * suggestion, the sound as played (the suggestion's first track for no
+ * track) and its source's bed, for `sound-plan.spec.ts`. Refused without
+ * development hooks or `music`.
+ */
+export async function soundNow(): Promise<{ stored: Sound | undefined; suggestion: MusicSuggestion | undefined; played: Sound | undefined; bed: SoundBed }> {
+  const { clipId, edit } = useClipStore.getState();
+  if (!DEV_HOOKS || !FEATURES.music || clipId === undefined) {
+    throw new Error("soundNow: this build has no development hooks or no music flag, or no clip is open (D-726)");
+  }
+  const record = await clipsRepo.get(clipId).catch(() => undefined);
+  return {
+    stored: edit.sound,
+    suggestion: await suggestionOf(clipId),
+    played: edit.sound === undefined ? undefined : await soundAsPlayed(clipId, edit.sound),
+    bed: soundBedOf(record),
+  };
 }
 
 /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */

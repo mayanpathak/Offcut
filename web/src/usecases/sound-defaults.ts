@@ -26,6 +26,9 @@ import { clearSoundDefault, getSoundDefault, setSoundDefault } from "../persiste
 import * as transcriptRepo from "../persistence/transcript-repo";
 import { libraryTrack } from "../sound/library";
 import { useCatalog2Store } from "../state/plan-store";
+// V6.7 (P350): the source's bed, and a clip with music starting with its own.
+import type { EditState, SoundBed } from "../gen/domain";
+import { setStartSound, useClipStore } from "../state/clip-store";
 import { pool, whenFree } from "../workers/pool";
 import { planRequestOf } from "./request-plan";
 
@@ -77,13 +80,54 @@ async function keepSignals(clipId: ClipId, signals: SpeechSignals): Promise<void
   }
 }
 
+/** V6.7 (D-763): a clip's bed as the product reads it: a clip made before V6.7, or one never read, is `quiet`. */
+export function soundBedOf(record: { soundBed?: SoundBed } | undefined): SoundBed {
+  return record?.soundBed ?? "quiet";
+}
+
 /**
- * V6.7 (D-746, D-751): with `music` on, the voice's loudness range and the
- * clip's speech signals, kept on its record; the plan's music ask. `out48` is
- * copied to the workers, never transferred: the pipeline still uses it.
+ * The clip record with what was measured. `true` when this is the first
+ * reading of a bed of music: the clip then starts with its music off
+ * (D-764); a clip read before keeps the sound its person left.
+ */
+async function keepMeasured(clipId: ClipId, signals: SpeechSignals | undefined, bed: SoundBed | undefined): Promise<boolean> {
+  const record = await clipsRepo.get(clipId).catch(() => undefined);
+  const first = bed === "music" && record?.soundBed === undefined;
+  if (record !== undefined && (signals !== undefined || bed !== undefined)) {
+    // A write that fails keeps them nowhere: the suggestion computes the signals again on first need.
+    await clipsRepo
+      .put({ ...record, ...(signals !== undefined && { speechSignals: signals }), ...(bed !== undefined && { soundBed: bed }) })
+      .catch(() => undefined);
+  }
+  return first;
+}
+
+/**
+ * V6.7 (D-764, F-6): a clip whose source already has music starts with its
+ * music off; the sound effects follow F-2, and the switch turns the music on
+ * as for any clip. The clip store's edit too, when it holds this clip (a
+ * short the queue prepares is not the one shown).
+ */
+function withSourceMusic(clipId: ClipId, edit: EditState): EditState {
+  if (edit.sound === undefined || !edit.sound.music) {
+    return edit;
+  }
+  const sound: Sound = { ...edit.sound, music: false };
+  if (useClipStore.getState().clipId === clipId) {
+    setStartSound(sound);
+  }
+  return { ...edit, sound };
+}
+
+/**
+ * V6.7 (D-746, D-751, D-763, D-764): with `music` on, the voice's loudness
+ * range, the clip's speech signals and its source's bed (read by the audio
+ * worker at `measureProsody`), kept on its record; the plan's music ask, and
+ * `edit` with its music off when the source is first read as music. `out48`
+ * is copied to the workers, never transferred: the pipeline still uses it.
  * `undefined` without the flag. Never throws: a range that cannot be measured
- * is left out of the ask, and signals that cannot be computed or written are
- * computed again on first need.
+ * is left out of the ask, signals that cannot be computed or written are
+ * computed again on first need, and a bed that cannot be read is left out.
  */
 export async function measureSpeech(
   clipId: ClipId,
@@ -91,8 +135,9 @@ export async function measureSpeech(
   prosody: Prosody,
   duration: DurMs,
   out48: Float32Array,
+  edit: EditState,
   flags: Pick<FeatureFlags, "music"> = FEATURES,
-): Promise<MusicAsk | undefined> {
+): Promise<{ ask: MusicAsk; edit: EditState } | undefined> {
   if (!flags.music) {
     return undefined;
   }
@@ -100,11 +145,9 @@ export async function measureSpeech(
   const range = typeof measured === "number" ? measured : null;
   const { words } = planRequestOf(transcript, prosody, duration, { cuts: false, catalog: CATALOG_LOOK });
   const signals: unknown = await whenFree(() => pool.render.speechSignals({ words, durationMs: duration, loudnessRangeLu: range })).catch(() => null);
-  if (isSignals(signals)) {
-    // A write that fails keeps them nowhere: the suggestion computes them again on first need.
-    await keepSignals(clipId, signals).catch(() => undefined);
-  }
-  return musicAskOf(range);
+  const bed: unknown = await whenFree(() => pool.audio.takeBed()).catch(() => null);
+  const first = await keepMeasured(clipId, isSignals(signals) ? signals : undefined, bed === "music" || bed === "quiet" ? bed : undefined);
+  return { ask: musicAskOf(range), edit: first ? withSourceMusic(clipId, edit) : edit };
 }
 
 /** V6.7 (D-751): the music ask of a clip asked for again (Regenerate, the late plan): its kept range, if any. */

@@ -64,6 +64,8 @@ import type { VideoCodec } from "../gen/domain";
 import { mix_program, mix_version } from "./pkg/core/offcut_core";
 // V6.7 (P346, D-746): the voice's loudness range.
 import { loudness_range } from "./pkg/core/offcut_core";
+// V6.7 (P350, D-763): the source's bed.
+import { bed_of } from "./pkg/core/offcut_core";
 import type { Align } from "../gen/domain";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
@@ -310,6 +312,8 @@ export type CoreApi = {
   mixVersion(): number;
   /** V6.7 (P346, D-746): the loudness range of `pcm48` in LU; `undefined` under 3 s. */
   loudnessRange(pcm48: Float32Array): number | undefined;
+  /** V6.7 (P350, D-763): the source's bed, read on it and its cleaned voice; `spans` the words' [start, end] ms, flat. */
+  bedOf(pcm48: Float32Array, clean48: Float32Array, spans: Uint32Array): string;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -478,6 +482,7 @@ const api: CoreApi = {
     mix_program(voice48, music, [...sounds]) as { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loudness: Lufs },
   mixVersion: () => mix_version(),
   loudnessRange: (pcm48) => loudness_range(pcm48),
+  bedOf: (pcm48, clean48, spans) => bed_of(pcm48, clean48, spans),
 };
 
 /**

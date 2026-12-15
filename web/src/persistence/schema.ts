@@ -26,6 +26,8 @@ import type { Assembly, PartFile } from "../gen/domain";
 import type { ShortId, ShortSpec } from "../gen/domain";
 // V6.7 (P349, D-751): the plan record's music answer and the clip record's speech signals.
 import type { MusicAnswer, SpeechSignals } from "../gen/domain";
+// V6.7 (P350): the source's bed.
+import type { SoundBed } from "../gen/domain";
 
 export const DB_NAME = "offcut";
 export const DB_VERSION = 1;
@@ -85,6 +87,12 @@ export type ClipRecord = {
    * flag. No structure upgrade: an older build ignores the field.
    */
   speechSignals?: SpeechSignals;
+  /**
+   * V6.7 (P350, D-763): whether the source already has music under the voice,
+   * read with `music` on; left out while unknown. A clip made before V6.7
+   * reads as `quiet` (`soundBedOf`). No structure upgrade.
+   */
+  soundBed?: SoundBed;
 };
 
 /**

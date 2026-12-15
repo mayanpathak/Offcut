@@ -237,3 +237,40 @@ describe("loudnessRange (D-746)", () => {
     expect(answer.result).toBeLessThanOrEqual(13);
   });
 });
+
+describe("the source's bed: runChain's keepSource, measureProsody, takeBed (D-763, P350)", () => {
+  /** 12 words of a 140 Hz buzz, each followed by 600 ms of silence; and their times. */
+  function spoken(): { pcm48: Float32Array; words: { text: string; start_ms: number; end_ms: number; confidence: number }[] } {
+    const pcm48 = new Float32Array(12 * 43_200);
+    const words = [];
+    for (let k = 0; k < 12; k += 1) {
+      for (let i = 0; i < 14_400; i += 1) {
+        pcm48[k * 43_200 + i] = 0.3 * Math.sin((2 * Math.PI * 140 * i) / 48_000);
+      }
+      words.push({ text: "word", start_ms: k * 900, end_ms: k * 900 + 300, confidence: 1 });
+    }
+    return { pcm48, words };
+  }
+
+  it("with keepSource, measureProsody reads the bed, takeBed hands it over once; quiet gaps are quiet", async () => {
+    const { pcm48, words } = spoken();
+    expect((await call("runChain", { pcm48, keepSource: true })).answer.ok).toBe(true);
+    expect((await call("measureProsody", { words, sentences: [] })).answer.ok).toBe(true);
+    expect((await call("takeBed", undefined)).answer.result).toBe("quiet");
+    expect((await call("takeBed", undefined)).answer.result).toBeNull();
+  });
+
+  it("without keepSource (the flag off) nothing is kept and no bed is read", async () => {
+    const { pcm48, words } = spoken();
+    await call("runChain", { pcm48 });
+    await call("measureProsody", { words, sentences: [] });
+    expect((await call("takeBed", undefined)).answer.result).toBeNull();
+  });
+
+  it("release lets the kept source go: no bed after it", async () => {
+    const { pcm48 } = spoken();
+    await call("runChain", { pcm48, keepSource: true });
+    listener?.({ data: { type: "req", jobId: nextJob++, method: "release", params: undefined } });
+    expect((await call("takeBed", undefined)).answer.result).toBeNull();
+  });
+});

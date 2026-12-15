@@ -47,6 +47,8 @@ import type { Sound } from "../gen/domain";
 import { setSound } from "../usecases/dev-faults";
 // V6.7 (P345, TE-52): the scene's sound cues, read.
 import { soundCuesNow } from "../usecases/dev-faults";
+// V6.7 (P350): the open clip's sound, suggestion and bed.
+import { soundNow } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -157,6 +159,8 @@ export type DevHooks = {
   setSound(sound: Sound): Promise<void>;
   /** V6.7 (P345, TE-52): the open scene's sound cues as the render worker gives them; refused without the `music` flag. */
   soundCues(): ReturnType<typeof soundCuesNow>;
+  /** V6.7 (P350): the open clip's sound as stored, its suggestion, the sound as played and its bed; refused without the `music` flag. */
+  soundNow(): ReturnType<typeof soundNow>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -305,5 +309,6 @@ export function installDevHooks(): void {
     holdEnd,
     setSound,
     soundCues: soundCuesNow,
+    soundNow,
   };
 }

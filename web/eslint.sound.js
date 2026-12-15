@@ -60,5 +60,10 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "run-pipeline.ts", "start-short.ts"),
       allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["startSound"] } },
     },
+    // P350 (D-751, D-763): the development hook reads the open clip's suggestion and bed.
+    {
+      from: fromFile("usecases", "dev-faults.ts"),
+      allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["soundAsPlayed", "soundBedOf", "suggestionOf"] } },
+    },
   ];
 }

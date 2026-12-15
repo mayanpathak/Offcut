@@ -10231,3 +10231,70 @@ The second half of P349 (Entry 346): its step 3, the rest of step 5 and step 6 (
 - `soundKeyOf`'s clip argument is optional; without it the key is P344b's.
 
 **Found, not fixed:** nothing.
+
+## Entry 348 - 2026-12-15 - V6.7 P350: sources with their own music; sound-plan.spec.ts. Milestone M7
+
+The last prompt of B4: D-763 (the bed detector), D-764 (what follows), TE-51, and B4's browser spec.
+
+**What changed.**
+- **The detector** (new `crates/offcut-dsp/src/bed.rs`, `pub mod bed;`): `bed_of(pcm48, clean48, words) -> SoundBed { Music, Quiet }` and `bed_reading` for the experiment.
+  - The speech's level is the source's power over the word spans.
+  - The gaps are runs of at least 200 ms (`BED_GAP_MIN_MS`) where the cleaned voice is 30 dB or more under its own speech (`VOICE_GONE_DB`), less one frame at each end.
+  - A gap holds a bed when the source there is within `BED_NEAR_DB` 27 dB of the speech and tonal: spectral flatness under `BED_FLATNESS` 0.06, in the 100 to 8,000 Hz band.
+  - The source reads Music with at least `BED_MIN_GAPS` 8 gaps and at least `BED_SHARE` 0.5 of them holding a bed.
+  - It uses `music_fit.rs`'s FFT, made `pub(crate)` (V6.7's own file).
+- **Wasm:** `sound_api.rs` gains `bed_of(pcm48, clean48, spans) -> "music" | "quiet"`; `load-core.ts` gains `bedOf`.
+- **The worker** (`audio.worker.ts`): `runChain`'s new optional `keepSource` keeps the decoded source. `measureProsody` reads the bed on the source and the cleaned voice before handing the voice out, and the new `takeBed` returns it once.
+  - The kept source is dropped on `release`, `adoptVoice` and the next `runChain`.
+  - `protocol.ts` changes one line, `runChain`'s argument gaining `keepSource?`. It is allowed in the gate under D-763.
+  - `run-pipeline.ts` and `prepare-short.ts` pass `keepSource` only under `music`. With the flag off, the worker's calls are V6.6b's.
+- **What follows** (`sound-defaults.ts`): `measureSpeech` now also takes the bed and returns `{ ask, edit }`.
+  - A clip read as Music, the first time it is read, starts with music off (`withSourceMusic`; F-6, B4-Q1). Its effects follow F-2.
+  - `ClipRecord.soundBed` stores the reading; `soundBedOf` reads it, and a clip without one is "quiet".
+  - The switch still turns music on. Its row's words ("This video already has music, so none was added") are P351's panel.
+  - `pipeline-steps.ts` takes the returned edit.
+- **Development hook** `soundNow` (`dev-faults.ts`, `dev-hooks.ts`): the stored sound, the suggestion, the sound as played and the bed, for the spec.
+- **New `web/tests-e2e/sound-plan.spec.ts`** (`media-sound`, 2 cases), each verified in turn:
+  1. The request's body: catalog 4 and `music { library: 1, loudness_range_lu }`.
+  2. The new clip: both switches on, the AI's tracks as the suggestion (`ai`), the first played. The plan and clip records carry `music`, `speechSignals` and `soundBed: "quiet"`, and the export's summary names `upbeat-funk`.
+  3. A bed clip, the speech fixture with a soft chord under it (ffmpeg, in the spec): read as Music, starting with music off and effects on.
+- TS §5 rows for `bed.rs`, `tests/bed.rs`, `tests/te51_bed.rs` and the spec. The plan's §8 bed row gains its tuned values.
+
+**TE-51 (`experiments.md`): fail as labelled; B4's fallback applied.**
+- **Set-up:** 42 windows of 90 s from 14 sources, with the product's own chain for the cleaned voice (`te51_bed.rs`, `#[ignore]`, `OFFCUT_TE51_DIR`).
+- **The plan's method failed:** word gaps of at least 200 ms read 19 of 42 windows wrong. The recogniser's words cover about 88 s of every 90.
+- **Tuned once (U):** the gaps are taken from the cleaned voice instead. Even so, no setting reads every label right.
+- **B4-Q2's strict threshold:**
+  - `two-80lpa` reads Music on 3 of 3 windows.
+  - 3 of 30 quiet-labelled windows read Music: `hk-0v1MKQDr7d8-2`, `hk-JVhiHjqQNwc-2` and `us-EF3R5tkxrwo-0`. In each, every read gap holds a steady tonal sound, most likely a real intro or outro bed.
+  - The `tar-*` film windows read Quiet on 0 of 9: their dialogue leaves almost no voice-free run of 200 ms.
+  - So a film clip gets Offcut's music by default, against B4-Q1's wish. The fallback accepts this ("may miss other beds"), and it is **shown at CP 1**.
+
+**Tests.**
+- New:
+  - `offcut-dsp` `tests/bed.rs`, 7;
+  - `sound_api` +1 (4);
+  - `audio.worker.test.ts` +3 (15);
+  - `sound-defaults-music.test.ts` +6, updated for the new return.
+- The touched files' tests are green. clippy is clean for `offcut-dsp` and `offcut-wasm-core` (`--all-targets`). tsc on both projects and eslint are clean.
+- `pnpm build:e2e:sound` was made once, keyed as the SAB says (`VITE_ENTITLEMENT_TEST_PUBLIC_KEY` from `ci.yml`, set only for the build and unset after).
+  - The first run went without the key, and its two exports failed on "could not be verified". That was the build, not the change.
+- `sound-plan.spec.ts` 2/2 and `sound-export.spec.ts` (its inputs changed in P349b) 5/5: 7 passed.
+- `cargo deny check` ok. `gate: ok`.
+
+**Milestone M7: a source with music gets none, and the switch still works.**
+- ☑ TE-51 recorded; B4-Q2's fallback applied and reported (above).
+- ☑ A clip read as Music starts with music off and effects on: the spec's case 2 and `sound-defaults-music.test.ts`. A clip read once keeps the person's later choice (`keepMeasured`).
+- ☑ The switch turns music on as for any clip: `soundAsPlayed` plays the suggestion when music is on, whatever the bed (`sound-defaults-start.test.ts`). The row's words and the switch in the panel are P351's, so they are carried to M8.
+- ☑ `sound-plan.spec.ts` green on `dist-sound`.
+
+**Batch: B4; pre-answers used:**
+- B4-Q1 "No added music (Recommended)": a source read as Music starts with music off.
+- B4-Q2 "Strict threshold (Recommended)": the setting above.
+
+**Decided unattended (reversible):**
+- The detector also takes the cleaned voice (D-763 names `bed_of(pcm48, words)`). The words alone do not find the gaps (TE-51's first reading). The source's level is still read before the denoiser, as D-763 asks.
+- The bed is read in `measureProsody`, where the cleaned voice and the words first meet, so no second decode is made. The decoded source is kept only under `music`, and only until then.
+- The first reading sets the start. A later reading never overrides a choice the person made.
+
+**Found, not fixed:** nothing.

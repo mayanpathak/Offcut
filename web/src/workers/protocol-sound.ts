@@ -5,6 +5,7 @@
 
 import type { ChangeSummary, ExportId, Lufs, SoundCue } from "../gen/domain";
 import type { MusicAnswer, MusicSuggestion, SpeechSignals } from "../gen/domain";
+import type { SoundBed } from "../gen/domain";
 import type { PlanWord } from "../gen/api";
 import type { StageTiming } from "./protocol";
 import type { MixMusic, MixSound } from "../wasm/load-core";
@@ -34,6 +35,12 @@ declare module "./protocol" {
      * LU (EBU R 128 LRA), `null` under 3 s. `pcm48` is copied in; nothing is kept.
      */
     loudnessRange(p: { pcm48: Float32Array }): Promise<number | null>;
+    /**
+     * V6.7 (P350, D-763): the bed `measureProsody` read on the source
+     * `runChain` kept (with `keepSource`) and the cleaned voice; `null` when
+     * none was read (no source kept, or the read failed). Taken once.
+     */
+    takeBed(): Promise<SoundBed | null>;
   }
   interface RenderWorkerApi {
     /** V6.7 (P332, D-732): the ids of the library this code ships, in its order (`offcut-plan`'s `music_library.rs`). */

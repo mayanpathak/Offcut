@@ -42,6 +42,8 @@ ALLOW=(
   'web/src/usecases/start-export.ts|^    \{ exportId, entitlementToken, prog48 \},$'  # D-759 (its arguments)
   'web/src/usecases/start-export.ts|^      transfer: \[prog48\.buffer\],$'  # D-759 (its transfer list)
   'web/src/usecases/start-export.ts|^  if \(key !== null\) \{$'  # D-759 (the cache write's condition)
+  # P350, D-763: runChain's parameter gains `keepSource?` (with `music` on the source is kept for its bed).
+  'web/src/workers/protocol.ts|^  runChain\(p: \{ pcm48: Float32Array; level\?: boolean \}\): Promise<\{ loudness: Lufs \}>;$'  # D-763
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

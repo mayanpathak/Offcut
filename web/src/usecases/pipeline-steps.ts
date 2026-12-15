@@ -249,7 +249,7 @@ async function prepared(
   o: PreparedOptions,
   framing: Framing,
 ): Promise<void> {
-  const { clipInfo, edit, startedAt } = p;
+  const { clipInfo, startedAt } = p;
   // V6.4 (D-598): a background run sends none of a clip's events.
   // (D-585) An opened short neither: it writes nothing and asks for nothing either.
   const opened = o.opened === true;
@@ -279,7 +279,11 @@ async function prepared(
   // 11a''. V6.7 (P349, D-746, D-751): with `music` on, the voice's loudness
   //        range and the speech signals, kept on the clip record whatever the
   //        plan's outcome; the plan's music ask. An opened short measures nothing.
-  const musicAsk = opened ? undefined : await measureSpeech(clipId, transcript, prosody, clipInfo.duration, out48);
+  //        V6.7 (P350, D-763, D-764): and the source's bed; a clip whose source
+  //        is first read as music goes on with its music off.
+  const speech = opened ? undefined : await measureSpeech(clipId, transcript, prosody, clipInfo.duration, out48, p.edit);
+  const musicAsk = speech?.ask;
+  const edit = speech?.edit ?? p.edit;
   // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
   //      awaited at step 12. With it off, nothing of the plan runs.
   //      V6.3 (F-8): with the cuts path on, the request asks for cuts.

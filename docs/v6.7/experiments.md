@@ -68,7 +68,62 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
   - the `us-*`, `mov-*` and `hk-*` sources (`Quiet`).
 - **Passes when.** Every labelled source is classified right.
 - **If it fails.** The fallback agreed in B4's pre-flight. Recommended: a high-precision threshold that catches `two-80lpa` and may miss other beds. The other option: every source reads `Quiet`, so music is always added. Without that answer it is a stop (S), since it touches F-6.
-- **Result.** Pending (P350).
+- **Result (P350, 2026-12-15): fail as labelled; B4's fallback applied (B4-Q2, the strict setting).**
+  - **Set-up.** 14 sources, three 90 s windows each (at 20 %, 50 % and 80 % of the source), decoded mono at 48 kHz by ffmpeg, as `extractAudio` gives the pipeline. The words are `master.json`'s. The cleaned voice is the product's `run_chain` (`$KIT/te51/`, `crates/offcut-dsp/tests/te51_bed.rs`, `#[ignore]`).
+  - **First reading** (the plan's method, word gaps of at least 200 ms): 19 of 42 windows wrong. The recogniser's words cover about 88 s of every 90, so its "gaps" hold the ends of words. Quiet sources then read within a few dB of the speech and tonal (`us-f1NNmiz547U-0`: +0.2 dB, flatness 0.002).
+  - **Tuned once (U).** The gaps are found on the cleaned voice instead: runs of at least 200 ms where it is 30 dB or more under its speech (`VOICE_GONE_DB`), less a frame at each end. The words still give the speech's level.
+  - **No setting reaches every label.** A grid of near-dB, flatness, share and minimum gaps (`$KIT/te51/grid*.py`) was searched. Every setting that reads all three `two-80lpa` windows as Music also reads `hk-JVhiHjqQNwc-2` as Music, so the agreed fallback applies.
+  - **The fallback's setting:**
+    - `BED_NEAR_DB` 27, `BED_FLATNESS` 0.06, `BED_SHARE` 0.5, `BED_MIN_GAPS` 8;
+    - `two-80lpa` is Music on 3 of 3 windows;
+    - 3 of 30 quiet-labelled windows read Music: `hk-0v1MKQDr7d8-2` (14 gaps, −21 dB), `hk-JVhiHjqQNwc-2` (28 gaps, −16 dB) and `us-EF3R5tkxrwo-0` (11 gaps, −26 dB). In each, every read gap holds a steady tonal sound under the voice. Each source's other windows read about −45 to −60 dB (`hk-JVhiHjqQNwc`) or are quiet, so these are most likely real beds (an intro or an outro with music), not misreadings. They go to CP 1 to be heard;
+    - the `tar-*` film windows read Quiet, 0 of 9. Their dialogue leaves almost no voice-free run of 200 ms (0 to 5 a window). So a film clip gets Offcut's music by default, against B4-Q1's wish, as the fallback accepted ("may miss other beds"). This is reported at CP 1.
+  - **The cost of a miss.** A source read as Music starts with its music off; its row says so and the switch turns it on (D-764). A missed bed adds music over music, which the person can switch off.
+
+  | Window | Label | Read | Gaps | Bed gaps | Gap − speech, median (dB) | Flatness, median |
+  |---|---|---|---|---|---|---|
+  | hk-0v1MKQDr7d8-0 | quiet | quiet | 7 | 6 | -23.1 | 0.032 |
+  | hk-0v1MKQDr7d8-1 | quiet | quiet | 4 | 4 | -20.9 | 0.018 |
+  | hk-0v1MKQDr7d8-2 | quiet | music ✗ | 14 | 13 | -21.2 | 0.016 |
+  | hk-JVhiHjqQNwc-0 | quiet | quiet | 28 | 0 | -62.6 | 0.065 |
+  | hk-JVhiHjqQNwc-1 | quiet | quiet | 21 | 0 | -56.0 | 0.290 |
+  | hk-JVhiHjqQNwc-2 | quiet | music ✗ | 28 | 27 | -16.4 | 0.042 |
+  | hk-QcuoOgv2LI0-0 | quiet | quiet | 8 | 0 | -36.8 | 0.014 |
+  | hk-QcuoOgv2LI0-1 | quiet | quiet | 4 | 1 | -35.7 | 0.059 |
+  | hk-QcuoOgv2LI0-2 | quiet | quiet | 8 | 0 | -31.4 | 0.025 |
+  | mov-RFxIm7fcB7c-0 | quiet | quiet | 24 | 1 | -29.6 | 0.096 |
+  | mov-RFxIm7fcB7c-1 | quiet | quiet | 20 | 2 | -30.6 | 0.141 |
+  | mov-RFxIm7fcB7c-2 | quiet | quiet | 22 | 3 | -29.5 | 0.154 |
+  | tar-3ZA5J0Ohz2o-0 | music | quiet ✗ | 3 | 0 | -34.5 | 0.005 |
+  | tar-3ZA5J0Ohz2o-1 | music | quiet ✗ | 5 | 0 | -33.5 | 0.039 |
+  | tar-3ZA5J0Ohz2o-2 | music | quiet ✗ | 0 | 0 | – | – |
+  | tar-CPDUw2ZZkT0-0 | music | quiet ✗ | 0 | 0 | – | – |
+  | tar-CPDUw2ZZkT0-1 | music | quiet ✗ | 0 | 0 | – | – |
+  | tar-CPDUw2ZZkT0-2 | music | quiet ✗ | 0 | 0 | – | – |
+  | tar-auBiZ41TBRQ-0 | music | quiet ✗ | 2 | 1 | -29.6 | 0.111 |
+  | tar-auBiZ41TBRQ-1 | music | quiet ✗ | 1 | 0 | -29.0 | 0.067 |
+  | tar-auBiZ41TBRQ-2 | music | quiet ✗ | 4 | 2 | -25.1 | 0.035 |
+  | two-80lpa-0 | music | music | 13 | 9 | -23.6 | 0.046 |
+  | two-80lpa-1 | music | music | 24 | 12 | -26.4 | 0.017 |
+  | two-80lpa-2 | music | music | 14 | 14 | -19.8 | 0.006 |
+  | us-CZ5WyfbXtH4-0 | quiet | quiet | 3 | 1 | -32.1 | 0.009 |
+  | us-CZ5WyfbXtH4-1 | quiet | quiet | 3 | 1 | -21.8 | 0.020 |
+  | us-CZ5WyfbXtH4-2 | quiet | quiet | 7 | 2 | -29.2 | 0.038 |
+  | us-EF3R5tkxrwo-0 | quiet | music ✗ | 11 | 7 | -26.2 | 0.041 |
+  | us-EF3R5tkxrwo-1 | quiet | quiet | 2 | 0 | -30.9 | 0.098 |
+  | us-EF3R5tkxrwo-2 | quiet | quiet | 3 | 0 | -29.1 | 0.025 |
+  | us-cc5C8hRblBY-0 | quiet | quiet | 11 | 0 | -29.8 | 0.095 |
+  | us-cc5C8hRblBY-1 | quiet | quiet | 24 | 6 | -25.9 | 0.123 |
+  | us-cc5C8hRblBY-2 | quiet | quiet | 28 | 0 | -27.3 | 0.132 |
+  | us-f1NNmiz547U-0 | quiet | quiet | 13 | 3 | -27.5 | 0.043 |
+  | us-f1NNmiz547U-1 | quiet | quiet | 8 | 3 | -28.2 | 0.012 |
+  | us-f1NNmiz547U-2 | quiet | quiet | 8 | 2 | -27.2 | 0.044 |
+  | us-gvgZfrIBT4s-0 | quiet | quiet | 4 | 1 | -35.1 | 0.322 |
+  | us-gvgZfrIBT4s-1 | quiet | quiet | 0 | 0 | – | – |
+  | us-gvgZfrIBT4s-2 | quiet | quiet | 11 | 1 | -39.1 | 0.499 |
+  | us-v-U35n9L3h4-0 | quiet | quiet | 28 | 0 | -46.1 | 0.322 |
+  | us-v-U35n9L3h4-1 | quiet | quiet | 14 | 0 | -47.0 | 0.340 |
+  | us-v-U35n9L3h4-2 | quiet | quiet | 21 | 0 | -44.7 | 0.268 |
 
 ## TE-52: Does the product sound like CP 0, 3 dB louder?
 

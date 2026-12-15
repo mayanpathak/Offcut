@@ -571,14 +571,14 @@ pub fn onset_env(left: &[f32], right: &[f32]) -> Vec<f64> {
     flux.iter().map(|f| (f - mean) / (sd + 1e-9)).collect()
 }
 
-/// A radix-2 complex FFT, in place, of a fixed power-of-two length.
-struct Fft {
+/// A radix-2 complex FFT, in place, of a fixed power-of-two length (also `bed.rs`').
+pub(crate) struct Fft {
     len: usize,
     twiddles: Vec<(f64, f64)>,
 }
 
 impl Fft {
-    fn new(len: usize) -> Fft {
+    pub(crate) fn new(len: usize) -> Fft {
         let twiddles = (0..len / 2)
             .map(|k| {
                 let a = -2.0 * PI * k as f64 / len as f64;
@@ -588,7 +588,7 @@ impl Fft {
         Fft { len, twiddles }
     }
 
-    fn run(&self, buf: &mut [(f64, f64)]) {
+    pub(crate) fn run(&self, buf: &mut [(f64, f64)]) {
         let n = self.len.min(buf.len());
         let bits = n.trailing_zeros();
         if n < 2 || bits == 0 {

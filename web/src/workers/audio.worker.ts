@@ -28,17 +28,26 @@ import type { AudioWorkerApi } from "./protocol";
 import type { PartPcm } from "./protocol";
 // V6.7 (P337): the mix's entries, declared in `protocol-sound.ts`.
 import type { MixMusic, MixSound } from "./protocol-sound";
+// V6.7 (P350): the source's bed.
+import type { SoundBed } from "../gen/domain";
 import { CANCELLED, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
 // The cleaned voice of the clip in work, from `runChain` until `measureProsody` hands it over.
 let kept: Float32Array<ArrayBuffer> | null = null;
 // V6.2: the levelled voice of the same clip, from `runChain` until `takeLevel`.
 let keptLevel: Float32Array<ArrayBuffer> | null = null;
+// V6.7 (D-763, P350): with `keepSource` (`music` on), the source itself from
+// `runChain` until `measureProsody` reads its bed (at most ~17 MB for 90 s),
+// and that bed until `takeBed`.
+let keptSource: Float32Array | null = null;
+let keptBed: SoundBed | null = null;
 
-async function runChain(p: { pcm48: Float32Array; level?: boolean }, ctx: JobContext): Promise<{ loudness: Lufs } | typeof CANCELLED> {
+async function runChain(p: { pcm48: Float32Array; level?: boolean; keepSource?: boolean }, ctx: JobContext): Promise<{ loudness: Lufs } | typeof CANCELLED> {
   // A buffer left by a clip that ended before `measureProsody` is dropped (D-90).
   kept = null;
   keptLevel = null;
+  keptSource = null;
+  keptBed = null;
   const core = await loadCore();
   const total = p.pcm48.length;
   const result = core.runChain(p.pcm48, (done) => {
@@ -53,6 +62,10 @@ async function runChain(p: { pcm48: Float32Array; level?: boolean }, ctx: JobCon
     // The chain copied `pcm48` and left it as it was: the levelled voice reads the same samples.
     keptLevel = core.levelOnly(p.pcm48).lvl48;
   }
+  if (p.keepSource === true) {
+    // V6.7 (D-763): the chain left `pcm48` as it was: its bed is read at `measureProsody`, which has the words.
+    keptSource = p.pcm48;
+  }
   return { loudness: result.loudness };
 }
 
@@ -65,6 +78,11 @@ async function measureProsody(p: {
   }
   const core = await loadCore();
   const prosody = core.measureProsody(kept, p.words, p.sentences);
+  // V6.7 (D-763, P350): the source's bed, on the source and the cleaned voice; the source is let go.
+  if (keptSource !== null) {
+    keptBed = bedOf(core, keptSource, kept, p.words);
+    keptSource = null;
+  }
   const out48 = kept;
   kept = null;
   // `serveWorker` transfers `out48`: the worker keeps no audio after this (TS §18.4).
@@ -88,6 +106,8 @@ async function assemble(p: {
 function release(): void {
   kept = null;
   keptLevel = null;
+  keptSource = null;
+  keptBed = null;
 }
 
 /** V6.2: the levelled voice `runChain` made, transferred out; `null` when none was made. */
@@ -105,6 +125,9 @@ function takeLevel(): Promise<{ lvl48: Float32Array<ArrayBuffer> | null }> {
 function adoptVoice(p: { out48: Float32Array; lvl48?: Float32Array }): Promise<void> {
   kept = owned(p.out48);
   keptLevel = p.lvl48 === undefined ? null : owned(p.lvl48);
+  // V6.7 (P350): a prepared short's voice is adopted, not chained: no source, no bed.
+  keptSource = null;
+  keptBed = null;
   return Promise.resolve();
 }
 
@@ -166,6 +189,23 @@ async function mixVersion(): Promise<number> {
   return core.mixVersion();
 }
 
+/** V6.7 (P350, D-763): the source's bed, or `null` when it cannot be read (it never fails the clip). */
+function bedOf(core: Awaited<ReturnType<typeof loadCore>>, source: Float32Array, clean: Float32Array, words: Word[]): SoundBed | null {
+  try {
+    const bed = core.bedOf(source, clean, Uint32Array.from(words.flatMap((w) => [w.start_ms, w.end_ms])));
+    return bed === "music" || bed === "quiet" ? bed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** V6.7 (P350, D-763): the bed `measureProsody` read, handed over once; `null` when none was read. */
+function takeBed(): Promise<SoundBed | null> {
+  const bed = keptBed;
+  keptBed = null;
+  return Promise.resolve(bed);
+}
+
 /** V6.7 (P346, D-746): the voice's loudness range in LU, `null` under 3 s. */
 async function loudnessRange(p: { pcm48: Float32Array }): Promise<number | null> {
   const core = await loadCore();
@@ -186,6 +226,7 @@ const handlers: Handlers<AudioWorkerApi> = {
   mixProgram,
   mixVersion,
   loudnessRange,
+  takeBed,
 };
 
 serveWorker(handlers, { stage: "audio_chain", oneWay: ["release"], duringPreview: [] });

@@ -116,6 +116,25 @@ pub fn loudness_range(pcm48: &[f32]) -> Option<f32> {
     offcut_dsp::lra::loudness_range(pcm48)
 }
 
+/// V6.7 (P350, D-763): whether the source `pcm48` (before the chain) has
+/// music under the voice: `"music"` or `"quiet"` (`offcut_dsp::bed::bed_of`).
+/// `clean48` is the chain's output of the same sound; `spans` is the words'
+/// `[start_ms, end_ms]` pairs, flat.
+#[wasm_bindgen]
+pub fn bed_of(pcm48: &[f32], clean48: &[f32], spans: &[u32]) -> String {
+    let words: Vec<(u32, u32)> = spans
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[s, e]| (*s, *e))
+        .collect();
+    match offcut_dsp::bed::bed_of(pcm48, clean48, &words) {
+        offcut_types::SoundBed::Music => "music",
+        offcut_types::SoundBed::Quiet => "quiet",
+    }
+    .to_owned()
+}
+
 fn dsp_detail(e: DspError) -> &'static str {
     match e {
         DspError::Empty => "Empty",
@@ -190,6 +209,25 @@ mod tests {
         (0..n)
             .map(|i| (std::f32::consts::TAU * hz * i as f32 / 48_000.0).sin() * a)
             .collect()
+    }
+
+    #[test]
+    fn bed_of_reads_a_chord_in_the_voice_free_gaps_as_music_and_silence_as_quiet() {
+        let word = tone(14_400, 140.0, 0.3);
+        let (mut source, mut quiet, mut clean, mut spans) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for k in 0..12_u32 {
+            spans.extend([k * 900, k * 900 + 300]);
+            source.extend(&word);
+            quiet.extend(&word);
+            clean.extend(&word);
+            source.extend(tone(28_800, 220.0, 0.03));
+            quiet.extend(std::iter::repeat_n(0.0, 28_800));
+            clean.extend(std::iter::repeat_n(0.0, 28_800));
+        }
+        assert_eq!(bed_of(&source, &clean, &spans), "music");
+        assert_eq!(bed_of(&quiet, &clean, &spans), "quiet");
+        assert_eq!(bed_of(&[], &[], &[]), "quiet");
     }
 
     #[test]

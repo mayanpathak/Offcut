@@ -5,21 +5,23 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Prosody, SpeechSignals, Transcript } from "../gen/domain";
+import type { EditState, Prosody, SpeechSignals, Transcript } from "../gen/domain";
 import { LIBRARY_VERSION } from "../sound/library";
-import { measureSpeech, musicAskFor, musicAskOf, musicKept } from "./sound-defaults";
+import { useClipStore } from "../state/clip-store";
+import { measureSpeech, musicAskFor, musicAskOf, musicKept, soundBedOf } from "./sound-defaults";
 
 const m = vi.hoisted(() => ({
   flags: { music: true },
   range: vi.fn(),
   signals: vi.fn(),
+  bed: vi.fn(),
   get: vi.fn(),
   put: vi.fn(),
 }));
 
 vi.mock("../config/features", () => ({ FEATURES: m.flags }));
 vi.mock("../workers/pool", () => ({
-  pool: { audio: { loudnessRange: m.range }, render: { speechSignals: m.signals } },
+  pool: { audio: { loudnessRange: m.range, takeBed: m.bed }, render: { speechSignals: m.signals } },
   whenFree: (call: () => Promise<unknown>) => call(),
 }));
 vi.mock("../persistence/clips-repo", () => ({ get: m.get, put: m.put }));
@@ -38,18 +40,26 @@ const DURATION = 900 as never;
 const SIGNALS: SpeechSignals = { pace_wpm: 240, pause_share: 0, loudness_range_lu: 7.5, emphasis_share: 0.5, pitch_share: 0 };
 const RECORD = { clipId: "c1", createdAt: 1, lastOpenedAt: 1 };
 const out48 = new Float32Array(48_000);
+/** V6.7 (P350): a new clip's edit, both switches on (P349b's start). */
+const EDIT = { sound: { effects: true, music: true } } as unknown as EditState;
+
+/** The ask `measureSpeech` gives, as P349 tested it. */
+async function askOf(): Promise<unknown> {
+  return (await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, EDIT, m.flags))?.ask;
+}
 
 beforeEach(() => {
   m.flags.music = true;
   m.range.mockReset().mockResolvedValue(7.5);
   m.signals.mockReset().mockResolvedValue(SIGNALS);
+  m.bed.mockReset().mockResolvedValue(null);
   m.get.mockReset().mockResolvedValue(RECORD);
   m.put.mockReset().mockResolvedValue(undefined);
 });
 
 describe("measureSpeech", () => {
   it("with the flag: the range and the signals, kept on the clip record; the ask carries the range", async () => {
-    const ask = await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags);
+    const ask = await askOf();
     expect(ask).toEqual({ library: LIBRARY_VERSION, loudness_range_lu: 7.5 });
     expect(m.signals.mock.calls[0]?.[0]).toMatchObject({ durationMs: 900, loudnessRangeLu: 7.5 });
     expect((m.signals.mock.calls[0]?.[0] as { words: unknown[] }).words).toHaveLength(2);
@@ -57,14 +67,14 @@ describe("measureSpeech", () => {
   });
 
   it("the voice is copied to the worker, never transferred: the pipeline still uses it", async () => {
-    await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags);
+    await askOf();
     expect(m.range.mock.calls[0]).toHaveLength(1);
     expect(out48.length).toBe(48_000);
   });
 
   it("without the flag: nothing measured, nothing written, no ask", async () => {
     m.flags.music = false;
-    expect(await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags)).toBeUndefined();
+    expect(await askOf()).toBeUndefined();
     expect(m.range).not.toHaveBeenCalled();
     expect(m.signals).not.toHaveBeenCalled();
     expect(m.put).not.toHaveBeenCalled();
@@ -72,24 +82,24 @@ describe("measureSpeech", () => {
 
   it("a range that cannot be measured (under 3 s, a worker that fails): the ask without it, the signals still kept", async () => {
     m.range.mockResolvedValue(null);
-    expect(await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags)).toEqual({ library: LIBRARY_VERSION });
+    expect(await askOf()).toEqual({ library: LIBRARY_VERSION });
     m.range.mockRejectedValue(new Error("worker gone"));
-    expect(await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags)).toEqual({ library: LIBRARY_VERSION });
+    expect(await askOf()).toEqual({ library: LIBRARY_VERSION });
     expect(m.signals.mock.calls[1]?.[0]).toMatchObject({ loudnessRangeLu: null });
     expect(m.put).toHaveBeenCalledTimes(2);
   });
 
   it("never throws: signals that cannot be computed or written are kept nowhere, the ask still goes", async () => {
     m.signals.mockRejectedValue(new Error("render worker gone"));
-    expect(await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags)).toEqual({ library: LIBRARY_VERSION, loudness_range_lu: 7.5 });
+    expect(await askOf()).toEqual({ library: LIBRARY_VERSION, loudness_range_lu: 7.5 });
     m.signals.mockResolvedValue(SIGNALS);
     m.put.mockRejectedValue(new Error("quota"));
-    expect(await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags)).toBeDefined();
+    expect(await askOf()).toBeDefined();
   });
 
   it("a clip with no record keeps nothing", async () => {
     m.get.mockResolvedValue(undefined);
-    await measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, m.flags);
+    await askOf();
     expect(m.put).not.toHaveBeenCalled();
   });
 });
@@ -116,5 +126,56 @@ describe("the ask of a clip asked for again", () => {
     expect(musicAskOf(undefined)).toEqual({ library: LIBRARY_VERSION });
     expect(musicKept({})).toEqual({});
     expect(musicKept({ music: { energy: "calm", tracks: ["calm-lofi"] } })).toEqual({ music: { energy: "calm", tracks: ["calm-lofi"] } });
+  });
+});
+
+describe("the source's bed (P350, D-763, D-764)", () => {
+  async function run(edit: EditState = EDIT) {
+    return measureSpeech("c1" as never, TRANSCRIPT, PROSODY, DURATION, out48, edit, m.flags);
+  }
+
+  it("first read as music: kept on the record, and the clip goes on with its music off (its effects as they were)", async () => {
+    m.bed.mockResolvedValue("music");
+    useClipStore.setState({ clipId: "c1" as never, edit: { ...useClipStore.getState().edit, sound: { effects: true, music: true } } });
+    const out = await run();
+    expect(m.put).toHaveBeenCalledWith({ ...RECORD, speechSignals: SIGNALS, soundBed: "music" });
+    expect(out?.edit.sound).toEqual({ effects: true, music: false });
+    expect(useClipStore.getState().edit.sound).toEqual({ effects: true, music: false });
+  });
+
+  it("a short the queue prepares (the store holds another clip): its own edit only", async () => {
+    m.bed.mockResolvedValue("music");
+    useClipStore.setState({ clipId: "other" as never, edit: { ...useClipStore.getState().edit, sound: { effects: true, music: true } } });
+    expect((await run())?.edit.sound).toEqual({ effects: true, music: false });
+    expect(useClipStore.getState().edit.sound).toEqual({ effects: true, music: true });
+  });
+
+  it("a clip read before keeps the sound its person left", async () => {
+    m.bed.mockResolvedValue("music");
+    m.get.mockResolvedValue({ ...RECORD, soundBed: "music" });
+    expect((await run())?.edit).toBe(EDIT);
+  });
+
+  it("quiet: kept, the edit as it is; no bed read: none kept", async () => {
+    m.bed.mockResolvedValue("quiet");
+    expect((await run())?.edit).toBe(EDIT);
+    expect(m.put).toHaveBeenLastCalledWith({ ...RECORD, speechSignals: SIGNALS, soundBed: "quiet" });
+    m.bed.mockResolvedValue(null);
+    await run();
+    expect(m.put).toHaveBeenLastCalledWith({ ...RECORD, speechSignals: SIGNALS });
+    m.bed.mockRejectedValue(new Error("worker gone"));
+    expect((await run())?.edit).toBe(EDIT);
+  });
+
+  it("a clip with no sound (the development hook's start) is left as it is", async () => {
+    m.bed.mockResolvedValue("music");
+    const none = {} as unknown as EditState;
+    expect((await run(none))?.edit).toBe(none);
+  });
+
+  it("a clip made before V6.7, or never read, is quiet", () => {
+    expect(soundBedOf(undefined)).toBe("quiet");
+    expect(soundBedOf({})).toBe("quiet");
+    expect(soundBedOf({ soundBed: "music" })).toBe("music");
   });
 });

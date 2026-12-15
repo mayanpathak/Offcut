@@ -6,6 +6,8 @@
 //! levelled voice, `level::level_only` (D-487), and `assemble`'s voice.
 
 pub mod chain;
+// V6.7 (P350, D-763): whether a source already has music under the voice.
+pub mod bed;
 pub mod compressor;
 pub mod config;
 pub mod denoise;
