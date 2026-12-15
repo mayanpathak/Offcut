@@ -1042,8 +1042,10 @@ offcut/
 │   │   │   ├── dev-faults-sound.test.ts  (V6.7, P342) setSound: one review change; refused without development hooks or the music flag
 │   │   │   ├── set-sound.ts           (V6.7, P351) the Music and Sound effects rows' changes: `setClipSound` (a switch, or a track that turns the music on) as one review change; the switch turned remembered (`rememberSound`, never the track; a clip whose music is off by its bed does not carry it, D-764); `soundRowFacts` (the suggestion and the bed) (v6.7 §12, F-2)
 │   │   │   ├── set-sound.test.ts      (V6.7, P351) each switch and a track change one step of the history, the mix asked again, also on undo and redo; remembered; the bed's case; refused or failed not remembered; nothing without the flag
-│   │   │   ├── import-music.ts        (V6.7, P352) your own music file: `OWN_MAX_MB` 40, `OWN_MAX_MIN` 15 (from `<audio>` metadata, before decoding), `OWN_MIN_S` 5, `OWN_KEEP_S` 180; decoded once (`decode.ts`); the first 180 s kept in OPFS `music/<id>/pcm48s.f32` (left plane then right; id = 16 hex of its SHA-256); its body loudness (audio worker `ownBodyLufs`); the room checked first; the row in `musicTracks`; never the file's name (v6.7 D-761, D-762)
+│   │   │   ├── import-music.ts        (V6.7, P352) your own music file: `OWN_MAX_MB` 40, `OWN_MAX_MIN` 10 (TE-55; from `<audio>` metadata, before decoding), `OWN_MIN_S` 5, `OWN_KEEP_S` 180; decoded once (`decode.ts`); the first 180 s kept in OPFS `music/<id>/pcm48s.f32` (left plane then right; id = 16 hex of its SHA-256); its body loudness (audio worker `ownBodyLufs`); the room checked first; the row in `musicTracks`; never the file's name (v6.7 D-761, D-762)
 │   │   │   ├── import-music.test.ts   (V6.7, P352) each limit and refusal; the kept planes and their id; no name in the row; the same music written once; the room and a quota failure; nothing without the flag
+│   │   │   ├── own-music.ts           (V6.7, P353) your own tracks as kept: `ownMusicOf` (the PCM and its loudness for the mix, fitted by time; none when the row or the PCM is gone), `ownTracks` (oldest first, for the list), `removeOwnMusic` (`music/`, then `musicTracks`: the account deleted); nothing without the flag (v6.7 D-739, D-753, D-762)
+│   │   │   ├── own-music.test.ts      (V6.7, P353) read; gone (row, PCM, torn, storage failing); listed oldest first; removed PCM then rows, every track then gone; nothing without the flag
 │   │   │   ├── voice-program.ts       (V6.2) the program's audio on a voice: `prog48.f32` for Clean (today's read), `lvl48.f32` assembled for Level (D-487)
 │   │   │   ├── edit-cuts.ts           (V6.3) "Keep this", "Cut this", the filler switch: a new `EditState` each (sorted `cut_restores`, fields left out when empty or false) through the update rule (v6.3implementation §12.8, D-516, D-541)
 │   │   │   ├── edit-cuts.test.ts      (V6.3) the edit's cut fields, a V5 edit unchanged; restore, undo, redo, restore-all's identity, the filler switch, a regenerated plan, Level on the cut map
@@ -1125,7 +1127,7 @@ offcut/
 │   │   │   ├── shorts-repo.ts         (V6.4) the shorts store at structure version 4, keyed `[sourceId, shortId]`: put, list by source, update state, remove by source; the only caller of `openShortsDb` (v6.4implementation D-582); (V6.5, P286) `posterRedrawn`: the stale mark taken off in one transaction
 │   │   │   ├── shorts-repo.test.ts    (V6.4) 1, 2 and 3 → 4 keep every record; the clip, long and plan paths still open 1, 2 and 3; `VersionError`; the rows, the newer-schemaVersion rule
 │   │   │   ├── music-tracks-repo.ts   (V6.7, P352) the `musicTracks` store at structure version 5, the only caller of `openMusicDb`: put, get, list (oldest first), clear; four fields per row, never a name (v6.7 D-762)
-│   │   │   ├── music-tracks-repo.test.ts  (V6.7, P352) 1 and 4 → 5 keep every record; a build without `music` opens 1 to 4 only and never makes the store (M9); older openers on 5, a database at 6; no name stored; a newer build's row; only the repository opens 5 and only `import-music.ts` calls it
+│   │   │   ├── music-tracks-repo.test.ts  (V6.7, P352) 1 and 4 → 5 keep every record; a build without `music` opens 1 to 4 only and never makes the store (M9); older openers on 5, a database at 6; no name stored; a newer build's row; only the repository opens 5 and only `import-music.ts` and `own-music.ts` call it
 │   │   │   ├── shorts-repo-stale.test.ts  (V6.5) markPosterStale: the row marked in one read-write transaction, nothing written for no row or a newer build's (D-644)
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
@@ -1251,6 +1253,7 @@ offcut/
 │   │       ├── icons.tsx              inline SVG icons (D-181)
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
 │   │       ├── hooks/
+│   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
 │   │       │   └── use-shortcuts.ts   the keyboard shortcuts (D-185)
 │   │       ├── layout/
 │   │       │   ├── EditorLayout.tsx   top bar, stage, side panel, live region (D-178)
@@ -1294,8 +1297,8 @@ offcut/
 │   │       │   ├── TextExtrasPanel.tsx    (V6.2) "Text for your post": the hook, caption and hashtags that passed, each with Copy (v6.2implementation D-454)
 │   │       │   ├── StylePanel.tsx         the style cards (four since V6.2: Glow) and Highlight numbers
 │   │       │   ├── EnhancePanel.tsx       (V6.2) Voice cleanup and Motion under the Style tab's cards, with `motion` on (v6.2implementation §11)
-│   │       │   ├── SoundRows.tsx          (V6.7, P351) with `music`: the Music row (switch, the track and "suggested", Change and its list) and the Sound effects row, the row's states from the live swap; rendered by EnhancePanel (one line) (v6.7 §12)
-│   │       │   ├── sound-rows.ts          (V6.7, P351) the Music row's line and state, and the list's groups (the suggestions first, then Calm, Steady, Upbeat), as data
+│   │       │   ├── SoundRows.tsx          (V6.7, P351) with `music`: the Music row (switch, the track and "suggested", Change and its list) and the Sound effects row, the row's states from the live swap; rendered by EnhancePanel (one line); P353: "Your own music file…" (`use-own-import.ts`) and your tracks (v6.7 §12)
+│   │       │   ├── sound-rows.ts          (V6.7, P351) the Music row's line and state, and the list's groups (the suggestions first, then Calm, Steady, Upbeat), as data; P353: your tracks ("Your track 1 (2:31)", the suggestion's line when yours is gone) and each refusal's words
 │   │       │   ├── sound-rows.test.ts     (V6.7, P351) the line, the four states' words, the list's order, "What we changed" of the sound (`soundRows`)
 │   │       │   ├── enhance-panel-sound.test.ts  (V6.7, P351) the Enhance panel drawn to markup: without `music` its two V6.2 switches only, nothing of the sound drawn or read; with it the Music and Sound effects rows after them (M8)
 │   │       │   ├── StylePicker.tsx
@@ -1638,6 +1641,7 @@ everything ─► gen (types only)
 - **Edges added in V6.7 (P349, D-746, D-748, D-751).** `pipeline-steps.ts` to `sound-defaults.ts` (`measureSpeech`); `regenerate-plan.ts` to `sound-defaults.ts` (`musicAskFor`, `musicKept`); `sound-defaults.ts` to `request-plan.ts` (`planRequestOf`: the signals are computed on the words the request sends; it sends nothing).
 - **Edges added in V6.7 (P351, v6.7 §12, F-2, D-764).** `set-sound.ts` to `review-update.ts` (`update`) and to `sound-defaults.ts` (`rememberSound`, `SOUND_NONE`, `soundBedOf`, `soundDefaults`, `suggestionOf`); `control-preview-sound.ts` to `sound-program.ts` also `SoundFallback` (the swap's state); `dev-faults.ts` to `control-preview-sound.ts` also `stereoSettled` (the hook waits for the swap `review-update.ts` asks for).
 - **Edges added in V6.7 (P352, D-761, TE-55).** `dev-faults.ts` to `import-music.ts` (`importMusic`, `OwnImport`): the development hook `importMusic` imports your own file as the list does.
+- **Edges added in V6.7 (P353, D-739, D-753, D-762).** `sound-program.ts` to `own-music.ts` (`OwnMusic`, `ownMusicOf`): your own track in the mix; `set-sound.ts` to `own-music.ts` (`ownTracks`): the list's own tracks; `delete-account.ts` to `own-music.ts` (`removeOwnMusic`): your own music files go with the account.
 
 ---
 

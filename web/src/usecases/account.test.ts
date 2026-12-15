@@ -27,6 +27,14 @@ vi.mock("../analytics/client", () => ({
     return Promise.resolve();
   },
 }));
+// V6.7 (P353, D-762): your own music files go with the account.
+const ownMusic = vi.hoisted(() => ({ removed: 0 }));
+vi.mock("./own-music", () => ({
+  removeOwnMusic: () => {
+    ownMusic.removed += 1;
+    return Promise.resolve();
+  },
+}));
 vi.mock("../persistence/entitlement-repo", () => ({
   put: (token: string) => {
     if (m.failStorage) {
@@ -290,6 +298,17 @@ describe("deleteAccount (C-18)", () => {
     expect(await settled(deleteAccount())).toEqual({ ok: true });
     expect(useAuthStore.getState().status).toBe("anonymous");
     expect(m.events).toEqual([{ name: "client_error", props: { error_code: "E_STORAGE_IO", stage: "api" } }]);
+  });
+
+  it("V6.7 (P353, D-762): deleted, your own music files go too; a failure removes nothing", async () => {
+    ownMusic.removed = 0;
+    signedIn();
+    answers.set("POST /account/delete", [failure(502, "billing_unavailable")]);
+    await settled(deleteAccount());
+    expect(ownMusic.removed).toBe(0);
+    answers.set("POST /account/delete", [{ status: 204 }]);
+    expect(await settled(deleteAccount())).toEqual({ ok: true });
+    expect(ownMusic.removed).toBe(1);
   });
 
   it("the state machine has the row: signed in, then anonymous", () => {

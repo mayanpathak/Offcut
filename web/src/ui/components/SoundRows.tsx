@@ -2,8 +2,10 @@
 // Enhance panel's Music and Sound effects rows, with the `music` flag on (a
 // build without it draws nothing here). **Music**: its switch, the track and
 // "suggested", and **Change**, which opens the list (the suggestions first,
-// then Calm, Steady and Upbeat, then "Your own music file…", which P352's
-// import enables). **Sound effects**: its switch. The row's state is the live
+// then Calm, Steady and Upbeat, then "Your own music file…", which opens the
+// file picker (P353: the file is imported on this computer and played; its
+// name is never read), and your own tracks, "Your track 1 (2:31)").
+// **Sound effects**: its switch. The row's state is the live
 // swap's (`control-preview-sound.ts`): "Getting the music…" from a change
 // until the new track plays (B3-Q3). Each change is one review change
 // (`set-sound.ts`); while an export runs nothing can be changed (TS §12.4).
@@ -14,23 +16,31 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { soundCopy } from "../../copy/sound";
-import type { MusicSuggestion, SoundBed } from "../../gen/domain";
 import { useClipStore } from "../../state/clip-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { onStereoState, stereoState } from "../../usecases/control-preview-sound";
-import { setClipSound, soundRowFacts } from "../../usecases/set-sound";
+import { setClipSound, type SoundRowFacts, soundRowFacts } from "../../usecases/set-sound";
 import { SOUND_NONE } from "../../usecases/sound-defaults";
+import { useOwnImport } from "../hooks/use-own-import";
 import { Button } from "../primitives/Button";
 import { Switch } from "../primitives/Switch";
 import styles from "../styles/panel.module.css";
 
-import { musicRowState, musicTrackLine, playedTrackId, trackGroups } from "./sound-rows";
+import { musicRowState, musicTrackLine, type OwnItem, ownItems, playedTrackId, trackGroups } from "./sound-rows";
 
-/** The suggestion and the bed of the open clip, read again when its plan changes (a late plan, Regenerate). */
-function useSoundFacts(): { suggestion: MusicSuggestion | undefined; bed: SoundBed } {
+/**
+ * The suggestion, the bed and your own tracks for the open clip, read again
+ * when its plan changes (a late plan, Regenerate) and after an import
+ * (`reread`). Your tracks are `undefined` until read.
+ */
+function useSoundFacts(reread: number): Omit<SoundRowFacts, "own"> & { own: OwnItem[] | undefined } {
   const clipId = useClipStore((state) => state.clipId);
   const plan = useClipStore((state) => state.plan);
-  const [facts, setFacts] = useState<{ suggestion: MusicSuggestion | undefined; bed: SoundBed }>({ suggestion: undefined, bed: "quiet" });
+  const [facts, setFacts] = useState<Omit<SoundRowFacts, "own"> & { own: OwnItem[] | undefined }>({
+    suggestion: undefined,
+    bed: "quiet",
+    own: undefined,
+  });
   useEffect(() => {
     if (clipId === undefined) {
       return undefined;
@@ -39,14 +49,14 @@ function useSoundFacts(): { suggestion: MusicSuggestion | undefined; bed: SoundB
     void soundRowFacts(clipId)
       .then((read) => {
         if (live) {
-          setFacts(read);
+          setFacts({ ...read, own: ownItems(read.own) });
         }
       })
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [clipId, plan]);
+  }, [clipId, plan, reread]);
   return facts;
 }
 
@@ -60,15 +70,20 @@ function MusicAndEffects() {
   const sound = useClipStore((state) => state.edit.sound) ?? SOUND_NONE;
   const locked = usePreviewStore((state) => state.status) === "locked";
   const stereo = useSyncExternalStore(onStereoState, stereoState, stereoState);
-  const { suggestion, bed } = useSoundFacts();
+  const [reread, setReread] = useState(0);
+  const { suggestion, bed, own } = useSoundFacts(reread);
   const [open, setOpen] = useState(false);
+  const ownImport = useOwnImport(() => {
+    setOpen(false);
+    setReread((n) => n + 1);
+  });
   if (clipId === undefined) {
     return null;
   }
   const reason = locked ? { disabledReason: messages.editor.availableAfterExport } : {};
-  const line = musicTrackLine(sound, suggestion);
+  const line = musicTrackLine(sound, suggestion, own);
   const state = musicRowState(sound, bed, stereo, clipId);
-  const played = sound.music ? playedTrackId(sound, suggestion) : undefined;
+  const played = sound.music ? playedTrackId(sound, suggestion, own) : undefined;
   return (
     <div className={styles.sound} data-testid="sound-rows">
       <Switch
@@ -129,12 +144,55 @@ function MusicAndEffects() {
             </li>
           ))}
           <li>
-            <button type="button" className={styles.menuItem} disabled data-testid="sound-own">
+            <button
+              type="button"
+              className={styles.menuItem}
+              disabled={locked || ownImport.busy}
+              onClick={ownImport.pick}
+              data-testid="sound-own"
+            >
               {soundCopy.list.ownFile}
             </button>
+            <p className={styles.note}>{soundCopy.own.staysHere}</p>
+            <ul className={styles.rows}>
+              {(own ?? []).map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={styles.menuItem}
+                    aria-pressed={item.id === played}
+                    disabled={locked}
+                    onClick={() => {
+                      setOpen(false);
+                      void setClipSound({ track: { kind: "own", id: item.id } });
+                    }}
+                    data-testid={`sound-own-track-${item.id}`}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </li>
         </ul>
       ) : null}
+      <input
+        ref={ownImport.input}
+        type="file"
+        accept="audio/*"
+        hidden
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          ownImport.take(file);
+        }}
+        data-testid="sound-own-file"
+      />
+      {ownImport.note === undefined ? null : (
+        <p className={styles.note} role="status" data-testid="sound-own-note">
+          {ownImport.note}
+        </p>
+      )}
       <Switch
         checked={sound.effects}
         label={soundCopy.panel.effects}

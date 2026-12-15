@@ -10366,3 +10366,29 @@ D-761, D-762, plan §8 (the own-file constants), §16 (TE-55).
 - The kept file is planar (left, then right); the size limit is in MB of 1,048,576 bytes; the margin is the export's 1.2.
 
 **Found, not fixed:** with a clip open the tab's working set reads 2.6 to 4.1 GB on D1 (the reference clip in the preview, before anything of this release runs). Reported only.
+
+## Entry 351 - 2026-12-15 - V6.7 P353: your own file in the mix, the list, and removed with the account
+
+D-739, D-753, D-762, plan §12.
+
+**What changed.**
+- **New `web/src/usecases/own-music.ts`**: `ownMusicOf(id)` (the kept PCM from OPFS with its row's body loudness; none when the row or the PCM is gone, torn or unreadable), `ownTracks()` (oldest first; none when storage fails), `removeOwnMusic()` (`music/`, then `musicTracks`). Nothing without `music` (structure 5 never opened, D-762).
+- **`sound-program.ts`**: a `TrackRef::Own` is read through `ownMusicOf` and mixed as `{ kind: "own", left, right, bodyLufs }`, which the mixer fits by time (D-739); `trackId` is `own:<sha16>`; it is held while the clip stays open, as a library track is. **Your track gone (D-753):** the suggestion's first plays in its place (`soundAsPlayed` with no track) and the program carries `ownGone`; with no suggestion, the voice alone (`own_track`).
+- **`export-sound.ts`**: `ownGone` adds `sound_fallback: "own_track"` beside the suggestion's `music_label` ("Music added (…)" and "Your track is no longer on this computer."), and the export is not cached. An own track's label `own:<sha16>` gives "Your music added" (P351's summary).
+- **`control-preview-sound.ts`**: the mix of a gone track plays and the state says `own_track`, so the row says "Your track is no longer on this computer."
+- **The list** (`SoundRows.tsx`, new `ui/hooks/use-own-import.ts`): "Your own music file…" is enabled; it opens a hidden file input (`sound-own-file`), imports the file (`importMusic`, only its contents: never its name), chooses it (one review change), and reads the list again; a refusal shows its words (`sound-own-note`). Under it "Your music stays on this computer." and your tracks, "Your track 1 (2:31)" numbered oldest first (`sound-own-track-<id>`). `sound-rows.ts`: `ownItems`, `refusalWords` (the import's limits: 10 minutes, 40 MB), and the row's line for your track (its label; the suggestion's when it is gone). `set-sound.ts`' `soundRowFacts` gains `own`.
+- **`delete-account.ts`** (lines added): a deleted account removes your own music files (`removeOwnMusic`; a failure is ignored, as the token's is). Nothing without the flag.
+- `eslint.sound.js`: three edges (sound-program, set-sound, delete-account to own-music). TS §5: rows for the three new files, the edges note, the P353 notes on `SoundRows.tsx`/`sound-rows.ts`, and `import-music.ts`' row corrected to `OWN_MAX_MIN` 10 (P352 left 15 there). No line removed from an additive file (`delete-account.ts`, `account.test.ts`: added only).
+- Step 5 (the privacy case) is `sound-panel.spec.ts`', written in P354 as the prompt says.
+
+**Tests.** New: `own-music.test.ts` 5 (read; gone four ways; listed oldest first; removed PCM then rows, every track then gone; nothing without the flag). Added: `sound-program.test.ts` +5 (your track mixed by time from this computer with nothing downloaded; read once per clip; gone → the suggestion with `ownGone`; gone with no suggestion → `own_track`; music off → not read), `export-sound.test.ts` +2, `sound-rows.test.ts` +4, `control-preview-sound.test.ts` +1, `account.test.ts` +1 (deleted → removed; a failed delete removes nothing); `music-tracks-repo.test.ts`' callers now `import-music.ts` and `own-music.ts`. The changed files' tests: 13 files, 246 passed (`sound-program`, `own-music`, `export-sound`, `start-export`, `control-preview-sound`, `set-sound`, `sound-defaults-start`, `sound-rows`, `enhance-panel-sound`, `copy/sound`, `import-music`, `music-tracks-repo`, `account`). tsc, eslint clean; check-file-tree ok; `gate: ok`. No browser run (P354's `sound-panel` is B5's one).
+
+**Batch: B5; pre-answers used:** none bears on P353 (B5-Q3's file is P354's).
+
+**Decided unattended (reversible):**
+- "Clearing data" is the browser's clearing of this site's data (the product's only such path: PS's privacy page says so); it takes OPFS `music/` and the `musicTracks` store with everything else, and a clip whose own track went then plays its suggestion (D-753, tested). Nothing in the product to add for it.
+- A gone own track's export keeps the key `own:<sha16>` (an export made while it was here is still served) and the suggestion's render is never cached.
+- The import hook lives in `ui/hooks/` (the copy test's no-literal-words check reads TypeScript generics in `SoundRows.tsx` as JSX text; the test is unchanged).
+- Your tracks are listed under "Your own music file…" and its promise, numbered by the date added; a failed import that throws reads "This file could not be read."
+
+**Found, not fixed:** none.

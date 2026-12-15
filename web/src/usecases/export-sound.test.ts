@@ -136,6 +136,26 @@ describe("soundForExport", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("your track gone (P353, D-753): the suggestion's mix goes out, the summary names it and says your track is gone, not cached", async () => {
+    const left = new Float32Array(4).fill(1);
+    const right = new Float32Array(4).fill(-1);
+    h.program.answer = { left, right, trackId: TRACK?.id, effects: 0, byTime: false, ownGone: true };
+    const sound = await soundForExport(CLIP, WITH_TRACK, new Float32Array(4), new AbortController().signal);
+    expect(sound.left).toBe(left);
+    expect(sound.right).toBe(right);
+    expect(sound.fallback).toBe(true);
+    expect(sound.fill(SUMMARY)).toEqual({ ...SUMMARY, music_label: TRACK?.id, sound_fallback: "own_track" });
+  });
+
+  it("your own track: its label is `own:<sha16>`, cached as any mix", async () => {
+    const left = new Float32Array(4).fill(1);
+    const right = new Float32Array(4).fill(-1);
+    h.program.answer = { left, right, trackId: "own:0123456789abcdef", effects: 0, byTime: true };
+    const sound = await soundForExport(CLIP, WITH_TRACK, new Float32Array(4), new AbortController().signal);
+    expect(sound.fallback).toBe(false);
+    expect(sound.fill(SUMMARY)).toEqual({ ...SUMMARY, music_label: "own:0123456789abcdef" });
+  });
+
   it.each(["no_track", "own_track", "download", "decode", "cues", "mix"])("a fallback (%s): the voice alone, said, and marked not to cache", async (why) => {
     h.program.answer = { fallback: why };
     const prog48 = new Float32Array(4);

@@ -13,7 +13,9 @@ import { FEATURES } from "../config/features";
 import type { ClipId, MusicSuggestion, Sound, SoundBed, TrackRef } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
 import { getSoundDefault } from "../persistence/prefs-repo";
+import type { MusicTrackRow } from "../persistence/schema";
 import { useClipStore } from "../state/clip-store";
+import { ownTracks } from "./own-music";
 import { update } from "./review-update";
 import { rememberSound, SOUND_NONE, soundBedOf, soundDefaults, suggestionOf } from "./sound-defaults";
 
@@ -59,8 +61,18 @@ export async function setClipSound(change: SoundChange): Promise<void> {
   }
 }
 
-/** What the Music row shows of a clip besides its sound: its suggestion (D-751) and its source's bed (D-763). */
-export async function soundRowFacts(clipId: ClipId): Promise<{ suggestion: MusicSuggestion | undefined; bed: SoundBed }> {
-  const [suggestion, record] = await Promise.all([suggestionOf(clipId), clipsRepo.get(clipId).catch(() => undefined)]);
-  return { suggestion, bed: soundBedOf(record) };
+/** What the Music row shows of a clip besides its sound. */
+export type SoundRowFacts = {
+  /** Its suggestion (D-751). */
+  suggestion: MusicSuggestion | undefined;
+  /** Its source's bed (D-763). */
+  bed: SoundBed;
+  /** Your own tracks on this computer, oldest first (D-762; P353). */
+  own: MusicTrackRow[];
+};
+
+/** The Music row's facts of `clipId`: read when the clip opens, its plan changes, or a file is imported. */
+export async function soundRowFacts(clipId: ClipId): Promise<SoundRowFacts> {
+  const [suggestion, record, own] = await Promise.all([suggestionOf(clipId), clipsRepo.get(clipId).catch(() => undefined), ownTracks()]);
+  return { suggestion, bed: soundBedOf(record), own };
 }

@@ -9,7 +9,7 @@ import type { ClipId, Sound } from "../gen/domain";
 
 const flags = vi.hoisted(() => ({ music: true }));
 const swapBufferLive = vi.hoisted(() => vi.fn<(buffer: AudioBuffer) => void>());
-type Answer = { left: Float32Array; right: Float32Array; effects: number; byTime: boolean } | { fallback: "download" } | undefined;
+type Answer = { left: Float32Array; right: Float32Array; effects: number; byTime: boolean; trackId?: string; ownGone?: true } | { fallback: "download" } | undefined;
 const soundProgramOn = vi.hoisted(() =>
   vi.fn<(clipId: ClipId, o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal }) => Promise<Answer>>(),
 );
@@ -183,6 +183,15 @@ describe("the swap's state (P351, B3-Q3)", () => {
     soundProgramOn.mockResolvedValueOnce(undefined);
     await swapStereo();
     expect(stereoState()).toEqual({ clipId: CLIP, phase: "done" });
+    await stereoSettled();
+  });
+
+  it("your track gone (P353, D-753): the suggestion's mix plays and the state says your track is gone", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValueOnce({ ...MIX, trackId: "calm-lofi", ownGone: true });
+    await swapStereo();
+    expect(swapBufferLive).toHaveBeenCalledTimes(1);
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done", fallback: "own_track" });
     await stereoSettled();
   });
 

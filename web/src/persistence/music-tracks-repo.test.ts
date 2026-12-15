@@ -5,7 +5,7 @@
 // stored one; a higher one runs `upgrade` once after asking every open
 // connection to close). M9's line 3: a build without the flag, which opens
 // only versions 1 to 4, never makes the store; only this repository opens 5,
-// and only `import-music.ts` (behind `music`) calls it. A row holds four
+// and only `import-music.ts` and `own-music.ts` (both behind `music`) call it. A row holds four
 // fields, never a file's name.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -283,7 +283,7 @@ describe("only music-tracks-repo.ts opens version 5 (D-762)", () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(100);
     expect(naming("openMusicDb")).toEqual(["persistence/db.ts", "persistence/music-tracks-repo.ts"]);
     expect(naming("MUSIC_STRUCTURE_VERSION")).toEqual(["persistence/db.ts", "persistence/schema.ts"]);
-    // Its one caller is the import, which does nothing without the flag (import-music.test.ts).
-    expect(naming(`music-tracks-repo"`)).toEqual(["usecases/import-music.ts"]);
+    // Its callers are the import and your tracks (P353), which do nothing without the flag (import-music.test.ts, own-music.test.ts).
+    expect(naming(`music-tracks-repo"`)).toEqual(["usecases/import-music.ts", "usecases/own-music.ts"]);
   });
 });

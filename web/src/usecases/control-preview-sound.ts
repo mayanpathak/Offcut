@@ -67,7 +67,8 @@ export async function swapStereo(): Promise<void> {
   if (result !== undefined && "left" in result) {
     swapBufferLive(bufferOf([result.left, result.right]));
     shown = { clipId, stereo: true };
-    setStereoState({ clipId, phase: "done" });
+    // V6.7 (P353, D-753): your track gone, the suggestion playing in its place: the row says so.
+    setStereoState(result.ownGone === true ? { clipId, phase: "done", fallback: "own_track" } : { clipId, phase: "done" });
     return;
   }
   if (shown?.clipId === clipId && shown.stereo) {

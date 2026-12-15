@@ -156,3 +156,57 @@ describe("soundProgramOn: a failure gives the voice alone (D-772)", () => {
     expect(await on(fakes({ mixProgram: vi.fn<SoundProgramDeps["mixProgram"]>(() => Promise.resolve({ cancelled: true as const })) }), library(false, true))).toEqual({ fallback: "mix" });
   });
 });
+
+describe("your own track (P353, D-739, D-753)", () => {
+  const OWN_ID = "0123456789abcdef";
+  const own = (music = true): Sound => ({ effects: false, music, track: { kind: "own", id: OWN_ID } });
+  const kept = { left: new Float32Array(9_600).fill(0.3), right: new Float32Array(9_600).fill(-0.3), bodyLufs: -16.5 };
+  /** The suggestion's first in place of no track (as `soundAsPlayed` gives it). */
+  const suggests = (id: string | undefined): NonNullable<SoundProgramDeps["asPlayed"]> =>
+    vi.fn((_clip: ClipId, sound: Sound) => Promise.resolve(sound.track !== undefined || id === undefined ? sound : { ...sound, track: { kind: "library" as const, id } }));
+
+  it("is mixed fitted by time, from this computer, with its id as the label and nothing downloaded", async () => {
+    const deps = fakes();
+    const ownMusic = vi.fn<NonNullable<SoundProgramDeps["ownMusic"]>>(() => Promise.resolve(kept));
+    const result = await on({ ...deps, ownMusic, asPlayed: suggests(TRACK) }, own());
+    expect(ownMusic).toHaveBeenCalledWith(OWN_ID);
+    expect(deps.trackFile).not.toHaveBeenCalled();
+    expect(deps.decode).not.toHaveBeenCalled();
+    expect(deps.mixProgram.mock.calls[0]?.[0].music).toEqual({ kind: "own", ...kept });
+    expect(result).toMatchObject({ trackId: `own:${OWN_ID}`, byTime: true, effects: 0 });
+    expect(result !== undefined && "ownGone" in result).toBe(false);
+  });
+
+  it("is read once while the clip stays open", async () => {
+    const deps = fakes();
+    const ownMusic = vi.fn<NonNullable<SoundProgramDeps["ownMusic"]>>(() => Promise.resolve(kept));
+    const program = createSoundProgram({ ...deps, ownMusic });
+    const ask = () => program.soundProgramOn(CLIP, { stored: own(), prog48: PROG, signal: new AbortController().signal });
+    await ask();
+    await ask();
+    expect(ownMusic).toHaveBeenCalledTimes(1);
+  });
+
+  it("gone: the suggestion plays in its place, and the program says so", async () => {
+    const deps = fakes();
+    const result = await on({ ...deps, ownMusic: () => Promise.resolve(undefined), asPlayed: suggests(TRACK) }, own());
+    expect(deps.trackFile).toHaveBeenCalledWith(TRACK, expect.anything());
+    expect(deps.mixProgram.mock.calls[0]?.[0].music).toMatchObject({ kind: "library" });
+    expect(result).toMatchObject({ trackId: TRACK, ownGone: true });
+  });
+
+  it("gone with no suggestion, or with no reader: the voice alone, own_track", async () => {
+    const deps = fakes();
+    expect(await on({ ...deps, ownMusic: () => Promise.resolve(undefined), asPlayed: suggests(undefined) }, own())).toEqual({ fallback: "own_track" });
+    expect(await on({ ...fakes(), asPlayed: suggests(undefined) }, own())).toEqual({ fallback: "own_track" });
+    expect(deps.mixProgram).not.toHaveBeenCalled();
+  });
+
+  it("with the music off, your track is not read", async () => {
+    const deps = fakes();
+    const ownMusic = vi.fn<NonNullable<SoundProgramDeps["ownMusic"]>>(() => Promise.resolve(kept));
+    expect(await on({ ...deps, ownMusic }, own(false))).toBeUndefined();
+    expect(ownMusic).not.toHaveBeenCalled();
+    expect(asked(deps)).toBe(0);
+  });
+});

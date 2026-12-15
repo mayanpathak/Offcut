@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ChangeSummary, MusicSuggestion, Sound } from "../../gen/domain";
 import { soundRows, summaryRows } from "./ChangeSummary";
-import { musicRowState, musicTrackLine, playedTrackId, trackGroups } from "./sound-rows";
+import { musicRowState, musicTrackLine, ownItems, playedTrackId, refusalWords, trackGroups } from "./sound-rows";
 
 const CLIP = "clip-1";
 const ON: Sound = { effects: true, music: true };
@@ -91,5 +91,40 @@ describe("What we changed of the sound (§12, D-759, D-772)", () => {
   it("a summary without sound gives the rows it gave before", () => {
     expect(soundRows(base)).toEqual([]);
     expect(summaryRows(base)).toEqual(["Voice cleaned"]);
+  });
+});
+
+describe("your own tracks in the list and the row (P353, §12, D-753, D-762)", () => {
+  const ON_OWN: Sound = { effects: false, music: true, track: { kind: "own", id: "0123456789abcdef" } };
+  const AI_TRACKS = { tracks: ["calm-lofi"], from: "model" } as unknown as MusicSuggestion;
+  const own = ownItems([
+    { id: "fedcba9876543210", durationMs: 75_000 },
+    { id: "0123456789abcdef", durationMs: 151_000 },
+  ]);
+
+  it("numbered oldest first, with each length: no name is kept", () => {
+    expect(own).toEqual([
+      { id: "fedcba9876543210", label: "Your track 1 (1:15)" },
+      { id: "0123456789abcdef", label: "Your track 2 (2:31)" },
+    ]);
+  });
+
+  it("your track listed: it plays and the row names it", () => {
+    expect(playedTrackId(ON_OWN, AI_TRACKS, own)).toBe("0123456789abcdef");
+    expect(musicTrackLine(ON_OWN, AI_TRACKS, own)).toBe("Your track 2 (2:31)");
+  });
+
+  it("your track gone: the suggestion plays and the row names it; not yet read: nothing", () => {
+    expect(playedTrackId(ON_OWN, AI_TRACKS, [])).toBe("calm-lofi");
+    expect(musicTrackLine(ON_OWN, AI_TRACKS, [])).toBe("Calm lo-fi · suggested");
+    expect(musicTrackLine(ON_OWN, AI_TRACKS)).toBeUndefined();
+  });
+
+  it("each refusal's words, with the import's limits", () => {
+    expect(refusalWords("too_long")).toBe("This file is too long (over 10 minutes).");
+    expect(refusalWords("too_large")).toBe("This file is too large (over 40 MB).");
+    expect(refusalWords("unreadable")).toBe("This file could not be read.");
+    expect(refusalWords("too_short")).toBe("This file is too short.");
+    expect(refusalWords("no_room")).toBe("There is not enough space on this computer for this file.");
   });
 });

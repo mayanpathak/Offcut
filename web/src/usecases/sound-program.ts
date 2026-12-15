@@ -17,6 +17,7 @@ import { type DecodedTrack, decodeStereo, libraryMusic, packIndex, type PackSoun
 import { libraryTrack } from "../sound/library";
 import { packFile, type SoundFile, trackFile } from "../sound/sound-store";
 import { type Cancelled, pool, whenFree } from "../workers/pool";
+import { type OwnMusic, ownMusicOf } from "./own-music";
 import { effectiveSound, isSilent, soundAsPlayed } from "./sound-defaults";
 
 type MixRequest = Parameters<typeof pool.audio.mixProgram>[0];
@@ -28,7 +29,7 @@ type MixSound = MixRequest["sounds"][number];
 export type SoundFallback =
   /** Music is on, no track is chosen and there is no suggestion (P349b: the render worker could not answer). */
   | "no_track"
-  /** Your own track is not on this computer (D-753; your own file is P352's). */
+  /** Your own track is not on this computer, and no suggestion can play in its place (D-753). */
   | "own_track"
   /** The track or the pack could not be downloaded, or not checked (D-754). */
   | "download"
@@ -45,8 +46,10 @@ export type SoundFallback =
 export type StereoProgram = {
   left: Float32Array<ArrayBuffer>;
   right: Float32Array<ArrayBuffer>;
-  /** The library track under the voice, when the music is on. */
+  /** The track under the voice, when the music is on: the library id, or `own:<sha16>` (D-762). */
   trackId?: string;
+  /** Your own track is no longer on this computer: the suggestion plays in its place (D-753). */
+  ownGone?: true;
   /** The sounds placed. */
   effects: number;
   /** The track was fitted by time (its decode differed from the manifest's by more than a frame, D-733). */
@@ -64,7 +67,12 @@ export type SoundProgramDeps = {
   mixProgram: (p: MixRequest) => Promise<MixAnswer | Cancelled>;
   /** V6.7 (P349b, D-753): the sound with its track as played: no track is the suggestion's first. Absent: as stored. */
   asPlayed?: (clipId: ClipId, sound: Sound) => Promise<Sound>;
+  /** V6.7 (P353, D-739): your own track's kept PCM and loudness, or none when it is gone. Absent: none. */
+  ownMusic?: (id: string) => Promise<OwnMusic | undefined>;
 };
+
+/** The hex digits of your own track's id in `trackId` and the summary's label (D-762). */
+const OWN_ID_HEX = 16;
 
 /** What a stage gives: its value, or why the clip goes out with the voice alone. */
 type Staged<T> = { ok: T } | { fallback: SoundFallback };
@@ -98,7 +106,7 @@ export function createSoundProgram(deps: SoundProgramDeps): {
       return { fallback: "no_track" };
     }
     if (ref.kind === "own") {
-      return { fallback: "own_track" };
+      return ownTrackOf(clipId, ref.id);
     }
     const id = ref.id;
     if (heldTrack?.clipId === clipId && heldTrack.id === id) {
@@ -120,6 +128,42 @@ export function createSoundProgram(deps: SoundProgramDeps): {
     }
     heldTrack = { clipId, id, track };
     return { ok: { ...track, id } };
+  }
+
+  /** Your own track, fitted by time by the mixer (D-739: no bars), held as a library track is. */
+  async function ownTrackOf(clipId: ClipId, ownId: string): Promise<Staged<DecodedTrack & { id: string }>> {
+    const id = `own:${ownId.slice(0, OWN_ID_HEX)}`;
+    if (heldTrack?.clipId === clipId && heldTrack.id === id) {
+      return { ok: { ...heldTrack.track, id } };
+    }
+    const own = deps.ownMusic === undefined ? undefined : await deps.ownMusic(ownId);
+    if (own === undefined) {
+      return { fallback: "own_track" };
+    }
+    const track: DecodedTrack = { music: { kind: "own", ...own }, shiftSamples: 0, byTime: true };
+    heldTrack = { clipId, id, track };
+    return { ok: { ...track, id } };
+  }
+
+  /**
+   * The clip's track: your own track that is gone gives the suggestion's
+   * first in its place, with `ownGone` (D-753); with no suggestion, the voice
+   * alone (`own_track`).
+   */
+  async function musicOf(clipId: ClipId, sound: Sound, signal: AbortSignal): Promise<Staged<DecodedTrack & { id: string; ownGone: boolean }>> {
+    const track = await trackOf(clipId, sound.track, signal);
+    if (!("fallback" in track)) {
+      return { ok: { ...track.ok, ownGone: false } };
+    }
+    if (track.fallback !== "own_track" || deps.asPlayed === undefined) {
+      return track;
+    }
+    const instead = (await deps.asPlayed(clipId, { effects: sound.effects, music: sound.music })).track;
+    if (instead?.kind !== "library") {
+      return track;
+    }
+    const suggested = await trackOf(clipId, instead, signal);
+    return "fallback" in suggested ? suggested : { ok: { ...suggested.ok, ownGone: true } };
   }
 
   async function packOf(signal: AbortSignal): Promise<Staged<Map<CueSound, PackSound>>> {
@@ -178,12 +222,13 @@ export function createSoundProgram(deps: SoundProgramDeps): {
     let music: MixMusic | undefined;
     let trackId: string | undefined;
     let byTime = false;
+    let ownGone = false;
     if (sound.music) {
-      const track = await trackOf(clipId, sound.track, o.signal);
+      const track = await musicOf(clipId, sound, o.signal);
       if ("fallback" in track) {
         return track;
       }
-      ({ music, byTime } = track.ok);
+      ({ music, byTime, ownGone } = track.ok);
       trackId = track.ok.id;
     }
     let sounds: MixSound[] = [];
@@ -210,6 +255,7 @@ export function createSoundProgram(deps: SoundProgramDeps): {
       left: owned(mixed.left),
       right: owned(mixed.right),
       ...(trackId !== undefined && { trackId }),
+      ...(ownGone && { ownGone: true as const }),
       effects: sounds.length,
       byTime,
     };
@@ -226,6 +272,7 @@ const program = createSoundProgram({
   soundCues: () => whenFree(() => pool.render.soundCues()),
   mixProgram: (p) => whenFree(() => pool.audio.mixProgram(p)),
   asPlayed: soundAsPlayed,
+  ownMusic: ownMusicOf,
 });
 
 /**

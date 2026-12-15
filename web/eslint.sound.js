@@ -87,5 +87,18 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "dev-faults.ts"),
       allow: { to: to("usecases", "import-music.ts"), dependency: { specifiers: ["importMusic", "OwnImport"] } },
     },
+    // P353 (D-739, D-753, D-762): your own tracks: mixed, listed, removed with the account.
+    {
+      from: fromFile("usecases", "sound-program.ts"),
+      allow: { to: to("usecases", "own-music.ts"), dependency: { specifiers: ["OwnMusic", "ownMusicOf"] } },
+    },
+    {
+      from: fromFile("usecases", "set-sound.ts"),
+      allow: { to: to("usecases", "own-music.ts"), dependency: { specifiers: ["ownTracks"] } },
+    },
+    {
+      from: fromFile("usecases", "delete-account.ts"),
+      allow: { to: to("usecases", "own-music.ts"), dependency: { specifiers: ["removeOwnMusic"] } },
+    },
   ];
 }
