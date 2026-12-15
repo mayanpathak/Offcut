@@ -149,8 +149,20 @@ pub fn bed_reading(pcm48: &[f32], clean48: &[f32], words: &[(u32, u32)]) -> BedR
 // TE-51's set-up: three 90 s windows (at 20, 50 and 80 % of it) of the sound
 // the source keeps on disk (`pcm16.f32`, mono 16 kHz), each brought to
 // 48 kHz and cleaned by the chain as a clip is, read by `bed_reading`; their
-// gaps are pooled and judged by the same rule (`BED_MIN_GAPS`, `BED_SHARE`),
-// as one sound would be. Every short of the source takes that reading.
+// gaps are pooled and judged as one sound, with `BED_MIN_GAPS` and a share of
+// their own, `SOURCE_BED_SHARE` (P354c). Every short of the source takes that
+// reading.
+//
+// Why not the clip's `BED_SHARE` (0.5): three windows of a talk without music
+// read up to half their gaps as bed (`us-f1NNmiz547U`, CP 0's: 12 of 28 from
+// ffmpeg's decode, 16 of 32 from the browser's), so at 0.5 the verdict turns
+// on a gap or two. TE-51's sources read so: those without music 0.00 to 0.47
+// (0.50 in the browser), those with it 0.81 (`two-80lpa`) and 1.00. The
+// source's share sits between, on the side of precision (B4's pre-flight
+// answer: a high-precision threshold that catches `two-80lpa`).
+
+/// A long source's share of bed gaps for `Music` (TE-51, P354c).
+pub const SOURCE_BED_SHARE: f64 = 0.65;
 
 /// Where a long source's bed is read: the windows at these shares of it (TE-51's set-up).
 pub const SOURCE_BED_AT: [f64; 3] = [0.2, 0.5, 0.8];
@@ -203,9 +215,9 @@ pub fn source_bed_window(pcm16: &[f32], words: &[(u32, u32)]) -> Option<(usize, 
 }
 
 /// The source's gaps judged together, by the rule of one sound: `Music` when
-/// there are at least `BED_MIN_GAPS` and `BED_SHARE` of them hold a bed.
+/// there are at least `BED_MIN_GAPS` and `SOURCE_BED_SHARE` of them hold a bed.
 pub fn source_bed_verdict(gaps: usize, bed_gaps: usize) -> SoundBed {
-    if gaps >= BED_MIN_GAPS && bed_gaps as f64 >= BED_SHARE * gaps as f64 {
+    if gaps >= BED_MIN_GAPS && bed_gaps as f64 >= SOURCE_BED_SHARE * gaps as f64 {
         SoundBed::Music
     } else {
         SoundBed::Quiet

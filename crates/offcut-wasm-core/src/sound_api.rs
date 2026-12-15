@@ -291,8 +291,9 @@ mod tests {
             quiet.extend(std::iter::repeat_n(0.0, 9_600));
         }
         assert_eq!(source_bed_window(&quiet, &spans).len(), 2);
-        assert_eq!(source_bed_verdict(8, 4), "music");
-        assert_eq!(source_bed_verdict(8, 3), "quiet");
+        assert_eq!(source_bed_verdict(8, 6), "music");
+        assert_eq!(source_bed_verdict(8, 5), "quiet");
+        assert_eq!(source_bed_verdict(32, 16), "quiet");
         assert_eq!(source_bed_verdict(7, 7), "quiet");
     }
 

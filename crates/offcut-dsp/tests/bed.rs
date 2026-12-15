@@ -194,11 +194,35 @@ fn no_window_or_an_empty_one_reads_quiet() {
 
 #[test]
 fn the_source_s_gaps_are_judged_as_one_sound() {
-    use offcut_dsp::bed::{BED_SHARE, source_bed_verdict};
+    use offcut_dsp::bed::{SOURCE_BED_SHARE, source_bed_verdict};
     let min = BED_MIN_GAPS;
-    let half = (BED_SHARE * min as f64).ceil() as usize;
-    assert_eq!(source_bed_verdict(min, half), SoundBed::Music);
-    assert_eq!(source_bed_verdict(min, half - 1), SoundBed::Quiet);
+    let share = (SOURCE_BED_SHARE * min as f64).ceil() as usize;
+    assert_eq!(source_bed_verdict(min, share), SoundBed::Music);
+    assert_eq!(source_bed_verdict(min, share - 1), SoundBed::Quiet);
     assert_eq!(source_bed_verdict(min - 1, min - 1), SoundBed::Quiet);
     assert_eq!(source_bed_verdict(0, 0), SoundBed::Quiet);
+}
+
+#[test]
+fn a_source_holds_music_only_well_past_half_its_gaps() {
+    // P354c, TE-51's readings at the source: a talk without music reads up to
+    // half its gaps as bed (`us-f1NNmiz547U`: 16 of 32 from the browser's
+    // decode, 12 of 28 from ffmpeg's; `us-EF3R5tkxrwo` 7 of 15); the sources
+    // with music read 50 of 62 (`two-80lpa`) and 21 of 21.
+    use offcut_dsp::bed::{BED_SHARE, SOURCE_BED_SHARE, source_bed_verdict};
+    const { assert!(SOURCE_BED_SHARE > BED_SHARE) };
+    for (gaps, bed_gaps) in [(32, 16), (28, 12), (15, 7), (62, 26), (75, 27)] {
+        assert_eq!(
+            source_bed_verdict(gaps, bed_gaps),
+            SoundBed::Quiet,
+            "{bed_gaps}/{gaps}"
+        );
+    }
+    for (gaps, bed_gaps) in [(62, 50), (21, 21), (20, 13)] {
+        assert_eq!(
+            source_bed_verdict(gaps, bed_gaps),
+            SoundBed::Music,
+            "{bed_gaps}/{gaps}"
+        );
+    }
 }

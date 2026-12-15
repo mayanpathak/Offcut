@@ -10482,3 +10482,24 @@ D-758, D-772, plan §7 (G-9), §12. CP 1 Q10 ("Yes: fix it in P354a"), run as it
 - Your own track's stand-in suggestion is read before the resume on every swap of an own track (one more read of a few ms), so that a gone track's stand-in is not refused either.
 
 **Found, not fixed:** the Music row's own reads at open (`soundRowFacts`) can still meet a playing preview; they only feed the row's words, not the sound.
+
+## Entry 355 - 2026-12-16 - V6.7 P354c: a long source holds music only well past half its gaps
+
+D-763 (as answered, CP 1 Q9), TE-51, B4's pre-flight answer (a high-precision threshold that catches `two-80lpa`). Run as P354a's next letter in B6 (runner §3.3): P354a's browser check found CP 0's `us-f1NNmiz547U` read `music`.
+
+**What was found.** P354a judged a long source's pooled gaps by the clip's rule, `BED_SHARE` 0.5. On `b6-bed` (P354b's build), `us-f1NNmiz547U`, a talk with no music under it (CP 0's, heard with music and kept, CP 1 Q9), read `music`, so its shorts started with music off. A probe (`$KIT/harness/b6-bedprobe-run.sh`) saved the browser's own `pcm16.f32` windows 4, 11 and 18 and read them with the same wasm: **16 of 32** bed gaps, the share exactly 0.5. The same windows decoded by ffmpeg give 12 of 28 (Quiet); every window of the source, 57 of 219 (0.26). TE-51's sources at the source level: without music 0.00 to 0.47, with music 0.81 (`two-80lpa`) and 1.00 (`hk-0v1MKQDr7d8`). At 0.5 the verdict on a talk turned on a gap or two.
+
+**What changed.**
+- `offcut-dsp/src/bed.rs` (V6.7's own): `SOURCE_BED_SHARE` 0.65, used by `source_bed_verdict` only; the reason in the module's comment. The clip's reading (`bed_of`, `BED_SHARE` 0.5) is unchanged.
+- `tests/bed.rs`: `the_source_s_gaps_are_judged_as_one_sound` on the new share; new `a_source_holds_music_only_well_past_half_its_gaps` (TE-51's counts both sides: 16/32, 12/28, 7/15, 26/62, 27/75 Quiet; 50/62, 21/21, 13/20 Music; the source's share above the clip's). `offcut-wasm-core` `sound_api`'s test on the new share (8/6 music, 8/5 and 32/16 quiet).
+- Plan D-763: the share recorded under "As answered". Tick `P354c ☑`.
+
+**Browser check** (`b6-p354c`, `dist-sound` from this code, the stack's placeholders, 0 real calls; ledger unchanged at `2026-12-01|2756549`):
+- `us-f1NNmiz547U` (CP 0): bed **`quiet`**; short 0 stored and played with music on, `steady-explainer` (the rules), 13 cues; exported in 64.2 s; `shorts_ready` at 120.4 s (P354b's build: 123.4 s).
+- `two-80lpa`: bed **`music`**; short 0 starts with music off (stored and played `music: false`), 7 cues; `shorts_ready` at 37.8 s (38.3 s).
+
+**Tests.** `cargo test -p offcut-dsp --test bed` 14 passed; `te51_bed` (ignored, `OFFCUT_TE51_DIR`) `te51_each_source_read_once_at_16_khz` passed: 2 of 14 sources `music` (`two-80lpa`, `hk-0v1MKQDr7d8`), as before; `offcut-wasm-core --lib sound_api` 6 passed; clippy (`offcut-dsp`, `offcut-wasm-core`, all targets) clean. No TypeScript changed. Wasm rebuilt (`build-wasm.sh`), `dist-sound` built once from this code.
+
+**Batch: B6; pre-answers used:** B4's TE-51 answer (high precision, catches `two-80lpa`); CP 1 Q9. No real call.
+
+**Decided unattended (reversible):** the share 0.65: between the highest talk without music (0.50, the browser's `us-f1`) and the lowest source with music (0.81), on the side of precision. A source with a faint bed in under two thirds of its gaps reads Quiet and gets music, as every source did before P354a.
