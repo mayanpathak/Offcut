@@ -287,3 +287,36 @@ export type ShortRow = {
 export interface OffcutShortsDb extends OffcutPlansDb {
   shorts: { key: [SourceId, ShortId]; value: Versioned<ShortRow> };
 }
+
+// --- V6.7: your own music (v6.7implementation D-761, D-762) -------------------
+
+/**
+ * Structure version 5 adds the `musicTracks` store. Only `music-tracks-repo.ts`
+ * opens it, and only on a build with `music`, when a person imports their own
+ * music file or a clip plays one, so a build without the flag never upgrades
+ * anyone's database (D-762). The clip path still opens version 1, the long
+ * path 2, the plan path 3 and the shorts 4.
+ */
+export const MUSIC_STRUCTURE_VERSION = 5;
+
+/** The store of structure version 5. Kept apart from the stores of 1 to 4. */
+export const MUSIC_STORES = { musicTracks: "musicTracks" } as const;
+
+/**
+ * One own music file, under its id: the first 16 hex digits of the SHA-256
+ * of its kept PCM (`music/<id>/pcm48s.f32`). **Never its file name** (PS §17).
+ */
+export type MusicTrackRow = {
+  id: string;
+  /** The decoded file's length, the list's "Your track 1 (2:31)". */
+  durationMs: number;
+  /** Its body loudness, on two channels after the music EQ, over the kept PCM (`TRACK_BODY`, D-761). */
+  bodyLufs: number;
+  /** When it was imported (ms since the epoch), the list's order. */
+  addedAt: number;
+};
+
+/** Structure version 5: every store of version 4, and `musicTracks`, keyed by the track's id. */
+export interface OffcutMusicDb extends OffcutShortsDb {
+  musicTracks: { key: string; value: Versioned<MusicTrackRow> };
+}

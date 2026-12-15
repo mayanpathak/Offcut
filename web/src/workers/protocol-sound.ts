@@ -41,6 +41,12 @@ declare module "./protocol" {
      * none was read (no source kept, or the read failed). Taken once.
      */
     takeBed(): Promise<SoundBed | null>;
+    /**
+     * V6.7 (P352, D-761): your own file's body loudness (`TRACK_BODY`) on its
+     * two kept channels at 48 kHz, after the music EQ, over the whole of them;
+     * `null` when it cannot be measured. The planes are copied in; nothing is kept.
+     */
+    ownBodyLufs(p: { left: Float32Array; right: Float32Array }): Promise<number | null>;
   }
   interface RenderWorkerApi {
     /** V6.7 (P332, D-732): the ids of the library this code ships, in its order (`offcut-plan`'s `music_library.rs`). */

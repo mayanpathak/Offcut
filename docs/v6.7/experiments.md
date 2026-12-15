@@ -232,4 +232,35 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
   Measured on D1 (P352): decode and import time, peak memory, channel mapping.
 - **Passes when.** Each imports in under 3 s, and no tab goes above 1.5 GB.
 - **If it fails.** Lower `OWN_MAX_MIN` (U).
-- **Result.** Pending (P352).
+- **Result (P352, 2026-12-15, D1): passes.** The kit's nine files (`$KIT/te55/make-te55.sh`, from the kit's copies of `calm-lofi`, `steady-groove` and `upbeat-funk`; every stereo file carries a quiet 300 Hz tone on the left only and 500 Hz on the right only; the mono file a 440 Hz tone; the 6-channel file one tone per channel: L 300, R 500, C 700, LFE 60, SL 900, SR 1100 Hz). Each was imported on the keyed `dist-sound` preview through the development hook `importMusic`, the import the Music row's list calls (`$KIT/harness/zz-te55.spec.ts`; results `$KIT/runs/te55/te55.json`, `te55-clip.json`).
+  - *Import:* the time from the file in hand to its row stored (decode, keep, loudness, hash, write).
+  - *Tab:* the renderer process's working set, sampled from the OS about every 150 ms while it ran. The decoder's buffers are outside the JS heap, so the heap alone would miss them.
+  - *Decode:* `decodeAudioData` at 48 kHz alone, timed after.
+  - Each import was removed after it, so each is a first one; the worker was warmed once before.
+
+  | File | Size | Import | Decode alone | Tab before → peak | Channels kept |
+  |---|---|---|---|---|---|
+  | mp3, 3 min | 4.3 MB | 976 ms | 356 ms | 528 → 730 MB | L/R kept (L 300 Hz −37.6, in R −58.8 dBFS; R 500 Hz −38.2, in L −72.9) |
+  | m4a, 3 min | 4.4 MB | 1,055 ms | 406 ms | 468 → 808 MB | L/R kept |
+  | wav, 3 min | 34.6 MB | 834 ms | 186 ms | 677 → 904 MB | L/R kept |
+  | ogg, 3 min | 3.3 MB | 1,030 ms | 355 ms | 542 → 875 MB | L/R kept |
+  | flac, 3 min | 32.4 MB | 898 ms | 298 ms | 746 → 971 MB | L/R kept |
+  | mp3, 14:59.5 | 21.6 MB | **2,466 ms** | 1,762 ms | 479 → **1,358 MB** | L/R kept; 180 s kept of 899.5 s |
+  | mp3, mono | 2.9 MB | 894 ms | 185 ms | 874 → 896 MB | the one channel in both, sample for sample |
+  | m4a, 6 channels | 8.7 MB | 1,350 ms | 677 ms | 517 → 956 MB | L = L 300 (−24.1) + C 700 and SL 900 at −3 dB (−27.1); R = R 500 + C and SR 1100 at −3 dB; LFE 60 Hz absent (−150); nothing crosses over |
+  | mp3, 44.1 kHz | 4.3 MB | 1,187 ms | 608 ms | 824 → 932 MB | L/R kept, resampled to 48 kHz, 180 s |
+
+  - **On the page alone** (no clip): every file imports in under 3 s (the longest 2,466 ms, the 15-minute mp3), and the tab's highest reading is 1,358 MB (the same file), under 1.5 GB.
+- **With a clip open** (the editor, where the Music row imports; the reference clip in the preview, `ZZ_CLIP=1`), the heaviest files, two runs (`te55-clip-1.json`, `te55-clip.json`):
+
+  | File | Import (ms) | Decode alone (ms) | Tab before → peak |
+  |---|---|---|---|
+  | mp3, 14:59.5 | 3,600; 3,360; 3,023 | 2,175; 2,481; 1,834 | 4,119 → 4,136; 3,634 → 4,166; 2,588 → 3,323 MB |
+  | mp3, 9:59.5 (made for the check) | 2,668; 2,360 | 1,409; 1,288 | 3,889 → 4,191; 3,195 → 3,195 MB |
+  | wav, 3 min | 1,184 | 199 | 3,714 → 3,714 MB |
+  | m4a, 6 channels | 2,077 | 1,091 | 3,201 → 3,801 MB |
+
+  - **The 15-minute file fails the 3 s line with a clip open (all three runs), and the 10-minute file passes:** `OWN_MAX_MIN` is lowered to **10** (the plan's (U)); §12's words follow the constant ("over 10 minutes").
+  - **The tab is above 1.5 GB with a clip open before any import** (2.6 to 4.1 GB working set: the product as it is with the reference clip, not this release). Lowering the limit cannot change that, so the 1.5 GB line is read as the plan's method has it (the page alone), and this is **reported, for CP 1**. The import adds up to about 0.7 GB for a 15-minute file and about 0.3 GB for a 10-minute one, briefly.
+- **Passes** (as the method has it; `OWN_MAX_MIN` 10).
+  - The body loudness reads alike across formats: −16.4 (wav, flac) to −16.7 LUFS (mp3).

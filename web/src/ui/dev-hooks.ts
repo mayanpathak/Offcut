@@ -49,6 +49,8 @@ import { setSound } from "../usecases/dev-faults";
 import { soundCuesNow } from "../usecases/dev-faults";
 // V6.7 (P350): the open clip's sound, suggestion and bed.
 import { soundNow } from "../usecases/dev-faults";
+// V6.7 (P352, TE-55): your own file, imported.
+import { importOwnMusic } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -161,6 +163,8 @@ export type DevHooks = {
   soundCues(): ReturnType<typeof soundCuesNow>;
   /** V6.7 (P350): the open clip's sound as stored, its suggestion, the sound as played and its bed; refused without the `music` flag. */
   soundNow(): ReturnType<typeof soundNow>;
+  /** V6.7 (P352, TE-55): `file` imported as your own music (its answer, or why it was refused); refused without the `music` flag. */
+  importMusic(file: Blob): ReturnType<typeof importOwnMusic>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -310,5 +314,6 @@ export function installDevHooks(): void {
     setSound,
     soundCues: soundCuesNow,
     soundNow,
+    importMusic: importOwnMusic,
   };
 }

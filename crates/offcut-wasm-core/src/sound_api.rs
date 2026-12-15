@@ -197,6 +197,16 @@ fn num(v: &JsValue, key: &str) -> Option<f64> {
     get(v, key)?.as_f64()
 }
 
+/// V6.7 (P352, D-761): your own file's body loudness (`TRACK_BODY`): on its
+/// two channels `left` and `right` (the kept PCM, at 48 kHz), after the music
+/// EQ, over the whole of it (`offcut_dsp::mix::track_body_lufs` with no
+/// natural end); `undefined` when it cannot be measured (silence, or too
+/// short to gate).
+#[wasm_bindgen]
+pub fn own_body_lufs(left: &[f32], right: &[f32]) -> Option<f32> {
+    offcut_dsp::mix::track_body_lufs([left, right], None, &MixConfig::default())
+}
+
 fn plane(v: &JsValue, key: &str) -> Option<Vec<f32>> {
     Some(get(v, key)?.dyn_into::<Float32Array>().ok()?.to_vec())
 }
@@ -265,6 +275,23 @@ mod tests {
         assert_eq!(a, b);
         assert_ne!(a.left, voice);
         assert_eq!(mix_version(), 1);
+    }
+
+    #[test]
+    fn own_body_lufs_is_the_track_body_over_the_whole_kept_pcm() {
+        let (l, r) = (tone(48_000 * 8, 220.0, 0.25), tone(48_000 * 8, 330.0, 0.25));
+        let body = own_body_lufs(&l, &r).unwrap();
+        let direct =
+            offcut_dsp::mix::track_body_lufs([&l, &r], None, &MixConfig::default()).unwrap();
+        assert!((body - direct).abs() < 1e-6);
+        assert!(body > -30.0 && body < -5.0, "{body}");
+        // Twice as loud is about 6 dB more.
+        let (l2, r2): (Vec<f32>, Vec<f32>) = (
+            l.iter().map(|x| x * 2.0).collect(),
+            r.iter().map(|x| x * 2.0).collect(),
+        );
+        assert!((own_body_lufs(&l2, &r2).unwrap() - body - 6.02).abs() < 0.2);
+        assert_eq!(own_body_lufs(&[0.0; 48_000], &[0.0; 48_000]), None);
     }
 
     #[test]

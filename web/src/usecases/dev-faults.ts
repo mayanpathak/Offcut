@@ -45,6 +45,8 @@ import { stereoSettled } from "./control-preview-sound";
 // V6.7 (P350): the open clip's sound, suggestion and bed (`soundNow`).
 import type { MusicSuggestion, SoundBed } from "../gen/domain";
 import { soundAsPlayed, soundBedOf, suggestionOf } from "./sound-defaults";
+// V6.7 (P352, TE-55): your own file, imported as the Music row's list imports it (P353).
+import { importMusic, type OwnImport } from "./import-music";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -157,6 +159,18 @@ export async function soundNow(): Promise<{ stored: Sound | undefined; suggestio
     played: edit.sound === undefined ? undefined : await soundAsPlayed(clipId, edit.sound),
     bed: soundBedOf(record),
   };
+}
+
+/**
+ * V6.7 (P352, TE-55, D-761): `file` imported as your own music, as the Music
+ * row's list imports it (P353): for TE-55 and `sound-panel.spec.ts`. Refused
+ * without development hooks or `music`.
+ */
+export function importOwnMusic(file: Blob): Promise<OwnImport | undefined> {
+  if (!DEV_HOOKS || !FEATURES.music) {
+    return Promise.reject(new Error("importMusic: this build has no development hooks or no music flag (D-726)"));
+  }
+  return importMusic(file);
 }
 
 /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */

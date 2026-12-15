@@ -10334,3 +10334,35 @@ The first prompt of B5: plan §12, D-751, D-753, D-758, D-764, F-2, B3-Q3.
 - The rows' change sends no `review_action` (as the Enhance switches, `action` null).
 
 **Found, not fixed:** nothing.
+
+## Entry 350 - 2026-12-15 - V6.7 P352: importing your own file; structure 5; TE-55
+
+D-761, D-762, plan §8 (the own-file constants), §16 (TE-55).
+
+**What changed.**
+- **New `web/src/usecases/import-music.ts`**: `importMusic(file: Blob)`. A file over `OWN_MAX_MB` 40 (MB of 1,048,576 bytes) is refused before it is read; over `OWN_MAX_MIN` by an `<audio>` element's metadata (`audioDurationS`, at most `OWN_META_TIMEOUT_MS` 10 s), before it is decoded; unreadable metadata or a decode refused is "could not be read"; under `OWN_MIN_S` 5 once decoded is "too short". It is decoded once (`decodeStereo`, 48 kHz, one channel to both, more down-mixed). The first `OWN_KEEP_S` 180 s are kept as one buffer, the left plane then the right, at OPFS `music/<id>/pcm48s.f32`, `id` = the first 16 hex digits of that buffer's SHA-256. The body loudness is measured on it after the EQ (a silent file is "could not be read"). The same music again is the track already kept (nothing written twice). The room is checked before the write with the export's margin (`OWN_ROOM_MARGIN` 1.2, TS §12.5); a quota failure of the write is "not enough space". Each refusal is an `OwnRefusal` with its words in `copy/sound.ts` (P351). **It takes a `Blob` and never reads the file's name.** Without `music` it does nothing.
+- **Structure 5** (D-762): `schema.ts` (lines added) gains `MUSIC_STRUCTURE_VERSION` 5, `MUSIC_STORES`, `MusicTrackRow` (id, `durationMs`, `bodyLufs`, `addedAt`; no name) and `OffcutMusicDb`; `db.ts` (lines added) gains the upgrade 5 and `openMusicDb`, beside the openers of 3 and 4. **New `web/src/persistence/music-tracks-repo.ts`**, the only caller: put (four fields only, whatever else the object holds), get, list (oldest first), clear.
+- `opfs.ts` (lines added): `paths.musicRoot`, `paths.ownMusic`, `writeOwnMusic`, `readOwnMusic`.
+- **Wasm:** `offcut-wasm-core` `sound_api.rs` gains `own_body_lufs(left, right)` = `mix::track_body_lufs` with no natural end (`TRACK_BODY`'s own-file case); `load-core.ts`, the audio worker and `protocol-sound.ts` gain `ownBodyLufs` (lines added). Core wasm rebuilt.
+- Development hook `importMusic(file)` (`dev-faults.ts` `importOwnMusic`, `dev-hooks.ts`), refused without hooks or `music`: TE-55's, and `sound-panel.spec.ts`'s and CP 1's.
+- `eslint.sound.js`: the hook's edge. TS §5 rows for the four new files; the edges note. No line removed anywhere.
+
+**TE-55 (`experiments.md`): passes, `OWN_MAX_MIN` lowered to 10 (U).** The kit's nine files (`$KIT/te55/`, ffmpeg from the kit's library copies, tones to read the channels back), on the keyed `dist-sound` preview through the hook (`$KIT/harness/zz-te55.spec.ts`), the tab's memory sampled from the OS:
+- Page alone: every file under 3 s (mp3 976, m4a 1,055, wav 834, ogg 1,030, flac 898, 15-min mp3 2,466, mono 894, 6-channel 1,350, 44.1 kHz 1,187 ms); the tab's highest reading 1,358 MB (the 15-minute file).
+- Channels: stereo order kept in every format; mono copied to both sample for sample; 6-channel down-mixed exactly (C and the side at −3 dB, LFE absent); 44.1 kHz resampled; 180 s kept.
+- **With a clip open** (where the Music row imports): the 15-minute mp3 took 3,600, 3,360 and 3,023 ms (over 3 s), a 10-minute one 2,668 and 2,360 ms. **`OWN_MAX_MIN` is 10** (plan §8 "As tuned"); the words follow the constant.
+- With a clip open the tab is already 2.6 to 4.1 GB before any import (the product as it is, with the reference clip); the import adds up to about 0.7 GB briefly for a 15-minute file. Reported, for CP 1.
+
+**Tests.** New: `import-music.test.ts` 11, `music-tracks-repo.test.ts` 9, `sound_api` +1 (6 with `bed_of`'s), `audio.worker.test.ts` +1 (16). The changed files' tests (every test of `db.ts`, `opfs.ts`, `schema.ts`, `dev-faults.ts`) 38 files, 595 passed; the shorts' structure tests unchanged and green. clippy (`offcut-wasm-core --all-targets`), fmt, tsc on both projects, eslint clean; `gate: ok`. One keyed `dist-sound` build (P352's code) for TE-55; P354 builds again from its own commit.
+
+**M9's line 3 (read here, ticked in P354): ☑** A build without `music` opens versions 1 to 4 only and never makes the store of 5; only `music-tracks-repo.ts` opens 5, and only `import-music.ts` (behind the flag) calls it (`music-tracks-repo.test.ts`).
+
+**Batch: B5; pre-answers used:** none bears on P352 (B5-Q3's file is P354's).
+
+**Decided unattended (reversible):**
+- `OWN_MAX_MIN` 15 → 10 (TE-55's (U), above).
+- The 1.5 GB line read on the page alone, as TE-55's method has it: with a clip open the tab is over it before any import (not this release's), and lowering the limit cannot change that, so it is not the (S) "still above"; reported for CP 1.
+- Unreadable or unbounded metadata is "could not be read" (no decode of a file of unknown length). A silent file (no loudness) too.
+- The kept file is planar (left, then right); the size limit is in MB of 1,048,576 bytes; the margin is the export's 1.2.
+
+**Found, not fixed:** with a clip open the tab's working set reads 2.6 to 4.1 GB on D1 (the reference clip in the preview, before anything of this release runs). Reported only.

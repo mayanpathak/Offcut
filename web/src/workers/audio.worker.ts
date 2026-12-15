@@ -212,6 +212,12 @@ async function loudnessRange(p: { pcm48: Float32Array }): Promise<number | null>
   return core.loudnessRange(p.pcm48) ?? null;
 }
 
+/** V6.7 (P352, D-761): your own file's body loudness over the whole kept PCM, after the EQ; `null` when not measurable. */
+async function ownBodyLufs(p: { left: Float32Array; right: Float32Array }): Promise<number | null> {
+  const core = await loadCore();
+  return core.ownBodyLufs(p.left, p.right) ?? null;
+}
+
 const handlers: Handlers<AudioWorkerApi> = {
   runChain,
   measureProsody,
@@ -227,6 +233,7 @@ const handlers: Handlers<AudioWorkerApi> = {
   mixVersion,
   loudnessRange,
   takeBed,
+  ownBodyLufs,
 };
 
 serveWorker(handlers, { stage: "audio_chain", oneWay: ["release"], duringPreview: [] });

@@ -66,6 +66,8 @@ import { mix_program, mix_version } from "./pkg/core/offcut_core";
 import { loudness_range } from "./pkg/core/offcut_core";
 // V6.7 (P350, D-763): the source's bed.
 import { bed_of } from "./pkg/core/offcut_core";
+// V6.7 (P352, D-761): your own file's body loudness.
+import { own_body_lufs } from "./pkg/core/offcut_core";
 import type { Align } from "../gen/domain";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
@@ -314,6 +316,8 @@ export type CoreApi = {
   loudnessRange(pcm48: Float32Array): number | undefined;
   /** V6.7 (P350, D-763): the source's bed, read on it and its cleaned voice; `spans` the words' [start, end] ms, flat. */
   bedOf(pcm48: Float32Array, clean48: Float32Array, spans: Uint32Array): string;
+  /** V6.7 (P352, D-761): your own file's body loudness on its two kept channels, after the EQ; `undefined` when not measurable. */
+  ownBodyLufs(left: Float32Array, right: Float32Array): number | undefined;
 };
 
 let compiled: Promise<WebAssembly.Module> | undefined;
@@ -483,6 +487,7 @@ const api: CoreApi = {
   mixVersion: () => mix_version(),
   loudnessRange: (pcm48) => loudness_range(pcm48),
   bedOf: (pcm48, clean48, spans) => bed_of(pcm48, clean48, spans),
+  ownBodyLufs: (left, right) => own_body_lufs(left, right),
 };
 
 /**

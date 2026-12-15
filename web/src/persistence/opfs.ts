@@ -62,6 +62,9 @@ export const paths = {
   // V6.5 (v6.5implementation D-643): a clip's path, beside its other prepared files, and the name it is written under first.
   clipFrame: (id: ClipId): string => `clips/${id}/frame.json`,
   clipFrameTmp: (id: ClipId): string => `clips/${id}/frame.json.tmp`,
+  // V6.7 (D-761, D-762): your own music, under its id (16 hex digits of its kept PCM's SHA-256), never its name.
+  musicRoot: (): string => "music",
+  ownMusic: (id: string): string => `music/${id}/pcm48s.f32`,
 };
 
 function isNamed(error: unknown, name: string): boolean {
@@ -332,4 +335,31 @@ export function readPcm16Window(id: string, k: number): Promise<Float32Array<Arr
   const from = k * step * PCM16_BYTES_PER_SECOND;
   const to = from + SOURCE_LIMITS.CLOUD_WINDOW_S * PCM16_BYTES_PER_SECOND;
   return guarded(async () => new Float32Array(await (await getFile(paths.sourcePcm16(id))).slice(from, to).arrayBuffer()));
+}
+
+// --- V6.7: your own music (v6.7implementation D-761, D-762) -------------------
+
+/**
+ * Your own file's kept PCM at `music/<id>/pcm48s.f32`: raw little-endian
+ * 32-bit floats at 48 kHz, the left plane then the right plane, each half of
+ * the file.
+ */
+export function writeOwnMusic(id: string, planes: Float32Array<ArrayBuffer>): Promise<void> {
+  return guarded(async () => {
+    const handle = await fileHandle(paths.ownMusic(id), { create: true });
+    await write(handle, false, (writable) => writable.write(planes));
+  });
+}
+
+/** What `writeOwnMusic` wrote, as its two planes; `undefined` when the file is not on this computer. */
+export function readOwnMusic(id: string): Promise<{ left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer> } | undefined> {
+  return guarded(async () => {
+    const handle = await existing(paths.ownMusic(id));
+    if (handle === undefined) {
+      return undefined;
+    }
+    const planes = new Float32Array(await (await handle.getFile()).arrayBuffer());
+    const half = Math.floor(planes.length / 2);
+    return { left: planes.slice(0, half), right: planes.slice(half, half * 2) };
+  });
 }

@@ -274,3 +274,21 @@ describe("the source's bed: runChain's keepSource, measureProsody, takeBed (D-76
     expect((await call("takeBed", undefined)).answer.result).toBeNull();
   });
 });
+
+// V6.7 (P352, D-761): your own file's body loudness, through the worker's real entry.
+describe("ownBodyLufs (D-761)", () => {
+  const tone = (seconds: number, a: number): Float32Array =>
+    Float32Array.from({ length: Math.round(seconds * 48_000) }, (_, i) => Math.sin((2 * Math.PI * 330 * i) / 48_000) * a);
+
+  it("measures the kept planes after the EQ, 6 dB more at twice the level, null for silence", async () => {
+    const quiet = await call("ownBodyLufs", { left: tone(8, 0.1), right: tone(8, 0.1) });
+    const loud = await call("ownBodyLufs", { left: tone(8, 0.2), right: tone(8, 0.2) });
+    expect(quiet.answer.ok).toBe(true);
+    expect(loud.answer.ok).toBe(true);
+    const [a, b] = [quiet.answer.result as number, loud.answer.result as number];
+    expect(b - a).toBeGreaterThan(5.8);
+    expect(b - a).toBeLessThan(6.2);
+    const silent = await call("ownBodyLufs", { left: new Float32Array(48_000), right: new Float32Array(48_000) });
+    expect(silent.answer).toMatchObject({ ok: true, result: null });
+  });
+});

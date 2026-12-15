@@ -82,5 +82,10 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "dev-faults.ts"),
       allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["stereoSettled"] } },
     },
+    // P352 (D-761, TE-55): the development hook imports your own file as the list does.
+    {
+      from: fromFile("usecases", "dev-faults.ts"),
+      allow: { to: to("usecases", "import-music.ts"), dependency: { specifiers: ["importMusic", "OwnImport"] } },
+    },
   ];
 }
