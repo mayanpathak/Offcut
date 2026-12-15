@@ -10144,3 +10144,41 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 **Decided unattended (reversible):** the paragraph change and its revert. The ±1 item line read against prompt 4's own spread. Mood 5 of 11 goes to CP 1.
 
 **Found, not fixed:** nothing.
+
+## Entry 346 - 2026-12-15 - V6.7 P349: the client: the request, the record, the signals
+
+P349 is split, as the runner allows for a prompt too large: this commit is its steps 1, 2 (the record and the signals), 4 and the matching part of 5. **P349b** follows in this batch: `sound-defaults.ts`' defaults and their memory (F-2), the suggestion from `musicOf` with a pre-V6.7 clip's fallback, "Back to recommended", and M6's list.
+
+**What changed.**
+- `request-plan.ts`:
+  - `PlanInput.music?: MusicAsk`; the model's choice gains `music?: MusicAnswer`.
+  - `withMusicAsk` puts the ask on a catalog-4 body only. `withoutMusic` takes it off.
+  - `refusedTheMusic`: a request that carried `music` and got a 409 `plan_catalog` or a 400 `bad_request`, which is what an API without V6.7 answers for the unknown field.
+  - `musicOfResponse`: a `music` of `null` is none.
+- `request-plan-tries.ts` (`planForLook`): the ask rides on the body. When it is refused, the same try asks once more without it, then today's catalog-2 fallback, unchanged. The answer's `music` comes back on the choice.
+- `choose-plan.ts`: `startPlan` passes `music` on. `choosePlan` keeps the model's answer on `PlanRecord.music`, only where a record is written today (a rules plan the AI was not reached for is still not kept).
+- `regenerate-plan.ts`: Regenerate and the late plan ask with the clip's kept range (`musicAskFor`) and keep the answer. The late plan's offered object carries it (`late-plan-store.ts`).
+- `schema.ts` (additive): `PlanRecord.music?`, `ClipRecord.speechSignals?`.
+- `sound-defaults.ts`:
+  - `musicAskOf(range)`: `MUSIC_LIBRARY`, plus the range when it is finite.
+  - `measureSpeech`: with `music` on, `loudnessRange` on the cleaned voice (copied, never transferred) and `speechSignals` on the words the request sends. The signals are kept on the clip record. It never throws.
+  - `musicAskFor`, `musicKept`.
+- `pipeline-steps.ts`, step 11a'': `measureSpeech` runs before the plan is asked for, so the signals are kept whatever the plan answers (signed out, the AI off, a timeout). An opened short measures nothing. Without the flag nothing runs: `measureSpeech` returns before any call.
+- The fake API (`tests-e2e/helpers/fake-api.ts`, lines added only): a request carrying `music` gets its answer with `music` (`FAKE_MUSIC_ANSWER`, or the option `musicAnswer`, `null` included). `asksForMusic` is exported for the spec.
+- `eslint.sound.js`: three edges (TS §7 note). TS §5 rows for the three new test files.
+
+**Differences from the plan.** The range is measured on the main thread's step 11a'', between the prosody and the request, rather than inside `measureProsody`. `$KIT/sound-path.md` named both places as free, and this one leaves the audio worker's entries alone.
+
+**Tests.**
+- New: `plan-music.test.ts` 8, `plan-music-record.test.ts` 7, `sound-defaults-music.test.ts` 10.
+- The touched files' tests: `request-plan*`, `choose-plan*`, `regenerate-plan*`.
+- Their callers' tests: `pipeline-cuts`, `pipeline-options`, `prepare-short`, `prepare-copied`, `copy-short-parts`, `frame-clip`, `sound-program`, `start-short`, `start-export`.
+- 25 new tests; every suite above green. tsc on both projects and eslint on the changed files are clean. `gate: ok`.
+
+**Privacy.** The request's only change is `PlanRequest.music` (`library`, `loudness_range_lu`): a number and a measure, no sound and no name. The signals stay on the device.
+
+**Batch: B4; pre-answers used:** none needed here (B4-Q1 applies in P350).
+
+**Decided unattended (reversible):** the split into P349 and P349b. The range measured on the main thread.
+
+**Found, not fixed:** nothing.

@@ -24,6 +24,8 @@ import type { Assembly, PartFile } from "../gen/domain";
 
 // V6.4 (D-582, P256): a short of the list, in the `shorts` store.
 import type { ShortId, ShortSpec } from "../gen/domain";
+// V6.7 (P349, D-751): the plan record's music answer and the clip record's speech signals.
+import type { MusicAnswer, SpeechSignals } from "../gen/domain";
 
 export const DB_NAME = "offcut";
 export const DB_VERSION = 1;
@@ -75,6 +77,12 @@ export type ClipRecord = {
    * stay at `schemaVersion` 1, and an older build ignores the field.
    */
   short?: ShortRecord;
+  /**
+   * V6.7 (P349, D-751): the speech signals measured with `music` on, whatever
+   * the plan's outcome; absent for a clip made before V6.7 or without the
+   * flag. No structure upgrade: an older build ignores the field.
+   */
+  speechSignals?: SpeechSignals;
 };
 
 /**
@@ -216,6 +224,8 @@ export type PlanRecord = {
   requestedAt: number;
   /** The `CATALOG_VERSION` the request was made with. */
   catalog: number;
+  /** V6.7 (P349, D-751): the AI's music answer, when the request carried `music` and it gave one. An older build ignores it. */
+  music?: MusicAnswer;
 };
 
 /** Structure version 3: every store of version 2, and `plans`, keyed by the clip. */

@@ -40,5 +40,20 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "start-export.ts"),
       allow: { to: to("usecases", "export-sound.ts"), dependency: { specifiers: ["exportEntry", "soundForExport", "soundKeyOf"] } },
     },
+    // P349 (D-746, D-748, D-751): the clip's run measures the speech and asks for music;
+    // Regenerate and the late plan ask with the kept range and keep the answer.
+    {
+      from: fromFile("usecases", "pipeline-steps.ts"),
+      allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["measureSpeech"] } },
+    },
+    {
+      from: fromFile("usecases", "regenerate-plan.ts"),
+      allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["musicAskFor", "musicKept"] } },
+    },
+    // P349 (D-746): the signals are computed on the words the plan request sends.
+    {
+      from: fromFile("usecases", "sound-defaults.ts"),
+      allow: { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["planRequestOf"] } },
+    },
   ];
 }

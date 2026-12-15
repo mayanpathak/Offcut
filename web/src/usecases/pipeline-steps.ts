@@ -42,6 +42,8 @@ import { type Framing, startFraming } from "./frame-clip";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit } from "./look-defaults";
+// V6.7 (P349): the speech signals and the music ask.
+import { measureSpeech } from "./sound-defaults";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -274,14 +276,22 @@ async function prepared(
     cuts && silence !== undefined
       ? answered(await pool.render.heardTranscript({ transcript: recognised, duration: clipInfo.duration, silence }), run.stage, signal)
       : recognised;
+  // 11a''. V6.7 (P349, D-746, D-751): with `music` on, the voice's loudness
+  //        range and the speech signals, kept on the clip record whatever the
+  //        plan's outcome; the plan's music ask. An opened short measures nothing.
+  const musicAsk = opened ? undefined : await measureSpeech(clipId, transcript, prosody, clipInfo.duration, out48);
   // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
   //      awaited at step 12. With it off, nothing of the plan runs.
   //      V6.3 (F-8): with the cuts path on, the request asks for cuts.
   //      V6.4 (D-585): an opened short asks for nothing: its stored plan under the switch rule.
+  //      V6.7 (D-748): with `music` on, the request carries the music ask.
   const planned = FEATURES.ai_plan
     ? opened
       ? storedPlanOnly(clipId)
-      : startPlan(clipId, transcript, prosody, clipInfo.duration, signal, cuts ? { cuts: true } : {})
+      : startPlan(clipId, transcript, prosody, clipInfo.duration, signal, {
+          ...(cuts && { cuts: true }),
+          ...(musicAsk !== undefined && { music: musicAsk }),
+        })
     : undefined;
 
   // 12. (E) The events, their plan, and the scene built from it (D-124).

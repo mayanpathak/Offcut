@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 
-import type { ClipId, EditPlan } from "../gen/domain";
+import type { ClipId, EditPlan, MusicAnswer } from "../gen/domain";
 import type { PlanExtras } from "../workers/protocol";
 
 /**
@@ -20,7 +20,8 @@ export type LatePlanState = {
   status: LatePlanStatus | null;
   /** With `failed`: this month's AI plans are used, so trying again would not help. */
   quota?: true;
-  offered?: { plan: EditPlan; extras: PlanExtras };
+  // V6.7 (P349, D-751): `music`, the model's music answer, kept with the plan when it is used.
+  offered?: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer };
 };
 
 export const useLatePlanStore = create<LatePlanState>(() => ({ clipId: null, status: null }));

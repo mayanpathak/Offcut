@@ -24,6 +24,9 @@ import { useShortsStore } from "../state/shorts-store";
 import type { PlanExtras } from "../workers/protocol";
 import { reasonNotToAsk } from "./request-plan";
 import { planForLook } from "./request-plan-tries";
+// V6.7 (P349): the music ask, and the music answer kept with the plan.
+import type { MusicAnswer } from "../gen/domain";
+import { musicAskFor, musicKept } from "./sound-defaults";
 
 /**
  * How a regeneration ended. `busy`: the clip was not ready, went, or could
@@ -45,6 +48,7 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
   const requestedAt = Date.now();
   // V6.3 (§12.7): with the cuts path on, the request asks for cuts (F-8).
   const cuts = FEATURES.cuts === true && !useCutsOffStore.getState().cutsOff;
+  const music = await musicAskFor(clipId);
   const request = {
     transcript,
     prosody,
@@ -52,6 +56,8 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
     switchOn: usePlanStore.getState().switchOn,
     signal: new AbortController().signal,
     ...(cuts && { cuts: true }),
+    // V6.7 (P349, D-748): with `music` on, the music ask, with the clip's kept loudness range.
+    ...(music !== undefined && { music }),
   };
   // V6.6b (Entry 303): with the finished look, tried again inside 45 s (Entry 302); otherwise one request, as before.
   const choice = FEATURES.finished_look ? await planForLook(request) : await planFor(request);
@@ -100,7 +106,8 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
     return { ok: false, why: "failed" };
   }
   // A plan that cannot be kept still shows now; a run again would ask for it again.
-  await plansRepo.put(clipId, { plan: stored, source: "model", requestedAt, catalog: CATALOG_VERSION }).catch(() => undefined);
+  // V6.7 (P349, D-751): the model's music answer is kept with it.
+  await plansRepo.put(clipId, { plan: stored, source: "model", requestedAt, catalog: CATALOG_VERSION, ...musicKept(choice) }).catch(() => undefined);
   // V6.6b (Entry 303): the clip has its AI plan now; the late plan's line has nothing left to say.
   if (FEATURES.finished_look && useLatePlanStore.getState().clipId === clipId) {
     clearLatePlan();
@@ -174,7 +181,7 @@ async function checkedLate(plan: EditPlan, cuts: boolean): Promise<{ plan: EditP
 }
 
 /** The checked plan in place of the clip's, kept for it; offered instead when the clip cannot take it now. */
-async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras }, requestedAt: number): Promise<boolean> {
+async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer }, requestedAt: number): Promise<boolean> {
   if (!(await replacePlan(late.plan))) {
     if (useClipStore.getState().clipId === clipId) {
       setLatePlan(clipId, "offered", { offered: late });
@@ -184,7 +191,8 @@ async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras
   if (useClipStore.getState().clipId === clipId) {
     setPlanExtras(late.extras);
   }
-  await plansRepo.put(clipId, { plan: late.plan, source: "model", requestedAt, catalog: CATALOG_VERSION }).catch(() => undefined);
+  // V6.7 (P349, D-751): the model's music answer is kept with it.
+  await plansRepo.put(clipId, { plan: late.plan, source: "model", requestedAt, catalog: CATALOG_VERSION, ...musicKept(late) }).catch(() => undefined);
   setLatePlan(clipId, "ready");
   return true;
 }
@@ -217,7 +225,17 @@ export async function tryLatePlan(o: { again?: boolean } = {}): Promise<void> {
   setLatePlan(clipId, "trying");
   const cuts = FEATURES.cuts === true && !useCutsOffStore.getState().cutsOff;
   const requestedAt = Date.now();
-  const choice = await planForLook({ transcript, prosody, duration: clipInfo.duration, switchOn, signal: stop.signal, ...(cuts && { cuts: true }) });
+  // V6.7 (P349, D-748): with `music` on, the music ask.
+  const music = await musicAskFor(clipId);
+  const choice = await planForLook({
+    transcript,
+    prosody,
+    duration: clipInfo.duration,
+    switchOn,
+    signal: stop.signal,
+    ...(cuts && { cuts: true }),
+    ...(music !== undefined && { music }),
+  });
   if (gone()) {
     // Not answered for this clip: its next opening asks again.
     lateAsked.delete(clipId);
@@ -227,7 +245,9 @@ export async function tryLatePlan(o: { again?: boolean } = {}): Promise<void> {
     setLatePlan(clipId, "failed", choice.why === "quota" ? { quota: true } : {});
     return;
   }
-  const late = await checkedLate(choice.plan, cuts);
+  const checked = await checkedLate(choice.plan, cuts);
+  // V6.7 (P349, D-751): the late plan carries the model's music answer to its record.
+  const late = checked === undefined ? undefined : { ...checked, ...musicKept(choice) };
   if (gone()) {
     lateAsked.delete(clipId);
     return;

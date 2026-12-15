@@ -21,6 +21,8 @@
 import { CATALOG_LOOK, CATALOG_VERSION } from "../gen/domain";
 import { requestPlan, requestPlanLook } from "../net/api-client";
 import { fallbackOf, isPlanResponse, type PlanChoice, type PlanFallback, type PlanInput, planFor, planRequestOf, reasonNotToAsk, refusedTheLook } from "./request-plan";
+// V6.7 (P349, D-751): the music ask, its downgrade and its answer.
+import { musicOfResponse, refusedTheMusic, withMusicAsk, withoutMusic } from "./request-plan";
 
 /** The whole plan's time on the page: the server's 40 s deadline and room for the answer to come back. */
 export const LOOK_PLAN_BUDGET_MS = 45_000;
@@ -137,7 +139,7 @@ function choiceOf(sent: Sent): LookPlanChoice {
   if (!isPlanResponse(sent.data)) {
     return { source: "rules", why: "invalid" };
   }
-  return { source: "model", plan: sent.data.plan, plansRemaining: sent.data.plans_remaining };
+  return { source: "model", plan: sent.data.plan, plansRemaining: sent.data.plans_remaining, ...musicOfResponse(sent.data) };
 }
 
 /**
@@ -150,7 +152,8 @@ export async function planForLook(input: LookPlanInput, deps: LookPlanDeps = DEF
   if (notAsked !== undefined) {
     return { source: "rules", why: notAsked };
   }
-  const body = planRequestOf(input.transcript, input.prosody, input.duration, { cuts: input.cuts === true });
+  // V6.7 (P349, D-748): with `music` on, the music ask rides on the catalog-4 body.
+  let body = withMusicAsk(planRequestOf(input.transcript, input.prosody, input.duration, { cuts: input.cuts === true }), input.music);
   if (body.catalog !== CATALOG_LOOK) {
     return planFor(input);
   }
@@ -170,7 +173,14 @@ export async function planForLook(input: LookPlanInput, deps: LookPlanDeps = DEF
     });
     for (let tried = 1; ; tried += 1) {
       const left = Math.max(1, deadline - deps.now());
-      const first = await Promise.race([requestPlanLook(body, signal, left), timedOut]);
+      const asked = await Promise.race([requestPlanLook(body, signal, left), timedOut]);
+      // V6.7 (P349, D-751): an API that refuses the music ask (409, or 400 without V6.7) is asked once
+      // more without it, and every later try goes without it; then the catalog's fallback, as before.
+      const musicRefused = refusedTheMusic(asked, body);
+      if (musicRefused) {
+        body = withoutMusic(body);
+      }
+      const first = musicRefused ? await Promise.race([requestPlanLook(body, signal, left), timedOut]) : asked;
       // D-691: an API older than the page refuses catalog 4; asked once at catalog 2, as `planFor` does.
       const sent = refusedTheLook(first, body) ? await Promise.race([requestPlan({ ...body, catalog: CATALOG_VERSION }, signal), timedOut]) : first;
       if (sent === "timeout") {
