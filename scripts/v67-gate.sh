@@ -370,6 +370,10 @@ study=$(git grep -ilE 'tooscut|old_project_study_editor' -- . ':!docs' ':!script
 study_new=$(git ls-files --others --exclude-standard | grep -v -e '^docs/' -e '^scripts/v6[345]-gate.sh$' -e '^scripts/v651-gate.sh$' -e '^scripts/v66b-gate.sh$' -e '^scripts/v67-gate.sh$' | xargs -r grep -ilE 'tooscut|old_project_study_editor' 2>/dev/null || true)
 [ -z "$study_new" ] || fail "the study folder is named in a new file outside docs/: $study_new"
 
+# 11. The Rust code is formatted (the SAB's "cargo fmt before every commit";
+#     CI's `cargo fmt --check` stopped push 3's run, P345a).
+cargo fmt --all --check > /dev/null 2>&1 || fail "cargo fmt --all --check: run cargo fmt ($(cargo fmt --all --check 2>&1 | grep -m1 '^Diff in'))"
+
 if [ "$fails" -eq 0 ]; then
   echo "gate: ok"
   exit 0

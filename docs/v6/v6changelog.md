@@ -10034,3 +10034,21 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 - TE-52's sample peak is judged on the mix (−1.50 dBFS). Through AAC every export reads −1.4, the sound-off ones too.
 - The `soundCues` development hook was added for TE-52's harness.
 - G-8 uses the warm runs of an alternated session, with today's base measured alongside.
+
+## Entry 342 - 2026-12-15 - V6.7 P345a: cargo fmt on summary.rs (push 3's CI); the gate checks formatting
+
+**Why.** Push 3's CI run (49438889780) failed after about 4 minutes in the `ci` job at `cargo fmt --check`. The file was `crates/offcut-types/src/summary.rs:166`, where P344b's test `voice_alone` had two assertions longer than rustfmt's width. `e2e-media` was skipped because of it, so B3's work has not yet passed a full CI run. The local gate had no formatting check, which is why the commit passed it.
+
+**What changed.**
+- `crates/offcut-types/src/summary.rs`: `cargo fmt -p offcut-types` only. The two assertions are split over lines. No token changed (8 insertions, 2 deletions, test code only).
+- `scripts/v67-gate.sh`: new check 11, `cargo fmt --all --check`, failing with the first `Diff in` line. This makes the SAB's "cargo fmt before every commit" a gate check.
+
+**Not changed.** No golden, snapshot or base test. No product code. No request.
+
+**Tests.** `cargo test -p offcut-types --lib summary`: 6 passed. `cargo fmt --all --check`: clean. `gate: ok` (with check 11).
+
+**Push.** Not pushed alone. It goes out with push 4 at P350, so no extra CI run is used, as told to the founder before `Run B4`. Push 4's run tests B3 and B4 together. Push 3's red run is not re-run.
+
+**Batch: B4; pre-answers used:** none needed (the fix was described to the founder in the turn before `Run B4`).
+
+**Decided unattended (reversible):** the gate's new check 11.

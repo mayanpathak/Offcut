@@ -166,8 +166,14 @@ mod tests {
             ..no_cut()
         };
         let json = serde_json::to_string(&voice_alone).unwrap();
-        assert!(json.ends_with(r#""visual_moments":5,"sound_fallback":"download"}"#), "{json}");
-        assert_eq!(serde_json::from_str::<ChangeSummary>(&json).unwrap(), voice_alone);
+        assert!(
+            json.ends_with(r#""visual_moments":5,"sound_fallback":"download"}"#),
+            "{json}"
+        );
+        assert_eq!(
+            serde_json::from_str::<ChangeSummary>(&json).unwrap(),
+            voice_alone
+        );
         let ts = ChangeSummary::decl(&ts_rs::Config::default());
         assert!(ts.contains("music_label?: string"), "{ts}");
         assert!(ts.contains("effects_count?: number"), "{ts}");
