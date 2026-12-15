@@ -898,6 +898,7 @@ offcut/
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
 │   │   │   ├── sound.ts               (V6.7, P344b) the sound's words, `soundCopy` (v6.7 §12): the export's "Getting the music…" and its voice-alone line; P351 adds the rest of §12
+│   │   │   ├── sound.test.ts          (V6.7, P351) every string of v6.7 §12 in `soundCopy`; the panel's track names and moods equal `music_library.rs`' labels for every track of the manifest; no literal words in `SoundRows.tsx` or `sound-rows.ts` (M8)
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
@@ -1039,6 +1040,8 @@ offcut/
 │   │   │   ├── sound-program.ts       (V6.7, P342) soundProgramOn(clipId, { stored, prog48, signal }): undefined on the identity path, asking no worker; else the track (sound-store + decode, held for the open clip), the cues and the pack, and mixProgram; any failure { fallback } (v6.7 D-756, D-757, D-772)
 │   │   │   ├── sound-program.test.ts  (V6.7, P342) effectiveSound and isSilent; the identity path asks nothing; the mix's request; the track held; each fallback
 │   │   │   ├── dev-faults-sound.test.ts  (V6.7, P342) setSound: one review change; refused without development hooks or the music flag
+│   │   │   ├── set-sound.ts           (V6.7, P351) the Music and Sound effects rows' changes: `setClipSound` (a switch, or a track that turns the music on) as one review change; the switch turned remembered (`rememberSound`, never the track; a clip whose music is off by its bed does not carry it, D-764); `soundRowFacts` (the suggestion and the bed) (v6.7 §12, F-2)
+│   │   │   ├── set-sound.test.ts      (V6.7, P351) each switch and a track change one step of the history, the mix asked again, also on undo and redo; remembered; the bed's case; refused or failed not remembered; nothing without the flag
 │   │   │   ├── voice-program.ts       (V6.2) the program's audio on a voice: `prog48.f32` for Clean (today's read), `lvl48.f32` assembled for Level (D-487)
 │   │   │   ├── edit-cuts.ts           (V6.3) "Keep this", "Cut this", the filler switch: a new `EditState` each (sorted `cut_restores`, fields left out when empty or false) through the update rule (v6.3implementation §12.8, D-516, D-541)
 │   │   │   ├── edit-cuts.test.ts      (V6.3) the edit's cut fields, a V5 edit unchanged; restore, undo, redo, restore-all's identity, the filler switch, a regenerated plan, Level on the cut map
@@ -1287,6 +1290,10 @@ offcut/
 │   │       │   ├── TextExtrasPanel.tsx    (V6.2) "Text for your post": the hook, caption and hashtags that passed, each with Copy (v6.2implementation D-454)
 │   │       │   ├── StylePanel.tsx         the style cards (four since V6.2: Glow) and Highlight numbers
 │   │       │   ├── EnhancePanel.tsx       (V6.2) Voice cleanup and Motion under the Style tab's cards, with `motion` on (v6.2implementation §11)
+│   │       │   ├── SoundRows.tsx          (V6.7, P351) with `music`: the Music row (switch, the track and "suggested", Change and its list) and the Sound effects row, the row's states from the live swap; rendered by EnhancePanel (one line) (v6.7 §12)
+│   │       │   ├── sound-rows.ts          (V6.7, P351) the Music row's line and state, and the list's groups (the suggestions first, then Calm, Steady, Upbeat), as data
+│   │       │   ├── sound-rows.test.ts     (V6.7, P351) the line, the four states' words, the list's order, "What we changed" of the sound (`soundRows`)
+│   │       │   ├── enhance-panel-sound.test.ts  (V6.7, P351) the Enhance panel drawn to markup: without `music` its two V6.2 switches only, nothing of the sound drawn or read; with it the Music and Sound effects rows after them (M8)
 │   │       │   ├── StylePicker.tsx
 │   │       │   ├── style-cards.ts         (V6.6b, P308) the Style tab's cards as data: `styleCards(flags)`, the four styles of before and, with `finished_look`, the six presets, in the order the worker draws their frames (v6.6b D-678)
 │   │       │   ├── style-cards.test.ts    (V6.6b, P308) four cards without the flag, ten with it; the presets' names; the worker is asked for the cards' styles in the cards' order
@@ -1625,6 +1632,7 @@ everything ─► gen (types only)
 - **Edges added in V6.6b's known-issue fixes (Entry 302).** `choose-plan.ts` and `regenerate-plan.ts` to `request-plan-tries.ts`, which asks with `request-plan.ts`' own body (`planRequestOf`) and its fallbacks, so `request-plan.ts` stays the one use-case that builds a `PlanRequest`.
 - **Edges added in V6.7 (P342, v6.7implementation D-756; As read (P342)).** Kept in `web/eslint.sound.js`, spread into `eslint.config.js`' layer policies. `sound-program.ts` to `sound-defaults.ts`, the names `effectiveSound` and `isSilent`. **(P343, D-758)** `control-preview-sound.ts` to `control-preview.ts` (`swapBufferLive`) and to `sound-program.ts` (`soundProgramOn`); `review-update.ts` and `dev-faults.ts` to `control-preview-sound.ts` (`swapStereo`); `ui/components/PreviewPlayer.tsx` calls `attachStereo` after `attach` (ui to usecases, an edge it had). The page's `src/sound/` folder (P332, P340, P341) is not one of the layers, so its imports, and the use-cases' imports of it, are not checked by the layer rules.
 - **Edges added in V6.7 (P349, D-746, D-748, D-751).** `pipeline-steps.ts` to `sound-defaults.ts` (`measureSpeech`); `regenerate-plan.ts` to `sound-defaults.ts` (`musicAskFor`, `musicKept`); `sound-defaults.ts` to `request-plan.ts` (`planRequestOf`: the signals are computed on the words the request sends; it sends nothing).
+- **Edges added in V6.7 (P351, v6.7 §12, F-2, D-764).** `set-sound.ts` to `review-update.ts` (`update`) and to `sound-defaults.ts` (`rememberSound`, `SOUND_NONE`, `soundBedOf`, `soundDefaults`, `suggestionOf`); `control-preview-sound.ts` to `sound-program.ts` also `SoundFallback` (the swap's state); `dev-faults.ts` to `control-preview-sound.ts` also `stereoSettled` (the hook waits for the swap `review-update.ts` asks for).
 
 ---
 

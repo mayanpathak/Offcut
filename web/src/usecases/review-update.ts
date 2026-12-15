@@ -342,6 +342,10 @@ async function apply(
   }
   // 7.
   clipStore.editDone();
+  // V6.7 (P351, D-758): a change of the sound (a switch, a track, their undo or redo) asks for its mix again; nothing waits for it.
+  if (JSON.stringify(previous.sound) !== JSON.stringify(next.sound)) {
+    void swapStereo();
+  }
   if (resume) {
     await play();
   }

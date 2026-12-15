@@ -14,7 +14,7 @@ import type { ClipId } from "../gen/domain";
 import { useClipStore } from "../state/clip-store";
 import { usePreviewStore } from "../state/preview-store";
 import { swapBufferLive } from "./control-preview";
-import { soundProgramOn } from "./sound-program";
+import { type SoundFallback, soundProgramOn } from "./sound-program";
 
 /** The rate of the programs. */
 const AUDIO_RATE = 48_000;
@@ -54,20 +54,74 @@ export async function swapStereo(): Promise<void> {
   inFlight = controller;
   asked += 1;
   const mine = asked;
+  setStereoState({ clipId, phase: "getting" });
   const result = await soundProgramOn(clipId, { stored: edit.sound, prog48, signal: controller.signal });
   const now = useClipStore.getState();
   if (mine !== asked || now.clipId !== clipId || now.prog48 !== prog48 || usePreviewStore.getState().status === "detached") {
+    if (mine === asked) {
+      // No later ask will settle this one's state: the clip, its program or the preview went away.
+      setStereoState({ clipId, phase: "done" });
+    }
     return;
   }
   if (result !== undefined && "left" in result) {
     swapBufferLive(bufferOf([result.left, result.right]));
     shown = { clipId, stereo: true };
+    setStereoState({ clipId, phase: "done" });
     return;
   }
   if (shown?.clipId === clipId && shown.stereo) {
     swapBufferLive(bufferOf([prog48]));
   }
   shown = { clipId, stereo: false };
+  setStereoState(result === undefined ? { clipId, phase: "done" } : { clipId, phase: "done", fallback: result.fallback });
+}
+
+// --- V6.7 (P351, §12, B3-Q3): the swap's state, for the Music row -------------------------
+//
+// "Getting the music…" shows from a change (a switch, a track, their undo or
+// redo, the clip opening) until its sound plays; a fallback says why the
+// preview plays the voice alone ("download": the row's "could not be
+// downloaded"; "own_track": "Your track is no longer on this computer").
+
+/** Where the last ask of the open clip's sound is. */
+export type StereoState = { clipId: ClipId; phase: "getting" } | { clipId: ClipId; phase: "done"; fallback?: SoundFallback };
+
+let stereoNow: StereoState | undefined;
+const stereoListeners = new Set<() => void>();
+
+function setStereoState(next: StereoState): void {
+  stereoNow = next;
+  for (const listener of stereoListeners) {
+    listener();
+  }
+}
+
+/** The last ask's state; `undefined` before any (a build without `music` never asks). */
+export function stereoState(): StereoState | undefined {
+  return stereoNow;
+}
+
+/** Calls `listener` on each change of `stereoState()`; returns the call that stops it (`useSyncExternalStore`'s form). */
+export function onStereoState(listener: () => void): () => void {
+  stereoListeners.add(listener);
+  return () => {
+    stereoListeners.delete(listener);
+  };
+}
+
+/** Resolves once no ask is getting the sound: at once when none is. */
+export function stereoSettled(): Promise<void> {
+  return new Promise((resolve) => {
+    const check = (): void => {
+      if (stereoNow?.phase !== "getting") {
+        stop();
+        resolve();
+      }
+    };
+    const stop = onStereoState(check);
+    check();
+  });
 }
 
 /** After the preview opens on the voice: the clip's stereo mix, swapped in when ready (D-758). */

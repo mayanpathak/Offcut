@@ -19,7 +19,8 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "control-preview-sound.ts"),
       allow: [
         { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["swapBufferLive"] } },
-        { to: to("usecases", "sound-program.ts"), dependency: { specifiers: ["soundProgramOn"] } },
+        // P351 (§12, B3-Q3): the swap's state names why the voice plays alone.
+        { to: to("usecases", "sound-program.ts"), dependency: { specifiers: ["soundProgramOn", "SoundFallback"] } },
       ],
     },
     // P343 (D-758): a change of the voice, and the development hook's change of the sound, swap the mix again.
@@ -64,6 +65,22 @@ export function soundPolicies(to, fromFile) {
     {
       from: fromFile("usecases", "dev-faults.ts"),
       allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["soundAsPlayed", "soundBedOf", "suggestionOf"] } },
+    },
+    // P351 (§12, F-2, D-764): the rows' changes are review changes, remembered, read with the clip's suggestion and bed;
+    // the development hook waits for the swap that review-update.ts asks for.
+    {
+      from: fromFile("usecases", "set-sound.ts"),
+      allow: [
+        { to: to("usecases", "review-update.ts"), dependency: { specifiers: ["update"] } },
+        {
+          to: to("usecases", "sound-defaults.ts"),
+          dependency: { specifiers: ["rememberSound", "SOUND_NONE", "soundBedOf", "soundDefaults", "suggestionOf"] },
+        },
+      ],
+    },
+    {
+      from: fromFile("usecases", "dev-faults.ts"),
+      allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["stereoSettled"] } },
     },
   ];
 }

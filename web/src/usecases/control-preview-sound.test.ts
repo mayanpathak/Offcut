@@ -142,3 +142,60 @@ describe("attachStereo and swapStereo (D-758)", () => {
     expect(swapBufferLive).not.toHaveBeenCalled();
   });
 });
+
+// V6.7 (P351, §12, B3-Q3): the swap's state, for the Music row: "getting" from
+// the ask until its sound plays; "done" with the fallback that made the
+// preview play the voice alone; a settled wait that resolves when it is done.
+const { onStereoState, stereoSettled, stereoState } = await import("./control-preview-sound");
+
+describe("the swap's state (P351, B3-Q3)", () => {
+  beforeEach(() => {
+    flags.music = true;
+    swapBufferLive.mockReset();
+    soundProgramOn.mockReset();
+  });
+
+  it("getting while the mix is made, done once it plays; the listeners hear both", async () => {
+    open(SOUND);
+    let answer: (value: Answer) => void = () => undefined;
+    soundProgramOn.mockReturnValue(new Promise<Answer>((resolve) => (answer = resolve)));
+    const heard: string[] = [];
+    const stop = onStereoState(() => heard.push(stereoState()?.phase ?? "none"));
+    const swap = swapStereo();
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "getting" });
+    let settled = false;
+    const wait = stereoSettled().then(() => (settled = true));
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    answer(MIX);
+    await swap;
+    await wait;
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done" });
+    expect(heard).toEqual(["getting", "done"]);
+    stop();
+  });
+
+  it("a fallback is said with its reason; the identity path is done with none", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValueOnce({ fallback: "download" });
+    await swapStereo();
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done", fallback: "download" });
+    soundProgramOn.mockResolvedValueOnce(undefined);
+    await swapStereo();
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done" });
+    await stereoSettled();
+  });
+
+  it("an answer made stale by a later ask leaves the state to the later one", async () => {
+    open(SOUND);
+    let first: (value: Answer) => void = () => undefined;
+    soundProgramOn.mockReturnValueOnce(new Promise<Answer>((resolve) => (first = resolve))).mockResolvedValueOnce(MIX);
+    const one = swapStereo();
+    await swapStereo();
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done" });
+    first({ fallback: "download" });
+    await one;
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done" });
+    expect(swapBufferLive).toHaveBeenCalledTimes(1);
+  });
+});

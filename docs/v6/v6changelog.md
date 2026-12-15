@@ -10298,3 +10298,39 @@ The last prompt of B4: D-763 (the bed detector), D-764 (what follows), TE-51, an
 - The first reading sets the start. A later reading never overrides a choice the person made.
 
 **Found, not fixed:** nothing.
+
+## Entry 349 - 2026-12-15 - V6.7 P351: the Music and Sound effects rows. Milestone M8
+
+The first prompt of B5: plan §12, D-751, D-753, D-758, D-764, F-2, B3-Q3.
+
+**What changed.**
+- **`web/src/copy/sound.ts`** gains every word of §12: the panel's two rows, the list (Calm, Steady, Upbeat, "Suggested", "Your own music file…", "Your track 1 (2:31)"), the row's four states, your own file's words (P352/P353 use them; the limits are arguments), "What we changed". It also holds the panel's name and mood of each library v1 track (`soundTrackCopy`), equal to `music_library.rs`' labels (D-732, "what the panel calls it"): the manifest has neither.
+- **New `web/src/ui/components/SoundRows.tsx`**: with `music` only (else nothing is drawn, read or asked). **Music**: its switch, the track's name with "· suggested" when it is the clip's suggestion, **Change**, which opens the list: the suggestions first, each marked "Suggested", then the other tracks under Calm, Steady and Upbeat, then "Your own music file…" (disabled until P352/P353). **Sound effects**: its switch and line. Locked while an export runs (TS §12.4). No inline style: four classes added to `panel.module.css`, `.menuItem` and `.note` reused.
+- **New `sound-rows.ts`** (beside it, as `style-cards.ts` is): the row's line, its state, the list's groups, as data.
+- **The row's states** come from the live swap: `control-preview-sound.ts` (V6.7's own) gains `stereoState`/`onStereoState`/`stereoSettled`. "Getting the music…" shows from a change (a switch, a track, their undo or redo, the clip opening) until the new sound plays (B3-Q3); "could not be downloaded" on a `download` fallback; "Your track is no longer on this computer" on `own_track`; "This video already has music, so none was added" while the music is off on a clip read as Music (D-764, carried from M7).
+- **New `web/src/usecases/set-sound.ts`**: `setClipSound` (a switch, or a track, which turns the music on) is one `update(…, "scene", null)`: one step of the history. Once shown, **only the switch turned** is remembered (`rememberSound`; never the track). So a clip whose music is off by its bed does not make the next clip start without music. `soundRowFacts` reads the suggestion and the bed.
+- **`review-update.ts`** (additive; 4 lines added): a change whose `sound` differs asks for the mix again (`void swapStereo()`), so an undo or redo of a sound change also swaps it. The development hook `setSound` (V6.7's own lines in `dev-faults.ts`) now waits for that swap (`stereoSettled`) instead of asking a second time.
+- **`EnhancePanel.tsx`**: one import, one line (`<SoundRows />`, which is nothing without `music`).
+- **"What we changed"** (`ChangeSummary.tsx`, lines added): `soundRows` gives "Music added (Calm lo-fi)", "Your music added" (`own:<sha16>`), "12 sound effects", or the voice alone said ("Your track is no longer on this computer" for `own_track`). A summary without sound gives the rows it gave.
+- `eslint.sound.js`: the edges of `set-sound.ts`, `stereoSettled`, `SoundFallback`. TS §5 rows for the seven new files; the edges note.
+- Lines removed: only V6.7's own (P342's `setSound` swap, P343's import, P344b's header comment, the `soundProgramOn` edge line). No base line, no `ALLOW`.
+
+**Tests** (new: `copy/sound.test.ts` 4, `set-sound.test.ts` 7, `sound-rows.test.ts` 10, `enhance-panel-sound.test.ts` 2, `control-preview-sound.test.ts` +3 to 8). The touched files' and their callers' tests: 13 files 299 passed, and the update queue's (`set-enhance`, `set-look`, `edit-cuts`, `edit-parts`, `end-card-switch`, `pipeline-cuts`, `run-pipeline`, `dev-faults-sound`) 8 files 121 passed. tsc on both projects, eslint, `gate: ok`. No browser run in P351: `sound-panel.spec.ts` is P354's; `sound-export` and `sound-plan` use `setSound`, whose wait changed, so they are run again on P354's one `dist-sound` build.
+
+**Milestone M8: the person can see and change the sound.**
+- ☑ The two switches and the track list work, each change one undo step (undo and redo swap the mix), the switches remembered for the next video (`set-sound.test.ts`; the start reads them, `sound-defaults-start.test.ts`). The browser half is P354's spec.
+- ☑ Every word of §12 is in `copy/sound.ts`, and no literal in `SoundRows.tsx` or `sound-rows.ts` (`copy/sound.test.ts`; also eslint's `react/jsx-no-literals`).
+- ☑ With `music` off the Enhance panel is unchanged: drawn to markup, its two V6.2 switches only, nothing of the sound drawn or read (`enhance-panel-sound.test.ts`). The panel has no Vitest of its own (its test is the e2e `enhance-panel.spec.ts`, untouched); `EnhancePanel.tsx` gained two lines.
+- ☑ Carried from M7: a clip read as Music shows "This video already has music, so none was added." and its switch turns music on (`sound-rows.test.ts`, `set-sound.test.ts`); in the browser, P354's spec.
+
+**Push 4's CI** (run 49525703162, 808c245): attempt 1 `ci` green in 34 min (cargo 2,380 passed in 198 binaries, Vitest 1,670 in 124 files, e2e 59); `e2e-media` red in 22 min on one case only, `model-download.spec.ts:243` "a second session downloads nothing and shows no panel" (`clip_accepted` not seen after `flushAnalytics`, on both tries). It passed 3 of 3 locally at 808c245. Attempt 2 (one re-run of the failed job, allowed by the founder) green, `e2e-media` 28 min, media 26 + 37 passed (1 skipped each). About 84 min in all. All counts at or above the floor (2,273 / 1,540 / 59 / 26 + 37). **Known flake, second sighting** (the first: run 47383516433 attempt 1, V6.5): one re-run of the failed job, recorded, the founder told first.
+
+**Batch: B5; pre-answers used:** B5's pre-flight (session-answers.md) holds P354's (B5-Q1 to Q3); none bears on P351. B3-Q3 ("Getting the music…" until the new track plays) is built here.
+
+**Decided unattended (reversible):**
+- The track names live in `copy/sound.ts`, held equal to `music_library.rs` by the copy test reading it, rather than a new wasm entry.
+- §12's list order read as: the suggestions first (no heading, each "Suggested"), then the moods without them.
+- Choosing a track turns the music on (one step). Only the switch turned is remembered (the bed's case).
+- The rows' change sends no `review_action` (as the Enhance switches, `action` null).
+
+**Found, not fixed:** nothing.

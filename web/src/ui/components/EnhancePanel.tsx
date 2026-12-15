@@ -11,6 +11,7 @@ import { usePreviewStore } from "../../state/preview-store";
 import { ENHANCE_V5, setEnhance } from "../../usecases/set-enhance";
 import { PanelSection } from "../primitives/PanelSection";
 import { Switch } from "../primitives/Switch";
+import { SoundRows } from "./SoundRows";
 
 export function EnhancePanel() {
   const enhance = useClipStore((state) => state.edit.enhance) ?? ENHANCE_V5;
@@ -42,6 +43,7 @@ export function EnhancePanel() {
           }}
           data-testid="enhance-motion"
         />
+        <SoundRows />
       </div>
     </PanelSection>
   );

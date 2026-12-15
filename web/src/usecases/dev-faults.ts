@@ -41,7 +41,7 @@ import type { Sound } from "../gen/domain";
 // V6.7 (P345): the cues the development hook reads.
 import type { SoundCue } from "../gen/domain";
 // V6.7 (P343, D-758): the change of the sound swaps the preview's mix.
-import { swapStereo } from "./control-preview-sound";
+import { stereoSettled } from "./control-preview-sound";
 // V6.7 (P350): the open clip's sound, suggestion and bed (`soundNow`).
 import type { MusicSuggestion, SoundBed } from "../gen/domain";
 import { soundAsPlayed, soundBedOf, suggestionOf } from "./sound-defaults";
@@ -124,7 +124,7 @@ export function setSound(sound: Sound): Promise<void> {
   if (!DEV_HOOKS || !FEATURES.music) {
     return Promise.reject(new Error("setSound: this build has no development hooks or no music flag (D-726)"));
   }
-  return update((edit) => ({ ...edit, sound }), "scene", null).then(swapStereo);
+  return update((edit) => ({ ...edit, sound }), "scene", null).then(stereoSettled);
 }
 
 /** V6.7 (P345, TE-52): the open scene's sound cues as the render worker gives them; refused without development hooks or `music`. */
