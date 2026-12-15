@@ -115,5 +115,14 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "delete-account.ts"),
       allow: { to: to("usecases", "own-music.ts"), dependency: { specifiers: ["removeOwnMusic"] } },
     },
+    // Part T, P355 (F1, D-765): an export of a short with no stored path reads it whole first.
+    {
+      from: fromFile("usecases", "start-export.ts"),
+      allow: { to: to("usecases", "frame-unread.ts"), dependency: { specifiers: ["unreadAsPartial"] } },
+    },
+    {
+      from: fromFile("usecases", "frame-unread.ts"),
+      allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["visionOn"] } },
+    },
   ];
 }

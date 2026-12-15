@@ -36,6 +36,8 @@ import { programOn, voiceOf } from "./voice-program";
 import { drawnEdit } from "./look-defaults";
 // V6.6b (QT6): under the finished look, the clip's full read before its export.
 import { holdReadForExport, readWholeForExport } from "./frame-clip";
+// V6.7 (P355, F1): a short with no stored path is read whole too.
+import { unreadAsPartial } from "./frame-unread";
 // V6.7 (P344b, D-759, D-760): the export's sound: its key, its stereo program, its entry.
 import { exportEntry, soundForExport, soundKeyOf } from "./export-sound";
 
@@ -564,6 +566,8 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     // V6.6b (QT6; the founder, 2026-12-11): a build with `finished_look` first reads the clip whole, where its
     // budget left the path partial, so the export is framed by every shot of it. Without the look nothing is called.
     if (FEATURES.finished_look === true) {
+      // V6.7 (P355, F1): a short the list had not framed yet is recorded unread, so that it is read whole here.
+      await unreadAsPartial(clipId);
       await readWholeForExport(clipId, signal);
       goOn(signal);
     }

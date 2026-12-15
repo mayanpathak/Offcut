@@ -1554,3 +1554,32 @@ describe("the export's sound (V6.7 P344b)", () => {
     expect(store().summary).toEqual({ ...SUMMARY, sound_fallback: "download" });
   });
 });
+
+// --- V6.7 P355 (F1): a short the list had not framed yet is recorded unread, then read whole ---
+vi.mock("./frame-unread", () => ({
+  unreadAsPartial: (clipId: unknown) => {
+    m.calls.push(`frame.unread:${String(clipId)}`);
+    return Promise.resolve(true);
+  },
+}));
+
+describe("a short with no stored path before its export (V6.7 P355)", () => {
+  afterEach(() => {
+    Object.assign(flags, { finished_look: false });
+  });
+
+  it("without the finished look it is not asked", async () => {
+    await exportNow();
+    expect(m.calls.some((call) => call.startsWith("frame.unread"))).toBe(false);
+    expect(has("render.exportClip")).toBe(true);
+  });
+
+  it("with it, once, just before the clip is read whole, so that the read frames it", async () => {
+    Object.assign(flags, { finished_look: true });
+    await exportNow();
+    expect(m.calls.filter((call) => call.startsWith("frame.unread"))).toEqual([`frame.unread:${String(CLIP)}`]);
+    const unreadAt = m.calls.findIndex((call) => call.startsWith("frame.unread"));
+    expect(unreadAt).toBe(m.calls.findIndex((call) => call.startsWith("frame.readWhole")) - 1);
+    expect(store().status).toBe("done");
+  });
+});
