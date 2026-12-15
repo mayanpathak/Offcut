@@ -126,6 +126,9 @@ test.describe("a short with music and sounds (V6.7 P345)", () => {
   test("the preview opens on the voice, then plays the mix", async () => {
     const play = page.getByRole("button", { name: messages.preview.play, exact: true });
     const pause = page.getByRole("button", { name: messages.preview.pause, exact: true });
+    // V6.7 (P349b, F-2): a new clip now starts with both switches on and its suggestion;
+    // the mono path below is the clip with both off (the identity path, D-757).
+    await setSound({ effects: false, music: false });
     await play.click();
     await pause.click();
     expect(await startedChannels(page)).toEqual([1]);

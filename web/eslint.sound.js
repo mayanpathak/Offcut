@@ -12,7 +12,7 @@ export function soundPolicies(to, fromFile) {
     // P342 (D-756, D-757): the mix reads the one place that says what sound this build plays.
     {
       from: fromFile("usecases", "sound-program.ts"),
-      allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["effectiveSound", "isSilent"] } },
+      allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["effectiveSound", "isSilent", "soundAsPlayed"] } },
     },
     // P343 (D-758): the live swap makes the mix and hands it to the preview.
     {
@@ -31,7 +31,7 @@ export function soundPolicies(to, fromFile) {
     {
       from: fromFile("usecases", "export-sound.ts"),
       allow: [
-        { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["effectiveSound", "isSilent"] } },
+        { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["effectiveSound", "isSilent", "soundAsPlayed"] } },
         { to: to("usecases", "sound-program.ts"), dependency: { specifiers: ["soundProgramOn", "SoundFallback"] } },
       ],
     },
@@ -54,6 +54,11 @@ export function soundPolicies(to, fromFile) {
     {
       from: fromFile("usecases", "sound-defaults.ts"),
       allow: { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["planRequestOf"] } },
+    },
+    // P349b (F-2, D-753): a new clip's and a new short's sound start as remembered.
+    {
+      from: fromFile("usecases", "run-pipeline.ts", "start-short.ts"),
+      allow: { to: to("usecases", "sound-defaults.ts"), dependency: { specifiers: ["startSound"] } },
     },
   ];
 }

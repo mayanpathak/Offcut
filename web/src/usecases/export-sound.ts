@@ -12,7 +12,7 @@ import type { ChangeSummary, ClipId, Sound } from "../gen/domain";
 import { LIBRARY_VERSION, libraryTrack, SOUND_LIBRARY } from "../sound/library";
 import * as exportStore from "../state/export-store";
 import { pool, whenFree } from "../workers/pool";
-import { effectiveSound, isSilent } from "./sound-defaults";
+import { effectiveSound, isSilent, soundAsPlayed } from "./sound-defaults";
 import { type SoundFallback, soundProgramOn } from "./sound-program";
 
 /** The longest the export waits for the track and the sounds before it goes out with the voice alone (D-759; assumption, tuned at CP 1). */
@@ -36,7 +36,7 @@ export type SoundKey = {
  * build without `music` (the key is then the one of before, byte for byte);
  * `null` when it cannot be made, and the export then goes on with no cache.
  */
-export async function soundKeyOf(stored: Sound | undefined): Promise<SoundKey | undefined | null> {
+export async function soundKeyOf(stored: Sound | undefined, clipId?: ClipId): Promise<SoundKey | undefined | null> {
   if (!FEATURES.music) {
     return undefined;
   }
@@ -48,7 +48,9 @@ export async function soundKeyOf(stored: Sound | undefined): Promise<SoundKey | 
   if (version === null || typeof version !== "number") {
     return null;
   }
-  return { soundKey: musicKey(sound), soundVersion: `${String(version)}:${SOUND_LIBRARY.sounds.file.sha256.slice(0, SHA8)}` };
+  // V6.7 (P349b, D-753): with `clipId`, a clip with no track is keyed by its suggestion's first, the track it plays.
+  const played = clipId === undefined ? sound : await soundAsPlayed(clipId, sound);
+  return { soundKey: musicKey(played), soundVersion: `${String(version)}:${SOUND_LIBRARY.sounds.file.sha256.slice(0, SHA8)}` };
 }
 
 /** The track's part of the key, by its file's hash: a swapped take is another key. */

@@ -290,7 +290,7 @@ async function keyOf(clipId: ClipId, profileKind: ProfileKind, faster = false): 
     return null;
   }
   // V6.7 (D-760): the sound's part of the key; none for a clip with no sound, whose key is then V6.6b's.
-  const sound = await soundKeyOf(edit.sound);
+  const sound = await soundKeyOf(edit.sound, clipId);
   if (sound === null) {
     return null;
   }

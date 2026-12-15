@@ -17,7 +17,7 @@ import { type DecodedTrack, decodeStereo, libraryMusic, packIndex, type PackSoun
 import { libraryTrack } from "../sound/library";
 import { packFile, type SoundFile, trackFile } from "../sound/sound-store";
 import { type Cancelled, pool, whenFree } from "../workers/pool";
-import { effectiveSound, isSilent } from "./sound-defaults";
+import { effectiveSound, isSilent, soundAsPlayed } from "./sound-defaults";
 
 type MixRequest = Parameters<typeof pool.audio.mixProgram>[0];
 type MixAnswer = Exclude<Awaited<ReturnType<typeof pool.audio.mixProgram>>, Cancelled>;
@@ -26,7 +26,7 @@ type MixSound = MixRequest["sounds"][number];
 
 /** Why a clip with sound goes out with the voice alone (D-772). */
 export type SoundFallback =
-  /** Music is on and no track is chosen yet (the suggestion is P349's). */
+  /** Music is on, no track is chosen and there is no suggestion (P349b: the render worker could not answer). */
   | "no_track"
   /** Your own track is not on this computer (D-753; your own file is P352's). */
   | "own_track"
@@ -62,6 +62,8 @@ export type SoundProgramDeps = {
   decode: (bytes: Uint8Array<ArrayBuffer>) => Promise<Stereo>;
   soundCues: () => Promise<SoundCue[] | Cancelled>;
   mixProgram: (p: MixRequest) => Promise<MixAnswer | Cancelled>;
+  /** V6.7 (P349b, D-753): the sound with its track as played: no track is the suggestion's first. Absent: as stored. */
+  asPlayed?: (clipId: ClipId, sound: Sound) => Promise<Sound>;
 };
 
 /** What a stage gives: its value, or why the clip goes out with the voice alone. */
@@ -168,10 +170,11 @@ export function createSoundProgram(deps: SoundProgramDeps): {
     clipId: ClipId,
     o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal },
   ): Promise<SoundProgramResult | undefined> {
-    const sound = effectiveSound(deps.flags, o.stored);
-    if (isSilent(sound)) {
+    const effective = effectiveSound(deps.flags, o.stored);
+    if (isSilent(effective)) {
       return undefined;
     }
+    const sound = deps.asPlayed === undefined ? effective : await deps.asPlayed(clipId, effective);
     let music: MixMusic | undefined;
     let trackId: string | undefined;
     let byTime = false;
@@ -222,6 +225,7 @@ const program = createSoundProgram({
   decode: (bytes) => decodeStereo(bytes),
   soundCues: () => whenFree(() => pool.render.soundCues()),
   mixProgram: (p) => whenFree(() => pool.audio.mixProgram(p)),
+  asPlayed: soundAsPlayed,
 });
 
 /**

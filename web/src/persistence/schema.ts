@@ -51,6 +51,8 @@ export const META_KEYS = {
   enhanceDefault: "enhanceDefault",
   /** V6.6b (F-2, D-673, P313): the progress bar's last state, the start of the next clip. */
   lookDefault: "lookDefault",
+  /** V6.7 (F-2, P349b): the music and sound-effect switches' last state, the start of the next clip. */
+  soundDefault: "soundDefault",
 } as const;
 
 /**

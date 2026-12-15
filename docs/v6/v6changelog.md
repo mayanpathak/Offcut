@@ -10182,3 +10182,52 @@ P349 is split, as the runner allows for a prompt too large: this commit is its s
 **Decided unattended (reversible):** the split into P349 and P349b. The range measured on the main thread.
 
 **Found, not fixed:** nothing.
+
+## Entry 347 - 2026-12-15 - V6.7 P349b: a new clip's sound, its memory and its suggestion. Milestone M6
+
+The second half of P349 (Entry 346): its step 3, the rest of step 5 and step 6 (M6).
+
+**What changed.**
+- **The memory** (`prefs-repo.ts`, `META_KEYS.soundDefault`): `getSoundDefault`, `setSoundDefault` and `clearSoundDefault`, stored as `{ music, effects }`. Any other shape reads as none. The track is never remembered.
+- **The start** (`sound-defaults.ts`):
+  - `soundDefaults`: both switches on when nothing is remembered (F-2), and no track, which means "the suggestion" (D-753).
+  - `startSound`: `undefined` without `music` (nothing read) or under the development hook `startAsCatalog2`.
+  - `rememberSound`, for P351's panel, and `resetSound`.
+  - `run-pipeline.ts` step 1a' and `start-short.ts` set the start only where the edit has no `sound` (`clip-store.setStartSound`, not a review change), as the look is set.
+  - A short opened from its records never comes here, so V6.6b's records stay `Sound::none()` (the `sound-identity` proof).
+- **Settings, "Back to recommended":** `resetSound` also runs, so the next clip starts with both on.
+- **The suggestion** (D-751), `suggestionOf`: `musicOf`, the render module's, takes the plan record's `music` (or `null`) and the clip's signals. A clip made before V6.7 computes its signals on first need, from its stored transcript and cleaned voice (`out48.f32`, what P349 measures), and keeps them. With either missing it takes `STEADY_SIGNALS` (200 wpm, no pauses or emphasis: "steady" by the rules), and its track is hashed by the clip id. It is recomputed whenever needed and never stored.
+- **The sound as played** (D-753, D-734), `soundAsPlayed`: music on with no track, or a library id this build's library dropped, plays the suggestion's first known track. Music off, your own track and a known track are as stored, and nothing is asked.
+  - `sound-program.ts`: the new dep `asPlayed`; `trackOf(undefined)` is now the suggestion. `no_track` remains only when the render worker cannot answer.
+  - `export-sound.ts`: `soundKeyOf(stored, clipId)` keys by the played track, so another suggestion is another key. `start-export.ts` passes the clip (its V6.7 line).
+- `eslint.sound.js`: the new specifiers and edges. A TS §5 row for the new test file.
+- **`sound-export.spec.ts` (B3's own, three lines added):** a new clip now starts with both on, so case 1 first sets both off, the identity path, for its mono baseline. Its inputs changed, so it runs again with `sound-plan` in P350 on one rebuilt `dist-sound`.
+
+**Tests.**
+- New: `sound-defaults-start.test.ts`, 18.
+- The touched files and callers: `sound-defaults-music`, `sound-program`, `export-sound`, `start-export`, `start-short`, `prepare-short`, `run-pipeline`, `control-preview-sound`, `dev-faults-sound`, `set-look`.
+- 264 tests in 11 files, all green. tsc on both projects and eslint are clean. `gate: ok`.
+
+**Milestone M6: the AI chooses in the same call, and the rules choose without it.**
+- ☑ A request without `music` is answered byte for byte as before (catalogs 2 and 4, with and without cuts), and prompts 2, 3 and 4's snapshots are unchanged. Proven by `plan_music_route` (5) and `catalog_snapshot` at 39f7ca6 (P348). Nothing in `server/` or `crates/` has changed since, so these were not run again.
+- ☑ A garbage `music` gives the same plan, `music: None` and exactly one provider call: `plan_music_route`'s five garbage cases (P348).
+- ☑ TE-50 recorded (`experiments.md`):
+  - the rules' mood 7 of 11, after the bands were tuned (P346);
+  - the AI's ids valid 11 of 11;
+  - the AI's mood 5 of 11: **shown at CP 1**, as M6 allows;
+  - prompt 4m's plans against prompt 4's: inside prompt 4's own run-to-run spread (3.3 against 3.8 items), with no new parse failure;
+  - 33 real calls in the ledger;
+  - the prompt's size 18,810 B against 16,652 B (+13%).
+- ☑ The client's Vitest:
+  - the 409 and 400 downgrades (`plan-music.test.ts`);
+  - a plan record only where one is written today (`plan-music-record.test.ts`);
+  - the signals on the clip record whatever the plan's outcome (`sound-defaults-music.test.ts`);
+  - both switches on by default and remembered (`sound-defaults-start.test.ts`).
+
+**Batch: B4; pre-answers used:** none here. B4-Q1 (film clips start with music off) is P350's bed.
+
+**Decided unattended (reversible):**
+- A pre-V6.7 clip's signals are measured on `out48.f32` (the cleaned voice), the audio P349 measures at a run, so a clip's signals do not depend on when they were taken. D-751 says "voice program".
+- `soundKeyOf`'s clip argument is optional; without it the key is P344b's.
+
+**Found, not fixed:** nothing.
