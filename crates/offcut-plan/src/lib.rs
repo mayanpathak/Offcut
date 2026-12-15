@@ -13,6 +13,9 @@ pub mod music_library;
 pub mod part_edges;
 #[cfg(feature = "prompt")]
 pub mod prompt;
+// V6.7 (P347, D-749): prompt 4m, prompt 4 with the choice of music.
+#[cfg(feature = "prompt")]
+pub mod prompt_music;
 pub mod resolve;
 pub mod shorts;
 // V6.7 (P346, D-746, D-747): the speech signals, the rules' mood and track.

@@ -10077,3 +10077,29 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 **Decided unattended (reversible):** TE-50's tuning of the pace bands. `rules_track`'s `Option`.
 
 **Found, not fixed:** nothing.
+
+## Entry 344 - 2026-12-15 - V6.7 P347: prompt 4m; its five snapshots
+
+**What changed.**
+- `crates/offcut-plan/src/prompt_music.rs` (new, feature `prompt`):
+  - `system_prompt_v4m(cuts)` = `system_prompt_v4(cuts)` (called), a blank line, §11's paragraph (`MUSIC_PARAGRAPH`), and the library table generated from `music_library.rs` under `LIBRARY_HEADING`, one `id | energy | about` line a track.
+  - `output_schema_v4m(cuts)` = `output_schema_v4(cuts)` with `properties.music` replaced: prompt 4's `{ "type": "null" }` becomes an object, `additionalProperties: false`, `required: [energy, tracks]`, `energy` one of calm, steady, upbeat, `tracks` 1 to `MUSIC_TRACKS_MAX` unique items of the library's 11 ids. `music` was already in prompt 4's `required`, so nothing else moves.
+  - `signals_block(&SpeechSignals)`: §11's sentence with P346's band words, the loudness range "not measured" when `None`, and "The rules alone would choose: <mood>." `energy_name` gives `MusicEnergy`'s serde names (a test holds them equal).
+- `crates/offcut-plan/tests/catalog_music_snapshot.rs` (new): five snapshots, read before acceptance: `system_prompt@v4m`, `system_prompt@v4m-cuts`, `output_schema@v4m`, `output_schema@v4m-cuts`, `user_message@v4m`.
+- TS §5: rows for both files.
+
+**Prompt 4 unchanged:** `prompt.rs`, `prompt_look.rs` and `catalog_look_snapshot.rs` are not touched, and no existing snapshot changed (the gate). Inline tests hold that prompt 4m starts with prompt 4's text byte for byte, and that its schema equals prompt 4's once `music` is put back to `{ "type": "null" }`, with and without cuts.
+
+**Size:** the system prompt is 18,810 bytes against 16,652 (+2,158, +13%) as snapshot files; with cuts, 20,074 against 17,916. The schema adds about 40 lines (the 11 ids).
+
+**Differences from the plan.** §11's example reads "168 words a minute (fast)". Under P346's tuned bands, 168 is "slow" and the rules choose "steady", and `user_message@v4m` pins that. The bands, not the example, are the settled ones (§11 said "draft, settled in P347").
+
+**Tests.** `cargo test -p offcut-plan --lib prompt_music`: 4 new. `--test catalog_music_snapshot`: 5 new. Clippy clean on offcut-plan (`--all-targets`).
+
+**Not changed.** No golden, no existing snapshot, no request. No real call (ledger 2,560,719).
+
+**Batch: B4; pre-answers used:** none needed by this prompt.
+
+**Decided unattended (reversible):** the table's heading line, and the blank line before the paragraph.
+
+**Found, not fixed:** nothing.

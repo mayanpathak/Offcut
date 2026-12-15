@@ -492,6 +492,7 @@ offcut/
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
 │   │   │   ├── shorts_request.rs      (V6.4) shorts_request_of, sentence_energy: the one builder of POST /shorts' body (D-572, D-602)
+│   │   │   ├── prompt_music.rs        (V6.7, P347) prompt 4m (feature "prompt"): system_prompt_v4m = system_prompt_v4 + the music paragraph + the library table; output_schema_v4m = prompt 4's with music { energy, tracks 1..3 unique ids }; signals_block (v6.7 D-749, §11)
 │   │   │   ├── signals.rs             (V6.7, P346) SignalWord, speech_signals (pace over speaking time, pause, emphasis and pitch shares, the loudness range clamped), mood_by_rules, rules_track (FNV-1a of the clip id), music_of, the band words (v6.7 D-746, D-747, §8, tuned by TE-50)
 │   │   │   ├── music_library.rs       (V6.7, P332) MUSIC_LIBRARY = 1, LibraryTrack (id, energy, label, the brief in at most 120 characters), library(version), music_library_ids: what the model and the rules read (v6.7implementation D-732, §10)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
@@ -503,6 +504,7 @@ offcut/
 │   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
+│   │       ├── catalog_music_snapshot.rs  (V6.7, P347) prompt 4m's five snapshots (system_prompt@v4m, output_schema@v4m, each with -cuts; user_message@v4m, the signals block); prompt 4's are not touched (v6.7 D-749)
 │   │       ├── catalog_look_snapshot.rs   (V6.6b) prompt 4's four snapshots (system_prompt@v4, output_schema@v4, each with -cuts); before catalog 4's first row, prompt 4 is prompt 2 but for the catalog number (D-665)
 │   │       ├── validate.rs            one case per rule
 │   │       ├── validate_v62.rs        (V6.2) the five kinds, the extras, V-3, V-9, D-452, D-453, DC-7 (v6.2implementation §13.1)
