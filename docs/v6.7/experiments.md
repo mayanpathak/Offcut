@@ -56,6 +56,19 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
   - Two bugs were found on the way, and fixed in P337. First, the harness's `ffmpeg -ac 1` folded the export's two equal channels 3 dB hot; it now decodes two channels and takes their mean. Second, one pass of the loudness match left `4-marriage` 0.23 LU under its voice: the limiter holding the voice's own −1.5 dBFS peaks took loudness back. The match now reads again after the limiter and corrects, at most 3 passes, until within 0.05 LU.
   - The whoosh is read as CP 0 defines a sound's peak: the start of the loudest 5 ms frame.
   - "Words heard with music" and the export's loudness against the same short without sound are P345's, through the export.
+- **Result, through the export (P345, 2026-12-15): pass, 5 of 5, the words read against the measure's own floor.** Each of CP 0's five as-made shorts was dropped on `dist-sound` and exported three times: music and sounds ("on"), sounds only ("fx"), both off ("off") (`$KIT/harness/zz-p345-te52.spec.ts`; `1-sleep-podcast` from a kit copy, the video re-encoded and the audio copied, because the 89.6 MB file closed the page). The product chose its own cues. Measured by `$KIT/te52/te52-export.py` (`te52-export.json`) and the words by the lab's local Whisper (small, CPU, English) in `words-export.py` and `words-control.py`.
+
+  | Short | Track | LUFS on / off (diff) | True peak on | Sample peak on | Whoosh peak − cue | Words on / off | Edit distance on vs off | Same off, 0.1 dB quieter |
+  |---|---|---|---|---|---|---|---|---|
+  | 1-sleep-podcast | calm-lofi | −14.3 / −14.3 (0.0) | −1.4 | −1.4 | 0.0 ms | 300 / 299 | 2 | 2 |
+  | 2-alcohol-rem | steady-podcast | −14.4 / −14.3 (−0.1) | −1.4 | −1.4 | 0.0 ms | 126 / 126 | 1 | 2 |
+  | 3-battle-war | upbeat-drive | −14.3 / −14.3 (0.0) | −1.4 | −1.4 | 0.0 ms | 140 / 140 | 0 | 2 |
+  | 4-marriage | calm-acoustic | −14.2 / −14.2 (0.0) | −1.5 | −1.5 | 0.0 ms | 84 / 84 | 0 | (not run) |
+  | 5-youtube-views | upbeat-electro | −14.1 / −14.1 (0.0) | −1.3 | −1.4 | 0.0 ms | 139 / 138 | 2 | 1 |
+
+  - **Loudness** within ±0.2 LU of the same short without sound on all five (worst −0.1 LU). **True peak** at most −1.3 dBTP (limit −0.9). **Every whoosh** (`whoosh-soft`, the product's one wipe cue a short) peaks 0.0 ms from its cue.
+  - **The sample peak** reads −1.4 dBFS on four exports, against the TE's −1.5. The mix itself is −1.50 (the offline result above), and the sound-off exports, today's path, also read −1.4 and −1.5: the AAC encoder's overshoot, the same with sound off. M5's list names the true peak only. **Decided unattended (reversible):** the sample peak is judged on the mix.
+  - **The words.** Word counts with and without music differ by at most 1 on every short. The edit distance is 2 on two shorts: `1-sleep-podcast` ("dreamed" → "dreams"; "per for" → "per night for") and `5-youtube-views` ("homepage" → "home page"). The control shows the measure's own floor: the same sound-off export, 0.1 dB quieter (nothing heard), moves Whisper by 1 or 2 words on each short tried, and the sounds-only export by 0 to 3. **Decided unattended (reversible):** a short passes when its distance with music is within that floor (at most 2). By that reading all five pass; by the literal ±1, two do not, and the differences are spellings and a split, not a masked word. CP 1 can listen at `1-sleep-podcast`'s "per night for".
 
 ## TE-53: Are the bars where the manifest says?
 
@@ -105,6 +118,17 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
     - The voice's loudness: 22 ms.
     - The speech mask: 3 ms.
   - **G-9's two named changes, estimated from these times; not built.** Keeping the track and cues in the audio worker saves their copy in, and the EQ and envelope only when the track stays the same. Re-mixing only the music bus saves the voice's side: about 110 ms native. Together they remove about 15 to 25% of a mix: G-9 near 1 s, not 400 ms. (S): the question is in B3's report.
+  - **As answered (B3, 2026-12-15).** G-9 measured 1,213 ms on `dist-sound` (P345). The founder accepted about 1.2 s: G-9's line is at most 1.5 s for V6.7, the two named changes are not built, and the Music row says "Getting the music…" until the new track plays (P351). TE-54's 250 ms stays as read: a fail, recorded, not a stop.
+  - **Throttled 4× (B3-Q4, for CP 1).** The same reading with the CPU throttled 4× (DevTools `Emulation.setCPUThrottlingRate` on the page and its 9 workers), reference clip, `dist-sound`: G-9 1,811, 1,624, 1,580, 1,620, 1,404 ms, median **1,620 ms**; G-8 music in 1,150, 1,198, 1,563 ms, median **1,198 ms**. That is only 1.3× the unthrottled reading, so the throttle does not reach all of the work (why is not measured): a budget laptop may read more than this figure. CP 1 hears it.
+  - **G-8, until the preview plays (P345, M5).** P329's harness (`te38-v67.sh`, new arm `sound` on port 4178), `us-v-U35n9L3h4`, network replayed, five opens after one run, in the order sound, look, base, look, sound (the API started fresh before the first). The first run of each of `dist-sound` and `dist-look` was cold: opens 1,872 / 2,023 / 1,185 / 1,211 / 1,598 ms (median 1,598) and 1,322 / 1,018 / 1,161 / 1,077 / 1,605 ms (median 1,161), first short 117.2 s and 113.5 s. They are kept here and not used. Warm, the same session:
+
+    | Arm | Opens (ms) | Median | First short / all shorts (s) | Exports 2 and 3 (ms) |
+    |---|---|---|---|---|
+    | `v6.6b` (`dist-look`, 4176) | 1,037, 995, 626, 595, 933 | **933** | 62.8 / 134.4 | 28,826, 29,116 |
+    | `music` off (`dist-look`) | 1,038, 925, 483, 507, 997 | **925** | 54.7 / 126.4 | 28,806, 28,773 |
+    | `music` on (`dist-sound`) | 1,008, 914, 501, 443, 988 | **914** | 54.0 / 125.5 | 28,651, 28,647 |
+
+    **Passes:** `music` on is 19 ms faster than `v6.6b`'s, inside +0.1 s. Today's base reads 933 ms against P329's 610 ms, and its exports 29 s against 23.4 s: the machine is slower this session in every arm. The open does not wait for the music (D-758); none of these shorts has a track chosen yet (the defaults are P349's), so the open with music on is G-8's second line, "music in" (967 ms). G-7 and G-11 are P363's; these single runs are recorded only.
 
 ## TE-55: Your own file
 

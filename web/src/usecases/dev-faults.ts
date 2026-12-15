@@ -38,6 +38,8 @@ import * as frameStore from "../persistence/frame-store";
 import { DEV_HOOKS } from "../config/env";
 import { FEATURES } from "../config/features";
 import type { Sound } from "../gen/domain";
+// V6.7 (P345): the cues the development hook reads.
+import type { SoundCue } from "../gen/domain";
 // V6.7 (P343, D-758): the change of the sound swaps the preview's mix.
 import { swapStereo } from "./control-preview-sound";
 
@@ -120,6 +122,18 @@ export function setSound(sound: Sound): Promise<void> {
     return Promise.reject(new Error("setSound: this build has no development hooks or no music flag (D-726)"));
   }
   return update((edit) => ({ ...edit, sound }), "scene", null).then(swapStereo);
+}
+
+/** V6.7 (P345, TE-52): the open scene's sound cues as the render worker gives them; refused without development hooks or `music`. */
+export async function soundCuesNow(): Promise<SoundCue[]> {
+  if (!DEV_HOOKS || !FEATURES.music) {
+    throw new Error("soundCues: this build has no development hooks or no music flag (D-726)");
+  }
+  const cues = await whenFree(() => pool.render.soundCues());
+  if (!Array.isArray(cues)) {
+    throw new Error("the read of the sound cues was cancelled");
+  }
+  return cues;
 }
 
 /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */

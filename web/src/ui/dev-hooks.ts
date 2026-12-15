@@ -45,6 +45,8 @@ import { holdEnd } from "../usecases/dev-faults";
 // V6.7 (P342, D-726): the open clip's sound, until B4's defaults.
 import type { Sound } from "../gen/domain";
 import { setSound } from "../usecases/dev-faults";
+// V6.7 (P345, TE-52): the scene's sound cues, read.
+import { soundCuesNow } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -153,6 +155,8 @@ export type DevHooks = {
   holdEnd(): Promise<void>;
   /** V6.7 (P342, D-726): the open clip's sound (an explicit library track), as one review change; refused without the `music` flag. */
   setSound(sound: Sound): Promise<void>;
+  /** V6.7 (P345, TE-52): the open scene's sound cues as the render worker gives them; refused without the `music` flag. */
+  soundCues(): ReturnType<typeof soundCuesNow>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -300,5 +304,6 @@ export function installDevHooks(): void {
     setGlass,
     holdEnd,
     setSound,
+    soundCues: soundCuesNow,
   };
 }

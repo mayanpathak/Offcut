@@ -26,8 +26,16 @@ vi.mock("../config/features", async (actual) => {
   };
 });
 vi.mock("./review-update", () => ({ update }));
+// V6.7 (P345): the render worker's answer for `soundCuesNow`.
+const soundCues = vi.hoisted(() => vi.fn<() => Promise<unknown>>(() => Promise.resolve([])));
+vi.mock("../workers/pool", async (actual) => ({
+  ...(await actual<typeof import("../workers/pool")>()),
+  pool: { render: { soundCues } },
+  whenFree: <T>(call: () => Promise<T>) => call(),
+}));
 
 const { setSound } = await import("./dev-faults");
+const { soundCuesNow } = await import("./dev-faults");
 
 const SOUND: Sound = { effects: true, music: true, track: { kind: "library", id: "calm-acoustic" } };
 const EDIT = { style: "clean" } as unknown as EditState;
@@ -58,5 +66,33 @@ describe("setSound (P342, D-726)", () => {
     state.music = false;
     await expect(setSound(SOUND)).rejects.toThrow("music flag");
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("soundCuesNow (P345, TE-52)", () => {
+  beforeEach(() => {
+    soundCues.mockClear();
+    state.devHooks = true;
+    state.music = true;
+  });
+
+  it("gives the render worker's cues as they are", async () => {
+    const cues = [{ at: 1_200, sound: "whoosh-soft", align: "peak", rel_db: 0 }];
+    soundCues.mockResolvedValueOnce(cues);
+    expect(await soundCuesNow()).toEqual(cues);
+  });
+
+  it("is refused without development hooks or the music flag, and asks nothing", async () => {
+    state.devHooks = false;
+    await expect(soundCuesNow()).rejects.toThrow("soundCues");
+    state.devHooks = true;
+    state.music = false;
+    await expect(soundCuesNow()).rejects.toThrow("music flag");
+    expect(soundCues).not.toHaveBeenCalled();
+  });
+
+  it("a cancelled read is an error, not an empty list", async () => {
+    soundCues.mockResolvedValueOnce({ cancelled: true });
+    await expect(soundCuesNow()).rejects.toThrow("cancelled");
   });
 });

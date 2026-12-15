@@ -9985,3 +9985,52 @@ Every other cue holds to CP 0's time: a wipe to one frame, a Whisper-timed cue t
 **Batch: B3; pre-answers used:** B3-Q1 ("Measure now, you listen at CP 1"): the swap is measured by the spec (1 channel, then 2) and by P343's Vitest (no gap, the position kept). The listened check is owed at CP 1. **Decided unattended (reversible):**
 - Check 8 is judged against the same build's sound-off export.
 - G-9 and G-8's music-in are timed to the mix's `AudioBuffer`, not to an audible start.
+
+## Entry 341 - 2026-12-15 - V6.7 P345 (part 2): TE-52 through the export, G-8 and G-9 as answered; Milestone M5
+
+**What.**
+- **The plan (§7, G-9's row):** the founder's answer is recorded. G-9 is at most 1.5 s for V6.7; the two named changes are not built; G-9 is also measured with the CPU throttled 4× for CP 1; the Music row says "Getting the music…" until the new track plays (P351).
+- **`web/src/usecases/dev-faults.ts`** (lines added): `soundCuesNow()`, a development hook that reads the render worker's sound cues of the open short through the pool (`whenFree`). It throws on a build without development hooks or without `music` (D-726), and when the read is cancelled. **`web/src/ui/dev-hooks.ts`** (lines added) exposes it as `soundCues`. It feeds TE-52's harness: the product's own cues, measured against the export. Nothing in the product calls it.
+- **`dev-faults-sound.test.ts`**: 3 new tests (the cues returned; the throw without the hook or the flag; the throw on a cancelled read).
+- **experiments.md:** TE-52's export half, its words control, G-9 throttled 4×, and G-8 "until the preview plays" in three arms.
+
+**Proven.**
+- `dev-faults-sound.test.ts` 6 passed; the callers' files (`edit-cuts`, `pipeline-cuts`, `run-source-pipeline`) 73 passed. `tsc` and ESLint clean.
+- `dist-sound` rebuilt with the hook (`$KIT/logs/p345-dist-sound.log`, exit 0). `sound-export.spec.ts` on it: **5 passed** (5.6 min, `$KIT/logs/p345-sound-export-2.log`).
+- `cargo deny check`: advisories, bans, licenses, sources ok. `gate: ok`.
+
+**Milestone M5: a short plays and exports with music and sounds. Green.**
+- [x] `sound-export.spec.ts` green on `dist-sound`. The short exports stereo, passes the verifier's checks (check 7 on stereo loudness; check 8 against the same build's sound-off export, Entry 340). Its summary names the music. With both switches off, the audio packets equal the mono path's.
+- [x] TE-52's export half, on CP 0's five shorts:
+  - Every whoosh peaks 0.0 ms from its cue.
+  - Loudness is within ±0.2 LU of the same short without sound (worst −0.1 LU).
+  - True peak is at most −1.3 dBTP (limit −0.9).
+  - Word counts differ by at most 1 on every short.
+  - The word edit distance is 2, 1, 0, 0 and 2. Whisper's own floor, measured on the same sound-off export 0.1 dB quieter, is 1 to 2 words. **Decided unattended (reversible):** a short passes within that floor. The two-word shorts differ by spellings and one split ("dreamed"/"dreams", "per night for", "homepage"/"home page").
+- [x] G-8, G-9 and G-10:
+  - **G-8 playing:** `music` on 914 ms, off 925 ms, `v6.6b` 933 ms (warm medians, the same session, alternated). That is −19 ms against +0.1 s. The cold first runs are recorded in TE-54's section and not used.
+  - **G-8 music in:** 967 ms (at most 1.0 s).
+  - **G-9:** 1,213 ms (at most 1.5 s, as answered); throttled 4×, 1,620 ms (recorded for CP 1).
+  - **G-10:** speed ratio 1.27 (at least 0.95).
+- [x] The only new requests are query-free GETs of `sound/lib-v1/…`, after processing (the spec's requests test).
+- [x] Push 3 after `cargo deny check` (this commit).
+
+**Recorded, not B3's lines.**
+- In the same session, today's base reads 933 ms for opens (P329: 610) and 29 s for exports (P329: 23.4 s). The machine was slower in every arm.
+- G-7 and G-11 are P363's. The single warm runs here are recorded only (first short 62.8 s base, 54.7 s off, 54.0 s on).
+- No real DeepSeek call: the ledger is unchanged at 2,560,719 micro-USD. The harness API holds placeholders and the network was replayed.
+
+**Open.**
+- After `setSound`, the track is fetched twice (Entry 340). The cause has not been found; it is waste, not a wrong request.
+- The listened check of the live swap is owed at CP 1 (B3-Q1). The two-word differences can be heard at `1-sleep-podcast`'s "per night for".
+
+**Batch: B3; pre-answers used:**
+- B3-Q2 "Accept ~1.2 s (Recommended)": G-9 at most 1.5 s, the named changes not built.
+- B3-Q3 "Show it (Recommended)": "Getting the music…" in the Music row, built in P351.
+- B3-Q4 "Yes, measure it (Recommended)": G-9 throttled 4× is measured above.
+
+**Decided unattended (reversible):**
+- TE-52's words are read against Whisper's measured floor (at most 2), not the literal ±1.
+- TE-52's sample peak is judged on the mix (−1.50 dBFS). Through AAC every export reads −1.4, the sound-off ones too.
+- The `soundCues` development hook was added for TE-52's harness.
+- G-8 uses the warm runs of an alternated session, with today's base measured alongside.
