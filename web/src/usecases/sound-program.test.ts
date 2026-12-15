@@ -210,3 +210,64 @@ describe("your own track (P353, D-739, D-753)", () => {
     expect(asked(deps)).toBe(0);
   });
 });
+
+// V6.7 (P354b, CP 1 Q10, D-758): every read of the render worker comes first,
+// then `onReads`: a paused preview resumes after them, never after the
+// download, the decode or the mix. A fallback keeps its order.
+describe("the render worker's reads first (P354b)", () => {
+  it("the suggestion and the cues are read, then onReads, then the track's download and the mix", async () => {
+    const order: string[] = [];
+    const deps = fakes({
+      soundCues: vi.fn<SoundProgramDeps["soundCues"]>(() => {
+        order.push("cues");
+        return Promise.resolve([]);
+      }),
+      trackFile: vi.fn<SoundProgramDeps["trackFile"]>(() => {
+        order.push("download");
+        return Promise.resolve({ bytes: BYTES, from: "network" as const });
+      }),
+    });
+    const asPlayed = vi.fn((_clip: ClipId, sound: Sound) => {
+      order.push("suggestion");
+      return Promise.resolve({ ...sound, track: { kind: "library" as const, id: TRACK } });
+    });
+    const result = await createSoundProgram({ ...deps, asPlayed }).soundProgramOn(CLIP, {
+      stored: { effects: true, music: true },
+      prog48: PROG,
+      signal: new AbortController().signal,
+      onReads: () => order.push("reads done"),
+    });
+    expect(order).toEqual(["suggestion", "cues", "reads done", "download"]);
+    expect(result).toMatchObject({ trackId: TRACK });
+  });
+
+  it("your own track: the suggestion that stands in for it is read before onReads too", async () => {
+    const order: string[] = [];
+    const asPlayed = vi.fn((_clip: ClipId, sound: Sound) => {
+      order.push("suggestion");
+      return Promise.resolve(sound.track !== undefined ? sound : { ...sound, track: { kind: "library" as const, id: TRACK } });
+    });
+    const deps = fakes();
+    const result = await createSoundProgram({ ...deps, asPlayed, ownMusic: () => Promise.resolve(undefined) }).soundProgramOn(CLIP, {
+      stored: { effects: false, music: true, track: { kind: "own", id: "0123456789abcdef" } },
+      prog48: PROG,
+      signal: new AbortController().signal,
+      onReads: () => order.push("reads done"),
+    });
+    expect(order).toEqual(["suggestion", "suggestion", "reads done"]);
+    expect(result).toMatchObject({ trackId: TRACK, ownGone: true });
+  });
+
+  it("a failed download is said before a failed cue list, as before; the identity path reads nothing and says nothing", async () => {
+    const both = fakes({
+      trackFile: vi.fn<SoundProgramDeps["trackFile"]>(() => Promise.resolve({ unavailable: "offline" as const })),
+      soundCues: vi.fn<SoundProgramDeps["soundCues"]>(() => Promise.reject(new Error("busy"))),
+    });
+    expect(await on(both, library(true, true))).toEqual({ fallback: "download" });
+    const onReads = vi.fn();
+    const deps = fakes();
+    expect(await createSoundProgram(deps).soundProgramOn(CLIP, { stored: library(false, false), prog48: PROG, signal: new AbortController().signal, onReads })).toBeUndefined();
+    expect(onReads).not.toHaveBeenCalled();
+    expect(asked(deps)).toBe(0);
+  });
+});

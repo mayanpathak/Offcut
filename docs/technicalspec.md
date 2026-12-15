@@ -938,6 +938,8 @@ offcut/
 │   │   │   ├── chat-store.ts          (V6.9) the conversation of the open short
 │   │   │   ├── queue-store.ts         (V6.10) queued sources; holds File objects in memory only
 │   │   │   ├── preview-store.ts
+│   │   │   ├── stereo-reads.ts        (V6.7, P354b) the sound's reads of the render worker before a play takes it: `readingStereo` (the swap's reads under way), `stereoReadsDone` (a play waits for them, at most `STEREO_READS_WAIT_MS` 250 ms; never for the download or the mix) (v6.7 D-758, CP 1 Q10)
+│   │   │   ├── stereo-reads.test.ts   (V6.7, P354b) at once with none under way; when done; never past the bound; a later ask replaces an earlier, a failed read is done
 │   │   │   ├── export-store.ts
 │   │   │   ├── auth-store.ts
 │   │   │   ├── cloud-store.ts         (cloud transcription) what /healthz said, and this device's choice
@@ -1074,6 +1076,7 @@ offcut/
 │   │   │   ├── style-thumbnails.ts    (V4) the style cards rendered from the clip (D-186)
 │   │   │   ├── control-preview.ts     (V6.7, P343) gains swapBufferLive: playing, the node fades out and the new buffer in over 25 ms from the same place; paused, heard at the next play (v6.7 D-758)
 │   │   │   ├── control-preview-swap.test.ts  (V6.7, P343) swapBufferLive on a Web Audio double: the ramps, the position kept, paused, detached
+│   │   │   ├── control-preview-reads.test.ts  (V6.7, P354b) with `music` on, a play waits for the sound's reads of the render worker before `previewPlay`, at most the bound; at once with none; without the flag never
 │   │   │   ├── control-preview-sound.ts  (V6.7, P343) attachStereo (after the preview opens, never awaited) and swapStereo: soundProgramOn, a two-channel AudioBuffer, swapBufferLive; a stale answer dropped; a fallback after a mix swaps the mono program back (v6.7 D-758)
 │   │   │   ├── control-preview-sound.test.ts  (V6.7, P343) the identity path never swaps; the flag off asks nothing; the mix swapped in; the fallback back to mono; stale answers dropped
 │   │   │   ├── export-sound.ts        (V6.7, P344b) soundForExport (the stereo program before rendering, "Getting the music…" at most MUSIC_WAIT_S, Cancel passed through, any fallback the voice alone and not cached), exportEntry (today's entry for the voice alone, exportClipSound[720] with a right channel, the summary filled), soundKeyOf (musicId lib1:<id>:<sha8> or own:<sha16>, soundVersion MIX_VERSION:<pack sha8>) (v6.7 D-759, D-760, D-772)

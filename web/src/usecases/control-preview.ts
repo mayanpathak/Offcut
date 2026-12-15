@@ -9,6 +9,9 @@ import { clearFailure, noteFailure, setChunks, setPlanKept, useClipStore } from 
 // V6.5 (D-641): the keys of the clip's path, for a scene set again.
 import { sceneFrame } from "../state/clip-store";
 import * as previewStore from "../state/preview-store";
+// V6.7 (P354b, CP 1 Q10, D-758): a play waits for the sound's reads of the render worker (milliseconds).
+import { FEATURES } from "../config/features";
+import { stereoReadsDone } from "../state/stereo-reads";
 import { type Cancelled, pool, WorkerCallError, whenFree, whenReleased } from "../workers/pool";
 import type { ClockSync, PreviewStats } from "../workers/protocol";
 // V6.6b (D-673): the edit as this build draws it.
@@ -234,6 +237,11 @@ export async function play(): Promise<void> {
   const p = player;
   if (p === undefined || (status() !== "stopped" && status() !== "paused")) {
     return;
+  }
+  // V6.7 (P354b, CP 1 Q10, D-758): with `music` on, the mix's reads of the render worker go first: while
+  // the preview plays, that worker answers only the preview's own calls. Never the download or the mix.
+  if (FEATURES.music) {
+    await stereoReadsDone();
   }
   await audioContext().resume();
   // The wait may have been long: the preview may be gone, or playing already.

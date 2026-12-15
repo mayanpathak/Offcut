@@ -10453,3 +10453,32 @@ D-763, D-764, F-6, plan §7 (G-7), §18.2. CP 1's answers recorded (below and in
 - Started at the Director and awaited before the queue, rather than inside the first short (about 5 to 8 s in wasm would fail G-7's 5% of about 48 to 58 s). G-7's added time is measured in P354b's window.
 
 **Found, not fixed:** none new. TE-51's film reading stands (B4-Q2).
+
+## Entry 354 - 2026-12-16 - V6.7 P354b: a change while the preview plays keeps its music (CP 1 Q10)
+
+D-758, D-772, plan §7 (G-9), §12. CP 1 Q10 ("Yes: fix it in P354a"), run as its own prompt.
+
+**What changed.**
+- **The cause, as read.** While `previewPlay` runs, the render worker refuses every call but the preview's own (`duringPreview`). A change while playing paused the preview, applied the change and resumed it (`review-update.ts`). The swap's reads of the render worker came after the resume: the suggestion was read after IndexedDB awaits, and the scene's cues after the track's download and decode. So they were refused as `Busy` and given up after `whenFree`'s 2 s, and the preview went back to the voice alone. The same race opened a clip on its voice for good when Play was pressed before the first mix had read its cues.
+- **`sound-program.ts`** (V6.7's own): every read of the render worker comes first, then `onReads`: the suggestion (`asPlayed`), the one that stands in for your own track, and the scene's cues. The download, the decode and the mix follow. A fallback keeps its order (the music's before the cues').
+- **New `web/src/state/stereo-reads.ts`**: `readingStereo` and `stereoReadsDone`, with `STEREO_READS_WAIT_MS` 250 ms. `swapStereo` says its reads before its first wait, and they are done when `soundProgramOn` calls `onReads`, or however it ends.
+- **`control-preview.ts`** (additive; lines added only, behind `music`): `play` waits for those reads, at most 250 ms, before it takes the worker. That covers the resume after a change and Play pressed before a clip's first mix. A play never waits for a download, a decode or a mix. Nothing is added to `duringPreview`, and `render.worker.ts` and `review-update.ts` are unchanged.
+- TS §5: three rows.
+
+**Measured (dist-sound built from this code, `$KIT/logs/p354b-sound.log`).** The kit's fixture test 2 (`zz-cp1-fixture.spec.ts`, `$KIT/runs/b6-fixture/`): Play, then upbeat-funk chosen at 4.0 s.
+- Side signal per second (`side_levels`): before (CP 1, `cp1-fixture2`) −38 −49 −52 −50 −46 −50, then **−93 −143 −107 −149 −85 −113 −138 −136** (the voice alone from 6 s). After: −38 −49 −52 −50 −47 −46, then **−37 −40 −45 −43 −44 −45 −48**.
+- The new track is heard: the side's spectral centroid goes from 3,245 Hz (1 to 4 s, steady-groove) to 4,960 Hz (7 to 12 s), about 5 dB louder; the row reads "Upbeat funk".
+- **G-9 while playing:** 1,276 ms from the change to the new sound (asked 4,013 ms, settled 5,289 ms), beside G-9's paused 1,213 ms (P345; limit 1.5 s, B3-Q2).
+- **P354a's browser acceptance, on this build** (`b6-bed`, the stack's placeholders, 0 real calls; ledger unchanged at `2026-12-01|2756549`): `two-80lpa`'s three shorts (0, 1, 2, all exported) read the source's bed `music` and start with music off (`stored` and `played` `music: false`; `two-80lpa`'s own short had read Quiet in CP 1); first short ready at 33.5 s, `shorts_ready` 38.3 s (CP 1's run: 33.1 s, 37.9 s; G-7 within noise). **CP 0's `us-f1NNmiz547U` read `music` too: wrong** (it has no bed; CP 1 Q9 keeps CP 0's music). Measured: the three windows of the browser's own `pcm16.f32` (4, 11, 18) give 16 of 32 bed gaps, exactly the 0.5 share; the same windows decoded by ffmpeg give 12 of 28 (Quiet); TE-51's quiet sources reach 0.47, its beds 0.81 and 1.00. The verdict at the clip's 0.5 is a coin toss at the source level: fixed in P354c (a source threshold with margin, TE-51's high-precision side, B4's pre-flight answer), run next with its own browser check.
+- `sound-plan.spec.ts` and `sound-panel.spec.ts` (`media-sound`, on this build): **7 passed** (9.2 min).
+
+**Tests.** Vitest: `stereo-reads.test.ts` 4 new, `control-preview-reads.test.ts` 4 new, `sound-program.test.ts` +3, `control-preview-sound.test.ts` +3: 37 passed. The files changed and their callers: 17 files, 341 passed (`control-preview-swap`, `review-update`'s callers, `export-sound`, `start-export`, `set-sound`, `dev-faults-sound`…), plus `preview-interact` 6. tsc (app and tests-e2e) and eslint clean. `gate: ok`.
+
+**Batch: B6; pre-answers used:** CP 1 Q10. No real call.
+
+**Decided unattended (reversible):**
+- The wait is in `play` (lines added) rather than only before `review-update`'s resume. One place covers both cases the prompt names: the resume after a change, and Play pressed before a clip's first mix.
+- `STEREO_READS_WAIT_MS` 250 ms. The reads take milliseconds; a longer wait (a busy worker) gives today's behaviour.
+- Your own track's stand-in suggestion is read before the resume on every swap of an own track (one more read of a few ms), so that a gone track's stand-in is not refused either.
+
+**Found, not fixed:** the Music row's own reads at open (`soundRowFacts`) can still meet a playing preview; they only feed the row's words, not the sound.

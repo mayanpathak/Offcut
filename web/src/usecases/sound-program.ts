@@ -93,7 +93,7 @@ function unavailable(file: Exclude<SoundFile, { bytes: unknown }>, signal: Abort
 export function createSoundProgram(deps: SoundProgramDeps): {
   soundProgramOn: (
     clipId: ClipId,
-    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal },
+    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void },
   ) => Promise<SoundProgramResult | undefined>;
 } {
   /** The open clip's decoded track: one at a time, for the clip that asked last. */
@@ -150,15 +150,20 @@ export function createSoundProgram(deps: SoundProgramDeps): {
    * first in its place, with `ownGone` (D-753); with no suggestion, the voice
    * alone (`own_track`).
    */
-  async function musicOf(clipId: ClipId, sound: Sound, signal: AbortSignal): Promise<Staged<DecodedTrack & { id: string; ownGone: boolean }>> {
+  async function musicOf(
+    clipId: ClipId,
+    sound: Sound,
+    signal: AbortSignal,
+    insteadOfOwn: Sound | undefined,
+  ): Promise<Staged<DecodedTrack & { id: string; ownGone: boolean }>> {
     const track = await trackOf(clipId, sound.track, signal);
     if (!("fallback" in track)) {
       return { ok: { ...track.ok, ownGone: false } };
     }
-    if (track.fallback !== "own_track" || deps.asPlayed === undefined) {
+    if (track.fallback !== "own_track" || insteadOfOwn === undefined) {
       return track;
     }
-    const instead = (await deps.asPlayed(clipId, { effects: sound.effects, music: sound.music })).track;
+    const instead = insteadOfOwn.track;
     if (instead?.kind !== "library") {
       return track;
     }
@@ -182,17 +187,23 @@ export function createSoundProgram(deps: SoundProgramDeps): {
     return { ok: heldPack };
   }
 
-  /** The scene's kept cues as the mixer's sounds, each from the pack. */
-  async function soundsOf(signal: AbortSignal): Promise<Staged<MixSound[]>> {
+  /** The scene's kept cues, read from the render worker. */
+  async function cuesOf(): Promise<Staged<SoundCue[]>> {
     let cues: SoundCue[] | Cancelled;
     try {
       cues = await deps.soundCues();
     } catch {
       return { fallback: "cues" };
     }
-    if ("cancelled" in cues) {
-      return { fallback: "cues" };
+    return "cancelled" in cues ? { fallback: "cues" } : { ok: cues };
+  }
+
+  /** The scene's kept cues as the mixer's sounds, each from the pack. */
+  async function soundsOf(read: Staged<SoundCue[]>, signal: AbortSignal): Promise<Staged<MixSound[]>> {
+    if ("fallback" in read) {
+      return read;
     }
+    const cues = read.ok;
     if (cues.length === 0) {
       return { ok: [] };
     }
@@ -212,19 +223,27 @@ export function createSoundProgram(deps: SoundProgramDeps): {
 
   async function soundProgramOn(
     clipId: ClipId,
-    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal },
+    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void },
   ): Promise<SoundProgramResult | undefined> {
     const effective = effectiveSound(deps.flags, o.stored);
     if (isSilent(effective)) {
       return undefined;
     }
+    // V6.7 (P354b, CP 1 Q10, D-758): every read of the render worker first (the
+    // suggestion, the one that stands in for your own track, the scene's cues),
+    // then `onReads`: a paused preview resumes after them, never after the
+    // download, the decode or the mix. A fallback keeps its order: the music's first.
     const sound = deps.asPlayed === undefined ? effective : await deps.asPlayed(clipId, effective);
+    const ownTrack = sound.music && sound.track?.kind === "own" && deps.asPlayed !== undefined;
+    const insteadOfOwn = ownTrack ? await deps.asPlayed?.(clipId, { effects: sound.effects, music: sound.music }) : undefined;
+    const cues = sound.effects ? await cuesOf() : undefined;
+    o.onReads?.();
     let music: MixMusic | undefined;
     let trackId: string | undefined;
     let byTime = false;
     let ownGone = false;
     if (sound.music) {
-      const track = await musicOf(clipId, sound, o.signal);
+      const track = await musicOf(clipId, sound, o.signal, insteadOfOwn);
       if ("fallback" in track) {
         return track;
       }
@@ -232,8 +251,8 @@ export function createSoundProgram(deps: SoundProgramDeps): {
       trackId = track.ok.id;
     }
     let sounds: MixSound[] = [];
-    if (sound.effects) {
-      const placed = await soundsOf(o.signal);
+    if (cues !== undefined) {
+      const placed = await soundsOf(cues, o.signal);
       if ("fallback" in placed) {
         return placed;
       }
@@ -282,7 +301,7 @@ const program = createSoundProgram({
  */
 export function soundProgramOn(
   clipId: ClipId,
-  o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal },
+  o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void },
 ): Promise<SoundProgramResult | undefined> {
   return program.soundProgramOn(clipId, o);
 }

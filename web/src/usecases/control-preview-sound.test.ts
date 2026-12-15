@@ -208,3 +208,56 @@ describe("the swap's state (P351, B3-Q3)", () => {
     expect(swapBufferLive).toHaveBeenCalledTimes(1);
   });
 });
+
+// V6.7 (P354b, CP 1 Q10): a play waits for the ask's reads of the render worker, never for the mix.
+describe("the ask's reads before a play (P354b, D-758)", () => {
+  beforeEach(() => {
+    flags.music = true;
+    swapBufferLive.mockReset();
+    soundProgramOn.mockReset();
+  });
+
+  it("said at once, done when the program says its reads are done, before the mix answers", async () => {
+    const { stereoReadsDone } = await import("../state/stereo-reads");
+    open(SOUND);
+    let reads: () => void = () => undefined;
+    let mixed: (a: Answer) => void = () => undefined;
+    soundProgramOn.mockImplementation((_clip, o) => {
+      reads = (o as { onReads?: () => void }).onReads ?? (() => undefined);
+      return new Promise<Answer>((resolve) => (mixed = resolve));
+    });
+    const swap = swapStereo();
+    let waited = false;
+    const play = stereoReadsDone(60_000).then(() => (waited = true));
+    await Promise.resolve();
+    expect(waited).toBe(false);
+    reads();
+    await play;
+    expect(waited).toBe(true);
+    expect(swapBufferLive).not.toHaveBeenCalled();
+    mixed(MIX);
+    await swap;
+    expect(swapBufferLive).toHaveBeenCalledTimes(1);
+  });
+
+  it("done however the program ends: the identity path, a fallback, a throw", async () => {
+    const { stereoReadsDone } = await import("../state/stereo-reads");
+    open(SOUND);
+    for (const end of [() => Promise.resolve(undefined), () => Promise.resolve({ fallback: "download" as const }), () => Promise.reject(new Error("x"))]) {
+      soundProgramOn.mockImplementationOnce(end);
+      await swapStereo().catch(() => undefined);
+      await stereoReadsDone(60_000);
+    }
+    expect(soundProgramOn).toHaveBeenCalledTimes(3);
+  });
+
+  it("a build without the flag says nothing: a play does not wait", async () => {
+    const { stereoReadsDone } = await import("../state/stereo-reads");
+    flags.music = false;
+    open(SOUND);
+    soundProgramOn.mockImplementation(() => new Promise<Answer>(() => undefined));
+    await swapStereo();
+    await stereoReadsDone(60_000);
+    expect(soundProgramOn).not.toHaveBeenCalled();
+  });
+});

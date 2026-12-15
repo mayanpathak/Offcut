@@ -13,6 +13,7 @@ import { FEATURES } from "../config/features";
 import type { ClipId } from "../gen/domain";
 import { useClipStore } from "../state/clip-store";
 import { usePreviewStore } from "../state/preview-store";
+import { readingStereo } from "../state/stereo-reads";
 import { swapBufferLive } from "./control-preview";
 import { type SoundFallback, soundProgramOn } from "./sound-program";
 
@@ -55,7 +56,19 @@ export async function swapStereo(): Promise<void> {
   asked += 1;
   const mine = asked;
   setStereoState({ clipId, phase: "getting" });
-  const result = await soundProgramOn(clipId, { stored: edit.sound, prog48, signal: controller.signal });
+  // V6.7 (P354b, CP 1 Q10): a play waits for this ask's reads of the render worker (`play`, D-758), said before the first wait.
+  let readsDone = (): void => undefined;
+  readingStereo(
+    new Promise<void>((resolve) => {
+      readsDone = resolve;
+    }),
+  );
+  let result: Awaited<ReturnType<typeof soundProgramOn>>;
+  try {
+    result = await soundProgramOn(clipId, { stored: edit.sound, prog48, signal: controller.signal, onReads: readsDone });
+  } finally {
+    readsDone();
+  }
   const now = useClipStore.getState();
   if (mine !== asked || now.clipId !== clipId || now.prog48 !== prog48 || usePreviewStore.getState().status === "detached") {
     if (mine === asked) {
