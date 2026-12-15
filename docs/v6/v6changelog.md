@@ -10392,3 +10392,38 @@ D-739, D-753, D-762, plan §12.
 - Your tracks are listed under "Your own music file…" and its promise, numbered by the date added; a failed import that throws reads "This file could not be read."
 
 **Found, not fixed:** none.
+
+## Entry 352 - 2026-12-16 - V6.7 P354: sound-panel.spec.ts; CP 1; push 5 (Milestone M9)
+
+D-720, D-753, D-758, D-762, D-763, plan §12, §14, §18.2.
+
+**What changed.**
+- **New `web/tests-e2e/sound-panel.spec.ts`** (`media-sound`, `dist-sound`, D1), three serial cases on the reference clip:
+  - The two switches and a track change are each one undo step: music off (the clip's stored sound and the remembered default `{effects: true, music: false}`), then Ctrl+Z; effects off, then Ctrl+Z; a track chosen through the list, then Ctrl+Z.
+  - Your own file (B5-Q3's kit mp3, or an ffmpeg tone), imported through the row's file input under the name `offcut-privacy-check-own-song.mp3`: the row reads "Your track 1 (m:ss)", its button is pressed, and the export's summary reads "Your music added" (cached as `own:<id>`). Every request from the import to the export's end is recorded. None carries the name in its URL, headers or body, none carries any of eight 32-byte windows of the file, and the bodies together are smaller than the file. The verifier's checks pass; check 8 equals the export with the sound off (the video identical, the audio not).
+  - The switches remembered across a new page; a clip whose source has a music bed (the 60 s speech fixture with a chord under it) starts with both switches off and its row says so.
+- TS §5: the spec's row.
+
+**Tests.** `sound-panel.spec.ts` 5 passed (6.5 min) on `dist-sound` built from `dda1c0b`. Because P351 to P353 changed the files they drive, `sound-export.spec.ts` and `sound-plan.spec.ts` ran again on the same build: 7 passed (8.2 min). `tsc` (tests-e2e) and ESLint clean; `check-file-tree` ok.
+
+**CP 1** (`C:/Users/Mayan/v6.7-review/cp1/index.html`, outside the repo; the blind key in `$KIT/cp1-key.json`). Every video is a `dist-sound` export: 9 shorts, 2 blind pairs and the preview's own output during a track change, 14 media in all, each checked to play (`$KIT/harness/cp1-check-v67.cjs`). The shorts are CP 0's five (their plans replayed from `$KIT/cp0/round2/`, the track by real prompt-4m calls), `two-80lpa`, the film `tar-CPDUw2ZZkT0`, the test clip with every card (`look-a01`), and the same clip with your own file. All 13 exports are 1080×1920 with stereo AAC, −14.0 to −14.5 LUFS and −1.2 to −1.5 dBTP; no verifier check fails. Facts first (TE-50 to TE-55, G-8 to G-10, this page's exports), then 10 questions with recommended answers: two blind pairs, the AI's track against the rules' (3-battle-war: upbeat-electro against steady-explainer; the film: steady-podcast against steady-groove; on us-f1's two shorts the rules and the AI chose alike); the music level; StepTracker, Timeline and Checklist at their timestamps; the end card's whoosh; your own file's ending; the source with its own music; the change while playing. No CP 1 short has a `ListReveal`, so it has no question.
+
+**Real calls.** 10 in P354 (B5-Q1, B5-Q2): `two-80lpa` recorded for M0's line 4 (1 `/shorts`, 3 `/plan`), and 6 prompt-4m music answers. PLAN_API_KEY and the AV1 line were read only inside the local API's process, never printed or stored. The ledger went from 2,713,578 to 2,756,549 micro-USD (+42,971). The release has used 43 of its 60 calls, and is 554,170 micro-USD under the stop. **Real call owed:** the AV1 roadmap's replay (it has no stored transcript, and a Groq transcription is not among B5's answers).
+
+**Milestone M9.**
+- TE-55: green as its method reads it (P352: every format under 3 s, the tab at most 1,358 MB on the page alone, mono and 6-channel files mapped to stereo). Reported at CP 1: with a clip open the tab is 2.6 to 4.1 GB before any import.
+- `sound-panel.spec.ts` green: the panel, an own file imported and exported, every request recorded and none carrying the file's bytes or name.
+- Structure 5's migration test (`music-tracks-repo.test.ts`, "only music-tracks-repo.ts opens version 5"): green in P353 at `dda1c0b`. Its inputs are unchanged, so it was not run again.
+- CP 1's page opens and plays; push 5 follows this commit.
+
+**Batch: B5; pre-answers used:** B5-Q1 "Load key, P354 only" (CP 1's AI picks through the local API); B5-Q2 "In P354, read path too" (`two-80lpa` recorded; the roadmap owed, above); B5-Q3 "Unshipped steady-doc" (`$KIT/own/steady-doc-own.mp3`, 75 s, used by the spec and CP 1).
+
+**Decided unattended (reversible):**
+- The second blind pair is the film short, the only CP 1 short besides 3-battle-war where the rules' track differs from the AI's.
+- The CP 1 fixture exports (end card, own file) run on a page that has not played. The live change runs on its own page.
+
+**Found, not fixed (put to CP 1 with a recommended P354a):**
+- **A change while the preview plays drops the music.** `review-update` resumes the preview and the new mix is asked for without waiting (D-758). The render worker refuses every call but the preview's own while it plays (`serveWorker`'s `duringPreview`; `hitTest` leaves the session to the loop, D-183). The mix's `soundCues`, and the suggestion's `musicOf` and `speechSignals` when no track is chosen, wait 2 s (`whenFree`) and fail, so the preview falls back to the voice alone (`cues`). The row shows the new track and says nothing. Measured twice on the preview's own output: the side signal is about −50 dB before the change at 4.0 s and below −85 dB from 6.3 s. The same path is reached when Play is pressed before a clip's first mix is ready (read in the code, not measured). Exports are unaffected.
+- **`two-80lpa`'s short got music on top of its own.** The bed is read on each short's own audio after its pauses are shortened. A dense 41 s short has fewer than `BED_MIN_GAPS` (8) voice-free runs of 200 ms, so it reads quiet, although TE-51 read the source as music on 3 of 3 windows. The film reads quiet as TE-51 measured (0 of 9), which B4-Q2 accepted.
+
+CP 1 answer pending.
