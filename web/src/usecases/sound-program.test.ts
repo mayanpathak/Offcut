@@ -260,6 +260,26 @@ describe("the render worker's reads first (P354b)", () => {
     expect(result).toMatchObject({ trackId: TRACK });
   });
 
+  it("the cues read are said before onReads: the list, none with the effects off, none for a list that failed (QT3)", async () => {
+    const CUES = [cue(1500, "whoosh-soft"), cue(4000, "ding")];
+    const said = async (deps: ReturnType<typeof fakes>, stored: Sound): Promise<unknown[]> => {
+      const order: unknown[] = [];
+      await createSoundProgram(deps).soundProgramOn(CLIP, {
+        stored,
+        prog48: PROG,
+        signal: new AbortController().signal,
+        onCues: (cues) => order.push(cues),
+        onReads: () => order.push("reads done"),
+      });
+      return order;
+    };
+    const withCues = (): ReturnType<typeof fakes> => fakes({ soundCues: vi.fn<SoundProgramDeps["soundCues"]>(() => Promise.resolve(CUES)) });
+    expect(await said(withCues(), { effects: true, music: false })).toEqual([CUES, "reads done"]);
+    expect(await said(withCues(), { effects: false, music: true, track: { kind: "library", id: TRACK } })).toEqual([undefined, "reads done"]);
+    const failed = fakes({ soundCues: vi.fn<SoundProgramDeps["soundCues"]>(() => Promise.reject(new Error("worker"))) });
+    expect(await said(failed, { effects: true, music: false })).toEqual([undefined, "reads done"]);
+  });
+
   it("your own track: the suggestion that stands in for it is read before onReads too", async () => {
     const order: string[] = [];
     const asPlayed = vi.fn((_clip: ClipId, sound: Sound) => {

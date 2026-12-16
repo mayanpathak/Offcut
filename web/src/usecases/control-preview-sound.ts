@@ -13,18 +13,22 @@ import { FEATURES } from "../config/features";
 import type { ClipId } from "../gen/domain";
 import { useClipStore } from "../state/clip-store";
 import { usePreviewStore } from "../state/preview-store";
-import { readingStereo } from "../state/stereo-reads";
+import { readingStereo, stereoReadsDone } from "../state/stereo-reads";
 import { swapBufferLive } from "./control-preview";
-import { type SoundFallback, soundProgramOn } from "./sound-program";
+import { sceneCues, type SoundFallback, soundProgramOn } from "./sound-program";
 
 /** The rate of the programs. */
 const AUDIO_RATE = 48_000;
+/** V6.7 QT3: the longest `swapStereoOnNewCues` holds its own read open for the reads of the ask it leads to (they take milliseconds). */
+const READS_OF_THE_ASK_MS = 2_000;
 
 /** Whether the preview of `clipId` plays its stereo mix now. */
 let shown: { clipId: ClipId; stereo: boolean } | undefined;
 /** Goes up with every ask: an answer to an older one is dropped. */
 let asked = 0;
 let inFlight: AbortController | undefined;
+/** V6.7 QT3: the cues the last ask's mix was made of (`"null"`: none read), as one string to compare. */
+let cuesMixed: { clipId: ClipId; cues: string } | undefined;
 
 /** An `AudioBuffer` of these planes at 48 kHz: one plane is the mono program, as `attach` makes it. */
 function bufferOf(planes: readonly Float32Array[]): AudioBuffer {
@@ -65,7 +69,15 @@ export async function swapStereo(): Promise<void> {
   );
   let result: Awaited<ReturnType<typeof soundProgramOn>>;
   try {
-    result = await soundProgramOn(clipId, { stored: edit.sound, prog48, signal: controller.signal, onReads: readsDone });
+    result = await soundProgramOn(clipId, {
+      stored: edit.sound,
+      prog48,
+      signal: controller.signal,
+      onReads: readsDone,
+      onCues: (cues) => {
+        cuesMixed = { clipId, cues: JSON.stringify(cues ?? null) };
+      },
+    });
   } catch {
     // V6.7 QT1 (D-772): an ask that failed is the voice alone, said by the row; "Getting the music…" never stays.
     result = { fallback: "mix" };
@@ -92,6 +104,48 @@ export async function swapStereo(): Promise<void> {
   }
   shown = { clipId, stereo: false };
   setStereoState(result === undefined ? { clipId, phase: "done" } : { clipId, phase: "done", fallback: result.fallback });
+}
+
+/**
+ * V6.7 QT3 (D-758): after a change that drew the scene again without
+ * changing the sound or the voice (an emoji or a card switched off, Motion,
+ * a caption style, a word): the scene's cues are read, and where they are no
+ * longer those of the mix that plays, the sound is asked for again. With
+ * sound effects off, or while an ask is getting the sound (it reads this
+ * scene's cues itself), nothing is read. The read is one of the reads a play
+ * waits for (`readingStereo`), and so are those of the ask it leads to.
+ */
+export async function swapStereoOnNewCues(): Promise<void> {
+  if (!FEATURES.music) {
+    return;
+  }
+  const { clipId, prog48, edit } = useClipStore.getState();
+  // The flag is on (above): the clip's sound is its stored one, and no stored sound is no sound (`effectiveSound`).
+  if (clipId === undefined || prog48 === null || edit.sound?.effects !== true) {
+    return;
+  }
+  if (stereoNow?.clipId === clipId && stereoNow.phase === "getting") {
+    return;
+  }
+  let readsDone = (): void => undefined;
+  readingStereo(
+    new Promise<void>((resolve) => {
+      readsDone = resolve;
+    }),
+  );
+  const cues = await sceneCues();
+  const now = useClipStore.getState();
+  const same = cues === undefined || (cuesMixed?.clipId === clipId && cuesMixed.cues === JSON.stringify(cues));
+  if (same || now.clipId !== clipId || now.prog48 !== prog48) {
+    readsDone();
+    return;
+  }
+  // One ask for these cues, whatever comes of it: an ask that ends before its own read does not bring another.
+  cuesMixed = { clipId, cues: JSON.stringify(cues) };
+  // The ask says its own reads at once; this read ends for a waiting play only when those have.
+  const swap = swapStereo();
+  void stereoReadsDone(READS_OF_THE_ASK_MS).then(readsDone);
+  await swap;
 }
 
 // --- V6.7 (P351, §12, B3-Q3): the swap's state, for the Music row -------------------------

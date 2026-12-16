@@ -93,7 +93,7 @@ function unavailable(file: Exclude<SoundFile, { bytes: unknown }>, signal: Abort
 export function createSoundProgram(deps: SoundProgramDeps): {
   soundProgramOn: (
     clipId: ClipId,
-    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void },
+    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void; onCues?: (cues: readonly SoundCue[] | undefined) => void },
   ) => Promise<SoundProgramResult | undefined>;
 } {
   /** The open clip's decoded track: one at a time, for the clip that asked last. */
@@ -223,7 +223,7 @@ export function createSoundProgram(deps: SoundProgramDeps): {
 
   async function made(
     clipId: ClipId,
-    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void },
+    o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void; onCues?: (cues: readonly SoundCue[] | undefined) => void },
   ): Promise<SoundProgramResult | undefined> {
     const effective = effectiveSound(deps.flags, o.stored);
     if (isSilent(effective)) {
@@ -237,6 +237,8 @@ export function createSoundProgram(deps: SoundProgramDeps): {
     const ownTrack = sound.music && sound.track?.kind === "own" && deps.asPlayed !== undefined;
     const insteadOfOwn = ownTrack ? await deps.asPlayed?.(clipId, { effects: sound.effects, music: sound.music }) : undefined;
     const cues = sound.effects ? await cuesOf() : undefined;
+    // V6.7 QT3 (D-758): the cues this mix is made of (none read: none), for the preview to tell a later scene's from them.
+    o.onCues?.(cues !== undefined && "ok" in cues ? cues.ok : undefined);
     o.onReads?.();
     let music: MixMusic | undefined;
     let trackId: string | undefined;
@@ -310,7 +312,18 @@ const program = createSoundProgram({
  */
 export function soundProgramOn(
   clipId: ClipId,
-  o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void },
+  o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void; onCues?: (cues: readonly SoundCue[] | undefined) => void },
 ): Promise<SoundProgramResult | undefined> {
   return program.soundProgramOn(clipId, o);
+}
+
+/** V6.7 QT3 (D-758): the open scene's kept cues as the render worker has them now; `undefined` when it cannot say (busy, cancelled, failed). */
+export async function sceneCues(): Promise<readonly SoundCue[] | undefined> {
+  try {
+    const cues = await whenFree(() => pool.render.soundCues());
+    return Array.isArray(cues) ? cues : undefined;
+  } catch {
+    // A worker that is busy or gone cannot say: the mix that plays stays.
+    return undefined;
+  }
 }

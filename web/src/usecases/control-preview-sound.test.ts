@@ -5,14 +5,20 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ClipId, Sound } from "../gen/domain";
+import type { ClipId, Sound, SoundCue } from "../gen/domain";
 
 const flags = vi.hoisted(() => ({ music: true }));
 const swapBufferLive = vi.hoisted(() => vi.fn<(buffer: AudioBuffer) => void>());
 type Answer = { left: Float32Array; right: Float32Array; effects: number; byTime: boolean; trackId?: string; ownGone?: true } | { fallback: "download" } | undefined;
 const soundProgramOn = vi.hoisted(() =>
-  vi.fn<(clipId: ClipId, o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal }) => Promise<Answer>>(),
+  vi.fn<
+    (
+      clipId: ClipId,
+      o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void; onCues?: (cues: readonly SoundCue[] | undefined) => void },
+    ) => Promise<Answer>
+  >(),
 );
+const sceneCues = vi.hoisted(() => vi.fn<() => Promise<readonly SoundCue[] | undefined>>());
 
 vi.mock("../config/features", async (actual) => {
   const real = await actual<typeof import("../config/features")>();
@@ -24,7 +30,7 @@ vi.mock("../config/features", async (actual) => {
   };
 });
 vi.mock("./control-preview", () => ({ swapBufferLive }));
-vi.mock("./sound-program", () => ({ soundProgramOn }));
+vi.mock("./sound-program", () => ({ soundProgramOn, sceneCues }));
 
 class FakeBuffer {
   readonly numberOfChannels: number;
@@ -43,7 +49,7 @@ class FakeBuffer {
 }
 vi.stubGlobal("AudioBuffer", FakeBuffer);
 
-const { attachStereo, swapStereo } = await import("./control-preview-sound");
+const { attachStereo, swapStereo, swapStereoOnNewCues } = await import("./control-preview-sound");
 const { useClipStore } = await import("../state/clip-store");
 const { usePreviewStore } = await import("../state/preview-store");
 
@@ -267,5 +273,150 @@ describe("the ask's reads before a play (P354b, D-758)", () => {
     await swapStereo();
     await stereoReadsDone(60_000);
     expect(soundProgramOn).not.toHaveBeenCalled();
+  });
+});
+
+// V6.7 QT3 (D-758): a change that draws the scene again without changing the
+// sound (an emoji switched off, Motion, a caption style) changed the scene's
+// cues and the preview went on playing the old ones until the next change of
+// the sound. `swapStereoOnNewCues` reads the cues after such a change and
+// asks for the mix again only where they are no longer the ones mixed.
+describe("swapStereoOnNewCues (QT3)", () => {
+  const cue = (at: number, sound: SoundCue["sound"]): SoundCue => ({ at, sound, align: "peak", rel_db: -3, priority: 1 }) as unknown as SoundCue;
+  const ONE = [cue(1500, "whoosh-soft")];
+  const TWO = [cue(1500, "whoosh-soft"), cue(4000, "ding")];
+  /** The program's double: it reads `cues` as the real one does, then answers the mix. */
+  const mixOf = (cues: readonly SoundCue[] | undefined) => (_clip: ClipId, o: Parameters<typeof soundProgramOn>[1]) => {
+    o.onCues?.(cues);
+    o.onReads?.();
+    return Promise.resolve<Answer>(MIX);
+  };
+
+  beforeEach(() => {
+    flags.music = true;
+    swapBufferLive.mockReset();
+    soundProgramOn.mockReset();
+    sceneCues.mockReset();
+  });
+
+  it("the cues the mix was made of ask nothing; other cues ask once, and the new mix swaps in", async () => {
+    open(SOUND);
+    soundProgramOn.mockImplementationOnce(mixOf(TWO));
+    await attachStereo();
+    sceneCues.mockResolvedValueOnce([...TWO]);
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(1);
+
+    sceneCues.mockResolvedValueOnce(ONE);
+    soundProgramOn.mockImplementationOnce(mixOf(ONE));
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+    expect(swapBufferLive).toHaveBeenCalledTimes(2);
+
+    sceneCues.mockResolvedValueOnce(ONE);
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+  });
+
+  it("no cues left where the mix had some asks once: the last sound of the clip goes too", async () => {
+    open(SOUND);
+    soundProgramOn.mockImplementationOnce(mixOf(ONE));
+    await attachStereo();
+    sceneCues.mockResolvedValueOnce([]);
+    soundProgramOn.mockImplementationOnce(mixOf([]));
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+  });
+
+  it("an ask that ends before its own read of the cues does not bring another for the same cues", async () => {
+    open(SOUND);
+    soundProgramOn.mockImplementationOnce(mixOf(TWO));
+    await attachStereo();
+    sceneCues.mockResolvedValue(ONE);
+    soundProgramOn.mockResolvedValue({ fallback: "download" });
+    await swapStereoOnNewCues();
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+  });
+
+  it("sound effects off, no sound stored, no clip, or a build without the flag: the scene is not read", async () => {
+    open({ ...SOUND, effects: false });
+    await swapStereoOnNewCues();
+    open(undefined);
+    const { edit } = useClipStore.getState();
+    const plain = { ...edit };
+    delete plain.sound;
+    useClipStore.setState({ edit: plain });
+    await swapStereoOnNewCues();
+    flags.music = false;
+    open(SOUND);
+    await swapStereoOnNewCues();
+    expect(sceneCues).not.toHaveBeenCalled();
+    expect(soundProgramOn).not.toHaveBeenCalled();
+  });
+
+  it("while an ask is getting the sound the scene is not read: that ask reads these cues itself", async () => {
+    open(SOUND);
+    let end: (a: Answer) => void = () => undefined;
+    soundProgramOn.mockImplementationOnce(
+      () =>
+        new Promise<Answer>((resolve) => {
+          end = resolve;
+        }),
+    );
+    const getting = swapStereo();
+    await swapStereoOnNewCues();
+    expect(sceneCues).not.toHaveBeenCalled();
+    end(MIX);
+    await getting;
+  });
+
+  it("a scene that cannot say its cues, or a clip that changed during the read, keeps the mix that plays", async () => {
+    open(SOUND);
+    soundProgramOn.mockImplementationOnce(mixOf(TWO));
+    await attachStereo();
+    sceneCues.mockResolvedValueOnce(undefined);
+    await swapStereoOnNewCues();
+    sceneCues.mockImplementationOnce(() => {
+      useClipStore.setState({ clipId: clipOf("clip-b") });
+      return Promise.resolve(ONE);
+    });
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(1);
+    useClipStore.setState({ clipId: CLIP });
+  });
+
+  it("a play waits for the read, and for the reads of the ask it leads to", async () => {
+    const { stereoReadsDone } = await import("../state/stereo-reads");
+    open(SOUND);
+    soundProgramOn.mockImplementationOnce(mixOf(TWO));
+    await attachStereo();
+    let said: (cues: readonly SoundCue[]) => void = () => undefined;
+    sceneCues.mockImplementationOnce(
+      () =>
+        new Promise<readonly SoundCue[]>((resolve) => {
+          said = resolve;
+        }),
+    );
+    let reads: () => void = () => undefined;
+    let end: (a: Answer) => void = () => undefined;
+    soundProgramOn.mockImplementationOnce((_clip, o) => {
+      reads = (): void => o.onReads?.();
+      return new Promise<Answer>((resolve) => {
+        end = resolve;
+      });
+    });
+    const check = swapStereoOnNewCues();
+    let waited = false;
+    const play = stereoReadsDone(60_000).then(() => (waited = true));
+    said(ONE);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+    expect(waited).toBe(false);
+    reads();
+    await play;
+    expect(waited).toBe(true);
+    end(MIX);
+    await check;
   });
 });

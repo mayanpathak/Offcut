@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
   meta: new Map<string, unknown>(),
   scenes: [] as EditState[],
   swaps: 0,
+  cueChecks: 0,
   sceneFails: false,
 }));
 
@@ -40,6 +41,11 @@ vi.mock("./control-preview", () => ({ pause: () => Promise.resolve(), play: () =
 vi.mock("./control-preview-sound", () => ({
   swapStereo: () => {
     m.swaps += 1;
+    return Promise.resolve();
+  },
+  // QT3: every change asks whether the scene's cues are still the mix's.
+  swapStereoOnNewCues: () => {
+    m.cueChecks += 1;
     return Promise.resolve();
   },
 }));
@@ -132,6 +138,15 @@ describe("setClipSound (§12, F-2)", () => {
     await redo();
     expect(sound()?.track).toEqual({ kind: "library", id: "upbeat-funk" });
     expect(m.swaps).toBe(5);
+  });
+
+  it("a change that is not of the sound asks whether the scene's cues are still the mix's, and asks for no mix itself (QT3)", async () => {
+    ready();
+    const { update } = await import("./review-update");
+    const before = { swaps: m.swaps, cueChecks: m.cueChecks };
+    await update((edit) => ({ ...edit, event_overrides: { ...edit.event_overrides, "1": false } }), "scene", null);
+    expect(m.swaps - before.swaps).toBe(0);
+    expect(m.cueChecks - before.cueChecks).toBe(1);
   });
 
   it("the sound the clip has already changes nothing", async () => {

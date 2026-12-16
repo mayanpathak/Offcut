@@ -62,6 +62,8 @@ import { drawnEdit } from "./look-defaults";
 import { effectiveLook } from "./look-defaults";
 // V6.7 (D-758, P343): the voice switch swaps the clip's stereo mix in again, so the preview does not fall back to mono.
 import { swapStereo } from "./control-preview-sound";
+// V6.7 QT3 (D-758): a scene drawn again may have other sound effects than the mix that plays.
+import { swapStereoOnNewCues } from "./control-preview-sound";
 
 /** What `review_action` names a change: one of the server's list, which holds every review control since Prompt 120 (§13). */
 export type ReviewAction = ReviewActionKind;
@@ -357,6 +359,10 @@ async function apply(
   if (JSON.stringify(previous.sound) !== JSON.stringify(next.sound)) {
     void swapStereo();
   }
+  // V6.7 QT3 (D-758): any other change may have drawn a scene with other cues (an emoji switched off, Motion,
+  // a caption style): the preview's sound effects follow the picture, as the export's do. Nothing waits for it;
+  // an ask already under way (the lines above, or `commit`'s) reads this scene itself.
+  void swapStereoOnNewCues();
   if (resume) {
     await play();
   }

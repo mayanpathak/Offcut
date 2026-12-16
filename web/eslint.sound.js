@@ -43,6 +43,15 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "review-update.ts", "dev-faults.ts"),
       allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["swapStereo"] } },
     },
+    // QT3 (D-758): a scene drawn again asks whether its cues are still the mix's; the check reads them as the program does.
+    {
+      from: fromFile("usecases", "review-update.ts"),
+      allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["swapStereoOnNewCues"] } },
+    },
+    {
+      from: fromFile("usecases", "control-preview-sound.ts"),
+      allow: { to: to("usecases", "sound-program.ts"), dependency: { specifiers: ["sceneCues"] } },
+    },
     // P344b (D-759, D-760): the export's sound reads what this build plays and makes its mix.
     {
       from: fromFile("usecases", "export-sound.ts"),
