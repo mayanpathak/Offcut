@@ -11134,3 +11134,21 @@ V6.7's own files only. With `music` off `setClipSound` returns at its first line
 **Left as it is (the founder's call, reported):** undo of "Music off" leaves the remembered switch off (`set-sound.test.ts` holds it: "an undo is not a switch").
 
 Batch: QT-B. **Decided unattended (reversible):** an import that ends on another clip puts the track on no clip (rather than on the clip it was picked for, which is closed by then; it is one tap away in the list); `use-own-import.ts` has no test of its own (a hook; its one new line passes the clip to the tested function).
+
+## Entry 378 - 2026-12-17 - V6.7 QT8: your own music goes with the account, after a roll-back too; QT7 checked and left as built (QT-B)
+
+**QT8.** QT-A's item 13 (`audit-web-engine.md` WE-10; read and confirmed). D-762 promises that deleting the account removes your own music from this computer. `removeOwnMusic` returned at once without the `music` flag. The plan's roll-back of the sound **is** the flag off (§15.6): after one, a person who had imported music and then deleted the account kept the files (the decoded PCM, tens of MB each) in the browser's storage with no build that shows or removes them. And when the folder could not be removed, the rows were not cleared either, so the tracks stayed listed.
+
+**As built.** `usecases/own-music.ts` `removeOwnMusic`: the folder `music/` is removed whatever the flag (`opfs.remove`: an absent folder is not an error, so a browser that never had the flag on does one lookup and nothing else); the rows are cleared only with the flag (without it structure 5 is never opened, D-762, and a row without its PCM reads as gone); both are tried, and a folder that could not be removed still rejects (`deleteAccount` drops it, as before). `usecases/delete-account.ts`: its comment (P353's own line).
+
+**With `music` off, one thing now runs that did not:** on account deletion, the removal of `music/` in this browser's own storage. Nothing is read, sent or written, no database is opened, and nothing else of the release runs. It is there for the privacy promise after a roll-back.
+
+**A test's lines changed (V6.7's own, P353's):** `own-music.test.ts` "without the flag nothing is read, listed or removed" keeps its reads, lists and rows and no longer expects the folder left alone.
+
+**Tests:** `own-music.test.ts` +2 (without the flag the files go and the rows are not touched; a folder that cannot be removed does not keep the rows and still rejects). With `account.test.ts` (the caller): 28 passed. `tsc --noEmit` exit 0; ESLint clean. Gate: `gate: ok`. No browser run; no real call.
+
+**Left as they are (reported):** a track held decoded in memory plays until the page is left; a clip whose stored sound names an own track then says "Your track is no longer on this computer" and plays its suggestion (D-753, as designed).
+
+**QT7 (QT-A's item 11, `audit-ui.md` UI-5 and `audit-scene-part-t.md` ST-4): read again, no change, and the list's line was wrong in part.** The list said five part-T checks read the build's flag "where the clip's own look should decide". On reading V6.6b's rule they follow it: the look's read of a clip (its framing) is per build on purpose (`frame-clip.ts` `lookRead()`, V6.6b QT6: "with the flag every clip is read the look's way", the identity hook's clip excepted), and `unreadAsPartial` (F1), the kept cut above the subtitles (F3: `writeTop`, the worker's `textTop`) and `faced()` use that same gate, the hook's exception included. Keyed on a clip's three look switches instead, a person who switched the three off would get F1's letterboxed shorts and F3's double captions back. `on_a_face` reading the shot's key is F2's design (CP 2 Q2: yes). What B6 met twice (P362b) was different: a change of the clip's **timing** (F8a), which the clip's drawn look must decide and does.
+
+Batch: QT-B. **Decided unattended (reversible):** the files go without the flag (the promise over "nothing runs with the flag off", for this one local removal); the rows are left without the flag (four numbers a row, no name, never shown by that build); no change for QT7.

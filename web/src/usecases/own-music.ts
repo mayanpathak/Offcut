@@ -7,7 +7,8 @@
 // profile, OPFS evicted) reads as none: the clip then plays its suggestion and
 // says "Your track is no longer on this computer" (D-753). A storage that
 // fails reads the same way: a render never fails because of this release.
-// Without the `music` flag nothing here opens structure 5 (D-762).
+// Without the `music` flag nothing here opens structure 5 (D-762); deleting
+// the account still removes the kept files (QT8).
 
 import { type FeatureFlags, FEATURES } from "../config/features";
 import * as musicTracksRepo from "../persistence/music-tracks-repo";
@@ -57,13 +58,23 @@ export function createOwnMusic(deps: OwnMusicDeps): {
     return deps.rows.list().catch(() => []);
   }
 
-  /** Every own track: the PCM first, then the rows (a row without its PCM reads as gone anyway). */
+  /**
+   * Every own track: the PCM first, then the rows (a row without its PCM reads as gone anyway).
+   *
+   * V6.7 QT8 (D-762: "deleting the account removes them all"). The PCM goes
+   * whatever the flag: after a roll-back (the flag off, §15.6) the files are
+   * still on this computer and no build shows them. The rows go only with the
+   * flag (without it structure 5 is never opened, D-762). Both are tried: a
+   * folder that cannot be removed does not keep the rows, and still rejects.
+   */
   async function removeOwnMusic(): Promise<void> {
-    if (!deps.flags.music) {
-      return;
+    try {
+      await deps.removeAll();
+    } finally {
+      if (deps.flags.music) {
+        await deps.rows.clear();
+      }
     }
-    await deps.removeAll();
-    await deps.rows.clear();
   }
 
   return { ownMusicOf, ownTracks, removeOwnMusic };

@@ -77,7 +77,7 @@ describe("own-music (P353)", () => {
     expect(await own.ownTracks()).toEqual([]);
   });
 
-  it("without the flag nothing is read, listed or removed (structure 5 never opened, D-762)", async () => {
+  it("without the flag nothing is read or listed, and structure 5 is never opened (D-762)", async () => {
     const { deps } = storage(false);
     const own = createOwnMusic(deps);
     expect(await own.ownMusicOf(ID)).toBeUndefined();
@@ -86,6 +86,22 @@ describe("own-music (P353)", () => {
     expect(deps.rows.get).not.toHaveBeenCalled();
     expect(deps.rows.list).not.toHaveBeenCalled();
     expect(deps.rows.clear).not.toHaveBeenCalled();
-    expect(deps.removeAll).not.toHaveBeenCalled();
+  });
+
+  it("the account deleted on a build without the flag (a roll-back): the kept files still go, the rows are not touched (QT8)", async () => {
+    const s = storage(false);
+    await createOwnMusic(s.deps).removeOwnMusic();
+    expect(s.order).toEqual(["pcm"]);
+    expect(s.deps.removeAll).toHaveBeenCalledTimes(1);
+    expect(s.deps.rows.clear).not.toHaveBeenCalled();
+  });
+
+  it("a folder that cannot be removed does not keep the rows, and the removal still rejects (QT8)", async () => {
+    const s = storage();
+    s.deps.removeAll = vi.fn(() => Promise.reject(new Error("io")));
+    const own = createOwnMusic(s.deps);
+    await expect(own.removeOwnMusic()).rejects.toThrow("io");
+    expect(s.order).toEqual(["rows"]);
+    expect(await own.ownTracks()).toEqual([]);
   });
 });
