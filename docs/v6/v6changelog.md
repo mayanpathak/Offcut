@@ -10978,3 +10978,32 @@ CP 2's page, `C:/Users/Mayan/v6.7-review/final/index.html` (outside the repo, fr
 - Q6 added: a side effect of F1's fix seen here, put to the founder rather than decided.
 
 Batch: B7; pre-answers used: B7-Q2. Real calls: 9 (release 55 of 60). **CP 2 answer pending.**
+
+## Entry 370 - 2026-12-16 - V6.7 P366: copy-back, the broad runs as cut, `cargo deny`, push 7 (Milestone M11)
+
+The specs say what was built; the runs B7's pre-flight kept are green once; the PR is ready for the founder's CP 2 answer. Batch: B7. Pre-answers used: B7-Q1 (the broad runs cut as V6.6b's F-10 cut them), B7-Q3 ("Skip locally, CI covers": no local `cargo test --workspace`, full Vitest or `pnpm e2e`; this push's CI run is their result, read at the Close), B7-Q4 ("Keep the 7": the browser specs below).
+
+**Copy-back (plan §20).** TS (+137 lines), PS (+23) and BP (+33), section by section as built, from Entries 321 to 370: TS §47.1 and §40.2 to §40.9 as built, DC-34 to DC-40 in §41.2, every "As read" note folded in; Setup's notes under TS §47, §47.1 and BP §8A.7 replaced by the text; PS's sound rows and J8/J11 as built; BP §8A.7's goal, demo, build and exit as built. Followed the entries where the plan differs: your own file up to 10 min (`OWN_MAX_MIN`), F3 a crop above the source's subtitles (B6-Q5), F8b's panel always on under the look, F7 shown "₹4k", G-9 1.5 s (B3). Still out of date and left for a later copy-back (no V6.7 content): TS §10, §18, §21.4, §28 M1.11, §36. `docs/v6.7/experiments.md` holds every result (TE-50 to TE-55; §7 in P363).
+
+**The runs kept, once each** (`$KIT/harness/p366-specs.sh`, logs `$KIT/logs/p366-*.log`), on builds made once from this code (`dist` and `dist-flags` rebuilt here with `build-keyed-v67.sh`; `dist-sound` from P363, the same code):
+
+| Run | Build | Result |
+|---|---|---|
+| `flags-identity.spec.ts` | `dist` and `dist-flags` | 5 passed (7.3 min) |
+| `image-parity`, `review-edit`, `timeline-preserved` (`media`; image-parity because the render wasm changed) | `dist` | 29 passed, 1 failed once (16.3 min): `review-edit` case 9 timed out in `resetClip` (`helpers/fixtures.ts:894`, the Play button not visible within 15 s) before its own steps; run alone on the same build: passed (1.5 min). Recorded as a flake, not this release's: `dist` is flags-off, and the case's steps never ran |
+| `long-to-shorts.spec.ts` (`media-flags`) | `dist-flags` | 6 passed (2.1 min) |
+| `sound-export`, `sound-plan` (`media-sound`; `sound-identity` ran in P364) | `dist-sound` | 7 passed (8.5 min) |
+| `cargo deny check` | | advisories, bans, licenses, sources ok (one "unmatched wrapper" warning on `getrandom`'s list, as before) |
+| gate | | `gate: ok` |
+
+**Not run here, and why** (B7's pre-flight): `cargo test --workspace`, full Vitest and `pnpm e2e` (push 7's CI runs them; its counts against the floor are read at the Close); `e2e:media:look` (whole in P362b; no code under it since but P362c's theme constant, same value); `sound-identity` (P364); `preview-sync`, `pipeline-preview`, `export-creator`, `enhance-panel`, `ai-plan`, `cuts_applied`, `stitched`, `vision-layouts`, `vision-long`, `vision-privacy` (cut, B7-Q4). Push 6's CI stopped at the first failing test binary (P362c's cause), so push 7's run is the first full CI run since push 5.
+
+**M11:**
+- §7's six lines pass in three arms: **green** (P363; the core wasm's +26 KB accepted, B7-Q6).
+- §15's table green: **green** (P364).
+- P366's runs green as cut; counts for the runs kept; `cargo deny check` clean; `gate: ok`: **green locally** (above); the counts of the runs B7-Q3 moved to CI are read from push 7's run at the Close, against the floor.
+- TS, PS and BP carry what was built; the PR's body ready: **green** (PR #33 stays a draft until CP 2's answer).
+
+Plan §19 ticked but its first line (CP 2 is unanswered) and its last (the Close's).
+
+Batch: B7; pre-answers used: B7-Q1, Q3, Q4. **Found, not fixed:** `review-edit` case 9's one-off timeout in `resetClip` (passed alone). **Decided unattended (reversible):** the flake recorded, not re-run in the suite.
