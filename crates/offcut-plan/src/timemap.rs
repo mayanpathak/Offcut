@@ -433,3 +433,103 @@ pub fn with_end_hold(map: &TimeMap, dur: DurMs) -> Result<TimeMap, offcut_types:
     });
     TimeMap::from_segments(segments)
 }
+
+/// V6.7 part T (P358, F8a of 14 December; v6.7implementation §13, D-765, DC-39): the most a
+/// short with the look plays before its first word. The live short `0030` spoke 1.24 s in: its
+/// first part starts `PART_LEAD` before the first word's sound as `heard_words` finds it, and the
+/// speaker's laugh before the word was that sound. The Director's part edges are not changed.
+pub const OPEN_LEAD_MAX: DurMs = DurMs::new(150);
+
+/// The step of the open: 100 ms is three frames at 30 fps, so every later join of the map stays
+/// on the program grid (`to_out_ms(k) - 100 m = to_out_ms(k - 3 m)`).
+pub const OPEN_STEP_MS: u32 = 100;
+
+/// V6.7 part T (P358, F8a): `map` started nearer its first word. When the first word of
+/// `transcript` (the short's recording) is said more than `OPEN_LEAD_MAX` after the start of the
+/// map's first segment, and inside it, that segment starts `OPEN_STEP_MS` steps later, as few as
+/// put the word within `OPEN_LEAD_MAX` of the program's start (so more than 50 ms after it): what
+/// played before the word (a laugh, a silent title card, black) is not in the program. `None`
+/// otherwise: a word within `OPEN_LEAD_MAX`, a map that opens on a hold, a first segment with no
+/// word, or a map the checked constructor refuses; the caller then keeps `map`. Applied after
+/// `build` or `build_with_removals`, which are not changed, and before `with_end_hold`; only for a
+/// short with the look (the page asks, `openAtSpeech`). The removed time is not a cut: no applied
+/// cut, no key; the program sound follows the map, as for any cut (DC-39).
+pub fn with_open_at_speech(map: &TimeMap, transcript: &Transcript) -> Option<TimeMap> {
+    let mut segments = map.segments().to_vec();
+    let Some(&Segment::Source { src }) = segments.first() else {
+        return None;
+    };
+    let first = transcript
+        .words
+        .iter()
+        .map(|word| word.start_ms.get())
+        .find(|start| *start >= src.start.get())?;
+    if first >= src.end.get() {
+        return None;
+    }
+    let lead = first - src.start.get();
+    let over = lead
+        .checked_sub(OPEN_LEAD_MAX.get())
+        .filter(|over| *over > 0)?;
+    let moved = over.div_ceil(OPEN_STEP_MS) * OPEN_STEP_MS;
+    if let Some(Segment::Source { src }) = segments.first_mut() {
+        src.start = TimeMs::new(src.start.get() + moved);
+    }
+    TimeMap::from_segments(segments).ok()
+}
+
+/// V6.7 part T (P358, F8a): `built` opened on its first word by
+/// [`with_open_at_speech`], with what the open removed reported as the lead
+/// cut, so the scene's length check and the program's sound agree: the lead's
+/// applied span grows when it ends where the map started, else a new `lead`
+/// entry; the lead is then no longer unplaced. A restored lead (the cuts list's
+/// "keep") or a map the open leaves as built: `built` unchanged.
+pub fn opened_at_speech(
+    built: BuiltMap,
+    transcript: &Transcript,
+    restores: &BTreeSet<CutKey>,
+) -> BuiltMap {
+    let lead = CutKey::of(&Cut::Lead {
+        keep: OPEN_LEAD_MAX,
+    });
+    if lead.as_ref().is_some_and(|key| restores.contains(key)) {
+        return built;
+    }
+    let (Some(lead), Some(map)) = (lead, with_open_at_speech(&built.map, transcript)) else {
+        return built;
+    };
+    let (Some(Segment::Source { src: was }), Some(Segment::Source { src: now })) =
+        (built.map.segments().first(), map.segments().first())
+    else {
+        return built;
+    };
+    let (from, to) = (was.start, now.start);
+    let mut applied = built.applied;
+    let grown = applied
+        .iter_mut()
+        .find(|cut| cut.kind == CutKind::Lead && cut.removed.end == from);
+    match grown {
+        Some(cut) => cut.removed.end = to,
+        None => {
+            let Some(removed) = Span::new(from, to) else {
+                return BuiltMap { applied, ..built };
+            };
+            applied.push(AppliedCut {
+                key: lead.clone(),
+                kind: CutKind::Lead,
+                removed,
+            });
+            applied.sort_by_key(|cut| cut.removed.start);
+        }
+    }
+    let unplaced = built
+        .unplaced
+        .into_iter()
+        .filter(|(key, _)| *key != lead)
+        .collect();
+    BuiltMap {
+        map,
+        applied,
+        unplaced,
+    }
+}

@@ -503,7 +503,7 @@ offcut/
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
 │   │   │   ├── chat_prompt.rs         (V6.9) the chat prompt and schema (feature "prompt")
 │   │   │   └── from_rules.rs          DetectedEvent[] -> EditPlan, the rules producer; (V6.3) from_rules_cuts (D-518), backfill_rules_cuts (D-535)
-│   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP, quiet over the fade (P236a), word cuts into the pause beside them (P239a); the only caller of from_segments (v6.3implementation §8, D-511)
+│   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP, quiet over the fade (P236a), word cuts into the pause beside them (P239a); the only caller of from_segments (v6.3implementation §8, D-511); V6.7 P358 (F8a): with_open_at_speech, OPEN_LEAD_MAX 150 ms, OPEN_STEP_MS 100: opened_at_speech reports what the open removed as the lead cut (so set_scene's length check holds); a short with the look starts within 150 ms of its first word, by whole 100 ms steps
 │   │   │   ├── timemap/removals.rs    (V6.4) build_with_removals, removed_parts: a short's removed parts as forced removals (`CutKind::Part`, `part:<index>`), each edge from the join toward the part, the quietest allowed point when none is quiet; build untouched (v6.4implementation D-587, P264)
 │   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
 │   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
@@ -521,6 +521,7 @@ offcut/
 │   │       ├── timemap_build.rs       (V6.3) §8's cases: grid, drift, kept words, filler, restore, NoQuietJoin, TooShort, the from_segments grep
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
 │   │       ├── timemap_hold.rs        (V6.6b) with_end_hold: the duration plus the hold, Held on the last played ms, to_src/to_out/joins unchanged before it, an empty hold refused (D-685, D-686, P314)
+│   │       ├── timemap_open.rs        (V6.7, P358, F8a) with_open_at_speech: a late first word brought within 150 ms by whole 100 ms steps; later joins stay on the grid; a map opening on its word, on a hold or with no word in its first segment as built; opened_at_speech: the open reported as the lead (an unplaced lead placed, a placed lead grown), the program the clip less what was removed, a kept lead as built
 │   │       ├── timemap_removals.rs    (V6.4) every part of every fixture short removable, none NoQuietJoin, its words gone and kept words clear; restoring gives build's map; cuts before the part as build places them; a noisy room (D-587, P264)
 │   │       ├── part_edges.rs          (V6.4) the reference clip's and the pause fixture's sound with Groq's times shifted -100..+100 ms (starts) and -90..+130 ms (ends): no edge in a sounding word, spans in their gaps, rebase_transcript holds the ranges' words; the edge rules on synthetic sound
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
@@ -730,7 +731,7 @@ offcut/
 │           ├── lib.rs                 panic hook, init
 │           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer); (V6.5, P288) `needs_fill`, `ready_fill`: the blurred fill's passes made for a scene with a shot shown whole or split, awaited by `attach_canvas`
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640)
-│           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10)
+│           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10); V6.7 P358: openAtSpeech, the map opened (the open reported as the lead cut, none when the lead is restored) before its hold
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
 │           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691); (P321f) `validate_on_map_at`: `validate_at` then the moment's rule on the scene's map, for `set_scene` and its kept list
 │           ├── detect_api.rs          detect, redetect_sentence
@@ -946,7 +947,7 @@ offcut/
 │   │   │   ├── export-store.ts
 │   │   │   ├── auth-store.ts
 │   │   │   ├── cloud-store.ts         (cloud transcription) what /healthz said, and this device's choice
-│   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on)
+│   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on); V6.7 P358: openAtSpeechOf(isShort, look)
 │   │   │   ├── late-plan-store.ts     (V6.6b, Entry 303) where the AI plan asked for again after a clip opened on the built-in plan stands (trying, failed, ready, offered), for the Visuals panel; nothing kept
 │   │   │   ├── entitlement-store.ts
 │   │   │   ├── entitlement-store.test.ts
@@ -1060,6 +1061,7 @@ offcut/
 │   │   │   ├── edit-cuts.test.ts      (V6.3) the edit's cut fields, a V5 edit unchanged; restore, undo, redo, restore-all's identity, the filler switch, a regenerated plan, Level on the cut map
 │   │   │   ├── edit-parts.ts          (V6.4) "Remove part", "Restore part": a new `EditState` each (sorted `part_removals`, left out when empty) through the update rule; at least one part kept (v6.4implementation D-587, P264)
 │   │   │   ├── edit-parts.test.ts     (V6.4) the edit's field, a V5 edit unchanged; remove, undo, redo, restore, the last part kept, a dropped clip, a cut change keeping the removals
+│   │   │   ├── open-at-speech.test.ts  (V6.7, P358, F8a) openAtSpeechOf; the map built again after an edit asks the open for a short with the look, not for a clip, not without the look
 │   │   │   ├── end-card-switch.test.ts  (V6.6b, P316) the end card's switch (D-685): the item switches sent only for a plan with an end card; off builds the map again without its hold, the scene and the program on it, one step; undo brings the duration back, redo takes it; another item's switch builds no map
 │   │   │   ├── pipeline-cuts-level.test.ts  (V6.3) a clip that starts on Level with the cuts path on previews `lvl48` spliced by `assembleCuts`
 │   │   │   ├── prepare-short.ts       (V6.3, V6.4) one ShortSpec → a ready virtual clip (§45.7)

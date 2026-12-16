@@ -95,3 +95,15 @@ export function endCardSwitched(plan: EditPlan, a: EditState, b: EditState): boo
   const shown = (edit: EditState, id: EventId): boolean => edit.event_overrides[id] !== false;
   return plan.items.some((item) => item.kind === "end_card" && shown(a, item.id) !== shown(b, item.id));
 }
+
+/**
+ * V6.7 part T (P358, F8a of 14 December; v6.7implementation §13, DC-39): `buildTimeMap`'s
+ * `openAtSpeech`. A short with the look opens within 150 ms of its first word
+ * (`with_open_at_speech`): the live short `0030` spoke 1.24 s in. Only with the look (`look`: the
+ * build's `finished_look`, which the caller reads), for a short, and not for a clip the identity
+ * hook starts as catalog 2 (`useCatalog2Store`); any other call is as it was. It changes the
+ * short's picture and its sound (DC-39).
+ */
+export function openAtSpeechOf(isShort: boolean, look: boolean): { openAtSpeech?: true } {
+  return look && isShort && !useCatalog2Store.getState().catalog2 ? { openAtSpeech: true } : {};
+}

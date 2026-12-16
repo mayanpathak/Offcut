@@ -325,3 +325,51 @@ describe("Regenerate plan with the cuts path on (F-8, F-11)", () => {
     expect(m.plan.puts).toEqual([expect.objectContaining({ plan: MODEL })]);
   });
 });
+
+// V6.7 part T (P358, F8a): `buildTimeMap`'s `openAtSpeech`, only for a short with the look
+// (`open-at-speech.test.ts` holds the rule and the map built again after an edit). The pipeline's
+// steps 11 to 14 (`processPrepared`), where the map is built, for a clip and for a short.
+describe("a short with the look opens on its first word (P358)", () => {
+  afterEach(() => {
+    Object.assign(m.flags, { finished_look: false });
+  });
+
+  /** The map's two calls (the map, and the one with nothing restored) for a clip, or a short. */
+  async function builtFor(short: boolean, look: boolean): Promise<unknown[]> {
+    const { processPrepared } = await import("./pipeline-steps");
+    type Short = NonNullable<Parameters<typeof processPrepared>[1]["short"]>;
+    const media = { assembly: { source_duration: 60_000, parts: [] }, partFiles: [] } as unknown as Short;
+    m.params.clear();
+    Object.assign(m.flags, { finished_look: look });
+    clipStore.useClipStore.setState({ ...clipStore.useClipStore.getInitialState(), status: "accepted", clipId: CLIP, clipInfo: INFO }, true);
+    const edit = { ...clip().edit, cut_restores: ["lead"] };
+    const run: Parameters<typeof processPrepared>[2] = { stage: "audio_chain", sessionOpened: false, audioStarted: false };
+    const p = { transcript: TRANSCRIPT, clipInfo: INFO, edit, startedAt: 0, ...(short && { short: media }) };
+    await processPrepared(CLIP, p, run, new AbortController().signal);
+    return m.params.get("render.buildTimeMap") ?? [];
+  }
+
+  it("a clip's map is asked as before, with the look or without", async () => {
+    for (const look of [true, false]) {
+      const built = await builtFor(false, look);
+      expect(built).toHaveLength(2);
+      for (const call of built) {
+        expect(call).not.toHaveProperty("openAtSpeech");
+      }
+    }
+  });
+
+  it("a short's map is asked to open on its first word, with the look only", async () => {
+    for (const look of [true, false]) {
+      const built = await builtFor(true, look);
+      expect(built).toHaveLength(2);
+      for (const call of built) {
+        if (look) {
+          expect(call).toMatchObject({ openAtSpeech: true });
+        } else {
+          expect(call).not.toHaveProperty("openAtSpeech");
+        }
+      }
+    }
+  });
+});

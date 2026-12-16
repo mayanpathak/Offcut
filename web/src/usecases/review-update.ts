@@ -49,6 +49,9 @@ import { removedPartsOf } from "../state/short-parts";
 import { holdEndOf } from "../state/plan-store";
 // V6.6b (P316, D-685): an end card switched on or off builds the map again.
 import { endCardOf, endCardSwitched } from "../state/plan-store";
+// V6.7 part T (P358, F8a).
+import { openAtSpeechOf } from "../state/plan-store";
+import { FEATURES } from "../config/features";
 import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
@@ -170,6 +173,8 @@ async function mapFor(
         ...removedPartsOf(edit, cuts.assembly),
         ...holdEndOf(),
         ...endCardOf(plan, edit),
+        // V6.7 part T (P358, F8a): a short with the look opens on its first word.
+        ...openAtSpeechOf(cuts.assembly !== undefined, FEATURES.finished_look === true),
       }),
     ),
   );

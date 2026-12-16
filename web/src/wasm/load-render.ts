@@ -297,6 +297,8 @@ export type RenderApi = {
       holdEnd?: boolean;
       /** V6.6b (P316, D-685): the item switches; absent, every item shown. */
       eventOverrides?: EditState["event_overrides"];
+      /** V6.7 part T (P358, F8a): a short with the look opens within 150 ms of its first word; absent, as built. */
+      openAtSpeech?: boolean;
     },
     silence: Float32Array,
   ): BuiltTimeMapValue;

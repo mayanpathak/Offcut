@@ -387,6 +387,8 @@ const buildTimeMap = (p: {
   holdEnd?: boolean;
   /** V6.6b (P316, D-685): the item switches; a shown end card ends the map in its hold. Absent, all shown. */
   eventOverrides?: EditState["event_overrides"];
+  /** V6.7 part T (P358, F8a): a short with the look opens within 150 ms of its first word; absent, as built. */
+  openAtSpeech?: boolean;
 }): Promise<BuiltTimeMap> => {
   const { silence, ...input } = p;
   return stateless((api) => api.buildTimeMap(input, silence));

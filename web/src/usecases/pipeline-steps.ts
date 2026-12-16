@@ -36,6 +36,8 @@ import { removedPartsOf } from "../state/short-parts";
 import { holdEndOf } from "../state/plan-store";
 // V6.6b (P316, D-685): the item switches, for a plan that holds an end card.
 import { endCardOf } from "../state/plan-store";
+// V6.7 part T (P358, F8a).
+import { openAtSpeechOf } from "../state/plan-store";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 // V6.5 (D-641): the clip's vision pass, beside its plan.
 import { type Framing, startFraming } from "./frame-clip";
@@ -359,6 +361,8 @@ async function prepared(
         ...removedPartsOf(edit, p.short?.assembly),
         ...holdEndOf(),
         ...endCardOf(plan, edit),
+        // V6.7 part T (P358, F8a): a short with the look opens on its first word.
+        ...openAtSpeechOf(p.short !== undefined, FEATURES.finished_look === true),
       }),
       run.stage,
       signal,
@@ -381,6 +385,7 @@ async function prepared(
               restores: [],
               fillers: edit.filler_cuts === true,
               ...removedPartsOf(edit, p.short?.assembly),
+              ...openAtSpeechOf(p.short !== undefined, FEATURES.finished_look === true),
             }),
             run.stage,
             signal,

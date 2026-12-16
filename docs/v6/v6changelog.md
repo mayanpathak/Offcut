@@ -10575,3 +10575,45 @@ Part T (plan §13, D-765), F5 of the 14 December report: "a lone yellow dash in 
 Existing tests: `offcut-scene` `--lib` 271, `cards` 50, `look_emphasis` 4, `mouth_first` 6, `staged_look` 12, `sound_cues` 14 (1 ignored); `offcut-render` `golden_frames` 67, `look_lists` 1. All passed; every V6.5.1 and V6.6b golden unchanged, no V6.6b test changed. Clippy (all targets) and fmt clean.
 
 **Decided unattended (reversible):** the rule is of the captions' words, not of Clean's pill alone (a word of no letter is no caption word under any style, and a highlight or an underline on it would be the same dash); "shown" is "drawn whole, or with a Latin letter or a digit" (a Devanagari vowel sign counts as alphabetic in Unicode and drew the dash). Seen, for later (F4, Hindi captions, a later release per F-8): the Devanagari words themselves are not shown in captions, with or without this fix.
+
+## Entry 359 - 2026-12-16 - V6.7 P358: a short with the look opens on its first word (F8a)
+
+Part T (plan §13, D-765, DC-39), F8a of the 14 December report: `0030` speaks 1.24 s in; `0016-5` opens on 1.83 s of black. Batch: B6. Pre-answers used: none needed (B6-Q1 to Q4 are of other prompts).
+
+**What was found.** `0030` (two-80lpa short 3 in the replay, reproduced: "Supporting" at 1.24 s): the short's part starts on the guest's laugh before "Supporting" (957.5 s of the source). The plan's lead cut ("keep 100") found no quiet join in the laugh and was left unplaced, so the map opened at the part's start. `0016-5` (the live file, measured): its black is the source's own title card, with typed text ("Apne Failures Koi Nahi Batata…"), and speech from 0.01 s. It is neither textless nor speechless, so "the first frame with a face or speech" is its first frame. The replay's roadmap short 3 is the same case: the "Coding" card, speech from 0.08 s. Not moved; see below.
+
+**What changed.**
+- `crates/offcut-plan/src/timemap.rs` (lines added): `with_open_at_speech`, `OPEN_LEAD_MAX` 150 ms and `OPEN_STEP_MS` 100. A map whose first segment's first word is more than 150 ms in starts later, by whole 100 ms steps, so every later join stays on the 30 fps grid. Nothing else of the map moves.
+- `opened_at_speech` (timemap.rs) reports what the open removed as the lead cut: an unplaced lead is placed, a placed lead grows. This keeps `set_scene`'s length check (the clip less what was removed) and the program's sound in agreement; without it the short failed with `E_INTERNAL`. A restored lead (the cuts list's "keep") leaves the map as built.
+- `crates/offcut-wasm-render/src/cuts_api.rs`: `build_time_map` takes `openAtSpeech` (absent, false); the map is opened, then held.
+- Web: `plan-store.ts` `openAtSpeechOf(isShort, look)` is true only for a short, with `finished_look`, not at catalog 2. It is passed by `pipeline-steps.ts` (both `buildTimeMap` calls) and `review-update.ts`. Type fields: `protocol.ts`, `render.worker.ts`, `load-render.ts`.
+- The Director's part edges and its files (D-770) are not touched; a clip, and every build without `finished_look`, builds its map as before.
+- TS §5: the rows.
+
+**Measured (two-80lpa, the replayed shorts on `dist-look`, P356's run against this one, `$KIT/runs/b6-p358/`).**
+
+| Short | First word before | First word after | Note |
+|---|---|---|---|
+| 3 | 1.24 s | 0.01 s (lab) | Recorded transcript: 1,265 ms → 65 ms. Video 29.233 → 28.033 s (1.2 s removed). No black |
+| 1 | 0.10 s | 0.10 s | Audio packets identical |
+| 2 | 0.01 s | 0.01 s | Audio packets identical |
+
+- Shorts 1 and 2: their decoded pictures differ only invisibly (PSNR ≥ 47.6 dB, scattered frames).
+- Eye check (`sheet-two-80lpa-3-open.png`): before, 1 s on the laughing guest; after, both speakers at the table, the source's subtitle "Supporting" from the first frame.
+- The first caption chunk falls under the hook title, which draws no captions while it shows (D-484, as before).
+- The roadmap shorts were not run again: their first words are at 0.01 to 0.08 s, and the rule leaves such maps as built (tested).
+
+**DC-39.** The shorts moved change their audio as well as their picture. Of the replayed shorts: two-80lpa short 3 only.
+
+**Tests.**
+- New `crates/offcut-plan/tests/timemap_open.rs`, 8 tests: the open's numbers; whole 100 ms steps; later joins on the grid; maps left as built; the lead placed, or grown, and the program length agreeing; a kept lead.
+- `cuts_api` inline, 2: the wasm answer opened, the lead reported, the length agreeing, held after; a restored lead; an early word.
+- New `web/src/usecases/open-at-speech.test.ts`, 2.
+- `pipeline-cuts.test.ts`, 2 added: a clip is never asked; a short only with the look.
+- Existing: wasm-render lib 65; `timemap_build` 12, `timemap_hold` 3, `timemap_removals` 7; Vitest 9 files, 125.
+- All passed; clippy, fmt, tsc and eslint clean.
+- No V6.5.1 or V6.6b golden or test changed.
+
+**Stopped (S), for this finding only (the batch's rule):** `0016-5`'s black. Its card has text and speech from the first frame. Opening past it would drop the short's first spoken sentence, which the Director chose (its part edges, D-770): reported, not changed. F8's two Director cases (`0016-2`, `0026`'s second line) are reported only (D-767).
+
+**Decided unattended (reversible):** 100 ms steps; only shorts with the look are trimmed, never a clip, never catalog 2; the open is reported as the lead cut, so the cuts list's "keep" on the lead keeps the opening.
