@@ -389,9 +389,10 @@ offcut/
 │   │   │   ├── numbers.rs             [ONLY] spoken/written number parsing and display formatting
 │   │   │   ├── units_lex.rs           unit and currency lexicon
 │   │   │   ├── rebase.rs              [ONLY] (V6.3) a short's transcript from the master's (§44.4)
-│   │   │   └── normalize.rs           normalize_transcript()
+│   │   │   └── normalize.rs           normalize_transcript(); (V6.7 P362, F7) `numbers_look`: under the look a three-digit word after a whole number in its sentence ("4" "000") is the number's next group, as D-42's comma group; re-exported by `offcut-plan`
 │   │   └── tests/
 │   │       ├── numbers_table.rs
+│   │       ├── numbers_look.rs        (V6.7, P362, F7) V3 reads "4" "000" rupees as two numbers; under the look one ("₹4k"); two groups, a currency sign; no join across a sentence, after a year, without three digits; the PhonePe source's own words
 │   │       ├── numbers_prop.rs
 │   │       ├── sentences.rs
 │   │       ├── sentences_long.rs      (V6.1) 45 minutes of words: none lost, none over 40 words, none across a loop's pause
@@ -737,7 +738,7 @@ offcut/
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640); V6.7 P359: under a look, with_rules_hook after validation and with_hook_off_eyes after the opening; P359b: with_hook_panel after it; P361: `textTop` read on its own (`text_crop::TextInput`), taken under a look only
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10); V6.7 P358: openAtSpeech, the map opened (the open reported as the lead cut, none when the lead is restored) before its hold
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
-│           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691); (P321f) `validate_on_map_at`: `validate_at` then the moment's rule on the scene's map, for `set_scene` and its kept list
+│           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691); (P321f) `validate_on_map_at`: `validate_at` then the moment's rule on the scene's map, for `set_scene` and its kept list; V6.7 P362 (F7): `years_for_look` reads the numbers `numbers_look` joins first
 │           ├── detect_api.rs          detect, redetect_sentence
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53); export_profile_720_from_token (V6.6b QT20)
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)

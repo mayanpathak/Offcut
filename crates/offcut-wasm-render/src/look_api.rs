@@ -185,6 +185,17 @@ pub fn years_for_look(transcript: &Transcript, catalog: Option<u32>) -> Cow<'_, 
     if catalog != Some(CATALOG_LOOK) {
         return Cow::Borrowed(transcript);
     }
+    // V6.7 part T (P362, F7; the founder's yes, B6-Q1): a number a recognizer
+    // split with no comma ("4" "000" rupees) is one number under the look
+    // (`numbers_look`); the years below are read on those numbers. Read again,
+    // the joined numbers join nothing more, so this happens once.
+    if let Some(numbers) = offcut_plan::numbers_look(transcript) {
+        let joined = Transcript {
+            numbers,
+            ..transcript.clone()
+        };
+        return Cow::Owned(years_for_look(&joined, catalog).into_owned());
+    }
     let years: Vec<usize> = transcript
         .numbers
         .iter()
@@ -654,6 +665,57 @@ mod tests {
             .map(|span| span.quantity.value)
             .collect();
         assert_eq!(values, [1947.0, 1500.0, 2000.0, 2000.0, 1947.0]);
+    }
+
+    /// V6.7 part T (P362, F7): `0026`'s "4" "000" rupees, one sentence, with
+    /// the numbers V3's normalization gives it: "4" and "₹0".
+    #[test]
+    fn with_the_look_a_number_split_with_no_comma_is_one_number() {
+        use offcut_types::{NormalizedSpan, Quantity, WordRange};
+        let text = ["I", "spend", "4", "000", "rupees", "a", "month."];
+        let mut t = transcript();
+        t.words = (0u32..)
+            .zip(text)
+            .map(|(i, text)| {
+                serde_json::from_value(json!({ "text": text, "start_ms": 500 + i * 300, "end_ms": 750 + i * 300, "confidence": 1.0 }))
+                    .unwrap()
+            })
+            .collect();
+        t.sentences = vec![
+            serde_json::from_value(
+                json!({ "words": { "start": 0, "end": 7 }, "start_ms": 500, "end_ms": 2_550 }),
+            )
+            .unwrap(),
+        ];
+        let span = |start: u32, end: u32, value: f64, unit: Unit, display: &str| NormalizedSpan {
+            words: WordRange {
+                start: WordIdx::new(start),
+                end: WordIdx::new(end),
+            },
+            quantity: Quantity {
+                value,
+                unit,
+                display: display.to_owned(),
+            },
+        };
+        t.numbers = vec![
+            span(2, 3, 4.0, Unit::None, "4"),
+            span(3, 5, 0.0, Unit::Inr, "₹0"),
+        ];
+        let shown = years_for_look(&t, Some(CATALOG_LOOK));
+        assert_eq!(displays(&shown), ["₹4k"]);
+        assert_eq!(
+            (
+                shown.numbers[0].words.start.get(),
+                shown.numbers[0].words.end.get()
+            ),
+            (2, 5)
+        );
+        assert_eq!(shown.words, t.words);
+        // Without the look: the transcript as given, "4" and "₹0".
+        let plain = years_for_look(&t, None);
+        assert!(matches!(plain, Cow::Borrowed(_)));
+        assert_eq!(displays(&plain), ["4", "₹0"]);
     }
 
     #[test]

@@ -53,3 +53,6 @@ pub use signals::{SignalWord, mood_by_rules, music_of, rules_track, speech_signa
 pub use validate::{
     DropReason, Dropped, PlanRejected, RejectReason, ValidExtras, ValidItem, ValidPlan, validate,
 };
+// V6.7 part T (P362, F7): the look's numbers, for the scene (`offcut-wasm-render` reads `offcut-text`
+// through this crate only, TS §7).
+pub use offcut_text::normalize::numbers_look;

@@ -10800,3 +10800,41 @@ The replay ("Export all" on `dist-look`, the same shorts both times; before is P
 - The cut kept in a file of its own, read by the render worker. It is not a field of the path's keys: that would widen about 50 literals, V6.5.1's frozen tests among them.
 - A shot shown whole trimmed rather than enlarged.
 - F3's browser case goes into P362's `look-findings.spec.ts`. No test fixture has burnt-in subtitles, so it checks that the cut reaches the frame.
+
+## Entry 364 - 2026-12-16 - V6.7 P362: a number split with no comma is one number under the look (F7)
+
+Part T (plan §13, D-765), F7 of the 14 December report: `0026` showed "4000 rupees" as two caption words, "4" and "₹0". Batch: B6. **Pre-answer used: B6-Q1, F7 "Yes, build it (Recommended)": a new entry for look clips only.** P362 is split: this entry is F7. The browser cases (`look-findings.spec.ts`), the look suite whole, M10 and push 6 are P362b.
+
+**What was found.**
+- The recognizer split "4,000" into two words, "4" and "000", with no comma.
+- D-42 (`numbers.rs`, `with_split_groups`) joins only a group that begins with its comma (`$12` `,000`). So "000 rupees" was read as a quantity of its own, ₹0.
+- The founder's PhonePe source has the same split at 385.6 s: "costs about 4 000 rupees".
+
+**What changed.**
+- `crates/offcut-text/src/normalize.rs` (lines added): `numbers_look`, a new entry. A word of three digits (one mark after it at most) straight after a whole number of one to three digits (a currency sign before it at most), in the same sentence, is the next group of that number. It is read as if it began with its comma, by D-42's own rule; chained groups join too. `None` when nothing joins.
+  - V3's `normalize_transcript` and every V3 test are unchanged.
+  - The transcript, its words and its stored record never change.
+- `crates/offcut-plan/src/lib.rs` (lines added): re-exports it. `offcut-wasm-render` reads `offcut-text` only through `offcut-plan` (TS §7).
+- `crates/offcut-wasm-render/src/look_api.rs` (lines added): `years_for_look`, the transcript the scene draws at catalog 4 (every scene of a build with `finished_look`), first takes the numbers `numbers_look` joins. Read again, the joined numbers join nothing more. Without the look the transcript is borrowed as given, as before.
+- TS §5: the rows.
+
+**Shown as "₹4k", not "₹4,000".** The joined number is shown in the product's own money format (v3implementation §8.5), the format "₹4,000" in one word already gets, and the "₹3k" card in the same shorts. Changing that format would change every money caption, so it is not part of F7. The finding's fault, "4 ₹0", is gone: one number, over the three words it was said in.
+
+**Measured.**
+- On the founder's own words (`two-80lpa`'s transcript, 384.7 to 386.9 s, in `tests/numbers_look.rs`):
+  - V3: "4", "₹0", "100".
+  - Under the look: "₹4k" over "4 000 rupees", then "100".
+- No other split in either replayed transcript (3,196 and 2,202 words).
+- In the replay this moment is 0.5 s into a short, under its hook title, where no caption is drawn (D-484). So it is measured on the words, not in an export.
+- `0026` is a live short, not replayed. Its words are the same kind.
+
+**Tests.**
+- New `crates/offcut-text/tests/numbers_look.rs` 5: V3's reading unchanged; one number under the look; two groups and a currency sign; no join across a sentence, after a year, or without three digits; the PhonePe source.
+- `look_api.rs` inline, 1 added: at catalog 4 one span "₹4k" over words 2 to 5; without the look, the transcript given.
+- Existing: offcut-text whole (32, 4, 6, 2, 6, 8, 2); offcut-wasm-render `--lib` 71; offcut-plan `--lib` 108.
+- All passed; clippy (all targets) and fmt clean. No V6.5.1 or V6.6b golden or test changed.
+
+**Decided unattended (reversible, its own commit):**
+- The product's format kept ("₹4k").
+- Any three-digit group, not only "000": a recognizer splits "4,500" the same way.
+- The head limited to one to three digits, so a year never takes the next number.
