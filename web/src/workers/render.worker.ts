@@ -65,6 +65,9 @@ import { exportClipSound, exportClipSound720, type StereoExport } from "./render
 import { soundCues } from "./render/sound-cues";
 // V6.6b (P295, D-691): the catalog this build validates against.
 import { atCatalog } from "../wasm/look-catalog";
+// V6.7 part T (P361, F3): the clip's cut above its burnt-in subtitles, under the look only.
+import { LOOK_ON } from "../wasm/look-catalog";
+import { readTop } from "./render/text-top";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -74,6 +77,8 @@ import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure 
 let open: Session | undefined;
 /** What the scene was last built from, without its profile. */
 let scene: SceneState | undefined;
+/** V6.7 part T (P361, F3): the clip of the open session, whose cut `setScene` reads. */
+let openClip: ClipId | undefined;
 /** The canvas of the page's player, once it is attached. */
 let previewCanvas: OffscreenCanvas | undefined;
 
@@ -198,6 +203,7 @@ async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: Shor
         joins: [],
         parts,
       };
+      openClip = p.clipId;
     } catch (thrown) {
       closeParts(parts);
       session?.free();
@@ -304,7 +310,12 @@ async function setScene(p: {
     const framed = p.frame === undefined || p.frame.length === 0 ? {} : { frame: p.frame };
     // V6.6b (P295, D-691): the scene names this build's catalog, and so does every scene set again
     // from it. Without `finished_look` it is the object of before: no new member.
-    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed });
+    // V6.7 part T (P361, F3): under the look, the clip's cut above the subtitles burnt into its source,
+    // read at every scene (a pass may have come since the last); no file, no member. The scene kept
+    // carries it, so the export's scene and every scene set again from it are cut as this one.
+    const textTop = LOOK_ON && openClip !== undefined ? await readTop(openClip) : undefined;
+    const text = textTop === undefined ? {} : { textTop };
+    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed, ...text });
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
     // V6.5 (P288, TE-38): the blurred fill's passes are made when a scene first has a shot shown
@@ -340,6 +351,7 @@ function closeSession(): void {
   const state = open;
   open = undefined;
   scene = undefined;
+  openClip = undefined;
   previewCanvas = undefined;
   previewForget();
   if (state === undefined) {

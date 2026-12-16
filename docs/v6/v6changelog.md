@@ -10732,3 +10732,71 @@ Part T (plan §13, D-765), F6: Silk was hard to read (roadmap short 5). Batch: B
 - 0.78, not 0.80: at 0.80 a three-line page also splits.
 - The heavier weight as an outline in the line's own fill. `fonts.rs` and `styles.rs` are additive, so Silk's weight cannot change in place, and a new face is a new asset.
 - The trail on the newest line only.
+
+## Entry 363 - 2026-12-16 - V6.7 P361: the source's own subtitles cropped off (F3)
+
+Part T (plan §13, D-765), F3 of the 14 December report: the PhonePe shorts showed the source's burnt-in subtitles under Offcut's captions, cut at the bottom edge. Batch: B6. Pre-answers used: none. **Founder's answer, asked in this prompt (B6-Q5, `$KIT/session-answers.md`): "Crop above it (Recommended)".**
+
+**Why the plan's mechanism changed.** The plan (P361 row, F-7) said the caption block moves over the subtitles, on the opaque caption panel. Measured:
+- The subtitle line sits at 0.953 to 0.969 of the source's height.
+- In every close-up it lands at about y 1834 to 1857 of 1920.
+- The caption block may go no lower than the safe area's bottom, y 1500 (TS §19.6).
+
+So the panel could not reach it. Asked at the keyboard: crop above it, a dark band over it, or report only. The founder chose the crop: nothing is drawn over the video.
+
+**What changed (only clips with a look).**
+- The measure, beside the vision pass. New `web/src/workers/vision/text-line.ts`, called from `sample-frames.ts` under `every` (the look's pass only):
+  - `textLines`: each sample's lines of letters in the lower band (from 0.85 of the height): pixel rows with 12% sharp changes across the middle 80% of the width, in runs 0.008 to 0.05 high. It reads the 640-wide picture the pass already holds.
+  - `textTop`: the clip's cut, 0.016 above the height that is in a line in 30% of its samples or more, from 10 samples, never above 0.87.
+  - The cut leaves the worker as `textTop` on the pass's answer. Only that one number; no pixel.
+- The store:
+  - New `web/src/persistence/text-store.ts`: `clips/<id>/text.json` (`{ v: 1, top }`), written by `frame-clip.ts`'s `pass` before any scene is set with the path, and removed when a pass finds none.
+  - `opfs.ts` gains `clipText` (lines added).
+- The read:
+  - New `web/src/workers/render/text-top.ts`.
+  - `render.worker.ts`'s `setScene` reads the open clip's cut under `LOOK_ON` into the scene it keeps (lines added, and `...text` on the kept line). The export's scene, and every scene set again from it, is cut the same.
+  - `export-job.ts`'s `SceneState` gains `textTop?` (lines added).
+- The crop, in Rust:
+  - New `crates/offcut-wasm-render/src/text_crop.rs`, `above`. A video that fills the canvas (a close-up, a vertical source, a masked shape frame) is enlarged about its top centre, in the same rectangle. A shot shown whole or split (a list with its fill) loses its bottom and no side.
+  - `session.rs` (`text_top`, applied to every frame's list after the poster's) and `scene_api.rs` (`textTop` read on its own, taken under a look only, from 0.87): lines added. `lib.rs`: the module.
+- TS §5: the rows.
+
+**Measured.**
+
+Calibration, in Python, on the founder's sources, as the worker reads them:
+
+| Source | Result |
+|---|---|
+| PhonePe, the line | in 0.82, 0.85 and 0.47 of three subtitled 40 s windows |
+| PhonePe, the opening and a stretch with few subtitles | 0.10 and 0.20: no cut |
+| 13 other sources (`hk-*` slides, `tar-*`, `us-*`, `mov-*`) and the AV1 roadmap | at most 0.14: no cut |
+| The replayed shorts' own ranges | 0.64 and 0.62: cut 0.9396 (with 0.016); the opening, with no subtitle line, 0.28: none |
+
+The replay ("Export all" on `dist-look`, the same shorts both times; before is P359b's run, `$KIT/runs/b6-p359b/`; after is `$KIT/runs/b6-p361m/`). The lab's `screen.analyze`, `outside_safe_zone`, 2 samples a second:
+
+| two-80lpa short | before | after |
+|---|---|---|
+| 1 | 4 (all subtitles) | 0 |
+| 2 | 2 (1 subtitle, the PhonePe logo) | 1 (the logo) |
+| 3 | 7 (5 subtitles; a "GOATED" sign a speaker holds, twice) | 2 (the sign) |
+
+- The logo and the held sign are part of the picture, not subtitles. They were there before.
+- Audio packets identical in all three.
+- Contact sheets `sheet-two-80lpa-<n>.png`, checked by eye: no subtitle in any frame; the close-up 6.4% larger; nothing else moved.
+- A first run with a margin of 0.008 (`$KIT/runs/b6-p361/`) left the tops of the tallest letters along the last few pixels. Seen at full size, hence 0.016.
+- The AV1 roadmap (`$KIT/runs/b6-p361/av1-roadmap-after/`, against P359's run): the same lengths, audio identical, the picture after the opening at PSNR 51.5, 58.0 and 58.5 dB. No cut.
+- Cost of the measure: 0.18 ms a sample on d1 (Node), about 20 to 55 ms on a pass of 120 to 300 samples. G-7 itself is measured in P363.
+
+**Tests.**
+- New:
+  - `text-line.test.ts` 9: the line found; a title, an edge, a hairline and a pattern not; two lines; the cut; a lower third; too few samples; a line too high; a moving line.
+  - `text-store.test.ts` 2 and `text-top.test.ts` 2: the file's shape both ways; every bad file is no cut.
+  - `text_crop.rs` 5: the close-up enlarged in its rectangle, 5.5% at 0.9476; a whole shot trimmed, its fill as it was; a masked video; the range and the look; a list with nothing below the cut unchanged.
+- Existing: Vitest `sample-frames`, `frame-store`, `frame-clip`, `frame-clip-export`, `render.worker` (149 with the new ones); offcut-wasm-render `--lib` 70.
+- All passed. tsc, eslint, clippy (all targets) and fmt clean. No V6.5.1 or V6.6b golden or test changed.
+
+**Decided unattended (reversible, its own commit):**
+- The thresholds above, set on the founder's sources.
+- The cut kept in a file of its own, read by the render worker. It is not a field of the path's keys: that would widen about 50 literals, V6.5.1's frozen tests among them.
+- A shot shown whole trimmed rather than enlarged.
+- F3's browser case goes into P362's `look-findings.spec.ts`. No test fixture has burnt-in subtitles, so it checks that the cut reaches the frame.

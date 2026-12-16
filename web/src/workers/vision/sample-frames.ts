@@ -33,6 +33,7 @@ import type { ClipInfo, FaceBox, FaceSample, FrameKey } from "../../gen/domain";
 import { VISION_LIMITS } from "../../gen/domain";
 import type { FrameRead } from "../protocol";
 import { cellMap, mapsFor } from "./cell-map";
+import { type TextLine, textLines, textTop } from "./text-line";
 import type { DetectFrame } from "./face-detect";
 
 /** At most one keyframe sample per this long (D-630). */
@@ -135,6 +136,8 @@ export type FrameClipParams = {
   every?: true;
 };
 export type FrameClipResult = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number };
+/** V6.7 part T (P361, F3): under the look (`every`), the clip's cut above its burnt-in subtitles (`text-line.ts`), when it has one. */
+export type FrameClipText = { textTop?: number };
 
 const NONE = (ms: number): FrameClipResult => ({ keys: [], outcome: "none", ms, samples: 0 });
 
@@ -304,7 +307,7 @@ function stretchesOf(keyed: readonly Keyed[], sameShot: FrameDeps["sameShot"], e
  * was cancelled; otherwise the keys, the outcome, the time taken and the
  * number of samples.
  */
-export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<FrameClipResult | "cancelled"> {
+export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<(FrameClipResult & FrameClipText) | "cancelled"> {
   const started = deps.now();
   const took = (): number => Math.round(deps.now() - started);
   const { clipInfo } = p;
@@ -387,7 +390,12 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
         configured = source;
       }
     };
+    // V6.7 part T (P361, F3): the lower band's lines of letters, under the look only.
+    const lettered: TextLine[][] = [];
     const sample = async (read: FrameRead, ptsUs: number, picture: Picture): Promise<FaceSample> => {
+      if (p.every === true) {
+        lettered.push(textLines(picture));
+      }
       const stats = pictureStats(picture, grid);
       grid = stats.grid;
       const faces = await deps.detect(picture);
@@ -530,7 +538,9 @@ export async function frameClip(p: FrameClipParams, deps: FrameDeps): Promise<Fr
     samples.sort((a, b) => a.at - b.at);
     stillInOrder(taken);
     const keys = deps.buildPath(samples, p.joins, clipInfo, mapsFor(samples, taken, STILL_LUMA));
-    return keys.length === 0 ? { ...NONE(took()), samples: samples.length } : { keys, outcome, ms: took(), samples: samples.length };
+    const done = keys.length === 0 ? { ...NONE(took()), samples: samples.length } : { keys, outcome, ms: took(), samples: samples.length };
+    const top = p.every === true ? textTop(lettered) : undefined;
+    return top === undefined ? done : { ...done, textTop: top };
   } catch {
     // The decoder, the detector or the core failed: no path, and the clip is as before.
     return NONE(took());

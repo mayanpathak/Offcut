@@ -62,6 +62,8 @@ export const paths = {
   // V6.5 (v6.5implementation D-643): a clip's path, beside its other prepared files, and the name it is written under first.
   clipFrame: (id: ClipId): string => `clips/${id}/frame.json`,
   clipFrameTmp: (id: ClipId): string => `clips/${id}/frame.json.tmp`,
+  // V6.7 part T (P361, F3): a clip's cut above its burnt-in subtitles, beside its path.
+  clipText: (id: ClipId): string => `clips/${id}/text.json`,
   // V6.7 (D-761, D-762): your own music, under its id (16 hex digits of its kept PCM's SHA-256), never its name.
   musicRoot: (): string => "music",
   ownMusic: (id: string): string => `music/${id}/pcm48s.f32`,

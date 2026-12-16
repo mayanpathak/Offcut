@@ -590,6 +590,11 @@ impl RenderSession {
         // V6.6b (QT23): whether the edit names a look, read on its own.
         let looked = serde_wasm_bindgen::from_value::<LookGiven>(input.clone())
             .is_ok_and(|given| given.edit.look.is_some());
+        // V6.7 part T (P361, F3): under a look, the cut above the source's burnt-in subtitles.
+        self.text_top =
+            serde_wasm_bindgen::from_value::<crate::text_crop::TextInput>(input.clone())
+                .ok()
+                .and_then(|text| text.cut(looked));
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let input = SceneInputValue { looked, ..input };
         let offset = input.edit.crop_offset;

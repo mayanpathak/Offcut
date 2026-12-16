@@ -76,6 +76,8 @@ export type SceneState = {
   appliedCuts?: AppliedCut[];
   /** V6.5 (P277, D-633): the keys of the clip's path; absent when it has none. The export's scene is built from the same keys as the preview's. */
   frame?: FrameKey[];
+  /** V6.7 part T (P361, F3): under the look, the share of the source's height shown (`text-store.ts`); absent for none. */
+  textTop?: number;
 };
 
 /** The render worker's state as its job files see it. `render.worker.ts` owns it. */

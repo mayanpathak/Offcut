@@ -22,6 +22,8 @@ mod session;
 mod shorts_api;
 // V6.7 (P332, D-732): the sound's entries, beginning with the library's ids.
 mod sound_api;
+// V6.7 part T (P361, F3): the frames cut above a source's burnt-in subtitles.
+mod text_crop;
 
 use std::collections::BTreeMap;
 use std::panic::{self, PanicHookInfo};
