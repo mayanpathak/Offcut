@@ -21,12 +21,11 @@ use crate::events::EventTrack;
 use crate::face_zones::{self, Bands, EYES_ROOM};
 // V6.7 part T (P359, F8b).
 use crate::face_zones::Band;
-// V6.7 part T (P359b, F8b).
-use crate::display_list::Rgba;
-use crate::events::hook_title;
 use crate::frame_layout;
 use crate::safe_area::SAFE_AREA;
 use crate::staged::{self, Place};
+// V6.7 part T (P359b, F8b; P362c: its colour in theme.rs, D-136).
+use crate::theme;
 
 /// The room between the mouth and a title moved under it, in logical
 /// pixels (assumption).
@@ -191,12 +190,7 @@ impl Scene {
         }
         for track in &mut self.tracks {
             if let EventTrack::HookTitle(hook) = track {
-                hook.panel = Some(Rgba {
-                    r: 0,
-                    g: 0,
-                    b: 0,
-                    a: hook_title::PANEL_ALPHA,
-                });
+                hook.panel = Some(theme::HOOK_PANEL);
             }
         }
         self

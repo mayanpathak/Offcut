@@ -10885,3 +10885,24 @@ Part T (plan §13, D-765), the second half of P362: the browser cases of `look-f
 - Only the specs whose inputs changed were run again.
 
 **Not as asked:** `npx prettier` was run once on the new spec. It is no dependency of this repo, so npx fetched it into npm's own cache (nothing in the repo or its lockfile changed). Its formatting was undone. Reported to the founder.
+
+## Entry 366 - 2026-12-16 - V6.7 P362c: the hook title's panel colour in the theme (push 6's CI)
+
+Push 6's CI run (49748342024) was red in `ci` > `cargo test`, after 18 minutes. Batch: B7 (fixed before P363, as the runner says of a real failure). Pre-answers used: none. Decided unattended: nothing beyond the fix.
+
+**The failure.** `crates/offcut-scene/tests/styles_use_theme.rs` (D-136, TS §40.5): no `Rgba {` literal outside `theme.rs` and `display_list.rs`. P359b (Entry 361) wrote the hook title's dark panel as a literal in `poster_title.rs` (`with_hook_panel`). P359b ran `look_hook` and the goldens, not this crate-wide check.
+
+**The fix (the value unchanged).**
+- `theme.rs` gains `HOOK_PANEL`: black at `hook_title::PANEL_ALPHA` (179), one new constant; no existing line changed.
+- `poster_title.rs`: `with_hook_panel` sets `theme::HOOK_PANEL`. Only P359b's own lines change: its `Rgba` and `hook_title` imports give way to `use crate::theme`. No base line changed.
+- Same colour, same alpha: no pixel changes, and no golden, snapshot or spec changes.
+
+**What push 6's CI did not reach.** `cargo test --workspace` stops at its first failing binary: 133 of about 200 ran. These never ran: offcut-scene's last binary, `offcut-text`, `offcut-types`, `offcut-vision`, `offcut-wasm-core`, `offcut-wasm-render`, `offcut-render` with the golden frames, then ESLint, tsc, Vitest, `pnpm e2e` and e2e-media. The four of those crates that B6 changed were run here, so push 7 does not meet them first. Push 6 was not re-run; push 7 runs everything.
+
+**Tests (D1).**
+- offcut-scene: `styles_use_theme` 1, `look_hook` 4, `timemap_identity` 1, lib 272: all passed.
+- `offcut-text`, `offcut-vision`, `offcut-wasm-core`, `offcut-wasm-render`, `--no-fail-fast`: 250 passed in 18 binaries, 0 failed (`$KIT/logs/p362c-unreached.log`).
+- ESLint clean; tsc (app and e2e config) clean; `check-copy-codes` ok; gate ok.
+- Not run here: full Vitest, `offcut-render`, `offcut-types` (no B6 change; P366's broad runs and push 7).
+
+**Found, not fixed:** none.
