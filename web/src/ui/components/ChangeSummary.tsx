@@ -65,7 +65,9 @@ export function soundRows(s: ChangeSummary): string[] {
     rows.push(soundCopy.summary.effects(s.effects_count ?? 0));
   }
   if (s.sound_fallback !== undefined) {
-    rows.push(s.sound_fallback === "own_track" ? soundCopy.states.ownGone : soundCopy.export.voiceAlone);
+    // V6.7 QT5 (D-773): "effects": the music is there and the sound effects are not.
+    const words = s.sound_fallback === "effects" ? soundCopy.export.musicAlone : soundCopy.export.voiceAlone;
+    rows.push(s.sound_fallback === "own_track" ? soundCopy.states.ownGone : words);
   }
   return rows;
 }

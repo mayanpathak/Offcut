@@ -98,7 +98,13 @@ export async function swapStereo(): Promise<void> {
     swapBufferLive(bufferOf([result.left, result.right]));
     shown = { clipId, stereo: true };
     // V6.7 (P353, D-753): your track gone, the suggestion playing in its place: the row says so.
-    setStereoState(result.ownGone === true ? { clipId, phase: "done", fallback: "own_track" } : { clipId, phase: "done" });
+    // QT5 (D-773): and the sound effects missing under the music.
+    setStereoState({
+      clipId,
+      phase: "done",
+      ...(result.ownGone === true && { fallback: "own_track" as const }),
+      ...(result.effectsGone === true && { effectsGone: true as const }),
+    });
     return;
   }
   if (shown?.clipId === clipId && shown.stereo) {
@@ -174,7 +180,9 @@ export async function swapStereoOnNewCues(): Promise<void> {
 // downloaded"; "own_track": "Your track is no longer on this computer").
 
 /** Where the last ask of the open clip's sound is. */
-export type StereoState = { clipId: ClipId; phase: "getting" } | { clipId: ClipId; phase: "done"; fallback?: SoundFallback };
+export type StereoState =
+  | { clipId: ClipId; phase: "getting" }
+  | { clipId: ClipId; phase: "done"; fallback?: SoundFallback; /** V6.7 QT5: the music plays without the sound effects, which are on. */ effectsGone?: true };
 
 let stereoNow: StereoState | undefined;
 const stereoListeners = new Set<() => void>();
@@ -217,4 +225,37 @@ export function stereoSettled(): Promise<void> {
 export function attachStereo(): Promise<void> {
   shown = undefined;
   return swapStereo();
+}
+
+// --- V6.7 QT5 (D-773): the preview asks again by itself ------------------------------------
+//
+// An ask that ended on the voice alone, or on the music without its sound
+// effects, was never repeated: the row went on saying "could not be
+// downloaded" after the connection came back and after an export that had
+// got the files (QT-A, Chrome paths A4 and B2). The sound is asked for once
+// more when the preview stops playing or an export ends (the render worker
+// can answer the reads again, and an export leaves its files kept), and when
+// the browser says the connection is back. Your own track that is gone is
+// not asked for again: no ask brings it back.
+
+/** The open clip's sound asked for once more, where its last ask ended without part of it. */
+export function retryStereo(): Promise<void> {
+  const { clipId } = useClipStore.getState();
+  if (!FEATURES.music || clipId === undefined || stereoNow?.clipId !== clipId || stereoNow.phase !== "done") {
+    return Promise.resolve();
+  }
+  const missing = stereoNow.effectsGone === true || (stereoNow.fallback !== undefined && stereoNow.fallback !== "own_track");
+  return missing ? swapStereo() : Promise.resolve();
+}
+
+if (FEATURES.music) {
+  usePreviewStore.subscribe((now, before) => {
+    const stopped = before.status === "playing" && (now.status === "paused" || now.status === "stopped");
+    if (stopped || (before.status === "locked" && now.status === "paused")) {
+      void retryStereo();
+    }
+  });
+  globalThis.addEventListener?.("online", () => {
+    void retryStereo();
+  });
 }

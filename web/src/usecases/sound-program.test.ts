@@ -297,6 +297,51 @@ describe("the render worker's reads first (P354b)", () => {
     expect(result).toMatchObject({ trackId: TRACK, ownGone: true });
   });
 
+  it("the music had and the sounds not: the music stays under the voice, and the program says the sounds are missing (QT5, D-773)", async () => {
+    const CUES = [cue(1500, "whoosh-soft"), cue(4000, "ding")];
+    const cues = vi.fn<SoundProgramDeps["soundCues"]>(() => Promise.resolve(CUES));
+    const musicAlone = async (deps: Fakes): Promise<void> => {
+      const result = await on(deps, library(true, true));
+      expect(result).toMatchObject({ trackId: TRACK, effects: 0, effectsGone: true });
+      expect(deps.mixProgram.mock.calls[0]?.[0].music).toBeDefined();
+      expect(deps.mixProgram.mock.calls[0]?.[0].sounds).toEqual([]);
+    };
+    // The pack's download fails.
+    await musicAlone(fakes({ soundCues: cues, packFile: vi.fn<SoundProgramDeps["packFile"]>(() => Promise.resolve({ unavailable: "offline" as const })) }));
+    // The pack's decode fails (the track's, before it, does not).
+    const decoded = defaults().decode;
+    let decodes = 0;
+    const decode = vi.fn<SoundProgramDeps["decode"]>((bytes) => {
+      decodes += 1;
+      return decodes === 1 ? decoded(bytes) : Promise.reject(new Error("EncodingError"));
+    });
+    await musicAlone(fakes({ soundCues: cues, decode }));
+    // The cue list cannot be had.
+    await musicAlone(fakes({ soundCues: vi.fn<SoundProgramDeps["soundCues"]>(() => Promise.reject(new Error("busy"))) }));
+    // With everything had, nothing is said.
+    const whole = await on(fakes({ soundCues: cues }), library(true, true));
+    expect(whole).toMatchObject({ effects: 2 });
+    expect(whole !== undefined && "effectsGone" in whole).toBe(false);
+  });
+
+  it("a cancel while the pack is got is a cancel, with the music or without; the sounds alone, not had, are the voice alone as before (QT5)", async () => {
+    const CUES = [cue(1500, "whoosh-soft")];
+    const cues = vi.fn<SoundProgramDeps["soundCues"]>(() => Promise.resolve(CUES));
+    const controller = new AbortController();
+    const cancelled = fakes({
+      soundCues: cues,
+      packFile: vi.fn<SoundProgramDeps["packFile"]>(() => {
+        controller.abort();
+        return Promise.resolve({ unavailable: "aborted" as const });
+      }),
+    });
+    expect(await on(cancelled, library(true, true), CLIP, controller.signal)).toEqual({ fallback: "aborted" });
+    expect(cancelled.mixProgram).not.toHaveBeenCalled();
+    const alone = fakes({ soundCues: cues, packFile: vi.fn<SoundProgramDeps["packFile"]>(() => Promise.resolve({ unavailable: "offline" as const })) });
+    expect(await on(alone, library(true, false))).toEqual({ fallback: "download" });
+    expect(alone.mixProgram).not.toHaveBeenCalled();
+  });
+
   it("a failed download is said before a failed cue list, as before; the identity path reads nothing and says nothing", async () => {
     const both = fakes({
       trackFile: vi.fn<SoundProgramDeps["trackFile"]>(() => Promise.resolve({ unavailable: "offline" as const })),

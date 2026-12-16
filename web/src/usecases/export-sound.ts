@@ -136,18 +136,20 @@ export async function soundForExport(clipId: ClipId, stored: Sound | undefined, 
     if ("fallback" in result) {
       return fellBack(prog48, result.fallback);
     }
-    const { left, right, trackId, effects, ownGone } = result;
+    const { left, right, trackId, effects, ownGone, effectsGone } = result;
+    // V6.7 QT5 (D-773): the sound effects missing under the music is said and never cached, as your track gone is.
+    const said = ownGone === true ? "own_track" : effectsGone === true ? "effects" : undefined;
     return {
       left,
       right,
       transfer: [left.buffer, right.buffer],
       // V6.7 (P353, D-753): your track gone, the suggestion in its place: said in the summary and never cached.
-      fallback: ownGone === true,
+      fallback: said !== undefined,
       fill: (summary) => ({
         ...summary,
         ...(trackId !== undefined && { music_label: trackId }),
         ...(effects > 0 && { effects_count: effects }),
-        ...(ownGone === true && { sound_fallback: "own_track" }),
+        ...(said !== undefined && { sound_fallback: said }),
       }),
     };
   } finally {

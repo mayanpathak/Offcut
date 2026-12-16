@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ChangeSummary, MusicSuggestion, Sound } from "../../gen/domain";
 import { soundRows, summaryRows } from "./ChangeSummary";
-import { musicRowState, musicTrackLine, ownItems, playedTrackId, refusalWords, trackGroups } from "./sound-rows";
+import { effectsRowState, musicRowState, musicTrackLine, ownItems, playedTrackId, refusalWords, suggestionKept, trackGroups } from "./sound-rows";
 
 const CLIP = "clip-1";
 const ON: Sound = { effects: true, music: true };
@@ -40,9 +40,39 @@ describe("the Music row's states (§12, D-764, B3-Q3)", () => {
     const at = (state: object) => musicRowState(ON, "quiet", { clipId: CLIP, ...state } as never, CLIP);
     expect(at({ phase: "getting" })).toBe("Getting the music…");
     expect(at({ phase: "done" })).toBeUndefined();
-    expect(at({ phase: "done", fallback: "download" })).toBe("Music could not be downloaded. The short will be exported without it.");
+    expect(at({ phase: "done", fallback: "download" })).toBe("Music could not be downloaded. The export will try again.");
     expect(at({ phase: "done", fallback: "own_track" })).toBe("Your track is no longer on this computer.");
-    expect(at({ phase: "done", fallback: "decode" })).toBeUndefined();
+  });
+
+  it("every other reason the preview plays the voice alone has its words (QT5, D-773)", () => {
+    const at = (state: object) => musicRowState(ON, "quiet", { clipId: CLIP, ...state } as never, CLIP);
+    for (const fallback of ["no_track", "decode", "cues", "mix", "aborted"]) {
+      expect(at({ phase: "done", fallback })).toBe("Music could not be added to this preview. The export will try again.");
+    }
+    // The music plays and the sound effects are missing: the Music row has nothing to say.
+    expect(at({ phase: "done", effectsGone: true })).toBeUndefined();
+  });
+
+  it("a read that gave no suggestion keeps the one the clip's row had; a read that gave one replaces it (QT5)", () => {
+    const other = { tracks: ["upbeat-funk"], from: "rules" } as unknown as MusicSuggestion;
+    expect(suggestionKept(undefined, AI)).toBe(AI);
+    expect(suggestionKept(other, AI)).toBe(other);
+    expect(suggestionKept(undefined, undefined)).toBeUndefined();
+  });
+
+  it("the Sound effects row says when the sounds are on and could not be had (QT5, D-773)", () => {
+    const GONE = "Sound effects could not be loaded. The export will try again.";
+    const at = (sound: Sound, state: object) => effectsRowState(sound, { clipId: CLIP, ...state } as never, CLIP);
+    expect(at(ON, { phase: "done", effectsGone: true })).toBe(GONE);
+    expect(at(ON, { phase: "done" })).toBeUndefined();
+    expect(at(ON, { phase: "getting" })).toBeUndefined();
+    // With the music on a fallback is the music's, said by its row.
+    expect(at(ON, { phase: "done", fallback: "download" })).toBeUndefined();
+    // With the music off the ask was for the sounds alone.
+    expect(at({ effects: true, music: false }, { phase: "done", fallback: "download" })).toBe(GONE);
+    expect(at({ effects: false, music: true }, { phase: "done", effectsGone: true })).toBeUndefined();
+    expect(effectsRowState(ON, { clipId: "other", phase: "done", effectsGone: true } as never, CLIP)).toBeUndefined();
+    expect(effectsRowState(ON, undefined, CLIP)).toBeUndefined();
   });
 
   it("another clip's swap, or the music off, shows none of them", () => {
@@ -86,6 +116,11 @@ describe("What we changed of the sound (§12, D-759, D-772)", () => {
       "The music could not be added; the short was exported with the voice alone.",
     ]);
     expect(soundRows({ ...base, sound_fallback: "own_track" })).toEqual(["Your track is no longer on this computer."]);
+    // QT5 (D-773): the music is there and the sound effects are not.
+    expect(soundRows({ ...base, music_label: "calm-lofi", sound_fallback: "effects" })).toEqual([
+      "Music added (Calm lo-fi)",
+      "The sound effects could not be added; the short was exported with its music.",
+    ]);
   });
 
   it("a summary without sound gives the rows it gave before", () => {

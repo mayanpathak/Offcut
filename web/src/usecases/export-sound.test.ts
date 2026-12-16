@@ -186,6 +186,17 @@ describe("soundForExport", () => {
     expect(sound.fill(SUMMARY)).toEqual({ ...SUMMARY, music_label: TRACK?.id, sound_fallback: "own_track" });
   });
 
+  it("the sound effects missing under the music (QT5, D-773): the mix goes out, the summary says so, not cached", async () => {
+    const left = new Float32Array(4).fill(1);
+    const right = new Float32Array(4).fill(-1);
+    h.program.answer = { left, right, trackId: TRACK?.id, effects: 0, byTime: false, effectsGone: true };
+    const sound = await soundForExport(CLIP, WITH_TRACK, new Float32Array(4), new AbortController().signal);
+    expect(sound.left).toBe(left);
+    expect(sound.right).toBe(right);
+    expect(sound.fallback).toBe(true);
+    expect(sound.fill(SUMMARY)).toEqual({ ...SUMMARY, music_label: TRACK?.id, sound_fallback: "effects" });
+  });
+
   it("your own track: its label is `own:<sha16>`, cached as any mix", async () => {
     const left = new Float32Array(4).fill(1);
     const right = new Float32Array(4).fill(-1);

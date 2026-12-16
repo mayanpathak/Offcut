@@ -52,6 +52,8 @@ export type StereoProgram = {
   ownGone?: true;
   /** The sounds placed. */
   effects: number;
+  /** V6.7 QT5: the sound effects are on and could not be had (the pack, the cue list): the music is under the voice without them. */
+  effectsGone?: true;
   /** The track was fitted by time (its decode differed from the manifest's by more than a frame, D-733). */
   byTime: boolean;
 };
@@ -253,12 +255,18 @@ export function createSoundProgram(deps: SoundProgramDeps): {
       trackId = track.ok.id;
     }
     let sounds: MixSound[] = [];
+    let effectsGone = false;
     if (cues !== undefined) {
       const placed = await soundsOf(cues, o.signal);
-      if ("fallback" in placed) {
+      if (!("fallback" in placed)) {
+        sounds = placed.ok;
+      } else if (music === undefined || placed.fallback === "aborted") {
         return placed;
+      } else {
+        // V6.7 QT5 (D-773): the music is had and the sounds cannot be (the pack's download or decode,
+        // the cue list): the music stays under the voice, and the program says the sounds are missing.
+        effectsGone = true;
       }
-      sounds = placed.ok;
     }
     if (o.signal.aborted) {
       return { fallback: "aborted" };
@@ -277,6 +285,7 @@ export function createSoundProgram(deps: SoundProgramDeps): {
       right: owned(mixed.right),
       ...(trackId !== undefined && { trackId }),
       ...(ownGone && { ownGone: true as const }),
+      ...(effectsGone && { effectsGone: true as const }),
       effects: sounds.length,
       byTime,
     };

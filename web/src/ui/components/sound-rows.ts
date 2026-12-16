@@ -90,7 +90,34 @@ export function musicRowState(sound: Sound, bed: SoundBed, stereo: StereoState |
   if (stereo.fallback === "download") {
     return soundCopy.states.download;
   }
-  return stereo.fallback === "own_track" ? soundCopy.states.ownGone : undefined;
+  if (stereo.fallback === "own_track") {
+    return soundCopy.states.ownGone;
+  }
+  // V6.7 QT5 (D-773): every other reason the preview plays the voice alone has its words too.
+  return stereo.fallback === undefined ? undefined : soundCopy.states.unavailable;
+}
+
+/**
+ * V6.7 QT5: the suggestion the row shows after a read: the one read, or,
+ * where the read gave none (`suggestionOf` is `undefined` only when the
+ * render worker cannot answer, as while the preview plays), the one this
+ * clip's row already had, so the track's line does not go blank.
+ */
+export function suggestionKept(read: MusicSuggestion | undefined, before: MusicSuggestion | undefined): MusicSuggestion | undefined {
+  return read ?? before;
+}
+
+/**
+ * V6.7 QT5 (D-773): the Sound effects row's state, or none: the sounds are on
+ * and could not be had, under the music (`effectsGone`) or with the music off
+ * (the ask's fallback is then theirs).
+ */
+export function effectsRowState(sound: Sound, stereo: StereoState | undefined, clipId: string): string | undefined {
+  if (!sound.effects || stereo === undefined || stereo.clipId !== clipId || stereo.phase !== "done") {
+    return undefined;
+  }
+  const gone = stereo.effectsGone === true || (!sound.music && stereo.fallback !== undefined);
+  return gone ? soundCopy.states.effectsGone : undefined;
 }
 
 /** One library track of the list. */

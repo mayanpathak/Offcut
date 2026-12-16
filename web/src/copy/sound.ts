@@ -20,6 +20,8 @@ export const soundCopy = {
     gettingMusic: "Getting the music…",
     /** A short with sound that went out with the voice alone (D-772). */
     voiceAlone: "The music could not be added; the short was exported with the voice alone.",
+    /** V6.7 QT5 (D-773): a short whose sound effects could not be had went out with its music. */
+    musicAlone: "The sound effects could not be added; the short was exported with its music.",
   },
   /** The Enhance panel's two rows (§12). */
   panel: {
@@ -41,7 +43,12 @@ export const soundCopy = {
   /** The Music row's states (§12; B3-Q3: "Getting the music…" from a change until the new track plays). */
   states: {
     getting: "Getting the music…",
-    download: "Music could not be downloaded. The short will be exported without it.",
+    /** V6.7 QT5 (D-773): the export asks again by itself (D-759), so the row no longer says it will go without. */
+    download: "Music could not be downloaded. The export will try again.",
+    /** V6.7 QT5 (D-773): any other reason the preview plays the voice alone. */
+    unavailable: "Music could not be added to this preview. The export will try again.",
+    /** V6.7 QT5 (D-773): under the Sound effects switch: the sounds are on and could not be had. */
+    effectsGone: "Sound effects could not be loaded. The export will try again.",
     hasMusic: "This video already has music, so none was added.",
     ownGone: "Your track is no longer on this computer.",
   },

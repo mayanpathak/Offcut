@@ -20,11 +20,13 @@ const TABLE = [
   "Your own music file…",
   "Your track 1 (2:31)",
   "Getting the music…",
-  "Music could not be downloaded. The short will be exported without it.",
+  "Music could not be downloaded. The export will try again.",
+  "Music could not be added to this preview. The export will try again.",
   "This video already has music, so none was added.",
   "Your track is no longer on this computer.",
   "Sound effects",
   "Whooshes and pops on what appears.",
+  "Sound effects could not be loaded. The export will try again.",
   "Your music stays on this computer.",
   "This file is too long (over 15 minutes).",
   "This file is too large (over 40 MB).",
@@ -35,6 +37,7 @@ const TABLE = [
   "Your music added",
   "12 sound effects",
   "The music could not be added; the short was exported with the voice alone.",
+  "The sound effects could not be added; the short was exported with its music.",
 ];
 
 /** Each string as the copy makes it: the values, and the functions with §12's examples. */
@@ -50,10 +53,12 @@ const MADE = [
   soundCopy.list.ownTrack(1, 151_400),
   soundCopy.states.getting,
   soundCopy.states.download,
+  soundCopy.states.unavailable,
   soundCopy.states.hasMusic,
   soundCopy.states.ownGone,
   soundCopy.panel.effects,
   soundCopy.panel.effectsHelp,
+  soundCopy.states.effectsGone,
   soundCopy.own.staysHere,
   soundCopy.own.tooLong(15),
   soundCopy.own.tooLarge(40),
@@ -64,6 +69,7 @@ const MADE = [
   soundCopy.summary.ownMusicAdded,
   soundCopy.summary.effects(12),
   soundCopy.export.voiceAlone,
+  soundCopy.export.musicAlone,
 ];
 
 /** A file of the repo as text. `web/` has no Node types, so `node:fs` is loaded by name (as `worker-test-files.ts` does). */

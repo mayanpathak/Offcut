@@ -9,7 +9,10 @@ import type { ClipId, Sound, SoundCue } from "../gen/domain";
 
 const flags = vi.hoisted(() => ({ music: true }));
 const swapBufferLive = vi.hoisted(() => vi.fn<(buffer: AudioBuffer) => void>());
-type Answer = { left: Float32Array; right: Float32Array; effects: number; byTime: boolean; trackId?: string; ownGone?: true } | { fallback: "download" } | undefined;
+type Answer =
+  | { left: Float32Array; right: Float32Array; effects: number; byTime: boolean; trackId?: string; ownGone?: true; effectsGone?: true }
+  | { fallback: "download" | "own_track" }
+  | undefined;
 const soundProgramOn = vi.hoisted(() =>
   vi.fn<
     (
@@ -48,6 +51,11 @@ class FakeBuffer {
   }
 }
 vi.stubGlobal("AudioBuffer", FakeBuffer);
+// QT5: the window's listeners, as the module adds them when it loads (this test runs without a window).
+const windowListeners = new Map<string, () => void>();
+vi.stubGlobal("addEventListener", (type: string, listener: () => void) => {
+  windowListeners.set(type, listener);
+});
 
 const { attachStereo, swapStereo, swapStereoOnNewCues, swapStereoOnNewPlan } = await import("./control-preview-sound");
 const { useClipStore } = await import("../state/clip-store");
@@ -152,7 +160,8 @@ describe("attachStereo and swapStereo (D-758)", () => {
 // V6.7 (P351, §12, B3-Q3): the swap's state, for the Music row: "getting" from
 // the ask until its sound plays; "done" with the fallback that made the
 // preview play the voice alone; a settled wait that resolves when it is done.
-const { onStereoState, stereoSettled, stereoState } = await import("./control-preview-sound");
+const controlPreviewSound = await import("./control-preview-sound");
+const { onStereoState, stereoSettled, stereoState } = controlPreviewSound;
 
 describe("the swap's state (P351, B3-Q3)", () => {
   beforeEach(() => {
@@ -498,5 +507,105 @@ describe("swapStereoOnNewPlan (QT4)", () => {
     await swapStereoOnNewPlan();
     expect(soundProgramOn).toHaveBeenCalledTimes(1);
     useClipStore.setState(clip, true);
+  });
+});
+
+// V6.7 QT5 (D-773): the music without its sound effects is said by the
+// state; and an ask that ended without part of the sound is made once more
+// when the preview stops playing, when an export ends, and when the browser
+// says the connection is back.
+describe("the sound effects missing, and the ask made again (QT5)", () => {
+  const { retryStereo } = controlPreviewSound;
+
+  beforeEach(() => {
+    flags.music = true;
+    swapBufferLive.mockReset();
+    soundProgramOn.mockReset();
+    usePreviewStore.setState({ status: "paused" });
+  });
+
+  it("the mix without its sound effects swaps in, and the state says they are missing", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValueOnce({ ...MIX, effects: 0, effectsGone: true });
+    await swapStereo();
+    expect(swapBufferLive).toHaveBeenCalledTimes(1);
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done", effectsGone: true });
+  });
+
+  it("retryStereo asks again after a fallback or missing sound effects; not after a whole mix, your track gone, or while getting", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValueOnce({ fallback: "download" }).mockResolvedValueOnce({ ...MIX, effects: 0, effectsGone: true }).mockResolvedValueOnce(MIX);
+    await swapStereo();
+    await retryStereo();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+    await retryStereo();
+    expect(soundProgramOn).toHaveBeenCalledTimes(3);
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done" });
+    await retryStereo();
+    expect(soundProgramOn).toHaveBeenCalledTimes(3);
+
+    soundProgramOn.mockResolvedValueOnce({ fallback: "own_track" });
+    await swapStereo();
+    await retryStereo();
+    expect(soundProgramOn).toHaveBeenCalledTimes(4);
+
+    let end: (a: Answer) => void = () => undefined;
+    soundProgramOn.mockImplementationOnce(
+      () =>
+        new Promise<Answer>((resolve) => {
+          end = resolve;
+        }),
+    );
+    const getting = swapStereo();
+    await retryStereo();
+    expect(soundProgramOn).toHaveBeenCalledTimes(5);
+    end(MIX);
+    await getting;
+  });
+
+  it("the preview stopping, an export's end and the connection coming back each ask once more; other moves of the preview do not", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValue({ fallback: "download" });
+    await swapStereo();
+    expect(soundProgramOn).toHaveBeenCalledTimes(1);
+    const settled = async (): Promise<number> => {
+      await stereoSettled();
+      return soundProgramOn.mock.calls.length;
+    };
+
+    usePreviewStore.setState({ status: "playing" });
+    expect(await settled()).toBe(1);
+    usePreviewStore.setState({ status: "paused" });
+    expect(await settled()).toBe(2);
+    usePreviewStore.setState({ status: "playing" });
+    usePreviewStore.setState({ status: "stopped" });
+    expect(await settled()).toBe(3);
+    usePreviewStore.setState({ status: "locked" });
+    expect(await settled()).toBe(3);
+    usePreviewStore.setState({ status: "paused" });
+    expect(await settled()).toBe(4);
+    usePreviewStore.setState({ status: "seeking" });
+    usePreviewStore.setState({ status: "paused" });
+    expect(await settled()).toBe(4);
+    windowListeners.get("online")?.();
+    expect(await settled()).toBe(5);
+  });
+
+  it("a whole mix, or a build without the flag, asks nothing when the preview stops", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValue(MIX);
+    await swapStereo();
+    usePreviewStore.setState({ status: "playing" });
+    usePreviewStore.setState({ status: "paused" });
+    await stereoSettled();
+    expect(soundProgramOn).toHaveBeenCalledTimes(1);
+
+    soundProgramOn.mockResolvedValue({ fallback: "download" });
+    await swapStereo();
+    flags.music = false;
+    usePreviewStore.setState({ status: "playing" });
+    usePreviewStore.setState({ status: "paused" });
+    await stereoSettled();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
   });
 });

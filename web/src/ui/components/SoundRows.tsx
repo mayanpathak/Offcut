@@ -26,7 +26,7 @@ import { Button } from "../primitives/Button";
 import { Switch } from "../primitives/Switch";
 import styles from "../styles/panel.module.css";
 
-import { musicRowState, musicTrackLine, type OwnItem, ownItems, playedTrackId, trackGroups } from "./sound-rows";
+import { effectsRowState, musicRowState, musicTrackLine, type OwnItem, ownItems, playedTrackId, suggestionKept, trackGroups } from "./sound-rows";
 
 /**
  * The suggestion, the bed and your own tracks for the open clip, read again
@@ -36,7 +36,7 @@ import { musicRowState, musicTrackLine, type OwnItem, ownItems, playedTrackId, t
 function useSoundFacts(reread: number): Omit<SoundRowFacts, "own"> & { own: OwnItem[] | undefined } {
   const clipId = useClipStore((state) => state.clipId);
   const plan = useClipStore((state) => state.plan);
-  const [facts, setFacts] = useState<Omit<SoundRowFacts, "own"> & { own: OwnItem[] | undefined }>({
+  const [facts, setFacts] = useState<Omit<SoundRowFacts, "own"> & { own: OwnItem[] | undefined; of?: string }>({
     suggestion: undefined,
     bed: "quiet",
     own: undefined,
@@ -49,7 +49,13 @@ function useSoundFacts(reread: number): Omit<SoundRowFacts, "own"> & { own: OwnI
     void soundRowFacts(clipId)
       .then((read) => {
         if (live) {
-          setFacts({ ...read, own: ownItems(read.own) });
+          // V6.7 QT5: a read the render worker could not answer (the preview plays) keeps this clip's suggestion.
+          setFacts((before) => ({
+            ...read,
+            suggestion: suggestionKept(read.suggestion, before.of === clipId ? before.suggestion : undefined),
+            own: ownItems(read.own),
+            of: clipId,
+          }));
         }
       })
       .catch(() => undefined);
@@ -83,6 +89,7 @@ function MusicAndEffects() {
   const reason = locked ? { disabledReason: messages.editor.availableAfterExport } : {};
   const line = musicTrackLine(sound, suggestion, own);
   const state = musicRowState(sound, bed, stereo, clipId);
+  const effectsState = effectsRowState(sound, stereo, clipId);
   const played = sound.music ? playedTrackId(sound, suggestion, own) : undefined;
   return (
     <div className={styles.sound} data-testid="sound-rows">
@@ -204,6 +211,11 @@ function MusicAndEffects() {
         }}
         data-testid="sound-effects"
       />
+      {effectsState === undefined ? null : (
+        <p className={styles.note} role="status" data-testid="sound-effects-state">
+          {effectsState}
+        </p>
+      )}
     </div>
   );
 }
