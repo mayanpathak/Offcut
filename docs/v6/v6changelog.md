@@ -10617,3 +10617,39 @@ Part T (plan §13, D-765, DC-39), F8a of the 14 December report: `0030` speaks 1
 **Stopped (S), for this finding only (the batch's rule):** `0016-5`'s black. Its card has text and speech from the first frame. Opening past it would drop the short's first spoken sentence, which the Director chose (its part edges, D-770): reported, not changed. F8's two Director cases (`0016-2`, `0026`'s second line) are reported only (D-767).
 
 **Decided unattended (reversible):** 100 ms steps; only shorts with the look are trimmed, never a clip, never catalog 2; the open is reported as the lead cut, so the cuts list's "keep" on the lead keeps the opening.
+
+## Entry 360 - 2026-12-16 - V6.7 P359: every short with the look has its hook title, clear of the eyes (F8b, part 1)
+
+Part T (plan §13, D-765), F8b of the 14 December report: `0016-2` and `0016-5` had no hook title; `0005`'s title sat across the glasses (`text_covers_eyes` 1.2 s); `0016-6`'s white title was over a white page. Batch: B6. Pre-answers used: B6-Q2 (the live report's Q1: "Export all" was pressed within a minute). Split (runner §3): this prompt is the title on every short and its place; **P359b** is the dark panel on a light frame.
+
+**What was found.**
+- **No title.** "Export all" asks one plan per short. Within a minute (B6-Q2) the plan call met its rate limit, and those shorts kept the rules' plan, which has no hook: D-503 gives a hook title only to a model's plan. The replay shows the same: the roadmap's plan answers 3 to 5 are the limit's (`code`, `retry_after_secs`), and its short 3 opened with no title.
+- **Over the eyes.** The title sits at the top of the safe area (QD-1), which is above a talking head's eyes when the face is lower. In a face framed big (`0005`; P356 now frames bigger) the eyes are at the top too. The poster's title already moves off the face (P288c); the video's did not ("fix the poster only" at V6.5's CP 2).
+
+**What changed.**
+- New `web/src/state/short-hook.ts`. `withShortHook` gives the rules' plan of a short with the look (not catalog 2, not a clip) the short's Director title as `extras.hook`. `hookOf` keeps whole words within D-454's bounds (48 characters, 2 to 9 words; a cut title does not end on a comma). `keptHook` keeps it when a word edit makes the rules' plan again.
+- Called from `pipeline-steps.ts` (before `setPlan`) and `review-update.ts` (lines added). The stored plan gains only its `extras.hook`, a field it has had since V6.2.
+- `crates/offcut-plan/src/validate.rs` (lines added): `ValidPlan::with_rules_hook`, the `HookTitle` D-503 makes (`hook_item`: the whole clip, the longest word the accent) for a plan of the rules that has a valid hook and no hook title. A model's plan and every other plan are left as they are.
+- `crates/offcut-scene/src/poster_title.rs` (lines added): `Scene::with_hook_off_eyes`. Under a look, the video's title moves once, for its whole 2 s, clear of the face (`off_face`, the poster's rule). The face is every key's eyes and mouth in a Single frame while the title shows, at that moment's zoom. A move that would need the title scaled is not made.
+- `crates/offcut-wasm-render/src/scene_api.rs` (lines added): `with_rules_hook` after validation, and `with_hook_off_eyes` after the opening, both under a look only (`looked`, `Look::none()`).
+- TS §5: the rows.
+
+**Measured (the roadmap's replayed "Export all" on `dist-look`, P356's run against this one, `$KIT/runs/b6-p359/`).**
+- Short 3 (the rules' plan): before, no hook title. After, its title "Next is coding. You will say that you will" (the Director's, cut to 48 characters) over its first 2 s. It sits on the black card, then under the speaker's mouth once the face shows, clear of the eyes.
+- Shorts 1 and 2 (a model's plans): titles where they were.
+- `text_covers_eyes` in the first 2 s: none in any short, before or after. The later hits of short 3 (6.2 s on) are captions, F1's (P356). Eye check: `sheet-roadmap-open.png`.
+- `0005` is not one of the replayed shorts. Its case is measured in the scene: the same geometry (eyes at 0.20 of the picture, the title across them) moves the title clear, and `hook_over_eyes` reads false (`tests/look_hook.rs`). The live file reads `text_covers_eyes` at 1.2 s.
+- `0016-6` (contrast) is P359b's.
+
+**Correction to Entry 359 (measured here).** Roadmap shorts 1 and 2 *were* moved by P358: 100 ms each (video 32.833 → 32.733 s and 34.567 → 34.467 s). Their recorded first words sat just over 150 ms in, while the lab's recogniser hears them at 0.01 and 0.03 s. Their audio changes (DC-39). The moved shorts of the replays are two-80lpa short 3 (1.2 s) and roadmap shorts 1 and 2 (0.1 s each); roadmap short 3 is not moved.
+
+**Tests.**
+- New: `crates/offcut-plan/tests/rules_hook.rs` 2; `crates/offcut-scene/tests/look_hook.rs` 2 (the title across the eyes moves clear for its whole time, every run by the same amount, nothing else changes; `Look::none()`, a clear title or no hook: as before); `web/src/state/short-hook.test.ts` 6.
+- Existing: offcut-plan `--lib` 108 and `validate_v62` 18; offcut-scene `--lib` 271, `hook_title` 5, `staged_look` 12; wasm-render lib 65; Vitest 8 files, 110.
+- All passed. Clippy (all targets), fmt, tsc and eslint clean. No V6.5.1 or V6.6b golden or test changed.
+
+**Decided unattended (reversible):**
+- The title is the Director's short title, cut to D-454's bounds.
+- A rules plan of a short only, never a model's plan whose hook D-454 refused.
+- The title moves whole, never scaled.
+- With no room either side it stays where it was. The sample is every 50 ms.

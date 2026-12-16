@@ -452,6 +452,13 @@ fn scene_of(
         &PlanConfig::default(),
     )
     .map_err(|rejected| reject_name(rejected.reason))?;
+    // V6.7 part T (P359, F8b): under a look, a plan of the rules shows the hook the page gave it
+    // (the short's title); every other plan, and every scene without a look, as validated.
+    let plan = if input.looked {
+        plan.with_rules_hook(&input.transcript)
+    } else {
+        plan
+    };
     let theme = Theme::default_for(edit.style);
     let fonts = FontSet::embedded();
     // V6.6b (Entry 305, known issue 5): at catalog 4 (the flag), a year in the captions is shown
@@ -603,6 +610,8 @@ impl RenderSession {
             .iter()
             .any(|key| !matches!(key.layout, FrameLayout::Single));
         let scene = opening(scene, (look, motion), self.poster);
+        // V6.7 part T (P359, F8b): under a look, the hook title clear of the face over its time.
+        let scene = scene.with_hook_off_eyes(look);
         self.frosted = glass && scene.frosted();
         // V6.6b (P312): the reveal's first frames hold a frost of the whole canvas.
         self.frosted |= scene.reveals();

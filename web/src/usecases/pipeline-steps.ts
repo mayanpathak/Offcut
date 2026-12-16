@@ -38,6 +38,8 @@ import { holdEndOf } from "../state/plan-store";
 import { endCardOf } from "../state/plan-store";
 // V6.7 part T (P358, F8a).
 import { openAtSpeechOf } from "../state/plan-store";
+// V6.7 part T (P359, F8b).
+import { withShortHook } from "../state/short-hook";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 // V6.5 (D-641): the clip's vision pass, beside its plan.
 import { type Framing, startFraming } from "./frame-clip";
@@ -341,6 +343,10 @@ async function prepared(
       cuts ? async (model) => answered(await pool.render.backfillRulesCuts({ model, rules }), run.stage, signal) : undefined,
       ...(quiet ? [{ background: true }] : []),
     );
+  }
+  // V6.7 part T (P359, F8b): the rules' plan of a short with the look carries its title as the hook.
+  if (p.short !== undefined) {
+    plan = withShortHook(plan, clipId, FEATURES.finished_look === true);
   }
   clipStore.setPlan(plan);
   // 12c. V6.3 (D-551, §12.7): with the cuts path on, the plan's cuts placed on

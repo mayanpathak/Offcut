@@ -486,7 +486,7 @@ offcut/
 │   │   │   ├── prompt_look.rs             (V6.6b) prompt 4: system_prompt_v4(cuts), output_schema_v4(cuts) from catalog_look, a child module of prompt.rs (#[path]); its additions each written only when its kind has a row (D-665)
 │   │   │   ├── config.rs              [ONLY] PlanConfig and its defaults (D-165)
 │   │   │   ├── resolve.rs             QuantityRef -> Quantity over the effective tokens (D-121)
-│   │   │   ├── validate.rs            [ONLY constructor of ValidPlan] the rules V-1 to V-8 (D-121, D-122)
+│   │   │   ├── validate.rs            [ONLY constructor of ValidPlan] the rules V-1 to V-8 (D-121, D-122); V6.7 P359 (F8b): with_rules_hook, the hook title of a plan of the rules from its extras.hook (under a look, the short's title)
 │   │   │   ├── validate_params.rs     validate.rs's per-kind parameter checks, if it nears 400 lines (v4implementation C.1)
 │   │   │   ├── validate_look.rs           (V6.6b) admit: a stored plan stamped CATALOG_LOOK as validate reads it; params: the checks of catalog 4's own kinds, one arm a kind (D-662, D-664)
 │   │   │   ├── validate_moment.rs         (V6.6b) moments_kept: the text moment's rule after validate: dropped over a visual, outside its room, or too short or long (D-711); moments_kept_on_map (P321f): the same rule in program time on the scene's map, a card's fade counted (MOMENT_CARD_OUT_MS)
@@ -522,6 +522,7 @@ offcut/
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
 │   │       ├── timemap_hold.rs        (V6.6b) with_end_hold: the duration plus the hold, Held on the last played ms, to_src/to_out/joins unchanged before it, an empty hold refused (D-685, D-686, P314)
 │   │       ├── timemap_open.rs        (V6.7, P358, F8a) with_open_at_speech: a late first word brought within 150 ms by whole 100 ms steps; later joins stay on the grid; a map opening on its word, on a hold or with no word in its first segment as built; opened_at_speech: the open reported as the lead (an unplaced lead placed, a placed lead grown), the program the clip less what was removed, a kept lead as built
+│   │       ├── rules_hook.rs          (V6.7, P359, F8b) with_rules_hook: a rules plan with a hook gains its HookTitle over the whole clip, once; a model plan, no hook, a refused hook: as they are
 │   │       ├── timemap_removals.rs    (V6.4) every part of every fixture short removable, none NoQuietJoin, its words gone and kept words clear; restoring gives build's map; cuts before the part as build places them; a noisy room (D-587, P264)
 │   │       ├── part_edges.rs          (V6.4) the reference clip's and the pause fixture's sound with Groq's times shifted -100..+100 ms (starts) and -90..+130 ms (ends): no edge in a sounding word, spans in their gaps, rebase_transcript holds the ranges' words; the edge rules on synthetic sound
 │   │       ├── common/labelled.rs     (V6.3) the labelled set as the plan tests read it (#[path], rules_cuts.rs and timemap_build.rs)
@@ -608,7 +609,7 @@ offcut/
 │   │   │   ├── frame_layout.rs        (V6.5) [ONLY] the stage of a shot shown whole or split: from a layout and the clip's shape, each picture's src and dst, the caption block and the text bands; MAX_UPSCALE, FIT_BOTTOM, SPLIT_BOTTOM, WINDOW_MIN, BAND_MIN_SCALE; pure (v6.5implementation D-637)
 │   │   │   ├── face_zones.rs          (V6.5) [ONLY] text off the face (D-642): a key's zone as an eyes band and a mouth band on the canvas (through the crop and the stretch's largest zoom); `stretches`: the keys from a cut, or from a key whose face has moved more than `MOVED`, to the next; per stretch of the 9:16 crop, the caption placement nearest the default that is clear of the face (under the mouth, or above the eyes by `EYES_ROOM`; never between the two; with none the clip's own, counted; inside a shot the block of the stretch before is kept while it is clear) and the event zone's place (today's side, the other side, the top or the bottom of the safe area, off the captions' lines; none clear: the least over the eyes, counted); a stretch that starts without a cut starts between two captions; the hook title never moves (counted); only at the default placement and for a path with zones; `Scene::face_text` is its report
 │   │   │   ├── mouth_first.rs         (V6.6b, QT25; the founder's Q3) under a look, captions under the lips stay under the mouth: `lips` (MOUTH_ABOVE over the mouth's line to LIP_BELOW 0.04 face heights under it, through the crop and the stretch's largest zoom), `stretch_lips`, `under_mouth` (every caption box below the lips and clear of the eyes); `face_zones::placed_texts` keeps such a stretch at the clip's own place when `Scene.mouth_first` (set by `with_look` for a look that is not `none()`); any other stretch is placed by V6.5's rule
-│   │   │   ├── poster_title.rs        (V6.5, P288c) a short's poster only: the hook title off the face (above the eyes or under the mouth by `TITLE_GAP`, the nearer at its size, else fitted at `BAND_MIN_SCALE` or more, else where it was); `Scene::poster_frame`, drawn by the render session when `drawPoster` sets its scene with `poster: true`; the video's frames unchanged (the founder at CP 2: "Fix the poster only")
+│   │   │   ├── poster_title.rs        (V6.5, P288c) a short's poster only: the hook title off the face (above the eyes or under the mouth by `TITLE_GAP`, the nearer at its size, else fitted at `BAND_MIN_SCALE` or more, else where it was); `Scene::poster_frame`, drawn by the render session when `drawPoster` sets its scene with `poster: true`; the video's frames unchanged (the founder at CP 2: "Fix the poster only"); V6.7 P359 (F8b): with_hook_off_eyes, under a look the video's title moved once, for its whole time, clear of the face (off_face), never scaled
 │   │   │   ├── video.rs               the per-frame Video command: crop, placement (v4implementation D-130); (V6.2) the camera's zoom, MAX_TOTAL_ZOOM (D-477); (V6.5) an optional FramePath beside the fixed crop, read at the recording time of each frame (D-633); (P284) stage_at: the layout of the last key that starts a shot (D-637); (P285) shot_at, framed
 │   │   │   ├── staged.rs              (V6.5) the frame of a Fit or a Split shot: the Backdrop, the picture(s) on whole pixels, the captions in the stage's block, the hook title and the event zone fitted into their bands; caption_block_at, the hit on the moved block; only at the default placement (D-637, D-640); (P285) compose: the texts of any frame whose texts are moved
 │   │   │   ├── zone_panel.rs          (V6.5.1) the rounded panel in the style's panel colour round a List, a From → To or a Number drawn over a Split's screen (the founder's V651-A7); `is_panel`, `extent` (D-637 as changed)
@@ -652,6 +653,7 @@ offcut/
 │   │       ├── look_emphasis.rs       (V6.6b, QT11) under a look a coloured word is in the accent from the moment its line is shown, and the same word in another line is not; a highlight and an underline are drawn in at the word as before; without a look no frame changes
 │   │       ├── mouth_first.rs         (V6.6b, QT25) the lips through a zoom; `under_mouth`; the founder's zoomed face in Silk: above the eyes without a look, under the mouth with one; a close face whose lips reach the stack: frames unchanged; `Look::none()` and captions already clear: unchanged; a look given after the path
 │   │       ├── look_words.rs          (V6.7, P357, F5) Clean under a look: no pill while a word the fonts cannot draw is said ("करता", "हूँ,"); the next word's pill grows on its own box; every other frame as before, words drawn whole and `Look::none()` frame for frame
+│   │       ├── look_hook.rs           (V6.7, P359, F8b) under a look the title across the eyes moves clear of the face for its whole time, nothing else changes; Look::none(), a clear title, no hook: as before
 │   │       ├── image_bundle.rs        (V6.2) the manifest equals EmojiId and IconId; each file 160 px RGBA with its SHA-256; keys distinct; licences (D-447, D-470)
 │   │       ├── common/inputs.rs       each kind's written input and instants: the snapshots' and the goldens' scenes
 │   │       ├── common/labeled.rs      the labeled set's files as scene inputs; six of them, for parity.rs, scene_cache.rs, determinism.rs, layout_safe_area.rs
@@ -730,7 +732,7 @@ offcut/
 │       └── src/
 │           ├── lib.rs                 panic hook, init
 │           ├── session.rs             RenderSession (owns Renderer, Scene, Demuxer); (V6.5, P288) `needs_fill`, `ready_fill`: the blurred fill's passes made for a scene with a shot shown whole or split, awaited by `attach_canvas`
-│           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640)
+│           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640); V6.7 P359: under a look, with_rules_hook after validation and with_hook_off_eyes after the opening
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10); V6.7 P358: openAtSpeech, the map opened (the open reported as the lead cut, none when the lead is restored) before its hold
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
 │           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691); (P321f) `validate_on_map_at`: `validate_at` then the moment's rule on the scene's map, for `set_scene` and its kept list
@@ -937,6 +939,8 @@ offcut/
 │   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256); (V6.5, P286) a row's `posterDrawn`, never stored: its poster's file was drawn again and the card reads it again
 │   │   │   ├── vision-store.ts        (V6.5, P286; D-647) whether the face model and its runtime are being fetched for the first time (the one-line note)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
+│   │   │   ├── short-hook.ts          (V6.7, P359, F8b) hookOf (a title within D-454's bounds, whole words), withShortHook (the rules' plan of a short with the look gains the short's title as extras.hook), keptHook
+│   │   │   ├── short-hook.test.ts     (V6.7, P359, F8b) hookOf's cuts; withShortHook only for the rules' plan of a listed short with the look; keptHook
 │   │   │   ├── short-parts.ts         (V6.4) a short's parts from its assembly: spans, the parts list's rows, the removed parts as buildTimeMap takes them (v6.4implementation D-587, P264)
 │   │   │   ├── short-parts.test.ts    (V6.4) spans end to end, rows with word edits, removed parts, inside a removed part
 │   │   │   ├── chat-store.ts          (V6.9) the conversation of the open short
@@ -947,7 +951,7 @@ offcut/
 │   │   │   ├── export-store.ts
 │   │   │   ├── auth-store.ts
 │   │   │   ├── cloud-store.ts         (cloud transcription) what /healthz said, and this device's choice
-│   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on); V6.7 P358: openAtSpeechOf(isShort, look)
+│   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on); V6.7 P358: openAtSpeechOf(isShort, look); V6.7 P359: useCatalog2Store read by short-hook.ts
 │   │   │   ├── late-plan-store.ts     (V6.6b, Entry 303) where the AI plan asked for again after a clip opened on the built-in plan stands (trying, failed, ready, offered), for the Visuals panel; nothing kept
 │   │   │   ├── entitlement-store.ts
 │   │   │   ├── entitlement-store.test.ts
@@ -974,7 +978,7 @@ offcut/
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
 │   │   │   ├── run-pipeline.test.ts
-│   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550)
+│   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550); V6.7 P359: withShortHook before setPlan
 │   │   │   ├── pipeline-cuts.test.ts  (V6.3) cuts in the pipeline: the flag on, the whole path off (F-10), F-11's merged plan, Regenerate
 │   │   │   ├── transcribe-cloud.ts    (cloud transcription) the only use-case that sends audio (D-372)
 │   │   │   ├── transcribe-cloud.test.ts
@@ -988,7 +992,7 @@ offcut/
 │   │   │   ├── set-highlight-numbers.ts  (V4) numbers in the accent colour on or off (D-169)
 │   │   │   ├── replace-all.ts         (V4) "Change all N" for a repeated mis-hearing (D-175)
 │   │   │   ├── undo-redo.ts           (V4) D-184
-│   │   │   ├── review-update.ts       (V4) the shared update rule of an edit: pause, queue, setScene, restore, undo (D-147)
+│   │   │   ├── review-update.ts       (V4) the shared update rule of an edit: pause, queue, setScene, restore, undo (D-147); V6.7 P359: keptHook on the rules' plan made again
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)

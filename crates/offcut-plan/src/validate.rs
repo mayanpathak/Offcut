@@ -562,6 +562,58 @@ fn density_rule(items: Vec<ValidItem>, dropped: &mut Vec<Dropped>) -> Vec<ValidI
     )
 }
 
+/// V6.7 part T (P359, F8b; v6.7implementation §13): the hook title of a plan
+/// of the rules. D-503 gives a model's plan its hook; a plan of the rules (a
+/// short whose plan call failed, as "Export all" met the rate limit live) had
+/// none. Under a look, the page writes the short's title into such a plan's
+/// `extras.hook`, which D-454 checked; this is its `HookTitle`, made as
+/// D-503 makes one (`hook_item`: the whole clip's words, the longest word the
+/// accent). A plan of a model, a plan that has a hook title, or one with no
+/// hook: as it is. Nothing else of the plan changes.
+impl ValidPlan {
+    #[must_use]
+    pub fn with_rules_hook(mut self, t: &Transcript) -> ValidPlan {
+        let has_hook = self
+            .items
+            .iter()
+            .any(|item| item.kind == EventKind::HookTitle);
+        if !matches!(self.source, PlanSource::Rules) || has_hook {
+            return self;
+        }
+        let Some(hook) = self.extras.hook.clone() else {
+            return self;
+        };
+        let next_id = self
+            .items
+            .iter()
+            .map(|item| item.id.get())
+            .max()
+            .map_or(1, |id| id.saturating_add(1));
+        let item = hook_item(&hook, t, next_id);
+        let ItemParams::HookTitle { accent } = item.params else {
+            return self;
+        };
+        let (Some(first), Some(last)) = (t.words.first(), t.words.last()) else {
+            return self;
+        };
+        let Some(span) = Span::new(first.start_ms, last.end_ms) else {
+            return self;
+        };
+        self.items.push(ValidItem {
+            id: item.id,
+            kind: item.kind,
+            anchors: item.anchors,
+            span,
+            params: EventParams::HookTitle { text: hook, accent },
+            marks: Vec::new(),
+            confidence: None,
+        });
+        self.items
+            .sort_by_key(|item| (item.span.start, item.kind, item.anchors.start));
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use offcut_text::{RawWord, normalize_transcript};

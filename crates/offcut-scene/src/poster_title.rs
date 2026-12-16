@@ -12,11 +12,15 @@
 //! them.
 
 use offcut_types::OutMs;
+// V6.7 part T (P359, F8b).
+use offcut_types::Look;
 
 use crate::Scene;
 use crate::display_list::{DisplayList, Rect};
 use crate::events::EventTrack;
 use crate::face_zones::{self, Bands, EYES_ROOM};
+// V6.7 part T (P359, F8b).
+use crate::face_zones::Band;
 use crate::frame_layout;
 use crate::safe_area::SAFE_AREA;
 use crate::staged::{self, Place};
@@ -95,6 +99,81 @@ impl Scene {
         let bands = face_zones::bands(key.zone?, clip, self.video.scale_at(t));
         let (k, dx, dy) = off_face(title, bands)?;
         Some(Place::Fitted(k, dx, dy))
+    }
+}
+
+/// V6.7 part T (P359, F8b; v6.7implementation §13): `0005` opened framed on
+/// the face, and its hook title sat across the glasses for 1.2 s (D-484 keeps
+/// the title at the top of the safe area, QD-1, for a face lower in the
+/// picture). Under a look, the video's title moves once, for its whole time,
+/// clear of the face as the poster's does (`off_face`): the face is every
+/// key's eyes and mouth shown in a Single frame while the title is, at the
+/// zoom of that moment (a punch-in included; the opening reveal, over before
+/// the title settles, is not). A move that would scale the title is not made:
+/// it stays where it was. `Look::none()`, a scene with no hook title, no path
+/// or no face, and a title already clear: as before.
+impl Scene {
+    #[must_use]
+    pub fn with_hook_off_eyes(mut self, look: Look) -> Scene {
+        if look.is_none() {
+            return self;
+        }
+        let hook = self
+            .tracks
+            .iter()
+            .position(|track| matches!(track, EventTrack::HookTitle(_)));
+        let Some(EventTrack::HookTitle(track)) = hook.and_then(|at| self.tracks.get(at)) else {
+            return self;
+        };
+        let Some(title) = staged::lockup_box(track) else {
+            return self;
+        };
+        let Some(face) = self.face_under(track.until) else {
+            return self;
+        };
+        let Some((1.0, dx, dy)) = off_face(title, face) else {
+            return self;
+        };
+        if let Some(EventTrack::HookTitle(track)) = hook.and_then(|at| self.tracks.get_mut(at)) {
+            for piece in &mut track.pieces {
+                piece.x += dx;
+                piece.baseline += dy;
+            }
+            track.centre = (track.centre.0 + dx, track.centre.1 + dy);
+        }
+        // The face report reads the title where it now is.
+        self.place_texts();
+        self
+    }
+
+    /// The face's bands over every Single frame before `until`, every
+    /// `SAMPLE_MS`, joined; None where no such frame has a face's zone.
+    fn face_under(&self, until: OutMs) -> Option<Bands> {
+        let (keys, clip) = self.video.framed()?;
+        let join = |a: Band, b: Band| Band {
+            top: a.top.min(b.top),
+            bottom: a.bottom.max(b.bottom),
+        };
+        let mut face: Option<Bands> = None;
+        for ms in (0..until.get()).step_by(face_zones::SAMPLE_MS as usize) {
+            let t = OutMs::new(ms);
+            if self.video.stage_at(t).is_some() {
+                continue;
+            }
+            let Some(rec) = self.video.rec_at(t) else {
+                continue;
+            };
+            let key = keys.iter().rev().find(|key| key.at <= rec).or(keys.first());
+            let Some(zone) = key.and_then(|key| key.zone) else {
+                continue;
+            };
+            let at = face_zones::bands(zone, clip, self.video.scale_at(t));
+            face = Some(face.map_or(at, |seen| Bands {
+                eyes: join(seen.eyes, at.eyes),
+                mouth: join(seen.mouth, at.mouth),
+            }));
+        }
+        face
     }
 }
 

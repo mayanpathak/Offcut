@@ -52,6 +52,8 @@ import { endCardOf, endCardSwitched } from "../state/plan-store";
 // V6.7 part T (P358, F8a).
 import { openAtSpeechOf } from "../state/plan-store";
 import { FEATURES } from "../config/features";
+// V6.7 part T (P359, F8b).
+import { keptHook } from "../state/short-hook";
 import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
@@ -294,6 +296,8 @@ async function apply(
       // it against the edited words. Only a rules plan is made again.
       if (!isModelPlan(planBefore)) {
         plan = answered(await whenFree(() => pool.render.rulesPlan({ transcript, events: found })));
+        // V6.7 part T (P359, F8b): a short's hook stays with its plan made again.
+        plan = keptHook(plan, planBefore);
       }
     }
     // 4b. V6.3 (D-516): on the cuts path, other restores, the filler switch
