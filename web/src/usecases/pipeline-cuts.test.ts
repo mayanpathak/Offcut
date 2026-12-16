@@ -14,6 +14,7 @@ import * as clipStore from "../state/clip-store";
 import { useCloudStore } from "../state/cloud-store";
 import { useModelStore } from "../state/model-store";
 import { setCutsOff, usePlanStore } from "../state/plan-store";
+import { useShortsStore } from "../state/shorts-store";
 import { startAsV5, startWithoutCuts } from "./dev-faults";
 import { regeneratePlan } from "./regenerate-plan";
 import { runPipeline } from "./run-pipeline";
@@ -334,15 +335,19 @@ describe("a short with the look opens on its first word (P358)", () => {
     Object.assign(m.flags, { finished_look: false });
   });
 
-  /** The map's two calls (the map, and the one with nothing restored) for a clip, or a short. */
-  async function builtFor(short: boolean, look: boolean): Promise<unknown[]> {
+  /**
+   * The map's two calls (the map, and the one with nothing restored) for a clip, or a short, on a
+   * build with the flag or without (`look`); the edit has the look's defaults when `edited`, as every
+   * new clip's has on a build with the flag, and none as V6.5.1's records have (P362b).
+   */
+  async function builtFor(short: boolean, look: boolean, edited = look): Promise<unknown[]> {
     const { processPrepared } = await import("./pipeline-steps");
     type Short = NonNullable<Parameters<typeof processPrepared>[1]["short"]>;
     const media = { assembly: { source_duration: 60_000, parts: [] }, partFiles: [] } as unknown as Short;
     m.params.clear();
     Object.assign(m.flags, { finished_look: look });
     clipStore.useClipStore.setState({ ...clipStore.useClipStore.getInitialState(), status: "accepted", clipId: CLIP, clipInfo: INFO }, true);
-    const edit = { ...clip().edit, cut_restores: ["lead"] };
+    const edit = { ...clip().edit, cut_restores: ["lead"], ...(edited && { look: { progress_bar: false, reveal: true, glass: false } }) };
     const run: Parameters<typeof processPrepared>[2] = { stage: "audio_chain", sessionOpened: false, audioStarted: false };
     const p = { transcript: TRANSCRIPT, clipInfo: INFO, edit, startedAt: 0, ...(short && { short: media }) };
     await processPrepared(CLIP, p, run, new AbortController().signal);
@@ -370,6 +375,30 @@ describe("a short with the look opens on its first word (P358)", () => {
           expect(call).not.toHaveProperty("openAtSpeech");
         }
       }
+    }
+  });
+
+  it("a short's rules plan takes its title as the hook only when its edit has the look (P359, P362b)", async () => {
+    const title = "The first thing I learned";
+    answer("render.rulesPlanCuts", { ...RULES_CUTS, source: { kind: "rules" }, extras: { hook: null, post_caption: null, hashtags: [] } });
+    useShortsStore.setState({ rows: [{ clipId: CLIP, shortId: 1, spec: { title } }] } as never);
+    try {
+      for (const edited of [true, false]) {
+        await builtFor(true, true, edited);
+        const plan = clipStore.useClipStore.getState().plan as { extras?: { hook: string | null } } | undefined;
+        expect(plan?.extras?.hook, edited ? "a short with the look" : "a short of V6.5.1's records").toBe(edited ? title : null);
+      }
+    } finally {
+      answer("render.rulesPlanCuts", RULES_CUTS);
+      useShortsStore.setState(useShortsStore.getInitialState(), true);
+    }
+  });
+
+  it("a short whose edit has no look (V6.5.1's own records) is asked as before, with the flag on (P362b)", async () => {
+    const built = await builtFor(true, true, false);
+    expect(built).toHaveLength(2);
+    for (const call of built) {
+      expect(call).not.toHaveProperty("openAtSpeech");
     }
   });
 });

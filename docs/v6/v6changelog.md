@@ -10838,3 +10838,50 @@ Part T (plan §13, D-765), F7 of the 14 December report: `0026` showed "4000 rup
 - The product's format kept ("₹4k").
 - Any three-digit group, not only "000": a recognizer splits "4,500" the same way.
 - The head limited to one to three digits, so a year never takes the next number.
+
+## Entry 365 - 2026-12-16 - V6.7 P362b: part T proven in the browser; two gates set to the clip's own look; Milestone M10; push 6
+
+Part T (plan §13, D-765), the second half of P362: the browser cases of `look-findings.spec.ts`, the look suite whole on `dist-look`, M10 and push 6. Batch: B6. Pre-answers used: B6-Q1 to Q5 as their prompts used them; none new.
+
+**The cases (`web/tests-e2e/look-findings.spec.ts`, one per fix with a fixture).**
+- F1 (P355) and F8a (P358) on the long test video's shorts. F1 exports two shorts with no stored path; each is read whole. F8a then opens the last short. Its scene holds the stored path, and its first word is at 142 ms (≤ 150).
+- On the reference clip with the catalog-4 plan:
+  - F8b (P359b): the hook title's panel, black at alpha 179, drawn before the title's text.
+  - F6 (P360): Silk's lines stroked 3 in their own fill.
+  - F3 (P361): a stored `text.json` top of 0.9 changes the preview's picture; removing the file brings the first picture back.
+- No fixture for F2 and F5 (a two-person source; Devanagari speech) or F7 (a number split with no comma). They are measured on the founder's sources and in their tests (Entries 357, 358, 364).
+- F1's last check moved. The batch lets go of its last short when it ends (`backToShorts`), so that short's scene cannot be read after the batch; it is read when the short is opened again, in F8a. What the export draws is proven by P355's Vitest.
+
+**What the look suite found, and fixed here (DC-39; D-765 "only for clips with a look").**
+- **P358's open at speech and P359's short hook were gated on the build's flag, not on the clip's look.** `look-identity` opens a short from V6.5.1's own records on `dist-look`; its edit has no look. On `dist-look` that short:
+  - was opened at its first word, so a caption showed at 0 ms that `dist-vision` does not draw;
+  - had its title put in its plan as the hook, in memory only: the scene drew no hook and the stored records were unchanged.
+- Fix: both now take `effectiveLook(FEATURES, edit.look) !== undefined`, the look as the scene draws it (`drawnEdit`'s rule, the worker's `looked`). Changed: `pipeline-steps.ts` (the two map calls and `withShortHook`) and `review-update.ts` (the map built again).
+  - A short started on `dist-look` has the look's defaults in its edit (P324a), so F8a and F8b's hook are unchanged for it.
+  - A short of V6.5.1's records, and every clip, is as it was.
+- **Silk's spec (`look-captions.spec.ts`).** Lines at words 36 to 43: 1, 2, 1, 2, 1, 2, 3, 1 (were 1, 2, 3, 4, …). P360's least scale splits a four-line page in two, as its `stack.rs` row says. Listed in `goldens-changed.md`.
+- **`dist-vision` was V6.6b's** (built 2026-12-13). `look-identity`'s catalog-2 cache key differed only for that reason. It was built again from this code, once, and the key is equal.
+
+**Tests (D1).**
+- `e2e:media:look`, on `dist-look` from this code (`$KIT/logs/b6-p362b-*.log`):
+  - First run: 31 passed, 3 failed (the three above), 3 not run (after the Silk failure, in its serial file). The seven other specs passed then: cards, convert, export-720, furniture, moment, plan-late, shapes.
+  - Re-run of the three specs touched (captions, identity, findings): 14 passed, 1 failed (the hook, before its fix).
+  - After the hook fix, both builds again: `look-identity` and `look-findings` 9 passed.
+  - `look-captions` was not run again after the hook fix: that fix is for shorts only, and `look-captions` uses a clip.
+  - The seven others were not run again: the two gates change nothing for a short started on `dist-look` or for a clip.
+- Vitest: `open-at-speech.test.ts` and `pipeline-cuts.test.ts` gain the case of a short whose edit has no look. `pipeline-cuts.test.ts` also gains the short hook with and without the look. The 11 files that import the changed modules: 191 passed, then 20 in the 2 touched again.
+- ESLint and tsc clean; the tree check passed; `cargo deny check` ok; gate ok.
+
+**Milestone M10 (build plan §3).**
+- [x] Each fix's lab measure passes on its case, before and after recorded: Entries 356 to 364 (F1, F2, F5, F8a, F8b ×2, F6, F3, F7). `0016-5`'s black text card is (S), reported (Entry 359).
+- [x] `e2e:media:look` whole green on `dist-look`, `look-findings` included, as above.
+- [x] Every V6.5.1 golden and test unchanged. The V6.6b ones changed are listed in `goldens-changed.md`: `staged_look.rs`, `stack.rs`, `presets__silk_keyword.snap`, `look-captions.spec.ts`. Gate check 6 ok.
+- [x] Each fix its own commit: P355 `5076235`, P356 `123b9d9`, P357 `bd9d021`, P358 `7d1a692`, P359 `59bf03b`, P359b `3f40c6c`, P360 `f8ca8ea`, P361 `3ca949b`, P362 `e4685e6`; this commit for the two gates.
+- [x] Push 6, after `cargo deny check`.
+
+**Decided unattended (reversible):**
+- The gates read the clip's drawn look rather than the flag (D-765's own words).
+- `dist-vision` was built again for the identity proof.
+- Only the specs whose inputs changed were run again.
+
+**Not as asked:** `npx prettier` was run once on the new spec. It is no dependency of this repo, so npx fetched it into npm's own cache (nothing in the repo or its lockfile changed). Its formatting was undone. Reported to the founder.

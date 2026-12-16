@@ -74,8 +74,11 @@ vi.mock("../workers/pool", async () => {
 
 const CLIP = "clip-1" as unknown as NonNullable<clipStore.ClipState["clipId"]>;
 
-/** A ready clip on the cuts path with one pause cut; a short when `short`. */
-function ready(short: boolean): void {
+/** The look's defaults, as every new clip's edit has them on a build with the flag. */
+const LOOK = { progress_bar: false, reveal: true, glass: false };
+
+/** A ready clip on the cuts path with one pause cut; a short when `short`; its edit with the look when `looked`. */
+function ready(short: boolean, looked = true): void {
   const initial = clipStore.useClipStore.getInitialState();
   clipStore.useClipStore.setState(
     {
@@ -87,7 +90,7 @@ function ready(short: boolean): void {
       plan: { items: [], cuts: [] } as unknown as EditPlan,
       timeMap: MAP,
       prog48: new Float32Array(4),
-      edit: initial.edit,
+      edit: looked ? { ...initial.edit, look: LOOK } : initial.edit,
       cuts: { silence: new Float32Array([-60, -20]), applied: [GAP], ...(short && { assembly: ASSEMBLY }) },
     },
     true,
@@ -134,6 +137,14 @@ describe("the map built again after an edit (review-update.ts)", () => {
     m.built.length = 0;
     Object.assign(m.flags, { finished_look: false });
     ready(true);
+    await restoreCut("gap:3");
+    expect(m.built).toHaveLength(1);
+    expect(m.built[0]).not.toHaveProperty("openAtSpeech");
+  });
+
+  it("a short whose edit has no look (V6.5.1's own records) is built as before, with the flag on (P362b)", async () => {
+    const { restoreCut } = await import("./edit-cuts");
+    ready(true, false);
     await restoreCut("gap:3");
     expect(m.built).toHaveLength(1);
     expect(m.built[0]).not.toHaveProperty("openAtSpeech");

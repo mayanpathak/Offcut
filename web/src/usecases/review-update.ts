@@ -58,6 +58,8 @@ import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit } from "./look-defaults";
+// V6.7 part T (P362b): the clip's drawn look, for the map's open at speech.
+import { effectiveLook } from "./look-defaults";
 // V6.7 (D-758, P343): the voice switch swaps the clip's stereo mix in again, so the preview does not fall back to mono.
 import { swapStereo } from "./control-preview-sound";
 
@@ -176,7 +178,7 @@ async function mapFor(
         ...holdEndOf(),
         ...endCardOf(plan, edit),
         // V6.7 part T (P358, F8a): a short with the look opens on its first word.
-        ...openAtSpeechOf(cuts.assembly !== undefined, FEATURES.finished_look === true),
+        ...openAtSpeechOf(cuts.assembly !== undefined, effectiveLook(FEATURES, edit.look) !== undefined),
       }),
     ),
   );

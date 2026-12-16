@@ -292,7 +292,8 @@ test.describe.serial("the presets and the big emoji on dist-look", () => {
     process.stdout.write(`      look-captions: layers with no clip at words 36 to 43: ${whole.join(", ")} (the card's)\n`);
     process.stdout.write(`      look-captions: Silk's lines at words 36 to 43: ${counts.join(", ")}
 `);
-    expect(counts).toEqual([1, 2, 3, 4, 1, 2, 3, 1]);
+    // V6.7 part T (P360, F6; DC-39): a page of four lines no longer fits above `STACK_MIN_SCALE`; it is split in two.
+    expect(counts).toEqual([1, 2, 1, 2, 1, 2, 3, 1]);
 
     // The plan's emphasis on word 30 makes it Silk's key word: the last line of its page, with a
     // capital and small letters, in the script face; the word after it starts a new page. A pause

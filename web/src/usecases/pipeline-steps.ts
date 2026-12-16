@@ -45,7 +45,7 @@ import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 import { type Framing, startFraming } from "./frame-clip";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
-import { drawnEdit } from "./look-defaults";
+import { drawnEdit, effectiveLook } from "./look-defaults";
 // V6.7 (P349): the speech signals and the music ask.
 import { measureSpeech } from "./sound-defaults";
 
@@ -346,7 +346,8 @@ async function prepared(
   }
   // V6.7 part T (P359, F8b): the rules' plan of a short with the look carries its title as the hook.
   if (p.short !== undefined) {
-    plan = withShortHook(plan, clipId, FEATURES.finished_look === true);
+    // P362b: the clip's drawn look, so a short of V6.5.1's records (no look) keeps its plan as stored.
+    plan = withShortHook(plan, clipId, effectiveLook(FEATURES, edit.look) !== undefined);
   }
   clipStore.setPlan(plan);
   // 12c. V6.3 (D-551, §12.7): with the cuts path on, the plan's cuts placed on
@@ -368,7 +369,7 @@ async function prepared(
         ...holdEndOf(),
         ...endCardOf(plan, edit),
         // V6.7 part T (P358, F8a): a short with the look opens on its first word.
-        ...openAtSpeechOf(p.short !== undefined, FEATURES.finished_look === true),
+        ...openAtSpeechOf(p.short !== undefined, effectiveLook(FEATURES, edit.look) !== undefined),
       }),
       run.stage,
       signal,
@@ -391,7 +392,7 @@ async function prepared(
               restores: [],
               fillers: edit.filler_cuts === true,
               ...removedPartsOf(edit, p.short?.assembly),
-              ...openAtSpeechOf(p.short !== undefined, FEATURES.finished_look === true),
+              ...openAtSpeechOf(p.short !== undefined, effectiveLook(FEATURES, edit.look) !== undefined),
             }),
             run.stage,
             signal,
