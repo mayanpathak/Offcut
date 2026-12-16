@@ -10932,3 +10932,27 @@ Plan §7's six lines on D1 in three arms: `v6.6b` (the base worktree's `dist-loo
 **Decided unattended (reversible):** the battery readings set aside and taken again; G-11 also read by `te38` on a short.
 
 Batch: B7; pre-answers used: B7-Q5, B7-Q6. **Found, not fixed:** none.
+
+## Entry 368 - 2026-12-16 - V6.7 P364: the safety audit (plan §15)
+
+Plan §15, line by line, as a table of proofs (§15.7). Batch: B7. Pre-answers used: B7-Q5 (the `v6.6b` comparison on 2 shorts per build). Builds: `dist-look` and `dist-sound` of `a363172` (P363 changed no code; not rebuilt), and `v6.6b`'s `dist-look` from the base worktree. Browser runs: `sound-identity.spec.ts` (repo), `$KIT/harness/zz-p364-audit.spec.ts` (kit; the builds served in turn on one origin, port 4179, as `sound-identity` does). Results: `$KIT/runs/p364-audit/audit.json`, `$KIT/logs/p364-*.log`.
+
+| § | Line | Proof | Result |
+|---|---|---|---|
+| 15.1 | `finished_look` off is V6.5.1 | The gate's frozen and golden checks (`gate: ok`). `goldens-changed.md` lists 4 files, each added in V6.6b (`git cat-file` at `d4db530` finds none) and each with its prompt (P356, P360 ×2, P362b). The three V6.5.1-era test helpers V6.7 changed (`server/tests/common/plan.rs`, `fake-api.ts`, `fixtures.ts`) only gained lines (+1, +30, +18; none removed). `flags-identity` runs in P366 | green |
+| 15.2 (1) | The voice in Rust | `program_identity.rs`, `program_held.rs`, `limiter.rs` unchanged since `f254865` (empty diff), and green: 9, 3, 4 passed. `mix.rs` with the identity test: 4 passed | green |
+| 15.2 (2) | `music` on, nothing used | `sound-identity.spec.ts` on today's `dist-look` and `dist-sound`: 3 passed (1.3 min). Same audio packets, frames, display lists and cache key; records byte for byte; V6.6b's stored records open | green |
+| 15.2 (2) | Against the `v6.6b` build itself | A dropped clip (`speech_60s_portrait.mp4`, its look as each build sets it, `reveal` on; clips are never opened at speech): **the same audio packets** on `v6.6b` and `dist-look`. The first two shorts of `long_12min.mp4`: both moved by F8a (DC-39), 18.837 → 18.752 s and 15.851 → 15.637 s. Decoded and aligned (`$KIT/harness/p364-f8a-pcm.py`): `dist-look`'s audio is `v6.6b`'s from 100 ms and 200 ms on, residual −38.9 and −38.8 dB (the AAC re-encode alone; a different short reads +2.7 dB). F8a's moved shorts so far: `two-80lpa-3` (1.2 s), roadmap 1 and 2 (0.1 s; Entry 360), `long_12min` 1 and 2 (0.1, 0.2 s) | green |
+| 15.3 | Stored data | `stored_compat`: 11 passed. The V6.6b fixtures open on `dist-sound` (`sound-identity`, case 2) | green |
+| 15.4 | The server | `plan_music_route.rs` (a request without `music` answered byte for byte as before; prompts 2, 3 and 4 against their snapshots): 16 passed; `plan_route.rs` 5, `plan_look_route.rs` 14; `catalog_snapshot` 6, `catalog_look_snapshot` 5, `catalog_music_snapshot` 5 | green |
+| 15.5 | A render never fails because of the sound | **New:** `crates/offcut-scene/tests/sound_lists.rs`: 200 seeded catalog-4 plans over the labeled clips, built as the worker builds them (look, path, reveal, the hook clear of the eyes and on its panel): 1,040 cues, none outside its program, all in time order; 199 plans with a cue, 8 sounds met. **New:** `crates/offcut-dsp/tests/mix_lengths.rs`: `mix_program` over 200 seeded lengths (a few samples to 200 s; 43 past the shortest track's ending), with `steady-explainer`'s timing, your own file, or no music, and 783 sounds (some before or past the program): every mix as long as its voice. Four tests of 50 seeds (85 s; one test of 200 took 317 s in a debug build) | green |
+| 15.6 | The roll-back by the flag | On one origin: `dist-sound` made `long_12min`'s first short and set a library track and its sounds (`setSound`). Stored: `edit.sound`, `soundBed`, `speechSignals`, and the plan record's `music`. **Read:** the long path's fake API answers no `/plan` (404), so the short's plan is the rules', which carries no `music`. The member was put in the shape `choose-plan.ts` stores from a model's answer (`FAKE_MUSIC_ANSWER`). The export was stereo with music. Then **`dist-look`**: the short opens, plays, and exports **packet for packet `dist-look`'s own export of that short** (the voice as V6.6b exports it); its records are left as they were. Then **`v6.6b`** (recorded, §15.6): it opens, plays and exports, packet for packet `v6.6b`'s own export of that short. F8a's open is not stored, so `v6.6b` opens at the short's start; unknown members are ignored, not fatal | green |
+
+**Tests:** written: `sound_lists.rs` (1 test), `mix_lengths.rs` (4 tests). Run: as the table. Clippy `-D warnings` on both crates' tests clean; gate ok. TS §5 gains both files' rows.
+
+**Decided unattended (reversible):**
+- `mix_lengths` split into four tests of 50 seeds, so the test threads run them side by side (5.3 min to 1.4 min on D1).
+- The roll-back's plan record carries `music` in its stored shape, because the long path's fake gives the rules' plan. A short whose plan came from the model is CP 2's real run (P365).
+- A clip whose look each build sets stands for "a clip without a look": clips are never opened at speech, so F8a cannot move one.
+
+Batch: B7; pre-answers used: B7-Q5. **Found, not fixed:** none.

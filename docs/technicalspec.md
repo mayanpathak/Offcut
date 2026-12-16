@@ -451,6 +451,7 @@ offcut/
 │   │       ├── te53_fit.rs            (V6.7) TE-53: each library track as Chrome decodes it fitted at 3 to 120 s, every jump whole bars ±10 ms; writes fit.json (#[ignore], reads OFFCUT_TE53_DIR; P341)
 │   │       ├── bed.rs                 (V6.7, P350) a chord near the voice is music; a quiet room, a fan (flat), a chord far under, too few gaps, gaps under 200 ms and voice in a word gap are quiet
 │   │       ├── te51_bed.rs            (V6.7, P350) TE-51, #[ignore]: the kit's labelled windows and their cleaned voice; every two-80lpa window Music (B4's fallback); the rest listed
+│   │       ├── mix_lengths.rs         (V6.7, P364) the property test of §15.5: mix_program over 200 seeded voice lengths (a few samples to 200 s) and cue lists, with the shortest track, your own file or none, always returns two planes as long as the voice
 │   │       ├── level_only.rs          (V6.2) length, loudness at the target, the ceiling, one gain only; run_chain unchanged (D-487)
 │   │       ├── program_splice.rs      (V6.3) assemble_cuts: level ±1 dB on noise, +3.1 dB in phase, no click, the removed side's extra, exact length (v6.3implementation §9)
 │   │       ├── regions.rs             (V6.3) concat_parts: sum(body), level ±1 dB on noise, +3.1 dB in phase, no click, butt and short-handle joins, the handles' extra (v6.3implementation §11.2)
@@ -629,6 +630,7 @@ offcut/
 │   │       ├── cards.rs               (V6.6b, P297) one table of cards, three checks a row: every command in the card's room at the longest text, nothing drawn outside its time, the entrance ends at full size and opacity; the bare frame's rows and its snapshot (D-669, D-672)
 │   │       ├── staged_look.rs         (V6.6b, P297) one table, kind by stage: the place each kind of the look gets on a Fit stage, a Split stage and a Single frame moved off a face (kept, moved, fitted, or fitted on a panel), read from the display lists, and every command inside it (D-670); the checker proven on V6.5.1's NumberReveal and ListReveal
 │   │       ├── sound_cues.rs          (V6.7, P338) each kind drawn gives its cue at its instant, switched off or not drawn none; each gap, the priorities, a list of six rows
+│   │       ├── sound_lists.rs         (V6.7, P364) the property test of §15.5: 200 seeded plans of catalog 4 over the labeled clips, built as the worker builds them; Scene::sound_cues never gives a cue outside the program, and gives them in time order
 │   │       ├── staged_parity.rs       (V6.5.1) a Fit or a Split frame draws every text and visual of the Single frame, each picture zoomed by its scale (a Split's screen without the plan's zoom, V651-A6), the event zone above the captions and in a Split's screen, as large as in a Single frame, its words on one panel (D-637 as changed)
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
