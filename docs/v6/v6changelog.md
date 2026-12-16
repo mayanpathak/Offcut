@@ -10906,3 +10906,29 @@ Push 6's CI run (49748342024) was red in `ci` > `cargo test`, after 18 minutes. 
 - Not run here: full Vitest, `offcut-render`, `offcut-types` (no B6 change; P366's broad runs and push 7).
 
 **Found, not fixed:** none.
+
+## Entry 367 - 2026-12-16 - V6.7 P363: the speed gate, three arms
+
+Plan §7's six lines on D1 in three arms: `v6.6b` (the base worktree's `dist-look`, port 4176), this code with `music` off (`dist-look`), and with `music` on (`dist-sound`, built once from `a363172`; its wasm modules are byte-identical to `dist-look`'s, so `dist-look` was not built again). Batch: B7. Pre-answers used: B7-Q5 (one round of the speed spec), B7-Q6 (G-12). The full table, its method and raw paths are in `docs/v6.7/experiments.md` ("Plan §7: the speed gate in three arms").
+
+**Results (median; `v6.6b` / off / on).**
+- G-7 first short: hk 45.75 / 45.46 / 45.25 s; us-f1 51.93 / 54.00 / 52.14 s; us-v 44.55 / 44.95 / 45.17 s. All shorts: 106.32 / 105.99 / 105.84; 122.56 / 124.74 / 122.71; 115.06 / 115.39 / 115.77 s. Pass (worst +4.0%).
+- G-8 open until playing 1,032 / 1,003 / 1,079 ms: pass (+47 ms). Music in 927 ms: pass (≤ 1.0 s).
+- G-9 1,159 ms: pass (≤ 1.5 s, B3-Q2).
+- G-10 reference-clip export, off 40,381 ms against on 36,230 ms: pass (1.11 ≥ 0.95).
+- G-11 both switches off 34,149 ms against `v6.6b`'s warm 40,106 / 39,864 ms: pass; by `te38` on a short, warm 28,043 / 29,330 (v6.6b) against 30,932 / 29,222 ms (on): within noise.
+- G-12 render wasm +0.81% (brotli +0.31%): pass. **Core wasm +9.3% (1,021,224 → 1,116,019 B; brotli +26 KB), over the +1% line.** The mixer, the music fit and the detector ship whether `music` is on or off. Plan §7 names no change for G-12, so the founder was asked (B7-Q6): "Accept, +26 KB (Recommended)". The line is read on both modules' download: +0.76% brotli. A track's first download: 1.83 to 1.89 MB in 1.6 to 2.5 s (one 6.1 s), recorded.
+- No line failed, so no named change was built.
+
+**What was set aside and taken again.**
+- The laptop ran on battery from 14:59:40 to 15:53 (`powercfg /batteryreport`; 10% at 15:52), which slowed every arm. The run was stopped. Its readings from that window went to `$KIT/runs/p363-battery/`: hk round 3, all of `us-v`, the first two speed readings. On AC all of them were taken again; readings before 14:59:40 stand.
+- One run (`dist-look`, hk round 2) failed at the source gate before it started and was run again.
+- A carry-over of the harness, read and not the product's: the run right after a run that exported files was slow in both passes (`us-v` round 3: `dist-look` 84.1 s, `dist-sound` 91.5 s), and `v6.6b`, which follows a run without exports, was not. Medians of three set them aside.
+
+**Tests:** none written; the measurement harness only (kit). Gate ok.
+
+**`0016-5`'s black opening** (B6's (S), Entry 359): the founder's answer after B6 was "Leave it as it is". Closed; no prompt.
+
+**Decided unattended (reversible):** the battery readings set aside and taken again; G-11 also read by `te38` on a short.
+
+Batch: B7; pre-answers used: B7-Q5, B7-Q6. **Found, not fixed:** none.

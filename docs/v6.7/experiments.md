@@ -264,3 +264,25 @@ CP 0's scripts and readings are copied into `$KIT/cp0/` (outside the repo).
   - **The tab is above 1.5 GB with a clip open before any import** (2.6 to 4.1 GB working set: the product as it is with the reference clip, not this release). Lowering the limit cannot change that, so the 1.5 GB line is read as the plan's method has it (the page alone), and this is **reported, for CP 1**. The import adds up to about 0.7 GB for a 15-minute file and about 0.3 GB for a 10-minute one, briefly.
 - **Passes** (as the method has it; `OWN_MAX_MIN` 10).
   - The body loudness reads alike across formats: −16.4 (wav, flac) to −16.7 LUFS (mp3).
+
+## Plan §7: the speed gate in three arms (P363, 2026-12-16)
+
+- **Method.** D1, `$KIT/harness/p363-arms.sh` then `p363-arms2.sh`. Arms: `v6.6b` (the base worktree's `dist-look`, port 4176), this code with `music` off (`dist-look`, 4177), this code with `music` on (`dist-sound`, 4178), built from `a363172` (the two builds' wasm modules byte-identical). G-7 and G-8 (playing): `te38-v67.sh`, 3 sources x 3 rounds, the arms alternated inside each round, the network replayed; the last round of `us-v-U35n9L3h4` ends with five opens and three exports in each arm. G-8 (music in), G-9, G-10, G-11: `zz-p363-speed.spec.ts` on the reference clip (70.1 s), one round of the three arms (B7-Q5). G-12: `g6-v67.sh` per arm, and one GET per library track.
+- **Power.** The laptop ran on battery from 14:59:40 to 15:53 (powercfg's battery report; 10% at 15:52). Every reading taken then (hk round 3, all of `us-v`, two speed readings) was set aside (`$KIT/runs/p363-battery/`) and taken again on AC from 15:58. Readings before 14:59:40 stand.
+- **Carry-over (read, not the product).** In both passes the run right after a run that exported files was slow (`dist-look` round 3 of `us-v` after `v6.6b`'s exports: 84.1 s; `dist-sound` after `dist-look`'s: 91.5 s), while `v6.6b`, which follows a run without exports, was not. The median of three sets them aside.
+
+| Line | `v6.6b` | `music` off | `music` on | Passes when | Result |
+|---|---|---|---|---|---|
+| G-7 first short, median s (hk / us-f1 / us-v) | 45.75 / 51.93 / 44.55 | 45.46 / 54.00 / 44.95 | 45.25 / 52.14 / 45.17 | within 5% | pass (worst +4.0%, off, us-f1) |
+| G-7 all shorts, median s | 106.32 / 122.56 / 115.06 | 105.99 / 124.74 / 115.39 | 105.84 / 122.71 / 115.77 | within 5% | pass (worst +1.8%) |
+| G-8 open until playing, median of 5 | 1,032 ms | 1,003 ms | 1,079 ms | +0.1 s | pass (+47 ms) |
+| G-8 music in (track cached), 926 / 927 / 1,338 | | | 927 ms | ≤ 1.0 s | pass |
+| G-9 change of track until it plays, 1,261 / 1,159 / 1,029 / 1,333 / 1,135 | | | 1,159 ms | ≤ 1.5 s (B3-Q2) | pass |
+| G-10 export, reference clip, warm runs (first is warm-up) | 40,106 / 39,864 ms | 39,032 / 40,381 (median 40,381 with the first) | 36,230 / 33,697 (median 36,230) | on ≥ 0.95 × off's speed | pass (1.11) |
+| G-11 export, both switches off (`music` on) | 40,106 / 39,864 ms | | 34,428 / 34,149 / 33,012 ms | within `v6.6b`'s noise | pass (not slower) |
+| G-11 by `te38`, a short, warm exports | 28,043 / 29,330 ms | 27,734 / 27,895 ms | 30,932 / 29,222 ms | within noise | pass (spread of warm runs ~1.3 s) |
+| G-12 render wasm | 10,058,701 B (brotli 5,271,335) | 10,140,082 B (brotli 5,287,761) | same file | +1% | pass (+0.81%; brotli +0.31%) |
+| G-12 core wasm | 1,021,224 B (brotli 359,670) | 1,116,019 B (brotli 386,080) | same file | +1% | **+9.3% (brotli +26 KB): accepted, B7-Q6**; both modules +0.76% brotli |
+| G-12 a track's first download | | | 1.83 to 1.89 MB, 1.6 to 2.5 s (one 6.1 s) | recorded | recorded |
+
+- First load of the render module (read beside G-12, noisy): 351 / 323 / 368 ms medians.
