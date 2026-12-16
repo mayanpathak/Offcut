@@ -11,7 +11,7 @@
 // (`set-sound.ts`); while an export runs nothing can be changed (TS §12.4).
 // Every word is `copy/sound.ts`'.
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
@@ -66,6 +66,9 @@ function useSoundFacts(reread: number): Omit<SoundRowFacts, "own"> & { own: OwnI
   return facts;
 }
 
+/** The track list's id, which **Change** names as the list it opens (QT11). */
+const SOUND_LIST_ID = "sound-track-list";
+
 /** The two rows; nothing without the `music` flag, so a build without it reads, asks and computes nothing here (D-726). */
 export function SoundRows() {
   return FEATURES.music ? <MusicAndEffects /> : null;
@@ -83,6 +86,21 @@ function MusicAndEffects() {
     setOpen(false);
     setReread((n) => n + 1);
   });
+  // V6.7 QT11 (keyboard and screen readers): **Change** says whether its list is open and which list it is,
+  // Escape closes the list, and the focus goes back to **Change** when a track is picked (it fell to the page).
+  // The attributes are set on the button itself: the `Button` primitive (V4) takes no such props.
+  const changeRow = useRef<HTMLDivElement | null>(null);
+  const changeButton = (): HTMLButtonElement | null => changeRow.current?.querySelector("button") ?? null;
+  useEffect(() => {
+    const button = changeRow.current?.querySelector("button");
+    button?.setAttribute("aria-expanded", open ? "true" : "false");
+    button?.setAttribute("aria-controls", SOUND_LIST_ID);
+    // Also when the button is drawn again inside its tooltip (an export locks the rows).
+  }, [open, clipId, locked]);
+  const close = (): void => {
+    setOpen(false);
+    changeButton()?.focus();
+  };
   if (clipId === undefined) {
     return null;
   }
@@ -92,7 +110,17 @@ function MusicAndEffects() {
   const effectsState = effectsRowState(sound, stereo, clipId);
   const played = sound.music ? playedTrackId(sound, suggestion, own) : undefined;
   return (
-    <div className={styles.sound} data-testid="sound-rows">
+    <div
+      className={styles.sound}
+      onKeyDown={(event) => {
+        // QT11: Escape closes the open list, from **Change** or from inside the list, and goes no further.
+        if (open && event.key === "Escape") {
+          event.stopPropagation();
+          close();
+        }
+      }}
+      data-testid="sound-rows"
+    >
       <Switch
         checked={sound.music}
         label={soundCopy.panel.music}
@@ -103,7 +131,7 @@ function MusicAndEffects() {
         }}
         data-testid="sound-music"
       />
-      <div className={styles.soundTrack}>
+      <div className={styles.soundTrack} ref={changeRow}>
         {line === undefined ? null : <span data-testid="sound-track">{line}</span>}
         <Button
           size="sm"
@@ -124,7 +152,7 @@ function MusicAndEffects() {
         </p>
       )}
       {open ? (
-        <ul className={styles.soundList} data-testid="sound-list">
+        <ul id={SOUND_LIST_ID} className={styles.soundList} data-testid="sound-list">
           {trackGroups(suggestion).map((group) => (
             <li key={group.title ?? ""}>
               {group.title === undefined ? null : <p className={styles.soundGroup}>{group.title}</p>}
@@ -137,7 +165,7 @@ function MusicAndEffects() {
                       aria-pressed={track.id === played}
                       disabled={locked}
                       onClick={() => {
-                        setOpen(false);
+                        close();
                         void setClipSound({ track: { kind: "library", id: track.id } });
                       }}
                       data-testid={`sound-track-${track.id}`}
@@ -170,7 +198,7 @@ function MusicAndEffects() {
                     aria-pressed={item.id === played}
                     disabled={locked}
                     onClick={() => {
-                      setOpen(false);
+                      close();
                       void setClipSound({ track: { kind: "own", id: item.id } });
                     }}
                     data-testid={`sound-own-track-${item.id}`}

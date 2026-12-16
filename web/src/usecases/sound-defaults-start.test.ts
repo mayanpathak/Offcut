@@ -69,7 +69,17 @@ vi.mock("../workers/pool", () => ({
     audio: { loudnessRange: m.range, mixVersion: () => Promise.resolve(1) },
     render: { musicOf: m.musicOf, speechSignals: m.signals },
   },
-  whenFree: (call: () => Promise<unknown>) => call(),
+  // As `whenFree` does: a call the busy worker refused is made again (here once).
+  whenFree: async (call: () => Promise<unknown>) => {
+    try {
+      return await call();
+    } catch (error) {
+      if (error instanceof Error && error.message === "Busy") {
+        return call();
+      }
+      throw error;
+    }
+  },
 }));
 
 const SIGNALS: SpeechSignals = { pace_wpm: 240, pause_share: 0.02, loudness_range_lu: 6, emphasis_share: 0.2, pitch_share: 0.1 };
@@ -167,6 +177,25 @@ describe("the suggestion (D-751)", () => {
     expect(m.signals.mock.calls[0]?.[0]).toMatchObject({ durationMs: 20_000, loudnessRangeLu: 6 });
     expect(m.put).toHaveBeenCalledWith({ ...RECORD, speechSignals: SIGNALS });
     expect(m.musicOf).toHaveBeenCalledWith({ answer: null, signals: SIGNALS, clip: "c1" });
+  });
+
+  it("a busy audio worker took the voice with its refusal: the voice is read again for the next try, and the range is kept (QT11)", async () => {
+    m.transcript = TRANSCRIPT;
+    m.voice = new Float32Array(48_000 * 4);
+    m.range.mockReset();
+    m.range
+      .mockImplementationOnce((p: { pcm48: Float32Array<ArrayBuffer> }) => {
+        // The buffer is transferred with the request, before the worker says it is busy; the file is still there.
+        structuredClone(p.pcm48.buffer, { transfer: [p.pcm48.buffer] });
+        m.voice = new Float32Array(48_000 * 4);
+        throw new Error("Busy");
+      })
+      .mockResolvedValueOnce(6);
+    await suggestionOf(clip);
+    expect(m.range).toHaveBeenCalledTimes(2);
+    const again = m.range.mock.calls[1]?.[0] as { pcm48: Float32Array };
+    expect(again.pcm48.length).toBe(48_000 * 4);
+    expect(m.signals.mock.calls[0]?.[0]).toMatchObject({ loudnessRangeLu: 6 });
   });
 
   it.each([

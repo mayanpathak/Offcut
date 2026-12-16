@@ -236,7 +236,17 @@ test.describe("the Music and Sound effects rows, and your own file (V6.7 P354)",
     const other = played === "calm-lofi" ? "calm-acoustic" : "calm-lofi";
     await page.getByTestId("sound-change").click();
     await expect(page.getByTestId("sound-list")).toBeVisible();
+    // QT11: **Change** says its list is open; Escape closes it and the focus is back on **Change**.
+    await expect(page.getByTestId("sound-change")).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("sound-list")).toHaveCount(0);
+    await expect(page.getByTestId("sound-change")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("sound-change")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("sound-list")).toBeVisible();
     await page.getByTestId(`sound-track-${other}`).click();
+    // QT11: a track picked: the focus goes back to **Change**, not to the page.
+    await expect(page.getByTestId("sound-change")).toBeFocused();
     await expect.poll(async () => (await soundNow(page)).stored).toEqual({ effects: true, music: true, track: { kind: "library", id: other } });
     await expect(page.getByTestId("sound-track")).toContainText(soundTrackCopy(other)?.label ?? "-");
     await settled(page);

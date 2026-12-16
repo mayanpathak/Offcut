@@ -225,7 +225,15 @@ async function signalsOnFirstNeed(clipId: ClipId, duration: DurMs | undefined): 
   if (stored === undefined || voice === undefined || duration === undefined || voice.length === 0) {
     return undefined;
   }
-  const measured: unknown = await whenFree(() => pool.audio.loudnessRange({ pcm48: voice }, { transfer: [voice.buffer] })).catch(() => null);
+  // V6.7 QT11: a call the busy worker refused has taken its buffer with it (transferred before the answer), and
+  // `whenFree` makes the call again: the voice is then read again, or the range was lost for this clip for good.
+  let pcm48 = voice;
+  const measured: unknown = await whenFree(async () => {
+    if (pcm48.buffer.byteLength === 0) {
+      pcm48 = await opfs.readAudio(clipId);
+    }
+    return pool.audio.loudnessRange({ pcm48 }, { transfer: [pcm48.buffer] });
+  }).catch(() => null);
   const range = typeof measured === "number" ? measured : null;
   const { words } = planRequestOf(stored.transcript, stored.prosody, duration, { cuts: false, catalog: CATALOG_LOOK });
   const signals: unknown = await whenFree(() => pool.render.speechSignals({ words, durationMs: duration, loudnessRangeLu: range })).catch(() => null);
