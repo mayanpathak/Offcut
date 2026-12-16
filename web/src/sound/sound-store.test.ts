@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { createSoundStore, type ProcessingState, SOUND_DIR, soundPath } from "./sound-store";
+import { createSoundStore, FLIGHT_LINGER_MS, type ProcessingState, SOUND_DIR, soundPath } from "./sound-store";
 
 // The store tells a storage failure by its class; this file reaches OPFS only through its fake.
 const { OpfsError } = vi.hoisted(() => ({
@@ -157,7 +157,83 @@ describe("sound-store (D-754)", () => {
     });
     const { store } = storeWith(fetchAsset);
     expect(await store.fileOf(FILE, during.signal)).toEqual({ unavailable: "aborted" });
-    expect(fetchAsset.mock.calls[0]?.[1].signal).toBe(during.signal);
+    // QT2: the fetch has its flight's signal, which every ask of the file shares; the ask's own cancel ended the ask.
+    expect(fetchAsset.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  describe("one getting of a file at a time (QT2)", () => {
+    /** A host whose answer the test releases. */
+    function held(): { fetchAsset: ReturnType<typeof vi.fn<HostCall>>; release: () => void; signals: AbortSignal[] } {
+      const signals: AbortSignal[] = [];
+      const releases: (() => void)[] = [];
+      const fetchAsset = vi.fn<HostCall>(
+        (_path, o) =>
+          new Promise<AssetResult>((resolve) => {
+            signals.push(o.signal);
+            releases.push(() => {
+              resolve(ok(BODY));
+            });
+            o.signal.addEventListener("abort", () => {
+              resolve({ ok: false, cause: "aborted" });
+            });
+          }),
+      );
+      return { fetchAsset, release: () => releases.forEach((go) => go()), signals };
+    }
+    const started = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
+
+    it("two asks of a file not yet kept make one request, and both have its bytes", async () => {
+      const { fetchAsset, release } = held();
+      const { store, files } = storeWith(fetchAsset);
+      const preview = store.fileOf(FILE, new AbortController().signal);
+      const forExport = store.fileOf(FILE, new AbortController().signal);
+      await started();
+      release();
+      expect(await preview).toEqual({ bytes: BODY, from: "network" });
+      expect(await forExport).toEqual({ bytes: BODY, from: "network" });
+      expect(fetchAsset).toHaveBeenCalledTimes(1);
+      expect(files.get(soundPath(FILE))).toEqual(BODY);
+    });
+
+    it("an ask cancelled during the download ends at once; the next ask of the file joins the same download", async () => {
+      const { fetchAsset, release, signals } = held();
+      const { store } = storeWith(fetchAsset);
+      const first = new AbortController();
+      const cancelled = store.fileOf(FILE, first.signal);
+      await started();
+      first.abort();
+      expect(await cancelled).toEqual({ unavailable: "aborted" });
+      expect(signals[0]?.aborted).toBe(false);
+      const next = store.fileOf(FILE, new AbortController().signal);
+      await started();
+      release();
+      expect(await next).toEqual({ bytes: BODY, from: "network" });
+      expect(fetchAsset).toHaveBeenCalledTimes(1);
+    });
+
+    it("a download nobody waits for is cancelled after FLIGHT_LINGER_MS, and a later ask fetches again", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        const { fetchAsset, release, signals } = held();
+        const { store } = storeWith(fetchAsset);
+        const only = new AbortController();
+        const cancelled = store.fileOf(FILE, only.signal);
+        await vi.advanceTimersByTimeAsync(5);
+        only.abort();
+        expect(await cancelled).toEqual({ unavailable: "aborted" });
+        await vi.advanceTimersByTimeAsync(FLIGHT_LINGER_MS - 1);
+        expect(signals[0]?.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(signals[0]?.aborted).toBe(true);
+        const later = store.fileOf(FILE, new AbortController().signal);
+        await vi.advanceTimersByTimeAsync(5);
+        release();
+        expect(await later).toEqual({ bytes: BODY, from: "network" });
+        expect(fetchAsset).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("never fetches while processing runs: the call waits for its end", async () => {

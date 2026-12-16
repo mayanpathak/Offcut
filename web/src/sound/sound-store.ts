@@ -18,6 +18,18 @@ import { libraryTrack, SOUND_LIBRARY } from "./library";
 /** The folder of OPFS that holds the library's files, under their stored names. */
 export const SOUND_DIR = "sound/lib-v1";
 
+/**
+ * V6.7 QT2 (D-754): how long the getting of a file goes on once nobody waits
+ * for it, for the next ask of the same file to join it. A change of the
+ * sound cancels the ask before it and asks again, a few hundred milliseconds
+ * later, often for the same track: the download it had begun is the one it
+ * needs. Past this time with nobody waiting, the download is cancelled.
+ */
+export const FLIGHT_LINGER_MS = 2_000;
+
+/** One file being got: every ask of it waits for the same answer. */
+type Flight = { result: Promise<SoundFile>; controller: AbortController; waiters: number; linger: ReturnType<typeof setTimeout> | undefined };
+
 /** Why a file cannot be had now. */
 export type SoundUnavailable = "offline" | "download" | "hash" | "aborted" | "unknown_track";
 
@@ -127,7 +139,78 @@ export function createSoundStore(deps: SoundStoreDeps): {
     }
   }
 
+  // V6.7 QT2 (D-754): one getting of a file at a time, whoever asks: the preview's ask and the
+  // export's share a download, and no ask reads a file another is still writing.
+  const flights = new Map<string, Flight>();
+
+  function begin(file: ManifestFile): Flight {
+    const at = soundPath(file);
+    const controller = new AbortController();
+    const flight: Flight = { result: Promise.resolve({ unavailable: "aborted" }), controller, waiters: 0, linger: undefined };
+    flight.result = got(file, controller.signal).finally(() => {
+      clearTimeout(flight.linger);
+      if (flights.get(at) === flight) {
+        flights.delete(at);
+      }
+    });
+    flights.set(at, flight);
+    return flight;
+  }
+
+  /** `flight`'s answer for one ask, or `aborted` as soon as the ask's own `signal` aborts; the flight goes on for the others. */
+  function joined(file: ManifestFile, flight: Flight, signal: AbortSignal): Promise<SoundFile> {
+    flight.waiters += 1;
+    clearTimeout(flight.linger);
+    flight.linger = undefined;
+    return new Promise((resolve, reject) => {
+      let waiting = true;
+      const leave = (): void => {
+        if (!waiting) {
+          return;
+        }
+        waiting = false;
+        signal.removeEventListener("abort", onAbort);
+        flight.waiters -= 1;
+        if (flight.waiters === 0 && flights.get(soundPath(file)) === flight) {
+          flight.linger = setTimeout(() => {
+            flight.controller.abort();
+          }, FLIGHT_LINGER_MS);
+        }
+      };
+      const onAbort = (): void => {
+        leave();
+        resolve({ unavailable: "aborted" });
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      flight.result.then(
+        (result) => {
+          leave();
+          resolve(result);
+        },
+        (error: unknown) => {
+          leave();
+          reject(error instanceof Error ? error : new Error(String(error)));
+        },
+      );
+    });
+  }
+
   async function fileOf(file: ManifestFile, signal: AbortSignal): Promise<SoundFile> {
+    // Twice at most: a flight that ended for want of anyone waiting, just as this ask joined it, is begun again.
+    for (let turn = 0; turn < 2; turn += 1) {
+      if (signal.aborted) {
+        return { unavailable: "aborted" };
+      }
+      const result = await joined(file, flights.get(soundPath(file)) ?? begin(file), signal);
+      if (!("unavailable" in result) || result.unavailable !== "aborted" || signal.aborted) {
+        return result;
+      }
+    }
+    return { unavailable: "aborted" };
+  }
+
+  /** The file itself: kept, or fetched, checked and kept. `signal` is its flight's, not an ask's. */
+  async function got(file: ManifestFile, signal: AbortSignal): Promise<SoundFile> {
     if (signal.aborted) {
       return { unavailable: "aborted" };
     }
