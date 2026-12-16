@@ -66,6 +66,9 @@ export async function swapStereo(): Promise<void> {
   let result: Awaited<ReturnType<typeof soundProgramOn>>;
   try {
     result = await soundProgramOn(clipId, { stored: edit.sound, prog48, signal: controller.signal, onReads: readsDone });
+  } catch {
+    // V6.7 QT1 (D-772): an ask that failed is the voice alone, said by the row; "Getting the music…" never stays.
+    result = { fallback: "mix" };
   } finally {
     readsDone();
   }

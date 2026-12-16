@@ -251,6 +251,14 @@ describe("the ask's reads before a play (P354b, D-758)", () => {
     expect(soundProgramOn).toHaveBeenCalledTimes(3);
   });
 
+  it("an ask that throws is the voice alone, said, and its state settles (QT1, D-772)", async () => {
+    open(SOUND);
+    soundProgramOn.mockRejectedValueOnce(new Error("NotReadableError"));
+    await swapStereo();
+    expect(stereoState()).toEqual({ clipId: CLIP, phase: "done", fallback: "mix" });
+    await stereoSettled();
+  });
+
   it("a build without the flag says nothing: a play does not wait", async () => {
     const { stereoReadsDone } = await import("../state/stereo-reads");
     flags.music = false;

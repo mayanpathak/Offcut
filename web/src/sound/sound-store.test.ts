@@ -204,4 +204,36 @@ describe("sound-store (D-754)", () => {
     expect(await store.fileOf(FILE, new AbortController().signal)).toEqual({ bytes: BODY, from: "network" });
     expect(memory.files.size).toBe(0);
   });
+
+  it("a kept file whose read fails is a file not kept: the network gives it (QT1, D-772)", async () => {
+    const memory = memoryOpfs();
+    const unreadable = { arrayBuffer: () => Promise.reject(new DOMException("changed since it was opened", "NotReadableError")) };
+    const fetchAsset = host(() => ok(BODY));
+    const store = createSoundStore({
+      fetchAsset,
+      opfs: { ...memory.opfs, getFile: () => Promise.resolve(unreadable as unknown as File) },
+      sha256Hex: hex,
+      processing: switchable(false),
+    });
+    expect(await store.fileOf(FILE, new AbortController().signal)).toEqual({ bytes: BODY, from: "network" });
+    expect(fetchAsset).toHaveBeenCalledTimes(1);
+  });
+
+  it("a write that the storage refuses with its own DOMException loses only the cache (QT1)", async () => {
+    const memory = memoryOpfs();
+    const full: Pick<FileSystemWritableFileStream, "write" | "close" | "abort"> = {
+      write: () => Promise.reject(new DOMException("no room", "QuotaExceededError")),
+      close: () => Promise.resolve(),
+      abort: () => Promise.resolve(),
+    };
+    const handle: Pick<FileSystemFileHandle, "createWritable"> = { createWritable: () => Promise.resolve(full as FileSystemWritableFileStream) };
+    const store = createSoundStore({
+      fetchAsset: host(() => ok(BODY)),
+      opfs: { ...memory.opfs, fileHandle: () => Promise.resolve(handle as FileSystemFileHandle) },
+      sha256Hex: hex,
+      processing: switchable(false),
+    });
+    expect(await store.fileOf(FILE, new AbortController().signal)).toEqual({ bytes: BODY, from: "network" });
+    expect(memory.files.size).toBe(0);
+  });
 });

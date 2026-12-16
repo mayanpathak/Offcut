@@ -13,7 +13,7 @@ import { LIBRARY_VERSION, libraryTrack, SOUND_LIBRARY } from "../sound/library";
 import * as exportStore from "../state/export-store";
 import { pool, whenFree } from "../workers/pool";
 import { effectiveSound, isSilent, soundAsPlayed } from "./sound-defaults";
-import { type SoundFallback, soundProgramOn } from "./sound-program";
+import { type SoundFallback, type SoundProgramResult, soundProgramOn } from "./sound-program";
 
 /** The longest the export waits for the track and the sounds before it goes out with the voice alone (D-759; assumption, tuned at CP 1). */
 export const MUSIC_WAIT_S = 20;
@@ -88,6 +88,20 @@ function fellBack(prog48: Float32Array, why: SoundFallback): ExportSound {
   return { ...voiceAlone(prog48), fallback: true, fill: (summary) => ({ ...summary, sound_fallback: reason }) };
 }
 
+/** V6.7 QT1 (D-759): answers `aborted` once `signal` aborts (at once when it has): the wait that ran out, or Cancel. */
+function waitEnded(signal: AbortSignal): Promise<SoundProgramResult> {
+  return new Promise((resolve) => {
+    const ended = (): void => {
+      resolve({ fallback: "aborted" });
+    };
+    if (signal.aborted) {
+      ended();
+    } else {
+      signal.addEventListener("abort", ended, { once: true });
+    }
+  });
+}
+
 /**
  * The sound of `clipId`'s export on its voice program `prog48`, which the
  * mix copies and does not take. While it is got the export store says
@@ -109,7 +123,13 @@ export async function soundForExport(clipId: ClipId, stored: Sound | undefined, 
   }
   exportStore.gettingMusic(true);
   try {
-    const result = await soundProgramOn(clipId, { stored, prog48, signal: wait.signal });
+    // V6.7 QT1 (D-759, D-772): the wait's end and Cancel end the ask whichever stage it is in (the
+    // downloads alone watch the signal: a read, a decode or a mix that does not answer is left
+    // behind), and an ask that fails is the voice alone.
+    const result = await Promise.race([
+      soundProgramOn(clipId, { stored, prog48, signal: wait.signal }).catch((): SoundProgramResult => ({ fallback: "mix" })),
+      waitEnded(wait.signal),
+    ]);
     if (result === undefined || signal.aborted) {
       return voiceAlone(prog48);
     }

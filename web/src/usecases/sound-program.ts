@@ -221,7 +221,7 @@ export function createSoundProgram(deps: SoundProgramDeps): {
     return { ok: sounds };
   }
 
-  async function soundProgramOn(
+  async function made(
     clipId: ClipId,
     o: { stored: Sound | undefined; prog48: Float32Array; signal: AbortSignal; onReads?: () => void },
   ): Promise<SoundProgramResult | undefined> {
@@ -278,6 +278,15 @@ export function createSoundProgram(deps: SoundProgramDeps): {
       effects: sounds.length,
       byTime,
     };
+  }
+
+  /**
+   * V6.7 QT1 (D-772): `made`, with whatever it throws (a storage that fails
+   * outside its own guards, a worker that died) answered as the voice alone,
+   * `mix`: a render never fails because of the sound.
+   */
+  function soundProgramOn(clipId: ClipId, o: Parameters<typeof made>[1]): Promise<SoundProgramResult | undefined> {
+    return made(clipId, o).catch((): SoundProgramResult => ({ fallback: "mix" }));
   }
 
   return { soundProgramOn };

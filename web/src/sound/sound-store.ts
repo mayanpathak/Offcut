@@ -94,7 +94,9 @@ export function createSoundStore(deps: SoundStoreDeps): {
       return undefined;
     } catch (error) {
       // An absent file, or a storage that cannot be read, is a file not kept: the network gives it.
-      if (error instanceof opfs.OpfsError) {
+      // V6.7 QT1 (D-772): a kept file whose read fails (`File.arrayBuffer()`'s own `DOMException`,
+      // for one a writer replaced meanwhile) is not kept either.
+      if (error instanceof opfs.OpfsError || error instanceof DOMException) {
         return undefined;
       }
       throw error;

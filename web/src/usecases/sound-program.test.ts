@@ -144,6 +144,25 @@ describe("soundProgramOn: a failure gives the voice alone (D-772)", () => {
     expect(await on(cancelled, library(false, true), CLIP, controller.signal)).toEqual({ fallback: "aborted" });
   });
 
+  it("whatever a stage throws is the voice alone, never a rejection (QT1)", async () => {
+    const thrown = (): Promise<never> => Promise.reject(new DOMException("changed since it was opened", "NotReadableError"));
+    expect(await on(fakes({ trackFile: vi.fn<SoundProgramDeps["trackFile"]>(thrown) }), library(false, true))).toEqual({ fallback: "mix" });
+    expect(await on(fakes({ packFile: vi.fn<SoundProgramDeps["packFile"]>(thrown), soundCues: vi.fn<SoundProgramDeps["soundCues"]>(() => Promise.resolve([cue(100, "whoosh-soft")])) }), library(true, false))).toEqual({ fallback: "mix" });
+    expect(await on({ ...fakes(), asPlayed: thrown }, library(false, true))).toEqual({ fallback: "mix" });
+  });
+
+  it("a cancel that comes once the files are got ends before the mix (QT1)", async () => {
+    const controller = new AbortController();
+    const deps = fakes({
+      trackFile: vi.fn<SoundProgramDeps["trackFile"]>(() => {
+        controller.abort();
+        return Promise.resolve({ bytes: BYTES, from: "network" as const });
+      }),
+    });
+    expect(await on(deps, library(false, true), CLIP, controller.signal)).toEqual({ fallback: "aborted" });
+    expect(deps.mixProgram).not.toHaveBeenCalled();
+  });
+
   it("no track yet, and your own track (not before P352)", async () => {
     expect(await on(fakes(), { effects: false, music: true })).toEqual({ fallback: "no_track" });
     expect(await on(fakes(), { effects: false, music: true, track: { kind: "own", id: "0".repeat(16) } })).toEqual({ fallback: "own_track" });

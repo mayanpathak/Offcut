@@ -11007,3 +11007,22 @@ The specs say what was built; the runs B7's pre-flight kept are green once; the 
 Plan §19 ticked but its first line (CP 2 is unanswered) and its last (the Close's).
 
 Batch: B7; pre-answers used: B7-Q1, Q3, Q4. **Found, not fixed:** `review-edit` case 9's one-off timeout in `resetClip` (passed alone). **Decided unattended (reversible):** the flake recorded, not re-run in the suite.
+
+## Entry 371 - 2026-12-17 - V6.7 QT1: CP 2's answers; the sound's failures are the voice alone (QT-B)
+
+**CP 2 answered (2026-12-17, the page's "Copy my answers").** Q1 F1 yes; Q2 F3 yes; Q3 F5 yes; Q4 F8b yes; Q5 "With the panel (keep as built)"; Q6 "Accept for V6.7; fix in a later release (keep the speaker framed)"; Q7 A and Q8 B, in both pairs the V6.7 short (`$KIT/cp2-key.json`: pair 1 A = V6.7, pair 2 B = V6.7); Q9 "Not yet: hold the merge". No change named: no P365a. Recorded in plan §18.2.
+
+**The tuning the founder asked for before the merge** ("this whole version is built on Opus 5.5 ... I want the code audit too"): three processes. **QT-A (2026-12-16, nothing changed, no real call, no push):** five independent reviewers read V6.7's new source by area (about 10,400 lines in 116 files), 18 user paths walked in Chrome on `dist-sound`, 8 real exports measured, 11 deliberate breaks of the code run against their files' tests (8 of the 9 predicted to pass did; both controls were caught). Its ranked list is `$KIT/qt/qt-a-findings.md` (14 lines to fix before the merge, 7 to look at on real videos, 8 small), with the five audit files beside it. **QT-B** is this entry and those after it: one fix a commit, a test with each. **QT-C** follows: finished shorts made and measured, and a page that asks the merge again. Pre-answers (`$KIT/session-answers.md`): QT-Q1 the order A, B, C; QT-Q2 code older than V6.7 is reported, not edited; QT-Q3 30 more real calls; QT-B-Q1 to Q5.
+
+**QT1 (the list's items 4 and 12; D-772, D-759).** A throw on the way to the sound was not a fallback: `soundForExport` had `try`/`finally` with no `catch`, so the export failed; `swapStereo` rejected with its state left at `getting`, so the Music row said "Getting the music…" for ever and `stereoSettled()` never resolved. And the export's `MUSIC_WAIT_S` and Cancel only aborted a signal that the two downloads alone watch.
+
+- `sound/sound-store.ts` `cached()`: a kept file whose read fails with the platform's own `DOMException` (`File.arrayBuffer()` on a file a writer replaced meanwhile) is a file not kept, as an `OpfsError` already was: the network gives it.
+- `usecases/sound-program.ts`: the body is `made`; `soundProgramOn` answers `{ fallback: "mix" }` for whatever `made` throws.
+- `usecases/control-preview-sound.ts` `swapStereo`: a rejected ask is `{ fallback: "mix" }`; the state always reaches `done`.
+- `usecases/export-sound.ts` `soundForExport`: the ask is raced against the wait's signal (`waitEnded`), so the wait's end and Cancel end it in any stage, and a rejected ask is the voice alone with `sound_fallback: "mix"`, not cached (D-760), as every fallback.
+
+No old entry edited; all four files are V6.7's own. With `music` off none of this runs (the same early returns).
+
+**Tests (the files changed, once):** `sound-store.test.ts` +2 (a kept file whose read fails; a write refused with a `DOMException`, the break QT-A's audit found no test for), `sound-program.test.ts` +2 (a stage that throws: the track's file, the pack's, `asPlayed`; a cancel once the files are got ends before the mix: another break no test held), `control-preview-sound.test.ts` +1 (a throw: state `done`, `fallback: "mix"`), `export-sound.test.ts` +2 (a stage that never answers and does not watch the signal: the wait ends it and Cancel ends it; a throw). Vitest, those four files: 64 passed. `tsc --noEmit` and ESLint on the eight files: clean. Gate: ok.
+
+Batch: QT-B. **Decided unattended (reversible):** the reason of an unexpected failure is `mix` (no new member of `SoundFallback`, a stored and generated type); the wait's end is not given a grace for a mix in flight (the voice alone at 20 s, as the copy says). **Not run:** any browser spec (QT-B's one run is at its end).

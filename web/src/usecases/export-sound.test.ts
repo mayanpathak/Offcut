@@ -37,6 +37,13 @@ vi.mock("./sound-program", () => ({
   soundProgramOn: (_clipId: unknown, o: { signal: AbortSignal }) => {
     h.calls.push("soundProgramOn");
     h.program.signal = o.signal;
+    // QT1: `"hang"` never answers and does not watch its signal; `"throw"` rejects.
+    if (h.program.answer === "hang") {
+      return new Promise(() => undefined);
+    }
+    if (h.program.answer === "throw") {
+      return Promise.reject(new Error("NotReadableError"));
+    }
     if (h.program.answer !== "wait") {
       return Promise.resolve(h.program.answer);
     }
@@ -134,6 +141,38 @@ describe("soundForExport", () => {
     expect(sound.fallback).toBe(false);
     expect(useExportStore.getState().gettingMusic).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("a stage that never answers and does not watch the signal: the wait still ends it, and so does Cancel (QT1)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    h.program.answer = "hang";
+    const prog48 = new Float32Array(4);
+    const pending = soundForExport(CLIP, WITH_TRACK, prog48, new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(MUSIC_WAIT_S * 1000);
+    const sound = await pending;
+    expect(sound.left).toBe(prog48);
+    expect(sound.fallback).toBe(true);
+    expect(sound.fill(SUMMARY)).toEqual({ ...SUMMARY, sound_fallback: "download" });
+    expect(useExportStore.getState().gettingMusic).toBe(false);
+
+    const cancel = new AbortController();
+    const cancelled = soundForExport(CLIP, WITH_TRACK, prog48, cancel.signal);
+    await vi.advanceTimersByTimeAsync(10);
+    cancel.abort();
+    expect((await cancelled).fallback).toBe(false);
+    expect(useExportStore.getState().gettingMusic).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("an ask that throws is the voice alone, said in the summary, not cached: the export does not fail (QT1, D-772)", async () => {
+    h.program.answer = "throw";
+    const prog48 = new Float32Array(4);
+    const sound = await soundForExport(CLIP, WITH_TRACK, prog48, new AbortController().signal);
+    expect(sound.left).toBe(prog48);
+    expect(sound.right).toBeUndefined();
+    expect(sound.fallback).toBe(true);
+    expect(sound.fill(SUMMARY)).toEqual({ ...SUMMARY, sound_fallback: "mix" });
+    expect(useExportStore.getState().gettingMusic).toBe(false);
   });
 
   it("your track gone (P353, D-753): the suggestion's mix goes out, the summary names it and says your track is gone, not cached", async () => {
