@@ -10694,3 +10694,41 @@ Part T (plan §13, D-765), F8b's third point: `0016-6`'s hook title, white over 
 - A panel under every look short's title, where the plan says "on a light frame". The frame's light cannot be read without a stored-format change (S).
 - Black at 70%.
 - A question for CP 2's page: the title on its panel, A against B.
+
+## Entry 362 - 2026-12-16 - V6.7 P360: Silk readable (F6)
+
+Part T (plan §13, D-765), F6: Silk was hard to read (roadmap short 5). Batch: B6. Pre-answers used: none needed. Silk is V6.6b's own and drawn only with `finished_look`, so its constant is raised in place as a declared change (DC-39).
+
+**What was found.**
+- Small lines were thin Inter 400 capitals at the stack's floor. The live short's smallest capitals were about 15 px at 720p.
+- In the real caption block (280 lp, decoration 13), a four-line page fit at 0.659, above the old floor of 0.611. So it stayed whole, and its top line's capitals were 23.7 px at 720p.
+- Every line kept its trail while it came in. When words come fast, the trail of one line lies under the next ("INTEGRATED" over "TO").
+
+**What changed.**
+- `crates/offcut-scene/src/stack.rs`: `STACK_MIN_SCALE` 0.78, was `PAGE_MIN_SCALE` of 96 lp, 0.611 (DC-39). A four-line page (fit 0.659) now splits; a three-line page (fit 0.787) stays whole.
+- `crates/offcut-scene/src/slide.rs`:
+  - `SILK_BODY_STROKE` 3 lp: every line and key word outlined in its own fill, a heavier stroke of the one face.
+  - `newest_trail_only`: the trail only on the newest line, never under the next one.
+- TS §5: the rows, and `tests/silk_read.rs`.
+
+**Measured.**
+- Roadmap short 5 is not among the replayed shorts (the replay holds shorts 1 to 3), so its case is measured in the scene.
+- `tests/silk_read.rs`: six spoken sentences in the real caption block. Every line's capitals are at least 28 px at 720p. The smallest is 32.3 px (was 23.7 px in the scene; the live frame read about 15 px).
+- Eye check: `$KIT/runs/b6-p360/sheet-silk.png`, Silk's golden frame before and after: the body line heavier, the script key word with the same thin outline, nothing else moved.
+
+**Tests.**
+- `crates/offcut-scene/tests/silk_read.rs`, 1 added.
+- `slide.rs` inline tests:
+  - `only_the_newest_line_has_a_trail` added;
+  - the "no outline" test now asks that each run's outline is `SILK_BODY_STROKE` in its own fill.
+- V6.6b's, changed and listed in `goldens-changed.md` (DC-39):
+  - `tests/stack.rs`: the too-tall page at 250, and the 713 case page by page, a four-line page now two;
+  - the `presets__silk_keyword` snapshot: only the two line runs gained their outline.
+- Existing: offcut-scene `--lib` 272, `stack` 11, `presets` 10, `cards` 50, `mouth_first` 6; offcut-render `golden_frames` 67 (Silk's golden within its SSIM bound, unchanged), `look_lists` 1.
+- All passed; clippy (all targets) and fmt clean. No V6.5.1 golden or test changed.
+- Silk's look specs (`look-captions.spec.ts`) run in P362's look suite.
+
+**Decided unattended (reversible, its own commit):**
+- 0.78, not 0.80: at 0.80 a three-line page also splits.
+- The heavier weight as an outline in the line's own fill. `fonts.rs` and `styles.rs` are additive, so Silk's weight cannot change in place, and a new face is a new asset.
+- The trail on the newest line only.

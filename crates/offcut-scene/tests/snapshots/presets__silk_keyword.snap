@@ -512,7 +512,15 @@ expression: "frame(StyleId::Silk, DURING)"
           "b": 255,
           "a": 255
         },
-        "stroke": null,
+        "stroke": {
+          "width": 3.0,
+          "color": {
+            "r": 255,
+            "g": 255,
+            "b": 255,
+            "a": 255
+          }
+        },
         "transform": {
           "m": [
             0.877193,
@@ -680,7 +688,15 @@ expression: "frame(StyleId::Silk, DURING)"
           "b": 102,
           "a": 234
         },
-        "stroke": null,
+        "stroke": {
+          "width": 3.0,
+          "color": {
+            "r": 255,
+            "g": 209,
+            "b": 102,
+            "a": 234
+          }
+        },
         "transform": {
           "m": [
             1.4,

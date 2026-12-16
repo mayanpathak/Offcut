@@ -39,7 +39,7 @@ use offcut_types::{OutMs, OutSpan, Sentence, WordIdx};
 use super::super::{
     CHUNK_LEAD_MS, CHUNK_TAIL_MS, CaptionWord, Chunk, Line, LineWord, Placed, punch_line,
 };
-use super::{PAGE_MIN_SCALE, PAGE_PAUSE_MS, ends_a_page, pages_of};
+use super::{PAGE_PAUSE_MS, ends_a_page, pages_of};
 use crate::SceneError;
 use crate::display_list::{FontKey, Rect};
 use crate::easing::{Easing, ease};
@@ -59,7 +59,14 @@ pub const SILK_STEP: f32 = 1.14;
 /// size they had, `PAGE_MIN_SCALE` of 96 lp, so a page that was one page
 /// stays one, and a page with room in the block is drawn larger. Was
 /// `PAGE_MIN_SCALE`, which the pages of the other styles keep.
-pub const STACK_MIN_SCALE: f32 = PAGE_MIN_SCALE * 96.0 / crate::styles::SILK_SIZE;
+/// V6.7 part T (P360, F6 of 14 December; D-765, DC-39, raised in place):
+/// 0.78, was `PAGE_MIN_SCALE * 96 / SILK_SIZE` (0.611). Roadmap short 5's
+/// top lines ("AI", "IS", "A") were thin capitals too small to read. A page
+/// drawn at 0.78 or more has every line's capitals at 28 px or more at 720p,
+/// four lines included (0.78 x 110 lp / `SILK_STEP`³). In the caption block
+/// a page of four lines needs 0.66, so it is split, as any page too tall
+/// was; one of three lines needs 0.79 and stays one page.
+pub const STACK_MIN_SCALE: f32 = 0.78;
 /// From one baseline to the next: this share of the lower line's size
 /// (D-703; assumption).
 pub const SILK_LEADING: f32 = 0.86;
