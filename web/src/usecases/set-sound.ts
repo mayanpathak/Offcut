@@ -37,27 +37,50 @@ function sameSound(a: Sound | undefined, b: Sound): boolean {
 
 /**
  * Applies one change of the rows to the open clip, as one step of the
- * history. The sound the clip has already changes nothing. Remembered once
- * the clip shows it; a change refused or failed is not.
+ * history. The sound the clip has already changes nothing. A switch is
+ * remembered once the clip shows it; a change refused or failed is not.
+ *
+ * V6.7 QT6. `onlyFor`: the clip the change was made for; another clip open
+ * by now takes nothing (an import that ended after its clip was left). The
+ * change is worked out on the edit it is applied to, which is the clip's
+ * after every change queued before it, not the one the store held when it
+ * was asked for. A track is not remembered, as the header says (QT-B-Q1).
  */
-export async function setClipSound(change: SoundChange): Promise<void> {
+export async function setClipSound(change: SoundChange, o: { onlyFor?: ClipId } = {}): Promise<void> {
   if (!FEATURES.music) {
     return;
   }
-  const current = useClipStore.getState().edit.sound;
-  const next = soundAfter(current, change);
-  if (sameSound(current, next)) {
+  const open = useClipStore.getState();
+  if (o.onlyFor !== undefined && open.clipId !== o.onlyFor) {
     return;
   }
-  await update((edit) => ({ ...edit, sound: next }), "scene", null);
-  if (!sameSound(useClipStore.getState().edit.sound, next)) {
+  if (sameSound(open.edit.sound, soundAfter(open.edit.sound, change))) {
+    return;
+  }
+  let applied: Sound | undefined;
+  await update(
+    (edit) => {
+      applied = soundAfter(edit.sound, change);
+      return { ...edit, sound: applied };
+    },
+    "scene",
+    null,
+    undefined,
+    // A change that found its sound already there (two of the same, queued) is no step of its own.
+    (previous) => applied !== undefined && sameSound(previous.sound, applied),
+  );
+  const shown: Sound | undefined = applied;
+  if (shown === undefined || !sameSound(useClipStore.getState().edit.sound, shown)) {
+    return;
+  }
+  if ("track" in change) {
     return;
   }
   const remembered = soundDefaults(await getSoundDefault());
   if ("effects" in change) {
-    await rememberSound({ ...remembered, effects: next.effects });
+    await rememberSound({ ...remembered, effects: shown.effects });
   } else {
-    await rememberSound({ ...remembered, music: next.music });
+    await rememberSound({ ...remembered, music: shown.music });
   }
 }
 

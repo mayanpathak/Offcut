@@ -11112,3 +11112,25 @@ With `music` off none of this runs (the rows draw nothing, no listener is added,
 **Tests:** `sound-program.test.ts` +2 (the music alone for each of the three ways the sounds fail, nothing said when all is had; a cancel stays a cancel, the sounds alone stay the voice alone); `control-preview-sound.test.ts` +4 (the state; `retryStereo`'s cases; the three triggers and the moves that are not; a whole mix or no flag asks nothing); `export-sound.test.ts` +1; `sound-rows.test.ts` +3 (every other reason's words, the Sound effects row, the kept suggestion) and the summary's line in an existing case; `copy/sound.test.ts` the table. Vitest on the 11 test files that import the changed modules: 249 passed. `tsc --noEmit` exit 0; ESLint on the 12 changed files clean. Gate: `gate: ok`. Not run: the browser (QT-B's one run at its end walks paths A4, B2 and F1 again); no real call.
 
 Batch: QT-B. **Decided unattended (reversible):** the words of the four new lines (plain, each saying what happens next); the music's own failure still drops the sound effects (D-772 as written; the founder's answer was about the sounds' file); a decode that fails is retried like the rest (it will fail the same way, at the cost of one ask per stop); the retry makes the row say "Getting the music…" for a moment each time the preview stops while the fault lasts.
+
+## Entry 377 - 2026-12-17 - V6.7 QT6: the Music controls: an import's clip, a track not remembered, two quick changes (QT-B)
+
+QT-A's items 6 and 7 (`audit-ui.md` UI-6, UI-8 and UI-9; read and confirmed). **The founder's answer (QT-B-Q1, 2026-12-17):** only the switch is remembered; picking a track does not write the remembered Music setting.
+
+**What was wrong.**
+- **UI-6:** "Your own music file…" kept no note of the clip it was picked on. A long file takes seconds to read; a person who opened another short meanwhile had the track put on **that** short, with its music turned on.
+- **UI-8:** `set-sound.ts`'s header says "A track is never remembered", and the code wrote the remembered Music switch as on for every change that was not the effects switch, a track included. With the music remembered off, picking a track on one short made every later clip start with music.
+- **UI-9:** the new sound was worked out from the store when the change was asked for, and the queued updater ignored the edit it was given. With another change in flight, "Music off" then "Sound effects off" ended with the music back on.
+
+**As built.** `usecases/set-sound.ts` `setClipSound(change, { onlyFor? })`:
+- `onlyFor`: the clip the change was made for; with another clip open it changes nothing. `ui/hooks/use-own-import.ts` notes the open clip when the file is taken and passes it. The imported track is still kept and listed under "Your own music file…" for any clip to pick.
+- The updater works the sound out on the edit it is applied to (`soundAfter(edit.sound, change)`), which is the clip's after every change queued before it. A change that finds its sound already there (the same change queued twice) joins the step before it (`joinsLastStep`): no step that an undo would seem to skip.
+- A track is not remembered; the two switches are, as before, once the clip shows them.
+
+V6.7's own files only. With `music` off `setClipSound` returns at its first line as before.
+
+**Tests:** `set-sound.test.ts` +4 (a track picked with the music remembered off leaves it off; two changes behind a change in flight both hold, three steps, both remembered; the same change twice is one step and one undo; a change for a clip no longer open changes nothing, for the open one it applies). Against the code before, the 4 fail (run once, restored). With the two other test files that import `set-sound`: 32 passed. `tsc --noEmit` exit 0; ESLint on the 3 changed files clean. Gate: `gate: ok`. No browser run; no real call.
+
+**Left as it is (the founder's call, reported):** undo of "Music off" leaves the remembered switch off (`set-sound.test.ts` holds it: "an undo is not a switch").
+
+Batch: QT-B. **Decided unattended (reversible):** an import that ends on another clip puts the track on no clip (rather than on the clip it was picked for, which is closed by then; it is one tap away in the list); `use-own-import.ts` has no test of its own (a hook; its one new line passes the clip to the tested function).

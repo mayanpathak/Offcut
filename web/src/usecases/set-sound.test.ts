@@ -170,6 +170,51 @@ describe("setClipSound (§12, F-2)", () => {
     expect(m.meta.get("soundDefault")).toEqual({ music: false, effects: false });
   });
 
+  it("a track picked after the music was remembered off leaves it remembered off (QT6, QT-B-Q1)", async () => {
+    ready();
+    await setClipSound({ music: false });
+    expect(m.meta.get("soundDefault")).toEqual({ music: false, effects: true });
+    await setClipSound({ track: { kind: "library", id: "calm-lofi" } });
+    expect(sound()).toEqual({ effects: true, music: true, track: { kind: "library", id: "calm-lofi" } });
+    expect(m.meta.get("soundDefault")).toEqual({ music: false, effects: true });
+  });
+
+  it("two changes asked for while another is in flight both hold: each is worked out on the edit it is applied to (QT6)", async () => {
+    ready();
+    const { update } = await import("./review-update");
+    const other = update((edit) => ({ ...edit, event_overrides: { ...edit.event_overrides, "1": false } }), "scene", null);
+    const music = setClipSound({ music: false });
+    const effects = setClipSound({ effects: false });
+    await Promise.all([other, music, effects]);
+    expect(sound()).toEqual({ effects: false, music: false });
+    expect(steps()).toBe(3);
+    expect(m.meta.get("soundDefault")).toEqual({ music: false, effects: false });
+  });
+
+  it("the same change asked for twice while another is in flight is one step (QT6)", async () => {
+    ready();
+    const { update } = await import("./review-update");
+    const other = update((edit) => ({ ...edit, event_overrides: { ...edit.event_overrides, "1": false } }), "scene", null);
+    const first = setClipSound({ music: false });
+    const second = setClipSound({ music: false });
+    await Promise.all([other, first, second]);
+    expect(sound()).toEqual({ effects: true, music: false });
+    expect(steps()).toBe(2);
+    await undo();
+    expect(sound()).toEqual(BOTH_ON);
+  });
+
+  it("a change made for a clip that is no longer the open one changes nothing; for the open one it applies (QT6)", async () => {
+    ready();
+    const elsewhere = "clip-2" as unknown as typeof CLIP;
+    await setClipSound({ track: { kind: "own", id: "0123456789abcdef" } }, { onlyFor: elsewhere });
+    expect(sound()).toEqual(BOTH_ON);
+    expect([steps(), m.swaps, m.meta.size]).toEqual([0, 0, 0]);
+    await setClipSound({ track: { kind: "own", id: "0123456789abcdef" } }, { onlyFor: CLIP });
+    expect(sound()).toEqual({ effects: true, music: true, track: { kind: "own", id: "0123456789abcdef" } });
+    expect(steps()).toBe(1);
+  });
+
   it("a clip whose source has its own music (D-764): turning its effects does not remember its music off", async () => {
     ready({ effects: true, music: false });
     await setClipSound({ effects: false });

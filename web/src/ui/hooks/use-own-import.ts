@@ -6,6 +6,7 @@
 import { type RefObject, useRef, useState } from "react";
 
 import { refusalWords } from "../components/sound-rows";
+import { useClipStore } from "../../state/clip-store";
 import { importMusic } from "../../usecases/import-music";
 import { setClipSound } from "../../usecases/set-sound";
 
@@ -31,6 +32,8 @@ export function useOwnImport(onTaken: () => void): { pick: () => void; input: Re
         return;
       }
       setBusy(true);
+      // V6.7 QT6: the clip the file was picked for; a clip opened while it is read takes the track into its list only.
+      const pickedFor = useClipStore.getState().clipId;
       void importMusic(file)
         .then(async (outcome) => {
           if (outcome === undefined) {
@@ -41,7 +44,7 @@ export function useOwnImport(onTaken: () => void): { pick: () => void; input: Re
             return;
           }
           onTaken();
-          await setClipSound({ track: { kind: "own", id: outcome.track.id } });
+          await setClipSound({ track: { kind: "own", id: outcome.track.id } }, pickedFor === undefined ? {} : { onlyFor: pickedFor });
         })
         .catch(() => {
           setNote(refusalWords("unreadable"));
