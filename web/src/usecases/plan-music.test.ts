@@ -10,7 +10,7 @@ import type { MusicAsk } from "../gen/api";
 import { CATALOG_LOOK, CATALOG_VERSION, type ClipInfo, type EditPlan, type Prosody, type Transcript } from "../gen/domain";
 import { useAuthStore } from "../state/auth-store";
 import { useCatalog2Store } from "../state/plan-store";
-import { type PlanInput, planRequestOf, withMusicAsk, withoutMusic, wordsInOrder } from "./request-plan";
+import { type PlanInput, planRequestOf, refusedTheMusic, withMusicAsk, withoutMusic, wordsInOrder } from "./request-plan";
 import { type LookPlanDeps, planForLook, resetQueuePlaces } from "./request-plan-tries";
 
 const m = vi.hoisted(() => ({
@@ -175,5 +175,31 @@ describe("the ask refused: once more without it, then today's fallback", () => {
     await planForLook(input(), deps);
     expect(m.look.mock.calls.every((call) => !Object.hasOwn(call[0] as object, "music"))).toBe(true);
     expect(m.send).not.toHaveBeenCalled();
+  });
+
+  // QT12: the second ask is the music's alone. A refusal of a request that
+  // carried no ask is not sent again: one call, as V6.6b makes.
+  it("a refusal is the music's only when the request carried the ask", () => {
+    const base = planRequestOf(TRANSCRIPT, PROSODY, DURATION, { cuts: false, catalog: CATALOG_LOOK });
+    const asked = withMusicAsk(base, ASK);
+    const ok = { ok: true as const, status: 200, data: { plan: PLAN, plans_remaining: 7 } };
+    for (const code of ["plan_catalog", "bad_request"]) {
+      expect(refusedTheMusic(failure(code) as never, asked)).toBe(true);
+      expect(refusedTheMusic(failure(code) as never, base)).toBe(false);
+    }
+    expect(refusedTheMusic(failure("rate_limited") as never, asked)).toBe(false);
+    expect(refusedTheMusic(ok as never, asked)).toBe(false);
+    expect(refusedTheMusic("timeout", asked)).toBe(false);
+  });
+
+  it.each(["plan_catalog", "bad_request"])("a %s costs the ask one more call at catalog 4, and a request without it none", async (code) => {
+    m.look.mockResolvedValue(failure(code));
+    m.send.mockResolvedValue({ ok: true, status: 200, data: { plan: PLAN, plans_remaining: 5 } });
+    await planForLook(input(), deps);
+    const asToday = m.look.mock.calls.length;
+    m.look.mockClear();
+    resetQueuePlaces();
+    await planForLook(input({ music: ASK }), deps);
+    expect(m.look).toHaveBeenCalledTimes(asToday + 1);
   });
 });

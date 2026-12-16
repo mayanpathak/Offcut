@@ -241,6 +241,39 @@ fn a_short_program_never_ends_in_silence() {
     }
 }
 
+/// QT12: a library track comes in over the fade in and leaves over the end
+/// fade, whatever the fit: no step from silence, none into it.
+#[test]
+fn a_library_track_fades_in_and_out_at_every_fit() {
+    let cfg = MixConfig::default();
+    let end = 60.0;
+    // Steady noise to the track's last sample: only the fades can shape it.
+    let len = (end * RATE) as usize;
+    let t = [noise(21, len, 0.3), noise(22, len, 0.3)];
+    let tm = timing(120.0, end);
+    let mut steps = Vec::new();
+    for program in [8.0, 30.0, 150.0] {
+        let (f, n) = fit(&t, &tm, program, &all_speech(program), &cfg);
+        let what = format!("a {program} s program ({:?})", f.step);
+        steps.push(f.step);
+        let rise = (f64::from(cfg.music_fade_in_ms) / 1_000.0 * RATE) as usize;
+        let fall = (f64::from(cfg.music_end_fade_ms) / 1_000.0 * RATE) as usize;
+        for p in &f.planes {
+            assert_eq!(p.len(), n, "{what}: length");
+            let steady = rms(&p[RATE as usize..2 * RATE as usize]);
+            assert!(steady > 0.1, "{what}: steady {steady}");
+            let first = rms(&p[..rise / 10]);
+            assert!(first < steady * 0.25, "{what}: starts at {first}");
+            let before = rms(&p[n - 2 * fall..n - fall]);
+            let last = rms(&p[n - fall / 10..]);
+            assert!(before > steady * 0.5, "{what}: {before} before the fade");
+            assert!(last < before * 0.2, "{what}: ends at {last} of {before}");
+        }
+    }
+    assert!(steps.contains(&FitStep::NoJump), "{steps:?}");
+    assert!(steps.iter().any(|s| *s != FitStep::NoJump), "{steps:?}");
+}
+
 #[test]
 fn the_jumps_back_sit_under_speech_where_they_can() {
     let cfg = MixConfig::default();

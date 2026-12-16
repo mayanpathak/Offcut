@@ -419,4 +419,83 @@ mod tests {
             .collect();
         assert_eq!(times(&thin(rows)), [0, 500, 1_000]);
     }
+
+    /// QT12: "3,000" counted up from 1,180 ms on a recording whose face sends
+    /// the zone to the top of the safe area (`face_zones`' own test scene).
+    fn zone_on_top() -> Scene {
+        use offcut_types::{
+            CropOffset, DurMs, EditState, FaceZone, FrameKey, FrameLayout, FramePath, Quantity,
+            StyleId, TimeMap, TimeMs, Unit,
+        };
+
+        use crate::testing::{clip, number_event, plan, profile, transcript, word};
+        use crate::{FontSet, SceneInput, Theme, build_scene};
+
+        let words = [
+            word("We", 500, 700),
+            word("crossed", 780, 1_100),
+            word("3000", 1_180, 1_600),
+            word("users.", 1_680, 2_000),
+        ];
+        let transcript = transcript(&words);
+        let value = Quantity {
+            value: 3_000.0,
+            unit: Unit::None,
+            display: "3,000".to_owned(),
+        };
+        let landscape = clip(1920, 1080, 10_000);
+        let scene = build_scene(SceneInput {
+            transcript: &transcript,
+            plan: &plan(&transcript, &[number_event(value, 2, 1_180, 1_600)]),
+            edit: &EditState::default(),
+            clip: &landscape,
+            profile: &profile(1080),
+            time_map: &TimeMap::identity(DurMs::new(10_000)),
+            theme: &Theme::default_for(StyleId::Clean),
+            fonts: &FontSet::embedded(),
+        })
+        .unwrap();
+        let path = FramePath::from_stored(vec![FrameKey {
+            at: TimeMs::new(0),
+            cx: 0.5,
+            cut: true,
+            layout: FrameLayout::Single,
+            zone: Some(FaceZone {
+                eyes_y: 0.36,
+                mouth_y: 0.56,
+                height: 0.55,
+            }),
+        }]);
+        scene.with_frame_path(&path, &landscape, CropOffset::new(0.0).unwrap())
+    }
+
+    /// QT12 (D-743): a visual the frame leaves out has no sound. A number
+    /// moved to the top is not drawn while the hook title is there
+    /// (`frame_with`), so its ding is not in the list; without the hook, or
+    /// with the zone where it was, it is.
+    #[test]
+    fn a_visual_the_hook_title_hides_has_no_cue() {
+        let mut scene = zone_on_top();
+        let heard = |scene: &Scene| -> Vec<(CueSound, u32)> {
+            let cues = scene.sound_cues();
+            cues.iter().map(|c| (c.sound, c.at.get())).collect()
+        };
+        let ding = heard(&scene);
+        assert_eq!(ding.len(), 1, "{ding:?}");
+        let (sound, at) = ding[0];
+        assert_eq!(sound, NUMBER.sound);
+        assert!((1_180..1_600).contains(&at), "{at}");
+        assert!(scene.face_moves(OutMs::new(at)).unwrap().zone_on_top);
+
+        scene.hook_until = Some(OutMs::new(2_000));
+        assert_eq!(heard(&scene), [], "hidden under the hook title");
+        // The hook over, the same visual is heard again.
+        scene.hook_until = Some(OutMs::new(at));
+        assert_eq!(heard(&scene), ding);
+        // It is the place at the top that hides it: without the face's moves
+        // the number is drawn under the hook, and heard.
+        scene.hook_until = Some(OutMs::new(2_000));
+        scene.face = None;
+        assert_eq!(heard(&scene), ding);
+    }
 }

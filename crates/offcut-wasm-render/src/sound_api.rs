@@ -107,6 +107,99 @@ mod tests {
         assert_eq!(super::cues_of(None), []);
     }
 
+    /// QT12: the scene of a 10 s portrait clip whose rules plan draws one
+    /// number, "3,000", at its word (1,180 ms).
+    fn a_number_s_scene() -> super::Scene {
+        use std::collections::BTreeMap;
+
+        use offcut_plan::{PlanConfig, from_rules, validate};
+        use offcut_render::scene::{FontSet, SceneInput, Theme, build_scene};
+        use offcut_types::{
+            BitsPerSec, ClipInfo, Confidence, DetectedEvent, DurMs, EditState, EventId, EventKind,
+            EventParams, ExportProfile, Hz, Orientation, ProfileKind, Px, Quantity, Rotation, Span,
+            StyleId, TimeMap, TimeMs, Transcript, Unit, WordIdx, WordRange,
+        };
+
+        let word = |text: &str, start: u32, end: u32| serde_json::json!({ "text": text, "start_ms": start, "end_ms": end, "confidence": 1.0 });
+        let transcript: Transcript = serde_json::from_value(serde_json::json!({
+            "words": [
+                word("We", 500, 700),
+                word("crossed", 780, 1_100),
+                word("3000", 1_180, 1_600),
+                word("users.", 1_680, 2_000),
+            ],
+            "sentences": [{ "words": { "start": 0, "end": 4 }, "start_ms": 500, "end_ms": 2_000 }],
+            "numbers": [],
+            "model_version": "test",
+        }))
+        .unwrap();
+        let number = DetectedEvent {
+            id: EventId::new(1),
+            kind: EventKind::NumberReveal,
+            span: Span::new(TimeMs::new(1_180), TimeMs::new(1_600)).unwrap(),
+            anchors: WordRange {
+                start: WordIdx::new(2),
+                end: WordIdx::new(3),
+            },
+            params: EventParams::NumberReveal {
+                value: Quantity {
+                    value: 3_000.0,
+                    unit: Unit::None,
+                    display: "3,000".to_owned(),
+                },
+                label: None,
+            },
+            confidence: Confidence::new(1.0).unwrap(),
+            enabled: true,
+        };
+        let rules = from_rules(&[number], &transcript);
+        let (plan, dropped) =
+            validate(rules, &transcript, &BTreeMap::new(), &PlanConfig::default()).unwrap();
+        assert_eq!(dropped, [], "the number is kept");
+        build_scene(SceneInput {
+            transcript: &transcript,
+            plan: &plan,
+            edit: &EditState::default(),
+            clip: &ClipInfo {
+                duration: DurMs::new(10_000),
+                display_width: Px::new(1080),
+                display_height: Px::new(1920),
+                rotation: Rotation::R0,
+                orientation: Orientation::Portrait,
+                is_vfr: false,
+                video_codec_string: "avc1.640028".to_owned(),
+                audio_codec_string: "mp4a.40.2".to_owned(),
+                audio_sample_rate: Hz::new(48_000),
+                audio_channels: 2,
+            },
+            profile: &ExportProfile {
+                kind: ProfileKind::Preview,
+                width: Px::new(540),
+                height: Px::new(960),
+                watermark: false,
+                video_bitrate: BitsPerSec::new(4_000_000),
+                audio_bitrate: BitsPerSec::new(128_000),
+            },
+            time_map: &TimeMap::identity(DurMs::new(10_000)),
+            theme: &Theme::default_for(StyleId::Clean),
+            fonts: &FontSet::embedded(),
+        })
+        .unwrap()
+    }
+
+    /// QT12 (D-745): what the page asks the session for is the scene's own
+    /// kept list: a scene that draws a number gives its one ding.
+    #[test]
+    fn a_scene_gives_its_own_kept_cues() {
+        let scene = a_number_s_scene();
+        let cues = super::cues_of(Some(&scene));
+        assert_eq!(cues, scene.sound_cues());
+        assert_eq!(cues.len(), 1, "{cues:?}");
+        let ding = cues.first().unwrap();
+        assert_eq!(ding.sound, offcut_types::CueSound::Ding);
+        assert!((1_180..1_600).contains(&ding.at.get()), "{ding:?}");
+    }
+
     #[test]
     fn a_plan_word_is_read_as_a_signal_word() {
         let json = r#"[{"text":"hi","start":100,"end":400,"energy_z":1.6,"pitch_z":-0.2}]"#;

@@ -11200,3 +11200,23 @@ V6.7's own lines only. With `music` off: the rows draw nothing, `signalsOnFirstN
 **Not done of tier 3 (reported, each needs more than a few lines or older code):** WE-8 (the music database opened with both switches off), PS-2's extra request (now gone for the word-order case, Entry 380), DSP-2 (little speech reads as all speech; inherited from CP 0's mix), DSP-4, DSP-5, WE-11 to WE-14, UI-13, PS-7.
 
 Batch: QT-B. **Decided unattended (reversible):** the attributes set from the row rather than new props on the old primitive; Escape stops at the list (it does not also close what holds the panel).
+
+## Entry 382 - 2026-12-17 - V6.7 QT12: tests for the five places the audit could break unseen (QT-B)
+
+QT-A's test audit broke V6.7's code on purpose in nine places (`$KIT/qt/mutations.txt`); in eight no test failed. Three were closed with their fixes (QT1's tests catch M8 and M9, QT4's M7). This entry closes the other five. **No product code changes: tests only.** Each new test was run against its break (the kit's `mutate.py`, the file copied back after): every one fails there and passes on the code as built.
+
+**M1, the duck not applied** (`offcut-dsp/src/mix.rs` `music_bus`: the duck's gain computed but left out of the product). New inline test `under_speech_the_music_sits_at_the_duck_level`: a voice that speaks for 6 s of 12, a tone as the bed; the music stem's loudness over 2 to 5 s is `music_duck_db` (-9 dB) under its loudness over 8 to 11 s, within 0.3 dB. With the break both read -16.87 LUFS.
+
+**M2, the library's fades dropped** (`music_fit.rs` `seamed`). `tests/music_fit.rs` +1 `a_library_track_fades_in_and_out_at_every_fit`: steady noise to the track's last sample, programs of 8, 30 and 150 s (a no-jump fit and at least one other step): the first tenth of the fade in is under a quarter of the steady level, the last tenth of the end fade under a fifth of the level before it. With the break an 8 s program starts at full level.
+
+**M3, a cue never hidden** (`offcut-scene/src/sound_cues.rs` `hidden_at`). New inline test `a_visual_the_hook_title_hides_has_no_cue`, on `face_zones`' own test scene (a number moved to the top of the safe area by the face): one ding at its word; none while the hook title is there (the frame does not draw the number then); heard again with the hook over, and with the zone where it was. With the break the hidden number dings at 1,180 ms.
+
+**M4, the render gives no cues** (`offcut-wasm-render/src/sound_api.rs` `cues_of`). New native test `a_scene_gives_its_own_kept_cues`: a scene whose rules plan draws one number gives `Scene::sound_cues`' list, one ding. Before, only "no scene, no cue" was held, which an empty answer passes.
+
+**M6, every 400 sent again** (`web/src/usecases/request-plan.ts` `refusedTheMusic` without its `body.music` check). `plan-music.test.ts` +3: the refusal is the music's only when the request carried the ask (`plan_catalog` and `bad_request` with and without it; a rate limit, an answer and a timeout never); and for each of the two codes a request with the ask makes exactly one more catalog-4 call than the same request without it. The test there before ("a 400 without the ask is not a music downgrade") did not count the calls.
+
+**Not reached, reported:** `hidden_at`'s other branch, the end card's hold. No cue of a word-anchored item falls in the hold (the hold starts where the played clip ends), so no scene the tests can build reaches it through `drawn_cues`; it is left as the guard it is. **Seen while writing M3's test, not changed:** a visual hidden under the hook title and still on screen when the title leaves appears then without its sound (the cue is asked at the visual's first instant only). A missing sound, never a wrong one; CP 0's lists were made the same way.
+
+**Checks:** `cargo test -p offcut-dsp --lib` 54 passed, `--test music_fit` 6 passed; `-p offcut-scene --lib sound_cues` 3 passed; `-p offcut-wasm-render --lib sound_api` 4 passed; clippy on the three crates (all targets) and `cargo fmt --check` clean; `plan-music.test.ts` 15 passed; `tsc` 0; ESLint clean; the gate ok. Not run: `cp0_mix.rs` (feature `stems`), `te53_fit.rs` (ignored), any browser spec (QT-B's one run is at the batch's end).
+
+Batch: QT-B. **Decided unattended (reversible):** M3's scene is built again in `sound_cues.rs`' own tests rather than shared from `face_zones.rs` (a V6.6b file, left as it is); M4's scene is built with `build_scene` directly, `scene_api.rs` untouched (700 lines).

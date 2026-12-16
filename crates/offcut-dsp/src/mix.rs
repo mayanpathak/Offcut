@@ -599,4 +599,34 @@ mod tests {
         let want = reference + cfg.music_pause_lu + stems.gain_db;
         assert!((m - want).abs() < 0.2, "music {m} want {want}");
     }
+
+    /// QT12: under speech the music sits `music_duck_db` below its pause
+    /// level: the duck's gain is in the mix, not only computed.
+    #[test]
+    fn under_speech_the_music_sits_at_the_duck_level() {
+        let cfg = MixConfig::default();
+        let v = voice(12.0, &[(0.0, 6.0)]);
+        let music = [tone(220.0, 48_000 * 20, 0.2), tone(330.0, 48_000 * 20, 0.2)];
+        let body = track_body_lufs([&music[0], &music[1]], Some(20.0), &cfg).unwrap_or(-70.0);
+        let bed = MusicBed::Library {
+            pcm: [&music[0], &music[1]],
+            timing: TrackTiming {
+                bpm: 120.0,
+                first_downbeat_s: 0.0,
+                natural_end_s: 20.0,
+                body_lufs: body,
+            },
+        };
+        let (_, stems) = mix_program_stems(&v, Some(bed), &[], &cfg).unwrap();
+        let level = |from_s: usize, to_s: usize| {
+            let (from, to) = (48_000 * from_s, 48_000 * to_s);
+            stereo_integrated(&stems.music[0][from..to], &stems.music[1][from..to]).unwrap()
+        };
+        // Well after the fade in and the attack; well after the release.
+        let (speech, pause) = (level(2, 5), level(8, 11));
+        let duck = cfg.music_duck_db;
+        assert!(duck < -3.0, "the duck is a clear step down: {duck}");
+        let step = speech - pause;
+        assert!((step - duck).abs() < 0.3, "speech {speech} pause {pause}");
+    }
 }
