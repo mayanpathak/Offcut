@@ -24,6 +24,7 @@
 
 use offcut_types::{Look, Treatment};
 
+use crate::captions::{CaptionWord, Chunk, LineWord};
 use crate::display_list::Rect;
 use crate::{Scene, placement, progress_bar};
 
@@ -76,6 +77,11 @@ impl Scene {
                 }
             }
         }
+        // V6.7 part T (P357, F5; v6.7implementation §13): under a look, a word the fonts draw
+        // nothing of is not on its line, so the pill is never drawn on it (`leave_out_undrawn`).
+        if !look.is_none() {
+            leave_out_undrawn(&mut self.chunks);
+        }
         // V6.6b (F-2, D-673, P313): the progress bar, only when the look asks.
         self.progress_bar = look
             .progress_bar
@@ -90,6 +96,36 @@ impl Scene {
             .iter()
             .any(|track| track.card().is_some_and(crate::card::Frame::glass))
     }
+}
+
+/// V6.7 part T (P357, F5 of 14 December; v6.7implementation §13, D-765): Clean's pill, a lone
+/// yellow dash in the caption row. A word the captions' fonts have no glyph for (the roadmap's
+/// Hinglish: its words in Devanagari) is shaped to nothing, its clusters left out (`layout.rs`),
+/// and is still a word of its line: while it is said the pill is drawn on its box, which has no
+/// width, and the next word's pill slides in from there. Under a look such a word is left out of
+/// its line: it is never the spoken word, so the pill is drawn only on a word that is shown, and
+/// the next word's pill grows on its own box, as a chunk's first word's does. So is a word of
+/// which only marks are drawn ("हूँ,": its vowel signs and its comma, with no letter under
+/// them). `chunk.words` keeps every word, so no index moves. A word drawn whole stays (an emoji,
+/// a number with its sign), and so does one not drawn whole that still shows a Latin letter or a
+/// digit (a number whose sign has no glyph).
+pub(crate) fn leave_out_undrawn(chunks: &mut [Chunk]) {
+    for chunk in chunks {
+        let words = &chunk.words;
+        for line in &mut chunk.lines {
+            line.words
+                .retain(|placed| drawn(placed, words.get(placed.word)));
+        }
+    }
+}
+
+/// Whether `placed` shows its word: a glyph of it is drawn, and either every character of it
+/// or a Latin letter or a digit.
+fn drawn(placed: &LineWord, word: Option<&CaptionWord>) -> bool {
+    let shown: String = placed.runs.iter().map(|run| run.text.as_str()).collect();
+    let any = placed.runs.iter().any(|run| !run.glyphs.is_empty());
+    let whole = word.is_none_or(|word| shown.chars().count() >= word.text.chars().count());
+    any && (whole || shown.chars().any(|c| c.is_ascii_alphanumeric()))
 }
 
 #[cfg(test)]

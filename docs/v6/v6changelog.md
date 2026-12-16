@@ -10554,3 +10554,24 @@ Faces in frame are below 1 where a short holds cards, B-roll or a whole wide sho
 **Tests.** New `tests/look_faces.rs` 8 (the measured cases: the roadmap's speaker cropped, the base path unchanged; two of a size stay whole; the crop on the wall shown whole; in a short shot moved to a face; a nearer person taken; what holds a face, a window, no face, unsure finds, a narrow clip: unchanged). `offcut-vision` whole: 9 test binaries, all passed (no V6.6b vision test changed). `offcut-scene`: `--lib shape` 10, `cards` 50, `catalog_complete` 5, `sound_cues` 14, `staged_look` 12, `timemap_identity` 1; `offcut-render`: `golden_frames` 67, `look_lists` 1, `mask` 8: all passed, every V6.5.1 and V6.6b golden unchanged. Clippy (`offcut-vision`, `offcut-scene`, all targets) and fmt clean. Wasm rebuilt; `dist-look` built once from this code.
 
 **Decided unattended (reversible):** `SIMILAR` 1.5 (between two-80lpa's 1.14 and the roadmap's 1.8); the Fit-to-crop change only for a face over `WINDOW_FACE_MAX` (a screen's speaker window keeps the whole frame); F2's browser case is P355's (no two-person fixture), the founder's source measured instead.
+
+## Entry 358 - 2026-12-16 - V6.7 P357: no highlight pill on a word not yet shown (F5)
+
+Part T (plan §13, D-765), F5 of the 14 December report: "a lone yellow dash in the caption row" (roadmap short 6 at 5.4 s, and after "SANS", "training", "attacks", "because"). Batch: B6. Pre-answers used: none needed (B6-Q1 to Q4 are of other prompts).
+
+**What was found.** The roadmap is in Hinglish: its recorded transcript holds 112 words in Devanagari ("करता", "हूँ,"). The captions' fonts (the bundle's own, no system font, `fonts.rs`) have no glyph for a Devanagari letter: shaping leaves those clusters out (`layout.rs`, glyph 0), and what is left is drawn. For "हूँ," that is the two vowel signs and the comma; for a word of letters only, nothing. Such a word was still a word of its line: while it was said, Clean's pill was drawn on its box, a box of no letter (the dash), and the next word's pill slid in from there. It was not the reveal: Clean shows its chunk whole; the pill was on a word that is never shown.
+
+**What changed.**
+- `crates/offcut-scene/src/look.rs` (V6.6b's look entry, lines added): `leave_out_undrawn`, called from `with_look` under a look only. A word the fonts draw nothing of, or only marks of (drawn neither whole nor with a Latin letter or a digit), is left out of its line (`Line.words`); `chunk.words` keeps every word, so no index moves. It is never the spoken word: no pill while it is said, and the next word's pill grows on its own box, as a chunk's first word's does. A word drawn whole (an emoji, "₹4,000") stays, and so does one that still shows a Latin letter or a digit. `build_scene`, `captions_draw.rs` and `Look::none()` are not touched: every build without `finished_look` draws as before. `lib.rs` is not touched.
+- TS §5: `look.rs`' row; the new test's row.
+
+**Measured (the roadmap's recorded transcript, `$KIT/replay/av1-roadmap/master.json`, Clean, every 33 ms inside its 112 Devanagari words: 910 frames; a temporary test, deleted).** Before (no look): a pill on 69 frames, a dash under 60 px wide on 42 (at 325.4 s and 327.3 s, "हूँ,", live short 6's stretch). After (a look): a pill on 0, a dash on 0. The replay's three roadmap shorts hold no Devanagari word, so the case is measured on the transcript, and drawn: the renderer on the software adapter, the frames at 325.3 to 325.6 s and 327.2 to 327.5 s before and after (`$KIT/runs/b6-p357/sheet.png`): before, the dash and a pill holding a comma; after, no pill and no stray mark (that chunk is "हूँ," alone, so nothing is drawn).
+
+**Tests.** New `tests/look_words.rs` 3:
+- no pill while "करता" or "हूँ," is said under a look, where the base draws the dash;
+- the next word's pill grows inside its own box, and every other frame is the base's, but for the stray marks of "हूँ," (glyph runs and their shadow's layer only);
+- words drawn whole ("₹4,000" included) frame for frame as before; `Look::none()` frame for frame as before.
+
+Existing tests: `offcut-scene` `--lib` 271, `cards` 50, `look_emphasis` 4, `mouth_first` 6, `staged_look` 12, `sound_cues` 14 (1 ignored); `offcut-render` `golden_frames` 67, `look_lists` 1. All passed; every V6.5.1 and V6.6b golden unchanged, no V6.6b test changed. Clippy (all targets) and fmt clean.
+
+**Decided unattended (reversible):** the rule is of the captions' words, not of Clean's pill alone (a word of no letter is no caption word under any style, and a highlight or an underline on it would be the same dash); "shown" is "drawn whole, or with a Latin letter or a digit" (a Devanagari vowel sign counts as alphabetic in Unicode and drew the dash). Seen, for later (F4, Hindi captions, a later release per F-8): the Devanagari words themselves are not shown in captions, with or without this fix.
