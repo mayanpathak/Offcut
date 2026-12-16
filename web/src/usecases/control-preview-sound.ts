@@ -59,6 +59,8 @@ export async function swapStereo(): Promise<void> {
   inFlight = controller;
   asked += 1;
   const mine = asked;
+  // V6.7 QT3b: this ask has read no cues yet; an older ask's are not this one's.
+  cuesMixed = undefined;
   setStereoState({ clipId, phase: "getting" });
   // V6.7 (P354b, CP 1 Q10): a play waits for this ask's reads of the render worker (`play`, D-758), said before the first wait.
   let readsDone = (): void => undefined;
@@ -109,14 +111,11 @@ export async function swapStereo(): Promise<void> {
 /**
  * V6.7 QT4 (D-758): after a new plan took the clip's place (Regenerate, a
  * late plan): its suggestion and its cues may be others, so the mix is asked
- * for again, unless an ask is already getting the sound (the swap's own, for
- * a new program: it reads the new plan's record and scene itself).
+ * for again. QT3b: also while an ask is getting the sound, which may have
+ * read the plan before (a track still downloading); that ask is cancelled,
+ * and the download it waited for is the new ask's too (QT2).
  */
 export function swapStereoOnNewPlan(): Promise<void> {
-  const { clipId } = useClipStore.getState();
-  if (!FEATURES.music || clipId === undefined || (stereoNow?.clipId === clipId && stereoNow.phase === "getting")) {
-    return Promise.resolve();
-  }
   return swapStereo();
 }
 
@@ -124,10 +123,10 @@ export function swapStereoOnNewPlan(): Promise<void> {
  * V6.7 QT3 (D-758): after a change that drew the scene again without
  * changing the sound or the voice (an emoji or a card switched off, Motion,
  * a caption style, a word): the scene's cues are read, and where they are no
- * longer those of the mix that plays, the sound is asked for again. With
- * sound effects off, or while an ask is getting the sound (it reads this
- * scene's cues itself), nothing is read. The read is one of the reads a play
- * waits for (`readingStereo`), and so are those of the ask it leads to.
+ * longer those the last ask read, the sound is asked for again. With sound
+ * effects off nothing is read. While an ask is getting the sound, its reads
+ * come first (QT3b). The read is one of the reads a play waits for
+ * (`readingStereo`), and so are those of the ask it leads to.
  */
 export async function swapStereoOnNewCues(): Promise<void> {
   if (!FEATURES.music) {
@@ -138,15 +137,20 @@ export async function swapStereoOnNewCues(): Promise<void> {
   if (clipId === undefined || prog48 === null || edit.sound?.effects !== true) {
     return;
   }
-  if (stereoNow?.clipId === clipId && stereoNow.phase === "getting") {
-    return;
-  }
+  // V6.7 QT3b: an ask that is getting the sound may have read the scene before this change (a track still
+  // downloading while an emoji is switched off): its reads first (milliseconds; none under way: at once), then the
+  // compare, as after any ask. Taken before this check says its own read, which a play waits for in their place.
+  const getting = stereoNow?.clipId === clipId && stereoNow.phase === "getting";
+  const askReads = getting ? stereoReadsDone(READS_OF_THE_ASK_MS) : undefined;
   let readsDone = (): void => undefined;
   readingStereo(
     new Promise<void>((resolve) => {
       readsDone = resolve;
     }),
   );
+  if (askReads !== undefined) {
+    await askReads;
+  }
   const cues = await sceneCues();
   const now = useClipStore.getState();
   const same = cues === undefined || (cuesMixed?.clipId === clipId && cuesMixed.cues === JSON.stringify(cues));
@@ -154,10 +158,10 @@ export async function swapStereoOnNewCues(): Promise<void> {
     readsDone();
     return;
   }
-  // One ask for these cues, whatever comes of it: an ask that ends before its own read does not bring another.
-  cuesMixed = { clipId, cues: JSON.stringify(cues) };
   // The ask says its own reads at once; this read ends for a waiting play only when those have.
   const swap = swapStereo();
+  // One ask for these cues, whatever comes of it: an ask that ends before its own read does not bring another.
+  cuesMixed ??= { clipId, cues: JSON.stringify(cues) };
   void stereoReadsDone(READS_OF_THE_ASK_MS).then(readsDone);
   await swap;
 }

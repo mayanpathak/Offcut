@@ -355,20 +355,46 @@ describe("swapStereoOnNewCues (QT3)", () => {
     expect(soundProgramOn).not.toHaveBeenCalled();
   });
 
-  it("while an ask is getting the sound the scene is not read: that ask reads these cues itself", async () => {
+  it("while an ask is getting the sound (a track still downloading): the cues it read ask nothing, other cues ask again (QT3b)", async () => {
     open(SOUND);
     let end: (a: Answer) => void = () => undefined;
-    soundProgramOn.mockImplementationOnce(
-      () =>
-        new Promise<Answer>((resolve) => {
-          end = resolve;
-        }),
-    );
+    /** An ask that read `cues` and then waits for its track. */
+    const downloading = (cues: readonly SoundCue[]) => (_clip: ClipId, o: Parameters<typeof soundProgramOn>[1]) => {
+      o.onCues?.(cues);
+      o.onReads?.();
+      return new Promise<Answer>((resolve) => {
+        end = resolve;
+      });
+    };
+    soundProgramOn.mockImplementationOnce(downloading(TWO));
     const getting = swapStereo();
+    sceneCues.mockResolvedValueOnce([...TWO]);
     await swapStereoOnNewCues();
-    expect(sceneCues).not.toHaveBeenCalled();
+    expect(sceneCues).toHaveBeenCalledTimes(1);
+    expect(soundProgramOn).toHaveBeenCalledTimes(1);
+
+    // An emoji switched off while the track is still coming: the ask under way read the scene before.
+    sceneCues.mockResolvedValueOnce(ONE);
+    soundProgramOn.mockImplementationOnce(mixOf(ONE));
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+    expect(soundProgramOn.mock.calls[0]?.[1].signal.aborted).toBe(true);
     end(MIX);
     await getting;
+    expect(swapBufferLive).toHaveBeenCalledTimes(1);
+  });
+
+  it("an older ask's cues are not a newer ask's: an ask that read none is asked again for the scene's", async () => {
+    open(SOUND);
+    soundProgramOn.mockImplementationOnce(mixOf(ONE));
+    await attachStereo();
+    // The next ask ends before its read of the cues.
+    soundProgramOn.mockResolvedValueOnce({ fallback: "download" });
+    await swapStereo();
+    sceneCues.mockResolvedValueOnce(ONE);
+    soundProgramOn.mockImplementationOnce(mixOf(ONE));
+    await swapStereoOnNewCues();
+    expect(soundProgramOn).toHaveBeenCalledTimes(3);
   });
 
   it("a scene that cannot say its cues, or a clip that changed during the read, keeps the mix that plays", async () => {
@@ -440,7 +466,7 @@ describe("swapStereoOnNewPlan (QT4)", () => {
     expect(swapBufferLive).toHaveBeenCalledTimes(2);
   });
 
-  it("asks nothing while an ask is getting the sound, with no clip, or in a build without the flag", async () => {
+  it("an ask that is getting the sound read the plan before: it is cancelled and the sound asked for again (QT3b)", async () => {
     open(SOUND);
     let end: (a: Answer) => void = () => undefined;
     soundProgramOn.mockImplementationOnce(
@@ -449,12 +475,20 @@ describe("swapStereoOnNewPlan (QT4)", () => {
           end = resolve;
         }),
     );
+    soundProgramOn.mockResolvedValueOnce(MIX);
     const getting = swapStereo();
     await swapStereoOnNewPlan();
-    expect(soundProgramOn).toHaveBeenCalledTimes(1);
-    expect(soundProgramOn.mock.calls[0]?.[1].signal.aborted).toBe(false);
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+    expect(soundProgramOn.mock.calls[0]?.[1].signal.aborted).toBe(true);
     end(MIX);
     await getting;
+    expect(swapBufferLive).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks nothing with no clip, or in a build without the flag", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValue(MIX);
+    await swapStereo();
 
     flags.music = false;
     await swapStereoOnNewPlan();

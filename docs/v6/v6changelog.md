@@ -11073,3 +11073,19 @@ With `music` off: `keepFirst` is not called, nothing is read, and the record is 
 **Found, not changed (reported):** the Music row's read of the suggestion goes through the render worker (`musicOf`), which answers only the preview's own calls while it plays; a row read that lands during a play gets no suggestion and the row then shows no track line until its next read. The swap pauses the preview, so the read normally lands before the play; not seen in QT-A's browser paths. QT5 looks at the row.
 
 Batch: QT-B. **Decided unattended (reversible):** "keep first, put back on failure" rather than a second read after the write (a mix asked for while the preview plays loses its reads, CP 1 Q10); an answer without music keeps the record's music answer (the founder's yes to the list's recommendation); between `keepFirst` and a failed swap's `undo` a closed tab leaves the record of a checked AI plan the clip did not show yet: its next opening shows that plan.
+
+## Entry 375 - 2026-12-17 - V6.7 QT3b: a mix still being made follows the scene and the plan too (QT-B)
+
+Found while reading QT3 and QT4 again for QT5 (my own gap, not QT-A's list; read, not seen in a browser). Both checks stood aside while an ask was getting the sound, on the ground that "that ask reads this scene itself". That holds only for an ask begun after the change. An ask begun before it (a track that takes seconds to download, then an emoji switched off or Regenerate pressed) had read the cues and the suggestion **before** the change, and its mix, swapped in when the download ended, carried the old sound effects or the old plan's track.
+
+**As built (D-758).** `control-preview-sound.ts`:
+- `swapStereo` forgets the cues of the ask before at its start (`cuesMixed = undefined`): what an older ask read is not what this one reads.
+- `swapStereoOnNewCues`, while an ask is getting the sound: waits for that ask's reads (`stereoReadsDone`, at most `READS_OF_THE_ASK_MS`; none under way: at once), then reads the scene's cues and compares as after any ask. The same cues ask nothing (one more `soundCues` read); other cues ask again, which cancels the ask under way; the download it waited for is the new ask's too (QT2's one flight per file). Its own read is said before the wait, so a play waits for it in the ask's place.
+- `swapStereoOnNewPlan` asks again whatever the state (it was: not while getting). After a plan that changed the program the swap's own ask (`commit`) has just begun and is cancelled before its first read ends: two starts, one mix.
+- The "one ask per change of the cues" mark is set after the ask starts (the ask's own read, when it comes, replaces it).
+
+No file but V6.7's own; with `music` off both functions return at their first line as before.
+
+**Tests:** `control-preview-sound.test.ts`: QT3's "while an ask is getting the sound the scene is not read" and QT4's "asks nothing while an ask is getting" (both written in this batch, Entries 373 and 374) are replaced by what holds now: +1 a track still downloading, the same cues ask nothing, other cues cancel it and ask again, one swap; +1 an ask that read no cues is asked again for the scene's; +1 a new plan cancels the ask under way and asks again; the no-clip and no-flag case stays. 24 in the file; with `regenerate-plan-music.test.ts` and `set-sound.test.ts`: 42 passed. `tsc --noEmit` exit 0; ESLint clean. Gate: `gate: ok`. No browser run; no real call.
+
+Batch: QT-B. **Decided unattended (reversible):** a second commit rather than an amended QT3 (each fix revertible on its own; reverting QT3b alone leaves QT3 and QT4 as their entries say).
