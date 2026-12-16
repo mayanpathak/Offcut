@@ -260,8 +260,19 @@ fn one_jump(track: [&[f32]; 2], n: usize, f: Found, step: FitStep, cfg: &MixConf
     }
 }
 
-/// Step 2: no jump. The start is the bar (from the first downbeat) nearest
-/// `natural_end - length`, kept so the track does not run out before the end.
+/// Step 2: no jump. The start is the last bar (from the first downbeat) at or
+/// before `natural_end - length`, so the track's own ending comes with the
+/// program's last sample or less than a bar after it, never before it
+/// (D-738: the music never stops before the short does), and kept so the
+/// file does not run out either.
+///
+/// V6.7 QT9: the start was the bar *nearest* `natural_end - length`. Half the
+/// time that bar is the later one, the program then ran past the track's
+/// ending, and a short program ended on up to half a bar of silence.
+/// A start that lands on a bar to within this share of one is that bar (the
+/// division's rounding must not send it a whole bar back).
+const NO_JUMP_BAR_EPS: f64 = 1e-9;
+
 fn no_jump(
     track: [&[f32]; 2],
     timing: &TrackTiming,
@@ -274,7 +285,7 @@ fn no_jump(
     let file = l.len().min(r.len());
     let target = lend - n as f64 / RATE;
     let first = timing.first_downbeat_s.max(0.0);
-    let mut i = ((target - first) / bar).round();
+    let mut i = ((target - first) / bar + NO_JUMP_BAR_EPS).floor();
     // The bar before, when the nearest one is too late for the file.
     while i > 0.0 && ((first + i * bar) * RATE) as usize + n > file {
         i -= 1.0;

@@ -167,7 +167,8 @@ fn every_fallback_on_the_shortest_track_reaches_the_end() {
         reaches_the_end(&f, n, &what);
         match step {
             FitStep::NoJump => {
-                // On a bar from the first downbeat, the ending within one bar.
+                // On a bar from the first downbeat; the program ends within one
+                // bar before the track's own ending, never after it (QT9).
                 let bars = (f.start_s - 0.5) / bar;
                 assert!(
                     (bars - bars.round()).abs() < 1e-6,
@@ -176,7 +177,7 @@ fn every_fallback_on_the_shortest_track_reaches_the_end() {
                 );
                 let end = f.end_in_track_s.unwrap_or(f64::NAN);
                 assert!(
-                    (end - 58.0).abs() <= bar / 2.0 + 1e-6,
+                    end <= 58.0 + 1e-6 && end > 58.0 - bar - 1e-6,
                     "{what}: ends at {end}"
                 );
             }
@@ -203,6 +204,41 @@ fn every_fallback_on_the_shortest_track_reaches_the_end() {
     let (f, n) = fit(&t, &tm, 200.0, &all_speech(200.0), &few);
     assert_eq!(f.step, FitStep::Loop);
     reaches_the_end(&f, n, "200 s, 2 jumps at most");
+}
+
+/// Seconds of digital silence at the end of the fitted music.
+fn silent_tail_s(f: &Fitted, n: usize) -> f64 {
+    let last = f
+        .planes
+        .iter()
+        .map(|p| p.iter().rposition(|s| s.abs() > 1e-4).map_or(0, |i| i + 1))
+        .max()
+        .unwrap_or(0);
+    (n - last) as f64 / RATE
+}
+
+/// V6.7 QT9 (D-738: "the music never stops before the short does"). A program
+/// short enough to take no jump started at the bar nearest `natural_end -
+/// length` and, where that bar was the later one, ended on silence: 0.82 s,
+/// 0.89 s and 0.50 s in three of these nine cases before the change. The end
+/// fade's own last millisecond is under the threshold; nothing else may be.
+#[test]
+fn a_short_program_never_ends_in_silence() {
+    let cfg = MixConfig::default();
+    for (bpm, end) in [(124.0, 58.0), (99.99, 69.25), (92.0, 72.0)] {
+        let t = click_track(bpm, 0.5, end);
+        let tm = timing(bpm, end);
+        for len in [5.3, 8.0, 10.0, 12.0] {
+            let (f, n) = fit(&t, &tm, len, &all_speech(len), &cfg);
+            let what = format!("{bpm} bpm, ending at {end} s, a {len} s program");
+            let tail = silent_tail_s(&f, n);
+            assert!(tail < 0.01, "{what}: {tail:.2} s of silence at the end");
+            if f.step == FitStep::NoJump {
+                let stop = f.end_in_track_s.unwrap_or(f64::NAN);
+                assert!(stop <= end + 1e-6, "{what}: runs to {stop} in the track");
+            }
+        }
+    }
 }
 
 #[test]
