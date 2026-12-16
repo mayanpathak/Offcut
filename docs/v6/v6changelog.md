@@ -10956,3 +10956,25 @@ Plan §15, line by line, as a table of proofs (§15.7). Batch: B7. Pre-answers u
 - A clip whose look each build sets stands for "a clip without a look": clips are never opened at speech, so F8a cannot move one.
 
 Batch: B7; pre-answers used: B7-Q5. **Found, not fixed:** none.
+
+## Entry 369 - 2026-12-16 - V6.7 P365: the CP 2 page
+
+CP 2's page, `C:/Users/Mayan/v6.7-review/final/index.html` (outside the repo, from `$KIT/harness/cp2-page.py`): measured facts first, then 9 questions, each with its recommended answer (plan §18.2, D-720). Batch: B7. Pre-answers used: B7-Q2 ("Load key, P365 only": the plan key read from `.env.deploy` inside the local API's own process, `stack/api-real-p365.sh`; never printed, stored or staged). No product code changed.
+
+**The shorts (real calls).** One real run of each of the founder's sources on `dist-sound` with everything on (`te38-v67.sh` record mode): `two-80lpa` 1 `/shorts` + 3 `/plan` (3 shorts; all three plans answered with music, steady; the source reads as having its own bed, so no track is added and the sounds play, F-6 and CP 1's Q9); the AV1 roadmap 1 `/shorts` + 4 model `/plan` (5 shorts; its short 4's plan request was refused `bad_request` 4 times by the server before any AI call, so the rules plan it: the server's own check, as in B6's run, reported). 9 calls; ledger 2,766,347 → 2,801,890 micro-USD; the release 55 of 60 (cap $0.75).
+**The other builds replay those answers** (`$KIT/harness/cp2-run.sh`): `v6.6b` (the base worktree's `dist-look`), this build with `music` off (`dist-look`, the same wasm as `dist-sound`), and `59bf03b` (P359, the hook title before its panel; a detached worktree, `build:e2e:look`, port 4181). Every short has the same length in each build but the roadmap's short 5 (0.19 s shorter: F8a opens it at speech).
+
+**Measured for the page** (`$KIT/harness/cp2-compare.sh`, frames at 2 fps, PSNR < 40 dB counts as a difference): P359 against this build, the roadmap's shorts differ only in their first 1.5 s (the panel) with the same audio packets; so Q5's pairs show the panel and nothing else. `v6.6b` against this build: the same audio packets on every short but roadmap short 5. Whole-picture framing keys of the roadmap: 31 of 34 (`v6.6b`) → 19 of 34. Loudness of the six whole shorts: −14.1 to −14.4 LUFS, true peak ≤ −1.3 dBTP.
+
+**The questions:** Q1 F1 (roadmap short 5, 0:10–0:16); Q2 F3 (`two-80lpa` short 3, 0:10–0:14); Q3 F5 (roadmap short 3, 0:02–0:07); Q4 F8b (roadmap short 3 and `two-80lpa` short 2, 0:00–0:02); Q5 the title's panel against none (B6's open question; roadmap shorts 3, 4 and 1, P359 against this build); Q6 seen at CP 2: with the speaker framed, a source's own big on-screen text beside him loses its sides under our caption (roadmap short 1, 0:12–0:17; also short 5 at 0:12–0:16); Q7 and Q8 blind pairs, `v6.6b` against V6.7 everything on (`two-80lpa` short 1, roadmap short 2; key in `$KIT/cp2-key.json`, their recommended answer folded until chosen); Q9 the merge. F2, F6, F7 and F8a do not show in these shorts: their measures are in the facts. Six whole shorts with everything on follow the questions (none is a blind pair's short).
+
+**Facts on the page:** plan §7's table (Entry 367); §15's table in plain words (Entry 368); what CP 1 changed (P354a–c); part T's eight findings with each measure before and after (Entries 356–365); the film clips (`tar-`) read as quiet and get Offcut music, the strict TE-51 setting B4 chose, shown at CP 1.
+
+**Tests:** the page opened in Chrome (`$KIT/harness/cp2-check-v67.cjs`): 28 videos, each loads and plays; "Play both" starts a pair at its timestamp; 9 questions with their options; no page error. Nothing on it comes from a build that is not the product's (exports only, linked where they are; no re-encode). Gate ok.
+
+**Decided unattended (reversible):**
+- The part-T before/after uses this build with `music` off, so the two sides differ only by part T; the blind pairs use `dist-sound` (everything on).
+- Q5 is a labelled A/B (with and without the panel), not blind: Q4 shows the panel as V6.7's, so it could not stay blind.
+- Q6 added: a side effect of F1's fix seen here, put to the founder rather than decided.
+
+Batch: B7; pre-answers used: B7-Q2. Real calls: 9 (release 55 of 60). **CP 2 answer pending.**
