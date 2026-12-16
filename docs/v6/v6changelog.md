@@ -10653,3 +10653,44 @@ Part T (plan §13, D-765), F8b of the 14 December report: `0016-2` and `0016-5` 
 - A rules plan of a short only, never a model's plan whose hook D-454 refused.
 - The title moves whole, never scaled.
 - With no room either side it stays where it was. The sample is every 50 ms.
+
+## Entry 361 - 2026-12-16 - V6.7 P359b: the hook title on a dark panel (F8b, part 2)
+
+Part T (plan §13, D-765), F8b's third point: `0016-6`'s hook title, white over a white web page, could not be read. Batch: B6. Pre-answers used: none needed. The rest of P359, in its split (Entry 360).
+
+**What was found.** The title is white letters over a soft drop shadow (D-484), whatever is behind it. The live `0016-6`'s title reads at 1.3:1 (the lab's measure below). The replayed two-80lpa titles, over the studio's light wall, read at 3.4 to 3.9:1.
+
+**What changed.**
+- `crates/offcut-scene/src/events/hook_title.rs` (lines added):
+  - `Track.panel`, the colour of a panel under the lockup (`None`, as before, unless asked for).
+  - `PANEL_ALPHA` 179 (black at 70%), `PANEL_PAD_X` 28, `PANEL_PAD_Y` 18 and `PANEL_RADIUS` 22 (logical pixels, assumption).
+  - `draw` puts the panel first, under the shadow and the letters, and it enters with them.
+- `crates/offcut-scene/src/poster_title.rs` (lines added): `Scene::with_hook_panel`, under a look only.
+- `crates/offcut-wasm-render/src/scene_api.rs` (lines added): called after `with_hook_off_eyes`.
+- TS §5: the rows.
+- **The panel is there on every frame of the title, not only on a light one.** The scene has no pixel: the path's keys hold no brightness, and adding it would change a stored format, which is (S). Over a dark frame the panel is dark on dark.
+
+**Measured (two-80lpa on `dist-look`, P358's run against this one, `$KIT/runs/b6-p359b/`; the title's white letters against what is around them at 1.0 s, WCAG ratio of the medians).**
+
+| Short | Before | After |
+|---|---|---|
+| 1 | 3.4:1 | 14.7:1 |
+| 2 | 3.9:1 | 11.5:1 |
+| 3 | 3.4:1 | 14.7:1 |
+| Live `0016-6` | 1.3:1 | not replayed |
+
+- Audio packets identical in all three.
+- Eye check: `sheet-two-80lpa-hook.png`: every title on its panel, nothing else changed.
+- `0016-6` itself is not replayed. Its case is measured in the scene, over a pure white frame: every style's title colour and accent colour read at 4.5:1 or more on the panel (`tests/look_hook.rs`).
+
+**Tests.**
+- `crates/offcut-scene/tests/look_hook.rs`, 2 added:
+  - in all ten styles: one panel holding every run of the title, drawn before it, the title and the accent at 4.5:1 or more over white, and the frames after the title's time as before;
+  - no panel without a look.
+- Existing: offcut-scene `--lib` 271, `hook_title` 5, `staged_look` 12; wasm-render lib 65; offcut-render `golden_frames` 67 (the hook's `draw` changed: with no panel, every golden is unchanged).
+- All passed; clippy (all targets) and fmt clean. No V6.5.1 or V6.6b golden or test changed.
+
+**Decided unattended (reversible, its own commit):**
+- A panel under every look short's title, where the plan says "on a light frame". The frame's light cannot be read without a stored-format change (S).
+- Black at 70%.
+- A question for CP 2's page: the title on its panel, A against B.

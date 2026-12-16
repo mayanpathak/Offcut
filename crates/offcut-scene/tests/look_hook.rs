@@ -177,3 +177,128 @@ fn without_a_look_or_with_the_title_already_clear_the_scene_is_as_before() {
         scene
     );
 }
+
+// V6.7 part T (P359b, F8b): `0016-6`'s white title over a white page. Under a look the title
+// has a dark panel, so it reads at more than 4.5:1 over a white frame, in every style.
+
+use offcut_scene::events::hook_title::{PANEL_ALPHA, PANEL_PAD_X};
+use offcut_scene::theme::Role;
+use offcut_scene::{Rect, Rgba};
+
+const STYLES: [StyleId; 10] = [
+    StyleId::Clean,
+    StyleId::Bold,
+    StyleId::Tech,
+    StyleId::Glow,
+    StyleId::Punch,
+    StyleId::Solo,
+    StyleId::Comic,
+    StyleId::Editorial,
+    StyleId::Neon,
+    StyleId::Type,
+];
+
+/// WCAG's relative luminance of an opaque colour.
+fn luminance(r: f32, g: f32, b: f32) -> f32 {
+    let lin = |c: f32| {
+        let c = c / 255.0;
+        if c <= 0.039_28 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+}
+
+fn contrast(a: f32, b: f32) -> f32 {
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// `top` over `under`, by `top`'s alpha.
+fn over(top: Rgba, under: (f32, f32, f32)) -> (f32, f32, f32) {
+    let a = f32::from(top.a) / 255.0;
+    let mix = |t: u8, u: f32| f32::from(t) * a + u * (1.0 - a);
+    (
+        mix(top.r, under.0),
+        mix(top.g, under.1),
+        mix(top.b, under.2),
+    )
+}
+
+fn panels(scene: &Scene, t: u32) -> Vec<(Rect, Rgba)> {
+    scene
+        .frame_at(OutMs::new(t))
+        .cmds
+        .iter()
+        .filter_map(|cmd| {
+            if let DrawCmd::FillRect { rect, color, .. } = cmd
+                && color.a == PANEL_ALPHA
+                && (color.r, color.g, color.b) == (0, 0, 0)
+            {
+                Some((*rect, *color))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn under_a_look_the_title_has_its_dark_panel_and_reads_over_white_at_4_5_to_1_in_every_style() {
+    for style in STYLES {
+        let plain = scenes::written("hook", &SENTENCES, BTreeMap::new(), |edit, _| {
+            edit.style = style;
+        });
+        let case = hook::with_hook(plain, HOOK, 4, Vec::new());
+        let before = framed(&case, CLOSE);
+        let after = before.clone().with_hook_panel(Look::defaults(false));
+        assert!(
+            panels(&before, 500).is_empty(),
+            "{style:?}: no panel before"
+        );
+        let [(panel, color)] = panels(&after, 500)[..] else {
+            panic!("{style:?}: one panel under the title");
+        };
+        // The panel holds every run of the title, with room on both sides.
+        let runs = hook_runs(&after, 500);
+        assert!(!runs.is_empty());
+        for (text, x, y) in &runs {
+            assert!(
+                *x >= panel.x + PANEL_PAD_X / 2.0 && *y > panel.y && *y < panel.y + panel.h,
+                "{style:?}: {text} at ({x}, {y}) in {panel:?}"
+            );
+        }
+        // Over a white frame: the title's colours against the panel's grey.
+        let (r, g, b) = over(color, (255.0, 255.0, 255.0));
+        let grey = luminance(r, g, b);
+        let theme = Theme::default_for(style);
+        for role in [Role::Text, Role::Accent] {
+            let c = theme.color(role);
+            let ratio = contrast(luminance(c.r.into(), c.g.into(), c.b.into()), grey);
+            assert!(ratio >= 4.5, "{style:?} {role:?}: {ratio:.2}:1");
+        }
+        // The panel is drawn before the title, the frames after the title's time as before.
+        let cmds = after.frame_at(OutMs::new(500)).cmds;
+        let at = |pick: &dyn Fn(&DrawCmd) -> bool| cmds.iter().position(pick).unwrap();
+        let panel_at =
+            at(&|cmd| matches!(cmd, DrawCmd::FillRect { color, .. } if color.a == PANEL_ALPHA));
+        let title_at = at(
+            &|cmd| matches!(cmd, DrawCmd::GlyphRun { text, .. } if HOOK.split_whitespace().any(|w| w.eq_ignore_ascii_case(text.trim()))),
+        );
+        assert!(panel_at < title_at, "{style:?}");
+        for t in (HOOK_DUR_MS..case.length).step_by(500) {
+            assert_eq!(
+                before.frame_at(OutMs::new(t)),
+                after.frame_at(OutMs::new(t))
+            );
+        }
+    }
+}
+
+#[test]
+fn without_a_look_no_panel() {
+    let case = hooked();
+    let scene = framed(&case, CLOSE);
+    assert_eq!(scene.clone().with_hook_panel(Look::none()), scene);
+}

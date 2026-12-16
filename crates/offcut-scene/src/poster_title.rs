@@ -21,6 +21,9 @@ use crate::events::EventTrack;
 use crate::face_zones::{self, Bands, EYES_ROOM};
 // V6.7 part T (P359, F8b).
 use crate::face_zones::Band;
+// V6.7 part T (P359b, F8b).
+use crate::display_list::Rgba;
+use crate::events::hook_title;
 use crate::frame_layout;
 use crate::safe_area::SAFE_AREA;
 use crate::staged::{self, Place};
@@ -174,6 +177,29 @@ impl Scene {
             }));
         }
         face
+    }
+}
+
+/// V6.7 part T (P359b, F8b): under a look, the hook title has its dark panel
+/// (`hook_title::PANEL_ALPHA`) for its whole time. `Look::none()`, and a
+/// scene with no hook title: as before.
+impl Scene {
+    #[must_use]
+    pub fn with_hook_panel(mut self, look: Look) -> Scene {
+        if look.is_none() {
+            return self;
+        }
+        for track in &mut self.tracks {
+            if let EventTrack::HookTitle(hook) = track {
+                hook.panel = Some(Rgba {
+                    r: 0,
+                    g: 0,
+                    b: 0,
+                    a: hook_title::PANEL_ALPHA,
+                });
+            }
+        }
+        self
     }
 }
 

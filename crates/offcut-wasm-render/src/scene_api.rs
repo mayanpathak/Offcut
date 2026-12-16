@@ -612,6 +612,8 @@ impl RenderSession {
         let scene = opening(scene, (look, motion), self.poster);
         // V6.7 part T (P359, F8b): under a look, the hook title clear of the face over its time.
         let scene = scene.with_hook_off_eyes(look);
+        // V6.7 part T (P359b, F8b): and on its dark panel.
+        let scene = scene.with_hook_panel(look);
         self.frosted = glass && scene.frosted();
         // V6.6b (P312): the reveal's first frames hold a frost of the whole canvas.
         self.frosted |= scene.reveals();
