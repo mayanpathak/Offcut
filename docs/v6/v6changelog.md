@@ -11220,3 +11220,21 @@ QT-A's test audit broke V6.7's code on purpose in nine places (`$KIT/qt/mutation
 **Checks:** `cargo test -p offcut-dsp --lib` 54 passed, `--test music_fit` 6 passed; `-p offcut-scene --lib sound_cues` 3 passed; `-p offcut-wasm-render --lib sound_api` 4 passed; clippy on the three crates (all targets) and `cargo fmt --check` clean; `plan-music.test.ts` 15 passed; `tsc` 0; ESLint clean; the gate ok. Not run: `cp0_mix.rs` (feature `stems`), `te53_fit.rs` (ignored), any browser spec (QT-B's one run is at the batch's end).
 
 Batch: QT-B. **Decided unattended (reversible):** M3's scene is built again in `sound_cues.rs`' own tests rather than shared from `face_zones.rs` (a V6.6b file, left as it is); M4's scene is built with `build_scene` directly, `scene_api.rs` untouched (700 lines).
+
+## Entry 383 - 2026-12-17 - V6.7 QT13: under the look only "000" joins the number before it (QT-B, D-775)
+
+QT-A's tier-1 item 1 (`audit-plan-server.md` PS-1; proven in `$KIT/qt/zz_qta_numbers.rs`, 7 of 8 cases). **The founder's answer (QT-B-Q5, 2026-12-17):** "keep the caption correction on less priority because users can always change it if something goes wrong": done last, as the smallest change.
+
+**What was wrong.** P362's fix for "4000 rupees" shown as "4 ₹0" (F7) joined any word of three digits to a whole number of one to three digits before it. Two numbers said side by side were then shown as one on look clips: "top 5 100 percent" as "5,100%"; "open 24 7 365 days" as "7,365 days"; "iphone 15 256 gb" as "15,256 GB"; "rows 100 200 300" as "100.2 million". V6.6b showed each of these right.
+
+**As built (D-775).** `crates/offcut-text/src/normalize.rs` `numbers_look`: the group that joins is the word "000" alone (one mark after it at most): `thousands_group` in place of `three_digits`, its one word the constant `SPLIT_GROUP`. "4" "000" rupees is still "₹4k"; "1" "000" "000" still joins twice; "top 5 100 000 views" is 5 and 100,000. Every other pair of numbers is read as V6.6b reads it.
+
+**What this gives up:** a recognizer's split such as "4" "500" is no longer joined: it shows "4" and "500", as V6.6b shows it. The report's one case was "000"; a wrong join of two real numbers is the worse error, and the creator can correct a caption's word.
+
+**What does not change:** V3's `normalize_transcript`, the stored transcript and its numbers, every V3 normalization test; a clip without the look (the rule is read at catalog 4 only, `look_api.rs`); nothing with `finished_look` off.
+
+**A test's lines changed (V6.7's own, P362's `tests/numbers_look.rs`):** the currency-sign case reads "₹4" "000." (was "₹4" "500."); the year case reads "2019" "000" (was "2019" "500", which the new rule would pass for the wrong reason); the test's name says "three zeros".
+
+**Tests:** `tests/numbers_look.rs` +1 `two_numbers_side_by_side_stay_two` (QT-A's six cases and "₹4" "500.": no join; "top 5 100 percent" is "5" and "100%"; "000" still joins beside them). Against the rule before it fails (run once with the source stashed, restored). `cargo test -p offcut-text --test numbers_look` 6 passed, `--lib` 32 passed; the caller's `-p offcut-wasm-render --lib look_api` 13 passed; clippy and `cargo fmt --check` clean; the gate ok. Not run: a browser spec (F7 is a rule of the transcript's numbers, held by its Rust tests; `look-findings` has no case of it).
+
+Batch: QT-B. **Decided unattended (reversible):** "000" alone rather than "000 or a currency sign before the head" (one rule, no second case to explain).

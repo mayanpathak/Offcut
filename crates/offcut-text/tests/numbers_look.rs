@@ -1,6 +1,7 @@
 //! V6.7 part T (P362, F7; the founder's yes, B6-Q1): a number a recognizer
 //! split with no comma ("4" "000") is one number under the look; V3's
-//! `normalize_transcript` reads it as before.
+//! `normalize_transcript` reads it as before. QT13 (D-775): only "000" joins;
+//! two numbers side by side stay two.
 
 use offcut_text::normalize::numbers_look;
 use offcut_text::{RawWord, normalize_transcript};
@@ -92,14 +93,51 @@ fn two_groups_and_a_currency_sign_join_too() {
         (1, 5)
     );
 
-    let t = said(&[("about", 0), ("₹4", 200), ("500.", 400)]);
+    let t = said(&[("about", 0), ("₹4", 200), ("000.", 400)]);
     let joined = numbers_look(&t).expect("joins");
     assert_eq!(joined.len(), 1);
-    assert_eq!(joined[0].quantity.value, 4_500.0);
+    assert_eq!(joined[0].quantity.value, 4_000.0);
+}
+
+/// QT13 (D-775): three digits that are not "000" are a number of their own,
+/// shown as V6.6b shows them (QT-A's cases, `$KIT/qt/zz_qta_numbers.rs`).
+#[test]
+fn two_numbers_side_by_side_stay_two() {
+    for words in [
+        &["top", "5", "100", "percent", "free"][..],
+        &["open", "24", "7", "365", "days", "a", "year"],
+        &["the", "iphone", "15", "256", "gb", "model"],
+        &["rows", "100", "200", "300", "done"],
+        &["in", "2", "500", "people", "came"],
+        &["page", "4", "100", "words", "long"],
+        &["about", "₹4", "500."],
+    ] {
+        let timed: Vec<(&str, u32)> = words.iter().copied().zip((0..).step_by(250)).collect();
+        assert_eq!(numbers_look(&said(&timed)), None, "{words:?}");
+    }
+    // The percentage is the 100's, not a 5,100's.
+    let t = said(&[("top", 0), ("5", 250), ("100", 500), ("percent", 750)]);
+    let shown: Vec<&str> = t
+        .numbers
+        .iter()
+        .map(|n| n.quantity.display.as_str())
+        .collect();
+    assert_eq!(shown, ["5", "100%"]);
+    // "000" still joins beside them.
+    let t = said(&[
+        ("top", 0),
+        ("5", 250),
+        ("100", 500),
+        ("000", 750),
+        ("views", 1_000),
+    ]);
+    let joined = numbers_look(&t).expect("joins");
+    let shown: Vec<f64> = joined.iter().map(|n| n.quantity.value).collect();
+    assert_eq!(shown, [5.0, 100_000.0]);
 }
 
 #[test]
-fn nothing_joins_across_a_sentence_after_a_year_or_without_three_digits() {
+fn nothing_joins_across_a_sentence_after_a_year_or_without_three_zeros() {
     // A pause of 900 ms is a sentence (D-104).
     let t = said(&[
         ("it", 0),
@@ -115,7 +153,7 @@ fn nothing_joins_across_a_sentence_after_a_year_or_without_three_digits() {
         numbers_look(&said(&[
             ("in", 0),
             ("2019", 200),
-            ("500", 400),
+            ("000", 400),
             ("people", 600)
         ])),
         None

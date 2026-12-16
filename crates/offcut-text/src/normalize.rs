@@ -109,13 +109,17 @@ fn numbers(tokens: &[Token]) -> Vec<NormalizedSpan> {
 /// numbers of `transcript` as a clip with the look shows them. A recognizer
 /// may also split `4,000` as `4` and `000`, with no comma: `000 rupees` was
 /// then read as a quantity of its own, shown "₹0" beside a "4" (`0026` of the
-/// 14 December report). Here a word of three digits (one mark after it at
-/// most) straight after a whole number of one to three digits (a currency
-/// sign before it at most), in the same sentence, is the next group of that
+/// 14 December report). Here the word `000` (one mark after it at most)
+/// straight after a whole number of one to three digits (a currency sign
+/// before it at most), in the same sentence, is the next group of that
 /// number, as D-42's comma group is: it is read as if it began with its
-/// comma, by D-42's own rule. `None` when no word joins, or when the numbers
-/// are the transcript's own; the transcript itself, its words and its stored
-/// record never change. V3's `normalize_transcript` is not touched.
+/// comma, by D-42's own rule. QT13 (D-775): only `000` joins. Any other
+/// three digits are a number of their own, as V6.6b reads them ("top 5 100
+/// percent" is 5 and 100%, not 5,100%): nobody says "000" as a number, and
+/// two numbers side by side are common. `None` when no word joins, or when
+/// the numbers are the transcript's own; the transcript itself, its words
+/// and its stored record never change. V3's `normalize_transcript` is not
+/// touched.
 pub fn numbers_look(transcript: &Transcript) -> Option<Vec<NormalizedSpan>> {
     let mut edits = BTreeMap::new();
     for sentence in &transcript.sentences {
@@ -127,7 +131,7 @@ pub fn numbers_look(transcript: &Transcript) -> Option<Vec<NormalizedSpan>> {
             else {
                 continue;
             };
-            if whole_number(&before.text) && three_digits(&group.text) {
+            if whole_number(&before.text) && thousands_group(&group.text) {
                 let index = WordIdx::new(u32::try_from(at).unwrap_or(u32::MAX));
                 edits.insert(index, format!(",{}", group.text));
             }
@@ -146,13 +150,17 @@ fn whole_number(text: &str) -> bool {
     (1..=3).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Exactly three digits, one mark after them at most: `000`, `500.`.
-fn three_digits(text: &str) -> bool {
+/// The group a recognizer splits off a round number, one mark after it at
+/// most: `000`, `000.`. QT13 (D-775): no other three digits.
+fn thousands_group(text: &str) -> bool {
     let digits = text
         .strip_suffix(['.', ',', '!', '?', ';', ':'])
         .unwrap_or(text);
-    digits.len() == 3 && digits.bytes().all(|b| b.is_ascii_digit())
+    digits == SPLIT_GROUP
 }
+
+/// The one word that is never a number of its own (QT13, D-775).
+const SPLIT_GROUP: &str = "000";
 
 #[cfg(test)]
 mod tests {
