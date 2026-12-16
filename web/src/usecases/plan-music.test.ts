@@ -10,7 +10,7 @@ import type { MusicAsk } from "../gen/api";
 import { CATALOG_LOOK, CATALOG_VERSION, type ClipInfo, type EditPlan, type Prosody, type Transcript } from "../gen/domain";
 import { useAuthStore } from "../state/auth-store";
 import { useCatalog2Store } from "../state/plan-store";
-import { type PlanInput, planRequestOf, withMusicAsk, withoutMusic } from "./request-plan";
+import { type PlanInput, planRequestOf, withMusicAsk, withoutMusic, wordsInOrder } from "./request-plan";
 import { type LookPlanDeps, planForLook, resetQueuePlaces } from "./request-plan-tries";
 
 const m = vi.hoisted(() => ({
@@ -92,6 +92,59 @@ describe("the request's music ask", () => {
     expect(withMusicAsk(body, ASK)).toBe(body);
     const look = planRequestOf(TRANSCRIPT, PROSODY, DURATION, { cuts: false, catalog: CATALOG_LOOK });
     expect(withoutMusic(withMusicAsk(look, ASK))).toEqual(look);
+  });
+});
+
+// V6.7 QT10 (D-774): the API refuses a transcript in which a word starts
+// before the word before it, and such a short lost its AI plan. A request
+// that carries the music ask has its words' times in order.
+describe("the ask's words in order (QT10)", () => {
+  const word = (text: string, start_ms: number, end_ms: number) => ({ text, start_ms, end_ms, confidence: 0.9 });
+  const transcriptOf = (...words: ReturnType<typeof word>[]) => ({ ...TRANSCRIPT, words }) as unknown as Transcript;
+  const prosodyOf = (n: number): Prosody => ({ per_word: Array.from({ length: n }, () => ({ energy_z: 0, pitch_z: 0 })) });
+  const times = (body: { words: { start: number; end: number }[] }) => body.words.map((w) => [w.start, w.end]);
+  /** "back" starts 60 ms before the word before it; "short" would end before its moved start. */
+  const FAULTY = transcriptOf(word("We", 0, 200), word("grew", 300, 500), word("back", 240, 420), word("short", 250, 290), word("fast.", 520, 800));
+
+  it("a transcript in order is the same body: nothing is copied, nothing changes", () => {
+    const body = planRequestOf(TRANSCRIPT, PROSODY, DURATION, { cuts: false, catalog: CATALOG_LOOK });
+    expect(wordsInOrder(body)).toBe(body);
+    expect(withMusicAsk(body, ASK).words).toBe(body.words);
+  });
+
+  it("a word that starts before the one before it takes that word's start, and an end never comes before its start", () => {
+    const body = planRequestOf(FAULTY, prosodyOf(5), DURATION, { cuts: false, catalog: CATALOG_LOOK });
+    const ordered = wordsInOrder(body);
+    expect(times(ordered)).toEqual([
+      [0, 200],
+      [300, 500],
+      [300, 420],
+      [300, 300],
+      [520, 800],
+    ]);
+    // The same words in the same places, with their text and how they were said; the body given is not changed.
+    expect(ordered.words.map((w) => w.text)).toEqual(["We", "grew", "back", "short", "fast."]);
+    expect(ordered.words[0]).toBe(body.words[0]);
+    expect(times(body)[2]).toEqual([240, 420]);
+    expect(ordered.sentences).toBe(body.sentences);
+  });
+
+  it("the request with the ask is sent in order, and so is the same request asked again without it", async () => {
+    m.look.mockResolvedValueOnce(failure("bad_request")).mockResolvedValueOnce({ ok: true, status: 200, data: { plan: PLAN, plans_remaining: 6 } });
+    await planForLook(input({ transcript: FAULTY, prosody: prosodyOf(5), music: ASK }), deps);
+    const [first, second] = m.look.mock.calls.map((call) => call[0] as { words: { start: number; end: number }[] });
+    expect(first === undefined ? [] : times(first)[2]).toEqual([300, 420]);
+    expect(second).not.toHaveProperty("music");
+    expect(second === undefined ? [] : times(second)[2]).toEqual([300, 420]);
+  });
+
+  it("a request without the ask is V6.6b's, a faulty transcript included: nothing is put in order", async () => {
+    await planForLook(input({ transcript: FAULTY, prosody: prosodyOf(5) }), deps);
+    const sent = m.look.mock.calls[0]?.[0] as { words: { start: number; end: number }[] };
+    expect(JSON.stringify(sent)).toBe(JSON.stringify(planRequestOf(FAULTY, prosodyOf(5), DURATION, { cuts: false })));
+    expect(times(sent)[2]).toEqual([240, 420]);
+    const catalog2 = planRequestOf(FAULTY, prosodyOf(5), DURATION, { cuts: false, catalog: CATALOG_VERSION });
+    expect(withMusicAsk(catalog2, ASK)).toBe(catalog2);
   });
 });
 

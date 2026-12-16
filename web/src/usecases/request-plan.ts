@@ -82,7 +82,36 @@ export function planRequestOf(
  * `body` itself, so a request without it is V6.6b's byte for byte.
  */
 export function withMusicAsk(body: PlanRequest, music: MusicAsk | undefined): PlanRequest {
-  return music !== undefined && body.catalog === CATALOG_LOOK ? { ...body, music } : body;
+  return music !== undefined && body.catalog === CATALOG_LOOK ? { ...wordsInOrder(body), music } : body;
+}
+
+/**
+ * V6.7 QT10 (D-774): `body` with its words' times in order, or `body` itself
+ * when they are (every transcript but a faulty one: the request is then the
+ * same, byte for byte). The API refuses a transcript in which a word starts
+ * before the word before it (400 `bad_request`, a V6.2 rule this release
+ * does not touch), and a short cut from a source with one such word lost its
+ * AI plan and went out on the rules plan. A word that starts too early is
+ * given the start of the word before it, and an end that would then come
+ * before its start is given that start. The words keep their places (the
+ * plan's items point at them by number) and their text; the clip's own
+ * transcript is not touched. Only a request that carries the music ask is
+ * made so (`withMusicAsk`), and the same request asked again without it.
+ */
+export function wordsInOrder(body: PlanRequest): PlanRequest {
+  let previous = body.words[0]?.start;
+  let moved = false;
+  const words = body.words.map((word) => {
+    const start = previous !== undefined && word.start < previous ? previous : word.start;
+    const end = word.end < start ? start : word.end;
+    previous = start;
+    if (start === word.start && end === word.end) {
+      return word;
+    }
+    moved = true;
+    return { ...word, start, end };
+  });
+  return moved ? { ...body, words } : body;
 }
 
 /** V6.7 (P349, D-751): `body` without its music ask. */

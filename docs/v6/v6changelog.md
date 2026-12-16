@@ -11168,3 +11168,17 @@ V6.7's own file. The voice is not touched. With `music` off the mixer does not r
 **Known, not changed:** a program of this length now ends up to one bar before the music's own last note, faded over 300 ms, instead of half the time on silence. QT-C listens to one such short.
 
 Batch: QT-B. **Decided unattended (reversible):** `floor` rather than a tolerance for a small overrun (one rule, no new number to tune).
+
+## Entry 380 - 2026-12-17 - V6.7 QT10: the ask's words in order, so such a short keeps its AI plan (QT-B, D-774)
+
+QT-A's "older code" finding, taken up at the founder's word. **The founder's answer (QT-B-Q3, 2026-12-17):** the page-side fix in V6.7's own code; the server untouched. The API's `transcript()` (`server/src/plan/route.rs`, V6.2) answers 400 `bad_request` when a word starts before the word before it. `rebase_transcript` keeps the master's order, so one such word in a source trips every short that holds it: the short loses its AI plan (and with `music` its AI music answer) and goes out on the rules plan, after the request was tried again (`audit-plan-server.md` PS-2: four requests where V6.6b made three, because a 400 also reads as "an API without V6.7").
+
+**As built (D-774).** `web/src/usecases/request-plan.ts`: new `wordsInOrder(body)`, called by `withMusicAsk` (so only for a request that carries the music ask: `music` on, catalog 4). A word that starts before the word before it takes that word's start; an end that would then come before its start takes that start. The words keep their places (the plan's items point at them by number), their text and their prosody; the sentences are as they were; the clip's transcript, its captions and its cuts are not touched. A transcript already in order gives the same body, the same object: for every such clip the request is the same byte for byte. The request asked again without `music` after a refusal (D-751) keeps the ordered words.
+
+**What does not change:** no field is added to any request; nothing new is sent (word times the request already carried, two of them moved by some milliseconds on a faulty transcript); a request without the music ask is V6.6b's, a faulty transcript included (it is refused as it was); the server's rule and its answers. A sort was not used: it would move the word numbers.
+
+**Not covered (reported):** the other reasons `transcript()` refuses a body (a word that ends after the clip's length, an empty or tabbed text, a sentence that overlaps the one before). None was seen; the word order was the one found.
+
+**Tests:** `plan-music.test.ts` +4 (a transcript in order is the same body and the same words array; a faulty one is put in order, text and places kept, the given body unchanged; the request with the ask and the one asked again without it are both sent in order; a request without the ask, and a catalog-2 body, are untouched). Vitest on the 15 test files that import `request-plan`: 237 passed. `tsc --noEmit` exit 0; ESLint clean. Gate: `gate: ok`. No server test run (no server line changed); no browser run; **no real call** (the fake API does not hold the V6.2 rule; QT-C's real calls will show a real answer for a short that lost its plan before, if the library still has one).
+
+Batch: QT-B. **Decided unattended (reversible):** under the music ask only (the founder's answer; with `music` off the product asks as V6.6b does); the moved word takes the earlier word's start rather than a time between its neighbours (one rule, and the server only compares starts).
