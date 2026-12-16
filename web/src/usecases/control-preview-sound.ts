@@ -107,6 +107,20 @@ export async function swapStereo(): Promise<void> {
 }
 
 /**
+ * V6.7 QT4 (D-758): after a new plan took the clip's place (Regenerate, a
+ * late plan): its suggestion and its cues may be others, so the mix is asked
+ * for again, unless an ask is already getting the sound (the swap's own, for
+ * a new program: it reads the new plan's record and scene itself).
+ */
+export function swapStereoOnNewPlan(): Promise<void> {
+  const { clipId } = useClipStore.getState();
+  if (!FEATURES.music || clipId === undefined || (stereoNow?.clipId === clipId && stereoNow.phase === "getting")) {
+    return Promise.resolve();
+  }
+  return swapStereo();
+}
+
+/**
  * V6.7 QT3 (D-758): after a change that drew the scene again without
  * changing the sound or the voice (an emoji or a card switched off, Motion,
  * a caption style, a word): the scene's cues are read, and where they are no

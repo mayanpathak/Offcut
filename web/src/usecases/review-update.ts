@@ -64,6 +64,8 @@ import { effectiveLook } from "./look-defaults";
 import { swapStereo } from "./control-preview-sound";
 // V6.7 QT3 (D-758): a scene drawn again may have other sound effects than the mix that plays.
 import { swapStereoOnNewCues } from "./control-preview-sound";
+// V6.7 QT4 (D-758): a new plan may have another suggestion and other cues.
+import { swapStereoOnNewPlan } from "./control-preview-sound";
 
 /** What `review_action` names a change: one of the server's list, which holds every review control since Prompt 120 (§13). */
 export type ReviewAction = ReviewActionKind;
@@ -493,6 +495,8 @@ async function putPlan(plan: EditPlan): Promise<boolean> {
     return false;
   }
   clipStore.editDone();
+  // V6.7 QT4 (D-758): the new plan's mix, asked for before the play so that the play waits for its reads; nothing waits for the mix.
+  void swapStereoOnNewPlan();
   if (resume) {
     await play();
   }

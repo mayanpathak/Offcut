@@ -49,7 +49,7 @@ class FakeBuffer {
 }
 vi.stubGlobal("AudioBuffer", FakeBuffer);
 
-const { attachStereo, swapStereo, swapStereoOnNewCues } = await import("./control-preview-sound");
+const { attachStereo, swapStereo, swapStereoOnNewCues, swapStereoOnNewPlan } = await import("./control-preview-sound");
 const { useClipStore } = await import("../state/clip-store");
 const { usePreviewStore } = await import("../state/preview-store");
 
@@ -418,5 +418,51 @@ describe("swapStereoOnNewCues (QT3)", () => {
     expect(waited).toBe(true);
     end(MIX);
     await check;
+  });
+});
+
+// V6.7 QT4 (D-758): a new plan in the clip's place (Regenerate, a late plan)
+// may have another suggestion and other cues: the mix is asked for again,
+// unless an ask is already getting the sound.
+describe("swapStereoOnNewPlan (QT4)", () => {
+  beforeEach(() => {
+    flags.music = true;
+    swapBufferLive.mockReset();
+    soundProgramOn.mockReset();
+  });
+
+  it("asks for the mix again, and the new one swaps in", async () => {
+    open(SOUND);
+    soundProgramOn.mockResolvedValue(MIX);
+    await attachStereo();
+    await swapStereoOnNewPlan();
+    expect(soundProgramOn).toHaveBeenCalledTimes(2);
+    expect(swapBufferLive).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks nothing while an ask is getting the sound, with no clip, or in a build without the flag", async () => {
+    open(SOUND);
+    let end: (a: Answer) => void = () => undefined;
+    soundProgramOn.mockImplementationOnce(
+      () =>
+        new Promise<Answer>((resolve) => {
+          end = resolve;
+        }),
+    );
+    const getting = swapStereo();
+    await swapStereoOnNewPlan();
+    expect(soundProgramOn).toHaveBeenCalledTimes(1);
+    expect(soundProgramOn.mock.calls[0]?.[1].signal.aborted).toBe(false);
+    end(MIX);
+    await getting;
+
+    flags.music = false;
+    await swapStereoOnNewPlan();
+    flags.music = true;
+    const clip = useClipStore.getState();
+    useClipStore.setState(useClipStore.getInitialState(), true);
+    await swapStereoOnNewPlan();
+    expect(soundProgramOn).toHaveBeenCalledTimes(1);
+    useClipStore.setState(clip, true);
   });
 });

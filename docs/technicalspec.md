@@ -1043,6 +1043,7 @@ offcut/
 │   │   │   ├── regenerate-plan.ts     (V6.2) "Regenerate plan": the only request for a clip that has a plan; on success the plan is replaced in the update queue and kept, on failure nothing changes (§8.3)
 │   │   │   ├── regenerate-plan.test.ts  (V6.2) success; each failure leaves the clip as it was; a clip that went; not ready or flag off asks nothing
 │   │   │   ├── regenerate-plan-late.test.ts  (V6.6b, Entry 303) Regenerate through the look's planner and a 429's wait; `tryLatePlan`: an unedited clip takes the AI plan, an edited one is offered it, a kept plan asks nothing, once a visit, never during the shorts' export, a clip left stops it
+│   │   │   ├── regenerate-plan-music.test.ts  (V6.7 QT4, Entry 374) with `music`: the plan's record, with the AI's music answer, kept before the swap and put back when it does not happen; an answer without music keeps the record's; the mix asked for after the swap
 │   │   │   ├── set-ai-plan.ts         (V6.2) the settings switch "AI edit plan", for the page and the next visit
 │   │   │   ├── set-ai-plan.test.ts    (V6.2) on by default and when unreadable; kept under `aiPlan`; a failed write
 │   │   │   ├── set-enhance.ts         (V6.2) the Enhance switches: a review change each (one undo step), remembered under `enhanceDefault`; a new clip's start; "Back to recommended" (v6.2implementation §11, D-486, D-488)

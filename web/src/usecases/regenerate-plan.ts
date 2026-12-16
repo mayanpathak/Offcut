@@ -28,6 +28,37 @@ import { planForLook } from "./request-plan-tries";
 import type { MusicAnswer } from "../gen/domain";
 import { musicAskFor, musicKept } from "./sound-defaults";
 
+// --- V6.7 QT4 (D-751, D-758): with `music` on, the plan's record is kept before the swap ---
+//
+// The record was written after `replacePlan`, and the swap's own readers (the
+// Music row, on the clip's new plan; the preview's mix) read the suggestion
+// from a record that still held the answer before: the row and the preview
+// kept the old track and the export took the new one. With `music` on the
+// record is kept first, and what was there is put back when the swap does not
+// happen. An answer without music keeps the music answer the record had:
+// Regenerate asks for another edit, not for the rules' track in place of the
+// AI's. Without the flag nothing here runs and the record is written where
+// it always was.
+
+/** Puts back what the clip's record was before `keepFirst`. */
+type KeptFirst = { undo: () => Promise<void> };
+
+/** The record of `plan` kept now, before its swap; `undefined` (the record is written after, as before) when the one there cannot be read. */
+async function keepFirst(clipId: ClipId, plan: EditPlan, requestedAt: number, answer: { music?: MusicAnswer }): Promise<KeptFirst | undefined> {
+  let before: Awaited<ReturnType<typeof plansRepo.get>>;
+  try {
+    before = await plansRepo.get(clipId);
+  } catch {
+    return undefined;
+  }
+  const music = answer.music ?? before?.music;
+  await plansRepo
+    .put(clipId, { plan, source: "model", requestedAt, catalog: CATALOG_VERSION, ...(music !== undefined && { music }) })
+    .catch(() => undefined);
+  const was = before;
+  return { undo: () => (was === undefined ? plansRepo.remove(clipId) : plansRepo.put(clipId, was)).catch(() => undefined) };
+}
+
 /**
  * How a regeneration ended. `busy`: the clip was not ready, went, or could
  * not take the plan; `failed`: the render worker could not check it.
@@ -71,6 +102,8 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
   }
   // What is kept for the clip: the plan as used.
   let stored = choice.plan;
+  // V6.7 QT4: with `music` on, the record kept before the swap.
+  let first: KeptFirst | undefined;
   try {
     const wordEdits = useClipStore.getState().edit.word_edits;
     // V6.3 (F-11, D-544): the rules' cuts the model left alone join its plan
@@ -93,7 +126,9 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
     if (checked.kept === 0) {
       return { ok: false, why: "invalid" };
     }
+    first = FEATURES.music ? await keepFirst(clipId, model, requestedAt, choice) : undefined;
     if (!(await replacePlan(model))) {
+      await first?.undo();
       return { ok: false, why: "busy" };
     }
     stored = model;
@@ -102,12 +137,15 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
       setPlanExtras(checked.extras);
     }
   } catch {
+    await first?.undo();
     // A worker that failed or crashed: the clip keeps the plan it has.
     return { ok: false, why: "failed" };
   }
   // A plan that cannot be kept still shows now; a run again would ask for it again.
-  // V6.7 (P349, D-751): the model's music answer is kept with it.
-  await plansRepo.put(clipId, { plan: stored, source: "model", requestedAt, catalog: CATALOG_VERSION, ...musicKept(choice) }).catch(() => undefined);
+  // V6.7 (P349, D-751): the model's music answer is kept with it. QT4: already kept, before the swap, with `music` on.
+  if (first === undefined) {
+    await plansRepo.put(clipId, { plan: stored, source: "model", requestedAt, catalog: CATALOG_VERSION, ...musicKept(choice) }).catch(() => undefined);
+  }
   // V6.6b (Entry 303): the clip has its AI plan now; the late plan's line has nothing left to say.
   if (FEATURES.finished_look && useLatePlanStore.getState().clipId === clipId) {
     clearLatePlan();
@@ -182,6 +220,26 @@ async function checkedLate(plan: EditPlan, cuts: boolean): Promise<{ plan: EditP
 
 /** The checked plan in place of the clip's, kept for it; offered instead when the clip cannot take it now. */
 async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer }, requestedAt: number): Promise<boolean> {
+  // V6.7 QT4: with `music` on, the record kept before the swap, and put back for a swap that did not happen.
+  const first = FEATURES.music ? await keepFirst(clipId, late.plan, requestedAt, late) : undefined;
+  let took = false;
+  try {
+    took = await swapped(clipId, late, requestedAt, first !== undefined);
+    return took;
+  } finally {
+    if (!took) {
+      await first?.undo();
+    }
+  }
+}
+
+/** `swapIn`'s swap; `kept`: the record is there already (QT4). */
+async function swapped(
+  clipId: ClipId,
+  late: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer },
+  requestedAt: number,
+  kept: boolean,
+): Promise<boolean> {
   if (!(await replacePlan(late.plan))) {
     if (useClipStore.getState().clipId === clipId) {
       setLatePlan(clipId, "offered", { offered: late });
@@ -192,7 +250,9 @@ async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras
     setPlanExtras(late.extras);
   }
   // V6.7 (P349, D-751): the model's music answer is kept with it.
-  await plansRepo.put(clipId, { plan: late.plan, source: "model", requestedAt, catalog: CATALOG_VERSION, ...musicKept(late) }).catch(() => undefined);
+  if (!kept) {
+    await plansRepo.put(clipId, { plan: late.plan, source: "model", requestedAt, catalog: CATALOG_VERSION, ...musicKept(late) }).catch(() => undefined);
+  }
   setLatePlan(clipId, "ready");
   return true;
 }

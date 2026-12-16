@@ -46,7 +46,7 @@ export function soundPolicies(to, fromFile) {
     // QT3 (D-758): a scene drawn again asks whether its cues are still the mix's; the check reads them as the program does.
     {
       from: fromFile("usecases", "review-update.ts"),
-      allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["swapStereoOnNewCues"] } },
+      allow: { to: to("usecases", "control-preview-sound.ts"), dependency: { specifiers: ["swapStereoOnNewCues", "swapStereoOnNewPlan"] } },
     },
     {
       from: fromFile("usecases", "control-preview-sound.ts"),
