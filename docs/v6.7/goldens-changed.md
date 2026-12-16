@@ -13,3 +13,4 @@ The allow-list of the gate's check 6 (`scripts/v67-gate.sh`; plan D-770, DC-39).
 
 | Golden, snapshot or test | Prompt | Reason |
 |---|---|---|
+| `crates/offcut-scene/tests/staged_look.rs` | P356 | F2 (DC-39): a shape frame opens only on a crop that holds a face (`on_a_face`). The test's Single keys (`shots`) now carry a face's zone, as the vision pass makes a Single shot, so its cases keep their meaning; a case added: a Single crop with no face draws and counts no shape frame. No assertion removed. |

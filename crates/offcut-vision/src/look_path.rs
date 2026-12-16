@@ -37,6 +37,8 @@ use offcut_types::{
 };
 
 use crate::layout::{Decision, MIN_LAYOUT_MS, SEEN_SHARE, WINDOW_GROW, decide};
+// V6.7 part T (P356, F2): a shot with faces is never framed on none.
+use crate::look_faces::faced;
 use crate::look_shots::{
     at_rest, joins_with_cuts, not_held, picture, same_camera, slow_pans, two_speakers,
 };
@@ -404,6 +406,12 @@ pub fn build_path_look(
         };
         parts.push(keys);
         insides.push(inside);
+    }
+    // V6.7 part T (P356, F2): a shot whose frames have faces is never framed on none: the crop takes
+    // the larger face, the whole frame only for two faces of a size (`look_faces.rs`). Before QT12,
+    // which still shows whole a followed shot whose crop cuts the face.
+    for ((keys, inside), shot) in parts.iter_mut().zip(&insides).zip(&shots) {
+        faced(keys, shot, inside, crop, length(shot) >= MIN_LAYOUT_MS);
     }
     // A shot nobody is found in, beside its camera's shots that follow a face.
     let followed: Vec<([u8; LUMA_BINS], f32)> = parts

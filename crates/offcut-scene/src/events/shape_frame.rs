@@ -187,6 +187,21 @@ pub fn apply(track: &Track, t: OutMs, cmds: &mut Vec<DrawCmd>, canvas: (f32, f32
     cmds.insert(0, fill);
 }
 
+/// V6.7 part T (P356, F2 of the 14 December report: `0028`'s circle opened
+/// on the empty wall between two people): a shape frame opens only on a
+/// crop that holds a face. The Single shot its span starts in follows a
+/// face (its key has the face's zone); a crop with no face (the centre crop
+/// of footage, a wall) has none, and the frame is neither drawn nor counted.
+fn on_a_face(video: &crate::video::Track, shape: &Track) -> bool {
+    let Some((keys, _)) = video.framed() else {
+        return true;
+    };
+    video
+        .shot_at(shape.span.start)
+        .and_then(|shot| keys.get(shot))
+        .is_some_and(|key| key.zone.is_some())
+}
+
 impl Scene {
     /// Whether the scene holds a shape frame: its frames may hold a masked
     /// video, which the renderer's mask is made ready for.
@@ -226,7 +241,8 @@ impl Scene {
         };
         self.tracks.retain(|track| {
             if let EventTrack::ShapeFrame(shape) = track {
-                in_one_shot(shape)
+                // V6.7 part T (P356, F2): …and only on a crop that holds a face.
+                in_one_shot(shape) && on_a_face(video, shape)
             } else {
                 true
             }
