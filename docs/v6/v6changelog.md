@@ -11301,3 +11301,15 @@ The third and last quality-tuning process before the merge (the founder, 2026-12
 **Not run:** the look suite and the other browser suites (their code did not change; push 9's CI runs the whole of it once); V6.6b's arm (CP 2 compared the builds); a short of 8 to 12 s for QT9 (none in the 39; the shortest is 16 s; QT9 is held by its Rust test).
 
 Batch: QT-C; pre-answers used: QT-C-Q1 to Q8. **Decided unattended (reversible):** no change to the bed detector (item 17: the measured case is another one, `us-cc5`'s music in parts, and its rule is proposed, not built); the lab's cut analysis on the voice-only twins. Real calls owed: none.
+
+## Entry 387 - 2026-12-17 - V6.7 QT15b: the audio worker's test reads MIX_VERSION 2
+
+**What happened.** Push 9's CI run (50054328418, `ad6b8af`) failed in its first job after 18 minutes, at Vitest: 1 of 1,866 tests, `web/src/workers/audio.worker.test.ts` "mixVersion is MIX_VERSION, 1": expected 2 to be 1. QT15 (Entry 385) raised `MIX_VERSION` to 2 and changed the two Rust tests that pin it; this third test, which asks the real compiled core through the worker, pins the same number and was missed: QT15's test run took the folders it changed (`src/sound`, `render.worker.test.ts`), not the callers of `mix_version` (`git grep` now shows this is the only other pin; the other tests that name `mixVersion` use a stand-in of their own). The steps after Vitest (the browser suites, the media job) did not run.
+
+**Changed.** `web/src/workers/audio.worker.test.ts`: the test's name and its expected value, 1 to 2. D-769's mechanical class: the changed constant in the literal that names it, nothing else. No product code.
+
+**Checked before the second push** (so that it is the last): no browser spec names `mixVersion`, `soundVersion`, the track or its ending; the switch locators of the plan list are all inside `plan-items` rows, where QT14's row is not; no spec compares a screenshot.
+
+**Tests.** `pnpm vitest run src/workers/audio.worker.test.ts`: 19 passed. ESLint on the file: clean. Gate: ok.
+
+Batch: QT-C; pre-answers used: QT-C-Q6 (one push; this second one only because the first was red, the repo still public, so no paid minutes). Decided unattended (reversible): the second push. Real calls owed: none.

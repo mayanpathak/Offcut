@@ -181,10 +181,10 @@ describe("mixProgram and mixVersion (D-735, D-760)", () => {
     peakOffsetS: 0,
   });
 
-  it("mixVersion is MIX_VERSION, 1", async () => {
+  it("mixVersion is MIX_VERSION, 2 (QT15)", async () => {
     const { answer } = await call("mixVersion", {});
     expect(answer.ok).toBe(true);
-    expect(answer.result).toBe(1);
+    expect(answer.result).toBe(2);
   });
 
   it("with no music and no sound, both channels are the voice, transferred out", async () => {
