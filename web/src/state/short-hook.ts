@@ -5,7 +5,7 @@
 // it under the look (`ValidPlan::with_rules_hook`). A clip, a model's plan, a plan that has a
 // hook, a build without the look and a source started as catalog 2: the plan as it is.
 
-import type { ClipId, EditPlan } from "../gen/domain";
+import type { ClipId, EditPlan, EventId } from "../gen/domain";
 import { useCatalog2Store } from "./plan-store";
 import { useShortsStore } from "./shorts-store";
 
@@ -64,6 +64,29 @@ export function keptHook(plan: EditPlan, before: EditPlan): EditPlan {
     return plan;
   }
   return { ...plan, extras: { ...plan.extras, hook } };
+}
+
+/**
+ * QT14 (the audit's item 19): whether the scene adds a hook title to `plan`
+ * (`ValidPlan::with_rules_hook`): the rules' plan with a hook and no kept hook title of its own,
+ * on a clip with the look, once the scene has said what it kept. The plan holds no item for that
+ * title, so the editor gives it a row of its own (`toggle-rules-hook.ts`).
+ */
+export function addsRulesHook(
+  plan: EditPlan | undefined,
+  kept: readonly EventId[] | undefined,
+  look: boolean,
+): boolean {
+  return (
+    plan !== undefined &&
+    kept !== undefined &&
+    look &&
+    isRules(plan) &&
+    hookIn(plan) !== null &&
+    !plan.items.some(
+      (item) => item.kind === "hook_title" && kept.includes(item.id),
+    )
+  );
 }
 
 /** Whether `plan` is the rules' (a plan of before V6.2 may have no `source`, as `isModelPlan` reads it). */

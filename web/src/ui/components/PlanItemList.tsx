@@ -28,6 +28,8 @@ import styles from "../styles/panel.module.css";
 import { CutsSection } from "./CutsSection";
 // V6.6b (Entry 303): with the finished look, the late plan's line and the toast's reasons.
 import { RegeneratePlanLook } from "./LatePlan";
+// V6.7 QT14 (item 19): the row of the hook title the scene adds to a short planned by the rules.
+import { RulesHookRow } from "./RulesHookRow";
 
 const KIND_ICON: Record<EventKind, ReactNode> = {
   number_reveal: <Hash />,
@@ -181,6 +183,7 @@ export function PlanItemList() {
   if (items.length === 0) {
     return (
       <PanelSection title={messages.panel.visuals}>
+        <RulesHookRow />
         <p className={styles.empty} data-testid="no-events-found">
           {messages.visuals.noEventsFound}
         </p>
@@ -192,6 +195,7 @@ export function PlanItemList() {
   }
   return (
     <PanelSection title={messages.panel.visuals} hint={messages.visuals.count(on, items.length)}>
+      <RulesHookRow />
       <ul className={styles.rows} data-testid="plan-items">
         {items.map((item) => {
           const startMs = words[item.anchors.start]?.start_ms ?? 0;

@@ -3,11 +3,17 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { EditPlan } from "../gen/domain";
+import type { EditPlan, EventId, PlanItem } from "../gen/domain";
 import { useCatalog2Store } from "./plan-store";
 import { type ListedShort, useShortsStore } from "./shorts-store";
 import type { SourceId } from "../workers/protocol";
-import { HOOK_MAX_CHARS, hookOf, keptHook, withShortHook } from "./short-hook";
+import {
+  addsRulesHook,
+  HOOK_MAX_CHARS,
+  hookOf,
+  keptHook,
+  withShortHook,
+} from "./short-hook";
 
 const SOURCE = "source-1" as SourceId;
 const { clipId: CLIP } = { clipId: "clip-3" } as unknown as ListedShort;
@@ -110,5 +116,28 @@ describe("keptHook", () => {
     );
     expect(keptHook(rules(), model("A model hook"))).toEqual(rules());
     expect(keptHook(model(), rules("A rules hook"))).toEqual(model());
+  });
+});
+
+describe("addsRulesHook (QT14, item 19)", () => {
+  const ids = (...values: string[]): EventId[] => values as EventId[];
+  const HOOK = "Without code, there is no cyber";
+
+  it("holds for the rules' plan with a hook, under the look, once the scene answered", () => {
+    expect(addsRulesHook(rules(HOOK), ids(), true)).toBe(true);
+    expect(addsRulesHook(rules(HOOK), ids("41", "7"), true)).toBe(true);
+  });
+
+  it("does not hold where the scene adds no title", () => {
+    expect(addsRulesHook(undefined, ids(), true)).toBe(false);
+    expect(addsRulesHook(rules(HOOK), undefined, true)).toBe(false);
+    expect(addsRulesHook(rules(HOOK), ids(), false)).toBe(false);
+    expect(addsRulesHook(rules(), ids(), true)).toBe(false);
+    expect(addsRulesHook(model(HOOK), ids(), true)).toBe(false);
+    // A plan that keeps a hook title of its own gains none; one whose title was left out does.
+    const title = { id: "5", kind: "hook_title" } as unknown as PlanItem;
+    const own = { ...rules(HOOK), items: [title] };
+    expect(addsRulesHook(own, ids("5"), true)).toBe(false);
+    expect(addsRulesHook(own, ids(), true)).toBe(true);
   });
 });

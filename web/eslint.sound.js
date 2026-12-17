@@ -133,5 +133,14 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "frame-unread.ts"),
       allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["visionOn"] } },
     },
+    // QT14 (item 19): the switch of the title the scene adds to a rules plan is a review change, written at
+    // the id the render worker gives that title (its rule, stated beside the worker).
+    {
+      from: fromFile("usecases", "toggle-rules-hook.ts"),
+      allow: [
+        { to: to("usecases", "review-update.ts"), dependency: { specifiers: ["update"] } },
+        { to: to("workers", "render/rules-hook-id.ts"), dependency: { specifiers: ["rulesHookId"] } },
+      ],
+    },
   ];
 }

@@ -990,6 +990,8 @@ offcut/
 │   │   │   ├── set-transcription.ts   (cloud transcription) the card's choice, for the page and the next visit
 │   │   │   ├── edit-word.ts
 │   │   │   ├── toggle-event.ts
+│   │   │   ├── toggle-rules-hook.ts   (V6.7, QT14, item 19) the switch of the hook title the scene adds to a short planned by the rules (P359): `rulesHookRow` (the title's id, its words, on or off; none where the scene adds no title) and `toggleRulesHook`, the choice written at that id in `event_overrides` through the update rule in mode `scene`
+│   │   │   ├── toggle-rules-hook.test.ts  (V6.7, QT14) the row only where the scene adds the title; off and on write the title's id and keep the other choices; a choice already made changes nothing
 │   │   │   ├── set-style.ts
 │   │   │   ├── set-crop-offset.ts
 │   │   │   ├── set-caption-position.ts  (V4) the caption block's position (v4implementation D-171)
@@ -1231,6 +1233,8 @@ offcut/
 │   │   │   ├── render/sound-cues.ts       (V6.7, P339) `soundCues` (D-745): the kept sound cues of the open session's scene (`RenderSession::sound_cues`), numbers and ids only; none with no session or scene
 │   │   │   ├── render/text-top.ts         (V6.7, P361, F3) `readTop`: the clip's text.json read at every `setScene` under the look, as `textTop` in the scene kept; another version, not a number or out of range is no cut
 │   │   │   ├── render/text-top.test.ts    (V6.7, P361) the cut read, and every kind of file read as none
+│   │   │   ├── render/rules-hook-id.ts    (V6.7, QT14, item 19) `rulesHookId(kept)`: the id the scene gives the hook title it adds to a rules plan (`ValidPlan::with_rules_hook`): one above the highest id kept, 1 with none; held on the Rust side by `offcut-plan/tests/rules_hook.rs`
+│   │   │   ├── render/rules-hook-id.test.ts  (V6.7, QT14) 1 with nothing kept, one above the highest, read as 64-bit numbers, stopping at the largest
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
 │   │   │   ├── render/export-job-sound.ts   (V6.7, P344) `exportClipSound` and `exportClipSound720` (D-759): `exportClip` with a stereo program, the right channel in the second audio plane
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
@@ -1321,6 +1325,7 @@ offcut/
 │   │       │   ├── CaptionEditor.tsx
 │   │       │   ├── CaptionWordControls.tsx  a transcript word's field and menu (v4implementation D-182)
 │   │       │   ├── PlanItemList.tsx       the Visuals tab: one row per plan item; (V6.2) the five kinds' icons and "Regenerate plan"
+│   │       │   ├── RulesHookRow.tsx       (V6.7, QT14, item 19) the Visuals tab's row for the hook title the scene adds to a short planned by the rules: the icon, the time, the words and a switch (`toggleRulesHook`); shown over the plan's rows by PlanItemList, nothing for every other clip
 │   │       │   ├── LatePlan.tsx           (V6.6b, Entry 303) with `finished_look`: the Visuals panel's line about the late AI plan (Try again, Use the AI plan), "Regenerate plan" with the toast's reasons (too long; the minute's requests), and the trigger that asks once a clip is ready
 │   │       │   ├── TextExtrasPanel.tsx    (V6.2) "Text for your post": the hook, caption and hashtags that passed, each with Copy (v6.2implementation D-454)
 │   │       │   ├── StylePanel.tsx         the style cards (four since V6.2: Glow) and Highlight numbers
@@ -1674,6 +1679,7 @@ everything ─► gen (types only)
 - **Edges added in V6.7 (P353, D-739, D-753, D-762).** `sound-program.ts` to `own-music.ts` (`OwnMusic`, `ownMusicOf`): your own track in the mix; `set-sound.ts` to `own-music.ts` (`ownTracks`): the list's own tracks; `delete-account.ts` to `own-music.ts` (`removeOwnMusic`): your own music files go with the account.
 - **Edges added in V6.7 (P354a, CP 1 Q9, D-763).** `run-source-pipeline.ts` to `source-bed.ts` (`startSourceBed`, `sourceBedRead`): the source's bed read once while the Director answers, the queue waiting for it; `sound-defaults.ts` to `source-bed.ts` (`sourceBedOfClip`): a short takes its source's bed; `source-bed.ts` to `transcribe-source.ts` (`windowCount`, `windowOffsetMs`): the source's windows as its transcription reads them.
 - **Edges added in V6.7, part T (P355, F1, D-765).** `start-export.ts` to `frame-unread.ts` (`unreadAsPartial`): a short with no stored path is recorded unread before the export's whole read; `frame-unread.ts` to `frame-clip.ts` (`visionOn`). In `web/eslint.sound.js`.
+- **Edges added in V6.7 (QT14, the audit's item 19).** `toggle-rules-hook.ts` to `review-update.ts` (`update`: the switch is a review change, as `toggle-event.ts`' is) and to `workers/render/rules-hook-id.ts` (`rulesHookId`: the id the render worker's scene gives the title it adds, stated beside the worker, where an id may be made; no other file of the page makes an `EventId`). In `web/eslint.sound.js`. `ui/components/RulesHookRow.tsx` reads `effectiveLook` (ui to usecases, an edge it had).
 
 ---
 

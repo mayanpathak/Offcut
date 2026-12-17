@@ -14,7 +14,10 @@ use std::collections::BTreeMap;
 
 use offcut_plan::{CATALOG_VERSION, PlanConfig, ValidPlan, validate};
 use offcut_text::{RawWord, normalize_transcript};
-use offcut_types::{EditPlan, EventKind, EventParams, Label, PlanSource, Transcript};
+use offcut_types::{
+    EditPlan, EventId, EventKind, EventParams, ItemParams, Label, PlanItem, PlanSource, Transcript,
+    WordIdx, WordRange,
+};
 
 /// "Without code there is no cyber security." and a second sentence.
 fn transcript() -> Transcript {
@@ -109,4 +112,43 @@ fn a_model_plan_a_plan_with_no_hook_or_a_refused_hook_is_left_as_it_is() {
     let plan = valid(rules(Some("Learn 10 things first")));
     assert_eq!(plan.extras().hook, None);
     assert_eq!(plan.clone().with_rules_hook(&t), plan);
+}
+
+/// QT14 (the audit's item 19): the added title's id is one above the highest
+/// id validation kept, and 1 with none kept. The page's switch for it writes
+/// that id (`rulesHookId`, `web/src/state/short-hook.ts`), so the rule is held here.
+#[test]
+fn the_added_title_takes_the_id_one_above_the_highest_kept() {
+    let t = transcript();
+    let hook = "Without code, there is no cyber";
+    let alone = valid(rules(Some(hook))).with_rules_hook(&t);
+    assert_eq!(alone.items().last().map(|item| item.id.get()), Some(1));
+    // A plan of the rules with two of the detector's items: 41 and 7.
+    let mut plan = rules(Some(hook));
+    plan.items = [(41_u64, 5_u32), (7, 1)]
+        .into_iter()
+        .map(|(id, word)| PlanItem {
+            id: EventId::new(id),
+            kind: EventKind::KeywordPop,
+            anchors: WordRange {
+                start: WordIdx::new(word),
+                end: WordIdx::new(word + 1),
+            },
+            params: ItemParams::Detected(EventParams::KeywordPop {
+                word: WordIdx::new(word),
+            }),
+            confidence: None,
+        })
+        .collect();
+    let before = valid(plan);
+    let kept: Vec<u64> = before.items().iter().map(|item| item.id.get()).collect();
+    assert!(kept.contains(&41), "{kept:?}");
+    let after = before.with_rules_hook(&t);
+    let title = after
+        .items()
+        .iter()
+        .find(|item| item.kind == EventKind::HookTitle)
+        .unwrap();
+    assert_eq!(title.id.get(), 42);
+    assert!(!kept.contains(&title.id.get()));
 }
