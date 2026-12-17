@@ -331,7 +331,7 @@ mod tests {
         assert_eq!(a.right.len(), 96_000);
         assert_eq!(a, b);
         assert_ne!(a.left, voice);
-        assert_eq!(mix_version(), 1);
+        assert_eq!(mix_version(), 2);
     }
 
     #[test]

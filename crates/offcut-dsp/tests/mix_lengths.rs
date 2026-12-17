@@ -15,12 +15,13 @@ const RATE: f64 = 48_000.0;
 const MIXES: u64 = 200;
 
 /// `steady-explainer` in `web/src/config/sound/library-v1.json`: decoded to
-/// 3,601,152 samples (75.02 s), its own ending at 69.25 s.
+/// 3,601,152 samples (75.02 s), its own ending at 60.1 s (QT15: 69.25 before,
+/// the last of the stray notes that play after its fade).
 const TRACK_SAMPLES: usize = 3_601_152;
 const SHORTEST: TrackTiming = TrackTiming {
     bpm: 99.99,
     first_downbeat_s: 0.32,
-    natural_end_s: 69.25,
+    natural_end_s: 60.1,
     body_lufs: -14.97,
 };
 

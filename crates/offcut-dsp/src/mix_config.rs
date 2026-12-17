@@ -9,7 +9,9 @@ use offcut_types::Dbfs;
 use crate::config::{LIMIT_CEILING_DBFS, dbfs};
 
 /// Raised with any change to this file's mixer values (D-760's key).
-pub const MIX_VERSION: u32 = 1;
+/// QT15: 2, with `steady-explainer`'s own ending in `library-v1.json` (a
+/// track's timing changes its mix as a value here does).
+pub const MIX_VERSION: u32 = 2;
 
 /// The music where nobody speaks, against the voice: CP 0's -10 plus 3 (F-9).
 pub const MUSIC_PAUSE_LU: f32 = -7.0;
@@ -162,7 +164,7 @@ mod tests {
         assert_eq!(c.music_pause_lu, -7.0);
         assert_eq!(c.music_duck_db, -9.0);
         assert_eq!(c.ceiling.get(), -1.5);
-        assert_eq!(MIX_VERSION, 1);
+        assert_eq!(MIX_VERSION, 2);
         assert_eq!(ms_samples(DUCK_HOLD_MS), 12_000);
     }
 }
