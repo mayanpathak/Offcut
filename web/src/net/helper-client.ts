@@ -3,6 +3,7 @@
 // nothing here is imported unless `link_source` is on (D-783).
 
 import { HELPER_MIN_VERSION, HELPER_ORIGINS } from "../config/helper-hosts";
+import { helperInit } from "./helper-init";
 import {
   type CaptionTrack,
   type Hello,
@@ -48,21 +49,6 @@ export type HelperClientDeps = {
   permission: () => Promise<LoopbackPermission>;
   sleep: (ms: number) => Promise<void>;
 };
-
-/** TypeScript does not know the field yet: it names the request as one to this computer (HC section 2). */
-type LoopbackInit = RequestInit & { targetAddressSpace: "loopback" };
-
-/** The fields of every request to the helper (D-784). The download worker's one request carries them too. */
-export function helperInit(init: RequestInit = {}): LoopbackInit {
-  return {
-    ...init,
-    headers: { "X-Offcut-Helper": "1", ...(init.headers as Record<string, string> | undefined) },
-    cache: "no-store",
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    targetAddressSpace: "loopback",
-  };
-}
 
 export interface Helper {
   readonly origin: string;

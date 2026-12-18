@@ -146,6 +146,7 @@ Two things differ from a dropped file, and only these two:
 - **D-795.** Before the download (helper plan A-4): signed in; the API reachable (`settledAvailability`); room: `hello.free_bytes ≥ 2.2 × bytes + neededBytes(duration)` (the helper's own rule plus Offcut's room for the sound, `import-source.ts:65`); the line "This replaces your N shorts from …" when shorts exist (D-581's promise, read from `currentShorts()`). Each failing check is the existing gate's wording.
 - **D-796.** The month's allowance is read before the download when P373 finds it can be asked without a file's hash; otherwise it is read at the gate after the hand-over, as today, and the gate's own choices apply.
 - **D-797.** The download: `POST /v1/jobs` (`height`, `accept: ["avc1"]`, `max_duration_ms` = the limit, `part` when over it); progress from `GET …/events` (ndjson, reopened when it breaks); the file fetched by **`web/src/workers/link.worker.ts`** and written **in place** to OPFS `link/video.mp4` through a sync access handle, in pieces of 4 MiB (H1b: never `createWritable`). A broken body resumes with `Range: bytes=<written>-`, up to 3 times. The byte count must equal the job's `bytes`. Then `POST …/received`.
+  - **As read (P372):** `rpc-worker.ts` could carry the job, but its cancel is a flag that a job reads between two steps, and here a cancel must end a `fetch` that is waiting. So the worker has its own two messages (`link-protocol.ts`), the fallback P372 names. Its loop is `link-store-loop.ts`, without a browser in it. A body that ends with fewer bytes than the job's `bytes`, or brings more, is `short`.
 - **D-798.** One link video at a time. `link/` holds `video.mp4`, `captions.json` and `meta.json` (`{ format: 1, hashPrefix, bytes, madeAt, captions: "kept" | "none" }`: **no link, no ID, no title**). The folder is emptied when a new link download starts, and at the link box's mount when `meta.json`'s hash is not the newest source's.
 - **D-799.** The hand-over: the stored file as a `File` → `dropSource(file, "link")` (D-806). `"gated"` with reason `ready` → the page calls `startSource()` itself, since the user already pressed Start and already saw the "replaces" line. Any other gate reason shows the existing gate, unchanged. `"handed_over"` (a video of 90 s or less) navigates to the clip page, as a dropped short file does.
 - **D-800.** **What never leaves and is never kept:** the link, the video's ID, its title, its channel and its thumbnail. They exist in the page's memory while the card shows, and in the helper's memory (HC §9).
@@ -265,7 +266,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [ ] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

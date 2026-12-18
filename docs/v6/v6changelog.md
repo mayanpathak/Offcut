@@ -11488,3 +11488,18 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `link.test.ts`: 4; `link-store.test.ts`: 8; all passed. They cover the 34 sentences, no internal word or address in any string, every (status, event) pair, the picture released once on each way out of `details`, and the remembered height with and without browser storage. The first run caught a real fault: the old status written over the new one; fixed. `tsc`, ESLint: clean. `gate: ok`.
 
 `ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: B1-Q1, B1-Q2; decided unattended (reversible): the wording, the cards after a failure. Found, not fixed: none.
+
+## Entry 396 - 2026-12-19 - Link P372: the `link/` folder and the download worker
+
+**Changed (new files only).**
+- `web/src/persistence/link-opfs.ts`: the folder `link/` with `video.mp4`, `captions.json` and `meta.json` (D-798): `writeMeta`/`readMeta` (five fields, `format: 1`; another format or half a file reads as absent), `writeCaptions`/`readCaptions`, `videoFile` (absent unless its size is the meta's), `writtenFile`, `empty`. It uses `opfs.ts`'s exports only; that file is unchanged.
+- `web/src/workers/link.worker.ts`: one job. The fetch with D-784's fields, written to `link/video.mp4` through a sync access handle, truncated to 0 first; a broken body resumed with `Range: bytes=<written>-`, up to 3 times, 1 s apart, and only a `206` is taken for it. When the job does not end well the part is removed.
+- `web/src/workers/link-store-loop.ts`: the loop as a function over a reader and a sink: pieces of 4 MiB, at most 5 progress messages a second, the exact byte count.
+- `web/src/workers/link-protocol.ts`: the messages, and `storeLinkFile`, which makes the worker, passes progress on and ends it; after a cancel it waits 5 s at most for the worker to remove its file.
+- `web/src/net/helper-init.ts`: D-784's five fields, moved out of `helper-client.ts` so that the worker does not carry the client.
+
+**Decided unattended (U, the prompt's own fallback).** The worker uses its own two-message protocol and not `rpc-worker.ts`: that one's cancel is a flag read between two steps, and here it must end a `fetch` that waits (As read (P372), under D-797). `rpc-worker.ts`, `pool.ts`, `protocol.ts` and `opfs.ts` are unchanged.
+
+**Tests.** `link-store-loop.test.ts` 7, `link-protocol.test.ts` 3, `link-opfs.test.ts` 5, and the client's 23 again after its one moved function: 38 passed. The loop: the exact file from odd chunks, a break and a resume from the right byte (every byte compared), three breaks more, shorter, longer, a cancel between two pieces, a storage that refuses at three places, the progress rate. The folder: each file's round trip, a size that does not match, another format, half a file, `empty`; the meta takes no sixth field even when given one. `tsc`, ESLint: clean. `gate: ok`. The worker itself, with a real sync access handle, is proven in the browser by P376.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.

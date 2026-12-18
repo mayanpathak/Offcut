@@ -8,7 +8,8 @@ import failedExample from "../../../fixtures/helper-contract-v1/examples/job-fai
 import readyExample from "../../../fixtures/helper-contract-v1/examples/job-ready.json";
 import probeExample from "../../../fixtures/helper-contract-v1/examples/probe.json";
 import { HELPER_ORIGINS } from "../config/helper-hosts";
-import { atLeast, createHelperClient, type FindHelper, type Helper, helperInit, type LoopbackPermission, STREAM_REOPENS, STREAM_SILENCE_MS } from "./helper-client";
+import { atLeast, createHelperClient, type FindHelper, type Helper, type LoopbackPermission, STREAM_REOPENS, STREAM_SILENCE_MS } from "./helper-client";
+import { helperInit } from "./helper-init";
 import type { HelperResult, JobAsk, JobState } from "./helper-types";
 
 const HELLO = { ...helloExample.value, version: "0.1.2" };

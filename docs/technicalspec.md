@@ -928,6 +928,7 @@ offcut/
 │   │   │   ├── api-client.ts          typed route functions
 │   │   │   ├── helper-types.ts        (Link release, docs/link §6.1) the Offcut Helper's contract v1 as types and readers; the 30 codes with their actions
 │   │   │   ├── helper-types.test.ts
+│   │   │   ├── helper-init.ts         (Link release, D-784) the fields of every request to the helper
 │   │   │   ├── helper-client.ts       (Link release, D-784, D-785) [ONLY] fetch to the Offcut Helper on 127.0.0.1: finding it, its calls, its event stream
 │   │   │   ├── helper-client.test.ts
 │   │   │   └── api-client.test.ts
@@ -1151,6 +1152,8 @@ offcut/
 │   │   │   ├── db.ts                  open + migrations
 │   │   │   ├── schema.ts              [ONLY] IndexedDB store names, keys, version
 │   │   │   ├── opfs.ts                [ONLY] OPFS path layout; (V6.7 P361) `clipText`
+│   │   │   ├── link-opfs.ts           (Link release, docs/link D-798) [ONLY] the `link/` folder: the one video that came from a link, its captions, its meta (five fields, nothing of the link)
+│   │   │   ├── link-opfs.test.ts
 │   │   │   ├── quota.ts
 │   │   │   ├── clips-repo.ts
 │   │   │   ├── transcript-repo.ts
@@ -1188,6 +1191,11 @@ offcut/
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
+│   │   │   ├── link.worker.ts         (Link release, docs/link D-797) the download worker: [ONLY] fetch of the helper's file, written in place through a sync access handle
+│   │   │   ├── link-store-loop.ts     (Link release, D-797) its loop without a browser: pieces of 4 MiB, going on from the exact byte after a break
+│   │   │   ├── link-store-loop.test.ts
+│   │   │   ├── link-protocol.ts       (Link release, D-797) its two messages, and `storeLinkFile`, which makes it and ends it
+│   │   │   ├── link-protocol.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle

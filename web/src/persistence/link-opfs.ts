@@ -1,0 +1,88 @@
+// The one video that came from a link, in the browser's private storage until the next one (docs/link D-798, L-9):
+// `link/video.mp4`, which the download worker writes, its captions, and what the page needs to know it again after
+// a reload. No link, no ID, no title and no channel is in it (D-800). `opfs.ts` is a closed file of this release,
+// so this folder's paths are built here, and only here.
+
+import * as opfs from "./opfs";
+
+const FOLDER = "link";
+
+export const linkPaths = {
+  video: `${FOLDER}/video.mp4`,
+  captions: `${FOLDER}/captions.json`,
+  meta: `${FOLDER}/meta.json`,
+} as const;
+
+export type LinkMeta = {
+  format: 1;
+  /** The hash `dropSource` takes of the same file, by which the source is known again. */
+  hashPrefix: string;
+  bytes: number;
+  /** Unix milliseconds. */
+  madeAt: number;
+  captions: "kept" | "none";
+};
+
+/** `text` whole at `path`, the folder made when it is absent. */
+async function writeText(path: string, text: string): Promise<void> {
+  // The one primitive of `opfs.ts` that writes a blob whole and makes the folders above it.
+  await opfs.writePoster(path, new Blob([text], { type: "application/json" }));
+}
+
+/** The JSON at `path`; `undefined` when there is none, or when a closed tab left half of it. */
+async function readJson(path: string): Promise<unknown> {
+  const text = await opfs.readText(path);
+  if (text === undefined) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+export function writeMeta(meta: Omit<LinkMeta, "format">): Promise<void> {
+  const { hashPrefix, bytes, madeAt, captions } = meta;
+  return writeText(linkPaths.meta, JSON.stringify({ format: 1, hashPrefix, bytes, madeAt, captions } satisfies LinkMeta));
+}
+
+/** What `writeMeta` wrote; a file of another format is as if it were absent. */
+export async function readMeta(): Promise<LinkMeta | undefined> {
+  const value = (await readJson(linkPaths.meta)) as Partial<Record<keyof LinkMeta, unknown>> | null | undefined;
+  if (value?.format !== 1) {
+    return undefined;
+  }
+  const { hashPrefix, bytes, madeAt, captions } = value;
+  const good = typeof hashPrefix === "string" && typeof bytes === "number" && typeof madeAt === "number" && (captions === "kept" || captions === "none");
+  return good ? { format: 1, hashPrefix, bytes, madeAt, captions } : undefined;
+}
+
+/** The helper's caption answer, as it was read. */
+export function writeCaptions(track: object): Promise<void> {
+  return writeText(linkPaths.captions, JSON.stringify(track));
+}
+
+/** What `writeCaptions` wrote, for `net/helper-types.ts` to read again; `undefined` when there is none. */
+export function readCaptions(): Promise<unknown> {
+  return readJson(linkPaths.captions);
+}
+
+/** The stored video, or `undefined` when it is absent or not whole. */
+export async function videoFile(): Promise<File | undefined> {
+  const meta = await readMeta();
+  return meta !== undefined && (await opfs.size(linkPaths.video)) === meta.bytes ? opfs.getFile(linkPaths.video) : undefined;
+}
+
+/** The file the worker has just written, before `meta.json` exists. */
+export function writtenFile(): Promise<File> {
+  return opfs.getFile(linkPaths.video);
+}
+
+/** Removes the folder with everything in it. An absent folder is not an error. */
+export function empty(): Promise<void> {
+  return opfs.remove(FOLDER);
+}
