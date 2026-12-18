@@ -27,6 +27,8 @@ const OPUS32_SEGMENTS: &[u8] =
     include_bytes!("fixtures/groq/speech_60s_portrait.opus32.segments.json");
 const FLAC: &[u8] = include_bytes!("fixtures/groq/speech_60s_portrait.flac.json");
 const TONE_ANSWER: &[u8] = include_bytes!("fixtures/groq/tone_3s.json");
+/// V6.7 TP1 (D-776): DeepInfra's answer to the reference clip's audio, as received.
+const DEEPINFRA: &[u8] = include_bytes!("fixtures/deepinfra/speech_60s_portrait.opus32.json");
 const TONE: &[u8] = include_bytes!("fixtures/ogg/ffmpeg_tone_3s.ogg");
 
 #[test]
@@ -67,6 +69,41 @@ fn every_recorded_answer_parses() {
         let t = parse(body, 3_000).unwrap();
         assert_eq!(t.words.len(), words, "{name}");
     }
+}
+
+#[test]
+fn another_providers_answer_for_the_reference_clip_parses_to_its_words() {
+    // V6.7 TP1 (D-776). DeepInfra writes each word with a space before it and
+    // gives one word no length; the adapter reads both as they are.
+    let raw: serde_json::Value = serde_json::from_slice(DEEPINFRA).unwrap();
+    let raw_words = raw["words"].as_array().unwrap();
+    assert!(
+        raw_words
+            .iter()
+            .all(|w| w["word"].as_str().unwrap().starts_with(' '))
+    );
+    assert!(raw_words.iter().any(|w| w["start"] == w["end"]));
+
+    let t = parse(DEEPINFRA, 60_000).unwrap();
+    assert_eq!(t.words.len(), 128);
+    assert_eq!(t.words.len(), raw_words.len());
+    assert_eq!(t.duration_ms, 59_998);
+    let first: Vec<&str> = t.words.iter().take(7).map(|w| w.text.as_str()).collect();
+    assert_eq!(
+        first,
+        ["Last", "year,", "I", "almost", "quit", "making", "videos"]
+    );
+    assert_eq!((t.words[0].start_ms, t.words[0].end_ms), (320, 640));
+    assert_eq!(t.words.last().unwrap().text, "month.");
+    assert_eq!(t.words.last().unwrap().end_ms, 58_890);
+    // No word keeps its space, none is empty, times rise and no end is before its start.
+    assert!(
+        t.words
+            .iter()
+            .all(|w| !w.text.is_empty() && w.text == w.text.trim())
+    );
+    assert!(t.words.windows(2).all(|p| p[0].start_ms <= p[1].start_ms));
+    assert!(t.words.iter().all(|w| w.start_ms <= w.end_ms));
 }
 
 /// Fixed values pointing the adapter at `base_url`. Nothing here is a real key.
@@ -172,6 +209,43 @@ async fn the_request_is_the_one_groq_documents() {
     assert!(text.contains("name=\"file\"; filename=\"audio.ogg\"\r\nContent-Type: audio/ogg"));
     // The file's bytes, unchanged, inside the form.
     assert!(body.windows(TONE.len()).any(|w| w == TONE));
+}
+
+#[tokio::test]
+async fn another_models_name_is_sent_and_its_transcripts_name_the_host() {
+    // V6.7 TP1 (D-776). Without `with_model` nothing changes: the label is
+    // `MODEL_VERSION` (the request's model is checked in the test above).
+    let (_, own) = mock(Duration::from_secs(5)).await;
+    let t = own
+        .transcribe(Bytes::from_static(TONE), 3_000)
+        .await
+        .unwrap();
+    assert_eq!(t.model, MODEL_VERSION);
+
+    let (state, groq) = mock(Duration::from_secs(5)).await;
+    let other = groq.with_model("openai/whisper-large-v3-turbo");
+    let t = other
+        .transcribe(Bytes::from_static(TONE), 3_000)
+        .await
+        .unwrap();
+    assert_eq!(t.words.len(), 129);
+    assert_eq!(t.model, "127.0.0.1:openai/whisper-large-v3-turbo");
+
+    let received = state.received.lock().unwrap();
+    let (_, body) = &received[0];
+    let text = String::from_utf8_lossy(body);
+    assert!(text.contains("name=\"model\"\r\n\r\nopenai/whisper-large-v3-turbo\r\n"));
+    assert!(!text.contains("name=\"model\"\r\n\r\nwhisper-large-v3-turbo\r\n"));
+    // The rest of the form is the same one.
+    for (name, value) in [
+        ("response_format", "verbose_json"),
+        ("timestamp_granularities[]", "word"),
+        ("language", "en"),
+        ("temperature", "0"),
+    ] {
+        let field = format!("name=\"{name}\"\r\n\r\n{value}\r\n");
+        assert!(text.contains(&field), "{name} = {value} is not in the form");
+    }
 }
 
 #[tokio::test]

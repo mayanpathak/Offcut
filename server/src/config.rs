@@ -149,6 +149,29 @@ pub fn transcribe_budget(get: impl Fn(&str) -> Option<String>) -> Result<(u32, u
     ))
 }
 
+/// V6.7 TP1 (v6.7implementation D-776): the model the transcription provider
+/// is asked for, from `TRANSCRIBE_MODEL`. Optional: unset or empty is `None`,
+/// and the adapter asks for its own model as before. It is for a provider
+/// with the same API that names the model another way
+/// ("openai/whisper-large-v3-turbo"). A value over 100 characters, or with a
+/// character outside letters, digits, ".", "_", "-", "/" and ":", stops the
+/// boot with its name. Read apart from `Config`, as `transcribe_budget` is.
+pub fn transcribe_model(
+    get: impl Fn(&str) -> Option<String>,
+) -> Result<Option<String>, ConfigError> {
+    const NAME: &str = "TRANSCRIBE_MODEL";
+    const MAX_LEN: usize = 100;
+    let Some(value) = get(NAME).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    let known = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/' | ':');
+    if value.len() <= MAX_LEN && value.chars().all(known) {
+        Ok(Some(value))
+    } else {
+        Err(ConfigError::Malformed(NAME))
+    }
+}
+
 /// The AI plan's provider (v6.2implementation D-500: DeepSeek only).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlanProvider {
@@ -651,6 +674,37 @@ mod tests {
                 transcribe_budget(get),
                 Err(ConfigError::Malformed(name)),
                 "{name}={bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_transcribe_model_is_optional_and_a_malformed_one_names_itself() {
+        let none = |_: &str| None;
+        assert_eq!(transcribe_model(none), Ok(None));
+        let empty = |_: &str| Some(String::new());
+        assert_eq!(transcribe_model(empty), Ok(None));
+        for good in [
+            "whisper-large-v3-turbo",
+            "openai/whisper-large-v3-turbo",
+            "accounts/acme/models/whisper_v3.1:2",
+        ] {
+            let get = |n: &str| (n == "TRANSCRIBE_MODEL").then(|| good.to_owned());
+            assert_eq!(transcribe_model(get), Ok(Some(good.to_owned())), "{good}");
+        }
+        let long = "m".repeat(101);
+        for bad in [
+            "whisper large",
+            "whisper\"v3",
+            "whisper\nv3",
+            "modèle",
+            long.as_str(),
+        ] {
+            let get = |n: &str| (n == "TRANSCRIBE_MODEL").then(|| bad.to_owned());
+            assert_eq!(
+                transcribe_model(get),
+                Err(ConfigError::Malformed("TRANSCRIBE_MODEL")),
+                "{bad}"
             );
         }
     }

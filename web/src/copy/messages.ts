@@ -346,7 +346,7 @@ export const messages = {
   // each change (buildplan.md §10.3). Not reviewed by a lawyer. The wording rules
   // at the top of this file apply.
   legal: {
-    updated: "Last updated 6 November 2026.",
+    updated: "Last updated 18 December 2026.",
     contactLead: "Questions? Write to",
     contactEmail: "ranupathak1986@gmail.com",
     footerContact: "Contact",
@@ -396,7 +396,7 @@ export const messages = {
           {
             heading: "Cloud captions",
             body: [
-              "When you are signed in and \"Cloud\" captions are on, which is the default for an account, the sound of each clip you drop is compressed in your browser and sent through our server to Groq, which writes the words and their timings and sends them back. Neither we nor Groq keep the sound or the words after the request. Your video and its frames are never sent.",
+              "When you are signed in and \"Cloud\" captions are on, which is the default for an account, the sound of each clip you drop is compressed in your browser and sent through our server to a transcription provider (Groq or DeepInfra), which writes the words and their timings and sends them back. Neither we nor the provider keep the sound or the words after the request. Your video and its frames are never sent.",
               "Choose \"On device\" before you drop a clip, and nothing of that clip leaves your computer. Without an account, everything runs on your computer.",
             ],
           },
@@ -414,7 +414,7 @@ export const messages = {
           },
           {
             heading: "Who handles it",
-            body: ["We use Vercel to serve the site, Render to run the server, Neon for the database and Cloudflare to serve the files the app downloads. Brevo sends the sign-in emails, so it receives your email address. Groq writes the captions of clips sent for cloud transcription. Dodo Payments will handle payment. We do not sell your data, show ads or use third-party trackers."],
+            body: ["We use Vercel to serve the site, Render to run the server, Neon for the database and Cloudflare to serve the files the app downloads. Brevo sends the sign-in emails, so it receives your email address. Groq or DeepInfra writes the captions of clips sent for cloud transcription. Dodo Payments will handle payment. We do not sell your data, show ads or use third-party trackers."],
           },
           {
             heading: "Changes",
@@ -452,7 +452,7 @@ export const messages = {
       { data: "Video, video frames, captions as edited, project edits", leaves: "No" },
       {
         data: "The sound of a clip, compressed, when \"Cloud\" captions are on (signed in only)",
-        leaves: "Yes: to our server, which sends it to Groq to write the captions and returns the words. Neither keeps the sound or the words after the request. Choose \"On device\" and nothing of the clip leaves",
+        leaves: "Yes: to our server, which sends it to Groq or DeepInfra to write the captions and returns the words. Neither keeps the sound or the words after the request. Choose \"On device\" and nothing of the clip leaves",
       },
       { data: "Your email and plan status", leaves: "Yes, to our servers" },
       { data: "Count of exports (no content)", leaves: "Yes" },
