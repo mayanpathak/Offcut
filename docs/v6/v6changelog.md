@@ -11434,3 +11434,22 @@ Batch: B1; pre-answers used: B1-Q1 to B1-Q4; decided unattended: the gate's two 
 **The build.** `build:e2e:link` ran once (exit 0, under a minute). Every flag object in the bundle listed: the default object has `link_source:!1`, and the built one has the sound build's flags and `link_source:!0`.
 
 **Tests.** `features.test.ts`: 11 passed (1 new). `tsc --noEmit` (the app and `tests-e2e`): clean. ESLint on the two files: clean. `gate: ok`. Differences from the plan: none. Real calls: none. Batch: B1; pre-answers used: none; decided unattended: none. Found, not fixed: none.
+
+## Entry 393 - 2026-12-19 - Link P369: the security header (DC-41); the helper's addresses
+
+**DECLARED CHANGE DC-41 (the founder's yes: L-9).** The CSP of `web/vercel.json`, for every build. Before: `connect-src 'self' https://pub-f3fc….r2.dev;`. After: `connect-src 'self' https://pub-f3fc….r2.dev http://127.0.0.1:38917 http://127.0.0.1:41873 http://127.0.0.1:46391;`. Nothing else of the line, and no other header, changed. The three are the Offcut Helper's addresses on the person's own computer; with the flag off no code calls them.
+
+**Changed.**
+- `web/src/config/helper-hosts.ts` (new, TS §5 row): `HELPER_ORIGINS` in the contract's order, `HELPER_START_LINK`, `HELPER_MIN_VERSION` ("0.1.2").
+- `scripts/check-hosts.mjs`: the CSP's hosts must be exactly the asset host and the three addresses, and its last line says so. In the bundle the three literals are allowed, whole, only in the link box's chunk; no chunk matches until P374 sets its name.
+- `web/src/config/helper-hosts.test.ts` (new): the script's list and the header's `connect-src` hold the same three as the code, and no other directive names an `http://` address.
+
+**`ALLOW`:** five patterns, DC-41: the CSP's line; of `check-hosts.mjs` its heading's line on the CSP, the comparison, its message and the result line.
+
+**Checks.** `pnpm build` once: exit 0, `check-hosts: ok. 26 files`. A scratch fourth host in the CSP (`http://127.0.0.1:9999`): "check-hosts: 1 problem", undone. `vite preview` of `dist-link` on 4179: `check-headers: ok`, 7 headers value for value, the served `connect-src` is the new line; the server was stopped by its process id. **`web/dist` now holds a production build:** this release runs no `media` project, and anyone who does rebuilds it with `build:e2e`.
+
+**Tests.** `helper-hosts.test.ts`: 3 passed. ESLint and `tsc --noEmit`: clean. `gate: ok`. Differences from the plan: none.
+
+**Found for P370:** `web/eslint.config.js` lets only named files call `fetch` and is at the 700-line limit; plan §4's table does not name it. P370 adds the two files there in the smallest way.
+
+Real calls: none. Batch: B1; pre-answers used: none; decided unattended: none.

@@ -5,7 +5,9 @@
 // Fails when:
 //   - web/dist contains an http:// or https:// literal whose host is not the
 //     asset host and that is not on the short list below;
-//   - the hosts in the CSP of web/vercel.json are not exactly the asset host;
+//   - the hosts in the CSP of web/vercel.json are not exactly the asset host
+//     and the Offcut Helper's three addresses on the person's own computer
+//     (docs/link D-784, DC-41);
 //   - web/dist contains a marker of the development hooks or of the caption
 //     mirrors, which only a development or test build may have
 //     (v4implementation §20.4, G 16.6).
@@ -39,6 +41,12 @@ const RENDER_MODULE = /^assets\/offcut_render_bg-[\w-]+\.wasm$/;
 const VELLO_SHADER_COMMENT = "an address in a comment of one of Vello's shader sources, which the module holds as text; the module makes no request";
 // The landing page's GSAP chunk (designimplementation D-318, §10.5).
 const GSAP_CHUNK = /^assets\/gsap-runtime-[\w-]+\.js$/;
+// The Offcut Helper's addresses (docs/link D-784, DC-41): a program on the person's own computer. The same
+// three as `HELPER_ORIGINS` of web/src/config/helper-hosts.ts; helper-hosts.test.ts compares them.
+const HELPER_ORIGINS = ["http://127.0.0.1:38917", "http://127.0.0.1:41873", "http://127.0.0.1:46391"];
+// The only output file that may hold them: the link box's chunk, fetched only with `link_source` on (D-783).
+// No file matches yet: P374 makes the chunk and sets its name here.
+const LINK_CHUNK = /^(?!)/;
 
 /**
  * URL literals in the bundle that are never requested. Each entry is the
@@ -92,6 +100,8 @@ const NON_NETWORK_LITERALS = [
   { prefix: "https://gsap.com", exact: true, chunk: GSAP_CHUNK, reason: "the address in the text of GSAP's console warning for a target that is not found; the library makes no request" },
   // The open-graph tags of index.html (designimplementation D-335).
   { prefix: "https://offcut-one.vercel.app/", chunk: /^index\.html$/, reason: "the site's own address in the open-graph tags, which a link preview reads; the page makes no request to it" },
+  // The Offcut Helper (docs/link D-784): no server, a program on this computer, called only after a person presses "Find video".
+  ...HELPER_ORIGINS.map((origin) => ({ prefix: origin, exact: true, chunk: LINK_CHUNK, reason: "the Offcut Helper's address on the person's own computer" })),
 ];
 
 const URL_LITERAL = /https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/g;
@@ -164,10 +174,11 @@ if (csp === undefined) {
   fail("web/vercel.json has no Content-Security-Policy header.");
 }
 const cspHosts = [...new Set((csp.match(/[a-z][a-z0-9+.-]*:\/\/[^\s;]+/gi) ?? []).map((source) => source.replace(/\/+$/, "")))];
-if (cspHosts.length !== 1 || cspHosts[0] !== assetOrigin) {
+const allowedHosts = [assetOrigin, ...HELPER_ORIGINS];
+if (cspHosts.length !== allowedHosts.length || !allowedHosts.every((host) => cspHosts.includes(host))) {
   problems.push(
     `web/vercel.json: the CSP names ${cspHosts.length === 0 ? "no host" : cspHosts.join(", ")}, ` +
-      `but VITE_ASSET_BASE_URL is on ${assetOrigin}. They must be the same one host.`,
+      `but it must name exactly ${allowedHosts.join(", ")} (VITE_ASSET_BASE_URL's host and the Offcut Helper's addresses).`,
   );
 }
 
@@ -212,7 +223,7 @@ const sizes = shell.map((file) => ({
 const total = sizes.reduce((sum, file) => sum + file.gzip, 0);
 const kB = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
 
-console.log(`check-hosts: ok. ${files.length} files in web/dist; the only host is ${assetOrigin}, the same as in the CSP.`);
+console.log(`check-hosts: ok. ${files.length} files in web/dist; the only host is ${assetOrigin}, the same as in the CSP, which also names the Offcut Helper's ${HELPER_ORIGINS.length} addresses on this computer.`);
 for (const [prefix, count] of tolerated) {
   console.log(`  not a request: ${prefix} (${count}x)`);
 }

@@ -28,6 +28,13 @@ ALLOW=(
   # P368, D-782: the `DEFAULTS` expectation of features.test.ts is one line, so the new member
   # `link_source: false` changes it ("… music: false });" → "… music: false, link_source: false });").
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false \}\);$'  # D-782
+  # P369, DC-41: the CSP's one line gains the helper's three addresses in connect-src, and check-hosts.mjs's
+  # rule for the CSP (its heading line, its comparison, its message) and its last line name them.
+  'scripts/check-hosts.mjs|^//   - the hosts in the CSP of web/vercel\.json are not exactly the asset host;$'  # DC-41
+  'scripts/check-hosts.mjs|^if \(cspHosts\.length !== 1 \|\| cspHosts\[0\] !== assetOrigin\) \{$'  # DC-41
+  'scripts/check-hosts.mjs|^      `but VITE_ASSET_BASE_URL is on \$\{assetOrigin\}\. They must be the same one host\.`,$'  # DC-41
+  'scripts/check-hosts.mjs|^console\.log\(`check-hosts: ok\. \$\{files\.length\} files in web/dist; the only host is \$\{assetOrigin\}, the same as in the CSP\.`\);$'  # DC-41
+  'web/vercel.json|^      \{ "key": "Content-Security-Policy",      "value": "default-src '\''none'\''; script-src '\''self'\'' '\''wasm-unsafe-eval'\''; worker-src '\''self'\''; style-src '\''self'\''; font-src '\''self'\''; img-src '\''self'\'' data: blob:; media-src '\''self'\'' blob: https://pub-f3fc62bf02b24aa59053b79f34d13f56\.r2\.dev; connect-src '\''self'\'' https://pub-f3fc62bf02b24aa59053b79f34d13f56\.r2\.dev; base-uri '\''none'\''; form-action '\''none'\''; frame-ancestors '\''none'\''" \},$'  # DC-41
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
