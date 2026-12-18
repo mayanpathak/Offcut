@@ -3,12 +3,16 @@
 // layer policies of `eslint.config.js` (which is at the line limit, so the
 // sound's edges are kept here and spread into its `layerPolicies`).
 
+import { linkPolicies } from "./eslint.link.js";
+
 /**
  * The sound's use-case edges. `to` and `fromFile` are `eslint.config.js`' own
  * helpers, so these entries read as its others do.
  */
 export function soundPolicies(to, fromFile) {
   return [
+    // The Link release (docs/link D-784, As read (P370)): the link's edges, from their own file.
+    ...linkPolicies(to, fromFile),
     // P342 (D-756, D-757): the mix reads the one place that says what sound this build plays.
     {
       from: fromFile("usecases", "sound-program.ts"),

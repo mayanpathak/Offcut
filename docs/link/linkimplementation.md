@@ -141,6 +141,7 @@ Two things differ from a dropped file, and only these two:
 - **D-792.** `POST /v1/probe` with the pasted text (the helper checks it, HC §5; the page checks only that it is 1 to 2,000 characters). The details card shows the title, the channel, the length and the thumbnail (through a `blob:` address). **These three are held in memory only: never stored, never in a request to Offcut's server, never in analytics, never used as a name** (D-800).
 - **D-793.** Quality: 1080p or 720p, as the probe's `heights` allow; **1080p by default**; the choice is remembered (`localStorage`, key `offcut.link.height`). The card shows each size in MB and the free space.
   - **As answered (B1-Q2, 2026-12-19):** both sizes are always shown, each with its note (720p: the faster download; 1080p: the sharper shorts, a bigger download); 1080p is already selected the first time, then the remembered choice.
+  - **As read (P371):** the Music switch is remembered in the database's `meta` store, through `persistence/prefs-repo.ts`, which is a closed file. So the height has its own `localStorage` key, as this decision names; the store reads and writes it, and works with its default where the browser keeps nothing.
 - **D-794.** **Over the limit** (L-4): the job asks for `part: { start_ms: 0, end_ms: limit − LINK_PART_MARGIN_MS }` with `LINK_PART_MARGIN_MS = 15,000` (a part ends up to about 6 s late, HC §7, and the file must stay under the limit). The details card says: "This video is 2 h 10 min. Offcut uses its first 1 hour 30 minutes." The limit is D-809's.
 - **D-795.** Before the download (helper plan A-4): signed in; the API reachable (`settledAvailability`); room: `hello.free_bytes ≥ 2.2 × bytes + neededBytes(duration)` (the helper's own rule plus Offcut's room for the sound, `import-source.ts:65`); the line "This replaces your N shorts from …" when shorts exist (D-581's promise, read from `currentShorts()`). Each failing check is the existing gate's wording.
 - **D-796.** The month's allowance is read before the download when P373 finds it can be asked without a file's hash; otherwise it is read at the gate after the hand-over, as today, and the gate's own choices apply.
@@ -264,7 +265,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [ ] · P372 [ ] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [ ] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

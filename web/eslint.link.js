@@ -3,3 +3,12 @@
 
 /** The only new files that call `fetch`: the helper's client, and the worker that stores the helper's file (D-784, D-797). */
 export const LINK_FETCH_FILES = ["src/net/helper-client.ts", "src/workers/link.worker.ts"];
+
+/** The link's edges between layers, in the form of `soundPolicies`: `to` and `fromFile` are `eslint.config.js`' own helpers. */
+export function linkPolicies(to, fromFile) {
+  return [
+    // P371 (D-791, plan section 11): the copy and the store name the helper's codes: their types, never the client's code.
+    { from: fromFile("copy", "link.ts"), allow: { to: to("net", "helper-types.ts"), dependency: { kind: "type" } } },
+    { from: fromFile("state", "link-store.ts"), allow: { to: to("net", "helper-types.ts"), dependency: { kind: "type" } } },
+  ];
+}

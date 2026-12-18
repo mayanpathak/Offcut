@@ -11471,3 +11471,20 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended: none.
 **Tests.** `helper-types.test.ts` and `helper-client.test.ts`: 37 passed (2 new files): all 18 examples; every required field missing, one by one; the 30 codes against the contract's table; discovery (each port, another program, a port that hangs, none, too old, a feature missing); the retry; permission against absent in each browser state; each call's method, path, body and headers; the stream (split pieces, keepalive, a break, a refusal, each end state, silence, abort). Every `fetch` is a fake: no test calls the network. `tsc`, ESLint: clean. `git grep 127.0.0.1 -- web/src`: `helper-hosts.ts` and its test only. `gate: ok`.
 
 Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversible): D-816 to D-818, `anyVersion`. Found, not fixed: none.
+
+## Entry 395 - 2026-12-19 - Link P371: the copy, the store, the 30 codes
+
+**Changed.**
+- `web/src/copy/link.ts` (new): plan §10's sentences (the box, details, trim, download, storing, the five cards, the transcript line, the gone line) and `linkFailures`, one sentence for each of the helper's 30 codes and the page's four (`permission`, `absent`, `protocol`, `storage`). It is an exhaustive record: a new code without a sentence does not compile. Lengths, the limit, sizes, speed and time left are functions.
+- `web/src/state/link-store.ts` (new): D-791's machine as one table, `LINK_MACHINE`, and what each state holds. A pair that is not in the table is ignored, so an event that comes late changes nothing; a picture that comes late is released and not shown. `cancel` and `reset` lead to `idle` from every state. The title, the channel and the picture are held here only, and are gone when the flow ends.
+- `web/eslint.link.js` gains the link's import edges (`linkPolicies`), and `web/eslint.sound.js` spreads them (two added places): the copy and the store may name the helper's types, never its code.
+
+**From the pre-flight.** B1-Q1: "Links work on Windows for now." is the box's line off Windows. B1-Q2: each size has its note ("Sharper shorts, bigger download", "Faster download"); 1080p is selected the first time, then the last choice.
+
+**Differences from the plan.** The cards can also follow a failure in the middle (`absent`, `denied`, `outdated` from `probing`, `details`, `downloading` and `storing`), because the plan shows the update card for two of the codes a probe or a job can answer. The help line names the limit it is given, so it says 45 minutes until P380 and 1 hour 30 minutes after. "Storing" and "downloading" keep the title under the bar. Everything is the founder's to approve on the checkpoint page (plan §16.2, question 6).
+
+**As read (P371), under D-793.** The Music switch is remembered through `prefs-repo.ts`, a closed file; the height has its own `localStorage` key, as D-793 names.
+
+**Tests.** `link.test.ts`: 4; `link-store.test.ts`: 8; all passed. They cover the 34 sentences, no internal word or address in any string, every (status, event) pair, the picture released once on each way out of `details`, and the remembered height with and without browser storage. The first run caught a real fault: the old status written over the new one; fixed. `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: B1-Q1, B1-Q2; decided unattended (reversible): the wording, the cards after a failure. Found, not fixed: none.

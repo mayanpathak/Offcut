@@ -914,6 +914,8 @@ offcut/
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
 │   │   │   ├── sound.ts               (V6.7, P344b) the sound's words, `soundCopy` (v6.7 §12): the export's "Getting the music…" and its voice-alone line; P351 adds the rest of §12
 │   │   │   ├── sound.test.ts          (V6.7, P351) every string of v6.7 §12 in `soundCopy`; the panel's track names and moods equal `music_library.rs`' labels for every track of the manifest; no literal words in `SoundRows.tsx` or `sound-rows.ts` (M8)
+│   │   │   ├── link.ts                (Link release, docs/link §10, §11) the link box's words, its cards', and one sentence for each of the 34 reasons a link can fail (a code without one does not compile)
+│   │   │   ├── link.test.ts
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
@@ -949,6 +951,8 @@ offcut/
 │   │   │   ├── clip-store.ts
 │   │   │   ├── clip-store-frame.test.ts  (V6.5) the keys of the clip's path in the store: none until set, the member every setScene carries, nothing kept by Start over (D-641)
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
+│   │   │   ├── link-store.ts          (Link release, docs/link D-791) the flow of one pasted link: its table of states and what each holds; the remembered quality (`localStorage`, a height and nothing else)
+│   │   │   ├── link-store.test.ts
 │   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256); (V6.5, P286) a row's `posterDrawn`, never stored: its poster's file was drawn again and the card reads it again
 │   │   │   ├── vision-store.ts        (V6.5, P286; D-647) whether the face model and its runtime are being fetched for the first time (the one-line note)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
