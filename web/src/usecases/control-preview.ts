@@ -9,6 +9,9 @@ import { clearFailure, noteFailure, setChunks, setPlanKept, useClipStore } from 
 // V6.5 (D-641): the keys of the clip's path, for a scene set again.
 import { sceneFrame } from "../state/clip-store";
 import * as previewStore from "../state/preview-store";
+// V6.7 (P354b, CP 1 Q10, D-758): a play waits for the sound's reads of the render worker (milliseconds).
+import { FEATURES } from "../config/features";
+import { stereoReadsDone } from "../state/stereo-reads";
 import { type Cancelled, pool, WorkerCallError, whenFree, whenReleased } from "../workers/pool";
 import type { ClockSync, PreviewStats } from "../workers/protocol";
 // V6.6b (D-673): the edit as this build draws it.
@@ -234,6 +237,11 @@ export async function play(): Promise<void> {
   const p = player;
   if (p === undefined || (status() !== "stopped" && status() !== "paused")) {
     return;
+  }
+  // V6.7 (P354b, CP 1 Q10, D-758): with `music` on, the mix's reads of the render worker go first: while
+  // the preview plays, that worker answers only the preview's own calls. Never the download or the mix.
+  if (FEATURES.music) {
+    await stereoReadsDone();
   }
   await audioContext().resume();
   // The wait may have been long: the preview may be gone, or playing already.
@@ -481,4 +489,46 @@ export function reloadPreview(): Promise<void> {
     reloading = undefined;
   });
   return reloading;
+}
+
+/** V6.7 (D-758): the cross-fade of a live swap, old buffer out and new in, in seconds. */
+const SWAP_RAMP_S = 0.025;
+
+/**
+ * V6.7 (v6.7implementation D-758, P343): the clip's audio is `buffer` from now
+ * on, also while it plays. Paused or stopped, it is heard at the next play,
+ * as `swapAudio` does. Playing, the sounding node fades out over
+ * `SWAP_RAMP_S` while the new buffer fades in from the same place, read once
+ * from the same clock: the position goes on without a jump, and the worker's
+ * loop and its clock are not touched.
+ */
+export function swapBufferLive(buffer: AudioBuffer): void {
+  const p = player;
+  if (p === undefined) {
+    return;
+  }
+  p.buffer = buffer;
+  const old = p.node;
+  if (old === undefined) {
+    return;
+  }
+  const context = audioContext();
+  const now = context.currentTime;
+  const at = positionMs(p);
+  const fadeOut = context.createGain();
+  fadeOut.gain.setValueAtTime(1, now);
+  fadeOut.gain.linearRampToValueAtTime(0, now + SWAP_RAMP_S);
+  old.disconnect();
+  old.connect(fadeOut).connect(context.destination);
+  old.stop(now + SWAP_RAMP_S);
+  const fadeIn = context.createGain();
+  fadeIn.gain.setValueAtTime(0, now);
+  fadeIn.gain.linearRampToValueAtTime(1, now + SWAP_RAMP_S);
+  const node = context.createBufferSource();
+  node.buffer = buffer;
+  node.connect(fadeIn).connect(context.destination);
+  node.start(now, at / 1000);
+  p.node = node;
+  p.startedAt = now;
+  p.startOffsetMs = at;
 }

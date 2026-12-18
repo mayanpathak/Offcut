@@ -57,6 +57,14 @@ export type FakePlan = { response: unknown; delayMs?: number; cutsResponse?: unk
 // answered as any other. A request of catalog 2 never gets it.
 // V6.6b (Entry 303): `failFirst` answers the first `count` requests (with the
 // bearer) with `failure`, then answers as above: a busy minute that passes.
+// V6.7 (P349, D-748): a request that carries `music` (a build with `music`)
+// gets the answer above with `music` set: the option `musicAnswer` when
+// given, `FAKE_MUSIC_ANSWER` otherwise; `musicAnswer: null` answers
+// `music: null`, as the server does when the model gave none. A request
+// without `music` is answered as before, byte for byte.
+
+/** V6.7 (P349): the fake's music answer by default: a steady pair from library-v1. */
+export const FAKE_MUSIC_ANSWER = { energy: "steady", tracks: ["steady-groove", "steady-podcast"] };
 
 /** The account the fake holds. `null`: nobody is signed in, and `/auth/refresh` answers 401. */
 export type FakeSession = {
@@ -101,6 +109,8 @@ export type FakeApiOptions = {
    * rules plan, as before (v6.2implementation D-444).
    */
   plan?: FakePlan;
+  /** V6.7 (P349, D-748): the `music` of a plan answer to a request that carries `music`; absent: `FAKE_MUSIC_ANSWER`. */
+  musicAnswer?: unknown;
   /** V6.4 (P255): how `POST /shorts` and its allowance answer. Absent by default: 404, as before. */
   shorts?: FakeShorts;
   /** Signed in from the start. The default is nobody: `/auth/refresh` answers 401 (v6implementation §15.4). */
@@ -319,6 +329,14 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
         const { failure: first } = answering.failFirst;
         const failure = errorAnswer(first.status, first.code, first.retryAfterSecs);
         await route.fulfill({ status: failure.status, contentType: JSON_TYPE, body: JSON.stringify(failure.json) });
+      } else if (asksForMusic(request.postData())) {
+        // V6.7 (P349, D-748): the answer below, with its `music`.
+        await wait(answering.delayMs ?? 0);
+        const v3 = answering.cutsResponse !== undefined && asksForCuts(request.postData());
+        const look = answering.lookResponse !== undefined && catalogOf(request.postData()) === CATALOG_LOOK;
+        const plain = look ? answering.lookResponse : v3 ? answering.cutsResponse : answering.response;
+        const answer = withMusic(plain, "musicAnswer" in options ? options.musicAnswer : FAKE_MUSIC_ANSWER);
+        await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(answer) }).catch(() => undefined);
       } else {
         await wait(answering.delayMs ?? 0);
         const v3 = answering.cutsResponse !== undefined && asksForCuts(request.postData());
@@ -399,6 +417,21 @@ function asksForCuts(body: string | null): boolean {
   } catch {
     return false;
   }
+}
+
+/** V6.7 (P349, D-748): whether a `POST /plan` body carries the music ask (`PlanRequest.music`). */
+export function asksForMusic(body: string | null): boolean {
+  try {
+    const parsed: unknown = JSON.parse(body ?? "null");
+    return typeof parsed === "object" && parsed !== null && "music" in parsed && typeof parsed.music === "object" && parsed.music !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** V6.7 (P349): a plan answer with its `music` set; an answer that is not an object is left as it is. */
+function withMusic(answer: unknown, music: unknown): unknown {
+  return typeof answer === "object" && answer !== null ? { ...answer, music } : answer;
 }
 
 /** V6.6b (P295, D-693): the catalog a `POST /plan` body names (`PlanRequest.catalog`); `undefined` when it names none. */

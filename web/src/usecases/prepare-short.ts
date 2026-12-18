@@ -257,7 +257,8 @@ async function fromParts(p: Prepared, startedAt: number, run: Run, signal: Abort
   run.audioStarted = true;
   const chain = settle(
     pool.audio
-      .runChain({ pcm48, ...(FEATURES.motion && { level: true }) }, { transfer: [pcm48.buffer] })
+      // V6.7 (D-763, P350): with `music` on, the source is kept for its bed.
+      .runChain({ pcm48, ...(FEATURES.motion && { level: true }), ...(FEATURES.music && { keepSource: true }) }, { transfer: [pcm48.buffer] })
       .then((r) => answered(r, "audio_chain", signal)),
   ).then((c) => {
     if ("ok" in c && !quiet) {

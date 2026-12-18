@@ -12,3 +12,10 @@
 # (the same id is the row's sourceId in short-row.json); the generic-api-key
 # rule reads the member's name as a key and the id as its value.
 5bfc03d86c3bf4cfe88bc96b757671b40d9715db:fixtures/stored/v651/short-record.json:generic-api-key:22
+#
+# V6.7 P334 (docs/v6/v6changelog.md, Entry 328): the same stored record,
+# captured from V6.6b's build by P331b. Its member named source and then Key
+# holds the random id of a test video's source in that browser run; the
+# generic-api-key rule reads the member's name as a key and the id as its
+# value. Push 1's secret scan (CI run 49366563951) stopped on it.
+21cbde5cd65601ef0142b31f215a745b824313ac:fixtures/stored/v66b/short-record.json:generic-api-key:22

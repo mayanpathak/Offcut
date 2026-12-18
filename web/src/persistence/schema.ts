@@ -24,6 +24,10 @@ import type { Assembly, PartFile } from "../gen/domain";
 
 // V6.4 (D-582, P256): a short of the list, in the `shorts` store.
 import type { ShortId, ShortSpec } from "../gen/domain";
+// V6.7 (P349, D-751): the plan record's music answer and the clip record's speech signals.
+import type { MusicAnswer, SpeechSignals } from "../gen/domain";
+// V6.7 (P350): the source's bed.
+import type { SoundBed } from "../gen/domain";
 
 export const DB_NAME = "offcut";
 export const DB_VERSION = 1;
@@ -49,6 +53,8 @@ export const META_KEYS = {
   enhanceDefault: "enhanceDefault",
   /** V6.6b (F-2, D-673, P313): the progress bar's last state, the start of the next clip. */
   lookDefault: "lookDefault",
+  /** V6.7 (F-2, P349b): the music and sound-effect switches' last state, the start of the next clip. */
+  soundDefault: "soundDefault",
 } as const;
 
 /**
@@ -75,6 +81,18 @@ export type ClipRecord = {
    * stay at `schemaVersion` 1, and an older build ignores the field.
    */
   short?: ShortRecord;
+  /**
+   * V6.7 (P349, D-751): the speech signals measured with `music` on, whatever
+   * the plan's outcome; absent for a clip made before V6.7 or without the
+   * flag. No structure upgrade: an older build ignores the field.
+   */
+  speechSignals?: SpeechSignals;
+  /**
+   * V6.7 (P350, D-763): whether the source already has music under the voice,
+   * read with `music` on; left out while unknown. A clip made before V6.7
+   * reads as `quiet` (`soundBedOf`). No structure upgrade.
+   */
+  soundBed?: SoundBed;
 };
 
 /**
@@ -173,6 +191,12 @@ export type SourceRecord = {
    * source, which waits for the button. Optional, so records stay at `schemaVersion` 1.
    */
   direct?: true;
+  /**
+   * V6.7 (P354a, CP 1 Q9, D-763): the source's bed, read once with `music`
+   * on (`source-bed.ts`) and given to every short made from it; left out
+   * while unknown. Optional, so records stay at `schemaVersion` 1.
+   */
+  soundBed?: SoundBed;
 };
 
 /** One cloud window's words, relative to the window, not yet merged (D-406). */
@@ -216,6 +240,8 @@ export type PlanRecord = {
   requestedAt: number;
   /** The `CATALOG_VERSION` the request was made with. */
   catalog: number;
+  /** V6.7 (P349, D-751): the AI's music answer, when the request carried `music` and it gave one. An older build ignores it. */
+  music?: MusicAnswer;
 };
 
 /** Structure version 3: every store of version 2, and `plans`, keyed by the clip. */
@@ -266,4 +292,37 @@ export type ShortRow = {
 /** Structure version 4: every store of version 3, and `shorts`, keyed by the source and the short. */
 export interface OffcutShortsDb extends OffcutPlansDb {
   shorts: { key: [SourceId, ShortId]; value: Versioned<ShortRow> };
+}
+
+// --- V6.7: your own music (v6.7implementation D-761, D-762) -------------------
+
+/**
+ * Structure version 5 adds the `musicTracks` store. Only `music-tracks-repo.ts`
+ * opens it, and only on a build with `music`, when a person imports their own
+ * music file or a clip plays one, so a build without the flag never upgrades
+ * anyone's database (D-762). The clip path still opens version 1, the long
+ * path 2, the plan path 3 and the shorts 4.
+ */
+export const MUSIC_STRUCTURE_VERSION = 5;
+
+/** The store of structure version 5. Kept apart from the stores of 1 to 4. */
+export const MUSIC_STORES = { musicTracks: "musicTracks" } as const;
+
+/**
+ * One own music file, under its id: the first 16 hex digits of the SHA-256
+ * of its kept PCM (`music/<id>/pcm48s.f32`). **Never its file name** (PS §17).
+ */
+export type MusicTrackRow = {
+  id: string;
+  /** The decoded file's length, the list's "Your track 1 (2:31)". */
+  durationMs: number;
+  /** Its body loudness, on two channels after the music EQ, over the kept PCM (`TRACK_BODY`, D-761). */
+  bodyLufs: number;
+  /** When it was imported (ms since the epoch), the list's order. */
+  addedAt: number;
+};
+
+/** Structure version 5: every store of version 4, and `musicTracks`, keyed by the track's id. */
+export interface OffcutMusicDb extends OffcutShortsDb {
+  musicTracks: { key: string; value: Versioned<MusicTrackRow> };
 }

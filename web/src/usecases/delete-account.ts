@@ -9,6 +9,7 @@ import { deleteAccount as sendDelete } from "../net/api-client";
 import * as entitlementRepo from "../persistence/entitlement-repo";
 import { accountDeleted } from "../state/auth-store";
 import { setToken } from "../state/entitlement-store";
+import { removeOwnMusic } from "./own-music";
 
 export type DeleteOutcome = { ok: true } | { ok: false; code: ErrorCode };
 
@@ -26,5 +27,7 @@ export async function deleteAccount(onWaking?: () => void): Promise<DeleteOutcom
     // The page has forgotten it. A device that kept it exports until its `exp`, as an offline one would.
     track({ name: "client_error", props: { error_code: "E_STORAGE_IO", stage: "api" } });
   }
+  // V6.7 (P353, D-762): your own music files go with the account. QT8: the kept files whatever the flag, the rows only with it.
+  await removeOwnMusic().catch(() => undefined);
   return { ok: true };
 }

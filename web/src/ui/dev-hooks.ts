@@ -42,6 +42,15 @@ import { newSourceId } from "../usecases/import-source";
 import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
 // V6.6b (P315, D-686): the end hold, before the end card's kind.
 import { holdEnd } from "../usecases/dev-faults";
+// V6.7 (P342, D-726): the open clip's sound, until B4's defaults.
+import type { Sound } from "../gen/domain";
+import { setSound } from "../usecases/dev-faults";
+// V6.7 (P345, TE-52): the scene's sound cues, read.
+import { soundCuesNow } from "../usecases/dev-faults";
+// V6.7 (P350): the open clip's sound, suggestion and bed.
+import { soundNow } from "../usecases/dev-faults";
+// V6.7 (P352, TE-55): your own file, imported.
+import { importOwnMusic } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -148,6 +157,14 @@ export type DevHooks = {
   setGlass(on: boolean): Promise<void>;
   /** V6.6b (P315, D-686): every map built from now on ends in the end card's hold, its program in silence. */
   holdEnd(): Promise<void>;
+  /** V6.7 (P342, D-726): the open clip's sound (an explicit library track), as one review change; refused without the `music` flag. */
+  setSound(sound: Sound): Promise<void>;
+  /** V6.7 (P345, TE-52): the open scene's sound cues as the render worker gives them; refused without the `music` flag. */
+  soundCues(): ReturnType<typeof soundCuesNow>;
+  /** V6.7 (P350): the open clip's sound as stored, its suggestion, the sound as played and its bed; refused without the `music` flag. */
+  soundNow(): ReturnType<typeof soundNow>;
+  /** V6.7 (P352, TE-55): `file` imported as your own music (its answer, or why it was refused); refused without the `music` flag. */
+  importMusic(file: Blob): ReturnType<typeof importOwnMusic>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -294,5 +311,9 @@ export function installDevHooks(): void {
     frameList,
     setGlass,
     holdEnd,
+    setSound,
+    soundCues: soundCuesNow,
+    soundNow,
+    importMusic: importOwnMusic,
   };
 }

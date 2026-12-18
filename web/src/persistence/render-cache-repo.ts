@@ -50,6 +50,13 @@ export type CacheInputs = {
    * one of before byte for byte.
    */
   size?: "720p";
+  /**
+   * V6.7 (v6.7implementation D-760): the mixer's `MIX_VERSION` and the pack's
+   * sha8, given for a clip whose sound is not none (effects only included), so
+   * a mixer tuning is another file; absent for every other, whose key is then
+   * the one of before byte for byte.
+   */
+  soundVersion?: string;
 };
 
 /** `value` with the keys of every object in order, at every depth. */

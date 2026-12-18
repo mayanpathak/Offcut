@@ -270,6 +270,8 @@ pub(crate) fn draw(
     out: &mut Vec<DrawCmd>,
 ) {
     let lines = standing(chunk, t, (style, theme), emphasis, marks);
+    // V6.7 part T (P360, F6): the trail on the newest line only.
+    let lines = newest_trail_only(lines);
     let outline = style.stroke_width.max(0.0);
     let shadow = style
         .shadow
@@ -318,10 +320,34 @@ pub(crate) fn draw(
             color: edge.with_alpha(dim(edge, line.alpha)),
         });
         let fill = line.drawn.fill.with_alpha(dim(line.drawn.fill, line.alpha));
+        // V6.7 part T (P360, F6): a line with no outline of its own is drawn heavier.
+        let stroke = stroke.or(Some(Stroke {
+            width: SILK_BODY_STROKE,
+            color: fill,
+        }));
         for &(run, transform) in &line.drawn.runs {
             out.push(glyph_run(run, fill, stroke, transform));
         }
     }
+}
+
+/// V6.7 part T (P360, F6 of 14 December; D-765, DC-39): Silk's thin
+/// capitals (Inter 400) were hard to read over a busy picture. Every line is
+/// drawn with a stroke of its own fill this wide (in logical pixels at the
+/// style's size, scaled with its line; assumption): its letters' stems grow
+/// by about a third, as a heavier weight's. A style with an outline keeps it.
+pub const SILK_BODY_STROKE: f32 = 3.0;
+
+/// V6.7 part T (P360, F6): roadmap short 5's ghost of a word behind the next
+/// ("INTEGRATED" over "TO", "THAT" behind "LINE IS"): words said faster
+/// than `SILK_IN_MS` apart came in together, each with its trail. Only the
+/// newest line, the last drawn, keeps its trail; it is the spoken word.
+fn newest_trail_only(mut lines: Vec<Standing<'_>>) -> Vec<Standing<'_>> {
+    let newest = lines.len().saturating_sub(1);
+    for line in lines.iter_mut().take(newest) {
+        line.trail.clear();
+    }
+    lines
 }
 
 #[cfg(test)]
@@ -695,7 +721,8 @@ mod tests {
             }
         }
         // Over: the lines in their order, the key word last, so it is over
-        // the line above it; no outline (the style has none).
+        // the line above it; no outline (the style has none). V6.7 part T (P360, F6): each
+        // line heavier, a stroke of its own fill.
         let words: Vec<(&str, Rgba)> = over.iter().map(|run| (run.0.as_str(), run.1)).collect();
         assert_eq!(
             words,
@@ -706,7 +733,10 @@ mod tests {
                 ("Today", pop)
             ]
         );
-        assert!(over.iter().all(|run| run.2.is_none()));
+        assert!(over.iter().all(|run| {
+            run.2
+                .is_some_and(|stroke| stroke.width == SILK_BODY_STROKE && stroke.color == run.1)
+        }));
         // A line coming in: its shadow and its edge are as faint as it is.
         let at = runs(&drawn(&page, 1_380, &full));
         let coming: Vec<&Run> = at.iter().filter(|run| run.0 == "MOVED").collect();
@@ -810,5 +840,41 @@ mod tests {
                 assert_eq!(drawn(page, t, &slid), drawn(page, t, &still), "{t}");
             }
         }
+    }
+
+    /// V6.7 part T (P360, F6): two words said 80 ms apart come in together; only the newer
+    /// line keeps its trail, so no ghost of one word stands behind the next.
+    #[test]
+    fn only_the_newest_line_has_a_trail() {
+        let said = [
+            ("We", 1_000, 1_070),
+            ("moved", 1_080, 1_300),
+            ("it", 1_600, 1_800),
+        ];
+        let spoken: Vec<_> = said.iter().map(|w| word(w.0, w.1, w.2)).collect();
+        let t = transcript(&spoken);
+        let map = TimeMap::identity(DurMs::new(10_000));
+        let shown = words(&t, &BTreeMap::new(), &map);
+        let block = zone(ZoneId::Caption, CaptionPlacement::bottom());
+        let style = silk();
+        let look = (&style, &theme(), &FontSet::embedded());
+        let pages = chunk_stack(&shown, &t.sentences, look, block, (&[], &[]), &[], 4).unwrap();
+        let page = &pages[0];
+        let text = theme().color(style.fill);
+        // A copy of a line: its own colour, fainter, with no stroke.
+        let copies = |at: &[Run], word: &str| {
+            at.iter()
+                .filter(|run| run.0 == word && run.2.is_none())
+                .filter(|run| (run.1.r, run.1.g, run.1.b) == (text.r, text.g, text.b))
+                .filter(|run| run.1.a > 0 && run.1.a < 255)
+                .count()
+        };
+        // At 1 120 ms "WE" came in 120 ms ago and "MOVED" 40 ms ago: both are coming in.
+        let at = runs(&drawn(page, 1_120, &style));
+        assert_eq!(copies(&at, "WE"), 0, "{at:?}");
+        assert_eq!(copies(&at, "MOVED"), SILK_TRAIL);
+        // A line coming in alone keeps its trail, as before.
+        let at = runs(&drawn(page, 1_050, &style));
+        assert_eq!(copies(&at, "WE"), SILK_TRAIL);
     }
 }

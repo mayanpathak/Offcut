@@ -9,6 +9,8 @@ import { track } from "../analytics/client";
 // V6.6b (Entry 302): the finished look's planner and its rule for what is kept.
 import { FEATURES } from "../config/features";
 import type { LatencyBucket, PlanOutcome } from "../gen/api";
+// V6.7 (P349, D-748): the music ask.
+import type { MusicAsk } from "../gen/api";
 import {
   CATALOG_VERSION,
   type ClipId,
@@ -73,7 +75,8 @@ export async function startPlan(
   prosody: Prosody,
   duration: DurMs,
   signal: AbortSignal,
-  o: { cuts?: boolean } = {},
+  // V6.7 (P349, D-748): `music`, the music ask, with the `music` flag on.
+  o: { cuts?: boolean; music?: MusicAsk } = {},
 ): Promise<Planned> {
   const { switchOn } = usePlanStore.getState();
   if (switchOn) {
@@ -90,7 +93,7 @@ export async function startPlan(
     clipStore.planningEdit("asking");
   }
   // V6.3 (§12.7): with the cuts path on, the request asks for cuts (F-8); otherwise V6.2's.
-  const request = { transcript, prosody, duration, switchOn, signal, ...(o.cuts === true && { cuts: true }) };
+  const request = { transcript, prosody, duration, switchOn, signal, ...(o.cuts === true && { cuts: true }), ...(o.music !== undefined && { music: o.music }) };
   // V6.6b (Entry 302): with the finished look, tried up to three times in 45 s; otherwise one request, as before.
   // A run while the shorts queue runs is the queue's short (an opened short asks for nothing, D-585).
   const queued = useShortsStore.getState().queue === "running";
@@ -183,7 +186,9 @@ export async function choosePlan(
   const lasting = "lasting" in choice && choice.lasting === true;
   const unreached = FEATURES.finished_look && source === "rules" && !lasting && (outcome === "timeout" || outcome === "unavailable");
   if (asked && !unreached) {
-    const record: PlanRecord = { plan, source, requestedAt, catalog: CATALOG_VERSION };
+    // V6.7 (P349, D-751): the AI's music answer is kept with the record, written only where one is written today.
+    const music = choice.source === "model" && choice.music !== undefined ? { music: choice.music } : {};
+    const record: PlanRecord = { plan, source, requestedAt, catalog: CATALOG_VERSION, ...music };
     // A plan that cannot be kept is still this run's: a later run asks again.
     await plansRepo.put(clipId, record).catch(() => undefined);
   }

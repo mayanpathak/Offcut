@@ -115,6 +115,19 @@ describe("the catalog a build asks for (D-691)", () => {
     m.flags.finished_look = true;
     expect(JSON.stringify(planRequestOf(TRANSCRIPT, PROSODY, DURATION, { cuts: false, catalog: CATALOG_VERSION }))).toBe(BODY_OF_BEFORE);
   });
+
+  // V6.7 (P331, D-748, DC-34): `PlanRequest.music` exists in the types, and no body carries it while
+  // `music` is off: every body is the one of before, with no `music` key, at either catalog.
+  it("V6.7: no plan request body has a music key with the flag off", () => {
+    for (const lookOn of [false, true]) {
+      m.flags.finished_look = lookOn;
+      for (const options of [undefined, { cuts: true }, { cuts: false, catalog: CATALOG_VERSION }]) {
+        const body = planRequestOf(TRANSCRIPT, PROSODY, DURATION, options);
+        expect("music" in body).toBe(false);
+        expect(JSON.stringify(body)).not.toContain("music");
+      }
+    }
+  });
 });
 
 describe("the downgrade (D-691)", () => {

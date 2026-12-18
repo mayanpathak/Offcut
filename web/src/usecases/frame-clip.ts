@@ -33,6 +33,7 @@ import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
 import * as shortsRepo from "../persistence/shorts-repo";
+import * as textStore from "../persistence/text-store";
 import { setFrame, useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { useCatalog2Store } from "../state/plan-store";
@@ -207,6 +208,11 @@ async function pass(
     const framed = lookRead() ? await pool.vision.frameClipLook(ask) : await pool.vision.frameClip(ask);
     if ("cancelled" in framed || stopped()) {
       return undefined;
+    }
+    // V6.7 part T (P361, F3): the look's pass gives the clip's cut above its burnt-in subtitles, kept
+    // beside its path before any scene is set with that path (the render worker reads it there).
+    if (lookRead()) {
+      await textStore.writeTop(clipId, textStore.topOf(framed));
     }
     return { keys: framed.keys, outcome: framed.outcome, found: framed.found };
   } catch {

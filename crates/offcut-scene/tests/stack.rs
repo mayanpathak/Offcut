@@ -437,7 +437,7 @@ fn a_page_too_tall_is_drawn_smaller_then_split() {
     };
     // In a block a little too low the page stays whole and every line is
     // drawn smaller by one share, above the least scale.
-    let chunks = row.chunks_in(low(220.0));
+    let chunks = row.chunks_in(low(250.0));
     assert_eq!(texts(&chunks), ["We moved everything today."]);
     let fit = chunks[0].lines[3].scale;
     assert!(fit > STACK_MIN_SCALE && fit < 0.9, "{fit}");
@@ -459,7 +459,7 @@ fn a_page_too_tall_is_drawn_smaller_then_split() {
     }
     // Whatever the block, the bottom edge is the block's: the last baseline
     // is never under it.
-    for h in [220.0, 160.0, 60.0] {
+    for h in [250.0, 160.0, 60.0] {
         let block = low(h);
         for chunk in row.chunks_in(block) {
             let last = chunk.lines.last().unwrap();
@@ -709,29 +709,36 @@ fn a_page_s_boxes_are_inside_the_block_so_the_event_zone_keeps_its_place() {
             MAX,
         )
         .unwrap();
-        // Silk's own row: a full page is one page, drawn smaller, not split.
-        assert_eq!(pages.len(), 1, "{text}");
-        let page = &pages[0];
-        assert_eq!(page.lines.len(), lines, "{text}");
-        let fit = page.lines[lines - 1].scale;
-        assert!(fit >= STACK_MIN_SCALE, "{text}: {fit}");
-        let boxes = word_boxes(page);
-        let top = boxes.iter().map(|(_, r)| r.y).fold(f32::MAX, f32::min) - around;
-        let bottom = boxes.iter().map(|(_, r)| r.y + r.h).fold(0.0, f32::max) + around;
-        assert!(top >= block.y, "{text}: top {top}, block {block:?}");
-        // The bottom edge is the block's own (a sum of floats may round past it).
-        assert!(
-            bottom <= block.y + block.h + 0.01,
-            "{text}: bottom {bottom}"
-        );
-        // `face_zones::placed_texts` reads the captions' lines so, and asks
-        // `zone_move` where the zone goes: where it is today, clear.
-        let lines = Band { top, bottom };
+        // Silk's own row: every word on a page, each page drawn no smaller than the least
+        // scale. V6.7 part T (P360, F6, DC-39): at 0.78 a full page of four lines is split
+        // in the caption block (was one page, drawn smaller); three lines and fewer stay one.
         assert_eq!(
-            zone_move(block, Some(lines), bands),
-            (today, true),
+            pages.iter().map(|page| page.lines.len()).sum::<usize>(),
+            lines,
             "{text}"
         );
+        assert_eq!(pages.len(), if lines == 4 { 2 } else { 1 }, "{text}");
+        for page in &pages {
+            let fit = page.lines[page.lines.len() - 1].scale;
+            assert!(fit >= STACK_MIN_SCALE, "{text}: {fit}");
+            let boxes = word_boxes(page);
+            let top = boxes.iter().map(|(_, r)| r.y).fold(f32::MAX, f32::min) - around;
+            let bottom = boxes.iter().map(|(_, r)| r.y + r.h).fold(0.0, f32::max) + around;
+            assert!(top >= block.y, "{text}: top {top}, block {block:?}");
+            // The bottom edge is the block's own (a sum of floats may round past it).
+            assert!(
+                bottom <= block.y + block.h + 0.01,
+                "{text}: bottom {bottom}"
+            );
+            // `face_zones::placed_texts` reads the captions' lines so, and asks
+            // `zone_move` where the zone goes: where it is today, clear.
+            let lines = Band { top, bottom };
+            assert_eq!(
+                zone_move(block, Some(lines), bands),
+                (today, true),
+                "{text}"
+            );
+        }
     }
 }
 

@@ -367,3 +367,45 @@
   justify-content: flex-start;
   margin-top: var(--sp-3);
 }
+
+/* --- V6.7 (P351, §12): the Music and Sound effects rows ---------------------- */
+
+.sound {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.soundTrack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.soundList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: var(--sp-1);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  list-style: none;
+}
+
+.soundGroup {
+  margin: var(--sp-2) var(--sp-3) var(--sp-1);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-500);
+}
+
+.soundMark {
+  margin-left: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}

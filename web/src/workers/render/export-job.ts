@@ -76,6 +76,8 @@ export type SceneState = {
   appliedCuts?: AppliedCut[];
   /** V6.5 (P277, D-633): the keys of the clip's path; absent when it has none. The export's scene is built from the same keys as the preview's. */
   frame?: FrameKey[];
+  /** V6.7 part T (P361, F3): under the look, the share of the source's height shown (`text-store.ts`); absent for none. */
+  textTop?: number;
 };
 
 /** The render worker's state as its job files see it. `render.worker.ts` owns it. */
@@ -109,7 +111,7 @@ type ExportRun = {
  * to its place. What must be undone when it does not get there is in `run`.
  */
 async function writeExport(
-  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array },
+  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array; right?: Float32Array },
   ctx: JobContext,
   run: ExportRun,
   w: WorkerState,
@@ -140,6 +142,7 @@ async function writeExport(
     source: state.source,
     profile,
     prog48: p.prog48,
+    ...(p.right !== undefined && { right: p.right }),
     sink,
     canvas,
     onProgress: (done, total) => {
@@ -205,7 +208,7 @@ async function afterExport(run: ExportRun, w: WorkerState): Promise<void> {
 }
 
 export async function exportClip(
-  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array },
+  p: { exportId: ExportId; entitlementToken: string; prog48: Float32Array; right?: Float32Array },
   ctx: JobContext,
   w: WorkerState,
 ): Promise<Exported | typeof CANCELLED> {

@@ -1,0 +1,5 @@
+---
+source: crates/offcut-plan/tests/catalog_music_snapshot.rs
+expression: signals_block(&signals)
+---
+Speech signals: 168 words a minute (slow); pauses 9% of the time (few); loudness range 6.2 LU (steady); emphasis on 11% of words (lively); pitch moves on 14% of words (expressive). The rules alone would choose: steady.

@@ -23,6 +23,8 @@ use offcut_plan::timemap::{build_with_removals, removed_parts};
 // V6.6b (P315, D-686): the end card's hold after the map.
 use offcut_plan::config::END_CARD_DUR;
 use offcut_plan::timemap::{BuiltMap, with_end_hold};
+// V6.7 part T (P358, F8a).
+use offcut_plan::timemap::opened_at_speech;
 use offcut_plan::{Dropped, PlanConfig, ValidPlan};
 use offcut_types::{
     Cut, CutKey, DurMs, EditPlan, ErrorCode, SilenceProfile, Span, TimeMap, Transcript, WordIdx,
@@ -85,6 +87,11 @@ struct TimeMapInput {
     /// too; absent, every item is shown.
     #[serde(default, rename = "eventOverrides")]
     event_overrides: BTreeMap<EventId, bool>,
+    /// V6.7 part T (P358, F8a): the map of a short with the look opens on its first word
+    /// (`with_open_at_speech`). The page sets it only with `finished_look`, for a short; absent,
+    /// false, and the map is the one built.
+    #[serde(default, rename = "openAtSpeech")]
+    open_at_speech: bool,
 }
 
 /// V6.4 (D-587): `build_time_map`'s optional `removedParts`.
@@ -216,6 +223,13 @@ fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'
         _ => build(&build_input),
     };
     // V6.6b (P315, D-686): a map asked to end in a hold; any other as it was built.
+    // V6.7 part T (P358, F8a): a short with the look opens on its first word; any other map as built.
+    let built = opened(
+        built,
+        input.open_at_speech,
+        &input.transcript,
+        &input.restores,
+    );
     let built = held_end(built, hold)?;
     let unplaced = built.unplaced.into_iter();
     Ok(TimeMapAnswer {
@@ -236,6 +250,23 @@ fn held_end(built: BuiltMap, hold: bool) -> Result<BuiltMap, &'static str> {
     }
     let map = with_end_hold(&built.map, END_CARD_DUR).map_err(|_| "EndHold")?;
     Ok(BuiltMap { map, ..built })
+}
+
+/// V6.7 part T (P358, F8a): `built` opened on the first word of `transcript` when `open` says so
+/// and the word is late (`opened_at_speech`): what the open removed is reported as the lead cut,
+/// so `set_scene`'s length check and the program's sound agree. A restored lead, or a map the
+/// open does not apply to: the one built. Never a failure.
+fn opened(
+    built: BuiltMap,
+    open: bool,
+    transcript: &Transcript,
+    restores: &BTreeSet<CutKey>,
+) -> BuiltMap {
+    if open {
+        opened_at_speech(built, transcript, restores)
+    } else {
+        built
+    }
 }
 
 /// V6.6b (P316, D-685): whether `plan` keeps an end card that `overrides`
@@ -468,6 +499,8 @@ mod tests {
     use offcut_plan::CATALOG_VERSION;
     use offcut_types::{OutMs, PlanSource, TimeMs};
     use serde_json::{Value, json};
+    // V6.7 part T (P358, F8a).
+    use offcut_plan::timemap::CutKind;
 
     use super::*;
 
@@ -921,5 +954,113 @@ mod tests {
                 "{catalog:?}"
             );
         }
+    }
+    #[test]
+    fn open_at_speech_starts_a_late_first_word_within_150_ms_and_nothing_else_changes() {
+        // V6.7 part T (P358, F8a): "We" is said at 500 ms; asked, the map opens 400 ms later.
+        let plain = time_map_of(input(vec![gap(2), gap(4)], |_| {}), &QUIET).unwrap();
+        let open = time_map_of(
+            input(vec![gap(2), gap(4)], |v| v["openAtSpeech"] = json!(true)),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(
+            open.time_map,
+            offcut_plan::timemap::with_open_at_speech(&plain.time_map, &transcript()).unwrap()
+        );
+        let first = |map: &TimeMap| match map.segments().first() {
+            Some(offcut_types::Segment::Source { src }) => src.start.get(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!((first(&plain.time_map), first(&open.time_map)), (0, 400));
+        assert_eq!(
+            open.time_map.out_duration().get(),
+            plain.time_map.out_duration().get() - 400
+        );
+        let said = Span {
+            start: TimeMs::new(500),
+            end: TimeMs::new(900),
+        };
+        let at = open.time_map.out_span(said).unwrap().start.get();
+        assert!(at > 50 && at <= 150, "the first word at {at} ms");
+        // Every later segment as built; what each cut removed the same, and the open reported as
+        // the lead, so the program is still the clip less what was removed (`set_scene`'s check).
+        assert_eq!(
+            open.time_map.segments().get(1..),
+            plain.time_map.segments().get(1..)
+        );
+        let lead = AppliedCut {
+            key: CutKey::of(&Cut::Lead {
+                keep: DurMs::new(0),
+            })
+            .unwrap(),
+            kind: CutKind::Lead,
+            removed: Span {
+                start: TimeMs::new(0),
+                end: TimeMs::new(400),
+            },
+        };
+        let mut reported = plain.applied.clone();
+        reported.insert(0, lead);
+        assert_eq!(open.applied, reported);
+        assert_eq!(open.unplaced, plain.unplaced);
+        let removed = |cuts: &[AppliedCut]| -> u32 {
+            cuts.iter()
+                .map(|cut| cut.removed.end.get() - cut.removed.start.get())
+                .sum()
+        };
+        assert_eq!(
+            open.time_map.out_duration().get() + removed(&open.applied),
+            plain.time_map.out_duration().get() + removed(&plain.applied)
+        );
+        // The cuts list's "keep" on the lead: the map as built.
+        let kept = time_map_of(
+            input(vec![gap(2), gap(4)], |v| {
+                v["openAtSpeech"] = json!(true);
+                v["restores"] = json!(["lead"]);
+            }),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(kept.time_map, plain.time_map);
+        // With the end card's hold: opened, then held.
+        let both = time_map_of(
+            input(vec![gap(2), gap(4)], |v| {
+                v["openAtSpeech"] = json!(true);
+                v["holdEnd"] = json!(true);
+            }),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(
+            both.time_map,
+            with_end_hold(&open.time_map, END_CARD_DUR).unwrap()
+        );
+        // Absent or false: the map as built.
+        let off = time_map_of(
+            input(vec![gap(2), gap(4)], |v| v["openAtSpeech"] = json!(false)),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(off.time_map, plain.time_map);
+    }
+
+    #[test]
+    fn open_at_speech_leaves_a_first_word_within_150_ms_as_built() {
+        // V6.7 part T (P358, F8a): "We" at 150 ms: the map as built, asked or not.
+        let early = |v: &mut Value| {
+            v["transcript"]["words"][0]["start_ms"] = json!(150);
+            v["transcript"]["sentences"][0]["start_ms"] = json!(150);
+        };
+        let plain = time_map_of(input(vec![gap(2)], early), &QUIET).unwrap();
+        let open = time_map_of(
+            input(vec![gap(2)], |v| {
+                early(v);
+                v["openAtSpeech"] = json!(true);
+            }),
+            &QUIET,
+        )
+        .unwrap();
+        assert_eq!(open.time_map, plain.time_map);
     }
 }

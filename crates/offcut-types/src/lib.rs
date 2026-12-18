@@ -17,6 +17,7 @@ pub mod profile;
 pub mod prosody;
 pub mod shapes;
 pub mod shorts;
+pub mod sound;
 pub mod source;
 pub mod stage;
 pub mod summary;
@@ -43,6 +44,7 @@ pub use profile::*;
 pub use prosody::*;
 pub use shapes::*;
 pub use shorts::*;
+pub use sound::*;
 pub use source::*;
 pub use stage::*;
 pub use summary::*;
@@ -272,6 +274,19 @@ mod typescript {
         v.visit::<NumberForm>();
         v.visit::<ShapeId>();
         v.visit::<TransitionId>();
+        // V6.7: the sound (sound.rs, D-748), after every V6.6b type.
+        v.visit::<Sound>();
+        v.visit::<TrackRef>();
+        v.visit::<MusicTrackId>();
+        v.visit::<OwnTrackId>();
+        v.visit::<SoundBed>();
+        v.visit::<SpeechSignals>();
+        v.visit::<MusicAnswer>();
+        v.visit::<SuggestedBy>();
+        v.visit::<MusicSuggestion>();
+        v.visit::<CueSound>();
+        v.visit::<Align>();
+        v.visit::<SoundCue>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);

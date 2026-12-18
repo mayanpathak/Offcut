@@ -27,6 +27,8 @@ use crate::db::users;
 use crate::entitlement::issue::plan_now;
 use crate::error::{AppError, json_rejection};
 use crate::plan::parse::{ParsedPlan, parse_plan_at};
+// V6.7 (P348, D-750): the music answer in the same call.
+use crate::plan::music;
 use crate::plan::provider::{PlanProviderError, ProviderOutput, ProviderRequest, Usage};
 use crate::plan::quota;
 use crate::rate_limit::{RateKey, RouteGroup, limit};
@@ -177,6 +179,11 @@ pub async fn plan(
         refused("catalog");
         return Err(AppError::PlanCatalog);
     }
+    // V6.7 (P348, D-750): `music` only with catalog 4 and this server's library, else the same 409.
+    if !music::accepts(body.catalog, body.music.as_ref()) {
+        refused("catalog");
+        return Err(AppError::PlanCatalog);
+    }
 
     // 4. The switch, then the month's spend.
     let plan_state = &state.plan;
@@ -223,12 +230,26 @@ pub async fn plan(
     };
     // V6.6b (D-690): prompt 4 for a request of catalog 4; catalog 2 keeps the texts above.
     let (system, schema) = texts_by_catalog(body.catalog, body.cuts, (system, schema));
+    // V6.7 (P348, D-750): prompt 4m and the signals block, only for a request that carries `music`.
+    let (system, schema, user_text) = match body.music.as_ref() {
+        Some(ask) => music::texts_for(
+            body.catalog,
+            body.cuts,
+            Some(ask),
+            &body.words,
+            body.duration,
+            (system, schema, user_text),
+        ),
+        None => (system, schema, user_text),
+    };
 
     // 7. The provider; the parse; its one retry with the error appended.
     // V6.6b (Entry 301): catalog 4 has its own deadline and its timeout's one retry.
     let deadline = started + deadline_of(body.catalog);
     let mut calls = Calls::default();
     let mut note = String::new();
+    // V6.7 (P348, D-750): the music answer of the call whose plan is kept.
+    let mut music_held;
     let parsed = loop {
         let ask = |note: &str| ProviderRequest {
             system: system.clone(),
@@ -243,6 +264,10 @@ pub async fn plan(
             }
             other => other?,
         };
+        // V6.7 (P348, D-750): the model's `music` taken out first, `null` in its place; lenient.
+        let (text, answer) = music::take_music(output.text, body.music.is_some());
+        music_held = answer;
+        let output = ProviderOutput { text, ..output };
         let source = PlanSource::Model {
             provider: plan_state.provider_id.to_owned(),
             model: output.model,
@@ -279,6 +304,8 @@ pub async fn plan(
     Ok(Json(PlanResponse {
         plan: parsed.plan,
         plans_remaining: quota::remaining(tier, used),
+        // V6.7 (P348, D-750): the music answer, `None` (left out) for a request without `music`.
+        music: music_held,
     }))
 }
 
@@ -401,6 +428,7 @@ mod tests {
             ],
             sentences: vec![range(0, 1), range(1, 3)],
             cuts: false,
+            music: None,
         }
     }
 

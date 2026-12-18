@@ -26,6 +26,7 @@ import { OpfsError, paths } from "../persistence/opfs";
 import { loadRender, type RenderSession } from "../wasm/load-render";
 import { openPartFile, openSource } from "./media/import";
 import type { FailureStage, PlanCheck, RenderWorkerApi, SceneReport } from "./protocol";
+import type { MusicSuggestion, SpeechSignals } from "../gen/domain";
 // V6.3 (§12.2, P229b): the cuts' and the short's entries.
 import type { Assembly, CutKey, DurMs, Part, SourceInfo, SourceSpan, TimeMs } from "../gen/domain";
 import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } from "./protocol";
@@ -58,8 +59,15 @@ import { liveFrames, VideoSource } from "./render/video-source";
 // V6.3 (§12.3, P230): where the frames are read from, and the joins.
 import { joinsOf, sourcePosition } from "./render/source-position";
 import type { PartDemuxer } from "../wasm/load-render";
+// V6.7 (P344, D-759): the stereo exports.
+import { exportClipSound, exportClipSound720, type StereoExport } from "./render/export-job-sound";
+// V6.7 (P339, D-745): the scene's sound cues.
+import { soundCues } from "./render/sound-cues";
 // V6.6b (P295, D-691): the catalog this build validates against.
 import { atCatalog } from "../wasm/look-catalog";
+// V6.7 part T (P361, F3): the clip's cut above its burnt-in subtitles, under the look only.
+import { LOOK_ON } from "../wasm/look-catalog";
+import { readTop } from "./render/text-top";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -69,6 +77,8 @@ import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure 
 let open: Session | undefined;
 /** What the scene was last built from, without its profile. */
 let scene: SceneState | undefined;
+/** V6.7 part T (P361, F3): the clip of the open session, whose cut `setScene` reads. */
+let openClip: ClipId | undefined;
 /** The canvas of the page's player, once it is attached. */
 let previewCanvas: OffscreenCanvas | undefined;
 
@@ -193,6 +203,7 @@ async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: Shor
         joins: [],
         parts,
       };
+      openClip = p.clipId;
     } catch (thrown) {
       closeParts(parts);
       session?.free();
@@ -299,7 +310,12 @@ async function setScene(p: {
     const framed = p.frame === undefined || p.frame.length === 0 ? {} : { frame: p.frame };
     // V6.6b (P295, D-691): the scene names this build's catalog, and so does every scene set again
     // from it. Without `finished_look` it is the object of before: no new member.
-    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed });
+    // V6.7 part T (P361, F3): under the look, the clip's cut above the subtitles burnt into its source,
+    // read at every scene (a pass may have come since the last); no file, no member. The scene kept
+    // carries it, so the export's scene and every scene set again from it are cut as this one.
+    const textTop = LOOK_ON && openClip !== undefined ? await readTop(openClip) : undefined;
+    const text = textTop === undefined ? {} : { textTop };
+    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed, ...text });
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
     // V6.5 (P288, TE-38): the blurred fill's passes are made when a scene first has a shot shown
@@ -335,6 +351,7 @@ function closeSession(): void {
   const state = open;
   open = undefined;
   scene = undefined;
+  openClip = undefined;
   previewCanvas = undefined;
   previewForget();
   if (state === undefined) {
@@ -382,6 +399,8 @@ const buildTimeMap = (p: {
   holdEnd?: boolean;
   /** V6.6b (P316, D-685): the item switches; a shown end card ends the map in its hold. Absent, all shown. */
   eventOverrides?: EditState["event_overrides"];
+  /** V6.7 part T (P358, F8a): a short with the look opens within 150 ms of its first word; absent, as built. */
+  openAtSpeech?: boolean;
 }): Promise<BuiltTimeMap> => {
   const { silence, ...input } = p;
   return stateless((api) => api.buildTimeMap(input, silence));
@@ -421,6 +440,14 @@ const shortsFromRules = (p: ShortsInput): Promise<ShortsPlan> => {
   const { silence, ...input } = p;
   return stateless((api) => api.shortsFromRules(input, silence));
 };
+
+// V6.7 (P332, D-732): the library's ids as the render module holds them (`protocol-sound.ts`).
+const musicLibraryIds = (): Promise<string[]> => stateless((api) => api.musicLibraryIds());
+// V6.7 (P346, D-746, D-751): the speech signals and the suggestion, stateless (`protocol-sound.ts`).
+const speechSignals = (p: Parameters<RenderWorkerApi["speechSignals"]>[0]): Promise<SpeechSignals> =>
+  stateless((api) => api.speechSignals(p.words, p.durationMs, p.loudnessRangeLu));
+const musicOf = (p: Parameters<RenderWorkerApi["musicOf"]>[0]): Promise<MusicSuggestion> =>
+  stateless((api) => api.musicOf(p.answer, p.signals, p.clip));
 
 // V6.4 (P258, B5 Q2): the master's events with a neutral prosody; no session is read or written.
 const sourceEvents = (p: { transcript: Transcript }): Promise<DetectedEvent[]> => {
@@ -502,6 +529,9 @@ const handlers: Handlers<RenderWorkerApi> = {
   // V6.6b (QT21): the same export at the profile of "Faster: 720p".
   exportProfile720,
   exportClip720: (p: Parameters<typeof exportClip>[0], ctx: JobContext) => exportClip(p, ctx, worker720),
+  // V6.7 (P344, D-759): the same two exports with a stereo program.
+  exportClipSound: (p: StereoExport, ctx: JobContext) => exportClipSound(p, ctx, worker),
+  exportClipSound720: (p: StereoExport, ctx: JobContext) => exportClipSound720(p, ctx, worker720),
   closeSession,
   // V6.2 (TE-30): a development build's check; a production build folds
   // `DEV_FAULTS` to false and keeps neither the check nor its file.
@@ -522,6 +552,10 @@ const handlers: Handlers<RenderWorkerApi> = {
   validateShorts,
   shortsFromRules,
   sourceEvents,
+  musicLibraryIds,
+  speechSignals,
+  musicOf,
+  soundCues: () => soundCues(worker),
 };
 
 serveWorker(handlers, {

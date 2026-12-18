@@ -36,6 +36,10 @@ import { programOn, voiceOf } from "./voice-program";
 import { drawnEdit } from "./look-defaults";
 // V6.6b (QT6): under the finished look, the clip's full read before its export.
 import { holdReadForExport, readWholeForExport } from "./frame-clip";
+// V6.7 (P355, F1): a short with no stored path is read whole too.
+import { unreadAsPartial } from "./frame-unread";
+// V6.7 (P344b, D-759, D-760): the export's sound: its key, its stereo program, its entry.
+import { exportEntry, soundForExport, soundKeyOf } from "./export-sound";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -287,6 +291,12 @@ async function keyOf(clipId: ClipId, profileKind: ProfileKind, faster = false): 
   if (record === undefined || status !== "ready" || transcript === undefined || plan === undefined || timeMap === undefined) {
     return null;
   }
+  // V6.7 (D-760): the sound's part of the key; none for a clip with no sound, whose key is then V6.6b's.
+  const sound = await soundKeyOf(edit.sound, clipId);
+  if (sound === null) {
+    return null;
+  }
+  const soundKey = sound === undefined ? null : sound.soundKey;
   return renderCacheRepo.cacheKey({
     sourceHashPrefix: record.sourceHashPrefix,
     transcript,
@@ -297,6 +307,8 @@ async function keyOf(clipId: ClipId, profileKind: ProfileKind, faster = false): 
     timeMap,
     theme: DEFAULT_THEME,
     musicId: null,
+    ...(soundKey !== null && { musicId: soundKey }),
+    ...(sound !== undefined && { soundVersion: sound.soundVersion }),
     profileKind,
     rendererVersion: renderCacheRepo.RENDERER_VERSION,
     // V6.3 (§12.6): a short's key holds its parts; a clip's is V6.2's.
@@ -356,13 +368,16 @@ async function renderAndDeliver(
       ? await opfs.readProgram(clipId)
       : await programOn(clipId, voice, timeMap, cuts?.applied);
   goOn(signal);
+  // V6.7 (P344b, D-759, D-772): a clip with sound goes out as its stereo mix, or the voice alone if the mix cannot be had.
+  const sound = await soundForExport(clipId, edit.sound, prog48, signal);
+  goOn(signal);
 
   // V6.6b (QT21): "Faster: 720p" renders through its own entry, at the profile it verifies.
-  const exportOn = faster ? pool.render.exportClip720 : pool.render.exportClip;
+  const exportOn = exportEntry(faster, sound);
   const result = await exportOn(
-    { exportId, entitlementToken, prog48 },
+    { exportId, entitlementToken, prog48: sound.left },
     {
-      transfer: [prog48.buffer],
+      transfer: sound.transfer,
       onProgress: (p) => {
         if (signal.aborted) {
           return;
@@ -392,7 +407,8 @@ async function renderAndDeliver(
 
   const file = await opfs.getFile(result.opfsPath);
   // After the file is in place (TS §23.3's write order).
-  if (key !== null) {
+  // V6.7 (D-760): an export that fell back to the voice alone is never cached: its key names the music.
+  if (key !== null && !sound.fallback) {
     await renderCacheRepo.put(key, {
       clipId,
       exportId,
@@ -550,6 +566,8 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     // V6.6b (QT6; the founder, 2026-12-11): a build with `finished_look` first reads the clip whole, where its
     // budget left the path partial, so the export is framed by every shot of it. Without the look nothing is called.
     if (FEATURES.finished_look === true) {
+      // V6.7 (P355, F1): a short the list had not framed yet is recorded unread, so that it is read whole here.
+      await unreadAsPartial(clipId);
       await readWholeForExport(clipId, signal);
       goOn(signal);
     }

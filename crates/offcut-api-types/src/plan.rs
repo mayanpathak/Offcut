@@ -7,6 +7,9 @@ use offcut_types::{DurMs, EditPlan, TimeMs, WordRange};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+// V6.7 (v6.7implementation D-748, D-750, DC-34): the music ask and its answer.
+use offcut_types::MusicAnswer;
+
 /// One word of the transcript, with how it was said.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -36,6 +39,27 @@ pub struct PlanRequest {
     #[serde(default, skip_serializing_if = "is_false")]
     #[ts(optional, as = "Option<bool>")]
     pub cuts: bool,
+    /// V6.7 (D-748, DC-34): the music ask, sent only with `music` on and
+    /// catalog 4. Left out of the body while `None`, so every body of before
+    /// V6.7 is unchanged byte for byte; `deny_unknown_fields` still refuses
+    /// any other field (and an API without V6.7 refuses this one, D-751).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub music: Option<MusicAsk>,
+}
+
+/// V6.7 (D-748): what the client adds to a plan request with `music` on: the
+/// library it holds and the one number the server cannot compute from the
+/// words, the voice's loudness range (D-746). No frame, sound or file name.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct MusicAsk {
+    /// The client's `MUSIC_LIBRARY`; another than the server's is refused (409).
+    pub library: u32,
+    /// The voice's loudness range in LU; left out when not measured (under 3 s).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub loudness_range_lu: Option<f32>,
 }
 
 /// The serde skip of `PlanRequest.cuts`: `false` is not written.
@@ -51,6 +75,12 @@ pub struct PlanResponse {
     pub plan: EditPlan,
     /// The plans left this month on a quota that blocks (Free); `None` on Creator.
     pub plans_remaining: Option<u32>,
+    /// V6.7 (D-750, DC-34): the model's music answer, only to a request that
+    /// carried `music`; left out when `None`, so the answer to any other
+    /// request is unchanged byte for byte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub music: Option<MusicAnswer>,
 }
 
 #[cfg(test)]
@@ -85,5 +115,91 @@ mod tests {
         assert_eq!(serde_json::to_string(&parsed).unwrap(), on);
         let wrong = v62.replace(r#""sentences":[]"#, r#""sentences":[],"cuts":"yes""#);
         assert!(serde_json::from_str::<PlanRequest>(&wrong).is_err());
+    }
+
+    /// V6.7 (D-748, DC-34): a request without `music` is written byte for byte
+    /// as the base's types wrote it (the two bodies above are the base's own
+    /// output: its tests hold them); `music` reads when given and is written
+    /// only when present; a malformed one is refused.
+    #[test]
+    fn a_request_without_music_is_unchanged_byte_for_byte() {
+        let base = r#"{"catalog":4,"duration":1000,"words":[{"text":"Hi.","start":0,"end":300,"energy_z":0.5,"pitch_z":-0.25}],"sentences":[{"start":0,"end":1}],"cuts":true}"#;
+        let parsed: PlanRequest = serde_json::from_str(base).unwrap();
+        assert_eq!(parsed.music, None);
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), base);
+        let v62 = r#"{"catalog":2,"duration":1000,"words":[],"sentences":[]}"#;
+        let parsed: PlanRequest = serde_json::from_str(v62).unwrap();
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), v62);
+
+        let with = base.replace(
+            r#""cuts":true"#,
+            r#""cuts":true,"music":{"library":1,"loudness_range_lu":6.5}"#,
+        );
+        let parsed: PlanRequest = serde_json::from_str(&with).unwrap();
+        assert_eq!(
+            parsed.music,
+            Some(MusicAsk {
+                library: 1,
+                loudness_range_lu: Some(6.5)
+            })
+        );
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), with);
+        let unmeasured = base.replace(r#""cuts":true"#, r#""cuts":true,"music":{"library":1}"#);
+        let parsed: PlanRequest = serde_json::from_str(&unmeasured).unwrap();
+        assert_eq!(
+            parsed.music,
+            Some(MusicAsk {
+                library: 1,
+                loudness_range_lu: None
+            })
+        );
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), unmeasured);
+        for bad in [
+            r#""music":{"library":1,"pcm":[]}"#,
+            r#""music":{"loudness_range_lu":3}"#,
+            r#""music":"calm""#,
+        ] {
+            let body = base.replace(r#""cuts":true"#, &format!(r#""cuts":true,{bad}"#));
+            assert!(serde_json::from_str::<PlanRequest>(&body).is_err(), "{bad}");
+        }
+    }
+
+    /// V6.7 (D-750, DC-34): an answer without `music` is written as the base's
+    /// two fields, in order, byte for byte (a recorded catalog-4 answer); with
+    /// one, `music` follows them; a malformed one is refused.
+    #[test]
+    fn an_answer_without_music_is_unchanged_byte_for_byte() {
+        let recorded: serde_json::Value =
+            serde_json::from_str(include_str!("../../../fixtures/plans/look-a01.json")).unwrap();
+        let plan: EditPlan = serde_json::from_value(recorded["plan"].clone()).unwrap();
+        let base = format!(
+            r#"{{"plan":{},"plans_remaining":39}}"#,
+            serde_json::to_string(&plan).unwrap()
+        );
+        let parsed: PlanResponse = serde_json::from_str(&base).unwrap();
+        assert_eq!(parsed.music, None);
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), base);
+        let creator = PlanResponse {
+            plan: plan.clone(),
+            plans_remaining: None,
+            music: None,
+        };
+        assert_eq!(
+            serde_json::to_string(&creator).unwrap(),
+            format!(
+                r#"{{"plan":{},"plans_remaining":null}}"#,
+                serde_json::to_string(&plan).unwrap()
+            )
+        );
+
+        let with = format!(
+            r#"{{"plan":{},"plans_remaining":39,"music":{{"energy":"calm","tracks":["calm-lofi"]}}}}"#,
+            serde_json::to_string(&plan).unwrap()
+        );
+        let parsed: PlanResponse = serde_json::from_str(&with).unwrap();
+        assert_eq!(parsed.music.as_ref().map(|m| m.tracks.len()), Some(1));
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), with);
+        let empty = with.replace(r#"["calm-lofi"]"#, "[]");
+        assert!(serde_json::from_str::<PlanResponse>(&empty).is_err());
     }
 }

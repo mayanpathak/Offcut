@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { messages } from "../../copy/messages";
 import { shortsCopy } from "../../copy/shorts";
+import { soundCopy, soundTrackCopy } from "../../copy/sound";
 import type { ChangeSummary, ExportId } from "../../gen/domain";
 import { useExportStore } from "../../state/export-store";
 import { Check, X } from "../icons";
@@ -37,6 +38,36 @@ export function summaryRows(s: ChangeSummary, partsRemoved = 0): string[] {
         ? shortsCopy.parts.changed(partsRemoved, s.pauses_shortened ?? 0, s.time_removed ?? 0)
         : messages.cuts.summary(s.pauses_shortened ?? 0, s.time_removed ?? 0),
     );
+  }
+  // V6.7 (§12, D-759, D-772, P351): the sound's rows: its music, its sound effects, or why it went out with the voice alone.
+  rows.push(...soundRows(s));
+  return rows;
+}
+
+/**
+ * V6.7 (§12, D-759, D-772, P351): "What we changed" of a short's sound, from
+ * its summary: "Music added (Calm lo-fi)" or, for your own track
+ * (`own:<sha16>`, D-762), "Your music added"; "12 sound effects"; or why it
+ * went out with the voice alone. A summary without sound gives none.
+ */
+export function soundRows(s: ChangeSummary): string[] {
+  const rows: string[] = [];
+  const label = s.music_label;
+  if (label !== undefined) {
+    const track = soundTrackCopy(label);
+    if (label.startsWith("own:")) {
+      rows.push(soundCopy.summary.ownMusicAdded);
+    } else if (track !== undefined) {
+      rows.push(soundCopy.summary.musicAdded(track.label));
+    }
+  }
+  if ((s.effects_count ?? 0) > 0) {
+    rows.push(soundCopy.summary.effects(s.effects_count ?? 0));
+  }
+  if (s.sound_fallback !== undefined) {
+    // V6.7 QT5 (D-773): "effects": the music is there and the sound effects are not.
+    const words = s.sound_fallback === "effects" ? soundCopy.export.musicAlone : soundCopy.export.voiceAlone;
+    rows.push(s.sound_fallback === "own_track" ? soundCopy.states.ownGone : words);
   }
   return rows;
 }

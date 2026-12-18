@@ -2,14 +2,13 @@
 // the first day, including the ones that have nothing to check yet.
 
 import { readFileSync } from "node:fs";
-
+import { soundPolicies } from "./eslint.sound.js"; // V6.7 (As read (P342)): the sound use-cases' edges
 import { defineConfig, globalIgnores } from "eslint/config";
 import boundaries from "eslint-plugin-boundaries";
 import react from "eslint-plugin-react";
 import tseslint from "typescript-eslint";
 
 const SRC = "src/**/*.{ts,tsx}";
-
 // --- Layers (TS §2, §7) ------------------------------------------------------
 
 // Each folder under src/ is one layer. The three entry files in src/ itself
@@ -426,6 +425,7 @@ const layerPolicies = [
       { to: to("usecases", "short-poster.ts"), dependency: { specifiers: ["drawShortPoster"] } },
     ],
   },
+  ...soundPolicies(to, fromFile),
 ];
 
 // --- Network access (TS §7, §24.1) -------------------------------------------

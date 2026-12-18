@@ -36,12 +36,18 @@ import { removedPartsOf } from "../state/short-parts";
 import { holdEndOf } from "../state/plan-store";
 // V6.6b (P316, D-685): the item switches, for a plan that holds an end card.
 import { endCardOf } from "../state/plan-store";
+// V6.7 part T (P358, F8a).
+import { openAtSpeechOf } from "../state/plan-store";
+// V6.7 part T (P359, F8b).
+import { withShortHook } from "../state/short-hook";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 // V6.5 (D-641): the clip's vision pass, beside its plan.
 import { type Framing, startFraming } from "./frame-clip";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
-import { drawnEdit } from "./look-defaults";
+import { drawnEdit, effectiveLook } from "./look-defaults";
+// V6.7 (P349): the speech signals and the music ask.
+import { measureSpeech } from "./sound-defaults";
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -247,7 +253,7 @@ async function prepared(
   o: PreparedOptions,
   framing: Framing,
 ): Promise<void> {
-  const { clipInfo, edit, startedAt } = p;
+  const { clipInfo, startedAt } = p;
   // V6.4 (D-598): a background run sends none of a clip's events.
   // (D-585) An opened short neither: it writes nothing and asks for nothing either.
   const opened = o.opened === true;
@@ -274,14 +280,26 @@ async function prepared(
     cuts && silence !== undefined
       ? answered(await pool.render.heardTranscript({ transcript: recognised, duration: clipInfo.duration, silence }), run.stage, signal)
       : recognised;
+  // 11a''. V6.7 (P349, D-746, D-751): with `music` on, the voice's loudness
+  //        range and the speech signals, kept on the clip record whatever the
+  //        plan's outcome; the plan's music ask. An opened short measures nothing.
+  //        V6.7 (P350, D-763, D-764): and the source's bed; a clip whose source
+  //        is first read as music goes on with its music off.
+  const speech = opened ? undefined : await measureSpeech(clipId, transcript, prosody, clipInfo.duration, out48, p.edit);
+  const musicAsk = speech?.ask;
+  const edit = speech?.edit ?? p.edit;
   // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
   //      awaited at step 12. With it off, nothing of the plan runs.
   //      V6.3 (F-8): with the cuts path on, the request asks for cuts.
   //      V6.4 (D-585): an opened short asks for nothing: its stored plan under the switch rule.
+  //      V6.7 (D-748): with `music` on, the request carries the music ask.
   const planned = FEATURES.ai_plan
     ? opened
       ? storedPlanOnly(clipId)
-      : startPlan(clipId, transcript, prosody, clipInfo.duration, signal, cuts ? { cuts: true } : {})
+      : startPlan(clipId, transcript, prosody, clipInfo.duration, signal, {
+          ...(cuts && { cuts: true }),
+          ...(musicAsk !== undefined && { music: musicAsk }),
+        })
     : undefined;
 
   // 12. (E) The events, their plan, and the scene built from it (D-124).
@@ -326,6 +344,11 @@ async function prepared(
       ...(quiet ? [{ background: true }] : []),
     );
   }
+  // V6.7 part T (P359, F8b): the rules' plan of a short with the look carries its title as the hook.
+  if (p.short !== undefined) {
+    // P362b: the clip's drawn look, so a short of V6.5.1's records (no look) keeps its plan as stored.
+    plan = withShortHook(plan, clipId, effectiveLook(FEATURES, edit.look) !== undefined);
+  }
   clipStore.setPlan(plan);
   // 12c. V6.3 (D-551, §12.7): with the cuts path on, the plan's cuts placed on
   //      the silence profile; the map, and what each cut removed. Off: the
@@ -345,6 +368,8 @@ async function prepared(
         ...removedPartsOf(edit, p.short?.assembly),
         ...holdEndOf(),
         ...endCardOf(plan, edit),
+        // V6.7 part T (P358, F8a): a short with the look opens on its first word.
+        ...openAtSpeechOf(p.short !== undefined, effectiveLook(FEATURES, edit.look) !== undefined),
       }),
       run.stage,
       signal,
@@ -367,6 +392,7 @@ async function prepared(
               restores: [],
               fillers: edit.filler_cuts === true,
               ...removedPartsOf(edit, p.short?.assembly),
+              ...openAtSpeechOf(p.short !== undefined, effectiveLook(FEATURES, edit.look) !== undefined),
             }),
             run.stage,
             signal,

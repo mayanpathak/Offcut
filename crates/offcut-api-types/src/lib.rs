@@ -63,6 +63,8 @@ mod typescript {
         v.visit::<PlanWord>();
         v.visit::<PlanRequest>();
         v.visit::<PlanResponse>();
+        // V6.7 (D-748): the music ask of `PlanRequest.music`.
+        v.visit::<MusicAsk>();
         v.visit::<HeroVariant>();
         v.visit::<CheckResult>();
         v.visit::<GpuVendor>();
@@ -219,7 +221,8 @@ mod typescript {
         // and `export_done`'s `enhance_off` one (P208, D-440 (15) again).
         // V6.4's route adds three (P254; its request is `offcut-types`').
         // V6.4's events add seven prop enums (P266, D-592; F-13 as the founder added it in B7, Q4).
-        assert_eq!(names.len(), 60);
+        // V6.7 adds `MusicAsk` (P331, D-748; D-769's mechanical class).
+        assert_eq!(names.len(), 61);
         for name in names.into_iter().filter(|name| *name != "EventDoc") {
             let declarations = ts.matches(&format!("\nexport type {name} = ")).count();
             assert_eq!(declarations, 1, "{name} is declared {declarations} times");
@@ -239,6 +242,7 @@ mod typescript {
             "EventKind",
             "ExportId",
             "FailureStage",
+            "MusicAnswer",
             "Orientation",
             "PipelineStage",
             "Plan",

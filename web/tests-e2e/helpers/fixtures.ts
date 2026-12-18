@@ -80,6 +80,19 @@ export const modelManifest = JSON.parse(
   readFileSync(path.join(ROOT, "web/src/config/model-manifest.json"), "utf8"),
 ) as { modelId: string; modelVersion: string; files: ManifestFile[]; totalBytes: number };
 
+/**
+ * V6.7 (v6.7implementation D-754): the files of the music library this build
+ * fetches (`web/src/config/sound/library-v1.json`): each track's and the pack's.
+ * The e2e builds answer them from `fixtures/.cache/` as they answer the model's.
+ */
+export const soundLibraryFiles = ((): ManifestFile[] => {
+  const library = JSON.parse(readFileSync(path.join(ROOT, "web/src/config/sound/library-v1.json"), "utf8")) as {
+    tracks: { file: ManifestFile }[];
+    sounds: { file: ManifestFile };
+  };
+  return [...library.tracks.map((track) => track.file), library.sounds.file];
+})();
+
 /** The base URL of the asset host, as the build under test has it: no trailing slash. */
 export function assetBaseUrl(): string {
   let raw = process.env.VITE_ASSET_BASE_URL;
@@ -334,6 +347,9 @@ export async function fillAssetCache(): Promise<void> {
   for (const file of modelManifest.files) {
     await cacheFile(file.path, file.sha256);
   }
+  for (const file of soundLibraryFiles) {
+    await cacheFile(file.path, file.sha256);
+  }
   if (referenceClip().startsWith(CACHE)) {
     const sample = sampleClipPath();
     await cacheFile(sample, storedName(sample).hash);
@@ -406,6 +422,9 @@ function readSlice(file: string, start: number, length: number): Buffer {
 /** The file of this machine that answers for `assetPath`, or `undefined` for one the cache does not hold. */
 function localFile(assetPath: string): string | undefined {
   if (modelManifest.files.some((file) => file.path === assetPath)) {
+    return path.join(CACHE, assetPath);
+  }
+  if (soundLibraryFiles.some((file) => file.path === assetPath)) {
     return path.join(CACHE, assetPath);
   }
   return assetPath === sampleClipPath() ? referenceClip() : undefined;

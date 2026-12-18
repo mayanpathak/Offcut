@@ -976,6 +976,39 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ### 8A.7 V6.7 - Music and sound (M1.11)
 
+**As built (V6.7 "Sound", 2026-12-14 to 2026-12-16; branch `v6.7-build` from `f254865`; flag `music`, which needs `finished_look`; `docs/v6.7/v6.7implementation.md`, V6 CL Entries 321 to 370). Seven batch runs, B1 to B7, then a short Close: Setup and 40 planned prompts (P329 to P366 with P331b and P344b), the splits and checkpoint fixes as lettered prompts (P345a, P349b, P354a to P354c, P359b, P362b, P362c). The lines under "Was" below are v1.5's plan, kept for the record.**
+
+**Goal, as built.** Every short gets music that dips under every sentence and ends on the track's own ending, and a short sound wherever something appears on screen, with the voice made exactly as before and the short as loud as before. The music comes from Offcut's own library (F-10), chosen for each short by the AI in the same `/plan` call and by rules without it (F-1), or is the person's own file (F-4). Both are on for a new short, one switch each, remembered (F-2). A video that already has music gets none (F-6). Then part T: eight fixes to the finished look from the live findings of 2026-12-14 (F-7). Not built: synthesized sounds, the `SoundCue` plan kind, `MixInput` and voice tuning (F-5, DC-40); Hindi captions are their own release (F-8).
+
+**Demo, as built.** A short opens on its voice and the suggested track joins under it; the music dips under each sentence, comes up between them and ends on its own ending at the short's last frame. A whoosh on the opening and on each card, a pop on each emoji, a click on each row, a punch on the text moment, a whoosh on the end card. Change the track while it plays: the new one comes in at the same place within about 1.2 s. Turn music or effects off and on: one undo step each, remembered for the next video. Import an mp3: "Your track 1 (2:31)", never uploaded, its name never stored. A podcast with its own music bed starts without Offcut's music and says why. The export is stereo, the voice centred, "Music added (Calm lo-fi)" and "12 sound effects" in "What we changed".
+
+**Build, as built (TS §47.1, §40.2 to §40.6, §40.9; DC-34 to DC-40).**
+- **The library (B1):** 11 tracks (AAC, `.m4a`) and a pack of 8 sounds (`sfx-v1.wav`) on the asset host under `sound/lib-v1/`; `offcut-plan/src/music_library.rs` and `web/src/config/sound/library-v1.json`; `offcut-types/src/sound.rs` (`Sound` on the edit, `MusicAsk`, `MusicAnswer`, `SoundCue`); `fixtures/stored/v66b/`; the keyed build `dist-sound` and the project `media-sound`; `scripts/v67-gate.sh`.
+- **The mixer and the cues (B2):** `offcut-dsp`'s `mix.rs`, `mix_config.rs`, `music_fit.rs`, `sound_place.rs`, `stereo_limit.rs`; `offcut-scene/src/sound_cues.rs`; the audio worker's `mixProgram` and the render worker's `soundCues`.
+- **Download, decode, preview and export (B3):** `web/src/sound/sound-store.ts` and `decode.ts`; `usecases/sound-program.ts`, `control-preview-sound.ts` (`swapBufferLive`), `export-sound.ts` and the export's right plane; the cache key's `musicId` and `soundVersion`.
+- **The choice of track and sources with music (B4):** `offcut-dsp/src/lra.rs` and `bed.rs`; `offcut-plan/src/signals.rs` and `prompt_music.rs` (prompt 4m); `server/src/plan/music.rs`; the client's ask, its downgrade and `PlanRecord.music`; the suggestion and the defaults.
+- **The panel and your own file (B5):** `SoundRows.tsx`, `set-sound.ts`, `copy/sound.ts`; `import-music.ts`, `own-music.ts`, IndexedDB structure 5 (`musicTracks`), OPFS `music/`.
+- **CP 1's answers and part T (B6):** the bed read once on a long source (P354a, P354c), the music kept through a change while playing (P354b); F1, F2, F5, F8a, F8b, F6, F3 and F7 (P355 to P362c), each its own commit.
+- **Proof (B7):** the speed gate in three arms (P363), the safety audit with `sound_lists.rs` and `mix_lengths.rs` (P364), CP 2 (P365), the broad runs and this copy-back (P366).
+
+**Experiments, as run (`docs/v6.7/experiments.md`).** TE-50: the rules' mood 7 of 11 against CP 0's picks after one tuning of the pace bands; the AI's ids valid 11 of 11, its mood 5 of 11 (shown at CP 1, where the founder heard no real difference), its plans within prompt 4's own spread. TE-51: the plan's method failed as labelled; under B4-Q2's high-precision fallback `two-80lpa` reads Music and film clips read Quiet. TE-52: passed on CP 0's five shorts, offline and through the export. TE-53: passed on all 11 tracks as Chrome decodes them. TE-54: failed (1,017 ms for 60 s against 250 ms), so G-9 is at most 1.5 s for V6.7 (the founder, B3-Q2). TE-55: passed, with `OWN_MAX_MIN` lowered from 15 to 10 minutes.
+
+**Exit, as built.**
+
+- [x] The flag on with nothing used changes nothing: `sound-identity.spec.ts`, `stored_compat` with V6.6b's stored records, every golden and snapshot of the base unchanged (M1).
+- [x] The mixer sounds like CP 0, 3 dB louder: TE-52 offline (the music within 0.47 dB of CP 0 plus 3, the loudness within 0.03 LU, the true peak at most −1.41 dBTP); the identity; every fit returns at 3 s to 300 s; `program_identity.rs`, `program_held.rs` and `limiter.rs` unchanged (M2).
+- [x] The right cues at the right times: `sound_cues.rs`; CP 0's five plans give its 36 kept cues (M3).
+- [x] Every track decodes where the manifest says (TE-53); a bad SHA-256 is refused, offline gives no music, nothing is fetched during processing (M4).
+- [x] A short plays and exports with music and sounds: `sound-export.spec.ts`; verifier check 7 on stereo loudness; TE-52 through the export; G-8, G-9 (1.5 s) and G-10 (M5).
+- [x] The AI chooses in the same call and the rules without it: a request without `music` answered byte for byte; prompts 2, 3 and 4's snapshots unchanged; TE-50 (M6).
+- [x] A source with music gets none, and the switch still works: TE-51 under B4-Q2's fallback; `sound-plan.spec.ts` (M7); a long source read once (P354a, P354c).
+- [x] The person can see and change the sound, and import their own file: the two rows, one undo step each, remembered; `sound-panel.spec.ts` (no request carries the file's name or bytes); TE-55; structure 5 opened only under the flag (M8, M9). CP 1 answered (2026-12-16).
+- [x] Part T: each fix measured before and after on the founder's sources; `e2e:media:look` whole green; every V6.5.1 golden unchanged, the V6.6b ones listed in `goldens-changed.md` (M10).
+- [x] The speed gate's six lines pass in three arms, the core wasm's +9.3% accepted by the founder (P363, B7-Q6); the safety audit green on every line of plan §15 (P364).
+- [ ] M11 (the broad runs, `cargo deny check`), CP 2 answered; merged; `music` on in production after the `main` run; tagged `v6.7` (the founder's, at the close).
+
+**Was (v1.3 to v1.5's plan for this release):**
+
 **Goal.** Music that dips under every sentence, and short sound cues at moments and joins. **(v1.5)** Every visual entry lands with a sound made by Offcut itself, and the voice is tuned only as far as it needs.
 
 **Demo.** A short with music ducking under speech, fading at the end, a whoosh at a join. **(v1.5)** Whooshes as cards come in, pops on emoji, a riser before the hook, never two within 0.8 s. A muddy laptop-mic recording comes out clearer; a studio-mic recording is left nearly as it was. Switch "Sound effects" off: only the plan's own cues remain.

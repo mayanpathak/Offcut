@@ -208,6 +208,10 @@ pub struct RenderSession {
     /// frame of a scene that draws one; a session that never has such a
     /// scene decodes what it decoded before V6.6b, and nothing more.
     pub(crate) big_images: bool,
+    /// V6.7 part T (P361, F3): under a look, the share of the source's
+    /// height shown, above the subtitles burnt into it (`set_scene`'s
+    /// `textTop`, `text_crop.rs`); `None`, and every frame is as before.
+    pub(crate) text_top: Option<f32>,
 }
 
 impl RenderSession {
@@ -244,6 +248,7 @@ impl RenderSession {
             video_config,
             poster: false,
             big_images: false,
+            text_top: None,
         })
     }
 }
@@ -407,6 +412,11 @@ impl RenderSession {
             scene.poster_frame(OutMs::new(t_out_ms))
         } else {
             list
+        };
+        // V6.7 part T (P361, F3): nothing of the source at or below its subtitles' cut.
+        let list = match self.text_top {
+            Some(top) => crate::text_crop::above(list, top * self.clip.display_height.get() as f32),
+            None => list,
         };
         let sources = VideoSources {
             main: (frame, self.clip.rotation),

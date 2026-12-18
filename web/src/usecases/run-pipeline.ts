@@ -45,6 +45,8 @@ import {
 } from "./pipeline-steps";
 import { restartShort } from "./prepare-short";
 import { startLook } from "./look-defaults";
+// V6.7 (P349b): a new clip's sound.
+import { startSound } from "./sound-defaults";
 import { isV5, startEnhance } from "./set-enhance";
 import { transcribeInCloud } from "./transcribe-cloud";
 
@@ -234,6 +236,16 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
       clipStore.setStartLook(look);
     }
   }
+  // 1a'. V6.7 (P349b, F-2): with `music` on, a new clip's sound is set the
+  //      same way: both switches as last left (both on by default), no track
+  //      (the suggestion). A run that starts again keeps the clip's own.
+  //      Without the flag no sound is set and the edit is V6.6b's (D-726).
+  if (clipStore.useClipStore.getState().edit.sound === undefined) {
+    const sound = await startSound();
+    if (sound !== undefined) {
+      clipStore.setStartSound(sound);
+    }
+  }
   const { clipInfo, edit } = clipStore.useClipStore.getState();
   if (clipInfo === undefined) {
     throw new Error("runPipeline: the clip has no ClipInfo");
@@ -263,7 +275,8 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
   run.audioStarted = true;
   const chain = settle(
     pool.audio
-      .runChain({ pcm48, ...(FEATURES.motion && { level: true }) }, { transfer: [pcm48.buffer] })
+      // V6.7 (D-763, P350): with `music` on, the source is kept for its bed.
+      .runChain({ pcm48, ...(FEATURES.motion && { level: true }), ...(FEATURES.music && { keepSource: true }) }, { transfer: [pcm48.buffer] })
       .then((r) => answered(r, "audio_chain", signal)),
   ).then((c) => {
     if ("ok" in c) {

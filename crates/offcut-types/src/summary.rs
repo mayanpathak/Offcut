@@ -24,6 +24,22 @@ pub struct ChangeSummary {
     #[serde(default = "no_time", skip_serializing_if = "is_no_time")]
     #[ts(optional, as = "Option<DurMs>")]
     pub time_removed: DurMs,
+    /// V6.7 (v6.7implementation D-759): the music under the voice: the
+    /// library track's id (the words are the page's, `copy/sound.ts`).
+    /// Left out while none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub music_label: Option<String>,
+    /// V6.7 (D-759): the sound effects placed. Left out while none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub effects_count: Option<u32>,
+    /// V6.7 (D-759, D-772): why a short with sound went out with the voice
+    /// alone (the page's `SoundFallback`: `no_track`, `own_track`,
+    /// `download`, `decode`, `cues` or `mix`). Left out when it did not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sound_fallback: Option<String>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -50,6 +66,9 @@ mod tests {
             visual_moments: 3,
             pauses_shortened: 0,
             time_removed: DurMs::new(0),
+            music_label: None,
+            effects_count: None,
+            sound_fallback: None,
         };
         let json = serde_json::to_string(&summary).unwrap();
         assert_eq!(
@@ -74,6 +93,9 @@ mod tests {
             visual_moments: 5,
             pauses_shortened: 0,
             time_removed: DurMs::new(0),
+            music_label: None,
+            effects_count: None,
+            sound_fallback: None,
         }
     }
 
@@ -120,5 +142,41 @@ mod tests {
         let ts = ChangeSummary::decl(&ts_rs::Config::default());
         assert!(ts.contains("pauses_shortened?: number"), "{ts}");
         assert!(ts.contains("time_removed?: DurMs"), "{ts}");
+    }
+
+    // V6.7 (v6.7implementation D-759): the sound's three fields.
+
+    #[test]
+    fn the_sound_fields_left_out_while_none_and_round_trip_when_set() {
+        // None of the three: the JSON of before, and it reads back as none.
+        assert_eq!(serde_json::to_string(&no_cut()).unwrap(), V62);
+        let mixed = ChangeSummary {
+            music_label: Some("calm-lofi".to_owned()),
+            effects_count: Some(12),
+            ..no_cut()
+        };
+        let json = serde_json::to_string(&mixed).unwrap();
+        assert_eq!(
+            json,
+            r#"{"voice_cleaned":true,"captions_emphasized":2,"visual_moments":5,"music_label":"calm-lofi","effects_count":12}"#
+        );
+        assert_eq!(serde_json::from_str::<ChangeSummary>(&json).unwrap(), mixed);
+        let voice_alone = ChangeSummary {
+            sound_fallback: Some("download".to_owned()),
+            ..no_cut()
+        };
+        let json = serde_json::to_string(&voice_alone).unwrap();
+        assert!(
+            json.ends_with(r#""visual_moments":5,"sound_fallback":"download"}"#),
+            "{json}"
+        );
+        assert_eq!(
+            serde_json::from_str::<ChangeSummary>(&json).unwrap(),
+            voice_alone
+        );
+        let ts = ChangeSummary::decl(&ts_rs::Config::default());
+        assert!(ts.contains("music_label?: string"), "{ts}");
+        assert!(ts.contains("effects_count?: number"), "{ts}");
+        assert!(ts.contains("sound_fallback?: string"), "{ts}");
     }
 }

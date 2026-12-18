@@ -7,6 +7,9 @@
 
 import { FEATURES } from "../config/features";
 import type { ApiErrorCode, PlanRequest } from "../gen/api";
+// V6.7 (P349, D-748, D-751): the music ask and its answer.
+import type { MusicAsk } from "../gen/api";
+import type { MusicAnswer } from "../gen/domain";
 import { CATALOG_LOOK, CATALOG_VERSION, type DurMs, type EditPlan, type ErrorCode, type Prosody, type Transcript } from "../gen/domain";
 import { PLAN_CLIENT_TIMEOUT_MS, requestPlan } from "../net/api-client";
 import { useAuthStore } from "../state/auth-store";
@@ -17,7 +20,8 @@ import { useCatalog2Store } from "../state/plan-store";
 export type PlanFallback = "off" | "signed_out" | "offline" | "quota" | "unavailable" | "invalid" | "timeout" | "catalog";
 
 export type PlanChoice =
-  | { source: "model"; plan: EditPlan; plansRemaining: number | null }
+  // V6.7 (P349, D-751): `music`, the AI's music answer, when the request carried `music` and the API gave one.
+  | { source: "model"; plan: EditPlan; plansRemaining: number | null; music?: MusicAnswer }
   | { source: "rules"; why: PlanFallback };
 
 export type PlanInput = {
@@ -31,6 +35,8 @@ export type PlanInput = {
   signal: AbortSignal;
   /** V6.3 (F-8, §12.7): ask for cuts (prompt v3). Absent: V6.2's body. */
   cuts?: boolean;
+  /** V6.7 (P349, D-748): with `music` on, the music ask; sent only at catalog 4. Absent: V6.6b's body. */
+  music?: MusicAsk;
 };
 
 /**
@@ -71,6 +77,65 @@ export function planRequestOf(
   return o.cuts ? { ...body, cuts: true } : body;
 }
 
+/**
+ * V6.7 (P349, D-748): `body` with the music ask, at catalog 4 only; otherwise
+ * `body` itself, so a request without it is V6.6b's byte for byte.
+ */
+export function withMusicAsk(body: PlanRequest, music: MusicAsk | undefined): PlanRequest {
+  return music !== undefined && body.catalog === CATALOG_LOOK ? { ...wordsInOrder(body), music } : body;
+}
+
+/**
+ * V6.7 QT10 (D-774): `body` with its words' times in order, or `body` itself
+ * when they are (every transcript but a faulty one: the request is then the
+ * same, byte for byte). The API refuses a transcript in which a word starts
+ * before the word before it (400 `bad_request`, a V6.2 rule this release
+ * does not touch), and a short cut from a source with one such word lost its
+ * AI plan and went out on the rules plan. A word that starts too early is
+ * given the start of the word before it, and an end that would then come
+ * before its start is given that start. The words keep their places (the
+ * plan's items point at them by number) and their text; the clip's own
+ * transcript is not touched. Only a request that carries the music ask is
+ * made so (`withMusicAsk`), and the same request asked again without it.
+ */
+export function wordsInOrder(body: PlanRequest): PlanRequest {
+  let previous = body.words[0]?.start;
+  let moved = false;
+  const words = body.words.map((word) => {
+    const start = previous !== undefined && word.start < previous ? previous : word.start;
+    const end = word.end < start ? start : word.end;
+    previous = start;
+    if (start === word.start && end === word.end) {
+      return word;
+    }
+    moved = true;
+    return { ...word, start, end };
+  });
+  return moved ? { ...body, words } : body;
+}
+
+/** V6.7 (P349, D-751): `body` without its music ask. */
+export function withoutMusic(body: PlanRequest): PlanRequest {
+  const plain: PlanRequest = { ...body };
+  delete plain.music;
+  return plain;
+}
+
+/**
+ * V6.7 (P349, D-751): a request that carried `music` and was refused for it:
+ * 409 `plan_catalog` (another library), or 400 `bad_request` (an API without
+ * V6.7, whose body reader refuses the unknown field). Asked once more without it.
+ */
+export function refusedTheMusic(sent: Awaited<ReturnType<typeof requestPlan>> | "timeout", body: PlanRequest): boolean {
+  const code = sent === "timeout" || sent.ok ? undefined : sent.apiError?.code;
+  return body.music !== undefined && (code === "plan_catalog" || code === "bad_request");
+}
+
+/** V6.7 (P349, D-751): the answer's music, when it holds one. */
+export function musicOfResponse(data: { music?: MusicAnswer | null }): { music?: MusicAnswer } {
+  return data.music !== undefined && data.music !== null ? { music: data.music } : {};
+}
+
 /** The API's own answers, by their code (D-466). */
 const BY_ANSWER: Partial<Record<ApiErrorCode, PlanFallback>> = {
   plan_quota: "quota",
@@ -101,7 +166,7 @@ export function refusedTheLook(sent: Awaited<ReturnType<typeof requestPlan>> | "
   return sent !== "timeout" && !sent.ok && body.catalog === CATALOG_LOOK && sent.apiError?.code === "plan_catalog";
 }
 
-export function isPlanResponse(data: unknown): data is { plan: EditPlan; plans_remaining: number | null } {
+export function isPlanResponse(data: unknown): data is { plan: EditPlan; plans_remaining: number | null; music?: MusicAnswer | null } {
   return typeof data === "object" && data !== null && "plan" in data && typeof data.plan === "object" && data.plan !== null;
 }
 

@@ -16,6 +16,8 @@ use offcut_render::scene::{CropRect, DrawCmd, VideoSlot};
 use offcut_types::Enhance;
 // V6.6b (D-673): the look of the edit.
 use offcut_types::Look;
+// V6.7 (D-748): the sound of the edit.
+use offcut_types::Sound;
 // V6.3 (D-541): the cut restores of the edit.
 use offcut_types::CutKey;
 // V6.3 (DC-5, P223): the cuts the map applied, and the check of its length.
@@ -63,6 +65,9 @@ struct EditInput {
     /// V6.6b (D-673): absent in every record before V6.6b and while `none()`.
     #[serde(default = "Look::none")]
     look: Look,
+    /// V6.7 (D-748, D-769): absent in every record before V6.7 and while `none()`.
+    #[serde(default = "Sound::none")]
+    sound: Sound,
 }
 
 /// `EditState`'s default for `highlight_numbers`, read from its one home.
@@ -434,6 +439,7 @@ fn scene_of(
         filler_cuts: input.edit.filler_cuts,
         part_removals: input.edit.part_removals,
         look: input.edit.look,
+        sound: input.edit.sound,
     };
     // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
     // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
@@ -446,6 +452,13 @@ fn scene_of(
         &PlanConfig::default(),
     )
     .map_err(|rejected| reject_name(rejected.reason))?;
+    // V6.7 part T (P359, F8b): under a look, a plan of the rules shows the hook the page gave it
+    // (the short's title); every other plan, and every scene without a look, as validated.
+    let plan = if input.looked {
+        plan.with_rules_hook(&input.transcript)
+    } else {
+        plan
+    };
     let theme = Theme::default_for(edit.style);
     let fonts = FontSet::embedded();
     // V6.6b (Entry 305, known issue 5): at catalog 4 (the flag), a year in the captions is shown
@@ -577,6 +590,10 @@ impl RenderSession {
         // V6.6b (QT23): whether the edit names a look, read on its own.
         let looked = serde_wasm_bindgen::from_value::<LookGiven>(input.clone())
             .is_ok_and(|given| given.edit.look.is_some());
+        // V6.7 part T (P361, F3): under a look, the cut above the source's burnt-in subtitles (QT11: kept with its scene, below).
+        let text_top = serde_wasm_bindgen::from_value::<crate::text_crop::TextInput>(input.clone())
+            .ok()
+            .and_then(|text| text.cut(looked));
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let input = SceneInputValue { looked, ..input };
         let offset = input.edit.crop_offset;
@@ -597,6 +614,10 @@ impl RenderSession {
             .iter()
             .any(|key| !matches!(key.layout, FrameLayout::Single));
         let scene = opening(scene, (look, motion), self.poster);
+        // V6.7 part T (P359, F8b): under a look, the hook title clear of the face over its time.
+        let scene = scene.with_hook_off_eyes(look);
+        // V6.7 part T (P359b, F8b): and on its dark panel.
+        let scene = scene.with_hook_panel(look);
         self.frosted = glass && scene.frosted();
         // V6.6b (P312): the reveal's first frames hold a frost of the whole canvas.
         self.frosted |= scene.reveals();
@@ -604,6 +625,7 @@ impl RenderSession {
         let scene = self.maskable(scene);
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
+        self.text_top = text_top;
         let report = SceneReport { dropped, chunks };
         to_js(&KeptReport { report, kept })
     }

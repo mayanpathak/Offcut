@@ -780,7 +780,8 @@ fn shots(keys: &[(u32, FrameLayout)]) -> FramePath {
             cx: 0.5,
             cut: true,
             layout: *layout,
-            zone: None,
+            // V6.7 P356: a Single shot follows a face, as the vision pass makes one.
+            zone: (*layout == FrameLayout::Single).then_some(CLOSE),
         })
         .collect();
     let path = FramePath::from_stored(stored);
@@ -862,6 +863,20 @@ fn a_shape_frame_that_crosses_a_cut_or_touches_a_staged_shot_is_not_drawn() {
             }
         }
         assert_eq!(held > 0, stays, "{keys:?}");
+    }
+    // V6.7 P356 (F2): a Single shot whose crop holds no face (the centre crop of footage, a
+    // wall between two people): the frame is neither drawn nor counted.
+    let mut no_face = shots(&[(0, single)]).keys().to_vec();
+    for key in &mut no_face {
+        key.zone = None;
+    }
+    let frame = FramePath::from_stored(no_face);
+    let framed = scene(&case, Some(&frame));
+    let plain = scene(&bare, Some(&frame));
+    assert!(!framed.masked());
+    for t in (0..case.length).step_by(20) {
+        let at = OutMs::new(t);
+        assert_eq!(framed.frame_at(at).cmds, plain.frame_at(at).cmds, "at {t}");
     }
 }
 

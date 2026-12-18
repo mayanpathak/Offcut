@@ -58,6 +58,9 @@ pub struct Track {
     pub shadow: Rgba,
     pub centre: (f32, f32),
     pub until: OutMs,
+    /// V6.7 part T (P359b, F8b): the colour of a panel drawn under the lockup
+    /// (`Scene::with_hook_panel`, under a look); `None`: none, as before.
+    pub panel: Option<Rgba>,
 }
 
 /// The hook `text`, its word `accent` the accent, over the first
@@ -104,6 +107,7 @@ pub fn layout(
         shadow: theme.color(Role::Shadow),
         centre: (room.x + room.w / 2.0, top + lockup.height / 2.0),
         until: OutMs::new(duration.get().min(HOOK_DUR_MS)),
+        panel: None,
     }))
 }
 
@@ -120,6 +124,10 @@ pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
     }
     let k = enter_scale(t.get());
     let (cx, cy) = track.centre;
+    // V6.7 part T (P359b, F8b): the panel, under the shadow and the lockup, entering with them.
+    if let Some(color) = track.panel {
+        out.extend(panel(track, color, k));
+    }
     let at = |piece: &Piece, fall: f32| {
         let x = cx + (piece.x - cx) * k;
         let y = cy + (piece.baseline + fall - cy) * k;
@@ -145,6 +153,39 @@ pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
     for piece in &track.pieces {
         out.push(run(piece, piece.fill, at(piece, 0.0)));
     }
+}
+
+/// V6.7 part T (P359b, F8b of 14 December; v6.7implementation §13): `0016-6`'s
+/// white title over a white page could not be read. Under a look the title
+/// has a dark panel: black at `PANEL_ALPHA` over white leaves a grey that a
+/// white title reads on at more than 4.5:1 (WCAG); over a dark frame it is
+/// dark on dark. The scene has no pixel to tell a light frame from a dark
+/// one (the path's keys hold none), so the panel is there on every frame of
+/// the title.
+pub const PANEL_ALPHA: u8 = 179;
+/// The panel's room around the lockup, its shadow included, and its corners,
+/// in logical pixels (assumption).
+pub const PANEL_PAD_X: f32 = 28.0;
+pub const PANEL_PAD_Y: f32 = 18.0;
+pub const PANEL_RADIUS: f32 = 22.0;
+
+/// The panel under `track`'s lockup at the scale `k` about its centre; none
+/// for a lockup with no run.
+fn panel(track: &Track, color: Rgba, k: f32) -> Option<DrawCmd> {
+    let edges = crate::staged::lockup_box(track)?;
+    let (cx, cy) = track.centre;
+    let (x, y) = (edges.x - PANEL_PAD_X, edges.y - PANEL_PAD_Y);
+    let (w, h) = (edges.w + 2.0 * PANEL_PAD_X, edges.h + 2.0 * PANEL_PAD_Y);
+    Some(DrawCmd::FillRect {
+        rect: Rect {
+            x: cx + (x - cx) * k,
+            y: cy + (y - cy) * k,
+            w: w * k,
+            h: h * k,
+        },
+        radius: PANEL_RADIUS * k,
+        color,
+    })
 }
 
 #[cfg(test)]

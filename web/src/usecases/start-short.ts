@@ -17,6 +17,8 @@
 import { FEATURES, type FeatureFlags } from "../config/features";
 import * as clipStore from "../state/clip-store";
 import { startLook } from "./look-defaults";
+// V6.7 (P349b): a new short's sound.
+import { startSound } from "./sound-defaults";
 import { isV5, startEnhance } from "./set-enhance";
 
 /**
@@ -40,6 +42,13 @@ export async function startShortEdit(flags: Pick<FeatureFlags, "finished_look"> 
     const look = await startLook(flags);
     if (look !== undefined) {
       clipStore.setStartLook(look);
+    }
+  }
+  // V6.7 (P349b, F-2): with `music` on, a short starts with the sound a clip starts with.
+  if (clipStore.useClipStore.getState().edit.sound === undefined) {
+    const sound = await startSound();
+    if (sound !== undefined) {
+      clipStore.setStartSound(sound);
     }
   }
 }

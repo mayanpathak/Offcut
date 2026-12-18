@@ -34,6 +34,8 @@ import { copySourceShorts } from "./copy-short-parts";
 import { allowShorts, prepareShorts, retryShort, shortsRunning } from "./prepare-shorts";
 import { drawShortPoster } from "./short-poster";
 import { directSource } from "./direct-source";
+// V6.7 (P354a, CP 1 Q9): the source's bed, read once while the Director answers.
+import { sourceBedRead, startSourceBed } from "./source-bed";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
 
 /** A checkpoint is whole seconds of written sound, in steps of 10 (D-403). */
@@ -181,6 +183,8 @@ async function direct(record: SourceRecord, signal: AbortSignal, resumed: boolea
     return;
   }
   store().patch({ transcript: master, progress: null });
+  // V6.7 (P354a, CP 1 Q9, D-763): with `music` on, the source's bed is read now, while the Director answers.
+  startSourceBed(record, master, signal);
   const outcome = await directSource(record, master, signal);
   if (signal.aborted || outcome.kind === "stopped" || store().status !== "directing") {
     return;
@@ -249,6 +253,10 @@ async function copy(record: SourceRecord, signal: AbortSignal, resumed: boolean)
  */
 async function prepare(record: SourceRecord, signal: AbortSignal): Promise<void> {
   store().patch({ progress: null });
+  // V6.7 (P354a, CP 1 Q9): with `music` on, the shorts wait for the source's bed (the audio worker takes one job at a time).
+  if (FEATURES.music) {
+    await sourceBedRead(record, signal);
+  }
   // P261 (D-586): each ready short's poster, while its session is open.
   const outcome = await prepareShorts(record.sourceId, signal, drawShortPoster);
   if (signal.aborted || outcome === "stopped" || store().status !== "preparing_shorts") {

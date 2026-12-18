@@ -33,6 +33,7 @@ pub mod progress_bar;
 pub mod readability;
 pub mod reveal;
 pub mod safe_area;
+pub mod sound_cues;
 mod staged;
 pub mod styles;
 pub mod summary;

@@ -5,6 +5,8 @@
 //! found in the vision worker; the scene reads the path.
 
 pub mod layout;
+// V6.7 part T (P356): a shot with faces is never framed on none.
+pub mod look_faces;
 pub mod look_path;
 pub mod look_shots;
 pub mod shots;
@@ -16,6 +18,7 @@ pub use layout::{
     SCREEN_STILL_EMPTY, SCREEN_STILL_PLAIN, SCREEN_TEXT, SEEN_SHARE, STRAY_SHARE, WINDOW_FACE_MAX,
     WINDOW_GROW, WINDOW_MAX, WINDOW_STILL, decide,
 };
+pub use look_faces::{NONE_SHARE, SIMILAR, faced, holds_none, larger_face, similar_pair};
 pub use look_path::{WINDOW_SAME, build_path_look};
 pub use look_shots::{
     CAMERA_CLEAR, CUT_MIN_SAMPLES, CUT_SHARE, CUT_SHOT_SHARE, NEW_DROP, NEW_LUMA, NEW_STILL,

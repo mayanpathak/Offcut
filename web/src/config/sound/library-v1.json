@@ -1,0 +1,375 @@
+{
+  "library": 1,
+  "licence": "Generated with ElevenLabs for Offcut (tracks: model music_v2_5; sounds: the sound-effects model) and shipped without a separate licence, at the founder's decision F-10 (v6.7implementation §2.2), who owns the licence risk. A track or sound can be swapped by changing this manifest (D-734).",
+  "timing_note": "Measured on what the page decodes (D-733, TE-53, P341): Chrome's decodeAudioData at 48 kHz through decode.ts gives each track's decoded_samples, with a decoder delay of 0 samples against ffmpeg's decode, and bpm, first_downbeat_s and natural_end_s measured on that decode (CP 0's tempo fit; the first downbeat is the first beat at or after the first sound). lead_samples is recorded only.",
+  "tracks": [
+    {
+      "id": "calm-acoustic",
+      "file": {
+        "path": "sound/lib-v1/calm-acoustic.086d50ca5a544224.m4a",
+        "bytes": 1829567,
+        "sha256": "086d50ca5a5442240d2128e3be7d3977e2e1b593e3624c37374435b71e6e60d6"
+      },
+      "timing": {
+        "bpm": 179.99,
+        "first_downbeat_s": 0.04,
+        "natural_end_s": 74.5,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -15.52
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:26:44.534Z",
+        "song_id": "FQvejONGc7fix621UgeQ"
+      }
+    },
+    {
+      "id": "calm-ambient",
+      "file": {
+        "path": "sound/lib-v1/calm-ambient.b5b5a50fd6e7a893.m4a",
+        "bytes": 1829250,
+        "sha256": "b5b5a50fd6e7a89394024d97e965419018b40bc2acf7a9c8f3c19912ba51d5d2"
+      },
+      "timing": {
+        "bpm": 140.0,
+        "first_downbeat_s": 0.027,
+        "natural_end_s": 74.2,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -14.38
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:26:28.310Z",
+        "song_id": "dQ4dcIuH7GRx6xLrlgcD"
+      }
+    },
+    {
+      "id": "calm-lofi",
+      "file": {
+        "path": "sound/lib-v1/calm-lofi.2d43319086c38c1f.m4a",
+        "bytes": 1844605,
+        "sha256": "2d43319086c38c1fefe72fdf27c5be72a20f52b46e5f69cdc77be46afc99b49f"
+      },
+      "timing": {
+        "bpm": 79.99,
+        "first_downbeat_s": 0.769,
+        "natural_end_s": 74.55,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -16.31
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:26:12.096Z",
+        "song_id": "FaB9adSzZOESPz9khtrB"
+      }
+    },
+    {
+      "id": "steady-explainer",
+      "file": {
+        "path": "sound/lib-v1/steady-explainer.952256e12e6b27a5.m4a",
+        "bytes": 1835418,
+        "sha256": "952256e12e6b27a53b1bb8d38ecc7ecdfccfb8e587c4eadca9c66fde2a6e91b9"
+      },
+      "timing": {
+        "bpm": 99.99,
+        "first_downbeat_s": 0.32,
+        "natural_end_s": 60.1,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -14.97
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T21:55:36.289Z",
+        "song_id": "D6yLG7LKshoJL64WM9os"
+      }
+    },
+    {
+      "id": "steady-groove",
+      "file": {
+        "path": "sound/lib-v1/steady-groove.7f9bb2f1b3e5b1da.m4a",
+        "bytes": 1872729,
+        "sha256": "7f9bb2f1b3e5b1da2870868b118081efb39f8fb0dfc15e997e47c9dece5cf2d5"
+      },
+      "timing": {
+        "bpm": 92.01,
+        "first_downbeat_s": 0.033,
+        "natural_end_s": 74.15,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -13.23
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:26:59.838Z",
+        "song_id": "Q0rQ1yhMK5unO5k4YvAn"
+      }
+    },
+    {
+      "id": "steady-podcast",
+      "file": {
+        "path": "sound/lib-v1/steady-podcast.14a28b33f2085f51.m4a",
+        "bytes": 1842515,
+        "sha256": "14a28b33f2085f51f793ed7e657502dc0f2ac3ba4806bcb612d635cbbf6b5f75"
+      },
+      "timing": {
+        "bpm": 96.01,
+        "first_downbeat_s": 0.031,
+        "natural_end_s": 74.35,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -14.11
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:27:43.097Z",
+        "song_id": "qUlNwKX76v7NJxvFaRCV"
+      }
+    },
+    {
+      "id": "upbeat-drive",
+      "file": {
+        "path": "sound/lib-v1/upbeat-drive.854f5d665669c901.m4a",
+        "bytes": 1880687,
+        "sha256": "854f5d665669c901be5ce2df841c1b484cbeb549a47527f04cf05f264149d0e1"
+      },
+      "timing": {
+        "bpm": 128.01,
+        "first_downbeat_s": 0.264,
+        "natural_end_s": 71.6,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -13.47
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:28:19.364Z",
+        "song_id": "zYcSjXeJawI0JueREzSa"
+      }
+    },
+    {
+      "id": "upbeat-electro",
+      "file": {
+        "path": "sound/lib-v1/upbeat-electro.528dc7eb523eb072.m4a",
+        "bytes": 1891310,
+        "sha256": "528dc7eb523eb07214c3926370e6128c32b6cdcb58e0b015543274c0d34f7900"
+      },
+      "timing": {
+        "bpm": 124.01,
+        "first_downbeat_s": 0.028,
+        "natural_end_s": 72.9,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -14.58
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T21:55:47.726Z",
+        "song_id": "9jtqNmT5L9jZ2YmQcmox"
+      }
+    },
+    {
+      "id": "upbeat-funk",
+      "file": {
+        "path": "sound/lib-v1/upbeat-funk.7e74b3d7e5f2368c.m4a",
+        "bytes": 1855502,
+        "sha256": "7e74b3d7e5f2368c70fda766d780883892981d879ec6c2254bcb5ececd8fced1"
+      },
+      "timing": {
+        "bpm": 112.0,
+        "first_downbeat_s": 0.023,
+        "natural_end_s": 74.15,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -14.65
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:28:00.571Z",
+        "song_id": "4GrcQWsRkupTBpU0hYj6"
+      }
+    },
+    {
+      "id": "upbeat-happy",
+      "file": {
+        "path": "sound/lib-v1/upbeat-happy.3f0497a9565d647b.m4a",
+        "bytes": 1865603,
+        "sha256": "3f0497a9565d647b10cc107b93468b021661f3febde6b7e8c77657ad42bf38c7"
+      },
+      "timing": {
+        "bpm": 118.01,
+        "first_downbeat_s": 0.026,
+        "natural_end_s": 73.6,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -13.74
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:29:01.165Z",
+        "song_id": "CCE5Yfk3lqEOLhJThwGy"
+      }
+    },
+    {
+      "id": "upbeat-hype",
+      "file": {
+        "path": "sound/lib-v1/upbeat-hype.cdb668db9eb2e52a.m4a",
+        "bytes": 1884887,
+        "sha256": "cdb668db9eb2e52aa88af9bdabe3729dd60283e40d099f90d4562e1c9851b0d9"
+      },
+      "timing": {
+        "bpm": 93.34,
+        "first_downbeat_s": 0.028,
+        "natural_end_s": 71.25,
+        "lead_samples": 1024,
+        "decoded_samples": 3601152
+      },
+      "levels": {
+        "body_lufs": -14.01
+      },
+      "origin": {
+        "model": "music_v2_5",
+        "date": "2026-12-11T22:28:35.382Z",
+        "song_id": "tFMUS2pdIZrY26urLGA2"
+      }
+    }
+  ],
+  "sounds": {
+    "file": {
+      "path": "sound/lib-v1/sfx-v1.2eb9c1e9baf090dd.wav",
+      "bytes": 1132056,
+      "sha256": "2eb9c1e9baf090dd261770839c6db752e33a38534dac2219a8e05ad9f454a69a"
+    },
+    "sample_rate": 48000,
+    "channels": 2,
+    "items": [
+      {
+        "id": "whoosh-soft",
+        "offset_samples": 0,
+        "length_samples": 28791,
+        "peak_offset_s": 0.15,
+        "body_lufs": -13.3,
+        "origin": {
+          "date": "2026-12-11T19:19:59.334Z",
+          "prompt": "Soft airy whoosh, a quick smooth swish of air passing left to right, clean, no reverb tail, no music",
+          "bytes": 115278,
+          "request_id": "request id not recorded"
+        }
+      },
+      {
+        "id": "whoosh-fast",
+        "offset_samples": 40791,
+        "length_samples": 23040,
+        "peak_offset_s": 0.09,
+        "body_lufs": -8.69,
+        "origin": {
+          "date": "2026-12-11T19:20:08.484Z",
+          "prompt": "Fast sharp whoosh, a tight cinematic swoosh transition, bright and quick, dry, no music",
+          "bytes": 92238,
+          "request_id": "request id not recorded"
+        }
+      },
+      {
+        "id": "punch-hit",
+        "offset_samples": 75831,
+        "length_samples": 22742,
+        "peak_offset_s": 0.025,
+        "body_lufs": -6.67,
+        "origin": {
+          "date": "2026-12-11T19:21:28.037Z",
+          "prompt": "Single punchy hit, a tight snappy impact like a film punch, short and dry, one hit only",
+          "bytes": 92238,
+          "request_id": "request id not recorded"
+        }
+      },
+      {
+        "id": "pop",
+        "offset_samples": 110573,
+        "length_samples": 22518,
+        "peak_offset_s": 0.025,
+        "body_lufs": -8.01,
+        "origin": {
+          "date": "2026-12-11T19:20:29.233Z",
+          "prompt": "Single clean bubble pop, short bright cartoon pop sound, dry, one pop only, no music",
+          "bytes": 92238,
+          "request_id": "request id not recorded"
+        }
+      },
+      {
+        "id": "pop-soft",
+        "offset_samples": 145091,
+        "length_samples": 23040,
+        "peak_offset_s": 0.0,
+        "body_lufs": -9.14,
+        "origin": {
+          "date": "2026-12-11T19:20:31.411Z",
+          "prompt": "Single soft low pop, a gentle mouth-pop style blip, warm and round, dry, one sound only",
+          "bytes": 92238,
+          "request_id": "request id not recorded"
+        }
+      },
+      {
+        "id": "click",
+        "offset_samples": 180131,
+        "length_samples": 12598,
+        "peak_offset_s": 0.02,
+        "body_lufs": -13.09,
+        "origin": {
+          "date": "2026-12-11T19:20:39.135Z",
+          "prompt": "Single crisp user interface click, a short clean mouse-click tick, dry, one click only",
+          "bytes": 92238,
+          "request_id": "request id not recorded"
+        }
+      },
+      {
+        "id": "ding",
+        "offset_samples": 204729,
+        "length_samples": 48000,
+        "peak_offset_s": 0.005,
+        "body_lufs": -11.73,
+        "origin": {
+          "date": "2026-12-11T19:20:48.259Z",
+          "prompt": "Single bright bell ding, a clean positive notification chime with a short ring, no music",
+          "bytes": 192078,
+          "request_id": "request id not recorded"
+        }
+      },
+      {
+        "id": "swish-tiny",
+        "offset_samples": 264729,
+        "length_samples": 18274,
+        "peak_offset_s": 0.065,
+        "body_lufs": -13.55,
+        "origin": {
+          "date": "2026-12-11T19:20:22.799Z",
+          "prompt": "Tiny quick swish, a very short soft flick of air, subtle user interface motion sound, dry",
+          "bytes": 92238,
+          "request_id": "request id not recorded"
+        }
+      }
+    ]
+  }
+}

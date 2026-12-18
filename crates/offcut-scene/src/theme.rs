@@ -77,6 +77,12 @@ const WHITE: Rgba = opaque(255, 255, 255);
 const DARK: Rgba = opaque(16, 16, 20);
 /// V6.6b (D-712, P321e): the text moment's scrim, `#101014` in every style.
 pub const MOMENT_INK: Rgba = DARK;
+/// V6.7 part T (P359b, F8b; moved here in P362c, D-136): the hook title's
+/// panel under a look, black at `hook_title::PANEL_ALPHA`.
+pub const HOOK_PANEL: Rgba = Rgba {
+    a: crate::events::hook_title::PANEL_ALPHA,
+    ..opaque(0, 0, 0)
+};
 /// `#FFD60A`.
 const YELLOW: Rgba = opaque(255, 214, 10);
 /// `#FF5E3A`, Bold's KeywordPop.

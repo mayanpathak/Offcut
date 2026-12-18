@@ -16,6 +16,8 @@ import { Check } from "../icons";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
 import { ErrorPanel } from "./ErrorPanel";
+// V6.7 (P344b, D-759): the pill while the export gets its music.
+import { ExportMusicWait } from "./ExportMusicWait";
 
 const PERCENT = 100;
 const MS_PER_SECOND = 1000;
@@ -77,6 +79,7 @@ export function ExportProgress() {
   const status = useExportStore((state) => state.status);
   const done = useExportStore((state) => state.done);
   const total = useExportStore((state) => state.total);
+  const music = useExportStore((state) => state.gettingMusic === true);
   const stage = stageOf(status);
   const left = useTimeLeft(done, total, status === "rendering");
   const [cancelling, setCancelling] = useState(false);
@@ -90,6 +93,10 @@ export function ExportProgress() {
     bar.current?.style.setProperty("--progress", `${String(percent)}%`);
   }, [percent]);
 
+  // V6.7 (P344b, D-759): before rendering, while the track and the sounds are got.
+  if (music) {
+    return <ExportMusicWait />;
+  }
   return (
     <section className={styles.pill} aria-label={messages.export.label} data-testid="export-progress">
       <div className={styles.pillBody}>

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "clipId": "ec4c7bf5-aca0-40bd-8dd7-cc63e48ecb31",
+    "createdAt": 1797271927009,
+    "lastOpenedAt": 1797271927009,
+    "clipInfo": {
+      "duration": 18815,
+      "display_width": 320,
+      "display_height": 180,
+      "rotation": "r0",
+      "orientation": "landscape",
+      "is_vfr": false,
+      "video_codec_string": "avc1.64000d",
+      "audio_codec_string": "mp4a.40.2",
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    "sourceBytes": 1221699,
+    "sourceHashPrefix": "a288138cb75c32ba641881b380d727a5d068a31953446134b86cacbd8242d612",
+    "short": {
+      "sourceKey": "e4eaa9af-306a-4e98-a574-6f773eea35c8",
+      "sourceInfo": {
+        "duration": 720000,
+        "display_width": 320,
+        "display_height": 180,
+        "rotation": "r0",
+        "orientation": "landscape",
+        "is_vfr": false,
+        "is_hdr": false,
+        "avg_fps": 30000,
+        "video_codec": "h264",
+        "video_codec_string": "avc1.64000d",
+        "audio_codec_string": "mp4a.40.2",
+        "audio_sample_rate": 48000,
+        "audio_channels": 2,
+        "audio_track": 0,
+        "audio_tracks": 1
+      },
+      "assembly": {
+        "source_duration": 720000,
+        "parts": [
+          {
+            "src": {
+              "start": 1175,
+              "end": 10005
+            },
+            "role": "hook"
+          },
+          {
+            "src": {
+              "start": 10315,
+              "end": 20300
+            },
+            "role": "body"
+          }
+        ]
+      },
+      "partFiles": [
+        {
+          "covers": {
+            "start": 0,
+            "end": 21333
+          },
+          "starts_at": 0,
+          "path": "clips/ec4c7bf5-aca0-40bd-8dd7-cc63e48ecb31/parts/0.mp4"
+        }
+      ]
+    }
+  }
+}

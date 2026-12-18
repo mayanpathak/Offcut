@@ -34,6 +34,19 @@ import * as clipsRepo from "../persistence/clips-repo";
 import type { DumpedClip } from "../workers/protocol";
 import type { FrameKey } from "../gen/domain";
 import * as frameStore from "../persistence/frame-store";
+// V6.7 (P342, D-726): the open clip's sound, set by hand until the defaults and the suggestion (B4).
+import { DEV_HOOKS } from "../config/env";
+import { FEATURES } from "../config/features";
+import type { Sound } from "../gen/domain";
+// V6.7 (P345): the cues the development hook reads.
+import type { SoundCue } from "../gen/domain";
+// V6.7 (P343, D-758): the change of the sound swaps the preview's mix.
+import { stereoSettled } from "./control-preview-sound";
+// V6.7 (P350): the open clip's sound, suggestion and bed (`soundNow`).
+import type { MusicSuggestion, SoundBed } from "../gen/domain";
+import { soundAsPlayed, soundBedOf, suggestionOf } from "./sound-defaults";
+// V6.7 (P352, TE-55): your own file, imported as the Music row's list imports it (P353).
+import { importMusic, type OwnImport } from "./import-music";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -101,6 +114,63 @@ export function startAsCatalog2(): Promise<void> {
 export function holdEnd(): Promise<void> {
   setHoldEnd(true);
   return Promise.resolve();
+}
+
+/**
+ * V6.7 (P342, D-726): the open clip's `Sound`, as one review change: an
+ * explicit `TrackRef::Library` until B4 brings the defaults and the
+ * suggestion. It exists in development and e2e builds only, and refuses on a
+ * build without the `music` flag, which writes nothing of the sound (D-726).
+ */
+export function setSound(sound: Sound): Promise<void> {
+  if (!DEV_HOOKS || !FEATURES.music) {
+    return Promise.reject(new Error("setSound: this build has no development hooks or no music flag (D-726)"));
+  }
+  return update((edit) => ({ ...edit, sound }), "scene", null).then(stereoSettled);
+}
+
+/** V6.7 (P345, TE-52): the open scene's sound cues as the render worker gives them; refused without development hooks or `music`. */
+export async function soundCuesNow(): Promise<SoundCue[]> {
+  if (!DEV_HOOKS || !FEATURES.music) {
+    throw new Error("soundCues: this build has no development hooks or no music flag (D-726)");
+  }
+  const cues = await whenFree(() => pool.render.soundCues());
+  if (!Array.isArray(cues)) {
+    throw new Error("the read of the sound cues was cancelled");
+  }
+  return cues;
+}
+
+/**
+ * V6.7 (P350, D-751, D-753, D-763): the open clip's sound as stored, its
+ * suggestion, the sound as played (the suggestion's first track for no
+ * track) and its source's bed, for `sound-plan.spec.ts`. Refused without
+ * development hooks or `music`.
+ */
+export async function soundNow(): Promise<{ stored: Sound | undefined; suggestion: MusicSuggestion | undefined; played: Sound | undefined; bed: SoundBed }> {
+  const { clipId, edit } = useClipStore.getState();
+  if (!DEV_HOOKS || !FEATURES.music || clipId === undefined) {
+    throw new Error("soundNow: this build has no development hooks or no music flag, or no clip is open (D-726)");
+  }
+  const record = await clipsRepo.get(clipId).catch(() => undefined);
+  return {
+    stored: edit.sound,
+    suggestion: await suggestionOf(clipId),
+    played: edit.sound === undefined ? undefined : await soundAsPlayed(clipId, edit.sound),
+    bed: soundBedOf(record),
+  };
+}
+
+/**
+ * V6.7 (P352, TE-55, D-761): `file` imported as your own music, as the Music
+ * row's list imports it (P353): for TE-55 and `sound-panel.spec.ts`. Refused
+ * without development hooks or `music`.
+ */
+export function importOwnMusic(file: Blob): Promise<OwnImport | undefined> {
+  if (!DEV_HOOKS || !FEATURES.music) {
+    return Promise.reject(new Error("importMusic: this build has no development hooks or no music flag (D-726)"));
+  }
+  return importMusic(file);
 }
 
 /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */

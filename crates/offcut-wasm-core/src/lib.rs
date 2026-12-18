@@ -7,6 +7,8 @@
 mod audio_api;
 mod hash_api;
 mod media_api;
+// V6.7 (P337, D-735): the mix for the audio worker.
+mod sound_api;
 mod source_api;
 mod text_api;
 mod vision_api;

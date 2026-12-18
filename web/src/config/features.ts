@@ -41,6 +41,13 @@ export type FeatureFlags = {
    * set and a stored one is not drawn: the product is V6.5.1's.
    */
   readonly finished_look: boolean;
+  /**
+   * V6.7: sound: music under the voice and a sound on each thing the look draws, the Music and Sound
+   * effects rows, your own music file (v6.7implementation D-726). It needs `finished_look` (the cues come
+   * from what the look draws). Off: nothing of V6.7's sound is fetched, computed, written or offered, and
+   * every clip plays and exports its voice as V6.6b did.
+   */
+  readonly music: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -57,6 +64,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   director: false,
   vision: false,
   finished_look: false,
+  music: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -97,6 +105,10 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
   if (value("director") && !value("cuts")) {
     throw new Error("director needs cuts: a build that turns director on must have cuts on (D-588)");
   }
+  // V6.7 (D-726): the sound's cues come from what the look draws, so `music` without `finished_look` stops the build.
+  if (value("music") && !value("finished_look")) {
+    throw new Error("music needs finished_look: a build that turns music on must have finished_look on (D-726)");
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -108,6 +120,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     director: value("director"),
     vision: value("vision"),
     finished_look: value("finished_look"),
+    music: value("music"),
   };
 }
 

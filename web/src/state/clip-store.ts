@@ -28,6 +28,8 @@ import type { Assembly } from "../gen/domain";
 import type { FrameKey } from "../gen/domain";
 // V6.6b (P313): a new clip's look (`setStartLook`).
 import type { Look } from "../gen/domain";
+// V6.7 (P349b): a new clip's sound (`setStartSound`).
+import type { Sound } from "../gen/domain";
 // V6.6b (QT30): the codec of a clip the browser could not convert.
 import type { VideoCodec } from "../gen/domain";
 import { clear as clearHistory } from "./history";
@@ -480,6 +482,15 @@ export function setStartEnhance(enhance: Enhance): void {
 export function setStartLook(look: Look): void {
   const { edit } = useClipStore.getState();
   useClipStore.setState({ edit: { ...edit, look } });
+}
+
+/**
+ * V6.7 (P349b, F-2): a new clip's sound, set before its first scene, as its
+ * look is. Not a review change: nothing to undo. The clip's state does not change.
+ */
+export function setStartSound(sound: Sound): void {
+  const { edit } = useClipStore.getState();
+  useClipStore.setState({ edit: { ...edit, sound } });
 }
 
 /** The chunks of the scene built last (D-182). The clip's state does not change. */

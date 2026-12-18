@@ -11,6 +11,7 @@ import type {
   EventKind,
   ExportId,
   FailureStage,
+  MusicAnswer,
   Orientation,
   PipelineStage,
   Plan,
@@ -130,7 +131,14 @@ sentences: Array<WordRange>,
  * default, is v2. Left out of the body while `false`, so a V6.2 client's
  * body is unchanged; `deny_unknown_fields` still refuses any other field.
  */
-cuts?: boolean, };
+cuts?: boolean,
+/**
+ * V6.7 (D-748, DC-34): the music ask, sent only with `music` on and
+ * catalog 4. Left out of the body while `None`, so every body of before
+ * V6.7 is unchanged byte for byte; `deny_unknown_fields` still refuses
+ * any other field (and an API without V6.7 refuses this one, D-751).
+ */
+music?: MusicAsk, };
 
 /**
  * The answer of `POST /plan`: the model's plan as the server read it, not
@@ -140,7 +148,28 @@ export type PlanResponse = { plan: EditPlan,
 /**
  * The plans left this month on a quota that blocks (Free); `None` on Creator.
  */
-plans_remaining: number | null, };
+plans_remaining: number | null,
+/**
+ * V6.7 (D-750, DC-34): the model's music answer, only to a request that
+ * carried `music`; left out when `None`, so the answer to any other
+ * request is unchanged byte for byte.
+ */
+music?: MusicAnswer, };
+
+/**
+ * V6.7 (D-748): what the client adds to a plan request with `music` on: the
+ * library it holds and the one number the server cannot compute from the
+ * words, the voice's loudness range (D-746). No frame, sound or file name.
+ */
+export type MusicAsk = {
+/**
+ * The client's `MUSIC_LIBRARY`; another than the server's is refused (409).
+ */
+library: number,
+/**
+ * The voice's loudness range in LU; left out when not measured (under 3 s).
+ */
+loudness_range_lu?: number, };
 
 export type HeroVariant = "outcome" | "privacy";
 

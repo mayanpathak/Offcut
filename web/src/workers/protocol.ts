@@ -290,8 +290,10 @@ export interface AudioWorkerApi {
    * `out48` is kept in the worker; `out48.length === pcm48.length`. V6.2
    * (D-487): with `level`, the levelled voice of the same `pcm48` is kept
    * too, for `takeLevel`; the page sets it with `motion` on.
+   * V6.7 (D-763, P350): with `keepSource`, `pcm48` itself is kept until
+   * `measureProsody`, which reads its bed (`takeBed`); the page sets it with `music` on.
    */
-  runChain(p: { pcm48: Float32Array; level?: boolean }): Promise<{ loudness: Lufs }>;
+  runChain(p: { pcm48: Float32Array; level?: boolean; keepSource?: boolean }): Promise<{ loudness: Lufs }>;
   /** `out48` is transferred out, unmodified. */
   measureProsody(p: { words: Word[]; sentences: Sentence[] }): Promise<{ out48: Float32Array; prosody: Prosody }>;
   /** `out48` is transferred in and `prog48` out; the worker keeps nothing (D-127). */
@@ -474,6 +476,8 @@ export interface RenderWorkerApi {
     holdEnd?: boolean;
     /** V6.6b (P316, D-685): the item switches; a shown end card ends the map in its hold. Absent, all shown. */
     eventOverrides?: EditState["event_overrides"];
+    /** V6.7 part T (P358, F8a): a short with the look opens within 150 ms of its first word; absent, as built. */
+    openAtSpeech?: boolean;
   }): Promise<BuiltTimeMap>;
   /**
    * V6.3 (P236a, the founder's CP 2b answer): `transcript` with its words'

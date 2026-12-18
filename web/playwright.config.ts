@@ -22,6 +22,10 @@ const VISION_BUILT = existsSync(fileURLToPath(new URL("dist-vision/index.html", 
 // left to the speed measurements' base build, so a server left running is never taken for this one.
 const LOOK_URL = "http://localhost:4177";
 const LOOK_BUILT = existsSync(fileURLToPath(new URL("dist-look/index.html", import.meta.url)));
+// V6.7 (v6.7implementation D-727): the look build's flags and `music`, `pnpm build:e2e:sound` into
+// dist-sound/, port 4178. Its server starts only where that build exists, as the look build's does.
+const SOUND_URL = "http://localhost:4178";
+const SOUND_BUILT = existsSync(fileURLToPath(new URL("dist-sound/index.html", import.meta.url)));
 
 // The media suites take a clip through the pipeline in a real Chrome. They
 // need a build made with the test key (v2implementation D-24), and the model
@@ -151,6 +155,17 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: LOOK_URL },
     },
+    // `pnpm e2e:media:sound` (V6.7, D-727): the sound specs against dist-sound/, on a development
+    // machine only, as the look specs are: CI builds no sound build.
+    {
+      name: "media-sound",
+      testMatch: "sound-*.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: SOUND_URL },
+    },
     // `pnpm screens`, on D1 only: the eight states at the two reference widths
     // for the design reviews (v4implementation D-191). CI names its projects
     // and never runs this one; the pictures stay in test-results/.
@@ -216,6 +231,15 @@ export default defineConfig({
             {
               command: "pnpm exec vite preview --port 4177 --strictPort --outDir dist-look",
               url: LOOK_URL,
+              reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(SOUND_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4178 --strictPort --outDir dist-sound",
+              url: SOUND_URL,
               reuseExistingServer: !process.env.CI,
             },
           ]

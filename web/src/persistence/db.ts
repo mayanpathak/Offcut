@@ -6,6 +6,10 @@ import {
   DB_NAME,
   DB_STRUCTURE_VERSION,
   DB_VERSION,
+  // V6.7 (D-762): structure version 5, your own music.
+  MUSIC_STORES,
+  MUSIC_STRUCTURE_VERSION,
+  type OffcutMusicDb,
   type OffcutDb,
   type OffcutPlansDb,
   type OffcutShortsDb,
@@ -47,6 +51,11 @@ const UPGRADES: readonly Upgrade[] = [
   // Opened from 1, 2 or 3, the upgrades before it run first, so their stores exist.
   (db) => {
     (db as unknown as IDBPDatabase<OffcutShortsDb>).createObjectStore(SHORT_STORES.shorts);
+  },
+  // 5 (V6.7, D-762): the `musicTracks` store, made only when `music-tracks-repo.ts` first opens it.
+  // Opened from 1 to 4, the upgrades before it run first, so their stores exist.
+  (db) => {
+    (db as unknown as IDBPDatabase<OffcutMusicDb>).createObjectStore(MUSIC_STORES.musicTracks);
   },
 ];
 
@@ -218,6 +227,48 @@ async function openShorts(): Promise<IDBPDatabase<OffcutShortsDb>> {
     });
   try {
     return await at(SHORTS_STRUCTURE_VERSION);
+  } catch (error) {
+    if (isVersionError(error)) {
+      return at(undefined);
+    }
+    throw error;
+  }
+}
+
+let openedMusic: Promise<IDBPDatabase<OffcutMusicDb>> | undefined;
+
+/**
+ * V6.7 (D-762): the database at structure version 5, with the `musicTracks`
+ * store, upgraded on first use, as the shorts open version 4. Only
+ * `music-tracks-repo.ts` calls this, and only on a build with `music`, so a
+ * build without the flag never upgrades anyone's database. A connection
+ * another path holds closes itself when asked (`blocking`); a database newer
+ * than 5 is opened as it is (`VersionError`), as the four openers above do.
+ */
+export function openMusicDb(): Promise<IDBPDatabase<OffcutMusicDb>> {
+  openedMusic ??= openMusic().catch((error: unknown) => {
+    openedMusic = undefined;
+    throw error;
+  });
+  return openedMusic;
+}
+
+async function openMusic(): Promise<IDBPDatabase<OffcutMusicDb>> {
+  const at = (version: number | undefined) =>
+    openDB<OffcutMusicDb>(DB_NAME, version, {
+      upgrade(db, oldVersion, newVersion) {
+        runUpgrades(db as unknown as IDBPDatabase<OffcutSourcesDb>, oldVersion, newVersion);
+      },
+      blocking(_currentVersion, _blockedVersion, event) {
+        (event.target as IDBDatabase).close();
+        openedMusic = undefined;
+      },
+      terminated() {
+        openedMusic = undefined;
+      },
+    });
+  try {
+    return await at(MUSIC_STRUCTURE_VERSION);
   } catch (error) {
     if (isVersionError(error)) {
       return at(undefined);

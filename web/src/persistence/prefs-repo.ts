@@ -99,3 +99,33 @@ export async function setLookDefault(remembered: { progress_bar: boolean }): Pro
 export async function clearLookDefault(): Promise<void> {
   await metaDelete(META_KEYS.lookDefault).catch(() => undefined);
 }
+
+// --- V6.7 (F-2, D-748, P349b): the sound's two switches -----------------------
+//
+// The music and sound-effect switches' last state, kept under `soundDefault`
+// as `{ music, effects }`, the start of the next clip. Absent, unreadable or
+// not that shape reads as none: both on (F-2). The track is never
+// remembered: a new clip takes its own suggestion.
+
+export async function getSoundDefault(): Promise<{ music: boolean; effects: boolean } | undefined> {
+  try {
+    const stored = await metaGet<unknown>(META_KEYS.soundDefault);
+    if (typeof stored !== "object" || stored === null) {
+      return undefined;
+    }
+    const { music, effects } = stored as Record<string, unknown>;
+    return typeof music === "boolean" && typeof effects === "boolean" ? { music, effects } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Kept for the next clip. A failed write keeps the choice for this clip only. */
+export async function setSoundDefault(remembered: { music: boolean; effects: boolean }): Promise<void> {
+  await metaSet(META_KEYS.soundDefault, remembered).catch(() => undefined);
+}
+
+/** "Back to recommended": the next clip starts with both switches on again. */
+export async function clearSoundDefault(): Promise<void> {
+  await metaDelete(META_KEYS.soundDefault).catch(() => undefined);
+}

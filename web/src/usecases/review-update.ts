@@ -49,10 +49,23 @@ import { removedPartsOf } from "../state/short-parts";
 import { holdEndOf } from "../state/plan-store";
 // V6.6b (P316, D-685): an end card switched on or off builds the map again.
 import { endCardOf, endCardSwitched } from "../state/plan-store";
+// V6.7 part T (P358, F8a).
+import { openAtSpeechOf } from "../state/plan-store";
+import { FEATURES } from "../config/features";
+// V6.7 part T (P359, F8b).
+import { keptHook } from "../state/short-hook";
 import { pause, play, scrub, swapAudio } from "./control-preview";
 import { programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit } from "./look-defaults";
+// V6.7 part T (P362b): the clip's drawn look, for the map's open at speech.
+import { effectiveLook } from "./look-defaults";
+// V6.7 (D-758, P343): the voice switch swaps the clip's stereo mix in again, so the preview does not fall back to mono.
+import { swapStereo } from "./control-preview-sound";
+// V6.7 QT3 (D-758): a scene drawn again may have other sound effects than the mix that plays.
+import { swapStereoOnNewCues } from "./control-preview-sound";
+// V6.7 QT4 (D-758): a new plan may have another suggestion and other cues.
+import { swapStereoOnNewPlan } from "./control-preview-sound";
 
 /** What `review_action` names a change: one of the server's list, which holds every review control since Prompt 120 (§13). */
 export type ReviewAction = ReviewActionKind;
@@ -168,6 +181,8 @@ async function mapFor(
         ...removedPartsOf(edit, cuts.assembly),
         ...holdEndOf(),
         ...endCardOf(plan, edit),
+        // V6.7 part T (P358, F8a): a short with the look opens on its first word.
+        ...openAtSpeechOf(cuts.assembly !== undefined, effectiveLook(FEATURES, edit.look) !== undefined),
       }),
     ),
   );
@@ -239,6 +254,8 @@ async function commit(before: TimeMap, map: CutMap, prog48: Float32Array<ArrayBu
   if (prog48 !== undefined) {
     clipStore.setProgram(prog48);
     swapAudio(prog48);
+    // V6.7 (D-758): the mix of the new program, swapped in when ready; nothing waits for it.
+    void swapStereo();
   }
   const { position } = usePreviewStore.getState();
   if (moved && position !== undefined) {
@@ -285,6 +302,8 @@ async function apply(
       // it against the edited words. Only a rules plan is made again.
       if (!isModelPlan(planBefore)) {
         plan = answered(await whenFree(() => pool.render.rulesPlan({ transcript, events: found })));
+        // V6.7 part T (P359, F8b): a short's hook stays with its plan made again.
+        plan = keptHook(plan, planBefore);
       }
     }
     // 4b. V6.3 (D-516): on the cuts path, other restores, the filler switch
@@ -338,6 +357,14 @@ async function apply(
   }
   // 7.
   clipStore.editDone();
+  // V6.7 (P351, D-758): a change of the sound (a switch, a track, their undo or redo) asks for its mix again; nothing waits for it.
+  if (JSON.stringify(previous.sound) !== JSON.stringify(next.sound)) {
+    void swapStereo();
+  }
+  // V6.7 QT3 (D-758): any other change may have drawn a scene with other cues (an emoji switched off, Motion,
+  // a caption style): the preview's sound effects follow the picture, as the export's do. Nothing waits for it;
+  // an ask already under way (the lines above, or `commit`'s) reads this scene itself.
+  void swapStereoOnNewCues();
   if (resume) {
     await play();
   }
@@ -468,6 +495,8 @@ async function putPlan(plan: EditPlan): Promise<boolean> {
     return false;
   }
   clipStore.editDone();
+  // V6.7 QT4 (D-758): the new plan's mix, asked for before the play so that the play waits for its reads; nothing waits for the mix.
+  void swapStereoOnNewPlan();
   if (resume) {
     await play();
   }
