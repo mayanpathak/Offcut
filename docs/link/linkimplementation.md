@@ -275,7 +275,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

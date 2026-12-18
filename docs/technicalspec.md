@@ -1427,6 +1427,7 @@ offcut/
 │       ├── tsconfig.json              Node types for the tests and the bench only (v2implementation D-63)
 │       ├── helpers/network-capture.ts
 │       ├── helpers/fake-api.ts
+│       ├── helpers/fake-helper.ts     (Link release, docs/link plan section 12) a stand-in for the Offcut Helper, from its contract's own examples
 │       ├── helpers/long-windows.ts    (V6.1) each window's answer from the cloud fixture (D-431); the long page's helpers
 │       ├── helpers/fixtures.ts
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
@@ -1489,6 +1490,7 @@ offcut/
 │       ├── stitched.spec.ts           (V6.3) out-of-order parts: checks 1-11, each marker from its source time, captions across the joins (P238)
 │       ├── opus-audio.spec.ts         (V6.4) Opus on the real worker: a remux_range part over 20-40 s and a region from 30 s against the AAC twin, pcm16 from 30 s, a 12-minute source's pcm16 length and level (P245; P246 adds the rest)
 │       ├── long-to-shorts.spec.ts     (V6.4) long_12min.mp4 to six shorts: posters; two kept exported (11 checks each); opening equality (plan, TimeMap, prog48 hash); a part removed and exported shorter; a reload without the file; /shorts down, the AI switch off (no /shorts request), the Opus source, each to the list (P268)
+│       ├── link-source.spec.ts        (Link release, project media-link) at rest no request to the helper; a pasted link to the list of shorts under the production headers; the cards; a reload after the Director answered
 │       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)

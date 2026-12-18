@@ -11551,3 +11551,25 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `resume-link.test.ts` 7: each of the three answers; a stored file of another size (`gone`); a source that did not come from a link; two calls at once; the wait for the workers; the folder with the same source, another, none, half a file, and in each case where it may be in use. `link-resume.test.ts` 1: cleaned once, supplied at each wait, the card and its button. `tsc`, ESLint: clean. `gate: ok`. The reload in a real browser is P376's third case.
 
 `ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.
+
+## Entry 400 - 2026-12-19 - Link P376: the browser proof; Milestone M1; push 1
+
+**Changed (tests only).**
+- `web/tests-e2e/helpers/fake-helper.ts` (new): a stand-in for the helper, answered from the contract's own examples, with `long_12min.mp4` as its video and switches for each case. A Playwright route sees the download worker's `fetch` too (probed first, on the installed Chrome), so it is a route and no server: the fallback of the build plan's section 4 was not needed.
+- `web/tests-e2e/link-source.spec.ts` (new): plan section 12's cases 1 to 3, and the page at rest.
+
+**Milestone M1.**
+1. Green. On `dist-link`, a pasted link ends in the list of six prepared shorts with their posters, under the production headers (`/`'s policy holds the three addresses). The browser's first call fails, as the one that raises its question does; the stream breaks once and is opened again; one job, of 720p; one `received`; no second Start.
+2. Green. The cards: no helper (the steps, the setup file's address, and the page going on by itself once it runs), access refused (no request is made), too old (one update, then the same link), a private video (its sentence, the field cleared), a cancel in the middle (the job deleted, `link/` empty, the box back).
+3. Green. A reload while the parts are copied, after the Director answered: the list comes with no drop, no second download and no second Director request.
+4. Green. A file dropped on the same build reaches today's gate, with Start.
+5. Green. The long page at rest for 3 s: no request to `127.0.0.1`, and none to the helper during a drop either.
+6. `gate: ok`; `cargo deny check`: advisories, bans, licenses and sources ok; push 1 made, draft PR #35.
+
+**Tests.** `media-link`: 4 passed (6 s, 30 s, 8 s, 28 s), each green once. They ran by name in three calls: the cards case was red twice first, both times the test's own fault (an import that reads the build's settings; the shared asset route that took the helper's list), and was run again alone. Accessibility (axe) is clean on the box, the details, the open and the get card, the download and the failure line. `dist-link` built once, with the helper's addresses in `assets/LinkBox-*.js` only. ESLint over the whole web package and `tsc`: clean.
+
+**Read, not changed.** The asset host lets the live site read the helper's list (its answer to the live site's origin carries the permission); it does not let `localhost:4179`, so the spec answers the list itself.
+
+**Before the push.** The branch's added lines hold no real video's link, ID or title, and no key: the only addresses of videos are invented ones. The repository is public, so CI's minutes are free (B1-Q4: push and open the draft PR).
+
+`ALLOW`: none added. Real calls: none (the batch: YouTube 8 of 14 details and 0.28 of 5 GB; DeepInfra about $0.02 of $0.10; DeepSeek 0 of 20). Batch: B1; pre-answers used: B1-Q3, B1-Q4. Decided unattended: none. Found, not fixed: none.
