@@ -11453,3 +11453,21 @@ Batch: B1; pre-answers used: B1-Q1 to B1-Q4; decided unattended: the gate's two 
 **Found for P370:** `web/eslint.config.js` lets only named files call `fetch` and is at the 700-line limit; plan §4's table does not name it. P370 adds the two files there in the smallest way.
 
 Real calls: none. Batch: B1; pre-answers used: none; decided unattended: none.
+
+## Entry 394 - 2026-12-19 - Link P370: the contract's copy and the helper client
+
+**Changed.**
+- `fixtures/helper-contract-v1/` (new): the helper's `schema.json` and its 18 examples, byte for byte, with a README naming commit `0c1616a`.
+- `web/src/net/helper-types.ts` (new): the types of plan §6.1's calls and a reader for each answer, which returns the type or a `protocol` failure (a required field missing or wrong; unknown fields ignored). The 30 codes are one table with their actions. **The probe's type has no video ID:** the page never needs it, so it is dropped at the door (D-800). The helper's `message` is dropped too.
+- `web/src/net/helper-client.ts` (new): `findHelper` and `Helper` (plan §6.2). One function sets D-784's five fields; one retry after a first `TypeError`; the version and features check; the event stream by lines, reopened up to 5 times, 1 s apart.
+- `web/eslint.link.js` (new), and two lines of `web/eslint.config.js`.
+
+**Decided here (plan §2.7).** **D-816:** what "no answer" means comes from the browser's own permission state; only where it has none does "a helper answered earlier" decide. **D-817:** while the browser's question can be open, `hello` waits 60 s and not 2 s, or the page would show "open the helper" under an open question. **D-818:** a stream silent for 45 s is broken (a computer that slept).
+
+**Differences from the prompt.** `findHelper(signal, { anyVersion: true })` also returns a helper that is too old, because the update card must ask that helper to update; without it the answer is `helper_outdated`, as written. A wait that ends is `internal` (try again).
+
+**As read (P370), under D-784.** The lint lets only named files call `fetch` and is at the 700-line limit; plan §4's table did not name it. It is not one of the gate's closed files; both lint files are now on the additive list, so any other change to them fails the gate. **`ALLOW`:** two patterns, D-784 (the import line and the end of `FETCH_FILES`, each with the link's name added on the same line).
+
+**Tests.** `helper-types.test.ts` and `helper-client.test.ts`: 37 passed (2 new files): all 18 examples; every required field missing, one by one; the 30 codes against the contract's table; discovery (each port, another program, a port that hangs, none, too old, a feature missing); the retry; permission against absent in each browser state; each call's method, path, body and headers; the stream (split pieces, keepalive, a break, a refusal, each end state, silence, abort). Every `fetch` is a fake: no test calls the network. `tsc`, ESLint: clean. `git grep 127.0.0.1 -- web/src`: `helper-hosts.ts` and its test only. `gate: ok`.
+
+Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversible): D-816 to D-818, `anyVersion`. Found, not fixed: none.

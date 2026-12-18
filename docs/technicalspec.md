@@ -875,6 +875,7 @@ offcut/
 │   ├── tsconfig.json
 │   ├── eslint.config.js               boundaries + restricted globals (§7)
 │   ├── eslint.sound.js                (V6.7, P342) the sound use-cases' boundary edges, spread into eslint.config.js' layer policies (which is at the line limit)
+│   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -923,6 +924,10 @@ offcut/
 │   │   │   ├── http.test.ts
 │   │   │   ├── asset-fetch.ts         [ONLY] fetch to the asset CDN
 │   │   │   ├── api-client.ts          typed route functions
+│   │   │   ├── helper-types.ts        (Link release, docs/link §6.1) the Offcut Helper's contract v1 as types and readers; the 30 codes with their actions
+│   │   │   ├── helper-types.test.ts
+│   │   │   ├── helper-client.ts       (Link release, D-784, D-785) [ONLY] fetch to the Offcut Helper on 127.0.0.1: finding it, its calls, its event stream
+│   │   │   ├── helper-client.test.ts
 │   │   │   └── api-client.test.ts
 │   │   ├── platform/
 │   │   │   ├── capability.ts

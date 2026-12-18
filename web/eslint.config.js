@@ -2,7 +2,7 @@
 // the first day, including the ones that have nothing to check yet.
 
 import { readFileSync } from "node:fs";
-import { soundPolicies } from "./eslint.sound.js"; // V6.7 (As read (P342)): the sound use-cases' edges
+import { LINK_FETCH_FILES } from "./eslint.link.js"; import { soundPolicies } from "./eslint.sound.js"; // V6.7 (As read (P342)): the sound use-cases' edges
 import { defineConfig, globalIgnores } from "eslint/config";
 import boundaries from "eslint-plugin-boundaries";
 import react from "eslint-plugin-react";
@@ -439,7 +439,7 @@ const FETCH_FILES = [
   "src/wasm/load-core.ts",
   // V6.5 (v6.5implementation D-626, D-631): the face model, a same-origin GET of a file of the build.
   "src/workers/vision/face-model.ts",
-  "src/wasm/load-render.ts",
+  "src/wasm/load-render.ts", ...LINK_FETCH_FILES,
 ];
 
 const networkMessage = (name) =>

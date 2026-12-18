@@ -126,6 +126,7 @@ Two things differ from a dropped file, and only these two:
 ### 2.3 The connection to the helper
 
 - **D-784.** `web/src/net/helper-client.ts` is the only module that calls the helper. Its three origins are constants in `web/src/config/helper-hosts.ts`: `http://127.0.0.1:38917`, `:41873`, `:46391`. Every call sets `X-Offcut-Helper: 1`, `cache: "no-store"`, `credentials: "omit"`, `referrerPolicy: "no-referrer"` and `targetAddressSpace: "loopback"` (typed by a local extension of `RequestInit`; no `any`). The first call that fails with a `TypeError` is tried once more (the browser's permission prompt, HC §2).
+  - **As read (P370):** the lint (`web/eslint.config.js`) lets only named files call `fetch`, and refuses an import between layers that it does not list; §4's table did not name it. `web/eslint.link.js` (new) holds the link's two `fetch` files and its import edges; `eslint.config.js` (at the 700-line limit) gains them on two existing lines. Both lint files are on the gate's additive list.
 - **D-785.** Discovery: `GET /v1/hello` on all three at once, 2 s each; the helper is the answer with `app === "offcut-helper"` and `api === 1`. The page needs version **0.1.2 or newer** (`HELPER_MIN_VERSION`) and the features `captions` and `part`; older: the update card (`POST /v1/update`, then discovery again every 2 s for 120 s).
 - **D-786.** Starting: when no port answers, the card "Open Offcut Helper" opens `offcut-helper://start` on the user's click and discovery repeats every second for 60 s (H1b: a person takes 5 to 12 s). Still nothing: the card "Get Offcut Helper".
 - **D-787.** The setup file's address is read from the helper's signed list on the asset host (`helper/v1/manifest.json`, its `setup` entry), through `net/asset-fetch.ts`'s host. No version is written into Offcut's code.
@@ -186,7 +187,10 @@ Two things differ from a dropped file, and only these two:
 ### 2.7 Safety and proof
 
 - **D-815.** The gate is `scripts/link-gate.sh`, from `v67-gate.sh`, with `BASE=7a0727b`, branch `link-build`, and three lists (§13.2): **frozen** (every golden, snapshot, spec and test at the base), **additive** (the existing files this release may add lines to), and **closed** (every other existing file under `crates/`, `server/`, `web/src/`, `web/tests-e2e/`, `scripts/` and `.github/`: no change at all). A removed line of an additive file needs an `ALLOW` pattern citing its D-number.
-- **D-816 to D-829.** Free.
+- **D-816 (P370).** What "no answer" means, from the browser's own word (`navigator.permissions.query`, the names `loopback-network`, then `local-network-access`; H1b). `denied`: `permission`, and no call is made. `granted` or `prompt`: `absent`. No word: `permission` when a `hello` was answered earlier in this session, else `absent` (D-788). So a helper that stopped by itself after ten idle minutes is not called a refusal.
+- **D-817 (P370).** While the browser's question can still be open (state `prompt`), `hello` waits 60 s in place of D-785's 2 s: the call hangs until the person clicks (13.6 s in H1b), and giving up after 2 s would show "open the helper" under an open question. A closed port still fails at once.
+- **D-818 (P370).** A stream with no line for 45 s is broken and is opened again (the helper sends one every 15 s at least): after the computer slept, a dead connection is not waited for. The five openings are counted without a line in between.
+- **D-819 to D-829.** Free.
 
 ### 2.8 Declared changes
 
@@ -260,7 +264,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [ ] · P371 [ ] · P372 [ ] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [ ] · P372 [ ] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|
