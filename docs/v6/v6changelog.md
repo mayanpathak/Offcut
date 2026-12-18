@@ -11536,3 +11536,18 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `link-box.test.ts` 12 (each state's words, Start off while a check fails, Cancel, the sizes, the sign-in, the short video, no title, channel or pasted text in any attribute), `link-page.test.ts` 2, `helper-setup.test.ts` 2, `import-link.test.ts` 49 (one new, one changed with the rule above), `link.test.ts`. `pnpm build` with the release's flags: the first one was refused by `check-hosts` for the example address; the second: exit 0, and the helper's addresses are in `assets/LinkBox-*.js` only (12.4 kB compressed, not named in `index.html`). `tsc`, ESLint: clean. `gate: ok`.
 
 `ALLOW`: none added. Real calls: one read of the public list. Batch: B1; pre-answers used: B1-Q1, B1-Q2. Found, not fixed: none.
+
+## Entry 399 - 2026-12-19 - Link P375: after a reload the stored video goes on by itself
+
+**Changed.**
+- `web/src/usecases/resume-link.ts` (new): `supplyStoredFile` (the source waits for its file and `link/meta.json`'s hash is this source's: the stored file goes through today's `dropSameFile`; `continued`, `gone` or `not_a_link`; one at a time) and `cleanStale` (the folder is emptied unless it is the newest source's).
+- `web/src/ui/components/LinkResume.tsx` (new): draws nothing, except "This video is no longer kept on this computer. Paste the link again." with "Start again", which is today's `cancelSource`.
+- `web/src/ui/pages/LongPage.tsx`: two added lines (the lazy import, and the component beside the page's content whatever it shows). `continue-source.ts` and `SourceProgress.tsx` are unchanged.
+
+**As read.** `dropSameFile` compares the size and the hash prefix that P373's meta holds already: the prompt's "Stop and ask" did not arise.
+
+**Decided unattended (reversible).** `cleanStale` leaves the folder alone while anything may still need it: another tab's download, a video at the gate, a clip being read, sources that cannot be read (As read (P375), under D-801). A waiting source gets its file as soon as a clip or an export has given the workers back.
+
+**Tests.** `resume-link.test.ts` 7: each of the three answers; a stored file of another size (`gone`); a source that did not come from a link; two calls at once; the wait for the workers; the folder with the same source, another, none, half a file, and in each case where it may be in use. `link-resume.test.ts` 1: cleaned once, supplied at each wait, the card and its button. `tsc`, ESLint: clean. `gate: ok`. The reload in a real browser is P376's third case.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.

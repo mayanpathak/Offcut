@@ -36,6 +36,7 @@ import long from "../styles/long.module.css";
 
 // Link release (docs/link D-783, D-790): a chunk of its own, which no build without the flag asks for.
 const LinkBox = FEATURES.link_source ? lazy(() => import("../components/LinkBox").then((file) => ({ default: file.LinkBox }))) : null;
+const LinkResume = FEATURES.link_source ? lazy(() => import("../components/LinkResume").then((file) => ({ default: file.LinkResume }))) : null;
 
 type Card = { title: string; body: string; action: string };
 
@@ -266,6 +267,7 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
 
   return (
     <LongLayout accountPath={accountPath} announcement={announcement(status, paused === null ? undefined : messages.long.paused[paused.reason])}>
+      {LinkResume === null ? null : <Suspense fallback={null}><LinkResume /></Suspense>}
       {content}
       {signingIn ? (
         <SignInDialog

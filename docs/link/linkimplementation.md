@@ -155,6 +155,8 @@ Two things differ from a dropped file, and only these two:
 - **D-800.** **What never leaves and is never kept:** the link, the video's ID, its title, its channel and its thumbnail. They exist in the page's memory while the card shows, and in the helper's memory (HC §9).
 - **D-801.** After a reload: when the source's status becomes `awaiting_file` and `link/meta.json`'s hash is this source's, the page supplies the stored file through the existing `dropSameFile(file)`. When the stored file is gone (the browser cleared it), the card says: "This video is no longer kept on this computer. Paste the link again."
 
+  - **As read (P375):** the folder is emptied at the mount only when nothing can need it: not while a tab downloads (D-819's lock), not while a video waits at the gate (it is no source yet, so its hash is not the newest source's), not while a clip is being read (a short video that came from a link, D-799), and not when the sources cannot be read. A waiting source gets its file once the workers are free. `dropSameFile` compares the file's size and the same 4 MiB hash that the meta holds, so it needed nothing more.
+
 ### 2.5 The captions shortcut
 
 - **D-802.** The captions are asked once, right after the probe, when the helper has the feature `captions` and the probe lists an English track: `GET /v1/probes/{id}/captions?language=en`. Any failure means "no captions"; it is never a failure of the job. They are kept in memory during the download and written to `link/captions.json` with the video.
@@ -273,7 +275,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

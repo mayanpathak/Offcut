@@ -1021,6 +1021,8 @@ offcut/
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
 │   │   │   ├── link-page.test.ts
+│   │   │   ├── resume-link.ts         (Link release, docs/link D-798, D-801) after a reload: the stored video for the source that waits for it; a folder nobody needs is emptied
+│   │   │   ├── resume-link.test.ts
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
@@ -1393,6 +1395,8 @@ offcut/
 │   │       │   ├── LinkBox.tsx            (Link release, docs/link D-790) "Or paste a YouTube link", under the long page's drop zone; a chunk of its own
 │   │       │   ├── LinkCards.tsx          (Link release) the helper's five cards, the video's details with Start, the download
 │   │       │   ├── link-box.test.ts
+│   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
+│   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
 │   │       │   ├── parts-list.test.ts     (V6.4) a part's row: label, words or Removed, the button, the last part's reason
 │   │       │   ├── PostExportQuestion.tsx
