@@ -1508,6 +1508,7 @@ offcut/
 │   ├── v651-gate.sh                   (V6.5.1) `v65-gate.sh` with its branch check on `v6.5.1-build` (and itself exempt from the study-folder check); the same base and lists
 │   ├── v66b-gate.sh                   (V6.6b) every prompt's gate in one run, from `v651-gate.sh` with the base `d4db530` and the branch `v6.6b-build`: plan §2.9's frozen list (V6.5's proofs added), the locked folders (the server apart from `plan/route.rs` and `plan/parse.rs`, the Director, `offcut-entitlement`, `offcut-dsp`, `offcut-detect`), the mechanical class (each file of the kit's `mechanical.md` differs from the base by added lines only, F-3), no golden or snapshot of the base changed, the additive list, `web/dist-look/` ignored
 │   ├── v67-gate.sh                    (V6.7) every prompt's gate in one run, from `v66b-gate.sh` with the base `f254865` and the branch `v6.7-build` (D-722, D-770): V6.6b's frozen list plus its `@v4`/`@v4-cuts` snapshots, `program_held.rs` and `offcut-dsp/src/limiter.rs`; the locks rewritten (`offcut-dsp`: new `src/` files only by name, `lib.rs`/`program.rs`/`Cargo.toml` lines added only; `server/`: `plan/route.rs`, `plan/mod.rs`, `tests/common/plan.rs` lines added only, `plan/parse.rs`, one new source file `plan/music.rs`); check 6 reads `docs/v6.7/goldens-changed.md` (V6.5.1's goldens and tests never change); the additive list with D-769's mechanical class; `web/dist-sound/` ignored
+│   ├── link-gate.sh                   (Link release) every prompt's gate in one run, from `v67-gate.sh` with the base `7a0727b` and the branch `link-build` (docs/link D-815): three lists, frozen (every golden, snapshot, fixture, spec and test of the base), additive (lines added only, a removed line by an `ALLOW` pattern) and closed (every other file of the base; six crates gain no file)
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -3805,6 +3806,8 @@ CREATE TABLE platform_waitlist (
 
 ### 24.1 Complete network surface (closed list)
 
+Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
+
 **From the browser**
 
 | # | Destination | What | Constraints |
@@ -5317,6 +5320,8 @@ Because rule 6 comes before rule 11, an HDR HEVC file on a machine without HEVC 
 `RejectReason::Hdr` joins the enum with `REJECT_HDR`, copy ("This video is HDR. Export it as SDR, then drop it again.") and fixture `rej_hdr_hlg.mov`.
 
 ### 43.2 Limits
+
+Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
 
 ```rust
 // limits.rs, additions (PS §9.4)

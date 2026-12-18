@@ -50,6 +50,8 @@
 | **V9** | Real clips and real speed | M2.3, M2.4 | Weeks 8-9: 30 Nov - 13 Dec | Corpus checkpoint (Sun 6 Dec); budgets met |
 | **V10** | Launch gate | M2.5 | Week 10: 14-20 Dec | **M2 gate** (Sun 20 Dec); public launch Mon 21 Dec |
 
+**The Link release (2026-12, `docs/link/`)** comes between V6.7 and V6.8: a YouTube link pasted on the long page becomes shorts, through the Offcut Helper. V6.8 to V6.11 keep their numbers and their order.
+
 Build work ends at V10. M3 (Sun 21 Mar 2027) and M4 (Sat 19 Jun 2027) are decisions, not builds (PS §20.5).
 
 **Dates after v1.3.** V6 and V6.1-V6.11 are dated as each closes, and V7-V10 keep five weeks after V6.11. The calendar dates of V7-V10 above no longer hold. The founder re-sets the launch date when V6.11 closes (PS A-2). If V6.x must be shortened, the founder chooses what to cut, from the tail or from any later release (§8A.0).

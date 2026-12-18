@@ -11371,3 +11371,26 @@ Batch: QT-C; pre-answers used: QT-C-Q6 (one push; this second one only because t
 **Changed in this commit:** this entry; plan §19 ticked (its two open lines) and the Close's tick. No code.
 
 **Tests.** None run: no code changed. `bash scripts/v67-gate.sh`: `gate: ok`. Real AI calls by the build: none (the live checks went through the product itself, on the founder's account: 5 transcription windows and one retry, 1 `/shorts`, 7 `/plan`). Batch: Close; pre-answers used: Close-Q1 to Q3; the tag at the founder's word above. Decided unattended: none.
+
+## Entry 390 - 2026-12-19 - Link setup: the Link documents, the gate
+
+**What opens.** The "Link" release (L-2: a named release, between V6.7 and V6.8): a YouTube link pasted on the long page becomes shorts, through the Offcut Helper. Branch `link-build` from `7a0727b` (V6.7's closing commit, one ahead of `origin/v6.7-build`; `origin/main` is `e5e2a58`, tag `v6.7` exists). Plan, build plan, prompts and experiments: `docs/link/` (20 prompts: Setup, P367 to P384, Close; two batches).
+
+**The founder's requirements (L-10).** Nothing that works today is compromised; slow and safe beats fast; test only what is being written, once; nothing is built before its base; a link never makes anything worse.
+
+**The founder's answers L-1 to L-10** are plan §2.1. In: the flag `link_source`, the header for the helper's three addresses, the helper client, the box and its cards, the kept video, the captions shortcut, 1.5 hours for link sources, analytics by code, the privacy text (plan §1.2). Out: a new page, cards with stills, 30 moments, a part picker, dropped files over 45 minutes, 2.5 hours, Hindi captions, any change to the helper or to how a short is made (plan §1.3).
+
+**The pre-flight's answers (recorded under D-790 and D-793).** The box shows everywhere; off Windows it is visible but switched off, with "Links work on Windows for now" (this changes D-790). Both qualities are shown with their notes (720p the faster download, 1080p the sharper shorts); 1080p is selected the first time, then the last choice. Caps for the whole release: YouTube 14 details calls and 5 GB, DeepInfra $0.10, DeepSeek 20 calls and $0.40. Push at the end of B1 and open the draft PR.
+
+**Changed.**
+- `docs/link/` committed (four documents); one-line notes in BP §0, TS §24.1 and §43.2, PS §9.4 and §17 that the plan binds until P384 copies it back.
+- `.gitignore`: `web/dist-link/` (**DC-42**).
+- `scripts/link-gate.sh` (D-815; TS §5 row), from `v67-gate.sh`: base `7a0727b`, branch `link-build`, `ALLOW` empty. **Frozen:** every golden, snapshot, fixture, spec and test of the base. **Additive:** plan §4's second table, 25 files, lines added only; `features.test.ts` and `analytics_allowlist.rs` are the two named classes. **Closed:** every other file of the base under `crates/`, `server/`, `web/src/`, `web/tests-e2e/`, `scripts/` and `.github/`; `offcut-dsp`, `-scene`, `-plan`, `-detect`, `-text` and `-entitlement` gain no file either. Kept: no `zz` file, no key, the keyed build's variable unset, nothing private tracked, the 700-line limit, the runner outside the repo, `cargo fmt`. Dropped: the goldens-changed list and the part-T allow-list (no golden changes). **Beyond the plan:** the dependency files (`Cargo.toml`, `Cargo.lock`, `deny.toml`, `pnpm-lock.yaml`, `web/package.json`) are closed too, because the release adds no dependency (plan §3); the runner is also looked for by its first line.
+
+**Declared changes of the release (plan §2.8), named here, each made in its prompt:** DC-41 the CSP's three addresses; DC-42 above; DC-43 the privacy paragraph and row; DC-44 the server's 90 minutes behind `LINK_SOURCE_ENABLED`; DC-45 the analytics event `link_import`.
+
+**The floor (no local run).** V6.7's last full CI run, 50058254111 (Entry 387), read from its log: Rust 2,441 passed in 207 test binaries; Vitest 1,866 passed in 143 files; browser 59 passed in the `ci` job; `e2e-media` 26 and 37 passed, 1 skipped in each. Push 1's run is not below these.
+
+**Tests.** Each list proven once by a scratch change, then undone: a line added to `long-resume.spec.ts` ("frozen file changed"), a line removed from `messages.ts` ("removed line not allowed"), one character of `DropZone.tsx` ("closed file changed"), a new file in `offcut-dsp` ("new file in a closed crate"). `gate: ok` after. `cargo deny check`: advisories, bans, licenses, sources ok. The runner is `sh2clips/CLAUDE.md`, not seen by `git status`.
+
+Batch: B1; pre-answers used: B1-Q1 to B1-Q4; decided unattended: the gate's two additions above (reversible). Real calls: none. Found, not fixed: none.

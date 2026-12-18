@@ -308,6 +308,8 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 
 ### 9.4 Hard input/output constraints
 
+Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
+
 | Dimension | Clip path ("Edit a clip") | Long path (v1.3, V6.1; v1.4: "Make shorts from a long video") | Explicitly deferred |
 |---|---|---|---|
 | Container / codec | MP4 or MOV, H.264 **or HEVC where the browser decodes it (v1.3)**, AAC audio; **Opus audio in MP4 where the browser decodes it (V6.4, behind `opus_audio`, off until the release that changes the refusal's words; not in MOV)** | Same | ProRes, AV1, WebM, MKV, MP3-only audio, Opus in MOV |
@@ -980,6 +982,8 @@ The tech spec (`technicalspec.md`) is authoritative. Every high-complexity eleme
 ---
 
 ## 17. Security & Privacy
+
+Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
 
 | Area | Commitment |
 |---|---|
