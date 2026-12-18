@@ -25,6 +25,9 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 # A prompt that must remove a line adds its pattern here, with the D-number that
 # allows it, in the same commit. Empty at the start of the release.
 ALLOW=(
+  # P368, D-782: the `DEFAULTS` expectation of features.test.ts is one line, so the new member
+  # `link_source: false` changes it ("… music: false });" → "… music: false, link_source: false });").
+  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false \}\);$'  # D-782
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

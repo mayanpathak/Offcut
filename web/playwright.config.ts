@@ -26,6 +26,10 @@ const LOOK_BUILT = existsSync(fileURLToPath(new URL("dist-look/index.html", impo
 // dist-sound/, port 4178. Its server starts only where that build exists, as the look build's does.
 const SOUND_URL = "http://localhost:4178";
 const SOUND_BUILT = existsSync(fileURLToPath(new URL("dist-sound/index.html", import.meta.url)));
+// The Link release (docs/link D-782): the sound build's flags and `link_source`, `pnpm build:e2e:link` into
+// dist-link/, port 4179. Its server starts only where that build exists, as the sound build's does.
+const LINK_URL = "http://localhost:4179";
+const LINK_BUILT = existsSync(fileURLToPath(new URL("dist-link/index.html", import.meta.url)));
 
 // The media suites take a clip through the pipeline in a real Chrome. They
 // need a build made with the test key (v2implementation D-24), and the model
@@ -166,6 +170,19 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: SOUND_URL },
     },
+    // `pnpm e2e:media:link` (the Link release, D-782): the link specs against dist-link/, on a development
+    // machine only: CI builds no link build. `link-off.spec.ts` is not one of them: it proves the flag
+    // off, so it runs on the flags build (P383 adds it to FLAG_SUITES).
+    {
+      name: "media-link",
+      testMatch: "link-*.spec.ts",
+      testIgnore: "link-off.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: LINK_URL },
+    },
     // `pnpm screens`, on D1 only: the eight states at the two reference widths
     // for the design reviews (v4implementation D-191). CI names its projects
     // and never runs this one; the pictures stay in test-results/.
@@ -240,6 +257,15 @@ export default defineConfig({
             {
               command: "pnpm exec vite preview --port 4178 --strictPort --outDir dist-sound",
               url: SOUND_URL,
+              reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(LINK_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4179 --strictPort --outDir dist-link",
+              url: LINK_URL,
               reuseExistingServer: !process.env.CI,
             },
           ]

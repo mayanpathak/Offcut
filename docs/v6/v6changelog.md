@@ -11418,3 +11418,19 @@ Batch: B1; pre-answers used: B1-Q1 to B1-Q4; decided unattended: the gate's two 
 - [x] The 90-minute estimate above.
 
 **Tests.** No product code; the gate. The helper was stopped by its process id; the parts are deleted, the caption files and the reference words kept in `$KIT/te56/`. Batch: B1; pre-answers used: B1-Q3; decided unattended (reversible): the shortcut off, shift 0, the estimate over a limit recorded. Found, not fixed: the helper's `word_timed` rule (its own project).
+
+## Entry 392 - 2026-12-19 - Link P368: the flag `link_source`, the link build, `media-link`
+
+**Changed.**
+- `web/src/config/features.ts`: the member `link_source`, default off; a build with it and without `long_video`, or without `director`, throws "link_source needs long_video and director (D-782)", beside `music`'s rule.
+- `package.json`: `build:e2e:link` (the sound build's line with `link_source` added, `--outDir dist-link`) and `e2e:media:link`. No existing line changed.
+- `web/playwright.config.ts`: the project `media-link` (`link-*.spec.ts`, without `link-off.spec.ts`, which P383 gives to the flags project) and its server on port 4179, started only where `dist-link/index.html` exists.
+- `$KIT/harness/build-keyed-link.sh`, from `build-keyed-v67.sh` (outside the repo).
+
+**The frozen class (D-815), before and after.** `features.test.ts`: the one-line `DEFAULTS` expectation "… finished_look: false, music: false });" became "… finished_look: false, music: false, link_source: false });"; the nine full flag objects each gained the line `link_source: false,` after `music: …`. Nothing else of the old cases changed. One new case: on with both, alone, without either, with either turned off by name, and the sound build's list leaving it off.
+
+**`ALLOW`:** one pattern, the old `DEFAULTS` line of `features.test.ts`, D-782.
+
+**The build.** `build:e2e:link` ran once (exit 0, under a minute). Every flag object in the bundle listed: the default object has `link_source:!1`, and the built one has the sound build's flags and `link_source:!0`.
+
+**Tests.** `features.test.ts`: 11 passed (1 new). `tsc --noEmit` (the app and `tests-e2e`): clean. ESLint on the two files: clean. `gate: ok`. Differences from the plan: none. Real calls: none. Batch: B1; pre-answers used: none; decided unattended: none. Found, not fixed: none.

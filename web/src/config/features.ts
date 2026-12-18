@@ -48,6 +48,12 @@ export type FeatureFlags = {
    * every clip plays and exports its voice as V6.6b did.
    */
   readonly music: boolean;
+  /**
+   * The Link release (docs/link/linkimplementation.md D-782): a YouTube link pasted on the long page becomes
+   * shorts, through the Offcut Helper on the person's own computer. It needs `long_video` and `director` (the
+   * link enters the long path). Off: nothing of it is fetched, computed, written or offered (D-783).
+   */
+  readonly link_source: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -65,6 +71,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   vision: false,
   finished_look: false,
   music: false,
+  link_source: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -109,6 +116,10 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
   if (value("music") && !value("finished_look")) {
     throw new Error("music needs finished_look: a build that turns music on must have finished_look on (D-726)");
   }
+  // The Link release (D-782): a link's video enters the long path, so a build without it, or without the Director, stops.
+  if (value("link_source") && !(value("long_video") && value("director"))) {
+    throw new Error("link_source needs long_video and director (D-782)");
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -121,6 +132,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     vision: value("vision"),
     finished_look: value("finished_look"),
     music: value("music"),
+    link_source: value("link_source"),
   };
 }
 
