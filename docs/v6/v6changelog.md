@@ -11339,3 +11339,35 @@ Batch: QT-C; pre-answers used: QT-C-Q6 (one push; this second one only because t
 **For the founder, after the merge's `main` run is green (Render, three settings; the agent never changes Render):** `TRANSCRIBE_API_BASE_URL` = `https://api.deepinfra.com/v1`, `TRANSCRIBE_API_KEY` = the DeepInfra key, `TRANSCRIBE_MODEL` = `openai/whisper-large-v3-turbo`. Before the merge these would make every transcription fail (the old code asks for a name DeepInfra refuses). **Roll-back:** the three settings back (Groq's address and key, `TRANSCRIBE_MODEL` removed); no deploy.
 
 **Still open in the Close:** the founder's five browser checks, the tag `v6.7` on `534dd00` (TP-Q answers: after all checks pass), the closing entry. **Not run:** the browser suites and the rest of the workspace (their code did not change; the push's CI runs the whole of it once). Real AI calls: none. Batch: Close; pre-answers used: Close-Q1 to Q3, TP-Q1, TP-Q2. Decided unattended: none.
+
+## Entry 389 - 2026-12-18 - V6.7 closed: merged, live with `music` on, tagged `v6.7`
+
+**Session:** the V6.7 Close, the founder at the keyboard. Their words: "v6.7 on the merge commit 534dd00, push the tag, and write the closing entry with the old-tab check recorded as not run do it".
+
+**What V6.7 "Sound" shipped (behind `music`, which needs `finished_look`; on in production since 2026-12-18).**
+- B1 to B7 (Entries 321 to 370): the bundled library (11 tracks and one sound-effects file on the asset host), the mixer as a stage after `assemble*` (stereo music, the voice centred, the bed 3 dB above CP 0), cues from the scene, the track suggested in the same `/plan` call with the rules as its fallback, sources that already have music left alone, the Music and Sound effects rows, your own music file (never sent, its name never stored), and part T's fixes to the look.
+- The tuning before the merge, QT-A to QT-C (Entries 371 to 387): CP 2's answers, the code audit, 39 real shorts measured, the morning page (answered 2026-12-18: all as recommended, the merge yes).
+- TP1 (Entry 388, D-776): the transcription model's name is a setting; the live server uses DeepInfra until launch, at the founder's decision.
+- With `music` off the product's sound is V6.6b's byte for byte (except part T's F8a start, DC-39), and with `finished_look` off the product is V6.5.1's, as plan §15 requires.
+
+**The Close, step by step.**
+1. CP 2 and the morning page answered and recorded (plan §18.2, Entries 371 and 388).
+2. The founder merged PR #33: `main` = `534dd00`; the `main` run 50252958483 green (changes, ci, e2e-media, deploy-api, deploy-web).
+3. At the founder's word `music` joined `OFFCUT_FEATURES_ON`; `deploy-web` re-run green. Then TP1 as PR #34 (CI run 50296063463 green at the first try), merged by the founder: `main` = `e5e2a58`, its run 50304383203 green; `deploy-api` re-run once at the founder's word, green.
+4. Live checks (bundle `index-BRgOZiMW.js`, health names `e5e2a58`): the bundle's flag objects all listed and the built one has `music:!0`; `check-headers.mjs` ok; the library's 12 files answer 200 on the asset host. In the founder's own signed-in Chrome (the Claude extension, at their word):
+   - a clip with cloud captions: `/transcribe` 200 in 5.8 s, the stored transcript labelled `api.deepinfra.com:openai/whisper-large-v3-turbo`, `/plan` 200; the Music row shows "Calm lo-fi · suggested"; a change to Steady podcast fetched its file; the export (1080x1920, stereo AAC) passes `verify_mp4.py` 11 of 11, -14.5 LUFS, with music measured in the side channel;
+   - a long video (a 5-minute cut of a corpus video, 4 windows) made into 6 shorts: every window 200 (one hit the page's 30 s limit once and passed on its retry), `/shorts` 200, six `/plan` 200; a short opens with Music and Sound effects on;
+   - an own file (a 60 s test tone) imported as "Your track 1 (1:00)" with no request made for it, and exported on that short: `verify_mp4.py` 11 of 11, -14.3 LUFS, "Your music added", 6 sound effects.
+   - **Not run:** "a tab opened before the deploy still gets its plan without `music`": the site was deployed twice more before the checks, so no such tab existed. P364's `sound-identity` covers a request without `music` on the build; the live case is recorded as not run, at the founder's word.
+   - **Measured, not heard:** the agent cannot listen; that music and sounds are in the exports is measured. The founder's own listen is theirs.
+5. Nothing was wrong live; the flag stayed on.
+6. The base worktree `$KIT/base-v66b` removed. The annotated tag `v6.7` ("V6.7: Sound") is on the V6.7 merge commit `534dd00` and pushed. TP1's merge `e5e2a58` is after the tag.
+
+**Known as V6.7 closes.**
+- DeepInfra drops words at its 30-second piece ends (Entry 388) and is slower than Groq (6 to 20 s a window against 1 to 2 s); a long video may need retries and can pause in a slow spell. One mishearing seen on the sample ("ate" heard as "eight"). Groq's paid plan or Together AI is decided before launch.
+
+**Roll-back.** The sound: remove `music` from `OFFCUT_FEATURES_ON` and re-run `deploy-web`, never an older build (plan §15.6). The provider: the three Render settings back (Entry 388). A part-T fix: the revert of its one commit.
+
+**Changed in this commit:** this entry; plan §19 ticked (its two open lines) and the Close's tick. No code.
+
+**Tests.** None run: no code changed. `bash scripts/v67-gate.sh`: `gate: ok`. Real AI calls by the build: none (the live checks went through the product itself, on the founder's account: 5 transcription windows and one retry, 1 `/shorts`, 7 `/plan`). Batch: Close; pre-answers used: Close-Q1 to Q3; the tag at the founder's word above. Decided unattended: none.
