@@ -178,6 +178,8 @@ additive_only crates/offcut-plan/src/shorts_rules.rs "the Director's rules: arms
 server_new() {
   case "$1" in
     server/src/plan/music.rs) ;;
+    # TP1 (D-776, the founder's answer of 2026-12-18): the other provider's recorded answer.
+    server/tests/fixtures/deepinfra/speech_60s_portrait.opus32.json) ;;
     server/tests/*/*) fail "new file under server/ other than src/plan/music.rs or a test file in server/tests/ (locked, D-770): $1" ;;
     server/tests/*.rs) ;;
     *) fail "new file under server/ other than src/plan/music.rs or a test file in server/tests/ (locked, D-770): $1" ;;
@@ -191,6 +193,9 @@ while IFS=$'\t' read -r status path; do
       case "$path" in
         server/src/plan/route.rs | server/src/plan/mod.rs | server/tests/common/plan.rs) ;; # added lines only: check 7
         server/src/plan/parse.rs) ;;
+        # TP1 (D-776, the founder's answer of 2026-12-18): the transcription model's
+        # name as a setting. These four files and no other; unset, V6.6b's request.
+        server/src/config.rs | server/src/main.rs | server/src/transcribe/groq.rs | server/tests/groq_adapter.rs) ;;
         *) fail "the server changed outside plan/route.rs, plan/mod.rs, plan/parse.rs and tests/common/plan.rs (locked, D-770): $path" ;;
       esac ;;
     *) fail "a server file was deleted or changed its type (locked, D-770): $path" ;;

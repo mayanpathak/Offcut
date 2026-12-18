@@ -28,6 +28,10 @@ pub struct GroqTranscriber {
     client: reqwest::Client,
     url: String,
     key: String,
+    /// The model asked for: `MODEL`, or `TRANSCRIBE_MODEL`'s (D-776).
+    model: String,
+    /// What its transcripts record: `MODEL_VERSION`, or the host and the model.
+    model_version: String,
 }
 
 impl GroqTranscriber {
@@ -49,7 +53,24 @@ impl GroqTranscriber {
             client,
             url: format!("{}/audio/transcriptions", config.transcribe_api_base_url),
             key: config.transcribe_api_key.clone(),
+            model: MODEL.to_owned(),
+            model_version: MODEL_VERSION.to_owned(),
         })
+    }
+
+    /// Another model than `MODEL`, as `TRANSCRIBE_MODEL` names it (V6.7 TP1,
+    /// D-776): for a provider with the same API that calls the model another
+    /// way. Its transcripts record the provider's host and that name, so a
+    /// transcript still says who wrote it.
+    #[must_use]
+    pub fn with_model(mut self, model: &str) -> GroqTranscriber {
+        let host = reqwest::Url::parse(&self.url)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_owned))
+            .unwrap_or_else(|| "cloud".to_owned());
+        self.model_version = format!("{host}:{model}");
+        model.clone_into(&mut self.model);
+        self
     }
 }
 
@@ -76,7 +97,7 @@ impl Transcriber for GroqTranscriber {
             .map_err(|_| failed("form"))?;
         let form = Form::new()
             .part("file", file)
-            .text("model", MODEL)
+            .text("model", self.model.clone())
             .text("response_format", "verbose_json")
             .text("timestamp_granularities[]", "word")
             .text("language", "en")
@@ -109,7 +130,10 @@ impl Transcriber for GroqTranscriber {
             return Err(TranscribeError::Unavailable);
         }
         let body = response.bytes().await.map_err(|_| failed("body"))?;
-        parse(&body, duration_ms)
+        let mut transcript = parse(&body, duration_ms)?;
+        // `MODEL_VERSION` unless `TRANSCRIBE_MODEL` named another model (D-776).
+        transcript.model.clone_from(&self.model_version);
+        Ok(transcript)
     }
 }
 

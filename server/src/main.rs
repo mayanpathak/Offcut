@@ -45,6 +45,14 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    // V6.7 TP1 (D-776): the transcription model's name, optional.
+    let model = match offcut_api::config::transcribe_model(|name| std::env::var(name).ok()) {
+        Ok(model) => model,
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
+    };
     // V6.2 (D-465): the AI plan's settings. Off by default; on without its key,
     // cap or prices, the boot stops naming the variable.
     let plan = match offcut_api::config::plan_settings(|name| std::env::var(name).ok()) {
@@ -56,7 +64,7 @@ async fn main() -> ExitCode {
     };
     log::init(config.log_level);
 
-    match serve(config, budget, plan).await {
+    match serve(config, budget, model, plan).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!(%error, "the server stopped");
@@ -89,6 +97,7 @@ enum ServeError {
 async fn serve(
     config: Config,
     (hour_s, day_s): (u32, u32),
+    transcribe_model: Option<String>,
     plan: PlanSettings,
 ) -> Result<(), ServeError> {
     let pool = db::connect(&config.database_url)
@@ -104,7 +113,12 @@ async fn serve(
     // The provider only when the switch is on; off, the route refuses and
     // nothing is ever sent (cloudimplementation D-357, D-381).
     let transcriber: Arc<dyn Transcriber> = if config.transcribe_enabled {
-        Arc::new(GroqTranscriber::new(&config)?)
+        let own = GroqTranscriber::new(&config)?;
+        // V6.7 TP1 (D-776): another model's name only when `TRANSCRIBE_MODEL` gives one.
+        Arc::new(match &transcribe_model {
+            Some(model) => own.with_model(model),
+            None => own,
+        })
     } else {
         Arc::new(UnconfiguredTranscriber)
     };

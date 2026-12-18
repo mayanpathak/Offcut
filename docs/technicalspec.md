@@ -860,6 +860,7 @@ offcut/
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
 │       ├── groq_adapter.rs            (cloud transcription) the adapter, from fixtures/groq/, against a local mock
 │       ├── fixtures/groq/             real Groq responses for the reference clip's audio, request ids replaced
+│       ├── fixtures/deepinfra/        (V6.7 TP1, D-776) DeepInfra's real response for the reference clip's audio, as received
 │       ├── deepseek_adapter.rs        (V6.2) the plan adapter, from fixtures/deepseek/, against a local mock
 │       ├── deepseek_log.rs            (V6.3, P240a) the adapter's log test, moved from deepseek_adapter.rs to run alone in its binary (P-14, D-464)
 │       ├── fixtures/deepseek/         real DeepSeek answers on the labelled scripts (P188, P188b), ids redacted
@@ -3668,6 +3669,8 @@ Every property is an enum, a boolean or a bounded integer. No variant has a `Str
 
 
 **(V6.1, as built: D-412.)** Two optional variables, read by `config::transcribe_budget()` apart from `Config`: `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S`, the global audio budget's seconds per UTC hour and day (default 7,000 and 27,000, `budget.rs`' constants). A value that is not a positive whole number stops the server with its name. `render.yaml` lists both with `sync: false`, unset until Groq's Dev tier (V6 CL open item 19).
+
+**(V6.7 TP1, as built: D-776.)** One more optional variable, read by `config::transcribe_model()` apart from `Config`: `TRANSCRIBE_MODEL`, the model's name where a provider with the same API calls it another way (DeepInfra: `openai/whisper-large-v3-turbo`). Unset or empty, the adapter asks for `whisper-large-v3-turbo` and its transcripts record `groq:whisper-large-v3-turbo`, as before. Set, the adapter asks for that name and its transcripts record the provider's host and the name (`api.deepinfra.com:openai/whisper-large-v3-turbo`). A value over 100 characters, or with a character outside letters, digits, `.`, `_`, `-`, `/` and `:`, stops the server with its name. The provider is chosen by `TRANSCRIBE_API_BASE_URL`, `TRANSCRIBE_API_KEY` and this variable together; `render.yaml` lists it with `sync: false`.
 ## 23. Persistence
 
 ### 23.1 Local stores
