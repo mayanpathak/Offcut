@@ -19,6 +19,8 @@ export function linkPolicies(to, fromFile) {
         { to: to("usecases", "import-source.ts"), dependency: { specifiers: ["DropOutcome", "dropSource", "neededBytes", "SOURCE_WAKE_WAIT_MS", "startSource", "takeHandOff"] } },
       ],
     },
+    // P374: the box's own questions: which codes may be tried again, and where the helper's setup file is.
+    { from: fromFile("usecases", "link-page.ts"), allow: { to: to("net", "helper-types.ts", "helper-setup.ts") } },
     // P372 (D-797): the download worker writes the link folder's video, with the fields every request to the helper has.
     { from: fromFile("workers", "link.worker.ts"), allow: [{ to: to("persistence", "link-opfs.ts") }, { to: to("net", "helper-init.ts") }] },
   ];

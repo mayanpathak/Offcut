@@ -41,7 +41,8 @@ const notNow = "Something went wrong with this video. Try again, or drop the vid
 export const linkCopy = {
   box: {
     label: "Or paste a YouTube link",
-    placeholder: "https://www.youtube.com/watch?v=…",
+    // Without "https://": check-hosts lets no other host's address into the build, not even an example.
+    placeholder: "youtube.com/watch?v=…",
     find: "Find video",
     help: (limitMs: number) => `The video downloads on your computer, through Offcut Helper. Videos up to ${limitText(limitMs)}.`,
     /** On any system but Windows: the box is there, switched off (the founder's answer B1-Q1). */
@@ -60,7 +61,8 @@ export const linkCopy = {
     size: (bytes: number) => `about ${sizeText(bytes)}`,
     free: (bytes: number) => `Free space on this computer: ${sizeText(bytes)}`,
     trim: (lengthMs: number, limitMs: number) => `This video is ${lengthText(lengthMs)}. Offcut uses its first ${limitText(limitMs)}.`,
-    noRoom: (neededBytes: number) => `This needs about ${sizeText(neededBytes)} of free space on this computer. Free some space, or choose 720p.`,
+    noRoom: (neededBytes: number, smaller: boolean) =>
+      `This needs about ${sizeText(neededBytes)} of free space on this computer. Free some space${smaller ? ", or choose 720p" : ""}.`,
     start: "Start",
     cancel: "Cancel",
   },
@@ -112,7 +114,6 @@ export const linkCopy = {
   },
   failure: {
     retry: "Try again",
-    another: "Paste another link",
   },
   /** On the transcript of a video whose words came from YouTube (D-808a). */
   transcriptLine: "Captions from YouTube. Not transcribed in the cloud.",

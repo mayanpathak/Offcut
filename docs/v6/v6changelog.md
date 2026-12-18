@@ -11519,3 +11519,20 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `import-link.test.ts`, 48: the whole way to `handed` with every call in its order; each check, each card, each failure (the look-up, the job, the events, the copy, the storage); too-old details read again once; the left-behind job; the trim for the limit + 1 s and for 2 hours; the short video; a gate that is not ready; the month's video used up; a cancel in each state; a file dropped in the middle; a second link while the first is put away. No argument of any fake but the helper's look-up, and no analytics event, holds the pasted text, the title or the channel. `link-opfs.test.ts` 6 (one new). `tsc`, ESLint: clean. `gate: ok`.
 
 `ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.
+
+## Entry 398 - 2026-12-19 - Link P374: the link box and its cards on the long page
+
+**Changed.**
+- `web/src/ui/components/LinkBox.tsx`, `LinkCards.tsx`, `ui/styles/link.module.css` (new): the box (a label, the field, "Find video", Enter), and in its place the card of what the link is at: the helper's five cards (open, get, blocked, allow, update), the details (picture, title, channel, length, the two sizes with their notes, the free space, the trim, what is replaced, the check, Start), the download, the copy and the hand-over with Cancel. A new card takes the focus; only the stage's name is announced, not its numbers.
+- `web/src/usecases/link-page.ts`: whether links work on this system, whether a failure may be tried again, where the setup file is. `web/src/net/helper-setup.ts` (D-787): the setup file from the helper's own list, read live on 2026-12-19.
+- `web/src/ui/pages/LongPage.tsx`: 10 added lines, none removed: with `link_source`, the box, fetched as a chunk of its own, under the drop zone. `DropZone.tsx` is unchanged.
+- `scripts/check-hosts.mjs`: the chunk's real name in place of P369's pattern that matched nothing (a line of this release).
+- `import-link.ts`: a job cancelled elsewhere goes back to the box (plan section 11); one update for one paste (D-821). `copy/link.ts`: the example address without "https://", the "no room" line without "or choose 720p" when 720p is chosen already.
+
+**The founder's answers.** B1-Q1: the box shows on every system; off Windows its field and button are switched off, with "Links work on Windows for now." B1-Q2: both sizes with their notes, 1080p chosen the first time.
+
+**Decided unattended (reversible).** D-821, D-822 (only the setup file's name is taken from the list, never a whole address). The example address was shortened so that the host check need not be loosened. The field asks the browser for no history and no spelling check, which can send a field's text to a service.
+
+**Tests.** `link-box.test.ts` 12 (each state's words, Start off while a check fails, Cancel, the sizes, the sign-in, the short video, no title, channel or pasted text in any attribute), `link-page.test.ts` 2, `helper-setup.test.ts` 2, `import-link.test.ts` 49 (one new, one changed with the rule above), `link.test.ts`. `pnpm build` with the release's flags: the first one was refused by `check-hosts` for the example address; the second: exit 0, and the helper's addresses are in `assets/LinkBox-*.js` only (12.4 kB compressed, not named in `index.html`). `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: one read of the public list. Batch: B1; pre-answers used: B1-Q1, B1-Q2. Found, not fixed: none.

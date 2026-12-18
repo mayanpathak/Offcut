@@ -45,8 +45,7 @@ const GSAP_CHUNK = /^assets\/gsap-runtime-[\w-]+\.js$/;
 // three as `HELPER_ORIGINS` of web/src/config/helper-hosts.ts; helper-hosts.test.ts compares them.
 const HELPER_ORIGINS = ["http://127.0.0.1:38917", "http://127.0.0.1:41873", "http://127.0.0.1:46391"];
 // The only output file that may hold them: the link box's chunk, fetched only with `link_source` on (D-783).
-// No file matches yet: P374 makes the chunk and sets its name here.
-const LINK_CHUNK = /^(?!)/;
+const LINK_CHUNK = /^assets\/LinkBox-[\w-]+\.js$/;
 
 /**
  * URL literals in the bundle that are never requested. Each entry is the

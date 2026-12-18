@@ -381,6 +381,16 @@ describe("the helper's cards", () => {
     expect(t.state().status).toBe("details");
   });
 
+  it("does not update again and again when the update did not help", async () => {
+    const t = setup();
+    t.world.probe = failed("extract_failed");
+    await t.link.pasteLink(PASTED);
+    expect(await t.link.updateHelper()).toBe("stopped");
+    expect(t.state()).toMatchObject({ status: "outdated", failure: { code: "extract_failed" } });
+    expect(await t.link.updateHelper()).toBe("failed");
+    expect(t.calls.filter((call) => call === "update")).toHaveLength(1);
+  });
+
   it("says when the update did not finish in two minutes", async () => {
     const t = setup();
     t.world.updateState = "downloading";
@@ -414,7 +424,6 @@ describe("failures", () => {
   it.each([
     ["an error in the events", { ok: job("failed", { error: helperFailure("merge_failed") }) }, "failed", "merge_failed"],
     ["a download the helper can do only after an update", { ok: job("failed", { error: helperFailure("extract_failed") }) }, "outdated", "extract_failed"],
-    ["a job that was cancelled elsewhere", { ok: job("cancelled") }, "failed", "cancelled"],
     ["a job that is ready without a file", { ok: job("ready") }, "failed", "protocol"],
   ] as const)("%s", async (_name, end, status, code) => {
     const t = setup();
@@ -425,6 +434,14 @@ describe("failures", () => {
     expect(t.calls.filter((call) => call === "cancel a")).toHaveLength(1);
     expect(t.calls.at(-1)).toBe("asleep");
     expect(t.calls.filter((call) => call === "empty")).toHaveLength(2);
+  });
+
+  it("a job that was cancelled elsewhere goes back to the box", async () => {
+    const t = setup();
+    t.world.end = { ok: job("cancelled") };
+    await t.link.pasteLink(PASTED);
+    await t.link.startLink(1080);
+    expect(t.state()).toMatchObject({ status: "idle", failure: null });
   });
 
   it("a helper that goes away in the middle shows its card", async () => {

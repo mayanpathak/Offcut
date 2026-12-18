@@ -82,7 +82,7 @@ export type LinkImportDeps = {
 type Found = { helper: Helper; probe: Probe; captions: Promise<CaptionTrack | null> };
 
 /** One pasted text and what runs for it. In memory only. */
-type Flow = { pasted: string; stop: AbortController; found?: Found; jobId?: string; starting?: Promise<unknown>; look: number };
+type Flow = { pasted: string; stop: AbortController; found?: Found; jobId?: string; starting?: Promise<unknown>; look: number; updated?: boolean };
 
 /** A reason the flow cannot go on, for the person. */
 class LinkStop extends Error {
@@ -104,7 +104,7 @@ export type LinkImport = {
   retryLink: () => Promise<void>;
   /** Looks for a helper the person is starting, then goes on; `missing` when none answered in `waitMs`. */
   waitForHelper: (waitMs?: number) => Promise<"found" | "missing" | "stopped">;
-  /** Asks the helper to update itself, waits for it, then goes on. */
+  /** Asks the helper to update itself, waits for it, then goes on. Once for one paste: `failed` at once after that. */
   updateHelper: () => Promise<"updated" | "failed" | "stopped">;
   startLink: (height: LinkHeight) => Promise<StartOutcome>;
   cancelLink: () => Promise<void>;
@@ -132,6 +132,8 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
       store().send("denied");
     } else if (code === "absent") {
       store().send("absent");
+    } else if (code === "cancelled") {
+      store().send("cancel");
     } else if (action === "update_helper") {
       store().send("outdated", { failure });
     } else {
@@ -268,6 +270,11 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
     if (my === undefined || store().status !== "outdated") {
       return "stopped";
     }
+    if (my.updated === true) {
+      // It was updated for this link already and that did not help: nothing goes round by itself.
+      return "failed";
+    }
+    my.updated = true;
     const outcome = await guarded(my, async () => {
       const old = take(my, await deps.findHelper(my.stop.signal, { anyVersion: true }));
       const asked = await old.update();

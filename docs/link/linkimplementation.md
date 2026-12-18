@@ -135,6 +135,8 @@ Two things differ from a dropped file, and only these two:
 - **D-790.** The link box is shown **on Windows only** (`navigator.userAgentData?.platform`, else the user-agent string). On any other system the page is today's. B1's pre-flight may change this.
   - **As answered (B1-Q1, 2026-12-19):** the box shows **everywhere**. On Windows it works. On every other system it is visible but switched off (the input and the button disabled, nothing is sent to the helper's addresses), with the line "Links work on Windows for now" under it. Where this plan or a prompt says the box is absent off Windows, this answer binds instead.
 
+  - **As read (P374):** the box's example address is written without "https://" ("youtube.com/watch?v=…"), so that the host check stays as strict as it is. Everything is in the chunk `assets/LinkBox-*.js`, the only file with the helper's three addresses.
+
 ### 2.4 The link flow
 
 - **D-791.** `web/src/state/link-store.ts` holds one state machine: `idle` → `finding` → `absent` | `denied` | `outdated` → `probing` → `details` → `downloading` → `storing` → `handing` → `handed`; `failed` with a code from any state; `cancel` from any state returns to `idle` and, when a job exists, `DELETE`s it. The store holds nothing after a reload.
@@ -195,7 +197,9 @@ Two things differ from a dropped file, and only these two:
 - **D-818 (P370).** A stream with no line for 45 s is broken and is opened again (the helper sends one every 15 s at least): after the computer slept, a dead connection is not waited for. The five openings are counted without a line in between.
 - **D-819 (P373).** One tab at a time has the folder `link/`: the browser's own lock (`navigator.locks`, name `offcut-link-folder`, not waited for) is held from the start of a download to the hand-over. So two tabs never write one file, and a `helper_busy` in the tab that holds the lock can only come from a page that was closed or reloaded in the middle of its download: that job is cancelled and the new one asked again, once. Without this, a reload during a download would leave the person with "busy" until the helper drops the old job by itself (30 minutes after it is ready, HC section 8). With the lock elsewhere, Start says that the helper is busy.
 - **D-820 (P373).** The folder is emptied at Start, not at the look-up, and a cancel empties it only when this flow has begun to write it: a person who looks at another link and changes their mind keeps the video that their shorts may still need. A file dropped during a download cancels the download. A stored video waits, before the hand-over, for the workers that a clip or an export has taken.
-- **D-821 to D-829.** Free.
+- **D-821 (P374).** The update card starts the update by itself, once for one pasted link. When the same link needs an update again after it (YouTube changed faster than the helper), the card says that the update did not help and waits for the person: the page never goes round between the update and YouTube by itself.
+- **D-822 (P374).** From the helper's list the page takes only the setup file's name, checked against the one form it has, and puts this build's own asset host before it: a list that was tampered with cannot send a person to another site.
+- **D-823 to D-829.** Free.
 
 ### 2.8 Declared changes
 
@@ -269,7 +273,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

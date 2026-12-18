@@ -929,6 +929,8 @@ offcut/
 │   │   │   ├── helper-types.ts        (Link release, docs/link §6.1) the Offcut Helper's contract v1 as types and readers; the 30 codes with their actions
 │   │   │   ├── helper-types.test.ts
 │   │   │   ├── helper-init.ts         (Link release, D-784) the fields of every request to the helper
+│   │   │   ├── helper-setup.ts        (Link release, D-787) where the helper's setup file is, from its own list on the asset host
+│   │   │   ├── helper-setup.test.ts
 │   │   │   ├── helper-client.ts       (Link release, D-784, D-785) [ONLY] fetch to the Offcut Helper on 127.0.0.1: finding it, its calls, its event stream
 │   │   │   ├── helper-client.test.ts
 │   │   │   └── api-client.test.ts
@@ -1017,6 +1019,8 @@ offcut/
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
+│   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
+│   │   │   ├── link-page.test.ts
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
@@ -1386,6 +1390,9 @@ offcut/
 │   │       │   ├── CutsList.tsx           (V6.3) the Cuts tab: a row per applied or kept cut (Keep this / Cut this), the filler switch, the total (P237, v6.3implementation §1.3, §13)
 │   │       │   ├── cuts-list.test.ts      (V6.3) the cuts list's rows (applied, kept, none for a filler off), the total, the row times, its words
 │   │       │   ├── late-plan.test.ts      (V6.6b, Entry 303) the look's Regenerate toast: too long, the minute's requests with the seconds, else the words of before
+│   │       │   ├── LinkBox.tsx            (Link release, docs/link D-790) "Or paste a YouTube link", under the long page's drop zone; a chunk of its own
+│   │       │   ├── LinkCards.tsx          (Link release) the helper's five cards, the video's details with Start, the download
+│   │       │   ├── link-box.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
 │   │       │   ├── parts-list.test.ts     (V6.4) a part's row: label, words or Removed, the button, the last part's reason
 │   │       │   ├── PostExportQuestion.tsx
@@ -1401,6 +1408,7 @@ offcut/
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
+│   │           ├── link.module.css        (Link release) the link box and its cards
 │   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)
 │   │           ├── panel.module.css       the side panel and its tabs
 │   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows
