@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { empty, linkPaths, readCaptions, readMeta, videoFile, writeCaptions, writeMeta, writtenFile } from "./link-opfs";
+import { empty, linkPaths, readCaptions, readMeta, videoFile, withFolder, writeCaptions, writeMeta, writtenFile } from "./link-opfs";
 
 const files = new Map<string, Blob>();
 const folders = new Set<string>();
@@ -101,5 +101,23 @@ describe("the link folder (D-798)", () => {
     expect(files.size).toBe(0);
     await empty();
     expect(await readMeta()).toBeUndefined();
+  });
+});
+
+describe("withFolder (D-819)", () => {
+  it("runs the work while no other tab holds the folder, and says so when one does", async () => {
+    const asked: unknown[] = [];
+    let free = true;
+    const request = (name: string, options: unknown, run: (lock: object | null) => Promise<unknown>) => {
+      asked.push([name, options]);
+      return run(free ? {} : null);
+    };
+    vi.stubGlobal("navigator", { ...navigator, locks: { request } });
+    const work = vi.fn(() => Promise.resolve("done"));
+    expect(await withFolder(work)).toBe("done");
+    free = false;
+    expect(await withFolder(work)).toBe("taken");
+    expect(work).toHaveBeenCalledOnce();
+    expect(asked[0]).toEqual(["offcut-link-folder", { ifAvailable: true }]);
   });
 });

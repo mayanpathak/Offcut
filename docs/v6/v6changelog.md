@@ -11503,3 +11503,19 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `link-store-loop.test.ts` 7, `link-protocol.test.ts` 3, `link-opfs.test.ts` 5, and the client's 23 again after its one moved function: 38 passed. The loop: the exact file from odd chunks, a break and a resume from the right byte (every byte compared), three breaks more, shorter, longer, a cancel between two pieces, a storage that refuses at three places, the progress rate. The folder: each file's round trip, a size that does not match, another format, half a file, `empty`; the meta takes no sixth field even when given one. `tsc`, ESLint: clean. `gate: ok`. The worker itself, with a real sync access handle, is proven in the browser by P376.
 
 `ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.
+
+## Entry 397 - 2026-12-19 - Link P373: from a pasted link to a started long video
+
+**Changed.**
+- `web/src/usecases/import-link.ts` (new): `pasteLink`, `startLink`, `cancelLink`, `linkLimitMs` (45 minutes for now), and what the cards need: `retryLink`, `waitForHelper` (D-786: every second, 60 s), `updateHelper` (D-785: every 2 s, 120 s). A factory over injected dependencies, with the browser's as defaults. The order is the plan's section 7: look-up, details, D-795's checks (signed in, the API, the room from a fresh `hello`), `link/` emptied, the job, its events, the worker's copy, `received`, captions and meta, `dropSource`, and D-799's outcomes.
+- The trim (D-794): a video over the limit asks for `part` from 0 to the limit less 15 s; the sizes and the room shown are that part's.
+- `persistence/link-opfs.ts`: `withFolder`, the browser's lock on the folder (D-819). `eslint.link.js`: this use-case's imports, by name.
+- `import-source.ts` is unchanged: `dropSource` and `startSource` are called as the drop zone and the gate call them.
+
+**As read.** D-796: the allowance needs the file's hash, so it is read at the gate, by today's code; its answer is heard before the start (the prompt's own second branch, U).
+
+**Decided unattended (reversible).** D-819: the folder belongs to one tab at a time, and a job left behind by a reloaded page is cancelled when the next download meets `helper_busy`. D-820: looking at another link does not delete the video that is kept; a file dropped during a download cancels the download; a stored video waits for busy workers. Captions are written before the meta, so that the meta says what is there.
+
+**Tests.** `import-link.test.ts`, 48: the whole way to `handed` with every call in its order; each check, each card, each failure (the look-up, the job, the events, the copy, the storage); too-old details read again once; the left-behind job; the trim for the limit + 1 s and for 2 hours; the short video; a gate that is not ready; the month's video used up; a cancel in each state; a file dropped in the middle; a second link while the first is put away. No argument of any fake but the helper's look-up, and no analytics event, holds the pasted text, the title or the channel. `link-opfs.test.ts` 6 (one new). `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.

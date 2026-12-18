@@ -1015,6 +1015,8 @@ offcut/
 │   │   │   ├── review-update.ts       (V4) the shared update rule of an edit: pause, queue, setScene, restore, undo (D-147); V6.7 P359: keptHook on the rules' plan made again; V6.7 P358/P362b: the map built again opens a short whose edit has the look (`effectiveLook`)
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
+│   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
+│   │   │   ├── import-link.test.ts
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)

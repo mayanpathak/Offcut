@@ -6,6 +6,7 @@
 import * as opfs from "./opfs";
 
 const FOLDER = "link";
+const FOLDER_LOCK = "offcut-link-folder";
 
 export const linkPaths = {
   video: `${FOLDER}/video.mp4`,
@@ -80,6 +81,14 @@ export async function videoFile(): Promise<File | undefined> {
 /** The file the worker has just written, before `meta.json` exists. */
 export function writtenFile(): Promise<File> {
   return opfs.getFile(linkPaths.video);
+}
+
+/**
+ * Runs `work` with the folder held for this tab (D-819), so that two tabs never write one video and a tab that
+ * opens never cleans up under another one's download; `taken` when another tab holds it.
+ */
+export async function withFolder<T>(work: () => Promise<T>): Promise<T | "taken"> {
+  return navigator.locks.request(FOLDER_LOCK, { ifAvailable: true }, async (lock) => (lock === null ? "taken" : work()));
 }
 
 /** Removes the folder with everything in it. An absent folder is not an error. */

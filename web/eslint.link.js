@@ -10,6 +10,15 @@ export function linkPolicies(to, fromFile) {
     // P371 (D-791, plan section 11): the copy and the store name the helper's codes: their types, never the client's code.
     { from: fromFile("copy", "link.ts"), allow: { to: to("net", "helper-types.ts"), dependency: { kind: "type" } } },
     { from: fromFile("state", "link-store.ts"), allow: { to: to("net", "helper-types.ts"), dependency: { kind: "type" } } },
+    // P373 (plan section 7): the link's use-case talks to the helper, runs the download worker, and hands the file to today's import.
+    {
+      from: fromFile("usecases", "import-link.ts", "import-link.test.ts"),
+      allow: [
+        { to: to("net", "helper-client.ts", "helper-types.ts") },
+        { to: to("workers", "link-protocol.ts") },
+        { to: to("usecases", "import-source.ts"), dependency: { specifiers: ["DropOutcome", "dropSource", "neededBytes", "SOURCE_WAKE_WAIT_MS", "startSource", "takeHandOff"] } },
+      ],
+    },
     // P372 (D-797): the download worker writes the link folder's video, with the fields every request to the helper has.
     { from: fromFile("workers", "link.worker.ts"), allow: [{ to: to("persistence", "link-opfs.ts") }, { to: to("net", "helper-init.ts") }] },
   ];
