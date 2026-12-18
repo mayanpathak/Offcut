@@ -26,14 +26,27 @@ Three experiments, each with its question, method, pass line and the fallback ag
 
 **Fallbacks (U).** Fewer than 3 of 8 episodes pass: `CAPTIONS_SHORTCUT = false`. Fewer than 5 episodes could be measured: first values kept, "measurement owed". No reference key: the local key, three parts an hour, the rest owed.
 
-**Result.** Pending.
+**Result (P367, 2026-12-19).** **0 of 8 episodes pass as the helper serves them: the fallback is taken, `CAPTIONS_SHORTCUT = false`.** The words are good; the word times do not arrive.
 
-| # | Episode (length) | Punctuation / 100 | Words / min | Word difference | Start offset median (p10, p90) | Guard drop | Pass |
-|---|---|---|---|---|---|---|---|
-| 1 | | | | | | | |
-| … | | | | | | | |
+- **Why.** Helper 0.1.2 calls a whole automatic track timed by line (`word_timed: false`, `words` empty) when a single piece of YouTube's file holds two words, such as "All right," (`captions.rs`, `answer`). Six of the eight tracks hold such pieces: 7 to 38 of 14,000 to 27,000 in the five whose files were at hand. The two tracks that arrive timed by word are both without punctuation. The judge (D-804) refuses both kinds, so the shortcut would never have run on this set.
+- **What the captions are worth when the word times are read.** Measured on YouTube's own files of 2026-12-16 for episodes 1 to 7 (a piece of several words shares its time out by letters); episode 8's file was not kept, so its times are placed inside its lines. Every episode is under 15% in words (3.8 to 12.6%, median 8.1%). Two pass whole (5 and 6), three fail for punctuation alone or with timing (1, 3, 7), two fail on timing alone (2 and 4: late by about 0.1 s, the latest tenth by over 0.25 s), one is not known (8).
+- **The lines alone are not enough.** Words placed inside the helper's lines by their letters are more than 150 ms off in 36 to 58% of cases (word times: 11 to 54%), and the middle 80% reaches 0.3 to 0.5 s.
+- **The reference has its own noise.** Episode 5's part sent to the second provider (the same model) differs from the reference by 9.0% of words and by -110 to +30 ms: YouTube's captions are about as far from our transcription as two providers are from each other.
 
-Chosen: `CAPTION_SHIFT_MS` = · `CAPTION_WORD_MIN_MS` = · `CAPTION_MS_PER_LETTER` = · `CAPTION_MIN_SENTENCE_ENDS` = · `CAPTION_MIN_WORDS_PER_MIN` = · `CAPTION_MAX_GUARD_DROP_PERMILLE` = · `CAPTIONS_SHORTCUT` = . The 90-minute estimate: sentences, bytes.
+| # | Length | As served | Punctuation / 100 | Words / min | Word difference | Start offset median (p10, p90) | Guard drop, reference / captions | Pass as served | Pass with word times |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 90 min | by word | 0.0 | 233 | 11.5% | -7 (-77, +153) ms | 0.9 / 19.2 ‰ | no: no punctuation | no |
+| 2 | 81 min | by line | 6.4 | 205 | 9.0% | +109 (+19, +259) ms | 1.1 / 2.6 ‰ | no: timed by line | no |
+| 3 | 164 min | by line | 0.0 | 153 | 7.4% | +150 (-60, +280) ms | 0.7 / 77.5 ‰ | no: timed by line, no punctuation | no |
+| 4 | 151 min | by line | 7.5 | 180 | 12.6% | +102 (+3, +273) ms | 1.8 / 2.9 ‰ | no: timed by line | no |
+| 5 | 85 min | by line | 6.7 | 168 | 6.9% | -39 (-109, +101) ms | 2.3 / 19.0 ‰ | no: timed by line | yes |
+| 6 | 100 min | by line | 8.3 | 207 | 8.8% | -50 (-120, +150) ms | 2.5 / 35.7 ‰ | no: timed by line | yes |
+| 7 | 90 min | by word | 0.0 | 186 | 5.8% | +10 (-69, +191) ms | 0.0 / 17.3 ‰ | no: no punctuation | no |
+| 8 | 119 min | by line | 10.3 | 210 | 3.8% | +24 (-171, +337) ms (from lines) | 2.8 / 52.9 ‰ | no: timed by line | not known |
+
+Chosen (`$KIT/te56/constants.json`): `CAPTIONS_SHORTCUT` = false (0 of 8) · `CAPTION_SHIFT_MS` = 0 (the medians have both signs, -50 to +150) · `CAPTION_WORD_MIN_MS` = 240 and `CAPTION_MS_PER_LETTER` = 55 (the rule `max(minimum, letters × ms)` fitted by least squares to 15,004 reference words, inside the clamps) · `CAPTION_MIN_SENTENCE_ENDS` = 2.0 (the tracks have 0.0, or 6.4 and more) · `CAPTION_MIN_WORDS_PER_MIN` = 40 (the slowest talk has 153) · `CAPTION_MIN_COVER_PERMILLE` = 850 (the lowest is 996) · `CAPTION_MAX_GUARD_DROP_PERMILLE` = 60 (our own words: 0 to 2.8; punctuated captions: 2.6 to 52.9).
+
+**The 90-minute estimate.** Sentences by punctuation and the 40-word split, and in brackets with a cut at each 700 ms gap too: episode 8: **1,968 (2,064) sentences**, 215,168 (220,827) bytes; episode 6: 1,514 (1,844), 186,145 (205,591); episode 4: 1,306 (1,556), 164,125 (178,836); episode 3, unpunctuated: 346 (719), 95,716 (117,503). **The bytes stay inside 262,144; the sentences of a fast, short-sentenced talk reach the limit of 2,000.** TE-57 decides with the real request (D-811).
 
 ---
 

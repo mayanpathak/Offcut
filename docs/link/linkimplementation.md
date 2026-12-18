@@ -166,6 +166,8 @@ Two things differ from a dropped file, and only these two:
 | `guard_dropped` | the silence guard drops more than `CAPTION_MAX_GUARD_DROP_PERMILLE` (60) of the words (D-805) |
 | `used` | otherwise |
 
+  - **As read (P367, TE-56):** helper 0.1.2 answers `word_timed: false` for most English automatic tracks (six of eight), because one piece of two words is enough. Every such track is `line_timed` here. `CAPTIONS_SHORTCUT = false` by the fallback of `linkbuildplan.md` §4; the constants measured are in `experiments.md`. Turning the shortcut on needs a helper release that keeps the word times (the helper's own project), or another decision of the founder's.
+
 - **D-805.** Every window is computed in memory first. Only when the verdict is `used` are the windows written. Otherwise nothing is written and today's path runs.
 - **D-806.** **The words** (`usecases/captions-words.ts`, pure), before the windows are cut: a word starting at or after the file's length is dropped; every time moves by `CAPTION_SHIFT_MS` (first value 0; TE-56 sets it); a word's end becomes `min(the helper's end, start + max(CAPTION_WORD_MIN_MS, letters × CAPTION_MS_PER_LETTER))` (first values 200 and 75), because the helper's end is the next word's start (HC §6) and Offcut's pause rules need real gaps; text is YouTube's, trimmed, empty words dropped. No word is corrected.
 - **D-807.** The label: the windows' `modelVersion` is `youtube:auto`, so the master's `model_version` is too. No code branches on the label (read 2026-12-19: it is stored and copied only).
@@ -258,7 +260,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [ ] · P368 [ ] · P369 [ ] · P370 [ ] · P371 [ ] · P372 [ ] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [ ] · P369 [ ] · P370 [ ] · P371 [ ] · P372 [ ] · P373 [ ] · P374 [ ] · P375 [ ] · P376 [ ] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

@@ -11394,3 +11394,27 @@ Batch: QT-C; pre-answers used: QT-C-Q6 (one push; this second one only because t
 **Tests.** Each list proven once by a scratch change, then undone: a line added to `long-resume.spec.ts` ("frozen file changed"), a line removed from `messages.ts` ("removed line not allowed"), one character of `DropZone.tsx` ("closed file changed"), a new file in `offcut-dsp` ("new file in a closed crate"). `gate: ok` after. `cargo deny check`: advisories, bans, licenses, sources ok. The runner is `sh2clips/CLAUDE.md`, not seen by `git status`.
 
 Batch: B1; pre-answers used: B1-Q1 to B1-Q4; decided unattended: the gate's two additions above (reversible). Real calls: none. Found, not fixed: none.
+
+## Entry 391 - 2026-12-19 - Link P367: TE-56, YouTube's captions against our own transcription (Milestone M0)
+
+**Result first: 0 of 8 episodes pass as the helper serves them. The agreed fallback is taken: `CAPTIONS_SHORTCUT = false`** (build plan §4, U). The captions themselves are good; their word times do not arrive.
+
+**Why.** Helper 0.1.2 marks a whole automatic track `word_timed: false` and sends no words when one piece of YouTube's file holds two words ("All right,"). Six of the eight tracks hold such pieces (7 to 38 of 14,000 to 27,000 in the five whose files were at hand). The two that arrive by word have no punctuation. D-804 refuses both kinds. The helper is another project and HC is frozen: nothing was changed there; the fix and its worth are in the batch report.
+
+**The table** is in `docs/link/experiments.md` TE-56. In short: word difference 3.8 to 12.6% (median 8.1%), all eight inside the 15%; punctuation 0.0 on three episodes, 6.4 to 10.3 per 100 words on five. **With the word times read** (measured on YouTube's own files of 2026-12-16 for seven episodes) two episodes pass whole, two fail on timing alone (about 0.1 s late, the latest tenth over 0.25 s), three have no punctuation, and the eighth is not known. Words placed inside the helper's lines are more than 150 ms off in 36 to 58% of cases: the lines alone are not enough. The reference has its own noise: a second provider with the same model differs from it by 9.0%.
+
+**Constants** (`$KIT/te56/constants.json`, for P377): shortcut false; shift 0 (the medians have both signs, -50 to +150 ms: the row of build plan §4); word minimum 240 ms and 55 ms a letter (least squares over 15,004 reference words); sentence ends 2.0; words a minute 40; cover 850; guard drop 60 (first values kept, each with its measured margin in the table's text).
+
+**The 90-minute estimate, against 2,000 sentences and 262,144 bytes.** The densest episode: 1,968 sentences by punctuation, 2,064 with cuts at 700 ms gaps; 215,168 to 220,827 bytes. Bytes are inside; **a fast talk in short sentences reaches the sentence limit.** Recorded (U): TE-57 decides with the real request (D-811). This is true of our own transcription too, not only of captions.
+
+**Differences from the prompt.** The fetch is Python's standard library instead of `curl` (the same calls, the two headers). Two more ways of reading the captions were measured, from files already on disk, because the first way gave no word times. The run took about 5 minutes, not 45 to 60.
+
+**Real calls.** YouTube: 8 details calls (8 of 14), 8 captions calls, 8 parts, 0.28 GB (of 5). DeepInfra: 245 pieces, 100.6 minutes of sound, about $0.02 (of $0.10). The local `.env` provider (free): 8 pieces, 11 minutes. DeepSeek: 0 of 20.
+
+**Milestone M0.**
+- [x] `link-build` exists at Setup's commit; `gate: ok`.
+- [x] Each of the gate's three lists proven once by a scratch change (Entry 390).
+- [x] TE-56: eight episodes measured; the table filled; the constants chosen; **the fallback taken and said.**
+- [x] The 90-minute estimate above.
+
+**Tests.** No product code; the gate. The helper was stopped by its process id; the parts are deleted, the caption files and the reference words kept in `$KIT/te56/`. Batch: B1; pre-answers used: B1-Q3; decided unattended (reversible): the shortcut off, shift 0, the estimate over a limit recorded. Found, not fixed: the helper's `word_timed` rule (its own project).
