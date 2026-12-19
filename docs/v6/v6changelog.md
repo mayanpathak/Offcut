@@ -11701,3 +11701,22 @@ Batch: B2; pre-answers used: the caps of B1.
 **Also.** TS section 5's row of `link_limits.rs` said 36 windows; it is 35.
 
 Real calls: none. Batch: B2; pre-answers used: B2-Q1.
+
+## Entry 408 - 2026-12-19 - Link P383: the safety audit: flag off is V6.7's
+
+**Plan 13.3, the five lines.**
+1. **The gate on this tree: ok.** Outside the additive list no existing file differs from `7a0727b`.
+2. **The flags build (`link_source` off).** The entry chunk imports nothing statically. `127.0.0.1`, `offcut-helper` and the box's own words "Or paste a YouTube link": none in it (they are in the lazy chunks only). **The plan's shorter marker, "paste a YouTube link", is in it once: it is the first line of DC-43's privacy text**, which that build never draws (D-826; `privacy-link.test.ts` proves it). Five flags objects in the bundle: the defaults, the built one over them, and the built one alone (twice in the entry, once in the render worker); `link_source` is false in each.
+3. **`link-off.spec.ts`** (new, on `media-flags`): the long page loads, no box, no file of it asked for, a dropped file goes its own way, nothing is asked of `127.0.0.1`. Green, 6.5 s.
+4. **The four long-path specs on that build, once: 21 of 21 green** (10.1 min): `long-resume` 6, `long-shorts-resume` 2, `long-to-shorts` 4, `route-long` 9.
+5. **The server without the setting:** `link_limits.rs` (Entry 405), and the server's existing tests are unchanged files but for DC-45's counts; CI runs them.
+
+**Plan 13.4, the first file's size: over the line, accepted by the founder.** 265.0 kB gzip against 264.0 in `main`'s run 50304383203: **981 bytes more, where the plan allowed 400.** Where they are: the list of the 48 names that the lazy chunks take from the entry, 215; the list of the lazy chunks' files, 172; the privacy text and DC-45's two rows, 234; the rest, 360: the flag, the limits, the two components, the two calls. The box itself is in its own chunks (19 kB), loaded only with the flag. No import is left to move: all of the link's code is already behind a dynamic one. **B2-Q2, the founder, 2026-12-19: "Accept 981 bytes (Recommended)".**
+
+**The reading pass.** 82 new files and 35 existing ones (117 files changed, 9993 insertions(+), 22 deletions(-)) against `7a0727b`. Every line added to an existing file is behind `FEATURES.link_source`, or a new entry that nothing old calls, or one of the server's three reads. Nothing had to be fixed. The removed lines, each with its `ALLOW`: `dropSource`'s signature (D-810); the security header's line and `check-hosts.mjs`'s one rule (DC-41); the server's three comparisons and their two imports (D-812); the counts of types and events, and the generated union (DC-45); `features.test.ts`'s flag literals (D-815); two lines of the lint configuration and the closing line of `gen/api.ts`.
+
+**The release's own specs, whole, once**, on `dist-link` built from this tree: 8 of 8 green in 4.0 min: at rest; a link to shorts under the production headers; the cards; a reload; good captions; captions refused; two hours; the privacy proof.
+
+**Not run, and why.** Every other suite of the base: their inputs did not change (the gate), and CI runs them at push 2.
+
+Batch: B2; pre-answers used: B2-Q2. Real calls: none.
