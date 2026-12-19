@@ -767,6 +767,7 @@ offcut/
 │   │   ├── headers.rs                 security headers
 │   │   ├── client_ip.rs               [ONLY] client IP derivation
 │   │   ├── rate_limit.rs              token buckets
+│   │   ├── link_limits.rs             (Link, P380) LINK_SOURCE_ENABLED and the two limits it chooses: 45 minutes and 36 windows, or 90 and 69 (linkimplementation D-812)
 │   │   ├── log.rs                     [ONLY] tracing setup and redaction
 │   │   ├── auth/
 │   │   │   ├── mod.rs                 handlers
@@ -859,6 +860,8 @@ offcut/
 │       ├── log_redaction.rs
 │       ├── no_media_routes.rs         INV-4, with DC-14's one exception
 │       ├── transcribe_route.rs        (cloud transcription) POST /transcribe on a fake provider
+│       ├── link_limits.rs             (Link, P380) the setting off: the limits and /healthz's body of before, byte for byte (DC-44)
+│       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
 │       ├── groq_adapter.rs            (cloud transcription) the adapter, from fixtures/groq/, against a local mock
 │       ├── fixtures/groq/             real Groq responses for the reference clip's audio, request ids replaced

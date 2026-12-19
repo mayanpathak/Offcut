@@ -16,7 +16,7 @@ use offcut_api_types::{
     ShortsResponse,
 };
 use offcut_plan::shorts_prompt::{shorts_output_schema, shorts_system_prompt, shorts_user_message};
-use offcut_types::{DurMs, MAX_SOURCE_DURATION, PlanSource, SHORTS_BODY_LIMIT};
+use offcut_types::{DurMs, PlanSource, SHORTS_BODY_LIMIT};
 use time::OffsetDateTime;
 use tokio::time::Instant;
 
@@ -80,9 +80,10 @@ pub fn source_of(headers: &HeaderMap) -> Result<[u8; 32], BadSource> {
 /// at most 45 minutes; 1 to 2,000 sentences, each with text (no line break:
 /// the user message's separator), its end not before its start nor past the
 /// duration, starts in order, and a finite energy.
+/// Link release (D-812): with `LINK_SOURCE_ENABLED` on, at most 90 minutes.
 pub fn sentences_ok(body: &ShortsRequest) -> bool {
     let duration = body.duration.get();
-    if duration == 0 || duration > MAX_SOURCE_DURATION.get() {
+    if duration == 0 || duration > crate::link_limits::current().max_duration.get() {
         return false;
     }
     if body.sentences.is_empty() || body.sentences.len() > SHORTS_MAX_SENTENCES {
@@ -323,7 +324,7 @@ pub async fn allowance(
         .await
         .map_err(json_rejection)?;
     let client_hash = hash_of(&body.prefix_hash).map_err(|_| AppError::BadRequest)?;
-    if body.duration.get() == 0 || body.duration > MAX_SOURCE_DURATION {
+    if body.duration.get() == 0 || body.duration > crate::link_limits::current().max_duration {
         return Err(AppError::BadRequest);
     }
     if !users::exists(&state.db, auth.user).await? {
@@ -344,6 +345,8 @@ pub async fn allowance(
 mod tests {
     use offcut_api_types::ShortsSentence;
     use offcut_types::SourceMs;
+    // Link release (D-812): the code reads the limit from `link_limits`; the cases below name V6.1's.
+    use offcut_types::MAX_SOURCE_DURATION;
 
     use super::*;
 

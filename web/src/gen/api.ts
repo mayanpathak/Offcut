@@ -99,7 +99,13 @@ export type HealthResponse = { ok: boolean, version: string,
  * Whether `POST /transcribe` will try. Absent from a server older than
  * the cloud transcription release, which reads as `false`.
  */
-cloud_transcribe: boolean, };
+cloud_transcribe: boolean,
+/**
+ * Link release (docs/link D-812, DC-44): whether sources of up to 90
+ * minutes are taken (`LINK_SOURCE_ENABLED`). Left out of the body while
+ * `false`, so the body is then the one of before, byte for byte.
+ */
+link_source?: boolean, };
 
 /**
  * One word of the transcript, with how it was said.

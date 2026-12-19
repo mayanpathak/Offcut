@@ -43,6 +43,13 @@ ALLOW=(
   # that a dropped file has ("if (…)" → "} else if (…)").
   'web/src/usecases/import-source.ts|^export async function dropSource\(file: File\): Promise<DropOutcome> \{$'  # D-810
   'web/src/usecases/import-source.ts|^    if \(FEATURES\.finished_look\) \{$'  # D-810
+  # P380, D-812: the three comparisons read the limit from `link_limits`, and the two imports lose its names.
+  'server/src/plan/shorts_route.rs|^use offcut_types::\{DurMs, MAX_SOURCE_DURATION, PlanSource, SHORTS_BODY_LIMIT\};$'  # D-812
+  'server/src/plan/shorts_route.rs|^    if duration == 0 \|\| duration > MAX_SOURCE_DURATION\.get\(\) \{$'  # D-812
+  'server/src/plan/shorts_route.rs|^    if body\.duration\.get\(\) == 0 \|\| body\.duration > MAX_SOURCE_DURATION \{$'  # D-812
+  'server/src/transcribe/route.rs|^use offcut_types::\{MAX_CLIP_DURATION, MAX_SOURCE_WINDOWS\};$'  # D-812
+  'server/src/transcribe/route.rs|^    if index < total && total <= MAX_SOURCE_WINDOWS \{$'  # D-812
+  'web/src/gen/api.ts|^cloud_transcribe: boolean, \};$'  # D-812: generated; the closing brace moves after the new field
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

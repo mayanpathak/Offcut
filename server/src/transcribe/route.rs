@@ -12,7 +12,7 @@ use axum::extract::{ConnectInfo, FromRequestParts, Request, State};
 use axum::http::HeaderMap;
 use axum::http::header::CONTENT_TYPE;
 use offcut_api_types::TranscribeResponse;
-use offcut_types::{MAX_CLIP_DURATION, MAX_SOURCE_WINDOWS};
+use offcut_types::MAX_CLIP_DURATION;
 use time::OffsetDateTime;
 
 use crate::auth::extract::AuthUser;
@@ -68,6 +68,7 @@ pub const WINDOW_HEADER: &str = "x-offcut-window";
 
 /// `X-Offcut-Window: <index>/<total>`, with `0 <= index < total <= MAX_SOURCE_WINDOWS`.
 /// `Ok(None)` when the header is absent: the request is a clip's, as before V6.1.
+/// Link release (D-812): with `LINK_SOURCE_ENABLED` on, the limit is `MAX_LINK_SOURCE_WINDOWS`.
 pub fn window_of(headers: &HeaderMap) -> Result<Option<(u32, u32)>, BadWindow> {
     let Some(value) = headers.get(WINDOW_HEADER) else {
         return Ok(None);
@@ -81,7 +82,7 @@ pub fn window_of(headers: &HeaderMap) -> Result<Option<(u32, u32)>, BadWindow> {
         part.parse().map_err(|_| BadWindow)
     };
     let (index, total) = (digits(index)?, digits(total)?);
-    if index < total && total <= MAX_SOURCE_WINDOWS {
+    if index < total && total <= crate::link_limits::current().max_windows {
         Ok(Some((index, total)))
     } else {
         Err(BadWindow)

@@ -11640,3 +11640,22 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** Rust: `route_link` 4 (45 min + 1 ms, 60 and 90 minutes long with `source_info`'s own answer; 90 min + 1 ms refused; the long page off refused; eleven earlier rules kept at 60 minutes; 936 comparisons with `route_probe_with` at nine other lengths), `route_probe` 13 unchanged, `offcut-types` 131; clippy on the three crates: clean. Vitest: `media.worker.link` 3 (the real core on the 46-minute fixture: long from a link, refused when dropped, before and after; five other fixtures answered alike; an unreadable file), `import-source.link` 3, `import-link` 50, the existing `import-source` and `media.worker` files unchanged: 79 in all. `tsc`, ESLint: clean. `gate: ok`.
 
 Until P380 the page's limit for a link is still 45 minutes. Real calls: none. Batch: B2; pre-answers used: none (L-3, L-5). Decided unattended (reversible): the two files above. Found, not fixed: none.
+
+## Entry 405 - 2026-12-19 - Link P380: 1.5 hours on the server: the setting, the three checks, the health field
+
+**DECLARED CHANGE DC-44.** With `LINK_SOURCE_ENABLED=true` the server takes a `/shorts` body, a `/shorts/allowance` question and a transcription window count for up to 90 minutes, and `/healthz` carries `link_source: true`. Unset, empty or `false`, every answer is today's, byte for byte.
+
+**Changed.**
+- `server/src/link_limits.rs` (new): the setting (`true`, `false`, empty or unset; anything else stops the boot with its name), the two pairs of limits (45 minutes and 35 windows; 90 and 69), one value for the process, set in `main.rs`, with one log line (a boolean).
+- `transcribe/route.rs` and `plan/shorts_route.rs`: the three comparisons read the limit from there. `HealthResponse.link_source`, left out of the body while false; `gen/api.ts` generated again.
+- `import-link.ts` (D-809): `linkLimitMs()` asks `/healthz`; only `link_source: true` gives 90 minutes, anything else 45. It is asked only for a video over 45 minutes, so a shorter one never waits for a server that is waking up. The limit that the card told is the one asked for, also when the details are read again. `LinkBox.tsx`: the line under the box names the same limit.
+
+`ALLOW`: six patterns, all D-812: the three comparisons, the two imports that lose the old constants' names, and the generated `gen/api.ts`'s closing line, which moves after the new field.
+
+**For the Close, on Render (the founder's, in this order, after the merge's `main` run is green and before the flag):** Environment → add `LINK_SOURCE_ENABLED` = `true`; set `TRANSCRIBE_BUDGET_HOUR_S` = `36000` and `TRANSCRIBE_BUDGET_DAY_S` = `200000` (recommended, D-813: at most about $0.67 a day at DeepInfra's price); save, and wait for the deploy; `/api/v1/healthz` then shows `"link_source":true`. Back: remove `LINK_SOURCE_ENABLED`.
+
+**Tests.** Server: `link_limits` 2 (nothing installed: the old constants, `/healthz`'s bytes, 46 minutes and `0/36` refused), `link_limits_on` 1 (90 minutes and `0/69` taken, 1 ms more and `0/70` refused, the health field), the existing `shorts_route` 9 and `transcribe_route` 16 unchanged, `offcut-api --lib` 156, `offcut-api-types --lib` 44; clippy on both: clean. Vitest: `import-link` and `link-box` 65. Browser: `link-source.spec.ts` case 6, once, green (2 hours: part 0 to 2,685,000 ms and "45 minutes"; with the server's word 0 to 5,385,000 ms and "1 hour 30 minutes"). Both `tsc`, ESLint: clean. `gate: ok`.
+
+**Found, not fixed (a closed file).** `server/src/rate_limit.rs` lets one person send 120 transcription windows a day. A 90-minute video is 68, so on the cloud path one person can do one such video a day and most of a second. The founder decides at the checkpoint or after it.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): the limit is asked for only when it matters (above).

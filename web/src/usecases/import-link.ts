@@ -4,6 +4,7 @@
 // The pasted text, the title, the channel and the thumbnail go to the helper and to the link store, and nowhere else.
 
 import { SOURCE_LIMITS } from "../gen/domain";
+import { checkHealth } from "../net/api-client";
 import { type FindHelper, findHelper, type Helper } from "../net/helper-client";
 import { type CaptionTrack, helperFailure, type HelperAction, type HelperResult, type JobState, type Probe } from "../net/helper-types";
 import { hashPrefix } from "../persistence/clips-repo";
@@ -39,8 +40,14 @@ export const ALLOWANCE_WAIT_MS = 16_000;
 /** How often the page looks whether the workers are free again. */
 const BLOCKED_LOOK_MS = 1_000;
 
-/** The longest video the page takes today. */
-export const linkLimitMs = (): number => SOURCE_LIMITS.MAX_SOURCE_DURATION;
+/**
+ * The longest video a link may give (D-809): 90 minutes when the server says that it takes them, and a dropped
+ * file's 45 when it does not say so or does not answer. So the page and the server can be switched on in either order.
+ */
+export async function linkLimitMs(): Promise<number> {
+  const health = await checkHealth();
+  return health.ok && health.data.link_source === true ? SOURCE_LIMITS.MAX_LINK_SOURCE_DURATION : SOURCE_LIMITS.MAX_SOURCE_DURATION;
+}
 
 /** How much of a video is used: all of it, or its first part (D-794). */
 export function usedPart(durationMs: number, limitMs: number): { usedMs: number; part?: { start_ms: number; end_ms: number } } {
@@ -76,13 +83,15 @@ export type LinkImportDeps = {
   /** Whether the workers are taken by a clip, an export or another source. */
   blocked(): boolean;
   holdAwake(onLost: () => void): WakeHold;
+  /** `linkLimitMs`. Asked only for a video over 45 minutes: a shorter one is whole under either limit. */
+  limitMs(): Promise<number>;
   /** Whether captions may be used at all: when not, YouTube is not asked for them. */
   captionsOn(): boolean;
   now(): number;
   sleep(ms: number): Promise<void>;
 };
 
-type Found = { helper: Helper; probe: Probe; captions: Promise<CaptionTrack | null> };
+type Found = { helper: Helper; probe: Probe; captions: Promise<CaptionTrack | null>; limitMs: number };
 
 /** One pasted text and what runs for it. In memory only. */
 type Flow = { pasted: string; stop: AbortController; found?: Found; jobId?: string; starting?: Promise<unknown>; look: number; updated?: boolean };
@@ -170,11 +179,13 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
             () => null,
           )
         : Promise.resolve(null);
-    return { helper, probe, captions };
+    const dropped = SOURCE_LIMITS.MAX_SOURCE_DURATION;
+    const limitMs = probe.duration_ms <= dropped ? dropped : await deps.limitMs().catch(() => dropped);
+    signal.throwIfAborted();
+    return { helper, probe, captions, limitMs };
   }
 
-  function describe(probe: Probe): LinkDetails {
-    const limitMs = linkLimitMs();
+  function describe({ probe, limitMs }: Found): LinkDetails {
     const { usedMs, part } = usedPart(probe.duration_ms, limitMs);
     const share = probe.duration_ms === 0 ? 1 : usedMs / probe.duration_ms;
     const heights = probe.heights.flatMap(({ height, bytes }) => (height === 1080 || height === 720 ? [{ height, bytes: Math.ceil(bytes * share) } as const] : []));
@@ -192,7 +203,7 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
   async function reach(my: Flow, helper: Helper): Promise<void> {
     store().send("found");
     const found = await lookUp(my, helper);
-    const details = describe(found.probe);
+    const details = describe(found);
     if (details.heights.length === 0) {
       throw new LinkStop(helperFailure("no_supported_format"));
     }
@@ -329,14 +340,15 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
     const { signal } = my.stop;
     let [again, freed] = [false, false];
     for (;;) {
-      const limitMs = linkLimitMs();
+      const { limitMs } = found;
       const { part } = usedPart(found.probe.duration_ms, limitMs);
       const ask = { probe_id: found.probe.probe_id, height, accept: ["avc1"] as ["avc1"], max_duration_ms: limitMs, ...(part !== undefined && { part }) };
       const answer = await found.helper.startJob(ask, signal);
       const code = "failed" in answer ? answer.failed.code : undefined;
       if ((code === "probe_expired" || code === "not_found") && !again) {
         again = true;
-        Object.assign(found, await lookUp(my, found.helper));
+        // The limit stays the one that the card has told.
+        Object.assign(found, await lookUp(my, found.helper), { limitMs });
       } else if (code === "helper_busy" && !freed) {
         freed = true;
         for (const { job_id } of take(my, await found.helper.jobs(signal))) {
@@ -444,7 +456,7 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
   async function start(my: Flow, found: Found, wanted: LinkHeight): Promise<StartOutcome> {
     const details = store().details;
     const size = details?.heights.find(({ height }) => height === wanted) ?? details?.heights[0];
-    if (size === undefined || !(await ready(my, found, size.bytes, usedPart(found.probe.duration_ms, linkLimitMs()).usedMs))) {
+    if (size === undefined || !(await ready(my, found, size.bytes, usedPart(found.probe.duration_ms, found.limitMs).usedMs))) {
       return "stopped";
     }
     await putAway;
@@ -553,6 +565,7 @@ export const { pasteLink, retryLink, waitForHelper, updateHelper, startLink, can
   blocked: () => forSource() !== null,
   holdAwake,
   captionsOn,
+  limitMs: linkLimitMs,
   now: Date.now,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });

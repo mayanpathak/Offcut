@@ -6,6 +6,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { linkCopy, linkFailures } from "../../copy/link";
+import { SOURCE_LIMITS } from "../../gen/domain";
 import { useAuthStore } from "../../state/auth-store";
 import { useLinkStore } from "../../state/link-store";
 import { cancelLink, linkLimitMs, pasteLink, retryLink } from "../../usecases/import-link";
@@ -30,6 +31,19 @@ export function LinkBox({ onSignIn, onClip, works = linksWorkHere() }: LinkBoxPr
   const failure = useLinkStore((state) => state.failure);
   const check = useLinkStore((state) => state.check);
   const signedIn = useAuthStore((state) => state.status === "signed_in");
+  // A dropped file's limit until the server says that it takes more (D-809).
+  const [limitMs, setLimitMs] = useState<number>(SOURCE_LIMITS.MAX_SOURCE_DURATION);
+  useEffect(() => {
+    let here = true;
+    void linkLimitMs().then((limit) => {
+      if (here) {
+        setLimitMs(limit);
+      }
+    });
+    return () => {
+      here = false;
+    };
+  }, []);
 
   // After a sign-in, Start is there again.
   useEffect(() => {
@@ -137,7 +151,7 @@ export function LinkBox({ onSignIn, onClip, works = linksWorkHere() }: LinkBoxPr
         </div>
       ) : null}
       <p className={styles.hint} id={`${id}-help`}>
-        {works ? linkCopy.box.help(linkLimitMs()) : linkCopy.box.windowsOnly}
+        {works ? linkCopy.box.help(limitMs) : linkCopy.box.windowsOnly}
       </p>
     </section>
   );

@@ -61,6 +61,8 @@ export type FakeHelper = {
   asks: Json[];
   running: boolean;
   version: string;
+  /** The video's length, as the helper says it. */
+  durationMs: number;
   /** A code that `POST /v1/probe` answers in place of the video. */
   probeFails: string | undefined;
   /** The download never ends: the stream says so and breaks, again and again. */
@@ -83,6 +85,7 @@ export async function installFakeHelper(page: Page, file: string, durationMs: nu
     asks: [],
     running: true,
     version: "0.1.2",
+    durationMs,
     probeFails: undefined,
     slow: false,
     captions: undefined,
@@ -139,7 +142,7 @@ export async function installFakeHelper(page: Page, file: string, durationMs: nu
           return fails(route, 403, helper.probeFails);
         }
         const heights = [1080, 720].map((height) => ({ height, fps: 30, codec: "avc1", bytes: height === 1080 ? size * 3 : size }));
-        return answer(route, 200, { ...example("probe"), ...VIDEO, duration_ms: durationMs, heights });
+        return answer(route, 200, { ...example("probe"), ...VIDEO, duration_ms: helper.durationMs, heights });
       }
       case "GET /v1/probes/*/thumbnail":
         return answer(route, 200, PICTURE, "image/png");

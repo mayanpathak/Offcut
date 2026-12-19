@@ -17,7 +17,7 @@ const flow = vi.hoisted(() => ({
   waitForHelper: vi.fn<(ms?: number) => Promise<string>>(() => new Promise(() => undefined)),
   updateHelper: vi.fn<() => Promise<string>>(() => new Promise(() => undefined)),
 }));
-vi.mock("../../usecases/import-link", () => ({ ...flow, linkLimitMs: () => 45 * 60_000 }));
+vi.mock("../../usecases/import-link", () => ({ ...flow, linkLimitMs: () => Promise.resolve(45 * 60_000) }));
 type Setup = { url: string; bytes: number; version: string };
 const page = vi.hoisted((): { setup: Setup | null } => ({ setup: { url: "https://assets.example/OffcutHelperSetup-0.1.2.exe", bytes: 56_675_954, version: "0.1.2" } }));
 vi.mock("../../usecases/link-page", () => ({

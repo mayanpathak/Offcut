@@ -36,6 +36,12 @@ pub struct HealthResponse {
     /// the cloud transcription release, which reads as `false`.
     #[serde(default)]
     pub cloud_transcribe: bool,
+    /// Link release (docs/link D-812, DC-44): whether sources of up to 90
+    /// minutes are taken (`LINK_SOURCE_ENABLED`). Left out of the body while
+    /// `false`, so the body is then the one of before, byte for byte.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub link_source: bool,
 }
 
 #[cfg(test)]

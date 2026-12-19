@@ -14,6 +14,8 @@ import type { DropOutcome } from "./import-source";
 
 const tracked = vi.hoisted(() => [] as unknown[]);
 vi.mock("../analytics/client", () => ({ track: (event: unknown) => tracked.push(event) }));
+const health = vi.hoisted(() => ({ answer: {} }));
+vi.mock("../net/api-client", () => ({ checkHealth: () => Promise.resolve(health.answer) }));
 vi.mock("../workers/link-protocol", () => ({ storeLinkFile: () => Promise.reject(new Error("a fake is used")) }));
 vi.mock("./import-source", () => ({
   SOURCE_WAKE_WAIT_MS: 45_000,
@@ -60,6 +62,7 @@ function setup() {
     emptyFails: false,
     metaFails: false,
     captionsOn: true,
+    limitMs: 45 * 60_000,
     folderTaken: false,
     signedIn: true,
     available: "available" as "available" | "unavailable",
@@ -192,6 +195,10 @@ function setup() {
       return { release: () => calls.push("asleep") };
     },
     captionsOn: () => world.captionsOn,
+    limitMs: () => {
+      called("limitMs");
+      return world.limitMs === 0 ? Promise.reject(new Error("no answer")) : Promise.resolve(world.limitMs);
+    },
     now: () => clock,
     sleep: (ms) => {
       clock += ms;
@@ -286,12 +293,46 @@ describe("the way through", () => {
 });
 
 describe("the trim (D-794)", () => {
-  it("cuts only a video over the limit, to the limit less the margin", () => {
-    expect(linkLimitMs()).toBe(LIMIT);
-    expect(usedPart(LIMIT, LIMIT)).toEqual({ usedMs: LIMIT });
-    const cut = { usedMs: LIMIT - LINK_PART_MARGIN_MS, part: { start_ms: 0, end_ms: LIMIT - 15_000 } };
-    expect(usedPart(LIMIT + 1_000, LIMIT)).toEqual(cut);
-    expect(usedPart(120 * MINUTE, LIMIT)).toEqual(cut);
+  it("takes 90 minutes only from a server that says so (D-809)", async () => {
+    const said = (data: object) => ({ ok: true, data: { ok: true, version: "v", ...data } });
+    for (const [answer, limit] of [
+      [said({ link_source: true }), 90 * MINUTE],
+      [said({ link_source: false }), LIMIT],
+      [said({}), LIMIT],
+      [{ ok: false, failure: { code: "E_NET_OFFLINE" } }, LIMIT],
+    ] as const) {
+      health.answer = answer;
+      expect(await linkLimitMs()).toBe(limit);
+    }
+  });
+
+  it.each([LIMIT, 90 * MINUTE])("cuts only a video over the limit, to the limit less the margin (%d ms)", (limit) => {
+    expect(usedPart(limit, limit)).toEqual({ usedMs: limit });
+    const cut = { usedMs: limit - LINK_PART_MARGIN_MS, part: { start_ms: 0, end_ms: limit - 15_000 } };
+    expect(usedPart(limit + 1_000, limit)).toEqual(cut);
+    expect(usedPart(120 * MINUTE, limit)).toEqual(cut);
+  });
+
+  it("asks the server only about a video over 45 minutes, and takes an hour whole when it may", async () => {
+    const short = setup();
+    short.world.durationMs = LIMIT;
+    await short.link.pasteLink(PASTED);
+    expect(short.calls).not.toContain("limitMs");
+
+    const hour = setup();
+    Object.assign(hour.world, { durationMs: 60 * MINUTE, limitMs: 90 * MINUTE });
+    await hour.link.pasteLink(PASTED);
+    expect(hour.state().details).toMatchObject({ trimmed: false, limitMs: 90 * MINUTE });
+    // What the card told is what is asked for, whatever the server says since, also when the details are read again.
+    hour.world.limitMs = LIMIT;
+    hour.world.starts = [failed("probe_expired")];
+    await hour.link.startLink(1080);
+    expect(hour.asks.at(-1)).toEqual({ probe_id: "b".repeat(32), height: 1080, accept: ["avc1"], max_duration_ms: 90 * MINUTE });
+
+    const silent = setup();
+    Object.assign(silent.world, { durationMs: 60 * MINUTE, limitMs: 0 });
+    await silent.link.pasteLink(PASTED);
+    expect(silent.state().details).toMatchObject({ trimmed: true, limitMs: LIMIT });
   });
 
   it("asks for the part, says so, and counts its share of the size", async () => {

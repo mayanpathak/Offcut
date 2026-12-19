@@ -16,6 +16,8 @@ export function linkPolicies(to, fromFile) {
       allow: [
         { to: to("net", "helper-client.ts", "helper-types.ts") },
         { to: to("workers", "link-protocol.ts") },
+        // P380 (D-809): whether the server takes 90 minutes.
+        { to: to("net", "api-client.ts"), dependency: { specifiers: ["checkHealth"] } },
         // P378: captions that would not be used are not asked for.
         { to: to("usecases", "captions-config.ts") },
         { to: to("usecases", "import-source.ts"), dependency: { specifiers: ["DropOutcome", "dropSource", "neededBytes", "SOURCE_WAKE_WAIT_MS", "startSource", "takeHandOff"] } },

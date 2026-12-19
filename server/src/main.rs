@@ -53,6 +53,14 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    // Link release (D-812): sources of up to 90 minutes, optional, off by default.
+    match offcut_api::link_limits::enabled_from(|name| std::env::var(name).ok()) {
+        Ok(enabled) => offcut_api::link_limits::install(enabled),
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
+    }
     // V6.2 (D-465): the AI plan's settings. Off by default; on without its key,
     // cap or prices, the boot stops naming the variable.
     let plan = match offcut_api::config::plan_settings(|name| std::env::var(name).ok()) {
@@ -63,6 +71,10 @@ async fn main() -> ExitCode {
         }
     };
     log::init(config.log_level);
+    tracing::info!(
+        link_source = offcut_api::link_limits::enabled(),
+        "the long path's limits"
+    );
 
     match serve(config, budget, model, plan).await {
         Ok(()) => ExitCode::SUCCESS,

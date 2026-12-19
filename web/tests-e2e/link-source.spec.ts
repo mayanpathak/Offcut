@@ -1,7 +1,7 @@
 // The Link release (docs/link plan section 12): a pasted link on the build with `link_source` on (project
 // `media-link`), under the production headers, real workers, the fake API and the stand-in helper. P376: the whole
 // way to the list of shorts; the cards; a reload after the Director answered. P378: captions that are good enough and
-// captions that are not. The last case of the plan comes with the prompt that makes what it proves (P380).
+// captions that are not. P380: a video that is too long, with the server's two answers.
 
 import { expect, type Page, test } from "@playwright/test";
 
@@ -205,4 +205,37 @@ test("captions without punctuation are not used: the sound is transcribed as for
   const api = await withCaptions(page, false);
   expect(api.transcribeBodies).toHaveLength(windowTotal());
   await expect(page.getByTestId("link-captions")).toHaveCount(0);
+});
+
+// --- P380: the limit follows the server's /healthz (D-809).
+
+test("of a video of two hours the first part is asked for, as long as the server takes", async ({ page }) => {
+  test.setTimeout(patient(120_000));
+  const { helper } = await open(page, (stand) => {
+    stand.durationMs = 2 * 60 * 60_000;
+    stand.slow = true;
+  });
+  const asks = async (): Promise<void> => {
+    await paste(page);
+    await expect(page.getByTestId("link-trim")).toBeVisible({ timeout: 30_000 });
+  };
+  const start = async (): Promise<void> => {
+    await page.getByTestId("link-start").click();
+    await expect(page.getByTestId("link-figures")).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId("link-cancel").click();
+    await expect(box(page)).toHaveAttribute("data-status", "idle");
+  };
+  await asks();
+  await expect(page.getByTestId("link-trim")).toHaveText(linkCopy.details.trim(7_200_000, 2_700_000));
+  await expect(page.getByTestId("link-trim")).toContainText("45 minutes");
+  await start();
+
+  await page.route("**/api/v1/healthz", (route) => route.fulfill({ json: { ok: true, version: "fake", cloud_transcribe: true, link_source: true } }));
+  await asks();
+  await expect(page.getByTestId("link-trim")).toContainText("1 hour 30 minutes");
+  await start();
+  expect(helper.asks.map(({ max_duration_ms, part }) => ({ max_duration_ms, part }))).toEqual([
+    { max_duration_ms: 2_700_000, part: { start_ms: 0, end_ms: 2_685_000 } },
+    { max_duration_ms: 5_400_000, part: { start_ms: 0, end_ms: 5_385_000 } },
+  ]);
 });
