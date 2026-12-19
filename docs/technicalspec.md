@@ -3863,8 +3863,6 @@ CREATE TABLE platform_waitlist (
 
 ### 24.1 Complete network surface (closed list)
 
-Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
-
 **From the browser**
 
 | # | Destination | What | Constraints |
@@ -3873,6 +3871,7 @@ Where `docs/link/linkimplementation.md` refines this section, the plan binds unt
 | 2 | Asset origin (host of `VITE_ASSET_BASE_URL`) | `GET`/`HEAD` model files, demo video, sample clip | No credentials, no query string, no request body; only via `net/asset-fetch.ts` and the demo `<video>` element |
 | 3 | Merchant hosted checkout / portal | Top-level navigation to a URL returned by the API | Never fetched, framed or scripted |
 | 4 | `cdn.pixabay.com` (v1.4, V6.8, flag `stock_broll`) | `GET` of one stock video file the person or the plan chose, and of search thumbnails | Only via `net/stock-fetch.ts` (the fifth file allowed to fetch, §7), called by `usecases/resolve-stock.ts` and the search panel; no credentials, no body; only while the stock switch is on (§48.6) |
+| 5 | `http://127.0.0.1:38917`, `:41873`, `:46391` (the Link release, DC-41, flag `link_source`) | The Offcut Helper **on the person's own computer**: a pasted link's details, its captions, its download, the file (§43.10) | Only via `net/helper-client.ts` (JSON) and `workers/link.worker.ts` (the file); no credentials; the header `X-Offcut-Helper`; first asked when a link is pasted, never before. `config/helper-hosts.ts` is the only place that names them, the CSP and `check-hosts.mjs` hold the same three |
 
 Nothing else: no font CDN, no analytics vendor, no error tracker, no tag manager, no third-party script (PS §17). `config/allowlist-hosts.ts` lists hosts 1 and 2, and from V6.8 host 4 (v1.4), and is the only such list; `scripts/check-hosts.mjs` fails the build when the bundle contains any other `http(s)://` host literal.
 
@@ -5378,8 +5377,6 @@ Because rule 6 comes before rule 11, an HDR HEVC file on a machine without HEVC 
 
 ### 43.2 Limits
 
-Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
-
 ```rust
 // limits.rs, additions (PS §9.4)
 pub const MAX_SOURCE_DURATION: DurMs   = DurMs::new(2_700_000);         // 45 minutes (founder, 2026-11-08; v1.3: 20)
@@ -5397,6 +5394,8 @@ pub const MAX_QUEUED_SOURCES: u32      = 50;                            // (assu
 **The long page has no file-size limit** (founder, 2026-11-08): nothing is copied whole, so a file's size costs reading time, not disk. Duration and resolution are its limits. v1.3's `MAX_SOURCE_FILE_SIZE` is not built. `MAX_CLIP_DURATION`, `MAX_LONG_SIDE` and `MAX_FILE_SIZE` stay in the file and rule the clip page exactly as in V5 while `high_res` is off (DC-3 for `high_res` on). The generated `LIMITS` the copy reads gains the new constants; `messages.ts` picks by page and flag.
 
 **(V6.1, as built.)** V6.1 builds only the limits it reads, in `offcut-types/src/source.rs` (generated as `SOURCE_LIMITS`, since `limits.rs` is pinned at 21 constants by V5's tests): `MAX_SOURCE_DURATION` (45 minutes), `MAX_INPUT_LONG_SIDE` (3840), `MAX_FILE_SIZE_HIGH_RES` (16 GB, DC-3), `CLOUD_WINDOW_S` (90), `CLOUD_OVERLAP_S` (10, §43.6) and `MAX_SOURCE_WINDOWS` (35). The shorts', queue's and plans' limits come with their releases. `messages.ts` words `REJECT_FILE_SIZE` (16 GB) and `REJECT_RESOLUTION` (3840) by `high_res`, today's words with it off; the long page words `REJECT_DURATION` as "longer than 45 minutes" (`copy/long.ts`).
+
+**(The Link release, as built: D-809, D-810, D-812, DC-44.)** A source that came from a pasted link may be 90 minutes long: `MAX_LINK_SOURCE_DURATION` (5,400,000 ms) and `MAX_LINK_SOURCE_WINDOWS` (69) beside the two above in `source.rs`. A dropped file keeps 45 minutes: `route_probe_link` (`offcut-mp4/src/route_link.rs`) is the only route that accepts more. The server reads its two limits from `server/src/link_limits.rs`: without `LINK_SOURCE_ENABLED=true` they are 45 minutes and 35 windows and every answer is byte for byte as before; with it 90 minutes and 69 windows, and `/healthz` carries `link_source: true`, which is how the page knows what to ask for. Since the server cannot tell a link's source from a dropped one, the page holds the dropped file's limit. **Transcription budgets:** one 90-minute video is 68 windows, about 6,100 s of sound; `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S` are set for it on Render (D-813), and a person's 120 windows a day (§22.1) hold one such video and most of a second.
 
 ### 43.3 Reading the file in place
 
@@ -5553,6 +5552,19 @@ shorts_ready → (reset) → idle
 **(V6.1, as built.)** `E_SOURCE_READ`, `E_SOURCE_AUDIO` and `REJECT_HDR`, the four pause reasons, `wake_lost`, `awaiting_file` and every word of the long page are in `copy/long.ts`, which `messages.ts` holds as `messages.long` (D-426); `check-copy-codes.mjs` reads both files. The two source errors are shown only on the long page's card, so they have no `.persistent` variant. `E_SOURCE_PART_COPY` and `E_SHORTS_QUOTA` come with V6.4. **(V6.4, as built, P255.)** `E_SHORTS_QUOTA` joins `SourceErrorCode` (generated as `SOURCE_ERROR_CODES`), so `ERROR_CODES` stays 29 (v6.4implementation D-603); its card is in `copy/long.ts`' `longErrors` ("You have used this month's long video."; "Pick shorts without AI"), with no `.persistent` variant. **(V6.4, as built, P259; D-603.)** `E_SOURCE_PART_COPY` (a part copy that failed) joins `SourceErrorCode` the same way (`SourceErrorCode::SourcePartCopy`, `pnpm gen:types`), with its card in `longErrors` and no `.persistent` variant; `E_SHORTS_QUOTA` is also the API's `shorts_quota` (`ApiErrorCode`, 429). So both V6.4 codes are source errors shown on the long page, `ERROR_CODES` stays 29, and `check-copy-codes.mjs` holds them through `copy/long.ts`. *(Was, the first paragraph above: both join `ErrorCode` and `messages.ts`, each with a `.persistent` variant.)*
 
 **Acceptance (V6.1).** `route_probe.rs` (one case per rule from both pages, and rule 1's exact equality with `validate_probe` on every existing fixture); `demux_fixtures.rs` (hvcC); `audio_region.rs`; `transcribe-source.test.ts` (windows, checkpoints, each pause reason, no device fallback); `route-long.spec.ts` (both pages, the hand-over of a short file, the clip page's new action), with `fake-api.ts`'s cloud option of the cloud transcription release and its `windows` option (V6.1); `high-res.spec.ts`; `long-resume.spec.ts` (a kill during transcription resumes without the file; a kill during audio extraction asks for it); `flags-identity.spec.ts`. Peak memory read on a 45-minute 4K file. TE-17, TE-18, TE-20, TE-21 recorded.
+
+### 43.10 A source from a link (the Link release, 2026-12; `docs/link/linkimplementation.md`)
+
+**The shape.** Everything new ends in a file handed to `dropSource(file, "link")`. After that line the long path is unchanged.
+
+1. **The helper.** `net/helper-client.ts` asks `GET /v1/hello` on the three addresses in order, at a paste and never before. It is another project (`offcut-helper-yt`, whose `docs/contract-v1.md` is frozen); its types and its 30 codes are in `net/helper-types.ts`, read by hand-written readers, proven on the contract's own examples (`fixtures/helper-contract-v1/`). A code becomes one sentence of `copy/link.ts`; the helper's own message is never shown.
+2. **The flow.** `usecases/import-link.ts` over the states of `state/link-store.ts`: finding, details, downloading, storing, handing, handed; with absent, denied, outdated and failed as the ways out. Start runs the long gate's own checks first. A video over the limit is asked for as a `part` from 0 to the limit less 15 s.
+3. **The file.** `workers/link.worker.ts` reads it in pieces of 4 MiB and writes them in place through a sync access handle to `link/video.mp4`, going on from the exact byte after a break. `link/meta.json` holds six fields and nothing of the link. `persistence/link-opfs.ts` is the only file that builds these paths. One tab holds the folder at a time (a Web Lock).
+4. **A reload.** `usecases/resume-link.ts` gives the stored file to the source that waits for it; a folder nobody needs is emptied.
+5. **The captions (built, off).** `usecases/captions-windows.ts` runs once before `transcribe`: the track is judged (`judge-captions.ts`), its words are cut into the cloud windows of §43.6, each goes through the same silence guard as a transcribed one, and either every window is written with the model `youtube:auto` or none is. Its every failure means "no captions", and the cloud path runs. `CAPTIONS_SHORTCUT` in `captions-config.ts` is off (TE-56).
+6. **Identity.** The link, the video's ID, title, channel and picture live in memory only (D-800). `link-privacy.spec.ts` reads every request and every store.
+
+**The flag.** `link_source` needs `long_video` and `director`. Off, the two components of the box are never imported (a chunk of their own), and `link-off.spec.ts` proves that nothing asks `127.0.0.1`.
 
 ---
 

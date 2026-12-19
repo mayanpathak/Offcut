@@ -308,12 +308,11 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 
 ### 9.4 Hard input/output constraints
 
-Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
-
 | Dimension | Clip path ("Edit a clip") | Long path (v1.3, V6.1; v1.4: "Make shorts from a long video") | Explicitly deferred |
 |---|---|---|---|
 | Container / codec | MP4 or MOV, H.264 **or HEVC where the browser decodes it (v1.3)**, AAC audio; **Opus audio in MP4 where the browser decodes it (V6.4, behind `opus_audio`, off until the release that changes the refusal's words; not in MOV)** | Same | ProRes, AV1, WebM, MKV, MP3-only audio, Opus in MOV |
-| Duration | ≤ 90 s | Over 90 s, up to **45 minutes** (v1.4; v1.3: 20). A file of 90 s or less dropped here opens as a clip | Over 45 minutes (f); E-14 reads demand |
+| Duration | ≤ 90 s | Over 90 s, up to **45 minutes** (v1.4; v1.3: 20). A file of 90 s or less dropped here opens as a clip. **From a YouTube link (the Link release, 2026-12): up to 1 hour 30 minutes**; of a longer video the first 1 hour 30 minutes are used, and the page says so before Start | Over 45 minutes for a dropped file, over 1 hour 30 minutes from a link (f); E-14 reads demand |
+| Where it comes from | A file on this computer | A file on this computer, or **a pasted YouTube link (the Link release)**: the Offcut Helper, a program on the person's own Windows computer, downloads the video at 1080p or 720p. Any public YouTube video that is not live, age-restricted or for members | Links on macOS and Linux; other sites |
 | File size | Up to 16 GB with 4K input on (v1.3; 500 MB with it off) | **No limit** (v1.4): the file is read where it is, never copied whole; a small disk check covers the extracted sound and the chosen parts | |
 | Resolution | Up to 3840 px on the long side (v1.3; 1920 with the flag off) | Same | Above 4K (f) |
 | HDR | Rejected with advice (founder, 2026-11-09, v1.5) | Same | HDR input (§21 item 22) |
@@ -676,6 +675,8 @@ It also shows: processing mode ("Local rendering; AI edit plan on/off" with the 
 
 **What it is.** The video, up to 45 minutes, is read where it is on the computer and never copied whole. Its sound is transcribed in the cloud in pieces of at most 90 seconds, each saved as it returns, so a reload loses almost nothing; if transcription cannot continue, the job pauses with Continue rather than switching to the much slower on-device model. A Director request then reads the whole transcript sentence by sentence and returns 5-10 shorts. Each short is 15-90 seconds (aim 30-60), made of **whole sentences**, in up to 4 parts from anywhere in the video, with a title, a style and a one-line reason.
 
+**Or paste a YouTube link (the Link release, 2026-12).** Under the drop zone is a box: "Or paste a YouTube link". The page finds the Offcut Helper on this computer, or offers it with three steps. Then it shows the video's title, channel, length and picture, the two sizes to choose from, and the free space. One press of Start downloads the video on this computer and goes on to the shorts by itself. The link, the title and the video never reach our servers. The video is kept in the browser's storage until the next video, so a reload goes on. A video that cannot be used (private, age-restricted, live, no helper, no space) ends in one plain sentence, and the drop zone is still there. Everything after the download is the same as for a dropped file. If a video has good English captions on YouTube they may take the place of our transcription; this is built and off until the helper gives their word times.
+
 **Rules the validator enforces.**
 
 | Rule | Why |
@@ -983,8 +984,6 @@ The tech spec (`technicalspec.md`) is authoritative. Every high-complexity eleme
 
 ## 17. Security & Privacy
 
-Where `docs/link/linkimplementation.md` refines this section, the plan binds until P384 copies it back.
-
 | Area | Commitment |
 |---|---|
 | **Auth** | Email magic link (no passwords at MVP) with short-lived link tokens; optional Google sign-in is P1. The email address passes through the mail provider, Brevo, to deliver the link (V6) |
@@ -996,6 +995,7 @@ Where `docs/link/linkimplementation.md` refines this section, the plan binds unt
 | **Edit-plan request (v1.2)** | Only from the plan use-case; body = transcript text, timings, prosody scores, catalog version; no media, no file name, no user edits. The server holds it in memory for the request only, never writes it to the database or logs, and forwards it only to the configured AI provider over HTTPS. The provider's retention and training terms are recorded by TE-15 and shown on the settings page; a provider that trains on the data or keeps it is not chosen unless the founder accepts that in writing and the settings page says so |
 | **AI requests of the long path and chat (v1.3)** | One use-case per route; bodies carry sentence text and timings, shot categories, the typed message and short history, the words of the short, asset labels and memory counts. **Never a frame, an audio sample, a file name.** Held in memory for the request only, never written to a database or log. Chat text is never in analytics |
 | **A long video's sound (v1.4)** | Always transcribed in the cloud, in compressed pieces of at most 90 seconds, through `POST /transcribe` under the same rules as a clip's (§12.6): memory only, never logged, the provider's retention off. The long page says so before the work |
+| **A pasted YouTube link (the Link release, 2026-12)** | The link, the video's ID, its title, its channel and its picture are used in the page and by the Offcut Helper on the person's own computer, and reach neither our server, nor the analytics, nor a log, nor any store of the browser (`link-privacy.spec.ts`). The video comes to the computer over the person's own internet connection and stays in this browser's storage until the next video. Its sound is transcribed as any long video's, unless YouTube's captions are used: then no sound leaves |
 | **Stock search (v1.4, V6.8)** | Only while "Stock B-roll (Pixabay)" is on; the words go to our server and Pixabay only, are never stored or logged by us, and results are cached for a day under a hash of the words, as Pixabay's terms require. The chosen clip is downloaded from Pixabay's server straight into the browser |
 | **Music and sound effects (V6.7)** | **The person's own music file never leaves the computer, and its name is never stored or sent:** it is decoded in the browser, its first 3 minutes kept in this browser's storage under an id made from its sound, with its length, loudness and the date added, never its name. The edit-plan request gains one number, the voice's loudness range, and the library's version; the other speech measures are computed on our server from the words the request already carries, and the bed reading (whether a video already has music) stays on the device. **The sound library is downloaded from our asset host after processing ends,** never while a video is processed: one plain request per file the person's shorts use, with no query and no account, each checked against its SHA-256 and kept in this browser. Enforced by `sound-export.spec.ts` (the only new requests) and `sound-panel.spec.ts` (an own file imported and exported: no request carries its name or its bytes) |
 | **Legal-review gate** | Before any public claim of GDPR, India DPDP Act, CCPA, SOC 2 or similar compliance, or any absolute wording such as "never leaves your device", a lawyer reviews the claim (*general-market knowledge, re-verify before launch*). The MVP's factual claim is "your video is not uploaded to our servers," backed by the network test; from V6.2 the copy also says that the transcript is sent to make the edit plan, with the provider named. Cloud transcription (§12.6, built in the cloud transcription release) needs its own review before launch; until then the founder approved its wording (2026-11-06). v1.4 adds the long path's always-cloud sound and the stock search to that review |

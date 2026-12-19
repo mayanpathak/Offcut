@@ -40,6 +40,7 @@
 | **V6.6a** | (v1.5) Picture: blur, automatic colour and light per shot, camera matching, face light | M1.23 | | `grade: None` lists unchanged; TE-29's panel |
 | **V6.6b** | Graphics: cards, number moments, kinetic presets, (v1.5) fonts and presets, shapes, progress bar, end card | M1.12, M1.13, M1.14 | | Goldens per kind; frame budget |
 | **V6.7** | Music (the person's own track), ducking; (v1.5) synthesized sound effects by rules, voice tuning | M1.11 | | Ducking and mix loudness measured |
+| **Link** | (a named release, 2026-12) A YouTube link pasted on the long page becomes shorts, through the Offcut Helper on the person's own computer; videos from a link up to 1 hour 30 minutes | | | `docs/link/`; a real 86-minute link ends in exported shorts; flag off is V6.7's |
 | **V6.8** | Layers: B-roll (own and Pixabay stock, placed by the plan or by hand, v1.4), asset box, join transitions, split layout; (v1.5) the quality check | M1.19 | | Verifier 11/11 with B-roll; simple lists unchanged. **v1.5: E-16, then the founding release and first public demos after this** |
 | **V6.9** | Chat editing | M1.20 | | Ops apply, refuse and undo; privacy test covers chat |
 | **V6.10** | Brand kit, creator memory, back-catalogue queue | M1.15, M1.21 | | Golden matrix; memory changes the next prompt |
@@ -1022,6 +1023,22 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 **Experiment.** None. (v1.5: TE-16 is closed. The founder chose the person's own music only, and the sound effects are synthesized, so no licence is read.) The sounds' parameters and levels are tuned by ear in the quality pass.
 
 **Exit.** `mix_ducking.rs`, `sound_cues.rs`, `music-import.spec.ts`; verifier check 7 on a music export; `program_identity.rs` unchanged. **(v1.5)** `sfx.rs` (each sound deterministic: the same samples on every run; peak and loudness within bounds), `cues_for` (gap and count limits; an item switched off loses its sound), `voice_tune.rs` (a clean fixture changes by at most 1 dB in any band; a muddy one is cut), `flags_identity.spec.ts` under `Enhance::v5()`. Tagged `v6.7`.
+
+---
+
+### 8A.7b Link - A YouTube link becomes shorts (a named release, 2026-12)
+
+**As built (branch `link-build` from `7a0727b`; flag `link_source`, which needs `long_video` and `director`; server setting `LINK_SOURCE_ENABLED`; `docs/link/linkimplementation.md`, V6 CL from Entry 390). Two batch runs, B1 and B2, then a short Close: Setup and P367 to P384.** V6.8 to V6.11 keep their numbers and their order.
+
+**Goal.** Paste a YouTube link under the long page's drop zone, see the video's title and length, press Start, and get the same list of shorts as from a dropped file. Nothing that worked before changes: with the flag off the product is V6.7's, and with the server setting off every answer is as before.
+
+**Build.** The page finds the Offcut Helper (a separate Windows program, `offcut-helper-yt`, contract v1) on this computer, asks it for the video's details and for an MP4 at 1080p or 720p, and stores the file in the browser's private storage through a worker. From there it is today's long path: `dropSource` with an origin, then the same gate, transcription, Director and shorts. A reload goes on from the stored file. A video over the limit is used for its first part, and the page says so. Every failure is one plain sentence, and the drop zone is always there.
+
+**Limits.** A link: up to 1 hour 30 minutes when the server takes it (`/healthz` says `link_source`), else 45 minutes. A dropped file: 45 minutes, as before. Windows only for now: elsewhere the box shows, switched off, with a line that says so.
+
+**The captions shortcut, built and off.** Good YouTube captions can take the place of the cloud transcription (a judge, the silence guard, all windows or none). Helper 0.1.2 serves most tracks timed by line, so 0 of 8 measured episodes passed (TE-56) and the constant `CAPTIONS_SHORTCUT` is off. A helper release that gives the word times is what it waits for.
+
+**Not built.** Cards of moments before the download, 30 moments, 2.5 hours, an hours allowance (L-1, L-3).
 
 ---
 

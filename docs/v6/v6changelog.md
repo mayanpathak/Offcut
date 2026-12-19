@@ -11720,3 +11720,22 @@ Real calls: none. Batch: B2; pre-answers used: B2-Q1.
 **Not run, and why.** Every other suite of the base: their inputs did not change (the gate), and CI runs them at push 2.
 
 Batch: B2; pre-answers used: B2-Q2. Real calls: none.
+
+## Entry 409 - 2026-12-19 - Link P384: the checkpoint page, the copy-back, push 2. Milestone M4
+
+**The checkpoint page** (`C:/Users/Mayan/link-review/cp/index.html`, outside the repo): the facts of TE-56 to TE-58 and of the safety audit, then nine questions, each with a recommended answer: three blind pairs, the highlighted word, the privacy section (DC-43), the words of the box and its cards, the captions shortcut, the daily limit on transcription, the merge. Opened from the disk in Chrome: every video plays, every picture loads, no error. Every short on it is an export of `dist-link`; the key is in the kit only, and the pairs have neutral names.
+
+**The copy-back (plan 18).** BP: the release's row and section 8A.7b. PS: section 9.4's two rows and the paragraph on the box, 12.9, 17's privacy row. TS: section 24.1's row 5, 43.2's limits, the new 43.10. Setup's four notes are gone.
+
+**Q8, a question the plan did not have (decided unattended, reversible).** `rate_limit.rs` allows one person 120 transcription windows a day (Entry 405): one 90-minute video and three quarters of a second. The page asks the founder: 210 with the server's setting on (P384a), or leave it.
+
+**Milestone M4.**
+- [x] `link-privacy.spec.ts`: green (Entries 407 and 408).
+- [x] Plan 13.3's five lines: Entry 408.
+- [x] Plan 13.4's size: 981 bytes more against a line of 400; **over, and accepted by the founder (B2-Q2)**.
+- [x] `link-source.spec.ts` whole, once: green (Entry 408).
+- [x] The page, its key, the copy-back; `cargo deny check`: advisories, bans, licenses and sources ok; push 2 with this commit, and the PR's text after it.
+
+**For the Close.** The PR is #35. The steps on Render are in Entry 405. The live checks are in plan 17, sleep and wake in the middle of a download among them. Push 2's CI run is read first: push 1's was red at the type check of the browser tests (fixed in `be01c33`), so Vitest and the browser jobs have their first CI run of this release now.
+
+Tests: none new (no code changed). Batch: B2; pre-answers used: B2-Q2. Real calls: none.
