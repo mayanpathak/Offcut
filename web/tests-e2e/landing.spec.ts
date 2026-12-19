@@ -7,6 +7,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { HELPER_ORIGINS } from "../src/config/helper-hosts";
 import { PRICES_USD } from "../src/config/pricing";
 import { LEGAL_DOCS, messages } from "../src/copy/messages";
 import { ANALYTICS_EVENT_DOCS, type CheckResult, type GpuVendor, type MemoryBucket, type Platform } from "../src/gen/api";
@@ -296,11 +297,14 @@ test("every request of a session goes to the page's own origin or to the asset h
   // The hosts the CSP allows are the hosts the app may contact.
   const csp = response?.headers()["content-security-policy"] ?? "";
   const allowed = new Set([new URL(baseURL ?? "").origin, ...(csp.match(/https?:\/\/[^\s;]+/g) ?? [])]);
-  expect(allowed.size).toBe(2);
+  // The Link release (DC-41): then the Offcut Helper's three addresses on the person's own computer, and no other.
+  expect([...allowed].slice(2)).toEqual([...HELPER_ORIGINS]);
 
   const network = urls.filter((url) => /^https?:/.test(url));
   expect(network.length).toBeGreaterThan(3);
   expect(network.filter((url) => !allowed.has(new URL(url).origin))).toEqual([]);
+  // Allowed by the header, and never contacted before a link is pasted.
+  expect(network.filter((url) => HELPER_ORIGINS.some((origin) => url.startsWith(origin)))).toEqual([]);
 });
 
 test("@smoke the page is isolated and the WASM bundle compiles under the CSP", async ({ page }, testInfo) => {
@@ -588,7 +592,7 @@ test("L-6: every clip loads from the asset host under the isolation headers, and
   const csp = response?.headers()["content-security-policy"] ?? "";
   // The policy names the asset host in more than one directive: one host.
   const assetHosts = [...new Set((csp.match(/https?:\/\/[^\s;]+/g) ?? []).map((host) => new URL(host).origin))];
-  expect(assetHosts).toHaveLength(1);
+  expect(assetHosts.slice(1)).toEqual([...HELPER_ORIGINS]); // DC-41: the helper, on the person's own computer
 
   const videos = page.locator("[data-clip] video");
   await expect(videos).toHaveCount(CLIP_SLOTS);

@@ -208,7 +208,8 @@ Two things differ from a dropped file, and only these two:
 - **D-824 (P378).** `link/meta.json` gains `language`, the sound's language as YouTube names it, which the judge needs after the download; and its `captions` takes the verdict. A verdict that cannot be written there still stands.
 - **D-825 (P382).** The event of a link has its own duration buckets (`lt5m`, `lt15m`, `lt30m`, `lte45m`, `lte90m`, `gt90m`): the existing ones end at 45 minutes.
 - **D-826 (P382).** The privacy page's section on YouTube links (DC-43) is drawn only with `link_source` on: before that it would speak of a program nobody has.
-- **D-827 to D-829.** Free.
+- **D-827 (P384b, the founder's B2-Q3).** Two cases of `landing.spec.ts` change with DC-41, beside D-815's two classes: they counted the hosts of the security header, and now compare them with the asset host and the helper's three, exactly; the landing page is also checked never to ask one of the three.
+- **D-828, D-829.** Free.
 
 ### 2.8 Declared changes
 

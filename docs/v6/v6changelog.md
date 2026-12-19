@@ -11739,3 +11739,15 @@ Batch: B2; pre-answers used: B2-Q2. Real calls: none.
 **For the Close.** The PR is #35. The steps on Render are in Entry 405. The live checks are in plan 17, sleep and wake in the middle of a download among them. Push 2's CI run is read first: push 1's was red at the type check of the browser tests (fixed in `be01c33`), so Vitest and the browser jobs have their first CI run of this release now.
 
 Tests: none new (no code changed). Batch: B2; pre-answers used: B2-Q2. Real calls: none.
+
+## Entry 410 - 2026-12-19 - Link P384b: the two landing cases that counted the header's hosts
+
+**Push 2's CI run (50469752091) was red**, at the browser tests without media: 57 of 59 green. Before it, for the first time in this release: Rust 2,456 in 210 binaries (the floor: 2,441 in 207), Vitest 2,068 in 164 files (the floor: 1,866). The media job and the deploys were skipped.
+
+**Why.** `landing.spec.ts` held "the header names one outside host" in two cases. P369 added the helper's three addresses to the header (DC-41, L-9) and changed `check-hosts.mjs`, but did not look for a test of the base that reads the header; its own acceptance did not run this spec, and push 1's run stopped before it. No other spec of the base reads the header's hosts (searched).
+
+**Changed (D-827).** In each of the two cases the one line that counted now compares: the asset host, then exactly the helper's three. One check more: in the whole session no request goes to any of the three. The gate takes the file as additive, with two `ALLOW` patterns. **B2-Q3, the founder, 2026-12-19: "Yes, update the 2 tests (Recommended)".**
+
+**Tests.** `landing.spec.ts` whole, once, on the production build: 32 of 32 green. Type check and ESLint: clean. Not run: everything else, unchanged; push 3's run is the broad one.
+
+Batch: B2; pre-answers used: B2-Q3. Real calls: none.

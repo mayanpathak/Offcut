@@ -58,6 +58,9 @@ ALLOW=(
   'server/tests/analytics_allowlist.rs|^    assert_eq!\(stored\.len\(\), 25\);$'  # DC-45
   'server/tests/analytics_allowlist.rs|^    assert_eq!\(bodies\.len\(\), 27\);$'  # DC-45: the same added case, counted once more
   'web/src/gen/api.ts|^from_short\?: boolean \| null, \} \} \| .*"short_action", "props": \{ action: ShortActionKind, style: ShortStyle, parts_bucket: PartsBucket, \} \};$'  # DC-45: generated
+  # P384b, D-827 (the founder's B2-Q3): the header's hosts are compared one by one, no longer counted.
+  'web/tests-e2e/landing.spec.ts|^  expect\(allowed\.size\)\.toBe\(2\);$'  # D-827
+  'web/tests-e2e/landing.spec.ts|^  expect\(assetHosts\)\.toHaveLength\(1\);$'  # D-827
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -129,6 +132,9 @@ ADDITIVE=(
   # The founder's answer of 2026-12-19 (B2-Q1, DC-45): the two files that list every event and its enums gain
   # `link_import`'s lines, and nothing else.
   server/src/analytics/mod.rs crates/offcut-api-types/src/lib.rs
+  # The founder's answer of 2026-12-19 (B2-Q3, D-827): two cases of this spec counted the hosts of the security
+  # header, which gains the helper's three (DC-41, L-9).
+  web/tests-e2e/landing.spec.ts
 )
 is_additive() {
   local file
