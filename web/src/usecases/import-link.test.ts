@@ -59,6 +59,7 @@ function setup() {
     stored: { ok: { bytes: 1_000 } } as StoreResult,
     emptyFails: false,
     metaFails: false,
+    captionsOn: true,
     folderTaken: false,
     signedIn: true,
     available: "available" as "available" | "unavailable",
@@ -190,6 +191,7 @@ function setup() {
       calls.push("awake");
       return { release: () => calls.push("asleep") };
     },
+    captionsOn: () => world.captionsOn,
     now: () => clock,
     sleep: (ms) => {
       clock += ms;
@@ -226,7 +228,7 @@ describe("the way through", () => {
       ...["availability", "find", "awake", "empty", "startJob", "events", "storeFile", "received", "writeCaptions", "writeMeta", "asleep", "dropSource", "startSource"],
     ]);
     expect(t.asks).toEqual([{ probe_id: "b".repeat(32), height: 720, accept: ["avc1"], max_duration_ms: LIMIT }]);
-    expect(t.args).toContainEqual({ hashPrefix: "hash", bytes: 1_000, madeAt: expect.any(Number) as number, captions: "kept" });
+    expect(t.args).toContainEqual({ hashPrefix: "hash", bytes: 1_000, madeAt: expect.any(Number) as number, captions: "kept", language: "en" });
   });
 
   it("passes the pasted text, the title and the channel to nothing but the helper and the store", async () => {
@@ -247,6 +249,16 @@ describe("the way through", () => {
     await t.link.pasteLink("x".repeat(2_001));
     expect(t.calls).toEqual([]);
     expect(t.state().status).toBe("idle");
+  });
+
+  it("does not ask YouTube for captions that would not be used", async () => {
+    const t = setup();
+    t.world.captionsOn = false;
+    await t.link.pasteLink(PASTED);
+    await tick();
+    expect(await t.link.startLink(1080)).toBe("handed");
+    expect(t.calls).not.toContain("captions");
+    expect(t.args).toContainEqual(expect.objectContaining({ captions: "none" }));
   });
 
   it("goes on without captions when there are none", async () => {

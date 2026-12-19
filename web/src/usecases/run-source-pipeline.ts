@@ -367,6 +367,15 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
     store().send("audio_done");
   }
   if (store().status === "transcribing") {
+    if (FEATURES.link_source) {
+      // Link release (docs/link D-803): a link's good captions fill the windows first; then nothing is missing below.
+      // A chunk that cannot be fetched is "no captions": the windows are transcribed as today.
+      const source = current;
+      await import("./captions-windows").then((file) => file.prefillFromCaptions(source, signal)).catch(() => undefined);
+      if (signal.aborted) {
+        return;
+      }
+    }
     await transcribe(current, signal);
     // The mark is the job's, as it was started (the record given to this run).
     if (!signal.aborted && store().status === "transcribed" && directs(record)) {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// After a reload (docs/link P375): nothing is drawn but the card for a video that is gone.
+// After a reload (docs/link P375): nothing is drawn but the card for a video that is gone. And the line on a
+// transcript made of YouTube's captions (P378).
 
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -40,5 +41,17 @@ it("cleans once, supplies at each wait, and says when the video is gone", async 
   expect(calls.cancel).toHaveBeenCalledOnce();
   await status("idle");
   expect([host.innerHTML, calls.clean.mock.calls.length, calls.supply.mock.calls.length]).toEqual(["", 1, 3]);
+  await act(() => Promise.resolve(root.unmount()));
+});
+
+it("says that the words are YouTube's captions, and only then", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const transcript = (model_version: string) => ({ words: [], sentences: [], numbers: [], model_version });
+  await act(() => Promise.resolve(root.render(createElement(LinkResume))));
+  await act(() => Promise.resolve(useSourceStore.setState({ status: "directing", transcript: transcript("youtube:auto") })));
+  expect(host.textContent).toBe(linkCopy.transcriptLine);
+  await act(() => Promise.resolve(useSourceStore.setState({ transcript: transcript("whisper-large-v3-turbo") })));
+  expect(host.innerHTML).toBe("");
   await act(() => Promise.resolve(root.unmount()));
 });

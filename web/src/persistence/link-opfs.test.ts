@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.stubGlobal("navigator", { storage: { getDirectory: () => Promise.resolve(folder("")) } });
 });
 
-const META = { hashPrefix: "00ff", bytes: 5, madeAt: 1_766_000_000_000, captions: "kept" } as const;
+const META = { hashPrefix: "00ff", bytes: 5, madeAt: 1_766_000_000_000, captions: "kept", language: "en" } as const;
 
 function video(text: string): void {
   folders.add("link");
@@ -72,7 +72,7 @@ describe("the link folder (D-798)", () => {
     expect(await (await writtenFile()).text()).toBe("video");
   });
 
-  it("the meta holds the five fields and nothing that is given beside them", async () => {
+  it("the meta holds its fields and nothing that is given beside them", async () => {
     await writeMeta({ ...META, title: "A title", url: "a link" } as typeof META);
     expect(JSON.parse((await files.get(linkPaths.meta)?.text()) ?? "")).toEqual({ format: 1, ...META });
   });
@@ -87,7 +87,7 @@ describe("the link folder (D-798)", () => {
 
   it("another format, half a file and a missing field read as absent", async () => {
     folders.add("link");
-    for (const text of [JSON.stringify({ format: 2, ...META }), '{"format":1,"hash', "null", JSON.stringify({ format: 1, bytes: 5 })]) {
+    for (const text of [JSON.stringify({ format: 2, ...META }), '{"format":1,"hash', "null", JSON.stringify({ format: 1, bytes: 5 }), JSON.stringify({ format: 1, ...META, captions: "fine" })]) {
       files.set(linkPaths.meta, new Blob([text]));
       expect(await readMeta(), text).toBeUndefined();
     }

@@ -11602,3 +11602,25 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `captions-words` 4, `judge-captions` 4, `captions-windows` 5: 13 passed. `tsc`, ESLint: clean. `gate: ok`.
 
 `ALLOW`: none added. Real calls: none. Batch: B2; pre-answers used: none (the shortcut stays off: the fallback of B1). Found, not fixed: none.
+
+## Entry 403 - 2026-12-19 - Link P378: the windows from captions; Milestone M2
+
+**Changed.**
+- `web/src/usecases/captions-windows.ts`: `prefillFromCaptions`. In order: the shortcut off, another video in the folder, a verdict from before, a window the cloud has transcribed, the judge; then every window computed in memory through today's `cloudWindowWords` with its sound and the source's level, one at a time; the guard's share; only then the windows that are missing are written (label `youtube:auto`) and the source's counts. The verdict goes into `link/meta.json`. It never throws.
+- `run-source-pipeline.ts`: 9 added lines, none removed, behind `FEATURES.link_source`: the dynamic import and the call before `transcribe`, and the end of a job cancelled meanwhile.
+- `LinkResume.tsx`: D-808a's line (As read (P378): the transcript view is never drawn in a started job). `captions-config.ts`: `captionsOn()` and its session switch for tests. `import-link.ts`: captions that would not be used are not asked for (D-823). `link-opfs.ts`: the meta's `language` and verdicts (D-824). `eslint.link.js`, TS §5.
+- Tests only: `fake-helper.ts` (`captionsOf`, `captions`), `link-source.spec.ts` cases 4 and 5.
+
+**Milestone M2.**
+1. Green. With passing captions no request to `/transcribe` is made, the line of `youtube:auto` shows, the shorts come (case 4).
+2. Green. With the punctuation stripped, nine windows go to the cloud as in case 1 and the line is absent (case 5). That nothing was written beforehand is the unit test's (`no_punctuation`: no window written).
+3. Green. A fault in the call, or in any of its seven dependencies, ends in today's path (`run-source-pipeline.link.test.ts`; `captions-windows.test.ts`).
+4. Green. The seam test of P377.
+
+**Read, and kept.** A fitted caption word ends with its letters, so a pause that our transcription hides in a long word's end shows, and at 700 ms it ends a sentence: 19 sentences a loop of the fixture against 16. That is D-806's purpose. The fake Director's fixed plan counts 16, so three of its six shorts stand in case 4, which says so.
+
+**Decided unattended (reversible).** D-823, D-824, where the line is drawn. Two edges: a write that fails half way leaves caption windows beside the cloud's (each window is whole, and no sound is sent for it); a verdict that cannot be noted still stands.
+
+**Tests.** `captions-windows` 28, `run-source-pipeline.link` 3, `link-resume` 2, `import-link` 50, `link-opfs` 6; the existing `run-source-pipeline` file 44, unchanged. `media-link` cases 4 and 5: green; case 4 was red once for the count above (the test's). `dist-link` built once. Both `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B2; pre-answers used: none. Found, not fixed: none.

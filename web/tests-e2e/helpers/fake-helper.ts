@@ -28,6 +28,32 @@ export const VIDEO = { title: "An episode of the stand-in", channel: "A channel 
 /** A 1 x 1 picture. */
 const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
+/**
+ * `spoken` as the helper's answer for an automatic track timed by word, with its own measures (the contract's
+ * section 6): a word ends where the next starts. `punctuated: false` is a track as YouTube makes them for some videos.
+ */
+export function captionsOf(spoken: readonly { text: string; start_ms: number; end_ms: number }[], punctuated = true): Json {
+  const words = spoken.map((word, n) => ({
+    text: punctuated ? word.text : word.text.replace(/[.,?!]/g, "").toLowerCase(),
+    start_ms: word.start_ms,
+    end_ms: spoken[n + 1]?.start_ms ?? word.end_ms,
+  }));
+  const ends = words.filter((word) => /[.?!]$/.test(word.text)).length;
+  return {
+    language: "en",
+    kind: "auto",
+    word_timed: true,
+    words_count: words.length,
+    sentence_ends_per_100_words: Math.round((ends * 1000) / words.length) / 10,
+    speaker_marks: 0,
+    tags_dropped: 0,
+    covers_ms: [words.at(0)?.start_ms ?? 0, words.at(-1)?.end_ms ?? 0],
+    longest_gap_ms: Math.max(...words.map((word) => word.end_ms - word.start_ms)),
+    words,
+    lines: [],
+  };
+}
+
 export type FakeHelper = {
   /** Every request that reached any of the three addresses: "GET /v1/hello". */
   requests: string[];
@@ -39,6 +65,8 @@ export type FakeHelper = {
   probeFails: string | undefined;
   /** The download never ends: the stream says so and breaks, again and again. */
   slow: boolean;
+  /** What `GET /v1/probes/{id}/captions` answers; `undefined`: 404. */
+  captions: Json | undefined;
   /** The first request fails, as the one that made the browser ask for its permission does (H1b). */
   failsFirst: boolean;
   /** What `navigator.permissions.query` says, from the next page load or `setPermission` on. */
@@ -57,6 +85,7 @@ export async function installFakeHelper(page: Page, file: string, durationMs: nu
     version: "0.1.2",
     probeFails: undefined,
     slow: false,
+    captions: undefined,
     failsFirst: false,
     setPermission: async (state) => {
       permission = state;
@@ -115,7 +144,7 @@ export async function installFakeHelper(page: Page, file: string, durationMs: nu
       case "GET /v1/probes/*/thumbnail":
         return answer(route, 200, PICTURE, "image/png");
       case "GET /v1/probes/*/captions":
-        return fails(route, 404, "captions_unavailable");
+        return helper.captions === undefined ? fails(route, 404, "captions_unavailable") : answer(route, 200, helper.captions);
       case "POST /v1/jobs":
         helper.asks.push(request.postDataJSON() as Json);
         opened = 0;

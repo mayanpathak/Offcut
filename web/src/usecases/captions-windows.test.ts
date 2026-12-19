@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { CloudWord, TranscribeResponse } from "../gen/api";
+import type { SourceWindowRecord } from "../persistence/schema";
 import { mergeWindows, postProcess } from "../workers/asr/word-timestamps";
 import { captionWords } from "./captions-words";
-import { cutWindows } from "./captions-windows";
+import { cutWindows, type PrefillDeps, prefillFromCaptions } from "./captions-windows";
 import { windowOffsetMs } from "./transcribe-source";
 
 const word = (text: string, start_ms: number, end_ms: number): CloudWord => ({ text, start_ms, end_ms });
@@ -63,5 +64,158 @@ describe("cutWindows", () => {
   it("gives a file shorter than one window one window, and a silent stretch an empty one", () => {
     expect(cutWindows([word("only", 10, 200)], 30_000)).toEqual([[word("only", 10, 200)]]);
     expect(cutWindows([], 250_000)).toEqual([[], [], []]);
+  });
+});
+
+describe("prefillFromCaptions (D-803, D-805)", () => {
+  const MODEL = "youtube:auto";
+  const track = (change: object = {}) => ({
+    language: "en",
+    kind: "auto",
+    word_timed: true,
+    words_count: FIXTURE.length,
+    sentence_ends_per_100_words: 7,
+    covers_ms: [960, 711_000],
+    longest_gap_ms: 5_000,
+    words: FIXTURE,
+    lines: [],
+    ...change,
+  });
+  const record = { sourceId: "source-1" as never, sourceHashPrefix: "hash", sourceInfo: { duration: FILE_MS } as never, levelP95: -20 };
+  const COUNT = cutWindows([], FILE_MS).length;
+
+  function setup() {
+    const world = {
+      on: true,
+      meta: { format: 1, hashPrefix: "hash", bytes: 5, madeAt: 1, captions: "kept", language: "en" } as Awaited<ReturnType<PrefillDeps["folder"]["readMeta"]>>,
+      captions: track() as unknown,
+      /** Of each window's words, how many in a thousand the guard drops. */
+      dropped: 0,
+      stored: new Map<number, SourceWindowRecord>(),
+      put: [] as number[],
+      /** The level each window was judged against, in order. */
+      judged: [] as number[],
+      stop: new AbortController(),
+      /** Called on entering a call with its window: a test stops the job there. */
+      at: {} as { readWindow?: (k: number) => void; putWindow?: (k: number) => void },
+    };
+    const deps: PrefillDeps = {
+      on: () => world.on,
+      folder: {
+        readMeta: () => Promise.resolve(world.meta),
+        writeMeta: (meta) => Promise.resolve(void (world.meta = { format: 1, ...meta })),
+        readCaptions: () => Promise.resolve(world.captions),
+      },
+      sources: {
+        windows: () => Promise.resolve(new Map(world.stored)),
+        putWindow: (_, k, window) => {
+          world.at.putWindow?.(k);
+          world.put.push(k);
+          return Promise.resolve(void world.stored.set(k, window));
+        },
+        update: vi.fn(() => Promise.resolve(undefined)),
+      },
+      readWindow: (_, k) => {
+        world.at.readWindow?.(k);
+        return Promise.resolve(new Float32Array(16));
+      },
+      windowWords: ({ words, refLevel }) => {
+        world.judged.push(refLevel);
+        const spoken = words.slice(Math.ceil((words.length * world.dropped) / 1000));
+        return Promise.resolve({ words: spoken.map((w) => ({ text: w.text, startMs: w.start_ms, endMs: w.end_ms, confidence: 1 })), lengthMs: 90_000 });
+      },
+    };
+    return { world, deps, run: () => prefillFromCaptions(record, world.stop.signal, deps) };
+  }
+
+  it("writes every window once, all judged first, and a second run writes nothing more", async () => {
+    const t = setup();
+    t.world.at.putWindow = () => expect(t.world.judged).toHaveLength(COUNT);
+    expect(await t.run()).toBe("used");
+    expect(t.world.put).toEqual(Array.from({ length: COUNT }, (_, k) => k));
+    expect([...t.world.stored.values()].every((window) => window.modelVersion === MODEL && window.words.length > 0)).toBe(true);
+    expect(t.deps.sources.update).toHaveBeenCalledExactlyOnceWith("source-1", { windowsDone: COUNT, windowsTotal: COUNT });
+    expect(t.world.meta?.captions).toBe("used");
+    expect(new Set(t.world.judged)).toEqual(new Set([-20]));
+    expect(await t.run()).toBe("used");
+    expect(t.world.put).toHaveLength(COUNT);
+  });
+
+  it("completes a set that a reload cut short", async () => {
+    const t = setup();
+    t.world.stored.set(0, { words: [], lengthMs: 90_000, modelVersion: MODEL });
+    t.world.stored.set(3, { words: [], lengthMs: 90_000, modelVersion: MODEL });
+    expect(await t.run()).toBe("used");
+    expect(t.world.put).toEqual(Array.from({ length: COUNT }, (_, k) => k).filter((k) => k !== 0 && k !== 3));
+  });
+
+  const cases: [string, string, string, (t: ReturnType<typeof setup>) => void][] = [
+    ["the shortcut off", "none", "kept", (t) => (t.world.on = false)],
+    ["another video in the folder", "none", "kept", (t) => t.world.meta && (t.world.meta.hashPrefix = "other")],
+    ["no captions kept", "none", "none", (t) => t.world.meta && (t.world.meta.captions = "none")],
+    ["a verdict from before a reload", "sparse", "sparse", (t) => t.world.meta && (t.world.meta.captions = "sparse")],
+    ["a window the cloud transcribed", "none", "none", (t) => t.world.stored.set(0, { words: [], lengthMs: 1, modelVersion: "whisper" })],
+    ["captions that are not the contract's", "none", "none", (t) => (t.world.captions = { language: "en" })],
+    ["no captions file", "none", "none", (t) => (t.world.captions = undefined)],
+    ["another language spoken", "not_english", "not_english", (t) => t.world.meta && (t.world.meta.language = "hi")],
+    ["lines without word times", "line_timed", "line_timed", (t) => (t.world.captions = track({ word_timed: false, words: [], lines: FIXTURE }))],
+    ["no punctuation", "no_punctuation", "no_punctuation", (t) => (t.world.captions = track({ sentence_ends_per_100_words: 0 }))],
+    ["words over silence", "guard_dropped", "guard_dropped", (t) => (t.world.dropped = 100)],
+  ];
+  it.each(cases)("with %s: `%s`, and no window is written", async (_, verdict, noted, change) => {
+    const t = setup();
+    change(t);
+    expect(await t.run()).toBe(verdict);
+    expect(t.world.put).toEqual([]);
+    expect(t.deps.sources.update).not.toHaveBeenCalled();
+    expect(t.world.meta?.captions).toBe(noted);
+  });
+
+  it("with no meta at all: `none`", async () => {
+    const t = setup();
+    t.world.meta = undefined;
+    expect(await t.run()).toBe("none");
+    expect(t.world.put).toEqual([]);
+  });
+
+  const broken = (): never => {
+    throw new Error("broken");
+  };
+  const faults: [string, (deps: PrefillDeps) => void][] = [
+    ["readMeta", (deps) => (deps.folder.readMeta = broken)],
+    ["readCaptions", (deps) => (deps.folder.readCaptions = broken)],
+    ["windows", (deps) => (deps.sources.windows = () => Promise.reject(new Error("no database")))],
+    ["readWindow", (deps) => (deps.readWindow = () => Promise.reject(new Error("no file")))],
+    ["windowWords", (deps) => (deps.windowWords = () => Promise.reject(new Error("busy")))],
+    ["putWindow", (deps) => (deps.sources.putWindow = () => Promise.reject(new Error("quota")))],
+    ["update", (deps) => (deps.sources.update = () => Promise.reject(new Error("quota")))],
+  ];
+  it.each(faults)("an exception in %s is `none`", async (_, breakIt) => {
+    const t = setup();
+    breakIt(t.deps);
+    expect(await t.run()).toBe("none");
+  });
+
+  it("a verdict that cannot be noted still stands", async () => {
+    const t = setup();
+    t.deps.folder.writeMeta = () => Promise.reject(new Error("quota"));
+    expect(await t.run()).toBe("used");
+    expect(t.world.put).toHaveLength(COUNT);
+  });
+
+  it("stopped in the middle, it writes nothing for a source that may be gone", async () => {
+    const t = setup();
+    t.world.at.readWindow = (k) => k === 4 && t.world.stop.abort();
+    expect(await t.run()).toBe("none");
+    expect(t.world.put).toEqual([]);
+    expect(t.world.meta?.captions).toBe("kept");
+    const late = setup();
+    late.world.at.putWindow = () => late.world.stop.abort();
+    expect(await late.run()).toBe("none");
+    expect(late.world.put).toEqual([0]);
+    late.world.stop = new AbortController();
+    delete late.world.at.putWindow;
+    expect(await late.run()).toBe("used");
+    expect(late.world.put).toEqual(Array.from({ length: COUNT }, (_, k) => k));
   });
 });

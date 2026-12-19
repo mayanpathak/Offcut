@@ -1,11 +1,31 @@
 // The captions shortcut in numbers (docs/link/linkimplementation.md section 8), each set by TE-56 on eight real
 // episodes (docs/link/experiments.md).
 
+import { DEV_HOOKS } from "../config/env";
+
 /**
  * Whether good YouTube captions may take the place of our transcription. Off by TE-56's fallback: helper 0.1.2
  * serves six of the eight tracks timed by line, and the two timed by word have no punctuation, so 0 of 8 pass.
  */
-export const CAPTIONS_SHORTCUT = false;
+export const CAPTIONS_SHORTCUT: boolean = false;
+
+/** The label of a transcript made of them, in place of a model's name (D-807). */
+export const CAPTIONS_MODEL = "youtube:auto";
+
+/** Turns the shortcut on in this tab's session, for the browser spec and the experiments. No person can reach it. */
+export const CAPTIONS_ON_KEY = "offcut.dev.captionsOn";
+
+/** Whether captions may be used: the constant, or in a build that is not production's the session's switch. */
+export function captionsOn(): boolean {
+  if (CAPTIONS_SHORTCUT || !DEV_HOOKS) {
+    return CAPTIONS_SHORTCUT;
+  }
+  try {
+    return sessionStorage.getItem(CAPTIONS_ON_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /** Words ending a sentence, per 100. Measured: 0.0 on the three tracks without punctuation, 6.4 to 10.3 on the five with it. */
 export const CAPTION_MIN_SENTENCE_ENDS = 2.0;

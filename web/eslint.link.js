@@ -16,6 +16,8 @@ export function linkPolicies(to, fromFile) {
       allow: [
         { to: to("net", "helper-client.ts", "helper-types.ts") },
         { to: to("workers", "link-protocol.ts") },
+        // P378: captions that would not be used are not asked for.
+        { to: to("usecases", "captions-config.ts") },
         { to: to("usecases", "import-source.ts"), dependency: { specifiers: ["DropOutcome", "dropSource", "neededBytes", "SOURCE_WAKE_WAIT_MS", "startSource", "takeHandOff"] } },
       ],
     },
@@ -28,9 +30,15 @@ export function linkPolicies(to, fromFile) {
     { from: fromFile("usecases", "captions-words.ts", "judge-captions.ts"), allow: { to: to("usecases", "captions-config.ts") } },
     {
       from: fromFile("usecases", "captions-windows.ts", "captions-windows.test.ts"),
-      allow: { to: to("usecases", "transcribe-source.ts"), dependency: { specifiers: ["windowCount", "windowOffsetMs"] } },
+      allow: [
+        { to: to("usecases", "transcribe-source.ts"), dependency: { specifiers: ["windowCount", "windowOffsetMs"] } },
+        { to: to("usecases", "captions-config.ts", "captions-words.ts", "judge-captions.ts") },
+        { to: to("net", "helper-types.ts") },
+      ],
     },
-    { from: fromFile("usecases", "captions-windows.test.ts"), allow: [{ to: to("workers", "asr/word-timestamps.ts") }, { to: to("usecases", "captions-words.ts") }] },
+    { from: fromFile("usecases", "captions-windows.test.ts"), allow: [{ to: to("workers", "asr/word-timestamps.ts") }] },
+    // P378 (D-803): today's pipeline fills the windows from the captions first, by a dynamic import.
+    { from: fromFile("usecases", "run-source-pipeline.ts"), allow: { to: to("usecases", "captions-windows.ts") } },
     // P372 (D-797): the download worker writes the link folder's video, with the fields every request to the helper has.
     { from: fromFile("workers", "link.worker.ts"), allow: [{ to: to("persistence", "link-opfs.ts") }, { to: to("net", "helper-init.ts") }] },
   ];

@@ -181,6 +181,7 @@ Two things differ from a dropped file, and only these two:
 - **D-806.** **The words** (`usecases/captions-words.ts`, pure), before the windows are cut: a word starting at or after the file's length is dropped; every time moves by `CAPTION_SHIFT_MS` (first value 0; TE-56 sets it); a word's end becomes `min(the helper's end, start + max(CAPTION_WORD_MIN_MS, letters × CAPTION_MS_PER_LETTER))` (first values 200 and 75), because the helper's end is the next word's start (HC §6) and Offcut's pause rules need real gaps; text is YouTube's, trimmed, empty words dropped. No word is corrected.
 - **D-807.** The label: the windows' `modelVersion` is `youtube:auto`, so the master's `model_version` is too. No code branches on the label (read 2026-12-19: it is stored and copied only).
 - **D-808a.** One line on the transcript view, under `link_source` only: "Captions from YouTube. Not transcribed in the cloud." (so the user and the review page can see which path ran).
+  - **As read (P378):** with `director` on (which `link_source` needs) a started job goes from the transcript to the Director without drawing the transcript view. The line is therefore drawn by `LinkResume.tsx`, beside the page's content, for as long as the source's transcript is `youtube:auto`: at the transcript, the Director and the list. `SourceTranscript.tsx` is not changed.
 - **D-808b.** **What leaves, with captions:** the same sentence texts that today's transcript sends to `/shorts` and `/plan`, in the same fields. **No sound is sent at all** for that video. Nothing new leaves.
 
 ### 2.6 The 1.5 hours
@@ -202,7 +203,9 @@ Two things differ from a dropped file, and only these two:
 - **D-820 (P373).** The folder is emptied at Start, not at the look-up, and a cancel empties it only when this flow has begun to write it: a person who looks at another link and changes their mind keeps the video that their shorts may still need. A file dropped during a download cancels the download. A stored video waits, before the hand-over, for the workers that a clip or an export has taken.
 - **D-821 (P374).** The update card starts the update by itself, once for one pasted link. When the same link needs an update again after it (YouTube changed faster than the helper), the card says that the update did not help and waits for the person: the page never goes round between the update and YouTube by itself.
 - **D-822 (P374).** From the helper's list the page takes only the setup file's name, checked against the one form it has, and puts this build's own asset host before it: a list that was tampered with cannot send a person to another site.
-- **D-823 to D-829.** Free.
+- **D-823 (P378).** With the shortcut off, YouTube is not asked for the captions at all (D-802 asks only when they may be used): the answer would be thrown away, and each question counts against YouTube's patience with this computer. `captionsOn()` in `captions-config.ts` says whether they may be used: the constant, or, in a build that is not production's, the tab's session key `offcut.dev.captionsOn` (the pattern of `directorOff`), for the browser spec and for TE-57 and TE-58.
+- **D-824 (P378).** `link/meta.json` gains `language`, the sound's language as YouTube names it, which the judge needs after the download; and its `captions` takes the verdict. A verdict that cannot be written there still stands.
+- **D-825 to D-829.** Free.
 
 ### 2.8 Declared changes
 
@@ -263,7 +266,7 @@ Two things differ from a dropped file, and only these two:
 | `web/src/ui/pages/LongPage.tsx` | Two lazy components: the box under the drop zone, and `LinkResume` | P374, P375 |
 | `web/src/usecases/import-source.ts` | `dropSource`'s optional second parameter and the route it picks | P379 |
 | `web/src/usecases/run-source-pipeline.ts` | One call before `transcribe`, behind the flag | P378 |
-| the transcript view's component (read in P378) | D-808a's one line | P378 |
+| ~~the transcript view's component~~ (not changed: As read (P378), D-808a) | | |
 | `web/src/workers/media.worker.ts`, `protocol.ts` | The handler `routeLinkFile` | P379 |
 | `crates/offcut-types/src/source.rs`, `lib.rs` | D-809's constants and their export | P379 |
 | `crates/offcut-mp4/src/lib.rs`, `crates/offcut-wasm-core/src/source_api.rs` | One `mod` line; one entry | P379 |
@@ -276,7 +279,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [x] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [x] · P378 [x] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

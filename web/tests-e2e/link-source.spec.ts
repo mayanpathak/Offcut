@@ -1,15 +1,15 @@
 // The Link release (docs/link plan section 12): a pasted link on the build with `link_source` on (project
 // `media-link`), under the production headers, real workers, the fake API and the stand-in helper. P376: the whole
-// way to the list of shorts; the cards; a reload after the Director answered. The other cases of the plan come with
-// the prompts that make what they prove (P378, P380).
+// way to the list of shorts; the cards; a reload after the Director answered. P378: captions that are good enough and
+// captions that are not. The last case of the plan comes with the prompt that makes what it proves (P380).
 
 import { expect, type Page, test } from "@playwright/test";
 
 import { HELPER_ORIGINS } from "../src/config/helper-hosts";
 import { linkCopy, linkFailures } from "../src/copy/link";
 import { axe, dropFile, genFixture, opfsList, patient } from "./helpers/fixtures";
-import { type FakeHelper, installFakeHelper, PASTED, routeHelperList, VIDEO } from "./helpers/fake-helper";
-import { LONG_12MIN_MS, openLong, signedInCloud, sourceRecord } from "./helpers/long-windows";
+import { captionsOf, type FakeHelper, installFakeHelper, PASTED, routeHelperList, VIDEO } from "./helpers/fake-helper";
+import { LONG_12MIN_MS, openLong, signedInCloud, sourceRecord, sourceWords, windowTotal } from "./helpers/long-windows";
 import { expectPosters, SHORTS_12MIN, SHORTS_12MIN_DRAFTS } from "./helpers/shorts";
 import type { FakeApi } from "./helpers/fake-api";
 
@@ -40,13 +40,13 @@ async function paste(page: Page): Promise<void> {
 }
 
 /** The whole list, each short prepared with its poster. */
-async function expectShorts(page: Page): Promise<void> {
+async function expectShorts(page: Page, count: number = SHORTS_12MIN_DRAFTS.length): Promise<void> {
   await expect(shortsPage(page)).toHaveAttribute("data-status", "shorts_ready", { timeout: LIST_TIMEOUT_MS });
-  await expect(cards(page)).toHaveCount(SHORTS_12MIN_DRAFTS.length);
+  await expect(cards(page)).toHaveCount(count);
   for (const card of await cards(page).all()) {
     await expect(card).toHaveAttribute("data-state", "ready");
   }
-  await expectPosters(page, SHORTS_12MIN_DRAFTS.length);
+  await expectPosters(page, count);
 }
 
 test("at rest the page asks nothing of the helper, and a dropped file is taken as before", async ({ page }) => {
@@ -171,4 +171,38 @@ test("a reload after the Director answered goes on by itself", async ({ page }) 
   await expect(page.getByTestId("link-gone")).toHaveCount(0);
   expect(helper.requests).toHaveLength(asked);
   expect(api.shortsSources).toHaveLength(1);
+});
+
+// --- P378: the captions shortcut. The product has it off (TE-56); `CAPTIONS_ON_KEY` of `captions-config.ts` turns it on.
+
+/** From a pasted link to the first look at the list, with the helper's captions as given. */
+async function withCaptions(page: Page, punctuated: boolean): Promise<FakeApi> {
+  await page.addInitScript(() => sessionStorage.setItem("offcut.dev.captionsOn", "1"));
+  const { api } = await open(page, (stand) => {
+    stand.captions = captionsOf(sourceWords(), punctuated);
+  });
+  await paste(page);
+  await page.getByTestId("link-start").click();
+  await expect(shortsPage(page)).toBeVisible({ timeout: LIST_TIMEOUT_MS });
+  expect(await opfsList(page, "link")).toEqual(["captions.json", "meta.json", "video.mp4"]);
+  return api;
+}
+
+test("good captions become the transcript, and no sound is sent", async ({ page }) => {
+  test.setTimeout(LIST_TIMEOUT_MS * 2);
+  const api = await withCaptions(page, true);
+  await expect(page.getByTestId("link-captions")).toHaveText(linkCopy.transcriptLine);
+  // Three of the fake Director's six: its plan counts 16 sentences a loop, as the fake transcription gives. A caption
+  // word ends where its letters do, so the pauses that transcription hides in a word's end are sentences' ends here: 19.
+  await expectShorts(page, 3);
+  expect(api.requests.filter((request) => request.path.startsWith("/transcribe"))).toEqual([]);
+  expect(api.transcribeBodies).toEqual([]);
+  expect(api.shortsSources).toHaveLength(1);
+});
+
+test("captions without punctuation are not used: the sound is transcribed as for any video", async ({ page }) => {
+  test.setTimeout(LIST_TIMEOUT_MS);
+  const api = await withCaptions(page, false);
+  expect(api.transcribeBodies).toHaveLength(windowTotal());
+  await expect(page.getByTestId("link-captions")).toHaveCount(0);
 });

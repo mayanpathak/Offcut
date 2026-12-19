@@ -1028,8 +1028,9 @@ offcut/
 │   │   │   ├── captions-words.test.ts
 │   │   │   ├── judge-captions.ts     (Link release, docs/link D-804, D-805) is a caption track good enough; the first rule that fails is the verdict
 │   │   │   ├── judge-captions.test.ts
-│   │   │   ├── captions-windows.ts   (Link release, docs/link D-803) YouTube's words in Offcut's own transcription windows
+│   │   │   ├── captions-windows.ts   (Link release, docs/link D-803, D-805) YouTube's words in Offcut's own transcription windows: every window judged, then written, or none
 │   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
+│   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
@@ -1167,7 +1168,7 @@ offcut/
 │   │   │   ├── db.ts                  open + migrations
 │   │   │   ├── schema.ts              [ONLY] IndexedDB store names, keys, version
 │   │   │   ├── opfs.ts                [ONLY] OPFS path layout; (V6.7 P361) `clipText`
-│   │   │   ├── link-opfs.ts           (Link release, docs/link D-798) [ONLY] the `link/` folder: the one video that came from a link, its captions, its meta (five fields, nothing of the link)
+│   │   │   ├── link-opfs.ts           (Link release, docs/link D-798) [ONLY] the `link/` folder: the one video that came from a link, its captions, its meta (six fields, nothing of the link)
 │   │   │   ├── link-opfs.test.ts
 │   │   │   ├── quota.ts
 │   │   │   ├── clips-repo.ts

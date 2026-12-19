@@ -14,6 +14,13 @@ export const linkPaths = {
   meta: `${FOLDER}/meta.json`,
 } as const;
 
+/**
+ * What became of the captions: `kept` with the video, or the verdict on them once the transcript was made
+ * (`usecases/judge-captions.ts` says what each means).
+ */
+const CAPTION_STATES = ["kept", "none", "not_english", "line_timed", "sparse", "short_cover", "no_punctuation", "guard_dropped", "used"] as const;
+export type LinkCaptions = (typeof CAPTION_STATES)[number];
+
 export type LinkMeta = {
   format: 1;
   /** The hash `dropSource` takes of the same file, by which the source is known again. */
@@ -21,7 +28,9 @@ export type LinkMeta = {
   bytes: number;
   /** Unix milliseconds. */
   madeAt: number;
-  captions: "kept" | "none";
+  captions: LinkCaptions;
+  /** The language spoken in the video, as YouTube names it ("en"); `null` when it does not say. */
+  language: string | null;
 };
 
 /** `text` whole at `path`, the folder made when it is absent. */
@@ -47,8 +56,8 @@ async function readJson(path: string): Promise<unknown> {
 }
 
 export function writeMeta(meta: Omit<LinkMeta, "format">): Promise<void> {
-  const { hashPrefix, bytes, madeAt, captions } = meta;
-  return writeText(linkPaths.meta, JSON.stringify({ format: 1, hashPrefix, bytes, madeAt, captions } satisfies LinkMeta));
+  const { hashPrefix, bytes, madeAt, captions, language } = meta;
+  return writeText(linkPaths.meta, JSON.stringify({ format: 1, hashPrefix, bytes, madeAt, captions, language } satisfies LinkMeta));
 }
 
 /** What `writeMeta` wrote; a file of another format is as if it were absent. */
@@ -57,9 +66,10 @@ export async function readMeta(): Promise<LinkMeta | undefined> {
   if (value?.format !== 1) {
     return undefined;
   }
-  const { hashPrefix, bytes, madeAt, captions } = value;
-  const good = typeof hashPrefix === "string" && typeof bytes === "number" && typeof madeAt === "number" && (captions === "kept" || captions === "none");
-  return good ? { format: 1, hashPrefix, bytes, madeAt, captions } : undefined;
+  const { hashPrefix, bytes, madeAt, language = null } = value;
+  const captions = CAPTION_STATES.find((state) => state === value.captions);
+  const good = typeof hashPrefix === "string" && typeof bytes === "number" && typeof madeAt === "number" && (language === null || typeof language === "string");
+  return good && captions !== undefined ? { format: 1, hashPrefix, bytes, madeAt, captions, language } : undefined;
 }
 
 /** The helper's caption answer, as it was read. */

@@ -1,10 +1,11 @@
 // Is a YouTube caption track good enough to take the place of our transcription (docs/link D-804, D-805)? Pure.
 
 import type { CaptionTrack } from "../net/helper-types";
+import type { LinkCaptions } from "../persistence/link-opfs";
 import { CAPTION_MAX_GUARD_DROP_PERMILLE, CAPTION_MIN_COVER_PERMILLE, CAPTION_MIN_SENTENCE_ENDS, CAPTION_MIN_WORDS_PER_MIN } from "./captions-config";
 
 /** What became of a video's captions: the first rule that failed, or `used`. */
-export type CaptionVerdict = "none" | "not_english" | "line_timed" | "sparse" | "short_cover" | "no_punctuation" | "guard_dropped" | "used";
+export type CaptionVerdict = Exclude<LinkCaptions, "kept">;
 
 const MS_PER_MINUTE = 60_000;
 

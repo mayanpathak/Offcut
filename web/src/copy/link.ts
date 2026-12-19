@@ -115,7 +115,7 @@ export const linkCopy = {
   failure: {
     retry: "Try again",
   },
-  /** On the transcript of a video whose words came from YouTube (D-808a). */
+  /** On the long page while its video's words are YouTube's (D-808a). */
   transcriptLine: "Captions from YouTube. Not transcribed in the cloud.",
   /** After a reload, when the browser no longer holds the video (D-801). */
   gone: {

@@ -17,6 +17,7 @@ import { settledAvailability } from "../state/cloud-store";
 import { type LinkDetails, type LinkFailure, type LinkHeight, type LinkState, useLinkStore } from "../state/link-store";
 import { type AllowanceLine, useSourceStore } from "../state/source-store";
 import { storeLinkFile } from "../workers/link-protocol";
+import { captionsOn } from "./captions-config";
 import { type DropOutcome, dropSource, neededBytes, SOURCE_WAKE_WAIT_MS, startSource, takeHandOff } from "./import-source";
 
 /** The longest text the helper takes (HC section 5). */
@@ -75,6 +76,8 @@ export type LinkImportDeps = {
   /** Whether the workers are taken by a clip, an export or another source. */
   blocked(): boolean;
   holdAwake(onLost: () => void): WakeHold;
+  /** Whether captions may be used at all: when not, YouTube is not asked for them. */
+  captionsOn(): boolean;
   now(): number;
   sleep(ms: number): Promise<void>;
 };
@@ -161,7 +164,7 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
     const english = probe.captions.some((track) => track.language.toLowerCase().startsWith("en"));
     // In the background (D-802): any failure is "no captions", never the flow's.
     const captions =
-      helper.hello.features.includes("captions") && english
+      deps.captionsOn() && helper.hello.features.includes("captions") && english
         ? helper.captions(probe, signal).then(
             (track) => ("ok" in track ? track.ok : null),
             () => null,
@@ -391,7 +394,7 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
           );
     signal.throwIfAborted();
     // Last, since it is what makes the folder whole.
-    await deps.folder.writeMeta({ hashPrefix: hash, bytes: file.bytes, madeAt: deps.now(), captions });
+    await deps.folder.writeMeta({ hashPrefix: hash, bytes: file.bytes, madeAt: deps.now(), captions, language: found.probe.audio.language });
     signal.throwIfAborted();
     store().send("stored");
     // The workers may have been given a clip or an export in the meantime: the stored video waits for them.
@@ -549,6 +552,7 @@ export const { pasteLink, retryLink, waitForHelper, updateHelper, startLink, can
   currentShorts,
   blocked: () => forSource() !== null,
   holdAwake,
+  captionsOn,
   now: Date.now,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });
