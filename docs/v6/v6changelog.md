@@ -11624,3 +11624,19 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `captions-windows` 28, `run-source-pipeline.link` 3, `link-resume` 2, `import-link` 50, `link-opfs` 6; the existing `run-source-pipeline` file 44, unchanged. `media-link` cases 4 and 5: green; case 4 was red once for the count above (the test's). `dist-link` built once. Both `tsc`, ESLint: clean. `gate: ok`.
 
 `ALLOW`: none added. Real calls: none. Batch: B2; pre-answers used: none. Found, not fixed: none.
+
+## Entry 404 - 2026-12-19 - Link P379: 1.5 hours on the page: the constants, `route_probe_link`
+
+**Changed.**
+- `offcut-types/src/source.rs`: `MAX_LINK_SOURCE_DURATION` (5,400,000 ms) and `MAX_LINK_SOURCE_WINDOWS` (69), tied to each other by a const assertion; `lib.rs`: both in the exported `SOURCE_LIMITS`, with their assertions. `gen/domain.ts`: 2 generated lines.
+- `offcut-mp4/src/route_link.rs` (new): `route_probe_link` calls `route_probe_with` from the long page; only its refusal for length, for a file over 45 and up to 90 minutes with the long page on, becomes the long source that `source_info` gives. `route_probe_with` is untouched.
+- `offcut-wasm-core/src/source_api.rs`: the entry beside `route_probe_with`'s. `web/src/wasm/link-core.ts`, `workers/media/route-link.ts` (new); `media.worker.ts` 3 and `protocol.ts` 2 added lines: the handler `routeLinkFile`.
+- `import-source.ts`: `dropSource(file, origin?: "link")`; with "link" and `FEATURES.link_source` the route is `routeLinkFile`, otherwise every line runs as today. `import-link.ts` passes "link".
+
+**As read (P379, under D-810).** `load-core.ts` is closed, so the new entry comes through a new file. The two generated files joined the gate's additive list (added lines only).
+
+`ALLOW`: two patterns on `import-source.ts`, both D-810: the signature, and `if (FEATURES.finished_look) {`, now `} else if (…) {`.
+
+**Tests.** Rust: `route_link` 4 (45 min + 1 ms, 60 and 90 minutes long with `source_info`'s own answer; 90 min + 1 ms refused; the long page off refused; eleven earlier rules kept at 60 minutes; 936 comparisons with `route_probe_with` at nine other lengths), `route_probe` 13 unchanged, `offcut-types` 131; clippy on the three crates: clean. Vitest: `media.worker.link` 3 (the real core on the 46-minute fixture: long from a link, refused when dropped, before and after; five other fixtures answered alike; an unreadable file), `import-source.link` 3, `import-link` 50, the existing `import-source` and `media.worker` files unchanged: 79 in all. `tsc`, ESLint: clean. `gate: ok`.
+
+Until P380 the page's limit for a link is still 45 minutes. Real calls: none. Batch: B2; pre-answers used: none (L-3, L-5). Decided unattended (reversible): the two files above. Found, not fixed: none.

@@ -19,6 +19,8 @@ pub mod reader;
 pub mod remux;
 mod remux_boxes;
 pub mod route;
+// Link release (docs/link D-810): a source that came from a pasted link.
+pub mod route_link;
 pub mod sample_table;
 pub mod sps;
 pub mod validate;

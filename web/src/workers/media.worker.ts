@@ -33,6 +33,8 @@ import { convertClip } from "./media/convert-clip";
 import type { ConvertibleVideo } from "../wasm/load-core";
 import { ConvertError } from "./media/convert";
 import { asConverted, conversionCodec, convertibleOf, convertPart, keepKind } from "./media/convert-source";
+// Link release (docs/link D-810): a file that came from a pasted link.
+import { routeLink } from "./media/route-link";
 
 /** The rate an Opus decoder always outputs (RFC 7845 §4.2; `opus.rs`' `OPUS_RATE`). */
 const OPUS_RATE = 48_000;
@@ -679,6 +681,7 @@ const handlers: Handlers<MediaWorkerApi> = {
   importAndRoute,
   importConvertAndRoute,
   routeConvertFile,
+  routeLinkFile: (p) => routeLink(p, { open: openInPlace, route: routeOpened, asFailed: asSourceFailed }),
   convertRange,
   extractSourcePcm16,
   remuxRange,

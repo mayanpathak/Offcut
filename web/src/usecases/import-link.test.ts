@@ -168,8 +168,8 @@ function setup() {
       withFolder: (work) => (world.folderTaken ? Promise.resolve("taken") : work()),
     },
     hashPrefix: () => Promise.resolve("hash"),
-    dropSource: (file) => {
-      called("dropSource", file.name);
+    dropSource: (file, origin) => {
+      called("dropSource", file.name, { origin });
       return Promise.resolve(world.drop);
     },
     startSource: () => Promise.resolve(called("startSource")),
@@ -229,6 +229,7 @@ describe("the way through", () => {
     ]);
     expect(t.asks).toEqual([{ probe_id: "b".repeat(32), height: 720, accept: ["avc1"], max_duration_ms: LIMIT }]);
     expect(t.args).toContainEqual({ hashPrefix: "hash", bytes: 1_000, madeAt: expect.any(Number) as number, captions: "kept", language: "en" });
+    expect(t.args).toContainEqual({ origin: "link" });
   });
 
   it("passes the pasted text, the title and the channel to nothing but the helper and the store", async () => {

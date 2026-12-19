@@ -358,6 +358,7 @@ offcut/
 │   │   │   ├── colr.rs                (V6.1) the colour box; is_hdr from nclx or nclc (D-397)
 │   │   │   ├── convert_codec.rs       (V6.6b, QT27) an AV1 or VP9 track as a conversion's decoder sees it: the WebCodecs string from `av1C` (av01.P.LLT.DD) or `vpcC` (vp09.PP.LL.DD), the `av1C` body as its description; `convertible`; probe, validate and route unchanged
 │   │   │   ├── route.rs               (V6.1) route_probe(): which path a file takes (§43.1, D-395); re-exported by validate.rs; (V6.4) route_probe_with: the browser's Opus answer and the build's acceptance (D-562)
+│   │   │   ├── route_link.rs          (Link release, docs/link D-810) route_probe_link(): route_probe_with from the long page, up to 90 minutes for a pasted link's file
 │   │   │   ├── validate.rs            [ONLY] validate_probe(): PS §9.4 limits -> RejectReason
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
@@ -370,6 +371,7 @@ offcut/
 │   │       ├── probe_rejections.rs
 │   │       ├── mux_roundtrip.rs
 │   │       ├── route_probe.rs         (V6.1) every rule of route_probe from both pages; flags off equals validate_probe
+│   │       ├── route_link.rs          (Link release) 45 to 90 minutes are long from a link; everything else is route_probe_with's answer
 │   │       ├── route_opus.rs          (V6.4) route_probe_with: Opus only with opus_audio and the browser's answer; rule 1 still refuses it; closed, it is route_probe on every fixture (D-562, DC-23)
 │   │       ├── short_clip_info.rs     (V6.3) a short's ClipInfo: the assembly's duration, the rest from the source (D-539)
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
@@ -1017,6 +1019,7 @@ offcut/
 │   │   │   ├── review-update.ts       (V4) the shared update rule of an edit: pause, queue, setScene, restore, undo (D-147); V6.7 P359: keptHook on the rules' plan made again; V6.7 P358/P362b: the map built again opens a short whose edit has the look (`effectiveLook`)
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
+│   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
@@ -1198,6 +1201,7 @@ offcut/
 │   │   │   └── receipt-outbox.test.ts
 │   │   ├── wasm/
 │   │   │   ├── load-core.ts           [ONLY] instantiate offcut_core.wasm
+│   │   │   ├── link-core.ts           (Link release, docs/link D-810) the loaded core with the link's routing entry; load-core.ts is unchanged
 │   │   │   │                          (V6.6b, QT29) convertibleVideo, convertPlan, newConvertedVideo, convertRange
 │   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
@@ -1230,6 +1234,7 @@ offcut/
 │   │   │   ├── vision/core-rules.worker.test.ts  (V6.5, P280a) the core's own rules through the real binding: faceJump, and buildFramePath's cut on the first frame of the second camera
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
+│   │   │   ├── media.worker.link.test.ts  (Link release, P379) routeLinkFile through serveWorker on the real core module
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
 │   │   │   ├── media/import.ts
 │   │   │   ├── media/audio-decode.ts
@@ -1237,6 +1242,7 @@ offcut/
 │   │   │   ├── media/file-random-access.test.ts  (V6.1) reads across blocks, the cache, NotReadableError
 │   │   │   ├── media/audio-region.ts  (V6.1) decodeAudioRegion, writeWholePcm16, the level histogram (§7.2, D-402 to D-404)
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
+│   │   │   ├── media/route-link.ts    (Link release, docs/link D-810) routeLinkFile: routeFile's own steps with the core's link route
 │   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
 │   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── media/convert.ts       (V6.6b, QT29) convertSpan: a span of an AV1 or VP9 source decoded (VideoDecoder) and encoded as H.264 (VideoEncoder, hardware then software, High then Main then Baseline, at the coded size, a key frame every 2 s), then written by convert_range; canDecode; ConvertError (decode_unsupported, encode_unsupported, cancelled, codec)

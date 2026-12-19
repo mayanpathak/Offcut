@@ -39,6 +39,10 @@ ALLOW=(
   # files that call `fetch` each gain the link's on the same line: the import, and the end of FETCH_FILES.
   'web/eslint.config.js|^import \{ soundPolicies \} from "\./eslint\.sound\.js"; // V6\.7 \(As read \(P342\)\): the sound use-cases'\'' edges$'  # D-784
   'web/eslint.config.js|^  "src/wasm/load-render\.ts",$'  # D-784
+  # P379, D-810: dropSource gains its optional second parameter, and the link's route goes before the two
+  # that a dropped file has ("if (…)" → "} else if (…)").
+  'web/src/usecases/import-source.ts|^export async function dropSource\(file: File\): Promise<DropOutcome> \{$'  # D-810
+  'web/src/usecases/import-source.ts|^    if \(FEATURES\.finished_look\) \{$'  # D-810
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -103,6 +107,8 @@ ADDITIVE=(
   crates/offcut-api-types/src/transcribe.rs crates/offcut-api-types/src/analytics.rs
   server/tests/analytics_allowlist.rs
   web/src/copy/messages.ts
+  # As read (P379): the two generated files, which CI compares with what `pnpm gen:types` makes of the Rust above.
+  web/src/gen/domain.ts web/src/gen/api.ts
   # As read (P370): the lint's lists of who may call `fetch` and who may import whom.
   web/eslint.config.js web/eslint.sound.js
 )

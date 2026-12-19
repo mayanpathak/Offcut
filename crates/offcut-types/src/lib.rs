@@ -404,6 +404,8 @@ mod typescript {
             ("CLOUD_WINDOW_S", CLOUD_WINDOW_S.ts(cfg)),
             ("CLOUD_OVERLAP_S", CLOUD_OVERLAP_S.ts(cfg)),
             ("MAX_SOURCE_WINDOWS", MAX_SOURCE_WINDOWS.ts(cfg)),
+            ("MAX_LINK_SOURCE_DURATION", MAX_LINK_SOURCE_DURATION.ts(cfg)),
+            ("MAX_LINK_SOURCE_WINDOWS", MAX_LINK_SOURCE_WINDOWS.ts(cfg)),
         ];
         for (name, value) in lines {
             let _ = writeln!(out, "  {name}: {value},");
@@ -530,6 +532,8 @@ export const VISION_LIMITS = {
         assert!(ts.contains("\n  MAX_SOURCE_DURATION: 2700000 as DurMs,\n"));
         assert!(ts.contains("\n  CLOUD_OVERLAP_S: 10,\n"));
         assert!(ts.contains("\n  MAX_SOURCE_WINDOWS: 35,\n"));
+        assert!(ts.contains("\n  MAX_LINK_SOURCE_DURATION: 5400000 as DurMs,\n"));
+        assert!(ts.contains("\n  MAX_LINK_SOURCE_WINDOWS: 69,\n"));
         assert!(
             ts.contains("export const SOURCE_REJECT_REASONS = [\n  \"REJECT_HDR\",\n] as const;")
         );

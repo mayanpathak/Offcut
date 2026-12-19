@@ -60,7 +60,7 @@ export type LinkImportDeps = {
   storeFile: typeof storeLinkFile;
   folder: Pick<typeof linkFolder, "empty" | "writeCaptions" | "writeMeta" | "writtenFile" | "withFolder">;
   hashPrefix(file: Blob): Promise<string>;
-  dropSource(file: File): Promise<DropOutcome>;
+  dropSource(file: File, origin: "link"): Promise<DropOutcome>;
   startSource(): Promise<void>;
   /** Puts down a file that was handed over after the person had cancelled. */
   putDown(): void;
@@ -425,7 +425,7 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
       awake.release();
     }
     const allowance = deps.watchAllowance();
-    const outcome = await deps.dropSource(file);
+    const outcome = await deps.dropSource(file, "link");
     const held = outcome === "gated" || outcome === "handed_over";
     if (outcome !== "gated") {
       allowance.stop();
