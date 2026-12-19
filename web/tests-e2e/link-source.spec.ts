@@ -91,7 +91,7 @@ test("a pasted link becomes shorts, under the production headers", async ({ page
   await expect(page.getByTestId("link-work")).toHaveCount(0, { timeout: patient(120_000) });
   await expectShorts(page);
 
-  expect(helper.asks).toEqual([{ probe_id: expect.any(String) as string, height: 720, accept: ["avc1"], max_duration_ms: 2_700_000 }]);
+  expect(helper.asks).toEqual([{ probe_id: expect.any(String) as unknown, height: 720, accept: ["avc1"], max_duration_ms: 2_700_000 }]);
   expect(helper.requests.filter((call) => call.endsWith("/received"))).toHaveLength(1);
   expect(helper.requests.filter((call) => call.startsWith("DELETE"))).toEqual([]);
   expect(api.shortsSources).toHaveLength(1);

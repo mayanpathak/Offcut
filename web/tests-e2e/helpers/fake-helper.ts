@@ -78,7 +78,7 @@ export async function installFakeHelper(page: Page, file: string, durationMs: nu
     route.fulfill({
       status,
       headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "*", ...(body === undefined ? {} : { "content-type": type }), ...headers },
-      body: body === undefined || typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body),
+      ...(body === undefined ? {} : { body: typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body) }),
     });
   const fails = (route: Route, status: number, code: string): Promise<void> => {
     const { error } = example("error") as { error: Json };
@@ -146,8 +146,8 @@ export async function installFakeHelper(page: Page, file: string, durationMs: nu
 }
 
 /** The helper's own list on the asset host, for the address of its setup file (D-787). After `routeAssets`, whose route takes every asset. */
-export function routeHelperList(page: Page): Promise<void> {
-  return page.route(`${assetBaseUrl()}/${HELPER_LIST_PATH}`, (route) =>
+export async function routeHelperList(page: Page): Promise<void> {
+  await page.route(`${assetBaseUrl()}/${HELPER_LIST_PATH}`, (route) =>
     route.fulfill({
       headers: { "access-control-allow-origin": "*" },
       json: { format: 1, serial: 1, setup: { version: "0.1.2", file: { url: `${assetBaseUrl()}/helper/v1/OffcutHelperSetup-0.1.2.exe`, size: 56_000_000, sha256: "0" } } },

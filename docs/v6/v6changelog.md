@@ -11573,3 +11573,15 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Before the push.** The branch's added lines hold no real video's link, ID or title, and no key: the only addresses of videos are invented ones. The repository is public, so CI's minutes are free (B1-Q4: push and open the draft PR).
 
 `ALLOW`: none added. Real calls: none (the batch: YouTube 8 of 14 details and 0.28 of 5 GB; DeepInfra about $0.02 of $0.10; DeepSeek 0 of 20). Batch: B1; pre-answers used: B1-Q3, B1-Q4. Decided unattended: none. Found, not fixed: none.
+
+## Entry 401 - 2026-12-19 - Link P376b: push 1's CI run, and its three type errors
+
+**Push 1's run** (50398289404) was red at one step, "tsc, the tests and the tool configuration", so nothing after it ran. What ran before it was green: 2,444 Rust tests in 207 binaries (the floor: 2,441 in 207), clippy, `cargo deny`, the fixtures, the golden frames, the wasm build, ESLint, `tsc` of the app. Not run, so still to be read against the floor at push 2: Vitest (1,866), the browser suites (59) and the media suites (26 + 37).
+
+**The cause.** CI checks `web/tests-e2e/` with a program of its own (`tests-e2e/tsconfig.json`); P376 ran only the app's. Three errors in the two new test files: a `body: undefined` where the property must be absent, a route's `Disposable` returned as `void`, and a matcher cast to `string`.
+
+**Changed (tests only).** `fake-helper.ts`: the body is left out when there is none; `routeHelperList` awaits the route. `link-source.spec.ts`: the matcher is cast to `unknown`. What the stand-in answers is the same.
+
+**Tests.** `tsc -p tests-e2e/tsconfig.json`, `tsc`, ESLint on the two files: clean. `check-copy-codes.mjs`, the step CI did not reach: ok. From now on each prompt that touches `tests-e2e/` runs that second `tsc`. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B2; pre-flight: no question was open (the caps of B1-Q3 are for the whole release). Not pushed: CI sees this at push 2. Found, not fixed: none.
