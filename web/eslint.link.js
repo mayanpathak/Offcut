@@ -23,6 +23,14 @@ export function linkPolicies(to, fromFile) {
     { from: fromFile("usecases", "link-page.ts"), allow: { to: to("net", "helper-types.ts", "helper-setup.ts") } },
     // P375 (D-801): the stored video goes on as a file the person dropped again.
     { from: fromFile("usecases", "resume-link.ts"), allow: { to: to("usecases", "continue-source.ts"), dependency: { specifiers: ["dropSameFile"] } } },
+    // P377 (D-803 to D-806): the judge and the words read the helper's types; the windows are today's, and so is the merge their test uses.
+    { from: fromFile("usecases", "captions-words.ts", "judge-captions.ts", "judge-captions.test.ts"), allow: { to: to("net", "helper-types.ts"), dependency: { kind: "type" } } },
+    { from: fromFile("usecases", "captions-words.ts", "judge-captions.ts"), allow: { to: to("usecases", "captions-config.ts") } },
+    {
+      from: fromFile("usecases", "captions-windows.ts", "captions-windows.test.ts"),
+      allow: { to: to("usecases", "transcribe-source.ts"), dependency: { specifiers: ["windowCount", "windowOffsetMs"] } },
+    },
+    { from: fromFile("usecases", "captions-windows.test.ts"), allow: [{ to: to("workers", "asr/word-timestamps.ts") }, { to: to("usecases", "captions-words.ts") }] },
     // P372 (D-797): the download worker writes the link folder's video, with the fields every request to the helper has.
     { from: fromFile("workers", "link.worker.ts"), allow: [{ to: to("persistence", "link-opfs.ts") }, { to: to("net", "helper-init.ts") }] },
   ];

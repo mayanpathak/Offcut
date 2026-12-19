@@ -11585,3 +11585,20 @@ Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversi
 **Tests.** `tsc -p tests-e2e/tsconfig.json`, `tsc`, ESLint on the two files: clean. `check-copy-codes.mjs`, the step CI did not reach: ok. From now on each prompt that touches `tests-e2e/` runs that second `tsc`. `gate: ok`.
 
 `ALLOW`: none added. Real calls: none. Batch: B2; pre-flight: no question was open (the caps of B1-Q3 are for the whole release). Not pushed: CI sees this at push 2. Found, not fixed: none.
+
+## Entry 402 - 2026-12-19 - Link P377: the judge and the words of YouTube's captions
+
+**Changed (new files; nothing in the product imports them yet).**
+- `web/src/usecases/captions-config.ts`: plan section 8's numbers with TE-56's values: `CAPTIONS_SHORTCUT` false, sentence ends 2.0 per 100 words, 40 words a minute, cover 850 per mille, shift 0, word length `max(240 ms, letters × 55 ms)`, guard 60 per mille; each line says what measured it.
+- `captions-words.ts` (D-806): trimmed, shifted, inside the file; a word ends at the helper's end, its fitted length or the next word's start, whichever comes first.
+- `judge-captions.ts` (D-804, D-805): `judgeCaptions` names the first rule that fails before the silence guard; `guardVerdict` judges what the guard dropped.
+- `captions-windows.ts`, its pure half: `cutWindows` (plan section 8's rule).
+- `web/eslint.link.js`: their edges. TS §5: their rows.
+
+**Plan A (D-803).** The seam test: the fake transcription's words for `long_12min.mp4` (nine loops, over 1,000 words), then two invented runs at 170 ms a word (one of them the same word throughout), then words placed on the seams by hand, all through today's `mergeWindows` and `postProcess`: every word exactly once, in order, at its time. No cure was needed. Written under D-803.
+
+**Decided unattended (reversible).** A sound language that YouTube does not name (`null`) leaves "is it English" to the track's language: the helper serves the original language's track only. Cover and words a minute are counted over the part the file holds, not over the whole video, so a trimmed video is judged by what is used.
+
+**Tests.** `captions-words` 4, `judge-captions` 4, `captions-windows` 5: 13 passed. `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B2; pre-answers used: none (the shortcut stays off: the fallback of B1). Found, not fixed: none.

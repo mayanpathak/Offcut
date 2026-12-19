@@ -1023,6 +1023,13 @@ offcut/
 │   │   │   ├── link-page.test.ts
 │   │   │   ├── resume-link.ts         (Link release, docs/link D-798, D-801) after a reload: the stored video for the source that waits for it; a folder nobody needs is emptied
 │   │   │   ├── resume-link.test.ts
+│   │   │   ├── captions-config.ts    (Link release, docs/link §8) the captions shortcut in numbers, each with what TE-56 measured; the shortcut is off
+│   │   │   ├── captions-words.ts     (Link release, docs/link D-806) YouTube's words as Offcut's: trimmed, shifted, inside the file, their ends fitted
+│   │   │   ├── captions-words.test.ts
+│   │   │   ├── judge-captions.ts     (Link release, docs/link D-804, D-805) is a caption track good enough; the first rule that fails is the verdict
+│   │   │   ├── judge-captions.test.ts
+│   │   │   ├── captions-windows.ts   (Link release, docs/link D-803) YouTube's words in Offcut's own transcription windows
+│   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)

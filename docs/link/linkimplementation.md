@@ -161,12 +161,13 @@ Two things differ from a dropped file, and only these two:
 
 - **D-802.** The captions are asked once, right after the probe, when the helper has the feature `captions` and the probe lists an English track: `GET /v1/probes/{id}/captions?language=en`. Any failure means "no captions"; it is never a failure of the job. They are kept in memory during the download and written to `link/captions.json` with the video.
 - **D-803.** **Plan A: YouTube's words are written into Offcut's own window store.** After the sound is extracted and before `transcribe` runs, `usecases/captions-windows.ts` cuts the words into the same windows the cloud path uses (window `k` covers `[80 s × k, 80 s × k + 90 s)`), passes each window through the existing `cloudWindowWords` with that window's sound (the silence guard), and stores each with `sources.putWindow`. `transcribe` then finds no window missing, sends nothing, and builds the master with today's code. **Plan B** (only if P377 finds that `mergeWindows` doubles or loses identical words at a seam): one call to the existing `buildMasterTranscript` with a single window from 0 to the duration, then `sources.putMaster` and the stage set to `transcribed`.
+  - **As read (P377): plan A.** The seam test puts the fake transcription's words for the 12-minute fixture (nine loops) and two invented runs (a word on every seam; one word repeated 2,353 times) through `cutWindows`, today's `mergeWindows` and `postProcess`: every word comes out once, in order, at its time. It holds by construction: a word at the middle of an overlap is wholly in both windows, and no fitted word reaches past the next word's start, so the merge's rule against doubled words never meets two real ones. No cure was needed.
 - **D-804.** **The judge** (`usecases/judge-captions.ts`, pure). The track is used only when all of these hold; the first that fails is the verdict:
 
 | Verdict | Rule (constants in `usecases/captions-config.ts`; first values, set by TE-56) |
 |---|---|
 | `none` | no track, or the fetch failed |
-| `not_english` | the track's `language`, or the probe's `audio.language`, does not start with `en` |
+| `not_english` | the track's `language`, or the probe's `audio.language`, does not start with `en` (a language YouTube does not name, `null`, leaves it to the track's: P377) |
 | `line_timed` | `word_timed` is false (a creator's track timed by line) |
 | `sparse` | fewer than `CAPTION_MIN_WORDS_PER_MIN` (40) words a minute over the used length |
 | `short_cover` | the words cover less than `CAPTION_MIN_COVER_PERMILLE` (850) of the used length |
@@ -275,7 +276,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [ ] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [x] · P378 [ ] · P379 [ ] · P380 [ ] · P381 [ ] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|
