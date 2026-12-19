@@ -15,6 +15,7 @@ import type { WindowWord } from "../workers/protocol";
 import { CAPTIONS_MODEL, captionsOn } from "./captions-config";
 import { captionWords } from "./captions-words";
 import { type CaptionVerdict, guardVerdict, judgeCaptions } from "./judge-captions";
+import { captionsSettled } from "./link-event";
 import { windowCount, windowOffsetMs } from "./transcribe-source";
 
 const WINDOW_MS = SOURCE_LIMITS.CLOUD_WINDOW_S * 1000;
@@ -119,10 +120,9 @@ async function prefill(record: CaptionedSource, signal: AbortSignal, deps: Prefi
  * became of them. It never throws: whatever goes wrong, the answer is `none` and the cloud path runs.
  */
 export async function prefillFromCaptions(record: CaptionedSource, signal: AbortSignal, deps: PrefillDeps = browserDeps): Promise<CaptionVerdict> {
-  try {
-    return await prefill(record, signal, deps);
-  } catch {
-    // Not hidden: `none` is the handling (plan section 13.6). The windows that are missing are transcribed as today.
-    return "none";
-  }
+  // Not hidden: `none` is the handling (plan section 13.6). The windows that are missing are transcribed as today.
+  const verdict = await prefill(record, signal, deps).catch(() => "none" as const);
+  // The link's usage event waits for it (section 6.4); a run that was stopped has none.
+  captionsSettled(signal.aborted ? "unknown" : verdict);
+  return verdict;
 }

@@ -50,6 +50,14 @@ ALLOW=(
   'server/src/transcribe/route.rs|^use offcut_types::\{MAX_CLIP_DURATION, MAX_SOURCE_WINDOWS\};$'  # D-812
   'server/src/transcribe/route.rs|^    if index < total && total <= MAX_SOURCE_WINDOWS \{$'  # D-812
   'web/src/gen/api.ts|^cloud_transcribe: boolean, \};$'  # D-812: generated; the closing brace moves after the new field
+  # P382, DC-45 (the founder's B2-Q1): one more event and its five enums, so four counts; and the generated
+  # union of events, which is one line.
+  'crates/offcut-api-types/src/lib.rs|^        assert_eq!\(names\.len\(\), 61\);$'  # DC-45
+  'crates/offcut-api-types/src/lib.rs|^        assert_eq!\(docs\.lines\(\)\.count\(\), 25\);$'  # DC-45: the same test's count of events
+  'crates/offcut-api-types/src/analytics.rs|^    const SAMPLES: \[&str; 25\] = \[$'  # DC-45
+  'server/tests/analytics_allowlist.rs|^    assert_eq!\(stored\.len\(\), 25\);$'  # DC-45
+  'server/tests/analytics_allowlist.rs|^    assert_eq!\(bodies\.len\(\), 27\);$'  # DC-45: the same added case, counted once more
+  'web/src/gen/api.ts|^from_short\?: boolean \| null, \} \} \| .*"short_action", "props": \{ action: ShortActionKind, style: ShortStyle, parts_bucket: PartsBucket, \} \};$'  # DC-45: generated
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -118,6 +126,9 @@ ADDITIVE=(
   web/src/gen/domain.ts web/src/gen/api.ts
   # As read (P370): the lint's lists of who may call `fetch` and who may import whom.
   web/eslint.config.js web/eslint.sound.js
+  # The founder's answer of 2026-12-19 (B2-Q1, DC-45): the two files that list every event and its enums gain
+  # `link_import`'s lines, and nothing else.
+  server/src/analytics/mod.rs crates/offcut-api-types/src/lib.rs
 )
 is_additive() {
   local file

@@ -94,6 +94,11 @@ mod typescript {
         v.visit::<DirectorOutcome>();
         v.visit::<ShortActionKind>();
         v.visit::<PartsBucket>();
+        v.visit::<LinkImportOutcome>();
+        v.visit::<LinkImportCode>();
+        v.visit::<LinkCaptionsVerdict>();
+        v.visit::<LinkSize>();
+        v.visit::<LinkDurationBucket>();
         v.visit::<AnalyticsEvent>();
         v.visit::<EventsBatch>();
         v.visit::<ApiError>();
@@ -222,7 +227,7 @@ mod typescript {
         // V6.4's route adds three (P254; its request is `offcut-types`').
         // V6.4's events add seven prop enums (P266, D-592; F-13 as the founder added it in B7, Q4).
         // V6.7 adds `MusicAsk` (P331, D-748; D-769's mechanical class).
-        assert_eq!(names.len(), 61);
+        assert_eq!(names.len(), 66);
         for name in names.into_iter().filter(|name| *name != "EventDoc") {
             let declarations = ts.matches(&format!("\nexport type {name} = ")).count();
             assert_eq!(declarations, 1, "{name} is declared {declarations} times");
@@ -264,7 +269,7 @@ mod typescript {
             .unwrap();
         let docs = docs.split("] as const;").next().unwrap();
         // V6.4 (P266, D-592): four events more.
-        assert_eq!(docs.lines().count(), 25);
+        assert_eq!(docs.lines().count(), 26);
         assert!(ts.ends_with("\nexport const MAX_EVENTS_PER_BATCH = 50;\n"));
     }
 }

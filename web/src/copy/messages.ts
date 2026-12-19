@@ -13,6 +13,7 @@ import { longCopy, longRejections } from "./long";
 import { lookCopy } from "./look";
 import { cutsCopy } from "./cuts";
 import { planCopy, planFoundLines, planKindNames } from "./plan";
+import { privacyLink } from "./privacy-link";
 import { transcriptionCopy } from "./transcription";
 
 type EventName = AnalyticsEvent["name"];
@@ -400,6 +401,7 @@ export const messages = {
               "Choose \"On device\" before you drop a clip, and nothing of that clip leaves your computer. Without an account, everything runs on your computer.",
             ],
           },
+          ...(FEATURES.link_source ? [privacyLink] : []), // DC-43
           {
             heading: "What we collect today",
             body: [
@@ -490,6 +492,7 @@ export const messages = {
       source_stage_timing: "Shorts step timing",
       director_result: "Shorts list result",
       short_action: "Action on a short",
+      link_import: "How a pasted link ended",
     } satisfies Record<EventName, string>,
   },
 

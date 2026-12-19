@@ -206,7 +206,9 @@ Two things differ from a dropped file, and only these two:
 - **D-822 (P374).** From the helper's list the page takes only the setup file's name, checked against the one form it has, and puts this build's own asset host before it: a list that was tampered with cannot send a person to another site.
 - **D-823 (P378).** With the shortcut off, YouTube is not asked for the captions at all (D-802 asks only when they may be used): the answer would be thrown away, and each question counts against YouTube's patience with this computer. `captionsOn()` in `captions-config.ts` says whether they may be used: the constant, or, in a build that is not production's, the tab's session key `offcut.dev.captionsOn` (the pattern of `directorOff`), for the browser spec and for TE-57 and TE-58.
 - **D-824 (P378).** `link/meta.json` gains `language`, the sound's language as YouTube names it, which the judge needs after the download; and its `captions` takes the verdict. A verdict that cannot be written there still stands.
-- **D-825 to D-829.** Free.
+- **D-825 (P382).** The event of a link has its own duration buckets (`lt5m`, `lt15m`, `lt30m`, `lte45m`, `lte90m`, `gt90m`): the existing ones end at 45 minutes.
+- **D-826 (P382).** The privacy page's section on YouTube links (DC-43) is drawn only with `link_source` on: before that it would speak of a program nobody has.
+- **D-827 to D-829.** Free.
 
 ### 2.8 Declared changes
 
@@ -280,7 +282,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [x] · P378 [x] · P379 [x] · P380 [x] · P381 [x] · P382 [ ] · P383 [ ] · P384 [ ] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [x] · P378 [x] · P379 [x] · P380 [x] · P381 [x] · P382 [x] · P383 [ ] · P384 [ ] · Close [ ]
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|

@@ -11680,3 +11680,24 @@ Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversi
 **Real calls, this prompt, and the release's totals against the caps.** YouTube: 3 details calls (11 of 14), 0.7 GB (about 1.0 of 5). DeepInfra: 65 windows, about $0.02 (about $0.04 of $0.10). DeepSeek: 15 calls (15 of 20), $0.14 by the ledger (of $0.40). Nothing owed. The downloaded videos are deleted; the shorts, the measures and the recorded requests stay in the kit.
 
 Batch: B2; pre-answers used: the caps of B1.
+
+## Entry 407 - 2026-12-19 - Link P382: one event says how a link ended; the privacy text; the proof on the wire
+
+**DECLARED CHANGE DC-43 and DC-45.** The privacy page gains the section "YouTube links", and the settings page's list of what leaves the computer gains the row "How a pasted link ended". One usage event is new: `link_import`.
+
+**Changed.**
+- `analytics.rs`: `link_import` with `outcome` (handed, cancelled, failed), `code` (the 34 reasons), `captions` (the judge's verdicts, or `unknown`), `height`, `duration_bucket`, `trimmed`. Codes and buckets only: never the link, the video's ID, title or channel.
+- `link-event.ts` (new): the event is sent once per link: at a failure or a cancel, or, for a link that was handed on, when the captions have their verdict.
+- `copy/privacy-link.ts` (new): DC-43's text, word for word. The founder approves it at the checkpoint.
+
+**B2-Q1 (the founder, 2026-12-19): "Yes, add the lines (Recommended)".** Two files of the closed list gained exactly these lines: `server/src/analytics/mod.rs` 1; `offcut-api-types/src/lib.rs` 5, with the test's count of types 61 to 66. **The same test also counts the events (25 to 26), and `analytics_allowlist.rs` counts them twice (25 to 26; its bodies with a text added, 27 to 28): the question named one count of events, and these are the same one event.** Six `ALLOW` patterns, all DC-45, one of them the generated union line of `gen/api.ts`.
+
+**D-825 (as read).** The plan's duration buckets end at 45 minutes, and a link goes to 90: the event has its own buckets, `lt5m`, `lt15m`, `lt30m`, `lte45m`, `lte90m`, `gt90m`.
+
+**Decided unattended (reversible).** D-826: the privacy section is drawn only with `link_source` on. The plan did not say; with the flag off it would speak of a program that nobody has, and the page would not be V6.7's. Its own file keeps `messages.ts` under 700 lines (699).
+
+**Tests.** `offcut-api-types --lib` 45; `analytics_allowlist` 19 (one accepted case added, one refused with a text, a link as the code, a number as the bucket); clippy on both: clean. Vitest: `import-link`, `captions-windows` and `src/copy` together 109. Both type checks and ESLint: clean. Browser: `link-privacy.spec.ts`, once, green: from a pasted link to the list of shorts, with marks in the helper's answers; the only hosts are the page's own, the asset host and the helper's; no address, header or body outside the helper holds a mark; one `link_import` with the five expected props; afterwards no mark in `localStorage`, `sessionStorage`, any IndexedDB record or the `link/` folder's two small files.
+
+**Also.** TS section 5's row of `link_limits.rs` said 36 windows; it is 35.
+
+Real calls: none. Batch: B2; pre-answers used: B2-Q1.

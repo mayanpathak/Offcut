@@ -25,6 +25,7 @@ vi.mock("./import-source", () => ({
   takeHandOff: () => undefined,
 }));
 const { createLinkImport, LINK_PART_MARGIN_MS, linkLimitMs, roomFor, usedPart } = await import("./import-link");
+const { captionsSettled, linkDurationBucket } = await import("./link-event");
 
 const PASTED = "https://www.youtube.com/watch?v=PASTEDTEXT1";
 const TITLE = "A title that stays here";
@@ -205,7 +206,7 @@ function setup() {
       return tick();
     },
   };
-  return { world, calls, args, asks, statuses, store, link: createLinkImport(deps), dropOther: () => other?.(), state: () => store.getState() };
+  return { world, deps, calls, args, asks, statuses, store, link: createLinkImport(deps), dropOther: () => other?.(), state: () => store.getState() };
 }
 
 beforeEach(() => {
@@ -680,5 +681,90 @@ describe("cancel", () => {
     expect(t.calls.indexOf("cancel a")).toBeLessThan(second);
     expect(t.calls.slice(0, second).filter((call) => call === "empty")).toHaveLength(3);
     expect(t.calls.slice(second)).not.toContain("empty");
+  });
+});
+
+describe("the one usage event of a link (docs/link section 6.4, DC-45)", () => {
+  const event = (props: object) => ({ name: "link_import", props });
+  const LENGTH = { duration_bucket: "lte45m", trimmed: false };
+  beforeEach(() => void tracked.splice(0));
+
+  it("`handed` waits for the captions' verdict, and says `unknown` when the source ends without one", async () => {
+    const t = setup();
+    let ended: () => void = () => undefined;
+    t.deps.startSource = () => new Promise((resolve) => (ended = resolve));
+    await t.link.pasteLink(PASTED);
+    expect(await t.link.startLink(720)).toBe("handed");
+    expect(tracked).toEqual([]);
+    captionsSettled("line_timed");
+    ended();
+    await tick();
+    const handed = event({ outcome: "handed", captions: "line_timed", height: "p720", ...LENGTH });
+    expect(tracked).toEqual([handed]);
+
+    const silent = setup();
+    await silent.link.pasteLink(PASTED);
+    await silent.link.startLink(1080);
+    await tick();
+    expect(tracked).toEqual([handed, event({ outcome: "handed", captions: "unknown", height: "p1080", ...LENGTH })]);
+  });
+
+  it.each([
+    ["a short video, for the clip page", { drop: "handed_over" as const, gateReady: false }],
+    ["a gate that waits for the person", { gateReady: false }],
+  ])("`handed` at once for %s", async (_, change) => {
+    const t = setup();
+    Object.assign(t.world, change);
+    await t.link.pasteLink(PASTED);
+    await t.link.startLink(1080);
+    expect(tracked).toEqual([event({ outcome: "handed", captions: "unknown", height: "p1080", ...LENGTH })]);
+  });
+
+  it("`failed` with its code: with nothing known of the video, and in the download of one that is cut", async () => {
+    const t = setup();
+    t.world.probe = failed("private");
+    await t.link.pasteLink(PASTED);
+    expect(tracked.splice(0)).toEqual([event({ outcome: "failed", code: "private", captions: "unknown", trimmed: false })]);
+    // Leaving the failure is not a second end.
+    await t.link.cancelLink();
+    expect(tracked).toEqual([]);
+
+    const cut = setup();
+    Object.assign(cut.world, { durationMs: 120 * MINUTE, limitMs: 90 * MINUTE, end: failed("bot_check") });
+    await cut.link.pasteLink(PASTED);
+    await cut.link.startLink(1080);
+    expect(tracked).toEqual([event({ outcome: "failed", code: "bot_check", captions: "unknown", height: "p1080", duration_bucket: "gt90m", trimmed: true })]);
+  });
+
+  it("`cancelled` once, at the details and in the download", async () => {
+    const t = setup();
+    await t.link.pasteLink(PASTED);
+    await t.link.cancelLink();
+    expect(tracked.splice(0)).toEqual([event({ outcome: "cancelled", captions: "unknown", ...LENGTH })]);
+    await t.link.pasteLink(PASTED);
+    t.world.at.events = () => void t.link.cancelLink();
+    await t.link.startLink(720);
+    expect(tracked).toEqual([event({ outcome: "cancelled", captions: "unknown", height: "p720", ...LENGTH })]);
+  });
+
+  it("at a card of the helper nothing has ended: it is `failed` when the person leaves, and not when they go on", async () => {
+    const t = setup();
+    t.world.find = [failed("permission"), { ok: "helper" }];
+    await t.link.pasteLink(PASTED);
+    expect(t.state().status).toBe("denied");
+    expect(tracked).toEqual([]);
+    await t.link.retryLink();
+    expect(t.state().status).toBe("details");
+    expect(tracked).toEqual([]);
+
+    const gone = setup();
+    gone.world.find = [failed("absent")];
+    await gone.link.pasteLink(PASTED);
+    await gone.link.cancelLink();
+    expect(tracked).toEqual([event({ outcome: "failed", code: "absent", captions: "unknown", trimmed: false })]);
+  });
+
+  it("names the rough length of the whole video", () => {
+    expect([1, 10, 20, 45, 46, 90, 91].map((minutes) => linkDurationBucket(minutes * MINUTE))).toEqual(["lt5m", "lt15m", "lt30m", "lte45m", "lte90m", "lte90m", "gt90m"]);
   });
 });

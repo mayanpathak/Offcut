@@ -233,6 +233,16 @@ export type ShortActionKind = "opened" | "kept" | "deleted" | "part_deleted" | "
 
 export type PartsBucket = "one" | "two" | "three" | "four_plus";
 
+export type LinkImportOutcome = "handed" | "cancelled" | "failed";
+
+export type LinkImportCode = "bad_request" | "link_not_supported" | "playlist" | "not_found" | "probe_expired" | "private" | "age_restricted" | "members_only" | "unavailable" | "geo_blocked" | "drm" | "live" | "upcoming" | "too_long_pick_part" | "no_supported_format" | "captions_unavailable" | "stills_unavailable" | "not_supported" | "helper_busy" | "no_network" | "bot_check" | "rate_limited" | "extract_failed" | "needs_update" | "helper_outdated" | "tool_blocked" | "merge_failed" | "disk_full" | "cancelled" | "internal" | "permission" | "absent" | "protocol" | "storage";
+
+export type LinkCaptionsVerdict = "used" | "none" | "not_english" | "line_timed" | "sparse" | "short_cover" | "no_punctuation" | "guard_dropped" | "unknown";
+
+export type LinkSize = "p1080" | "p720";
+
+export type LinkDurationBucket = "lt5m" | "lt15m" | "lt30m" | "lte45m" | "lte90m" | "gt90m";
+
 /**
  * One variant per row of TS §22.6. A variant without props serializes as
  * `{"name":"preview_played"}`, with no `props` key.
@@ -253,7 +263,7 @@ enhance_off?: Array<EnhanceRow> | null,
  * V6.4 (D-589, D-592): `true` for a short exported from the shorts
  * page; absent from any other export, which is sent as before.
  */
-from_short?: boolean | null, } } | { "name": "export_failed", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "job_cancelled", "props": { stage: FailureStage, } } | { "name": "post_export_answer", "props": { answer: PostExportAnswer, } } | { "name": "upgrade_prompt", "props": { placement: PromptPlacement, action: PromptAction, } } | { "name": "signin_step", "props": { step: SigninStep, } } | { "name": "checkout_step", "props": { step: CheckoutStep, } } | { "name": "client_error", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "local_data_cleared" } | { "name": "asr_cloud", "props": { outcome: CloudOutcome, duration_ms: number, } } | { "name": "plan_result", "props": { source: PlanResultSource, outcome: PlanOutcome, latency_bucket?: LatencyBucket | null, items: number, dropped_by_reason: { [key in DropReason]?: number }, } } | { "name": "long_source_accepted", "props": { duration_bucket: LongDurationBucket, resolution_bucket: ResolutionBucket, codec: VideoCodec, } } | { "name": "source_stage_timing", "props": { stage: SourceTimingStage, ms_bucket: MsBucket, resumed: boolean, } } | { "name": "director_result", "props": { source: PlanResultSource, outcome: DirectorOutcome, shorts: number, dropped_by_reason: { [key in DropShortReason]?: number }, joined_shorts: number, } } | { "name": "short_action", "props": { action: ShortActionKind, style: ShortStyle, parts_bucket: PartsBucket, } };
+from_short?: boolean | null, } } | { "name": "export_failed", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "job_cancelled", "props": { stage: FailureStage, } } | { "name": "post_export_answer", "props": { answer: PostExportAnswer, } } | { "name": "upgrade_prompt", "props": { placement: PromptPlacement, action: PromptAction, } } | { "name": "signin_step", "props": { step: SigninStep, } } | { "name": "checkout_step", "props": { step: CheckoutStep, } } | { "name": "client_error", "props": { error_code: ErrorCode, stage: FailureStage, } } | { "name": "local_data_cleared" } | { "name": "asr_cloud", "props": { outcome: CloudOutcome, duration_ms: number, } } | { "name": "plan_result", "props": { source: PlanResultSource, outcome: PlanOutcome, latency_bucket?: LatencyBucket | null, items: number, dropped_by_reason: { [key in DropReason]?: number }, } } | { "name": "long_source_accepted", "props": { duration_bucket: LongDurationBucket, resolution_bucket: ResolutionBucket, codec: VideoCodec, } } | { "name": "source_stage_timing", "props": { stage: SourceTimingStage, ms_bucket: MsBucket, resumed: boolean, } } | { "name": "director_result", "props": { source: PlanResultSource, outcome: DirectorOutcome, shorts: number, dropped_by_reason: { [key in DropShortReason]?: number }, joined_shorts: number, } } | { "name": "short_action", "props": { action: ShortActionKind, style: ShortStyle, parts_bucket: PartsBucket, } } | { "name": "link_import", "props": { outcome: LinkImportOutcome, code?: LinkImportCode | null, captions: LinkCaptionsVerdict, height?: LinkSize | null, duration_bucket?: LinkDurationBucket | null, trimmed: boolean, } };
 
 export type EventsBatch = { anon_id: AnonId, events: Array<AnalyticsEvent>, };
 
@@ -325,6 +335,7 @@ export const ANALYTICS_EVENT_DOCS = [
   { name: "source_stage_timing", description: "Roughly how long each step of making shorts from a long video took, and whether it went on after a pause." },
   { name: "director_result", description: "Whether a long video's shorts were picked by AI or by the built-in rules and why, how many there were, how many join several parts and how many were left out by reason, never the words." },
   { name: "short_action", description: "That you opened, kept, deleted or exported a short, or removed one of its parts, with the kind of short it is and roughly how many parts it has." },
+  { name: "link_import", description: "How a pasted link ended: finished, cancelled or failed, with a code, never the link or the video's name." },
 ] as const;
 
 export const MAX_EVENTS_PER_BATCH = 50;

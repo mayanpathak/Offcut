@@ -20,6 +20,8 @@ export function linkPolicies(to, fromFile) {
         { to: to("net", "api-client.ts"), dependency: { specifiers: ["checkHealth"] } },
         // P378: captions that would not be used are not asked for.
         { to: to("usecases", "captions-config.ts") },
+        // P382 (DC-45): the link's one usage event; its captions' verdict comes from the pipeline.
+        { to: to("usecases", "link-event.ts") },
         { to: to("usecases", "import-source.ts"), dependency: { specifiers: ["DropOutcome", "dropSource", "neededBytes", "SOURCE_WAKE_WAIT_MS", "startSource", "takeHandOff"] } },
       ],
     },
@@ -34,7 +36,7 @@ export function linkPolicies(to, fromFile) {
       from: fromFile("usecases", "captions-windows.ts", "captions-windows.test.ts"),
       allow: [
         { to: to("usecases", "transcribe-source.ts"), dependency: { specifiers: ["windowCount", "windowOffsetMs"] } },
-        { to: to("usecases", "captions-config.ts", "captions-words.ts", "judge-captions.ts") },
+        { to: to("usecases", "captions-config.ts", "captions-words.ts", "judge-captions.ts", "link-event.ts") },
         { to: to("net", "helper-types.ts") },
       ],
     },

@@ -20,6 +20,7 @@ import { type AllowanceLine, useSourceStore } from "../state/source-store";
 import { storeLinkFile } from "../workers/link-protocol";
 import { captionsOn } from "./captions-config";
 import { type DropOutcome, dropSource, neededBytes, SOURCE_WAKE_WAIT_MS, startSource, takeHandOff } from "./import-source";
+import { captionsSettled, linkCancelled, linkFailed, type LinkFacts, linkHanded } from "./link-event";
 
 /** The longest text the helper takes (HC section 5). */
 export const PASTED_MAX_CHARS = 2_000;
@@ -94,7 +95,7 @@ export type LinkImportDeps = {
 type Found = { helper: Helper; probe: Probe; captions: Promise<CaptionTrack | null>; limitMs: number };
 
 /** One pasted text and what runs for it. In memory only. */
-type Flow = { pasted: string; stop: AbortController; found?: Found; jobId?: string; starting?: Promise<unknown>; look: number; updated?: boolean };
+type Flow = { pasted: string; stop: AbortController; found?: Found; jobId?: string; starting?: Promise<unknown>; look: number; updated?: boolean; height?: LinkHeight; card?: LinkFailure["code"]; told?: true };
 
 /** A reason the flow cannot go on, for the person. */
 class LinkStop extends Error {
@@ -129,6 +130,25 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
 
   const store = (): LinkState => deps.store.getState();
 
+  // --- Its one usage event (docs/link section 6.4) ---------------------------------------
+
+  const facts = ({ found, height }: Flow): LinkFacts => ({
+    ...(height !== undefined && { height }),
+    ...(found !== undefined && { durationMs: found.probe.duration_ms }),
+    trimmed: found !== undefined && usedPart(found.probe.duration_ms, found.limitMs).part !== undefined,
+  });
+
+  /** Tells how the link ended, once: the first end counts. */
+  function tell(my: Flow, how: (facts: LinkFacts) => void): void {
+    if (my.told === undefined) {
+      my.told = true;
+      how(facts(my));
+    }
+  }
+
+  /** Whether the flow waits at one of the helper's cards, where the person may still go on with the same link. */
+  const atCard = (): boolean => ["absent", "denied", "outdated"].includes(store().status);
+
   /** The answer, or the flow's end. */
   function take<T>(my: Flow, result: HelperResult<T>): T {
     my.stop.signal.throwIfAborted();
@@ -138,7 +158,8 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
     return result.ok;
   }
 
-  function show({ code, detail, action }: LinkFailure & { action?: HelperAction }): void {
+  function show(my: Flow, { code, detail, action }: LinkFailure & { action?: HelperAction }): void {
+    my.card = code;
     const failure = { code, ...(detail !== undefined && { detail }) };
     if (code === "permission") {
       store().send("denied");
@@ -146,10 +167,12 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
       store().send("absent");
     } else if (code === "cancelled") {
       store().send("cancel");
+      tell(my, linkCancelled);
     } else if (action === "update_helper") {
       store().send("outdated", { failure });
     } else {
       store().send("fail", { failure });
+      tell(my, (known) => linkFailed(known, code));
     }
   }
 
@@ -159,7 +182,7 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
       return await work();
     } catch (error) {
       if (!my.stop.signal.aborted) {
-        show(error instanceof LinkStop ? error.failure : { code: error instanceof OpfsError ? "storage" : "internal" });
+        show(my, error instanceof LinkStop ? error.failure : { code: error instanceof OpfsError ? "storage" : "internal" });
       }
       return undefined;
     }
@@ -232,6 +255,10 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
 
   async function retryLink(): Promise<void> {
     if (flow !== undefined) {
+      if (atCard()) {
+        // The same link goes on: the card was not its end.
+        flow.told = true;
+      }
       await pasteLink(flow.pasted);
     }
   }
@@ -471,15 +498,20 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
       throw new LinkStop(helperFailure("internal"));
     }
     store().send("handed");
+    tell(my, linkHanded);
     if (flow === my) {
       flow = undefined;
     }
     if (done.outcome === "handed_over") {
+      captionsSettled("unknown");
       return "clip";
     }
     // D-799: the person pressed Start already. With the month's long video used up, the gate's own choices stand (D-796).
     if (done.outcome === "gated" && deps.gateReady() && (await done.line)?.kind !== "none" && deps.gateReady()) {
-      void deps.startSource();
+      // It ends with the source's whole run; the captions' verdict comes early in it, or never.
+      void deps.startSource().finally(() => captionsSettled("unknown"));
+    } else {
+      captionsSettled("unknown");
     }
     return "handed";
   }
@@ -490,6 +522,7 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
       return "stopped";
     }
     const { found } = my;
+    my.height = height;
     const run = guarded(my, () => start(my, found, height));
     my.starting = run;
     const outcome = await run;
@@ -500,8 +533,10 @@ export function createLinkImport(deps: LinkImportDeps): LinkImport {
   async function cancelLink(): Promise<void> {
     const my = flow;
     flow = undefined;
+    const card = atCard() ? my?.card : undefined;
     store().send("cancel");
     if (my !== undefined) {
+      tell(my, card === undefined ? linkCancelled : (known) => linkFailed(known, card));
       my.stop.abort();
       // The start ends by itself now: its job is cancelled and its folder emptied.
       await my.starting;

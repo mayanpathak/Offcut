@@ -767,7 +767,7 @@ offcut/
 │   │   ├── headers.rs                 security headers
 │   │   ├── client_ip.rs               [ONLY] client IP derivation
 │   │   ├── rate_limit.rs              token buckets
-│   │   ├── link_limits.rs             (Link, P380) LINK_SOURCE_ENABLED and the two limits it chooses: 45 minutes and 36 windows, or 90 and 69 (linkimplementation D-812)
+│   │   ├── link_limits.rs             (Link, P380) LINK_SOURCE_ENABLED and the two limits it chooses: 45 minutes and 35 windows, or 90 and 69 (linkimplementation D-812)
 │   │   ├── log.rs                     [ONLY] tracing setup and redaction
 │   │   ├── auth/
 │   │   │   ├── mod.rs                 handlers
@@ -921,6 +921,8 @@ offcut/
 │   │   │   ├── sound.test.ts          (V6.7, P351) every string of v6.7 §12 in `soundCopy`; the panel's track names and moods equal `music_library.rs`' labels for every track of the manifest; no literal words in `SoundRows.tsx` or `sound-rows.ts` (M8)
 │   │   │   ├── link.ts                (Link release, docs/link §10, §11) the link box's words, its cards', and one sentence for each of the 34 reasons a link can fail (a code without one does not compile)
 │   │   │   ├── link.test.ts
+│   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
+│   │   │   ├── privacy-link.test.ts
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
@@ -1025,6 +1027,7 @@ offcut/
 │   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
+│   │   │   ├── link-event.ts  (Link release, docs/link DC-45) how a pasted link ended, as one event of codes and buckets, sent once per link
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
 │   │   │   ├── link-page.test.ts
 │   │   │   ├── resume-link.ts         (Link release, docs/link D-798, D-801) after a reload: the stored video for the source that waits for it; a folder nobody needs is emptied
@@ -1508,6 +1511,7 @@ offcut/
 │       ├── opus-audio.spec.ts         (V6.4) Opus on the real worker: a remux_range part over 20-40 s and a region from 30 s against the AAC twin, pcm16 from 30 s, a 12-minute source's pcm16 length and level (P245; P246 adds the rest)
 │       ├── long-to-shorts.spec.ts     (V6.4) long_12min.mp4 to six shorts: posters; two kept exported (11 checks each); opening equality (plan, TimeMap, prog48 hash); a part removed and exported shorter; a reload without the file; /shorts down, the AI switch off (no /shorts request), the Opus source, each to the list (P268)
 │       ├── link-source.spec.ts        (Link release, project media-link) at rest no request to the helper; a pasted link to the list of shorts under the production headers; the cards; a reload after the Director answered
+│       ├── link-privacy.spec.ts  (Link release, project media-link) the pasted link, the video's ID, title and channel: in no request but the helper's, and in no store of the browser afterwards
 │       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)

@@ -104,6 +104,7 @@ fn within_bounds(event: &AnalyticsEvent) -> bool {
         }
         AnalyticsEvent::LongSourceAccepted { .. }
         | AnalyticsEvent::SourceStageTiming { .. }
+        | AnalyticsEvent::LinkImport { .. }
         | AnalyticsEvent::ShortAction { .. } => true,
         AnalyticsEvent::LandingView { .. }
         | AnalyticsEvent::CapabilityCheck { .. }
