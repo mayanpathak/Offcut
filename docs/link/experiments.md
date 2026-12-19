@@ -64,7 +64,28 @@ Chosen (`$KIT/te56/constants.json`): `CAPTIONS_SHORTCUT` = false (0 of 8) · `CA
 
 **Fallback (U).** A failed line at 90 minutes: the same run cut to 75 minutes (the page's constant, a scratch change), then 60, then 45; the longest that passes becomes `MAX_LINK_SOURCE_DURATION` (with its window count), in P381's own commit.
 
-**Result.** Pending.
+**Result (P381, 2026-12-19): passes at 90 minutes; `MAX_LINK_SOURCE_DURATION` stays 5,400,000 ms and 69 windows.** The product as it ships (the captions shortcut off), the real helper 0.1.2, the local server with the live site's transcription provider, this laptop.
+
+| Episode 5, 85.8 minutes, at 720p | Measured | Line |
+|---|---|---|
+| Details after the paste | 11.7 s | |
+| Download, 203.5 MB | 71.7 s | |
+| Into the browser's storage | 1.2 s; storage peak 777 MB, 3.8 times the file | |
+| The sound read out | 24 s | |
+| Transcription in the cloud | 152 s: 65 windows, all answered at the first try, median 3.0 s, longest 7.9 s, 21.4 MB sent | |
+| `/shorts`, the request | 1,326 sentences, 201,518 bytes | 2,000 and 262,144: pass |
+| `/shorts`, three answers | 3 of 3 valid, 3.4 to 3.7 s, 8 shorts each | pass |
+| Where the shorts start, by third | 4-3-1, 3-4-1, 4-3-1 | one in each third in 2 of 3: pass |
+| Parts copied, shorts prepared | 1.2 s and 56 s; 6 of 8 kept (two were over 90 s, today's own rule) | |
+| **From Start to the list of shorts** | **5 min 11 s** | |
+| The tab's memory peak | 799 MB; the graphics process 541 MB | 2.5 GB: pass |
+| Four exports | at 64, 101, 135 and 178 s; `verify_mp4.py`: no failed check | see below |
+| The video's link, ID, title, channel | in no request but the helper's, in no store of the browser | |
+
+- **The exports' check 3.** The app's own planned length was not recorded, so check 3 (the number of frames) was given the file's own length. What it shows is only that picture and sound agree, within 17 ms. The other ten checks are independent; checks 8 and 11 without their comparison with the source.
+- **The captions run** (TE-58, the same video): from Start to the list in 2 min 38 s, about half. No sound sent.
+- **Over 100 minutes** (episode 8, 2 hours): the page says "This video is 2 h. Offcut uses its first 1 hour 30 minutes."; the job asked for the part 0 to 5,385,000 ms; 291.1 MB in 68 s; handed over, the sound read in 25 s; storage peak 695 MB, tab peak 313 MB. The run stopped at the hand-over, before any cloud call.
+- **The 50-minute run was not made as a run of its own (decided unattended).** What it would show is in the two above: the cloud path to the transcript at 86 minutes, and the judge's refusal of real captions (episode 8: timed by line).
 
 ---
 
@@ -85,4 +106,20 @@ Chosen (`$KIT/te56/constants.json`): `CAPTIONS_SHORTCUT` = false (0 of 8) · `CA
 
 **For the checkpoint.** Three pairs (the nearest moments of the two runs, by start time) are kept for the blind questions, with the key in `$KIT/cp-key.json`.
 
-**Result.** Pending.
+**Result (P381, 2026-12-19): one line of four is missed, the timing; the shortcut stays off, as TE-56 left it.**
+
+Episode 5 (85.8 minutes) run twice, the same video as TE-57's. For the captions run the word times were read from YouTube's own file and given to the page by the harness, because helper 0.1.2 does not pass them on. Four shorts of each run, by the lab's forced alignment on the voice-only exports.
+
+| Measure | Our transcription | YouTube's captions | Line | Result |
+|---|---|---|---|---|
+| Words more than 150 ms from the voice | 183 of 662, 27.6% | 315 of 466, 67.6% | at most 15 points more | **missed: 40 points** |
+| The same, the median start | 105 ms early | 166 ms early | | |
+| Clipped words, short by short | 0, 1, 0, 1 | 1, 1, 1, 2 | at most 1 more each | pass |
+| Clicks; black frames | 0; 0 | 0; 0 | none | pass |
+| The first word after the start | 0.09, 0.11, 0.02, 0.11 s | 0.09, 0.11, 0.01, 0.10 s | within 0.15 s | pass |
+| Pauses over 700 ms | 1, 2, 2, 4 | 1, 3, 3, 0 | at most 2 more each | pass |
+
+- **Why it is missed.** One steady offset, not scatter: the aligner calls both runs early, and the captions are about 60 ms earlier than ours, which carries most words over the 150 ms mark.
+- **The one tuning, computed and not exported again (decided unattended).** With `CAPTION_SHIFT_MS` at 50 the captions' share is 17.0%, at 100 it is 4.9%: inside the line, and better than our own run. But no single shift fits: the eight episodes of TE-56 have medians from -50 to +150 ms, and +50 makes the late ones later. The constant stays 0 and the shortcut stays off whatever a second export shows, so none was bought.
+- **What it says for later.** A helper that passes the word times on, and a shift worked out for each video, would make the captions good enough.
+- **Deviation.** The video is 86 minutes, not 20 to 40: no shorter episode of the set has word times that can be trusted.

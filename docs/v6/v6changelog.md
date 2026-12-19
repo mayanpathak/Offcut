@@ -11659,3 +11659,24 @@ Until P380 the page's limit for a link is still 45 minutes. Real calls: none. Ba
 **Found, not fixed (a closed file).** `server/src/rate_limit.rs` lets one person send 120 transcription windows a day. A 90-minute video is 68, so on the cloud path one person can do one such video a day and most of a second. The founder decides at the checkpoint or after it.
 
 Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): the limit is asked for only when it matters (above).
+
+## Entry 406 - 2026-12-19 - Link P381: real videos through the real helper (TE-57, TE-58). Milestone M3
+
+**Run.** `dist-link` on this laptop, the local server with `LINK_SOURCE_ENABLED=true` and the live site's transcription provider (in its shell only), the real Director, the helper's debug build 0.1.2. Three runs: an 86-minute talk on the cloud path to exported shorts; a 2-hour talk to the hand-over; the 86-minute talk again on YouTube's captions. Every number is in `docs/link/experiments.md`.
+
+**TE-57: passes, 90 minutes stays.** From Start to the list of shorts 5 min 11 s. `/shorts`: 1,326 sentences and 201,518 bytes; 3 of 3 answers valid in under 4 s, with starts in each third. The tab's memory peak 799 MB. Eleven exports of the two runs; no check of `verify_mp4.py` failed, with one limit: check 3 was given the file's own length, so it shows only that picture and sound agree.
+
+**TE-58: the timing is missed, the rest passes; the shortcut stays off** (TE-56's fallback, already taken). Words over 150 ms from the voice: 67.6% from captions, 27.6% from our transcription. It is one steady offset of about 60 ms.
+
+**Milestone M3.**
+- [x] `route_probe_link` and a dropped file of 46 minutes: Entry 404's tests.
+- [x] The server without and with the setting, and `/healthz`: Entry 405's tests.
+- [x] The page's limit follows `/healthz`, and the part is asked for and said: case 6, and the 2-hour run.
+- [x] TE-57: one real video of 86 minutes ends in exported shorts, its times recorded.
+- [x] TE-58: measured, each line filled; one missed, its fallback said.
+
+**Decided unattended (reversible).** One video for both experiments. No run of its own for a 50-minute video with failing captions: both halves of it are in the runs above. The tuning of `CAPTION_SHIFT_MS` was computed, not exported again. Three more shorts were exported so that all three blind pairs show the same moment.
+
+**Real calls, this prompt, and the release's totals against the caps.** YouTube: 3 details calls (11 of 14), 0.7 GB (about 1.0 of 5). DeepInfra: 65 windows, about $0.02 (about $0.04 of $0.10). DeepSeek: 15 calls (15 of 20), $0.14 by the ledger (of $0.40). Nothing owed. The downloaded videos are deleted; the shorts, the measures and the recorded requests stay in the kit.
+
+Batch: B2; pre-answers used: the caps of B1.
