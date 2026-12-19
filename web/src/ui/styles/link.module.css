@@ -1,0 +1,178 @@
+/* The link box and its cards (docs/link section 10), under the long page's drop zone: the editor's tokens, and
+   nothing new to the design system. */
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+}
+
+.box:focus {
+  outline: none;
+}
+
+.label {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: calc(var(--sp-6) + var(--sp-1));
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-14);
+}
+
+.input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.input::placeholder {
+  color: var(--text-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-16);
+  font-weight: var(--fw-600);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--fs-14);
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.problem {
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--fs-14);
+}
+
+.video {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.video > div {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.picture {
+  width: 160px;
+  max-width: 100%;
+  border-radius: var(--r-control);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sizes legend {
+  margin-bottom: var(--sp-2);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.size {
+  display: grid;
+  flex: 1 1 12rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-2);
+  align-items: center;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  font-size: var(--fs-14);
+  cursor: pointer;
+}
+
+.size:has(input:checked) {
+  border-color: var(--brand);
+}
+
+.size:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.size input {
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.size input:focus-visible {
+  outline: none;
+}
+
+.size .hint {
+  grid-column: 2;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-5);
+  font-size: var(--fs-14);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.download {
+  text-decoration: none;
+}
+
+.figures {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+}

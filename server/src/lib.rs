@@ -11,6 +11,8 @@ pub mod db;
 pub mod entitlement;
 pub mod error;
 pub mod headers;
+// Link release (docs/link D-812): the long path's limits.
+pub mod link_limits;
 pub mod log;
 pub mod mail;
 pub mod plan;

@@ -27,6 +27,20 @@ pub const CLOUD_WINDOW_S: u32 = 90;
 pub const CLOUD_OVERLAP_S: u32 = 10;
 /// The most windows `X-Offcut-Window` may name: 45 minutes' count, plus one (D-411).
 pub const MAX_SOURCE_WINDOWS: u32 = 35;
+/// Link release (docs/link D-809): the longest source that came from a pasted
+/// link, 90 minutes. A dropped file keeps [`MAX_SOURCE_DURATION`] (L-5).
+pub const MAX_LINK_SOURCE_DURATION: DurMs = DurMs::new(5_400_000);
+/// What `X-Offcut-Window` may name for such a source: its count, plus one, as
+/// [`MAX_SOURCE_WINDOWS`] is. The server reads it only with
+/// `LINK_SOURCE_ENABLED` on (D-812).
+pub const MAX_LINK_SOURCE_WINDOWS: u32 = 69;
+// [`window_count`] of the two, in whole seconds: one cannot change without the other.
+const _: () = assert!(
+    MAX_LINK_SOURCE_WINDOWS
+        == (MAX_LINK_SOURCE_DURATION.get() / 1_000 - CLOUD_OVERLAP_S)
+            .div_ceil(CLOUD_WINDOW_S - CLOUD_OVERLAP_S)
+            + 1
+);
 
 /// How many windows a source of `duration` takes: `max(1, ⌈(D − overlap) ÷ step⌉)` (D-405).
 pub fn window_count(duration: DurMs) -> u32 {
@@ -146,6 +160,16 @@ mod tests {
         assert_eq!(window_count(MAX_SOURCE_DURATION), 34);
         // ⌈(2700 − 10) ÷ 80⌉ + 1: the 45-minute count with one to spare.
         assert_eq!(MAX_SOURCE_WINDOWS, window_count(MAX_SOURCE_DURATION) + 1);
+    }
+
+    /// Link release (D-809).
+    #[test]
+    fn a_link_source_is_longer_than_a_dropped_one_and_its_windows_follow() {
+        assert!(MAX_LINK_SOURCE_DURATION > MAX_SOURCE_DURATION);
+        assert_eq!(
+            MAX_LINK_SOURCE_WINDOWS,
+            window_count(MAX_LINK_SOURCE_DURATION) + 1
+        );
     }
 
     #[test]

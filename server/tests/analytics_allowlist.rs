@@ -67,6 +67,10 @@ fn one_of_each() -> Vec<Value> {
             "dropped_by_reason": {"duplicate": 2, "too_short": 1}, "joined_shorts": 2}}),
         json!({"name": "short_action", "props": {
             "action": "part_deleted", "style": "story", "parts_bucket": "three"}}),
+        // The Link release (DC-45).
+        json!({"name": "link_import", "props": {
+            "outcome": "failed", "code": "bot_check", "captions": "unknown",
+            "height": "p1080", "duration_bucket": "lte90m", "trimmed": false}}),
     ]
 }
 
@@ -147,7 +151,7 @@ async fn one_valid_event_of_each_kind_is_stored_as_sent() {
     let stored = rows(&app).await;
     // V6.2: 21 with plan_result (P193).
     // V6.4: 25 with the Director's four (P266, D-592; F-13, B7 Q4).
-    assert_eq!(stored.len(), 25);
+    assert_eq!(stored.len(), 26);
     let docs = offcut_api_types::ANALYTICS_EVENT_DOCS;
     for ((sent, (name, props)), doc) in events.iter().zip(&stored).zip(docs) {
         assert_eq!(
@@ -225,7 +229,7 @@ async fn a_free_text_prop_is_rejected_on_any_event() {
         "outcome": "ok", "duration_ms": 1, "resumed": text}})]));
     // V6.2: one more event, plan_result (P193).
     // V6.4: four more, the Director's (P266; F-13, B7 Q14).
-    assert_eq!(bodies.len(), 27);
+    assert_eq!(bodies.len(), 28);
     assert_all_rejected(&app, &bodies).await;
 }
 
@@ -511,4 +515,23 @@ async fn a_director_result_is_stored_as_sent_and_its_counts_are_capped() {
     assert_eq!(stored.len(), 1);
     assert_eq!(stored[0].0, "director_result");
     assert_eq!(stored[0].1["dropped_by_reason"], json!({"duplicate": 99}));
+}
+
+#[tokio::test]
+async fn a_link_import_carries_no_text() {
+    // The Link release (DC-45, D-800): how a link ended, never the link or the video.
+    let app = TestApp::spawn().await;
+    let link = |props: Value| batch(&[json!({"name": "link_import", "props": props})]);
+    let bodies = [
+        link(
+            json!({"outcome": "handed", "captions": "used", "trimmed": false, "title": "My video"}),
+        ),
+        link(
+            json!({"outcome": "failed", "code": "https://youtu.be/abcdefghijk", "captions": "unknown", "trimmed": false}),
+        ),
+        link(
+            json!({"outcome": "handed", "captions": "used", "trimmed": false, "duration_bucket": "5146380"}),
+        ),
+    ];
+    assert_all_rejected(&app, &bodies).await;
 }

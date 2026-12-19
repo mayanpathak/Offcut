@@ -106,8 +106,10 @@ export type DropOutcome = "gated" | "rejected" | "handed_over" | "failed" | "blo
 /**
  * A file dropped on the long page: routed in place, then gated. Nothing is
  * written before Start. A short file goes to the clip page (D-421).
+ * Link release (docs/link D-810): `origin` is "link" for a file that came
+ * from a pasted link, which may be up to 90 minutes long.
  */
-export async function dropSource(file: File): Promise<DropOutcome> {
+export async function dropSource(file: File, origin?: "link"): Promise<DropOutcome> {
   if (!FEATURES.long_video || forSource() !== null) {
     return "blocked";
   }
@@ -119,7 +121,9 @@ export async function dropSource(file: File): Promise<DropOutcome> {
   try {
     hash = await clipsRepo.hashPrefix(file);
     // V6.4 (D-562): the build's acceptance of Opus; the worker reads no flag.
-    if (FEATURES.finished_look) {
+    if (origin === "link" && FEATURES.link_source) {
+      routed = await pool.media.routeLinkFile({ file, flags: flags(), accept: { opus: FEATURES.opus_audio } });
+    } else if (FEATURES.finished_look) {
       // V6.6b (QT31, known issue 4): an AV1 or VP9 video is routed as the H.264 its shorts are converted to.
       routed = await pool.media.routeConvertFile({ file, entry: "long", flags: flags(), accept: { opus: FEATURES.opus_audio } });
     } else {

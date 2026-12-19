@@ -358,6 +358,7 @@ offcut/
 │   │   │   ├── colr.rs                (V6.1) the colour box; is_hdr from nclx or nclc (D-397)
 │   │   │   ├── convert_codec.rs       (V6.6b, QT27) an AV1 or VP9 track as a conversion's decoder sees it: the WebCodecs string from `av1C` (av01.P.LLT.DD) or `vpcC` (vp09.PP.LL.DD), the `av1C` body as its description; `convertible`; probe, validate and route unchanged
 │   │   │   ├── route.rs               (V6.1) route_probe(): which path a file takes (§43.1, D-395); re-exported by validate.rs; (V6.4) route_probe_with: the browser's Opus answer and the build's acceptance (D-562)
+│   │   │   ├── route_link.rs          (Link release, docs/link D-810) route_probe_link(): route_probe_with from the long page, up to 90 minutes for a pasted link's file
 │   │   │   ├── validate.rs            [ONLY] validate_probe(): PS §9.4 limits -> RejectReason
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
@@ -370,6 +371,7 @@ offcut/
 │   │       ├── probe_rejections.rs
 │   │       ├── mux_roundtrip.rs
 │   │       ├── route_probe.rs         (V6.1) every rule of route_probe from both pages; flags off equals validate_probe
+│   │       ├── route_link.rs          (Link release) 45 to 90 minutes are long from a link; everything else is route_probe_with's answer
 │   │       ├── route_opus.rs          (V6.4) route_probe_with: Opus only with opus_audio and the browser's answer; rule 1 still refuses it; closed, it is route_probe on every fixture (D-562, DC-23)
 │   │       ├── short_clip_info.rs     (V6.3) a short's ClipInfo: the assembly's duration, the rest from the source (D-539)
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
@@ -765,6 +767,7 @@ offcut/
 │   │   ├── headers.rs                 security headers
 │   │   ├── client_ip.rs               [ONLY] client IP derivation
 │   │   ├── rate_limit.rs              token buckets
+│   │   ├── link_limits.rs             (Link, P380) LINK_SOURCE_ENABLED and the two limits it chooses: 45 minutes and 35 windows, or 90 and 69 (linkimplementation D-812)
 │   │   ├── log.rs                     [ONLY] tracing setup and redaction
 │   │   ├── auth/
 │   │   │   ├── mod.rs                 handlers
@@ -857,6 +860,8 @@ offcut/
 │       ├── log_redaction.rs
 │       ├── no_media_routes.rs         INV-4, with DC-14's one exception
 │       ├── transcribe_route.rs        (cloud transcription) POST /transcribe on a fake provider
+│       ├── link_limits.rs             (Link, P380) the setting off: the limits and /healthz's body of before, byte for byte (DC-44)
+│       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
 │       ├── groq_adapter.rs            (cloud transcription) the adapter, from fixtures/groq/, against a local mock
 │       ├── fixtures/groq/             real Groq responses for the reference clip's audio, request ids replaced
@@ -875,6 +880,7 @@ offcut/
 │   ├── tsconfig.json
 │   ├── eslint.config.js               boundaries + restricted globals (§7)
 │   ├── eslint.sound.js                (V6.7, P342) the sound use-cases' boundary edges, spread into eslint.config.js' layer policies (which is at the line limit)
+│   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -898,6 +904,8 @@ offcut/
 │   │   │   ├── models/                (V6.5, V6.11) one manifest per extra model: face, person; the ASR manifest stays above (DC-4)
 │   │   │   ├── models/face.json       (V6.5) the face model: modelId, path, bytes, sha256, licence, origin (no address with a scheme: the network gate reads every built file)
 │   │   │   ├── features.ts            [ONLY] FeatureFlags from a Vite define (§41.3): five flags, each with a default (V6.2 adds `ai_plan` and `motion`, off: v6.2implementation D-443); `featureFlags(on, off)` for vite.config.ts (v6.1implementation D-393)
+│   │   │   ├── helper-hosts.ts        (Link release, docs/link D-784 to D-786) the Offcut Helper's three addresses on the person's own computer, its start link, the oldest version the page works with; the CSP (DC-41) and check-hosts.mjs name the same three (helper-hosts.test.ts)
+│   │   │   ├── helper-hosts.test.ts
 │   │   │   ├── features.test.ts       (V6.1) the defaults, OFFCUT_FEATURES_ON and _OFF, an unknown name and a name in both lists
 │   │   │   ├── sound/library-v1.json  (V6.7, P332) library version 1: each track's file (path, bytes, sha256), timing, body loudness and origin; the pack of 8 sounds and each sound's place in it; the licence note (F-10) (v6.7implementation D-732, D-733)
 │   │   │   └── entitlement-public-key.ts
@@ -911,6 +919,10 @@ offcut/
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
 │   │   │   ├── sound.ts               (V6.7, P344b) the sound's words, `soundCopy` (v6.7 §12): the export's "Getting the music…" and its voice-alone line; P351 adds the rest of §12
 │   │   │   ├── sound.test.ts          (V6.7, P351) every string of v6.7 §12 in `soundCopy`; the panel's track names and moods equal `music_library.rs`' labels for every track of the manifest; no literal words in `SoundRows.tsx` or `sound-rows.ts` (M8)
+│   │   │   ├── link.ts                (Link release, docs/link §10, §11) the link box's words, its cards', and one sentence for each of the 34 reasons a link can fail (a code without one does not compile)
+│   │   │   ├── link.test.ts
+│   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
+│   │   │   ├── privacy-link.test.ts
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
@@ -921,6 +933,13 @@ offcut/
 │   │   │   ├── http.test.ts
 │   │   │   ├── asset-fetch.ts         [ONLY] fetch to the asset CDN
 │   │   │   ├── api-client.ts          typed route functions
+│   │   │   ├── helper-types.ts        (Link release, docs/link §6.1) the Offcut Helper's contract v1 as types and readers; the 30 codes with their actions
+│   │   │   ├── helper-types.test.ts
+│   │   │   ├── helper-init.ts         (Link release, D-784) the fields of every request to the helper
+│   │   │   ├── helper-setup.ts        (Link release, D-787) where the helper's setup file is, from its own list on the asset host
+│   │   │   ├── helper-setup.test.ts
+│   │   │   ├── helper-client.ts       (Link release, D-784, D-785) [ONLY] fetch to the Offcut Helper on 127.0.0.1: finding it, its calls, its event stream
+│   │   │   ├── helper-client.test.ts
 │   │   │   └── api-client.test.ts
 │   │   ├── platform/
 │   │   │   ├── capability.ts
@@ -942,6 +961,8 @@ offcut/
 │   │   │   ├── clip-store.ts
 │   │   │   ├── clip-store-frame.test.ts  (V6.5) the keys of the clip's path in the store: none until set, the member every setScene carries, nothing kept by Start over (D-641)
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
+│   │   │   ├── link-store.ts          (Link release, docs/link D-791) the flow of one pasted link: its table of states and what each holds; the remembered quality (`localStorage`, a height and nothing else)
+│   │   │   ├── link-store.test.ts
 │   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256); (V6.5, P286) a row's `posterDrawn`, never stored: its poster's file was drawn again and the card reads it again
 │   │   │   ├── vision-store.ts        (V6.5, P286; D-647) whether the face model and its runtime are being fetched for the first time (the one-line note)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
@@ -1003,6 +1024,22 @@ offcut/
 │   │   │   ├── review-update.ts       (V4) the shared update rule of an edit: pause, queue, setScene, restore, undo (D-147); V6.7 P359: keptHook on the rules' plan made again; V6.7 P358/P362b: the map built again opens a short whose edit has the look (`effectiveLook`)
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
+│   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
+│   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
+│   │   │   ├── import-link.test.ts
+│   │   │   ├── link-event.ts  (Link release, docs/link DC-45) how a pasted link ended, as one event of codes and buckets, sent once per link
+│   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
+│   │   │   ├── link-page.test.ts
+│   │   │   ├── resume-link.ts         (Link release, docs/link D-798, D-801) after a reload: the stored video for the source that waits for it; a folder nobody needs is emptied
+│   │   │   ├── resume-link.test.ts
+│   │   │   ├── captions-config.ts    (Link release, docs/link §8) the captions shortcut in numbers, each with what TE-56 measured; the shortcut is off
+│   │   │   ├── captions-words.ts     (Link release, docs/link D-806) YouTube's words as Offcut's: trimmed, shifted, inside the file, their ends fitted
+│   │   │   ├── captions-words.test.ts
+│   │   │   ├── judge-captions.ts     (Link release, docs/link D-804, D-805) is a caption track good enough; the first rule that fails is the verdict
+│   │   │   ├── judge-captions.test.ts
+│   │   │   ├── captions-windows.ts   (Link release, docs/link D-803, D-805) YouTube's words in Offcut's own transcription windows: every window judged, then written, or none
+│   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
+│   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
@@ -1140,6 +1177,8 @@ offcut/
 │   │   │   ├── db.ts                  open + migrations
 │   │   │   ├── schema.ts              [ONLY] IndexedDB store names, keys, version
 │   │   │   ├── opfs.ts                [ONLY] OPFS path layout; (V6.7 P361) `clipText`
+│   │   │   ├── link-opfs.ts           (Link release, docs/link D-798) [ONLY] the `link/` folder: the one video that came from a link, its captions, its meta (six fields, nothing of the link)
+│   │   │   ├── link-opfs.test.ts
 │   │   │   ├── quota.ts
 │   │   │   ├── clips-repo.ts
 │   │   │   ├── transcript-repo.ts
@@ -1168,6 +1207,7 @@ offcut/
 │   │   │   └── receipt-outbox.test.ts
 │   │   ├── wasm/
 │   │   │   ├── load-core.ts           [ONLY] instantiate offcut_core.wasm
+│   │   │   ├── link-core.ts           (Link release, docs/link D-810) the loaded core with the link's routing entry; load-core.ts is unchanged
 │   │   │   │                          (V6.6b, QT29) convertibleVideo, convertPlan, newConvertedVideo, convertRange
 │   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
@@ -1177,6 +1217,11 @@ offcut/
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
+│   │   │   ├── link.worker.ts         (Link release, docs/link D-797) the download worker: [ONLY] fetch of the helper's file, written in place through a sync access handle
+│   │   │   ├── link-store-loop.ts     (Link release, D-797) its loop without a browser: pieces of 4 MiB, going on from the exact byte after a break
+│   │   │   ├── link-store-loop.test.ts
+│   │   │   ├── link-protocol.ts       (Link release, D-797) its two messages, and `storeLinkFile`, which makes it and ends it
+│   │   │   ├── link-protocol.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
@@ -1195,6 +1240,7 @@ offcut/
 │   │   │   ├── vision/core-rules.worker.test.ts  (V6.5, P280a) the core's own rules through the real binding: faceJump, and buildFramePath's cut on the first frame of the second camera
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
+│   │   │   ├── media.worker.link.test.ts  (Link release, P379) routeLinkFile through serveWorker on the real core module
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
 │   │   │   ├── media/import.ts
 │   │   │   ├── media/audio-decode.ts
@@ -1202,6 +1248,7 @@ offcut/
 │   │   │   ├── media/file-random-access.test.ts  (V6.1) reads across blocks, the cache, NotReadableError
 │   │   │   ├── media/audio-region.ts  (V6.1) decodeAudioRegion, writeWholePcm16, the level histogram (§7.2, D-402 to D-404)
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
+│   │   │   ├── media/route-link.ts    (Link release, docs/link D-810) routeLinkFile: routeFile's own steps with the core's link route
 │   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
 │   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── media/convert.ts       (V6.6b, QT29) convertSpan: a span of an AV1 or VP9 source decoded (VideoDecoder) and encoded as H.264 (VideoEncoder, hardware then software, High then Main then Baseline, at the coded size, a key frame every 2 s), then written by convert_range; canDecode; ConvertError (decode_unsupported, encode_unsupported, cancelled, codec)
@@ -1365,6 +1412,11 @@ offcut/
 │   │       │   ├── CutsList.tsx           (V6.3) the Cuts tab: a row per applied or kept cut (Keep this / Cut this), the filler switch, the total (P237, v6.3implementation §1.3, §13)
 │   │       │   ├── cuts-list.test.ts      (V6.3) the cuts list's rows (applied, kept, none for a filler off), the total, the row times, its words
 │   │       │   ├── late-plan.test.ts      (V6.6b, Entry 303) the look's Regenerate toast: too long, the minute's requests with the seconds, else the words of before
+│   │       │   ├── LinkBox.tsx            (Link release, docs/link D-790) "Or paste a YouTube link", under the long page's drop zone; a chunk of its own
+│   │       │   ├── LinkCards.tsx          (Link release) the helper's five cards, the video's details with Start, the download
+│   │       │   ├── link-box.test.ts
+│   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
+│   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
 │   │       │   ├── parts-list.test.ts     (V6.4) a part's row: label, words or Removed, the button, the last part's reason
 │   │       │   ├── PostExportQuestion.tsx
@@ -1380,6 +1432,7 @@ offcut/
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
+│   │           ├── link.module.css        (Link release) the link box and its cards
 │   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)
 │   │           ├── panel.module.css       the side panel and its tabs
 │   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows
@@ -1394,6 +1447,7 @@ offcut/
 │       ├── tsconfig.json              Node types for the tests and the bench only (v2implementation D-63)
 │       ├── helpers/network-capture.ts
 │       ├── helpers/fake-api.ts
+│       ├── helpers/fake-helper.ts     (Link release, docs/link plan section 12) a stand-in for the Offcut Helper, from its contract's own examples
 │       ├── helpers/long-windows.ts    (V6.1) each window's answer from the cloud fixture (D-431); the long page's helpers
 │       ├── helpers/fixtures.ts
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
@@ -1456,6 +1510,9 @@ offcut/
 │       ├── stitched.spec.ts           (V6.3) out-of-order parts: checks 1-11, each marker from its source time, captions across the joins (P238)
 │       ├── opus-audio.spec.ts         (V6.4) Opus on the real worker: a remux_range part over 20-40 s and a region from 30 s against the AAC twin, pcm16 from 30 s, a 12-minute source's pcm16 length and level (P245; P246 adds the rest)
 │       ├── long-to-shorts.spec.ts     (V6.4) long_12min.mp4 to six shorts: posters; two kept exported (11 checks each); opening equality (plan, TimeMap, prog48 hash); a part removed and exported shorter; a reload without the file; /shorts down, the AI switch off (no /shorts request), the Opus source, each to the list (P268)
+│       ├── link-source.spec.ts        (Link release, project media-link) at rest no request to the helper; a pasted link to the list of shorts under the production headers; the cards; a reload after the Director answered
+│       ├── link-off.spec.ts  (Link release, project media-flags) with link_source off: no box, no file of it, no request to this computer
+│       ├── link-privacy.spec.ts  (Link release, project media-link) the pasted link, the video's ID, title and channel: in no request but the helper's, and in no store of the browser afterwards
 │       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)
@@ -1508,6 +1565,7 @@ offcut/
 │   ├── v651-gate.sh                   (V6.5.1) `v65-gate.sh` with its branch check on `v6.5.1-build` (and itself exempt from the study-folder check); the same base and lists
 │   ├── v66b-gate.sh                   (V6.6b) every prompt's gate in one run, from `v651-gate.sh` with the base `d4db530` and the branch `v6.6b-build`: plan §2.9's frozen list (V6.5's proofs added), the locked folders (the server apart from `plan/route.rs` and `plan/parse.rs`, the Director, `offcut-entitlement`, `offcut-dsp`, `offcut-detect`), the mechanical class (each file of the kit's `mechanical.md` differs from the base by added lines only, F-3), no golden or snapshot of the base changed, the additive list, `web/dist-look/` ignored
 │   ├── v67-gate.sh                    (V6.7) every prompt's gate in one run, from `v66b-gate.sh` with the base `f254865` and the branch `v6.7-build` (D-722, D-770): V6.6b's frozen list plus its `@v4`/`@v4-cuts` snapshots, `program_held.rs` and `offcut-dsp/src/limiter.rs`; the locks rewritten (`offcut-dsp`: new `src/` files only by name, `lib.rs`/`program.rs`/`Cargo.toml` lines added only; `server/`: `plan/route.rs`, `plan/mod.rs`, `tests/common/plan.rs` lines added only, `plan/parse.rs`, one new source file `plan/music.rs`); check 6 reads `docs/v6.7/goldens-changed.md` (V6.5.1's goldens and tests never change); the additive list with D-769's mechanical class; `web/dist-sound/` ignored
+│   ├── link-gate.sh                   (Link release) every prompt's gate in one run, from `v67-gate.sh` with the base `7a0727b` and the branch `link-build` (docs/link D-815): three lists, frozen (every golden, snapshot, fixture, spec and test of the base), additive (lines added only, a removed line by an `ALLOW` pattern) and closed (every other file of the base; six crates gain no file)
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -3510,7 +3568,7 @@ All routes are under `/api/v1`, JSON only, `Cache-Control: no-store`. Default bo
 | `POST /billing/webhook` | provider signature over raw body | Apply subscription events | 64 kB | 120/min per IP | `provider_event_id` primary key; replays return 200 and change nothing |
 | `POST /events` | none | Analytics batch, at most 50 events | 16 kB | 60 requests/min per IP | None; duplicates tolerated |
 | `POST /notify-me` | none | Waitlist / unsupported-platform email | 1 kB | 5/h per IP | Primary key (email, wanted) |
-| `POST /transcribe` (cloud transcription release) | bearer | One clip's compressed sound (`audio/ogg`, Opus, mono, at most 92 s) to its words with times, from the transcription provider; checks before the body is read; never stored or logged (P-16) | **1 MiB** (DC-14) | 20 per 24 h per user; 60/h per IP; a global audio budget of 7,000 s an hour and 27,000 s a day (`transcribe/budget.rs`). **v1.4, windows of a long source** (header `X-Offcut-Window: <index>/<total>`, §43.6): instead of the 20, `LONG_AUDIO_PER_USER_DAY = 3 h` of audio per user per 24 h, and 200/h per IP (assumptions; the founder sets them). A client that marks clips as windows gains at most that budget. The global budget's values come from `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S`, defaulting to the values above, so the Dev tier raises them without a code change (§52). **(V6.1, as built: D-411, D-412.)** `0 ≤ index < total ≤ MAX_SOURCE_WINDOWS = 35`; a malformed header is 400 before the body is read. A request with the header is counted by `TranscribeWindowUser` (120 windows per 24 h, at most 3 hours of 90 s windows) and `TranscribeWindowIp` (200/h); one without it by `TranscribeUser` and `TranscribeIp` as before. The IP check moved from the route's layer into the handler, at the same place (before the body is read; an unauthenticated request still spends the address's token), so the header chooses the group. The log line gains `window: true/false`, never the index. `config::transcribe_budget()` reads the two budget variables apart from `Config`; `budget.rs`' constants stay the defaults | None; each success counts against the budget |
+| `POST /transcribe` (cloud transcription release) | bearer | One clip's compressed sound (`audio/ogg`, Opus, mono, at most 92 s) to its words with times, from the transcription provider; checks before the body is read; never stored or logged (P-16) | **1 MiB** (DC-14) | 20 per 24 h per user; 60/h per IP; a global audio budget of 7,000 s an hour and 27,000 s a day (`transcribe/budget.rs`). **v1.4, windows of a long source** (header `X-Offcut-Window: <index>/<total>`, §43.6): instead of the 20, `LONG_AUDIO_PER_USER_DAY = 3 h` of audio per user per 24 h, and 200/h per IP (assumptions; the founder sets them). **(The Link release, D-828)** With `LINK_SOURCE_ENABLED=true` a person has 210 windows per 24 h, three videos of 90 minutes. A client that marks clips as windows gains at most that budget. The global budget's values come from `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S`, defaulting to the values above, so the Dev tier raises them without a code change (§52). **(V6.1, as built: D-411, D-412.)** `0 ≤ index < total ≤ MAX_SOURCE_WINDOWS = 35`; a malformed header is 400 before the body is read. A request with the header is counted by `TranscribeWindowUser` (120 windows per 24 h, at most 3 hours of 90 s windows) and `TranscribeWindowIp` (200/h); one without it by `TranscribeUser` and `TranscribeIp` as before. The IP check moved from the route's layer into the handler, at the same place (before the body is read; an unauthenticated request still spends the address's token), so the header chooses the group. The log line gains `window: true/false`, never the index. `config::transcribe_budget()` reads the two budget variables apart from `Config`; `budget.rs`' constants stay the defaults | None; each success counts against the budget |
 | `POST /plan` (v1.2, V6.2) | bearer optional; **(V6.2, as built: D-494) bearer required, a request without one is 401 before its body is read** | Edit plan: forward the transcript to the AI provider, return `PlanResponse` (§40.7); body never stored or logged | 64 kB | 10/min per IP; plan quotas of §40.7 | None; each success counts once against the quota |
 | `POST /shorts` (v1.3, V6.4) | bearer | Director: sentences → `ShortsPlan` (§45.3); body never stored or logged | **256 kB** (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26) | 6/min per user | A repeat for the same prefix in a month uses no new grant |
 | `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min per user; 90 per 60 s for the whole server | Cached 24 h by query hash |
@@ -3813,6 +3871,7 @@ CREATE TABLE platform_waitlist (
 | 2 | Asset origin (host of `VITE_ASSET_BASE_URL`) | `GET`/`HEAD` model files, demo video, sample clip | No credentials, no query string, no request body; only via `net/asset-fetch.ts` and the demo `<video>` element |
 | 3 | Merchant hosted checkout / portal | Top-level navigation to a URL returned by the API | Never fetched, framed or scripted |
 | 4 | `cdn.pixabay.com` (v1.4, V6.8, flag `stock_broll`) | `GET` of one stock video file the person or the plan chose, and of search thumbnails | Only via `net/stock-fetch.ts` (the fifth file allowed to fetch, §7), called by `usecases/resolve-stock.ts` and the search panel; no credentials, no body; only while the stock switch is on (§48.6) |
+| 5 | `http://127.0.0.1:38917`, `:41873`, `:46391` (the Link release, DC-41, flag `link_source`) | The Offcut Helper **on the person's own computer**: a pasted link's details, its captions, its download, the file (§43.10) | Only via `net/helper-client.ts` (JSON) and `workers/link.worker.ts` (the file); no credentials; the header `X-Offcut-Helper`; first asked when a link is pasted, never before. `config/helper-hosts.ts` is the only place that names them, the CSP and `check-hosts.mjs` hold the same three |
 
 Nothing else: no font CDN, no analytics vendor, no error tracker, no tag manager, no third-party script (PS §17). `config/allowlist-hosts.ts` lists hosts 1 and 2, and from V6.8 host 4 (v1.4), and is the only such list; `scripts/check-hosts.mjs` fails the build when the bundle contains any other `http(s)://` host literal.
 
@@ -5336,6 +5395,8 @@ pub const MAX_QUEUED_SOURCES: u32      = 50;                            // (assu
 
 **(V6.1, as built.)** V6.1 builds only the limits it reads, in `offcut-types/src/source.rs` (generated as `SOURCE_LIMITS`, since `limits.rs` is pinned at 21 constants by V5's tests): `MAX_SOURCE_DURATION` (45 minutes), `MAX_INPUT_LONG_SIDE` (3840), `MAX_FILE_SIZE_HIGH_RES` (16 GB, DC-3), `CLOUD_WINDOW_S` (90), `CLOUD_OVERLAP_S` (10, §43.6) and `MAX_SOURCE_WINDOWS` (35). The shorts', queue's and plans' limits come with their releases. `messages.ts` words `REJECT_FILE_SIZE` (16 GB) and `REJECT_RESOLUTION` (3840) by `high_res`, today's words with it off; the long page words `REJECT_DURATION` as "longer than 45 minutes" (`copy/long.ts`).
 
+**(The Link release, as built: D-809, D-810, D-812, DC-44.)** A source that came from a pasted link may be 90 minutes long: `MAX_LINK_SOURCE_DURATION` (5,400,000 ms) and `MAX_LINK_SOURCE_WINDOWS` (69) beside the two above in `source.rs`. A dropped file keeps 45 minutes: `route_probe_link` (`offcut-mp4/src/route_link.rs`) is the only route that accepts more. The server reads its two limits from `server/src/link_limits.rs`: without `LINK_SOURCE_ENABLED=true` they are 45 minutes and 35 windows and every answer is byte for byte as before; with it 90 minutes and 69 windows, and `/healthz` carries `link_source: true`, which is how the page knows what to ask for. Since the server cannot tell a link's source from a dropped one, the page holds the dropped file's limit. **Transcription budgets:** one 90-minute video is 68 windows, about 6,100 s of sound; `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S` are set for it on Render (D-813), and a person's 120 windows a day (§22.1) hold one such video and most of a second.
+
 ### 43.3 Reading the file in place
 
 ```ts
@@ -5491,6 +5552,19 @@ shorts_ready → (reset) → idle
 **(V6.1, as built.)** `E_SOURCE_READ`, `E_SOURCE_AUDIO` and `REJECT_HDR`, the four pause reasons, `wake_lost`, `awaiting_file` and every word of the long page are in `copy/long.ts`, which `messages.ts` holds as `messages.long` (D-426); `check-copy-codes.mjs` reads both files. The two source errors are shown only on the long page's card, so they have no `.persistent` variant. `E_SOURCE_PART_COPY` and `E_SHORTS_QUOTA` come with V6.4. **(V6.4, as built, P255.)** `E_SHORTS_QUOTA` joins `SourceErrorCode` (generated as `SOURCE_ERROR_CODES`), so `ERROR_CODES` stays 29 (v6.4implementation D-603); its card is in `copy/long.ts`' `longErrors` ("You have used this month's long video."; "Pick shorts without AI"), with no `.persistent` variant. **(V6.4, as built, P259; D-603.)** `E_SOURCE_PART_COPY` (a part copy that failed) joins `SourceErrorCode` the same way (`SourceErrorCode::SourcePartCopy`, `pnpm gen:types`), with its card in `longErrors` and no `.persistent` variant; `E_SHORTS_QUOTA` is also the API's `shorts_quota` (`ApiErrorCode`, 429). So both V6.4 codes are source errors shown on the long page, `ERROR_CODES` stays 29, and `check-copy-codes.mjs` holds them through `copy/long.ts`. *(Was, the first paragraph above: both join `ErrorCode` and `messages.ts`, each with a `.persistent` variant.)*
 
 **Acceptance (V6.1).** `route_probe.rs` (one case per rule from both pages, and rule 1's exact equality with `validate_probe` on every existing fixture); `demux_fixtures.rs` (hvcC); `audio_region.rs`; `transcribe-source.test.ts` (windows, checkpoints, each pause reason, no device fallback); `route-long.spec.ts` (both pages, the hand-over of a short file, the clip page's new action), with `fake-api.ts`'s cloud option of the cloud transcription release and its `windows` option (V6.1); `high-res.spec.ts`; `long-resume.spec.ts` (a kill during transcription resumes without the file; a kill during audio extraction asks for it); `flags-identity.spec.ts`. Peak memory read on a 45-minute 4K file. TE-17, TE-18, TE-20, TE-21 recorded.
+
+### 43.10 A source from a link (the Link release, 2026-12; `docs/link/linkimplementation.md`)
+
+**The shape.** Everything new ends in a file handed to `dropSource(file, "link")`. After that line the long path is unchanged.
+
+1. **The helper.** `net/helper-client.ts` asks `GET /v1/hello` on the three addresses in order, at a paste and never before. It is another project (`offcut-helper-yt`, whose `docs/contract-v1.md` is frozen); its types and its 30 codes are in `net/helper-types.ts`, read by hand-written readers, proven on the contract's own examples (`fixtures/helper-contract-v1/`). A code becomes one sentence of `copy/link.ts`; the helper's own message is never shown.
+2. **The flow.** `usecases/import-link.ts` over the states of `state/link-store.ts`: finding, details, downloading, storing, handing, handed; with absent, denied, outdated and failed as the ways out. Start runs the long gate's own checks first. A video over the limit is asked for as a `part` from 0 to the limit less 15 s.
+3. **The file.** `workers/link.worker.ts` reads it in pieces of 4 MiB and writes them in place through a sync access handle to `link/video.mp4`, going on from the exact byte after a break. `link/meta.json` holds six fields and nothing of the link. `persistence/link-opfs.ts` is the only file that builds these paths. One tab holds the folder at a time (a Web Lock).
+4. **A reload.** `usecases/resume-link.ts` gives the stored file to the source that waits for it; a folder nobody needs is emptied.
+5. **The captions (built, off).** `usecases/captions-windows.ts` runs once before `transcribe`: the track is judged (`judge-captions.ts`), its words are cut into the cloud windows of §43.6, each goes through the same silence guard as a transcribed one, and either every window is written with the model `youtube:auto` or none is. Its every failure means "no captions", and the cloud path runs. `CAPTIONS_SHORTCUT` in `captions-config.ts` is off (TE-56).
+6. **Identity.** The link, the video's ID, title, channel and picture live in memory only (D-800). `link-privacy.spec.ts` reads every request and every store.
+
+**The flag.** `link_source` needs `long_video` and `director`. Off, the two components of the box are never imported (a chunk of their own), and `link-off.spec.ts` proves that nothing asks `127.0.0.1`.
 
 ---
 

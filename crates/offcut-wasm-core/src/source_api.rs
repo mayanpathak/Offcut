@@ -427,6 +427,33 @@ pub fn route_probe_with(
     )))
 }
 
+/// Link release (docs/link D-810; additive): `route_probe_link`, the route of a
+/// file that came from a pasted link. Always from the long page.
+#[wasm_bindgen]
+pub fn route_probe_link(
+    probe: JsValue,
+    detail: JsValue,
+    video_supported: bool,
+    opus_supported: bool,
+    flags: JsValue,
+    accept_opus: bool,
+) -> Result<JsValue, JsValue> {
+    let bad = |_| crate::failure(offcut_types::ErrorCode::Internal, "Argument");
+    let probe: ProbeInfo = serde_wasm_bindgen::from_value(probe).map_err(bad)?;
+    let detail: VideoDetail = serde_wasm_bindgen::from_value(detail).map_err(bad)?;
+    let flags: RouteFlags = serde_wasm_bindgen::from_value(flags).map_err(bad)?;
+    to_js(&routed(offcut_mp4::route_link::route_probe_link(
+        &probe,
+        &detail,
+        offcut_mp4::route::DecodeAnswers {
+            video: video_supported,
+            opus: opus_supported,
+        },
+        flags,
+        offcut_mp4::route::AudioAccept { opus: accept_opus },
+    )))
+}
+
 /// `StreamResampler` for JavaScript (D-401): `push` a decoded chunk, get what
 /// it completes; `finish` with the total input count once every chunk is in.
 #[wasm_bindgen(js_name = StreamResampler)]

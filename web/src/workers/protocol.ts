@@ -105,6 +105,8 @@ export interface MediaWorkerApi {
    * the H.264 `video_codec_string` they hold. Any other file is `routeFile`'s.
    */
   routeConvertFile(p: { file: File; entry: Entry; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed>;
+  /** Link release (docs/link D-810): `routeFile` from the long page for a pasted link's file, up to 90 minutes. */
+  routeLinkFile(p: { file: File; flags: RouteFlags; accept?: AudioAccept }): Promise<Routed | SourceFailed>;
   /** V6.1 (D-427): `importAndProbe` for the clip page with `high_res` on: copy, then `route_probe`. */
   importAndRoute(p: {
     clipId: ClipId;

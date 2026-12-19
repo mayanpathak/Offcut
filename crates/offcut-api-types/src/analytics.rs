@@ -65,6 +65,11 @@ prop_enums! {
     DirectorOutcome: Ok, Off, SignedOut, Offline, Quota, Unavailable, Invalid, Timeout, TooLarge;
     ShortActionKind: Opened, Kept, Deleted, PartDeleted, Exported;
     PartsBucket: One, Two, Three, FourPlus;
+    LinkImportOutcome: Handed, Cancelled, Failed;
+    LinkImportCode: BadRequest, LinkNotSupported, Playlist, NotFound, ProbeExpired, Private, AgeRestricted, MembersOnly, Unavailable, GeoBlocked, Drm, Live, Upcoming, TooLongPickPart, NoSupportedFormat, CaptionsUnavailable, StillsUnavailable, NotSupported, HelperBusy, NoNetwork, BotCheck, RateLimited, ExtractFailed, NeedsUpdate, HelperOutdated, ToolBlocked, MergeFailed, DiskFull, Cancelled, Internal, Permission, Absent, Protocol, Storage;
+    LinkCaptionsVerdict: Used, None, NotEnglish, LineTimed, Sparse, ShortCover, NoPunctuation, GuardDropped, Unknown;
+    LinkSize: P1080, P720;
+    LinkDurationBucket: Lt5m, Lt15m, Lt30m, Lte45m, Lte90m, Gt90m;
 }
 
 /// One variant per row of TS §22.6. A variant without props serializes as
@@ -220,6 +225,21 @@ pub enum AnalyticsEvent {
         style: ShortStyle,
         parts_bucket: PartsBucket,
     },
+    /// Link release (docs/link section 6.4, DC-45): how one pasted link ended, once
+    /// per link. `code` only when it failed; `height` and `duration_bucket`
+    /// once they were known. Codes and buckets only: never the link, the
+    /// video's ID, its title or its channel (D-800).
+    LinkImport {
+        outcome: LinkImportOutcome,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        code: Option<LinkImportCode>,
+        captions: LinkCaptionsVerdict,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        height: Option<LinkSize>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_bucket: Option<LinkDurationBucket>,
+        trimmed: bool,
+    },
 }
 
 impl AnalyticsEvent {
@@ -251,6 +271,7 @@ impl AnalyticsEvent {
             Self::SourceStageTiming { .. } => "source_stage_timing",
             Self::DirectorResult { .. } => "director_result",
             Self::ShortAction { .. } => "short_action",
+            Self::LinkImport { .. } => "link_import",
         }
     }
 }
@@ -302,6 +323,7 @@ pub const ANALYTICS_EVENT_DOCS: &[EventDoc] = &[
     doc("source_stage_timing", "Roughly how long each step of making shorts from a long video took, and whether it went on after a pause."),
     doc("director_result", "Whether a long video's shorts were picked by AI or by the built-in rules and why, how many there were, how many join several parts and how many were left out by reason, never the words."),
     doc("short_action", "That you opened, kept, deleted or exported a short, or removed one of its parts, with the kind of short it is and roughly how many parts it has."),
+    doc("link_import", "How a pasted link ended: finished, cancelled or failed, with a code, never the link or the video's name."),
 ];
 
 #[cfg(test)]
@@ -309,7 +331,7 @@ mod tests {
     use super::*;
 
     /// One sample per variant, in enum order, exactly as the client sends it.
-    const SAMPLES: [&str; 25] = [
+    const SAMPLES: [&str; 26] = [
         r#"{"name":"landing_view","props":{"hero_variant":"outcome"}}"#,
         r#"{"name":"capability_check","props":{"result":"fail","unsupported_reason":"UNSUPPORTED_WEBGPU","gpu_vendor":"intel","memory_bucket":"gb8plus","platform":"windows"}}"#,
         r#"{"name":"clip_accepted","props":{"duration_bucket":"lt60","orientation":"portrait","source":"user"}}"#,
@@ -337,6 +359,8 @@ mod tests {
         r#"{"name":"source_stage_timing","props":{"stage":"preparing_shorts","ms_bucket":"lt30s","resumed":false}}"#,
         r#"{"name":"director_result","props":{"source":"model","outcome":"ok","shorts":6,"dropped_by_reason":{"too_short":1,"duplicate":2},"joined_shorts":2}}"#,
         r#"{"name":"short_action","props":{"action":"part_deleted","style":"story","parts_bucket":"three"}}"#,
+        // The Link release (DC-45).
+        r#"{"name":"link_import","props":{"outcome":"handed","captions":"line_timed","height":"p720","duration_bucket":"lte90m","trimmed":false}}"#,
     ];
 
     fn parse(json: &str) -> serde_json::Result<AnalyticsEvent> {
@@ -648,5 +672,34 @@ mod tests {
         let sent = r#"{"name":"export_done","props":{"total_ms":88000,"profile":"free","word_edits":0,"events_kept":4,"events_disabled":1,"style":"silk","crop_adjusted":false,"from_cache":false}}"#;
         let event = parse(sent).unwrap();
         assert_eq!(serde_json::to_string(&event).unwrap(), sent);
+    }
+
+    /// The Link release (DC-45): how a link ended, and nothing about the video
+    /// but its size and rough length.
+    #[test]
+    fn link_import_carries_codes_and_buckets_only() {
+        for json in [
+            r#"{"name":"link_import","props":{"outcome":"failed","code":"bot_check","captions":"unknown","trimmed":false}}"#,
+            r#"{"name":"link_import","props":{"outcome":"cancelled","captions":"unknown","height":"p1080","duration_bucket":"gt90m","trimmed":true}}"#,
+        ] {
+            assert_eq!(serde_json::to_string(&parse(json).unwrap()).unwrap(), json);
+        }
+        for bad in [
+            r#"{"name":"link_import","props":{"outcome":"handed","captions":"used","trimmed":false,"title":"My video"}}"#,
+            r#"{"name":"link_import","props":{"outcome":"failed","code":"https://youtu.be/abcdefghijk","captions":"unknown","trimmed":false}}"#,
+            r#"{"name":"link_import","props":{"outcome":"handed","captions":"used","height":720,"trimmed":false}}"#,
+        ] {
+            assert!(parse(bad).is_err(), "{bad} was accepted");
+        }
+        let cfg = ts_rs::Config::default();
+        let values = |union: &str| union.replace('"', "").replace(" | ", ", ");
+        assert_eq!(
+            values(&LinkImportCode::inline(&cfg)),
+            "bad_request, link_not_supported, playlist, not_found, probe_expired, private, age_restricted, members_only, unavailable, geo_blocked, drm, live, upcoming, too_long_pick_part, no_supported_format, captions_unavailable, stills_unavailable, not_supported, helper_busy, no_network, bot_check, rate_limited, extract_failed, needs_update, helper_outdated, tool_blocked, merge_failed, disk_full, cancelled, internal, permission, absent, protocol, storage"
+        );
+        assert_eq!(
+            values(&LinkCaptionsVerdict::inline(&cfg)),
+            "used, none, not_english, line_timed, sparse, short_cover, no_punctuation, guard_dropped, unknown"
+        );
     }
 }

@@ -147,6 +147,8 @@ async fn healthz(State(state): State<AppState>) -> Json<HealthResponse> {
         ok: true,
         version: state.config.git_sha.clone(),
         cloud_transcribe: state.transcriber.enabled(),
+        // Link release (D-812, DC-44): left out of the body while it is off.
+        link_source: crate::link_limits::enabled(),
     })
 }
 

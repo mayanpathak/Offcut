@@ -44,6 +44,9 @@ pub enum RouteGroup {
     /// V6.1 (D-411): a long source's windows (`X-Offcut-Window`), per user: 120 a day is
     /// at most 3 hours of audio (`LONG_AUDIO_PER_USER_DAY`, TS §22.1).
     TranscribeWindowUser,
+    /// The Link release (docs/link D-828): the same windows where links are taken
+    /// (`LINK_SOURCE_ENABLED`): 210 a day are three videos of 90 minutes.
+    TranscribeLinkWindowUser,
     /// V6.1: a long source's windows, per IP, checked in the handler with the clips' bucket.
     TranscribeWindowIp,
     /// V6.2 (v6.2implementation D-461): `POST /plan`, per IP, the route's layer, before
@@ -92,6 +95,7 @@ impl RouteGroup {
             Self::TranscribeUser => per(20, DAY),
             Self::TranscribeIp => per(60, HOUR),
             Self::TranscribeWindowUser => per(120, DAY),
+            Self::TranscribeLinkWindowUser => per(210, DAY),
             Self::TranscribeWindowIp => per(200, HOUR),
             Self::PlanIp | Self::PlanUser => per(10, MINUTE),
             Self::ShortsUser => per(6, MINUTE),

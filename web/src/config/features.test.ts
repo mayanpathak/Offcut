@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -26,6 +26,7 @@ describe("feature flags", () => {
       vision: false,
       finished_look: false,
       music: false,
+      link_source: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -39,6 +40,7 @@ describe("feature flags", () => {
       vision: false,
       finished_look: false,
       music: false,
+      link_source: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -56,6 +58,7 @@ describe("feature flags", () => {
       vision: false,
       finished_look: false,
       music: false,
+      link_source: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -78,6 +81,7 @@ describe("feature flags", () => {
       vision: false,
       finished_look: false,
       music: false,
+      link_source: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
   });
@@ -98,6 +102,7 @@ describe("feature flags", () => {
       vision: false,
       finished_look: false,
       music: false,
+      link_source: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
   });
@@ -118,6 +123,7 @@ describe("feature flags", () => {
       vision: false,
       finished_look: false,
       music: false,
+      link_source: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
     expect(() => featureFlags("director", undefined)).toThrow("director needs cuts");
@@ -144,6 +150,7 @@ describe("feature flags", () => {
       vision: true,
       finished_look: false,
       music: false,
+      link_source: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
     expect(() => featureFlags("vision", "vision")).toThrow("both name vision");
@@ -165,6 +172,7 @@ describe("feature flags", () => {
       vision: true,
       finished_look: true,
       music: false,
+      link_source: false,
     });
     // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
     expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision", undefined).finished_look).toBe(false);
@@ -188,6 +196,7 @@ describe("feature flags", () => {
       vision: true,
       finished_look: true,
       music: true,
+      link_source: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with finished_look turned off by name.
     expect(() => featureFlags("music", undefined)).toThrow("music needs finished_look");
@@ -197,6 +206,22 @@ describe("feature flags", () => {
     // The look build's list leaves it off (`dist-look` is the flag-off arm), and off by name is any build of today.
     expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look", undefined).music).toBe(false);
     expect(featureFlags("finished_look", "music")).toEqual({ ...DEFAULTS, finished_look: true });
+  });
+
+  // The Link release (D-782): `link_source` joins, off; it needs `long_video` and `director`; `build:e2e:link` is the sound build's list plus it.
+  it("Link: link_source is a name a build can turn on with long_video and director, and stops without either", () => {
+    const sound = "long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look,music";
+    expect(DEFAULTS.link_source).toBe(false);
+    expect(featureFlags(sound, undefined).link_source).toBe(false);
+    expect(featureFlags(`${sound},link_source`, undefined)).toEqual({ ...featureFlags(sound, undefined), link_source: true });
+    expect(featureFlags("long_video,cuts,director,link_source", undefined)).toEqual({ ...DEFAULTS, long_video: true, cuts: true, director: true, link_source: true });
+    // Alone, without long_video, without director, or with either turned off by name.
+    expect(() => featureFlags("link_source", undefined)).toThrow("link_source needs long_video and director (D-782)");
+    expect(() => featureFlags("cuts,director,link_source", undefined)).toThrow("link_source needs long_video and director (D-782)");
+    expect(() => featureFlags("long_video,link_source", undefined)).toThrow("link_source needs long_video and director (D-782)");
+    expect(() => featureFlags("cuts,director,link_source", "long_video")).toThrow("link_source needs long_video and director (D-782)");
+    expect(() => featureFlags("long_video,link_source", "director")).toThrow("link_source needs long_video and director (D-782)");
+    expect(() => featureFlags("link_source", "link_source")).toThrow("both name link_source");
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {

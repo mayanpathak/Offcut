@@ -11339,3 +11339,429 @@ Batch: QT-C; pre-answers used: QT-C-Q6 (one push; this second one only because t
 **For the founder, after the merge's `main` run is green (Render, three settings; the agent never changes Render):** `TRANSCRIBE_API_BASE_URL` = `https://api.deepinfra.com/v1`, `TRANSCRIBE_API_KEY` = the DeepInfra key, `TRANSCRIBE_MODEL` = `openai/whisper-large-v3-turbo`. Before the merge these would make every transcription fail (the old code asks for a name DeepInfra refuses). **Roll-back:** the three settings back (Groq's address and key, `TRANSCRIBE_MODEL` removed); no deploy.
 
 **Still open in the Close:** the founder's five browser checks, the tag `v6.7` on `534dd00` (TP-Q answers: after all checks pass), the closing entry. **Not run:** the browser suites and the rest of the workspace (their code did not change; the push's CI runs the whole of it once). Real AI calls: none. Batch: Close; pre-answers used: Close-Q1 to Q3, TP-Q1, TP-Q2. Decided unattended: none.
+
+## Entry 389 - 2026-12-18 - V6.7 closed: merged, live with `music` on, tagged `v6.7`
+
+**Session:** the V6.7 Close, the founder at the keyboard. Their words: "v6.7 on the merge commit 534dd00, push the tag, and write the closing entry with the old-tab check recorded as not run do it".
+
+**What V6.7 "Sound" shipped (behind `music`, which needs `finished_look`; on in production since 2026-12-18).**
+- B1 to B7 (Entries 321 to 370): the bundled library (11 tracks and one sound-effects file on the asset host), the mixer as a stage after `assemble*` (stereo music, the voice centred, the bed 3 dB above CP 0), cues from the scene, the track suggested in the same `/plan` call with the rules as its fallback, sources that already have music left alone, the Music and Sound effects rows, your own music file (never sent, its name never stored), and part T's fixes to the look.
+- The tuning before the merge, QT-A to QT-C (Entries 371 to 387): CP 2's answers, the code audit, 39 real shorts measured, the morning page (answered 2026-12-18: all as recommended, the merge yes).
+- TP1 (Entry 388, D-776): the transcription model's name is a setting; the live server uses DeepInfra until launch, at the founder's decision.
+- With `music` off the product's sound is V6.6b's byte for byte (except part T's F8a start, DC-39), and with `finished_look` off the product is V6.5.1's, as plan §15 requires.
+
+**The Close, step by step.**
+1. CP 2 and the morning page answered and recorded (plan §18.2, Entries 371 and 388).
+2. The founder merged PR #33: `main` = `534dd00`; the `main` run 50252958483 green (changes, ci, e2e-media, deploy-api, deploy-web).
+3. At the founder's word `music` joined `OFFCUT_FEATURES_ON`; `deploy-web` re-run green. Then TP1 as PR #34 (CI run 50296063463 green at the first try), merged by the founder: `main` = `e5e2a58`, its run 50304383203 green; `deploy-api` re-run once at the founder's word, green.
+4. Live checks (bundle `index-BRgOZiMW.js`, health names `e5e2a58`): the bundle's flag objects all listed and the built one has `music:!0`; `check-headers.mjs` ok; the library's 12 files answer 200 on the asset host. In the founder's own signed-in Chrome (the Claude extension, at their word):
+   - a clip with cloud captions: `/transcribe` 200 in 5.8 s, the stored transcript labelled `api.deepinfra.com:openai/whisper-large-v3-turbo`, `/plan` 200; the Music row shows "Calm lo-fi · suggested"; a change to Steady podcast fetched its file; the export (1080x1920, stereo AAC) passes `verify_mp4.py` 11 of 11, -14.5 LUFS, with music measured in the side channel;
+   - a long video (a 5-minute cut of a corpus video, 4 windows) made into 6 shorts: every window 200 (one hit the page's 30 s limit once and passed on its retry), `/shorts` 200, six `/plan` 200; a short opens with Music and Sound effects on;
+   - an own file (a 60 s test tone) imported as "Your track 1 (1:00)" with no request made for it, and exported on that short: `verify_mp4.py` 11 of 11, -14.3 LUFS, "Your music added", 6 sound effects.
+   - **Not run:** "a tab opened before the deploy still gets its plan without `music`": the site was deployed twice more before the checks, so no such tab existed. P364's `sound-identity` covers a request without `music` on the build; the live case is recorded as not run, at the founder's word.
+   - **Measured, not heard:** the agent cannot listen; that music and sounds are in the exports is measured. The founder's own listen is theirs.
+5. Nothing was wrong live; the flag stayed on.
+6. The base worktree `$KIT/base-v66b` removed. The annotated tag `v6.7` ("V6.7: Sound") is on the V6.7 merge commit `534dd00` and pushed. TP1's merge `e5e2a58` is after the tag.
+
+**Known as V6.7 closes.**
+- DeepInfra drops words at its 30-second piece ends (Entry 388) and is slower than Groq (6 to 20 s a window against 1 to 2 s); a long video may need retries and can pause in a slow spell. One mishearing seen on the sample ("ate" heard as "eight"). Groq's paid plan or Together AI is decided before launch.
+
+**Roll-back.** The sound: remove `music` from `OFFCUT_FEATURES_ON` and re-run `deploy-web`, never an older build (plan §15.6). The provider: the three Render settings back (Entry 388). A part-T fix: the revert of its one commit.
+
+**Changed in this commit:** this entry; plan §19 ticked (its two open lines) and the Close's tick. No code.
+
+**Tests.** None run: no code changed. `bash scripts/v67-gate.sh`: `gate: ok`. Real AI calls by the build: none (the live checks went through the product itself, on the founder's account: 5 transcription windows and one retry, 1 `/shorts`, 7 `/plan`). Batch: Close; pre-answers used: Close-Q1 to Q3; the tag at the founder's word above. Decided unattended: none.
+
+## Entry 390 - 2026-12-19 - Link setup: the Link documents, the gate
+
+**What opens.** The "Link" release (L-2: a named release, between V6.7 and V6.8): a YouTube link pasted on the long page becomes shorts, through the Offcut Helper. Branch `link-build` from `7a0727b` (V6.7's closing commit, one ahead of `origin/v6.7-build`; `origin/main` is `e5e2a58`, tag `v6.7` exists). Plan, build plan, prompts and experiments: `docs/link/` (20 prompts: Setup, P367 to P384, Close; two batches).
+
+**The founder's requirements (L-10).** Nothing that works today is compromised; slow and safe beats fast; test only what is being written, once; nothing is built before its base; a link never makes anything worse.
+
+**The founder's answers L-1 to L-10** are plan §2.1. In: the flag `link_source`, the header for the helper's three addresses, the helper client, the box and its cards, the kept video, the captions shortcut, 1.5 hours for link sources, analytics by code, the privacy text (plan §1.2). Out: a new page, cards with stills, 30 moments, a part picker, dropped files over 45 minutes, 2.5 hours, Hindi captions, any change to the helper or to how a short is made (plan §1.3).
+
+**The pre-flight's answers (recorded under D-790 and D-793).** The box shows everywhere; off Windows it is visible but switched off, with "Links work on Windows for now" (this changes D-790). Both qualities are shown with their notes (720p the faster download, 1080p the sharper shorts); 1080p is selected the first time, then the last choice. Caps for the whole release: YouTube 14 details calls and 5 GB, DeepInfra $0.10, DeepSeek 20 calls and $0.40. Push at the end of B1 and open the draft PR.
+
+**Changed.**
+- `docs/link/` committed (four documents); one-line notes in BP §0, TS §24.1 and §43.2, PS §9.4 and §17 that the plan binds until P384 copies it back.
+- `.gitignore`: `web/dist-link/` (**DC-42**).
+- `scripts/link-gate.sh` (D-815; TS §5 row), from `v67-gate.sh`: base `7a0727b`, branch `link-build`, `ALLOW` empty. **Frozen:** every golden, snapshot, fixture, spec and test of the base. **Additive:** plan §4's second table, 25 files, lines added only; `features.test.ts` and `analytics_allowlist.rs` are the two named classes. **Closed:** every other file of the base under `crates/`, `server/`, `web/src/`, `web/tests-e2e/`, `scripts/` and `.github/`; `offcut-dsp`, `-scene`, `-plan`, `-detect`, `-text` and `-entitlement` gain no file either. Kept: no `zz` file, no key, the keyed build's variable unset, nothing private tracked, the 700-line limit, the runner outside the repo, `cargo fmt`. Dropped: the goldens-changed list and the part-T allow-list (no golden changes). **Beyond the plan:** the dependency files (`Cargo.toml`, `Cargo.lock`, `deny.toml`, `pnpm-lock.yaml`, `web/package.json`) are closed too, because the release adds no dependency (plan §3); the runner is also looked for by its first line.
+
+**Declared changes of the release (plan §2.8), named here, each made in its prompt:** DC-41 the CSP's three addresses; DC-42 above; DC-43 the privacy paragraph and row; DC-44 the server's 90 minutes behind `LINK_SOURCE_ENABLED`; DC-45 the analytics event `link_import`.
+
+**The floor (no local run).** V6.7's last full CI run, 50058254111 (Entry 387), read from its log: Rust 2,441 passed in 207 test binaries; Vitest 1,866 passed in 143 files; browser 59 passed in the `ci` job; `e2e-media` 26 and 37 passed, 1 skipped in each. Push 1's run is not below these.
+
+**Tests.** Each list proven once by a scratch change, then undone: a line added to `long-resume.spec.ts` ("frozen file changed"), a line removed from `messages.ts` ("removed line not allowed"), one character of `DropZone.tsx` ("closed file changed"), a new file in `offcut-dsp` ("new file in a closed crate"). `gate: ok` after. `cargo deny check`: advisories, bans, licenses, sources ok. The runner is `sh2clips/CLAUDE.md`, not seen by `git status`.
+
+Batch: B1; pre-answers used: B1-Q1 to B1-Q4; decided unattended: the gate's two additions above (reversible). Real calls: none. Found, not fixed: none.
+
+## Entry 391 - 2026-12-19 - Link P367: TE-56, YouTube's captions against our own transcription (Milestone M0)
+
+**Result first: 0 of 8 episodes pass as the helper serves them. The agreed fallback is taken: `CAPTIONS_SHORTCUT = false`** (build plan §4, U). The captions themselves are good; their word times do not arrive.
+
+**Why.** Helper 0.1.2 marks a whole automatic track `word_timed: false` and sends no words when one piece of YouTube's file holds two words ("All right,"). Six of the eight tracks hold such pieces (7 to 38 of 14,000 to 27,000 in the five whose files were at hand). The two that arrive by word have no punctuation. D-804 refuses both kinds. The helper is another project and HC is frozen: nothing was changed there; the fix and its worth are in the batch report.
+
+**The table** is in `docs/link/experiments.md` TE-56. In short: word difference 3.8 to 12.6% (median 8.1%), all eight inside the 15%; punctuation 0.0 on three episodes, 6.4 to 10.3 per 100 words on five. **With the word times read** (measured on YouTube's own files of 2026-12-16 for seven episodes) two episodes pass whole, two fail on timing alone (about 0.1 s late, the latest tenth over 0.25 s), three have no punctuation, and the eighth is not known. Words placed inside the helper's lines are more than 150 ms off in 36 to 58% of cases: the lines alone are not enough. The reference has its own noise: a second provider with the same model differs from it by 9.0%.
+
+**Constants** (`$KIT/te56/constants.json`, for P377): shortcut false; shift 0 (the medians have both signs, -50 to +150 ms: the row of build plan §4); word minimum 240 ms and 55 ms a letter (least squares over 15,004 reference words); sentence ends 2.0; words a minute 40; cover 850; guard drop 60 (first values kept, each with its measured margin in the table's text).
+
+**The 90-minute estimate, against 2,000 sentences and 262,144 bytes.** The densest episode: 1,968 sentences by punctuation, 2,064 with cuts at 700 ms gaps; 215,168 to 220,827 bytes. Bytes are inside; **a fast talk in short sentences reaches the sentence limit.** Recorded (U): TE-57 decides with the real request (D-811). This is true of our own transcription too, not only of captions.
+
+**Differences from the prompt.** The fetch is Python's standard library instead of `curl` (the same calls, the two headers). Two more ways of reading the captions were measured, from files already on disk, because the first way gave no word times. The run took about 5 minutes, not 45 to 60.
+
+**Real calls.** YouTube: 8 details calls (8 of 14), 8 captions calls, 8 parts, 0.28 GB (of 5). DeepInfra: 245 pieces, 100.6 minutes of sound, about $0.02 (of $0.10). The local `.env` provider (free): 8 pieces, 11 minutes. DeepSeek: 0 of 20.
+
+**Milestone M0.**
+- [x] `link-build` exists at Setup's commit; `gate: ok`.
+- [x] Each of the gate's three lists proven once by a scratch change (Entry 390).
+- [x] TE-56: eight episodes measured; the table filled; the constants chosen; **the fallback taken and said.**
+- [x] The 90-minute estimate above.
+
+**Tests.** No product code; the gate. The helper was stopped by its process id; the parts are deleted, the caption files and the reference words kept in `$KIT/te56/`. Batch: B1; pre-answers used: B1-Q3; decided unattended (reversible): the shortcut off, shift 0, the estimate over a limit recorded. Found, not fixed: the helper's `word_timed` rule (its own project).
+
+## Entry 392 - 2026-12-19 - Link P368: the flag `link_source`, the link build, `media-link`
+
+**Changed.**
+- `web/src/config/features.ts`: the member `link_source`, default off; a build with it and without `long_video`, or without `director`, throws "link_source needs long_video and director (D-782)", beside `music`'s rule.
+- `package.json`: `build:e2e:link` (the sound build's line with `link_source` added, `--outDir dist-link`) and `e2e:media:link`. No existing line changed.
+- `web/playwright.config.ts`: the project `media-link` (`link-*.spec.ts`, without `link-off.spec.ts`, which P383 gives to the flags project) and its server on port 4179, started only where `dist-link/index.html` exists.
+- `$KIT/harness/build-keyed-link.sh`, from `build-keyed-v67.sh` (outside the repo).
+
+**The frozen class (D-815), before and after.** `features.test.ts`: the one-line `DEFAULTS` expectation "… finished_look: false, music: false });" became "… finished_look: false, music: false, link_source: false });"; the nine full flag objects each gained the line `link_source: false,` after `music: …`. Nothing else of the old cases changed. One new case: on with both, alone, without either, with either turned off by name, and the sound build's list leaving it off.
+
+**`ALLOW`:** one pattern, the old `DEFAULTS` line of `features.test.ts`, D-782.
+
+**The build.** `build:e2e:link` ran once (exit 0, under a minute). Every flag object in the bundle listed: the default object has `link_source:!1`, and the built one has the sound build's flags and `link_source:!0`.
+
+**Tests.** `features.test.ts`: 11 passed (1 new). `tsc --noEmit` (the app and `tests-e2e`): clean. ESLint on the two files: clean. `gate: ok`. Differences from the plan: none. Real calls: none. Batch: B1; pre-answers used: none; decided unattended: none. Found, not fixed: none.
+
+## Entry 393 - 2026-12-19 - Link P369: the security header (DC-41); the helper's addresses
+
+**DECLARED CHANGE DC-41 (the founder's yes: L-9).** The CSP of `web/vercel.json`, for every build. Before: `connect-src 'self' https://pub-f3fc….r2.dev;`. After: `connect-src 'self' https://pub-f3fc….r2.dev http://127.0.0.1:38917 http://127.0.0.1:41873 http://127.0.0.1:46391;`. Nothing else of the line, and no other header, changed. The three are the Offcut Helper's addresses on the person's own computer; with the flag off no code calls them.
+
+**Changed.**
+- `web/src/config/helper-hosts.ts` (new, TS §5 row): `HELPER_ORIGINS` in the contract's order, `HELPER_START_LINK`, `HELPER_MIN_VERSION` ("0.1.2").
+- `scripts/check-hosts.mjs`: the CSP's hosts must be exactly the asset host and the three addresses, and its last line says so. In the bundle the three literals are allowed, whole, only in the link box's chunk; no chunk matches until P374 sets its name.
+- `web/src/config/helper-hosts.test.ts` (new): the script's list and the header's `connect-src` hold the same three as the code, and no other directive names an `http://` address.
+
+**`ALLOW`:** five patterns, DC-41: the CSP's line; of `check-hosts.mjs` its heading's line on the CSP, the comparison, its message and the result line.
+
+**Checks.** `pnpm build` once: exit 0, `check-hosts: ok. 26 files`. A scratch fourth host in the CSP (`http://127.0.0.1:9999`): "check-hosts: 1 problem", undone. `vite preview` of `dist-link` on 4179: `check-headers: ok`, 7 headers value for value, the served `connect-src` is the new line; the server was stopped by its process id. **`web/dist` now holds a production build:** this release runs no `media` project, and anyone who does rebuilds it with `build:e2e`.
+
+**Tests.** `helper-hosts.test.ts`: 3 passed. ESLint and `tsc --noEmit`: clean. `gate: ok`. Differences from the plan: none.
+
+**Found for P370:** `web/eslint.config.js` lets only named files call `fetch` and is at the 700-line limit; plan §4's table does not name it. P370 adds the two files there in the smallest way.
+
+Real calls: none. Batch: B1; pre-answers used: none; decided unattended: none.
+
+## Entry 394 - 2026-12-19 - Link P370: the contract's copy and the helper client
+
+**Changed.**
+- `fixtures/helper-contract-v1/` (new): the helper's `schema.json` and its 18 examples, byte for byte, with a README naming commit `0c1616a`.
+- `web/src/net/helper-types.ts` (new): the types of plan §6.1's calls and a reader for each answer, which returns the type or a `protocol` failure (a required field missing or wrong; unknown fields ignored). The 30 codes are one table with their actions. **The probe's type has no video ID:** the page never needs it, so it is dropped at the door (D-800). The helper's `message` is dropped too.
+- `web/src/net/helper-client.ts` (new): `findHelper` and `Helper` (plan §6.2). One function sets D-784's five fields; one retry after a first `TypeError`; the version and features check; the event stream by lines, reopened up to 5 times, 1 s apart.
+- `web/eslint.link.js` (new), and two lines of `web/eslint.config.js`.
+
+**Decided here (plan §2.7).** **D-816:** what "no answer" means comes from the browser's own permission state; only where it has none does "a helper answered earlier" decide. **D-817:** while the browser's question can be open, `hello` waits 60 s and not 2 s, or the page would show "open the helper" under an open question. **D-818:** a stream silent for 45 s is broken (a computer that slept).
+
+**Differences from the prompt.** `findHelper(signal, { anyVersion: true })` also returns a helper that is too old, because the update card must ask that helper to update; without it the answer is `helper_outdated`, as written. A wait that ends is `internal` (try again).
+
+**As read (P370), under D-784.** The lint lets only named files call `fetch` and is at the 700-line limit; plan §4's table did not name it. It is not one of the gate's closed files; both lint files are now on the additive list, so any other change to them fails the gate. **`ALLOW`:** two patterns, D-784 (the import line and the end of `FETCH_FILES`, each with the link's name added on the same line).
+
+**Tests.** `helper-types.test.ts` and `helper-client.test.ts`: 37 passed (2 new files): all 18 examples; every required field missing, one by one; the 30 codes against the contract's table; discovery (each port, another program, a port that hangs, none, too old, a feature missing); the retry; permission against absent in each browser state; each call's method, path, body and headers; the stream (split pieces, keepalive, a break, a refusal, each end state, silence, abort). Every `fetch` is a fake: no test calls the network. `tsc`, ESLint: clean. `git grep 127.0.0.1 -- web/src`: `helper-hosts.ts` and its test only. `gate: ok`.
+
+Real calls: none. Batch: B1; pre-answers used: none; decided unattended (reversible): D-816 to D-818, `anyVersion`. Found, not fixed: none.
+
+## Entry 395 - 2026-12-19 - Link P371: the copy, the store, the 30 codes
+
+**Changed.**
+- `web/src/copy/link.ts` (new): plan §10's sentences (the box, details, trim, download, storing, the five cards, the transcript line, the gone line) and `linkFailures`, one sentence for each of the helper's 30 codes and the page's four (`permission`, `absent`, `protocol`, `storage`). It is an exhaustive record: a new code without a sentence does not compile. Lengths, the limit, sizes, speed and time left are functions.
+- `web/src/state/link-store.ts` (new): D-791's machine as one table, `LINK_MACHINE`, and what each state holds. A pair that is not in the table is ignored, so an event that comes late changes nothing; a picture that comes late is released and not shown. `cancel` and `reset` lead to `idle` from every state. The title, the channel and the picture are held here only, and are gone when the flow ends.
+- `web/eslint.link.js` gains the link's import edges (`linkPolicies`), and `web/eslint.sound.js` spreads them (two added places): the copy and the store may name the helper's types, never its code.
+
+**From the pre-flight.** B1-Q1: "Links work on Windows for now." is the box's line off Windows. B1-Q2: each size has its note ("Sharper shorts, bigger download", "Faster download"); 1080p is selected the first time, then the last choice.
+
+**Differences from the plan.** The cards can also follow a failure in the middle (`absent`, `denied`, `outdated` from `probing`, `details`, `downloading` and `storing`), because the plan shows the update card for two of the codes a probe or a job can answer. The help line names the limit it is given, so it says 45 minutes until P380 and 1 hour 30 minutes after. "Storing" and "downloading" keep the title under the bar. Everything is the founder's to approve on the checkpoint page (plan §16.2, question 6).
+
+**As read (P371), under D-793.** The Music switch is remembered through `prefs-repo.ts`, a closed file; the height has its own `localStorage` key, as D-793 names.
+
+**Tests.** `link.test.ts`: 4; `link-store.test.ts`: 8; all passed. They cover the 34 sentences, no internal word or address in any string, every (status, event) pair, the picture released once on each way out of `details`, and the remembered height with and without browser storage. The first run caught a real fault: the old status written over the new one; fixed. `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: B1-Q1, B1-Q2; decided unattended (reversible): the wording, the cards after a failure. Found, not fixed: none.
+
+## Entry 396 - 2026-12-19 - Link P372: the `link/` folder and the download worker
+
+**Changed (new files only).**
+- `web/src/persistence/link-opfs.ts`: the folder `link/` with `video.mp4`, `captions.json` and `meta.json` (D-798): `writeMeta`/`readMeta` (five fields, `format: 1`; another format or half a file reads as absent), `writeCaptions`/`readCaptions`, `videoFile` (absent unless its size is the meta's), `writtenFile`, `empty`. It uses `opfs.ts`'s exports only; that file is unchanged.
+- `web/src/workers/link.worker.ts`: one job. The fetch with D-784's fields, written to `link/video.mp4` through a sync access handle, truncated to 0 first; a broken body resumed with `Range: bytes=<written>-`, up to 3 times, 1 s apart, and only a `206` is taken for it. When the job does not end well the part is removed.
+- `web/src/workers/link-store-loop.ts`: the loop as a function over a reader and a sink: pieces of 4 MiB, at most 5 progress messages a second, the exact byte count.
+- `web/src/workers/link-protocol.ts`: the messages, and `storeLinkFile`, which makes the worker, passes progress on and ends it; after a cancel it waits 5 s at most for the worker to remove its file.
+- `web/src/net/helper-init.ts`: D-784's five fields, moved out of `helper-client.ts` so that the worker does not carry the client.
+
+**Decided unattended (U, the prompt's own fallback).** The worker uses its own two-message protocol and not `rpc-worker.ts`: that one's cancel is a flag read between two steps, and here it must end a `fetch` that waits (As read (P372), under D-797). `rpc-worker.ts`, `pool.ts`, `protocol.ts` and `opfs.ts` are unchanged.
+
+**Tests.** `link-store-loop.test.ts` 7, `link-protocol.test.ts` 3, `link-opfs.test.ts` 5, and the client's 23 again after its one moved function: 38 passed. The loop: the exact file from odd chunks, a break and a resume from the right byte (every byte compared), three breaks more, shorter, longer, a cancel between two pieces, a storage that refuses at three places, the progress rate. The folder: each file's round trip, a size that does not match, another format, half a file, `empty`; the meta takes no sixth field even when given one. `tsc`, ESLint: clean. `gate: ok`. The worker itself, with a real sync access handle, is proven in the browser by P376.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.
+
+## Entry 397 - 2026-12-19 - Link P373: from a pasted link to a started long video
+
+**Changed.**
+- `web/src/usecases/import-link.ts` (new): `pasteLink`, `startLink`, `cancelLink`, `linkLimitMs` (45 minutes for now), and what the cards need: `retryLink`, `waitForHelper` (D-786: every second, 60 s), `updateHelper` (D-785: every 2 s, 120 s). A factory over injected dependencies, with the browser's as defaults. The order is the plan's section 7: look-up, details, D-795's checks (signed in, the API, the room from a fresh `hello`), `link/` emptied, the job, its events, the worker's copy, `received`, captions and meta, `dropSource`, and D-799's outcomes.
+- The trim (D-794): a video over the limit asks for `part` from 0 to the limit less 15 s; the sizes and the room shown are that part's.
+- `persistence/link-opfs.ts`: `withFolder`, the browser's lock on the folder (D-819). `eslint.link.js`: this use-case's imports, by name.
+- `import-source.ts` is unchanged: `dropSource` and `startSource` are called as the drop zone and the gate call them.
+
+**As read.** D-796: the allowance needs the file's hash, so it is read at the gate, by today's code; its answer is heard before the start (the prompt's own second branch, U).
+
+**Decided unattended (reversible).** D-819: the folder belongs to one tab at a time, and a job left behind by a reloaded page is cancelled when the next download meets `helper_busy`. D-820: looking at another link does not delete the video that is kept; a file dropped during a download cancels the download; a stored video waits for busy workers. Captions are written before the meta, so that the meta says what is there.
+
+**Tests.** `import-link.test.ts`, 48: the whole way to `handed` with every call in its order; each check, each card, each failure (the look-up, the job, the events, the copy, the storage); too-old details read again once; the left-behind job; the trim for the limit + 1 s and for 2 hours; the short video; a gate that is not ready; the month's video used up; a cancel in each state; a file dropped in the middle; a second link while the first is put away. No argument of any fake but the helper's look-up, and no analytics event, holds the pasted text, the title or the channel. `link-opfs.test.ts` 6 (one new). `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.
+
+## Entry 398 - 2026-12-19 - Link P374: the link box and its cards on the long page
+
+**Changed.**
+- `web/src/ui/components/LinkBox.tsx`, `LinkCards.tsx`, `ui/styles/link.module.css` (new): the box (a label, the field, "Find video", Enter), and in its place the card of what the link is at: the helper's five cards (open, get, blocked, allow, update), the details (picture, title, channel, length, the two sizes with their notes, the free space, the trim, what is replaced, the check, Start), the download, the copy and the hand-over with Cancel. A new card takes the focus; only the stage's name is announced, not its numbers.
+- `web/src/usecases/link-page.ts`: whether links work on this system, whether a failure may be tried again, where the setup file is. `web/src/net/helper-setup.ts` (D-787): the setup file from the helper's own list, read live on 2026-12-19.
+- `web/src/ui/pages/LongPage.tsx`: 10 added lines, none removed: with `link_source`, the box, fetched as a chunk of its own, under the drop zone. `DropZone.tsx` is unchanged.
+- `scripts/check-hosts.mjs`: the chunk's real name in place of P369's pattern that matched nothing (a line of this release).
+- `import-link.ts`: a job cancelled elsewhere goes back to the box (plan section 11); one update for one paste (D-821). `copy/link.ts`: the example address without "https://", the "no room" line without "or choose 720p" when 720p is chosen already.
+
+**The founder's answers.** B1-Q1: the box shows on every system; off Windows its field and button are switched off, with "Links work on Windows for now." B1-Q2: both sizes with their notes, 1080p chosen the first time.
+
+**Decided unattended (reversible).** D-821, D-822 (only the setup file's name is taken from the list, never a whole address). The example address was shortened so that the host check need not be loosened. The field asks the browser for no history and no spelling check, which can send a field's text to a service.
+
+**Tests.** `link-box.test.ts` 12 (each state's words, Start off while a check fails, Cancel, the sizes, the sign-in, the short video, no title, channel or pasted text in any attribute), `link-page.test.ts` 2, `helper-setup.test.ts` 2, `import-link.test.ts` 49 (one new, one changed with the rule above), `link.test.ts`. `pnpm build` with the release's flags: the first one was refused by `check-hosts` for the example address; the second: exit 0, and the helper's addresses are in `assets/LinkBox-*.js` only (12.4 kB compressed, not named in `index.html`). `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: one read of the public list. Batch: B1; pre-answers used: B1-Q1, B1-Q2. Found, not fixed: none.
+
+## Entry 399 - 2026-12-19 - Link P375: after a reload the stored video goes on by itself
+
+**Changed.**
+- `web/src/usecases/resume-link.ts` (new): `supplyStoredFile` (the source waits for its file and `link/meta.json`'s hash is this source's: the stored file goes through today's `dropSameFile`; `continued`, `gone` or `not_a_link`; one at a time) and `cleanStale` (the folder is emptied unless it is the newest source's).
+- `web/src/ui/components/LinkResume.tsx` (new): draws nothing, except "This video is no longer kept on this computer. Paste the link again." with "Start again", which is today's `cancelSource`.
+- `web/src/ui/pages/LongPage.tsx`: two added lines (the lazy import, and the component beside the page's content whatever it shows). `continue-source.ts` and `SourceProgress.tsx` are unchanged.
+
+**As read.** `dropSameFile` compares the size and the hash prefix that P373's meta holds already: the prompt's "Stop and ask" did not arise.
+
+**Decided unattended (reversible).** `cleanStale` leaves the folder alone while anything may still need it: another tab's download, a video at the gate, a clip being read, sources that cannot be read (As read (P375), under D-801). A waiting source gets its file as soon as a clip or an export has given the workers back.
+
+**Tests.** `resume-link.test.ts` 7: each of the three answers; a stored file of another size (`gone`); a source that did not come from a link; two calls at once; the wait for the workers; the folder with the same source, another, none, half a file, and in each case where it may be in use. `link-resume.test.ts` 1: cleaned once, supplied at each wait, the card and its button. `tsc`, ESLint: clean. `gate: ok`. The reload in a real browser is P376's third case.
+
+`ALLOW`: none added. Real calls: none. Batch: B1; pre-answers used: none. Found, not fixed: none.
+
+## Entry 400 - 2026-12-19 - Link P376: the browser proof; Milestone M1; push 1
+
+**Changed (tests only).**
+- `web/tests-e2e/helpers/fake-helper.ts` (new): a stand-in for the helper, answered from the contract's own examples, with `long_12min.mp4` as its video and switches for each case. A Playwright route sees the download worker's `fetch` too (probed first, on the installed Chrome), so it is a route and no server: the fallback of the build plan's section 4 was not needed.
+- `web/tests-e2e/link-source.spec.ts` (new): plan section 12's cases 1 to 3, and the page at rest.
+
+**Milestone M1.**
+1. Green. On `dist-link`, a pasted link ends in the list of six prepared shorts with their posters, under the production headers (`/`'s policy holds the three addresses). The browser's first call fails, as the one that raises its question does; the stream breaks once and is opened again; one job, of 720p; one `received`; no second Start.
+2. Green. The cards: no helper (the steps, the setup file's address, and the page going on by itself once it runs), access refused (no request is made), too old (one update, then the same link), a private video (its sentence, the field cleared), a cancel in the middle (the job deleted, `link/` empty, the box back).
+3. Green. A reload while the parts are copied, after the Director answered: the list comes with no drop, no second download and no second Director request.
+4. Green. A file dropped on the same build reaches today's gate, with Start.
+5. Green. The long page at rest for 3 s: no request to `127.0.0.1`, and none to the helper during a drop either.
+6. `gate: ok`; `cargo deny check`: advisories, bans, licenses and sources ok; push 1 made, draft PR #35.
+
+**Tests.** `media-link`: 4 passed (6 s, 30 s, 8 s, 28 s), each green once. They ran by name in three calls: the cards case was red twice first, both times the test's own fault (an import that reads the build's settings; the shared asset route that took the helper's list), and was run again alone. Accessibility (axe) is clean on the box, the details, the open and the get card, the download and the failure line. `dist-link` built once, with the helper's addresses in `assets/LinkBox-*.js` only. ESLint over the whole web package and `tsc`: clean.
+
+**Read, not changed.** The asset host lets the live site read the helper's list (its answer to the live site's origin carries the permission); it does not let `localhost:4179`, so the spec answers the list itself.
+
+**Before the push.** The branch's added lines hold no real video's link, ID or title, and no key: the only addresses of videos are invented ones. The repository is public, so CI's minutes are free (B1-Q4: push and open the draft PR).
+
+`ALLOW`: none added. Real calls: none (the batch: YouTube 8 of 14 details and 0.28 of 5 GB; DeepInfra about $0.02 of $0.10; DeepSeek 0 of 20). Batch: B1; pre-answers used: B1-Q3, B1-Q4. Decided unattended: none. Found, not fixed: none.
+
+## Entry 401 - 2026-12-19 - Link P376b: push 1's CI run, and its three type errors
+
+**Push 1's run** (50398289404) was red at one step, "tsc, the tests and the tool configuration", so nothing after it ran. What ran before it was green: 2,444 Rust tests in 207 binaries (the floor: 2,441 in 207), clippy, `cargo deny`, the fixtures, the golden frames, the wasm build, ESLint, `tsc` of the app. Not run, so still to be read against the floor at push 2: Vitest (1,866), the browser suites (59) and the media suites (26 + 37).
+
+**The cause.** CI checks `web/tests-e2e/` with a program of its own (`tests-e2e/tsconfig.json`); P376 ran only the app's. Three errors in the two new test files: a `body: undefined` where the property must be absent, a route's `Disposable` returned as `void`, and a matcher cast to `string`.
+
+**Changed (tests only).** `fake-helper.ts`: the body is left out when there is none; `routeHelperList` awaits the route. `link-source.spec.ts`: the matcher is cast to `unknown`. What the stand-in answers is the same.
+
+**Tests.** `tsc -p tests-e2e/tsconfig.json`, `tsc`, ESLint on the two files: clean. `check-copy-codes.mjs`, the step CI did not reach: ok. From now on each prompt that touches `tests-e2e/` runs that second `tsc`. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B2; pre-flight: no question was open (the caps of B1-Q3 are for the whole release). Not pushed: CI sees this at push 2. Found, not fixed: none.
+
+## Entry 402 - 2026-12-19 - Link P377: the judge and the words of YouTube's captions
+
+**Changed (new files; nothing in the product imports them yet).**
+- `web/src/usecases/captions-config.ts`: plan section 8's numbers with TE-56's values: `CAPTIONS_SHORTCUT` false, sentence ends 2.0 per 100 words, 40 words a minute, cover 850 per mille, shift 0, word length `max(240 ms, letters × 55 ms)`, guard 60 per mille; each line says what measured it.
+- `captions-words.ts` (D-806): trimmed, shifted, inside the file; a word ends at the helper's end, its fitted length or the next word's start, whichever comes first.
+- `judge-captions.ts` (D-804, D-805): `judgeCaptions` names the first rule that fails before the silence guard; `guardVerdict` judges what the guard dropped.
+- `captions-windows.ts`, its pure half: `cutWindows` (plan section 8's rule).
+- `web/eslint.link.js`: their edges. TS §5: their rows.
+
+**Plan A (D-803).** The seam test: the fake transcription's words for `long_12min.mp4` (nine loops, over 1,000 words), then two invented runs at 170 ms a word (one of them the same word throughout), then words placed on the seams by hand, all through today's `mergeWindows` and `postProcess`: every word exactly once, in order, at its time. No cure was needed. Written under D-803.
+
+**Decided unattended (reversible).** A sound language that YouTube does not name (`null`) leaves "is it English" to the track's language: the helper serves the original language's track only. Cover and words a minute are counted over the part the file holds, not over the whole video, so a trimmed video is judged by what is used.
+
+**Tests.** `captions-words` 4, `judge-captions` 4, `captions-windows` 5: 13 passed. `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B2; pre-answers used: none (the shortcut stays off: the fallback of B1). Found, not fixed: none.
+
+## Entry 403 - 2026-12-19 - Link P378: the windows from captions; Milestone M2
+
+**Changed.**
+- `web/src/usecases/captions-windows.ts`: `prefillFromCaptions`. In order: the shortcut off, another video in the folder, a verdict from before, a window the cloud has transcribed, the judge; then every window computed in memory through today's `cloudWindowWords` with its sound and the source's level, one at a time; the guard's share; only then the windows that are missing are written (label `youtube:auto`) and the source's counts. The verdict goes into `link/meta.json`. It never throws.
+- `run-source-pipeline.ts`: 9 added lines, none removed, behind `FEATURES.link_source`: the dynamic import and the call before `transcribe`, and the end of a job cancelled meanwhile.
+- `LinkResume.tsx`: D-808a's line (As read (P378): the transcript view is never drawn in a started job). `captions-config.ts`: `captionsOn()` and its session switch for tests. `import-link.ts`: captions that would not be used are not asked for (D-823). `link-opfs.ts`: the meta's `language` and verdicts (D-824). `eslint.link.js`, TS §5.
+- Tests only: `fake-helper.ts` (`captionsOf`, `captions`), `link-source.spec.ts` cases 4 and 5.
+
+**Milestone M2.**
+1. Green. With passing captions no request to `/transcribe` is made, the line of `youtube:auto` shows, the shorts come (case 4).
+2. Green. With the punctuation stripped, nine windows go to the cloud as in case 1 and the line is absent (case 5). That nothing was written beforehand is the unit test's (`no_punctuation`: no window written).
+3. Green. A fault in the call, or in any of its seven dependencies, ends in today's path (`run-source-pipeline.link.test.ts`; `captions-windows.test.ts`).
+4. Green. The seam test of P377.
+
+**Read, and kept.** A fitted caption word ends with its letters, so a pause that our transcription hides in a long word's end shows, and at 700 ms it ends a sentence: 19 sentences a loop of the fixture against 16. That is D-806's purpose. The fake Director's fixed plan counts 16, so three of its six shorts stand in case 4, which says so.
+
+**Decided unattended (reversible).** D-823, D-824, where the line is drawn. Two edges: a write that fails half way leaves caption windows beside the cloud's (each window is whole, and no sound is sent for it); a verdict that cannot be noted still stands.
+
+**Tests.** `captions-windows` 28, `run-source-pipeline.link` 3, `link-resume` 2, `import-link` 50, `link-opfs` 6; the existing `run-source-pipeline` file 44, unchanged. `media-link` cases 4 and 5: green; case 4 was red once for the count above (the test's). `dist-link` built once. Both `tsc`, ESLint: clean. `gate: ok`.
+
+`ALLOW`: none added. Real calls: none. Batch: B2; pre-answers used: none. Found, not fixed: none.
+
+## Entry 404 - 2026-12-19 - Link P379: 1.5 hours on the page: the constants, `route_probe_link`
+
+**Changed.**
+- `offcut-types/src/source.rs`: `MAX_LINK_SOURCE_DURATION` (5,400,000 ms) and `MAX_LINK_SOURCE_WINDOWS` (69), tied to each other by a const assertion; `lib.rs`: both in the exported `SOURCE_LIMITS`, with their assertions. `gen/domain.ts`: 2 generated lines.
+- `offcut-mp4/src/route_link.rs` (new): `route_probe_link` calls `route_probe_with` from the long page; only its refusal for length, for a file over 45 and up to 90 minutes with the long page on, becomes the long source that `source_info` gives. `route_probe_with` is untouched.
+- `offcut-wasm-core/src/source_api.rs`: the entry beside `route_probe_with`'s. `web/src/wasm/link-core.ts`, `workers/media/route-link.ts` (new); `media.worker.ts` 3 and `protocol.ts` 2 added lines: the handler `routeLinkFile`.
+- `import-source.ts`: `dropSource(file, origin?: "link")`; with "link" and `FEATURES.link_source` the route is `routeLinkFile`, otherwise every line runs as today. `import-link.ts` passes "link".
+
+**As read (P379, under D-810).** `load-core.ts` is closed, so the new entry comes through a new file. The two generated files joined the gate's additive list (added lines only).
+
+`ALLOW`: two patterns on `import-source.ts`, both D-810: the signature, and `if (FEATURES.finished_look) {`, now `} else if (…) {`.
+
+**Tests.** Rust: `route_link` 4 (45 min + 1 ms, 60 and 90 minutes long with `source_info`'s own answer; 90 min + 1 ms refused; the long page off refused; eleven earlier rules kept at 60 minutes; 936 comparisons with `route_probe_with` at nine other lengths), `route_probe` 13 unchanged, `offcut-types` 131; clippy on the three crates: clean. Vitest: `media.worker.link` 3 (the real core on the 46-minute fixture: long from a link, refused when dropped, before and after; five other fixtures answered alike; an unreadable file), `import-source.link` 3, `import-link` 50, the existing `import-source` and `media.worker` files unchanged: 79 in all. `tsc`, ESLint: clean. `gate: ok`.
+
+Until P380 the page's limit for a link is still 45 minutes. Real calls: none. Batch: B2; pre-answers used: none (L-3, L-5). Decided unattended (reversible): the two files above. Found, not fixed: none.
+
+## Entry 405 - 2026-12-19 - Link P380: 1.5 hours on the server: the setting, the three checks, the health field
+
+**DECLARED CHANGE DC-44.** With `LINK_SOURCE_ENABLED=true` the server takes a `/shorts` body, a `/shorts/allowance` question and a transcription window count for up to 90 minutes, and `/healthz` carries `link_source: true`. Unset, empty or `false`, every answer is today's, byte for byte.
+
+**Changed.**
+- `server/src/link_limits.rs` (new): the setting (`true`, `false`, empty or unset; anything else stops the boot with its name), the two pairs of limits (45 minutes and 35 windows; 90 and 69), one value for the process, set in `main.rs`, with one log line (a boolean).
+- `transcribe/route.rs` and `plan/shorts_route.rs`: the three comparisons read the limit from there. `HealthResponse.link_source`, left out of the body while false; `gen/api.ts` generated again.
+- `import-link.ts` (D-809): `linkLimitMs()` asks `/healthz`; only `link_source: true` gives 90 minutes, anything else 45. It is asked only for a video over 45 minutes, so a shorter one never waits for a server that is waking up. The limit that the card told is the one asked for, also when the details are read again. `LinkBox.tsx`: the line under the box names the same limit.
+
+`ALLOW`: six patterns, all D-812: the three comparisons, the two imports that lose the old constants' names, and the generated `gen/api.ts`'s closing line, which moves after the new field.
+
+**For the Close, on Render (the founder's, in this order, after the merge's `main` run is green and before the flag):** Environment → add `LINK_SOURCE_ENABLED` = `true`; set `TRANSCRIBE_BUDGET_HOUR_S` = `36000` and `TRANSCRIBE_BUDGET_DAY_S` = `200000` (recommended, D-813: at most about $0.67 a day at DeepInfra's price); save, and wait for the deploy; `/api/v1/healthz` then shows `"link_source":true`. Back: remove `LINK_SOURCE_ENABLED`.
+
+**Tests.** Server: `link_limits` 2 (nothing installed: the old constants, `/healthz`'s bytes, 46 minutes and `0/36` refused), `link_limits_on` 1 (90 minutes and `0/69` taken, 1 ms more and `0/70` refused, the health field), the existing `shorts_route` 9 and `transcribe_route` 16 unchanged, `offcut-api --lib` 156, `offcut-api-types --lib` 44; clippy on both: clean. Vitest: `import-link` and `link-box` 65. Browser: `link-source.spec.ts` case 6, once, green (2 hours: part 0 to 2,685,000 ms and "45 minutes"; with the server's word 0 to 5,385,000 ms and "1 hour 30 minutes"). Both `tsc`, ESLint: clean. `gate: ok`.
+
+**Found, not fixed (a closed file).** `server/src/rate_limit.rs` lets one person send 120 transcription windows a day. A 90-minute video is 68, so on the cloud path one person can do one such video a day and most of a second. The founder decides at the checkpoint or after it.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): the limit is asked for only when it matters (above).
+
+## Entry 406 - 2026-12-19 - Link P381: real videos through the real helper (TE-57, TE-58). Milestone M3
+
+**Run.** `dist-link` on this laptop, the local server with `LINK_SOURCE_ENABLED=true` and the live site's transcription provider (in its shell only), the real Director, the helper's debug build 0.1.2. Three runs: an 86-minute talk on the cloud path to exported shorts; a 2-hour talk to the hand-over; the 86-minute talk again on YouTube's captions. Every number is in `docs/link/experiments.md`.
+
+**TE-57: passes, 90 minutes stays.** From Start to the list of shorts 5 min 11 s. `/shorts`: 1,326 sentences and 201,518 bytes; 3 of 3 answers valid in under 4 s, with starts in each third. The tab's memory peak 799 MB. Eleven exports of the two runs; no check of `verify_mp4.py` failed, with one limit: check 3 was given the file's own length, so it shows only that picture and sound agree.
+
+**TE-58: the timing is missed, the rest passes; the shortcut stays off** (TE-56's fallback, already taken). Words over 150 ms from the voice: 67.6% from captions, 27.6% from our transcription. It is one steady offset of about 60 ms.
+
+**Milestone M3.**
+- [x] `route_probe_link` and a dropped file of 46 minutes: Entry 404's tests.
+- [x] The server without and with the setting, and `/healthz`: Entry 405's tests.
+- [x] The page's limit follows `/healthz`, and the part is asked for and said: case 6, and the 2-hour run.
+- [x] TE-57: one real video of 86 minutes ends in exported shorts, its times recorded.
+- [x] TE-58: measured, each line filled; one missed, its fallback said.
+
+**Decided unattended (reversible).** One video for both experiments. No run of its own for a 50-minute video with failing captions: both halves of it are in the runs above. The tuning of `CAPTION_SHIFT_MS` was computed, not exported again. Three more shorts were exported so that all three blind pairs show the same moment.
+
+**Real calls, this prompt, and the release's totals against the caps.** YouTube: 3 details calls (11 of 14), 0.7 GB (about 1.0 of 5). DeepInfra: 65 windows, about $0.02 (about $0.04 of $0.10). DeepSeek: 15 calls (15 of 20), $0.14 by the ledger (of $0.40). Nothing owed. The downloaded videos are deleted; the shorts, the measures and the recorded requests stay in the kit.
+
+Batch: B2; pre-answers used: the caps of B1.
+
+## Entry 407 - 2026-12-19 - Link P382: one event says how a link ended; the privacy text; the proof on the wire
+
+**DECLARED CHANGE DC-43 and DC-45.** The privacy page gains the section "YouTube links", and the settings page's list of what leaves the computer gains the row "How a pasted link ended". One usage event is new: `link_import`.
+
+**Changed.**
+- `analytics.rs`: `link_import` with `outcome` (handed, cancelled, failed), `code` (the 34 reasons), `captions` (the judge's verdicts, or `unknown`), `height`, `duration_bucket`, `trimmed`. Codes and buckets only: never the link, the video's ID, title or channel.
+- `link-event.ts` (new): the event is sent once per link: at a failure or a cancel, or, for a link that was handed on, when the captions have their verdict.
+- `copy/privacy-link.ts` (new): DC-43's text, word for word. The founder approves it at the checkpoint.
+
+**B2-Q1 (the founder, 2026-12-19): "Yes, add the lines (Recommended)".** Two files of the closed list gained exactly these lines: `server/src/analytics/mod.rs` 1; `offcut-api-types/src/lib.rs` 5, with the test's count of types 61 to 66. **The same test also counts the events (25 to 26), and `analytics_allowlist.rs` counts them twice (25 to 26; its bodies with a text added, 27 to 28): the question named one count of events, and these are the same one event.** Six `ALLOW` patterns, all DC-45, one of them the generated union line of `gen/api.ts`.
+
+**D-825 (as read).** The plan's duration buckets end at 45 minutes, and a link goes to 90: the event has its own buckets, `lt5m`, `lt15m`, `lt30m`, `lte45m`, `lte90m`, `gt90m`.
+
+**Decided unattended (reversible).** D-826: the privacy section is drawn only with `link_source` on. The plan did not say; with the flag off it would speak of a program that nobody has, and the page would not be V6.7's. Its own file keeps `messages.ts` under 700 lines (699).
+
+**Tests.** `offcut-api-types --lib` 45; `analytics_allowlist` 19 (one accepted case added, one refused with a text, a link as the code, a number as the bucket); clippy on both: clean. Vitest: `import-link`, `captions-windows` and `src/copy` together 109. Both type checks and ESLint: clean. Browser: `link-privacy.spec.ts`, once, green: from a pasted link to the list of shorts, with marks in the helper's answers; the only hosts are the page's own, the asset host and the helper's; no address, header or body outside the helper holds a mark; one `link_import` with the five expected props; afterwards no mark in `localStorage`, `sessionStorage`, any IndexedDB record or the `link/` folder's two small files.
+
+**Also.** TS section 5's row of `link_limits.rs` said 36 windows; it is 35.
+
+Real calls: none. Batch: B2; pre-answers used: B2-Q1.
+
+## Entry 408 - 2026-12-19 - Link P383: the safety audit: flag off is V6.7's
+
+**Plan 13.3, the five lines.**
+1. **The gate on this tree: ok.** Outside the additive list no existing file differs from `7a0727b`.
+2. **The flags build (`link_source` off).** The entry chunk imports nothing statically. `127.0.0.1`, `offcut-helper` and the box's own words "Or paste a YouTube link": none in it (they are in the lazy chunks only). **The plan's shorter marker, "paste a YouTube link", is in it once: it is the first line of DC-43's privacy text**, which that build never draws (D-826; `privacy-link.test.ts` proves it). Five flags objects in the bundle: the defaults, the built one over them, and the built one alone (twice in the entry, once in the render worker); `link_source` is false in each.
+3. **`link-off.spec.ts`** (new, on `media-flags`): the long page loads, no box, no file of it asked for, a dropped file goes its own way, nothing is asked of `127.0.0.1`. Green, 6.5 s.
+4. **The four long-path specs on that build, once: 21 of 21 green** (10.1 min): `long-resume` 6, `long-shorts-resume` 2, `long-to-shorts` 4, `route-long` 9.
+5. **The server without the setting:** `link_limits.rs` (Entry 405), and the server's existing tests are unchanged files but for DC-45's counts; CI runs them.
+
+**Plan 13.4, the first file's size: over the line, accepted by the founder.** 265.0 kB gzip against 264.0 in `main`'s run 50304383203: **981 bytes more, where the plan allowed 400.** Where they are: the list of the 48 names that the lazy chunks take from the entry, 215; the list of the lazy chunks' files, 172; the privacy text and DC-45's two rows, 234; the rest, 360: the flag, the limits, the two components, the two calls. The box itself is in its own chunks (19 kB), loaded only with the flag. No import is left to move: all of the link's code is already behind a dynamic one. **B2-Q2, the founder, 2026-12-19: "Accept 981 bytes (Recommended)".**
+
+**The reading pass.** 82 new files and 35 existing ones (117 files changed, 9993 insertions(+), 22 deletions(-)) against `7a0727b`. Every line added to an existing file is behind `FEATURES.link_source`, or a new entry that nothing old calls, or one of the server's three reads. Nothing had to be fixed. The removed lines, each with its `ALLOW`: `dropSource`'s signature (D-810); the security header's line and `check-hosts.mjs`'s one rule (DC-41); the server's three comparisons and their two imports (D-812); the counts of types and events, and the generated union (DC-45); `features.test.ts`'s flag literals (D-815); two lines of the lint configuration and the closing line of `gen/api.ts`.
+
+**The release's own specs, whole, once**, on `dist-link` built from this tree: 8 of 8 green in 4.0 min: at rest; a link to shorts under the production headers; the cards; a reload; good captions; captions refused; two hours; the privacy proof.
+
+**Not run, and why.** Every other suite of the base: their inputs did not change (the gate), and CI runs them at push 2.
+
+Batch: B2; pre-answers used: B2-Q2. Real calls: none.
+
+## Entry 409 - 2026-12-19 - Link P384: the checkpoint page, the copy-back, push 2. Milestone M4
+
+**The checkpoint page** (`C:/Users/Mayan/link-review/cp/index.html`, outside the repo): the facts of TE-56 to TE-58 and of the safety audit, then nine questions, each with a recommended answer: three blind pairs, the highlighted word, the privacy section (DC-43), the words of the box and its cards, the captions shortcut, the daily limit on transcription, the merge. Opened from the disk in Chrome: every video plays, every picture loads, no error. Every short on it is an export of `dist-link`; the key is in the kit only, and the pairs have neutral names.
+
+**The copy-back (plan 18).** BP: the release's row and section 8A.7b. PS: section 9.4's two rows and the paragraph on the box, 12.9, 17's privacy row. TS: section 24.1's row 5, 43.2's limits, the new 43.10. Setup's four notes are gone.
+
+**Q8, a question the plan did not have (decided unattended, reversible).** `rate_limit.rs` allows one person 120 transcription windows a day (Entry 405): one 90-minute video and three quarters of a second. The page asks the founder: 210 with the server's setting on (P384a), or leave it.
+
+**Milestone M4.**
+- [x] `link-privacy.spec.ts`: green (Entries 407 and 408).
+- [x] Plan 13.3's five lines: Entry 408.
+- [x] Plan 13.4's size: 981 bytes more against a line of 400; **over, and accepted by the founder (B2-Q2)**.
+- [x] `link-source.spec.ts` whole, once: green (Entry 408).
+- [x] The page, its key, the copy-back; `cargo deny check`: advisories, bans, licenses and sources ok; push 2 with this commit, and the PR's text after it.
+
+**For the Close.** The PR is #35. The steps on Render are in Entry 405. The live checks are in plan 17, sleep and wake in the middle of a download among them. Push 2's CI run is read first: push 1's was red at the type check of the browser tests (fixed in `be01c33`), so Vitest and the browser jobs have their first CI run of this release now.
+
+Tests: none new (no code changed). Batch: B2; pre-answers used: B2-Q2. Real calls: none.
+
+## Entry 410 - 2026-12-19 - Link P384b: the two landing cases that counted the header's hosts
+
+**Push 2's CI run (50469752091) was red**, at the browser tests without media: 57 of 59 green. Before it, for the first time in this release: Rust 2,456 in 210 binaries (the floor: 2,441 in 207), Vitest 2,068 in 164 files (the floor: 1,866). The media job and the deploys were skipped.
+
+**Why.** `landing.spec.ts` held "the header names one outside host" in two cases. P369 added the helper's three addresses to the header (DC-41, L-9) and changed `check-hosts.mjs`, but did not look for a test of the base that reads the header; its own acceptance did not run this spec, and push 1's run stopped before it. No other spec of the base reads the header's hosts (searched).
+
+**Changed (D-827).** In each of the two cases the one line that counted now compares: the asset host, then exactly the helper's three. One check more: in the whole session no request goes to any of the three. The gate takes the file as additive, with two `ALLOW` patterns. **B2-Q3, the founder, 2026-12-19: "Yes, update the 2 tests (Recommended)".**
+
+**Tests.** `landing.spec.ts` whole, once, on the production build: 32 of 32 green. Type check and ESLint: clean. Not run: everything else, unchanged; push 3's run is the broad one.
+
+Batch: B2; pre-answers used: B2-Q3. Real calls: none.
+
+## Entry 411 - 2026-12-19 - Link P384a: the checkpoint's answers; 210 windows a day where links are taken
+
+**The checkpoint is answered** (plan 16.2 holds the nine answers; the pairs' key was opened after them: A was our transcription in all three). In short: the shortcut ships switched off and the helper's new version is planned afterwards (Q7); the privacy section and every word of the box and the cards are approved as written, so **DC-43 is final** (Q5, Q6); the merge is approved (Q9); one person's daily limit goes up (Q8), which is this prompt.
+
+**What the pairs say.** The founder chose ours twice and neither once, both times for the short's length and what it tells, not for the captions: "the captions on both the videos look fine"; the highlighted word matches the voice (Q4). So the timing that TE-58 calls missed is not seen by eye. It does not switch the shortcut on: none of the eight measured tracks passes the judge as helper 0.1.2 serves it, so nothing would change.
+
+**Found, not fixed.** Pair 3's B "just ends in mid thought" (the founder): the end of a short is the Director's choice, on either kind of words. For the quality work after the release.
+
+**Changed (D-828).** With `LINK_SOURCE_ENABLED=true` one person may send 210 transcription windows a day, three videos of 90 minutes, at most about $0.07 at DeepInfra's price. A rate group of its own, `TranscribeLinkWindowUser`, chosen by `link_limits::window_group()`; without the setting the group, its 120 and every answer are as before. One address keeps its 200 an hour. `rate_limit.rs` was closed: the founder's answer opens it for four added lines. One `ALLOW` pattern, the route's line that names the group. TS 22.1's row says it.
+
+**Tests.** `offcut-api --lib` 157 (one new), `link_limits_on` 2 (new: the 210th window of a day is taken, the 211th refused), `link_limits` 2, `transcribe_route` 16 unchanged, the 121st window refused among them; clippy and the format: clean. Not run: everything else, unchanged; CI is the broad run.
+
+Batch: the Close; pre-answers used: the checkpoint's. Real calls: none.

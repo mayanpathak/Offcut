@@ -7,8 +7,10 @@
 // replaces the transcript screen in P264.
 
 import { useEffect, useState } from "react";
+import { lazy, Suspense } from "react"; // Link release (docs/link D-783): the box is fetched only with its flag on
 import { useLocation, useNavigate } from "react-router";
 
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { longErrors, longPageDuration, longStorageLowTitle } from "../../copy/long";
 import { shortsCopy } from "../../copy/shorts";
@@ -31,6 +33,10 @@ import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
+
+// Link release (docs/link D-783, D-790): a chunk of its own, which no build without the flag asks for.
+const LinkBox = FEATURES.link_source ? lazy(() => import("../components/LinkBox").then((file) => ({ default: file.LinkBox }))) : null;
+const LinkResume = FEATURES.link_source ? lazy(() => import("../components/LinkResume").then((file) => ({ default: file.LinkResume }))) : null;
 
 type Card = { title: string; body: string; action: string };
 
@@ -250,12 +256,18 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
         <div className={long.stageSlot}>
           <DropZone variant="stage" kind="long" onFile={take} />
         </div>
+        {LinkBox === null ? null : (
+          <Suspense fallback={null}>
+            <LinkBox onSignIn={() => setSigningIn(true)} onClip={() => void navigate(appPath)} />
+          </Suspense>
+        )}
       </>
     );
   }
 
   return (
     <LongLayout accountPath={accountPath} announcement={announcement(status, paused === null ? undefined : messages.long.paused[paused.reason])}>
+      {LinkResume === null ? null : <Suspense fallback={null}><LinkResume /></Suspense>}
       {content}
       {signingIn ? (
         <SignInDialog
