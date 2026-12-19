@@ -24,11 +24,15 @@ const TONE: &[u8] = include_bytes!("fixtures/ogg/ffmpeg_tone_3s.ogg");
 
 /// One window's status: 400 for a header beyond the limit.
 async fn window(app: &TestApp, token: &str, window: &str) -> StatusCode {
+    window_from(app, token, window, "192.0.2.50").await
+}
+
+async fn window_from(app: &TestApp, token: &str, window: &str, address: &str) -> StatusCode {
     let request = app
         .client
         .post(format!("{}/transcribe", app.base_url))
         .header("content-type", "audio/ogg")
-        .header("x-forwarded-for", "192.0.2.50")
+        .header("x-forwarded-for", address)
         .header("x-offcut-window", window)
         .body(TONE.to_vec())
         .bearer_auth(token);
@@ -90,4 +94,23 @@ async fn ninety_minutes_are_taken_and_not_a_millisecond_more() {
     // A second call changes nothing: the setting is read once, at boot.
     offcut_api::link_limits::install(false);
     assert_eq!(health(&app).await, body);
+}
+
+/// D-828: one person's day holds 210 windows here, where `transcribe_route.rs` has
+/// 120 without the setting.
+#[tokio::test]
+async fn the_211th_window_of_a_person_in_a_day_is_refused() {
+    offcut_api::link_limits::install(true);
+    let app = TestApp::spawn().await;
+    let (_, token) = person(&app).await;
+    for n in 0..210_u32 {
+        // An address has 200 an hour, so the person moves once.
+        let address = if n < 150 { "192.0.2.51" } else { "192.0.2.52" };
+        let status = window_from(&app, &token, &format!("{}/69", n % 69), address).await;
+        assert_eq!(status, StatusCode::OK, "{n}");
+    }
+    assert_eq!(
+        window_from(&app, &token, "0/69", "192.0.2.52").await,
+        StatusCode::TOO_MANY_REQUESTS
+    );
 }

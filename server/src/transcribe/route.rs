@@ -125,7 +125,7 @@ pub async fn transcribe(
 
     // 2. The person's own bucket; a window counts against the window group (D-411).
     let user_group = if is_window {
-        RouteGroup::TranscribeWindowUser
+        crate::link_limits::window_group()
     } else {
         RouteGroup::TranscribeUser
     };

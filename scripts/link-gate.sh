@@ -58,6 +58,8 @@ ALLOW=(
   'server/tests/analytics_allowlist.rs|^    assert_eq!\(stored\.len\(\), 25\);$'  # DC-45
   'server/tests/analytics_allowlist.rs|^    assert_eq!\(bodies\.len\(\), 27\);$'  # DC-45: the same added case, counted once more
   'web/src/gen/api.ts|^from_short\?: boolean \| null, \} \} \| .*"short_action", "props": \{ action: ShortActionKind, style: ShortStyle, parts_bucket: PartsBucket, \} \};$'  # DC-45: generated
+  # P384a, D-828 (the checkpoint's Q8): the person's bucket is chosen by the setting.
+  'server/src/transcribe/route.rs|^        RouteGroup::TranscribeWindowUser$'  # D-828
   # P384b, D-827 (the founder's B2-Q3): the header's hosts are compared one by one, no longer counted.
   'web/tests-e2e/landing.spec.ts|^  expect\(allowed\.size\)\.toBe\(2\);$'  # D-827
   'web/tests-e2e/landing.spec.ts|^  expect\(assetHosts\)\.toHaveLength\(1\);$'  # D-827
@@ -135,6 +137,8 @@ ADDITIVE=(
   # The founder's answer of 2026-12-19 (B2-Q3, D-827): two cases of this spec counted the hosts of the security
   # header, which gains the helper's three (DC-41, L-9).
   web/tests-e2e/landing.spec.ts
+  # The founder's checkpoint answer Q8 (D-828): one more group, for the windows of a server that takes links.
+  server/src/rate_limit.rs
 )
 is_additive() {
   local file

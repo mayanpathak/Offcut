@@ -16,6 +16,7 @@ use offcut_types::{
 };
 
 use crate::config::ConfigError;
+use crate::rate_limit::RouteGroup;
 
 /// The variable's name: optional, `true` or `false`.
 pub const LINK_SOURCE_ENABLED: &str = "LINK_SOURCE_ENABLED";
@@ -57,6 +58,19 @@ pub fn enabled() -> bool {
 /// The limits in force.
 pub fn current() -> LinkLimits {
     limits_for(enabled())
+}
+
+fn window_group_for(enabled: bool) -> RouteGroup {
+    if enabled {
+        RouteGroup::TranscribeLinkWindowUser
+    } else {
+        RouteGroup::TranscribeWindowUser
+    }
+}
+
+/// The bucket that counts one person's windows of a day (D-828): V6.1's 120, or 210.
+pub fn window_group() -> RouteGroup {
+    window_group_for(enabled())
 }
 
 /// The setting: unset, empty or `false` is off, `true` is on, and anything
@@ -104,5 +118,14 @@ mod tests {
         );
         // Nothing in this binary installs a value.
         assert_eq!(current(), off);
+    }
+
+    #[test]
+    fn a_day_holds_three_videos_of_ninety_minutes_where_links_are_taken() {
+        let a_day = |group: RouteGroup| group.limit().capacity;
+        assert_eq!(a_day(window_group_for(false)), 120);
+        assert_eq!(a_day(window_group_for(true)), 210);
+        assert_eq!(a_day(window_group_for(true)) / MAX_LINK_SOURCE_WINDOWS, 3);
+        assert_eq!(window_group(), RouteGroup::TranscribeWindowUser);
     }
 }

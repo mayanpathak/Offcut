@@ -11751,3 +11751,17 @@ Tests: none new (no code changed). Batch: B2; pre-answers used: B2-Q2. Real call
 **Tests.** `landing.spec.ts` whole, once, on the production build: 32 of 32 green. Type check and ESLint: clean. Not run: everything else, unchanged; push 3's run is the broad one.
 
 Batch: B2; pre-answers used: B2-Q3. Real calls: none.
+
+## Entry 411 - 2026-12-19 - Link P384a: the checkpoint's answers; 210 windows a day where links are taken
+
+**The checkpoint is answered** (plan 16.2 holds the nine answers; the pairs' key was opened after them: A was our transcription in all three). In short: the shortcut ships switched off and the helper's new version is planned afterwards (Q7); the privacy section and every word of the box and the cards are approved as written, so **DC-43 is final** (Q5, Q6); the merge is approved (Q9); one person's daily limit goes up (Q8), which is this prompt.
+
+**What the pairs say.** The founder chose ours twice and neither once, both times for the short's length and what it tells, not for the captions: "the captions on both the videos look fine"; the highlighted word matches the voice (Q4). So the timing that TE-58 calls missed is not seen by eye. It does not switch the shortcut on: none of the eight measured tracks passes the judge as helper 0.1.2 serves it, so nothing would change.
+
+**Found, not fixed.** Pair 3's B "just ends in mid thought" (the founder): the end of a short is the Director's choice, on either kind of words. For the quality work after the release.
+
+**Changed (D-828).** With `LINK_SOURCE_ENABLED=true` one person may send 210 transcription windows a day, three videos of 90 minutes, at most about $0.07 at DeepInfra's price. A rate group of its own, `TranscribeLinkWindowUser`, chosen by `link_limits::window_group()`; without the setting the group, its 120 and every answer are as before. One address keeps its 200 an hour. `rate_limit.rs` was closed: the founder's answer opens it for four added lines. One `ALLOW` pattern, the route's line that names the group. TS 22.1's row says it.
+
+**Tests.** `offcut-api --lib` 157 (one new), `link_limits_on` 2 (new: the 210th window of a day is taken, the 211th refused), `link_limits` 2, `transcribe_route` 16 unchanged, the 121st window refused among them; clippy and the format: clean. Not run: everything else, unchanged; CI is the broad run.
+
+Batch: the Close; pre-answers used: the checkpoint's. Real calls: none.

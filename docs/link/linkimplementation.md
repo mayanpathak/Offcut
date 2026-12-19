@@ -209,7 +209,8 @@ Two things differ from a dropped file, and only these two:
 - **D-825 (P382).** The event of a link has its own duration buckets (`lt5m`, `lt15m`, `lt30m`, `lte45m`, `lte90m`, `gt90m`): the existing ones end at 45 minutes.
 - **D-826 (P382).** The privacy page's section on YouTube links (DC-43) is drawn only with `link_source` on: before that it would speak of a program nobody has.
 - **D-827 (P384b, the founder's B2-Q3).** Two cases of `landing.spec.ts` change with DC-41, beside D-815's two classes: they counted the hosts of the security header, and now compare them with the asset host and the helper's three, exactly; the landing page is also checked never to ask one of the three.
-- **D-828, D-829.** Free.
+- **D-828 (P384a, the checkpoint's Q8).** With `LINK_SOURCE_ENABLED=true` one person may send 210 windows a day, three videos of 90 minutes, through a rate group of its own; without it, V6.1's 120. The 200 an hour of one address stays.
+- **D-829.** Free.
 
 ### 2.8 Declared changes
 
@@ -603,6 +604,20 @@ Measured facts first (TE-56 to TE-58 in one table; the flag-off proof; the app s
 9. Merge: yes / hold.
 
 The answers are recorded here and in V6 CL; a change they name is `P384a…`, run first at the Close.
+
+**The founder's answers (2026-12-19).** In all three pairs A was our transcription and B YouTube's captions.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Pair 1 | A, for its length and what it tells; "the captions on both the videos look fine" |
+| 2 | Pair 2 | Either |
+| 3 | Pair 3 | A, for its length; B "ends in mid thought, not because of the captions" |
+| 4 | The highlighted word matches the voice | Yes |
+| 5 | The privacy section | Approved as written: DC-43's final wording |
+| 6 | The words of the box and the cards | Approved as written |
+| 7 | The captions shortcut | Ship without it, and plan the helper's new version afterwards |
+| 8 | One person's windows a day | Raise to 210 before the merge (P384a, D-828) |
+| 9 | Merge | Yes |
 
 ---
 
