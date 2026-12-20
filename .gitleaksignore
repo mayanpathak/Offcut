@@ -19,3 +19,8 @@
 # generic-api-key rule reads the member's name as a key and the id as its
 # value. Push 1's secret scan (CI run 49366563951) stopped on it.
 21cbde5cd65601ef0142b31f215a745b824313ac:fixtures/stored/v66b/short-record.json:generic-api-key:22
+#
+# V6.8 P385 (docs/v6/v6changelog.md, Entry 415): the same stored record,
+# captured from V6.7's code by V6.8's Setup: the random id of a test video's
+# source in that browser run, read as a key as the two above.
+9cd344b7f87ee061e27f91158aa9f1549a4e479d:fixtures/stored/v67/short-record.json:generic-api-key:22
