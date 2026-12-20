@@ -51,6 +51,8 @@ ALLOW=(
   'web/src/workers/render/preview-job.ts|^    state\.source,$'  # D-838
   'web/src/workers/render/preview-job.ts|^  state\.session\.render_frame\(frame, position\);$'  # D-838
   'web/src/workers/render.worker.ts|^  duringPreview: \["previewClock", "previewPause", "previewSeek", "hitTest"\],$'  # D-838
+  # P396, plan 4 and 15.2: line 5's two imports become one, from eslint.layers.js
+  'web/eslint.config.js|^import \{ LINK_FETCH_FILES \} from "\./eslint\.link\.js"; import \{ soundPolicies \} from "\./eslint\.sound\.js"; //.*$'  # plan 15.2's row
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

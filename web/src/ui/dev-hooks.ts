@@ -53,6 +53,7 @@ import { soundNow } from "../usecases/dev-faults";
 import { importOwnMusic } from "../usecases/dev-faults";
 // V6.8 (P391): a B-roll put in the open clip by hand.
 import { addBroll, slowAssets } from "../usecases/dev-faults";
+import { importAsset } from "../usecases/import-asset";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -171,6 +172,8 @@ export type DevHooks = {
   addBroll(...p: Parameters<typeof addBroll>): ReturnType<typeof addBroll>;
   /** V6.8 (P394): opening a B-roll's file takes `ms` longer from now on. */
   slowAssets: typeof slowAssets;
+  /** V6.8 (P396): `file` taken into the box of the person's own clips (its item, or why it was refused); nothing without `layers`. */
+  importClip: typeof importAsset;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -323,5 +326,6 @@ export function installDevHooks(): void {
     importMusic: importOwnMusic,
     addBroll,
     slowAssets,
+    importClip: importAsset,
   };
 }

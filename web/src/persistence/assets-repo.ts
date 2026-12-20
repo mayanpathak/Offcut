@@ -15,6 +15,10 @@ import { openAssetsDb } from "./db";
 import * as opfs from "./opfs";
 import { ASSET_STORES, type AssetRow, DB_VERSION, type Versioned } from "./schema";
 
+/** A folder whose file is still open is tried again this often, this far apart: Chrome lets a closed page's worker live on for about 2 s. */
+const REMOVE_TRIES = 10;
+const REMOVE_WAIT_MS = 500;
+
 /** The longest label (D-860). */
 export const LABEL_CHARS = 40;
 
@@ -110,6 +114,18 @@ export async function remove(id: string): Promise<void> {
   await opfs.remove(opfs.paths.assetDir(id)).catch(() => undefined);
 }
 
+/** Removes an item's folder, whose file may still be open for a moment. It never fails: what stays is the next visit's `cleanUp`'s. */
+export async function removeFolder(id: string): Promise<void> {
+  for (let i = 0; i < REMOVE_TRIES; i += 1) {
+    try {
+      await opfs.remove(opfs.paths.assetDir(id));
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, REMOVE_WAIT_MS));
+    }
+  }
+}
+
 /** How many items there are, and the length of their files together, for the box's limits (D-856). */
 export async function totals(): Promise<{ count: number; bytes: number }> {
   const rows = await list();
@@ -128,7 +144,8 @@ let cleaned: Promise<void> | undefined;
 /**
  * Removes every folder of the box that has no row, once per visit and before
  * the first clip is taken in (D-859). One whose id is held is left alone. It
- * never fails: what cannot be removed now is there on the next visit.
+ * never fails, and it waits for no file that is still open: that folder is
+ * tried again behind it.
  */
 export function cleanUp(): Promise<void> {
   cleaned ??= removeOrphans().catch(() => undefined);
@@ -143,7 +160,9 @@ async function removeOrphans(): Promise<void> {
     await navigator.locks.request(lockOf(id), { ifAvailable: true }, async (lock) => {
       // Asked with the id held: a clip whose taking in ended a moment ago has its row by now.
       if (lock !== null && (await get(id)) === undefined) {
-        await opfs.remove(opfs.paths.assetDir(id)).catch(() => undefined);
+        await opfs.remove(opfs.paths.assetDir(id)).catch(() => {
+          void removeFolder(id);
+        });
       }
     });
   }

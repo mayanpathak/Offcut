@@ -31,7 +31,7 @@ export const LAYERS_ON = typeof __OFFCUT_FEATURES__ !== "undefined" && __OFFCUT_
  */
 const ASK_LATE_MS = 1;
 /** The longest side that is drawn (D-856): a larger picture ends the graphics device, which nothing can catch (TE-60). */
-const LONGEST_SIDE = 3_840;
+export const LONGEST_SIDE = 3_840;
 /** How long the export waits for one frame before the B-roll is given up (plan §15.5). */
 const WAIT_MS = 5_000;
 /** The preview shows a B-roll's last frame again for at most this long while the next is late; then the speaker. */
@@ -67,7 +67,7 @@ function checkSize(width: number, height: number): void {
 }
 
 /** A video's file, open and described. What it opened is given back when it fails. */
-async function openVideo(asset: AssetRef): Promise<Video> {
+export async function openVideo(asset: AssetRef): Promise<Video> {
   const api = await loadRender();
   const file = (await fileHandle(paths.assetSource(asset.id), { create: false })) as unknown as Shareable;
   const handle = await file.createSyncAccessHandle({ mode: "read-only" });
@@ -99,7 +99,7 @@ function timeIn(video: Video, at: ShownBroll): TimeMs {
   return Math.max(at.at + ASK_LATE_MS, video.firstMs) as TimeMs;
 }
 
-function closeVideo(video: Video): void {
+export function closeVideo(video: Video): void {
   video.source.close();
   video.demuxer.free();
   video.handle.close();

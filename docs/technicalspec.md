@@ -895,6 +895,7 @@ offcut/
 │   ├── eslint.config.js               boundaries + restricted globals (§7)
 │   ├── eslint.sound.js                (V6.7, P342) the sound use-cases' boundary edges, spread into eslint.config.js' layer policies (which is at the line limit)
 │   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
+│   ├── eslint.layers.js               (V6.8, P396) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -937,6 +938,7 @@ offcut/
 │   │   │   ├── link.test.ts
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
 │   │   │   ├── privacy-link.test.ts
+│   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
@@ -977,6 +979,7 @@ offcut/
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
 │   │   │   ├── link-store.ts          (Link release, docs/link D-791) the flow of one pasted link: its table of states and what each holds; the remembered quality (`localStorage`, a height and nothing else)
 │   │   │   ├── link-store.test.ts
+│   │   │   ├── broll-store.ts         (V6.8, P396) the person's box of clips on screen: the rows, what waits to be taken in, and each refusal
 │   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256); (V6.5, P286) a row's `posterDrawn`, never stored: its poster's file was drawn again and the card reads it again
 │   │   │   ├── vision-store.ts        (V6.5, P286; D-647) whether the face model and its runtime are being fetched for the first time (the one-line note)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
@@ -1041,6 +1044,8 @@ offcut/
 │   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
+│   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
+│   │   │   ├── import-asset.test.ts
 │   │   │   ├── link-event.ts  (Link release, docs/link DC-45) how a pasted link ended, as one event of codes and buckets, sent once per link
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
 │   │   │   ├── link-page.test.ts
@@ -1240,6 +1245,10 @@ offcut/
 │   │   │   ├── link-store-loop.test.ts
 │   │   │   ├── link-protocol.ts       (Link release, D-797) its two messages, and `storeLinkFile`, which makes it and ends it
 │   │   │   ├── link-protocol.test.ts
+│   │   │   ├── asset-protocol.ts      (V6.8, P396) the messages of one item taken in, the cancel, and the time a file that was written has to prove itself
+│   │   │   ├── asset-protocol.test.ts
+│   │   │   ├── asset.worker.ts        (V6.8, P396) takes one item in: copies it, reads its size, rotation, length and colours, decodes the first frame, draws the thumbnail; a picture is drawn again upright on white
+│   │   │   ├── asset.worker.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle

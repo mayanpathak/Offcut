@@ -1,0 +1,60 @@
+// V6.8 (v6.8implementation §4, D-856 to D-862; P396): the box of the person's
+// own clips and pictures, as the page shows it. `usecases/import-asset.ts`
+// writes here what is taken in, what waits and what was refused; the stored
+// rows are `persistence/assets-repo.ts`'. Nothing here holds a file's name.
+
+import { create } from "zustand";
+
+import type { AssetRef } from "../gen/domain";
+
+/** One item of the box: its stored row. */
+export type BoxItem = Omit<AssetRef, "start"> & { bytes: number; label: string; thumb: Blob; addedAt: number };
+
+/** Why a file was not taken in. `copy/broll.ts` has the words for each. */
+export type AssetRefusal =
+  | "too_long"
+  | "too_large"
+  | "too_large_picture"
+  | "too_many_pixels"
+  | "hdr"
+  | "unreadable"
+  | "unreadable_picture"
+  | "unknown_kind"
+  | "no_room"
+  | "box_full"
+  | "box_heavy"
+  | "failed";
+
+type BrollState = {
+  /** Oldest first. */
+  items: readonly BoxItem[];
+  /** How many files are being taken in, or wait for their turn. */
+  waiting: number;
+  /** Why the last file that was refused was refused; `null` once another is added. */
+  refused: AssetRefusal | null;
+  /** Whether the browser promised not to remove the items; `null` until it was asked. */
+  lasting: boolean | null;
+  started: () => void;
+  ended: (result: { item: BoxItem } | { refused: AssetRefusal } | null) => void;
+  asked: (lasting: boolean) => void;
+};
+
+export const useBrollStore = create<BrollState>((set) => ({
+  items: [],
+  waiting: 0,
+  refused: null,
+  lasting: null,
+  started: () => {
+    set((s) => ({ waiting: s.waiting + 1, refused: null }));
+  },
+  ended: (result) => {
+    set((s) => ({
+      waiting: Math.max(0, s.waiting - 1),
+      ...(result !== null && "item" in result && { items: [...s.items, result.item] }),
+      ...(result !== null && "refused" in result && { refused: result.refused }),
+    }));
+  },
+  asked: (lasting) => {
+    set({ lasting });
+  },
+}));

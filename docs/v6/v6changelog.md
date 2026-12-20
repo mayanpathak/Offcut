@@ -12094,3 +12094,34 @@ Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decid
 **Tests.** `assets-repo.test.ts` (14): 1 to 6 and 5 to 6 keep every record with the older connections open; a build without the flag stays at 5; the roll-back; a database at 7; the fields, the label, the removal with the file open, a full disk; the clean-up with a held folder, with a row written while it looked, with a file that will not go. The whole folder: 94 passed. Type check and ESLint clean.
 
 Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): the thumbnail lies in the row, not in a second file, so an item is one row and one file. Open: the upgrade in a real browser is seen in P396, when the first clip is taken in there.
+
+## Entry 426 - 2026-12-20 - V6.8 P396: taking a clip in; milestone M2
+
+**Why (D-856 to D-862, D-879).** A file the person adds must become a clip that will play, or be refused at once with the reason: never at the export.
+
+**New.** `workers/asset.worker.ts`, a worker of its own, ended after its answer. It copies the file, reads its size, turn, length and colours, asks the browser whether it can decode it, decodes the first frame, compares that frame's shape with the file's description (2 %) and draws the thumbnail from it. A picture is drawn again once: upright, on white, at most 3,840 px. `workers/asset-protocol.ts` is its messages, the cancel, and the 20 s a written file has to prove itself. `usecases/import-asset.ts`: 1 GB and 2 minutes a video, 20 MB a picture, 50 items and 10 GB in the box, 1.2 times the file free on the disk; one at a time; the item's lock held until its row, which is written last; lasting storage asked once, with the first item. `state/broll-store.ts`, `copy/broll.ts` (one sentence a refusal), `eslint.layers.js`.
+
+**Old files.** `eslint.config.js` line 5 (plan §15.2; its row is in the gate). `asset-feed.ts` gives out three names. `dev-hooks.ts` gains `importClip`. `assets-repo.ts` (P395): a folder whose file is still open is tried again for 5 s, because a reload in the middle leaves the old page's worker writing for about 2 s.
+
+**Found while testing, and put right.** The browser's question about lasting storage would have held up the queue: nobody waits for it now. An HDR file whose container does not say so was taken: the decoded frame's own colours are asked too.
+
+**In the browser, the real worker.** Taken, in 35 to 449 ms up to the row (the 12,000 px photo: 1.3 s): 720p with and without sound, HEVC, a turned phone clip, 4K, a `.mov`, a tall, a transparent and a 12,000 px picture, a WebP, a clip of the founder's. Refused, each with its reason: 130 s long, 4,096 px wide, HDR (two kinds), VP9, sound only, a file cut short, a text file. Cancelled in the middle: nothing left. Reloaded in the middle: nothing left within 4 s. The database went from structure 1 to 6 there.
+
+**Clips added while shorts are prepared** (a 12-minute video, the fake API): two at once while the first of six shorts was being prepared, a third during the fourth. All six shorts ended ready with their posters; the three clips were taken in 277 to 492 ms.
+
+**Tests.** `asset-protocol.test.ts`, `asset.worker.test.ts`, `import-asset.test.ts` and, changed, `assets-repo.test.ts`; with `asset-feed.test.ts` and `render.worker.test.ts`: 106 passed. Type check and ESLint clean. `cargo deny check` clean.
+
+**Milestone M2.**
+
+| Line | Result |
+|---|---|
+| An export with four B-rolls: the right frame first, middle, last; the speaker on both sides | Passed (P392): difference 0.45 to 1.53 of 255 |
+| The preview shows the same in play, after a seek, paused | Passed (P393, P394): the 12 times, and 15 paused pictures. In 55 s of play with four B-rolls 2 speaker frames came late, without them 3 |
+| The counter is 0 after every case | Passed, the short closed while paused in a B-roll among them; at most 3 decoders |
+| A broken, a missing and a failing file end in an export with the speaker | Passed (P394) |
+| A clip taken in while shorts are prepared fails none | Passed (above) |
+| The short for Y-2; push 2 | Exported, in the kit; the push follows this commit |
+
+The browser's cases ran on this tree's page with every flag on, over P390's render module (no Rust changed in B2); `dist-layers` itself is built again at P403, for `broll.spec.ts`.
+
+Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decided unattended (reversible): the 20 s; the shape's 2 %. Open: Y-2's answer; Pixabay's terms, asked at B3.

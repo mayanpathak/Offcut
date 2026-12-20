@@ -370,11 +370,33 @@ describe("the clean-up (D-859)", () => {
     files.open.add(B);
     await repo.cleanUp();
     expect(files.removed).toEqual([`assets/${C}`]);
-    files.open.clear();
+    expect([...files.folders]).toEqual([B]);
     disk.stores.delete("assets");
     const next = await page();
     await next.repo.cleanUp();
     expect([...files.folders]).toEqual([B]);
+  });
+
+  it("a file that a page closed a moment ago still writes is tried again, for a few seconds", async () => {
+    const { repo } = await page();
+    vi.useFakeTimers();
+    files.folders.add(B);
+    files.open.add(B);
+    await repo.cleanUp();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect([...files.folders]).toEqual([B]);
+    files.open.clear();
+    await vi.advanceTimersByTimeAsync(500);
+    expect([...files.folders]).toEqual([]);
+    // One that stays open is given up, and fails nobody.
+    files.folders.add(C);
+    files.open.add(C);
+    const given = repo.removeFolder(C);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(given).resolves.toBeUndefined();
+    expect([...files.folders]).toEqual([C]);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
   });
 });
 
