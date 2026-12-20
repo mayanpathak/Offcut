@@ -12301,3 +12301,20 @@ Real calls: Pixabay 0 searches (16 of 30 for the release), 1.3 MB of files (1.8 
 **Tests.** `stock.test.ts`, `stock-tab.test.ts`, `broll-legal.test.ts` (new), `import-asset`, `assets-repo`, `asset-box`, `broll-picker`, `broll-rows`: 96 green. Type checks, ESLint, `cargo deny check`. `pnpm build` once: `check-hosts` ok.
 
 Real calls: none (Pixabay 16 searches of 30 for the release, 1.8 MB). Batch: B3; pre-answers used: Y-2. Decided unattended (reversible): a "Search" button beside Enter; the tab keeps its results until the picker closes; a refused stock clip is told in the tab and not in the box; without `stock_broll` the policy's section has the Terms' heading.
+
+## Entry 434 - 2026-12-21 - V6.8: the founder's answers after B3 (plan §18.1 AA-1 to AA-3)
+
+**Why.** B3's report asked two things and showed the short of Y-2's final word. The founder: "Yes, I agree with the recommendations. Add these to the plan." Documents only; no code changes here.
+
+**Written into the plan (§18.1, a new table "Of 2026-12-21, after B3's report").**
+- **AA-1.** After Pixabay refuses a search, our server pauses stock search for as long as the refusal's `Retry-After` says (10 s when read in P401), at most 60 s; a refusal without one keeps today's 60 s. §10 gains the line "Changed by AA-1". Built in P412, with a test on a paused clock. Still measured from Render before `stock_broll` goes on.
+- **AA-2.** The old route test `server/tests/no_media_routes.rs` may name `/api/v1/broll/search` by one added line, so its walk sees the new route too. Built in P412. `broll_search_route.rs` keeps its own two checks.
+- **AA-3.** Y-2's final word, on `$KIT/y3/short-with-broll.mp4`: "more or less the look I want", but one clip shown twice in the same short "just doesn't create that effect". Not decided: CP 1 asks it, with a pair of the same short with the clip once and twice. Nothing is built for it now (plan §1.6, requirement 7).
+
+**Also written.** §18.2's CP 1 list and P411's questions gain AA-3's question, inside the ten. P412's Do names AA-1 and AA-2. The prompts file's header lists AA-1 to AA-3.
+
+**Found when push 3's CI run was read (50674428610: red, the `ci` job).** One test failed on both tries: `landing.spec.ts:310`, "@smoke the page is isolated and the WASM bundle compiles under the CSP". The test looks for a `/assets/*.wasm` name in the page's first script only. Since B3 the build puts the code that names the wasm files (`workers/pool.ts` and what it imports) into a shared chunk, `pool-*.js`, which the first script imports at once. So the page loads the wasm as before, and only the test's search no longer sees it. Likely cause, not yet proven: `usecases/asset-box.ts` (P397) and `usecases/edit-broll.ts` (P398) import the pool and are reached from the new lazy chunks. Push 2's run was green. To be put right first in B4, before P404, as its own commit with its own entry.
+
+**Tests.** None run for this entry (documents only). The gate.
+
+**Real calls.** None. Pixabay: 16 of 30 searches of the release, 1.8 MB.

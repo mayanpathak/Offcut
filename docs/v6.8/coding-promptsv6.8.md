@@ -1,6 +1,6 @@
 # Offcut V6.8 — coding-promptsv6.8.md (Fix, Setup, Prompts 385–417, Close)
 
-Source documents: `docs/v6.8/v6.8implementation.md` (the plan, draft 5: **§n**; decisions **D-830 to D-880**, D-881 to D-889 free; the founder's answers **W-1 to W-10**, **X-1 to X-9**, **Y-1 to Y-5**, **Z-1** postponed; declared changes **DC-46 to DC-60**) and `docs/v6.8/v6.8buildplan.md` (the build plan, **BPn**: batches **B1 to B5**, milestones **M0 to M6**, the stops agreed in advance). `TS`, `PS`, `BP` are the specs; **V6 CL** is `docs/v6/v6changelog.md` (Entry 413 is the Fix's, 414 is Setup's). Written 2026-12-20 after reading the code at `link-build` = `5f5bbd8`.
+Source documents: `docs/v6.8/v6.8implementation.md` (the plan, draft 5: **§n**; decisions **D-830 to D-880**, D-881 to D-889 free; the founder's answers **W-1 to W-10**, **X-1 to X-9**, **Y-1 to Y-5**, **Z-1** postponed, **AA-1 to AA-3** (2026-12-21); declared changes **DC-46 to DC-60**) and `docs/v6.8/v6.8buildplan.md` (the build plan, **BPn**: batches **B1 to B5**, milestones **M0 to M6**, the stops agreed in advance). `TS`, `PS`, `BP` are the specs; **V6 CL** is `docs/v6/v6changelog.md` (Entry 413 is the Fix's, 414 is Setup's). Written 2026-12-20 after reading the code at `link-build` = `5f5bbd8`.
 
 **How to use.** The founder types `Run fix`, then `Run B1` to `Run B5`, then `Run Close`; `continue` after a pause or a crash. `sh2clips/CLAUDE.md` (the V6.8 runner, outside the repo, never staged) runs each batch:
 
@@ -551,7 +551,7 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 **Read first.** Plan §18.2, §12's privacy row; Link's page builder (`C:/Users/Mayan/link-review/kit/cp/page.py`, `facts.json`).
 
-**Do.** `C:/Users/Mayan/v6.8-review/cp/index.html`, outside the repo, from the product's own build: the facts first (TE-59, TE-60, TE-26, TE-62, TE-64, what fell back), then **at most 10 objective questions, the recommended answer first:** TE-63's four blind pairs; a yes or no for each doubtful B-roll at its second; too many or too few; do the suggestions make sense; TE-64's two strengths; the sounds; the privacy section's words, in full (Y-5, Z-1); TE-59's fallback if used. The key sealed in `$KIT/cp-key.json`. The page opened once and its players checked. The `media-layers` project whole, once. The PR's body says "Checkpoint answer pending".
+**Do.** `C:/Users/Mayan/v6.8-review/cp/index.html`, outside the repo, from the product's own build: the facts first (TE-59, TE-60, TE-26, TE-62, TE-64, what fell back), then **at most 10 objective questions, the recommended answer first:** TE-63's four blind pairs; a yes or no for each doubtful B-roll at its second; too many or too few; do the suggestions make sense; TE-64's two strengths; the sounds; the privacy section's words, in full (Y-5, Z-1); TE-59's fallback if used; one clip twice in a short, or once (AA-3: a pair of the same short). The key sealed in `$KIT/cp-key.json`. The page opened once and its players checked. The `media-layers` project whole, once. The PR's body says "Checkpoint answer pending".
 
 **Acceptance.** M4's lines in the entry; `cargo deny check`; push 4.
 
@@ -563,7 +563,7 @@ Server tests need Postgres on port 9000. `$SCRATCH` is the session's scratchpad 
 
 **Effort: by the answers.** **Depends on:** CP 1's answers, written into the plan (§18.2) and the entry first.
 
-**Do.** Each change named, small, with its test, by the smallest code that does it. Y-2's answer too, if still open. The winning join strength stays, the other goes. `copy/broll.ts` read once as a whole, aloud: plain, short, no promise the product does not keep. A change that would open the renderer or add a screen: not here; named for later, with the reason **(U)**.
+**Do.** Each change named, small, with its test, by the smallest code that does it. Y-2's answer too, if still open. **Two are named already (plan §18.1, 2026-12-21):** AA-1, the pause after a Pixabay refusal as long as its `Retry-After`, at most 60 s, 60 s without one (`server/src/broll.rs`, its test with a paused clock); AA-2, one added line in `server/tests/no_media_routes.rs` naming `/api/v1/broll/search`. The winning join strength stays, the other goes. `copy/broll.ts` read once as a whole, aloud: plain, short, no promise the product does not keep. A change that would open the renderer or add a screen: not here; named for later, with the reason **(U)**.
 
 **Acceptance.** Each answer has its line "done", "kept" or "later"; the touched tests; `gate: ok`.
 
