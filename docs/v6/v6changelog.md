@@ -12019,3 +12019,25 @@ The number is the mean difference per channel from ffmpeg's picture of the wante
 **Not yet:** the encoder's restart and the failures on real files are P394's, in the browser.
 
 Real calls: none. Batch: B2; pre-answers used: none. Decided unattended: none. Open: nothing.
+
+## Entry 423 - 2026-12-20 - V6.8 P393: the preview
+
+**Why (plan 6.4).** The preview shows what the export shows, and no B-roll can slow or fail an edit.
+
+**New code, in our own files.** `with-assets.ts`: `forPreview`, what a play is given (the source itself, and a session whose draw becomes the B-roll's); until a frame is there it is the speaker, and between two B-rolls that touch the first's last picture stays, 500 ms at most. The next file is opened 2 s before its B-roll. `drawPaused`, `stoppedIn` and `drawLateBroll` are the paused picture's. `asset-feed.ts`: `still` (the frame in hand, or one near it of the same B-roll), `ask` (reads the very frame; of several places asked for quickly, the last one is read), `begin` (a play or an export drops that read). `countCalls` tells when no call runs any more.
+
+**The late draw (plan 6.4) is in, not left out.** It happens only with no call running, no play, the same position and the same scene; looked at and drawn in one step; tried when the frame comes and when the count returns to 0.
+
+**Old files.** `preview-job.ts`: three lines changed (what `runPreview` is given, the paused draw's one call), the rest added. `render.worker.ts`: `brollRoom` joins the calls allowed beside a play, and two calls are added, `brollRoom` and `brollReport`; `protocol.ts` has their types.
+
+**`ALLOW` rows, all D-838:** those three lines and the `duringPreview` list.
+
+**Tests.** `preview-broll.test.ts` (14, new), `with-assets.test.ts` (17), `asset-feed.test.ts` (31), and the older ones of the same folder and of `render.worker`: 138 passed. Type check and ESLint clean. A build without the flag makes the one draw of before and asks nothing else.
+
+**In the browser,** on a build of this tree with every flag on, against P392's export of the same short: 15 pictures of the paused canvas, each the export's frame of that time. A play paused inside a B-roll, and after it; a jump into each of the four kinds; one frame on, one back; the first and the last frame; the speaker just before; a hand dragging through one; the style cards drawn while paused in one; a caption style changed while paused in one. Mean difference 1.1 to 2.2 of 255 (3.6 where the caption style was changed, and 1.2 for the picture paused out of a play). The edit showed the B-roll at once, without the speaker in between.
+
+**Late frames,** a play of the whole short (55.1 s, 1,672 frames; the plan asks for about 60 s), alone on the machine (`d1`): with four B-rolls 2 of the speaker's frames came late, without any 3. Of the 348 B-roll frames asked for, none was missing and none was a frame behind. The furthest from the clock: 19 ms, and 17 ms without. At most 3 decoders lived (the speaker's two at a join, and the B-roll's); the counter was 0 after every play; nothing was written to the console.
+
+**Found, not ours, not changed:** the scrub bar's thirds of a millisecond make some jumps land one frame early (23,033.33 ms draws frame 690, not 691), for the speaker and a B-roll alike, as before this release.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): a play that stops in a B-roll before its frame came shows it once it is read; while one moves inside a B-roll its nearest frame stands there, not the speaker. Open: nothing.

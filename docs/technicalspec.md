@@ -1305,6 +1305,7 @@ offcut/
 │   │   │   ├── render/asset-feed.ts         (V6.8, P391) the frames of the B-roll on screen: one of the person's files open at a time; `now` for the preview, `wait` (5 s at most) for the export, `null` (the speaker) for every failure; `countCalls`, the worker's calls that run (v6.8implementation §6.4, D-838)
 │   │   │   ├── render/asset-feed.test.ts    (V6.8, P391) the count of open frames at 0 after every ending; every failure is `null`, never a throw; which frame; opening ahead; the count of the calls
 │   │   │   ├── render/with-assets.ts        (V6.8, P392) what the two loops are given in the place of the session and the source while a scene has a B-roll; without one, the very same two objects (D-838)
+│   │   │   ├── render/preview-broll.test.ts  (V6.8, P393) a B-roll on a paused preview: the still, the frame that comes late, and when its draw is dropped (v6.8implementation §6.4)
 │   │   │   ├── render/with-assets.test.ts   (V6.8, P392) each row of v6.8implementation §6.4's table; no B-roll: the same objects; a restart; what fails is the speaker
 │   │   │   ├── render/preview-loop.ts
 │   │   │   ├── render/export-loop.ts

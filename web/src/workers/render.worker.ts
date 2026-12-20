@@ -41,6 +41,9 @@ import { exportClip, lastExportStages, type SceneState, type Session, type Worke
 import { imageCheck } from "./render/image-check";
 import {
   captionMirror,
+  brollReport,
+  brollRoom,
+  drawLate,
   drawStill,
   hitTest,
   previewClock,
@@ -567,14 +570,21 @@ const handlers: Handlers<RenderWorkerApi> = {
   speechSignals,
   musicOf,
   soundCues: () => soundCues(worker),
+  // V6.8 (P393, plan §6.3): the B-rolls of the open short, for the page.
+  brollRoom: (p: Parameters<typeof brollRoom>[0]) => brollRoom(p, worker),
+  brollReport: () => brollReport(worker),
 };
 
 // V6.8 (P391, plan §6.4): a late B-roll is drawn on a paused preview only while no call runs. These three may run beside it.
-const counted = LAYERS_ON ? countCalls(handlers, ["previewClock", "hitTest", "brollRoom"]) : undefined;
+const counted = LAYERS_ON
+  ? countCalls(handlers, ["previewClock", "hitTest", "brollRoom"], () => {
+      drawLate(worker);
+    })
+  : undefined;
 
 serveWorker(counted?.table ?? handlers, {
   stage: "preview",
   oneWay: ["previewClock"],
   // A hit test beside a play answers the video at once (D-183).
-  duringPreview: ["previewClock", "previewPause", "previewSeek", "hitTest"],
+  duringPreview: ["previewClock", "previewPause", "previewSeek", "hitTest", "brollRoom"],
 });

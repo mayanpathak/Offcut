@@ -87,6 +87,11 @@ async function openVideo(asset: AssetRef): Promise<Video> {
   }
 }
 
+/** The time in the file that `at` asks for. */
+function timeIn(video: Video, at: ShownBroll): TimeMs {
+  return Math.max(at.at + ASK_LATE_MS, video.firstMs) as TimeMs;
+}
+
 function closeVideo(video: Video): void {
   video.source.close();
   video.demuxer.free();
@@ -142,10 +147,16 @@ export class AssetFeed {
   /** Goes up with every play and export: a failure that comes after its own is nobody's. */
   #run = 0;
 
+  /** Goes up whenever a source is closed here: whoever waited for it is no longer wanted, and did not fail. */
+  #epoch = 0;
+  /** The paused picture's frame that is being read, and the one asked for since: the last one asked is the one that counts. */
+  #reading = false;
+  #wanted: { readonly at: ShownBroll; readonly ready: () => void } | undefined;
+
   /** The B-roll frames are handed out for, the file's time asked for last, and the frame handed out last. */
   #serving: string | undefined;
   #asked = 0;
-  #handed: { readonly frame: VideoFrame; readonly at: number } | undefined;
+  #handed: { readonly frame: VideoFrame; readonly at: number; readonly exact: boolean } | undefined;
 
   readonly #failed = new Map<string, string>();
 
@@ -191,6 +202,45 @@ export class AssetFeed {
     }
   }
 
+  /** A play or an export starts: a paused picture's frame that is still being read is dropped, so that one asks at a time. */
+  begin(): void {
+    this.#wanted = undefined;
+    if (this.#reading) {
+      this.#run += 1;
+      this.#renew();
+    }
+  }
+
+  /**
+   * The frame of `at` for a paused picture, without waiting: the very one
+   * (`exact`), or one near it of the same B-roll while that is read, so that
+   * moving about inside a B-roll does not flash the speaker. A B-roll that
+   * failed has none, and that is final.
+   */
+  still(at: ShownBroll): { readonly frame: VideoFrame | null; readonly exact: boolean } {
+    if (this.#failed.has(at.id)) {
+      return { frame: null, exact: true };
+    }
+    const opened = this.#openedFor(at);
+    if (opened !== undefined && "picture" in opened) {
+      return { frame: opened.picture, exact: true };
+    }
+    const near = this.#handed;
+    // A frame its source let go of has no size any more.
+    if (opened === undefined || near === undefined || this.#serving !== at.id || near.frame.codedWidth === 0) {
+      return { frame: null, exact: false };
+    }
+    return { frame: near.frame, exact: near.exact && near.at === timeIn(opened.video, at) };
+  }
+
+  /** Reads the very frame of `at`, and says when `still` has it. Only the last one asked for is read to its end. */
+  ask(at: ShownBroll, ready: () => void): void {
+    this.#wanted = { at, ready };
+    if (!this.#reading) {
+      void this.#read();
+    }
+  }
+
   /**
    * The B-roll that comes next, when none is on screen: its file is opened and
    * its first frames decoded. A file that is open already needs it too, or its
@@ -231,6 +281,7 @@ export class AssetFeed {
   closeFrames(): void {
     this.#run += 1;
     this.#failed.clear();
+    this.#wanted = undefined;
     if (this.#opened !== undefined && "video" in this.#opened) {
       this.#renew();
     } else {
@@ -242,21 +293,56 @@ export class AssetFeed {
   close(): void {
     this.#run += 1;
     this.#failed.clear();
+    this.#wanted = undefined;
     this.#shut();
+  }
+
+  /** What `ask` asked for, one after another. It rejects never. */
+  async #read(): Promise<void> {
+    this.#reading = true;
+    for (let wanted = this.#wanted; wanted !== undefined; wanted = this.#wanted) {
+      this.#wanted = undefined;
+      const { at, ready } = wanted;
+      const run = this.#run;
+      try {
+        if (!this.#failed.has(at.id) && (await this.#exact(at)) !== null) {
+          ready();
+        }
+      } catch (thrown) {
+        if (run === this.#run) {
+          this.fail(at, thrown);
+        }
+      }
+    }
+    this.#reading = false;
   }
 
   /** The frame of exactly `at`, however long it takes; it rejects when there is none. `null`: no longer wanted. */
   async #exact(at: ShownBroll): Promise<VideoFrame | null> {
+    const run = this.#run;
     await this.#open(at);
     const opened = this.#openedFor(at);
-    if (opened === undefined) {
+    if (opened === undefined || run !== this.#run) {
       return null;
     }
     if ("picture" in opened) {
       return opened.picture;
     }
-    const t = this.#turnTo(opened.video, at);
-    return opened.video.source.frameAtBlocking(t);
+    const t = this.#turnTo(opened.video, at, true);
+    const epoch = this.#epoch;
+    try {
+      const frame = await opened.video.source.frameAtBlocking(t);
+      if (epoch !== this.#epoch) {
+        return null;
+      }
+      this.#handed = { frame, at: t, exact: true };
+      return frame;
+    } catch (thrown) {
+      if (epoch !== this.#epoch) {
+        return null;
+      }
+      throw thrown;
+    }
   }
 
   #openedFor(at: ShownBroll): Opened | undefined {
@@ -267,7 +353,7 @@ export class AssetFeed {
     const t = this.#turnTo(video, at);
     const frame = video.source.frameAt(t);
     if (frame !== null) {
-      this.#handed = { frame, at: t };
+      this.#handed = { frame, at: t, exact: false };
       return frame;
     }
     // Late: the one before it, as the loops do with the speaker's. Still open: the source closes it with the next.
@@ -275,17 +361,18 @@ export class AssetFeed {
     return before !== undefined && Math.abs(t - before.at) <= REPEAT_MS ? before.frame : null;
   }
 
-  /** The time in the file to ask for. Another B-roll that starts earlier in the same file decodes anew. */
-  #turnTo(video: Video, at: ShownBroll): TimeMs {
-    const t = Math.max(at.at + ASK_LATE_MS, video.firstMs) as TimeMs;
-    if (this.#serving !== at.id) {
-      // `VideoSource` takes a little step back for the clock's, and would hand out the later frame.
-      if (this.#serving !== undefined && t < this.#asked) {
-        this.#renew();
-      }
-      this.#serving = at.id;
+  /** The time in the file to ask for. A step back that is not the clock's (`exact`, or another B-roll) decodes anew. */
+  #turnTo(video: Video, at: ShownBroll, exact = false): TimeMs {
+    const t = timeIn(video, at);
+    const other = this.#serving !== at.id;
+    // `VideoSource` takes a little step back for the clock's, and would hand out the later frame.
+    if ((other || exact) && this.#serving !== undefined && t < this.#asked) {
+      this.#renew();
+    }
+    if (other) {
       this.#handed = undefined;
     }
+    this.#serving = at.id;
     this.#asked = t;
     return t;
   }
@@ -365,6 +452,7 @@ export class AssetFeed {
 
   /** A new source on the same open file: every frame of the old one is closed. */
   #renew(): void {
+    this.#epoch += 1;
     this.#serving = undefined;
     this.#handed = undefined;
     this.#asked = 0;
@@ -384,6 +472,7 @@ export class AssetFeed {
   /** Closes what is open, and what is being opened as soon as it is. */
   #shut(): void {
     this.#generation += 1;
+    this.#epoch += 1;
     this.#opening = undefined;
     this.#serving = undefined;
     this.#handed = undefined;
@@ -409,13 +498,15 @@ export class AssetFeed {
 
 /**
  * The table of a worker's calls, counted (plan §6.4): `running` is how many of
- * them have not ended. Those of `uncounted` are handed on as they are. The
+ * them have not ended, and `idle` is told each time that is 0 again. Those of
+ * `uncounted` are handed on as they are. The
  * draw of a late B-roll on a paused preview waits for 0: `rpc-worker.ts` knows
  * the running job, and is closed to this release.
  */
 export function countCalls<T extends Handlers<Record<string, never>>>(
   handlers: T,
   uncounted: readonly string[],
+  idle: () => void,
 ): { table: T; running(): number } {
   let running = 0;
   const counted = Object.entries(handlers).map(([method, handler]) => {
@@ -428,6 +519,9 @@ export function countCalls<T extends Handlers<Record<string, never>>>(
         return await handler(params, ctx);
       } finally {
         running -= 1;
+        if (running === 0) {
+          idle();
+        }
       }
     };
     return [method, wrapped] as const;

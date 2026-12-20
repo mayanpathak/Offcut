@@ -8,7 +8,7 @@ import type { OutMs, TimeMs } from "../../gen/domain";
 import type { BrollReport, RenderSession, ShownBroll } from "../../wasm/load-render";
 import type { AssetFeed } from "./asset-feed";
 import type { VideoSource } from "./video-source";
-import { forExport, missingBrolls } from "./with-assets";
+import { forExport, forPreview, missingBrolls } from "./with-assets";
 
 type Span = { id: string; start: number; end: number; rotation?: string };
 const FRAME_MS = 1000 / 30;
@@ -28,6 +28,10 @@ function fakeSession(spans: Span[], o: { throwsFor?: string; frames?: number } =
     broll_at: (t: OutMs) => {
       const s = shown(t);
       return s === undefined ? null : ({ id: s.id, asset: { id: `file-${s.id}`, rotation: s.rotation ?? "r0" }, at: t - s.start, span: { start: s.start, end: s.end } } as unknown as ShownBroll);
+    },
+    next_broll: (t: OutMs) => {
+      const s = spans.find((x) => x.start > t);
+      return s === undefined ? null : session.broll_at(s.start as OutMs);
     },
     broll_report: () => ({ placed: spans.map((s) => ({ id: s.id, span: { start: s.start, end: s.end } })), refused: [], ai_most: 1 }) as unknown as BrollReport,
     render_broll: (frame: VideoFrame, rotation: string, t: OutMs) => {
@@ -57,6 +61,7 @@ function fakeSource() {
 function fakeFeed(order: string[], bad: Record<string, number> = {}) {
   const failed = new Map<string, string>();
   const feed = {
+    begin: () => undefined,
     wait: (at: ShownBroll) => {
       order.push(`${at.id} ${String(at.at)}`);
       if (failed.has(at.id) || at.at >= (bad[at.id] ?? Infinity)) {
@@ -74,6 +79,20 @@ function fakeFeed(order: string[], bad: Record<string, number> = {}) {
 }
 
 const going = () => false;
+
+/** The preview's feed: `there` says from which program time each file's frames are there. */
+function previewFeed(there: Record<string, number>, clock: () => number) {
+  const failed = new Set<string>();
+  const ahead: string[] = [];
+  const feed = {
+    begin: () => undefined,
+    now: (at: ShownBroll) => (!failed.has(at.id) && clock() >= (there[at.id] ?? Infinity) ? tag(`${at.id}@${String(at.at)}`) : null),
+    openAhead: (next: ShownBroll) => ahead.push(next.id),
+    fail: (at: ShownBroll) => failed.add(at.id),
+    hasFailed: (id: string) => failed.has(id),
+  };
+  return { feed: feed as unknown as AssetFeed, ahead, failed };
+}
 
 /** The export's loop, as `export-loop.ts` uses the two: `n` frames from the first. */
 async function exported(given: Awaited<ReturnType<typeof forExport>>, n: number): Promise<void> {
@@ -204,5 +223,72 @@ describe("an export with a B-roll", () => {
     };
     await exported(given, 2);
     expect(drawn.map((d) => d[0])).toEqual(["speaker", "speaker"]);
+  });
+});
+
+describe("a play with a B-roll", () => {
+  /** Draws frames `from` to `to` as `preview-loop.ts` does, and answers what each showed: nothing for a picture that stayed. */
+  function played(spans: Span[], there: Record<string, number>, n: number, o: { throwsFor?: string; fails?: string } = {}) {
+    const { session, drawn } = fakeSession(spans, o);
+    const { source } = fakeSource();
+    let t = 0;
+    const { feed, ahead, failed } = previewFeed(there, () => t);
+    if (o.fails !== undefined) {
+      failed.add(o.fails);
+    }
+    const given = forPreview(session, source, feed);
+    const shown: string[] = [];
+    for (let i = 0; i < n; i += 1) {
+      t = ms(i);
+      const count = drawn.length;
+      given.session.render_frame(tag(`s${String(t)}`), t as OutMs);
+      shown.push(drawn.length === count ? "stays" : String(drawn.at(-1)?.[0]));
+    }
+    return { shown, ahead, given, source, session };
+  }
+
+  it("without one the loop is given the very same session and source", () => {
+    const { session } = fakeSession([]);
+    const { source, order } = fakeSource();
+    for (const feed of [undefined, fakeFeed(order)]) {
+      const given = forPreview(session, source, feed);
+      expect(given.session).toBe(session);
+      expect(given.source).toBe(source);
+    }
+    const asked = vi.spyOn(session, "broll_report");
+    forPreview(session, source, undefined);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("shows it from its first instant when its file is there, and the source stays the real one", () => {
+    const { shown, given, source } = played([{ id: "a", start: 66, end: 133 }], { a: 0 }, 5);
+    expect(shown).toEqual(["speaker", "speaker", "a", "a", "speaker"]);
+    expect(given.source).toBe(source);
+  });
+
+  it("shows the speaker until its frame is there, and never waits", () => {
+    expect(played([{ id: "a", start: 66, end: 200 }], { a: 130 }, 7).shown).toEqual(["speaker", "speaker", "speaker", "speaker", "a", "a", "speaker"]);
+  });
+
+  it("opens the next one's file 2 s before it, not earlier, and not under another B-roll", () => {
+    const spans = [{ id: "a", start: 2_100, end: 2_300 }, { id: "b", start: 2_400, end: 2_500 }];
+    const { ahead } = played(spans, { a: 0, b: 0 }, 72);
+    // Frames 3 (100 ms) to 62 (2,066 ms) are in front of a; 69 (2,300) to 71 (2,366) between the two.
+    expect(ahead.filter((id) => id === "a")).toHaveLength(60);
+    expect(ahead.filter((id) => id === "b")).toHaveLength(3);
+  });
+
+  it("between two that touch, the first's last picture stays until the second's is there, half a second at most", () => {
+    const spans = [{ id: "a", start: 0, end: 66 }, { id: "b", start: 66, end: 2_000 }];
+    expect(played(spans, { a: 0, b: 130 }, 6).shown).toEqual(["a", "a", "stays", "stays", "b", "b"]);
+    const slow = played(spans, { a: 0 }, 30).shown;
+    expect(slow.slice(2, 18).every((s) => s === "stays")).toBe(true);
+    expect(slow.slice(18).every((s) => s === "speaker")).toBe(true);
+    // A second that failed is the speaker at once.
+    expect(played(spans, { a: 0 }, 4, { fails: "b" }).shown).toEqual(["a", "a", "speaker", "speaker"]);
+  });
+
+  it("one that cannot be drawn is the speaker at that very frame and from there on", () => {
+    expect(played([{ id: "a", start: 33, end: 200 }], { a: 0 }, 4, { throwsFor: "a" }).shown).toEqual(["speaker", "speaker", "speaker", "speaker"]);
   });
 });

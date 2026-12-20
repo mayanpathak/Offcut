@@ -46,6 +46,11 @@ ALLOW=(
   'web/src/workers/render/preview-loop.ts|^  source: VideoSource,$'  # D-838
   'web/src/workers/render/export-job.ts|^    session,$'  # D-838
   'web/src/workers/render/export-job.ts|^    source: state\.source,$'  # D-838
+  # P393, plan 6.4 and 6.3: what is given to runPreview; the paused draw's one call; brollRoom beside a play
+  'web/src/workers/render/preview-job.ts|^    state\.session,$'  # D-838
+  'web/src/workers/render/preview-job.ts|^    state\.source,$'  # D-838
+  'web/src/workers/render/preview-job.ts|^  state\.session\.render_frame\(frame, position\);$'  # D-838
+  'web/src/workers/render.worker.ts|^  duringPreview: \["previewClock", "previewPause", "previewSeek", "hitTest"\],$'  # D-838
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

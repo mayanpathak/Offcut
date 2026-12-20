@@ -16,10 +16,17 @@ import type { VideoSource } from "./video-source";
 
 /** The members of the session both loops use (`preview-loop.ts`, `export-loop.ts`). */
 export type LoopSession = Pick<RenderSession, "frame_count" | "source_at" | "render_frame">;
+/** The members of the source the preview's loop uses: the real one's, always. */
+export type PreviewSource = Pick<VideoSource, "frameAt" | "takeJoinStalls">;
 /** The members of the source the export's loop uses. */
 export type ExportSource = Pick<VideoSource, "frameAtBlocking" | "rewind">;
 
-type Layers = Pick<RenderSession, "broll_at" | "broll_report" | "render_broll">;
+type Layers = Pick<RenderSession, "broll_at" | "next_broll" | "broll_report" | "render_broll">;
+
+/** The preview opens the next B-roll's file this long before it (plan §6.4, TE-61). */
+const AHEAD_MS = 2_000;
+/** Between two B-rolls that touch, the first's last picture stays for at most this long. */
+const HOLD_MS = 500;
 
 /** The B-roll on screen at `t`. One that cannot be read is none. */
 function brollAt(session: Layers, t: OutMs): ShownBroll | null {
@@ -71,6 +78,7 @@ export async function forExport(
   feed: AssetFeed | undefined,
   isCancelled: () => boolean,
 ): Promise<{ session: LoopSession; source: ExportSource }> {
+  feed?.begin();
   if (feed === undefined || (await checkedBrolls(session, feed, isCancelled)) === 0) {
     return { session, source };
   }
@@ -106,6 +114,107 @@ export async function forExport(
       },
     },
   };
+}
+
+/** The file of the B-roll that comes next within `AHEAD_MS` of `t` is opened, and its first frames decoded. */
+function lookAhead(session: Layers, feed: AssetFeed, t: OutMs): void {
+  let next: ShownBroll | null = null;
+  try {
+    next = session.next_broll(t);
+  } catch {
+    return;
+  }
+  if (next !== null && next.span.start - t <= AHEAD_MS) {
+    feed.openAhead(next);
+  }
+}
+
+/**
+ * What `runPreview` is given: the source itself, and the session itself unless
+ * the scene has a B-roll. The preview never waits: until a B-roll's frame is
+ * there, it is the speaker.
+ */
+export function forPreview(
+  session: LoopSession & Layers,
+  source: PreviewSource,
+  feed: AssetFeed | undefined,
+): { session: LoopSession; source: PreviewSource } {
+  if (feed === undefined || session.broll_report().placed.length === 0) {
+    return { session, source };
+  }
+  feed.begin();
+  /** The B-roll on the canvas, while the frame before this one was its. */
+  let before: ShownBroll | undefined;
+  return {
+    session: {
+      frame_count: () => session.frame_count(),
+      source_at: (t) => session.source_at(t),
+      render_frame: (frame, t) => {
+        const shown = brollAt(session, t);
+        if (shown === null) {
+          before = undefined;
+          lookAhead(session, feed, t);
+        } else if (drewBroll(session, feed, shown, feed.now(shown), t)) {
+          before = shown;
+          return;
+        } else if (before?.span.end === shown.span.start && t - shown.span.start <= HOLD_MS && !feed.hasFailed(shown.id)) {
+          // By hand, two B-rolls may touch: no flash of the speaker between them while the second's file is opened.
+          return;
+        } else {
+          before = undefined;
+        }
+        session.render_frame(frame, t);
+      },
+    },
+    source,
+  };
+}
+
+/**
+ * The B-roll to read for where a play stopped, beside the speaker's
+ * `prefetch`: a play or an edit that follows there finds its frame. With none
+ * there, the file of one that comes soon is opened.
+ */
+export function stoppedIn(session: Layers, feed: AssetFeed | undefined, t: OutMs): ShownBroll | null {
+  if (feed === undefined) {
+    return null;
+  }
+  const shown = brollAt(session, t);
+  if (shown === null) {
+    lookAhead(session, feed, t);
+  }
+  return shown;
+}
+
+/**
+ * Draws the paused picture of `t` at once: its B-roll when a frame of it is
+ * there, else the speaker. Answers the B-roll whose very frame is still to be
+ * read, if there is one.
+ */
+export function drawPaused(session: LoopSession & Layers, feed: AssetFeed | undefined, frame: VideoFrame, t: OutMs): ShownBroll | null {
+  const shown = feed === undefined ? null : brollAt(session, t);
+  if (feed === undefined || shown === null) {
+    session.render_frame(frame, t);
+    if (feed !== undefined) {
+      lookAhead(session, feed, t);
+    }
+    return null;
+  }
+  const still = feed.still(shown);
+  if (!drewBroll(session, feed, shown, still.frame, t)) {
+    session.render_frame(frame, t);
+  }
+  return still.exact ? null : shown;
+}
+
+/** Draws the paused picture of `t` as its B-roll, whose frame has come; if it has not, or cannot be drawn, nothing changes. */
+export function drawLateBroll(session: Layers, feed: AssetFeed, t: OutMs): boolean {
+  const shown = brollAt(session, t);
+  if (shown === null) {
+    return false;
+  }
+  const { frame, exact } = feed.still(shown);
+  return exact && drewBroll(session, feed, shown, frame, t);
 }
 
 /** How many B-rolls were not shown, or not to their end, for the export's answer; nothing when all were. */

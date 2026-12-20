@@ -481,6 +481,114 @@ describe("which frame", () => {
   });
 });
 
+describe("a paused picture", () => {
+  it("has no frame at first, then the very one, and keeps it while nothing moves", async () => {
+    put(ID.a);
+    const b = broll("1", ID.a, { at: 500 });
+    expect(feed.still(b)).toEqual({ frame: null, exact: false });
+    const ready = vi.fn();
+    feed.ask(b, ready);
+    expect(ready).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(ready).toHaveBeenCalledTimes(1);
+    });
+    expect(feed.still(b)).toMatchObject({ frame: { timestamp: 15 * FRAME_US }, exact: true });
+    feed.close();
+    nothingOpen();
+  });
+
+  it("moved inside its B-roll, shows the frame near it until the very one is read; one frame back too", async () => {
+    put(ID.a);
+    const b = broll("1", ID.a, { at: 1_000 });
+    const read = (at: ShownBroll) =>
+      new Promise<void>((resolve) => {
+        feed.ask(at, resolve);
+      });
+    await read(b);
+    for (const [ms, frame] of [[2_000, 60], [1_966, 59], [1_900, 57], [5_000, 150]] as const) {
+      const moved = broll("1", ID.a, { at: ms });
+      expect(feed.still(moved)).toMatchObject({ exact: false });
+      expect(feed.still(moved).frame).not.toBeNull();
+      await read(moved);
+      expect(feed.still(moved)).toMatchObject({ frame: { timestamp: frame * FRAME_US }, exact: true });
+    }
+    feed.close();
+    nothingOpen();
+  });
+
+  it("moved quickly while the file is still opening: the last place is the one that is read", async () => {
+    put(ID.a, { opensIn: 10 });
+    const done: number[] = [];
+    for (const ms of [100, 3_000, 700, 2_000]) {
+      feed.ask(broll("1", ID.a, { at: ms }), () => done.push(ms));
+    }
+    await vi.waitFor(() => {
+      expect(done).toContain(2_000);
+    });
+    expect(done).toEqual([100, 2_000]);
+    expect(openedFiles).toBe(1);
+    expect(feed.still(broll("1", ID.a, { at: 2_000 })).exact).toBe(true);
+    feed.close();
+    nothingOpen();
+  });
+
+  it("moved to another B-roll's file, or to none, while one is read: neither has failed", async () => {
+    put(ID.a, { opensIn: 5 });
+    const first = broll("1", ID.a);
+    const ready = vi.fn();
+    feed.ask(first, ready);
+    await wait(1);
+    put(ID.b);
+    feed.openAhead(broll("2", ID.b));
+    await wait(40);
+    expect(ready).not.toHaveBeenCalled();
+    expect(feed.hasFailed("1")).toBe(false);
+    expect(feed.hasFailed("2")).toBe(false);
+    expect(handles).toBe(1);
+    feed.close();
+    nothingOpen();
+  });
+
+  it("a play or an export that starts while one is read: the read is dropped, and nothing has failed", async () => {
+    put(ID.a);
+    const b = broll("1", ID.a, { at: 500 });
+    const ready = vi.fn();
+    feed.ask(b, ready);
+    await wait(0);
+    feed.begin();
+    expect(await feed.wait(broll("1", ID.a))).toMatchObject({ timestamp: 0 });
+    expect(ready).not.toHaveBeenCalled();
+    expect(feed.hasFailed("1")).toBe(false);
+    // And the next paused picture is read as the first was.
+    feed.ask(b, ready);
+    await vi.waitFor(() => {
+      expect(ready).toHaveBeenCalledTimes(1);
+    });
+    feed.closeFrames();
+    expect(liveFrames.count).toBe(0);
+    feed.close();
+    nothingOpen();
+  });
+
+  it("the session closed while one is read, and one that fails: the counter is 0 and nothing is drawn", async () => {
+    put(ID.a, { opensIn: 5 });
+    const ready = vi.fn();
+    feed.ask(broll("1", ID.a), ready);
+    await wait(1);
+    feed.close();
+    await wait(20);
+    nothingOpen();
+    put(ID.b, { broken: true });
+    const b = broll("2", ID.b);
+    feed.ask(b, ready);
+    await vi.waitFor(() => {
+      expect(feed.still(b)).toEqual({ frame: null, exact: true });
+    });
+    expect(ready).not.toHaveBeenCalled();
+    nothingOpen();
+  });
+});
+
 describe("opening ahead", () => {
   it("a file opened ahead has its first frame when it is asked for", async () => {
     put(ID.a);
@@ -511,6 +619,7 @@ describe("opening ahead", () => {
 describe("the calls that run", () => {
   it("adds one, and takes it off after an answer, a failure and a cancel", async () => {
     let end: ((how: unknown) => void) | undefined;
+    const idle = vi.fn();
     const calls = countCalls(
       {
         answers: () => new Promise((resolve) => (end = resolve)),
@@ -523,6 +632,7 @@ describe("the calls that run", () => {
         hitTest: () => new Promise<void>(() => undefined),
       },
       ["previewClock", "hitTest"],
+      idle,
     );
     expect(calls.running()).toBe(0);
     const answered = calls.table.answers();
@@ -534,8 +644,10 @@ describe("the calls that run", () => {
     void calls.table.previewClock();
     void calls.table.hitTest();
     expect(calls.running()).toBe(1);
+    expect(idle).not.toHaveBeenCalled();
     end?.("done");
     await expect(answered).resolves.toBe("done");
     expect(calls.running()).toBe(0);
+    expect(idle).toHaveBeenCalledTimes(1);
   });
 });
