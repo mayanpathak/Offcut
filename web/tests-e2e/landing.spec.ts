@@ -298,7 +298,7 @@ test("every request of a session goes to the page's own origin or to the asset h
   const csp = response?.headers()["content-security-policy"] ?? "";
   const allowed = new Set([new URL(baseURL ?? "").origin, ...(csp.match(/https?:\/\/[^\s;]+/g) ?? [])]);
   // The Link release (DC-41): then the Offcut Helper's three addresses on the person's own computer, and no other.
-  expect([...allowed].slice(2)).toEqual([...HELPER_ORIGINS]);
+  expect([...allowed].slice(2)).toEqual([...HELPER_ORIGINS, "https://cdn.pixabay.com"]); // V6.8, DC-49: and the stock clips' host
 
   const network = urls.filter((url) => /^https?:/.test(url));
   expect(network.length).toBeGreaterThan(3);
@@ -592,7 +592,7 @@ test("L-6: every clip loads from the asset host under the isolation headers, and
   const csp = response?.headers()["content-security-policy"] ?? "";
   // The policy names the asset host in more than one directive: one host.
   const assetHosts = [...new Set((csp.match(/https?:\/\/[^\s;]+/g) ?? []).map((host) => new URL(host).origin))];
-  expect(assetHosts.slice(1)).toEqual([...HELPER_ORIGINS]); // DC-41: the helper, on the person's own computer
+  expect(assetHosts.slice(1)).toEqual([...HELPER_ORIGINS, "https://cdn.pixabay.com"]); // DC-41: the helper, on the person's own computer; DC-49: the stock clips' host
 
   const videos = page.locator("[data-clip] video");
   await expect(videos).toHaveCount(CLIP_SLOTS);

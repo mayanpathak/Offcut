@@ -12242,3 +12242,28 @@ Real calls: none. Batch: B3; pre-answers used: none. Decided unattended: none.
 **Tests.** `broll_search_route.rs` 10, inline 4 in `broll.rs` and 1 in the types. Unchanged and green: `no_media_routes.rs`' walk, the inline tests of `rate_limit.rs` and `router.rs`. Clippy on both crates and the format clean. `api.ts` generated.
 
 **Real calls:** Pixabay **15 searches, this batch's whole cap**, 16 of 30 for the release; 0.45 MB of small pictures, opened once. One of the 15 was not meant: it asked "coffee" again to see the cache, after the server had been started anew with an empty one. DeepSeek: none. Batch: B3; pre-answers used: the terms. Decided unattended (reversible): clips over 2 minutes are not offered; a 503 carries the general error code.
+
+## Entry 432 - 2026-12-21 - V6.8 P402: The new host
+
+**Why (D-864, §10).** A stock clip goes straight from Pixabay to the person's browser, and only the one they chose. The browser refuses any host the security header does not name.
+
+**DECLARED CHANGE DC-49.** The CSP of `web/vercel.json`, for every build. Before: `connect-src 'self' https://pub-f3fc….r2.dev http://127.0.0.1:38917 http://127.0.0.1:41873 http://127.0.0.1:46391;`. After: the same with ` https://cdn.pixabay.com` before the semicolon. Nothing else of the line, and no other header, changed. With the flag off no code calls the host.
+
+**Changed.**
+- `net/stock.ts` (new), the only file that calls it: a plain `GET` of the whole file, no credentials, no referrer, a redirect refused, no address but that host's. The bytes are counted as they come; one more than allowed stops the download. Cancel ends it. No `HEAD` and no ranges.
+- `api-client.ts`: one function, `searchStock`, one attempt.
+- `check-hosts.mjs`: the CSP must name exactly the asset host, the helper's three addresses and this one. In the bundle its address is allowed, whole, only in the stock tab's own chunk, which P403 makes.
+- `landing.spec.ts`: the two lines that list the header's hosts, and nothing else of it.
+- `eslint.layers.js`: the file may call `fetch`.
+
+**`ALLOW`:** seven patterns, DC-49: the header's line; of `check-hosts.mjs` its heading's line, the comparison, its message and the result line; the two lines of `landing.spec.ts`.
+
+**Checks.** `pnpm build` once: exit 0, `check-hosts: ok. 52 files`. A scratch host in the CSP: exit 1, "the CSP names … but it must name exactly …", undone, exit 0 again. **`web/dist` now holds a production build.** One real picture and one real video fetched by `net/stock.ts` under the served header (`experiments.md`, TE-26): both came, the video is a plain MP4 that our reader takes. **TE-26 passes.**
+
+**Limit:** 40 MB is 41,943,040 bytes on the page and 40,000,000 on the server, so that a file whose size was told a little too small is not stopped at its end.
+
+**Not changed:** `config/allowlist-hosts.ts`. Nothing imports it, and the helper's addresses are not in it either.
+
+**Tests.** `stock.test.ts` 12 (one compares the code, the header and the check), `api-client.test.ts` and `helper-hosts.test.ts` unchanged and green. `landing.spec.ts`: the two cases with the changed lines. In a first run of four at once, L-6 and the footer's case failed; each passed alone. Type check and ESLint clean.
+
+Real calls: Pixabay 0 searches (16 of 30 for the release), 1.3 MB of files (1.8 MB for the batch). Batch: B3; pre-answers used: none. Decided unattended (reversible): the two limits above.

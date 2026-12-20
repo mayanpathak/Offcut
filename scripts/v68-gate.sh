@@ -55,6 +55,15 @@ ALLOW=(
   'web/eslint.config.js|^import \{ LINK_FETCH_FILES \} from "\./eslint\.link\.js"; import \{ soundPolicies \} from "\./eslint\.sound\.js"; //.*$'  # plan 15.2's row
   # P399, plan 6.4 and 15.2: an export that showed the speaker instead of a B-roll is not kept
   'web/src/usecases/start-export.ts|^  if \(key !== null && !sound\.fallback\) \{$'  # D-861
+  # P402, DC-49: the security header's one line; the host check's comparison, message and result; the two lines of
+  # landing.spec.ts that list the header's hosts
+  'web/vercel.json|^      \{ "key": "Content-Security-Policy",      "value": "default-src '\''none'\''; script-src '\''self'\'' '\''wasm-unsafe-eval'\''; worker-src '\''self'\''; style-src '\''self'\''; font-src '\''self'\''; img-src '\''self'\'' data: blob:; media-src '\''self'\'' blob: https://pub-f3fc62bf02b24aa59053b79f34d13f56\.r2\.dev; connect-src '\''self'\'' https://pub-f3fc62bf02b24aa59053b79f34d13f56\.r2\.dev http://127\.0\.0\.1:38917 http://127\.0\.0\.1:41873 http://127\.0\.0\.1:46391; base-uri '\''none'\''; form-action '\''none'\''; frame-ancestors '\''none'\''" \},$'  # DC-49
+  'scripts/check-hosts.mjs|^//     \(docs/link D-784, DC-41\);$'  # DC-49
+  'scripts/check-hosts.mjs|^const allowedHosts = \[assetOrigin, \.\.\.HELPER_ORIGINS\];$'  # DC-49
+  'scripts/check-hosts.mjs|^      `but it must name exactly \$\{allowedHosts\.join\(", "\)\} \(VITE_ASSET_BASE_URL'\''s host and the Offcut Helper'\''s addresses\)\.`,$'  # DC-49
+  'scripts/check-hosts.mjs|^console\.log\(`check-hosts: ok\. \$\{files\.length\} files in web/dist; the only host is \$\{assetOrigin\}, the same as in the CSP, which also names the Offcut Helper'\''s \$\{HELPER_ORIGINS\.length\} addresses on this computer\.`\);$'  # DC-49
+  'web/tests-e2e/landing.spec.ts|^  expect\(\[\.\.\.allowed\]\.slice\(2\)\)\.toEqual\(\[\.\.\.HELPER_ORIGINS\]\);$'  # DC-49
+  'web/tests-e2e/landing.spec.ts|^  expect\(assetHosts\.slice\(1\)\)\.toEqual\(\[\.\.\.HELPER_ORIGINS\]\); // DC-41: the helper, on the person'\''s own computer$'  # DC-49
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

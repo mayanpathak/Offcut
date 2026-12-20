@@ -2,10 +2,11 @@
 // `eslint.config.js` is at the line limit, so it takes everything from here: the sound's and the link's edges with
 // this release's after them, and the files that may call `fetch`.
 
-import { LINK_FETCH_FILES } from "./eslint.link.js";
+import { LINK_FETCH_FILES as FETCH_FILES_BEFORE } from "./eslint.link.js";
 import { soundPolicies as policiesBefore } from "./eslint.sound.js";
 
-export { LINK_FETCH_FILES };
+/** P402 (D-864, DC-49): the one file that asks Pixabay's file host. */
+export const LINK_FETCH_FILES = [...FETCH_FILES_BEFORE, "src/net/stock.ts"];
 
 /** `to` and `fromFile` are `eslint.config.js`' own helpers. */
 export function soundPolicies(to, fromFile) {

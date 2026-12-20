@@ -135,7 +135,7 @@ The key works: one search ("city at night", three results) answered 200, with 15
 
 **Found: the guard in front of Pixabay** (plan §6.5, "As read"). Five of the 15 calls were refused with 429 and `Retry-After: 10`, 0.1 to 12 s after the call before, while the API's own count said 99 and 98 of 100 left.
 
-**Still to come (P402):** one thumbnail and one video fetched by the page under our own security header.
+**Both fetches work (P402, 2026-12-21).** One small picture (22,401 bytes, 0.5 s) and one video (1,274,968 bytes, exactly the size told before, 1.8 s), by `net/stock.ts` itself in the isolated page under our own security header. No referrer and no cookie went with them. The video is a plain MP4, its index first, **not a fragmented one**, H.264 High, 1920x1080, 29.97 pictures a second: `offcut-mp4` reads such a file. **TE-26 passes.**
 
 ---
 

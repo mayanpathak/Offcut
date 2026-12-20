@@ -951,6 +951,8 @@ offcut/
 │   │   │   ├── http.ts                [ONLY] fetch to the app origin (/api/v1)
 │   │   │   ├── http.test.ts
 │   │   │   ├── asset-fetch.ts         [ONLY] fetch to the asset CDN
+│   │   │   ├── stock.ts               [ONLY] fetch to Pixabay's file host (V6.8, P402; v6.8implementation D-864, DC-49): a search's small pictures and the one clip a person chose, counted as it comes
+│   │   │   ├── stock.test.ts
 │   │   │   ├── api-client.ts          typed route functions
 │   │   │   ├── helper-types.ts        (Link release, docs/link §6.1) the Offcut Helper's contract v1 as types and readers; the 30 codes with their actions
 │   │   │   ├── helper-types.test.ts
@@ -3925,7 +3927,7 @@ CREATE TABLE platform_waitlist (
 | 1 | App origin (`APP_ORIGIN`, Vercel) | `GET` static files; `/api/v1/*` | Only via `net/http.ts` and the two WASM loaders |
 | 2 | Asset origin (host of `VITE_ASSET_BASE_URL`) | `GET`/`HEAD` model files, demo video, sample clip | No credentials, no query string, no request body; only via `net/asset-fetch.ts` and the demo `<video>` element |
 | 3 | Merchant hosted checkout / portal | Top-level navigation to a URL returned by the API | Never fetched, framed or scripted |
-| 4 | `cdn.pixabay.com` (v1.4, V6.8, flag `stock_broll`) | `GET` of one stock video file the person or the plan chose, and of search thumbnails | Only via `net/stock-fetch.ts` (the fifth file allowed to fetch, §7), called by `usecases/resolve-stock.ts` and the search panel; no credentials, no body; only while the stock switch is on (§48.6) |
+| 4 | `cdn.pixabay.com` (v1.4, V6.8, flag `stock_broll`, DC-49) | `GET` of the one stock video the person chose, and of the small pictures of their search | Only via `net/stock.ts` (v6.8implementation D-864): the whole file, at most 40 MB counted as it comes, no credentials, no referrer, no header of ours, a redirect refused; nothing before a person searches (D-867). The CSP and `check-hosts.mjs` hold the same host |
 | 5 | `http://127.0.0.1:38917`, `:41873`, `:46391` (the Link release, DC-41, flag `link_source`) | The Offcut Helper **on the person's own computer**: a pasted link's details, its captions, its download, the file (§43.10) | Only via `net/helper-client.ts` (JSON) and `workers/link.worker.ts` (the file); no credentials; the header `X-Offcut-Helper`; first asked when a link is pasted, never before. `config/helper-hosts.ts` is the only place that names them, the CSP and `check-hosts.mjs` hold the same three |
 
 Nothing else: no font CDN, no analytics vendor, no error tracker, no tag manager, no third-party script (PS §17). `config/allowlist-hosts.ts` lists hosts 1 and 2, and from V6.8 host 4 (v1.4), and is the only such list; `scripts/check-hosts.mjs` fails the build when the bundle contains any other `http(s)://` host literal.
