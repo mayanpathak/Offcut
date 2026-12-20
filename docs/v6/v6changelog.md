@@ -11905,3 +11905,26 @@ Real calls: none. Batch: B1; pre-answers used: none. **Decided unattended (rever
 - **The old build's reader, once by hand:** `EditState` of `08cade4` reads an edit with all three members, drops them, and writes the old bytes. So after a roll-back to an older build a short opens, without its B-roll, and a save there loses them. That is why the roll-back is the flag, never an older build.
 
 Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
+
+## Entry 418 - 2026-12-20 - V6.8 P388: where a B-roll goes, and the room there is (TE-59)
+
+**Why (plan 8; D-845, D-848 to D-852).** One pure function says where each B-roll stands, or why it does not. The page never works out a time.
+
+**New, all in `offcut-scene/src/layers/`.**
+- `config.rs`: every number of plan 8 and 9, the AI's and the person's in two columns.
+- `place.rs`: the words' time through the time map, 80 ms early; then, each taking away from it, the short's start and end, the joins, what is on screen, and the B-rolls that stand already. The longest stretch left is the place; a short one grows at its end while there is room. The first rule that leaves too little is the reason: `TooShort`, `TooEarly`, `OverVisual`, `AtJoin`, `TooMany`, `NotPlayed`. The person's are placed first, in their order, then the AI's by time.
+- `screen.rs`: when each card, text moment, shape and wipe is on screen, asked of the item itself; no accessor had to be added.
+- `mod.rs`: `SceneLayers` with `of`, `none`, `room`, `placed`, `refused`, `at`, `next`.
+
+**The only old file touched:** `lib.rs` gains its one `pub mod layers;`.
+
+**Read of the table, where it was silent.** An AI B-roll less than 5 s after another is trimmed to 5 s, not refused at once. A hook title longer than 2.5 s moves the AI's start on to 200 ms after it. The same clip twice by the AI, and one whose words another B-roll has, are `TooMany`. Small things beside the words (an emoji, an icon, a marked word) may lie over a B-roll.
+
+**Tests.**
+- `layers/tests.rs` (19) and `config.rs` (1): each row of plan 8, every refusal, cuts, a clip that ends sooner, a short of two sentences; and 400 seeded screens where no two B-rolls ever overlap, all lie inside, and the same input gives the same answer.
+- `tests/layers_on_scene.rs` (2): **placement against the pictures.** Each of 14 looks is drawn with its item and without it; where the two frames differ, the item is on screen, and no B-roll that must keep clear of it stands there. The hook title's end is read the same way.
+- Clippy on the crate clean, the gate ok.
+
+**TE-59 passes: all 11 recorded shorts have room for at least 2 B-rolls, and each for as many as the AI may place.** Of 12,637 word ranges, 83% have a place; what is on screen refuses most. The table is in `experiments.md`. The count runs by name (`layers_room.rs`) on records kept outside the repository; no word of them is written anywhere. Fallback BP4 ("instead of a card") is not needed.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended (reversible): the four readings above.

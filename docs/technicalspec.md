@@ -567,6 +567,11 @@ offcut/
 │   │   │   ├── safe_area.rs           [ONLY] logical canvas and safe-area constants
 │   │   │   ├── fonts.rs               font registry (embedded bytes)
 │   │   │   ├── images.rs              (V6.2) ImageSet::embedded(): the bundle's PNGs by ImageKey; ImageKey::of_emoji, of_icon (v6.2implementation D-471)
+│   │   │   ├── layers/mod.rs          (V6.8, P388) SceneLayers: an edit's B-rolls over a finished scene; placed, refused and why, the one on screen at an instant, the next, the room for one (v6.8implementation §6.2)
+│   │   │   ├── layers/config.rs       (V6.8, P388) every number of v6.8implementation §8 and §9, the AI's column and the person's (D-851)
+│   │   │   ├── layers/place.rs        (V6.8, P388) where a B-roll stands: its words through the time map, then the window, the joins, what is on screen and the others; Refusal (D-845, D-848 to D-852); pure
+│   │   │   ├── layers/screen.rs       (V6.8, P388) when each item that placement keeps clear of is on screen, asked of the item itself (D-849)
+│   │   │   ├── layers/tests.rs        (V6.8, P388) §8's table row by row, every refusal, 400 seeded screens
 │   │   │   │                          (V6.6b, P309) `BIG_BASE`, `EMOJI_BIG_PX`, `ImageKey::of_big_emoji`, `ImageSet::embedded_big()` (the 48 big emoji, a set apart: `embedded()` is still the 72) and `ImageSet::with` (v6.6b D-679)
 │   │   │   ├── captions.rs            caption chunking and line layout; (V6.2) punch words: chunk_punched, PUNCH_SCALE (v6.2implementation D-482)
 │   │   │   ├── readability.rs         [ONLY] break costs, CLAUSE_STARTERS, BINDERS, MIN_CHUNK_MS (D-167, D-168)
@@ -625,6 +630,8 @@ offcut/
 │   │   └── tests/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
+│   │       ├── layers_on_scene.rs     (V6.8, P388) placement against the drawn frames: each kind of the look drawn with and without its item, and no B-roll where they differ
+│   │       ├── layers_room.rs         (V6.8, P388) TE-59, run by name on the kit's records outside the repository: the room for B-roll in 11 real shorts
 │   │       ├── framing.rs
 │   │       ├── framed.rs              (V6.5) build_scene_framed: with no path the scene of build_scene for every snapshot case; a path moves only Video.src (still, eased, a jump at a cut key, on the recording's clock, the offset, a portrait clip) (D-633, DC-9)
 │   │       ├── frame_layout.rs        (V6.5) the stage for 16:9, 4:3, 2:1 and 1:1: every picture on the canvas, none overlapping, the caption block in the safe area, the window at most MAX_UPSCALE; no stage for Single, a portrait frame, an empty part (D-637)

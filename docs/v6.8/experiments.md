@@ -76,7 +76,27 @@ Eight experiments, each with its question, method, pass line and the fallback ag
 
 **Fallback (U).** Fewer than 2 places on more than 4 shorts: prompt 4b asks for B-roll **instead of** a card on those words, and CP 1 shows it (plan §8).
 
-**Result.** Pending.
+**Result (P388, 2026-12-20). Passes: all 11 shorts have room for at least 2, and every one for as many as the AI may place** (one for every 12 s, at most 4).
+
+| Short | Length | Items on it | Ranges offered | With a place | Could stand together | The AI may place | Refused, by rule |
+|---|---|---|---|---|---|---|---|
+| 1 | 86.5 s | 28 | 1752 | 1383 | 12 | 4 | on screen 317, too short 36, too early 15, a join 1 |
+| 2 | 37.7 s | 17 | 856 | 745 | 5 | 3 | on screen 86, too early 15, too short 10 |
+| 3 | 40.9 s | 12 | 856 | 696 | 5 | 3 | on screen 113, too short 28, too early 18, a join 1 |
+| 4 | 26.8 s | 11 | 525 | 354 | 3 | 2 | on screen 143, too early 15, a join 10, too short 3 |
+| 5 | 49.9 s | 18 | 919 | 697 | 5 | 4 | on screen 169, too short 21, a join 17, too early 15 |
+| 6 | 40.8 s | 16 | 921 | 789 | 6 | 3 | on screen 94, too early 28, too short 6, a join 4 |
+| 7 | 29.8 s | 19 | 526 | 403 | 3 | 2 | on screen 83, too short 21, too early 15, a join 4 |
+| 8 | 55.1 s | 19 | 1224 | 1186 | 8 | 4 | too short 28, on screen 9, too early 1 |
+| 9 | 73.1 s | 21 | 2046 | 1708 | 10 | 4 | on screen 256, too short 36, a join 25, too early 21 |
+| 10 | 52.8 s | 16 | 1187 | 957 | 7 | 4 | on screen 203, too short 25, a join 2 |
+| 11 | 64.9 s | 22 | 1825 | 1545 | 9 | 4 | on screen 186, too short 55, too early 36, a join 3 |
+
+- **Of 12,637 ranges, 10,463 (83%) have a place.** What is on screen refuses most (1,659), then too short (269), the opening (179) and a join (67).
+- "Could stand together" is the greedy set that always takes the next to end, so its B-rolls are short (1.2 to 1.6 s). It counts places; it is not how a short should look.
+- The scenes are the real ones: the recorded plans, validated as the worker validates them, on the time map the product made for each short (`$KIT/base`), with its joins, look and framing.
+- The count is `crates/offcut-scene/tests/layers_room.rs`, run by name; the numbers are in `$KIT/te59.json`. No word of a short is in either.
+- So prompt 4b needs no rule "instead of a card" (BP4 is not used).
 
 ---
 
