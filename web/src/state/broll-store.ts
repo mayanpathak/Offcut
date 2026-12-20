@@ -8,7 +8,7 @@ import { create } from "zustand";
 import type { AssetRef, Broll, BrollAt, OutSpan } from "../gen/domain";
 
 /** One item of the box: its stored row. */
-export type BoxItem = Omit<AssetRef, "start"> & { bytes: number; label: string; thumb: Blob; addedAt: number };
+export type BoxItem = Omit<AssetRef, "start"> & { bytes: number; label: string; thumb: Blob; addedAt: number; origin?: "pixabay" };
 
 /** Why a file was not taken in. `copy/broll.ts` has the words for each. */
 export type AssetRefusal =

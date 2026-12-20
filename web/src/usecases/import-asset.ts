@@ -29,6 +29,9 @@ export const BOX_MAX_BYTES = 10_240 * MB;
 /** A file takes this much more room than its bytes, as the export's room check says (TS §12.5's margin). */
 export const ROOM_MARGIN = 1.2;
 
+/** What a clip brings with it that did not come from the person's own files (D-864): its first name, and where it is from. */
+export type AssetFrom = Pick<AssetRow, "label" | "origin">;
+
 export type AssetImport = { item: AssetRow } | { refused: AssetRefusal } | { cancelled: true };
 
 export type ImportDeps = {
@@ -60,14 +63,26 @@ export function kindOf(head: Uint8Array): "video" | "picture" | "other_picture" 
   return PICTURE_BRANDS.includes(ascii(head, 8, 12)) ? "other_picture" : "video";
 }
 
-export function createImportAsset(deps: ImportDeps): (file: Blob, signal?: AbortSignal) => Promise<AssetImport | undefined> {
+/** Why a file of `size` bytes has no place in the box or on the disk; `undefined` when it has. */
+async function noRoomFor(size: number, deps: Pick<ImportDeps, "freeBytes">, { count, bytes }: { count: number; bytes: number }): Promise<AssetRefusal | undefined> {
+  if (count >= BOX_MAX_ITEMS) {
+    return "box_full";
+  }
+  if (bytes + size > BOX_MAX_BYTES) {
+    return "box_heavy";
+  }
+  const free = await deps.freeBytes();
+  return free !== null && free < size * ROOM_MARGIN ? "no_room" : undefined;
+}
+
+export function createImportAsset(deps: ImportDeps): (file: Blob, signal?: AbortSignal, from?: AssetFrom) => Promise<AssetImport | undefined> {
   /** The last file's turn, over: the next one starts after it. */
   let line: Promise<unknown> = Promise.resolve();
 
   /** What can be said before anything is written. */
   async function looked(file: Blob): Promise<{ picture: boolean; first: boolean } | { refused: AssetRefusal }> {
-    const { count, bytes } = await deps.repo.totals();
-    if (count >= BOX_MAX_ITEMS) {
+    const have = await deps.repo.totals();
+    if (have.count >= BOX_MAX_ITEMS) {
       return { refused: "box_full" };
     }
     const kind = kindOf(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
@@ -81,11 +96,8 @@ export function createImportAsset(deps: ImportDeps): (file: Blob, signal?: Abort
     if (file.size > (picture ? PICTURE_MAX_BYTES : VIDEO_MAX_BYTES)) {
       return { refused: picture ? "too_large_picture" : "too_large" };
     }
-    if (bytes + file.size > BOX_MAX_BYTES) {
-      return { refused: "box_heavy" };
-    }
-    const free = await deps.freeBytes();
-    return free !== null && free < file.size * ROOM_MARGIN ? { refused: "no_room" } : { picture, first: count === 0 };
+    const refused = await noRoomFor(file.size, deps, have);
+    return refused === undefined ? { picture, first: have.count === 0 } : { refused };
   }
 
   /** The box's first item asks the browser for lasting storage (D-862). Nobody waits: a browser may ask the person. */
@@ -100,7 +112,7 @@ export function createImportAsset(deps: ImportDeps): (file: Blob, signal?: Abort
     );
   }
 
-  async function taken(file: Blob, signal: AbortSignal): Promise<AssetImport> {
+  async function taken(file: Blob, signal: AbortSignal, from: AssetFrom): Promise<AssetImport> {
     if (signal.aborted) {
       return { cancelled: true };
     }
@@ -117,7 +129,7 @@ export function createImportAsset(deps: ImportDeps): (file: Blob, signal?: Abort
         if (!("taken" in result) || signal.aborted) {
           return "taken" in result ? { cancelled: true } : result;
         }
-        const item: AssetRow = { id, ...result.taken, label: "", addedAt: deps.now() };
+        const item: AssetRow = { id, ...result.taken, ...from, addedAt: deps.now() };
         await deps.repo.put(item);
         kept = true;
         if (look.first) {
@@ -132,24 +144,25 @@ export function createImportAsset(deps: ImportDeps): (file: Blob, signal?: Abort
     });
   }
 
-  async function inTurn(file: Blob, signal: AbortSignal): Promise<AssetImport> {
+  async function inTurn(file: Blob, signal: AbortSignal, from: AssetFrom): Promise<AssetImport> {
     const store = useBrollStore.getState();
     let result: AssetImport;
     try {
-      result = await taken(file, signal);
+      result = await taken(file, signal, from);
     } catch (thrown) {
       result = { refused: thrown instanceof opfs.OpfsError && thrown.kind === "quota" ? "no_room" : "failed" };
     }
-    store.ended("cancelled" in result ? null : result);
+    // Why a stock clip was refused is said where it was chosen, not in the box.
+    store.ended("cancelled" in result || ("refused" in result && from.origin !== undefined) ? null : result);
     return result;
   }
 
-  return (file, signal = new AbortController().signal) => {
+  return (file, signal = new AbortController().signal, from = { label: "" }) => {
     if (!deps.flags.layers) {
       return Promise.resolve(undefined);
     }
     useBrollStore.getState().started();
-    const turn = line.then(() => inTurn(file, signal));
+    const turn = line.then(() => inTurn(file, signal, from));
     line = turn;
     return turn;
   };
@@ -165,3 +178,9 @@ export const importAsset = createImportAsset({
   now: () => Date.now(),
   persist: async () => (await navigator.storage.persisted()) || (await navigator.storage.persist()),
 });
+
+/** Why a file of `size` bytes would not be taken in, asked before it is there; `undefined` when it would, or when nobody can say. */
+export async function assetRoom(size: number): Promise<AssetRefusal | undefined> {
+  const have = await assetsRepo.totals().catch(() => undefined);
+  return have === undefined ? undefined : noRoomFor(size, { freeBytes: () => opfs.freeBytes() }, have);
+}

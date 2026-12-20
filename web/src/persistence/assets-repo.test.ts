@@ -280,6 +280,11 @@ describe("assets-repo (D-859, D-860)", () => {
     const kept = await repo.get(A);
     expect(Object.keys(kept ?? {}).sort()).toEqual(["addedAt", "bytes", "duration", "height", "id", "label", "picture", "rotation", "thumb", "width"]);
     expect(await kept?.thumb.text()).toBe("jpeg");
+    // P403 (D-864): where a stock clip is from, kept through another name too. A row without it reads as before.
+    await repo.put({ ...ROW, id: C, origin: "pixabay" });
+    await repo.rename(C, "city");
+    expect(await repo.get(C)).toMatchObject({ label: "city", origin: "pixabay" });
+    await repo.remove(C);
     expect((await repo.list()).map((r) => r.id)).toEqual([B, A]);
     expect(await repo.totals()).toEqual({ count: 2, bytes: 5_000_007 });
     expect(await repo.get(C)).toBeUndefined();

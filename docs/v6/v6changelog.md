@@ -12267,3 +12267,37 @@ Real calls: none. Batch: B3; pre-answers used: none. Decided unattended: none.
 **Tests.** `stock.test.ts` 12 (one compares the code, the header and the check), `api-client.test.ts` and `helper-hosts.test.ts` unchanged and green. `landing.spec.ts`: the two cases with the changed lines. In a first run of four at once, L-6 and the footer's case failed; each passed alone. Type check and ESLint clean.
 
 Real calls: Pixabay 0 searches (16 of 30 for the release), 1.3 MB of files (1.8 MB for the batch). Batch: B3; pre-answers used: none. Decided unattended (reversible): the two limits above.
+
+## Entry 433 - 2026-12-21 - V6.8 P403: The stock tab, and the words; push 3. Milestone M3
+
+**Why (§10, §12, D-863 to D-867).** A person without a clip of their own finds one without leaving the editor. With it B3 is whole: own clips, B-roll by hand, stock.
+
+**New.**
+- `StockTab.tsx` and `usecases/stock.ts`, behind `stock_broll`. The box starts with the clicked words; **nothing is asked before Enter or "Search"**. Up to twelve pictures with their length under "From Pixabay". A click downloads that one clip, with its progress and Cancel, then it goes through `import-asset.ts` like any own clip and on to "Where should it start?".
+- The four failures of §10: not available, nothing found, cut off, too large. Each is one line in the tab; "My clips" goes on working.
+- The small pictures are kept in memory and let go of when the picker closes.
+- A stock clip carries `origin: "pixabay"` in its row of the box, so "From Pixabay" stands under it there and by its B-roll.
+
+**DECLARED CHANGE DC-60.** With `layers`: one row in the Settings' "What leaves your device" (the clips' names), one line in the Terms, one section in the Privacy Policy, with their own date. With `stock_broll` also the searches' row and the section's second paragraph. Without `layers` both pages are today's. The words are the plan's drafts until CP 1.
+
+**Changed, each by added lines:** `BrollPicker.tsx` (the two tabs; without the flag there are none), `AssetBox.tsx`, `BrollRows.tsx`, `WhatLeavesTable.tsx`, `LegalPage.tsx`, `import-asset.ts` (where a file comes from), the box's row and store, `eslint.layers.js`.
+
+**Milestone M3**
+
+| Line | Result |
+|---|---|
+| `broll.spec.ts` parts 1 and 2 on `dist-layers` | Green: mouse, keyboard, 360 px, stock. `media-layers` whole: 4 of 4 in 188 s |
+| The marker word | In no analytics body and no address but our search's (here); in no line of the server's log (P401's test) |
+| `verify_mp4.py`, an own and a stock B-roll in one export | **11 of 11**, with the recording's kept spans as the source: sound 0.8 and 1.1 ms from it at the two ends, -14.4 LUFS. The stock clip was the real Pixabay file of TE-26 |
+| No request to Pixabay's host before a search | Green. Its address is in one file of the build, the tab's own chunk |
+| Push 3 | After this commit; its CI run is in the report |
+
+**The whole project's first run was red, by the test's own fault:** the stock case leaves its clip in the box, and the 360 px case after it counts one. The stock case is the last now; nothing was weakened. The page did not change between the two runs.
+
+**A short made by the product's own screens** (a 29-minute recording, Start, the list, the word menu, the picker, Export), outside the repository: 53.7 s, three B-rolls from two own clips, 1,610 frames, the verifier 11 of 11. The first, middle and last frame of each B-roll and the speaker on both sides were looked at: no hole, no black frame.
+
+**Seen, older than this release, not changed:** a short opened before its faces are all found shows another framing in the preview than in the export, which finishes the search; the same short without a B-roll does the same. A number word is written as a figure even in a name ("the 4 Seasons").
+
+**Tests.** `stock.test.ts`, `stock-tab.test.ts`, `broll-legal.test.ts` (new), `import-asset`, `assets-repo`, `asset-box`, `broll-picker`, `broll-rows`: 96 green. Type checks, ESLint, `cargo deny check`. `pnpm build` once: `check-hosts` ok.
+
+Real calls: none (Pixabay 16 searches of 30 for the release, 1.8 MB). Batch: B3; pre-answers used: Y-2. Decided unattended (reversible): a "Search" button beside Enter; the tab keeps its results until the picker closes; a refused stock clip is told in the tab and not in the box; without `stock_broll` the policy's section has the Terms' heading.

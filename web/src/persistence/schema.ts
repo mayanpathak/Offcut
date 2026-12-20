@@ -356,6 +356,8 @@ export type AssetRow = Omit<AssetRef, "start"> & {
   thumb: Blob;
   /** When it was taken in (ms since the epoch), the box's order. */
   addedAt: number;
+  /** Where a stock clip is from (D-864, D-865); absent on the person's own. */
+  origin?: "pixabay";
 };
 
 /** Structure version 6: every store of version 5, and `assets`, keyed by the item's id. */

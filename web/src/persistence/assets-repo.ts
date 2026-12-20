@@ -46,8 +46,8 @@ function labelOf(text: string): string {
 
 /** Only the row's own fields are written, whatever else the object holds. */
 function rowOf(row: AssetRow): AssetRow {
-  const { id, picture, width, height, rotation, duration, bytes, label, thumb, addedAt } = row;
-  return { id, picture, width, height, rotation, duration, bytes, label: labelOf(label), thumb, addedAt };
+  const { id, picture, width, height, rotation, duration, bytes, label, thumb, addedAt, origin } = row;
+  return { id, picture, width, height, rotation, duration, bytes, label: labelOf(label), thumb, addedAt, ...(origin !== undefined && { origin }) };
 }
 
 /** Keeps the item's row, replacing the one under the same id. Its file is there already. */

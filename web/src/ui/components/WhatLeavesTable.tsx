@@ -2,10 +2,15 @@
 // event the app can send. The event rows are read from the generated
 // allowlist, so this table cannot fall behind it (TS §25.1 P-4).
 
+import { lazy, Suspense } from "react";
+
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { ANALYTICS_EVENT_DOCS } from "../../gen/api";
 import styles from "../styles/components.module.css";
+
+// V6.8 (DC-60): the names of the person's clips, and their stock searches.
+const BrollLeaves = FEATURES.layers ? lazy(() => import("./BrollLegal").then((file) => ({ default: file.BrollLeaves }))) : null;
 
 export function WhatLeavesTable() {
   const copy = messages.settings;
@@ -28,6 +33,11 @@ export function WhatLeavesTable() {
               <td>{row.leaves}</td>
             </tr>
           ))}
+          {BrollLeaves === null ? null : (
+            <Suspense fallback={null}>
+              <BrollLeaves />
+            </Suspense>
+          )}
         </tbody>
       </table>
 

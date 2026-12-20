@@ -4,10 +4,13 @@
 // and with the chosen fit, with a plain slider under it. "Change" on a row
 // opens it at the second step, on the clip the row shows. A modal `<dialog>`:
 // the focus stays inside, Escape closes it, and the focus goes back to where
-// it came from. Loaded only when it opens.
+// it came from. With `stock_broll` (P403, §10) the first step has a second tab,
+// "Stock", which stays as it was left until the picker closes. Loaded only when
+// it opens.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { FEATURES } from "../../config/features";
 import { broll } from "../../copy/broll";
 import type { BrollFit } from "../../gen/domain";
 import { type BoxItem, type BrollSpot, useBrollStore } from "../../state/broll-store";
@@ -19,9 +22,12 @@ import { Button } from "../primitives/Button";
 import { IconButton } from "../primitives/IconButton";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Slider } from "../primitives/Slider";
+import { Tabs } from "../primitives/Tabs";
 import styles from "../styles/broll.module.css";
 import editor from "../styles/editor.module.css";
 import { AssetBox } from "./AssetBox";
+
+const StockTab = FEATURES.stock_broll ? lazy(() => import("./StockTab").then((file) => ({ default: file.StockTab }))) : null;
 
 const copy = broll.picker;
 const MS = 1_000;
@@ -147,6 +153,40 @@ function Start({ spot, item, onAnother, onDone }: StartProps) {
   );
 }
 
+type ChooseProps = { words: string; onChoose: (item: BoxItem) => void };
+
+/** The first step where stock can be searched: the box, and "Stock" beside it. */
+function Sources({ words, onChoose, Stock }: ChooseProps & { Stock: NonNullable<typeof StockTab> }) {
+  const [tab, setTab] = useState<"own" | "stock">("own");
+  // Opened once, it stays: its results are there again after "Choose another", without another search.
+  const [opened, setOpened] = useState(false);
+  return (
+    <Tabs
+      label={copy.tabs}
+      tabs={[
+        { id: "own", label: copy.myClips },
+        { id: "stock", label: copy.stock },
+      ]}
+      selected={tab}
+      onSelect={(id) => {
+        setTab(id);
+        setOpened(opened || id === "stock");
+      }}
+    >
+      <div className={styles.source}>
+        {tab === "own" ? <AssetBox onChoose={onChoose} /> : null}
+        {opened ? (
+          <div hidden={tab !== "stock"}>
+            <Suspense fallback={null}>
+              <Stock words={words} onChoose={onChoose} />
+            </Suspense>
+          </div>
+        ) : null}
+      </div>
+    </Tabs>
+  );
+}
+
 function Picker({ spot }: { spot: BrollSpot }) {
   const items = useBrollStore((state) => state.items);
   const [chosen, setChosen] = useState<string | undefined>(spot.changes?.asset.id);
@@ -193,8 +233,13 @@ function Picker({ spot }: { spot: BrollSpot }) {
           </h2>
           <IconButton icon={<X />} label={copy.close} size="sm" onClick={close} />
         </div>
+        {StockTab === null ? null : (
+          <div hidden={item !== undefined}>
+            <Sources words={spot.words} onChoose={({ id }) => setChosen(id)} Stock={StockTab} />
+          </div>
+        )}
         {item === undefined ? (
-          <AssetBox onChoose={({ id }) => setChosen(id)} />
+          StockTab === null ? <AssetBox onChoose={({ id }) => setChosen(id)} /> : null
         ) : (
           <Start key={item.id} spot={spot} item={item} onAnother={another} onDone={close} />
         )}

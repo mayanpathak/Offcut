@@ -28,6 +28,11 @@ export function soundPolicies(to, fromFile) {
         { to: to("workers", "asset-protocol.ts"), dependency: { specifiers: ["placeIn"] } },
       ],
     },
+    // P403 (§10): a stock clip a person chose is taken in through the same door; its room is asked before the download.
+    {
+      from: fromFile("usecases", "stock.ts", "stock.test.ts"),
+      allow: [{ to: to("usecases", "import-asset.ts"), dependency: { specifiers: ["assetRoom", "importAsset"] } }, { to: to("net", "stock.ts") }],
+    },
     // P399: what an export says of a B-roll it could not show; the box goes with the account (D-862), as the music does.
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "export-brolls.ts"), dependency: { specifiers: ["brollsWhole"] } } },
     // The one use-case with words of its own: the export ends where no component of B-roll need be on screen (the plan's P399).

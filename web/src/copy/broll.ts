@@ -76,6 +76,52 @@ export const broll = {
     add: "Add",
     done: "Done",
     another: "Choose another",
+    /** The two tabs' name for a screen reader. */
+    tabs: "Where the clip comes from",
+    stock: "Stock",
+  },
+  /** Beside every search's results and on every stock clip (D-865). */
+  fromPixabay: "From Pixabay",
+  /** The "Stock" tab (§10). */
+  stock: {
+    label: "Search free stock video",
+    search: "Search",
+    where:
+      "Your search goes through our server to Pixabay. The clip comes from Pixabay to this computer, so Pixabay sees your internet address, as any website does.",
+    searching: "Searching",
+    /** A result, for a screen reader: Pixabay gives no title. */
+    result: (nth: number, ms: number): string => `Video ${String(nth)}, ${length(ms)}`,
+    getting: "Getting the clip",
+    percent: (share: number): string => `${String(share)}%`,
+    cancel: "Cancel",
+    unavailable: "Stock clips are not available right now. Your own clips work.",
+    nothing: "Nothing found. Try simpler words.",
+    failed: {
+      cut_off: "The clip did not come through. Choose it again.",
+      too_large: "This clip is too large. Choose another one.",
+    },
+  },
+  /** The settings page's list of what leaves (§12); the second only with `stock_broll`. */
+  leaves: {
+    names: { data: "Names of your clips", leaves: "With your transcript, to plan a short, while the AI plan is on. The clips never leave." },
+    searches: {
+      data: "Stock searches",
+      leaves: "The search words, to our server and Pixabay, when you search or click a suggestion. They may start as words from your video. Not stored.",
+    },
+  },
+  /** The Terms' line and the Privacy Policy's section (DC-60, Y-5): drafts until the founder's checkpoint. Without `stock_broll` the section has the Terms' heading. */
+  legal: {
+    updated: "Last updated 21 December 2026.",
+    terms: { heading: "Your clips and pictures", body: ["You must have the right to use the clips and pictures you add."] },
+    privacy: {
+      heading: "Your clips and stock video",
+      body: [
+        "The videos and pictures you add stay in this browser. We never receive them or their file names. The names you give them are sent with your transcript, through our server, to DeepSeek, in China, when the AI plan is on, so that it can choose one that fits.",
+      ],
+    },
+    /** The section's second paragraph, only with `stock_broll`. */
+    searches:
+      "When you search for stock video, the search words go through our server to Pixabay. We do not store them. Pixabay's pictures and videos come straight from Pixabay to your browser, so Pixabay sees your internet address, as any website does.",
   },
   box: {
     title: "Your clips and pictures",

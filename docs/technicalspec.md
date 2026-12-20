@@ -1051,6 +1051,8 @@ offcut/
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
 │   │   │   ├── import-asset.test.ts
+│   │   │   ├── stock.ts               (V6.8, P403; v6.8implementation §10, D-863 to D-867) a person's search on the Stock tab: the words offered from the clicked ones, the search, the small pictures kept in memory, the chosen clip's download with its progress, then into the box through `import-asset.ts`
+│   │   │   ├── stock.test.ts
 │   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit
 │   │   │   ├── edit-broll.test.ts
 │   │   │   ├── export-brolls.ts       (V6.8, P399; v6.8implementation §6.4, D-861, D-882) an export that showed the speaker instead of a B-roll: one line, and it is not kept
@@ -1465,8 +1467,12 @@ offcut/
 │   │       │   ├── asset-box.test.ts
 │   │       │   ├── BrollPicker.tsx        (V6.8, P398; v6.8implementation §1.4, §12) the picker, a modal dialog: "My clips" (the box), then "Where should it start?" with the clip playing in the short's shape, the fit, Add or Done; a chunk of its own
 │   │       │   ├── broll-picker.test.ts
+│   │       │   ├── StockTab.tsx           (V6.8, P403; v6.8implementation §10, §12) the picker's "Stock" tab, with `stock_broll`: the words, Enter or Search, up to twelve results with their length, "From Pixabay", a download with Cancel; a chunk of its own, the only one that holds Pixabay's host
+│   │       │   ├── stock-tab.test.ts
 │   │       │   ├── BrollRows.tsx          (V6.8, P399; v6.8implementation §12, D-854) the Visuals tab's rows of B-roll: go there, switch, Change, fit, Remove, and why one is not shown; a chunk of its own
 │   │       │   ├── BrollNotes.tsx         (V6.8, P399; v6.8implementation D-862, D-882) two single lines: under a batch on the list of shorts, and by "Sign out"
+│   │       │   ├── BrollLegal.tsx         (V6.8, P403; v6.8implementation §12, DC-60) the added rows of "What leaves your device", the Privacy Policy's section and the Terms' line, with their date; a chunk of its own
+│   │       │   ├── broll-legal.test.ts
 │   │       │   ├── broll-rows.test.ts
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
 │   │       │   ├── link-resume.test.ts
@@ -1568,7 +1574,7 @@ offcut/
 │       ├── link-off.spec.ts  (Link release, project media-flags) with link_source off: no box, no file of it, no request to this computer
 │       ├── link-privacy.spec.ts  (Link release, project media-link) the pasted link, the video's ID, title and channel: in no request but the helper's, and in no store of the browser afterwards
 │       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
-│       ├── broll.spec.ts               (V6.8, P400; v6.8implementation §13) B-roll by hand from end to end on every flag (project `media-layers`): added, placed, seen, off, on, undone, reloaded, exported with its frames read, deleted; with the mouse, the keyboard alone, and at 360 px
+│       ├── broll.spec.ts               (V6.8, P400, P403; v6.8implementation §13) B-roll by hand from end to end on every flag (project `media-layers`): added, placed, seen, off, on, undone, reloaded, exported with its frames read, deleted; with the mouse, the keyboard alone, and at 360 px
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)
 │       ├── join_transition.spec.ts    (V6.8)

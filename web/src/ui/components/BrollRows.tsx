@@ -41,7 +41,8 @@ function Row({ row, item, report, onRemoved }: RowProps) {
   const refused = report?.refused.find(({ id }) => id === row.id)?.why;
   const on = row.off !== true;
   const words = textOf(row.at);
-  const name = item === null || item === undefined || item.label === "" ? (row.asset.picture ? broll.box.picture : broll.box.video) : item.label;
+  // A stock clip says where it is from, in place of its name (D-865).
+  const name = item?.origin !== undefined ? broll.fromPixabay : item === null || item === undefined || item.label === "" ? (row.asset.picture ? broll.box.picture : broll.box.video) : item.label;
   const why = item === null ? broll.missing(1) : on && refused !== undefined ? broll.noRoom[refused] : undefined;
   const time = messages.preview.clock(span?.start ?? said);
   const off = { disabled: locked, ...(locked && { disabledReason: messages.editor.availableAfterExport }) };

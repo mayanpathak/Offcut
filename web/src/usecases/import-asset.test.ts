@@ -93,6 +93,13 @@ describe("importAsset", () => {
     expect(useBrollStore.getState()).toMatchObject({ items: [row], waiting: 0, refused: null });
   });
 
+  it("a stock clip (P403) brings its name and where it is from; why it was refused is not the box's to say", async () => {
+    const b = browser();
+    expect(await b.take(file(), undefined, { label: "city at night", origin: "pixabay" })).toEqual({ item: { id: "id1", ...TAKEN, label: "city at night", origin: "pixabay", addedAt: 7 } });
+    expect(await b.take(file(bytes("not a film")), undefined, { label: "x", origin: "pixabay" })).toEqual({ refused: "unknown_kind" });
+    expect(useBrollStore.getState()).toMatchObject({ waiting: 0, refused: null });
+  });
+
   it("a silent video is taken like any other: nothing asks whether it has sound", async () => {
     const b = browser();
     expect(await b.take(file())).toHaveProperty("item");

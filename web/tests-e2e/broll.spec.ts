@@ -10,12 +10,16 @@
 // frames are read; the clip is deleted: the speaker is back, the kept export
 // is gone, and the next export says so and is not kept.
 //
+// Then a stock clip (P403, §10), against a stand-in for Pixabay: nothing is
+// asked before Enter, a download that is cut off or stopped leaves nothing, the
+// words of a search go nowhere but to our own search.
+//
 // The clip is made here by ffmpeg: green for 3 s, then magenta. It is started
 // at 3 s, so one green frame anywhere means a wrong start, and a magenta frame
 // can be nothing but the clip.
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -26,7 +30,7 @@ import { messages } from "../src/copy/messages";
 import type { Broll } from "../src/gen/domain";
 import { DB_NAME } from "../src/persistence/schema";
 import { exportTo } from "./helpers/cuts";
-import { dropFile, genFixture, opfsList, patient, pngPixels, previewAt, readIndexedDb } from "./helpers/fixtures";
+import { dropFile, genFixture, opfsList, patient, pngPixels, previewAt, readIndexedDb, sendQueuedAnalytics } from "./helpers/fixtures";
 import { openLong, signedInCloud } from "./helpers/long-windows";
 import { storedShorts } from "./helpers/shorts";
 import { visionOff } from "./helpers/vision";
@@ -61,12 +65,22 @@ const SHORTS = {
 
 const scratch = mkdtempSync(path.join(tmpdir(), "offcut-broll-"));
 const CLIP = path.join(scratch, "clip.mp4");
+const PICTURE = path.join(scratch, "clip.jpg");
+
+/** Pixabay's file host, as `net/stock.ts` names it. */
+const STOCK_AT = "https://cdn.pixabay.com/";
+const MARKER = "zebrawort at night";
+const stockClip = (id: number): object => ({
+  id, duration_ms: 9_000, width: 1280, height: 720, bytes: statSync(CLIP).size, thumb_url: `${STOCK_AT}${String(id)}.jpg`, video_url: `${STOCK_AT}${String(id)}.mp4`,
+});
+
 test.beforeAll(() => {
   const colour = (name: string, seconds: number): string[] => ["-f", "lavfi", "-i", `color=c=${name}:s=1280x720:r=30:d=${String(seconds)}`];
   execFileSync("ffmpeg", [
     "-v", "error", "-nostdin", "-y", ...colour("0x00c000", START_MS / 1_000), ...colour("magenta", 6),
     "-filter_complex", "concat=n=2:v=1:a=0", "-c:v", "libx264", "-pix_fmt", "yuv420p", CLIP,
   ]);
+  execFileSync("ffmpeg", ["-v", "error", "-nostdin", "-y", "-i", CLIP, "-frames:v", "1", "-vf", "scale=320:-2", PICTURE]);
 });
 test.afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
@@ -370,5 +384,100 @@ test.describe("by hand, from end to end", () => {
   test("at 360 px wide", async () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await walk(page, mouse, 2, 20, false);
+  });
+
+  // P403 (plan §10, D-863 to D-867): last, for its clip stays in the box. Pixabay is a stand-in: the search's answer, and its file host.
+  test("a stock clip: searched, cut off, stopped, chosen, placed and exported", async () => {
+    const asked: { url: string; body: string }[] = [];
+    page.on("request", (request) => asked.push({ url: request.url(), body: request.postData() ?? "" }));
+    const atHost = (): string[] => asked.map(({ url }) => url).filter((url) => url.startsWith(STOCK_AT));
+    const searches = (): string[] => asked.filter(({ url }) => url.endsWith("/broll/search")).map(({ body }) => body);
+    let available = true;
+    await page.route("**/api/v1/broll/search", (route) =>
+      available ? route.fulfill({ json: { results: [stockClip(1), stockClip(2)] } }) : route.fulfill({ status: 503, json: { code: "internal" } }),
+    );
+    /** What the host does with the next video. */
+    let video: "cut" | "hang" | "give" = "cut";
+    await page.route(`${STOCK_AT}**`, (route) => {
+      const headers = { "access-control-allow-origin": "*" };
+      if (route.request().url().endsWith(".jpg")) {
+        return route.fulfill({ headers, contentType: "image/jpeg", body: readFileSync(PICTURE) });
+      }
+      return video === "cut" ? route.abort("connectionreset") : video === "hang" ? undefined : route.fulfill({ headers, contentType: "video/mp4", body: readFileSync(CLIP) });
+    });
+
+    // The first walk's short (these cases run in order): its row, whose clip is gone, is removed.
+    await openShort(page, mouse, 0);
+    await mouse.tab(page, messages.panel.visuals);
+    await page.getByTestId("broll-remove").click();
+    await expect(row(page)).toHaveCount(0);
+    await mouse.tab(page, messages.panel.captions);
+    await mouse.wordMenu(page, 20);
+    await mouse.menuItem(page, broll.here);
+    const picker = page.getByTestId("broll-picker");
+    const line = picker.getByTestId("stock-line");
+    const results = picker.getByTestId("stock-result");
+
+    await test.step("nothing is asked before Enter", async () => {
+      await picker.getByRole("tab", { name: broll.picker.stock }).click();
+      const words = picker.getByTestId("stock-words");
+      await expect(words).not.toHaveValue("");
+      await words.fill(MARKER);
+      await page.waitForTimeout(500);
+      expect([searches(), atHost()]).toEqual([[], []]);
+      await words.press("Enter");
+      await expect(results).toHaveCount(2);
+      expect(searches()).toEqual([JSON.stringify({ query: MARKER })]);
+      await expect(picker.getByTestId("stock-from")).toHaveText(broll.fromPixabay);
+      await expect.poll(() => results.locator("img").evaluateAll((all) => all.map((img) => (img as HTMLImageElement).naturalWidth))).toEqual([320, 320]);
+      expect(atHost().every((url) => url.endsWith(".jpg"))).toBe(true);
+    });
+
+    await test.step("cut off, and stopped by the person: nothing is kept, and it can be chosen again", async () => {
+      await results.first().click();
+      await expect(picker.getByTestId("stock-problem")).toHaveText(broll.stock.failed.cut_off);
+      video = "hang";
+      await results.first().click();
+      await expect(line).toContainText(broll.stock.getting);
+      await picker.getByTestId("stock-cancel").click();
+      await expect(line).toHaveText("");
+      expect(await opfsList(page, "assets")).toEqual([]);
+    });
+
+    await test.step("chosen, placed and exported", async () => {
+      video = "give";
+      await results.nth(1).click();
+      await expect(page.getByTestId("broll-part")).toHaveAttribute("data-shows", "clip", { timeout: 30_000 });
+      await mouse.start(page, START_MS);
+      await page.getByTestId("broll-add").click();
+      await expect.poll(() => previewShows(page), { timeout: 15_000 }).toBe("clip");
+      await mouse.tab(page, messages.panel.visuals);
+      await expect(row(page)).toContainText(broll.fromPixabay);
+      const file = path.join(scratch, "stock.mp4");
+      await exportTo(page, file);
+      const frames = exportShows(file);
+      const shown = frames.slice(frames.indexOf("clip"), frames.lastIndexOf("clip") + 1);
+      expect(shown.length).toBeGreaterThanOrEqual(24);
+      expect(shown.every((frame) => frame === "clip")).toBe(true);
+      await page.getByTestId("export-outcome").getByRole("button", { name: messages.export.summary.close, exact: true }).click();
+    });
+
+    await test.step("the search is not available: the person's own clips are still there", async () => {
+      available = false;
+      await page.getByTestId("broll-change").click();
+      await page.getByTestId("broll-another").click();
+      await picker.getByRole("tab", { name: broll.picker.stock }).click();
+      await picker.getByTestId("stock-search").click();
+      await expect(line).toHaveText(broll.stock.unavailable);
+      await picker.getByRole("tab", { name: broll.picker.myClips }).click();
+      await expect(page.getByTestId("asset-item")).toContainText(broll.fromPixabay);
+      await expect(page.getByTestId("asset-name")).toHaveValue(MARKER);
+      await page.keyboard.press("Escape");
+    });
+
+    // The words go to our search and nowhere else: to no event, to no address.
+    await sendQueuedAnalytics(page);
+    expect(asked.some(({ url }) => url.endsWith("/events"))).toBe(true);
+    expect(asked.filter(({ url, body }) => `${decodeURIComponent(url)}${body}`.includes(MARKER) && !url.endsWith("/broll/search"))).toEqual([]);
   });
 });

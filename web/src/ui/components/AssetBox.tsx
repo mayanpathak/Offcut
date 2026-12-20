@@ -28,7 +28,7 @@ function nameOf(item: BoxItem): string {
 }
 
 /** An item's picture, with a clip's length on it. */
-export function ItemPicture({ item }: { item: Pick<BoxItem, "thumb" | "picture" | "duration"> }) {
+export function ItemPicture({ item }: { item: { thumb: Blob | undefined; picture: boolean; duration: number } }) {
   const url = useBlobUrl(item.thumb);
   return (
     <span className={styles.picture}>
@@ -66,6 +66,7 @@ function Item({ item, asked, onDelete, onChoose }: ItemProps) {
         }}
         data-testid="asset-name"
       />
+      {item.origin === undefined ? null : <span className={styles.from}>{broll.fromPixabay}</span>}
     </li>
   );
 }

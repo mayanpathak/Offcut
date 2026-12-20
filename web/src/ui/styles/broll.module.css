@@ -263,6 +263,50 @@ dialog.picker {
   }
 }
 
+/* --- The picker's two tabs, and "Stock" -------------------------------------- */
+
+.source {
+  padding-top: var(--sp-4);
+}
+
+/* The dialog scrolls, not the tab in it: a focus ring at its edge is seen whole. */
+.picker [role="tabpanel"] {
+  overflow: visible;
+}
+
+.stock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+
+.searchWords {
+  composes: name;
+  flex: 1 1 10rem;
+  width: auto;
+  min-width: 0;
+  min-height: calc(var(--sp-6) + var(--sp-1));
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-14);
+}
+
+.from {
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+
+.choose[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* --- The rows of the Visuals tab -------------------------------------------- */
 
 .rows {
