@@ -568,6 +568,7 @@ offcut/
 │   │   │   ├── fonts.rs               font registry (embedded bytes)
 │   │   │   ├── images.rs              (V6.2) ImageSet::embedded(): the bundle's PNGs by ImageKey; ImageKey::of_emoji, of_icon (v6.2implementation D-471)
 │   │   │   ├── layers/mod.rs          (V6.8, P388) SceneLayers: an edit's B-rolls over a finished scene; placed, refused and why, the one on screen at an instant, the next, the room for one (v6.8implementation §6.2)
+│   │   │   ├── layers/broll.rs        (V6.8, P389) the frame of a B-roll: the speaker's own list with only its pictures replaced, filling the frame or whole over its own blur, with the camera's 5% drift; the fit when nobody chose (D-846 to D-848)
 │   │   │   ├── layers/config.rs       (V6.8, P388) every number of v6.8implementation §8 and §9, the AI's column and the person's (D-851)
 │   │   │   ├── layers/place.rs        (V6.8, P388) where a B-roll stands: its words through the time map, then the window, the joins, what is on screen and the others; Refusal (D-845, D-848 to D-852); pure
 │   │   │   ├── layers/screen.rs       (V6.8, P388) when each item that placement keeps clear of is on screen, asked of the item itself (D-849)
@@ -630,6 +631,8 @@ offcut/
 │   │   └── tests/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
+│   │       ├── layers_goldens.rs      (V6.8, P389) the frame of a B-roll: both fits, the drift, and every later command equal to the speaker's on a plain, a moved, a whole, a split and a covered shot
+│   │       ├── layers_lists.rs        (V6.8, P389) every list with a B-roll is one the renderer draws: each kind of the look, on each kind of shot, on glass and without, in both fits
 │   │       ├── layers_on_scene.rs     (V6.8, P388) placement against the drawn frames: each kind of the look drawn with and without its item, and no B-roll where they differ
 │   │       ├── layers_room.rs         (V6.8, P388) TE-59, run by name on the kit's records outside the repository: the room for B-roll in 11 real shorts
 │   │       ├── framing.rs
@@ -672,6 +675,7 @@ offcut/
 │   │       ├── image_bundle.rs        (V6.2) the manifest equals EmojiId and IconId; each file 160 px RGBA with its SHA-256; keys distinct; licences (D-447, D-470)
 │   │       ├── common/inputs.rs       each kind's written input and instants: the snapshots' and the goldens' scenes
 │   │       ├── common/labeled.rs      the labeled set's files as scene inputs; six of them, for parity.rs, scene_cache.rs, determinism.rs, layout_safe_area.rs
+│   │       ├── common/layers.rs       (V6.8, P389) those shots and a B-roll as test inputs, for layers_goldens.rs and layers_lists.rs
 │   │       ├── common/model.rs        (V6.2) a model's plan of given items, validated, for a case (P200)
 │   │       ├── common/hook.rs         (V6.2) a model's plan with the hook and extras.hook, validated, for a case (P205)
 │   │       ├── common/all_kinds.rs    (V6.2) the reference transcript with all five kinds and Motion on, for determinism.rs, parity.rs and the snapshots (P206)

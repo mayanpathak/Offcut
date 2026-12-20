@@ -11928,3 +11928,24 @@ Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
 **TE-59 passes: all 11 recorded shorts have room for at least 2 B-rolls, and each for as many as the AI may place.** Of 12,637 word ranges, 83% have a place; what is on screen refuses most. The table is in `experiments.md`. The count runs by name (`layers_room.rs`) on records kept outside the repository; no word of them is written anywhere. Fallback BP4 ("instead of a card") is not needed.
 
 Real calls: none. Batch: B1; pre-answers used: none. Decided unattended (reversible): the four readings above.
+
+## Entry 419 - 2026-12-20 - V6.8 P389: the B-roll's frame
+
+**Why (D-846 to D-848).** Nothing else may move because of a B-roll. So its frame is not laid out anew: it is the speaker's own list at that instant with only the pictures at its start replaced.
+
+**New.** `offcut-scene/src/layers/broll.rs`, and `SceneLayers::broll_list`.
+- `Cover` fills the frame, cropped from the centre. `Whole` shows all of it over its own blur. When nobody chose: `Whole` for a picture wider than it is tall, else `Cover` (`default_fit`, so the page never decides it).
+- With Motion on it drifts by the camera's own 5% (`camera::DRIFT`) over its time; with it off it stands still.
+- How many commands to take out is asked of the scene: one on an ordinary shot; on a shot shown whole or split, as many as `pictures()` makes for it. The stop of this prompt (a shot whose pictures cannot be told apart) was not needed.
+
+**One exception to "everything after the pictures is the same".** The renderer refuses a list that starts with a blurred fill and holds a glass panel (read in P386). So over a `Whole` B-roll each glass panel is drawn as its plain panel, in the same place, in the colour the renderer itself uses on a device without the blur. A B-roll that fills the frame keeps the glass.
+
+**No old file changed.** `SceneLayers::of` takes the edit's Motion.
+
+**Tests.**
+- `layers_goldens.rs` (7): both fits of a wide, a tall and a square source; the drift at the start, the middle and the end; **every command after the pictures equal to the speaker's, value for value, on a plain, a moved, a whole, a split and a covered shot**; the glass; nothing outside its time.
+- `layers_lists.rs` (1), more than the prompt asks: every list with a B-roll is one the renderer accepts, over 13 kinds of the look, 5 kinds of shot, glass on and off, both fits. A refused list would be a failed render, which this release promises never to cause. The renderer's rules are written in the test, because `offcut-render` is closed to this release; the same loop asked the renderer itself (`path_of`) once by hand and passed.
+- `cargo test -p offcut-scene`, once, whole: 589 passed, no snapshot edited, and then the test above. Clippy clean. The gate ok.
+- **Looked at:** twelve frames drawn by the real renderer (`$KIT/p389/sheet.png`), the speaker's beside the B-roll's. Upright, cropped from the centre, captions, card and watermark in the same places.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.

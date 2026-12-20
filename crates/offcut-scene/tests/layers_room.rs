@@ -128,7 +128,7 @@ fn the_room_on_the_recorded_shorts() {
                 for end in start + 3..=last.min(start + 12) {
                     offers += 1;
                     let row = offered(offers, start, end);
-                    let layers = SceneLayers::of(&scene, words, std::slice::from_ref(&row));
+                    let layers = SceneLayers::of(&scene, words, std::slice::from_ref(&row), false);
                     for (_, why) in layers.refused() {
                         *refused.entry(format!("{why:?}")).or_insert(0u32) += 1;
                     }
@@ -149,7 +149,7 @@ fn the_room_on_the_recorded_shorts() {
         let most = config::ai_most(scene.duration().get());
         taken.truncate(most);
         // Together they stand as they stood alone.
-        let layers = SceneLayers::of(&scene, words, &taken);
+        let layers = SceneLayers::of(&scene, words, &taken, false);
         assert_eq!(layers.placed().len(), taken.len(), "{:?}", layers.refused());
         let lengths: Vec<u32> = layers
             .placed()

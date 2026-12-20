@@ -119,7 +119,7 @@ fn no_b_roll_stands_where_the_drawn_frame_shows_an_item_it_must_keep_clear_of() 
         for by in [PlacedBy::Ai, PlacedBy::Person] {
             for start in 0..count {
                 for to in start + 1..=count.min(start + 12) {
-                    let layers = SceneLayers::of(&scene, words, &[row(by, start, to)]);
+                    let layers = SceneLayers::of(&scene, words, &[row(by, start, to)], false);
                     for (_, why) in layers.refused() {
                         refused += usize::from(*why == Refusal::OverVisual);
                     }
@@ -163,7 +163,7 @@ fn the_hook_title_has_the_opening() {
         .unwrap();
     assert!((1_500..3_000).contains(&last), "a hook title: {last}");
     let words = &case.transcript.words;
-    let stands = |to: u32| SceneLayers::of(&scene, words, &[row(PlacedBy::Person, 0, to)]);
+    let stands = |to: u32| SceneLayers::of(&scene, words, &[row(PlacedBy::Person, 0, to)], false);
     assert_eq!(stands(2).refused()[0].1, Refusal::TooEarly);
     for to in 1..=9 {
         for b in stands(to).placed() {

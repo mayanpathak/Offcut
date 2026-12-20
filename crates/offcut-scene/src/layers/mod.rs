@@ -3,6 +3,7 @@
 //! and the edit's rows, and is asked beside it. The scene knows nothing of
 //! it: without a B-roll and a join zoom every answer is the scene's own.
 
+mod broll;
 pub mod config;
 pub mod place;
 mod screen;
@@ -11,9 +12,11 @@ mod tests;
 
 use offcut_types::{AssetRef, Broll, BrollAt, DurMs, OutMs, OutSpan, Word};
 
+pub use self::broll::default_fit;
 pub use self::place::{Placed, Refusal};
 use self::screen::Screen;
 use crate::Scene;
+use crate::display_list::DisplayList;
 
 /// What a frame shows in the place of the speaker.
 #[derive(Clone, Debug, PartialEq)]
@@ -31,6 +34,8 @@ pub struct Shown {
 pub struct SceneLayers {
     placed: Vec<Placed>,
     refused: Vec<(String, Refusal)>,
+    /// The edit's Motion: a B-roll drifts with it, and stands still without (D-847).
+    motion: bool,
 }
 
 impl SceneLayers {
@@ -40,14 +45,18 @@ impl SceneLayers {
     }
 
     /// The rows `broll` of an edit on the finished `scene`, whose transcript
-    /// has `words`.
-    pub fn of(scene: &Scene, words: &[Word], broll: &[Broll]) -> SceneLayers {
+    /// has `words`; they drift when its `motion` is on.
+    pub fn of(scene: &Scene, words: &[Word], broll: &[Broll], motion: bool) -> SceneLayers {
         if broll.is_empty() {
             return SceneLayers::none();
         }
         let screen = Screen::of(scene);
         let (placed, refused) = place::place(&screen, &scene.time_map, words, broll);
-        SceneLayers { placed, refused }
+        SceneLayers {
+            placed,
+            refused,
+            motion,
+        }
     }
 
     /// Where a person's B-roll on the words of `at` would stand, beside the
@@ -68,13 +77,22 @@ impl SceneLayers {
         &self.refused
     }
 
+    fn placed_at(&self, t: OutMs) -> Option<&Placed> {
+        self.placed
+            .iter()
+            .find(|b| b.span.start <= t && t < b.span.end)
+    }
+
     /// The B-roll on screen at `t`.
     pub fn at(&self, t: OutMs) -> Option<Shown> {
-        let placed = self
-            .placed
-            .iter()
-            .find(|b| b.span.start <= t && t < b.span.end)?;
-        Some(shown(placed, t))
+        self.placed_at(t).map(|placed| shown(placed, t))
+    }
+
+    /// The frame at `t` with its B-roll in the speaker's place; `None` where
+    /// there is none. The scene's own frame otherwise, command for command.
+    pub fn broll_list(&self, scene: &Scene, t: OutMs) -> Option<DisplayList> {
+        let placed = self.placed_at(t)?;
+        Some(broll::list(scene, placed, self.motion, t))
     }
 
     /// The next B-roll that starts after `t`, at its first instant: its file
