@@ -18,7 +18,23 @@ Eight experiments, each with its question, method, pass line and the fallback ag
 
 **Fallback.** Only pictures fail: a picture becomes a short silent video when it is taken in **(U)**. Videos fail: the design is wrong **(S)**.
 
-**Result.** Pending.
+**Result (P386, 2026-12-20, `d1`). Passes for every kind of video and, after D-857, for every picture.** The mean difference per channel between the drawn 1080x1920 picture and ffmpeg's, of 255:
+
+| File | First | Middle | Last | Upright | Browser says |
+|---|---|---|---|---|---|
+| H.264 1280x720 | 0.12 | 1.27 | 1.26 | yes | hardware, software |
+| H.264 3840x2160 | 1.01 | 0.95 | 0.95 | yes | hardware, software |
+| HEVC 1920x1080 | 0.75 | 0.73 | 0.74 | yes | **hardware only** |
+| H.264, no sound track | 0.75 | 0.76 | 0.78 | yes | hardware, software |
+| Phone clip stored turned by 90 degrees | 1.00 | 1.01 | 1.00 | yes | hardware, software |
+| Transparent PNG, redrawn (D-857) | 0.02 | | | yes | |
+| 12,000 px JPEG, redrawn (D-857) | 0.83 | | | yes | |
+| Tall picture, 1080x3000 | 0.00 | | | yes | |
+
+- **Edges:** the outer 8 px of each side differ by 0.5 to 2.1, but for the 720p file's right edge (3.9 to 5.0). There ffmpeg cuts at a whole pixel and the renderer at 437.5, and the picture is enlarged 2.7 times: half a pixel, not a fault.
+- The four coloured corner boxes are in their places in all 18 pictures. No error or warning in the page's console.
+- **Raw, the transparent PNG** is drawn on black instead of white (mean 126).
+- **Raw, the 12,000 px picture ends the graphics device:** the call fails as `E_GPU_LOST`, and the worker with it. It is not a drawing that can be caught and answered with the speaker.
 
 ---
 
@@ -32,7 +48,21 @@ Eight experiments, each with its question, method, pass line and the fallback ag
 
 **Fallback (U).** A copy of at most 1080p is stored when a clip is taken in (plan §7).
 
-**Result.** Pending.
+**First reading (P386, 2026-12-20, `d1`, one run per arm; P413 decides).** A recorded short of 55.1 s. Four B-rolls, 300 frames in all, one over a cut and one over the stitch; in the 4K arms two came from the same file.
+
+| Speaker | B-roll | Export, first run | Export, quiet repeat | Decoders, export / play | Late frames in a play | B-roll frames missed in a play |
+|---|---|---|---|---|---|---|
+| 1080p | none | 26.9 s | 26.3 s | 1 / 2 | 4 of 1680 | |
+| 1080p | four, 1080p | 27.4 s (+1.6%) | | 2 / 3 | 2 of 1654 | 0 |
+| 1080p | four, 4K | 30.7 s (+14.2%) | 29.4 s (+11.5%) | 2 / 3 | 2 of 1652 | **2 in a row** |
+| 4K | none | 29.8 s | 29.9 s | 1 / 2 | 2 of 1669 | |
+| 4K | four, 4K | **34.7 s (+16.5%)** | 31.5 s (+5.4%) | 2 / 3 | 2 of 1653 | **2 in a row** |
+
+- **The counter was 0 after every export and every play.** No error; every B-roll frame was drawn in every export.
+- **The 15% line:** the first run of 4K on 4K is over it. Other work (ffmpeg) ran on the computer during part of the first run, so four of the five arms were run again with nothing beside them: both are inside. One run says little here: the same arm read 34.7 and 31.5 s. The 1080p copy is therefore **not** added to P396 on this reading; P413's five runs decide, and plan 7's step stays ready.
+- **The two missed frames** stand at 14466 and 14500 ms, where a B-roll starts in a file that was already open: the rough stand-in fetched ahead only for a file it had to open. The speaker shows for 67 ms. It is a rule for P391 and P392, not a limit: an open file is fetched ahead to the next B-roll's start too.
+- **Opening a file** takes 0.7 to 0.9 s the first time and 0.04 to 0.17 s after that.
+- The preview never fell back to its smaller size.
 
 ---
 

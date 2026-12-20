@@ -11871,3 +11871,19 @@ Real calls: Pixabay 1 search of 30; DeepSeek 0 of 40. Batch: B1; pre-answers use
 **Tests.** `features.test.ts`: 12 passed (1 new). Type check (the app, the e2e) and ESLint clean. `dist-layers` built once; the flags object in its bundle lists all 14, all on. No graphics or engine code changed, so no other suite was run.
 
 Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
+
+## Entry 416 - 2026-12-20 - V6.8 P386: the trials, other files through today's renderer
+
+**Why (TE-60, TE-61).** The whole release stands on one belief: that today's renderer, unchanged, draws a frame of another file, and that today's two loops run unchanged around a stand-in for the speaker's source. Both were tried before any product code. **Both hold.** Nothing is committed but the readings.
+
+**TE-60 passes.** Eight files drawn onto 1080x1920 and compared with ffmpeg's own picture: H.264 at 720p and 4K, HEVC, a clip with no sound, a phone clip stored turned, and three pictures. The mean difference is 0.00 to 1.27 of 255, every one upright. Pictures need the redrawing the plan already has (D-857): raw, a transparent one is drawn on black, and a 12,000 px one ends the graphics device.
+
+**TE-61, the first reading.** A 55 s short with four B-rolls, one over a cut and one over the stitch. At most 2 decoders in an export and 3 in a play; the frame counter 0 after each; late frames at most 0.24%. The export takes 1.6% longer with 1080p clips. With 4K clips: 14.2% (1080p speaker) and 16.5% (4K speaker) in a first run, 11.5% and 5.4% when repeated with nothing else running. One run each: P413 measures it properly.
+
+**Written into the plan (6.4, "As read (P386)"):** the loops ask for no member the plan lacks; the feed must refuse a picture over 3840 px by itself, because the failure cannot be caught; an open file must be fetched ahead too, or two frames are missed; the feed asks 1 ms late; HEVC is answered "yes" here by the hardware decoder only; no frosted panel over a B-roll shown whole.
+
+**Found in today's product, not touched.** A loop's time is whole milliseconds, rounded down. A 30 fps source has its frames at 33.333 and 66.667, so the loop, asking at 33 and 66, gets frames 0, 0, 1, 3, 3, 4, 6: every third one is shown twice and the next is skipped, in the preview and in the export. It was read from the frames' own times, and it shows in an export of the live code as an uneven step in the movement. It is in closed code and changes every export, so it is the founder's to order, not this release's.
+
+**Tests.** None: no product code. The scratch spec (two drawings runs, nine exports, five plays) is kept outside the repository for P391 to P393 and is gone from the tree.
+
+Real calls: none. Batch: B1; pre-answers used: none. **Decided unattended (reversible):** the 1080p copy of a large clip is not added to P396 on a first reading that was outside the line once and inside it when repeated; P413 decides.
