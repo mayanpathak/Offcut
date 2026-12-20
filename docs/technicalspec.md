@@ -730,6 +730,7 @@ offcut/
 │   │       ├── billing.rs
 │   │       ├── usage.rs
 │   │       ├── transcribe.rs          (cloud transcription) TranscribeResponse, CloudWord, HealthResponse
+│   │       ├── broll.rs               (V6.8, P401) BrollSearchRequest, StockClip, BrollSearchResponse; at most 40 characters asked and 12 clips given (DC-52)
 │   │       ├── plan.rs                (V6.2) PlanRequest, PlanWord, PlanResponse (v6.2implementation §7.1)
 │   │       ├── shorts.rs              (V6.4) ShortsResponse, ShortsAllowanceRequest, ShortsAllowanceResponse; re-exports offcut-types' ShortsRequest, ShortsSentence, SHORTS_WANT, SHORTS_MAX_SENTENCES (D-573; defined there for offcut-plan, TS §7); not yet in api.ts (P254)
 │   │       ├── analytics.rs           [ONLY] analytics allowlist: event names and prop types
@@ -782,6 +783,7 @@ offcut/
 │   │   ├── client_ip.rs               [ONLY] client IP derivation
 │   │   ├── rate_limit.rs              token buckets
 │   │   ├── link_limits.rs             (Link, P380) LINK_SOURCE_ENABLED and the two limits it chooses: 45 minutes and 35 windows, or 90 and 69 (linkimplementation D-812)
+│   │   ├── broll.rs                   (V6.8, P401) POST /broll/search: the key read once at boot, the words' rule, the file chosen for a clip (D-866), the cache by a hash for 24 hours, the pause (v6.8implementation §6.5, D-843, D-863, D-881)
 │   │   ├── log.rs                     [ONLY] tracing setup and redaction
 │   │   ├── auth/
 │   │   │   ├── mod.rs                 handlers
@@ -877,6 +879,7 @@ offcut/
 │       ├── link_limits.rs             (Link, P380) the setting off: the limits and /healthz's body of before, byte for byte (DC-44)
 │       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
+│       ├── broll_search_route.rs      (V6.8, P401) POST /broll/search against a stand-in for Pixabay: who may ask, both limits, the day's cache, another host dropped, the pause after "too many", no key, media and large bodies, no word and no key in any log line
 │       ├── groq_adapter.rs            (cloud transcription) the adapter, from fixtures/groq/, against a local mock
 │       ├── fixtures/groq/             real Groq responses for the reference clip's audio, request ids replaced
 │       ├── fixtures/deepinfra/        (V6.7 TP1, D-776) DeepInfra's real response for the reference clip's audio, as received
@@ -3623,7 +3626,7 @@ All routes are under `/api/v1`, JSON only, `Cache-Control: no-store`. Default bo
 | `POST /transcribe` (cloud transcription release) | bearer | One clip's compressed sound (`audio/ogg`, Opus, mono, at most 92 s) to its words with times, from the transcription provider; checks before the body is read; never stored or logged (P-16) | **1 MiB** (DC-14) | 20 per 24 h per user; 60/h per IP; a global audio budget of 7,000 s an hour and 27,000 s a day (`transcribe/budget.rs`). **v1.4, windows of a long source** (header `X-Offcut-Window: <index>/<total>`, §43.6): instead of the 20, `LONG_AUDIO_PER_USER_DAY = 3 h` of audio per user per 24 h, and 200/h per IP (assumptions; the founder sets them). **(The Link release, D-828)** With `LINK_SOURCE_ENABLED=true` a person has 210 windows per 24 h, three videos of 90 minutes. A client that marks clips as windows gains at most that budget. The global budget's values come from `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S`, defaulting to the values above, so the Dev tier raises them without a code change (§52). **(V6.1, as built: D-411, D-412.)** `0 ≤ index < total ≤ MAX_SOURCE_WINDOWS = 35`; a malformed header is 400 before the body is read. A request with the header is counted by `TranscribeWindowUser` (120 windows per 24 h, at most 3 hours of 90 s windows) and `TranscribeWindowIp` (200/h); one without it by `TranscribeUser` and `TranscribeIp` as before. The IP check moved from the route's layer into the handler, at the same place (before the body is read; an unauthenticated request still spends the address's token), so the header chooses the group. The log line gains `window: true/false`, never the index. `config::transcribe_budget()` reads the two budget variables apart from `Config`; `budget.rs`' constants stay the defaults | None; each success counts against the budget |
 | `POST /plan` (v1.2, V6.2) | bearer optional; **(V6.2, as built: D-494) bearer required, a request without one is 401 before its body is read** | Edit plan: forward the transcript to the AI provider, return `PlanResponse` (§40.7); body never stored or logged | 64 kB | 10/min per IP; plan quotas of §40.7 | None; each success counts once against the quota |
 | `POST /shorts` (v1.3, V6.4) | bearer | Director: sentences → `ShortsPlan` (§45.3); body never stored or logged | **256 kB** (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26) | 6/min per user | A repeat for the same prefix in a month uses no new grant |
-| `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min per user; 90 per 60 s for the whole server | Cached 24 h by query hash |
+| `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min and 200 a day per user, in its handler (V6.8, DC-52); after a 429 of Pixabay nothing is asked for 60 s; no limit for the whole server yet (v6.8implementation §6.5) | Cached 24 h by query hash |
 | `POST /chat-edit` (v1.3, V6.9) | bearer | Chat: message and context → `ChatReply` (§49.3); body never stored or logged | 64 kB | 30/min per user | none |
 | `POST /account/delete` | bearer | Delete account (§22.7) | 0 | 3/h per user | Idempotent |
 | `GET /account/export` | bearer | `AccountExport` JSON | none | 6/h per user | n/a |

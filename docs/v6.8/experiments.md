@@ -114,7 +114,28 @@ Eight experiments, each with its question, method, pass line and the fallback ag
 
 The key works: one search ("city at night", three results) answered 200, with 15,474 found and 500 within reach. The limit named by the answer is 100 requests in 60 seconds. Every field plan §6.5 needs is there: `id`, `duration` (whole seconds, so `duration_ms` is that times 1,000), and for each of four sizes (`large`, `medium`, `small`, `tiny`) `width`, `height`, `size` in bytes, `url` and `thumbnail`. Every address is on `cdn.pixabay.com`. Three fields the plan does not name may be of use to P401: `isLowQuality`, `isAiGenerated` and `isGRated`.
 
-**Part 2.** Pending (P401, P402).
+**Result, part 1, again (the terms read on 2026-12-20 in the founder's own browser, after Setup).** No longer owed. May a person's search go through our server: **yes**; the API is for requests made by people, at most 100 in 60 s for a key, and every request must be kept for 24 hours, so our cache is an obligation. May thumbnails be shown: **yes**, while the results are shown, with Pixabay named beside them; never their address as a lasting one. May an app choose and download by itself: **no**, not without their written permission, so X-1 stays: the person chooses each clip. Our reading of their pages, not a lawyer's and not Pixabay's word. **Part 1 passes.**
+
+**Result, part 2 (P401, 2026-12-21).** Ten searches through the local API with the real key, each once; the first six results of each looked at as small pictures.
+
+| Search | Came back | Usable among the first six | Seconds each | MB each | Answer |
+|---|---|---|---|---|---|
+| coffee | 12 | 6 | 6 to 36 | 2.9 to 12.7 | 652 ms |
+| laptop typing | 12 | 6 | 5 to 21 | 1.3 to 13.6 | 559 ms |
+| counting money | 12 | 6 | 7 to 23 | 3.6 to 15.0 | 644 ms |
+| running shoes | 12 | 3 | 7 to 50 | 4.5 to 35.9 | 503 ms |
+| phone in hand | 12 | 5 | 8 to 29 | 2.6 to 11.1 | 387 ms |
+| city at night | 12 | 2 | 10 to 59 | 5.0 to 31.5 | 536 ms |
+| gym workout | 12 | 6 | 5 to 25 | 3.9 to 14.8 | 433 ms |
+| beach sunset | 12 | 6 | 20 to 60 | 9.4 to 28.3 | 441 ms |
+| office meeting | 12 | 4 | 6 to 44 | 2.2 to 20.9 | 381 ms |
+| cooking in kitchen | 12 | 3 | 7 to 38 | 2.4 to 24.3 | 415 ms |
+
+**10 of 10 give a clip one would use** (the line: 7). 109 of the 120 files have 1080 px on their short side; the others are smaller, as their 1080p version is over 40 MB or is not quite 1080. Only 2 of the 120 stand upright, so in a short nearly every stock clip is cropped at its sides or shown whole.
+
+**Found: the guard in front of Pixabay** (plan §6.5, "As read"). Five of the 15 calls were refused with 429 and `Retry-After: 10`, 0.1 to 12 s after the call before, while the API's own count said 99 and 98 of 100 left.
+
+**Still to come (P402):** one thumbnail and one video fetched by the page under our own security header.
 
 ---
 

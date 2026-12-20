@@ -61,6 +61,8 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
+    // V6.8 (D-843): the stock search's key, optional; without it the route answers 503.
+    offcut_api::broll::install_from(|name| std::env::var(name).ok());
     // V6.2 (D-465): the AI plan's settings. Off by default; on without its key,
     // cap or prices, the boot stops naming the variable.
     let plan = match offcut_api::config::plan_settings(|name| std::env::var(name).ok()) {

@@ -4,6 +4,7 @@ pub mod account;
 pub mod analytics;
 pub mod auth;
 pub mod billing;
+pub mod broll;
 pub mod errors;
 pub mod plan;
 pub mod shorts;
@@ -14,6 +15,7 @@ pub use account::*;
 pub use analytics::*;
 pub use auth::*;
 pub use billing::*;
+pub use broll::*;
 pub use errors::*;
 pub use plan::*;
 pub use shorts::*;
@@ -107,6 +109,10 @@ mod typescript {
         v.visit::<ShortsResponse>();
         v.visit::<ShortsAllowanceRequest>();
         v.visit::<ShortsAllowanceResponse>();
+        // V6.8 (P401, D-863): the stock search.
+        v.visit::<BrollSearchRequest>();
+        v.visit::<BrollSearchResponse>();
+        v.visit::<StockClip>();
     }
 
     struct Declarations<'a>(&'a mut String, &'a Config);

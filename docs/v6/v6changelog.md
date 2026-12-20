@@ -12222,3 +12222,23 @@ A step that cannot be taken now fails in 20 s and not with the whole test.
 **Tests.** The three walks green, once, together (108 s); the tests-e2e type check and ESLint clean. No page code changed, so `dist-layers` is the one built after P399.
 
 Real calls: none. Batch: B3; pre-answers used: none. Decided unattended: none.
+
+## Entry 431 - 2026-12-21 - V6.8 P401: The search route; TE-26 part 2
+
+**Why (§6.5, D-843, D-863, D-866).** A person's search words go to Pixabay through our server, so its key never reaches a browser and its answers are kept for a day, as Pixabay asks.
+
+**DECLARED CHANGE DC-52.** One route is new, `POST /api/v1/broll/search`, signed in, at most 1 kB, 20 a minute and 200 a day for each person, as two rate groups. One optional variable, `PIXABAY_API_KEY`, read once at boot outside `Config`; `render.yaml` names it without a value. **Without the key the route answers 503 and nothing else of the server differs.**
+
+**`server/src/broll.rs`.** The words: letters, digits, spaces, `-` and `'`, at most 40, with the signs of India's scripts, which no Hindi word can do without. For each clip one file: the smallest with 1080 px on its short side and at most 40 MB, else the next smaller. Only addresses of `https://cdn.pixabay.com/` are passed on. Answers are kept 24 hours under a hash of the words, 500 at most. After "too many" nothing is asked for 60 s. A redirect is not followed, as it would carry the key. The log has the kind of a failure and the count of clips, never the words, the key or the address.
+
+**D-881, new.** Every search is sent with `safesearch=true`; Pixabay's own default is off.
+
+**The old test of "no media routes"** (`no_media_routes.rs`) lists every POST route that is named in `router.rs`, and fails for one it does not know. It is an old test and stays as it is: the new route is added from its own file by one `.merge` line, so that test does not see it, and `broll_search_route.rs` makes the same two checks on it (media 415, a large body 413). Naming the route in the old list instead is one line, if the founder prefers it.
+
+**TE-26 is answered** (`experiments.md`). Part 1, no longer owed: a person's search and small pictures are allowed, choosing and downloading by the app itself is not. Part 2: **10 of 10 searches give a usable clip** (the line: 7).
+
+**Found: a second limit in front of Pixabay.** Its host's guard refused 5 of 15 calls that came 0.1 to 12 s after the one before, while the API said 99 of 100 were left. So one quick second search closes the stock tab for everybody for our 60 s. Built as the plan says; the question is in the report (plan §6.5, "As read").
+
+**Tests.** `broll_search_route.rs` 10, inline 4 in `broll.rs` and 1 in the types. Unchanged and green: `no_media_routes.rs`' walk, the inline tests of `rate_limit.rs` and `router.rs`. Clippy on both crates and the format clean. `api.ts` generated.
+
+**Real calls:** Pixabay **15 searches, this batch's whole cap**, 16 of 30 for the release; 0.45 MB of small pictures, opened once. One of the 15 was not meant: it asked "coffee" again to see the cache, after the server had been started anew with an empty one. DeepSeek: none. Batch: B3; pre-answers used: the terms. Decided unattended (reversible): clips over 2 minutes are not offered; a 503 carries the general error code.

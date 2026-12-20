@@ -107,6 +107,9 @@ pub fn build(state: AppState) -> Router {
             "/shorts/allowance",
             post(plan::shorts_route::allowance).layer(body(KB)),
         )
+        // V6.8 (v6.8implementation D-863): `POST /broll/search`, its body limit and its limits per
+        // user are in its own file; `broll_search_route.rs` walks it as `no_media_routes.rs` walks these.
+        .merge(crate::broll::routes())
         // These two are limited per user in their handlers.
         .route(
             "/account/delete",

@@ -92,5 +92,9 @@ services:
         sync: false
       - key: PLAN_PRICE_OUT_USD_PER_MTOK
         sync: false
+      # V6.8 (v6.8implementation D-843): Pixabay's key, for the stock search. Optional:
+      # unset, the route answers 503. The founder sets it before `stock_broll` goes on.
+      - key: PIXABAY_API_KEY
+        sync: false
       - key: TRUSTED_PROXY_HOPS
         sync: false

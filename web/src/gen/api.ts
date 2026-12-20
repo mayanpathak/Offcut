@@ -309,6 +309,27 @@ long_videos_remaining: number | null,
  */
 this_source_granted: boolean, };
 
+export type BrollSearchRequest = {
+/**
+ * Letters, digits, spaces, `-` and `'`; at most 40 characters.
+ */
+query: string, };
+
+export type BrollSearchResponse = { results: Array<StockClip>, };
+
+/**
+ * One clip: the file the server chose for it, as Pixabay describes it.
+ */
+export type StockClip = { id: number, duration_ms: number, width: number, height: number,
+/**
+ * Approximate: the page counts what it receives.
+ */
+bytes: number,
+/**
+ * Shown only while the results are (D-864).
+ */
+thumb_url: string, video_url: string, };
+
 export const ANALYTICS_EVENT_DOCS = [
   { name: "landing_view", description: "That the landing page was opened, and which of our headlines it showed." },
   { name: "capability_check", description: "Whether this browser can run Offcut and, if not, why, with the maker of the graphics chip, a rough memory size and the operating system family." },
