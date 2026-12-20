@@ -12041,3 +12041,42 @@ Real calls: none. Batch: B2; pre-answers used: none. Decided unattended: none. O
 **Found, not ours, not changed:** the scrub bar's thirds of a millisecond make some jumps land one frame early (23,033.33 ms draws frame 690, not 691), for the speaker and a B-roll alike, as before this release.
 
 Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): a play that stops in a B-roll before its frame came shows it once it is read; while one moves inside a B-roll its nearest frame stands there, not the speaker. Open: nothing.
+
+## Entry 424 - 2026-12-20 - V6.8 P394: the proof of the picture, and the founder's short
+
+**Why (plan 15.5).** The preview and the export show the same, and everything that goes wrong with a B-roll ends with the speaker in a finished export.
+
+**Code.** One development fault: `slowAssets(ms)` (`dev-faults.ts`, `devSlowAssets` in the worker), by which opening a B-roll's file takes longer, as on a slow disk. A production build refuses it. Nothing else was changed: nothing was found to fix.
+
+**Preview against export,** one recorded short with the four kinds of B-roll, paused on the first, the middle and the last frame of each. Mean difference from the export's frame, of 255; the wanted frame was the nearest of its neighbours each time.
+
+| B-roll | First | Middle | Last |
+|---|---|---|---|
+| HEVC video, over a cut | 1.27 | 1.21 | 1.24 |
+| H.264 without sound | 1.08 | 1.20 | 1.23 |
+| Phone clip, stored turned | 1.19 | 1.34 | 1.30 |
+| Tall picture, shown whole | 2.13 | 2.16 | 2.14 |
+
+**The faults,** each in a real browser and a real export of 1,654 frames. Every frame of every B-roll was compared with an export with all four and with one without any.
+
+| Fault | What the export shows |
+|---|---|
+| The file deleted | The speaker, all 86 frames |
+| The file cut short in the middle | The speaker, all 89: refused when it is opened (`Truncated`), before the first frame |
+| The file damaged from its middle on | The speaker, all 89 (with the restart below) |
+| The decoder fails in the middle | The B-roll for 11 or 12 frames, then the speaker |
+| `render_broll` throws, 500 ms into a picture | The B-roll for 15 frames, then the speaker |
+| The encoder fails inside the third B-roll | The export starts again; the damaged one stays out, the three others are whole |
+| Opening takes 1.5 s | Paused: the speaker at once, the B-roll when it is there. Export: all four whole |
+| Opening takes 6 s | The speaker for all four; each was waited for 5 s, once |
+| The session closed while paused in a B-roll | The next short plays to its end and is exported, with no B-roll of the last one |
+
+The rest of each export is the speaker's. The counter was 0 after every play and export, at most 3 decoders lived, and nothing was written to the console.
+
+**The founder's short (Y-2)** is in the kit, outside the repository: 50 s, four B-rolls from the founder's own clips, exported by a plain build of this tree with every flag on in 33 s. `verify_mp4.py` passes; two of its 11 checks (8 and 11) compare with the source, which was not given, so they measured nothing.
+
+**Seen in it, for CP 1, not changed:** the emoji and the cards are placed clear of the speaker's face, so over a B-roll that shows a face they can stand on it; and a B-roll whose words end just before a cut of the recording lets the old speaker show for 2 or 3 frames in between.
+
+**Tests.** `asset-feed.test.ts` (32, one new: the slow file), `render.worker.test.ts`: 52 passed. Type check and ESLint clean.
+
+Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decided unattended: none. Open: Y-2's answer.

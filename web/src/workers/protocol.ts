@@ -516,6 +516,8 @@ export interface RenderWorkerApi {
    * A development build's only; a production build refuses it.
    */
   devDescribeAsset(p: { id: string; picture: boolean }): Promise<AssetRef>;
+  /** V6.8 (P394): opening a B-roll's file takes `ms` longer from now on. A development build's only. */
+  devSlowAssets(p: { ms: number }): Promise<void>;
   /** V6.8 (P393, §6.3): where a B-roll for those words would stand in the open short, or why not. Also during a play. */
   brollRoom(p: { words: readonly Word[]; at: BrollAt }): Promise<BrollRoom | null>;
   /** V6.8 (P393, §6.3): what of the open short's B-rolls is placed, and what is refused and why. */

@@ -37,6 +37,13 @@ const WAIT_MS = 5_000;
 /** The preview shows a B-roll's last frame again for at most this long while the next is late; then the speaker. */
 const REPEAT_MS = 500;
 
+/** What opening a file takes longer, for a development build's slow disk (P394). */
+let slowMs = 0;
+export function slowFiles(p: { ms: number }): Promise<void> {
+  slowMs = p.ms;
+  return Promise.resolve();
+}
+
 type Video = {
   readonly demuxer: PartDemuxer;
   readonly handle: FileSystemSyncAccessHandle;
@@ -419,6 +426,9 @@ export class AssetFeed {
         return;
       }
       try {
+        if (slowMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, slowMs));
+        }
         // Looked at and kept in one step: nothing can close the feed between the two.
         if (asset.picture) {
           const bitmap = await openPicture(asset);

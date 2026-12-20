@@ -9,7 +9,7 @@ import type { AssetRef, DurMs, OutMs, Px } from "../../gen/domain";
 import { paths } from "../../persistence/opfs";
 import type { ShownBroll } from "../../wasm/load-render";
 import { CANCELLED } from "../rpc-worker";
-import { AssetFeed, countCalls } from "./asset-feed";
+import { AssetFeed, countCalls, slowFiles } from "./asset-feed";
 import { liveFrames } from "./video-source";
 
 // --- The files, the render module and the browser, as fakes --------------------------------
@@ -566,6 +566,19 @@ describe("a paused picture", () => {
     });
     feed.closeFrames();
     expect(liveFrames.count).toBe(0);
+    feed.close();
+    nothingOpen();
+  });
+
+  it("on a slow disk has no frame until the file is open, and a wait for it waits", async () => {
+    put(ID.a);
+    await slowFiles({ ms: 30 });
+    const b = broll("1", ID.a);
+    expect(feed.now(b)).toBeNull();
+    await wait(10);
+    expect(feed.now(b)).toBeNull();
+    expect(await feed.wait(b)).toMatchObject({ timestamp: 0 });
+    await slowFiles({ ms: 0 });
     feed.close();
     nothingOpen();
   });

@@ -72,7 +72,7 @@ import { atCatalog } from "../wasm/look-catalog";
 import { LOOK_ON } from "../wasm/look-catalog";
 import { readTop } from "./render/text-top";
 // V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
-import { AssetFeed, countCalls, describeStored, LAYERS_ON } from "./render/asset-feed";
+import { AssetFeed, countCalls, describeStored, LAYERS_ON, slowFiles } from "./render/asset-feed";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -562,6 +562,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   devFrameList: (p: Parameters<typeof frameList>[0]) => (DEV_FAULTS ? frameList(p, worker) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
   // V6.8 (P391): a development build's `AssetRef` of a stored file.
   devDescribeAsset: (p: Parameters<typeof describeStored>[0]) => (DEV_FAULTS ? describeStored(p) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
+  // V6.8 (P394): a development build's slow disk, for the B-rolls' files only.
+  devSlowAssets: (p: Parameters<typeof slowFiles>[0]) => (DEV_FAULTS ? slowFiles(p) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
   shortsRequestOf,
   validateShorts,
   shortsFromRules,

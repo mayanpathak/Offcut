@@ -211,6 +211,11 @@ export async function addBroll(file: Blob | string, words: { start: WordIdx; end
   return row;
 }
 
+/** V6.8 (P394): opening a B-roll's file takes `ms` longer from now on, as on a slow disk; 0 ends it. */
+export async function slowAssets(ms: number): Promise<void> {
+  await whenFree(() => pool.render.devSlowAssets({ ms }));
+}
+
 /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */
 export async function frameList(at: number): Promise<unknown> {
   const result = await whenFree(() => pool.render.devFrameList({ atMs: at }));
