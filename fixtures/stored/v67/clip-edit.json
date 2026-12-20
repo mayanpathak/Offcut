@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "editState": {
+      "word_edits": {
+        "2": "Zorblax",
+        "9": "Quintessa"
+      },
+      "event_overrides": {},
+      "style": "clean",
+      "crop_offset": 0,
+      "caption_position": 1,
+      "highlight_numbers": true,
+      "enhance": {
+        "voice": "clean",
+        "motion": true
+      },
+      "look": {
+        "progress_bar": false,
+        "reveal": true,
+        "glass": false
+      },
+      "sound": {
+        "effects": true,
+        "music": true,
+        "track": {
+          "kind": "library",
+          "id": "upbeat-hype"
+        }
+      }
+    }
+  }
+}

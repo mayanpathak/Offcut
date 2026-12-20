@@ -1544,6 +1544,7 @@ offcut/
 │   ├── plans/look-a01.json            (V6.6b, P295) the plan the e2e fake answers a catalog-4 request with: derived from web/tests-e2e/fixtures/plan/speech_60s_portrait.json, stamped 4; each kind's prompt adds its item (v6.6bimplementation D-693); held by offcut-plan's tests/look_fixture.rs
 │   ├── stored/v651/                    (V6.6b, P296) seven records exactly as V6.5.1's own build stored them (a clip's record, edit and plan; a short's record, edit, plan and row), with a README; frozen (v6.6bimplementation §15.3); held by offcut-types' tests/stored_compat.rs and look-identity.spec.ts
 │   ├── stored/v66b/                    (V6.7, P331b) four records exactly as V6.6b's own look build stored them (a clip's record, edit with a look and catalog-4 plan; a short's record), with a README; frozen (v6.7implementation D-771, §15.3); held by offcut-types' tests/stored_compat.rs
+│   ├── stored/v67/                     (V6.8, Setup) six records exactly as V6.7's own code stored them (a clip's record, its untouched edit, the same edit with a look, a sound and word edits, its plan with the music answer; a short's record; a long source's record), with a README; frozen (v6.8implementation §15.3); held by offcut-types' tests/stored_v67.rs from P387
 │   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639); stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1, the scene's stage for a shot shown whole or split (D-637)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)
@@ -1567,6 +1568,7 @@ offcut/
 │   ├── v66b-gate.sh                   (V6.6b) every prompt's gate in one run, from `v651-gate.sh` with the base `d4db530` and the branch `v6.6b-build`: plan §2.9's frozen list (V6.5's proofs added), the locked folders (the server apart from `plan/route.rs` and `plan/parse.rs`, the Director, `offcut-entitlement`, `offcut-dsp`, `offcut-detect`), the mechanical class (each file of the kit's `mechanical.md` differs from the base by added lines only, F-3), no golden or snapshot of the base changed, the additive list, `web/dist-look/` ignored
 │   ├── v67-gate.sh                    (V6.7) every prompt's gate in one run, from `v66b-gate.sh` with the base `f254865` and the branch `v6.7-build` (D-722, D-770): V6.6b's frozen list plus its `@v4`/`@v4-cuts` snapshots, `program_held.rs` and `offcut-dsp/src/limiter.rs`; the locks rewritten (`offcut-dsp`: new `src/` files only by name, `lib.rs`/`program.rs`/`Cargo.toml` lines added only; `server/`: `plan/route.rs`, `plan/mod.rs`, `tests/common/plan.rs` lines added only, `plan/parse.rs`, one new source file `plan/music.rs`); check 6 reads `docs/v6.7/goldens-changed.md` (V6.5.1's goldens and tests never change); the additive list with D-769's mechanical class; `web/dist-sound/` ignored
 │   ├── link-gate.sh                   (Link release) every prompt's gate in one run, from `v67-gate.sh` with the base `7a0727b` and the branch `link-build` (docs/link D-815): three lists, frozen (every golden, snapshot, fixture, spec and test of the base), additive (lines added only, a removed line by an `ALLOW` pattern) and closed (every other file of the base; six crates gain no file)
+│   ├── v68-gate.sh                   (V6.8) every prompt's gate in one run, from `link-gate.sh` with the base `08cade4` and the branch `v6.8-build` (v6.8implementation D-834, §15.2): the additive list is the plan's first table; eight closed crates gain no file, `offcut-scene` only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the Pixabay key in the key check
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -6282,6 +6284,8 @@ pub struct EnhanceReport { pub noise_floor: DbBucket, pub voice_tuned: bool, pub
 
 ### 47.6 The quality check (v1.5, V6.8)
 
+Where `docs/v6.8/v6.8implementation.md` refines this section, the plan binds until P417 copies it back.
+
 **Model: the benchmark becomes a check that every prepared short runs before the person sees it. Rules fix what they can; nothing blocks an export; CI runs the same check over the corpus so a release that makes shorts worse fails.**
 
 `offcut-scene/src/quality.rs`: `check(scene: &Scene, speech: &SpeechActivity) -> QualityReport`, pure.
@@ -6296,6 +6300,8 @@ pub struct EnhanceReport { pub noise_floor: DbBucket, pub voice_tuned: bool, pub
 
 - **Fixes are ordinary items.** A rules fix is written as `PlanOp::AddItem` with `origin: QualityFix` in `EditState.plan_ops` (V6.8 builds `AddItem` beside `PlaceAsset` and `RemoveAsset`, §49.2), so it shows in the review, can be switched off and undoes like any item, and passes `validate`.
 - **CI.** `quality_corpus.rs` prepares the corpus's reference shorts (rules plans, and fixed model plans stored as fixtures) and fails if any rule's failure count rises above the last release's recorded count.: B-roll, Asset Box, Transitions, Split Layout (V6.8)
+
+Where `docs/v6.8/v6.8implementation.md` refines this section (§48), the plan binds until P417 copies it back.
 
 **Model: a frame's display list may hold several `Video` commands from several sources, drawn in list order with Vello runs between them. Assets are the person's own files stored locally and labelled by them, or (v1.4) stock clips from Pixabay downloaded into the same local store. The plan places them by pointing at words; the person can place one by hand on a word (v1.4), and from V6.9 chat can. Rejected: a timeline for placing them (PS §8 principle 3), a second compositor (one list, one renderer), other stock providers at launch (read 2026-10-29: Pexels had paused new keys, Coverr's free API is non-commercial, Mixkit has no API), generated B-roll. v1.3 rejected stock too (the founder's decision of 2026-11-02); the founder reversed that on 2026-11-08, and §48.6 answers its three reasons: the licence, a server search route, a new browser host.**
 
@@ -6397,6 +6403,8 @@ download  client → GET video_url on cdn.pixabay.com → assets/<assetId>/sourc
 ---
 
 ## 49. Chat Editing (V6.9)
+
+Where `docs/v6.8/v6.8implementation.md` refines this section, the plan binds until P417 copies it back.
 
 **Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation the model writes contains a timestamp or a shown number (v1.8: the person's own operations may anchor on the source's clock, §49.5). Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
 

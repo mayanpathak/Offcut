@@ -714,6 +714,8 @@ A chat panel beside the other tabs. "Make this shorter." "Use a stronger hook." 
 
 ### 12.12 Asset box and B-roll (v1.3, V6.8)
 
+Where `docs/v6.8/v6.8implementation.md` refines this section, the plan binds until P417 copies it back.
+
 The user drops their own clips and images and labels them ("my office", "product demo"). Their own clips matter most when stock cannot help: a creator explaining black holes wants their own diagram or a lecture clip, not a generic space photo. **Stock footage from Pixabay is in too (v1.4, founder 2026-11-08; v1.3 said no stock at launch).** The plan places B-roll on the words that fit, from the person's clips or a stock search; **the person can also place it by hand:** click a word, "Add B-roll here", pick a clip or search stock, and for a video choose which part plays by dragging a window along its frames. Chat places it on request from V6.9. Fit: full, contained, or picture-in-picture. Speech stays on top. The person's assets never leave the computer; their typed labels go with AI requests so they can be placed; stock search words go to our server and Pixabay (§12.7), and each stock clip is marked "From Pixabay". The Terms say the person must hold the rights to clips they add.
 
 Also in this release: dissolve, whip, slide and (v1.5) zoom transitions at the joins of a stitched short, each with a whoosh; B-roll moves gently like the speaker's shots; a split layout for screen recordings (screen above, face below); a full-frame layout over a blurred copy for footage.
@@ -733,6 +735,8 @@ Each edit teaches the next plan: which kinds of visual and short the creator kee
 **The gate.** On 20 real shorts, a founder panel marks each postable or not; at least 16 of 20 must pass, per effect, along with a flicker measure and a time limit (TE-25). An effect that fails stays off at launch and the founder is asked. A short whose mask is low-confidence is not offered the effect, with the reason shown.
 
 ### 12.16 The finished look every short gets, and the Enhance panel (v1.5, the founder's decisions of 2026-11-09)
+
+Where `docs/v6.8/v6.8implementation.md` refines this section, the plan binds until P417 copies it back.
 
 **The rule.** Offcut survives only if its shorts match or beat Submagic's. The founder's benchmark, Submagic-made shorts read frame by frame on 2026-11-09, showed that the gap is not the captions (Bold is already close) but four things: **something changes about every 2 seconds, every shot moves, sound effects land on each visual entry, and in a podcast the frame follows whoever talks.** Each of these is now done by rules on every short, not left to the AI's choice, so the worst short is good and not only the best. Then Offcut goes past what a server tool does, using the engine on the computer: it corrects each shot's colour and light, and matches the cameras.
 

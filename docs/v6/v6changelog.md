@@ -11823,3 +11823,30 @@ A clip with no cuts is opened with the calls of before, and no record is read (a
 **In the browser, once, on `dist-link`** (a scratch spec, deleted): on the build of before, the render worker crashed and "Reload preview" failed for the clip with two cuts and for a short of two parts. On the rebuilt one both came back; the short's picture at 3.3 s and 11.3 s, one in each part, is the same as before the crash, and it plays over the join.
 
 Not run: everything else, unchanged. Real calls: none. The release's gate does not fit this branch; its checks were made by hand (no scratch file, no key, the file tree).
+
+## Entry 414 - 2026-12-20 - V6.8 Setup: the documents, the gate, the stored records (M0)
+
+**V6.8 opens: B-roll, your clips, the join zoom, their sounds.** The plan, the build plan, the prompts and the experiments are in `docs/v6.8/`. Branch `v6.8-build` from `08cade4`, the reload fix (Entry 413), which was not merged yet when Setup started (decided in advance by the founder).
+
+**The founder's requirements, in order (plan 1.6):** nothing that works is compromised; slow and safe beats fast; test only what is being written, once; nothing before its base; speed does not get worse and a render never fails because of this release; no doctoring of old code; what brings little is not built.
+
+**In:** full-screen B-roll from the person's own clips or Pixabay, by hand and by the AI; a zoom where two moments join; their sounds. Two flags, `layers` and `stock_broll`, both off. **Out:** the quality check, a usage count, picture in picture, an automatic stock download (plan 1.3). **Declared changes:** DC-46 to DC-60 (DC-53 not used), each built by its own prompt.
+
+**Changed.**
+- `scripts/v68-gate.sh`, from `link-gate.sh`: base `08cade4`; the additive list is plan 15.2's first table, file by file; eight closed crates gain no file; `offcut-scene` gains files only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the key check reads `PIXABAY_API_KEY` too. `ALLOW` is empty. The two frame loops are **not** in the additive list yet: P391 opens them for their two type lines each.
+- `fixtures/stored/v67/`: six records as V6.7's code stores them, with a README. Captured once through `dist-link`, from the fixtures' own videos.
+- `.gitignore`: `web/dist-layers/`. TS 47.6, 48, 49 and PS 12.12, 12.16: the line that lets the plan bind until P417. TS 5: two rows.
+- The kit, outside the repository: the test shorts' inputs (11) with each one's recorded plan request and answer, the harness, the stack's scripts.
+
+**TE-26 part 1.** The terms were not pasted: **terms owed**, asked again at B3's pre-flight. The key works: one search answered 200; the fields are the ones plan 6.5 needs; every address is on `cdn.pixabay.com`; 100 requests in 60 seconds (`experiments.md`).
+
+**The floor** (the last full CI run, 50476303295 on `2ed3ba6`, the tree `main` has): Rust 2,458 passed; Vitest 2,068 in 164 files; Playwright 59, 26 and 37. `cargo deny check`: ok.
+
+**M0.**
+- [x] `v6.8-build` exists; `gate: ok`; each list proven once by a scratch change that made it fail: a frozen spec, a closed page file, a frame loop, a new file in a closed crate, a new file in `offcut-scene` outside `layers/`, a changed line in an additive file, a scratch file, the Pixabay key in a file, the runner under another name. An added line in an additive file passes.
+- [x] V6.7's stored records are in `fixtures/stored/v67/`.
+- [x] TE-26 part 1: "terms owed"; the key was tried and works.
+
+**Found, not fixed.** TS 48 has lost its own `## 48` heading (its text follows 47.6's directly); P417 copies that section back and can restore it.
+
+Real calls: Pixabay 1 search of 30; DeepSeek 0 of 40. Batch: B1; pre-answers used: the starting message's. Decided unattended: none. Tests: none, no code changed; the gate.
