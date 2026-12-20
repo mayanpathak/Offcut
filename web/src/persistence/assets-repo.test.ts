@@ -309,6 +309,14 @@ describe("assets-repo (D-859, D-860)", () => {
     expect([...files.folders]).toEqual([B]);
   });
 
+  it("with the account every row goes at once (D-862)", async () => {
+    const { repo } = await page();
+    await repo.put(ROW);
+    await repo.put({ ...ROW, id: B });
+    await repo.clear();
+    expect(await repo.totals()).toEqual({ count: 0, bytes: 0 });
+  });
+
   it("a row written by a newer build is absent, and removed (TS §23.3)", async () => {
     const { repo } = await page();
     const rows = () => disk.stores.get("assets");

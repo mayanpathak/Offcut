@@ -12171,3 +12171,27 @@ Real calls: none. Batch: B3; pre-answers used: the clips folder. Decided unatten
 **Found, not fixed.** At 360 px the editor's preview has no width: `editor.module.css` gives the panel a fixed width and the preview what is left. That file has not changed since V6.8's base, so it is not this release's; read from the rule, not run on the older build. At that width the new B-roll is therefore not seen until the window is wider.
 
 Real calls: none. Batch: B3; pre-answers used: the clips. Decided unattended (reversible): a single file added in the picker is chosen at once; another clip on a row of the AI's makes it the person's, another start or fit does not.
+
+## Entry 429 - 2026-12-20 - V6.8 P399: The rows; what an export says
+
+**Why (§1.4, §12, §15.5, D-854, D-861, D-862).** A B-roll could be added and then only undone. And an export that had to show the speaker instead said nothing, and was kept as if it were whole.
+
+**The rows.** In the Visuals tab, below the plan's, one per B-roll in time order: its picture (a click goes there), "B-roll", its words and the clip's name, a switch, "Change" (the picker, on that clip), the other fit, "Remove". One that is not shown says why, in the picker's own words; a clip that is gone, "1 clip is missing. You are shown instead.", only once the box was read. The scene is asked after every change of the edit, so an undo that gives the words back is seen at once.
+
+**An export.** `export-brolls.ts`: when the worker's answer says that B-rolls gave way, one short message ("1 clip is missing. You are shown instead.", or "1 clip can't be opened right now."), and the file is not kept, so the next export tries again. `start-export.ts` gains the call; its line 411 gains the condition (ALLOW, D-861). The file is the one use-case with words of its own (an edge in `eslint.layers.js`): the plan's P399 asks for it.
+
+**D-882, new.** The editor's short messages are not seen on the list of shorts, and §12 left the place there open. A batch says it under its own line: "In 2 shorts a clip could not be shown. You are shown instead." `ShortsPage.tsx` gains that line and is on the additive list now.
+
+**The account.** Deleting it removes the clips: the files whatever the flag, the rows with it. By "Sign out", only when there are clips: "Your clips stay on this computer."
+
+**No dragging of a hidden speaker.** Under a B-roll the pointer finds no picture to move, and the cursor does not offer it.
+
+**A fault of P398, put right here.** One file added inside the picker was to be chosen at once and was not: the browser empties the field's list when the field is emptied, so the page counted no files. Found in the browser; P398's test used a drop, whose list stays. The new test fails on the old code.
+
+**Tests.** `broll-rows.test.ts` 10, `export-brolls.test.ts` 5 (`startExport` itself), `own-assets.test.ts` 5, `broll-picker.test.ts` 8 and `assets-repo.test.ts` 17 now. Unchanged and green: `start-export`, `account`, `preview-interact`, `export-shorts` (155). Type check and ESLint clean.
+
+**Seen in the browser** at 1280 and 360 px: two B-rolls, fit, "Change" and the focus back on it, off, removed and undone, no console message. A drag under a B-roll moves nothing; with the speaker in view it does, as before.
+
+**Words for CP 1:** the batch's line.
+
+Real calls: none. Batch: B3; pre-answers used: none. Decided unattended (reversible): the fit is one button that names the other way; the time of a row is its picture's click and not a figure; the lines' places.

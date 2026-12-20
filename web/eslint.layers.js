@@ -27,6 +27,11 @@ export function soundPolicies(to, fromFile) {
         { to: to("workers", "asset-protocol.ts"), dependency: { specifiers: ["placeIn"] } },
       ],
     },
+    // P399: what an export says of a B-roll it could not show; the box goes with the account (D-862), as the music does.
+    { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "export-brolls.ts"), dependency: { specifiers: ["brollsWhole"] } } },
+    // The one use-case with words of its own: the export ends where no component of B-roll need be on screen (the plan's P399).
+    { from: fromFile("usecases", "export-brolls.ts"), allow: { to: to("copy", "broll.ts") } },
+    { from: fromFile("usecases", "delete-account.ts"), allow: { to: to("usecases", "own-assets.ts"), dependency: { specifiers: ["removeOwnAssets"] } } },
     // P396 (D-856), P398 (D-852): the words name every refusal: its type, never the code that gives it.
     { from: fromFile("copy", "broll.ts"), allow: [{ to: to("state", "broll-store.ts"), dependency: { kind: "type" } }, { to: to("workers", "protocol.ts"), dependency: { kind: "type" } }] },
   ];

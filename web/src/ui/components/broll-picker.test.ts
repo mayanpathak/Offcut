@@ -141,6 +141,20 @@ describe("the picker", () => {
     expect(find("broll-add")).not.toBeNull();
   });
 
+  it("one chosen from the computer too, though the browser empties the field's list when the field is emptied", async () => {
+    await open(SPOT);
+    box.added = [item("c")];
+    useBrollStore.setState({ items: [item("c")] });
+    const field = find("asset-files") as HTMLInputElement;
+    const list = [new File(["x"], "c")];
+    Object.defineProperty(field, "files", { get: () => list });
+    Object.defineProperty(field, "value", { set: () => list.splice(0) });
+    await act(() => Promise.resolve(field.dispatchEvent(new Event("change", { bubbles: true }))));
+    await settle();
+    expect(list).toEqual([]);
+    expect(find("broll-add")).not.toBeNull();
+  });
+
   it("Change begins on the clip of the row, as it is, and keeps the row", async () => {
     const changes = { id: "1", at: SPOT.at, asset: { id: "city", start: 3_000 }, fit: "whole", by: "person" } as unknown as BrollSpot["changes"];
     await open({ ...SPOT, changes } as BrollSpot, item("city"), item("coffee"));

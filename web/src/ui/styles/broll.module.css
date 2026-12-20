@@ -262,3 +262,67 @@ dialog.picker {
     width: calc(var(--sp-7) * 3);
   }
 }
+
+/* --- The rows of the Visuals tab -------------------------------------------- */
+
+.rows {
+  margin-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+}
+
+.rows:focus {
+  outline: none;
+}
+
+.row {
+  padding-bottom: var(--sp-2);
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.rowPicture {
+  flex: none;
+  overflow: hidden;
+  width: calc(var(--sp-7) * 1.5);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  aspect-ratio: 16 / 9;
+  cursor: pointer;
+}
+
+.rowPicture:hover {
+  border-color: var(--brand);
+}
+
+.rowPicture:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.rowPicture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.row[data-shown="false"] .rowPicture img {
+  opacity: 0.5;
+}
+
+.why {
+  margin: 0 0 var(--sp-1);
+  color: var(--warn);
+  font-size: var(--fs-13);
+}
+
+/* The quiet buttons' words stand in line with the picture above them. */
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline: calc(-1 * var(--sp-3));
+}

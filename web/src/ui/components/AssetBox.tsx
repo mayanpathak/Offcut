@@ -96,9 +96,11 @@ export function AssetBox({ onChoose }: AssetBoxProps) {
     question.current?.querySelector("button")?.focus();
   }, [asking]);
 
-  const add = (files: FileList | null): void => {
-    if (files !== null && files.length > 0) {
-      void addToBox([...files]).then(([item]) => {
+  const add = (list: FileList | null): void => {
+    // Read at once: the browser empties the field's list when the field is emptied.
+    const files = [...(list ?? [])];
+    if (files.length > 0) {
+      void addToBox(files).then(([item]) => {
         // One clip added from the picker is the one the person wants: no second click.
         if (files.length === 1 && item !== undefined) {
           onChoose?.(item);

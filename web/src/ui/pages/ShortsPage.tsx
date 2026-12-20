@@ -7,8 +7,10 @@
 // back here.
 
 import { useState } from "react";
+import { lazy, Suspense } from "react"; // V6.8 (P399)
 import { useNavigate } from "react-router";
 
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { shortsCopy } from "../../copy/shorts";
 import { type ListedShort, type ShortsQueueState, useShortsStore } from "../../state/shorts-store";
@@ -25,6 +27,9 @@ import { FirstRunNote } from "../components/FirstRunNote";
 import { ShortCard } from "../components/ShortCard";
 // V6.4 (P265): "Export kept shorts" above the list.
 import { ExportShortsBar } from "../components/ExportShortsBar";
+
+// V6.8 (P399, v6.8implementation D-882): that a batch's shorts show the speaker instead of a clip; the editor's messages are not seen here.
+const BatchBrollLine = FEATURES.layers ? lazy(() => import("../components/BrollNotes").then((file) => ({ default: file.BatchBrollLine }))) : null;
 
 /** The lines above the list, from the source's stage and the queue (tested without a page). */
 export type PageLines = {
@@ -101,6 +106,11 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       ) : null}
       {lines.paused ? <p className={long.hint}>{shortsCopy.paused}</p> : null}
       <ExportShortsBar />
+      {BatchBrollLine === null ? null : (
+        <Suspense fallback={null}>
+          <BatchBrollLine />
+        </Suspense>
+      )}
       <ul className={shorts.list} data-testid="shorts-list">
         {rows.map((row) => (
           <ShortCard key={row.shortId} row={row} onOpen={open} opening={opening === row.shortId} />

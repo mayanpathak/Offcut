@@ -40,6 +40,7 @@ import { holdReadForExport, readWholeForExport } from "./frame-clip";
 import { unreadAsPartial } from "./frame-unread";
 // V6.7 (P344b, D-759, D-760): the export's sound: its key, its stereo program, its entry.
 import { exportEntry, soundForExport, soundKeyOf } from "./export-sound";
+import { brollsWhole } from "./export-brolls"; // V6.8 (P399): one that could not show a B-roll says so, and is not kept.
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -408,7 +409,8 @@ async function renderAndDeliver(
   const file = await opfs.getFile(result.opfsPath);
   // After the file is in place (TS §23.3's write order).
   // V6.7 (D-760): an export that fell back to the voice alone is never cached: its key names the music.
-  if (key !== null && !sound.fallback) {
+  const whole = brollsWhole(result);
+  if (key !== null && !sound.fallback && whole) {
     await renderCacheRepo.put(key, {
       clipId,
       exportId,

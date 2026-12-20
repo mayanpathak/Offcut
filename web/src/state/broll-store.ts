@@ -39,6 +39,10 @@ type BrollState = {
   lasting: boolean | null;
   /** The picker's; `null` while it is closed. */
   picking: BrollSpot | null;
+  /** P399 (D-882): how many shorts of the batch under way could not show every B-roll. */
+  fell: number;
+  /** One more of them; `0` starts again. */
+  fellBack: (shorts: 0 | 1) => void;
   pick: (spot: BrollSpot | null) => void;
   started: () => void;
   ended: (result: { item: BoxItem } | { refused: AssetRefusal } | null) => void;
@@ -55,6 +59,10 @@ export const useBrollStore = create<BrollState>((set) => ({
   refused: null,
   lasting: null,
   picking: null,
+  fell: 0,
+  fellBack: (shorts) => {
+    set((s) => ({ fell: shorts === 0 ? 0 : s.fell + 1 }));
+  },
   pick: (picking) => {
     set({ picking });
   },

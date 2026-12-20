@@ -47,6 +47,21 @@ function inSeconds(ms: number): string {
 
 export const broll = {
   noRoom,
+  /** A B-roll whose clip is gone, on its row and after an export (§12). */
+  missing: (clips: number): string => (clips === 1 ? "1 clip is missing. You are shown instead." : `${String(clips)} clips are missing. You are shown instead.`),
+  cannotOpen: (clips: number): string => (clips === 1 ? "1 clip can't be opened right now." : `${String(clips)} clips can't be opened right now.`),
+  /** Under a batch on the list of shorts (D-882). */
+  missingIn: (shorts: number): string =>
+    shorts === 1 ? "In 1 short a clip could not be shown. You are shown instead." : `In ${String(shorts)} shorts a clip could not be shown. You are shown instead.`,
+  /** By "Sign out" (D-862). */
+  stay: "Your clips stay on this computer.",
+  /** The Visuals tab's rows. */
+  rows: {
+    title: "B-roll",
+    shows: (words: string, name: string): string => (words === "" ? name : `“${words}” · ${name}`),
+    change: "Change",
+    remove: "Remove",
+  },
   /** The line in a caption word's menu. */
   here: "Add B-roll here",
   picker: {

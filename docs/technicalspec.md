@@ -1048,6 +1048,10 @@ offcut/
 │   │   │   ├── import-asset.test.ts
 │   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit
 │   │   │   ├── edit-broll.test.ts
+│   │   │   ├── export-brolls.ts       (V6.8, P399; v6.8implementation §6.4, D-861, D-882) an export that showed the speaker instead of a B-roll: one line, and it is not kept
+│   │   │   ├── export-brolls.test.ts
+│   │   │   ├── own-assets.ts          (V6.8, P399; v6.8implementation D-862) the box and the account: whether there are clips, for the line by "Sign out"; their removal with the account, the files whatever the flag
+│   │   │   ├── own-assets.test.ts
 │   │   │   ├── asset-box.ts           (V6.8, P397; v6.8implementation D-856 to D-862) what a person does with the box: it is read, files are added or cancelled, an item is named, an item is deleted with the kept exports that show it
 │   │   │   ├── link-event.ts  (Link release, docs/link DC-45) how a pasted link ended, as one event of codes and buckets, sent once per link
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
@@ -1370,6 +1374,7 @@ offcut/
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
 │   │       │   ├── use-blob-url.ts    (V6.8, P397) an address for a picture or a clip held in memory, released with the component that shows it
+│   │       │   ├── use-broll-report.ts    (V6.8, P399; v6.8implementation D-852) what the scene makes of the open short's B-rolls, asked after every change; whether one hides the speaker now
 │   │       │   └── use-shortcuts.ts   the keyboard shortcuts (D-185)
 │   │       ├── layout/
 │   │       │   ├── EditorLayout.tsx   top bar, stage, side panel, live region (D-178)
@@ -1455,6 +1460,9 @@ offcut/
 │   │       │   ├── asset-box.test.ts
 │   │       │   ├── BrollPicker.tsx        (V6.8, P398; v6.8implementation §1.4, §12) the picker, a modal dialog: "My clips" (the box), then "Where should it start?" with the clip playing in the short's shape, the fit, Add or Done; a chunk of its own
 │   │       │   ├── broll-picker.test.ts
+│   │       │   ├── BrollRows.tsx          (V6.8, P399; v6.8implementation §12, D-854) the Visuals tab's rows of B-roll: go there, switch, Change, fit, Remove, and why one is not shown; a chunk of its own
+│   │       │   ├── BrollNotes.tsx         (V6.8, P399; v6.8implementation D-862, D-882) two single lines: under a batch on the list of shorts, and by "Sign out"
+│   │       │   ├── broll-rows.test.ts
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
 │   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)

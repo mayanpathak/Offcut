@@ -154,6 +154,14 @@ export async function forgetExports(clipIds: readonly ClipId[]): Promise<void> {
   });
 }
 
+/** Every row, gone; the files are the caller's (D-862: the account was deleted). */
+export function clear(): Promise<void> {
+  return guarded(async () => {
+    const db = await openAssetsDb();
+    await db.clear(ASSET_STORES.assets);
+  });
+}
+
 /** How many items there are, and the length of their files together, for the box's limits (D-856). */
 export async function totals(): Promise<{ count: number; bytes: number }> {
   const rows = await list();

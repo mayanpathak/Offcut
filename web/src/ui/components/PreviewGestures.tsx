@@ -33,6 +33,7 @@ import {
 } from "../../usecases/preview-interact";
 import { setCaptionPosition } from "../../usecases/set-caption-position";
 import { setCropOffset } from "../../usecases/set-crop-offset";
+import { useSpeakerHidden } from "../hooks/use-broll-report"; // V6.8 (P399)
 import styles from "../styles/preview.module.css";
 
 /** A press that moves farther than this, in pixels, is a drag and not a click. */
@@ -164,6 +165,14 @@ export function PreviewGestures() {
       setGesture(null);
     }
   }, [status]);
+
+  // V6.8 (P399, v6.8implementation §12): under a B-roll there is no picture of the speaker to drag, and the cursor does not say so.
+  const speakerHidden = useSpeakerHidden();
+  useLayoutEffect(() => {
+    if (speakerHidden && hover?.kind === "video") {
+      setHover(null);
+    }
+  }, [speakerHidden, hover]);
 
   // A hover is of the frame it was asked on: an edit or a seek draws another.
   const edit = useClipStore((state) => state.edit);

@@ -53,6 +53,8 @@ ALLOW=(
   'web/src/workers/render.worker.ts|^  duringPreview: \["previewClock", "previewPause", "previewSeek", "hitTest"\],$'  # D-838
   # P396, plan 4 and 15.2: line 5's two imports become one, from eslint.layers.js
   'web/eslint.config.js|^import \{ LINK_FETCH_FILES \} from "\./eslint\.link\.js"; import \{ soundPolicies \} from "\./eslint\.sound\.js"; //.*$'  # plan 15.2's row
+  # P399, plan 6.4 and 15.2: an export that showed the speaker instead of a B-roll is not kept
+  'web/src/usecases/start-export.ts|^  if \(key !== null && !sound\.fallback\) \{$'  # D-861
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -130,7 +132,7 @@ ADDITIVE=(
   web/src/usecases/start-export.ts web/src/usecases/delete-account.ts web/src/usecases/dev-faults.ts
   # Page, screens
   web/src/ui/dev-hooks.ts web/src/ui/pages/LongPage.tsx web/src/ui/pages/AccountPage.tsx
-  web/src/ui/pages/LegalPage.tsx web/src/ui/components/CaptionEditor.tsx
+  web/src/ui/pages/LegalPage.tsx web/src/ui/pages/ShortsPage.tsx web/src/ui/components/CaptionEditor.tsx
   web/src/ui/components/CaptionWordControls.tsx web/src/ui/components/PlanItemList.tsx
   web/src/ui/components/PreviewGestures.tsx web/src/ui/components/WhatLeavesTable.tsx
   # Build

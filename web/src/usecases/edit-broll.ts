@@ -24,8 +24,8 @@ import { update } from "./review-update";
 const PART_MS = 4_000;
 /** A part shorter than this is joined by what stands beside it in the sentence: "Yes," alone has no room. */
 const PART_AT_LEAST_MS = 1_200;
-/** After an addition the preview goes this far into the B-roll: past the frame that still is the speaker's. */
-const SHOW_MS = 40;
+/** After an addition, and from a row, the preview goes this far into the B-roll: past the frame that still is the speaker's. */
+export const SHOW_MS = 40;
 
 /** Where a sentence breathes: a word that ends so ends its part. */
 const PART_ENDS = /[,;:.!?…–—]["'”’)\]]*$/u;

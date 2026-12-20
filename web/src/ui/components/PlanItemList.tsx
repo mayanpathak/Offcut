@@ -7,6 +7,7 @@
 // list with `ai_plan` and the settings switch on (§8.3).
 
 import { type ReactNode, useState } from "react";
+import { lazy, Suspense } from "react"; // V6.8 (P399)
 
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
@@ -30,6 +31,15 @@ import { CutsSection } from "./CutsSection";
 import { RegeneratePlanLook } from "./LatePlan";
 // V6.7 QT14 (item 19): the row of the hook title the scene adds to a short planned by the rules.
 import { RulesHookRow } from "./RulesHookRow";
+
+// V6.8 (v6.8implementation §1.4, P399): the short's B-rolls; a chunk of its own, which no build without the flag asks for.
+const BrollRows = FEATURES.layers ? lazy(() => import("./BrollRows").then((file) => ({ default: file.BrollRows }))) : null;
+const brollRows =
+  BrollRows === null ? null : (
+    <Suspense fallback={null}>
+      <BrollRows />
+    </Suspense>
+  );
 
 const KIND_ICON: Record<EventKind, ReactNode> = {
   number_reveal: <Hash />,
@@ -188,6 +198,7 @@ export function PlanItemList() {
           {messages.visuals.noEventsFound}
         </p>
         <p className={styles.note}>{messages.visuals.whatWeLookFor}</p>
+        {brollRows}
         <RegeneratePlan />
         <CutsSection />
       </PanelSection>
@@ -232,6 +243,7 @@ export function PlanItemList() {
           );
         })}
       </ul>
+      {brollRows}
       <RegeneratePlan />
       <CutsSection />
     </PanelSection>

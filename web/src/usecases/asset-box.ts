@@ -32,7 +32,7 @@ export type AssetBoxDeps = {
 };
 
 export type AssetBoxActions = {
-  loadBox: () => Promise<void>;
+  loadBox: () => Promise<boolean>;
   addToBox: (files: readonly Blob[]) => Promise<BoxItem[]>;
   cancelAdding: () => void;
   nameItem: (id: string, label: string) => Promise<void>;
@@ -51,15 +51,15 @@ export function createAssetBox(deps: AssetBoxDeps): AssetBoxActions {
   const names = new Map<string, string>();
   let adding = new AbortController();
 
-  /** The stored items on screen. One that was taken in while they were read stays; a store that cannot be read shows what is known. */
-  async function loadBox(): Promise<void> {
+  /** The stored items on screen, and whether they could be read. One that was taken in meanwhile stays; a store that cannot be read shows what is known. */
+  async function loadBox(): Promise<boolean> {
     if (!deps.flags.layers) {
-      return;
+      return false;
     }
     const before = new Set(useBrollStore.getState().items.map((item) => item.id));
     const rows = await deps.repo.list().catch(() => undefined);
     if (rows === undefined) {
-      return;
+      return false;
     }
     const read = new Set(rows.map((row) => row.id));
     const since = useBrollStore.getState().items.filter((item) => !before.has(item.id) && !read.has(item.id));
@@ -67,6 +67,7 @@ export function createAssetBox(deps: AssetBoxDeps): AssetBoxActions {
     if (rows.length > 0) {
       useBrollStore.getState().asked(await deps.persisted().catch(() => false));
     }
+    return true;
   }
 
   /** Takes the files in, one after another, and answers those that were taken. */
