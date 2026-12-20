@@ -3,12 +3,16 @@
 import { type IDBPDatabase, openDB } from "idb";
 
 import {
+  // V6.8 (D-859): structure version 6, the person's own clips.
+  ASSET_STORES,
+  ASSETS_STRUCTURE_VERSION,
   DB_NAME,
   DB_STRUCTURE_VERSION,
   DB_VERSION,
   // V6.7 (D-762): structure version 5, your own music.
   MUSIC_STORES,
   MUSIC_STRUCTURE_VERSION,
+  type OffcutAssetsDb,
   type OffcutMusicDb,
   type OffcutDb,
   type OffcutPlansDb,
@@ -56,6 +60,11 @@ const UPGRADES: readonly Upgrade[] = [
   // Opened from 1 to 4, the upgrades before it run first, so their stores exist.
   (db) => {
     (db as unknown as IDBPDatabase<OffcutMusicDb>).createObjectStore(MUSIC_STORES.musicTracks);
+  },
+  // 6 (V6.8, D-859): the `assets` store, made only when `assets-repo.ts` first opens it.
+  // Opened from 1 to 5, the upgrades before it run first, so their stores exist.
+  (db) => {
+    (db as unknown as IDBPDatabase<OffcutAssetsDb>).createObjectStore(ASSET_STORES.assets);
   },
 ];
 
@@ -269,6 +278,48 @@ async function openMusic(): Promise<IDBPDatabase<OffcutMusicDb>> {
     });
   try {
     return await at(MUSIC_STRUCTURE_VERSION);
+  } catch (error) {
+    if (isVersionError(error)) {
+      return at(undefined);
+    }
+    throw error;
+  }
+}
+
+let openedAssets: Promise<IDBPDatabase<OffcutAssetsDb>> | undefined;
+
+/**
+ * V6.8 (D-859, DC-50): the database at structure version 6, with the `assets`
+ * store, upgraded on first use, as your own music opens version 5. Only
+ * `assets-repo.ts` calls this, and only on a build with `layers`, so a build
+ * without the flag never upgrades anyone's database. A connection another path
+ * holds closes itself when asked (`blocking`); a database newer than 6 is
+ * opened as it is (`VersionError`), as the five openers above do.
+ */
+export function openAssetsDb(): Promise<IDBPDatabase<OffcutAssetsDb>> {
+  openedAssets ??= openAssets().catch((error: unknown) => {
+    openedAssets = undefined;
+    throw error;
+  });
+  return openedAssets;
+}
+
+async function openAssets(): Promise<IDBPDatabase<OffcutAssetsDb>> {
+  const at = (version: number | undefined) =>
+    openDB<OffcutAssetsDb>(DB_NAME, version, {
+      upgrade(db, oldVersion, newVersion) {
+        runUpgrades(db as unknown as IDBPDatabase<OffcutSourcesDb>, oldVersion, newVersion);
+      },
+      blocking(_currentVersion, _blockedVersion, event) {
+        (event.target as IDBDatabase).close();
+        openedAssets = undefined;
+      },
+      terminated() {
+        openedAssets = undefined;
+      },
+    });
+  try {
+    return await at(ASSETS_STRUCTURE_VERSION);
   } catch (error) {
     if (isVersionError(error)) {
       return at(undefined);

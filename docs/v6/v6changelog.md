@@ -12080,3 +12080,17 @@ The rest of each export is the speaker's. The counter was 0 after every play and
 **Tests.** `asset-feed.test.ts` (32, one new: the slow file), `render.worker.test.ts`: 52 passed. Type check and ESLint clean.
 
 Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decided unattended: none. Open: Y-2's answer.
+
+## Entry 425 - 2026-12-20 - V6.8 P395: where clips are kept
+
+**Why (D-859).** The person's own clips need a list that outlives the page, in a store that nobody without the flag opens.
+
+**DECLARED CHANGE DC-50: IndexedDB structure 6, the `assets` store.** `schema.ts` names it, `db.ts` makes it (upgrade 6) and opens it (`openAssetsDb`), as V6.7 did for structure 5: added lines only. A build without `layers` goes on asking for versions 1 to 5 and never makes it. After a roll-back today's paths open the database at 6 as it is, and the rows wait.
+
+**New: `persistence/assets-repo.ts`.** One row per item: what a B-roll says of its file (kind, size as shown, rotation, length), the file's bytes, the label, the thumbnail, when it was taken in. Never the file's name. `list` (oldest first), `get`, `put`, `rename` (one line, 40 characters), `remove` (the row first, then the folder; a file still open in a preview is left for the clean-up), `totals`. `whileHeld` holds an item's Web Lock while it is taken in. `cleanUp`, once per visit: folders without a row go, one that is held stays, and the row is asked for again with the lock in hand, so a clip that was finished a moment ago is safe. It never fails, and a database that cannot be read removes nothing.
+
+`opfs.ts` gains the two paths.
+
+**Tests.** `assets-repo.test.ts` (14): 1 to 6 and 5 to 6 keep every record with the older connections open; a build without the flag stays at 5; the roll-back; a database at 7; the fields, the label, the removal with the file open, a full disk; the clean-up with a held folder, with a row written while it looked, with a file that will not go. The whole folder: 94 passed. Type check and ESLint clean.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): the thumbnail lies in the row, not in a second file, so an item is one row and one file. Open: the upgrade in a real browser is seen in P396, when the first clip is taken in there.

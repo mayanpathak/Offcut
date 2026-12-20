@@ -75,6 +75,9 @@ export const paths = {
   // V6.7 (D-761, D-762): your own music, under its id (16 hex digits of its kept PCM's SHA-256), never its name.
   musicRoot: (): string => "music",
   ownMusic: (id: string): string => `music/${id}/pcm48s.f32`,
+  // V6.8 (P395, D-859): the box's folder, and one item's.
+  assetsRoot: (): string => "assets",
+  assetDir: (id: string): string => `assets/${assetId(id)}`,
   // V6.8 (P391, D-859): a clip or a picture of the person's own, as it was taken in.
   assetSource: (id: string): string => `assets/${assetId(id)}/source`,
 };

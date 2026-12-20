@@ -1208,6 +1208,8 @@ offcut/
 │   │   │   ├── shorts-repo.test.ts    (V6.4) 1, 2 and 3 → 4 keep every record; the clip, long and plan paths still open 1, 2 and 3; `VersionError`; the rows, the newer-schemaVersion rule
 │   │   │   ├── music-tracks-repo.ts   (V6.7, P352) the `musicTracks` store at structure version 5, the only caller of `openMusicDb`: put, get, list (oldest first), clear; four fields per row, never a name (v6.7 D-762)
 │   │   │   ├── music-tracks-repo.test.ts  (V6.7, P352) 1 and 4 → 5 keep every record; a build without `music` opens 1 to 4 only and never makes the store (M9); older openers on 5, a database at 6; no name stored; a newer build's row; only the repository opens 5 and only `import-music.ts` and `own-music.ts` call it
+│   │   │   ├── assets-repo.ts            (V6.8, P395) the `assets` store of structure version 6 (v6.8implementation D-859, DC-50): one row per clip or picture of the person's own, never a file's name; the only caller of `openAssetsDb`; `whileHeld` (an item's Web Lock), `cleanUp` (folders without a row, once per visit)
+│   │   │   ├── assets-repo.test.ts       (V6.8, P395) an older database upgrades unharmed, a build without the flag never makes the store, a roll-back opens it as it is; the clean-up spares a folder that is held
 │   │   │   ├── shorts-repo-stale.test.ts  (V6.5) markPosterStale: the row marked in one read-write transaction, nothing written for no row or a newer build's (D-644)
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
