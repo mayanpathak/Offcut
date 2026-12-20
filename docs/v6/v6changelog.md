@@ -12195,3 +12195,30 @@ Real calls: none. Batch: B3; pre-answers used: the clips. Decided unattended (re
 **Words for CP 1:** the batch's line.
 
 Real calls: none. Batch: B3; pre-answers used: none. Decided unattended (reversible): the fit is one button that names the other way; the time of a row is its picture's click and not a figure; the lines' places.
+
+## Entry 430 - 2026-12-21 - V6.8 P400: By hand, from end to end
+
+**Why (§1.4, §13).** The parts of the box, the picker, the rows and the export were each proven alone. This walks the whole path as a person does, on the built page with every flag on.
+
+**`broll.spec.ts`, part 1** (project `media-layers`). One walk, taken three times, each on its own short of one long video: with the mouse, with the keyboard alone, and at 360 px wide. A test clip, green for 3 s and then magenta, is added from a word's menu and started at 3 s. Then:
+
+- the preview shows it; off, on, undo and redo each change the preview, the switch and the row;
+- the page is loaded again: it is stored, and its row goes to it;
+- exported, every frame read: one stretch of magenta without a hole, from the frame the preview names, no green frame (so the start is right), the speaker before and after, one export kept;
+- the clip is deleted through "Change", "Choose another", "Delete": the row says "1 clip is missing. You are shown instead.", the speaker is back, the file and the kept export are gone;
+- exported again: the speaker in every frame, the same line on the screen, and nothing kept.
+
+**What was found.** Nothing to put right in the page. What stopped it was each time in the walk itself:
+
+- it waited for the list of shorts after a reload. The editor is at the short-video page's address, so a reload lands on that page, as before this release; a person goes back by "Got a long video? Make shorts from it", and so does the walk now;
+- the editor keeps the tab of the short before it;
+- the arrows move along the tabs and Enter opens one;
+- the recording's own moving coloured stripe was once taken for the green clip, and the place was first worked out in milliseconds where the preview names a frame.
+
+A step that cannot be taken now fails in 20 s and not with the whole test.
+
+**At 360 px** the editor's preview has no width (the panel takes it all, as before V6.8), so there the walk reads the rows, the store and the exported frames, not the preview.
+
+**Tests.** The three walks green, once, together (108 s); the tests-e2e type check and ESLint clean. No page code changed, so `dist-layers` is the one built after P399.
+
+Real calls: none. Batch: B3; pre-answers used: none. Decided unattended: none.

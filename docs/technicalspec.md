@@ -1563,6 +1563,7 @@ offcut/
 │       ├── link-off.spec.ts  (Link release, project media-flags) with link_source off: no box, no file of it, no request to this computer
 │       ├── link-privacy.spec.ts  (Link release, project media-link) the pasted link, the video's ID, title and channel: in no request but the helper's, and in no store of the browser afterwards
 │       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
+│       ├── broll.spec.ts               (V6.8, P400; v6.8implementation §13) B-roll by hand from end to end on every flag (project `media-layers`): added, placed, seen, off, on, undone, reloaded, exported with its frames read, deleted; with the mouse, the keyboard alone, and at 360 px
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)
 │       ├── join_transition.spec.ts    (V6.8)
