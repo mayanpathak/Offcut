@@ -37,6 +37,10 @@ type BrollState = {
   started: () => void;
   ended: (result: { item: BoxItem } | { refused: AssetRefusal } | null) => void;
   asked: (lasting: boolean) => void;
+  /** P397: the stored items, read again. */
+  show: (items: readonly BoxItem[]) => void;
+  named: (id: string, label: string) => void;
+  gone: (id: string) => void;
 };
 
 export const useBrollStore = create<BrollState>((set) => ({
@@ -56,5 +60,14 @@ export const useBrollStore = create<BrollState>((set) => ({
   },
   asked: (lasting) => {
     set({ lasting });
+  },
+  show: (items) => {
+    set({ items });
+  },
+  named: (id, label) => {
+    set((s) => ({ items: s.items.map((item) => (item.id === id ? { ...item, label } : item)) }));
+  },
+  gone: (id) => {
+    set((s) => ({ items: s.items.filter((item) => item.id !== id) }));
   },
 }));

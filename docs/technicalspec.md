@@ -1046,6 +1046,7 @@ offcut/
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
 │   │   │   ├── import-asset.test.ts
+│   │   │   ├── asset-box.ts           (V6.8, P397; v6.8implementation D-856 to D-862) what a person does with the box: it is read, files are added or cancelled, an item is named, an item is deleted with the kept exports that show it
 │   │   │   ├── link-event.ts  (Link release, docs/link DC-45) how a pasted link ended, as one event of codes and buckets, sent once per link
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
 │   │   │   ├── link-page.test.ts
@@ -1366,6 +1367,7 @@ offcut/
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
+│   │       │   ├── use-blob-url.ts    (V6.8, P397) an address for a picture or a clip held in memory, released with the component that shows it
 │   │       │   └── use-shortcuts.ts   the keyboard shortcuts (D-185)
 │   │       ├── layout/
 │   │       │   ├── EditorLayout.tsx   top bar, stage, side panel, live region (D-178)
@@ -1447,6 +1449,8 @@ offcut/
 │   │       │   ├── LinkBox.tsx            (Link release, docs/link D-790) "Or paste a YouTube link", under the long page's drop zone; a chunk of its own
 │   │       │   ├── LinkCards.tsx          (Link release) the helper's five cards, the video's details with Start, the download
 │   │       │   ├── link-box.test.ts
+│   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
+│   │       │   ├── asset-box.test.ts
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
 │   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
@@ -1465,6 +1469,7 @@ offcut/
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
 │   │           ├── link.module.css        (Link release) the link box and its cards
+│   │           ├── broll.module.css       (V6.8, P397) the box of clips, the picker and the B-roll rows
 │   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)
 │   │           ├── panel.module.css       the side panel and its tabs
 │   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows

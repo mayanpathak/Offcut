@@ -400,6 +400,30 @@ describe("the clean-up (D-859)", () => {
   });
 });
 
+describe("the shorts that show an item (D-861)", () => {
+  const edit = (...assets: string[]) => ({ editState: { broll: assets.map((id) => ({ id: "1", asset: { id } })) } });
+
+  it("are read from the stored edits, and only their kept exports go", async () => {
+    const { db, repo } = await page();
+    const open = await db.openDb();
+    const stored = (value: unknown) => ({ schemaVersion: 1, value }) as never;
+    const id = (name: string) => name as never;
+    await open.put("edits", stored(edit(A, B, A)), id("one"));
+    await open.put("edits", stored(edit(B)), id("two"));
+    await open.put("edits", stored({ editState: {} }), id("old"));
+    await expect(repo.usedBy(A)).resolves.toEqual(["one"]);
+    await expect(repo.usedBy(B)).resolves.toEqual(["one", "two"]);
+    await expect(repo.usedBy(C)).resolves.toEqual([]);
+
+    await open.put("renderCache", stored({ clipId: "one", opfsPath: "exports/1.mp4" }), "k1");
+    await open.put("renderCache", stored({ clipId: "two", opfsPath: "exports/2.mp4" }), "k2");
+    await repo.forgetExports([]);
+    await repo.forgetExports([id("one")]);
+    await expect(open.getAllKeys("renderCache")).resolves.toEqual(["k2"]);
+    expect(files.removed).toEqual(["exports/1.mp4"]);
+  });
+});
+
 describe("only assets-repo.ts opens version 6 (DC-50)", () => {
   /** Every source file under `src/`, as text: tests and generated files left out. */
   const SOURCES = import.meta.glob<string>(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}", "!/src/gen/**"], {

@@ -12125,3 +12125,25 @@ Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversi
 The browser's cases ran on this tree's page with every flag on, over P390's render module (no Rust changed in B2); `dist-layers` itself is built again at P403, for `broll.spec.ts`.
 
 Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decided unattended (reversible): the 20 s; the shape's 2 %. Open: Y-2's answer; Pixabay's terms, asked at B3.
+
+## Entry 427 - 2026-12-20 - V6.8 P397: "Your clips"
+
+**Why (D-856 to D-862).** Since P396 a clip can be taken in, but no screen offered it. The long page now does, with the `layers` flag on.
+
+**New.** `ui/components/AssetBox.tsx`: "Your clips and pictures" under the drop zone and the link box, a chunk of its own. "Add clips" or a drop anywhere on the box, several files at once; "Adding 3 files" with Cancel; the reason when one is refused; each item with its picture, its length, "What is this?" (40 characters, kept as it is typed) and a cross to delete it. An item no short shows is deleted at once; otherwise "3 shorts use this clip. They will show you instead.", Keep or Delete. The line about the browser's storage, when the browser promised nothing. With `onChoose` the same component is the picker's "My clips" (P398). `usecases/asset-box.ts` behind it, `ui/hooks/use-blob-url.ts` (a picture's address, released with it), `ui/styles/broll.module.css` (the editor's tokens, nothing new).
+
+**A name never outlives its item.** Names and deletions stand in one line, and only the newest name of an item is written: a name still on its way cannot bring back the row of an item that was deleted.
+
+**The kept export (D-861).** `assets-repo.ts` gains `usedBy` (the stored edits, read once) and `forgetExports` (only the rows of the shorts that show the item, with their files).
+
+**Old files.** `LongPage.tsx`: the `lazy` line behind the flag and its place, added lines only. No ALLOW row.
+
+**Difference from the plan.** Two small files §4 does not list: `asset-box.ts` (a component may not call the store) and `use-blob-url.ts` (the rows and the player need it too). §4 names them now.
+
+**Tests.** `asset-box.test.ts` (10): empty, the stored items and their pictures let go, one taken in while the others are read, fast typing, adding and Cancel, the two deletions, the name against the deletion, the picker's form; on the real `LongPage`, a file dropped on the box starts no long video and one dropped on the zone is no clip; with the flag off the page is the same but for the box, and the store is not read. `assets-repo.test.ts` 15. Type check and ESLint clean.
+
+**Seen in the browser** at 1280 and 360 px with three clips of the founder's folder: empty, adding, three items, a refusal, and after a reload. Nothing scrolls sideways, no console message. Pictures in the kit.
+
+**Found, not fixed.** Two files of that folder (`city-night.mp4`, `gym-workout.mp4`) are fragmented MP4s. Offcut has never read that layout (`offcut-mp4`, a closed crate), and the box says "Offcut can't read this video. MP4 or MOV works.", which does not help somebody who holds an MP4: words for CP 1. Whether Pixabay's API hands out such files is looked at in P402.
+
+Real calls: none. Batch: B3; pre-answers used: the clips folder. Decided unattended (reversible): an unused item is deleted without a question; Cancel stops every file still waiting.

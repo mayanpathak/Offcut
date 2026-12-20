@@ -11,9 +11,10 @@
 // removal left behind. `cleanUp` takes those away, but never a folder whose id
 // is held (`whileHeld`): another tab may be taking that clip in.
 
-import { openAssetsDb } from "./db";
+import type { ClipId } from "../gen/domain";
+import { openAssetsDb, openDb } from "./db";
 import * as opfs from "./opfs";
-import { ASSET_STORES, type AssetRow, DB_VERSION, type Versioned } from "./schema";
+import { ASSET_STORES, type AssetRow, DB_VERSION, STORES, type Versioned } from "./schema";
 
 /** A folder whose file is still open is tried again this often, this far apart: Chrome lets a closed page's worker live on for about 2 s. */
 const REMOVE_TRIES = 10;
@@ -124,6 +125,33 @@ export async function removeFolder(id: string): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, REMOVE_WAIT_MS));
     }
   }
+}
+
+/** The clips whose stored edit shows the item (D-861), read once over them all. */
+export function usedBy(id: string): Promise<ClipId[]> {
+  return guarded(async () => {
+    const db = await openDb();
+    const [keys, values] = await Promise.all([db.getAllKeys(STORES.edits), db.getAll(STORES.edits)]);
+    return keys.filter((_, i) => values[i]?.value.editState.broll?.some((broll) => broll.asset.id === id) === true);
+  });
+}
+
+/** The kept exports of these clips, gone: they still show an item that was deleted. A file that stays is taken by the next export. */
+export async function forgetExports(clipIds: readonly ClipId[]): Promise<void> {
+  if (clipIds.length === 0) {
+    return;
+  }
+  await guarded(async () => {
+    const db = await openDb();
+    const [keys, values] = await Promise.all([db.getAllKeys(STORES.renderCache), db.getAll(STORES.renderCache)]);
+    for (const [i, key] of keys.entries()) {
+      const kept = values[i]?.value;
+      if (kept !== undefined && clipIds.includes(kept.clipId)) {
+        await db.delete(STORES.renderCache, key);
+        await opfs.remove(kept.opfsPath).catch(() => undefined);
+      }
+    }
+  });
 }
 
 /** How many items there are, and the length of their files together, for the box's limits (D-856). */

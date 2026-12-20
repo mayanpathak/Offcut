@@ -13,6 +13,8 @@ export function soundPolicies(to, fromFile) {
     ...policiesBefore(to, fromFile),
     // P396 (D-879): taking a clip in runs a worker of its own.
     { from: fromFile("usecases", "import-asset.ts", "import-asset.test.ts"), allow: { to: to("workers", "asset-protocol.ts") } },
+    // P397: the box on screen adds its files through the one door.
+    { from: fromFile("usecases", "asset-box.ts"), allow: { to: to("usecases", "import-asset.ts"), dependency: { specifiers: ["AssetImport", "importAsset"] } } },
     // P396 (D-856): the words name every refusal: its type, never the store.
     { from: fromFile("copy", "broll.ts"), allow: { to: to("state", "broll-store.ts"), dependency: { kind: "type" } } },
   ];

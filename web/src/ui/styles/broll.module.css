@@ -1,0 +1,197 @@
+/* V6.8 (v6.8implementation §12): the box of the person's own clips, the picker and the B-roll rows. The editor's
+   tokens, and the shapes of the link box and the panel's rows: nothing new to the design system. */
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+}
+
+.boxInPicker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.box:focus,
+.boxInPicker:focus {
+  outline: none;
+}
+
+.over {
+  border-color: var(--brand);
+  outline: 1px dashed var(--brand);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.words {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--fs-14);
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.problem {
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--fs-14);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.itemAsked {
+  composes: item;
+}
+
+.itemAsked .picture {
+  border-color: var(--danger);
+}
+
+.picture {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  aspect-ratio: 16 / 9;
+}
+
+/* A tall clip is shown whole: cut to a strip, it could not be told from another. */
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.length {
+  position: absolute;
+  right: var(--sp-1);
+  bottom: var(--sp-1);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-control);
+  background: rgb(0 0 0 / 0.7);
+  color: #fff;
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.choose {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  cursor: pointer;
+}
+
+.choose:hover .picture {
+  border-color: var(--brand);
+}
+
+.choose:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.delete {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  border-radius: var(--r-control);
+  background: rgb(0 0 0 / 0.7);
+}
+
+.name {
+  width: 100%;
+  min-height: var(--sp-6);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+}
+
+.name:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.name::placeholder {
+  color: var(--text-2);
+}
+
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.question .text {
+  flex: 1 1 14rem;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/* With nothing to say it takes no room, and stays there: a screen reader hears only a region that already was. */
+.work:has(.line:empty) {
+  margin-top: calc(-1 * var(--sp-3));
+}

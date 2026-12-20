@@ -19,8 +19,35 @@ const refused: Record<AssetRefusal, string> = {
   failed: "That did not work. Try again.",
 };
 
+const MS = 1_000;
+const MINUTE = 60;
+
+/** A clip's length, "0:12". */
+function length(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / MS));
+  return `${String(Math.floor(seconds / MINUTE))}:${String(seconds % MINUTE).padStart(2, "0")}`;
+}
+
 export const broll = {
   box: {
+    title: "Your clips and pictures",
+    hint: "Optional. Name them, and Offcut shows them when you talk about them.",
+    add: "Add clips",
+    /** While files are taken in. */
+    adding: (files: number): string => (files === 1 ? "Adding a file" : `Adding ${String(files)} files`),
+    cancel: "Cancel",
+    /** An item's name, in the empty field and for a screen reader. */
+    label: "What is this?",
+    video: "Video",
+    picture: "Picture",
+    length,
+    /** For a screen reader, where the button shows a cross only. */
+    deleteItem: (item: string): string => `Delete: ${item}`,
+    /** Asked only when a short shows the item (D-861). */
+    used: (shorts: number): string =>
+      shorts === 1 ? "1 short uses this clip. It will show you instead." : `${String(shorts)} shorts use this clip. They will show you instead.`,
+    delete: "Delete",
+    keep: "Keep",
     refused,
     /** When the browser did not promise to keep them (D-862). */
     notLasting: "Your browser may remove these when the disk is full.",
