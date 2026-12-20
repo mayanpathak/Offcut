@@ -311,6 +311,7 @@ offcut/
 │   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath (none, from_stored, cx_at, layout_at, zone_at), FrameKey, FrameLayout, FaceZone (v6.5implementation §6, D-632)
 │   │   │   ├── vision.rs              (V6.5) NormRect, FaceBox, FaceSample, ShotKind, and V6.5's limits (generated as VISION_LIMITS); as built in v6.5implementation §6 (§46.3's Shot, FacePos and ShotSummary are not built)
 │   │   │   ├── assets.rs              (V6.2) IconId, EmojiId, the bundle's closed names (v6.2 D-447); (V6.8) AssetId, AssetMeta, AssetRef
+│   │   │   ├── broll.rs               (V6.8, P387) Broll (its id checked on read), BrollAt (a tag with one value, words), AssetRef, BrollFit, PlacedBy, BrollIdea; with `join_zoom`, left out of `EditState`'s JSON while empty (v6.8implementation D-845, D-880, DC-46, DC-56)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) PlanOp, ChatReply
 │   │   │   ├── creator.rs             (V6.10) CreatorMemory, CreatorMemorySummary
 │   │   │   ├── ids.rs                 [ONLY] id newtypes
@@ -341,6 +342,7 @@ offcut/
 │   │       ├── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
 │   │       ├── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
 │   │       ├── stored_compat.rs        (V6.6b, P296) fixtures/stored/v651/: each record reads into the types and writes back with the same members, order and values; the edits' `look` is none and never written; the plans are catalog 2 (v6.6bimplementation §15.3); (V6.7, P331b) and fixtures/stored/v66b/'s four the same way, the edit's `sound` none and never written (v6.7implementation D-771)
+│   │       ├── stored_v67.rs           (V6.8, P387) fixtures/stored/v67/: V6.7's six records read into the types and write back with the same members, order and values, with no B-roll, suggestion or join zoom; the three stand after every older member (v6.8implementation §15.3, DC-46)
 │   │       └── frame_path.rs          (V6.5) FramePath cannot hold a wrong value; cx_at eases and holds up to a cut; the stored form (v6.5implementation D-632)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
@@ -742,6 +744,7 @@ offcut/
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640); V6.7 P359: under a look, with_rules_hook after validation and with_hook_off_eyes after the opening; P359b: with_hook_panel after it; P361: `textTop` read on its own (`text_crop::TextInput`), taken under a look only
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10); V6.7 P358: openAtSpeech, the map opened (the open reported as the lead cut, none when the lead is restored) before its hold
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
+│           ├── layers_api.rs          (V6.8, P387) the B-roll's and the join zoom's entries; first `highlighted`, moved unchanged from scene_api.rs, which is at its line limit (v6.8implementation §6.3)
 │           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691); (P321f) `validate_on_map_at`: `validate_at` then the moment's rule on the scene's map, for `set_scene` and its kept list; V6.7 P362 (F7): `years_for_look` reads the numbers `numbers_look` joins first
 │           ├── detect_api.rs          detect, redetect_sentence
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53); export_profile_720_from_token (V6.6b QT20)

@@ -2,6 +2,7 @@
 
 pub mod assembly;
 pub mod assets;
+pub mod broll;
 pub mod edit;
 pub mod enhance;
 pub mod error;
@@ -29,6 +30,7 @@ pub mod vision;
 
 pub use assembly::*;
 pub use assets::*;
+pub use broll::*;
 pub use edit::*;
 pub use enhance::*;
 pub use error::*;
@@ -287,6 +289,13 @@ mod typescript {
         v.visit::<CueSound>();
         v.visit::<Align>();
         v.visit::<SoundCue>();
+        // V6.8: the B-roll (broll.rs, D-845), after every V6.7 type.
+        v.visit::<Broll>();
+        v.visit::<BrollAt>();
+        v.visit::<AssetRef>();
+        v.visit::<BrollFit>();
+        v.visit::<PlacedBy>();
+        v.visit::<BrollIdea>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);

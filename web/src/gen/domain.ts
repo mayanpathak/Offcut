@@ -349,7 +349,23 @@ look?: Look,
  * `Sound::none()`, so a state of before V6.7 serializes, hashes and
  * caches as it did; a record without the field reads as `none()`.
  */
-sound?: Sound, };
+sound?: Sound,
+/**
+ * V6.8 (v6.8implementation D-845, D-854, DC-46): the clip's B-rolls, the
+ * AI's and the person's. Left out of the JSON while empty, as are the two
+ * members below, so a state of before V6.8 serializes, hashes and caches
+ * as it did; a record without them reads as none.
+ */
+broll?: Array<Broll>,
+/**
+ * V6.8 (D-880, DC-46): the AI's suggestions, words and a search. Kept
+ * with the edit, never drawn.
+ */
+broll_ideas?: Array<BrollIdea>,
+/**
+ * V6.8 (D-855, DC-46): the short zoom at a short's joins.
+ */
+join_zoom?: boolean, };
 
 /**
  * One stretch of the program, in program order.
@@ -864,6 +880,68 @@ rel_db: number,
  * Higher is kept first when two cues are too close (D-744).
  */
 priority: number, };
+
+/**
+ * One B-roll of a clip's edit.
+ */
+export type Broll = {
+/**
+ * 16 lower-case hex digits, checked on read; the page makes them (D-853).
+ */
+id: string, at: BrollAt, asset: AssetRef, fit: BrollFit, by: PlacedBy,
+/**
+ * Switched off by the person; left out while it is on (D-854).
+ */
+off?: boolean, };
+
+/**
+ * Where a B-roll stands. A tag with one value today (D-845, DC-56).
+ */
+export type BrollAt = { "kind": "words", start: WordIdx, end: WordIdx, };
+
+/**
+ * The clip or the picture a B-roll shows.
+ */
+export type AssetRef = {
+/**
+ * 16 lower-case hex digits, checked on read.
+ */
+id: string,
+/**
+ * A picture, not a video.
+ */
+picture: boolean,
+/**
+ * As shown: after its rotation.
+ */
+width: Px,
+/**
+ * As shown: after its rotation.
+ */
+height: Px, rotation: Rotation,
+/**
+ * 0 for a picture.
+ */
+duration: DurMs,
+/**
+ * Where in the clip the B-roll begins.
+ */
+start: DurMs, };
+
+/**
+ * How the B-roll's picture stands in the frame (D-846).
+ */
+export type BrollFit = "cover" | "whole";
+
+/**
+ * Who placed a B-roll: §8 has its numbers for each.
+ */
+export type PlacedBy = "ai" | "person";
+
+/**
+ * A suggestion of the AI: the words, and what to search for. Never drawn (D-880).
+ */
+export type BrollIdea = { at: BrollAt, search: string, };
 
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,

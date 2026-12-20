@@ -29,6 +29,14 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 ALLOW=(
   # P385, the mechanical class (plan 2.10): the one literal that lists every flag gains the two new ones
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* music: false, link_source: false \}\);$'  # D-840, D-841
+  # P387, plan 6.3: scene_api.rs has no line free, so highlighted() moved, unchanged, to layers_api.rs
+  'crates/offcut-wasm-render/src/scene_api.rs|^    #\[serde\(default = "highlighted"\)\]$'  # D-845
+  'crates/offcut-wasm-render/src/scene_api.rs|^/// `EditState`.s default for `highlight_numbers`, read from its one home\.$'  # D-845
+  'crates/offcut-wasm-render/src/scene_api.rs|^fn highlighted\(\) -> bool \{$'  # D-845
+  'crates/offcut-wasm-render/src/scene_api.rs|^    EditState::default\(\)\.highlight_numbers$'  # D-845
+  'crates/offcut-wasm-render/src/scene_api.rs|^\}?$'  # D-845: that function's closing brace and the blank line after it
+  # P387, generated: the closing brace of EditState follows its last member, which is no longer `sound`
+  'web/src/gen/domain.ts|^sound\?: Sound, \};$'  # D-845, DC-46
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

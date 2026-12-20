@@ -11887,3 +11887,21 @@ Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
 **Tests.** None: no product code. The scratch spec (two drawings runs, nine exports, five plays) is kept outside the repository for P391 to P393 and is gone from the tree.
 
 Real calls: none. Batch: B1; pre-answers used: none. **Decided unattended (reversible):** the 1080p copy of a large clip is not added to P396 on a first reading that was outside the line once and inside it when repeated; P413 decides.
+
+## Entry 417 - 2026-12-20 - V6.8 P387: the type
+
+**Why (plan 6.1; DC-46, DC-56).** An edit can now hold B-rolls, the AI's suggestions and the join zoom. With none of them, every stored byte is what it was.
+
+**DECLARED CHANGE DC-46.** `EditState` gains `broll`, `broll_ideas` and `join_zoom`, appended after `sound`, each left out of the JSON while empty. **DECLARED CHANGE DC-56.** A B-roll's place is stored with a tag (`kind: "words"`), the only value today; any other kind is refused when read.
+
+**New.** `offcut-types/src/broll.rs`: `Broll`, `BrollAt`, `AssetRef`, `BrollFit`, `PlacedBy`, `BrollIdea`. Both ids (the B-roll's and its clip's) must be 16 lower-case hex digits; a range of words that holds no word is refused. `offcut-wasm-render/src/layers_api.rs`: for now only `highlighted()`.
+
+**Changed lines.** `scene_api.rs` is at its 700-line limit, so `highlighted()` and its comment moved to `layers_api.rs`, unchanged, and the serde attribute names it there (plan 6.3). The `EditState` literal of `scene_of` gains `..EditState::default()`. Each removed line has its `ALLOW` row in the gate. No other literal had to change: all of them already ended with a rest. `domain.ts` is generated.
+
+**Tests.**
+- `tests/stored_v67.rs` (4): V6.7's six records read and write back with the same members, order and values; an edit with all three members reads back equal, the older members' bytes unmoved, and emptied again it is the old record byte for byte. Numbers are compared by value: the page writes an `f32` with all its digits (0.21449999511241913), Rust the short way (0.2145), as `stored_compat.rs` already knows for `1` and `1.0`.
+- `broll.rs` (4): the exact JSON, the two refusals, the TypeScript form.
+- All of `offcut-types` (214 passed) and `offcut-wasm-render` (72 passed), clippy on both, the web type check. The gate ok.
+- **The old build's reader, once by hand:** `EditState` of `08cade4` reads an edit with all three members, drops them, and writes the old bytes. So after a roll-back to an older build a short opens, without its B-roll, and a save there loses them. That is why the roll-back is the flag, never an older build.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
