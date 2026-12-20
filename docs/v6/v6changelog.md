@@ -11765,3 +11765,61 @@ Batch: B2; pre-answers used: B2-Q3. Real calls: none.
 **Tests.** `offcut-api --lib` 157 (one new), `link_limits_on` 2 (new: the 210th window of a day is taken, the 211th refused), `link_limits` 2, `transcribe_route` 16 unchanged, the 121st window refused among them; clippy and the format: clean. Not run: everything else, unchanged; CI is the broad run.
 
 Batch: the Close; pre-answers used: the checkpoint's. Real calls: none.
+
+## Entry 412 - 2026-12-20 - Link closed: merged, live with `link_source` on, tagged `link`
+
+**Session:** the Link Close, the founder at the keyboard. Asked whether to run live tests 2 and 3 first or to close now, they said: "Close the link release right now end to end", "the YouTube helper fix we will do after version 6.8, and we are heading straight to version 6.8 now".
+
+**What the Link release shipped (behind `link_source`, which needs `long_video` and `director`; on in production since 2026-12-19).**
+- A YouTube link pasted under the long page's drop zone becomes shorts (Entries 390 to 400): the page finds the Offcut Helper on the person's computer, shows the video, asks for the file at 1080p or 720p, keeps it in the browser's private storage, and today's long path does the rest. The box works on Windows; elsewhere it shows, switched off, with a line that says so.
+- Links up to 1 hour 30 minutes with the server setting `LINK_SOURCE_ENABLED`; a longer video is used for its first part; a dropped file stays at 45 minutes (Entries 404 to 406). A real 86-minute link took 5 min 11 s from Start to the list (TE-57).
+- YouTube's captions in place of the cloud transcription: built, tested and **off** (`CAPTIONS_SHORTCUT`): 0 of 8 episodes pass as helper 0.1.2 serves them (TE-56), and the timing line was missed (TE-58).
+- The privacy section on links (DC-43), the event `link_import` (DC-45), and 210 transcription windows a day for one person where links are taken (D-828).
+- With the flag off the product is V6.7's, and without the setting the server answers as before (Entries 405 and 408).
+
+**The Close, step by step.**
+1. The checkpoint's nine answers recorded; P384a built (Entry 411).
+2. CI run 50476303295 on `2ed3ba6` green. The founder merged PR #35 on 2026-12-19: `main` = `9fb1eb8`, the same tree as `2ed3ba6`.
+3. The `main` run 50481151901 green: changes, ci, e2e-media, deploy-api, deploy-web.
+4. The founder set Render's values and added `link_source` to `OFFCUT_FEATURES_ON`; `deploy-web` re-run at their word, green.
+5. Read again on 2026-12-20, before the tag: `/healthz` names `9fb1eb8` with `link_source: true`; `check-headers.mjs` ok; the header names the helper's three addresses; the built flags object of `index-w5hPdUrs.js` has `link_source` on and the other ten still on.
+6. Live test 1, in the founder's own Chrome: a pasted link became shorts and one was exported. Passed. The export (720x1280, 40.2 s, the "Faster: 720p" choice) passes every check of `verify_mp4.py` but the free plan's watermark, which that account rightly does not get.
+7. The annotated tag `link` ("Link: paste a YouTube link, get shorts") is on `9fb1eb8` and pushed.
+
+**Not run, at the founder's word.**
+- **Sleep and wake in the middle of a download.** Never tested on a real computer, by this release or by the helper's, and no automated test covers it. The helper's contract says it tries again in the same folder.
+- **Live, a video over 90 minutes, Cancel during its download, and a refresh while the AI picks.** `link-source.spec.ts` covers the first part of a two-hour video, a cancel, and a reload after the Director answered, with the fake helper; a refresh while the Director is still working was not tried live.
+- The rest of plan 17's list has no result of its own in this record beyond test 1.
+
+**Known as Link closes.**
+- **The two budgets on Render, `TRANSCRIBE_BUDGET_HOUR_S=36000` and `TRANSCRIBE_BUDGET_DAY_S=200000`, are not confirmed.** They cannot be read from outside. If they were not set, the defaults (7,000 and 27,000 seconds) hold about one 90-minute video an hour for all users together, and the next one is refused until the hour turns (D-813).
+- A short can end in the middle of a thought: the Director's choice, on either kind of words (Entry 411).
+- A hyphenated word can be split across two caption pages ("-reasoned" opened one in test 1's export). Not this release's code.
+
+**Next.** V6.8. After it, the helper's new version that passes exact word times, and the captions shortcut tried again. A Mac helper is an idea, not ordered.
+
+**Roll-back.** The page: remove `link_source` from `OFFCUT_FEATURES_ON` and re-run `deploy-web`, never an older build. The server: unset `LINK_SOURCE_ENABLED` on Render (plan 13.7).
+
+**Changed in this commit:** this entry; the plan's ticks, 17 and 19; the build plan's row and 8A.7b. No code.
+
+**Tests.** None run: no code changed. `bash scripts/link-gate.sh`: `gate: ok`. Real AI calls by the build: none. Batch: Close; pre-answers used: none. Decided unattended: none.
+
+## Entry 413 - 2026-12-20 - Fix: "Reload preview" opens a short as a short
+
+**Why (X-7, v6.8implementation 1A row 3).** After the graphics device is lost or the render worker crashes, "Reload preview" opened the session as a whole clip's. A short has no such file, so the button failed every time, and the preview was gone until the short was opened again.
+
+**A second half, found while reproducing it.** The scene was set without the cuts its map was built with, and the worker refuses a cut map that comes without them (`TimeMapDuration`). So the button failed for **an ordinary clip with cuts** too, on any build with `cuts` on.
+
+**Changed.** `usecases/control-preview.ts`, `reload()` only:
+- a short's parts are read from its record, as `open-short.ts` reads them, and given to `openSession` as `short`; a record that is gone is the failure `E_STORAGE_IO` (`NoShortRecord`), as there;
+- the scene gets the map's applied cuts, as `undoFailedChange` gives them.
+
+A clip with no cuts is opened with the calls of before, and no record is read (a test holds it). TS 5 has the new test file's row.
+
+**Differs from the prompt.** F1 says "a clip: both absent, the same calls as today". That holds for a clip with no cuts. A clip with cuts now names them: without them its reload failed. Decided unattended (reversible).
+
+**Tests.** New: `control-preview-reload.test.ts`, 4 (a short; a clip with no cuts; a clip with cuts; a record that is gone), three of them red before the fix. `control-preview*.test.ts`: 4 files, 39 passed. Type check and ESLint clean; `check-file-tree` ok; `cargo deny check` ok.
+
+**In the browser, once, on `dist-link`** (a scratch spec, deleted): on the build of before, the render worker crashed and "Reload preview" failed for the clip with two cuts and for a short of two parts. On the rebuilt one both came back; the short's picture at 3.3 s and 11.3 s, one in each part, is the same as before the crash, and it plays over the join.
+
+Not run: everything else, unchanged. Real calls: none. The release's gate does not fit this branch; its checks were made by hand (no scratch file, no key, the file tree).

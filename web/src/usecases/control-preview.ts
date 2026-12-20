@@ -4,7 +4,9 @@
 // and brings a preview that stopped back (`reloadPreview`, D-153).
 
 import { track } from "../analytics/client";
-import { LIMITS, type OutMs } from "../gen/domain";
+import { type ClipId, LIMITS, type OutMs } from "../gen/domain";
+// The reload fix (v6.8implementation X-7): a short is opened again from its record's parts.
+import * as clipsRepo from "../persistence/clips-repo";
 import { clearFailure, noteFailure, setChunks, setPlanKept, useClipStore } from "../state/clip-store";
 // V6.5 (D-641): the keys of the clip's path, for a scene set again.
 import { sceneFrame } from "../state/clip-store";
@@ -13,7 +15,7 @@ import * as previewStore from "../state/preview-store";
 import { FEATURES } from "../config/features";
 import { stereoReadsDone } from "../state/stereo-reads";
 import { type Cancelled, pool, WorkerCallError, whenFree, whenReleased } from "../workers/pool";
-import type { ClockSync, PreviewStats } from "../workers/protocol";
+import type { ClockSync, PreviewStats, ShortMedia } from "../workers/protocol";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit } from "./look-defaults";
 
@@ -443,9 +445,22 @@ function answered<T>(result: T | Cancelled): T {
 
 let reloading: Promise<void> | undefined;
 
+/**
+ * The reload fix (X-7): the media of the short on screen, from its record, as
+ * `open-short.ts` reads it. A short has no file of its own to open instead,
+ * so a record that is gone is a failure.
+ */
+async function shortMedia(clipId: ClipId): Promise<ShortMedia> {
+  const short = (await clipsRepo.get(clipId).catch(() => undefined))?.short;
+  if (short === undefined) {
+    throw new WorkerCallError({ code: "E_STORAGE_IO", stage: "storage", retryable: false, detail: "NoShortRecord" });
+  }
+  return { assembly: short.assembly, partFiles: short.partFiles };
+}
+
 async function reload(): Promise<void> {
   const clip = useClipStore.getState();
-  const { clipId, clipInfo, transcript, prosody, plan, timeMap, edit } = clip;
+  const { clipId, clipInfo, transcript, prosody, plan, timeMap, edit, cuts } = clip;
   if (clip.status !== "ready" || clipId === undefined || clipInfo === undefined) {
     return;
   }
@@ -456,12 +471,15 @@ async function reload(): Promise<void> {
   // A fresh worker: a crashed one is gone already, and a lost graphics device is not used again.
   pool.restartWorker("render");
   try {
+    const media = clip.short === true ? { short: await shortMedia(clipId) } : {};
     // The worker before may still hold the clip's file a moment (D-152).
-    answered(await whenReleased(() => pool.render.openSession({ clipId, clipInfo })));
+    answered(await whenReleased(() => pool.render.openSession({ clipId, clipInfo, ...media })));
     // The worker keeps what the events were found in, for the next word edit (D-146).
     answered(await pool.render.detect({ transcript, prosody, wordEdits: edit.word_edits }));
+    // The reload fix (X-7): the cuts of the map, as `undoFailedChange` gives them: the worker refuses a cut map without them.
+    const applied = cuts === undefined ? {} : { appliedCuts: [...cuts.applied] };
     // V6.5 (D-641): the fresh worker's scene is framed as the one before it.
-    const report = answered(await pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...sceneFrame() }));
+    const report = answered(await pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...applied, ...sceneFrame() }));
     setChunks(report.chunks);
     // V6.2 (P211a, D-504): the items the list shows.
     setPlanKept(report.kept);

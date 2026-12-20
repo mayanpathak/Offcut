@@ -40,7 +40,7 @@
 | **V6.6a** | (v1.5) Picture: blur, automatic colour and light per shot, camera matching, face light | M1.23 | | `grade: None` lists unchanged; TE-29's panel |
 | **V6.6b** | Graphics: cards, number moments, kinetic presets, (v1.5) fonts and presets, shapes, progress bar, end card | M1.12, M1.13, M1.14 | | Goldens per kind; frame budget |
 | **V6.7** | Music (the person's own track), ducking; (v1.5) synthesized sound effects by rules, voice tuning | M1.11 | | Ducking and mix loudness measured |
-| **Link** | (a named release, 2026-12) A YouTube link pasted on the long page becomes shorts, through the Offcut Helper on the person's own computer; videos from a link up to 1 hour 30 minutes | | | `docs/link/`; a real 86-minute link ends in exported shorts; flag off is V6.7's |
+| **Link** | (a named release, 2026-12) A YouTube link pasted on the long page becomes shorts, through the Offcut Helper on the person's own computer; videos from a link up to 1 hour 30 minutes | | | `docs/link/`; a real 86-minute link ends in exported shorts; flag off is V6.7's. **As built:** Setup and P367-P384 (with P384a-b) on `link-build` (2026-12-19), merged as `9fb1eb8`, live with `link_source` on, tagged `link` (V6 CL Entries 390-412); the captions shortcut built and off |
 | **V6.8** | Layers: B-roll (own and Pixabay stock, placed by the plan or by hand, v1.4), asset box, join transitions, split layout; (v1.5) the quality check | M1.19 | | Verifier 11/11 with B-roll; simple lists unchanged. **v1.5: E-16, then the founding release and first public demos after this** |
 | **V6.9** | Chat editing | M1.20 | | Ops apply, refuse and undo; privacy test covers chat |
 | **V6.10** | Brand kit, creator memory, back-catalogue queue | M1.15, M1.21 | | Golden matrix; memory changes the next prompt |
@@ -1036,7 +1036,9 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 **Limits.** A link: up to 1 hour 30 minutes when the server takes it (`/healthz` says `link_source`), else 45 minutes. A dropped file: 45 minutes, as before. Windows only for now: elsewhere the box shows, switched off, with a line that says so.
 
-**The captions shortcut, built and off.** Good YouTube captions can take the place of the cloud transcription (a judge, the silence guard, all windows or none). Helper 0.1.2 serves most tracks timed by line, so 0 of 8 measured episodes passed (TE-56) and the constant `CAPTIONS_SHORTCUT` is off. A helper release that gives the word times is what it waits for.
+**The captions shortcut, built and off.** Good YouTube captions can take the place of the cloud transcription (a judge, the silence guard, all windows or none). Helper 0.1.2 serves most tracks timed by line, so 0 of 8 measured episodes passed (TE-56) and the constant `CAPTIONS_SHORTCUT` is off. A helper release that gives the word times is what it waits for; the founder places it after V6.8 (2026-12-20).
+
+**Closed 2026-12-20** (V6 CL Entry 412): merged, live, tagged `link`. Live test 1 passed; the other live checks, sleep and wake in the middle of a download among them, were not run, at the founder's word.
 
 **Not built.** Cards of moments before the download, 30 moments, 2.5 hours, an hours allowance (L-1, L-3).
 

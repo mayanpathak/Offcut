@@ -284,7 +284,7 @@ Two things differ from a dropped file, and only these two:
 
 ## 5. Build order
 
-**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [x] · P378 [x] · P379 [x] · P380 [x] · P381 [x] · P382 [x] · P383 [x] · P384 [x] · Close [ ]
+**Ticks:** Setup [x] · P367 [x] · P368 [x] · P369 [x] · P370 [x] · P371 [x] · P372 [x] · P373 [x] · P374 [x] · P375 [x] · P376 [x] · P377 [x] · P378 [x] · P379 [x] · P380 [x] · P381 [x] · P382 [x] · P383 [x] · P384 [x] · Close [x] (P384b, P384a; Entry 412)
 
 | Batch | Prompt | Title | Milestone |
 |---|---|---|---|
@@ -623,13 +623,13 @@ The answers are recorded here and in V6 CL; a change they name is `P384a…`, ru
 
 ## 17. Exit checklist
 
-- [ ] M0 to M4 green, each line in its entry.
-- [ ] `gate: ok` at the last commit; §13.3's five lines written.
-- [ ] TE-56, TE-57 and TE-58 recorded in `experiments.md`, each with its numbers and what was decided.
-- [ ] The checkpoint answered; the privacy paragraph approved.
-- [ ] The merge's `main` run green; the site deployed dark.
-- [ ] The server setting on; the flag on; the live checks done in the founder's own Chrome with the released helper: install from the card, the permission prompt, a video under 45 minutes, one over 45 minutes with captions, one without captions, one over 90 minutes, a cancel, a reload in the middle, **sleep and wake in the middle of a download** (owed since the helper's phase 5).
-- [ ] Tag `link`; the closing entry; the build plan's table updated.
+- [x] M0 to M4 green, each line in its entry.
+- [x] `gate: ok` at the last commit; §13.3's five lines written.
+- [x] TE-56, TE-57 and TE-58 recorded in `experiments.md`, each with its numbers and what was decided.
+- [x] The checkpoint answered; the privacy paragraph approved.
+- [x] The merge's `main` run green; the site deployed dark.
+- [ ] (2026-12-20, Entry 412: the setting and the flag are on and live test 1 passed; **closed at the founder's word with the rest not run**, sleep and wake among them) The server setting on; the flag on; the live checks done in the founder's own Chrome with the released helper: install from the card, the permission prompt, a video under 45 minutes, one over 45 minutes with captions, one without captions, one over 90 minutes, a cancel, a reload in the middle, **sleep and wake in the middle of a download** (owed since the helper's phase 5).
+- [x] (2026-12-20: tag `link` on `9fb1eb8`, pushed; Entry 412) Tag `link`; the closing entry; the build plan's table updated.
 
 ---
 
@@ -643,5 +643,7 @@ The answers are recorded here and in V6 CL; a change they name is `P384a…`, ru
 ---
 
 ## 19. Hand-over
+
+**The order, the founder, 2026-12-20: V6.8 is next; the helper's new version (it passes exact word times, so the captions shortcut can be tried again) comes after V6.8.** What the Close leaves open is in V6 CL Entry 412. The paragraph below was written before the build.
 
 After the Close: the Microsoft Store version of the helper (the cure for PCs that block the setup); the fuller "Link to Shorts" page (cards, moments before the download, 2.5 hours, the hours allowance) when the founder asks for it; then V6.8.
