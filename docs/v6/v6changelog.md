@@ -11949,3 +11949,26 @@ Real calls: none. Batch: B1; pre-answers used: none. Decided unattended (reversi
 - **Looked at:** twelve frames drawn by the real renderer (`$KIT/p389/sheet.png`), the speaker's beside the B-roll's. Upright, cropped from the centre, captions, card and watermark in the same places.
 
 Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
+
+## Entry 420 - 2026-12-20 - V6.8 P390: the door into the render module; Milestone M1
+
+**Why (plan 6.3).** The worker can now set a scene with B-rolls, ask about them and draw one. A scene without them runs today's statements.
+
+**New in `offcut-wasm-render/src/layers_api.rs`:** `broll_at`, `next_broll`, `broll_room`, `broll_report`, `render_broll`, and `describe_asset`, which needs no session and describes a file with or without a sound track. `load-render.ts` has their types.
+
+**Old files, added lines only.** `scene_api.rs`: two lines in `set_scene`, one reads the edit's rows on their own, one places them on the finished scene (698 counted lines of 700). `session.rs`: one member. The transcript's words are read only when the edit has a B-roll. A poster's scene has none. A B-roll shown whole makes the blurred fill ready, through the switch that exists.
+
+**Different from the prompt (decided unattended, reversible).** The lines in `render_frame` (`over`) and `sound_cues` (`cues`) are not here. The functions they would call are P409's and P410's work; until then they would be empty. So `sound_api.rs` is untouched.
+
+**Size.** The render module, compressed: 5,956,760 to 5,981,388 bytes, 24.6 kB more (the plan's line is 40). The main bundle: 89 bytes more than `dist-link`'s.
+
+**Tests.**
+- `layers_api.rs` (5): a B-roll of the page's edit comes out of the report; the rows change no frame and no cue of the scene itself; a bad row; the room; a silent, turned, HDR clip. The crate: 77 passed. Clippy, the web type checks and ESLint clean.
+- **The built module called from JavaScript** (a script in the kit, real files, no graphics): every new call answers as typed; an unreadable row shows the speaker; a scene set again without rows has none.
+- **On `dist-layers`, with no B-roll: 240 drawing lists of two recorded shorts equal `dist-link`'s, value for value, and both time maps.** The prompt asks for 20 frames of two.
+
+**Milestone M1.** TE-60 passes (Entry 416). TE-61's first reading is written (416). TE-59 has its count, 11 of 11, and every row of plan 8 its test (418). V6.7's records read and write back the same (417; numbers by value, since the page and Rust spell an `f32` differently). Every old golden and snapshot of the scene crate is green and none was edited (419, and the gate's frozen list). The lists are equal (above). The gate ok; `cargo deny check` ok; push 1 and the draft PR follow this commit.
+
+**Found, not fixed.** Today's loops show every third frame of a 30 fps source twice and skip the next (Entry 416).
+
+Real calls in this batch: one Pixabay search (Setup), no DeepSeek. Batch: B1; pre-answers used: none.

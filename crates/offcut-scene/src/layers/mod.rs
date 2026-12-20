@@ -11,6 +11,7 @@ mod screen;
 mod tests;
 
 use offcut_types::{AssetRef, Broll, BrollAt, DurMs, OutMs, OutSpan, Word};
+use serde::Serialize;
 
 pub use self::broll::default_fit;
 pub use self::place::{Placed, Refusal};
@@ -19,7 +20,7 @@ use crate::Scene;
 use crate::display_list::DisplayList;
 
 /// What a frame shows in the place of the speaker.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Shown {
     /// The B-roll's id.
     pub id: String,

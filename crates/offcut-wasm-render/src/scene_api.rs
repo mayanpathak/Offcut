@@ -590,6 +590,7 @@ impl RenderSession {
         let text_top = serde_wasm_bindgen::from_value::<crate::text_crop::TextInput>(input.clone())
             .ok()
             .and_then(|text| text.cut(looked));
+        let layers = crate::layers_api::GivenLayers::of(&input); // V6.8 (D-845): the B-rolls, read on their own.
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let input = SceneInputValue { looked, ..input };
         let offset = input.edit.crop_offset;
@@ -622,6 +623,7 @@ impl RenderSession {
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         self.text_top = text_top;
+        self.keep_layers(layers);
         let report = SceneReport { dropped, chunks };
         to_js(&KeptReport { report, kept })
     }

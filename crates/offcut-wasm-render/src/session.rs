@@ -12,6 +12,8 @@ use offcut_mp4::{ContainerError, IoError};
 use offcut_render::scene::{Scene, SceneError};
 // V6.2 (v6.2implementation D-471, §9.2): the images a list may name.
 use offcut_render::scene::ImageSet;
+// V6.8 (D-845): the B-rolls of the scene.
+use offcut_render::scene::layers::SceneLayers;
 use offcut_render::{RenderError, Renderer, VideoSources};
 use offcut_types::{Bytes, ClipInfo, ErrorCode, OutMs, Px, TimeMs};
 // V6.3 (P224, TS §44.3): the session's `Assembly`, `whole` until P229's `openSession` gives a short's.
@@ -212,6 +214,9 @@ pub struct RenderSession {
     /// height shown, above the subtitles burnt into it (`set_scene`'s
     /// `textTop`, `text_crop.rs`); `None`, and every frame is as before.
     pub(crate) text_top: Option<f32>,
+    /// V6.8 (D-845, `layers_api.rs`): the B-rolls of the scene, placed;
+    /// none for an edit without one and for a poster.
+    pub(crate) layers: SceneLayers,
 }
 
 impl RenderSession {
@@ -249,6 +254,7 @@ impl RenderSession {
             poster: false,
             big_images: false,
             text_top: None,
+            layers: SceneLayers::none(),
         })
     }
 }

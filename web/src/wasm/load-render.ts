@@ -35,6 +35,8 @@ import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/
 import type { FrameKey } from "../gen/domain";
 // V6.7 (P339, D-745): the scene's sound cues.
 import type { SoundCue } from "../gen/domain";
+// V6.8 (P390, D-845): the B-rolls of a scene.
+import type { AssetRef, BrollAt, BrollFit, FpsMilli, OutSpan, PlacedBy, Rotation, Word } from "../gen/domain";
 import type { MusicAnswer, MusicSuggestion, SpeechSignals } from "../gen/domain";
 import type { PlanWord } from "../gen/api";
 
@@ -70,6 +72,8 @@ import {
 import { heard_transcript } from "./pkg/render/offcut_render";
 // V6.3 (§12.3, P230): a short's part files, demuxed for the video decoder.
 import { open_part_demuxer, type PartDemuxer as ModulePartDemuxer } from "./pkg/render/offcut_render";
+// V6.8 (P390): what a person's clip is.
+import { describe_asset } from "./pkg/render/offcut_render";
 import { shorts_from_rules, shorts_request_of, validate_shorts } from "./pkg/render/offcut_render";
 // V6.7 (P332, D-732): the library's ids, for the page's manifest to match.
 import { music_library_ids } from "./pkg/render/offcut_render";
@@ -171,6 +175,11 @@ export type RenderSession = Omit<
   | "part_files"
   | "source_position"
   | "sound_cues"
+  | "broll_at"
+  | "next_broll"
+  | "broll_room"
+  | "broll_report"
+  | "render_broll"
 > & {
   /**
    * V6.3 (§12.3, INV-27, P230): the file the frame of recording time `tMs`
@@ -209,6 +218,41 @@ export type RenderSession = Omit<
   frame_list(tOut: OutMs): unknown;
   /** V6.7 (P339, D-745): the scene's kept sound cues, in time order; `[]` before a scene is set. */
   sound_cues(): SoundCue[];
+  /** V6.8 (P390): the B-roll on screen at `tOut`; `null` where the speaker is shown. */
+  broll_at(tOut: OutMs): ShownBroll | null;
+  /** V6.8 (P390): the next B-roll after `tOut`, at its first instant, to open its file ahead. */
+  next_broll(tOut: OutMs): ShownBroll | null;
+  /** V6.8 (P390): where a person's B-roll on these words would stand, or why not; `null` before a scene is set. */
+  broll_room(words: readonly Word[], at: BrollAt): BrollRoom | null;
+  /** V6.8 (P390): what is placed, what is refused and why, and how many of the AI's the short may hold. */
+  broll_report(): BrollReport;
+  /** V6.8 (P390): draws the frame at `tOut` with `frame`, one of its B-roll's file, in the speaker's place. */
+  render_broll(frame: VideoFrame, rotation: Rotation, tOut: OutMs): void;
+};
+
+/** V6.8 (P390): a B-roll at one instant; `at` is its file's own time, 0 for a picture. */
+export type ShownBroll = { id: string; asset: AssetRef; at: DurMs; span: OutSpan };
+
+/** V6.8 (P390, plan §8): why a B-roll is not shown. */
+export type BrollRefusal = "too_short" | "too_early" | "over_visual" | "at_join" | "too_many" | "not_played";
+
+export type BrollRoom = { span: OutSpan } | { refused: BrollRefusal };
+
+export type BrollReport = {
+  placed: { id: string; span: OutSpan; fit: BrollFit; by: PlacedBy }[];
+  refused: { id: string; why: BrollRefusal }[];
+  ai_most: number;
+};
+
+/** V6.8 (P390): what a video file is; the size as shown, after its rotation. */
+export type AssetDetail = {
+  video_codec_string: string;
+  width: Px;
+  height: Px;
+  rotation: Rotation;
+  duration: DurMs;
+  avg_fps: FpsMilli;
+  is_hdr: boolean;
 };
 
 /**
@@ -316,6 +360,8 @@ export type RenderApi = {
   shortClipInfo(source: SourceInfo, assembly: Assembly): ClipInfo;
   /** V6.3 (P230): a part file's demuxer; a file that does not open is `E_DECODE_VIDEO` (`E_STORAGE_IO` unread). */
   openPartDemuxer(source: FileSystemSyncAccessHandle): PartDemuxer;
+  /** V6.8 (P390): describes a person's clip, with or without a sound track; needs no session. */
+  describeAsset(source: FileSystemSyncAccessHandle): AssetDetail;
   /** V6.4 (D-602): the body of `POST /shorts` for `master`, from the whole source's `silence` (16 kHz, 10 ms). */
   shortsRequestOf(master: Transcript, silence: Float32Array): ShortsRequest;
   /** V6.4 (S-1 to S-10, S-6b): what `validate_shorts` keeps of `input.plan`, topped up from the rules. */
@@ -381,6 +427,7 @@ const api: RenderApi = {
   planPartFiles: (assembly, handle) => plan_part_files(assembly, handle) as SourceSpan[],
   shortClipInfo: (source, assembly) => short_clip_info(source, assembly) as ClipInfo,
   openPartDemuxer: (source) => open_part_demuxer(source),
+  describeAsset: (source) => describe_asset(source) as AssetDetail,
   shortsRequestOf: (master, silence) => shorts_request_of(master, silence) as ShortsRequest,
   validateShorts: (input, silence) =>
     validate_shorts({ ...input, events: [...input.events] }, silence) as ShortsCheckValue,
