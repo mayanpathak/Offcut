@@ -11850,3 +11850,24 @@ Not run: everything else, unchanged. Real calls: none. The release's gate does n
 **Found, not fixed.** TS 48 has lost its own `## 48` heading (its text follows 47.6's directly); P417 copies that section back and can restore it.
 
 Real calls: Pixabay 1 search of 30; DeepSeek 0 of 40. Batch: B1; pre-answers used: the starting message's. Decided unattended: none. Tests: none, no code changed; the gate.
+
+## Entry 415 - 2026-12-20 - V6.8 P385: the two flags and the test build
+
+**Why (D-840 to D-843).** The release is built behind two flags, and everything after this prompt is compared with what the product did before it.
+
+**Changed.**
+- `config/features.ts`: `layers` (D-840) and `stock_broll` (D-841), both off by default. A build that asks for `layers` without `music`, or for `stock_broll` without `layers`, throws while it is built, as `link_source` does without its two.
+- `package.json`: `build:e2e:layers` (every flag of `build:e2e:link` and the two new ones, into `web/dist-layers`) and `e2e:media:layers`. `playwright.config.ts`: the project `media-layers` (`broll.spec.ts` only) on port 4181, its server started only where that folder is built. `broll.spec.ts` itself comes with P410.
+- `scripts/v68-gate.sh`: the first `ALLOW` line, for the literal below.
+- `.gitleaksignore`: one fingerprint in Setup's commit. `fixtures/stored/v67/short-record.json` line 22 holds a `sourceKey`, a random id of a fixture's record, which the scanner takes for a key.
+
+**The mechanical class (plan 2.10), quoted.** `features.test.ts`, "default to cloud on and the V6.x flags off". Before: `expect(DEFAULTS).toEqual({ ..., music: false, link_source: false });` After: `expect(DEFAULTS).toEqual({ ..., music: false, link_source: false, layers: false, stock_broll: false });` The nine other lists of every flag gained the two members as added lines.
+
+**The baselines of plan 15.1** (the kit's `base/`, with a README; never in the repository, they hold real words): the time map and the drawing list of every tenth frame of the 11 test shorts and 3 clips, two exports, one plan request's body, and the sizes. Taken from `dist-link`, built from the base's code.
+- **None of the 11 stands on a fixture video:** every source was on this computer. Each short was cut again from its own source and stitched by the product's own code, with its recorded words and plan. All 11 have the recorded length. In five of them the silence guard drops 1 or 2 words, the same in every build.
+- **The baselines repeat:** a second run of all 14 cases on the same build gave the same 2,111 lists, the same maps and the same plan request, byte for byte. So a difference found later is the new code's.
+- Sizes, compressed: main bundle 267,308 bytes before and 267,343 with the flags compiled in; the render module 5,956,760 and the core module 481,502, the same in both.
+
+**Tests.** `features.test.ts`: 12 passed (1 new). Type check (the app, the e2e) and ESLint clean. `dist-layers` built once; the flags object in its bundle lists all 14, all on. No graphics or engine code changed, so no other suite was run.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
