@@ -47,6 +47,8 @@ import type { MusicSuggestion, SoundBed } from "../gen/domain";
 import { soundAsPlayed, soundBedOf, suggestionOf } from "./sound-defaults";
 // V6.7 (P352, TE-55): your own file, imported as the Music row's list imports it (P353).
 import { importMusic, type OwnImport } from "./import-music";
+// V6.8 (P391): a B-roll put in the open clip by hand.
+import type { AssetRef, Broll, BrollFit, WordIdx } from "../gen/domain";
 
 /** Worker `kind` throws where nothing catches it: the page sees its crash (D-153). */
 export function crashWorker(kind: WorkerKind): void {
@@ -171,6 +173,42 @@ export function importOwnMusic(file: Blob): Promise<OwnImport | undefined> {
     return Promise.reject(new Error("importMusic: this build has no development hooks or no music flag (D-726)"));
   }
   return importMusic(file);
+}
+
+/** 16 lower-case hex digits, as every id of a B-roll and of an item is (D-853). */
+function hexId(): string {
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** `file` stored as an item of its own, as it is, and what it is. */
+async function storedAsset(file: Blob): Promise<AssetRef> {
+  const id = hexId();
+  await opfs.writePoster(opfs.paths.assetSource(id), file);
+  const asset = await whenFree(() => pool.render.devDescribeAsset({ id, picture: file.type.startsWith("image/") }));
+  if ("cancelled" in asset) {
+    throw new Error("addBroll: the read of the file was cancelled");
+  }
+  return asset;
+}
+
+/**
+ * V6.8 (P391): `file` shown over `words` of the open clip, as a B-roll of the
+ * person's, through the ordinary edit path: it is saved, and undo takes it
+ * back. `from`: where in the file it begins. A string is the id of a file that
+ * a B-roll of this clip shows already. Refused without development hooks or
+ * `layers`.
+ */
+export async function addBroll(file: Blob | string, words: { start: WordIdx; end: WordIdx }, fit: BrollFit = "cover", from?: AssetRef["start"]): Promise<Broll> {
+  if (!DEV_HOOKS || !FEATURES.layers) {
+    throw new Error("addBroll: this build has no development hooks or no layers flag (D-840)");
+  }
+  const asset = typeof file === "string" ? useClipStore.getState().edit.broll?.find((b) => b.asset.id === file)?.asset : await storedAsset(file);
+  if (asset === undefined) {
+    throw new Error("addBroll: no B-roll of this clip shows that file");
+  }
+  const row: Broll = { id: hexId(), at: { kind: "words", ...words }, asset: { ...asset, ...(from !== undefined && { start: from }) }, fit, by: "person" };
+  await update((edit) => ({ ...edit, broll: [...(edit.broll ?? []), row] }), "scene", null);
+  return row;
 }
 
 /** V6.6b (P296, §15.1): the display list of the frame at `at` ms as it is drawn; `null` before a scene. */

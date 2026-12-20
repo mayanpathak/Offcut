@@ -29,6 +29,14 @@ function partNumber(n: number): number {
   return n;
 }
 
+/** V6.8 (D-853, D-859): an item of the person's box is named by 16 lower-case hex digits, never by its file's name. */
+function assetId(id: string): string {
+  if (!/^[0-9a-f]{16}$/.test(id)) {
+    throw new Error("an asset's id is 16 hex digits");
+  }
+  return id;
+}
+
 /** A model file name is one path segment: it may not leave its directory. */
 function modelName(name: string): string {
   if (name === "" || name.includes("/") || name.includes("..")) {
@@ -67,6 +75,8 @@ export const paths = {
   // V6.7 (D-761, D-762): your own music, under its id (16 hex digits of its kept PCM's SHA-256), never its name.
   musicRoot: (): string => "music",
   ownMusic: (id: string): string => `music/${id}/pcm48s.f32`,
+  // V6.8 (P391, D-859): a clip or a picture of the person's own, as it was taken in.
+  assetSource: (id: string): string => `assets/${assetId(id)}/source`,
 };
 
 function isNamed(error: unknown, name: string): boolean {

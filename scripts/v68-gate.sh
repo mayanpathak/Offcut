@@ -37,6 +37,8 @@ ALLOW=(
   'crates/offcut-wasm-render/src/scene_api.rs|^\}?$'  # D-845: that function's closing brace and the blank line after it
   # P387, generated: the closing brace of EditState follows its last member, which is no longer `sound`
   'web/src/gen/domain.ts|^sound\?: Sound, \};$'  # D-845, DC-46
+  # P391, plan 6.4: the table given to serveWorker is the counted one
+  'web/src/workers/render.worker.ts|^serveWorker\(handlers, \{$'  # D-838
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

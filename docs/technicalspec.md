@@ -1104,6 +1104,7 @@ offcut/
 │   │   │   ├── set-enhance.test.ts    (V6.2) undo and redo swap the voice; remembered; flags off ignore the memory; a failed swap restores
 │   │   │   ├── look-defaults.ts       (V6.6b) `effectiveLook(flags, stored)`: without `finished_look` no look is drawn, whatever a record holds; `drawnEdit` applies it at every `setScene` and in the export's cache key (v6.6b D-673)
 │   │   │   ├── look-defaults.test.ts  (V6.6b) flag off: none, and the edit is V6.5.1's byte for byte; flag on: the stored look; an edit without a look is the same object
+│   │   │   ├── drawn-edit-layers.test.ts  (V6.8, P391) `withDrawnLayers`: without `layers` no B-roll and no join zoom are handed on, the AI's suggestions never; none of them: the same object
 │   │   │   ├── set-look.ts            (V6.6b, P313) the Style tab's switch "Progress bar" (F-2): a review change (one undo step) made with `withProgressBar`, measured as `offcut:look:progress_bar`, remembered under `lookDefault` once shown; `resetLook` for settings' "Back to recommended"; nothing without `finished_look`
 │   │   │   ├── set-look.test.ts       (V6.6b, P313) one step of the history; undo and redo; remembered on and off; a refused change not remembered; Back to recommended forgets; flag off: nothing switched, remembered or forgotten
 │   │   │   ├── sound-defaults.ts      (V6.7, P342) SOUND_NONE; isSilent (neither switch on: the identity path); effectiveSound(flags, stored): none without `music`, whatever a record holds (v6.7 D-726, D-757)
@@ -1301,6 +1302,8 @@ offcut/
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
 │   │   │   ├── render/export-job-sound.ts   (V6.7, P344) `exportClipSound` and `exportClipSound720` (D-759): `exportClip` with a stereo program, the right channel in the second audio plane
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
+│   │   │   ├── render/asset-feed.ts         (V6.8, P391) the frames of the B-roll on screen: one of the person's files open at a time; `now` for the preview, `wait` (5 s at most) for the export, `null` (the speaker) for every failure; `countCalls`, the worker's calls that run (v6.8implementation §6.4, D-838)
+│   │   │   ├── render/asset-feed.test.ts    (V6.8, P391) the count of open frames at 0 after every ending; every failure is `null`, never a throw; which frame; opening ahead; the count of the calls
 │   │   │   ├── render/preview-loop.ts
 │   │   │   ├── render/export-loop.ts
 │   │   │   ├── render/export-loop.test.ts   the loop with fake WebCodecs: frames, program time, restarts (v5implementation D-219)

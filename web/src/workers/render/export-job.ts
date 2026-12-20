@@ -35,6 +35,8 @@ import { runExport } from "./export-loop";
 import { OpfsSink } from "./opfs-sink";
 import { previewProfile } from "./preview-job";
 import type { VideoSource } from "./video-source";
+// V6.8 (P391, D-838): the frames of the B-roll on screen.
+import type { AssetFeed } from "./asset-feed";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
 
@@ -95,6 +97,10 @@ export type WorkerState = {
   staged(thrown: unknown, stage: FailureStage): WorkerFailure;
   /** The profile of a verified token: only the worker file reads the keys (INV-9, D-27 c). */
   exportProfile(entitlementToken: string): ExportProfile;
+  /** V6.8 (P391, D-838): the B-roll's frames; absent on a build without `layers`. */
+  feed?: AssetFeed;
+  /** V6.8 (P391, plan §6.4): how many of the worker's calls have not ended; with `feed`. */
+  running?(): number;
 };
 
 /** What one export has got to: read when it fails, and when it is tidied up after. */

@@ -11972,3 +11972,23 @@ Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
 **Found, not fixed.** Today's loops show every third frame of a 30 fps source twice and skip the next (Entry 416).
 
 Real calls in this batch: one Pixabay search (Setup), no DeepSeek. Batch: B1; pre-answers used: none.
+
+## Entry 421 - 2026-12-20 - V6.8 P391: one B-roll's frames
+
+**Why (plan 6.4, D-838).** The preview and the export need the right frame of one other file, and no frame of it may stay open. This is the part the plan called most likely to go wrong, so the tests of the counter were written before the code.
+
+**New.** `workers/render/asset-feed.ts`: `AssetFeed` holds one of the person's files open at a time. `now` is for the preview and never waits; `wait` is for the export and waits 5 s at most; `openAhead`, `rewind`, `closeFrames`, `close`, `fail`. Every failure is `null`, which is the speaker, and nothing it does throws. It asks for a frame 1 ms late (TE-61) and refuses anything over 3840 px by its size, before it is drawn (TE-60). `countCalls` counts the worker's calls that run, for P393's late draw.
+
+**Old files, added lines only, but for one.** `render.worker.ts`: the feed, closed before the counter is read and first of all in `closeSession`; the table given to `serveWorker` is the counted one (`ALLOW`, D-838). `export-job.ts`: two optional members of the worker's state. `opfs.ts`: the path `assets/<id>/source`, its id checked. `look-defaults.ts`: `withDrawnLayers`, asked by `drawnEdit`: without the flag an edit's layers are left out, the AI's suggestions always, and an edit with none is the same object. `protocol.ts`, `dev-faults.ts`, `dev-hooks.ts`: the development hook `addBroll(file, words, fit?, from?)`, an ordinary edit.
+
+**Different from the plan's snippet** (written as "As read (P391)" in 6.4): `fail` and `hasFailed`; `closeFrames` keeps a video's file open, so that the next play finds it; a late frame repeats the one before for 0.5 s at most; a file that starts late starts with its first frame.
+
+**Decided unattended (reversible).** The feed is part of the render worker's own file, and is not loaded apart: about 1.5 kB compressed that a build without the flag carries and never runs. A file loaded apart could fail to load in the middle of an export.
+
+**Tests.** `asset-feed.test.ts` (25): the counter at 0 after eight endings, with the files and the demuxers given back too; missing, broken, locked, too large, failing at frame 20, never answering; which frame; opening ahead; the calls counted after an answer, a failure and a cancel. `drawn-edit-layers.test.ts` (3). The tests of the old files changed: `look-defaults`, `render.worker`, `dev-faults-sound`: all green, 72 in the five files. Type check and ESLint clean.
+
+**In the browser.** `render_broll` had never been drawn on a real canvas: twelve frames of four B-rolls (two videos, a turned phone clip, a tall picture) were, and looked at: upright, the right frames, captions and icons in their places, no console line, the counter 0. Two tabs of Chrome read one stored file at the same time (plan 17).
+
+**CI of push 1** (run 50648488870): still running when this was written.
+
+Real calls: none. Batch: B2; pre-answers used: none. Open: nothing.

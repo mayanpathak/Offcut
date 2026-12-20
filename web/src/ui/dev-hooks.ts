@@ -51,6 +51,8 @@ import { soundCuesNow } from "../usecases/dev-faults";
 import { soundNow } from "../usecases/dev-faults";
 // V6.7 (P352, TE-55): your own file, imported.
 import { importOwnMusic } from "../usecases/dev-faults";
+// V6.8 (P391): a B-roll put in the open clip by hand.
+import { addBroll } from "../usecases/dev-faults";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -165,6 +167,8 @@ export type DevHooks = {
   soundNow(): ReturnType<typeof soundNow>;
   /** V6.7 (P352, TE-55): `file` imported as your own music (its answer, or why it was refused); refused without the `music` flag. */
   importMusic(file: Blob): ReturnType<typeof importOwnMusic>;
+  /** V6.8 (P391): `file` (or the id of one a B-roll shows already) over `words` of the open clip, as one review change; refused without `layers`. */
+  addBroll(...p: Parameters<typeof addBroll>): ReturnType<typeof addBroll>;
 };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
@@ -315,5 +319,6 @@ export function installDevHooks(): void {
     soundCues: soundCuesNow,
     soundNow,
     importMusic: importOwnMusic,
+    addBroll,
   };
 }

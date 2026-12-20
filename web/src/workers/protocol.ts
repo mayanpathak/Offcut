@@ -227,6 +227,8 @@ export type FrameRead = { path: string; startsAt: number; fromMs: number; toMs: 
 export type FramedClip = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number; found: number[] };
 
 import type { FaceSample } from "../gen/domain";
+// V6.8 (P391): what a stored file is, for the development hook.
+import type { AssetRef } from "../gen/domain";
 
 /** V6.5 (P280a; P281's tables, TE-39): a pass's answer with the samples its path was built from. Numbers only; development builds. */
 export type DumpedClip = FramedClip & { dump: FaceSample[] };
@@ -507,6 +509,11 @@ export interface RenderWorkerApi {
    * A development build's only; a production build refuses it.
    */
   devFrameList(p: { atMs: number }): Promise<unknown>;
+  /**
+   * V6.8 (P391): what the file stored as the item `id` is, as an edit names it, from its start.
+   * A development build's only; a production build refuses it.
+   */
+  devDescribeAsset(p: { id: string; picture: boolean }): Promise<AssetRef>;
   /**
    * V6.4 (D-602, P254, DECLARED CHANGE, additive): the body of `POST /shorts`
    * for the master transcript, each sentence's energy and pause from the whole

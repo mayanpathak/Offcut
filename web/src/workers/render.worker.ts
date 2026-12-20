@@ -68,6 +68,8 @@ import { atCatalog } from "../wasm/look-catalog";
 // V6.7 part T (P361, F3): the clip's cut above its burnt-in subtitles, under the look only.
 import { LOOK_ON } from "../wasm/look-catalog";
 import { readTop } from "./render/text-top";
+// V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
+import { AssetFeed, countCalls, describeStored, LAYERS_ON } from "./render/asset-feed";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -79,6 +81,8 @@ let open: Session | undefined;
 let scene: SceneState | undefined;
 /** V6.7 part T (P361, F3): the clip of the open session, whose cut `setScene` reads. */
 let openClip: ClipId | undefined;
+/** V6.8 (P391): the open file of the B-roll on screen. None without `layers`: nothing of it then runs. */
+const feed = LAYERS_ON ? new AssetFeed() : undefined;
 /** The canvas of the page's player, once it is attached. */
 let previewCanvas: OffscreenCanvas | undefined;
 
@@ -115,6 +119,8 @@ function now(): UnixSecs {
  * and no later one (D-45).
  */
 function closeFrames(state: Session): boolean {
+  // V6.8 (P391): the B-roll's frames first: they are in the same count.
+  feed?.closeFrames();
   state.source.close();
   state.source = new VideoSource(state.session, state.clipInfo, state.media);
   const none = liveFrames.count === 0;
@@ -348,6 +354,8 @@ async function attachPreview(p: { canvas: OffscreenCanvas }): Promise<void> {
 
 /** Idempotent. */
 function closeSession(): void {
+  // V6.8 (P391): first of all: a B-roll's frame left open would fail the next clip's play or export.
+  feed?.close();
   const state = open;
   open = undefined;
   scene = undefined;
@@ -463,6 +471,7 @@ const sourceEvents = (p: { transcript: Transcript }): Promise<DetectedEvent[]> =
 export const worker: WorkerState = {
   opened,
   open: () => open,
+  ...(feed !== undefined && { feed, running: () => counted?.running() ?? 0 }),
   scene: () => scene,
   previewCanvas: () => previewCanvas,
   closeFrames,
@@ -548,6 +557,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   devExportStages: () => (DEV_FAULTS ? Promise.resolve(lastExportStages()) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
   // V6.6b (P296, §15.1): a development build's read of a frame's display list.
   devFrameList: (p: Parameters<typeof frameList>[0]) => (DEV_FAULTS ? frameList(p, worker) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
+  // V6.8 (P391): a development build's `AssetRef` of a stored file.
+  devDescribeAsset: (p: Parameters<typeof describeStored>[0]) => (DEV_FAULTS ? describeStored(p) : Promise.reject(new WorkerFailure("E_INTERNAL", "NoHandler"))),
   shortsRequestOf,
   validateShorts,
   shortsFromRules,
@@ -558,7 +569,10 @@ const handlers: Handlers<RenderWorkerApi> = {
   soundCues: () => soundCues(worker),
 };
 
-serveWorker(handlers, {
+// V6.8 (P391, plan §6.4): a late B-roll is drawn on a paused preview only while no call runs. These three may run beside it.
+const counted = LAYERS_ON ? countCalls(handlers, ["previewClock", "hitTest", "brollRoom"]) : undefined;
+
+serveWorker(counted?.table ?? handlers, {
   stage: "preview",
   oneWay: ["previewClock"],
   // A hit test beside a play answers the video at once (D-183).
