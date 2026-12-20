@@ -11803,3 +11803,23 @@ Batch: the Close; pre-answers used: the checkpoint's. Real calls: none.
 **Changed in this commit:** this entry; the plan's ticks, 17 and 19; the build plan's row and 8A.7b. No code.
 
 **Tests.** None run: no code changed. `bash scripts/link-gate.sh`: `gate: ok`. Real AI calls by the build: none. Batch: Close; pre-answers used: none. Decided unattended: none.
+
+## Entry 413 - 2026-12-20 - Fix: "Reload preview" opens a short as a short
+
+**Why (X-7, v6.8implementation 1A row 3).** After the graphics device is lost or the render worker crashes, "Reload preview" opened the session as a whole clip's. A short has no such file, so the button failed every time, and the preview was gone until the short was opened again.
+
+**A second half, found while reproducing it.** The scene was set without the cuts its map was built with, and the worker refuses a cut map that comes without them (`TimeMapDuration`). So the button failed for **an ordinary clip with cuts** too, on any build with `cuts` on.
+
+**Changed.** `usecases/control-preview.ts`, `reload()` only:
+- a short's parts are read from its record, as `open-short.ts` reads them, and given to `openSession` as `short`; a record that is gone is the failure `E_STORAGE_IO` (`NoShortRecord`), as there;
+- the scene gets the map's applied cuts, as `undoFailedChange` gives them.
+
+A clip with no cuts is opened with the calls of before, and no record is read (a test holds it). TS 5 has the new test file's row.
+
+**Differs from the prompt.** F1 says "a clip: both absent, the same calls as today". That holds for a clip with no cuts. A clip with cuts now names them: without them its reload failed. Decided unattended (reversible).
+
+**Tests.** New: `control-preview-reload.test.ts`, 4 (a short; a clip with no cuts; a clip with cuts; a record that is gone), three of them red before the fix. `control-preview*.test.ts`: 4 files, 39 passed. Type check and ESLint clean; `check-file-tree` ok; `cargo deny check` ok.
+
+**In the browser, once, on `dist-link`** (a scratch spec, deleted): on the build of before, the render worker crashed and "Reload preview" failed for the clip with two cuts and for a short of two parts. On the rebuilt one both came back; the short's picture at 3.3 s and 11.3 s, one in each part, is the same as before the crash, and it plays over the join.
+
+Not run: everything else, unchanged. Real calls: none. The release's gate does not fit this branch; its checks were made by hand (no scratch file, no key, the file tree).
