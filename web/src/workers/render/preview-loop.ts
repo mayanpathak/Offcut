@@ -43,8 +43,8 @@ function nextStep(): Promise<void> {
  * 640 fallback (D-149), and sets `downscaled` in what this returns.
  */
 export async function runPreview(
-  session: RenderSession,
-  source: VideoSource,
+  session: Pick<RenderSession, "frame_count" | "source_at" | "render_frame">,
+  source: Pick<VideoSource, "frameAt" | "takeJoinStalls">,
   clock: () => OutMs,
   isStopped: () => boolean,
   drawn: (tn: OutMs, costMs: number) => void,

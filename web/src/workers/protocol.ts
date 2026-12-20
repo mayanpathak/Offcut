@@ -661,3 +661,6 @@ export type StageTiming = { stage: PipelineStage; durationMs: DurMs };
  * worker reads no feature flag). Absent is `{ opus: false }`.
  */
 export type AudioAccept = { opus: boolean };
+
+/** V6.8 (P392, plan §6.4): what an export's answer holds besides when B-rolls gave way to the speaker: how many. */
+export type ExportedBrolls = { brollsMissing?: number };

@@ -11992,3 +11992,30 @@ Real calls in this batch: one Pixabay search (Setup), no DeepSeek. Batch: B1; pr
 **CI of push 1** (run 50648488870): still running when this was written.
 
 Real calls: none. Batch: B2; pre-answers used: none. Open: nothing.
+
+## Entry 422 - 2026-12-20 - V6.8 P392: the export
+
+**Why (plan 6.4, 15.5).** An exported short shows its B-rolls, frame for frame, and one without them is exported by today's objects.
+
+**New.** `workers/render/with-assets.ts`: `forExport` opens each B-roll's file and decodes its first frame before the export starts; one that fails is taken out whole. Only when one is left does the loop get the stand-in: `source_at` remembers the time, `frameAtBlocking` waits for the speaker and then for the feed, `render_frame` draws the B-roll or makes the real call. A `render_broll` that throws takes that B-roll out and draws the speaker at the same frame.
+
+**Old files.** `export-loop.ts` and `preview-loop.ts`: two type lines each, from the class to the members used; no statement. `export-job.ts`: what is given to `runExport` (two lines changed), and the answer's optional `brollsMissing`, absent for none. `protocol.ts`: its type. The gate's additive list now holds the two loops.
+
+**`ALLOW` rows, all D-838:** the two type lines of each loop, and the two lines of `export-job.ts`.
+
+**Tests.** `with-assets.test.ts` (11): no B-roll, or a build without the flag, gives the very same session and source, by identity; the first and the last frame; two that touch; one that cannot be opened, all of them, one that fails on the way, one that cannot be drawn; a restart, where what had failed stays failed. With `export-loop.test.ts` and `render.worker.test.ts`: 56 passed. Type check and ESLint clean.
+
+**In the browser,** on a build of this tree with every flag on: two exports of one recorded short, with four B-rolls and with none.
+
+| B-roll | First | Middle | Last |
+|---|---|---|---|
+| HEVC video, over a cut | right frame, 0.74 | right, 0.92 | right, 1.11 |
+| H.264 without sound | right, 0.71 | right, 0.91 | right, 1.10 |
+| Phone clip, stored turned | right, 0.45 | right, 0.97 | right, 0.96 |
+| Tall picture, shown whole | right | right | right |
+
+The number is the mean difference per channel from ffmpeg's picture of the wanted frame, of 255, outside the captions. The frame before each B-roll and the one after it are the speaker's, 0.00 to 0.66 from the export without any. The counter was 0, at most 2 decoders lived, and no line was written to the console. `verify_mp4.py`: its 11 checks pass.
+
+**Not yet:** the encoder's restart and the failures on real files are P394's, in the browser.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended: none. Open: nothing.

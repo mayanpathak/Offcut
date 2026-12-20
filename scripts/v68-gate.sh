@@ -39,6 +39,13 @@ ALLOW=(
   'web/src/gen/domain.ts|^sound\?: Sound, \};$'  # D-845, DC-46
   # P391, plan 6.4: the table given to serveWorker is the counted one
   'web/src/workers/render.worker.ts|^serveWorker\(handlers, \{$'  # D-838
+  # P392, plan 6.4: the loops' two type lines each, from the class to the members used; what is given to runExport
+  'web/src/workers/render/export-loop.ts|^  session: RenderSession;$'  # D-838
+  'web/src/workers/render/export-loop.ts|^  source: VideoSource;$'  # D-838
+  'web/src/workers/render/preview-loop.ts|^  session: RenderSession,$'  # D-838
+  'web/src/workers/render/preview-loop.ts|^  source: VideoSource,$'  # D-838
+  'web/src/workers/render/export-job.ts|^    session,$'  # D-838
+  'web/src/workers/render/export-job.ts|^    source: state\.source,$'  # D-838
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -88,7 +95,7 @@ unset value
 #    existing files this release may add lines to. The last group is the files
 #    the second table and the mechanical class (section 2.10) name and the first
 #    does not; the two frame loops are not in it: P391 opens them for their two
-#    type lines each, and until then they are closed.
+#    type lines each, and it did in P392.
 ADDITIVE=(
   # Types
   crates/offcut-types/src/lib.rs crates/offcut-types/src/edit.rs
@@ -104,6 +111,7 @@ ADDITIVE=(
   # Worker
   web/src/workers/render.worker.ts web/src/workers/render/export-job.ts
   web/src/workers/render/preview-job.ts web/src/workers/protocol.ts web/src/wasm/load-render.ts
+  web/src/workers/render/preview-loop.ts web/src/workers/render/export-loop.ts
   # Page, data
   web/src/config/features.ts web/src/state/clip-store.ts web/src/state/history.ts
   web/src/state/late-plan-store.ts web/src/persistence/schema.ts web/src/persistence/db.ts
