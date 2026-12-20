@@ -4,7 +4,7 @@
 // render worker may be preparing shorts, and a strange file that hangs or
 // crashes ends only the worker that was made for it.
 
-import type { AssetRef } from "../gen/domain";
+import type { AssetRef, DurMs } from "../gen/domain";
 import assetWorkerUrl from "./asset.worker.ts?worker&url";
 
 export type TakeAsk = {
@@ -73,4 +73,9 @@ export function takeAsset(
     signal.addEventListener("abort", cancel, { once: true });
     send({ type: "take", ask });
   });
+}
+
+/** A place in an item's file, as an edit keeps it: whole milliseconds from its start, never past its end. */
+export function placeIn(item: { readonly duration: DurMs }, ms: number): DurMs {
+  return Math.max(0, Math.min(Math.round(ms), item.duration)) as DurMs;
 }

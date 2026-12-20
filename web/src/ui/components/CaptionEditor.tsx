@@ -11,13 +11,18 @@
 // No timeline (PS). It is the canvas's text alternative (D-192).
 
 import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense } from "react"; // V6.8 (P398): the picker is fetched only when it opens
 
+import { FEATURES } from "../../config/features";
+import { broll } from "../../copy/broll";
 import { messages } from "../../copy/messages";
 import type { OutMs, Word, WordIdx } from "../../gen/domain";
+import { useBrollStore } from "../../state/broll-store";
 import { useClipStore } from "../../state/clip-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 import { pause, scrub, seek } from "../../usecases/control-preview";
+import { brollHere } from "../../usecases/edit-broll";
 import { editWord as fixWord } from "../../usecases/edit-word";
 import { replaceAll, replaceAllCandidates, wordAt } from "../../usecases/replace-all";
 import { MoreHorizontal } from "../icons";
@@ -28,6 +33,9 @@ import { PanelSection } from "../primitives/PanelSection";
 import { Switch } from "../primitives/Switch";
 import styles from "../styles/panel.module.css";
 import { type Actions, WordField, WordMenu } from "./CaptionWordControls";
+
+// V6.8 (v6.8implementation §1.4, P398): "Add B-roll here"; a chunk of its own, which no build without the flag asks for.
+const BrollPicker = FEATURES.layers ? lazy(() => import("./BrollPicker").then((file) => ({ default: file.BrollPicker }))) : null;
 
 /** A word stays the spoken one this long after it ends, so the highlight does not flicker between words. */
 const SPOKEN_HOLD_MS = 400;
@@ -201,6 +209,7 @@ export function CaptionEditor() {
   const [hot, setHot] = useState<WordIdx | null>(null);
   const [menu, setMenu] = useState<WordIdx | null>(null);
   const [stop, setStop] = useState<number>(0);
+  const picking = useBrollStore((state) => state.picking !== null && state.picking.changes === undefined);
 
   // While following, the spoken word stays in view.
   useEffect(() => {
@@ -274,6 +283,17 @@ export function CaptionEditor() {
       setStop(word);
       setHot(word);
     },
+    ...(FEATURES.layers && {
+      broll: (word) => {
+        // The menu has gone: the picker gives the focus back to the word.
+        wordButton(root.current, word)?.focus();
+        void brollHere(word).then((refused) => {
+          if (refused !== null) {
+            useUiStore.getState().pushToast({ id: "broll", message: broll.noRoom[refused] });
+          }
+        });
+      },
+    }),
   }).current;
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
@@ -338,6 +358,11 @@ export function CaptionEditor() {
           );
         })}
       </div>
+      {BrollPicker === null || !picking ? null : (
+        <Suspense fallback={null}>
+          <BrollPicker />
+        </Suspense>
+      )}
     </PanelSection>
   );
 }

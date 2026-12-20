@@ -15,7 +15,19 @@ export function soundPolicies(to, fromFile) {
     { from: fromFile("usecases", "import-asset.ts", "import-asset.test.ts"), allow: { to: to("workers", "asset-protocol.ts") } },
     // P397: the box on screen adds its files through the one door.
     { from: fromFile("usecases", "asset-box.ts"), allow: { to: to("usecases", "import-asset.ts"), dependency: { specifiers: ["AssetImport", "importAsset"] } } },
-    // P396 (D-856): the words name every refusal: its type, never the store.
-    { from: fromFile("copy", "broll.ts"), allow: { to: to("state", "broll-store.ts"), dependency: { kind: "type" } } },
+    // P398 (D-861): a clip that is deleted while the open short shows it: the preview lets its file go and draws again.
+    { from: fromFile("usecases", "asset-box.ts"), allow: { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["pause", "scrub"] } } },
+    // P398: a B-roll is a review change on the words a click means, and the preview goes to it.
+    {
+      from: fromFile("usecases", "edit-broll.ts"),
+      allow: [
+        { to: to("usecases", "review-update.ts") },
+        { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["pause", "scrub"] } },
+        { to: to("usecases", "replace-all.ts"), dependency: { specifiers: ["wordAt"] } },
+        { to: to("workers", "asset-protocol.ts"), dependency: { specifiers: ["placeIn"] } },
+      ],
+    },
+    // P396 (D-856), P398 (D-852): the words name every refusal: its type, never the code that gives it.
+    { from: fromFile("copy", "broll.ts"), allow: [{ to: to("state", "broll-store.ts"), dependency: { kind: "type" } }, { to: to("workers", "protocol.ts"), dependency: { kind: "type" } }] },
   ];
 }

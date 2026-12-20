@@ -98,7 +98,12 @@ export function AssetBox({ onChoose }: AssetBoxProps) {
 
   const add = (files: FileList | null): void => {
     if (files !== null && files.length > 0) {
-      void addToBox([...files]);
+      void addToBox([...files]).then(([item]) => {
+        // One clip added from the picker is the one the person wants: no second click.
+        if (files.length === 1 && item !== undefined) {
+          onChoose?.(item);
+        }
+      });
     }
   };
   // The button that had the focus goes with its item: the focus stays in the box.

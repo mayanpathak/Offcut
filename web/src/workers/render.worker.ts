@@ -575,6 +575,10 @@ const handlers: Handlers<RenderWorkerApi> = {
   // V6.8 (P393, plan §6.3): the B-rolls of the open short, for the page.
   brollRoom: (p: Parameters<typeof brollRoom>[0]) => brollRoom(p, worker),
   brollReport: () => brollReport(worker),
+  brollLetGo: () => {
+    feed?.close();
+    return Promise.resolve();
+  },
 };
 
 // V6.8 (P391, plan §6.4): a late B-roll is drawn on a paused preview only while no call runs. These three may run beside it.

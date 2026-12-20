@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 
-import type { AssetRef } from "../gen/domain";
+import type { AssetRef, Broll, BrollAt, OutSpan } from "../gen/domain";
 
 /** One item of the box: its stored row. */
 export type BoxItem = Omit<AssetRef, "start"> & { bytes: number; label: string; thumb: Blob; addedAt: number };
@@ -25,6 +25,9 @@ export type AssetRefusal =
   | "box_heavy"
   | "failed";
 
+/** What the picker is open for (P398): the words, as they are shown, and where they stand; `changes`: the row whose clip is chosen again. */
+export type BrollSpot = { at: BrollAt; words: string; span: OutSpan | undefined; changes?: Broll };
+
 type BrollState = {
   /** Oldest first. */
   items: readonly BoxItem[];
@@ -34,6 +37,9 @@ type BrollState = {
   refused: AssetRefusal | null;
   /** Whether the browser promised not to remove the items; `null` until it was asked. */
   lasting: boolean | null;
+  /** The picker's; `null` while it is closed. */
+  picking: BrollSpot | null;
+  pick: (spot: BrollSpot | null) => void;
   started: () => void;
   ended: (result: { item: BoxItem } | { refused: AssetRefusal } | null) => void;
   asked: (lasting: boolean) => void;
@@ -48,6 +54,10 @@ export const useBrollStore = create<BrollState>((set) => ({
   waiting: 0,
   refused: null,
   lasting: null,
+  picking: null,
+  pick: (picking) => {
+    set({ picking });
+  },
   started: () => {
     set((s) => ({ waiting: s.waiting + 1, refused: null }));
   },

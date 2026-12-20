@@ -3,6 +3,7 @@
 // Each part comes with the prompt that shows it.
 
 import type { AssetRefusal } from "../state/broll-store";
+import type { BrollRefusal } from "../workers/protocol";
 
 const refused: Record<AssetRefusal, string> = {
   too_long: "Too long: 2 minutes at most.",
@@ -28,7 +29,39 @@ function length(ms: number): string {
   return `${String(Math.floor(seconds / MINUTE))}:${String(seconds % MINUTE).padStart(2, "0")}`;
 }
 
+/** Why no B-roll can stand on some words (plan §8), said before a clip is chosen and on a row that is not shown. */
+const noRoom: Record<BrollRefusal, string> = {
+  too_short: "Too short. Choose more words.",
+  too_early: "Too close to the start.",
+  over_visual: "There is something else on screen here.",
+  at_join: "This is where two moments meet. Choose words on one side.",
+  too_many: "There is B-roll here already, or the short has the 12 it can hold.",
+  not_played: "These words are cut out of the short.",
+};
+
+/** "4 seconds", "1 second", "2.5 seconds". */
+function inSeconds(ms: number): string {
+  const seconds = Math.round(ms / (MS / 10)) / 10;
+  return `${String(seconds)} ${seconds === 1 ? "second" : "seconds"}`;
+}
+
 export const broll = {
+  noRoom,
+  /** The line in a caption word's menu. */
+  here: "Add B-roll here",
+  picker: {
+    title: (words: string): string => `Show over “${words}”`,
+    close: "Close",
+    myClips: "My clips",
+    start: "Where should it start?",
+    startsAt: (ms: number): string => `starts at ${inSeconds(ms)}`,
+    fit: "How it is shown",
+    cover: "Fill the frame",
+    whole: "Show the whole picture",
+    add: "Add",
+    done: "Done",
+    another: "Choose another",
+  },
   box: {
     title: "Your clips and pictures",
     hint: "Optional. Name them, and Offcut shows them when you talk about them.",

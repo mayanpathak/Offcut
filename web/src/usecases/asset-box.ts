@@ -9,7 +9,12 @@
 import { type FeatureFlags, FEATURES } from "../config/features";
 import type { ClipId } from "../gen/domain";
 import * as assetsRepo from "../persistence/assets-repo";
-import { useBrollStore } from "../state/broll-store";
+import * as opfs from "../persistence/opfs";
+import { type BoxItem, useBrollStore } from "../state/broll-store";
+import { useClipStore } from "../state/clip-store";
+import { usePreviewStore } from "../state/preview-store";
+import { pool, whenFree } from "../workers/pool";
+import { pause, scrub } from "./control-preview";
 import { type AssetImport, importAsset } from "./import-asset";
 
 /** The longest name (D-860), for the field that takes it. */
@@ -21,11 +26,14 @@ export type AssetBoxDeps = {
   repo: Pick<typeof assetsRepo, "list" | "rename" | "remove" | "usedBy" | "forgetExports">;
   /** Whether the browser promised to keep what is stored. It asks the person nothing. */
   persisted: () => Promise<boolean>;
+  /** The preview closes the file of a B-roll it holds open, and then draws its picture again. */
+  letGo: () => Promise<void>;
+  redraw: () => Promise<void>;
 };
 
 export type AssetBoxActions = {
   loadBox: () => Promise<void>;
-  addToBox: (files: readonly Blob[]) => Promise<void>;
+  addToBox: (files: readonly Blob[]) => Promise<BoxItem[]>;
   cancelAdding: () => void;
   nameItem: (id: string, label: string) => Promise<void>;
   shortsUsing: (id: string) => Promise<ClipId[]>;
@@ -61,12 +69,14 @@ export function createAssetBox(deps: AssetBoxDeps): AssetBoxActions {
     }
   }
 
-  async function addToBox(files: readonly Blob[]): Promise<void> {
+  /** Takes the files in, one after another, and answers those that were taken. */
+  async function addToBox(files: readonly Blob[]): Promise<BoxItem[]> {
     if (useBrollStore.getState().waiting === 0) {
       adding = new AbortController();
     }
     const { signal } = adding;
-    await Promise.all(files.map((file) => deps.importAsset(file, signal)));
+    const results = await Promise.all(files.map((file) => deps.importAsset(file, signal)));
+    return results.flatMap((result) => (result !== undefined && "item" in result ? [result.item] : []));
   }
 
   /** The one being taken in, and those that wait for their turn. */
@@ -92,14 +102,25 @@ export function createAssetBox(deps: AssetBoxDeps): AssetBoxActions {
     return deps.repo.usedBy(id).catch(() => []);
   }
 
+  /** Whether the short that is open shows the item. */
+  const onScreen = (id: string): boolean => useClipStore.getState().edit.broll?.some((broll) => broll.asset.id === id) === true;
+
   /** The item, and the kept exports of the shorts that show it (D-861): an export is always what the preview shows. */
   function deleteItem(id: string): Promise<void> {
     names.delete(id);
     return inLine(async () => {
       const users = await shortsUsing(id);
+      const shown = onScreen(id);
+      if (shown) {
+        // A file that is open cannot be removed, and would go on being shown.
+        await deps.letGo();
+      }
       await deps.repo.remove(id);
       useBrollStore.getState().gone(id);
       await deps.repo.forgetExports(users);
+      if (shown) {
+        await deps.redraw();
+      }
     });
   }
 
@@ -111,4 +132,19 @@ export const { loadBox, addToBox, cancelAdding, nameItem, shortsUsing, deleteIte
   importAsset,
   repo: assetsRepo,
   persisted: () => navigator.storage.persisted(),
+  letGo: async () => {
+    await pause();
+    await whenFree(() => pool.render.brollLetGo());
+  },
+  redraw: async () => {
+    const { position } = usePreviewStore.getState();
+    if (position !== undefined) {
+      await scrub(position);
+    }
+  },
 });
+
+/** An item's file, for the small player; `undefined` when it cannot be read. It stays on this computer. */
+export function fileOf(id: string): Promise<Blob | undefined> {
+  return opfs.getFile(opfs.paths.assetSource(id)).catch(() => undefined);
+}

@@ -1046,6 +1046,8 @@ offcut/
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
 │   │   │   ├── import-asset.test.ts
+│   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit
+│   │   │   ├── edit-broll.test.ts
 │   │   │   ├── asset-box.ts           (V6.8, P397; v6.8implementation D-856 to D-862) what a person does with the box: it is read, files are added or cancelled, an item is named, an item is deleted with the kept exports that show it
 │   │   │   ├── link-event.ts  (Link release, docs/link DC-45) how a pasted link ended, as one event of codes and buckets, sent once per link
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
@@ -1451,6 +1453,8 @@ offcut/
 │   │       │   ├── link-box.test.ts
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
+│   │       │   ├── BrollPicker.tsx        (V6.8, P398; v6.8implementation §1.4, §12) the picker, a modal dialog: "My clips" (the box), then "Where should it start?" with the clip playing in the short's shape, the fit, Add or Done; a chunk of its own
+│   │       │   ├── broll-picker.test.ts
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
 │   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)

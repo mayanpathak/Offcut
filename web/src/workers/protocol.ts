@@ -522,6 +522,8 @@ export interface RenderWorkerApi {
   brollRoom(p: { words: readonly Word[]; at: BrollAt }): Promise<BrollRoom | null>;
   /** V6.8 (P393, §6.3): what of the open short's B-rolls is placed, and what is refused and why. */
   brollReport(): Promise<BrollReport | null>;
+  /** V6.8 (P398, D-861): closes the file of a B-roll that is open, so that a clip the person deletes can go. */
+  brollLetGo(): Promise<void>;
   /**
    * V6.4 (D-602, P254, DECLARED CHANGE, additive): the body of `POST /shorts`
    * for the master transcript, each sentence's energy and pause from the whole

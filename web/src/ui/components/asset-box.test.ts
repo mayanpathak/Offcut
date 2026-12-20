@@ -242,6 +242,24 @@ describe("the box", () => {
   });
 });
 
+describe("an item the open short shows", () => {
+  it("its file is let go before it is removed, and the preview draws again (D-861)", async () => {
+    const { createAssetBox } = await import("../../usecases/asset-box");
+    const { useClipStore } = await import("../../state/clip-store");
+    const did: string[] = [];
+    const say = (what: string) => () => Promise.resolve(void did.push(what));
+    repo.remove.mockImplementation(say("remove"));
+    repo.forgetExports.mockImplementation(say("exports"));
+    const box = createAssetBox({ flags: { layers: true }, importAsset: door.importAsset as never, repo: repo as never, persisted: () => Promise.resolve(true), letGo: say("let go"), redraw: say("redraw") });
+    await box.deleteItem(A);
+    const { edit } = useClipStore.getState();
+    useClipStore.setState({ edit: { ...edit, broll: [{ id: "1", asset: { id: A } }] as never } });
+    await box.deleteItem(A);
+    useClipStore.setState({ edit });
+    expect(did).toEqual(["remove", "exports", "let go", "remove", "exports", "redraw"]);
+  });
+});
+
 describe("the long page", () => {
   const page = async (): Promise<void> => {
     vi.resetModules();

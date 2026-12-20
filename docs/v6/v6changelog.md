@@ -12147,3 +12147,27 @@ Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decid
 **Found, not fixed.** Two files of that folder (`city-night.mp4`, `gym-workout.mp4`) are fragmented MP4s. Offcut has never read that layout (`offcut-mp4`, a closed crate), and the box says "Offcut can't read this video. MP4 or MOV works.", which does not help somebody who holds an MP4: words for CP 1. Whether Pixabay's API hands out such files is looked at in P402.
 
 Real calls: none. Batch: B3; pre-answers used: the clips folder. Decided unattended (reversible): an unused item is deleted without a question; Cancel stops every file still waiting.
+
+## Entry 428 - 2026-12-20 - V6.8 P398: "Add B-roll here"
+
+**Why (§1.4, D-845, D-852, D-853).** What P391 to P397 built had no way in for a person. Now a caption word's menu has one more line.
+
+**What a person does.** "⋯" on a word, "Add B-roll here". The render module is asked first (`broll_room`); if nothing may stand there, one short message says why and no picker opens. Otherwise: "Show over “finds himself on his best friend's set”", their clips, a click on one, and the clip plays the part that will be shown, in the short's shape and with the chosen fit. A slider ("starts at 3 seconds"), "Fill the frame" or "Show the whole picture", "Add". The preview goes to it, and the focus goes back to the word.
+
+**Which words a click means.** Its part of the sentence, from one breath mark to the next; a part under 1.2 s takes in what stands beside it; over 4 s it runs from the word on. The editor has no selection of several words, so this is the only way (agreed, U).
+
+**New.** `usecases/edit-broll.ts`: add, change (another clip, start and fit in one step), fit, switch, remove, each one change through `review-update.ts`; `broll` is left out of the edit when the last one goes. The start has no function of its own: it is chosen in the picker and goes with the change. `ui/components/BrollPicker.tsx`, a modal `<dialog>` and a chunk of its own. The store holds what the picker is open for. `copy/broll.ts` has the picker's words and all six refusals.
+
+**Two words the plan did not have** (for CP 1): too many, "There is B-roll here already, or the short has the 12 it can hold."; not played, "These words are cut out of the short."
+
+**A clip deleted while the open short shows it (D-861).** The worker kept the file open, so it could not be removed and went on being shown. `brollLetGo` (protocol, worker) closes it, then the item goes, then the preview draws again.
+
+**Old files, added lines only.** `CaptionWordControls.tsx` (one line of the menu), `CaptionEditor.tsx` (the action, the picker's place), `protocol.ts`, `render.worker.ts`. `asset-protocol.ts` gains `placeIn`, where a place in a file gets its type. No ALLOW row.
+
+**Tests.** `edit-broll.test.ts` (14): each change undone and redone to the byte, in the edit, the store and the scene; a row of the AI's; what is no step; the refusals; the words of a click. `broll-picker.test.ts` (7): the two steps, a picture, a short clip, one that cannot be played, "Change", a file added there, three ways to close. `asset-box.test.ts` 11. With the workers' files all green. Type check and ESLint clean.
+
+**Seen in the browser** at 1280 and 360 px on a real short: added, the city stands behind the captions at 0:05. No console message.
+
+**Found, not fixed.** At 360 px the editor's preview has no width: `editor.module.css` gives the panel a fixed width and the preview what is left. That file has not changed since V6.8's base, so it is not this release's; read from the rule, not run on the older build. At that width the new B-roll is therefore not seen until the window is wider.
+
+Real calls: none. Batch: B3; pre-answers used: the clips. Decided unattended (reversible): a single file added in the picker is chosen at once; another clip on a row of the AI's makes it the person's, another start or fit does not.

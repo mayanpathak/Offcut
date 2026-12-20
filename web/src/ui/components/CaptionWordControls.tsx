@@ -5,6 +5,7 @@
 
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
+import { broll } from "../../copy/broll";
 import { messages } from "../../copy/messages";
 import type { WordIdx } from "../../gen/domain";
 import styles from "../styles/panel.module.css";
@@ -19,6 +20,8 @@ export type Actions = {
   menu(word: WordIdx | null): void;
   hot(word: WordIdx | null): void;
   focused(word: WordIdx): void;
+  /** V6.8 (P398): "Add B-roll here"; absent on a build without `layers`. */
+  broll?(word: WordIdx): void;
 };
 
 /** The open field of a word: its text selected; only Enter or Tab commits, Escape and leaving it do not. */
@@ -80,6 +83,7 @@ export function WordMenu({ word, heard, edit, actions }: { word: WordIdx; heard:
   const items = [
     { label: messages.captions.hide, disabled: edit === "", run: () => actions.set(word, "") },
     { label: messages.captions.restore, disabled: edit === undefined, run: () => actions.set(word, heard) },
+    ...(actions.broll === undefined ? [] : [{ label: broll.here, disabled: false, run: () => actions.broll?.(word) }]),
   ];
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     const buttons = [...(menu.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
