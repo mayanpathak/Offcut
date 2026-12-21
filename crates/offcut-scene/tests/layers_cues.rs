@@ -1,9 +1,8 @@
 //! V6.8 (v6.8implementation §6.2, DC-59; Prompt 410): the sound cues of a
-//! scene with its layers. Without a B-roll and a zoom they are the scene's
-//! own, cue for cue; a switched-off B-roll and a join without Motion add
-//! none. A B-roll adds a soft whoosh at its start, of the lowest rank, and
-//! every cue of the scene stays; a join that zooms adds one on its cut, with a
-//! wipe's rank. All of them keep D-744's gaps.
+//! scene with its layers. Without a B-roll they are the scene's own, cue for
+//! cue; a switched-off B-roll adds none. A B-roll adds a soft whoosh at its
+//! start, of the lowest rank, and every cue of the scene stays; all of them
+//! keep D-744's gaps. (The join zoom's cue went with the zoom, P412.)
 
 #![allow(
     clippy::unwrap_used,
@@ -24,7 +23,7 @@ mod scenes;
 
 use offcut_scene::Scene;
 use offcut_scene::layers::SceneLayers;
-use offcut_scene::layers::cues::{BROLL, JOIN};
+use offcut_scene::layers::cues::BROLL;
 use offcut_scene::sound_cues::{CUE_MIN_GAP_MS, Candidate};
 use offcut_types::{BrollFit, OutMs, SoundCue, StyleId, TimeMs};
 
@@ -57,7 +56,7 @@ fn apart(cues: &[SoundCue]) -> bool {
 }
 
 #[test]
-fn without_a_b_roll_and_a_zoom_the_cues_are_the_scene_s_own() {
+fn without_a_b_roll_the_cues_are_the_scene_s_own() {
     let (case, scene, _) = joined();
     let words = &case.transcript.words;
     let own = scene.sound_cues();
@@ -69,25 +68,12 @@ fn without_a_b_roll_and_a_zoom_the_cues_are_the_scene_s_own() {
     });
     for layers in [
         SceneLayers::none(),
-        SceneLayers::of(&scene, words, &[], false, true),
-        SceneLayers::of(&scene, words, &[], true, false),
-        SceneLayers::of(&scene, words, &off, false, true),
+        SceneLayers::of(&scene, words, &[], true),
+        SceneLayers::of(&scene, words, &[], false),
+        SceneLayers::of(&scene, words, &off, true),
     ] {
         assert_eq!(layers.cues(&scene), own);
     }
-}
-
-#[test]
-fn a_join_that_zooms_is_heard_on_its_cut_with_a_wipe_s_rank() {
-    let (case, scene, join) = joined();
-    let layers = SceneLayers::of(&scene, &case.transcript.words, &[], true, true);
-    assert_eq!(layers.joins(), [OutMs::new(join)]);
-    let cues = layers.cues(&scene);
-    assert!(cues.contains(&cue(JOIN, join)), "{cues:?}");
-    for own in scene.sound_cues() {
-        assert!(cues.contains(&own), "{own:?} kept");
-    }
-    assert!(apart(&cues));
 }
 
 #[test]
@@ -99,7 +85,7 @@ fn a_b_roll_is_heard_at_its_start_and_every_cue_of_the_scene_stays() {
     let mut heard = 0;
     for start in (0..words.len() as u32 - 4).step_by(2) {
         let broll = [row((start, start + 4), (1_920, 1_080), BrollFit::Cover)];
-        let layers = SceneLayers::of(&scene, words, &broll, false, true);
+        let layers = SceneLayers::of(&scene, words, &broll, true);
         let Some(placed) = layers.placed().first() else {
             continue;
         };

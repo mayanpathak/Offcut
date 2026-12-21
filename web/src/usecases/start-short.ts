@@ -16,7 +16,6 @@
 
 import { FEATURES, type FeatureFlags } from "../config/features";
 import * as clipStore from "../state/clip-store";
-import { JOIN_ZOOM_NEW } from "./join-zoom-on";
 import { startLook } from "./look-defaults";
 // V6.7 (P349b): a new short's sound.
 import { startSound } from "./sound-defaults";
@@ -51,11 +50,5 @@ export async function startShortEdit(flags: Pick<FeatureFlags, "finished_look"> 
     if (sound !== undefined) {
       clipStore.setStartSound(sound);
     }
-  }
-  // V6.8 (P409, D-855, DC-54): with `layers` on, a new short starts with the join zoom;
-  // a short made before has none, and looks as it did. Held off by TE-64's fallback
-  // until CP 1 (`join-zoom-on.ts`).
-  if (FEATURES.layers && JOIN_ZOOM_NEW && clipStore.useClipStore.getState().edit.join_zoom === undefined) {
-    clipStore.setStartJoinZoom();
   }
 }

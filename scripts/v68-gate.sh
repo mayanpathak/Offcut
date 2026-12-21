@@ -176,6 +176,8 @@ ADDITIVE=(
   web/eslint.config.js web/src/gen/api.ts web/src/gen/domain.ts bench/device-bench.ts
   # The second table and the mechanical class: files whose named lines change, each by its ALLOW row
   web/src/config/features.test.ts web/tests-e2e/landing.spec.ts server/tests/common/plan.rs
+  # AA-2 (plan 18.1, P412): the old walk names the stock search route, by one added line
+  server/tests/no_media_routes.rs
 )
 is_additive() {
   local file

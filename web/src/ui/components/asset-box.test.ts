@@ -34,6 +34,8 @@ const repo = vi.hoisted(() => ({
   forgetExports: vi.fn<(ids: string[]) => Promise<void>>(),
 }));
 vi.mock("../../persistence/assets-repo", () => ({ ...repo, LABEL_CHARS: 40 }));
+const ask = vi.hoisted(() => ({ ASK_BROLL: false }));
+vi.mock("../../usecases/broll-ask", () => ask);
 const door = vi.hoisted(() => ({ importAsset: vi.fn<(file: Blob, signal?: AbortSignal) => Promise<unknown>>() }));
 vi.mock("../../usecases/import-asset", () => door);
 const source = vi.hoisted(() => ({ dropSource: vi.fn(() => Promise.resolve("started")) }));
@@ -115,6 +117,7 @@ beforeEach(() => {
   repo.forgetExports.mockResolvedValue();
   door.importAsset.mockResolvedValue({ cancelled: true });
   flags.layers = true;
+  ask.ASK_BROLL = false;
   useBrollStore.setState({ ...first }, true);
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -132,6 +135,15 @@ describe("the box", () => {
     expect(host.textContent).toContain(broll.box.hint);
     expect(find("asset-add")?.textContent).toBe(broll.box.add);
     expect([all("asset-item").length, find("asset-cancel"), find("asset-refused")]).toEqual([0, undefined, undefined]);
+  });
+
+  it("promises that names show the clips only while the AI's part is on (P412, CP 1 Q4b)", async () => {
+    await draw(createElement(AssetBox));
+    expect(host.textContent).not.toContain(broll.box.hintAsk);
+    ask.ASK_BROLL = true;
+    await draw(createElement(AssetBox));
+    expect(host.textContent).toContain(broll.box.hintAsk);
+    expect(host.textContent).not.toContain(broll.box.hint);
   });
 
   it("shows the stored items with picture, length and name, and lets the pictures go with it", async () => {

@@ -40,8 +40,6 @@ export function soundPolicies(to, fromFile) {
     { from: fromFile("usecases", "review-update.ts"), allow: { to: to("usecases", "plan-broll.ts") } },
     { from: fromFile("usecases", "regenerate-plan.ts"), allow: { to: to("usecases", "plan-broll.ts"), dependency: { kind: "type" } } },
     { from: fromFile("state", "late-plan-store.ts"), allow: { to: to("usecases", "plan-broll.ts"), dependency: { kind: "type" } } },
-    // P409 (TE-64): whether a new short starts with the join zoom.
-    { from: fromFile("usecases", "start-short.ts"), allow: { to: to("usecases", "join-zoom-on.ts"), dependency: { specifiers: ["JOIN_ZOOM_NEW"] } } },
     {
       from: fromFile("usecases", "plan-broll.ts"),
       allow: [

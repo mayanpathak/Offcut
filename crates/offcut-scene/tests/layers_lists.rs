@@ -97,8 +97,7 @@ fn every_list_with_a_b_roll_is_one_the_renderer_draws() {
                     let rows: Vec<_> = (0..words.div_ceil(8))
                         .map(|n| row((n * 8, n * 8 + 8), (1920, 1080), fit))
                         .collect();
-                    let layers =
-                        SceneLayers::of(&scene, &case.transcript.words, &rows, false, true);
+                    let layers = SceneLayers::of(&scene, &case.transcript.words, &rows, true);
                     for b in layers.placed() {
                         let (from, until) = (b.span.start.get(), b.span.end.get());
                         for n in 0..10 {

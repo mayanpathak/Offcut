@@ -10,6 +10,7 @@ import { type DragEvent, useEffect, useId, useRef, useState } from "react";
 import { broll } from "../../copy/broll";
 import { type BoxItem, useBrollStore } from "../../state/broll-store";
 import { addToBox, cancelAdding, deleteItem, loadBox, NAME_CHARS, nameItem, shortsUsing } from "../../usecases/asset-box";
+import { ASK_BROLL } from "../../usecases/broll-ask";
 import { useBlobUrl } from "../hooks/use-blob-url";
 import { X } from "../icons";
 import { Button } from "../primitives/Button";
@@ -160,7 +161,7 @@ export function AssetBox({ onChoose }: AssetBoxProps) {
             <h2 className={styles.title} id={titleId}>
               {copy.title}
             </h2>
-            <p className={styles.hint}>{copy.hint}</p>
+            <p className={styles.hint}>{ASK_BROLL ? copy.hintAsk : copy.hint}</p>
           </div>
         ) : null}
         <Button variant="secondary" onClick={() => picker.current?.click()} data-testid="asset-add">

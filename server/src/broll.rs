@@ -5,7 +5,8 @@
 //!
 //! **What Pixabay asks of us** (TE-26): every answer is kept for 24 hours (the
 //! cache), searches are made by people (two limits a person), and after "too
-//! many" nothing is asked for a minute.
+//! many" nothing is asked for as long as the refusal says, at most a minute
+//! (AA-1).
 //!
 //! **What is never written down:** the words, and the key. The key is part of
 //! the address Pixabay is asked at, so neither that address nor an error of the
@@ -20,7 +21,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, FromRequest, FromRequestParts, Request, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
@@ -48,7 +49,8 @@ const FILES_AT: &str = "https://cdn.pixabay.com/";
 
 /// Pixabay's whole answer has this long; a person waits for it.
 const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(8);
-/// After "too many", nothing is asked for this long.
+/// After "too many", nothing is asked for as long as its `Retry-After` says,
+/// at most this long, and this long when it says nothing that can be read (AA-1).
 const PAUSE: Duration = Duration::from_mins(1);
 /// How long an answer is kept, as Pixabay asks, and how many are.
 const KEEP: Duration = Duration::from_hours(24);
@@ -94,6 +96,21 @@ impl Kept {
     fn paused(&self, now: Instant) -> bool {
         self.paused_until.is_some_and(|until| now < until)
     }
+
+    /// "Too many" came at `now`: nothing is asked for `pause`.
+    fn refused(&mut self, now: Instant, pause: Duration) {
+        self.paused_until = Some(now + pause);
+    }
+}
+
+/// How long a refusal asks for (AA-1): its `Retry-After` in whole seconds, at
+/// most [`PAUSE`]; [`PAUSE`] when it has none, or one that is not a number.
+fn pause_of(headers: &HeaderMap) -> Duration {
+    let said = headers
+        .get(header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok());
+    said.map_or(PAUSE, |seconds| Duration::from_secs(seconds).min(PAUSE))
 }
 
 /// Pixabay, as this process asks it. It has no `Debug`: it holds the key.
@@ -157,7 +174,8 @@ impl Stock {
         let response = sent.map_err(|error| failed(kind_of(&error), 0))?;
         let status = response.status();
         if status == StatusCode::TOO_MANY_REQUESTS {
-            self.kept().paused_until = Some(Instant::now() + PAUSE);
+            let pause = pause_of(response.headers());
+            self.kept().refused(Instant::now(), pause);
         }
         if !status.is_success() {
             // The body is dropped unread: it is plain text, and may quote what was asked.
@@ -507,6 +525,43 @@ mod tests {
         assert!(kept.get(&key(1), nearly + Duration::from_secs(1)).is_none());
         kept.put(key(0), Arc::default(), nearly + KEEP);
         assert_eq!(kept.answers.len(), 1, "what is too old goes");
+    }
+
+    fn refusal(retry_after: Option<&str>) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        if let Some(value) = retry_after {
+            headers.insert(header::RETRY_AFTER, value.parse().unwrap());
+        }
+        headers
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn after_too_many_the_pause_is_as_long_as_it_says_at_most_a_minute() {
+        let second = Duration::from_secs(1);
+        let cases = [
+            (Some("10"), 10 * second),
+            (Some(" 3 "), 3 * second),
+            (Some("60"), PAUSE),
+            (Some("3600"), PAUSE),
+            (None, PAUSE),
+            (Some("soon"), PAUSE),
+            (Some("Wed, 21 Oct 2026 07:28:00 GMT"), PAUSE),
+            (Some("-5"), PAUSE),
+        ];
+        for (said, pause) in cases {
+            let mut kept = Kept::default();
+            let start = Instant::now();
+            assert!(!kept.paused(start));
+            kept.refused(start, pause_of(&refusal(said)));
+            assert!(kept.paused(start), "{said:?}");
+            tokio::time::advance(pause - Duration::from_millis(1)).await;
+            assert!(kept.paused(Instant::now()), "{said:?}: still paused");
+            tokio::time::advance(Duration::from_millis(1)).await;
+            assert!(!kept.paused(Instant::now()), "{said:?}: asks again");
+        }
+        let mut kept = Kept::default();
+        kept.refused(Instant::now(), pause_of(&refusal(Some("0"))));
+        assert!(!kept.paused(Instant::now()), "0 s: no pause at all");
     }
 
     #[test]

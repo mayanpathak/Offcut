@@ -193,6 +193,8 @@ Method as run, on d1, the kit's scripts (`zz-te64.spec.ts`, `te64d.py`): five of
 
 The reveal's frames sit under the hook, without captions; a join's frames carry captions, and are slower than the reveal's with or without the zoom. Every short's slowest frames are ordinary ones (3.2 to 3.3 ms). Seen by eye on the exports (the kit's sheets): the picture grows to the cut, the next moment opens under the frost and settles back; captions and cards stay sharp. CP 1 asks whether to turn it on, and which strength.
 
+**Ending (CP 1, 2026-12-21).** Rejected blind at CP 1: "Neither: the plain cut is better" at all three joins, against both strengths. The plain cut stays; the zoom and its cue were removed in P412 (plan D-884).
+
 ---
 
 ## TE-14 — Peak memory, read again (P413)

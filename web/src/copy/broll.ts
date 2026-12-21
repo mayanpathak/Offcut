@@ -107,23 +107,25 @@ export const broll = {
     ask: (words: string): string => `Show something over “${words}”?`,
     find: "Find a clip on Pixabay",
   },
-  /** The settings page's list of what leaves (§12); the second only with `stock_broll`. */
+  /** The settings page's list of what leaves (§12); the first only while the AI's part is on (`ASK_BROLL`, P412, CP 1 Q4b), the second only with `stock_broll`. */
   leaves: {
     names: { data: "Names of your clips", leaves: "With your transcript, to plan a short, while the AI plan is on. The clips never leave." },
     searches: {
       data: "Stock searches",
-      leaves: "The search words, to our server and Pixabay, when you search or click a suggestion. They may start as words from your video. Not stored.",
+      leaves: "The search words, to our server and Pixabay, when you search. They may start as words from your video. Not stored.",
+      /** While the AI's part is on: its suggestions search too. */
+      leavesAsk: "The search words, to our server and Pixabay, when you search or click a suggestion. They may start as words from your video. Not stored.",
     },
   },
-  /** The Terms' line and the Privacy Policy's section (DC-60, Y-5): drafts until the founder's checkpoint. Without `stock_broll` the section has the Terms' heading. */
+  /** The Terms' line and the Privacy Policy's section (DC-60, Y-5): approved at CP 1 (Q8). Without `stock_broll` the section has the Terms' heading. */
   legal: {
     updated: "Last updated 21 December 2026.",
     terms: { heading: "Your clips and pictures", body: ["You must have the right to use the clips and pictures you add."] },
     privacy: {
       heading: "Your clips and stock video",
-      body: [
-        "The videos and pictures you add stay in this browser. We never receive them or their file names. The names you give them are sent with your transcript, through our server, to DeepSeek, in China, when the AI plan is on, so that it can choose one that fits.",
-      ],
+      body: ["The videos and pictures you add stay in this browser. We never receive them or their file names."],
+      /** P412 (CP 1 Q8): ends the first paragraph only while the AI's part is on (`ASK_BROLL`). */
+      names: "The names you give them are sent with your transcript, through our server, to DeepSeek, in China, when the AI plan is on, so that it can choose one that fits.",
     },
     /** The section's second paragraph, only with `stock_broll`. */
     searches:
@@ -131,7 +133,10 @@ export const broll = {
   },
   box: {
     title: "Your clips and pictures",
-    hint: "Optional. Name them, and Offcut shows them when you talk about them.",
+    /** P412 (CP 1 Q4b): while the AI's part is off a name only helps the person. */
+    hint: "Optional. A name helps you find a clip.",
+    /** While the AI's part is on (`ASK_BROLL`). */
+    hintAsk: "Optional. Name them, and Offcut shows them when you talk about them.",
     add: "Add clips",
     /** While files are taken in. */
     adding: (files: number): string => (files === 1 ? "Adding a file" : `Adding ${String(files)} files`),

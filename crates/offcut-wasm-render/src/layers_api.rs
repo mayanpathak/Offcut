@@ -44,9 +44,6 @@ struct RowsOfEdit {
     /// V6.8 (D-845, D-854): absent in every record before V6.8 and while empty.
     #[serde(default)]
     broll: Vec<Broll>,
-    /// V6.8 (P409, D-855): absent in every record before V6.8 and while false.
-    #[serde(default)]
-    join_zoom: bool,
     /// Absent in every record before V6.2, as in `scene_api.rs`.
     #[serde(default = "Enhance::v5")]
     enhance: Enhance,
@@ -63,43 +60,35 @@ struct WordsOfTranscript {
     words: Vec<Word>,
 }
 
-/// The B-rolls `set_scene` was given, and whether its joins zoom.
+/// The B-rolls `set_scene` was given.
 pub(crate) struct GivenLayers {
     broll: Vec<Broll>,
     words: Vec<Word>,
-    join_zoom: bool,
     motion: bool,
 }
 
 impl GivenLayers {
-    /// Those of `input`; `None` for an edit without a B-roll and a join
-    /// zoom. Rows that cannot be read are none, never a failure: the speaker
-    /// is shown. The words are read only for an edit with a B-roll.
+    /// Those of `input`; `None` for an edit without one. Rows that cannot be
+    /// read are none, never a failure: the speaker is shown.
     pub(crate) fn of(input: &JsValue) -> Option<GivenLayers> {
         let rows: RowsInput = serde_wasm_bindgen::from_value(input.clone()).ok()?;
-        if rows.edit.broll.is_empty() && !rows.edit.join_zoom {
+        if rows.edit.broll.is_empty() {
             return None;
         }
-        let words = if rows.edit.broll.is_empty() {
-            Vec::new()
-        } else {
-            let spoken: WordsInput = serde_wasm_bindgen::from_value(input.clone()).ok()?;
-            spoken.transcript.words
-        };
-        Some(GivenLayers::new(rows, words))
+        let spoken: WordsInput = serde_wasm_bindgen::from_value(input.clone()).ok()?;
+        Some(GivenLayers::new(rows, spoken))
     }
 
-    fn new(rows: RowsInput, words: Vec<Word>) -> GivenLayers {
+    fn new(rows: RowsInput, spoken: WordsInput) -> GivenLayers {
         GivenLayers {
             broll: rows.edit.broll,
-            words,
-            join_zoom: rows.edit.join_zoom,
+            words: spoken.transcript.words,
             motion: rows.edit.enhance.motion,
         }
     }
 
     fn on(&self, scene: &Scene) -> SceneLayers {
-        SceneLayers::of(scene, &self.words, &self.broll, self.join_zoom, self.motion)
+        SceneLayers::of(scene, &self.words, &self.broll, self.motion)
     }
 }
 
@@ -176,9 +165,6 @@ impl RenderSession {
         // A B-roll shown whole stands over its own blur: the fill's passes
         // are made ready as for a shot shown whole (`needs_fill`).
         self.layered |= has_fill(&self.layers);
-        // P409 (§6.3): a join that zooms draws a frost: the blur is made ready
-        // before the first frame (`ready_fill`), as for the reveal.
-        self.frosted |= self.layers.zooms();
     }
 }
 
@@ -415,9 +401,9 @@ mod tests {
     fn layers(edit: &Value) -> (Scene, SceneLayers) {
         let input = json!({ "edit": edit, "transcript": transcript() });
         let rows = serde_json::from_value(input.clone()).unwrap();
-        let spoken: WordsInput = serde_json::from_value(input).unwrap();
+        let spoken = serde_json::from_value(input).unwrap();
         let scene = scene(edit);
-        let layers = GivenLayers::new(rows, spoken.transcript.words).on(&scene);
+        let layers = GivenLayers::new(rows, spoken).on(&scene);
         (scene, layers)
     }
 
@@ -467,9 +453,6 @@ mod tests {
         let read = |edit: Value| serde_json::from_value::<RowsInput>(json!({ "edit": edit }));
         assert!(read(edit(json!([row('G', (20, 25), "cover")]))).is_err());
         assert!(read(json!({})).unwrap().edit.broll.is_empty());
-        // P409: `join_zoom` is absent before V6.8 and while false.
-        assert!(!read(json!({})).unwrap().edit.join_zoom);
-        assert!(read(json!({ "join_zoom": true })).unwrap().edit.join_zoom);
     }
 
     #[test]

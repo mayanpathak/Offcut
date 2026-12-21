@@ -571,8 +571,7 @@ offcut/
 │   │   │   ├── images.rs              (V6.2) ImageSet::embedded(): the bundle's PNGs by ImageKey; ImageKey::of_emoji, of_icon (v6.2implementation D-471)
 │   │   │   ├── layers/mod.rs          (V6.8, P388) SceneLayers: an edit's B-rolls over a finished scene; placed, refused and why, the one on screen at an instant, the next, the room for one (v6.8implementation §6.2)
 │   │   │   ├── layers/broll.rs        (V6.8, P389) the frame of a B-roll: the speaker's own list with only its pictures replaced, filling the frame or whole over its own blur, with the camera's 5% drift; the fit when nobody chose (D-846 to D-848)
-│   │   │   ├── layers/cues.rs         (V6.8, P410) the layers' sounds (DC-59): a soft whoosh at a B-roll's start, of the lowest rank, and one on each join that zooms, with a wipe's; thinned with the scene's own; the scene's own without either
-│   │   │   ├── layers/join_zoom.rs    (V6.8, P409) the join zoom (DC-54, D-874): at each join between two moments of a new short, the picture zooms and the canvas frosts from 130 ms before the cut to 170 ms after it; none near a wipe, a shape, the hook, the end card or a B-roll, none where a side is whole or split; the strong and the soft strength
+│   │   │   ├── layers/cues.rs         (V6.8, P410) the layers' sounds (DC-59): a soft whoosh at a B-roll's start, of the lowest rank; thinned with the scene's own; the scene's own without a B-roll (the join zoom's cue went with the zoom, P412)
 │   │   │   ├── layers/config.rs       (V6.8, P388) every number of v6.8implementation §8 and §9, the AI's column and the person's (D-851)
 │   │   │   ├── layers/place.rs        (V6.8, P388) where a B-roll stands: its words through the time map, then the window, the joins, what is on screen and the others; Refusal (D-845, D-848 to D-852); pure
 │   │   │   ├── layers/screen.rs       (V6.8, P388) when each item that placement keeps clear of is on screen, asked of the item itself (D-849)
@@ -636,8 +635,7 @@ offcut/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
 │   │       ├── layers_goldens.rs      (V6.8, P389) the frame of a B-roll: both fits, the drift, and every later command equal to the speaker's on a plain, a moved, a whole, a split and a covered shot
-│   │       ├── layers_cues.rs         (V6.8, P410) the cues with the layers: the scene's own without a B-roll and a zoom; a join's on its cut; a B-roll's at its start, never pushing out a cue of the scene
-│   │       ├── layers_join_zoom.rs    (V6.8, P409) the join zoom on finished scenes: none without it or without motion, the goldens before, at 25, 50 and 75% and after, only the picture moves, none near what it keeps clear of
+│   │       ├── layers_cues.rs         (V6.8, P410) the cues with the layers: the scene's own without a B-roll; a B-roll's at its start, never pushing out a cue of the scene
 │   │       ├── layers_lists.rs        (V6.8, P389) every list with a B-roll is one the renderer draws: each kind of the look, on each kind of shot, on glass and without, in both fits
 │   │       ├── layers_on_scene.rs     (V6.8, P388) placement against the drawn frames: each kind of the look drawn with and without its item, and no B-roll where they differ
 │   │       ├── layers_room.rs         (V6.8, P388) TE-59, run by name on the kit's records outside the repository: the room for B-roll in 11 real shorts
@@ -1066,11 +1064,9 @@ offcut/
 │   │   │   ├── edit-broll.test.ts
 │   │   │   ├── plan-broll.ts          (V6.8, P405; v6.8implementation §6.6, D-868, D-871 to D-873, D-880) the B-roll ask on the AI plan's request: the person's own labelled clips under aliases, stock with `stock_broll`; the answer's rows to the AI's B-rolls and suggestions; withAiBroll keeps the person's rows; reached by a dynamic import behind `layers`
 │   │   │   ├── broll-ask.ts           (V6.8, P408; experiments.md TE-62) `ASK_BROLL`: whether the page asks the AI for B-roll; off in this release, as TE-62 failed twice
-│   │   │   ├── join-zoom-on.ts        (V6.8, P409; experiments.md TE-64) `JOIN_ZOOM_NEW`: whether a new short starts with the join zoom (DC-54); off until CP 1, as TE-64's pass line as written was missed
 │   │   │   ├── plan-broll.test.ts     (P405) planForLook against a fake server: all accepted, `broll` refused, `broll` and music refused, the catalog too; today's body without a labelled clip
 │   │   │   ├── plan-broll-steps.test.ts  (P405) the pipeline after choosePlan: a new short, one in the background, one prepared again, the rules' plan, a stored plan
 │   │   │   ├── regenerate-broll.test.ts  (P406) "Regenerate plan" and the late plan with the AI's B-rolls: swaps and keeps, saved before the scene, a failed save, a failed scene after the save, an edit made meanwhile, undo, at once and by the button
-│   │   │   ├── start-join-zoom.test.ts  (V6.8, P409) a new short starts with the join zoom with `layers` only, after its look and sound; without it no member; the steps of a short's run are given it (D-855, DC-54)
 │   │   │   ├── export-brolls.ts       (V6.8, P399; v6.8implementation §6.4, D-861, D-882) an export that showed the speaker instead of a B-roll: one line, and it is not kept
 │   │   │   ├── export-brolls.test.ts
 │   │   │   ├── own-assets.ts          (V6.8, P399; v6.8implementation D-862) the box and the account: whether there are clips, for the line by "Sign out"; their removal with the account, the files whatever the flag

@@ -12496,3 +12496,34 @@ Real calls: none (DeepSeek 33 of 40 in the release, $0.16; Pixabay none). Batch:
 **Not pushed.** The batch allowed one push (push 4, done). The fix waits for the founder's word or for push 5, and push 4's red run is said in the report.
 
 Real calls: none. Batch: B4. Decided unattended (reversible): the wait, rather than a longer fixed `settle`. Open: CP 1's answers, then B5.
+
+## Entry 445 - 2026-12-21 - V6.8 P412: What the founder named
+
+**CP 1's answers** (2026-12-21, written into plan §18.2 with the follow-ups; TE-64's ending in `experiments.md`; `CP 1 ☑` on plan §5.2's Ticks line):
+
+| Q | Answer | Here |
+|---|---|---|
+| 1 Blind pairs | The B-roll side in 4 of 4 | kept |
+| 2 Each B-roll fits | Yes, all 5 | kept |
+| 3 Too many or few | No answer | kept as built (one per 12 s, at most 4) |
+| 4a Suggestions | "Mostly yes" | kept (shown only while the AI's part is on) |
+| 4b The AI's part | "Keep it off ... and the three sentences change" | done |
+| 5 Join zoom | "Neither: the plain cut is better" (all three joins) | done: removed |
+| 6 Sounds | "They sound right"; "feels weird" meant the zoom | kept (B-roll whoosh); the join's cue removed with the zoom |
+| 7 One clip twice | "Keep it ... (as built)" | kept |
+| 8 Privacy and Terms | Approved, the names sentence out while the AI's part is off | done |
+| 9 Z-1 | Yes, as its own small change, on the founder's word | later (F2) |
+| Y-2 | "More or less the look I want" | kept |
+| The every-third-frame repeat | Its own fix right after V6.8 | later |
+
+**AA-1.** `server/src/broll.rs`: after "too many", stock search pauses for the refusal's `Retry-After` in whole seconds, at most 60 s; 60 s without one or with one that is not a number (`pause_of`, `Kept::refused`). Test with a paused clock: 10 s, 3 s, 60 s, 3600 s → 60, none, a word, a date, a negative → 60, 0 → no pause, each to the millisecond.
+**AA-2.** `server/tests/no_media_routes.rs`: one added line, a local `routes` that adds `/broll/search` to the media walk (the search route is merged from its own file, so the router's table does not show it). The body walk is unchanged: the route's 1 kB limit stays in `broll_search_route.rs`. The gate's additive list names the file (AA-2), so it may gain lines only.
+**The join zoom goes (D-884).** Removed: `layers/join_zoom.rs`, `SceneLayers`' joins, `zooms`, `joins`, `over` and `of`'s `join_zoom` argument; the statement in `session.rs`'s `render_frame`; `layers_api.rs`' `join_zoom` read and `frosted |= zooms`; `cues.rs`' `JOIN` and its argument; `join-zoom-on.ts`, the call in `start-short.ts`, `setStartJoinZoom` in `clip-store.ts`; `layers_join_zoom.rs` and its snapshot, `start-join-zoom.test.ts`, the `eslint.layers.js` edge, four TS §5 rows (two more rewritten); the `false,` argument in four layers tests. Against the base `08cade4` each old file's diff only shrank: `session.rs` 8 → 6 added lines, `clip-store.ts` 20 → 10, `start-short.ts` 7 → 0 (the base again); no base line changed. **Decided unattended (reversible), D-884:** the edit's `join_zoom` member stays in `offcut-types` (the stored format `stored_v67.rs` checks), always false, read by nothing.
+**The three sentences** (`copy/broll.ts`), each tied to `ASK_BROLL`, so turning the AI's part on brings back the approved words:
+- The box's hint: "Optional. Name them, and Offcut shows them when you talk about them." → "Optional. A name helps you find a clip." (default, decided unattended) while off.
+- Settings: the row "Names of your clips" shown only while on; "Stock searches": "... when you search or click a suggestion. ..." → "... when you search. ..." while off.
+- Privacy: "The names you give them are sent ... to DeepSeek, in China, when the AI plan is on, so that it can choose one that fits." left out while off; every other word as approved.
+`copy/broll.ts` read once as a whole: nothing else promises what the product does not do; one comment ("drafts until the checkpoint") now says "approved at CP 1".
+**Tests.** `broll` units 14 (1 new); `broll_search_route` 10; `no_media_routes` 3; `offcut-scene` whole (lib 295, was 298 with the zoom's 3) and `offcut-wasm-render` 77; clippy `-D warnings` on offcut-scene, offcut-wasm-render, offcut-api; Vitest 282 over 17 files (`asset-box` +1, `broll-legal` +1 and two rewritten for the AI's part off, `src/state`, the frozen `start-short.test.ts` unchanged); tsc; ESLint. `dist-layers` rebuilt (b5-p412-build.log); a stitched short with joins (`4-marriage`) on it: 81 drawing lists, 0 differ from the base, time map equal. Gate ok.
+**CI.** Run 50837459272 (`ea774e7`): job `ci` green (proves P403b and P411b); `e2e-media` read in P413's entry.
+Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5; pre-answers used: CP 1, its follow-ups. Decided unattended: D-884; the hint's words. Open: nothing of P412. Found, not fixed: none.

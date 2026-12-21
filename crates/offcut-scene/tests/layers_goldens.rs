@@ -40,7 +40,6 @@ fn placed(
         scene,
         &case.transcript.words,
         &[row((2, 14), size, fit)],
-        false,
         motion,
     );
     assert_eq!(layers.refused(), []);
@@ -127,7 +126,7 @@ fn outside_its_time_there_is_no_list_and_without_a_broll_none_at_all() {
     assert!(layers.at(span.start).is_some() && layers.at(span.end).is_none());
     assert_eq!(layers.next(before).unwrap().span, span);
     assert_eq!(layers.next(span.start), None);
-    let none = SceneLayers::of(&scene, &case.transcript.words, &[], false, true);
+    let none = SceneLayers::of(&scene, &case.transcript.words, &[], true);
     assert_eq!(none, SceneLayers::none());
     assert!(none.broll_list(&scene, span.start).is_none());
 }

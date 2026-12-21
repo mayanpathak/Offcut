@@ -101,6 +101,7 @@ fn the_table_is_read() {
 #[tokio::test]
 async fn every_route_refuses_media_and_uploads() {
     let app = TestApp::spawn().await;
+    let routes = || [routes(), vec![("/broll/search".to_owned(), Method::POST)]].concat(); // AA-2
     for (path, method) in routes() {
         for media in MEDIA_TYPES {
             // DC-14's one pair (its route, its type) is checked below, not here.
