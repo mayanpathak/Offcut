@@ -7,6 +7,7 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import { FEATURES } from "../../config/features";
 import { broll } from "../../copy/broll";
 import { messages } from "../../copy/messages";
 import type { Broll } from "../../gen/domain";
@@ -24,6 +25,8 @@ import styles from "../styles/broll.module.css";
 import panel from "../styles/panel.module.css";
 
 const BrollPicker = lazy(() => import("./BrollPicker").then((file) => ({ default: file.BrollPicker })));
+// P407: the AI's suggestions below the rows, only with `stock_broll`; a chunk of their own.
+const BrollIdeas = FEATURES.stock_broll ? lazy(() => import("./BrollIdeas").then((file) => ({ default: file.BrollIdeas }))) : null;
 
 type RowProps = {
   row: Broll;
@@ -97,7 +100,8 @@ const NONE: readonly Broll[] = [];
 export function BrollRows() {
   const rows = useClipStore((state) => state.edit.broll) ?? NONE;
   const items = useBrollStore((state) => state.items);
-  const changing = useBrollStore((state) => state.picking?.changes !== undefined);
+  // A row's "Change", or a suggestion's "Find a clip on Pixabay" (P407): the picker is this tab's.
+  const changing = useBrollStore((state) => state.picking?.changes !== undefined || state.picking?.search !== undefined);
   const report = useBrollReport();
   /** Whether the box was read: until then nothing is called missing. */
   const [read, setRead] = useState(false);
@@ -108,8 +112,24 @@ export function BrollRows() {
       void loadBox().then(setRead);
     }
   }, [any]);
+  const ideas =
+    BrollIdeas === null ? null : (
+      <Suspense fallback={null}>
+        <BrollIdeas />
+      </Suspense>
+    );
+  const picker = changing ? (
+    <Suspense fallback={null}>
+      <BrollPicker />
+    </Suspense>
+  ) : null;
   if (!any) {
-    return null;
+    return ideas === null && picker === null ? null : (
+      <>
+        {ideas}
+        {picker}
+      </>
+    );
   }
   return (
     <>
@@ -127,11 +147,8 @@ export function BrollRows() {
             />
           ))}
       </ul>
-      {changing ? (
-        <Suspense fallback={null}>
-          <BrollPicker />
-        </Suspense>
-      ) : null}
+      {ideas}
+      {picker}
     </>
   );
 }

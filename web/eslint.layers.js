@@ -48,6 +48,14 @@ export function soundPolicies(to, fromFile) {
         { to: to("workers", "asset-protocol.ts"), dependency: { specifiers: ["placeIn"] } },
       ],
     },
+    // P407 (D-880): the AI's suggestions ask where a B-roll would stand, and open the picker as "Add B-roll here" does.
+    {
+      from: fromFile("usecases", "broll-ideas.ts"),
+      allow: [
+        { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["pause"] } },
+        { to: to("usecases", "edit-broll.ts"), dependency: { specifiers: ["brollReport", "roomFor", "textOf"] } },
+      ],
+    },
     // P399: what an export says of a B-roll it could not show; the box goes with the account (D-862), as the music does.
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "export-brolls.ts"), dependency: { specifiers: ["brollsWhole"] } } },
     // The one use-case with words of its own: the export ends where no component of B-roll need be on screen (the plan's P399).

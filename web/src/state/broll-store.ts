@@ -25,8 +25,11 @@ export type AssetRefusal =
   | "box_heavy"
   | "failed";
 
-/** What the picker is open for (P398): the words, as they are shown, and where they stand; `changes`: the row whose clip is chosen again. */
-export type BrollSpot = { at: BrollAt; words: string; span: OutSpan | undefined; changes?: Broll };
+/**
+ * What the picker is open for (P398): the words, as they are shown, and where they stand; `changes`: the row whose clip is chosen again;
+ * `search` (P407): the AI's suggestion, searched on the Stock tab as the picker opens.
+ */
+export type BrollSpot = { at: BrollAt; words: string; span: OutSpan | undefined; changes?: Broll; search?: string };
 
 type BrollState = {
   /** Oldest first. */

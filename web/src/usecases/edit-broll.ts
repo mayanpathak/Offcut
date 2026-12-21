@@ -81,7 +81,7 @@ export function textOf(at: BrollAt): string {
 }
 
 /** Where a B-roll would stand on these words, or why not; `null` when nobody can say now. Beside a play it is answered at once. */
-async function roomFor(at: BrollAt): Promise<BrollRoom | null> {
+export async function roomFor(at: BrollAt): Promise<BrollRoom | null> {
   const words = useClipStore.getState().transcript?.words ?? [];
   const ask = (): ReturnType<typeof pool.render.brollRoom> => pool.render.brollRoom({ words, at });
   const answer = await (usePreviewStore.getState().status === "playing" ? ask() : whenFree(ask));

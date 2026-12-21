@@ -1058,6 +1058,7 @@ offcut/
 │   │   │   ├── stock.ts               (V6.8, P403; v6.8implementation §10, D-863 to D-867) a person's search on the Stock tab: the words offered from the clicked ones, the search, the small pictures kept in memory, the chosen clip's download with its progress, then into the box through `import-asset.ts`
 │   │   │   ├── stock.test.ts
 │   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit
+│   │   │   ├── broll-ideas.ts         (V6.8, P407; v6.8implementation D-880) which of the AI's suggestions are shown (words without B-roll, room, the AI's number less its placed ones) and "Find a clip on Pixabay": the picker on Stock with the search made
 │   │   │   ├── edit-broll.test.ts
 │   │   │   ├── plan-broll.ts          (V6.8, P405; v6.8implementation §6.6, D-868, D-871 to D-873, D-880) the B-roll ask on the AI plan's request: the person's own labelled clips under aliases, stock with `stock_broll`; the answer's rows to the AI's B-rolls and suggestions; withAiBroll keeps the person's rows; reached by a dynamic import behind `layers`
 │   │   │   ├── plan-broll.test.ts     (P405) planForLook against a fake server: all accepted, `broll` refused, `broll` and music refused, the catalog too; today's body without a labelled clip
@@ -1478,10 +1479,12 @@ offcut/
 │   │       │   ├── StockTab.tsx           (V6.8, P403; v6.8implementation §10, §12) the picker's "Stock" tab, with `stock_broll`: the words, Enter or Search, up to twelve results with their length, "From Pixabay", a download with Cancel; a chunk of its own, the only one that holds Pixabay's host
 │   │       │   ├── stock-tab.test.ts
 │   │       │   ├── BrollRows.tsx          (V6.8, P399; v6.8implementation §12, D-854) the Visuals tab's rows of B-roll: go there, switch, Change, fit, Remove, and why one is not shown; a chunk of its own
+│   │       │   ├── BrollIdeas.tsx         (V6.8, P407; v6.8implementation D-880, §12) the AI's suggestions below the rows, with `stock_broll`: "Show something over …?" and "Find a clip on Pixabay"; a chunk of its own
 │   │       │   ├── BrollNotes.tsx         (V6.8, P399; v6.8implementation D-862, D-882) two single lines: under a batch on the list of shorts, and by "Sign out"
 │   │       │   ├── BrollLegal.tsx         (V6.8, P403; v6.8implementation §12, DC-60) the added rows of "What leaves your device", the Privacy Policy's section and the Terms' line, with their date; a chunk of its own
 │   │       │   ├── broll-legal.test.ts
 │   │       │   ├── broll-rows.test.ts
+│   │       │   ├── broll-ideas.test.ts    (P407) when a suggestion is shown, how many, the click that is the search, undo, an export, the flag
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
 │   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)

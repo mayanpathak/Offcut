@@ -370,3 +370,22 @@ dialog.picker {
   flex-wrap: wrap;
   margin-inline: calc(-1 * var(--sp-3));
 }
+
+/* --- The AI's suggestions, below the rows (P407) ----------------------------- */
+
+/* The place of a row's picture, with the AI's sign: nothing is chosen yet. */
+.ideaPicture {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  cursor: default;
+}
+
+.ideaPicture:hover {
+  border-color: var(--border);
+}
+
+/* As the switch's label in a row. */
+.ideaAsk {
+  font-weight: var(--fw-500);
+}

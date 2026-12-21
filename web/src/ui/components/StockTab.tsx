@@ -52,10 +52,12 @@ export type StockTabProps = {
   /** What the field starts with. */
   words: string;
   onChoose: (item: BoxItem) => void;
+  /** P407: an AI's suggestion, clicked by the person: the field starts with it, and it is searched at once. */
+  suggested?: string;
 };
 
-export function StockTab({ words, onChoose }: StockTabProps) {
-  const [text, setText] = useState(() => searchWords(words));
+export function StockTab({ words, onChoose, suggested }: StockTabProps) {
+  const [text, setText] = useState(() => searchWords(suggested ?? words));
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<Exclude<StockFound, { cancelled: true }> & { words: string }>();
   /** How much of the chosen clip has come, in percent; `undefined` while none is coming. */
@@ -110,6 +112,14 @@ export function StockTab({ words, onChoose }: StockTabProps) {
       setProblem(copy.failed[result.failed]);
     }
   };
+
+  // P407: the click on the suggestion was the person's search; the tab opens with it made.
+  useEffect(() => {
+    if (suggested !== undefined) {
+      void search();
+    }
+    // Once, as the tab opens: `search` is new at every draw.
+  }, [suggested]);
 
   const clips = found !== undefined && "clips" in found ? found.clips : [];
   return (

@@ -101,6 +101,12 @@ export const broll = {
       too_large: "This clip is too large. Choose another one.",
     },
   },
+  /** P407 (D-880): one of the AI's suggestions, below the rows, with `stock_broll`. */
+  ideas: {
+    title: "Suggested B-roll",
+    ask: (words: string): string => `Show something over “${words}”?`,
+    find: "Find a clip on Pixabay",
+  },
   /** The settings page's list of what leaves (§12); the second only with `stock_broll`. */
   leaves: {
     names: { data: "Names of your clips", leaves: "With your transcript, to plan a short, while the AI plan is on. The clips never leave." },

@@ -10,6 +10,11 @@
 // frames are read; the clip is deleted: the speaker is back, the kept export
 // is gone, and the next export says so and is not kept.
 //
+// Then the AI's (P407, D-880): with a named clip of the person's in the box,
+// "Regenerate plan" gets a recorded answer that places that clip, at once; on
+// another short it suggests a search: the click is the person's search, a clip is
+// chosen from it, undone and redone, and the short is exported with it.
+//
 // Then a stock clip (P403, §10), against a stand-in for Pixabay: nothing is
 // asked before Enter, a download that is cut off or stopped leaves nothing, the
 // words of a search go nowhere but to our own search.
@@ -30,8 +35,10 @@ import { messages } from "../src/copy/messages";
 import type { Broll } from "../src/gen/domain";
 import { DB_NAME } from "../src/persistence/schema";
 import { exportTo } from "./helpers/cuts";
+import { asksForMusic, FAKE_MUSIC_ANSWER } from "./helpers/fake-api";
 import { dropFile, genFixture, opfsList, patient, pngPixels, previewAt, readIndexedDb, sendQueuedAnalytics } from "./helpers/fixtures";
 import { openLong, signedInCloud } from "./helpers/long-windows";
+import { LOOK_PLAN_ANSWER } from "./helpers/plan-fixtures";
 import { storedShorts } from "./helpers/shorts";
 import { visionOff } from "./helpers/vision";
 
@@ -148,6 +155,23 @@ async function storedBrolls(page: Page, nth: number): Promise<readonly Broll[]> 
   const clipId = (await storedShorts(page))[nth]?.clipId ?? "";
   const record = (await readIndexedDb(page, "edits", clipId)) as { value: { editState: { broll?: Broll[] } } } | undefined;
   return record?.value.editState.broll ?? [];
+}
+
+/** The words of short `nth` as the page planned on them: when each starts and ends, on the short's own clock. */
+async function storedWords(page: Page, nth: number): Promise<readonly { start_ms: number; end_ms: number }[]> {
+  const clipId = (await storedShorts(page))[nth]?.clipId ?? "";
+  const record = (await readIndexedDb(page, "transcripts", clipId)) as { value: { transcript: { words: { start_ms: number; end_ms: number }[] } } } | undefined;
+  return record?.value.transcript.words ?? [];
+}
+
+/** Words from the first that starts at `fromMs` on, until they last `lastMs`: `[start, end)`, as a plan's `broll` row names them. */
+function wordsFrom(words: readonly { start_ms: number; end_ms: number }[], fromMs: number, lastMs: number): [number, number] {
+  const start = words.findIndex((one) => one.start_ms >= fromMs);
+  let end = start;
+  while (end < words.length - 1 && (words[end]?.end_ms ?? 0) - (words[start]?.start_ms ?? 0) < lastMs) {
+    end += 1;
+  }
+  return [start, end + 1];
 }
 
 /** How a person gets at the page: every step of the walk goes through one of these. */
@@ -384,6 +408,153 @@ test.describe("by hand, from end to end", () => {
   test("at 360 px wide", async () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await walk(page, mouse, 2, 20, false);
+  });
+
+  // P407 (D-880, §12): before the stock case, which must stay last; the box is left empty, as that case finds it.
+  test("the AI's own clip at once, and a suggestion: clicked, a clip chosen, undone, exported", async () => {
+    // Each short is under 24 s, so the AI has one for each (W-4): the clip on one, the suggestion on another.
+    const [own, suggested] = [2, 1];
+    const LABEL = "green then magenta";
+    const SEARCH = "city night";
+    const ownWords = await storedWords(page, own);
+    const ideaWords = await storedWords(page, suggested);
+    for (const words of [ownWords, ideaWords]) {
+      expect(words.at(-1)?.end_ms ?? 0, "the short may have one of the AI's").toBeGreaterThanOrEqual(10_000);
+    }
+    /** What the recorded answer's `broll` is, short by short. */
+    let answer: object[] = [{ words: wordsFrom(ownWords, 6_000, 1_500), clip: "a1" }];
+    const bodies: string[] = [];
+    await page.route("**/api/v1/plan", (route) => {
+      const body = route.request().postData();
+      bodies.push(body ?? "");
+      const plan = { ...LOOK_PLAN_ANSWER.plan, items: LOOK_PLAN_ANSWER.plan.items.filter((item) => item.kind === "hook_title") };
+      return route.fulfill({ json: { ...LOOK_PLAN_ANSWER, plan, broll: answer, ...(asksForMusic(body) && { music: FAKE_MUSIC_ANSWER }) } });
+    });
+    const asked: string[] = [];
+    const listen = (request: { url: () => string }): void => {
+      asked.push(request.url());
+    };
+    page.on("request", listen);
+    await page.route("**/api/v1/broll/search", (route) => route.fulfill({ json: { results: [stockClip(1), stockClip(2)] } }));
+    await page.route(`${STOCK_AT}**`, (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        ...(route.request().url().endsWith(".jpg") ? { contentType: "image/jpeg", body: readFileSync(PICTURE) } : { contentType: "video/mp4", body: readFileSync(CLIP) }),
+      }),
+    );
+    const toPixabay = (): string[] => asked.filter((url) => url.endsWith("/broll/search") || url.startsWith(STOCK_AT));
+    const picker = page.getByTestId("broll-picker");
+    const ideas = page.getByTestId("broll-idea");
+    /** The walk's row, whose clip is gone, removed. */
+    const noRows = async (): Promise<void> => {
+      await mouse.tab(page, messages.panel.visuals);
+      for (let left = await row(page).count(); left > 0; left -= 1) {
+        await row(page).first().getByTestId("broll-remove").click();
+      }
+      await expect(row(page)).toHaveCount(0);
+    };
+
+    await openShort(page, mouse, own);
+    await test.step("a clip of the person's, named, in the box", async () => {
+      await noRows();
+      await mouse.tab(page, messages.panel.captions);
+      await mouse.wordMenu(page, 20);
+      await mouse.menuItem(page, broll.here);
+      await mouse.files(page, CLIP);
+      await expect(page.getByTestId("broll-part")).toHaveAttribute("data-shows", "clip", { timeout: 30_000 });
+      await page.getByTestId("broll-another").click();
+      await page.getByTestId("asset-name").fill(LABEL);
+      await page.keyboard.press("Escape");
+      await expect(picker).toHaveCount(0);
+    });
+
+    await test.step("\"Regenerate plan\": the AI's clip is in the short at once, from its beginning", async () => {
+      await mouse.tab(page, messages.panel.visuals);
+      await page.getByTestId("regenerate-plan").click();
+      await expect(row(page)).toHaveCount(1, { timeout: 30_000 });
+      await expect(row(page)).toHaveAttribute("data-shown", "true");
+      await expect(row(page)).toContainText(LABEL);
+      // What was asked: the clip by its alias and its name, and stock.
+      const sent = JSON.parse(bodies.at(-1) ?? "{}") as { broll?: unknown };
+      expect(sent.broll).toEqual({ clips: [{ alias: "a1", kind: "video", label: LABEL }], stock: true });
+      await row(page).getByRole("button").first().click();
+      // The clip from its beginning (D-873): its first, green, seconds.
+      await expect.poll(() => previewShows(page), { timeout: 15_000 }).toBe("early");
+      // Its one is placed: no suggestion here.
+      await expect(ideas).toHaveCount(0);
+    });
+
+    await page.getByTestId("shorts-back").click();
+    await openShort(page, mouse, suggested);
+    answer = [{ words: wordsFrom(ideaWords, (ideaWords.at(-1)?.end_ms ?? 0) - 6_000, 1_500), search: SEARCH }];
+
+    await test.step("a suggestion: nothing goes to Pixabay before its click; then the Stock tab, searched", async () => {
+      await noRows();
+      await page.getByTestId("regenerate-plan").click();
+      await expect(ideas).toHaveCount(1, { timeout: 30_000 });
+      await expect(ideas).toContainText(broll.ideas.find);
+      expect(toPixabay()).toEqual([]);
+      // What the person sees, at both widths, kept with the run's output (P407: the suggestions look like the rows).
+      for (const width of [1280, 360]) {
+        await page.setViewportSize({ width, height: 800 });
+        await ideas.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: test.info().outputPath(`ideas-${String(width)}.png`) });
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await ideas.getByTestId("broll-idea-find").click();
+      await expect(picker).toBeVisible();
+      await expect(picker.getByRole("tab", { name: broll.picker.stock })).toHaveAttribute("aria-selected", "true");
+      await expect(picker.getByTestId("stock-words")).toHaveValue(SEARCH);
+      const results = picker.getByTestId("stock-result");
+      await expect(results).toHaveCount(2);
+      expect(asked.filter((url) => url.endsWith("/broll/search"))).toHaveLength(1);
+      await results.nth(1).click();
+      await expect(page.getByTestId("broll-part")).toHaveAttribute("data-shows", "clip", { timeout: 30_000 });
+      await mouse.start(page, START_MS);
+      await page.getByTestId("broll-add").click();
+      await expect(picker).toHaveCount(0);
+      await mouse.tab(page, messages.panel.visuals);
+      await expect(row(page)).toHaveCount(1);
+      await expect(row(page)).toContainText(broll.fromPixabay);
+      await expect(ideas).toHaveCount(0);
+    });
+
+    await test.step("undone, the suggestion is back; redone, gone", async () => {
+      await mouse.undo(page);
+      await expect(row(page)).toHaveCount(0);
+      await expect(ideas).toHaveCount(1);
+      await mouse.redo(page);
+      await expect(row(page)).toHaveCount(1);
+      await expect(ideas).toHaveCount(0);
+    });
+
+    await test.step("exported, with the clip chosen from the suggestion", async () => {
+      const file = path.join(scratch, "suggested.mp4");
+      await exportTo(page, file);
+      const frames = exportShows(file);
+      const chosen = frames.slice(frames.indexOf("clip"), frames.lastIndexOf("clip") + 1);
+      expect(chosen.length, "it is there for 0.8 s at least").toBeGreaterThanOrEqual(24);
+      expect(chosen.every((frame) => frame === "clip"), "no hole in it").toBe(true);
+      expect(frames).not.toContain("early");
+      await page.getByTestId("export-outcome").getByRole("button", { name: messages.export.summary.close, exact: true }).click();
+    });
+
+    await test.step("both clips deleted: the box is empty for the stock case", async () => {
+      await row(page).getByTestId("broll-change").click();
+      await page.getByTestId("broll-another").click();
+      for (let left = 2; left > 0; left -= 1) {
+        await page.getByTestId("asset-item").first().getByRole("button", { name: /^Delete/u }).click();
+        await page.getByTestId("asset-delete-used").click();
+        await expect(page.getByTestId("asset-item")).toHaveCount(left - 1);
+      }
+      await page.keyboard.press("Escape");
+      await expect(picker).toHaveCount(0);
+    });
+
+    page.off("request", listen);
+    await page.unroute("**/api/v1/plan");
+    await page.unroute("**/api/v1/broll/search");
+    await page.unroute(`${STOCK_AT}**`);
   });
 
   // P403 (plan §10, D-863 to D-867): last, for its clip stays in the box. Pixabay is a stand-in: the search's answer, and its file host.
