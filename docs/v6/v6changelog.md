@@ -12623,3 +12623,37 @@ Real calls: none. Batch: B5. Decided unattended (reversible): the second page's 
 **Tests.** `asset-feed.test.ts` (34), `with-assets.test.ts` (18), the render folder whole (16 files, 194); `regenerate-broll.test.ts` (11) and the tests of every file that imports `review-update.ts` (8 files, 125); each new test also run without its fix (fails). Type check and ESLint of `web`. `dist-layers` rebuilt (45 s); `broll.spec.ts` whole on `media-layers`: 6 passed, 1 skipped (the AI's own clip, off with the AI's part), 2.1 min.
 
 Real calls: none. Batch: B5. Decided unattended (reversible): S1, S3 and S5 left as small; S2 fixed as it costs one guard. Open: nothing above small. Found, not fixed: S1, S3, S5 (above).
+
+## Entry 450 - 2026-12-22 - V6.8 P416: Flags off is today's product (Milestone M5)
+
+**Why.** Plan §15.1, proven after the audit's last fix (P415, `df8fe7d`), against `$KIT/base/` (08cade4). No commit that changes code comes after this one.
+
+**The six lines** (this build: `df8fe7d`'s code; the base: the same builds made at 08cade4):
+
+| # | Line | Result |
+|---|---|---|
+| 1 | The built files and sizes | `pnpm build` and `check-hosts`: ok, 57 files, one outside host (the asset host the header names; no Pixabay address with the flags off). The render module: 5,956,760 → 5,982,152 bytes compressed, **+25.4 kB, under 40 kB**; an export kept from before the deploy is made once more, as after every release that changes it. The core module: unchanged. **The start download** (the flags-off test build's first page, gzip -9): 2 files, 281.8 kB → 13 files, 296.8 kB, **+15.0 kB, reported** (the build plan §4: "reported, never a stop"; Entry 446): old files reach new ones through imports whose calls wait for `layers`, and one of them, `broll-store`, loads at the start. Nothing of it runs, fetches or stores with the flags off |
+| 2 | The drawing lists | The 11 test shorts and 3 clips, every tenth frame, value for value: **14 of 14 equal, 2,111 lists, every time map equal** |
+| 3 | The two exports | Sound: **equal sample for sample**, both. Picture, after decoding: the same frame counts (1,853 and 806); 27 and 11 frames differ from the base's export. **The base differs from itself as much:** a second export on the base build differs from its first in 13 and 7 frames, because the browser's H.264 encoder is not byte-stable (V6.1's reading, `flags-identity.spec.ts`). Against the base: PSNR average 86.1 dB, lowest 61.6 dB (clip); 111.1 dB, lowest 91.5 dB (short); this project's "the same file" is at least 40 dB. With every drawing list equal, equal |
+| 4 | The request's bytes | The plan request of the portrait clip and the 11 shorts' requests: **the same bytes**. With `layers` on, `stock_broll` off and no labelled clip: `plan-broll.test.ts` (P405, P408), green |
+| 5 | Databases and private folders | After a clip, its plan and an export, on both builds: database `offcut` at version 3; folders `clips`, `exports`, `models`, `sound`: **equal**, no `assets` |
+| 6 | `layers-off.spec.ts`; old tests | **New:** `web/tests-e2e/layers-off.spec.ts`, joined to `FLAG_SUITES` (one line added in `playwright.config.ts`; its TS §5 row): on the flags build, a clip, its Visuals and Captions tabs, Settings and both legal documents: no B-roll part asked for (the parts only `layers` loads, by file name), no request to our search or Pixabay, no word-menu row, no box, no legal section, the database below version 6, no `assets` folder. **Green** (1 test, 1.4 min with setup); and **red on the layers build**, at "Add B-roll here", as it must be. **Not edited:** of the files that existed, four changed: `server/tests/common/plan.rs` and `features.test.ts` (the mechanical class), `landing.spec.ts` (DC-49's two lines, and CI-1, approved by the founder 2026-12-21, Entry 435), `no_media_routes.rs` (AA-2's one line, the founder's answer, Entry 445). Their being green: the suites below, and push 5's CI |
+
+**The older media suites, once, one after another** (`dist-look` and `dist-sound` built at this commit, 38 s and 37 s; `dist-flags` 38 s):
+
+| Suite | Result |
+|---|---|
+| The flags build's long specs (`route-long`, `long-resume`, `long-shorts-resume`, `long-to-shorts`) | 21 passed, 6.4 min |
+| The look suite (`media-look`) | 39 passed, 1 skipped, **1 failed**: `look-identity.spec.ts:277`, the render cache key against `dist-vision`, which was **stale** (built 2026-12-16, an older render module; the key follows that file). `dist-vision` rebuilt at this commit (60 s); the case **passed** (3.5 min) |
+| The sound suite (`media-sound`) | 8 passed, **1 failed**: `sound-identity.spec.ts:266` read `music` on in `dist-look`. **Not this release's:** the Link release (`8f6702d`) gave `dist-link`'s preview server port 4179, the port this spec swaps its two builds on; with `dist-link` built, the config's server holds 4179 and the spec reads `dist-link`. Twice the same. With `dist-link` set aside for one run: **passed** (2.3 min). Found, not fixed (a frozen spec, and the Link release's port); recorded for the founder |
+| The link suite (`media-link`) | 8 passed, 2.3 min |
+
+Counts above leave out the two setup cases of each run.
+
+**M5.**
+- [x] G-13, TE-61 and TE-14 inside plan §7 (Entries 446, 447).
+- [x] Every row of §15.5 made to happen once and ended as its row says (Entry 448).
+- [x] The audit has no open fault above "small" (Entry 449).
+- [x] §15.1's six lines, each with its result, on the commit after the last fix (this entry).
+
+Real calls: none. Batch: B5. Decided unattended (reversible): line 3 read against the base's own repeat (the encoder), not frame-exact; line 1's start download reported (build plan §4). Open: nothing. Found, not fixed: the port clash of `sound-identity.spec.ts` with `dist-link` (the Link release's; the sound suite passes without `dist-link`).

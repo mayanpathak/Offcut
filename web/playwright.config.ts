@@ -89,6 +89,8 @@ const FLAG_SUITES = [
   "landing-long.spec.ts",
   // The Link release (docs/link P383): the flag off is V6.7's page; on a development machine (no @no-gpu case).
   "link-off.spec.ts",
+  // V6.8 (P416, plan 15.1 line 6): the flags off are today's page; on a development machine (no @no-gpu case).
+  "layers-off.spec.ts",
 ];
 const FLAGS_TAKE = /REJECT_RESOLUTION: rej_4k\.mp4 |REJECT_FILE_SIZE: a file over the size limit|start over: from a refusal/;
 // On a machine without a graphics processor a case may take this many times
