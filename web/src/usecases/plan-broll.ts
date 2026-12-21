@@ -18,8 +18,10 @@ import { FEATURES } from "../config/features";
 import type { BrollAsk, BrollClip, BrollPick, PlanRequest } from "../gen/api";
 import type { AssetRef, Broll, BrollAt, BrollIdea, ClipId, EditState } from "../gen/domain";
 import * as assetsRepo from "../persistence/assets-repo";
+import * as editsRepo from "../persistence/edits-repo";
 import type { AssetRow } from "../persistence/schema";
 import * as clipStore from "../state/clip-store";
+import * as history from "../state/history";
 import { placeIn } from "../workers/asset-protocol";
 import { defaultFit, newId, withBrolls } from "./edit-broll";
 import type { PlanChoice } from "./request-plan";
@@ -162,4 +164,41 @@ export function takeAiBroll(clipId: ClipId, edit: EditState, choice: PlanChoice)
     clipStore.setAiBroll((shown) => withAiBroll(shown, ai));
   }
   return next;
+}
+
+// --- P406 (D-877): "Regenerate plan" and the late plan ---
+
+/** What `swapAiBroll` changed: the edit before, put back if a later step fails. */
+export type Swapped = { before: EditState };
+
+/**
+ * `putPlan`'s first step, inside its queue: the clip's edit of this moment
+ * with `ai`'s B-rolls and suggestions, **saved before** it is the clip's, and
+ * only when it differs. `undefined`: the same, nothing to do; `null`: the
+ * save failed, and nothing has changed on screen.
+ */
+export async function swapAiBroll(clipId: ClipId, ai: AiBroll): Promise<Swapped | null | undefined> {
+  const before = clipStore.useClipStore.getState().edit;
+  const next = withAiBroll(before, ai);
+  if (sameBroll(next, before)) {
+    return undefined;
+  }
+  try {
+    await editsRepo.put(clipId, { editState: next });
+  } catch {
+    return null;
+  }
+  clipStore.setAiBroll(() => next);
+  return { before };
+}
+
+/** A later step failed: the edit before back in the clip store and in the record. The caller sets its scene again. */
+export async function putBack(clipId: ClipId, swapped: Swapped): Promise<void> {
+  clipStore.setAiBroll(() => swapped.before);
+  await editsRepo.put(clipId, { editState: swapped.before }).catch(() => undefined);
+}
+
+/** The new plan is shown: the undo history holds the same AI B-rolls, so no undo brings an old one back. */
+export function rewriteHistory(ai: AiBroll): void {
+  history.rewrite((edit) => withAiBroll(edit, ai));
 }

@@ -36,6 +36,10 @@ export function soundPolicies(to, fromFile) {
     // P405 (§6.6, D-868, D-872): the plan's B-roll ask and what its answer gives. The ask and the answer's reading are
     // `plan-broll.ts`', reached by a dynamic import; the downgrade beside the music's; a B-roll made as the person's are.
     { from: fromFile("usecases", "request-plan-tries.ts", "pipeline-steps.ts"), allow: { to: to("usecases", "plan-broll.ts") } },
+    // P406 (D-877, D-883): "Regenerate plan" and the late plan swap the AI's B-rolls in, and what waits carries them.
+    { from: fromFile("usecases", "review-update.ts"), allow: { to: to("usecases", "plan-broll.ts") } },
+    { from: fromFile("usecases", "regenerate-plan.ts"), allow: { to: to("usecases", "plan-broll.ts"), dependency: { kind: "type" } } },
+    { from: fromFile("state", "late-plan-store.ts"), allow: { to: to("usecases", "plan-broll.ts"), dependency: { kind: "type" } } },
     {
       from: fromFile("usecases", "plan-broll.ts"),
       allow: [

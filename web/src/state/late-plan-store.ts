@@ -7,6 +7,8 @@ import { create } from "zustand";
 
 import type { ClipId, EditPlan, MusicAnswer } from "../gen/domain";
 import type { PlanExtras } from "../workers/protocol";
+// V6.8 (P406, D-877, D-883): what waits carries the AI's B-rolls and suggestions.
+import type { AiBroll } from "../usecases/plan-broll";
 
 /**
  * `trying`: a request is out. `failed`: none could be had (`quota` says why).
@@ -21,7 +23,8 @@ export type LatePlanState = {
   /** With `failed`: this month's AI plans are used, so trying again would not help. */
   quota?: true;
   // V6.7 (P349, D-751): `music`, the model's music answer, kept with the plan when it is used.
-  offered?: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer };
+  // V6.8 (D-883): `broll`, the AI's B-rolls and suggestions, when the request asked for them.
+  offered?: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer; broll?: AiBroll };
 };
 
 export const useLatePlanStore = create<LatePlanState>(() => ({ clipId: null, status: null }));

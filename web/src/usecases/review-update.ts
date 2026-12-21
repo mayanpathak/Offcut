@@ -66,6 +66,8 @@ import { swapStereo } from "./control-preview-sound";
 import { swapStereoOnNewCues } from "./control-preview-sound";
 // V6.7 QT4 (D-758): a new plan may have another suggestion and other cues.
 import { swapStereoOnNewPlan } from "./control-preview-sound";
+// V6.8 (P406, D-877): a new plan's AI B-rolls and suggestions; their code is a dynamic import, behind `layers`.
+import type { AiBroll } from "./plan-broll";
 
 /** What `review_action` names a change: one of the server's list, which holds every review control since Prompt 120 (§13). */
 export type ReviewAction = ReviewActionKind;
@@ -449,9 +451,11 @@ export function settled(): Promise<void> {
  * nothing. Not a step of the history, as the edit did not change. `false`:
  * the clip could not take it now, or the scene failed (stored on the clip as
  * an edit's failure is), and the plan before stays.
+ * V6.8 (P406, D-877): `ai`, the AI's B-rolls and suggestions of the new plan,
+ * replace the clip's AI ones; the edit is saved before the scene shows it.
  */
-export function replacePlan(plan: EditPlan): Promise<boolean> {
-  const run = inFlight.then(() => putPlan(plan));
+export function replacePlan(plan: EditPlan, ai?: AiBroll): Promise<boolean> {
+  const run = inFlight.then(() => putPlan(plan, ai));
   inFlight = run.then(
     () => undefined,
     () => undefined,
@@ -459,7 +463,42 @@ export function replacePlan(plan: EditPlan): Promise<boolean> {
   return run;
 }
 
-async function putPlan(plan: EditPlan): Promise<boolean> {
+/** V6.8 (P406): whether the clip can take a plan now: `putPlan`'s own test, read before its B-rolls are swapped. */
+function takesAPlan(): boolean {
+  const { status, clipId, transcript, timeMap } = clipStore.useClipStore.getState();
+  return status === "ready" && clipId !== undefined && transcript !== undefined && timeMap !== undefined && usePreviewStore.getState().status !== "locked";
+}
+
+/** V6.8 (P406, D-877): the scene of the plan and the edit before, set again after a swap that failed later. */
+async function sceneBefore(plan: EditPlan): Promise<boolean> {
+  const { transcript, timeMap, edit, cuts } = clipStore.useClipStore.getState();
+  if (transcript === undefined || timeMap === undefined) {
+    return false;
+  }
+  try {
+    const map: CutMap = { timeMap, applied: cuts?.applied };
+    const report = answered(
+      await whenFree(() => pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...appliedOf(map), ...clipStore.sceneFrame() })),
+    );
+    clipStore.setPlan(plan);
+    clipStore.setChunks(report.chunks);
+    clipStore.setPlanKept(report.kept);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function putPlan(plan: EditPlan, ai?: AiBroll): Promise<boolean> {
+  // V6.8 (P406, D-877): with the AI's B-rolls, the new edit is made from the clip's edit of this moment, inside
+  // the queue, and saved before the scene, only when it differs; a save that fails changes nothing on screen.
+  const planBroll = ai !== undefined && FEATURES.layers && takesAPlan() ? await import("./plan-broll").catch(() => undefined) : undefined;
+  const clipBefore = clipStore.useClipStore.getState().clipId;
+  const swapped = planBroll === undefined || ai === undefined || clipBefore === undefined ? undefined : await planBroll.swapAiBroll(clipBefore, ai);
+  if (swapped === null) {
+    return false;
+  }
+  const planBefore = clipStore.useClipStore.getState().plan;
   const clip = clipStore.useClipStore.getState();
   const { clipId, transcript, timeMap, edit } = clip;
   const built = clipId !== undefined && transcript !== undefined && timeMap !== undefined;
@@ -489,12 +528,24 @@ async function putPlan(plan: EditPlan): Promise<boolean> {
   } catch (error) {
     const failure = failureOf(error);
     clipStore.editFailed(edit, failure ?? { code: "E_INTERNAL", stage: "preview", retryable: false });
+    // V6.8 (P406, D-877): after a swap, the edit before goes back into the store and the record, and its scene
+    // is set again, as "Undo this change" does; then nothing is left to undo.
+    if (planBroll !== undefined && swapped !== undefined && planBefore !== undefined) {
+      await planBroll.putBack(clipId, swapped);
+      if (await sceneBefore(planBefore)) {
+        clipStore.clearFailure();
+      }
+    }
     if (failure === null) {
       throw error;
     }
     return false;
   }
   clipStore.editDone();
+  // V6.8 (P406, D-877): the undo history holds the new AI B-rolls too: an undo never brings an old one back.
+  if (planBroll !== undefined && ai !== undefined) {
+    planBroll.rewriteHistory(ai);
+  }
   // V6.7 QT4 (D-758): the new plan's mix, asked for before the play so that the play waits for its reads; nothing waits for the mix.
   void swapStereoOnNewPlan();
   if (resume) {

@@ -77,6 +77,18 @@ ALLOW=(
   'web/src/usecases/request-plan-tries.ts|^      const asked = await Promise\.race\(\[requestPlanLook\(body, signal, left\), timedOut\]\);$'  # D-872
   'web/src/usecases/request-plan-tries.ts|^      const sent = refusedTheLook\(first, body\) \? await Promise\.race\(\[requestPlan\(\{ \.\.\.body, catalog: CATALOG_VERSION \}, signal\), timedOut\]\) : first;$'  # D-872
   'web/src/usecases/pipeline-steps.ts|^  const edit = speech\?\.edit \?\? p\.edit;$'  # plan 6.6
+  # P406, plan 15.2: replacePlan and putPlan take the AI's B-rolls; regenerate's two calls; editedByPerson
+  'web/src/usecases/review-update.ts|^export function replacePlan\(plan: EditPlan\): Promise<boolean> \{$'  # D-877
+  'web/src/usecases/review-update.ts|^  const run = inFlight\.then\(\(\) => putPlan\(plan\)\);$'  # D-877
+  'web/src/usecases/review-update.ts|^async function putPlan\(plan: EditPlan\): Promise<boolean> \{$'  # D-877
+  'web/src/usecases/regenerate-plan.ts|^    if \(!\(await replacePlan\(model\)\)\) \{$'  # D-877
+  'web/src/usecases/regenerate-plan.ts|^  if \(!\(await replacePlan\(late\.plan\)\)\) \{$'  # D-877
+  'web/src/usecases/regenerate-plan.ts|^  return Object\.keys\(edit\.word_edits\)\.length > 0 \|\| Object\.keys\(edit\.event_overrides\)\.length > 0 \|\| \(edit\.cut_restores\?\.length \?\? 0\) > 0;$'  # D-877
+  # P406, D-883: the late plan's three type lines and its value carry the AI's B-rolls
+  'web/src/state/late-plan-store.ts|^  offered\?: \{ plan: EditPlan; extras: PlanExtras; music\?: MusicAnswer \};$'  # D-883
+  'web/src/usecases/regenerate-plan.ts|^async function swapIn\(clipId: ClipId, late: \{ plan: EditPlan; extras: PlanExtras; music\?: MusicAnswer \}, requestedAt: number\): Promise<boolean> \{$'  # D-883
+  'web/src/usecases/regenerate-plan.ts|^  late: \{ plan: EditPlan; extras: PlanExtras; music\?: MusicAnswer \},$'  # D-883
+  'web/src/usecases/regenerate-plan.ts|^  const late = checked === undefined \? undefined : \{ \.\.\.checked, \.\.\.musicKept\(choice\) \};$'  # D-883
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

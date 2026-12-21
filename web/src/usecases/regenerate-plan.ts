@@ -27,6 +27,8 @@ import { planForLook } from "./request-plan-tries";
 // V6.7 (P349): the music ask, and the music answer kept with the plan.
 import type { MusicAnswer } from "../gen/domain";
 import { musicAskFor, musicKept } from "./sound-defaults";
+// V6.8 (P406, D-877, D-883): the AI's B-rolls and suggestions go with the plan into its swap.
+import type { AiBroll } from "./plan-broll";
 
 // --- V6.7 QT4 (D-751, D-758): with `music` on, the plan's record is kept before the swap ---
 //
@@ -127,7 +129,7 @@ export async function regeneratePlan(): Promise<RegenerateOutcome> {
       return { ok: false, why: "invalid" };
     }
     first = FEATURES.music ? await keepFirst(clipId, model, requestedAt, choice) : undefined;
-    if (!(await replacePlan(model))) {
+    if (!(await replacePlan(model, aiBrollOf(choice)))) {
       await first?.undo();
       return { ok: false, why: "busy" };
     }
@@ -187,10 +189,20 @@ async function withRulesCuts(model: EditPlan): Promise<EditPlan | null> {
 const lateAsked = new Set<ClipId>();
 let lateStop: AbortController | undefined;
 
+/** V6.8 (P406, D-877): the AI's B-rolls of a model's choice, when its request asked for them (`planForLook`). */
+function aiBrollOf(choice: object): AiBroll | undefined {
+  return "broll" in choice ? (choice.broll as AiBroll) : undefined;
+}
+
+/** V6.8 (P406, D-877): a B-roll the person placed counts as an edit; a suggestion of the AI does not. */
+function personPlaced(edit: { broll?: readonly { by: string }[] }): boolean {
+  return edit.broll?.some((row) => row.by === "person") ?? false;
+}
+
 /** Whether the person has changed the clip's words, visuals or restored cuts. */
 function editedByPerson(): boolean {
   const { edit } = useClipStore.getState();
-  return Object.keys(edit.word_edits).length > 0 || Object.keys(edit.event_overrides).length > 0 || (edit.cut_restores?.length ?? 0) > 0;
+  return Object.keys(edit.word_edits).length > 0 || Object.keys(edit.event_overrides).length > 0 || (edit.cut_restores?.length ?? 0) > 0 || personPlaced(edit);
 }
 
 /** A model's plan checked as `regeneratePlan` checks it; `undefined` when nothing of it can be used. */
@@ -219,7 +231,7 @@ async function checkedLate(plan: EditPlan, cuts: boolean): Promise<{ plan: EditP
 }
 
 /** The checked plan in place of the clip's, kept for it; offered instead when the clip cannot take it now. */
-async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer }, requestedAt: number): Promise<boolean> {
+async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer; broll?: AiBroll }, requestedAt: number): Promise<boolean> {
   // V6.7 QT4: with `music` on, the record kept before the swap, and put back for a swap that did not happen.
   const first = FEATURES.music ? await keepFirst(clipId, late.plan, requestedAt, late) : undefined;
   let took = false;
@@ -236,11 +248,11 @@ async function swapIn(clipId: ClipId, late: { plan: EditPlan; extras: PlanExtras
 /** `swapIn`'s swap; `kept`: the record is there already (QT4). */
 async function swapped(
   clipId: ClipId,
-  late: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer },
+  late: { plan: EditPlan; extras: PlanExtras; music?: MusicAnswer; broll?: AiBroll },
   requestedAt: number,
   kept: boolean,
 ): Promise<boolean> {
-  if (!(await replacePlan(late.plan))) {
+  if (!(await replacePlan(late.plan, late.broll))) {
     if (useClipStore.getState().clipId === clipId) {
       setLatePlan(clipId, "offered", { offered: late });
     }
@@ -307,7 +319,7 @@ export async function tryLatePlan(o: { again?: boolean } = {}): Promise<void> {
   }
   const checked = await checkedLate(choice.plan, cuts);
   // V6.7 (P349, D-751): the late plan carries the model's music answer to its record.
-  const late = checked === undefined ? undefined : { ...checked, ...musicKept(choice) };
+  const late = checked === undefined ? undefined : { ...checked, ...musicKept(choice), ...("broll" in choice && { broll: choice.broll }) };
   if (gone()) {
     lateAsked.delete(clipId);
     return;

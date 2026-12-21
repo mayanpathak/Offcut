@@ -12377,3 +12377,22 @@ Real calls: none (DeepSeek 0 of 40, $0; Pixabay 16 of 30). Batch: B4; pre-answer
 **Tests.** `plan-broll.test.ts` 11 (the four answers, nonsense in `broll`, today's body, stock alone, the ask's 50 and aliases, an unreadable box, a clip once, `withAiBroll`); `plan-broll-steps.test.ts` 6 (a new short, the background, prepared again, the rules' plan, a stored plan, a plan without B-roll). Unedited and green: `request-plan*.test.ts`, `choose-plan*.test.ts`, `pipeline-*`, `prepare-*`, `edit-broll`, `clip-store-frame`, `start-short`, `frame-clip*`, `copy-short-parts`: 251 with the new ones. `offcut-api-types` 47 (the expected imports name `WordIdx`), `broll_plan_route` 6, `plan::broll` 8. `tsc`, ESLint, clippy.
 
 Real calls: none (DeepSeek 0 of 40). Batch: B4; pre-answers used: none. Decided unattended (reversible): stock downloads are not offered to the AI (X-1: "the AI uses the person's own clips"); an AI row the person switched off, moved in its clip or fitted otherwise counts as theirs and stays; a plan whose B-roll ask was refused, or not asked, leaves the short's rows as they are; `newId` given out by `edit-broll.ts`. Open: P406 (regenerate, the late plan). Found, not fixed: none.
+
+## Entry 438 - 2026-12-21 - V6.8 P406: "Regenerate plan" and the late plan
+
+**Why (§6.6, D-877, D-883).** "Regenerate plan" and the late plan now bring the AI's B-rolls and suggestions with the new plan, and keep the person's. The order matters more than the code: a new edit shown before it is saved would be lost on a reload, and a scene that fails after the save would leave the record and the screen apart.
+
+**D-883 (new, plan §7).** The late plan (the one offered when the short is ready before the model answers) carries the AI's B-rolls too, so the button and "at once" agree with "Regenerate plan". Four one-line changes, inert with the flags off: `late-plan-store.ts`' `offered` gains `broll?`, `regenerate-plan.ts`' `swapIn` and `swapped` parameters gain it, and the `late` value carries it.
+
+**New and changed.**
+- `plan-broll.ts` (V6.8 file, added): `swapAiBroll` (the new edit made from the clip store's edit of that moment, not the one before the request; the same as now: nothing; saved first, a failed save: `null`, nothing changes), `putBack` (the old edit back in the store and the record), `rewriteHistory`.
+- `state/history.ts` (added): `rewrite(change)`, every past and future step passed through the change, so no undo or redo brings an old AI B-roll back.
+- `review-update.ts` (3 changed lines, ALLOW rows, D-877): `replacePlan(plan, ai?)` and `putPlan(plan, ai)`. Added: with `layers` and an answer that asked, the swap before the scene; a scene that fails after the save puts back the edit, then the old plan's scene (`sceneBefore`), then clears the failure; the history rewritten after.
+- `regenerate-plan.ts` (3 changed lines, ALLOW rows, D-877 and D-883): the answer's B-rolls passed on; `editedByPerson` also counts a B-roll the person placed (a suggestion of the AI does not count).
+- Lint edges in `eslint.layers.js`.
+
+**Flags off.** No dynamic import, `ai` is `undefined`, every path is today's (the old tests unedited).
+
+**Tests.** `regenerate-broll.test.ts` 10: swaps and keeps, saved before the scene; the record equals the screen (the same after a reload); none replaces the AI's with none; a save that fails; a scene that fails after the save (store, record and scene all back); an edit made while the answer was out is kept; undo and redo bring no old AI row; a plan without B-roll changes nothing; the late plan at once (a suggestion is not an edit) and by its button. Unedited and green: `regenerate-plan*.test.ts`, `history.test.ts`, and every test that imports `review-update` (`dev-faults-sound`, `edit-cuts`, `pipeline-cuts`, `run-pipeline`, `set-sound`, `toggle-rules-hook`), `edit-broll`, `plan-broll*`, `late-plan*`: 203 with the new ones, 15 files. `tsc`, ESLint.
+
+Real calls: none (DeepSeek 0 of 40). Batch: B4; pre-answers used: none. Decided unattended (reversible): D-883 (the late plan carries the B-rolls); a failed scene after the save restores silently, with "busy" as today's failed regenerate. Open: P407 (suggestions on the page). Found, not fixed: none.

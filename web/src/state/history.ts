@@ -56,3 +56,13 @@ export function redo(current: EditState): EditState | undefined {
 export function clear(): void {
   store([], []);
 }
+
+/**
+ * V6.8 (P406, D-877): every edit kept for undo and redo, changed by `change`
+ * (a new plan's AI B-rolls in place of the old in each), so that no undo or
+ * redo brings an old AI B-roll back. Nothing moves between the two lists.
+ */
+export function rewrite(change: (edit: EditState) => EditState): void {
+  const { past, future } = useHistoryStore.getState();
+  store(past.map(change), future.map(change));
+}
