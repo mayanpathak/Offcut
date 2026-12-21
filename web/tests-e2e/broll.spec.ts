@@ -394,6 +394,8 @@ test.describe("by hand, from end to end", () => {
   });
   test.afterEach(async () => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    // P411: a skipped case (the AI's part while it is off) opened no short, so there is none to leave.
+    if (test.info().status === "skipped") return;
     await page.getByTestId("shorts-back").click();
     expect(noise).toEqual([]);
   });

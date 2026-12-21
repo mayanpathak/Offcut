@@ -12462,3 +12462,23 @@ Real calls: none (DeepSeek 33 of 40 in the release, unchanged; Pixabay none). Ba
 **Tests.** New `layers_cues.rs` (3: the scene's own without a B-roll and a zoom, a switched-off B-roll or no Motion; a join's on its cut with a wipe's rank; every placeable B-roll heard at its start or dropped, never pushing a cue out, D-744's gap kept); `layers/cues.rs` units (2); `sound_cues`' old tests (14, one ignored as before); `offcut-scene` library and `offcut-wasm-render` whole; clippy `-D warnings`; gate.
 
 Real calls: none (DeepSeek 33 of 40 in the release; Pixabay none). Batch: B4. Decided unattended (reversible): the B-roll's and the join's sound is `whoosh-soft` at −9 dB, aligned on its peak (the plan names "a soft whoosh" and the ranks, not the level); rank 1 for a B-roll; the `None` arm of the door keeps `cues_of`. Open: P411 (CP 1, M4, push 4).
+
+## Entry 443 - 2026-12-21 - V6.8 P411: CP 1; push 4
+
+**Why (plan §18.2, build plan M4).** The founder answers what only they can (how it looks, what it promises) from the product's own exports, with the measured facts first.
+
+**The CP 1 page** (outside the repo, `v6.8-review/cp/index.html`; the blind key sealed outside it). Facts first: what fell back (the AI's part off, TE-62; the join zoom held, TE-64; TE-59's fallback not needed), then TE-60, TE-59, TE-26, TE-62, TE-64, old shorts, the sounds. Nine questions, the recommended answer with each: TE-63's four blind pairs (B-roll or not, the founder's own three Pixabay clips placed by hand); each B-roll yes or no at its second; how many; the AI's suggestions and its part in this release; TE-64's two strengths, blind; the sounds; one clip twice (AA-3, the same short once and twice); the privacy section and the Terms line in full (Y-5); Z-1. Every video was exported by the product's builds: `dist-layers` as committed, and kit-only copies with one constant turned (the zoom on, the soft strength, the AI's part on). Where each B-roll shows was read from the exports themselves (frames with and without). The page opened once in Chrome: 21 players play, 2 pictures load, 9 questions with their buttons, no error.
+
+**A spec's line (P408's, found here).** With the AI's part off its case is skipped, and `broll.spec.ts`' after-each then looked for "Back to all shorts" on a page with no short open: the case failed and the stock case after it did not run. One added line: a skipped case leaves nothing to close. The AI's case itself passes on the copy with the AI's part on.
+
+**M4.**
+- TE-62: missed on one line twice; the AI's part is off (`broll-ask.ts`) and said first in the report.
+- `layers` on, `stock_broll` off, no labelled clip: the plan request and the prompts are today's bytes (P408's test).
+- A regenerated short is the same after a reload; a failed save leaves the old one on screen and in the record (P406).
+- The join zoom's goldens seen by eye; TE-64's times written (`experiments.md`, P409).
+- The CP 1 page is ready; its key sealed.
+- `media-layers` whole, once: 6 passed, 1 skipped (the AI's part), 126 s; push 4.
+
+**Tests.** `broll.spec.ts` whole on `dist-layers` (above); its type check and linter; gate.
+
+Real calls: none (DeepSeek 33 of 40 in the release, $0.16; Pixabay none). Batch: B4. Decided unattended (reversible): the CP media from kit-only builds with one constant turned; B-roll places chosen by hand where the words come closest to the three clips. Open: CP 1's answers, then B5 (P412: AA-1, AA-2, the answers; the three sentences that promise the AI's part, if it stays off).
