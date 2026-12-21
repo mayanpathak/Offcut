@@ -89,6 +89,8 @@ ALLOW=(
   'web/src/usecases/regenerate-plan.ts|^async function swapIn\(clipId: ClipId, late: \{ plan: EditPlan; extras: PlanExtras; music\?: MusicAnswer \}, requestedAt: number\): Promise<boolean> \{$'  # D-883
   'web/src/usecases/regenerate-plan.ts|^  late: \{ plan: EditPlan; extras: PlanExtras; music\?: MusicAnswer \},$'  # D-883
   'web/src/usecases/regenerate-plan.ts|^  const late = checked === undefined \? undefined : \{ \.\.\.checked, \.\.\.musicKept\(choice\) \};$'  # D-883
+  # P410, plan 6.2: the body of sound_cues asks the layers
+  'crates/offcut-wasm-render/src/sound_api.rs|^        to_js\(&cues_of\(self\.scene\.as_ref\(\)\)\)$'  # DC-59
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

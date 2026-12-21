@@ -12446,3 +12446,19 @@ Real calls: DeepSeek 33 (11 without `broll`, 22 with), 33 of 40 in the release; 
 **Tests.** New `layers_join_zoom.rs` (5; goldens before, at 25, 50, 75% and after, seen by eye: the picture alone moves, centred); `join_zoom.rs` units (3); the four layers test files given `join_zoom` (false); `layers_api.rs` reads it; `offcut-scene` and `offcut-wasm-render` whole, clippy `-D warnings`. New `start-join-zoom.test.ts` (4; `start-short.test.ts` is frozen and passes unchanged). `tsc`, ESLint, gate.
 
 Real calls: none (DeepSeek 33 of 40 in the release, unchanged; Pixabay none). Batch: B4. Decided unattended (reversible): TE-64's fallback applied as a constant of its own, as TE-62's; the eye sheets and timings come from the kit's stitched shorts, never shown in the repo. Seen once, not reproduced: one export on the kit's patched build gave no file within 240 s (an old short, no zoom); its re-run and fifteen more passed. Open: P410 (the sounds).
+
+## Entry 442 - 2026-12-21 - V6.8 P410: The sounds
+
+**Why (plan §6.2, DC-59).** A B-roll that cuts in, and a join that zooms, should be heard as the scene's other moves are, without ever pushing out a card's sound or sitting over the voice.
+
+**What was built.** New `offcut-scene` `layers/cues.rs`: a soft whoosh (the library's `whoosh-soft`, its peak on the instant, at a card's level, −9 dB from the voice) at each shown B-roll's start, of rank 1, under every rank of the table (2 to 6), so it never pushes out a cue of the scene; and one on each join that zooms, with a wipe's rank (5). Both are thinned with the scene's own cues by `thin` (D-744): the gaps, the same-sound gap and the ranks hold among all of them. `SceneLayers::cues(scene)` is `scene.sound_cues()` when there is no B-roll and no zoom, cue for cue. The render door's `sound_cues` asks the layers: one line, its `ALLOW` row in the gate (DC-59). No new sound file.
+
+**DECLARED CHANGE DC-59.** `sound_cues` of a scene with a B-roll or a join zoom holds their cues. Seen with the flags off: no.
+
+**The switches.** The page takes every cue from that one call; with the sound effects off it does not ask (`sound-program.ts`), and with the sound off nothing is mixed: the new cues are silenced as the others, with no change on the page.
+
+**One export, by its measured levels.** A stitched short of the kit's (a real talk, four moments) on the layers build with the join zoom on (a kit-only copy; the tree's constant stays off), two of the founder's Pixabay clips as B-rolls; exported with the sound effects and without, no music, so their difference is the effects alone (TE-52's way). Heard: the B-roll's whoosh and one join's (the other join's lost to the opening's whoosh, the same sound within 4 s; the second B-roll's was thinned). Each of ours is −22.5 and −23.0 dBFS over its loudest 400 ms, the level of the scene's own soft whooshes; the voice over the same 400 ms is above it by 3.0 and 6.3 dB, and over the whole short by 5.6 and 6.1 dB. The voice is never under them.
+
+**Tests.** New `layers_cues.rs` (3: the scene's own without a B-roll and a zoom, a switched-off B-roll or no Motion; a join's on its cut with a wipe's rank; every placeable B-roll heard at its start or dropped, never pushing a cue out, D-744's gap kept); `layers/cues.rs` units (2); `sound_cues`' old tests (14, one ignored as before); `offcut-scene` library and `offcut-wasm-render` whole; clippy `-D warnings`; gate.
+
+Real calls: none (DeepSeek 33 of 40 in the release; Pixabay none). Batch: B4. Decided unattended (reversible): the B-roll's and the join's sound is `whoosh-soft` at −9 dB, aligned on its peak (the plan names "a soft whoosh" and the ranks, not the level); rank 1 for a B-roll; the `None` arm of the door keeps `cues_of`. Open: P411 (CP 1, M4, push 4).

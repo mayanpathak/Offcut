@@ -84,7 +84,13 @@ impl RenderSession {
     /// `priority`), no word of the clip. `[]` before a scene is set. The page
     /// gives them to the audio worker's `mixProgram`.
     pub fn sound_cues(&self) -> Result<JsValue, JsValue> {
-        to_js(&cues_of(self.scene.as_ref()))
+        // V6.8 (P410, plan 6.2, DC-59): with the layers' own cues, thinned together.
+        to_js(
+            &self
+                .scene
+                .as_ref()
+                .map_or_else(|| cues_of(None), |scene| self.layers.cues(scene)),
+        )
     }
 }
 

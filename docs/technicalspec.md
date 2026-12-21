@@ -571,6 +571,7 @@ offcut/
 │   │   │   ├── images.rs              (V6.2) ImageSet::embedded(): the bundle's PNGs by ImageKey; ImageKey::of_emoji, of_icon (v6.2implementation D-471)
 │   │   │   ├── layers/mod.rs          (V6.8, P388) SceneLayers: an edit's B-rolls over a finished scene; placed, refused and why, the one on screen at an instant, the next, the room for one (v6.8implementation §6.2)
 │   │   │   ├── layers/broll.rs        (V6.8, P389) the frame of a B-roll: the speaker's own list with only its pictures replaced, filling the frame or whole over its own blur, with the camera's 5% drift; the fit when nobody chose (D-846 to D-848)
+│   │   │   ├── layers/cues.rs         (V6.8, P410) the layers' sounds (DC-59): a soft whoosh at a B-roll's start, of the lowest rank, and one on each join that zooms, with a wipe's; thinned with the scene's own; the scene's own without either
 │   │   │   ├── layers/join_zoom.rs    (V6.8, P409) the join zoom (DC-54, D-874): at each join between two moments of a new short, the picture zooms and the canvas frosts from 130 ms before the cut to 170 ms after it; none near a wipe, a shape, the hook, the end card or a B-roll, none where a side is whole or split; the strong and the soft strength
 │   │   │   ├── layers/config.rs       (V6.8, P388) every number of v6.8implementation §8 and §9, the AI's column and the person's (D-851)
 │   │   │   ├── layers/place.rs        (V6.8, P388) where a B-roll stands: its words through the time map, then the window, the joins, what is on screen and the others; Refusal (D-845, D-848 to D-852); pure
@@ -635,6 +636,7 @@ offcut/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
 │   │       ├── layers_goldens.rs      (V6.8, P389) the frame of a B-roll: both fits, the drift, and every later command equal to the speaker's on a plain, a moved, a whole, a split and a covered shot
+│   │       ├── layers_cues.rs         (V6.8, P410) the cues with the layers: the scene's own without a B-roll and a zoom; a join's on its cut; a B-roll's at its start, never pushing out a cue of the scene
 │   │       ├── layers_join_zoom.rs    (V6.8, P409) the join zoom on finished scenes: none without it or without motion, the goldens before, at 25, 50 and 75% and after, only the picture moves, none near what it keeps clear of
 │   │       ├── layers_lists.rs        (V6.8, P389) every list with a B-roll is one the renderer draws: each kind of the look, on each kind of shot, on glass and without, in both fits
 │   │       ├── layers_on_scene.rs     (V6.8, P388) placement against the drawn frames: each kind of the look drawn with and without its item, and no B-roll where they differ

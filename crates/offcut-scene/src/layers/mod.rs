@@ -6,13 +6,14 @@
 
 mod broll;
 pub mod config;
+pub mod cues;
 pub mod join_zoom;
 pub mod place;
 mod screen;
 #[cfg(test)]
 mod tests;
 
-use offcut_types::{AssetRef, Broll, BrollAt, DurMs, OutMs, OutSpan, Word};
+use offcut_types::{AssetRef, Broll, BrollAt, DurMs, OutMs, OutSpan, SoundCue, Word};
 use serde::Serialize;
 
 pub use self::broll::default_fit;
@@ -101,6 +102,13 @@ impl SceneLayers {
             return list;
         }
         join_zoom::over(scene, &self.joins, join_zoom::JOIN_ZOOM, list, t)
+    }
+
+    /// P410 (§6.2, DC-59): the sound cues of `scene` with a soft whoosh at
+    /// each B-roll's start and at each join that zooms; the scene's own
+    /// (`Scene::sound_cues`) without either.
+    pub fn cues(&self, scene: &Scene) -> Vec<SoundCue> {
+        cues::cues(scene, &self.placed, &self.joins)
     }
 
     /// Where a person's B-roll on the words of `at` would stand, beside the
