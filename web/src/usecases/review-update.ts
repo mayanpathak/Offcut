@@ -502,6 +502,14 @@ async function putPlan(plan: EditPlan, ai?: AiBroll): Promise<boolean> {
   const clip = clipStore.useClipStore.getState();
   const { clipId, transcript, timeMap, edit } = clip;
   const built = clipId !== undefined && transcript !== undefined && timeMap !== undefined;
+  // V6.8 (P415, the audit's M2): the clip cannot take the plan now, after a swap: the edit before goes back.
+  const refused = clip.status !== "ready" || !built || usePreviewStore.getState().status === "locked";
+  if (refused && planBroll !== undefined && swapped !== undefined && clipBefore !== undefined) {
+    await planBroll.putBack(clipBefore, swapped);
+  }
+  if (refused) {
+    return false;
+  }
   if (clip.status !== "ready" || !built || usePreviewStore.getState().status === "locked") {
     return false;
   }

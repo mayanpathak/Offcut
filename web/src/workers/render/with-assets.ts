@@ -37,6 +37,15 @@ function brollAt(session: Layers, t: OutMs): ShownBroll | null {
   }
 }
 
+/** The B-rolls the scene places. A report that cannot be read places none: the speaker throughout (P415). */
+function placedOf(session: Layers): ReturnType<Layers["broll_report"]>["placed"] {
+  try {
+    return session.broll_report().placed;
+  } catch {
+    return [];
+  }
+}
+
 /** Draws `t` as its B-roll. `false`: it has none to draw, and the speaker is drawn. */
 function drewBroll(session: Layers, feed: AssetFeed, shown: ShownBroll, frame: VideoFrame | null, t: OutMs): boolean {
   if (frame === null) {
@@ -58,7 +67,7 @@ function drewBroll(session: Layers, feed: AssetFeed, shown: ShownBroll, frame: V
  * missing as a whole. Answers how many are left.
  */
 async function checkedBrolls(session: Layers, feed: AssetFeed, isCancelled: () => boolean): Promise<number> {
-  const { placed } = session.broll_report();
+  const placed = placedOf(session);
   for (const { span } of placed) {
     const shown = isCancelled() ? null : brollAt(session, span.start);
     if (shown !== null) {
@@ -139,7 +148,7 @@ export function forPreview(
   source: PreviewSource,
   feed: AssetFeed | undefined,
 ): { session: LoopSession; source: PreviewSource } {
-  if (feed === undefined || session.broll_report().placed.length === 0) {
+  if (feed === undefined || placedOf(session).length === 0) {
     return { session, source };
   }
   feed.begin();

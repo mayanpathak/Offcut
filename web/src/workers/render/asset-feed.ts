@@ -209,8 +209,12 @@ export class AssetFeed {
     }
   }
 
-  /** A play or an export starts: a paused picture's frame that is still being read is dropped, so that one asks at a time. */
+  /**
+   * A play or an export starts: a paused picture's frame that is still being read is dropped, so that one asks at a
+   * time. What failed while paused belongs to no play or export, and is tried again (P415).
+   */
   begin(): void {
+    this.#failed.clear();
     this.#wanted = undefined;
     if (this.#reading) {
       this.#run += 1;

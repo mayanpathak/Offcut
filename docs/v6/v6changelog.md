@@ -12603,3 +12603,23 @@ Real calls: none. Batch: B5. Decided unattended (reversible): the four spans' pl
 **Tests.** The scratch spec's seven cases, each once (all passed; the base's own run for the blank preview). `asset-feed.test.ts` whole (33 pass); ESLint and the type check of `web`. No product code changed.
 
 Real calls: none. Batch: B5. Decided unattended (reversible): the second page's "alone" case read as unreachable in Chrome, its ending taken from rows 1 and 3. Open: nothing. Found, not fixed: the blank paused preview after a lost graphics device (today's, above).
+
+## Entry 449 - 2026-12-21 - V6.8 P415: The audit before the merge
+
+**Why.** One fresh reader, who had seen none of the build, against plan §15.2, §15.4 and §15.5: `git diff 08cade4..HEAD`, the two frame loops and `putPlan` first. It was given the code and the plan's sections, not the builder's conclusions. It found nothing critical and nothing high. Each finding was checked in the code before it was believed.
+
+| # | Severity | Finding | Checked | Ending |
+|---|---|---|---|---|
+| M1 | Medium | A B-roll that failed while the preview was paused stayed failed into the next export: that export left it out, said a clip could not be opened, and was not kept, though the file could be read by then (`asset-feed.ts`, `begin`) | Real: `begin()` did not clear what failed; only the end of a play or an export did | Fixed: what failed while paused belongs to no play or export and is tried again at the next one's start. Test `asset-feed.test.ts` "failed while paused, then an export: that B-roll is read again", which fails without the fix |
+| M2 | Medium | "Regenerate plan": the AI's B-rolls saved, then the clip could not take the plan (an export started meanwhile), and it answered "busy" with the new B-rolls left in the store and the record (`review-update.ts`, `putPlan`) | Real, and dormant while the AI's part is off (no AI B-roll can exist, so nothing is swapped) | Fixed by added lines only: the edit before goes back, then "busy". Test `regenerate-broll.test.ts` "the clip cannot take the plan after the save…", which fails without the fix |
+| S1 | Small | The export's 5 s wait is per frame: a decoder slow but always under 5 s a frame never fails | Real reading of the code; the export never hangs and never fails | Left, listed |
+| S2 | Small | `broll_report` called without a guard in the two wrappers | Real; it throws only if the render module is already broken | Fixed: a report that cannot be read places none, and the loops get the very same session and source. Test `with-assets.test.ts` "a report that cannot be read (P415)", which fails without the fix |
+| S3 | Small | A stock clip listed at 120 s whose file is 120.4 s is downloaded and then refused as too long; a word that grows when made lower case can reach the server's 40 characters | Plausible; both end in a message, nothing kept | Left, listed |
+| S4 | Small | With the flags off the start download grows through static imports | Known (Entry 446, build plan §4: reported, never a stop) | Reported again at P416's first line |
+| S5 | Small | A file opened ahead while paused may answer during an export's first frames | Plausible, not reproduced; at most one frame shows the speaker | Left, listed |
+
+**What the reader found sound.** The two frame loops (only their two type lines; the paused draw makes exactly the old call without a B-roll), flags off (the drawn edit, the export's key, the plan body byte for byte, database version 6 only behind the flag, the word menu unchanged), the feed's frames and files on every path, a render that never fails, the import (its own worker, timers, the Web Lock, names never read), privacy (§15.4: no file name, words only on the person's search, the server logs neither words nor key), the server's route (body limit, limits per person, one file host), and the old Rust files (added lines only).
+
+**Tests.** `asset-feed.test.ts` (34), `with-assets.test.ts` (18), the render folder whole (16 files, 194); `regenerate-broll.test.ts` (11) and the tests of every file that imports `review-update.ts` (8 files, 125); each new test also run without its fix (fails). Type check and ESLint of `web`. `dist-layers` rebuilt (45 s); `broll.spec.ts` whole on `media-layers`: 6 passed, 1 skipped (the AI's own clip, off with the AI's part), 2.1 min.
+
+Real calls: none. Batch: B5. Decided unattended (reversible): S1, S3 and S5 left as small; S2 fixed as it costs one guard. Open: nothing above small. Found, not fixed: S1, S3, S5 (above).

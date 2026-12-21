@@ -439,6 +439,20 @@ describe("what goes wrong is the speaker, and never a throw", () => {
     nothingOpen();
   });
 
+  // P415 (the audit's M1): a failure while paused is not carried into the next export.
+  it("failed while paused, then an export: that B-roll is read again", async () => {
+    put(ID.a);
+    const b = broll("1", ID.a);
+    expect(feed.now(b)).toBeNull();
+    feed.fail(b, { code: "E_GPU_LOST", detail: "Draw" });
+    expect(feed.hasFailed("1")).toBe(true);
+    feed.begin();
+    expect(feed.hasFailed("1")).toBe(false);
+    expect((await feed.wait(b))?.timestamp).toBe(0);
+    feed.close();
+    nothingOpen();
+  });
+
   // Plan §15.5 (P414): the encoder starts the export again.
   it("rewound by the export: what had failed stays failed, the rest is read from its first frame", async () => {
     put(ID.a);

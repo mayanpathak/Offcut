@@ -127,6 +127,22 @@ describe("without a B-roll", () => {
   });
 });
 
+describe("a report that cannot be read (P415)", () => {
+  it("places none: both loops are given the very same session and source", async () => {
+    const { session } = fakeSession([{ id: "a", start: 0, end: 100 }]);
+    vi.spyOn(session, "broll_report").mockImplementation(() => {
+      throw new Error("unreachable module");
+    });
+    const { source, order } = fakeSource();
+    const exporting = await forExport(session, source, fakeFeed(order), going);
+    expect(exporting.session).toBe(session);
+    expect(exporting.source).toBe(source);
+    const playing = forPreview(session, source, fakeFeed(order));
+    expect(playing.session).toBe(session);
+    expect(order).toEqual([]);
+  });
+});
+
 describe("an export with a B-roll", () => {
   it("the speaker, the B-roll's own frames from its first instant to its last, and the speaker", async () => {
     const { session, drawn } = fakeSession([{ id: "a", start: 66, end: 166, rotation: "r90" }]);

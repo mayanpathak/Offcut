@@ -12,6 +12,7 @@ import * as clipStore from "../state/clip-store";
 import * as history from "../state/history";
 import { useLatePlanStore } from "../state/late-plan-store";
 import { usePlanStore } from "../state/plan-store";
+import { usePreviewStore } from "../state/preview-store";
 import { regeneratePlan, resetLatePlan, takeOfferedPlan, tryLatePlan } from "./regenerate-plan";
 
 type Fakes = {
@@ -22,9 +23,10 @@ type Fakes = {
   scenes: { plan: unknown; edit: EditState }[];
   saved: EditState[];
   saveFails: boolean;
+  onSave: (() => void) | undefined;
 };
 const m = vi.hoisted(
-  (): Fakes => ({ calls: [], choice: undefined, answer: undefined, scene: undefined, scenes: [], saved: [], saveFails: false }),
+  (): Fakes => ({ calls: [], choice: undefined, answer: undefined, scene: undefined, scenes: [], saved: [], saveFails: false, onSave: undefined }),
 );
 
 vi.mock("../config/features", () => ({
@@ -47,6 +49,7 @@ vi.mock("../persistence/edits-repo", () => ({
       return Promise.reject(new Error("quota"));
     }
     m.saved.push(record.editState);
+    m.onSave?.();
     return Promise.resolve();
   },
 }));
@@ -108,6 +111,7 @@ beforeEach(() => {
   m.scenes.length = 0;
   m.saved.length = 0;
   m.saveFails = false;
+  m.onSave = undefined;
   m.scene = undefined;
   m.answer = undefined;
   m.choice = { source: "model", plan: MODEL, plansRemaining: 12, broll: NEW };
@@ -117,6 +121,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  usePreviewStore.setState(usePreviewStore.getInitialState(), true);
   clipStore.useClipStore.setState(clipStore.useClipStore.getInitialState(), true);
 });
 
@@ -171,6 +176,20 @@ describe("Regenerate plan with the AI's B-rolls (D-877)", () => {
     expect(m.scenes.at(-1)?.edit.broll).toEqual(before.broll);
     expect(clipStore.useClipStore.getState()).toMatchObject({ status: "ready", plan: RULES });
     expect(clipStore.useClipStore.getState().failure).toBeUndefined();
+  });
+
+  // P415 (the audit's M2): an export starts while the AI's B-rolls are saved.
+  it("the clip cannot take the plan after the save: the old edit back in the store and the record, no scene", async () => {
+    const before = ready();
+    m.onSave = () => {
+      m.onSave = undefined;
+      usePreviewStore.setState({ status: "locked" });
+    };
+    expect(await regeneratePlan()).toEqual({ ok: false, why: "busy" });
+    expect(shown()).toEqual(before);
+    expect(m.saved.at(-1)).toEqual(before);
+    expect(m.calls).not.toContain("render.setScene");
+    expect(clipStore.useClipStore.getState()).toMatchObject({ status: "ready", plan: RULES });
   });
 
   it("an edit made while the answer was out is kept: the new edit is made from the clip's edit of that moment", async () => {
