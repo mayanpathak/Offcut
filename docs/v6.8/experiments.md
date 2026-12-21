@@ -181,7 +181,17 @@ The paragraph costs about 230 tokens with stock alone and 420 with 8 labelled cl
 
 **Pass line.** No frame slower than the reveal's slowest; the founder's pick. **Fallback:** the bare cut stays.
 
-**Result.** Pending.
+**Result (P409, 2026-12-21; the pick at CP 1).** **The times, as written: missed on all three shorts. The zoom itself costs nothing measurable. The fallback holds until CP 1:** new shorts start without the zoom (`web/src/usecases/join-zoom-on.ts`, one constant); everything of it is built and tested.
+
+Method as run, on d1, the kit's scripts (`zz-te64.spec.ts`, `te64d.py`): five of the kit's stitched shorts (a real talk each, four moments, its recorded plan), made on the layers build with each exported frame's draw and capture timed (a kit-only patch, never committed). Each short four times with the zoom and twice made without it on the same build. A frame's cost is the lowest of its runs. The zoom's frames are where the two exports differ (under 35 dB); outside them they agree to 46.5 dB or more. Two of the five shorts zoom at no join (a wipe, the hook or a card within 200 ms of each); in all, 5 of 15 joins zoom, as plan §9 keeps them clear. The three that zoom:
+
+| Short (frames) | Joins zoomed | Reveal's slowest / median, ms | Zoom's slowest / median, ms | The same frames without the zoom, slowest / median | Added per zoom frame, median | Draw of the whole export, with / without |
+|---|---|---|---|---|---|---|
+| A (1,499) | 2 | 1.68 / 0.80 | 2.88 / 1.61 | 2.92 / 1.48 | −0.16 | 2,772 / 2,886 ms |
+| B (2,597) | 2 | 1.46 / 1.04 | 2.10 / 1.26 | 2.38 / 1.45 | −0.13 | 4,848 / 4,998 ms |
+| C (1,227) | 1 | 1.57 / 0.80 | 1.95 / 1.15 | 2.14 / 1.58 | −0.14 | 2,312 / 2,454 ms |
+
+The reveal's frames sit under the hook, without captions; a join's frames carry captions, and are slower than the reveal's with or without the zoom. Every short's slowest frames are ordinary ones (3.2 to 3.3 ms). Seen by eye on the exports (the kit's sheets): the picture grows to the cut, the next moment opens under the frost and settles back; captions and cards stay sharp. CP 1 asks whether to turn it on, and which strength.
 
 ---
 

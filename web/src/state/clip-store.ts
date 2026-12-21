@@ -494,6 +494,16 @@ export function setStartSound(sound: Sound): void {
 }
 
 /**
+ * V6.8 (P409, D-855, DC-54): a new short's join zoom, set before its first
+ * scene, as its sound is. Not a review change: nothing to undo. The clip's
+ * state does not change.
+ */
+export function setStartJoinZoom(): void {
+  const { edit } = useClipStore.getState();
+  useClipStore.setState({ edit: { ...edit, join_zoom: true } });
+}
+
+/**
  * V6.8 (P405, v6.8implementation §6.6): the AI's B-rolls and suggestions of a
  * new plan, set before the scene that shows them, as the start's sound is.
  * Not a review change: nothing to undo. The clip's state does not change.

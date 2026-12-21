@@ -1,10 +1,12 @@
 //! The layers over a finished scene (V6.8; v6.8implementation §6.2): B-roll,
-//! and later the join zoom. A `SceneLayers` is made from a scene, its words
-//! and the edit's rows, and is asked beside it. The scene knows nothing of
-//! it: without a B-roll and a join zoom every answer is the scene's own.
+//! and the join zoom (P409, `join_zoom.rs`). A `SceneLayers` is made from a
+//! scene, its words and the edit's rows, and is asked beside it. The scene
+//! knows nothing of it: without a B-roll and a join zoom every answer is the
+//! scene's own.
 
 mod broll;
 pub mod config;
+pub mod join_zoom;
 pub mod place;
 mod screen;
 #[cfg(test)]
@@ -37,6 +39,9 @@ pub struct SceneLayers {
     refused: Vec<(String, Refusal)>,
     /// The edit's Motion: a B-roll drifts with it, and stands still without (D-847).
     motion: bool,
+    /// P409 (D-874): the joins that zoom, in time order; none without the edit's
+    /// `join_zoom` and Motion.
+    joins: Vec<OutMs>,
 }
 
 impl SceneLayers {
@@ -46,18 +51,56 @@ impl SceneLayers {
     }
 
     /// The rows `broll` of an edit on the finished `scene`, whose transcript
-    /// has `words`; they drift when its `motion` is on.
-    pub fn of(scene: &Scene, words: &[Word], broll: &[Broll], motion: bool) -> SceneLayers {
-        if broll.is_empty() {
+    /// has `words`; they drift when its `motion` is on. With `join_zoom` and
+    /// `motion` (D-874: it belongs to the Motion switch) its joins zoom where
+    /// nothing else is near.
+    pub fn of(
+        scene: &Scene,
+        words: &[Word],
+        broll: &[Broll],
+        join_zoom: bool,
+        motion: bool,
+    ) -> SceneLayers {
+        let zooms = join_zoom && motion;
+        if broll.is_empty() && !zooms {
             return SceneLayers::none();
         }
-        let screen = Screen::of(scene);
-        let (placed, refused) = place::place(&screen, &scene.time_map, words, broll);
+        let (placed, refused) = if broll.is_empty() {
+            (Vec::new(), Vec::new())
+        } else {
+            place::place(&Screen::of(scene), &scene.time_map, words, broll)
+        };
+        let joins = if zooms {
+            join_zoom::joins(scene, &placed)
+        } else {
+            Vec::new()
+        };
         SceneLayers {
             placed,
             refused,
             motion,
+            joins,
         }
+    }
+
+    /// Whether a join zooms: its frames may hold a `Frost`, which the
+    /// renderer's blur is made ready for before the first frame.
+    pub fn zooms(&self) -> bool {
+        !self.joins.is_empty()
+    }
+
+    /// The joins that zoom.
+    pub fn joins(&self) -> &[OutMs] {
+        &self.joins
+    }
+
+    /// The finished `list` of `scene`'s frame at `t` with the join zoom on
+    /// it; the list it was given outside a zoom and without one.
+    pub fn over(&self, scene: &Scene, list: DisplayList, t: OutMs) -> DisplayList {
+        if self.joins.is_empty() {
+            return list;
+        }
+        join_zoom::over(scene, &self.joins, join_zoom::JOIN_ZOOM, list, t)
     }
 
     /// Where a person's B-roll on the words of `at` would stand, beside the

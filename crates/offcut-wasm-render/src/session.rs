@@ -424,6 +424,8 @@ impl RenderSession {
             Some(top) => crate::text_crop::above(list, top * self.clip.display_height.get() as f32),
             None => list,
         };
+        // V6.8 (P409, plan 6.3): the join zoom, on the finished list.
+        let list = self.layers.over(scene, list, OutMs::new(t_out_ms));
         let sources = VideoSources {
             main: (frame, self.clip.rotation),
         };
