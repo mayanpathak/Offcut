@@ -23,6 +23,7 @@ import type {
   UnixSecs,
   UnsupportedReason,
   VideoCodec,
+  WordIdx,
   WordRange,
 } from "./domain";
 
@@ -227,7 +228,7 @@ export type BrollPick = {
 /**
  * `[start, end]`: `start` is the first word, `end` one past the last.
  */
-words: [number, number], clip?: string, search?: string, };
+words: [WordIdx, WordIdx], clip?: string, search?: string, };
 
 export type HeroVariant = "outcome" | "privacy";
 

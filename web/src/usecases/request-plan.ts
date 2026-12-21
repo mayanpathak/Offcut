@@ -131,6 +131,23 @@ export function refusedTheMusic(sent: Awaited<ReturnType<typeof requestPlan>> | 
   return body.music !== undefined && (code === "plan_catalog" || code === "bad_request");
 }
 
+/** V6.8 (P405, D-872): `body` without its B-roll ask. A body without one is copied as it is. */
+export function withoutBroll(body: PlanRequest): PlanRequest {
+  const plain: PlanRequest = { ...body };
+  delete plain.broll;
+  return plain;
+}
+
+/**
+ * V6.8 (P405, D-872): a request that carried `broll` and was refused with 400
+ * `bad_request`: an API without V6.8 (`deny_unknown_fields`), or a limit. It is
+ * asked once more without `broll` first, and only then does the music step run.
+ */
+export function refusedTheBroll(sent: Awaited<ReturnType<typeof requestPlan>> | "timeout", body: PlanRequest): boolean {
+  const code = sent === "timeout" || sent.ok ? undefined : sent.apiError?.code;
+  return body.broll !== undefined && code === "bad_request";
+}
+
 /** V6.7 (P349, D-751): the answer's music, when it holds one. */
 export function musicOfResponse(data: { music?: MusicAnswer | null }): { music?: MusicAnswer } {
   return data.music !== undefined && data.music !== null ? { music: data.music } : {};

@@ -9,6 +9,8 @@ use ts_rs::TS;
 
 // V6.7 (v6.7implementation D-748, D-750, DC-34): the music ask and its answer.
 use offcut_types::MusicAnswer;
+// V6.8 (P405, D-871): a B-roll row's words, as every word of the API.
+use offcut_types::WordIdx;
 
 /// One word of the transcript, with how it was said.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -91,7 +93,7 @@ pub enum BrollClipKind {
 #[serde(deny_unknown_fields)]
 pub struct BrollPick {
     /// `[start, end]`: `start` is the first word, `end` one past the last.
-    pub words: [u32; 2],
+    pub words: [WordIdx; 2],
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub clip: Option<String>,
@@ -289,12 +291,12 @@ mod tests {
 
         let rows = vec![
             BrollPick {
-                words: [41, 45],
+                words: [WordIdx::new(41), WordIdx::new(45)],
                 clip: Some("a1".to_owned()),
                 search: None,
             },
             BrollPick {
-                words: [88, 92],
+                words: [WordIdx::new(88), WordIdx::new(92)],
                 clip: None,
                 search: Some("city at night".to_owned()),
             },

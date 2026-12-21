@@ -72,6 +72,11 @@ ALLOW=(
   'web/src/gen/api.ts|^music\?: MusicAsk, \};$'  # DC-48
   'web/src/gen/api.ts|^music\?: MusicAnswer, \};$'  # DC-48
   'crates/offcut-api-types/src/lib.rs|^        assert_eq!\(names\.len\(\), 66\);$'  # DC-48
+  # P405, plan 15.2: the first answer may be replaced by the ask without `broll`; the step down to catalog 2
+  # drops `broll`; the pipeline's edit takes the AI's B-rolls after the plan is chosen
+  'web/src/usecases/request-plan-tries.ts|^      const asked = await Promise\.race\(\[requestPlanLook\(body, signal, left\), timedOut\]\);$'  # D-872
+  'web/src/usecases/request-plan-tries.ts|^      const sent = refusedTheLook\(first, body\) \? await Promise\.race\(\[requestPlan\(\{ \.\.\.body, catalog: CATALOG_VERSION \}, signal\), timedOut\]\) : first;$'  # D-872
+  'web/src/usecases/pipeline-steps.ts|^  const edit = speech\?\.edit \?\? p\.edit;$'  # plan 6.6
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

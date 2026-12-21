@@ -31,6 +31,7 @@ use offcut_api_types::{ApiError, ApiErrorCode, BrollPick, PlanResponse};
 use offcut_plan::prompt_broll::{ClipLine, system_prompt_v4b};
 use offcut_plan::prompt_music::system_prompt_v4m;
 use offcut_plan::{CATALOG_LOOK, MUSIC_LIBRARY};
+use offcut_types::WordIdx;
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 use tracing_subscriber::fmt::MakeWriter;
@@ -176,12 +177,12 @@ async fn a_broll_request_gets_prompt_4b_and_its_rows() {
         answer.broll.unwrap(),
         vec![
             BrollPick {
-                words: [1, 5],
+                words: [WordIdx::new(1), WordIdx::new(5)],
                 clip: Some("a1".to_owned()),
                 search: None
             },
             BrollPick {
-                words: [5, 8],
+                words: [WordIdx::new(5), WordIdx::new(8)],
                 clip: None,
                 search: Some("night city".to_owned())
             },
@@ -253,12 +254,12 @@ async fn every_kind_of_bad_row_is_dropped_with_one_call() {
         answer.broll.unwrap(),
         vec![
             BrollPick {
-                words: [0, 3],
+                words: [WordIdx::new(0), WordIdx::new(3)],
                 clip: Some("a2".to_owned()),
                 search: None
             },
             BrollPick {
-                words: [3, 7],
+                words: [WordIdx::new(3), WordIdx::new(7)],
                 clip: None,
                 search: Some("coffee cup".to_owned())
             },

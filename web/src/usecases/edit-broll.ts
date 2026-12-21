@@ -152,7 +152,7 @@ function assetOf(item: BoxItem, startMs: number): AssetRef {
   return { id, picture, width, height, rotation, duration, start: placeIn(item, startMs) };
 }
 
-const newId = (): string => [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+export const newId = (): string => [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** One row changed, as one change of the edit. A row that is gone, or is like that already, changes nothing. */
 async function changed(id: string, change: (row: Broll) => Broll): Promise<void> {

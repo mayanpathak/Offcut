@@ -33,6 +33,17 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "stock.ts", "stock.test.ts"),
       allow: [{ to: to("usecases", "import-asset.ts"), dependency: { specifiers: ["assetRoom", "importAsset"] } }, { to: to("net", "stock.ts") }],
     },
+    // P405 (§6.6, D-868, D-872): the plan's B-roll ask and what its answer gives. The ask and the answer's reading are
+    // `plan-broll.ts`', reached by a dynamic import; the downgrade beside the music's; a B-roll made as the person's are.
+    { from: fromFile("usecases", "request-plan-tries.ts", "pipeline-steps.ts"), allow: { to: to("usecases", "plan-broll.ts") } },
+    {
+      from: fromFile("usecases", "plan-broll.ts"),
+      allow: [
+        { to: to("usecases", "edit-broll.ts"), dependency: { specifiers: ["defaultFit", "newId", "withBrolls"] } },
+        { to: to("usecases", "request-plan.ts"), dependency: { kind: "type" } },
+        { to: to("workers", "asset-protocol.ts"), dependency: { specifiers: ["placeIn"] } },
+      ],
+    },
     // P399: what an export says of a B-roll it could not show; the box goes with the account (D-862), as the music does.
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "export-brolls.ts"), dependency: { specifiers: ["brollsWhole"] } } },
     // The one use-case with words of its own: the export ends where no component of B-roll need be on screen (the plan's P399).

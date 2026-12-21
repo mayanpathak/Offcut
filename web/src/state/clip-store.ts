@@ -493,6 +493,16 @@ export function setStartSound(sound: Sound): void {
   useClipStore.setState({ edit: { ...edit, sound } });
 }
 
+/**
+ * V6.8 (P405, v6.8implementation §6.6): the AI's B-rolls and suggestions of a
+ * new plan, set before the scene that shows them, as the start's sound is.
+ * Not a review change: nothing to undo. The clip's state does not change.
+ */
+export function setAiBroll(take: (edit: EditState) => EditState): void {
+  const { edit } = useClipStore.getState();
+  useClipStore.setState({ edit: take(edit) });
+}
+
 /** The chunks of the scene built last (D-182). The clip's state does not change. */
 export function setChunks(chunks: readonly SceneChunk[]): void {
   useClipStore.setState({ chunks });

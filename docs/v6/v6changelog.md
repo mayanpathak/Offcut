@@ -12358,3 +12358,22 @@ Real calls: none (DeepSeek 0 of 40; Pixabay 16 searches of 30, 1.8 MB). Batch: B
 **Tests.** `catalog_broll_snapshot.rs` 5 (four new snapshots, read before accepting); `prompt_broll` 3, `plan::broll` 8, the types' test 1 (new); `broll_plan_route.rs` 6 (new). Unedited and green: `plan_route` 14, `plan_look_route` 16, `plan_music_route` 5, `plan_cuts_request` 4, the lib's `plan::` 39, `offcut-plan` whole (26 binaries), `offcut-api-types` 47. Clippy `-D warnings` on the four crates; `cargo fmt`; the page's `tsc`.
 
 Real calls: none (DeepSeek 0 of 40, $0; Pixabay 16 of 30). Batch: B4; pre-answers used: none. Decided unattended (reversible): the clips as a list after the paragraph; the half-open words said in it; an ask with no clip and no stock, or a short under 10 s, keeps today's texts and gets `broll: []`; a request that asked always gets a list; `broll` at any catalog; the count copied with its test. Open: the paragraph is settled in P408 (TE-62). Found, not fixed: none.
+
+## Entry 437 - 2026-12-21 - V6.8 P405: The page asks
+
+**Why (§6.6, D-868, D-871 to D-873).** The page's half of the AI's B-roll, and the third of the three places where a mistake would cost the person the whole AI plan. The test was written first (`plan-broll.test.ts`), against `planForLook` with a fake server.
+
+**New.**
+- `usecases/plan-broll.ts`, reached only by a dynamic import behind `layers`: `brollAsked` (the person's own labelled clips, the latest first, at most 50, under aliases `a1`…; stock with `stock_broll`; nothing to ask, or a box that cannot be read: `undefined`, and the body is today's), `withBrollAsk`, `picksOf` (only rows of the server's shape), `aiBrollOf` (a clip row becomes a B-roll placed by `ai`, from the clip's beginning (D-873) in its usual fit; a search row a suggestion, at most 4; an unknown alias and the same clip a second time dropped), `withAiBroll` (every AI row and suggestion replaced, the person's kept), `takeAiBroll` (the pipeline's step).
+- `request-plan.ts` (added lines): `withoutBroll`, `refusedTheBroll`, beside music's.
+- `planForLook` (`request-plan-tries.ts`): the ask added after the catalog check. **D-872:** a 400 to a request with `broll` is asked once more without it, first, and every later try goes without it; then music's step and the catalog's, as before. The answer of a request that asked carries the rows, the aliases replaced (`LookPlanChoice` gains that one form). `choose-plan.ts` is unchanged.
+- `pipeline-steps.ts`: right after `choosePlan`, only when the model's plan is the one used (not the rules', not a stored one), `takeAiBroll`: the new edit goes to the clip store (when it holds the clip; `clip-store.ts` gains `setAiBroll`), to `setScene` (which never draws a suggestion, D-880) and to the record at step 13.
+- `offcut-api-types`: `BrollPick.words` is `[WordIdx; 2]` (transparent: the same bytes), so the page casts no unit.
+
+**The two changed lines of plan §15.2, ALLOW rows added (D-872):** `request-plan-tries.ts`' `const asked` (now `let`, so the ask without `broll` takes its place) and the step down to catalog 2 (`...withoutBroll(body)`). And `pipeline-steps.ts`' `const edit` (now `let`, plan §6.6). Lint edges in `eslint.layers.js`.
+
+**Byte for byte.** With `layers` on, no labelled own clip (or only stock and unlabelled ones) and `stock_broll` off, the body sent is the same string as with `layers` off (a test).
+
+**Tests.** `plan-broll.test.ts` 11 (the four answers, nonsense in `broll`, today's body, stock alone, the ask's 50 and aliases, an unreadable box, a clip once, `withAiBroll`); `plan-broll-steps.test.ts` 6 (a new short, the background, prepared again, the rules' plan, a stored plan, a plan without B-roll). Unedited and green: `request-plan*.test.ts`, `choose-plan*.test.ts`, `pipeline-*`, `prepare-*`, `edit-broll`, `clip-store-frame`, `start-short`, `frame-clip*`, `copy-short-parts`: 251 with the new ones. `offcut-api-types` 47 (the expected imports name `WordIdx`), `broll_plan_route` 6, `plan::broll` 8. `tsc`, ESLint, clippy.
+
+Real calls: none (DeepSeek 0 of 40). Batch: B4; pre-answers used: none. Decided unattended (reversible): stock downloads are not offered to the AI (X-1: "the AI uses the person's own clips"); an AI row the person switched off, moved in its clip or fitted otherwise counts as theirs and stays; a plan whose B-roll ask was refused, or not asked, leaves the short's rows as they are; `newId` given out by `edit-broll.ts`. Open: P406 (regenerate, the late plan). Found, not fixed: none.

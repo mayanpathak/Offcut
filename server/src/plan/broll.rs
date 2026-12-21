@@ -13,7 +13,7 @@ use std::collections::HashSet;
 
 use offcut_api_types::{BROLL_QUERY_CHARS, BrollAsk, BrollClipKind, BrollPick};
 use offcut_plan::prompt_broll::{ClipLine, moments, output_schema_v4b, system_prompt_v4b};
-use offcut_types::DurMs;
+use offcut_types::{DurMs, WordIdx};
 use serde_json::Value;
 
 use crate::plan::music::Texts;
@@ -86,7 +86,7 @@ pub fn texts_for(ask: &BrollAsk, duration: DurMs, before: Texts) -> Texts {
 
 /// A row's words: two whole numbers, `start` before `end`, `end` at most the
 /// transcript's word count.
-fn words_of(value: Option<&Value>, words: usize) -> Option<[u32; 2]> {
+fn words_of(value: Option<&Value>, words: usize) -> Option<[WordIdx; 2]> {
     let pair = value?.as_array()?;
     let [start, end] = pair.as_slice() else {
         return None;
@@ -94,7 +94,7 @@ fn words_of(value: Option<&Value>, words: usize) -> Option<[u32; 2]> {
     let start = u32::try_from(start.as_u64()?).ok()?;
     let end = u32::try_from(end.as_u64()?).ok()?;
     let fits = usize::try_from(end).is_ok_and(|end| end <= words);
-    (start < end && fits).then_some([start, end])
+    (start < end && fits).then_some([WordIdx::new(start), WordIdx::new(end)])
 }
 
 /// A search as D-871 allows it: 1 to 4 plain English words (letters, a
@@ -322,17 +322,17 @@ mod tests {
             rows,
             vec![
                 BrollPick {
-                    words: [3, 7],
+                    words: [WordIdx::new(3), WordIdx::new(7)],
                     clip: Some("a1".to_owned()),
                     search: None
                 },
                 BrollPick {
-                    words: [8, 12],
+                    words: [WordIdx::new(8), WordIdx::new(12)],
                     clip: None,
                     search: Some("city at night".to_owned())
                 },
                 BrollPick {
-                    words: [20, 25],
+                    words: [WordIdx::new(20), WordIdx::new(25)],
                     clip: Some("a2".to_owned()),
                     search: None
                 },
@@ -351,7 +351,7 @@ mod tests {
             .collect();
         let rows = broll_rows(Some(&Value::Array(list)), &ask(true), 100);
         assert_eq!(rows.len(), BROLL_ROWS_MOST);
-        assert_eq!(rows[5].words, [20, 23]);
+        assert_eq!(rows[5].words, [WordIdx::new(20), WordIdx::new(23)]);
     }
 
     #[test]

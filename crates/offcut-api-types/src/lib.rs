@@ -271,6 +271,8 @@ mod typescript {
             "UnixSecs",
             "UnsupportedReason",
             "VideoCodec",
+            // V6.8 (P405, D-871): `BrollPick.words`.
+            "WordIdx",
             "WordRange",
         ];
         assert_eq!(imports, expected);

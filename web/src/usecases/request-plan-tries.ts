@@ -23,6 +23,10 @@ import { requestPlan, requestPlanLook } from "../net/api-client";
 import { fallbackOf, isPlanResponse, type PlanChoice, type PlanFallback, type PlanInput, planFor, planRequestOf, reasonNotToAsk, refusedTheLook } from "./request-plan";
 // V6.7 (P349, D-751): the music ask, its downgrade and its answer.
 import { musicOfResponse, refusedTheMusic, withMusicAsk, withoutMusic } from "./request-plan";
+// V6.8 (P405, D-868, D-872): the B-roll ask, only with `layers` (its code is a dynamic import), and its downgrade.
+import { FEATURES } from "../config/features";
+import type { AiBroll } from "./plan-broll";
+import { refusedTheBroll, withoutBroll } from "./request-plan";
 
 /** The whole plan's time on the page: the server's 40 s deadline and room for the answer to come back. */
 export const LOOK_PLAN_BUDGET_MS = 45_000;
@@ -49,6 +53,8 @@ const MINUTE_MS = 60_000;
  */
 export type LookPlanChoice =
   | Exclude<PlanChoice, { source: "rules" }>
+  // V6.8 (P405, §6.6): the model's plan with the AI's B-rolls and suggestions, the aliases replaced.
+  | (Exclude<PlanChoice, { source: "rules" }> & { broll: AiBroll })
   | { source: "rules"; why: PlanFallback; retryAfterSecs?: number; lasting?: true };
 
 export type LookPlanInput = PlanInput & {
@@ -157,6 +163,13 @@ export async function planForLook(input: LookPlanInput, deps: LookPlanDeps = DEF
   if (body.catalog !== CATALOG_LOOK) {
     return planFor(input);
   }
+  // V6.8 (P405, D-868): with `layers`, the person's labelled clips (or stock) ride on the catalog-4 body.
+  // Nothing to ask, or a box that cannot be read: the body is today's. Never costs the plan.
+  const planBroll = FEATURES.layers ? await import("./plan-broll").catch(() => undefined) : undefined;
+  const brollAsked = planBroll === undefined ? undefined : await planBroll.brollAsked();
+  if (planBroll !== undefined && brollAsked !== undefined) {
+    body = planBroll.withBrollAsk(body, brollAsked);
+  }
 
   const stop = new AbortController();
   const signal = AbortSignal.any([stop.signal, input.signal]);
@@ -173,7 +186,13 @@ export async function planForLook(input: LookPlanInput, deps: LookPlanDeps = DEF
     });
     for (let tried = 1; ; tried += 1) {
       const left = Math.max(1, deadline - deps.now());
-      const asked = await Promise.race([requestPlanLook(body, signal, left), timedOut]);
+      let asked = await Promise.race([requestPlanLook(body, signal, left), timedOut]);
+      // V6.8 (P405, D-872): an API that refuses the B-roll ask (400) is asked once more without it, first,
+      // and every later try goes without it; then the music step and the catalog's, as before.
+      if (refusedTheBroll(asked, body)) {
+        body = withoutBroll(body);
+        asked = await Promise.race([requestPlanLook(body, signal, left), timedOut]);
+      }
       // V6.7 (P349, D-751): an API that refuses the music ask (409, or 400 without V6.7) is asked once
       // more without it, and every later try goes without it; then the catalog's fallback, as before.
       const musicRefused = refusedTheMusic(asked, body);
@@ -182,7 +201,7 @@ export async function planForLook(input: LookPlanInput, deps: LookPlanDeps = DEF
       }
       const first = musicRefused ? await Promise.race([requestPlanLook(body, signal, left), timedOut]) : asked;
       // D-691: an API older than the page refuses catalog 4; asked once at catalog 2, as `planFor` does.
-      const sent = refusedTheLook(first, body) ? await Promise.race([requestPlan({ ...body, catalog: CATALOG_VERSION }, signal), timedOut]) : first;
+      const sent = refusedTheLook(first, body) ? await Promise.race([requestPlan({ ...withoutBroll(body), catalog: CATALOG_VERSION }, signal), timedOut]) : first;
       if (sent === "timeout") {
         return { source: "rules", why: "timeout" };
       }
@@ -191,6 +210,10 @@ export async function planForLook(input: LookPlanInput, deps: LookPlanDeps = DEF
       }
       const wait = sent === first ? waitBefore(sent, tried, deps) : undefined;
       if (wait === undefined || deps.now() + wait > deadline - LOOK_PLAN_MIN_TRY_MS) {
+        // V6.8 (P405, §6.6): the plan of a request that asked carries the answer's B-roll, the aliases replaced.
+        if (planBroll !== undefined && brollAsked !== undefined && body.broll !== undefined) {
+          return planBroll.withAnswerBroll(choiceOf(sent), sent, brollAsked);
+        }
         return choiceOf(sent);
       }
       await deps.sleep(wait, signal);
