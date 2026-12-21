@@ -333,8 +333,12 @@ test("@smoke the page is isolated and the WASM bundle compiles under the CSP", a
   const script = await page.locator("script[type=module][src]").first().getAttribute("src");
   expect(script).toMatch(/^\/assets\/.+\.js$/);
   const wasm = await page.evaluate(async (scriptUrl) => {
-    const source = await (await fetch(scriptUrl)).text();
-    const path = /\/assets\/[\w-]+\.wasm/.exec(source)?.[0];
+    // P403b (CI-1): the name may sit in a script the first one imports statically, one level down.
+    const first = await (await fetch(scriptUrl)).text();
+    const base = new URL(scriptUrl, location.href);
+    const imported = [...first.matchAll(/from"\.\/([\w-]+\.js)"/g)].map((match) => new URL(match[1] ?? "", base).href);
+    const sources = [first, ...(await Promise.all(imported.map(async (url) => (await fetch(url)).text())))];
+    const path = sources.map((source) => /\/assets\/[\w-]+\.wasm/.exec(source)?.[0]).find((name) => name !== undefined);
     if (path === undefined) {
       return { path, status: 0, type: null, compiled: false };
     }

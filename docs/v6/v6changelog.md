@@ -12318,3 +12318,19 @@ Real calls: none (Pixabay 16 searches of 30 for the release, 1.8 MB). Batch: B3;
 **Tests.** None run for this entry (documents only). The gate.
 
 **Real calls.** None. Pixabay: 16 of 30 searches of the release, 1.8 MB.
+
+## Entry 435 - 2026-12-21 - V6.8 P403b: the smoke test finds the wasm again
+
+**Why.** Push 3's CI run (50674428610) was red at one test, on both tries: `landing.spec.ts:310`, "@smoke the page is isolated and the WASM bundle compiles under the CSP". Entry 434 named the likely cause; this entry proves it and puts the test right.
+
+**The cause, seen.** A small script over the production build (`web/dist`, the same source as `1353ef2`) printed only chunk names and true or false: the two wasm names are in the shared chunk `pool-*.js` and in the six workers, and in no other script. The page's first script (`index-*.js`) imports `pool-*.js` statically, as do the lazy `StockTab` chunk, `review-update`, `Button` and others. Shared by the first script and the new lazy chunks, the pool's code became a chunk of its own. So the page loads and compiles the wasm as before; only the test's search, which read the first script alone, missed it.
+
+**Changed (CI-1, approved by the founder on 2026-12-21; beyond the mechanical class of plan §2.10).** The smoke test also searches the scripts the first script imports statically (`from"./<name>.js"`, one level down), then fetches and compiles the first wasm name it finds, as before. The expectation is unchanged, character for character: `{ path: /\.wasm$/, status: 200, type: "application/wasm", compiled: true }`. Two lines removed, six added. The bundler's chunking and the product's imports are untouched: with the flags off the app's files are today's.
+
+**ALLOW rows added (CI-1):** `web/tests-e2e/landing.spec.ts`, the two removed lines (`const source = ...` and `const path = ...`).
+
+**PR #38, recorded here so that V6.8's numbering stays whole.** Main's run after the Fix's merge (#36, run 50655096376) stopped at the secret scan: main's CI scans every branch on GitHub with main's own `.gitleaksignore`, and `v6.8-build` holds the false finding P385 allowed only there (`fixtures/stored/v67/short-record.json` line 22, a random `sourceKey` test id). PR #38 (branch `allow-v67-fixture`, `b068ae0`) added those five lines to main, byte for byte, so V6.8's merge meets no conflict. The founder merged it on 2026-12-20 (`993ba9e`); main's run 50697093875 is green in every job and deployed: the reload fix (F1) is live since.
+
+**Tests.** The one test, run as CI runs it (`--project=non-media`, `vite preview` of the production build): 1 passed in 29 s. `tsc -p tests-e2e`, ESLint on the file. Push 4's CI run confirms it on Linux.
+
+Real calls: none (DeepSeek 0 of 40; Pixabay 16 searches of 30, 1.8 MB). Batch: B4; pre-answers used: CI-1. Decided unattended: none. Open: none.

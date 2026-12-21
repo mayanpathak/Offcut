@@ -64,6 +64,9 @@ ALLOW=(
   'scripts/check-hosts.mjs|^console\.log\(`check-hosts: ok\. \$\{files\.length\} files in web/dist; the only host is \$\{assetOrigin\}, the same as in the CSP, which also names the Offcut Helper'\''s \$\{HELPER_ORIGINS\.length\} addresses on this computer\.`\);$'  # DC-49
   'web/tests-e2e/landing.spec.ts|^  expect\(\[\.\.\.allowed\]\.slice\(2\)\)\.toEqual\(\[\.\.\.HELPER_ORIGINS\]\);$'  # DC-49
   'web/tests-e2e/landing.spec.ts|^  expect\(assetHosts\.slice\(1\)\)\.toEqual\(\[\.\.\.HELPER_ORIGINS\]\); // DC-41: the helper, on the person'\''s own computer$'  # DC-49
+  # P403b, CI-1 (the founder, 2026-12-21): the smoke test also searches the scripts the first one imports statically
+  'web/tests-e2e/landing.spec.ts|^    const source = await \(await fetch\(scriptUrl\)\)\.text\(\);$'  # CI-1
+  'web/tests-e2e/landing.spec.ts|^    const path = /\\/assets\\/\[\\w-\]\+\\\.wasm/\.exec\(source\)\?\.\[0\];$'  # CI-1
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
