@@ -93,4 +93,16 @@ mod tests {
             assert_eq!(ai_most(duration), most, "{duration}");
         }
     }
+
+    /// P404: prompt 4b asks for as many as these rules place, at every length.
+    #[test]
+    fn the_prompt_asks_for_as_many_as_the_rules_place() {
+        for duration in (0..=200_000).step_by(250).chain([9_999, 23_999, u32::MAX]) {
+            assert_eq!(
+                offcut_plan::prompt_broll::moments(duration),
+                ai_most(duration),
+                "{duration}"
+            );
+        }
+    }
 }

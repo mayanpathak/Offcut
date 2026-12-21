@@ -29,6 +29,8 @@ use crate::error::{AppError, json_rejection};
 use crate::plan::parse::{ParsedPlan, parse_plan_at};
 // V6.7 (P348, D-750): the music answer in the same call.
 use crate::plan::music;
+// V6.8 (P404, D-868 to D-871): the B-roll ask in the same call.
+use crate::plan::broll;
 use crate::plan::provider::{PlanProviderError, ProviderOutput, ProviderRequest, Usage};
 use crate::plan::quota;
 use crate::rate_limit::{RateKey, RouteGroup, limit};
@@ -184,6 +186,11 @@ pub async fn plan(
         refused("catalog");
         return Err(AppError::PlanCatalog);
     }
+    // V6.8 (P404, D-868): `broll`'s limits (50 clips, labels of 40 characters), else 400, before any call.
+    if !broll::accepts(body.broll.as_ref()) {
+        refused("bad_request");
+        return Err(AppError::BadRequest);
+    }
 
     // 4. The switch, then the month's spend.
     let plan_state = &state.plan;
@@ -242,6 +249,11 @@ pub async fn plan(
         ),
         None => (system, schema, user_text),
     };
+    // V6.8 (P404, D-869): prompt 4b at the very end, only for a request that carries `broll`.
+    let (system, schema, user_text) = match body.broll.as_ref() {
+        Some(ask) => broll::texts_for(ask, body.duration, (system, schema, user_text)),
+        None => (system, schema, user_text),
+    };
 
     // 7. The provider; the parse; its one retry with the error appended.
     // V6.6b (Entry 301): catalog 4 has its own deadline and its timeout's one retry.
@@ -250,6 +262,8 @@ pub async fn plan(
     let mut note = String::new();
     // V6.7 (P348, D-750): the music answer of the call whose plan is kept.
     let mut music_held;
+    // V6.8 (P404, D-870): the B-roll rows of the call whose plan is kept.
+    let mut broll_held;
     let parsed = loop {
         let ask = |note: &str| ProviderRequest {
             system: system.clone(),
@@ -267,6 +281,9 @@ pub async fn plan(
         // V6.7 (P348, D-750): the model's `music` taken out first, `null` in its place; lenient.
         let (text, answer) = music::take_music(output.text, body.music.is_some());
         music_held = answer;
+        // V6.8 (P404, D-870): the model's `broll` taken out too, leniently; never a retry.
+        let (text, rows) = broll::take_broll(text, body.broll.as_ref(), body.words.len());
+        broll_held = rows;
         let output = ProviderOutput { text, ..output };
         let source = PlanSource::Model {
             provider: plan_state.provider_id.to_owned(),
@@ -306,6 +323,8 @@ pub async fn plan(
         plans_remaining: quota::remaining(tier, used),
         // V6.7 (P348, D-750): the music answer, `None` (left out) for a request without `music`.
         music: music_held,
+        // V6.8 (P404, D-870): the rows kept, `None` (left out) for a request without `broll`.
+        broll: broll_held,
     }))
 }
 
@@ -429,6 +448,7 @@ mod tests {
             sentences: vec![range(0, 1), range(1, 3)],
             cuts: false,
             music: None,
+            broll: None,
         }
     }
 

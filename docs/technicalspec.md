@@ -504,6 +504,7 @@ offcut/
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
 │   │   │   ├── shorts_request.rs      (V6.4) shorts_request_of, sentence_energy: the one builder of POST /shorts' body (D-572, D-602)
 │   │   │   ├── prompt_music.rs        (V6.7, P347) prompt 4m (feature "prompt"): system_prompt_v4m = system_prompt_v4 + the music paragraph + the library table; output_schema_v4m = prompt 4's with music { energy, tracks 1..3 unique ids }; signals_block (v6.7 D-749, §11)
+│   │   │   ├── prompt_broll.rs        (V6.8, P404) prompt 4b: moments (the AI's count, outside the feature, checked against offcut-scene's ai_most); system_prompt_v4b and output_schema_v4b put one paragraph, the clips' list and a `broll` member at the very end of any prompt (v6.8 D-869, §11)
 │   │   │   ├── signals.rs             (V6.7, P346) SignalWord, speech_signals (pace over speaking time, pause, emphasis and pitch shares, the loudness range clamped), mood_by_rules, rules_track (FNV-1a of the clip id), music_of, the band words (v6.7 D-746, D-747, §8, tuned by TE-50)
 │   │   │   ├── music_library.rs       (V6.7, P332) MUSIC_LIBRARY = 1, LibraryTrack (id, energy, label, the brief in at most 120 characters), library(version), music_library_ids: what the model and the rules read (v6.7implementation D-732, §10)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
@@ -516,6 +517,7 @@ offcut/
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── catalog_music_snapshot.rs  (V6.7, P347) prompt 4m's five snapshots (system_prompt@v4m, output_schema@v4m, each with -cuts; user_message@v4m, the signals block); prompt 4's are not touched (v6.7 D-749)
+│   │       ├── catalog_broll_snapshot.rs  (V6.8, P404) prompt 4b's four snapshots over prompt 4m (system_prompt@v4b, output_schema@v4b, each with -cuts); the other prompts' snapshots are not touched (v6.8 D-869)
 │   │       ├── catalog_look_snapshot.rs   (V6.6b) prompt 4's four snapshots (system_prompt@v4, output_schema@v4, each with -cuts); before catalog 4's first row, prompt 4 is prompt 2 but for the catalog number (D-665)
 │   │       ├── validate.rs            one case per rule
 │   │       ├── validate_v62.rs        (V6.2) the five kinds, the extras, V-3, V-9, D-452, D-453, DC-7 (v6.2implementation §13.1)
@@ -829,6 +831,7 @@ offcut/
 │   │   │   ├── parse.rs               (V6.2) the model's answer to an EditPlan, item by item; the server sets format, catalog, source
 │   │   │   ├── route.rs               POST /plan
 │   │   │   ├── music.rs               (V6.7, P348) accepts (music only at catalog 4 with MUSIC_LIBRARY), texts_for (prompt 4m + the signals block), take_music and the lenient music_answer: the music answer in the same call (v6.7 D-750)
+│   │   │   ├── broll.rs               (V6.8, P404) accepts (50 clips, labels of 40 characters, aliases a1..a99, else 400), texts_for (prompt 4b), take_broll and the lenient broll_rows: a wrong row dropped, at most 6, never a retry (v6.8 D-868 to D-871)
 │   │   │   ├── shorts.rs              POST /shorts
 │   │   │   ├── shorts_route.rs        (V6.4) POST /shorts and /shorts/allowance: checks before the provider, X-Offcut-Source, the 70 s deadline and one retry, counts-only log (D-579, D-580)
 │   │   │   ├── shorts_quota.rs        (V6.4) long videos a month as ai_shorts_grants rows, D-599's keyed hash, the grant under the person's row lock (D-580, D-599)
@@ -880,6 +883,7 @@ offcut/
 │       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
 │       ├── broll_search_route.rs      (V6.8, P401) POST /broll/search against a stand-in for Pixabay: who may ask, both limits, the day's cache, another host dropped, the pause after "too many", no key, media and large bodies, no word and no key in any log line
+│       ├── broll_plan_route.rs        (V6.8, P404) POST /plan with broll: without it today's bytes handed and answered; prompt 4b at the very end; every kind of bad row dropped; nonsense never costs the plan or a second call; the limits are 400 before any call; a label in no log line
 │       ├── groq_adapter.rs            (cloud transcription) the adapter, from fixtures/groq/, against a local mock
 │       ├── fixtures/groq/             real Groq responses for the reference clip's audio, request ids replaced
 │       ├── fixtures/deepinfra/        (V6.7 TP1, D-776) DeepInfra's real response for the reference clip's audio, as received

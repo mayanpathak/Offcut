@@ -16,6 +16,8 @@ pub mod prompt;
 // V6.7 (P347, D-749): prompt 4m, prompt 4 with the choice of music.
 #[cfg(feature = "prompt")]
 pub mod prompt_music;
+// V6.8 (P404, D-869): prompt 4b, the B-roll ask; its count is outside `prompt` (offcut-scene checks it).
+pub mod prompt_broll;
 pub mod resolve;
 pub mod shorts;
 // V6.7 (P346, D-746, D-747): the speech signals, the rules' mood and track.

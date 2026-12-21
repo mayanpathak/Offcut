@@ -10,6 +10,8 @@ use std::sync::Arc;
 pub mod deepseek;
 // V6.7 (P348, D-750): the music answer in the same call.
 pub mod music;
+// V6.8 (P404, D-868 to D-871): the B-roll ask in the same call.
+pub mod broll;
 pub mod parse;
 pub mod provider;
 pub mod quota;

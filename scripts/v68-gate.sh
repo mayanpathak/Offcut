@@ -67,6 +67,11 @@ ALLOW=(
   # P403b, CI-1 (the founder, 2026-12-21): the smoke test also searches the scripts the first one imports statically
   'web/tests-e2e/landing.spec.ts|^    const source = await \(await fetch\(scriptUrl\)\)\.text\(\);$'  # CI-1
   'web/tests-e2e/landing.spec.ts|^    const path = /\\/assets\\/\[\\w-\]\+\\\.wasm/\.exec\(source\)\?\.\[0\];$'  # CI-1
+  # P404, the mechanical class (plan 2.10): the generated closing braces of PlanRequest and PlanResponse
+  # follow their last member, which is no longer `music`; the count of the API's declared types
+  'web/src/gen/api.ts|^music\?: MusicAsk, \};$'  # DC-48
+  'web/src/gen/api.ts|^music\?: MusicAnswer, \};$'  # DC-48
+  'crates/offcut-api-types/src/lib.rs|^        assert_eq!\(names\.len\(\), 66\);$'  # DC-48
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

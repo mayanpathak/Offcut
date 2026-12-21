@@ -12334,3 +12334,27 @@ Real calls: none (Pixabay 16 searches of 30 for the release, 1.8 MB). Batch: B3;
 **Tests.** The one test, run as CI runs it (`--project=non-media`, `vite preview` of the production build): 1 passed in 29 s. `tsc -p tests-e2e`, ESLint on the file. Push 4's CI run confirms it on Linux.
 
 Real calls: none (DeepSeek 0 of 40; Pixabay 16 searches of 30, 1.8 MB). Batch: B4; pre-answers used: CI-1. Decided unattended: none. Open: none.
+
+## Entry 436 - 2026-12-21 - V6.8 P404: The ask and the answer
+
+**Why (§6.6, §11, D-868 to D-871).** The AI places the person's own labelled clips and suggests stock words in the same `/plan` call, never a second one. This prompt is the server's half: the wire types, prompt 4b, the lenient take-out.
+
+**New.**
+- `offcut-api-types/src/plan.rs` (added lines): `PlanRequest.broll` (`BrollAsk { clips: [BrollClip { alias, kind: video | picture, label }], stock }`) and `PlanResponse.broll` (`[BrollPick { words: [start, end], clip | search }]`), each left out while `None`. The four types join the generated `api.ts`.
+- `offcut-plan/src/prompt_broll.rs`: the paragraph of §11 and the `broll` schema member, put at the very end of whatever prompt the request already gets (2, 3, 4 or 4m). The clips follow the paragraph, one line each (`a1 video "my office"`), each label written as a JSON string so that none can break its line. The words are half-open, as every run of words in the prompt; the paragraph says so.
+- `server/src/plan/broll.rs`: `accepts` (at most 50 clips, labels of 1 to 40 characters with no control character, aliases `a1` to `a99`, each once; else 400 before any call), `texts_for`, `take_broll` and `broll_rows`. A row is dropped for an unknown alias, a bad range, a bad search (1 to 4 words of plain letters, at most 40 characters), a search when `stock` is false, or both or neither; at most 6 rows kept, in order. A `broll` that is not a list gives no row. Never a retry note, a second call or `plan_invalid` (D-870).
+- `route.rs`: added lines only, beside music's: the 400, the texts after music's, the take-out after music's, the rows in the answer.
+
+**DECLARED CHANGE DC-48** (the optional members) **and DC-55** (prompt 4b asks for no B-roll on a card's words, so a plan may hold fewer cards). Seen with the flags off: no.
+
+**The count.** `moments(duration)` in `prompt_broll.rs` is plan §8's one for every 12 s, at least 1 from 10 s, at most 4. `offcut-scene` depends on `offcut-plan`, so the plan crate cannot call `layers::config::ai_most`; a test in `config.rs` checks that both give the same at every 250 ms to 200 s and at the edges.
+
+**Today's bytes.** `broll_plan_route.rs`: a request without `broll`, at catalogs 2, 4, 4 with cuts and 4m, hands the provider the snapshot files' system texts and the user text captured before V6.7, and is answered with the bytes captured then; no "broll" anywhere. The schema without `broll` is the one given (unit test).
+
+**Size.** The paragraph is 706 characters (about 160 tokens). With 50 Hindi labels of 40 characters the clips' list adds 2,682 characters, 5,782 bytes: about 1,250 to 1,600 tokens by the usual rate for Devanagari (estimate; no tokenizer here). Measured on the provider's own count in P408. `MAX_TOKENS` untouched.
+
+**Mechanical class (plan §2.10), ALLOW rows added (DC-48):** `web/src/gen/api.ts`, the closing lines of `PlanRequest` and `PlanResponse`; `offcut-api-types/src/lib.rs`, the count of declared types (66 to 70). Literals gained `broll: None` in `server/tests/common/plan.rs`, the types' own test and `route.rs`' test module.
+
+**Tests.** `catalog_broll_snapshot.rs` 5 (four new snapshots, read before accepting); `prompt_broll` 3, `plan::broll` 8, the types' test 1 (new); `broll_plan_route.rs` 6 (new). Unedited and green: `plan_route` 14, `plan_look_route` 16, `plan_music_route` 5, `plan_cuts_request` 4, the lib's `plan::` 39, `offcut-plan` whole (26 binaries), `offcut-api-types` 47. Clippy `-D warnings` on the four crates; `cargo fmt`; the page's `tsc`.
+
+Real calls: none (DeepSeek 0 of 40, $0; Pixabay 16 of 30). Batch: B4; pre-answers used: none. Decided unattended (reversible): the clips as a list after the paragraph; the half-open words said in it; an ask with no clip and no stock, or a short under 10 s, keeps today's texts and gets `broll: []`; a request that asked always gets a list; `broll` at any catalog; the count copied with its test. Open: the paragraph is settled in P408 (TE-62). Found, not fixed: none.

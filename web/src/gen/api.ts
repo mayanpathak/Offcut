@@ -144,7 +144,13 @@ cuts?: boolean,
  * V6.7 is unchanged byte for byte; `deny_unknown_fields` still refuses
  * any other field (and an API without V6.7 refuses this one, D-751).
  */
-music?: MusicAsk, };
+music?: MusicAsk,
+/**
+ * V6.8 (D-868, DC-48): the B-roll ask, sent only with `layers` on and a
+ * labelled clip, or `stock_broll` on. Left out while `None`, so every
+ * body of before V6.8 is unchanged byte for byte.
+ */
+broll?: BrollAsk, };
 
 /**
  * The answer of `POST /plan`: the model's plan as the server read it, not
@@ -160,7 +166,13 @@ plans_remaining: number | null,
  * carried `music`; left out when `None`, so the answer to any other
  * request is unchanged byte for byte.
  */
-music?: MusicAnswer, };
+music?: MusicAnswer,
+/**
+ * V6.8 (D-870, DC-48): the B-roll rows the server kept, only to a
+ * request that carried `broll` (an empty list when none was right); left
+ * out when `None`, so the answer to any other request is unchanged.
+ */
+broll?: Array<BrollPick>, };
 
 /**
  * V6.7 (D-748): what the client adds to a plan request with `music` on: the
@@ -176,6 +188,46 @@ library: number,
  * The voice's loudness range in LU; left out when not measured (under 3 s).
  */
 loudness_range_lu?: number, };
+
+/**
+ * V6.8 (D-868, D-871): the person's labelled clips, each under an alias made
+ * for this one request, and whether a stock search may be suggested. No id,
+ * file name, picture or sound: a label only (plan §15.4).
+ */
+export type BrollAsk = {
+/**
+ * At most 50 (`BROLL_CLIPS_MOST` on the server), else 400.
+ */
+clips: Array<BrollClip>, stock: boolean, };
+
+/**
+ * V6.8 (D-871): one labelled clip as the model reads it.
+ */
+export type BrollClip = {
+/**
+ * `a1`, `a2` …: made for this request; the page alone knows the clip.
+ */
+alias: string, kind: BrollClipKind,
+/**
+ * The person's label, at most 40 characters, else 400.
+ */
+label: string, };
+
+/**
+ * V6.8: what a labelled clip is.
+ */
+export type BrollClipKind = "video" | "picture";
+
+/**
+ * V6.8 (D-871, DC-48): one row of the model's B-roll answer, as the server
+ * kept it: the words (half-open, as every range of words) and **either** a
+ * clip's alias **or** a stock search.
+ */
+export type BrollPick = {
+/**
+ * `[start, end]`: `start` is the first word, `end` one past the last.
+ */
+words: [number, number], clip?: string, search?: string, };
 
 export type HeroVariant = "outcome" | "privacy";
 
