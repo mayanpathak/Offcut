@@ -12560,3 +12560,46 @@ Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5. Decided unatt
 **Tests.** One warm-up and one measured run, `BENCH_DEVICE=d1 BENCH_BROLL=4 BENCH_CLIP=portrait BENCH_RUNS=1`: passed (render and encode 28.4 s; the result kept in the kit, not in `bench/results/`: one run is not a reading). The second run with the row check failed as said above. Type check of `tests-e2e/tsconfig.json` (it holds the bench); gate.
 
 Real calls: none. Batch: B5. Decided unattended (reversible): the four spans' places and the fixture as the clip; no placement check. Open: nothing. Found, not fixed: none.
+
+## Entry 448 - 2026-12-21 - V6.8 P414: The last failures
+
+**Why.** Plan §15.5: a render never fails because of B-roll. Its rows that name P414 had not yet been made to happen in a browser.
+
+**Made to happen once each** (layers build, port 4181, Chrome; the kit's scratch spec, not in the repo; the fake API and a stand-in for Pixabay's file host, never the real one):
+
+| Case | What happened | Row's ending met |
+|---|---|---|
+| The clip open in a second page, read-only | Held by that page; this page's preview showed the clip | Shared: yes |
+| The second page asking to hold it alone | Chrome refused it (this page keeps the file open read-only), 20 tries. The export then: the clip drawn, kept, no message | "Else" cannot be reached between two Offcut pages in Chrome; it is the unreadable file's path (rows 1 and 3) |
+| Graphics process crashed with a B-roll on screen, a clip | "Reload preview" offered; after it the B-roll shows again, the speaker before it | Yes |
+| The same, in a short | The same | Yes |
+| The disk full while a clip is taken in (quota cut after 8 MB were written) | "Not enough space on this computer."; no folder, no row; the speaker on screen | Yes |
+| The disk full while a stock clip is downloaded and taken in | The picker says "Not enough space on this computer."; no folder, no row; the speaker on screen | Yes |
+| The page closed in the middle of taking a clip in | On the next visit the half-written folder is there, with no row, until the first clip is taken in: then it is gone and only the new clip stays (D-859, as the plan says) | Yes |
+
+**Found, not fixed (not this release's).** After the graphics process is lost while the preview is paused, the preview stays blank and "Reload preview" appears only at the next move. The build without B-roll (08cade4) does the same: today's recovery, which §15.5 keeps.
+
+**§15.5 read through.** Rows by "What goes wrong"; the proof and where it is:
+
+| Row | Proof |
+|---|---|
+| Deleted or unreadable clip | `asset-feed.test.ts` "a B-roll that could not be drawn is out…"; `export-brolls.test.ts` "a deleted clip: one line, not kept…", "a clip that is here and could not be opened…"; `broll.spec.ts` "exported without it…" |
+| Cannot be decoded | `asset.worker.test.ts` "this browser cannot decode…"; `export-brolls.test.ts` "a clip that is here and could not be opened" |
+| Decoder fails in the middle | `asset-feed.test.ts` "a decoder that fails in the middle…"; `export-brolls.test.ts` (one line, not kept) |
+| Slow | `asset-feed.test.ts` "the export waits 5 s once…", "on a slow disk has no frame until the file is open…" |
+| Encoder restarts the export | `with-assets.test.ts` (the feed rewinds with the speaker); `asset-feed.test.ts` "rewound by the export: what had failed stays failed…", added here: it had no test (the code kept it); it fails with `rewind` made to forget |
+| `render_broll` throws | `asset-feed.test.ts` "a B-roll that could not be drawn is out, and the next of the same file is not" |
+| Short closed with a B-roll open | `asset-feed.test.ts` "a frame held while paused, and the session closed", "the session closed while one is read…" |
+| Clip added while shorts are prepared or exported | Its own worker: `asset-protocol.test.ts` "hands the file over…"; `import-asset.test.ts` "several at once are taken one at a time" |
+| Open in another tab | This entry |
+| Graphics device lost | This entry |
+| Memory short | `asset-feed.test.ts` "another B-roll's file closes the one before: one at a time"; Entry 446 (three decoders at most, four B-rolls played) |
+| Disk full, page closed during an import | This entry; `import-asset.test.ts` "a page that goes away in the middle has written no row…"; `assets-repo.test.ts` "removes a folder without a row, once per visit…"; `asset.worker.test.ts` "that does not fit on the disk is said so…" |
+| Pixabay, our route or the key gone | `stock.test.ts` "that cannot be answered is unavailable…"; `broll.spec.ts` "the search is not available…" |
+| The AI's `broll` nonsense, or an older server | `plan-broll.test.ts` "a `broll` that is nonsense costs nothing…", "only `broll` refused (400)…" |
+| Saving fails during "Regenerate plan" | `regenerate-broll.test.ts` "a save that fails…", "a scene that fails after the save…" |
+| Words taken away by an edit | `broll-rows.test.ts` "says why one is not shown, and undo brings it back" |
+
+**Tests.** The scratch spec's seven cases, each once (all passed; the base's own run for the blank preview). `asset-feed.test.ts` whole (33 pass); ESLint and the type check of `web`. No product code changed.
+
+Real calls: none. Batch: B5. Decided unattended (reversible): the second page's "alone" case read as unreachable in Chrome, its ending taken from rows 1 and 3. Open: nothing. Found, not fixed: the blank paused preview after a lost graphics device (today's, above).

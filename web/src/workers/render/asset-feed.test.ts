@@ -438,6 +438,19 @@ describe("what goes wrong is the speaker, and never a throw", () => {
     feed.close();
     nothingOpen();
   });
+
+  // Plan §15.5 (P414): the encoder starts the export again.
+  it("rewound by the export: what had failed stays failed, the rest is read from its first frame", async () => {
+    put(ID.a);
+    const [b, c] = [broll("1", ID.a), broll("2", ID.a)];
+    await feed.wait(b);
+    feed.fail(b, { code: "E_GPU_LOST", detail: "Draw" });
+    feed.rewind();
+    expect(await feed.wait(b)).toBeNull();
+    expect((await feed.wait(c))?.timestamp).toBe(0);
+    feed.close();
+    nothingOpen();
+  });
 });
 
 describe("which frame", () => {
