@@ -201,7 +201,10 @@ describe("the AI's suggestions", () => {
     await click(all("broll-idea-find")[1]);
     expect(went.pause).toHaveBeenCalled();
     expect(withStock.stores.broll.getState().picking).toMatchObject({ at: at(6), words: "the gym", span: { start: 6_000 }, search: "gym workout" });
-    expect(find("broll-picker")).not.toBeNull();
+    // The picker is a lazy part too: it loads in more ticks than `settle` waits when the run is busy (P411).
+    await vi.waitFor(() => {
+      expect(find("broll-picker")).not.toBeNull();
+    });
     const selected = [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.getAttribute("aria-selected") === "true");
     expect(selected?.textContent).toBe("Stock");
     // The tab is a part of its own, loaded as it opens.

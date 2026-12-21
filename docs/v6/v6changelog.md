@@ -12482,3 +12482,17 @@ Real calls: none (DeepSeek 33 of 40 in the release; Pixabay none). Batch: B4. De
 **Tests.** `broll.spec.ts` whole on `dist-layers` (above); its type check and linter; gate.
 
 Real calls: none (DeepSeek 33 of 40 in the release, $0.16; Pixabay none). Batch: B4. Decided unattended (reversible): the CP media from kit-only builds with one constant turned; B-roll places chosen by hand where the words come closest to the three clips. Open: CP 1's answers, then B5 (P412: AA-1, AA-2, the answers; the three sentences that promise the AI's part, if it stays off).
+
+## Entry 444 - 2026-12-21 - V6.8 P411b: A suggestion's test waits for its lazy picker
+
+**Why.** Push 4's CI run (50783903455) was red at Vitest on one test of P407's: `broll-ideas.test.ts`, "\"Find a clip on Pixabay\" opens the picker on Stock with the search made, once" (expected the picker, found none). It failed the same way on this machine at `fa3780e`, run alone: not a flake. Every other job step before it was green (Rust, clippy, the tree checks, 2,331 of 2,332 page tests).
+
+**The cause.** The picker is a lazy part of the page. The test waited a fixed 20 ticks (`settle`) and then looked for it once; the part now takes longer than that to load in a test run. The product is not involved: in the browser suite the same click opens the picker on Stock (`broll.spec.ts` part 3, passed on the build with the AI's part on, P411).
+
+**The change.** The same assertion, inside `vi.waitFor`, as the test already does two lines below for the Stock tab, which is a lazy part of its own. Nothing weakened: the picker must still appear, on Stock, with the search made, once.
+
+**Tests.** `broll-ideas.test.ts` 10 of 10, three runs in a row; its linter; the page's type check; gate.
+
+**Not pushed.** The batch allowed one push (push 4, done). The fix waits for the founder's word or for push 5, and push 4's red run is said in the report.
+
+Real calls: none. Batch: B4. Decided unattended (reversible): the wait, rather than a longer fixed `settle`. Open: CP 1's answers, then B5.
