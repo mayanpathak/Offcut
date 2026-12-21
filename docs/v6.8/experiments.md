@@ -64,6 +64,23 @@ Eight experiments, each with its question, method, pass line and the fallback ag
 - **Opening a file** takes 0.7 to 0.9 s the first time and 0.04 to 0.17 s after that.
 - The preview never fell back to its smaller size.
 
+**Final reading (P413, 2026-12-21, `d1`): inside plan §7 in both columns; G-13 is the third arm's export.** Method: the kit's spec `zz-p413.spec.ts` (never in the repo) on three keyed builds: the base's code (`web/dist-link` built at `08cade4`, kept as `$KIT/b5/dist-base`), this code with the production flags (`layers` off, `dist-link` at `19020fc`), and this code with `layers` (`dist-layers` at `19020fc`). Each run: a 4K speaker (3840 × 2160, 30 fps) cut by the product's `makeShort` to the stitched short 8-tar-dharma (55.1 s, two joins), its recorded words and plan; in the third arm the founder's three clips (1080 × 1920) and one of them again as four B-rolls, the first over a cut inside a moment; then the first frame of the short opened, the short reopened by "Reload preview" after its render worker stopped, one play of the whole short, one export, the peak memory sampled every 2 s as the device bench does (`measureUserAgentSpecificMemory`). Five rounds, the three arms taking turns, the order turned each round, the machine otherwise idle (`$KIT/harness/p413-arms.sh`, `p413-table.py`; runs in `$KIT/b5/p413`). The 1080p copy is not needed.
+
+| Measure (middle of five) | The base's code | This code, flags off | This code, four B-rolls | Column 1: off against the base (§7) | Column 2: four against off (§7) |
+|---|---|---|---|---|---|
+| Export of the short | 30.72 s | 31.41 s | 31.87 s | +2.2% (within 3%) | +1.5% (at most 15%) |
+| First frame, the short opened | 3,035 ms | 2,820 ms | 2,915 ms | −7.1%, sooner | +95 ms (at most 300) |
+| First frame, the short reopened by "Reload preview" with its B-rolls | 1,965 ms | 1,970 ms | 1,930 ms | +0.3% | −40 ms |
+| Late frames of the speaker in one play | 2 of 1,670 | 3 of 1,672 | 2 of 1,671 | the same (see below) | 0.12% (at most 1%) |
+| Peak memory (TE-14) | 152.4 MB | 161.4 MB | 152.8 MB | the same (see below) | under 1.5 GB; −8.6 MB |
+| Start download, compressed (reported) | 267.4 kB in 1 file | 282.1 kB in 12 files | the same | +14.7 kB (assumption 4 kB) | the new code in its own files |
+| Render module, compressed (reported) | 5,956.8 kB | 5,982.2 kB | the same | +25.4 kB (under 40 kB) | |
+
+- **The two flags-off lines "the same".** Peak memory and the speaker's late frames read a little above the base (161.4 against 152.4 MB; 3 against 2 frames). One honest look: the third arm runs everything the second runs and more, on the same build of this code, and reads the base's figures (152.8 MB, 2 frames); the spread inside each arm is wider than the difference (the base 138.7 to 153.0 MB and 2 to 4 frames; flags off 138.3 to 168.8 MB and 2 to 4). The readings arrive when the browser collects garbage. Nothing of the release runs with the flags off, so the difference is the measure's own spread, not a cost.
+- **The start download** grew by 14.7 kB compressed, against the 4 kB assumed (reported, never a stop: the build plan §4). Since P397 and P398, parts that load later share `workers/pool` and its neighbours with the start, so the build splits the start into 12 files instead of one; and old files reach some new files (`export-brolls.ts`, `use-broll-report.ts`, `edit-broll.ts`, `own-assets.ts`, `broll-store.ts`, `copy/broll.ts`) by static imports whose calls wait for `FEATURES.layers`, as the SAB allows. Nothing of them runs, fetches or stores with the flags off; the first frame came sooner.
+- **B-roll frames in a play** (the patched scratch build of B2, `zzpatch.py`, B2's play of four on this code): of the 348 B-roll frames asked for, none was missing and none was a frame behind, so no late frame at any B-roll's start; at most 3 decoders lived; the counter was 0 at the end of the play; no failure.
+- Four B-rolls cost 0.4 s of decoding in the export (2.07 against 1.72 s) and no drawing time.
+
 ---
 
 ## TE-59 — Is there room for B-roll? (P388)
@@ -203,4 +220,4 @@ The reveal's frames sit under the hook, without captions; a join's frames carry 
 
 **Pass line.** Under 1.5 GB, and at most 250 MB more than with the flags off. **Fallback:** plan §7's 1080p copy.
 
-**Result.** Pending.
+**Result (P413, 2026-12-21, `d1`).** **Inside.** With four B-rolls the peak was 152.8 MB against 161.4 MB with the flags off and 152.4 MB at the base: far under 1.5 GB, and not more. No tab crashed in 15 runs and 2 trials. The figures and the method are TE-61's final reading, below it in the same runs.

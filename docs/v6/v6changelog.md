@@ -12527,3 +12527,24 @@ Real calls: none. Batch: B4. Decided unattended (reversible): the wait, rather t
 **Tests.** `broll` units 14 (1 new); `broll_search_route` 10; `no_media_routes` 3; `offcut-scene` whole (lib 295, was 298 with the zoom's 3) and `offcut-wasm-render` 77; clippy `-D warnings` on offcut-scene, offcut-wasm-render, offcut-api; Vitest 282 over 17 files (`asset-box` +1, `broll-legal` +1 and two rewritten for the AI's part off, `src/state`, the frozen `start-short.test.ts` unchanged); tsc; ESLint. `dist-layers` rebuilt (b5-p412-build.log); a stitched short with joins (`4-marriage`) on it: 81 drawing lists, 0 differ from the base, time map equal. Gate ok.
 **CI.** Run 50837459272 (`ea774e7`): job `ci` green (proves P403b and P411b); `e2e-media` read in P413's entry.
 Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5; pre-answers used: CP 1, its follow-ups. Decided unattended: D-884; the hint's words. Open: nothing of P412. Found, not fixed: none.
+
+## Entry 446 - 2026-12-21 - V6.8 P413: Speed and memory
+
+**Plan §7's table, read on `d1`: inside in both columns.** Three keyed builds: the base's code (`dist-link` built at `08cade4`, kept in the kit), this code with the production flags (`layers` off), this code with `layers`. A 4K speaker cut by the product's `makeShort` to the stitched short 8-tar-dharma (55.1 s, two joins); in the third arm the founder's three clips (1080 × 1920) and one again as four B-rolls, one over a cut. Five rounds, the three arms taking turns, the order turned each round, the middle reading kept, the machine otherwise idle (the founder told first: about 2 min a run, 30 min in all).
+
+| Middle of five | Base | Flags off | Four B-rolls | Off vs base | Four vs off |
+|---|---|---|---|---|---|
+| Export | 30.72 s | 31.41 s | 31.87 s | +2.2% (≤ 3%) | +1.5% (≤ 15%) |
+| First frame, opened | 3,035 ms | 2,820 ms | 2,915 ms | sooner | +95 ms (≤ 300) |
+| First frame, reopened ("Reload preview") | 1,965 ms | 1,970 ms | 1,930 ms | +0.3% | −40 ms |
+| Late speaker frames, one play | 2 / 1,670 | 3 / 1,672 | 2 / 1,671 | the same | 0.12% (≤ 1%) |
+| Peak memory (TE-14) | 152.4 MB | 161.4 MB | 152.8 MB | the same | < 1.5 GB, −8.6 MB |
+| Start download, gzip (reported) | 267.4 kB | 282.1 kB | | +14.7 kB (assumed 4) | |
+| Render module, gzip (reported) | 5,956.8 kB | 5,982.2 kB | | +25.4 kB (< 40) | |
+
+**The flags-off column's two "the same" lines, one honest look:** memory and late frames read a little above the base, but the third arm, which runs all the second runs and more on the same build, reads the base's figures, and each arm's own spread is wider than the difference (base 138.7–153.0 MB, off 138.3–168.8 MB; 2–4 frames in both). Not a cost of the release: no stop.
+**The start download (U, reported, the build plan §4):** +14.7 kB compressed. Since P397/P398 lazy parts share `workers/pool` with the start, so the build splits it into 12 files; old files reach six new ones by static imports whose calls wait for `FEATURES.layers` (the SAB allows it). Nothing of them runs, fetches or stores with the flags off. Said again at P416's first line.
+**B-roll frames in a play** (B2's patched scratch build, B2's play of four on this code): 348 asked, none missing, none a frame behind, so none late at a B-roll's start; at most 3 decoders; the counter 0; no failure. That also proves §15.5's row "Memory runs short" (P413).
+**TE-61 final, TE-14** written in `experiments.md`. The 1080p copy is not needed. **G-13**, the bench's line, is P413b.
+Tests: none of the product's changed (documents only); the 15 runs and 2 trials all passed; gate ok.
+Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5. Decided unattended (reversible): "first frame after opening" also read after "Reload preview" with the B-rolls in the short (the product reopens it so); the start download reported, not restructured. Open: P413b. Found, not fixed: none.
