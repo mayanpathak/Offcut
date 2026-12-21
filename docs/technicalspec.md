@@ -1788,7 +1788,7 @@ everything ─► gen (types only)
 | A crate imports a crate above it in the diagram | Cargo rejects cycles; `scripts/check-file-tree.mjs` checks declared dependencies against this section |
 | `ui` imports `workers`, `net`, `persistence`, `wasm`, `models`, `analytics` | `eslint-plugin-boundaries` element rules in `web/eslint.config.js` |
 | `state` imports anything except `gen` | same |
-| `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon`, `RTCPeerConnection` outside `net/http.ts`, `net/asset-fetch.ts`, `wasm/load-core.ts`, `wasm/load-render.ts`, and from V6.8 `net/stock-fetch.ts` (v1.4, §24.1 row 4) | ESLint `no-restricted-globals` / `no-restricted-properties` with per-file overrides; runtime backstop: CSP `connect-src` (§24.3); proof: `privacy-network.spec.ts` |
+| `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon`, `RTCPeerConnection` outside `net/http.ts`, `net/asset-fetch.ts`, `wasm/load-core.ts`, `wasm/load-render.ts`, and from V6.8 `net/stock.ts` (v1.4, §24.1 row 4; as built, planned as `net/stock-fetch.ts`) | ESLint `no-restricted-globals` / `no-restricted-properties` with per-file overrides; runtime backstop: CSP `connect-src` (§24.3); proof: `privacy-network.spec.ts` |
 | `import.meta.env` outside `config/env.ts` | ESLint `no-restricted-syntax` |
 | String literals of user-facing sentences outside `copy/messages.ts` | ESLint `react/jsx-no-literals` (allowing punctuation) in `ui/` |
 | Editing `web/src/gen/*` by hand | `scripts/check-gen-clean.sh` regenerates and fails on diff |
@@ -3649,7 +3649,7 @@ All routes are under `/api/v1`, JSON only, `Cache-Control: no-store`. Default bo
 | `POST /transcribe` (cloud transcription release) | bearer | One clip's compressed sound (`audio/ogg`, Opus, mono, at most 92 s) to its words with times, from the transcription provider; checks before the body is read; never stored or logged (P-16) | **1 MiB** (DC-14) | 20 per 24 h per user; 60/h per IP; a global audio budget of 7,000 s an hour and 27,000 s a day (`transcribe/budget.rs`). **v1.4, windows of a long source** (header `X-Offcut-Window: <index>/<total>`, §43.6): instead of the 20, `LONG_AUDIO_PER_USER_DAY = 3 h` of audio per user per 24 h, and 200/h per IP (assumptions; the founder sets them). **(The Link release, D-828)** With `LINK_SOURCE_ENABLED=true` a person has 210 windows per 24 h, three videos of 90 minutes. A client that marks clips as windows gains at most that budget. The global budget's values come from `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S`, defaulting to the values above, so the Dev tier raises them without a code change (§52). **(V6.1, as built: D-411, D-412.)** `0 ≤ index < total ≤ MAX_SOURCE_WINDOWS = 35`; a malformed header is 400 before the body is read. A request with the header is counted by `TranscribeWindowUser` (120 windows per 24 h, at most 3 hours of 90 s windows) and `TranscribeWindowIp` (200/h); one without it by `TranscribeUser` and `TranscribeIp` as before. The IP check moved from the route's layer into the handler, at the same place (before the body is read; an unauthenticated request still spends the address's token), so the header chooses the group. The log line gains `window: true/false`, never the index. `config::transcribe_budget()` reads the two budget variables apart from `Config`; `budget.rs`' constants stay the defaults | None; each success counts against the budget |
 | `POST /plan` (v1.2, V6.2) | bearer optional; **(V6.2, as built: D-494) bearer required, a request without one is 401 before its body is read** | Edit plan: forward the transcript to the AI provider, return `PlanResponse` (§40.7); body never stored or logged | 64 kB | 10/min per IP; plan quotas of §40.7 | None; each success counts once against the quota |
 | `POST /shorts` (v1.3, V6.4) | bearer | Director: sentences → `ShortsPlan` (§45.3); body never stored or logged | **256 kB** (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26) | 6/min per user | A repeat for the same prefix in a month uses no new grant |
-| `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min and 200 a day per user, in its handler (V6.8, DC-52); after a 429 of Pixabay nothing is asked for 60 s; no limit for the whole server yet (v6.8implementation §6.5) | Cached 24 h by query hash |
+| `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min and 200 a day per user, in its handler (V6.8, DC-52); after a 429 of Pixabay nothing is asked for as long as its `Retry-After` says, at most 60 s, and 60 s without one (as built, AA-1); no limit for the whole server yet (v6.8implementation §6.5) | Cached 24 h by query hash |
 | `POST /chat-edit` (v1.3, V6.9) | bearer | Chat: message and context → `ChatReply` (§49.3); body never stored or logged | 64 kB | 30/min per user | none |
 | `POST /account/delete` | bearer | Delete account (§22.7) | 0 | 3/h per user | Idempotent |
 | `GET /account/export` | bearer | `AccountExport` JSON | none | 6/h per user | n/a |
@@ -3830,7 +3830,7 @@ Every property is an enum, a boolean or a bounded integer. No variant has a `Str
 | `clips` | `clipId` | `{ clipId, createdAt, lastOpenedAt, clipInfo, sourceBytes, sourceHashPrefix }` (no file name, no path) |
 | `transcripts` | `clipId` | `{ transcript, prosody }` |
 | `events` | `clipId` | `DetectedEvent[]`. No writer and no repo file in V3: on a restore the events are recomputed by `detect` from the stored transcript and prosody, which gives the same events and ids (INV-7), and toggles live in `EditState.event_overrides`, keyed by `EventId` (v3implementation D-82). V7 gives the store a writer or removes it here and from `schema.ts` through a version-2 migration |
-| `edits` | `clipId` | `{ editState }` |
+| `edits` | `clipId` | `{ editState }`. (V6.8, as built) `EditState` gains three members, each left out of the record while empty or false (DC-46), so a record of before V6.8 reads and writes as it did: `broll` (the B-rolls, §48 as built), `broll_ideas` (the AI's suggestions, never drawn) and `join_zoom` (kept in the format, always false: the join zoom was rejected at CP 1) |
 | `renderCache` | cache key (hex) | `{ clipId, exportId, opfsPath, bytes, createdAt, summary }` (a hit skips the worker, so the summary comes from the row, v5implementation D-226). Only `persistence/render-cache-repo.ts` writes it |
 | `entitlement` | `"current"` | `{ token, storedAt }` |
 | `receiptOutbox` | `exportId` | `{ exportId, enqueuedAt, attempts, plan, sub }` (V6, D-267: the plan it was exported under and the account it belongs to; `flushOutbox` sends only the signed-in account's rows) |
@@ -4024,7 +4024,7 @@ In-memory token buckets keyed by (route group, key), at most 50,000 keys with le
 | P-15 | (v1.3; v1.4) No pixel of a source or an asset, and no audio sample of an asset, leaves the browser; a source's sound leaves only as P-1's windows; vision reaches the AI only as enums and indexes (INV-28); chat text, sentence text and asset labels leave only in the AI request bodies, only with the AI switch on, and the server neither stores nor logs them | Types of `ShotLine`, `AssetLine`, `ChatEditRequest`; one use-case per route | `privacy-network.spec.ts` (long path, chat, assets); `log_redaction.rs` | The settings table lists each |
 | P-14 | The server never stores or logs a plan request's transcript, and forwards it only to the configured AI provider (v1.2) | `/plan` handler holds the body in memory only; no DB write of `PlanRequest`; `log.rs` logs no body; one provider adapter selected by config | `log_redaction.rs` (marker words in a plan request); a grep test that no `sqlx` query in `server/src/plan/` writes text | Settings names the provider and its data-use terms (TE-15) |
 | P-16 | (cloud transcription release) The server never stores or logs a clip's sound or the words returned for it, and forwards the sound only to the configured transcription provider, whose retention is switched off (Zero Data Retention) | `transcribe/` names no database; `route.rs` logs a kind, a length bucket and the status; `groq.rs` never reads an error body | `log_redaction.rs` (marker word and marker bytes); `transcribe_route.rs` (no `sqlx` under `transcribe/`) | The Privacy Policy's "Cloud captions"; the settings table |
-| P-17 | (v1.4, V6.8) A stock search query leaves only in `POST /broll/search`, only while the stock switch is on; the server forwards it only to Pixabay, never stores or logs it, and caches results by its hash. Stock video comes from `cdn.pixabay.com` straight to the browser, and nothing goes back | `server/src/broll/` names no database; the cache key type is a hash; `net/stock-fetch.ts` is the one caller of host 4 | `broll_search_route.rs`; `log_redaction.rs` (marker word in a query); `stock-broll.spec.ts` (switch off: no search, no CDN request); `privacy-network.spec.ts` | Settings lists the switch, Pixabay and what is sent; "From Pixabay" on each stock asset |
+| P-17 | (v1.4, V6.8) A stock search query leaves only in `POST /broll/search`, only when the person searches (as built: there is no switch, v6.8implementation D-867); the server forwards it only to Pixabay, never stores or logs it, and caches results by its hash. Stock video comes from `cdn.pixabay.com` straight to the browser, and nothing goes back | `server/src/broll.rs` names no database; the cache key type is a hash; `net/stock.ts` is the one caller of host 4 (as built) | `broll_search_route.rs`; as built: `broll.spec.ts` (nothing asked before Enter; the words go to the search and nowhere else); `layers-off.spec.ts` (flags off: no search, no request to the host); `privacy-network.spec.ts` | Settings lists Pixabay and what is sent (as built, no switch); "From Pixabay" on each stock asset |
 | P-6 | The model stays in the browser and is verified (PS §10 J4, §17) | Bundled manifest hashes; OPFS-only cache adapter | `download.test.ts`; `model-download.spec.ts` | Settings shows model version, cache size |
 | P-7 | "Clear local data" removes clips, transcripts and render cache (PS §20.1) | §23.3 | `clear-local-data.spec.ts` | Settings button |
 | P-8 | Account deletion removes server records within 30 days (PS §17) | §22.7 (immediate) | `account_delete.rs` | Account page |
@@ -5499,7 +5499,7 @@ The `File` is posted to `media.worker` (a structured clone of the reference; its
 | `sources/<sourceId>/pcm16.f32` | 16 kHz mono, whole duration: about 173 MB for 45 minutes | `media.worker`, in windows |
 | `sources/<sourceId>/thumbs/<n>.jpg` | Poster frames, one per short, at most 360 px wide | `render.worker` |
 | `clips/<clipId>/parts/<k>.mp4` (V6.3) | One part of a short, remuxed from the source without re-encoding, with its handles (§44.8) | `media.worker` |
-| `assets/<assetId>/source` (V6.8) | A user's B-roll or image, or a downloaded stock clip (§48.6) | `media.worker` |
+| `assets/<assetId>/source` (V6.8) | A user's B-roll or image, or a downloaded stock clip (§48.6); a picture is the redrawn copy | `asset.worker` (as built) |
 | `clips/<clipId>/matte.mp4` (V6.11) | Person matte of one short | `render.worker` |
 
 A short's `out48.f32` and `prog48.f32` live in `clips/<clipId>/` exactly as a clip's do. A short has no `clips/<clipId>/source`; its parts take its place.
@@ -5514,8 +5514,8 @@ A short's `out48.f32` and `prog48.f32` live in `clips/<clipId>/` exactly as a cl
 | `sourceTranscripts` | `[sourceId, window]` | `{ words }` of one cloud window, the checkpoint |
 | `masterTranscripts` | `sourceId` | `{ transcript, shotSummary }` |
 | `shorts` | `[sourceId, shortId]` | `{ spec: ShortSpec, clipId, state }`. **(V6.4, as built: D-581, P256.)** `ShortRow { sourceId, shortId, spec, clipId, state, kept, deleted, posterPath?, failure? }`, created by upgrade 4 (`SHORTS_STRUCTURE_VERSION = 4`, `SHORT_STORES`); only `persistence/shorts-repo.ts` opens it (put, list by source in list order, `updateState`, `removeBySource`). *(Was: `{ spec, clipId, state }`.)* |
-| `plans` | `clipId` | `{ plan, opLog }`, V6.2 (§40.8) with the op log of V6.8 and V6.9 (§49) |
-| `assets` | `assetId` | V6.8 |
+| `plans` | `clipId` | `{ plan, opLog }`, V6.2 (§40.8) with the op log of V6.9 (§49; as built, V6.8 has none) |
+| `assets` | `assetId` | V6.8, structure 6 (`ASSETS_STRUCTURE_VERSION`), made and opened only by `assets-repo.ts` and only with `layers` on: `{ id, picture, width, height, rotation, duration, bytes, label, thumb, addedAt, origin? }`, no file name; the row is written after the file |
 | `creatorMemory` | `"current"` | V6.10 |
 | `queue` | `queueIndex` | V6.10 |
 
@@ -6359,7 +6359,7 @@ pub struct EnhanceReport { pub noise_floor: DbBucket, pub voice_tuned: bool, pub
 
 ### 47.6 The quality check (v1.5, V6.8)
 
-Where `docs/v6.8/v6.8implementation.md` refines this section, the plan binds until P417 copies it back.
+**As built in V6.8 (P417): not built.** The founder's answer Y-3 (v6.8implementation §18.1): no quality check in this release. Its counting code and TE-65 were cut (v6.8implementation §13): nobody would see a result, and Offcut Lab measures finished shorts. `AddItem` and the op log were not built either (§49). What follows is the design, kept for a later release.
 
 **Model: the benchmark becomes a check that every prepared short runs before the person sees it. Rules fix what they can; nothing blocks an export; CI runs the same check over the corpus so a release that makes shorts worse fails.**
 
@@ -6374,9 +6374,20 @@ Where `docs/v6.8/v6.8implementation.md` refines this section, the plan binds unt
 | Q-5 | No caption, card or item in the platforms' UI zones | Guaranteed by `safe_area.rs`; the check proves it |
 
 - **Fixes are ordinary items.** A rules fix is written as `PlanOp::AddItem` with `origin: QualityFix` in `EditState.plan_ops` (V6.8 builds `AddItem` beside `PlaceAsset` and `RemoveAsset`, §49.2), so it shows in the review, can be switched off and undoes like any item, and passes `validate`.
-- **CI.** `quality_corpus.rs` prepares the corpus's reference shorts (rules plans, and fixed model plans stored as fixtures) and fails if any rule's failure count rises above the last release's recorded count.: B-roll, Asset Box, Transitions, Split Layout (V6.8)
+- **CI.** `quality_corpus.rs` prepares the corpus's reference shorts (rules plans, and fixed model plans stored as fixtures) and fails if any rule's failure count rises above the last release's recorded count.
 
-Where `docs/v6.8/v6.8implementation.md` refines this section (§48), the plan binds until P417 copies it back.
+## 48. Layers: B-roll, Asset Box, Transitions, Split Layout (V6.8)
+
+**As built in V6.8 (P417; v6.8implementation §2, §6, D-836 to D-884; flags `layers` and `stock_broll`).** Much less than below, and none of it in the renderer:
+
+- **A B-roll is a row of the short's edit,** `EditState.broll` (`offcut-types/src/broll.rs`): the words it covers, `at: { kind: "words", start, end }` (a tag with one value, which leaves room for §49.5's time on the source); the clip (`AssetRef`: its id, whether it is a picture, its size, rotation and length, and where in it the B-roll starts); `fit` (`Cover`, or `Whole`: the whole picture over its own blur, the default for a picture wider than tall); `by` (the AI or the person); `off`. One list gives undo, saving, reload, the scene, the export and the export's key with nothing new. The AI's suggestions are a second list, `EditState.broll_ideas` (words and a search), never drawn. `EditState.join_zoom` stays in the stored format, always false (D-884).
+- **The scene is not touched.** `SceneLayers` (`offcut-scene/src/layers/`) is made beside the finished scene: `place.rs` places each B-roll on its words through the time map and names what it refuses; every number is in `config.rs`; `cues.rs` adds one whoosh where a B-roll appears, while Sound effects is on.
+- **The renderer is not touched** (`offcut-render` closed). During a B-roll the picture is only the B-roll, full-screen: `render_broll` in `offcut-wasm-render` hands `Renderer::render` the B-roll's frame and the speaker's own list at that instant with its pictures taken out, so captions and cards stand where they stood. The speaker's frame is decoded too, so nothing seeks when the B-roll ends.
+- **The two frame loops keep every statement.** When the scene holds a B-roll, the job hands them a stand-in (`workers/render/with-assets.ts`); the B-roll's frames come from `asset-feed.ts`: one file open at a time, at most three decoders. A B-roll that cannot be shown is the speaker, and the page says so once (§15.5 of the plan).
+- **Clips** are taken in by a worker of their own (`asset.worker.ts`) into `assets/<id>/source` and the `assets` store (structure 6, §43.4); §48.5's limits as built: 2 minutes, 1 GB and 3840 px for a video, with or without sound; 20 MB for a picture, redrawn once at most 3840 px, upright, on white; 50 items and 10 GB. A label of 40 characters, no note.
+- **Not built:** `VideoSlot`, `VideoSources` and the compositor's second path (§48.1, §48.2); handles and join transitions (§48.3; a join zoom was built and rejected blind at CP 1, D-884); layouts (§48.4); the op log and `PlaceAsset`, `RemoveAsset` (§49: V6.9's); the strip of frames (a slider under the playing clip does it); notes; a B-roll's own sound (never played); `resolve-stock.ts`, stock placed by the plan (Pixabay's terms allow no download the person did not choose, X-1); the Settings switch (nothing is sent before a person searches, D-867); the quality check (§47.6).
+- **The AI's part is built and off** (`ASK_BROLL`, TE-62; CP 1): the plan request's optional `broll` (the person's labelled clips under aliases, and stock suggestions), prompt 4b, and the lenient answer. The request is today's, byte for byte, while it is off.
+- **What V6.11 still has to build in the renderer:** anything that is not one full-screen picture (picture in picture, a split, a matte, a transition that shows two sources) needs §48.1 and §48.2's second source in one list; V6.8's way covers only a full-screen B-roll.
 
 **Model: a frame's display list may hold several `Video` commands from several sources, drawn in list order with Vello runs between them. Assets are the person's own files stored locally and labelled by them, or (v1.4) stock clips from Pixabay downloaded into the same local store. The plan places them by pointing at words; the person can place one by hand on a word (v1.4), and from V6.9 chat can. Rejected: a timeline for placing them (PS §8 principle 3), a second compositor (one list, one renderer), other stock providers at launch (read 2026-10-29: Pexels had paused new keys, Coverr's free API is non-commercial, Mixkit has no API), generated B-roll. v1.3 rejected stock too (the founder's decision of 2026-11-02); the founder reversed that on 2026-11-08, and §48.6 answers its three reasons: the licence, a server search route, a new browser host.**
 
@@ -6479,7 +6490,7 @@ download  client → GET video_url on cdn.pixabay.com → assets/<assetId>/sourc
 
 ## 49. Chat Editing (V6.9)
 
-Where `docs/v6.8/v6.8implementation.md` refines this section, the plan binds until P417 copies it back.
+**As built in V6.8 (P417).** V6.8 built no op log: a B-roll is a row of `EditState.broll`, and undo works on whole edits (v6.8implementation D-837). The op log, its validator, `PlaceAsset` and `RemoveAsset` are V6.9's to build (§49.1, §49.2); its `PlaceAsset` writes a row of `EditState.broll`, so a B-roll placed by chat is the same as one placed by hand. A B-roll's stored place, `at: { kind: "words", start, end }`, is a tag with one value today, which leaves room for §49.5's time on the source without converting a stored short (D-845).
 
 **Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation the model writes contains a timestamp or a shown number (v1.8: the person's own operations may anchor on the source's clock, §49.5). Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
 
@@ -6727,6 +6738,8 @@ All are assumptions, set by TE-15 and §39.3. Counted only on success. `FREE_PLA
 ## 53. New Experiments, Invariants and Reads (v1.3)
 
 ### 53.1 Technical experiments
+
+(V6.8, as built) The release's experiments, TE-14 re-read, TE-26 and TE-60 to TE-64, with their methods and results: `docs/v6.8/experiments.md`.
 
 | ID | Question | Method | Pass | When | If it fails |
 |---|---|---|---|---|---|

@@ -12657,3 +12657,31 @@ Counts above leave out the two setup cases of each run.
 - [x] §15.1's six lines, each with its result, on the commit after the last fix (this entry).
 
 Real calls: none. Batch: B5. Decided unattended (reversible): line 3 read against the base's own repeat (the encoder), not frame-exact; line 1's start download reported (build plan §4). Open: nothing. Found, not fixed: the port clash of `sound-identity.spec.ts` with `dist-link` (the Link release's; the sound suite passes without `dist-link`).
+
+## Entry 451 - 2026-12-22 - V6.8 P417: Copy-back, the sheets, push 5 (Milestone M6)
+
+**Why.** Plan §20: what was built goes back into the specs, and Setup's five notes ("the plan binds until P417 copies it back") go. No code.
+
+**Copied back (plan §20, each row):**
+- **TS §47.6:** marked not built (Y-3); the design kept for later.
+- **TS §48:** its heading, lost since v1.5 (`aef4a1a` merged it into §47.6's last line), restored; an "As built in V6.8" part: a B-roll is a row of the edit; `SceneLayers` beside the scene; the renderer, the scene and the two loops untouched; the clips' limits as built; what was not built (the second slot, the compositor, handles, transitions, layouts, the op log, the strip of frames, notes, a B-roll's sound, stock placed by the AI, the Settings switch, the quality check); the AI's part built and off; what V6.11 still has to build in the renderer.
+- **TS §49:** as built: no op log in V6.8; V6.9's `PlaceAsset` writes `EditState.broll`; the stored tag that leaves room for a time.
+- **TS §5, §7:** `layers-off.spec.ts`' row (P416); §7 names `net/stock.ts` as built.
+- **TS §22.1, §24, §25:** the route's pause after a 429 as built (AA-1); P-17 without a switch, with `server/src/broll.rs`, `net/stock.ts` and its proofs as built.
+- **TS §23.1, §43.4:** `EditState`'s three members; the `assets` store (structure 6) and its row; the folder written by `asset.worker`; no op log in V6.8.
+- **TS §53.1:** the release's experiments point to `docs/v6.8/experiments.md`.
+- **PS §8, §12.7, §12.12, §12.16:** the slider; the two rows of "What leaves your device" as built; B-roll as built in plain words, what is off and what was left out and why; the quality check not built.
+- **BP §0, §8A.8:** the row and the section as built.
+
+**The sheets.** `$KIT/close.md` (outside the repository): the Close step by step: the merge with everything off; `layers` added to `OFFCUT_FEATURES_ON` (its value before and after, word for word) and `deploy-web` re-run; live check 1 (your clip placed by hand and exported, an old short unchanged, "Regenerate plan" and a reload), **without** "the AI's own pick" (the AI's part is off, CP 1 Q4b) and "a join's zoom" (rejected, CP 1 Q5); `PIXABAY_API_KEY` on Render's `offcut-api`, then `stock_broll`; live check 2 (a search, a clip, an export, Settings and both legal documents), **without** "a suggestion clicked" (suggestions are the AI's part); the roll-back, fastest first (plan §15.6); the tag at the founder's word.
+
+**The exit checklist (plan §19):** ticked where proven; "a join zoom" in the verifier's line: not applicable (rejected at CP 1, D-884); the verifier's 11 of 11 with an own and a stock B-roll stands from Entry 433. Open: push 5's CI run, and the founder's Close.
+
+**M6.**
+- [ ] CI green on the last push: push 5's run, read after the push (the batch report; recorded by the Close's entry). The media suites of §14.3 green on this computer: Entry 450.
+- [x] CP 1 answered and built; the privacy section approved (Entry 445).
+- [x] The copy-back done; the deploy and roll-back sheets written; `cargo deny check` clean (advisories, bans, licenses, sources ok).
+
+**Tests.** None (no code): the gate; `cargo deny check`; gitleaks over `9fb1eb8..HEAD` before the push.
+
+Real calls: none (DeepSeek 33 of 40, $0.16 of $0.30; Pixabay 16 searches of 30). Batch: B5. Decided unattended (reversible): M6's CI line left open until push 5's run is read, rather than ticked ahead of it; the lost §48 heading restored. Open: push 5's CI; the Close. Found, not fixed: none.
