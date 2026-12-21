@@ -24,6 +24,9 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("../config/features", () => ({ FEATURES: m.flags }));
+// P408 (TE-62): the release ships with the AI's part off; these tests are of the machinery, with it on.
+const ask = vi.hoisted(() => ({ ASK_BROLL: true }));
+vi.mock("./broll-ask", () => ask);
 vi.mock("../net/api-client", () => ({ PLAN_CLIENT_TIMEOUT_MS: 20_000, requestPlan: m.send, requestPlanLook: m.look }));
 vi.mock("../persistence/assets-repo", () => ({ list: () => Promise.resolve(m.assets) }));
 
@@ -58,6 +61,7 @@ const input = (): PlanInput => ({ transcript: TRANSCRIPT, prosody: PROSODY, dura
 const bodies = (fn: typeof m.look): PlanRequest[] => fn.mock.calls.map((call) => call[0] as PlanRequest);
 
 beforeEach(() => {
+  ask.ASK_BROLL = true;
   m.flags.layers = true;
   m.flags.stock_broll = false;
   m.assets = [asset("00000000000000a1", "coffee machine", 2), asset("00000000000000a2", "", 3), asset("00000000000000a3", "gym", 1, { origin: "pixabay" })];
@@ -157,6 +161,19 @@ describe("the body without a labelled clip and without stock is today's, byte fo
     expect(unlabelled).toBe(today);
     expect(none).toBe(today);
     expect(today).not.toContain("broll");
+  });
+
+  it("with the AI's part off (TE-62), labelled clips and `stock_broll` on: the same bytes as with `layers` off", async () => {
+    m.look.mockResolvedValue(answer());
+    m.flags.layers = false;
+    await planForLook(input(), deps);
+    ask.ASK_BROLL = false;
+    m.flags.layers = true;
+    m.flags.stock_broll = true;
+    await planForLook(input(), deps);
+    const [today, off] = bodies(m.look).map((body) => JSON.stringify(body));
+    expect(off).toBe(today);
+    expect(off).not.toContain("broll");
   });
 
   it("with `stock_broll` on and no clip, only stock is asked", async () => {

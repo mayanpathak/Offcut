@@ -30,6 +30,8 @@ vi.mock("../config/features", async (actual) => {
   const real = await actual<typeof import("../config/features")>();
   return { ...real, FEATURES: { ...real.FEATURES, ai_plan: true, motion: false, cuts: false, finished_look: false, layers: true } };
 });
+// P408 (TE-62): the release ships with the AI's part off; these tests are of the machinery, with it on.
+vi.mock("./broll-ask", () => ({ ASK_BROLL: true }));
 vi.mock("../analytics/client", () => ({ track: () => undefined }));
 vi.mock("./request-plan", () => ({
   reasonNotToAsk: () => undefined,

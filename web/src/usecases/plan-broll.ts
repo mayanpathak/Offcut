@@ -23,6 +23,7 @@ import type { AssetRow } from "../persistence/schema";
 import * as clipStore from "../state/clip-store";
 import * as history from "../state/history";
 import { placeIn } from "../workers/asset-protocol";
+import { ASK_BROLL } from "./broll-ask";
 import { defaultFit, newId, withBrolls } from "./edit-broll";
 import type { PlanChoice } from "./request-plan";
 
@@ -44,6 +45,10 @@ export type AiBroll = { rows: Broll[]; ideas: BrollIdea[] };
  * Never throws.
  */
 export async function brollAsked(): Promise<BrollAsked | undefined> {
+  // P408 (TE-62): the AI's part is off in this release; the body is today's.
+  if (!ASK_BROLL) {
+    return undefined;
+  }
   try {
     const own = (await assetsRepo.list())
       .filter((row) => row.origin === undefined && row.label.trim() !== "")

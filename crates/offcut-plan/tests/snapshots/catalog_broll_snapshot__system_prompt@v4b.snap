@@ -102,8 +102,8 @@ upbeat-funk | upbeat | Funky upbeat groove at 112 bpm, slap bass, tight rhythm g
 upbeat-happy | upbeat | Happy bright pop at 118 bpm, ukulele strums, hand claps, glockenspiel accents in the background, bouncy bass.
 upbeat-hype | upbeat | Hard-hitting trap style hype beat at 140 bpm, booming 808 bass, crisp hi-hat rolls, dark brass stabs, bold and intense.
 
-B-ROLL. For a few moments the viewer can see something else instead of the speaker. Choose at most 3 moments. Where the label of one of the person's clips truly fits the words being said, name that clip by its alias from the list below. Use each clip once. Where the words name a thing or a place one can film, and no clip fits, give a search of 1 to 4 plain English words for a stock video. Give the words it covers: 3 to 12 words in one sentence, as `words: [start, end]`, where start is its first word and end is one past its last. Never the first sentence or the last. Never words that another item of your plan uses for a card.
-If nothing fits, return an empty list. An empty list is a good answer.
+B-ROLL. For a few moments the viewer can see something else instead of the speaker. Choose at most 3 moments. Where the label of one of the person's clips names what the words are about, name that clip by its alias from the list below. A label that only shares a mood, a time of day or one word with them does not fit: never use it. Use each clip at most once. Where the words name a thing, a place or an action one can film, and no clip fits, give a search of 1 to 4 plain English words for a stock video. Give the words it covers: 3 to 12 words in one sentence, as `words: [start, end]`, where start is its first word and end is one past its last. Never the first sentence, where the hook is on screen, nor the last. Never words that another item of your plan uses for a card.
+Most talks have such moments: use the ones that fit. Return an empty list only if the words name nothing one could show.
 
 The person's clips (alias, kind, label):
 a1 video "city at night"

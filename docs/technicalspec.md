@@ -1061,6 +1061,7 @@ offcut/
 │   │   │   ├── broll-ideas.ts         (V6.8, P407; v6.8implementation D-880) which of the AI's suggestions are shown (words without B-roll, room, the AI's number less its placed ones) and "Find a clip on Pixabay": the picker on Stock with the search made
 │   │   │   ├── edit-broll.test.ts
 │   │   │   ├── plan-broll.ts          (V6.8, P405; v6.8implementation §6.6, D-868, D-871 to D-873, D-880) the B-roll ask on the AI plan's request: the person's own labelled clips under aliases, stock with `stock_broll`; the answer's rows to the AI's B-rolls and suggestions; withAiBroll keeps the person's rows; reached by a dynamic import behind `layers`
+│   │   │   ├── broll-ask.ts           (V6.8, P408; experiments.md TE-62) `ASK_BROLL`: whether the page asks the AI for B-roll; off in this release, as TE-62 failed twice
 │   │   │   ├── plan-broll.test.ts     (P405) planForLook against a fake server: all accepted, `broll` refused, `broll` and music refused, the catalog too; today's body without a labelled clip
 │   │   │   ├── plan-broll-steps.test.ts  (P405) the pipeline after choosePlan: a new short, one in the background, one prepared again, the rules' plan, a stored plan
 │   │   │   ├── regenerate-broll.test.ts  (P406) "Regenerate plan" and the late plan with the AI's B-rolls: swaps and keeps, saved before the scene, a failed save, a failed scene after the save, an edit made meanwhile, undo, at once and by the button

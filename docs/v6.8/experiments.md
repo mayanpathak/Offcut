@@ -149,7 +149,19 @@ The key works: one search ("city at night", three results) answered 200, with 15
 
 **Fallback (U).** One change of the paragraph and 11 more calls. Still worse: the page does not send `broll` in this release, every plan is today's, the rest ships.
 
-**Result.** Pending.
+**Result (P408, 2026-12-21). Fails twice on one line, so the fallback holds: in this release the page does not send `broll` (`web/src/usecases/broll-ask.ts`), every plan is today's, and the rest of B-roll ships.** 33 real calls through the local API (DeepSeek, the server's own prompt), $0.158 by the local ledger.
+
+| | Round 1 (prompt 4b as planned, §11) | Round 2 (the paragraph changed once) |
+|---|---|---|
+| Parsed at the first try | 11 of 11 (and 11 of 11 without `broll`) | 11 of 11 |
+| Other items inside the model's own spread, less the B-rolls | 9 of 11 (one short 1 below, one 1 above) | 8 of 11 (the other three above it: more cards, none fewer) |
+| Shorts with sensible picks or searches | 6 of 11 (four got nothing; one ignored two fitting clips) | 9 of 11 |
+| A label that does not fit | 1 ("city at night" over a sentence about websites) | 1 (the same clip, the same short, other words) |
+| Fitting clips used | every pick but that one; some clip twice in a short (the page and the scene drop the second) | the same |
+| Tokens in, out (median) | 13,834 and 1,688 (without `broll`: 13,412 and 1,898) | 13,881 and 1,751 |
+| Seconds (median) | 4.1 (without: 4.5) | 4.3 |
+
+The paragraph costs about 230 tokens with stock alone and 420 with 8 labelled clips. The change of round 2 (in `prompt_broll.rs`, its snapshots re-made): a label must name what the words are about, one that shares a mood, a time of day or one word never fits; each clip at most once; never the hook's sentence; and the empty list only when the words name nothing one could show. It brought the four empty shorts to three with searches and one with a fitting clip, but not the wrong label. Some picks still fall in the first sentence, where the scene refuses them. Each pick, judged against its words, is in `$KIT/te62/` (`show.py`, `compare.py`, the answers of both rounds), with no video's words in this repository. **Turning it on** is one line, `ASK_BROLL` (the founder's word at CP 1).
 
 ---
 

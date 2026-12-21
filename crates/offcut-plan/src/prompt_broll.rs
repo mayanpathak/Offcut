@@ -37,20 +37,19 @@ pub const BROLL_OPENING: &str =
 
 /// The sentence of the person's clips; their list follows the paragraph.
 #[cfg(feature = "prompt")]
-pub const BROLL_CLIPS: &str = "Where the label of one of the person's clips truly fits the words being said, name that clip by its alias from the list below. Use each clip once.";
+pub const BROLL_CLIPS: &str = "Where the label of one of the person's clips names what the words are about, name that clip by its alias from the list below. A label that only shares a mood, a time of day or one word with them does not fit: never use it. Use each clip at most once.";
 
 /// The sentence of stock, only when the request allows it.
 #[cfg(feature = "prompt")]
-pub const BROLL_STOCK: &str = "Where the words name a thing or a place one can film, and no clip fits, give a search of 1 to 4 plain English words for a stock video.";
+pub const BROLL_STOCK: &str = "Where the words name a thing, a place or an action one can film, and no clip fits, give a search of 1 to 4 plain English words for a stock video.";
 
 /// The rules of the words, and how to write a row.
 #[cfg(feature = "prompt")]
-pub const BROLL_WORDS: &str = "Give the words it covers: 3 to 12 words in one sentence, as `words: [start, end]`, where start is its first word and end is one past its last. Never the first sentence or the last. Never words that another item of your plan uses for a card.";
+pub const BROLL_WORDS: &str = "Give the words it covers: 3 to 12 words in one sentence, as `words: [start, end]`, where start is its first word and end is one past its last. Never the first sentence, where the hook is on screen, nor the last. Never words that another item of your plan uses for a card.";
 
 /// The paragraph's last line.
 #[cfg(feature = "prompt")]
-pub const BROLL_EMPTY: &str =
-    "If nothing fits, return an empty list. An empty list is a good answer.";
+pub const BROLL_EMPTY: &str = "Most talks have such moments: use the ones that fit. Return an empty list only if the words name nothing one could show.";
 
 /// The heading of the clips' list.
 #[cfg(feature = "prompt")]

@@ -34,6 +34,7 @@ import { broll } from "../src/copy/broll";
 import { messages } from "../src/copy/messages";
 import type { Broll } from "../src/gen/domain";
 import { DB_NAME } from "../src/persistence/schema";
+import { ASK_BROLL } from "../src/usecases/broll-ask";
 import { exportTo } from "./helpers/cuts";
 import { asksForMusic, FAKE_MUSIC_ANSWER } from "./helpers/fake-api";
 import { dropFile, genFixture, opfsList, patient, pngPixels, previewAt, readIndexedDb, sendQueuedAnalytics } from "./helpers/fixtures";
@@ -412,6 +413,8 @@ test.describe("by hand, from end to end", () => {
 
   // P407 (D-880, §12): before the stock case, which must stay last; the box is left empty, as that case finds it.
   test("the AI's own clip at once, and a suggestion: clicked, a clip chosen, undone, exported", async () => {
+    // P408: TE-62 failed twice, so this release does not ask the AI (broll-ask.ts); this case is the AI's part.
+    test.skip(!ASK_BROLL, "the AI's part is off in this release (TE-62, broll-ask.ts)");
     // Each short is under 24 s, so the AI has one for each (W-4): the clip on one, the suggestion on another.
     const [own, suggested] = [2, 1];
     const LABEL = "green then magenta";

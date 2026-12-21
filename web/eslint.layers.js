@@ -44,6 +44,8 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "plan-broll.ts"),
       allow: [
         { to: to("usecases", "edit-broll.ts"), dependency: { specifiers: ["defaultFit", "newId", "withBrolls"] } },
+        // P408 (TE-62): whether the AI is asked at all.
+        { to: to("usecases", "broll-ask.ts"), dependency: { specifiers: ["ASK_BROLL"] } },
         { to: to("usecases", "request-plan.ts"), dependency: { kind: "type" } },
         { to: to("workers", "asset-protocol.ts"), dependency: { specifiers: ["placeIn"] } },
       ],
