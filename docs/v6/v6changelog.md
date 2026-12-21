@@ -12548,3 +12548,15 @@ Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5; pre-answers u
 **TE-61 final, TE-14** written in `experiments.md`. The 1080p copy is not needed. **G-13**, the bench's line, is P413b.
 Tests: none of the product's changed (documents only); the 15 runs and 2 trials all passed; gate ok.
 Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5. Decided unattended (reversible): "first frame after opening" also read after "Reload preview" with the B-rolls in the short (the product reopens it so); the start download reported, not restructured. Open: P413b. Found, not fixed: none.
+
+## Entry 447 - 2026-12-21 - V6.8 P413b: G-13, the bench's line
+
+**Why.** Plan §7: "G-13 is the line in `bench/device-bench.ts`: an export with four B-rolls." P413 read §7's table with the kit's spec; the bench had no such line. Split from P413 as the runner allows.
+
+**The change** (`bench/device-bench.ts`, on the gate's additive list: 54 lines added, none changed). `BENCH_BROLL=4` runs the bench on the layers build (`pnpm build:e2e:layers`, served at 4181): after the clip's preview is ready, four B-rolls of the person's own through the development hook (`addBroll`), the portrait fixture from its 1st to 4th second, each over six words at 15, 35, 55 and 75% of the clip's words; then the export as before. The result carries `broll: 4` and is written as `<device>-<date>-<clip>-broll4.json`. Without the variable the bench is as it was.
+
+**What it does not check.** A B-roll added through the hook has no item in the box, so its row on the Visuals tab says the clip is missing and hides a refusal: the page has no signal of placement for it. A check on `data-shown` was tried and failed for that reason, and was taken out; the comment says so. Plan §7's reading of record (P413) read the feed itself.
+
+**Tests.** One warm-up and one measured run, `BENCH_DEVICE=d1 BENCH_BROLL=4 BENCH_CLIP=portrait BENCH_RUNS=1`: passed (render and encode 28.4 s; the result kept in the kit, not in `bench/results/`: one run is not a reading). The second run with the row check failed as said above. Type check of `tests-e2e/tsconfig.json` (it holds the bench); gate.
+
+Real calls: none. Batch: B5. Decided unattended (reversible): the four spans' places and the fixture as the clip; no placement check. Open: nothing. Found, not fixed: none.

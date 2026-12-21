@@ -9,19 +9,29 @@
 //
 //   BENCH_DEVICE=<name> [BENCH_CLIP=reference|portrait|v3testclip] [BENCH_RUNS=<n>] pnpm bench:device
 //
+// V6.8 (v6.8implementation §7, G-13): with BENCH_BROLL=4 each run exports the clip with four B-rolls
+// of the person's own, on the layers build (`pnpm build:e2e:layers`, served at 4181):
+//
+//   BENCH_DEVICE=<name> BENCH_BROLL=4 [BENCH_CLIP=...] [BENCH_RUNS=<n>] pnpm bench:device
+//
+// and writes bench/results/<name>-<yyyy-mm-dd>-<clip>-broll4.json.
+//
 // and writes bench/results/<name>-<yyyy-mm-dd>-<clip>.json, so that two clips
 // can be benched on one day (v3implementation §19.19). The file holds numbers
 // and words from fixed lists: nothing that was said in the clip, and no path.
 
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { renameSync } from "node:fs";
 import path from "node:path";
 
 import { type BrowserContext, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { messages } from "../web/src/copy/messages";
 import { installFakeApi, mintEntitlementToken, seedEntitlement } from "../web/tests-e2e/helpers/fake-api";
 import { dropClip, ensureModelCached, genFixture, referenceClip, routeAssets, sourceDurationMs, v3TestClip } from "../web/tests-e2e/helpers/fixtures";
+import { readIndexedDb } from "../web/tests-e2e/helpers/fixtures";
 
 declare global {
   interface Window {
@@ -39,6 +49,18 @@ const RUNS = Number(process.env.BENCH_RUNS ?? "10");
 if (!Number.isInteger(RUNS) || RUNS < 1) {
   throw new Error("BENCH_RUNS must be a whole number from 1");
 }
+/** G-13 (V6.8): four B-rolls in every run, on the layers build. */
+const BROLL = process.env.BENCH_BROLL === "4";
+if (BROLL) {
+  test.use({ baseURL: "http://localhost:4181" });
+}
+/**
+ * Where the four stand: six words from each of these shares of the clip's words, each the portrait fixture from its own
+ * second. A B-roll added through the hook has no item in the box, so the page cannot say whether each was placed: the
+ * bench times the export and does not check them (plan 7's reading of record, P413, read the feed itself).
+ */
+const BROLL_AT = [0.15, 0.35, 0.55, 0.75] as const;
+const BROLL_WORDS = 6;
 // V3 cleans the voice before the recognizer hears it (v3implementation D-91).
 const STAGES = ["probe_audio", "audio_chain", "asr", "detect_scene", "render_encode", "mux"] as const;
 type Stage = (typeof STAGES)[number];
@@ -100,6 +122,29 @@ function propsOf(event: unknown): Record<string, unknown> {
   return {};
 }
 
+/** G-13: four B-rolls of the person's own over the open clip, through the development hook, then its preview again. */
+async function fourBrolls(page: Page): Promise<void> {
+  const file = genFixture("speech/speech_60s_portrait.mp4");
+  await page.route("**/bench-broll.mp4", (route) => route.fulfill({ path: file, contentType: "video/mp4" }));
+  const clipId = await page.evaluate(() => (window as unknown as { __offcutDev: { readySnapshots(): { clipId: string }[] } }).__offcutDev.readySnapshots().at(-1)?.clipId ?? "");
+  const stored = (await readIndexedDb(page, "transcripts", clipId)) as { value: { transcript: { words: unknown[] } } } | undefined;
+  const count = stored?.value.transcript.words.length ?? 0;
+  if (count < 40) {
+    throw new Error("G-13 needs a clip of at least 40 words");
+  }
+  for (const [nth, share] of BROLL_AT.entries()) {
+    const start = Math.floor(count * share);
+    await page.evaluate(
+      async ({ start, end, from }) => {
+        const blob = new Blob([await (await fetch("/bench-broll.mp4")).arrayBuffer()], { type: "video/mp4" });
+        await (window as unknown as { __offcutDev: { addBroll(...p: unknown[]): Promise<unknown> } }).__offcutDev.addBroll(blob, { start, end }, "cover", from);
+      },
+      { start, end: start + BROLL_WORDS, from: (nth + 1) * 1_000 },
+    );
+  }
+  await expect(page.getByRole("button", { name: messages.preview.play, exact: true })).toBeEnabled({ timeout: READY_TIMEOUT_MS });
+}
+
 function wholeNumber(value: unknown, what: string): number {
   if (typeof value !== "number" || !Number.isInteger(value)) {
     throw new Error(`${what} is not a whole number`);
@@ -134,6 +179,9 @@ async function oneRun(context: BrowserContext, clip: string): Promise<Run> {
 
     await dropClip(page, clip);
     await expect(page.getByTestId("preview-canvas")).toBeVisible({ timeout: READY_TIMEOUT_MS });
+    if (BROLL) {
+      await fourBrolls(page);
+    }
     await seedEntitlement(page, mintEntitlementToken());
     const arriving = page.waitForEvent("download", { timeout: EXPORT_TIMEOUT_MS });
     await page.getByRole("button", { name: messages.export.button, exact: true }).click();
@@ -204,8 +252,14 @@ test(`device bench: one warm-up, then ${String(RUNS)} measured runs of the clip 
     total: series(runs.map((run) => run.totalMs)),
     peak_memory_bytes: peaks.length === 0 ? null : Math.max(...peaks),
   };
+  if (BROLL) {
+    Object.assign(result, { broll: BROLL_AT.length });
+  }
   const file = path.join(ROOT, "bench/results", `${device}-${date}-${chosen}.json`);
   writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
+  if (BROLL) {
+    renameSync(file, file.replace(/\.json$/u, "-broll4.json"));
+  }
   process.stdout.write(`      wrote ${path.relative(ROOT, file)}: total median ${String(result.total.median)} ms, p90 ${String(result.total.p90)} ms\n`);
   // Every measured run used the same backend: a mix would make the medians mean nothing.
   expect(new Set(runs.map((run) => run.asrBackend)).size).toBe(1);
