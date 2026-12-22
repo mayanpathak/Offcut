@@ -1,15 +1,17 @@
 // V6.8 (v6.8implementation §10, §12, D-863 to D-867; P403): the picker's
-// "Stock" tab. The field starts with the words the person clicked on; nothing
-// is sent before Enter or "Search". Then at most twelve small pictures with
-// their lengths, "From Pixabay" above them. Choosing one downloads that clip,
-// with Cancel, and hands it on as an item of the person's box. The pictures are
-// held in memory and released with the tab, which the picker keeps until it
-// closes. Loaded only when the tab is opened, so only with `stock_broll`.
+// "Stock" tab. The field starts with the word the person clicked on and what
+// it stands with (QT2, `search-start.ts`); nothing is sent before Enter or
+// "Search". Then at most twelve small pictures with their lengths, "From
+// Pixabay" above them. Choosing one downloads that clip, with Cancel, and hands
+// it on as an item of the person's box. The pictures are held in memory and
+// released with the tab, which the picker keeps until it closes. Loaded only when the tab is opened, so only with `stock_broll`.
 
 import { useEffect, useId, useRef, useState } from "react";
 
 import { broll } from "../../copy/broll";
+import type { WordIdx } from "../../gen/domain";
 import type { BoxItem } from "../../state/broll-store";
+import { startOf } from "../../usecases/search-start";
 import { findStock, SEARCH_CHARS, searchWords, type StockClip, type StockFound, stockPicture, takeStock } from "../../usecases/stock";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
@@ -49,15 +51,19 @@ function Result({ clip, nth, busy, onChoose }: { clip: StockClip; nth: number; b
 }
 
 export type StockTabProps = {
-  /** What the field starts with. */
+  /** What the field starts with where no word was clicked, or none near it says anything (QT2). */
   words: string;
+  clicked?: WordIdx;
   onChoose: (item: BoxItem) => void;
   /** P407: an AI's suggestion, clicked by the person: the field starts with it, and it is searched at once. */
   suggested?: string;
 };
 
-export function StockTab({ words, onChoose, suggested }: StockTabProps) {
-  const [text, setText] = useState(() => searchWords(suggested ?? words));
+export function StockTab({ words, onChoose, suggested, clicked }: StockTabProps) {
+  const [text, setText] = useState(() => {
+    const start = clicked === undefined ? "" : searchWords(startOf(clicked));
+    return searchWords(suggested ?? (start === "" ? words : start));
+  });
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<Exclude<StockFound, { cancelled: true }> & { words: string }>();
   /** How much of the chosen clip has come, in percent; `undefined` while none is coming. */

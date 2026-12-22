@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 
-import type { AssetRef, Broll, BrollAt, OutSpan } from "../gen/domain";
+import type { AssetRef, Broll, BrollAt, OutSpan, WordIdx } from "../gen/domain";
 
 /** One item of the box: its stored row. */
 export type BoxItem = Omit<AssetRef, "start"> & { bytes: number; label: string; thumb: Blob; addedAt: number; origin?: "pixabay" };
@@ -27,9 +27,9 @@ export type AssetRefusal =
 
 /**
  * What the picker is open for (P398): the words, as they are shown, and where they stand; `changes`: the row whose clip is chosen again;
- * `search` (P407): the AI's suggestion, searched on the Stock tab as the picker opens.
+ * `search` (P407): the AI's suggestion, searched on the Stock tab as the picker opens; `clicked` (QT2): the word it was opened on.
  */
-export type BrollSpot = { at: BrollAt; words: string; span: OutSpan | undefined; changes?: Broll; search?: string };
+export type BrollSpot = { at: BrollAt; words: string; span: OutSpan | undefined; changes?: Broll; search?: string; clicked?: WordIdx };
 
 type BrollState = {
   /** Oldest first. */

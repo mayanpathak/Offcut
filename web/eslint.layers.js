@@ -33,6 +33,14 @@ export function soundPolicies(to, fromFile) {
       from: fromFile("usecases", "stock.ts", "stock.test.ts"),
       allow: [{ to: to("usecases", "import-asset.ts"), dependency: { specifiers: ["assetRoom", "importAsset"] } }, { to: to("net", "stock.ts") }],
     },
+    // QT2 (D-886): the start of a search: how long one may be, and a word's number.
+    {
+      from: fromFile("usecases", "search-start.ts", "search-start.test.ts"),
+      allow: [
+        { to: to("usecases", "stock.ts"), dependency: { specifiers: ["SEARCH_CHARS"] } },
+        { to: to("usecases", "replace-all.ts"), dependency: { specifiers: ["wordAt"] } },
+      ],
+    },
     // P405 (§6.6, D-868, D-872): the plan's B-roll ask and what its answer gives. The ask and the answer's reading are
     // `plan-broll.ts`', reached by a dynamic import; the downgrade beside the music's; a B-roll made as the person's are.
     { from: fromFile("usecases", "request-plan-tries.ts", "pipeline-steps.ts"), allow: { to: to("usecases", "plan-broll.ts") } },

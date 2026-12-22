@@ -203,7 +203,7 @@ describe("Add B-roll here", () => {
   it("asks for the words' room first, then pauses and opens the picker", async () => {
     await expect(brollHere(word(5))).resolves.toBeNull();
     expect(m.asked).toEqual([{ words: clipStore.useClipStore.getState().transcript?.words, at: { kind: "words", start: 0, end: 6 } }]);
-    expect(useBrollStore.getState().picking).toMatchObject({ words: "I walked right through the city,", span: { start: 1_120, end: 2_800 } });
+    expect(useBrollStore.getState().picking).toMatchObject({ words: "I walked right through the city,", span: { start: 1_120, end: 2_800 }, clicked: 5 });
     expect(m.paused).toBe(1);
   });
 

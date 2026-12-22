@@ -12703,3 +12703,20 @@ Real calls: none (DeepSeek 33 of 40, $0.16 of $0.30; Pixabay 16 searches of 30).
 **Tests.** `asset-index.test.ts` (new, 15: films built byte by byte, read by the real render module: every frame's bytes, time and key mark; ten kinds left untouched; a full disk); `asset.worker.test.ts` (15, 1 new, which fails without the call). Type checks (`web`, `tests-e2e`), ESLint. `broll.spec.ts` in the browser: once, after the last fix of this round.
 
 Real calls: none (Pixabay 42 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): D-885's number and form (the index at the end, the picture's track alone). Open: the browser's run. Found, not fixed: none.
+
+## Entry 453 - 2026-12-22 - V6.8 QT2: The search starts with the word that was clicked
+
+**Why.** Quality tuning, round 1 (fault 2; the founder's answer to Q6: "The new way: the clicked word and its neighbours"). The stock search box started with the whole part of the sentence, cut at 40 characters. Of 16 real searches with such words 4 found nothing that fits, and the clicked word itself could be the one cut off; 7 of 7 with one to three plain words found something.
+
+**What changed.**
+- New `web/src/usecases/search-start.ts` (its TS §5 row): the clicked word and the words of meaning right beside it, at most three and never over 40 characters; the words after it are taken first (in English the thing named comes last), then those before; never over a comma or a full stop. A click on a small word takes the nearest that says something, first to the right. The captions' own words are used (a corrected word as it was corrected, a hidden one not at all). The list of small words is English; a word in another script stands alone.
+- `edit-broll.ts` (`brollHere`), `broll-store.ts` (`BrollSpot.clicked`), `BrollPicker.tsx`, `StockTab.tsx`: the clicked word is handed on. Where it gives no start the box has the sentence's part, as before; so it has for "Change" on a row, where no word is clicked. A suggestion of the AI's (off) keeps its own words.
+- `eslint.layers.js`: the new file's two imports. D-886 in the plan (§2.6), §10 point 1.
+
+Nothing else moves: the picker's title, the B-roll's place and its length still come from the sentence's part, and nothing is sent before Enter or "Search".
+
+**Read on real speech (a throwaway run).** The start for every word of the 12 test shorts was printed and read: the 13 places of round 1's page give exactly the words the page showed for them.
+
+**Tests.** `search-start.test.ts` (new, 16), `stock-tab.test.ts` (2 new: with a start, and without one), `edit-broll.test.ts` (the clicked word is handed on), `broll-picker.test.ts`, `broll-ideas.test.ts`, `stock.test.ts`: green. Taken out, `stock-tab.test.ts`' first new case fails. Type check, ESLint.
+
+Real calls: none (Pixabay 42 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): the list of small words; "Change" stays as it was; three words, those after the clicked one first. Open: the browser's run, after the last fix. Found, not fixed: none.

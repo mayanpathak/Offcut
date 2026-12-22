@@ -1057,6 +1057,8 @@ offcut/
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
 │   │   │   ├── import-asset.test.ts
+│   │   │   ├── search-start.ts        (V6.8, QT2; v6.8implementation D-886) what the stock search box starts with: the clicked word and the words of meaning right beside it, three at most
+│   │   │   ├── search-start.test.ts
 │   │   │   ├── stock.ts               (V6.8, P403; v6.8implementation §10, D-863 to D-867) a person's search on the Stock tab: the words offered from the clicked ones, the search, the small pictures kept in memory, the chosen clip's download with its progress, then into the box through `import-asset.ts`
 │   │   │   ├── stock.test.ts
 │   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit

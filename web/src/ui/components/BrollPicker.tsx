@@ -156,10 +156,10 @@ function Start({ spot, item, onAnother, onDone }: StartProps) {
 type ChooseProps = { words: string; onChoose: (item: BoxItem) => void };
 
 /** P407: opened from an AI's suggestion, the picker starts on "Stock", searching its words. */
-type SearchProps = { search: string | undefined };
+type SearchProps = { search: string | undefined; clicked: BrollSpot["clicked"] };
 
 /** The first step where stock can be searched: the box, and "Stock" beside it. */
-function Sources({ words, search, onChoose, Stock }: ChooseProps & SearchProps & { Stock: NonNullable<typeof StockTab> }) {
+function Sources({ words, search, clicked, onChoose, Stock }: ChooseProps & SearchProps & { Stock: NonNullable<typeof StockTab> }) {
   const [tab, setTab] = useState<"own" | "stock">(search === undefined ? "own" : "stock");
   // Opened once, it stays: its results are there again after "Choose another", without another search.
   const [opened, setOpened] = useState(search !== undefined);
@@ -181,7 +181,7 @@ function Sources({ words, search, onChoose, Stock }: ChooseProps & SearchProps &
         {opened ? (
           <div hidden={tab !== "stock"}>
             <Suspense fallback={null}>
-              <Stock words={words} onChoose={onChoose} {...(search !== undefined && { suggested: search })} />
+              <Stock words={words} onChoose={onChoose} {...(search !== undefined && { suggested: search })} {...(clicked !== undefined && { clicked })} />
             </Suspense>
           </div>
         ) : null}
@@ -238,7 +238,7 @@ function Picker({ spot }: { spot: BrollSpot }) {
         </div>
         {StockTab === null ? null : (
           <div hidden={item !== undefined}>
-            <Sources words={spot.words} search={spot.search} onChoose={({ id }) => setChosen(id)} Stock={StockTab} />
+            <Sources words={spot.words} search={spot.search} clicked={spot.clicked} onChoose={({ id }) => setChosen(id)} Stock={StockTab} />
           </div>
         )}
         {item === undefined ? (

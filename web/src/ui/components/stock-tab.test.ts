@@ -30,6 +30,8 @@ interface Fakes {
   takeStock: ReturnType<typeof vi.fn<(clip: { id: number }, words: string, signal: AbortSignal, onShare: (n: number) => void) => Promise<StockTaken>>>;
 }
 const stock = vi.hoisted((): Fakes => ({ findStock: vi.fn(), stockPicture: vi.fn(), takeStock: vi.fn() }));
+/** Word 4 says something, word 5 does not (QT2). */
+vi.mock("../../usecases/search-start", () => ({ startOf: (word: number) => (word === 4 ? "Black Friday sales" : "") }));
 vi.mock("../../usecases/stock", async (real) => ({ ...(await real<object>()), ...stock }));
 
 /** The picker as a build with, or without, `stock_broll` has it: a flag is read when a file is loaded. */
@@ -60,8 +62,8 @@ const click = async (element: HTMLElement | null | undefined): Promise<void> => 
   await settle();
 };
 const tabs = (): HTMLElement[] => [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
-const open = async (built = withStock): Promise<void> => {
-  built.store.setState({ ...built.first, picking: SPOT }, true);
+const open = async (built = withStock, more: Partial<BrollSpot> = {}): Promise<void> => {
+  built.store.setState({ ...built.first, picking: { ...SPOT, ...more } }, true);
   await act(() => Promise.resolve(root.render(createElement(built.BrollPicker))));
   await settle();
 };
@@ -116,6 +118,16 @@ describe("the Stock tab", () => {
     expect(all("stock-result").map((e) => e.getAttribute("aria-label"))).toEqual(["Video 1, 0:10", "Video 2, 0:20", "Video 3, 0:30"]);
     expect(find("stock-from")?.textContent).toBe("From Pixabay");
     expect(stock.stockPicture).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    [4, "Black Friday sales"],
+    [5, "the city at night"],
+  ])("opened on word %i starts with %s (QT2)", async (clicked, words) => {
+    await open(withStock, { clicked } as unknown as Partial<BrollSpot>);
+    await click(tabs()[1]);
+    expect(find("stock-words")).toHaveProperty("value", words);
+    expect(stock.findStock).not.toHaveBeenCalled();
   });
 
   it("the pictures stay while the person looks at their own clips, and are released with the picker", async () => {

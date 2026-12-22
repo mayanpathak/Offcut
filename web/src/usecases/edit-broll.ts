@@ -107,7 +107,7 @@ export async function brollHere(word: WordIdx): Promise<BrollRefusal | null> {
     return room.refused;
   }
   await pause();
-  useBrollStore.getState().pick({ at, words: textOf(at), span: room.span });
+  useBrollStore.getState().pick({ at, words: textOf(at), span: room.span, clicked: word });
   return null;
 }
 
