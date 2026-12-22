@@ -177,6 +177,7 @@ async fn a_search_is_asked_as_agreed_once_a_day_and_for_everyone() {
         ("q", "city at night"),
         ("per_page", "12"),
         ("safesearch", "true"),
+        ("video_type", "film"),
     ];
     assert_eq!(
         asked,

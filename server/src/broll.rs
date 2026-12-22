@@ -168,6 +168,8 @@ impl Stock {
                 ("per_page", most.as_str()),
                 // D-881: nothing for adults only.
                 ("safesearch", "true"),
+                // D-887 (QT3): filmed clips; no drawings, signs or green screens' figures.
+                ("video_type", "film"),
             ])
             .send()
             .await;

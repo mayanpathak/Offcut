@@ -12720,3 +12720,15 @@ Nothing else moves: the picker's title, the B-roll's place and its length still 
 **Tests.** `search-start.test.ts` (new, 16), `stock-tab.test.ts` (2 new: with a start, and without one), `edit-broll.test.ts` (the clicked word is handed on), `broll-picker.test.ts`, `broll-ideas.test.ts`, `stock.test.ts`: green. Taken out, `stock-tab.test.ts`' first new case fails. Type check, ESLint.
 
 Real calls: none (Pixabay 42 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): the list of small words; "Change" stays as it was; three words, those after the clicked one first. Open: the browser's run, after the last fix. Found, not fixed: none.
+
+## Entry 454 - 2026-12-22 - V6.8 QT3: Filmed clips only
+
+**Why.** Quality tuning, round 1 (fault 3; the founder's answer to Q7: "Filmed clips only"). By count about 110 of 275 results were not filmed: cartoon figures, sale signs, green screens with a "Subscribe" button; for "shopping cart" 10 of 12.
+
+**What changed.** `server/src/broll.rs`: every search asks Pixabay for `video_type=film`, beside `safesearch=true` (D-881). One line. D-887 in the plan (§2.6). An answer kept from before a deploy cannot mix in: the 24-hour cache lives in the process.
+
+**What the person loses:** nothing drawn or animated can be found any more. A clip its maker filed wrongly can still come.
+
+**Tests.** `broll_search_route.rs` (10; "a search is asked as agreed" names every field that is sent, so it fails without the line): green. `cargo fmt`, clippy of `offcut-api`.
+
+Real calls: none here. The real searches that show what it does are made once, with the server's other two fixes in (Entry 456). Batch: QT-B. ALLOW patterns: none. Decided unattended: nothing. Open: those searches. Found, not fixed: none.
