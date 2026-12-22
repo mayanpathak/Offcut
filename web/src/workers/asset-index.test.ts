@@ -209,6 +209,14 @@ describe("left exactly as it was", () => {
     ["one whose frames are said to stand past its end", join(film(track(1, "vide"), box("mvex", trex(1))), piece(10_000))],
     ["one that begins with a frame that needs another", join(film(track(1, "vide"), box("mvex", trex(1))), box("moof", box("traf", box("tfhd", u32(0x2_0000, 1)), trun([{ size: 1, length: 1, shift: 0, key: false }], 0))))],
     ["one that says more frames than it can have", join(film(track(1, "vide"), box("mvex", trex(1))), box("moof", box("traf", box("tfhd", u32(0x2_0000, 1)), box("trun", u32(0x100, 0xffff_ffff)))))],
+    ["two films in pieces joined end to end", join(...[0, 1].flatMap(() => [film(track(1, "vide"), box("mvex", trex(1))), piece()]))],
+    [
+      "one whose sound claims frames without end",
+      join(
+        film(track(1, "vide"), track(2, "soun"), box("mvex", trex(1), trex(2, 1, 0))),
+        box("moof", box("traf", box("tfhd", u32(0x2_0000, 1)), trun(list, 0)), box("traf", box("tfhd", u32(0x2_0000, 2)), ...Array.from({ length: 11 }, () => box("trun", u32(0, 20_000))))),
+      ),
+    ],
     ["no film at all", Uint8Array.from({ length: 400 }, (_, n) => (n * 37) & 255)],
     ["an empty file", new Uint8Array()],
   ])("%s", (_what, bytes) => {

@@ -12781,3 +12781,23 @@ Real calls: Pixabay 12 (54 of 60), DeepSeek none (47 of 55). Batch: QT-B. ALLOW 
 **Tests.** `layers/tests.rs` (19, 1 new: 500 ms and 501 ms before the end, and each thing that stops it). One older expectation of this release's own moved with the rule: words that end 0.1 s before the end now give a B-roll to the end. `layers_goldens`, `layers_lists`, `layers_cues`, `layers_on_scene`: green, unchanged. `cargo fmt`, clippy. **`broll.spec.ts` whole, on `dist-layers` built with QT1 to QT6: 6 passed, 1 skipped** (2.1 min); its stock clip is a film in pieces (QT1). The five Pixabay clips refused in round 1, taken in by the product, placed and exported: all five play.
 
 Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended: nothing (0.5 s was in the list the founder approved). Open: nothing. Found, not fixed: none.
+
+## Entry 458 - 2026-12-22 - V6.8 QT7: What the audit of the tuning found
+
+**Why.** Quality tuning, round 3: a fresh reader audited QT1 to QT6 against the plan's §15.2, §15.4, §15.5, §8 and D-885 to D-890. **No critical and no high fault; one medium, six small.**
+
+**Fixed.**
+- **Medium (QT2's):** the search box dropped a Hindi word's last vowel sign ("पानी", water, began as "पान", another word), and an English word between Hindi ones pulled its neighbours in. `usecases/search-start.ts`: the signs count as part of the word, and a word in another script is no neighbour, as D-886 meant. Hindi only as the example: every script with such signs.
+- **Small (QT1's), two guards in `workers/asset-index.ts`:** two films in pieces joined end to end are left alone and refused, as before QT1 (the second one's pieces would have been read with the first one's index); a film whose other tracks claim frames without end is left after 200,000, where it could have kept the worker busy for a very long time.
+
+**Left, listed for the founder.**
+- A film in pieces of more than 20,000 frames (6 minutes at 60 fps) is refused with "Offcut can't read this video" and not with "2 minutes at most": as before QT1.
+- "The search got no answer. Press Search again." stands also where pressing again does not help at once (offline, signed out, our own limit): the founder's approved sentence and the plan's §10.
+- People who wait for the same pause ask again at the same instant: with the measuring from Render, before `stock_broll` goes on (Entry 455).
+- Entry 455 names 25 s and 27 s; Entry 456 corrects them to 27 s and 30 s.
+
+**Found sound by the reader:** the index's box sizes, tables, 32-bit places, memory and a failure half way; the server's waits, limits, log and cache; the placing rule and that nothing assumes the old end; privacy; and that nothing of the round reaches a person while the flags are off.
+
+**Tests.** `search-start.test.ts` (4 new cases), `asset-index.test.ts` (2 new cases): each fails without its fix. `asset.worker.test.ts`, `stock-tab.test.ts`: green. Type check, ESLint.
+
+Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-C. ALLOW patterns: none. Decided unattended (reversible): the two small guards fixed, the four points above left. Open: nothing. Found, not fixed: as listed.

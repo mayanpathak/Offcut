@@ -56,8 +56,15 @@ describe("a click on a small word", () => {
   });
 });
 
-it("a word of another script stands alone: its small words are not known here", () => {
-  expect(start("हम [शहर] में रहते हैं")).toBe("शहर");
+it.each([
+  ["हम [शहर] में रहते हैं", "शहर"],
+  // Its last vowel sign is part of it; the full stop is not.
+  ["यह ठंडा [पानी]। है", "पानी"],
+  ["हम [दिल्ली] में रहते हैं", "दिल्ली"],
+  ["मेरा [office] में laptop है", "office"],
+  ["मेरे [office] laptop में", "office laptop"],
+])("a word of another script stands alone, as its small words are not known here: %s → %s", (sentence, words) => {
+  expect(start(sentence)).toBe(words);
 });
 
 describe("in the open short", () => {

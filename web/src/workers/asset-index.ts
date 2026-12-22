@@ -16,6 +16,8 @@ export type StoredFile = Pick<FileSystemSyncAccessHandle, "getSize" | "read" | "
 
 /** As `offcut-mp4` allows for a short film: more frames than this are never read. */
 const MOST_FRAMES = 20_000;
+/** And more than this, of all its tracks, are never looked through: a few bytes can claim any number. */
+const MOST_CLAIMED = 200_000;
 /** The largest index taken into memory, and the most boxes looked at: a real film of 2 minutes has far less. */
 const MOST_INDEX_BYTES = 8_388_608;
 const MOST_BOXES = 50_000;
@@ -32,7 +34,7 @@ type Box = { readonly kind: string; readonly at: number; readonly body: number; 
 type Frame = { readonly at: number; readonly size: number; length: number; readonly shift: number; readonly key: boolean };
 /** What a piece says of its frames when it does not say it of each. */
 type Defaults = { readonly entry: number; readonly length: number; readonly size: number; readonly flags: number };
-type Found = { readonly frames: Frame[]; /** The first frame of each run that lies in one stretch of the file. */ readonly runs: number[]; time: number };
+type Found = { readonly frames: Frame[]; /** The first frame of each run that lies in one stretch of the file. */ readonly runs: number[]; time: number; /** Frames read, of every track. */ claimed: number };
 
 const viewOf = (bytes: Uint8Array): DataView => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const kindAt = (view: DataView, at: number): string => String.fromCharCode(view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
@@ -85,7 +87,9 @@ function outline(file: StoredFile): { index: Box; pieces: Box[] } | undefined {
     file.read(head, { at });
     const box = boxIn(viewOf(head), 0, at, size);
     if (box.kind === "moov") {
-      index ??= box;
+      // Two films joined end to end: the second one's pieces have an index of their own.
+      sure(index === undefined);
+      index = box;
     } else if (box.kind === "moof") {
       pieces.push(box);
     }
@@ -213,6 +217,8 @@ function readPiece(view: DataView, piece: Box, track: number, defaults: Readonly
     for (const trun of parts.filter((box) => box.kind === "trun")) {
       const run = runOf(view, trun, head.base, after, head.own);
       after = run.end;
+      found.claimed += run.frames.length;
+      sure(found.claimed <= MOST_CLAIMED);
       if (isOurs && run.frames.length > 0) {
         sure(head.own.entry === 1);
         found.runs.push(found.frames.length);
@@ -333,7 +339,7 @@ function planned(file: StoredFile): { index: Bytes; old: Box } | undefined {
     );
     // Frames that are in the first index already would be lost.
     sure(view.getUint32(childOf(view, trak, "mdia", "minf", "stbl", "stsz").body + 8) === 0);
-    const found: Found = { frames: [], runs: [], time: 0 };
+    const found: Found = { frames: [], runs: [], time: 0, claimed: 0 };
     const defaults = defaultsOf(view, index);
     const track = trackId(view, trak);
     for (const piece of seen.pieces) {

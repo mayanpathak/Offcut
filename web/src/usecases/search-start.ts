@@ -31,9 +31,12 @@ const LITTLE = new Set(
 /** Punctuation at a word's end: what follows is about something else. */
 const ENDS = /[,;:.!?…–—]["'”’)\]]*$/u;
 
-/** `text` without what stands around it. */
-const bare = (text: string): string => text.replaceAll("\u2019", "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+/** `text` without what stands around it; the vowel signs of Hindi and its like are letters' own (`\p{M}`). */
+const bare = (text: string): string => text.replaceAll("\u2019", "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, "");
 const says = (text: string): boolean => bare(text) !== "" && !LITTLE.has(bare(text).toLowerCase().split("'")[0] ?? "");
+
+/** The list is English: of a word in another script nobody can tell here whether it is small. */
+const isKnown = (text: string): boolean => /\p{Script=Latin}|\p{N}/u.test(text);
 
 /** The start for a click on `texts[clicked]`; "" when no word near it says anything. */
 export function startAround(texts: readonly string[], clicked: number): string {
@@ -52,17 +55,18 @@ export function startAround(texts: readonly string[], clicked: number): string {
   if (!says(said(at))) {
     return "";
   }
-  // The list is English: beside a word in another script nobody can tell what is small.
-  if (!/\p{Script=Latin}|\p{N}/u.test(said(at))) {
+  // Such a word stands alone, and is no neighbour.
+  if (!isKnown(said(at))) {
     return bare(said(at));
   }
+  const joins = (text: string): boolean => says(text) && isKnown(text);
   const from = (start: number, end: number): string => texts.slice(start, end).map(bare).join(" ");
   const isRoom = (start: number, end: number): boolean => end - start <= MOST_WORDS && [...from(start, end)].length <= SEARCH_CHARS;
   let [start, end] = [at, at + 1];
-  while (end < texts.length && !ENDS.test(said(end - 1)) && says(said(end)) && isRoom(start, end + 1)) {
+  while (end < texts.length && !ENDS.test(said(end - 1)) && joins(said(end)) && isRoom(start, end + 1)) {
     end += 1;
   }
-  while (start > 0 && !ENDS.test(said(start - 1)) && says(said(start - 1)) && isRoom(start - 1, end)) {
+  while (start > 0 && !ENDS.test(said(start - 1)) && joins(said(start - 1)) && isRoom(start - 1, end)) {
     start -= 1;
   }
   return from(start, end);
