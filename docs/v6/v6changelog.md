@@ -12801,3 +12801,32 @@ Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patte
 **Tests.** `search-start.test.ts` (4 new cases), `asset-index.test.ts` (2 new cases): each fails without its fix. `asset.worker.test.ts`, `stock-tab.test.ts`: green. Type check, ESLint.
 
 Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-C. ALLOW patterns: none. Decided unattended (reversible): the two small guards fixed, the four points above left. Open: nothing. Found, not fixed: as listed.
+
+## Entry 459 - 2026-12-22 - V6.8 QT-end: The quality tuning, proven
+
+**Why.** The founder had seen B-roll of their own clips only, never a clip found on Pixabay inside a real short. Three rounds: seven shorts with 15 stock clips made by the product and judged by the founder (round 1), what was approved built (round 2, QT1 to QT6), proven (round 3). No code changes in this commit; none comes after QT7 (`fb58bb6`).
+
+**The answers.** All seven shorts would be posted as they are. All 15 stock clips fit. Small files (1280x720) are sharp enough. The whoosh stays. No answer to one question (what a new B-roll starts with): it stays as built, the short filled.
+
+**The same shorts again, from the same choices, on the final build.** Against round 1's files, frame by frame after decoding: sound equal in all seven, sample for sample; picture equal in five; short 3 differs in its last 3 pictures only (the B-roll instead of the speaker, QT6); short 6 differs in 119 pictures, by a fault that is older than this release (below). Every B-roll starts and ends where it did, but for short 3's last. The five Pixabay clips refused in round 1 are taken in, placed and exported.
+
+**Flags off is today's product,** plan §15.1 again, at QT7's code, against 08cade4:
+
+| # | Line | Result |
+|---|---|---|
+| 1 | Built files | `pnpm build`, `check-hosts`: ok, 59 files, no Pixabay address. Render module +25.3 kB compressed (under 40). Start download 297.2 kB (Entry 450: 296.8) |
+| 2 | Drawing lists | 14 of 14 equal, 2,111 lists, every time map equal |
+| 3 | Two exports | Sound equal, both. The clip's picture: identical. The short's: lowest 90.5 dB (the encoder's own variation, Entry 450) |
+| 4 | The plan request | The same bytes, the portrait clip and the 11 shorts |
+| 5 | Databases, folders | Equal |
+| 6 | `layers-off.spec.ts` | Green on the flags build; red on the layers build, at "Add B-roll here", as it must be |
+
+**Not run, and why.** The speed arms (P413): nothing of the draw, the feed or the two loops changed; QT6 only moves an end by up to 0.5 s, and seven exports gave the same pictures. The older media suites (long, look, sound, link; Entry 450): no fix touched a file they use with the flags off, and line 2 and 3 are equal. The lab's analysis: on short 3 alone, as the others are the files it read in round 1.
+
+**Found, not fixed: the second export of a short can lose its big emoji. Older than V6.8, and live today.** Short 6's round 1 file has no light bulb at 16 to 20 s; its first export has it. Made to happen again with every B-roll switch off (the live flags): export, toggle any plan item, export again. The drawing list still names the picture, so the scene is right and the drawing loses it; no error is shown. One of the seven shorts. The renderer is closed in this release: its own task, after the Close, with its notes and its reproduction in the kit (`qt/emoji-second-export.md`).
+
+**Copied back.** TS §22.1 (the route's waits, filmed clips, 30 and 12) and §48 (one index for a film in pieces, the first words, the end); PS §12.12; BP §8A.8. `$KIT/close.md`: push 6; live check 2 uses the new first words, and searches twice in a row, to see Pixabay's guard from Render. PR #37's text.
+
+**Checks.** `cargo deny check`, gitleaks over 45129c3..HEAD: clean.
+
+Real calls, all rounds: Pixabay 54 of 60 searches; DeepSeek 47 of 55 calls, about $0.22 of $0.40 (none since round 1). Batch: QT-C. ALLOW patterns: none. Decided unattended (reversible): the lab on one short. Open: push 6's CI run (the batch report); the founder's last page. Found, not fixed: the emoji above; the panel "What we changed" shows the short exported before until the open one is exported (older).
