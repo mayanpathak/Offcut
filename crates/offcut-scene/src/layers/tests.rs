@@ -130,7 +130,7 @@ fn the_earliest_is_2_5_s_for_the_ai_and_0_5_s_by_hand_or_after_the_hook_title() 
 fn the_latest_end_is_1_5_s_before_the_end_or_the_end_card_for_the_ai_and_the_end_by_hand() {
     // Words 110 to 119: 55.0 s to 59.9 s.
     assert_eq!(one(&empty(), ai(1, (112, 120))), Ok((55_920, 58_500)));
-    assert_eq!(one(&empty(), person(1, (110, 120))), Ok((54_920, 59_900)));
+    assert_eq!(one(&empty(), person(1, (110, 120))), Ok((54_920, 60_000)));
     let carded = Screen {
         until: 57_000,
         ..empty()
@@ -138,6 +138,34 @@ fn the_latest_end_is_1_5_s_before_the_end_or_the_end_card_for_the_ai_and_the_end
     assert_eq!(one(&carded, ai(1, (105, 120))), Ok((52_420, 55_500)));
     assert_eq!(one(&carded, person(1, (105, 120))), Ok((52_420, 57_000)));
     assert_eq!(one(&carded, ai(1, (112, 120))), Err(Refusal::TooShort));
+}
+
+#[test]
+fn by_hand_it_goes_on_to_the_end_when_half_a_second_or_less_is_left() {
+    // The last word shown ends 500 ms before the end, then 501 ms before it.
+    let ends = |until: u32| Screen { until, ..empty() };
+    let row = || person(1, (106, 110)); // 52.92 s to 54.9 s
+    assert_eq!(one(&ends(55_400), row()), Ok((52_920, 55_400)));
+    assert_eq!(one(&ends(55_401), row()), Ok((52_920, 54_900)));
+    // Never over a join, a moment or a B-roll that stands in between, nor up to one.
+    let joined = Screen {
+        joins: vec![54_900],
+        ..ends(55_000)
+    };
+    assert_eq!(one(&joined, row()), Ok((52_920, 54_900)));
+    let moment = Screen {
+        visuals: vec![(54_950, 55_000)],
+        ..ends(55_000)
+    };
+    assert_eq!(one(&moment, row()), Ok((52_920, 54_900)));
+    // Nor past what its clip has, nor past the longest.
+    let mut short = row();
+    short.asset.duration = DurMs::new(2_050);
+    assert_eq!(one(&ends(55_000), short), Ok((52_920, 54_900)));
+    let long = person(1, (94, 110)); // 46.92 s: 7.98 s of it, and 8 s is the longest
+    assert_eq!(one(&ends(55_000), long), Ok((46_920, 54_900)));
+    // The AI's keeps its distance from the end.
+    assert_eq!(one(&ends(56_800), ai(1, (106, 110))), Ok((52_920, 54_900)));
 }
 
 #[test]

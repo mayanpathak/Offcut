@@ -111,6 +111,20 @@ fn fitted(
     (length >= rules.shortest).then_some((start, start + length))
 }
 
+/// `span` gone on to `end` where hardly anything of the short is left after it,
+/// so that the speaker does not come back for a blink (D-890); as it is where
+/// something stands in between or the clip has no more.
+fn to_the_end(span: Stretch, end: u32, blocked: &[Stretch], rules: &Rules, most: u32) -> Stretch {
+    let left = end.saturating_sub(span.1);
+    let clear = blocked.iter().all(|b| b.1 < span.1 || b.0 >= end);
+    let fits = end.saturating_sub(span.0) <= rules.longest.min(most);
+    if left > 0 && left <= rules.to_end && clear && fits {
+        (span.0, end)
+    } else {
+        span
+    }
+}
+
 fn widened(stretches: &[Stretch], by: u32) -> impl Iterator<Item = Stretch> + '_ {
     stretches
         .iter()
@@ -164,6 +178,7 @@ pub(crate) fn place_one(
         blocked.extend::<Vec<Stretch>>(stretches);
         span = fitted(wanted, window, &blocked, rules, most).ok_or(reason)?;
     }
+    let span = to_the_end(span, window.1, &blocked, rules, most);
     OutSpan::new(OutMs::new(span.0), OutMs::new(span.1)).ok_or(Refusal::TooShort)
 }
 

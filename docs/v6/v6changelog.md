@@ -12769,3 +12769,15 @@ Looked at: the pictures of three answers. 35 of 36 are filmed ("shopping cart": 
 **Tests.** `broll.rs`' unit tests (a clip wider than 4K, one of 120 s), `broll_search_route.rs` (11: 30 are asked for; the waits with the 2 s in them), `net/stock.test.ts` (an answer after 28 s arrives). `cargo fmt`, clippy, type check, ESLint.
 
 Real calls: Pixabay 12 (54 of 60), DeepSeek none (47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): 30; 2 s, from one failure without it and two successes with it. Open: nothing. Found, not fixed: a person who searches again within ten seconds waits about 12 s, and sees only "Searching" meanwhile.
+
+## Entry 457 - 2026-12-22 - V6.8 QT6: No flash of the speaker at the very end
+
+**Why.** Quality tuning, round 1 (fault 5; the founder's answer to Q10). A B-roll ends with its last word, and a short runs on a little after its last word. With a B-roll on the last words the speaker came back for the last 0.1 s (seen in one of the seven shorts).
+
+**What changed.** `crates/offcut-scene/src/layers/`: a B-roll placed by hand that would end 0.5 s or less before the latest end (the end card, or the short's end) goes on to it (`place.rs`, `to_the_end`; the number, `Rules::to_end`, in `config.rs`). It stays as it was where a join, a moment, a shape, a wipe or another B-roll stands in between, where its clip has no more, and where it would pass the longest (8 s). The AI's keep their 1.5 s. The place shown before a clip is chosen and the B-roll's own follow the same rule. D-890 in the plan (§2.6; its range D-830 to D-889 is used up, so the range now ends at D-890), §8's table.
+
+**Seen.** The short that showed it, exported again from the same choices: the B-roll ran to 55.5 s of 55.6 s; now to the last picture. The other six shorts of round 1, exported again: every B-roll starts and ends on the same picture as before, with the same length, brightness and sound.
+
+**Tests.** `layers/tests.rs` (19, 1 new: 500 ms and 501 ms before the end, and each thing that stops it). One older expectation of this release's own moved with the rule: words that end 0.1 s before the end now give a B-roll to the end. `layers_goldens`, `layers_lists`, `layers_cues`, `layers_on_scene`: green, unchanged. `cargo fmt`, clippy. **`broll.spec.ts` whole, on `dist-layers` built with QT1 to QT6: 6 passed, 1 skipped** (2.1 min); its stock clip is a film in pieces (QT1). The five Pixabay clips refused in round 1, taken in by the product, placed and exported: all five play.
+
+Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended: nothing (0.5 s was in the list the founder approved). Open: nothing. Found, not fixed: none.

@@ -14,6 +14,8 @@ pub struct Rules {
     pub earliest: u32,
     /// "Latest end": this long before the end card or the end.
     pub before_end: u32,
+    /// "Ends": with this much or less left before the latest end, it goes on to it (D-890).
+    pub to_end: u32,
     /// "Between two".
     pub between: u32,
     /// "The hook title, a text moment, a shape, a wipe": kept this far away.
@@ -28,6 +30,7 @@ pub const AI: Rules = Rules {
     longest: 4_000,
     earliest: 2_500,
     before_end: 1_500,
+    to_end: 0,
     between: 5_000,
     from_visuals: 200,
     from_cards: Some(100),
@@ -39,6 +42,7 @@ pub const PERSON: Rules = Rules {
     longest: 8_000,
     earliest: 500,
     before_end: 0,
+    to_end: 500,
     between: 0,
     from_visuals: 0,
     from_cards: None,
