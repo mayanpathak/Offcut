@@ -21,6 +21,7 @@ pub mod frame_layout;
 pub mod framing;
 pub mod hit;
 pub mod images;
+pub mod layers;
 pub mod layout;
 pub mod lockup;
 mod look;

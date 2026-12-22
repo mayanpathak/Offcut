@@ -7,7 +7,7 @@
 //     asset host and that is not on the short list below;
 //   - the hosts in the CSP of web/vercel.json are not exactly the asset host
 //     and the Offcut Helper's three addresses on the person's own computer
-//     (docs/link D-784, DC-41);
+//     (docs/link D-784, DC-41), and Pixabay's file host (v6.8 DC-49);
 //   - web/dist contains a marker of the development hooks or of the caption
 //     mirrors, which only a development or test build may have
 //     (v4implementation §20.4, G 16.6).
@@ -46,6 +46,11 @@ const GSAP_CHUNK = /^assets\/gsap-runtime-[\w-]+\.js$/;
 const HELPER_ORIGINS = ["http://127.0.0.1:38917", "http://127.0.0.1:41873", "http://127.0.0.1:46391"];
 // The only output file that may hold them: the link box's chunk, fetched only with `link_source` on (D-783).
 const LINK_CHUNK = /^assets\/LinkBox-[\w-]+\.js$/;
+// Pixabay's file host (v6.8implementation D-864, DC-49): the clip a person chose, and the small pictures of their
+// search. The same as `STOCK_HOST` of web/src/net/stock.ts; stock.test.ts compares them.
+const STOCK_ORIGIN = "https://cdn.pixabay.com";
+// The only output file that may hold it: the stock tab's chunk, fetched only with `stock_broll` on.
+const STOCK_CHUNK = /^assets\/StockTab-[\w-]+\.js$/;
 
 /**
  * URL literals in the bundle that are never requested. Each entry is the
@@ -101,6 +106,8 @@ const NON_NETWORK_LITERALS = [
   { prefix: "https://offcut-one.vercel.app/", chunk: /^index\.html$/, reason: "the site's own address in the open-graph tags, which a link preview reads; the page makes no request to it" },
   // The Offcut Helper (docs/link D-784): no server, a program on this computer, called only after a person presses "Find video".
   ...HELPER_ORIGINS.map((origin) => ({ prefix: origin, exact: true, chunk: LINK_CHUNK, reason: "the Offcut Helper's address on the person's own computer" })),
+  // Pixabay's file host (DC-49): asked only after a person searches in the stock tab.
+  { prefix: `${STOCK_ORIGIN}/`, exact: true, chunk: STOCK_CHUNK, reason: "the stock host's own address, which net/stock.ts compares every address with before it asks" },
 ];
 
 const URL_LITERAL = /https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/g;
@@ -173,11 +180,11 @@ if (csp === undefined) {
   fail("web/vercel.json has no Content-Security-Policy header.");
 }
 const cspHosts = [...new Set((csp.match(/[a-z][a-z0-9+.-]*:\/\/[^\s;]+/gi) ?? []).map((source) => source.replace(/\/+$/, "")))];
-const allowedHosts = [assetOrigin, ...HELPER_ORIGINS];
+const allowedHosts = [assetOrigin, ...HELPER_ORIGINS, STOCK_ORIGIN];
 if (cspHosts.length !== allowedHosts.length || !allowedHosts.every((host) => cspHosts.includes(host))) {
   problems.push(
     `web/vercel.json: the CSP names ${cspHosts.length === 0 ? "no host" : cspHosts.join(", ")}, ` +
-      `but it must name exactly ${allowedHosts.join(", ")} (VITE_ASSET_BASE_URL's host and the Offcut Helper's addresses).`,
+      `but it must name exactly ${allowedHosts.join(", ")} (VITE_ASSET_BASE_URL's host, the Offcut Helper's addresses and Pixabay's file host).`,
   );
 }
 
@@ -222,7 +229,7 @@ const sizes = shell.map((file) => ({
 const total = sizes.reduce((sum, file) => sum + file.gzip, 0);
 const kB = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
 
-console.log(`check-hosts: ok. ${files.length} files in web/dist; the only host is ${assetOrigin}, the same as in the CSP, which also names the Offcut Helper's ${HELPER_ORIGINS.length} addresses on this computer.`);
+console.log(`check-hosts: ok. ${files.length} files in web/dist; the only host is ${assetOrigin}, the same as in the CSP, which also names the Offcut Helper's ${HELPER_ORIGINS.length} addresses on this computer and Pixabay's file host.`);
 for (const [prefix, count] of tolerated) {
   console.log(`  not a request: ${prefix} (${count}x)`);
 }

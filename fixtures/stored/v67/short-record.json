@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "clipId": "4c3fab25-7496-4a61-807e-bf7b6cc0bf12",
+    "createdAt": 1797778323008,
+    "lastOpenedAt": 1797778323008,
+    "clipInfo": {
+      "duration": 18815,
+      "display_width": 320,
+      "display_height": 180,
+      "rotation": "r0",
+      "orientation": "landscape",
+      "is_vfr": false,
+      "video_codec_string": "avc1.64000d",
+      "audio_codec_string": "mp4a.40.2",
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    "sourceBytes": 1221699,
+    "sourceHashPrefix": "a288138cb75c32ba641881b380d727a5d068a31953446134b86cacbd8242d612",
+    "short": {
+      "sourceKey": "0d316e5e-1db4-4429-a579-8698f4b51ccd",
+      "sourceInfo": {
+        "duration": 720000,
+        "display_width": 320,
+        "display_height": 180,
+        "rotation": "r0",
+        "orientation": "landscape",
+        "is_vfr": false,
+        "is_hdr": false,
+        "avg_fps": 30000,
+        "video_codec": "h264",
+        "video_codec_string": "avc1.64000d",
+        "audio_codec_string": "mp4a.40.2",
+        "audio_sample_rate": 48000,
+        "audio_channels": 2,
+        "audio_track": 0,
+        "audio_tracks": 1
+      },
+      "assembly": {
+        "source_duration": 720000,
+        "parts": [
+          {
+            "src": {
+              "start": 1175,
+              "end": 10005
+            },
+            "role": "hook"
+          },
+          {
+            "src": {
+              "start": 10315,
+              "end": 20300
+            },
+            "role": "body"
+          }
+        ]
+      },
+      "partFiles": [
+        {
+          "covers": {
+            "start": 0,
+            "end": 21333
+          },
+          "starts_at": 0,
+          "path": "clips/4c3fab25-7496-4a61-807e-bf7b6cc0bf12/parts/0.mp4"
+        }
+      ]
+    },
+    "speechSignals": {
+      "pace_wpm": 169.06820678710938,
+      "pause_share": 0.14828594028949738,
+      "loudness_range_lu": 1.25584077835083,
+      "emphasis_share": 0.04545454680919647,
+      "pitch_share": 0.13636364042758942
+    },
+    "soundBed": "quiet"
+  }
+}

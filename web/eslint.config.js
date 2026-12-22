@@ -2,7 +2,7 @@
 // the first day, including the ones that have nothing to check yet.
 
 import { readFileSync } from "node:fs";
-import { LINK_FETCH_FILES } from "./eslint.link.js"; import { soundPolicies } from "./eslint.sound.js"; // V6.7 (As read (P342)): the sound use-cases' edges
+import { LINK_FETCH_FILES, soundPolicies } from "./eslint.layers.js"; // V6.7 (As read (P342)): the sound use-cases' edges
 import { defineConfig, globalIgnores } from "eslint/config";
 import boundaries from "eslint-plugin-boundaries";
 import react from "eslint-plugin-react";

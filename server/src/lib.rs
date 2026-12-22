@@ -5,6 +5,8 @@ pub mod account;
 pub mod analytics;
 pub mod auth;
 pub mod billing;
+// V6.8 (v6.8implementation D-863): the stock search.
+pub mod broll;
 pub mod client_ip;
 pub mod config;
 pub mod db;

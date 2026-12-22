@@ -10,6 +10,8 @@ import * as entitlementRepo from "../persistence/entitlement-repo";
 import { accountDeleted } from "../state/auth-store";
 import { setToken } from "../state/entitlement-store";
 import { removeOwnMusic } from "./own-music";
+// V6.8 (P399, D-862): your clips and pictures go with the account too.
+import { removeOwnAssets } from "./own-assets";
 
 export type DeleteOutcome = { ok: true } | { ok: false; code: ErrorCode };
 
@@ -29,5 +31,6 @@ export async function deleteAccount(onWaking?: () => void): Promise<DeleteOutcom
   }
   // V6.7 (P353, D-762): your own music files go with the account. QT8: the kept files whatever the flag, the rows only with it.
   await removeOwnMusic().catch(() => undefined);
+  await removeOwnAssets().catch(() => undefined);
   return { ok: true };
 }

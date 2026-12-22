@@ -6,8 +6,10 @@
 // restoring.
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense } from "react"; // V6.8 (P399)
 import { Link } from "react-router";
 
+import { FEATURES } from "../../config/features";
 import { PRICES_USD } from "../../config/pricing";
 import { messages } from "../../copy/messages";
 import type { MeResponse, Offer, SubscriptionSummary } from "../../gen/api";
@@ -24,6 +26,9 @@ import { startCheckout } from "../../usecases/start-checkout";
 import { SignInForm } from "../components/SignInDialog";
 import components from "../styles/components.module.css";
 import styles from "../styles/pages.module.css";
+
+// V6.8 (P399, v6.8implementation D-862): signing out leaves the person's clips here.
+const ClipsStayLine = FEATURES.layers ? lazy(() => import("../components/BrollNotes").then((file) => ({ default: file.ClipsStayLine }))) : null;
 
 /** An error's title and what to do, on one line. */
 function errorText(code: ErrorCode): string {
@@ -355,6 +360,11 @@ function SignOut() {
           {messages.account.signOut}
         </button>
       </div>
+      {ClipsStayLine === null ? null : (
+        <Suspense fallback={null}>
+          <ClipsStayLine />
+        </Suspense>
+      )}
       <StatusLine text={failed === null ? "" : errorText(failed)} failed={failed !== null} testId="sign-out-status" />
     </div>
   );

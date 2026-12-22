@@ -48,7 +48,7 @@ struct EditInput {
     crop_offset: CropOffset,
     #[serde(default = "CaptionPlacement::bottom")]
     caption_position: CaptionPlacement,
-    #[serde(default = "highlighted")]
+    #[serde(default = "crate::layers_api::highlighted")]
     highlight_numbers: bool,
     /// V6.2 (D-485): absent in every record before V6.2 and in every `v5()` one.
     #[serde(default = "Enhance::v5")]
@@ -68,11 +68,6 @@ struct EditInput {
     /// V6.7 (D-748, D-769): absent in every record before V6.7 and while `none()`.
     #[serde(default = "Sound::none")]
     sound: Sound,
-}
-
-/// `EditState`'s default for `highlight_numbers`, read from its one home.
-fn highlighted() -> bool {
-    EditState::default().highlight_numbers
 }
 
 /// What `set_scene` takes: everything but the clip, which the session has.
@@ -440,6 +435,7 @@ fn scene_of(
         part_removals: input.edit.part_removals,
         look: input.edit.look,
         sound: input.edit.sound,
+        ..EditState::default()
     };
     // V6.6b (P295, D-691): `validate` below is `validate` at the input's catalog: a stored
     // plan stamped 4 is read, and the config is read at that catalog. Absent: catalog 2.
@@ -594,6 +590,7 @@ impl RenderSession {
         let text_top = serde_wasm_bindgen::from_value::<crate::text_crop::TextInput>(input.clone())
             .ok()
             .and_then(|text| text.cut(looked));
+        let layers = crate::layers_api::GivenLayers::of(&input); // V6.8 (D-845): the B-rolls, read on their own.
         let input: SceneInputValue = from_js(input, "SceneInput")?;
         let input = SceneInputValue { looked, ..input };
         let offset = input.edit.crop_offset;
@@ -626,6 +623,7 @@ impl RenderSession {
         let chunks = chunks_of(&scene);
         self.scene = Some(scene);
         self.text_top = text_top;
+        self.keep_layers(layers);
         let report = SceneReport { dropped, chunks };
         to_js(&KeptReport { report, kept })
     }

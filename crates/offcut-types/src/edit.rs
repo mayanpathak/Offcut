@@ -10,6 +10,7 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
+use crate::broll::{Broll, BrollIdea};
 use crate::enhance::Enhance;
 use crate::ids::{EventId, WordIdx};
 use crate::look::Look;
@@ -160,6 +161,22 @@ pub struct EditState {
     #[serde(default = "Sound::none", skip_serializing_if = "Sound::is_none")]
     #[ts(optional, as = "Option<Sound>")]
     pub sound: Sound,
+    /// V6.8 (v6.8implementation D-845, D-854, DC-46): the clip's B-rolls, the
+    /// AI's and the person's. Left out of the JSON while empty, as are the two
+    /// members below, so a state of before V6.8 serializes, hashes and caches
+    /// as it did; a record without them reads as none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Broll>>")]
+    pub broll: Vec<Broll>,
+    /// V6.8 (D-880, DC-46): the AI's suggestions, words and a search. Kept
+    /// with the edit, never drawn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<BrollIdea>>")]
+    pub broll_ideas: Vec<BrollIdea>,
+    /// V6.8 (D-855, DC-46): the short zoom at a short's joins.
+    #[serde(default, skip_serializing_if = "is_off")]
+    #[ts(optional, as = "Option<bool>")]
+    pub join_zoom: bool,
 }
 
 /// The serde skip of `filler_cuts`: `false` is not written.
@@ -184,6 +201,9 @@ impl Default for EditState {
             part_removals: BTreeSet::new(),
             look: Look::none(),
             sound: Sound::none(),
+            broll: Vec::new(),
+            broll_ideas: Vec::new(),
+            join_zoom: false,
         }
     }
 }

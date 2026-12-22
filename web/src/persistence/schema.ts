@@ -26,6 +26,8 @@ import type { Assembly, PartFile } from "../gen/domain";
 import type { ShortId, ShortSpec } from "../gen/domain";
 // V6.7 (P349, D-751): the plan record's music answer and the clip record's speech signals.
 import type { MusicAnswer, SpeechSignals } from "../gen/domain";
+// V6.8 (P395): what is known of a stored file.
+import type { AssetRef } from "../gen/domain";
 // V6.7 (P350): the source's bed.
 import type { SoundBed } from "../gen/domain";
 
@@ -325,4 +327,40 @@ export type MusicTrackRow = {
 /** Structure version 5: every store of version 4, and `musicTracks`, keyed by the track's id. */
 export interface OffcutMusicDb extends OffcutShortsDb {
   musicTracks: { key: string; value: Versioned<MusicTrackRow> };
+}
+
+// --- V6.8: the person's own clips and pictures (v6.8implementation D-859, DC-50) ---
+
+/**
+ * Structure version 6 adds the `assets` store. Only `assets-repo.ts` opens it,
+ * and only on a build with `layers`, so a build without the flag never
+ * upgrades anyone's database (DC-50). The clip path still opens version 1, the
+ * long path 2, the plan path 3, the shorts 4 and your own music 5.
+ */
+export const ASSETS_STRUCTURE_VERSION = 6;
+
+/** The store of structure version 6. Kept apart from the stores of 1 to 5. */
+export const ASSET_STORES = { assets: "assets" } as const;
+
+/**
+ * One item of the box, under its id, 16 hex digits: what an `AssetRef` says of
+ * its file, without a start. The file is `assets/<id>/source`. **Never its
+ * file name** (PS §17, D-859).
+ */
+export type AssetRow = Omit<AssetRef, "start"> & {
+  /** The length of the stored file, for the box's limit. */
+  bytes: number;
+  /** What the person calls it (D-860); empty until they say. */
+  label: string;
+  /** Its first picture, a small JPEG (D-858). */
+  thumb: Blob;
+  /** When it was taken in (ms since the epoch), the box's order. */
+  addedAt: number;
+  /** Where a stock clip is from (D-864, D-865); absent on the person's own. */
+  origin?: "pixabay";
+};
+
+/** Structure version 6: every store of version 5, and `assets`, keyed by the item's id. */
+export interface OffcutAssetsDb extends OffcutMusicDb {
+  assets: { key: string; value: Versioned<AssetRow> };
 }

@@ -2,10 +2,15 @@
 // Policy (TS §13.1). The words are static, in messages.ts. A document that does
 // not exist goes back to the landing page, as any unknown path does.
 
+import { lazy, Suspense } from "react";
 import { Link, Navigate, useParams } from "react-router";
 
+import { FEATURES } from "../../config/features";
 import { LEGAL_DOCS, type LegalDoc, messages } from "../../copy/messages";
 import styles from "../styles/pages.module.css";
+
+// V6.8 (DC-60): the Terms' line and the Privacy Policy's section on the person's clips and stock video.
+const BrollLegal = FEATURES.layers ? lazy(() => import("../components/BrollLegal").then((file) => ({ default: file.BrollLegal }))) : null;
 
 function isLegalDoc(doc: string | undefined): doc is LegalDoc {
   return LEGAL_DOCS.some((known) => known === doc);
@@ -33,6 +38,11 @@ export function LegalPage({ homePath }: { homePath: string }) {
             ))}
           </section>
         ))}
+        {BrollLegal === null ? null : (
+          <Suspense fallback={null}>
+            <BrollLegal doc={doc} />
+          </Suspense>
+        )}
         <p className={styles.text}>
           {messages.legal.contactLead} <a href={`mailto:${messages.legal.contactEmail}`}>{messages.legal.contactEmail}</a>
         </p>

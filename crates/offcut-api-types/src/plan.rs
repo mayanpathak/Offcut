@@ -9,6 +9,8 @@ use ts_rs::TS;
 
 // V6.7 (v6.7implementation D-748, D-750, DC-34): the music ask and its answer.
 use offcut_types::MusicAnswer;
+// V6.8 (P405, D-871): a B-roll row's words, as every word of the API.
+use offcut_types::WordIdx;
 
 /// One word of the transcript, with how it was said.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -46,6 +48,58 @@ pub struct PlanRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub music: Option<MusicAsk>,
+    /// V6.8 (D-868, DC-48): the B-roll ask, sent only with `layers` on and a
+    /// labelled clip, or `stock_broll` on. Left out while `None`, so every
+    /// body of before V6.8 is unchanged byte for byte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub broll: Option<BrollAsk>,
+}
+
+/// V6.8 (D-868, D-871): the person's labelled clips, each under an alias made
+/// for this one request, and whether a stock search may be suggested. No id,
+/// file name, picture or sound: a label only (plan §15.4).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct BrollAsk {
+    /// At most 50 (`BROLL_CLIPS_MOST` on the server), else 400.
+    pub clips: Vec<BrollClip>,
+    pub stock: bool,
+}
+
+/// V6.8 (D-871): one labelled clip as the model reads it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct BrollClip {
+    /// `a1`, `a2` …: made for this request; the page alone knows the clip.
+    pub alias: String,
+    pub kind: BrollClipKind,
+    /// The person's label, at most 40 characters, else 400.
+    pub label: String,
+}
+
+/// V6.8: what a labelled clip is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum BrollClipKind {
+    Video,
+    Picture,
+}
+
+/// V6.8 (D-871, DC-48): one row of the model's B-roll answer, as the server
+/// kept it: the words (half-open, as every range of words) and **either** a
+/// clip's alias **or** a stock search.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct BrollPick {
+    /// `[start, end]`: `start` is the first word, `end` one past the last.
+    pub words: [WordIdx; 2],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub clip: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub search: Option<String>,
 }
 
 /// V6.7 (D-748): what the client adds to a plan request with `music` on: the
@@ -81,6 +135,12 @@ pub struct PlanResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub music: Option<MusicAnswer>,
+    /// V6.8 (D-870, DC-48): the B-roll rows the server kept, only to a
+    /// request that carried `broll` (an empty list when none was right); left
+    /// out when `None`, so the answer to any other request is unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub broll: Option<Vec<BrollPick>>,
 }
 
 #[cfg(test)]
@@ -183,6 +243,7 @@ mod tests {
             plan: plan.clone(),
             plans_remaining: None,
             music: None,
+            broll: None,
         };
         assert_eq!(
             serde_json::to_string(&creator).unwrap(),
@@ -201,5 +262,48 @@ mod tests {
         assert_eq!(serde_json::to_string(&parsed).unwrap(), with);
         let empty = with.replace(r#"["calm-lofi"]"#, "[]");
         assert!(serde_json::from_str::<PlanResponse>(&empty).is_err());
+    }
+
+    /// V6.8 (D-868, DC-48): `broll` reads when given and is written only when
+    /// present, after `music`; a malformed one is refused; the answer's rows
+    /// write only the member they hold.
+    #[test]
+    fn the_broll_ask_and_its_rows_are_optional_members() {
+        let base = r#"{"catalog":4,"duration":1000,"words":[],"sentences":[],"cuts":true}"#;
+        let with = base.replace(
+            r#""cuts":true"#,
+            r#""cuts":true,"music":{"library":1},"broll":{"clips":[{"alias":"a1","kind":"video","label":"my office"}],"stock":true}"#,
+        );
+        let parsed: PlanRequest = serde_json::from_str(&with).unwrap();
+        let ask = parsed.broll.clone().unwrap();
+        assert_eq!(ask.clips[0].kind, BrollClipKind::Video);
+        assert!(ask.stock);
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), with);
+        for bad in [
+            r#""broll":{"clips":[],"stock":true,"ids":[]}"#,
+            r#""broll":{"clips":[{"alias":"a1","kind":"film","label":"x"}],"stock":false}"#,
+            r#""broll":{"clips":[{"alias":"a1","kind":"video","label":"x","file":"a.mp4"}],"stock":false}"#,
+            r#""broll":{"stock":true}"#,
+        ] {
+            let body = base.replace(r#""cuts":true"#, &format!(r#""cuts":true,{bad}"#));
+            assert!(serde_json::from_str::<PlanRequest>(&body).is_err(), "{bad}");
+        }
+
+        let rows = vec![
+            BrollPick {
+                words: [WordIdx::new(41), WordIdx::new(45)],
+                clip: Some("a1".to_owned()),
+                search: None,
+            },
+            BrollPick {
+                words: [WordIdx::new(88), WordIdx::new(92)],
+                clip: None,
+                search: Some("city at night".to_owned()),
+            },
+        ];
+        assert_eq!(
+            serde_json::to_string(&rows).unwrap(),
+            r#"[{"words":[41,45],"clip":"a1"},{"words":[88,92],"search":"city at night"}]"#
+        );
     }
 }

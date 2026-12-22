@@ -10,6 +10,8 @@ mod cuts_api;
 mod detect_api;
 // V6.3 (P236a): the transcript as the voice has it, for the cuts path.
 mod heard_api;
+// V6.8 (P387, D-845): the B-roll and the join zoom.
+mod layers_api;
 // V6.6b (P295, D-691): validation at the catalog a worker input names.
 mod look_api;
 mod mux_api;

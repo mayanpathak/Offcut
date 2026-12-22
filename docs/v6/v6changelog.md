@@ -11823,3 +11823,1010 @@ A clip with no cuts is opened with the calls of before, and no record is read (a
 **In the browser, once, on `dist-link`** (a scratch spec, deleted): on the build of before, the render worker crashed and "Reload preview" failed for the clip with two cuts and for a short of two parts. On the rebuilt one both came back; the short's picture at 3.3 s and 11.3 s, one in each part, is the same as before the crash, and it plays over the join.
 
 Not run: everything else, unchanged. Real calls: none. The release's gate does not fit this branch; its checks were made by hand (no scratch file, no key, the file tree).
+
+## Entry 414 - 2026-12-20 - V6.8 Setup: the documents, the gate, the stored records (M0)
+
+**V6.8 opens: B-roll, your clips, the join zoom, their sounds.** The plan, the build plan, the prompts and the experiments are in `docs/v6.8/`. Branch `v6.8-build` from `08cade4`, the reload fix (Entry 413), which was not merged yet when Setup started (decided in advance by the founder).
+
+**The founder's requirements, in order (plan 1.6):** nothing that works is compromised; slow and safe beats fast; test only what is being written, once; nothing before its base; speed does not get worse and a render never fails because of this release; no doctoring of old code; what brings little is not built.
+
+**In:** full-screen B-roll from the person's own clips or Pixabay, by hand and by the AI; a zoom where two moments join; their sounds. Two flags, `layers` and `stock_broll`, both off. **Out:** the quality check, a usage count, picture in picture, an automatic stock download (plan 1.3). **Declared changes:** DC-46 to DC-60 (DC-53 not used), each built by its own prompt.
+
+**Changed.**
+- `scripts/v68-gate.sh`, from `link-gate.sh`: base `08cade4`; the additive list is plan 15.2's first table, file by file; eight closed crates gain no file; `offcut-scene` gains files only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the key check reads `PIXABAY_API_KEY` too. `ALLOW` is empty. The two frame loops are **not** in the additive list yet: P391 opens them for their two type lines each.
+- `fixtures/stored/v67/`: six records as V6.7's code stores them, with a README. Captured once through `dist-link`, from the fixtures' own videos.
+- `.gitignore`: `web/dist-layers/`. TS 47.6, 48, 49 and PS 12.12, 12.16: the line that lets the plan bind until P417. TS 5: two rows.
+- The kit, outside the repository: the test shorts' inputs (11) with each one's recorded plan request and answer, the harness, the stack's scripts.
+
+**TE-26 part 1.** The terms were not pasted: **terms owed**, asked again at B3's pre-flight. The key works: one search answered 200; the fields are the ones plan 6.5 needs; every address is on `cdn.pixabay.com`; 100 requests in 60 seconds (`experiments.md`).
+
+**The floor** (the last full CI run, 50476303295 on `2ed3ba6`, the tree `main` has): Rust 2,458 passed; Vitest 2,068 in 164 files; Playwright 59, 26 and 37. `cargo deny check`: ok.
+
+**M0.**
+- [x] `v6.8-build` exists; `gate: ok`; each list proven once by a scratch change that made it fail: a frozen spec, a closed page file, a frame loop, a new file in a closed crate, a new file in `offcut-scene` outside `layers/`, a changed line in an additive file, a scratch file, the Pixabay key in a file, the runner under another name. An added line in an additive file passes.
+- [x] V6.7's stored records are in `fixtures/stored/v67/`.
+- [x] TE-26 part 1: "terms owed"; the key was tried and works.
+
+**Found, not fixed.** TS 48 has lost its own `## 48` heading (its text follows 47.6's directly); P417 copies that section back and can restore it.
+
+Real calls: Pixabay 1 search of 30; DeepSeek 0 of 40. Batch: B1; pre-answers used: the starting message's. Decided unattended: none. Tests: none, no code changed; the gate.
+
+## Entry 415 - 2026-12-20 - V6.8 P385: the two flags and the test build
+
+**Why (D-840 to D-843).** The release is built behind two flags, and everything after this prompt is compared with what the product did before it.
+
+**Changed.**
+- `config/features.ts`: `layers` (D-840) and `stock_broll` (D-841), both off by default. A build that asks for `layers` without `music`, or for `stock_broll` without `layers`, throws while it is built, as `link_source` does without its two.
+- `package.json`: `build:e2e:layers` (every flag of `build:e2e:link` and the two new ones, into `web/dist-layers`) and `e2e:media:layers`. `playwright.config.ts`: the project `media-layers` (`broll.spec.ts` only) on port 4181, its server started only where that folder is built. `broll.spec.ts` itself comes with P410.
+- `scripts/v68-gate.sh`: the first `ALLOW` line, for the literal below.
+- `.gitleaksignore`: one fingerprint in Setup's commit. `fixtures/stored/v67/short-record.json` line 22 holds a `sourceKey`, a random id of a fixture's record, which the scanner takes for a key.
+
+**The mechanical class (plan 2.10), quoted.** `features.test.ts`, "default to cloud on and the V6.x flags off". Before: `expect(DEFAULTS).toEqual({ ..., music: false, link_source: false });` After: `expect(DEFAULTS).toEqual({ ..., music: false, link_source: false, layers: false, stock_broll: false });` The nine other lists of every flag gained the two members as added lines.
+
+**The baselines of plan 15.1** (the kit's `base/`, with a README; never in the repository, they hold real words): the time map and the drawing list of every tenth frame of the 11 test shorts and 3 clips, two exports, one plan request's body, and the sizes. Taken from `dist-link`, built from the base's code.
+- **None of the 11 stands on a fixture video:** every source was on this computer. Each short was cut again from its own source and stitched by the product's own code, with its recorded words and plan. All 11 have the recorded length. In five of them the silence guard drops 1 or 2 words, the same in every build.
+- **The baselines repeat:** a second run of all 14 cases on the same build gave the same 2,111 lists, the same maps and the same plan request, byte for byte. So a difference found later is the new code's.
+- Sizes, compressed: main bundle 267,308 bytes before and 267,343 with the flags compiled in; the render module 5,956,760 and the core module 481,502, the same in both.
+
+**Tests.** `features.test.ts`: 12 passed (1 new). Type check (the app, the e2e) and ESLint clean. `dist-layers` built once; the flags object in its bundle lists all 14, all on. No graphics or engine code changed, so no other suite was run.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
+
+## Entry 416 - 2026-12-20 - V6.8 P386: the trials, other files through today's renderer
+
+**Why (TE-60, TE-61).** The whole release stands on one belief: that today's renderer, unchanged, draws a frame of another file, and that today's two loops run unchanged around a stand-in for the speaker's source. Both were tried before any product code. **Both hold.** Nothing is committed but the readings.
+
+**TE-60 passes.** Eight files drawn onto 1080x1920 and compared with ffmpeg's own picture: H.264 at 720p and 4K, HEVC, a clip with no sound, a phone clip stored turned, and three pictures. The mean difference is 0.00 to 1.27 of 255, every one upright. Pictures need the redrawing the plan already has (D-857): raw, a transparent one is drawn on black, and a 12,000 px one ends the graphics device.
+
+**TE-61, the first reading.** A 55 s short with four B-rolls, one over a cut and one over the stitch. At most 2 decoders in an export and 3 in a play; the frame counter 0 after each; late frames at most 0.24%. The export takes 1.6% longer with 1080p clips. With 4K clips: 14.2% (1080p speaker) and 16.5% (4K speaker) in a first run, 11.5% and 5.4% when repeated with nothing else running. One run each: P413 measures it properly.
+
+**Written into the plan (6.4, "As read (P386)"):** the loops ask for no member the plan lacks; the feed must refuse a picture over 3840 px by itself, because the failure cannot be caught; an open file must be fetched ahead too, or two frames are missed; the feed asks 1 ms late; HEVC is answered "yes" here by the hardware decoder only; no frosted panel over a B-roll shown whole.
+
+**Found in today's product, not touched.** A loop's time is whole milliseconds, rounded down. A 30 fps source has its frames at 33.333 and 66.667, so the loop, asking at 33 and 66, gets frames 0, 0, 1, 3, 3, 4, 6: every third one is shown twice and the next is skipped, in the preview and in the export. It was read from the frames' own times, and it shows in an export of the live code as an uneven step in the movement. It is in closed code and changes every export, so it is the founder's to order, not this release's.
+
+**Tests.** None: no product code. The scratch spec (two drawings runs, nine exports, five plays) is kept outside the repository for P391 to P393 and is gone from the tree.
+
+Real calls: none. Batch: B1; pre-answers used: none. **Decided unattended (reversible):** the 1080p copy of a large clip is not added to P396 on a first reading that was outside the line once and inside it when repeated; P413 decides.
+
+## Entry 417 - 2026-12-20 - V6.8 P387: the type
+
+**Why (plan 6.1; DC-46, DC-56).** An edit can now hold B-rolls, the AI's suggestions and the join zoom. With none of them, every stored byte is what it was.
+
+**DECLARED CHANGE DC-46.** `EditState` gains `broll`, `broll_ideas` and `join_zoom`, appended after `sound`, each left out of the JSON while empty. **DECLARED CHANGE DC-56.** A B-roll's place is stored with a tag (`kind: "words"`), the only value today; any other kind is refused when read.
+
+**New.** `offcut-types/src/broll.rs`: `Broll`, `BrollAt`, `AssetRef`, `BrollFit`, `PlacedBy`, `BrollIdea`. Both ids (the B-roll's and its clip's) must be 16 lower-case hex digits; a range of words that holds no word is refused. `offcut-wasm-render/src/layers_api.rs`: for now only `highlighted()`.
+
+**Changed lines.** `scene_api.rs` is at its 700-line limit, so `highlighted()` and its comment moved to `layers_api.rs`, unchanged, and the serde attribute names it there (plan 6.3). The `EditState` literal of `scene_of` gains `..EditState::default()`. Each removed line has its `ALLOW` row in the gate. No other literal had to change: all of them already ended with a rest. `domain.ts` is generated.
+
+**Tests.**
+- `tests/stored_v67.rs` (4): V6.7's six records read and write back with the same members, order and values; an edit with all three members reads back equal, the older members' bytes unmoved, and emptied again it is the old record byte for byte. Numbers are compared by value: the page writes an `f32` with all its digits (0.21449999511241913), Rust the short way (0.2145), as `stored_compat.rs` already knows for `1` and `1.0`.
+- `broll.rs` (4): the exact JSON, the two refusals, the TypeScript form.
+- All of `offcut-types` (214 passed) and `offcut-wasm-render` (72 passed), clippy on both, the web type check. The gate ok.
+- **The old build's reader, once by hand:** `EditState` of `08cade4` reads an edit with all three members, drops them, and writes the old bytes. So after a roll-back to an older build a short opens, without its B-roll, and a save there loses them. That is why the roll-back is the flag, never an older build.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
+
+## Entry 418 - 2026-12-20 - V6.8 P388: where a B-roll goes, and the room there is (TE-59)
+
+**Why (plan 8; D-845, D-848 to D-852).** One pure function says where each B-roll stands, or why it does not. The page never works out a time.
+
+**New, all in `offcut-scene/src/layers/`.**
+- `config.rs`: every number of plan 8 and 9, the AI's and the person's in two columns.
+- `place.rs`: the words' time through the time map, 80 ms early; then, each taking away from it, the short's start and end, the joins, what is on screen, and the B-rolls that stand already. The longest stretch left is the place; a short one grows at its end while there is room. The first rule that leaves too little is the reason: `TooShort`, `TooEarly`, `OverVisual`, `AtJoin`, `TooMany`, `NotPlayed`. The person's are placed first, in their order, then the AI's by time.
+- `screen.rs`: when each card, text moment, shape and wipe is on screen, asked of the item itself; no accessor had to be added.
+- `mod.rs`: `SceneLayers` with `of`, `none`, `room`, `placed`, `refused`, `at`, `next`.
+
+**The only old file touched:** `lib.rs` gains its one `pub mod layers;`.
+
+**Read of the table, where it was silent.** An AI B-roll less than 5 s after another is trimmed to 5 s, not refused at once. A hook title longer than 2.5 s moves the AI's start on to 200 ms after it. The same clip twice by the AI, and one whose words another B-roll has, are `TooMany`. Small things beside the words (an emoji, an icon, a marked word) may lie over a B-roll.
+
+**Tests.**
+- `layers/tests.rs` (19) and `config.rs` (1): each row of plan 8, every refusal, cuts, a clip that ends sooner, a short of two sentences; and 400 seeded screens where no two B-rolls ever overlap, all lie inside, and the same input gives the same answer.
+- `tests/layers_on_scene.rs` (2): **placement against the pictures.** Each of 14 looks is drawn with its item and without it; where the two frames differ, the item is on screen, and no B-roll that must keep clear of it stands there. The hook title's end is read the same way.
+- Clippy on the crate clean, the gate ok.
+
+**TE-59 passes: all 11 recorded shorts have room for at least 2 B-rolls, and each for as many as the AI may place.** Of 12,637 word ranges, 83% have a place; what is on screen refuses most. The table is in `experiments.md`. The count runs by name (`layers_room.rs`) on records kept outside the repository; no word of them is written anywhere. Fallback BP4 ("instead of a card") is not needed.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended (reversible): the four readings above.
+
+## Entry 419 - 2026-12-20 - V6.8 P389: the B-roll's frame
+
+**Why (D-846 to D-848).** Nothing else may move because of a B-roll. So its frame is not laid out anew: it is the speaker's own list at that instant with only the pictures at its start replaced.
+
+**New.** `offcut-scene/src/layers/broll.rs`, and `SceneLayers::broll_list`.
+- `Cover` fills the frame, cropped from the centre. `Whole` shows all of it over its own blur. When nobody chose: `Whole` for a picture wider than it is tall, else `Cover` (`default_fit`, so the page never decides it).
+- With Motion on it drifts by the camera's own 5% (`camera::DRIFT`) over its time; with it off it stands still.
+- How many commands to take out is asked of the scene: one on an ordinary shot; on a shot shown whole or split, as many as `pictures()` makes for it. The stop of this prompt (a shot whose pictures cannot be told apart) was not needed.
+
+**One exception to "everything after the pictures is the same".** The renderer refuses a list that starts with a blurred fill and holds a glass panel (read in P386). So over a `Whole` B-roll each glass panel is drawn as its plain panel, in the same place, in the colour the renderer itself uses on a device without the blur. A B-roll that fills the frame keeps the glass.
+
+**No old file changed.** `SceneLayers::of` takes the edit's Motion.
+
+**Tests.**
+- `layers_goldens.rs` (7): both fits of a wide, a tall and a square source; the drift at the start, the middle and the end; **every command after the pictures equal to the speaker's, value for value, on a plain, a moved, a whole, a split and a covered shot**; the glass; nothing outside its time.
+- `layers_lists.rs` (1), more than the prompt asks: every list with a B-roll is one the renderer accepts, over 13 kinds of the look, 5 kinds of shot, glass on and off, both fits. A refused list would be a failed render, which this release promises never to cause. The renderer's rules are written in the test, because `offcut-render` is closed to this release; the same loop asked the renderer itself (`path_of`) once by hand and passed.
+- `cargo test -p offcut-scene`, once, whole: 589 passed, no snapshot edited, and then the test above. Clippy clean. The gate ok.
+- **Looked at:** twelve frames drawn by the real renderer (`$KIT/p389/sheet.png`), the speaker's beside the B-roll's. Upright, cropped from the centre, captions, card and watermark in the same places.
+
+Real calls: none. Batch: B1; pre-answers used: none. Decided unattended: none.
+
+## Entry 420 - 2026-12-20 - V6.8 P390: the door into the render module; Milestone M1
+
+**Why (plan 6.3).** The worker can now set a scene with B-rolls, ask about them and draw one. A scene without them runs today's statements.
+
+**New in `offcut-wasm-render/src/layers_api.rs`:** `broll_at`, `next_broll`, `broll_room`, `broll_report`, `render_broll`, and `describe_asset`, which needs no session and describes a file with or without a sound track. `load-render.ts` has their types.
+
+**Old files, added lines only.** `scene_api.rs`: two lines in `set_scene`, one reads the edit's rows on their own, one places them on the finished scene (698 counted lines of 700). `session.rs`: one member. The transcript's words are read only when the edit has a B-roll. A poster's scene has none. A B-roll shown whole makes the blurred fill ready, through the switch that exists.
+
+**Different from the prompt (decided unattended, reversible).** The lines in `render_frame` (`over`) and `sound_cues` (`cues`) are not here. The functions they would call are P409's and P410's work; until then they would be empty. So `sound_api.rs` is untouched.
+
+**Size.** The render module, compressed: 5,956,760 to 5,981,388 bytes, 24.6 kB more (the plan's line is 40). The main bundle: 89 bytes more than `dist-link`'s.
+
+**Tests.**
+- `layers_api.rs` (5): a B-roll of the page's edit comes out of the report; the rows change no frame and no cue of the scene itself; a bad row; the room; a silent, turned, HDR clip. The crate: 77 passed. Clippy, the web type checks and ESLint clean.
+- **The built module called from JavaScript** (a script in the kit, real files, no graphics): every new call answers as typed; an unreadable row shows the speaker; a scene set again without rows has none.
+- **On `dist-layers`, with no B-roll: 240 drawing lists of two recorded shorts equal `dist-link`'s, value for value, and both time maps.** The prompt asks for 20 frames of two.
+
+**Milestone M1.** TE-60 passes (Entry 416). TE-61's first reading is written (416). TE-59 has its count, 11 of 11, and every row of plan 8 its test (418). V6.7's records read and write back the same (417; numbers by value, since the page and Rust spell an `f32` differently). Every old golden and snapshot of the scene crate is green and none was edited (419, and the gate's frozen list). The lists are equal (above). The gate ok; `cargo deny check` ok; push 1 and the draft PR follow this commit.
+
+**Found, not fixed.** Today's loops show every third frame of a 30 fps source twice and skip the next (Entry 416).
+
+Real calls in this batch: one Pixabay search (Setup), no DeepSeek. Batch: B1; pre-answers used: none.
+
+## Entry 421 - 2026-12-20 - V6.8 P391: one B-roll's frames
+
+**Why (plan 6.4, D-838).** The preview and the export need the right frame of one other file, and no frame of it may stay open. This is the part the plan called most likely to go wrong, so the tests of the counter were written before the code.
+
+**New.** `workers/render/asset-feed.ts`: `AssetFeed` holds one of the person's files open at a time. `now` is for the preview and never waits; `wait` is for the export and waits 5 s at most; `openAhead`, `rewind`, `closeFrames`, `close`, `fail`. Every failure is `null`, which is the speaker, and nothing it does throws. It asks for a frame 1 ms late (TE-61) and refuses anything over 3840 px by its size, before it is drawn (TE-60). `countCalls` counts the worker's calls that run, for P393's late draw.
+
+**Old files, added lines only, but for one.** `render.worker.ts`: the feed, closed before the counter is read and first of all in `closeSession`; the table given to `serveWorker` is the counted one (`ALLOW`, D-838). `export-job.ts`: two optional members of the worker's state. `opfs.ts`: the path `assets/<id>/source`, its id checked. `look-defaults.ts`: `withDrawnLayers`, asked by `drawnEdit`: without the flag an edit's layers are left out, the AI's suggestions always, and an edit with none is the same object. `protocol.ts`, `dev-faults.ts`, `dev-hooks.ts`: the development hook `addBroll(file, words, fit?, from?)`, an ordinary edit.
+
+**Different from the plan's snippet** (written as "As read (P391)" in 6.4): `fail` and `hasFailed`; `closeFrames` keeps a video's file open, so that the next play finds it; a late frame repeats the one before for 0.5 s at most; a file that starts late starts with its first frame.
+
+**Decided unattended (reversible).** The feed is part of the render worker's own file, and is not loaded apart: about 1.5 kB compressed that a build without the flag carries and never runs. A file loaded apart could fail to load in the middle of an export.
+
+**Tests.** `asset-feed.test.ts` (25): the counter at 0 after eight endings, with the files and the demuxers given back too; missing, broken, locked, too large, failing at frame 20, never answering; which frame; opening ahead; the calls counted after an answer, a failure and a cancel. `drawn-edit-layers.test.ts` (3). The tests of the old files changed: `look-defaults`, `render.worker`, `dev-faults-sound`: all green, 72 in the five files. Type check and ESLint clean.
+
+**In the browser.** `render_broll` had never been drawn on a real canvas: twelve frames of four B-rolls (two videos, a turned phone clip, a tall picture) were, and looked at: upright, the right frames, captions and icons in their places, no console line, the counter 0. Two tabs of Chrome read one stored file at the same time (plan 17).
+
+**CI of push 1** (run 50648488870): still running when this was written.
+
+Real calls: none. Batch: B2; pre-answers used: none. Open: nothing.
+
+## Entry 422 - 2026-12-20 - V6.8 P392: the export
+
+**Why (plan 6.4, 15.5).** An exported short shows its B-rolls, frame for frame, and one without them is exported by today's objects.
+
+**New.** `workers/render/with-assets.ts`: `forExport` opens each B-roll's file and decodes its first frame before the export starts; one that fails is taken out whole. Only when one is left does the loop get the stand-in: `source_at` remembers the time, `frameAtBlocking` waits for the speaker and then for the feed, `render_frame` draws the B-roll or makes the real call. A `render_broll` that throws takes that B-roll out and draws the speaker at the same frame.
+
+**Old files.** `export-loop.ts` and `preview-loop.ts`: two type lines each, from the class to the members used; no statement. `export-job.ts`: what is given to `runExport` (two lines changed), and the answer's optional `brollsMissing`, absent for none. `protocol.ts`: its type. The gate's additive list now holds the two loops.
+
+**`ALLOW` rows, all D-838:** the two type lines of each loop, and the two lines of `export-job.ts`.
+
+**Tests.** `with-assets.test.ts` (11): no B-roll, or a build without the flag, gives the very same session and source, by identity; the first and the last frame; two that touch; one that cannot be opened, all of them, one that fails on the way, one that cannot be drawn; a restart, where what had failed stays failed. With `export-loop.test.ts` and `render.worker.test.ts`: 56 passed. Type check and ESLint clean.
+
+**In the browser,** on a build of this tree with every flag on: two exports of one recorded short, with four B-rolls and with none.
+
+| B-roll | First | Middle | Last |
+|---|---|---|---|
+| HEVC video, over a cut | right frame, 0.74 | right, 0.92 | right, 1.11 |
+| H.264 without sound | right, 0.71 | right, 0.91 | right, 1.10 |
+| Phone clip, stored turned | right, 0.45 | right, 0.97 | right, 0.96 |
+| Tall picture, shown whole | right | right | right |
+
+The number is the mean difference per channel from ffmpeg's picture of the wanted frame, of 255, outside the captions. The frame before each B-roll and the one after it are the speaker's, 0.00 to 0.66 from the export without any. The counter was 0, at most 2 decoders lived, and no line was written to the console. `verify_mp4.py`: its 11 checks pass.
+
+**Not yet:** the encoder's restart and the failures on real files are P394's, in the browser.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended: none. Open: nothing.
+
+## Entry 423 - 2026-12-20 - V6.8 P393: the preview
+
+**Why (plan 6.4).** The preview shows what the export shows, and no B-roll can slow or fail an edit.
+
+**New code, in our own files.** `with-assets.ts`: `forPreview`, what a play is given (the source itself, and a session whose draw becomes the B-roll's); until a frame is there it is the speaker, and between two B-rolls that touch the first's last picture stays, 500 ms at most. The next file is opened 2 s before its B-roll. `drawPaused`, `stoppedIn` and `drawLateBroll` are the paused picture's. `asset-feed.ts`: `still` (the frame in hand, or one near it of the same B-roll), `ask` (reads the very frame; of several places asked for quickly, the last one is read), `begin` (a play or an export drops that read). `countCalls` tells when no call runs any more.
+
+**The late draw (plan 6.4) is in, not left out.** It happens only with no call running, no play, the same position and the same scene; looked at and drawn in one step; tried when the frame comes and when the count returns to 0.
+
+**Old files.** `preview-job.ts`: three lines changed (what `runPreview` is given, the paused draw's one call), the rest added. `render.worker.ts`: `brollRoom` joins the calls allowed beside a play, and two calls are added, `brollRoom` and `brollReport`; `protocol.ts` has their types.
+
+**`ALLOW` rows, all D-838:** those three lines and the `duringPreview` list.
+
+**Tests.** `preview-broll.test.ts` (14, new), `with-assets.test.ts` (17), `asset-feed.test.ts` (31), and the older ones of the same folder and of `render.worker`: 138 passed. Type check and ESLint clean. A build without the flag makes the one draw of before and asks nothing else.
+
+**In the browser,** on a build of this tree with every flag on, against P392's export of the same short: 15 pictures of the paused canvas, each the export's frame of that time. A play paused inside a B-roll, and after it; a jump into each of the four kinds; one frame on, one back; the first and the last frame; the speaker just before; a hand dragging through one; the style cards drawn while paused in one; a caption style changed while paused in one. Mean difference 1.1 to 2.2 of 255 (3.6 where the caption style was changed, and 1.2 for the picture paused out of a play). The edit showed the B-roll at once, without the speaker in between.
+
+**Late frames,** a play of the whole short (55.1 s, 1,672 frames; the plan asks for about 60 s), alone on the machine (`d1`): with four B-rolls 2 of the speaker's frames came late, without any 3. Of the 348 B-roll frames asked for, none was missing and none was a frame behind. The furthest from the clock: 19 ms, and 17 ms without. At most 3 decoders lived (the speaker's two at a join, and the B-roll's); the counter was 0 after every play; nothing was written to the console.
+
+**Found, not ours, not changed:** the scrub bar's thirds of a millisecond make some jumps land one frame early (23,033.33 ms draws frame 690, not 691), for the speaker and a B-roll alike, as before this release.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): a play that stops in a B-roll before its frame came shows it once it is read; while one moves inside a B-roll its nearest frame stands there, not the speaker. Open: nothing.
+
+## Entry 424 - 2026-12-20 - V6.8 P394: the proof of the picture, and the founder's short
+
+**Why (plan 15.5).** The preview and the export show the same, and everything that goes wrong with a B-roll ends with the speaker in a finished export.
+
+**Code.** One development fault: `slowAssets(ms)` (`dev-faults.ts`, `devSlowAssets` in the worker), by which opening a B-roll's file takes longer, as on a slow disk. A production build refuses it. Nothing else was changed: nothing was found to fix.
+
+**Preview against export,** one recorded short with the four kinds of B-roll, paused on the first, the middle and the last frame of each. Mean difference from the export's frame, of 255; the wanted frame was the nearest of its neighbours each time.
+
+| B-roll | First | Middle | Last |
+|---|---|---|---|
+| HEVC video, over a cut | 1.27 | 1.21 | 1.24 |
+| H.264 without sound | 1.08 | 1.20 | 1.23 |
+| Phone clip, stored turned | 1.19 | 1.34 | 1.30 |
+| Tall picture, shown whole | 2.13 | 2.16 | 2.14 |
+
+**The faults,** each in a real browser and a real export of 1,654 frames. Every frame of every B-roll was compared with an export with all four and with one without any.
+
+| Fault | What the export shows |
+|---|---|
+| The file deleted | The speaker, all 86 frames |
+| The file cut short in the middle | The speaker, all 89: refused when it is opened (`Truncated`), before the first frame |
+| The file damaged from its middle on | The speaker, all 89 (with the restart below) |
+| The decoder fails in the middle | The B-roll for 11 or 12 frames, then the speaker |
+| `render_broll` throws, 500 ms into a picture | The B-roll for 15 frames, then the speaker |
+| The encoder fails inside the third B-roll | The export starts again; the damaged one stays out, the three others are whole |
+| Opening takes 1.5 s | Paused: the speaker at once, the B-roll when it is there. Export: all four whole |
+| Opening takes 6 s | The speaker for all four; each was waited for 5 s, once |
+| The session closed while paused in a B-roll | The next short plays to its end and is exported, with no B-roll of the last one |
+
+The rest of each export is the speaker's. The counter was 0 after every play and export, at most 3 decoders lived, and nothing was written to the console.
+
+**The founder's short (Y-2)** is in the kit, outside the repository: 50 s, four B-rolls from the founder's own clips, exported by a plain build of this tree with every flag on in 33 s. `verify_mp4.py` passes; two of its 11 checks (8 and 11) compare with the source, which was not given, so they measured nothing.
+
+**Seen in it, for CP 1, not changed:** the emoji and the cards are placed clear of the speaker's face, so over a B-roll that shows a face they can stand on it; and a B-roll whose words end just before a cut of the recording lets the old speaker show for 2 or 3 frames in between.
+
+**Tests.** `asset-feed.test.ts` (32, one new: the slow file), `render.worker.test.ts`: 52 passed. Type check and ESLint clean.
+
+Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decided unattended: none. Open: Y-2's answer.
+
+## Entry 425 - 2026-12-20 - V6.8 P395: where clips are kept
+
+**Why (D-859).** The person's own clips need a list that outlives the page, in a store that nobody without the flag opens.
+
+**DECLARED CHANGE DC-50: IndexedDB structure 6, the `assets` store.** `schema.ts` names it, `db.ts` makes it (upgrade 6) and opens it (`openAssetsDb`), as V6.7 did for structure 5: added lines only. A build without `layers` goes on asking for versions 1 to 5 and never makes it. After a roll-back today's paths open the database at 6 as it is, and the rows wait.
+
+**New: `persistence/assets-repo.ts`.** One row per item: what a B-roll says of its file (kind, size as shown, rotation, length), the file's bytes, the label, the thumbnail, when it was taken in. Never the file's name. `list` (oldest first), `get`, `put`, `rename` (one line, 40 characters), `remove` (the row first, then the folder; a file still open in a preview is left for the clean-up), `totals`. `whileHeld` holds an item's Web Lock while it is taken in. `cleanUp`, once per visit: folders without a row go, one that is held stays, and the row is asked for again with the lock in hand, so a clip that was finished a moment ago is safe. It never fails, and a database that cannot be read removes nothing.
+
+`opfs.ts` gains the two paths.
+
+**Tests.** `assets-repo.test.ts` (14): 1 to 6 and 5 to 6 keep every record with the older connections open; a build without the flag stays at 5; the roll-back; a database at 7; the fields, the label, the removal with the file open, a full disk; the clean-up with a held folder, with a row written while it looked, with a file that will not go. The whole folder: 94 passed. Type check and ESLint clean.
+
+Real calls: none. Batch: B2; pre-answers used: none. Decided unattended (reversible): the thumbnail lies in the row, not in a second file, so an item is one row and one file. Open: the upgrade in a real browser is seen in P396, when the first clip is taken in there.
+
+## Entry 426 - 2026-12-20 - V6.8 P396: taking a clip in; milestone M2
+
+**Why (D-856 to D-862, D-879).** A file the person adds must become a clip that will play, or be refused at once with the reason: never at the export.
+
+**New.** `workers/asset.worker.ts`, a worker of its own, ended after its answer. It copies the file, reads its size, turn, length and colours, asks the browser whether it can decode it, decodes the first frame, compares that frame's shape with the file's description (2 %) and draws the thumbnail from it. A picture is drawn again once: upright, on white, at most 3,840 px. `workers/asset-protocol.ts` is its messages, the cancel, and the 20 s a written file has to prove itself. `usecases/import-asset.ts`: 1 GB and 2 minutes a video, 20 MB a picture, 50 items and 10 GB in the box, 1.2 times the file free on the disk; one at a time; the item's lock held until its row, which is written last; lasting storage asked once, with the first item. `state/broll-store.ts`, `copy/broll.ts` (one sentence a refusal), `eslint.layers.js`.
+
+**Old files.** `eslint.config.js` line 5 (plan §15.2; its row is in the gate). `asset-feed.ts` gives out three names. `dev-hooks.ts` gains `importClip`. `assets-repo.ts` (P395): a folder whose file is still open is tried again for 5 s, because a reload in the middle leaves the old page's worker writing for about 2 s.
+
+**Found while testing, and put right.** The browser's question about lasting storage would have held up the queue: nobody waits for it now. An HDR file whose container does not say so was taken: the decoded frame's own colours are asked too.
+
+**In the browser, the real worker.** Taken, in 35 to 449 ms up to the row (the 12,000 px photo: 1.3 s): 720p with and without sound, HEVC, a turned phone clip, 4K, a `.mov`, a tall, a transparent and a 12,000 px picture, a WebP, a clip of the founder's. Refused, each with its reason: 130 s long, 4,096 px wide, HDR (two kinds), VP9, sound only, a file cut short, a text file. Cancelled in the middle: nothing left. Reloaded in the middle: nothing left within 4 s. The database went from structure 1 to 6 there.
+
+**Clips added while shorts are prepared** (a 12-minute video, the fake API): two at once while the first of six shorts was being prepared, a third during the fourth. All six shorts ended ready with their posters; the three clips were taken in 277 to 492 ms.
+
+**Tests.** `asset-protocol.test.ts`, `asset.worker.test.ts`, `import-asset.test.ts` and, changed, `assets-repo.test.ts`; with `asset-feed.test.ts` and `render.worker.test.ts`: 106 passed. Type check and ESLint clean. `cargo deny check` clean.
+
+**Milestone M2.**
+
+| Line | Result |
+|---|---|
+| An export with four B-rolls: the right frame first, middle, last; the speaker on both sides | Passed (P392): difference 0.45 to 1.53 of 255 |
+| The preview shows the same in play, after a seek, paused | Passed (P393, P394): the 12 times, and 15 paused pictures. In 55 s of play with four B-rolls 2 speaker frames came late, without them 3 |
+| The counter is 0 after every case | Passed, the short closed while paused in a B-roll among them; at most 3 decoders |
+| A broken, a missing and a failing file end in an export with the speaker | Passed (P394) |
+| A clip taken in while shorts are prepared fails none | Passed (above) |
+| The short for Y-2; push 2 | Exported, in the kit; the push follows this commit |
+
+The browser's cases ran on this tree's page with every flag on, over P390's render module (no Rust changed in B2); `dist-layers` itself is built again at P403, for `broll.spec.ts`.
+
+Real calls: none. Batch: B2; pre-answers used: the founder's clips folder. Decided unattended (reversible): the 20 s; the shape's 2 %. Open: Y-2's answer; Pixabay's terms, asked at B3.
+
+## Entry 427 - 2026-12-20 - V6.8 P397: "Your clips"
+
+**Why (D-856 to D-862).** Since P396 a clip can be taken in, but no screen offered it. The long page now does, with the `layers` flag on.
+
+**New.** `ui/components/AssetBox.tsx`: "Your clips and pictures" under the drop zone and the link box, a chunk of its own. "Add clips" or a drop anywhere on the box, several files at once; "Adding 3 files" with Cancel; the reason when one is refused; each item with its picture, its length, "What is this?" (40 characters, kept as it is typed) and a cross to delete it. An item no short shows is deleted at once; otherwise "3 shorts use this clip. They will show you instead.", Keep or Delete. The line about the browser's storage, when the browser promised nothing. With `onChoose` the same component is the picker's "My clips" (P398). `usecases/asset-box.ts` behind it, `ui/hooks/use-blob-url.ts` (a picture's address, released with it), `ui/styles/broll.module.css` (the editor's tokens, nothing new).
+
+**A name never outlives its item.** Names and deletions stand in one line, and only the newest name of an item is written: a name still on its way cannot bring back the row of an item that was deleted.
+
+**The kept export (D-861).** `assets-repo.ts` gains `usedBy` (the stored edits, read once) and `forgetExports` (only the rows of the shorts that show the item, with their files).
+
+**Old files.** `LongPage.tsx`: the `lazy` line behind the flag and its place, added lines only. No ALLOW row.
+
+**Difference from the plan.** Two small files §4 does not list: `asset-box.ts` (a component may not call the store) and `use-blob-url.ts` (the rows and the player need it too). §4 names them now.
+
+**Tests.** `asset-box.test.ts` (10): empty, the stored items and their pictures let go, one taken in while the others are read, fast typing, adding and Cancel, the two deletions, the name against the deletion, the picker's form; on the real `LongPage`, a file dropped on the box starts no long video and one dropped on the zone is no clip; with the flag off the page is the same but for the box, and the store is not read. `assets-repo.test.ts` 15. Type check and ESLint clean.
+
+**Seen in the browser** at 1280 and 360 px with three clips of the founder's folder: empty, adding, three items, a refusal, and after a reload. Nothing scrolls sideways, no console message. Pictures in the kit.
+
+**Found, not fixed.** Two files of that folder (`city-night.mp4`, `gym-workout.mp4`) are fragmented MP4s. Offcut has never read that layout (`offcut-mp4`, a closed crate), and the box says "Offcut can't read this video. MP4 or MOV works.", which does not help somebody who holds an MP4: words for CP 1. Whether Pixabay's API hands out such files is looked at in P402.
+
+Real calls: none. Batch: B3; pre-answers used: the clips folder. Decided unattended (reversible): an unused item is deleted without a question; Cancel stops every file still waiting.
+
+## Entry 428 - 2026-12-20 - V6.8 P398: "Add B-roll here"
+
+**Why (§1.4, D-845, D-852, D-853).** What P391 to P397 built had no way in for a person. Now a caption word's menu has one more line.
+
+**What a person does.** "⋯" on a word, "Add B-roll here". The render module is asked first (`broll_room`); if nothing may stand there, one short message says why and no picker opens. Otherwise: "Show over “finds himself on his best friend's set”", their clips, a click on one, and the clip plays the part that will be shown, in the short's shape and with the chosen fit. A slider ("starts at 3 seconds"), "Fill the frame" or "Show the whole picture", "Add". The preview goes to it, and the focus goes back to the word.
+
+**Which words a click means.** Its part of the sentence, from one breath mark to the next; a part under 1.2 s takes in what stands beside it; over 4 s it runs from the word on. The editor has no selection of several words, so this is the only way (agreed, U).
+
+**New.** `usecases/edit-broll.ts`: add, change (another clip, start and fit in one step), fit, switch, remove, each one change through `review-update.ts`; `broll` is left out of the edit when the last one goes. The start has no function of its own: it is chosen in the picker and goes with the change. `ui/components/BrollPicker.tsx`, a modal `<dialog>` and a chunk of its own. The store holds what the picker is open for. `copy/broll.ts` has the picker's words and all six refusals.
+
+**Two words the plan did not have** (for CP 1): too many, "There is B-roll here already, or the short has the 12 it can hold."; not played, "These words are cut out of the short."
+
+**A clip deleted while the open short shows it (D-861).** The worker kept the file open, so it could not be removed and went on being shown. `brollLetGo` (protocol, worker) closes it, then the item goes, then the preview draws again.
+
+**Old files, added lines only.** `CaptionWordControls.tsx` (one line of the menu), `CaptionEditor.tsx` (the action, the picker's place), `protocol.ts`, `render.worker.ts`. `asset-protocol.ts` gains `placeIn`, where a place in a file gets its type. No ALLOW row.
+
+**Tests.** `edit-broll.test.ts` (14): each change undone and redone to the byte, in the edit, the store and the scene; a row of the AI's; what is no step; the refusals; the words of a click. `broll-picker.test.ts` (7): the two steps, a picture, a short clip, one that cannot be played, "Change", a file added there, three ways to close. `asset-box.test.ts` 11. With the workers' files all green. Type check and ESLint clean.
+
+**Seen in the browser** at 1280 and 360 px on a real short: added, the city stands behind the captions at 0:05. No console message.
+
+**Found, not fixed.** At 360 px the editor's preview has no width: `editor.module.css` gives the panel a fixed width and the preview what is left. That file has not changed since V6.8's base, so it is not this release's; read from the rule, not run on the older build. At that width the new B-roll is therefore not seen until the window is wider.
+
+Real calls: none. Batch: B3; pre-answers used: the clips. Decided unattended (reversible): a single file added in the picker is chosen at once; another clip on a row of the AI's makes it the person's, another start or fit does not.
+
+## Entry 429 - 2026-12-20 - V6.8 P399: The rows; what an export says
+
+**Why (§1.4, §12, §15.5, D-854, D-861, D-862).** A B-roll could be added and then only undone. And an export that had to show the speaker instead said nothing, and was kept as if it were whole.
+
+**The rows.** In the Visuals tab, below the plan's, one per B-roll in time order: its picture (a click goes there), "B-roll", its words and the clip's name, a switch, "Change" (the picker, on that clip), the other fit, "Remove". One that is not shown says why, in the picker's own words; a clip that is gone, "1 clip is missing. You are shown instead.", only once the box was read. The scene is asked after every change of the edit, so an undo that gives the words back is seen at once.
+
+**An export.** `export-brolls.ts`: when the worker's answer says that B-rolls gave way, one short message ("1 clip is missing. You are shown instead.", or "1 clip can't be opened right now."), and the file is not kept, so the next export tries again. `start-export.ts` gains the call; its line 411 gains the condition (ALLOW, D-861). The file is the one use-case with words of its own (an edge in `eslint.layers.js`): the plan's P399 asks for it.
+
+**D-882, new.** The editor's short messages are not seen on the list of shorts, and §12 left the place there open. A batch says it under its own line: "In 2 shorts a clip could not be shown. You are shown instead." `ShortsPage.tsx` gains that line and is on the additive list now.
+
+**The account.** Deleting it removes the clips: the files whatever the flag, the rows with it. By "Sign out", only when there are clips: "Your clips stay on this computer."
+
+**No dragging of a hidden speaker.** Under a B-roll the pointer finds no picture to move, and the cursor does not offer it.
+
+**A fault of P398, put right here.** One file added inside the picker was to be chosen at once and was not: the browser empties the field's list when the field is emptied, so the page counted no files. Found in the browser; P398's test used a drop, whose list stays. The new test fails on the old code.
+
+**Tests.** `broll-rows.test.ts` 10, `export-brolls.test.ts` 5 (`startExport` itself), `own-assets.test.ts` 5, `broll-picker.test.ts` 8 and `assets-repo.test.ts` 17 now. Unchanged and green: `start-export`, `account`, `preview-interact`, `export-shorts` (155). Type check and ESLint clean.
+
+**Seen in the browser** at 1280 and 360 px: two B-rolls, fit, "Change" and the focus back on it, off, removed and undone, no console message. A drag under a B-roll moves nothing; with the speaker in view it does, as before.
+
+**Words for CP 1:** the batch's line.
+
+Real calls: none. Batch: B3; pre-answers used: none. Decided unattended (reversible): the fit is one button that names the other way; the time of a row is its picture's click and not a figure; the lines' places.
+
+## Entry 430 - 2026-12-21 - V6.8 P400: By hand, from end to end
+
+**Why (§1.4, §13).** The parts of the box, the picker, the rows and the export were each proven alone. This walks the whole path as a person does, on the built page with every flag on.
+
+**`broll.spec.ts`, part 1** (project `media-layers`). One walk, taken three times, each on its own short of one long video: with the mouse, with the keyboard alone, and at 360 px wide. A test clip, green for 3 s and then magenta, is added from a word's menu and started at 3 s. Then:
+
+- the preview shows it; off, on, undo and redo each change the preview, the switch and the row;
+- the page is loaded again: it is stored, and its row goes to it;
+- exported, every frame read: one stretch of magenta without a hole, from the frame the preview names, no green frame (so the start is right), the speaker before and after, one export kept;
+- the clip is deleted through "Change", "Choose another", "Delete": the row says "1 clip is missing. You are shown instead.", the speaker is back, the file and the kept export are gone;
+- exported again: the speaker in every frame, the same line on the screen, and nothing kept.
+
+**What was found.** Nothing to put right in the page. What stopped it was each time in the walk itself:
+
+- it waited for the list of shorts after a reload. The editor is at the short-video page's address, so a reload lands on that page, as before this release; a person goes back by "Got a long video? Make shorts from it", and so does the walk now;
+- the editor keeps the tab of the short before it;
+- the arrows move along the tabs and Enter opens one;
+- the recording's own moving coloured stripe was once taken for the green clip, and the place was first worked out in milliseconds where the preview names a frame.
+
+A step that cannot be taken now fails in 20 s and not with the whole test.
+
+**At 360 px** the editor's preview has no width (the panel takes it all, as before V6.8), so there the walk reads the rows, the store and the exported frames, not the preview.
+
+**Tests.** The three walks green, once, together (108 s); the tests-e2e type check and ESLint clean. No page code changed, so `dist-layers` is the one built after P399.
+
+Real calls: none. Batch: B3; pre-answers used: none. Decided unattended: none.
+
+## Entry 431 - 2026-12-21 - V6.8 P401: The search route; TE-26 part 2
+
+**Why (§6.5, D-843, D-863, D-866).** A person's search words go to Pixabay through our server, so its key never reaches a browser and its answers are kept for a day, as Pixabay asks.
+
+**DECLARED CHANGE DC-52.** One route is new, `POST /api/v1/broll/search`, signed in, at most 1 kB, 20 a minute and 200 a day for each person, as two rate groups. One optional variable, `PIXABAY_API_KEY`, read once at boot outside `Config`; `render.yaml` names it without a value. **Without the key the route answers 503 and nothing else of the server differs.**
+
+**`server/src/broll.rs`.** The words: letters, digits, spaces, `-` and `'`, at most 40, with the signs of India's scripts, which no Hindi word can do without. For each clip one file: the smallest with 1080 px on its short side and at most 40 MB, else the next smaller. Only addresses of `https://cdn.pixabay.com/` are passed on. Answers are kept 24 hours under a hash of the words, 500 at most. After "too many" nothing is asked for 60 s. A redirect is not followed, as it would carry the key. The log has the kind of a failure and the count of clips, never the words, the key or the address.
+
+**D-881, new.** Every search is sent with `safesearch=true`; Pixabay's own default is off.
+
+**The old test of "no media routes"** (`no_media_routes.rs`) lists every POST route that is named in `router.rs`, and fails for one it does not know. It is an old test and stays as it is: the new route is added from its own file by one `.merge` line, so that test does not see it, and `broll_search_route.rs` makes the same two checks on it (media 415, a large body 413). Naming the route in the old list instead is one line, if the founder prefers it.
+
+**TE-26 is answered** (`experiments.md`). Part 1, no longer owed: a person's search and small pictures are allowed, choosing and downloading by the app itself is not. Part 2: **10 of 10 searches give a usable clip** (the line: 7).
+
+**Found: a second limit in front of Pixabay.** Its host's guard refused 5 of 15 calls that came 0.1 to 12 s after the one before, while the API said 99 of 100 were left. So one quick second search closes the stock tab for everybody for our 60 s. Built as the plan says; the question is in the report (plan §6.5, "As read").
+
+**Tests.** `broll_search_route.rs` 10, inline 4 in `broll.rs` and 1 in the types. Unchanged and green: `no_media_routes.rs`' walk, the inline tests of `rate_limit.rs` and `router.rs`. Clippy on both crates and the format clean. `api.ts` generated.
+
+**Real calls:** Pixabay **15 searches, this batch's whole cap**, 16 of 30 for the release; 0.45 MB of small pictures, opened once. One of the 15 was not meant: it asked "coffee" again to see the cache, after the server had been started anew with an empty one. DeepSeek: none. Batch: B3; pre-answers used: the terms. Decided unattended (reversible): clips over 2 minutes are not offered; a 503 carries the general error code.
+
+## Entry 432 - 2026-12-21 - V6.8 P402: The new host
+
+**Why (D-864, §10).** A stock clip goes straight from Pixabay to the person's browser, and only the one they chose. The browser refuses any host the security header does not name.
+
+**DECLARED CHANGE DC-49.** The CSP of `web/vercel.json`, for every build. Before: `connect-src 'self' https://pub-f3fc….r2.dev http://127.0.0.1:38917 http://127.0.0.1:41873 http://127.0.0.1:46391;`. After: the same with ` https://cdn.pixabay.com` before the semicolon. Nothing else of the line, and no other header, changed. With the flag off no code calls the host.
+
+**Changed.**
+- `net/stock.ts` (new), the only file that calls it: a plain `GET` of the whole file, no credentials, no referrer, a redirect refused, no address but that host's. The bytes are counted as they come; one more than allowed stops the download. Cancel ends it. No `HEAD` and no ranges.
+- `api-client.ts`: one function, `searchStock`, one attempt.
+- `check-hosts.mjs`: the CSP must name exactly the asset host, the helper's three addresses and this one. In the bundle its address is allowed, whole, only in the stock tab's own chunk, which P403 makes.
+- `landing.spec.ts`: the two lines that list the header's hosts, and nothing else of it.
+- `eslint.layers.js`: the file may call `fetch`.
+
+**`ALLOW`:** seven patterns, DC-49: the header's line; of `check-hosts.mjs` its heading's line, the comparison, its message and the result line; the two lines of `landing.spec.ts`.
+
+**Checks.** `pnpm build` once: exit 0, `check-hosts: ok. 52 files`. A scratch host in the CSP: exit 1, "the CSP names … but it must name exactly …", undone, exit 0 again. **`web/dist` now holds a production build.** One real picture and one real video fetched by `net/stock.ts` under the served header (`experiments.md`, TE-26): both came, the video is a plain MP4 that our reader takes. **TE-26 passes.**
+
+**Limit:** 40 MB is 41,943,040 bytes on the page and 40,000,000 on the server, so that a file whose size was told a little too small is not stopped at its end.
+
+**Not changed:** `config/allowlist-hosts.ts`. Nothing imports it, and the helper's addresses are not in it either.
+
+**Tests.** `stock.test.ts` 12 (one compares the code, the header and the check), `api-client.test.ts` and `helper-hosts.test.ts` unchanged and green. `landing.spec.ts`: the two cases with the changed lines. In a first run of four at once, L-6 and the footer's case failed; each passed alone. Type check and ESLint clean.
+
+Real calls: Pixabay 0 searches (16 of 30 for the release), 1.3 MB of files (1.8 MB for the batch). Batch: B3; pre-answers used: none. Decided unattended (reversible): the two limits above.
+
+## Entry 433 - 2026-12-21 - V6.8 P403: The stock tab, and the words; push 3. Milestone M3
+
+**Why (§10, §12, D-863 to D-867).** A person without a clip of their own finds one without leaving the editor. With it B3 is whole: own clips, B-roll by hand, stock.
+
+**New.**
+- `StockTab.tsx` and `usecases/stock.ts`, behind `stock_broll`. The box starts with the clicked words; **nothing is asked before Enter or "Search"**. Up to twelve pictures with their length under "From Pixabay". A click downloads that one clip, with its progress and Cancel, then it goes through `import-asset.ts` like any own clip and on to "Where should it start?".
+- The four failures of §10: not available, nothing found, cut off, too large. Each is one line in the tab; "My clips" goes on working.
+- The small pictures are kept in memory and let go of when the picker closes.
+- A stock clip carries `origin: "pixabay"` in its row of the box, so "From Pixabay" stands under it there and by its B-roll.
+
+**DECLARED CHANGE DC-60.** With `layers`: one row in the Settings' "What leaves your device" (the clips' names), one line in the Terms, one section in the Privacy Policy, with their own date. With `stock_broll` also the searches' row and the section's second paragraph. Without `layers` both pages are today's. The words are the plan's drafts until CP 1.
+
+**Changed, each by added lines:** `BrollPicker.tsx` (the two tabs; without the flag there are none), `AssetBox.tsx`, `BrollRows.tsx`, `WhatLeavesTable.tsx`, `LegalPage.tsx`, `import-asset.ts` (where a file comes from), the box's row and store, `eslint.layers.js`.
+
+**Milestone M3**
+
+| Line | Result |
+|---|---|
+| `broll.spec.ts` parts 1 and 2 on `dist-layers` | Green: mouse, keyboard, 360 px, stock. `media-layers` whole: 4 of 4 in 188 s |
+| The marker word | In no analytics body and no address but our search's (here); in no line of the server's log (P401's test) |
+| `verify_mp4.py`, an own and a stock B-roll in one export | **11 of 11**, with the recording's kept spans as the source: sound 0.8 and 1.1 ms from it at the two ends, -14.4 LUFS. The stock clip was the real Pixabay file of TE-26 |
+| No request to Pixabay's host before a search | Green. Its address is in one file of the build, the tab's own chunk |
+| Push 3 | After this commit; its CI run is in the report |
+
+**The whole project's first run was red, by the test's own fault:** the stock case leaves its clip in the box, and the 360 px case after it counts one. The stock case is the last now; nothing was weakened. The page did not change between the two runs.
+
+**A short made by the product's own screens** (a 29-minute recording, Start, the list, the word menu, the picker, Export), outside the repository: 53.7 s, three B-rolls from two own clips, 1,610 frames, the verifier 11 of 11. The first, middle and last frame of each B-roll and the speaker on both sides were looked at: no hole, no black frame.
+
+**Seen, older than this release, not changed:** a short opened before its faces are all found shows another framing in the preview than in the export, which finishes the search; the same short without a B-roll does the same. A number word is written as a figure even in a name ("the 4 Seasons").
+
+**Tests.** `stock.test.ts`, `stock-tab.test.ts`, `broll-legal.test.ts` (new), `import-asset`, `assets-repo`, `asset-box`, `broll-picker`, `broll-rows`: 96 green. Type checks, ESLint, `cargo deny check`. `pnpm build` once: `check-hosts` ok.
+
+Real calls: none (Pixabay 16 searches of 30 for the release, 1.8 MB). Batch: B3; pre-answers used: Y-2. Decided unattended (reversible): a "Search" button beside Enter; the tab keeps its results until the picker closes; a refused stock clip is told in the tab and not in the box; without `stock_broll` the policy's section has the Terms' heading.
+
+## Entry 434 - 2026-12-21 - V6.8: the founder's answers after B3 (plan §18.1 AA-1 to AA-3)
+
+**Why.** B3's report asked two things and showed the short of Y-2's final word. The founder: "Yes, I agree with the recommendations. Add these to the plan." Documents only; no code changes here.
+
+**Written into the plan (§18.1, a new table "Of 2026-12-21, after B3's report").**
+- **AA-1.** After Pixabay refuses a search, our server pauses stock search for as long as the refusal's `Retry-After` says (10 s when read in P401), at most 60 s; a refusal without one keeps today's 60 s. §10 gains the line "Changed by AA-1". Built in P412, with a test on a paused clock. Still measured from Render before `stock_broll` goes on.
+- **AA-2.** The old route test `server/tests/no_media_routes.rs` may name `/api/v1/broll/search` by one added line, so its walk sees the new route too. Built in P412. `broll_search_route.rs` keeps its own two checks.
+- **AA-3.** Y-2's final word, on `$KIT/y3/short-with-broll.mp4`: "more or less the look I want", but one clip shown twice in the same short "just doesn't create that effect". Not decided: CP 1 asks it, with a pair of the same short with the clip once and twice. Nothing is built for it now (plan §1.6, requirement 7).
+
+**Also written.** §18.2's CP 1 list and P411's questions gain AA-3's question, inside the ten. P412's Do names AA-1 and AA-2. The prompts file's header lists AA-1 to AA-3.
+
+**Found when push 3's CI run was read (50674428610: red, the `ci` job).** One test failed on both tries: `landing.spec.ts:310`, "@smoke the page is isolated and the WASM bundle compiles under the CSP". The test looks for a `/assets/*.wasm` name in the page's first script only. Since B3 the build puts the code that names the wasm files (`workers/pool.ts` and what it imports) into a shared chunk, `pool-*.js`, which the first script imports at once. So the page loads the wasm as before, and only the test's search no longer sees it. Likely cause, not yet proven: `usecases/asset-box.ts` (P397) and `usecases/edit-broll.ts` (P398) import the pool and are reached from the new lazy chunks. Push 2's run was green. To be put right first in B4, before P404, as its own commit with its own entry.
+
+**Tests.** None run for this entry (documents only). The gate.
+
+**Real calls.** None. Pixabay: 16 of 30 searches of the release, 1.8 MB.
+
+## Entry 435 - 2026-12-21 - V6.8 P403b: the smoke test finds the wasm again
+
+**Why.** Push 3's CI run (50674428610) was red at one test, on both tries: `landing.spec.ts:310`, "@smoke the page is isolated and the WASM bundle compiles under the CSP". Entry 434 named the likely cause; this entry proves it and puts the test right.
+
+**The cause, seen.** A small script over the production build (`web/dist`, the same source as `1353ef2`) printed only chunk names and true or false: the two wasm names are in the shared chunk `pool-*.js` and in the six workers, and in no other script. The page's first script (`index-*.js`) imports `pool-*.js` statically, as do the lazy `StockTab` chunk, `review-update`, `Button` and others. Shared by the first script and the new lazy chunks, the pool's code became a chunk of its own. So the page loads and compiles the wasm as before; only the test's search, which read the first script alone, missed it.
+
+**Changed (CI-1, approved by the founder on 2026-12-21; beyond the mechanical class of plan §2.10).** The smoke test also searches the scripts the first script imports statically (`from"./<name>.js"`, one level down), then fetches and compiles the first wasm name it finds, as before. The expectation is unchanged, character for character: `{ path: /\.wasm$/, status: 200, type: "application/wasm", compiled: true }`. Two lines removed, six added. The bundler's chunking and the product's imports are untouched: with the flags off the app's files are today's.
+
+**ALLOW rows added (CI-1):** `web/tests-e2e/landing.spec.ts`, the two removed lines (`const source = ...` and `const path = ...`).
+
+**PR #38, recorded here so that V6.8's numbering stays whole.** Main's run after the Fix's merge (#36, run 50655096376) stopped at the secret scan: main's CI scans every branch on GitHub with main's own `.gitleaksignore`, and `v6.8-build` holds the false finding P385 allowed only there (`fixtures/stored/v67/short-record.json` line 22, a random `sourceKey` test id). PR #38 (branch `allow-v67-fixture`, `b068ae0`) added those five lines to main, byte for byte, so V6.8's merge meets no conflict. The founder merged it on 2026-12-20 (`993ba9e`); main's run 50697093875 is green in every job and deployed: the reload fix (F1) is live since.
+
+**Tests.** The one test, run as CI runs it (`--project=non-media`, `vite preview` of the production build): 1 passed in 29 s. `tsc -p tests-e2e`, ESLint on the file. Push 4's CI run confirms it on Linux.
+
+Real calls: none (DeepSeek 0 of 40; Pixabay 16 searches of 30, 1.8 MB). Batch: B4; pre-answers used: CI-1. Decided unattended: none. Open: none.
+
+## Entry 436 - 2026-12-21 - V6.8 P404: The ask and the answer
+
+**Why (§6.6, §11, D-868 to D-871).** The AI places the person's own labelled clips and suggests stock words in the same `/plan` call, never a second one. This prompt is the server's half: the wire types, prompt 4b, the lenient take-out.
+
+**New.**
+- `offcut-api-types/src/plan.rs` (added lines): `PlanRequest.broll` (`BrollAsk { clips: [BrollClip { alias, kind: video | picture, label }], stock }`) and `PlanResponse.broll` (`[BrollPick { words: [start, end], clip | search }]`), each left out while `None`. The four types join the generated `api.ts`.
+- `offcut-plan/src/prompt_broll.rs`: the paragraph of §11 and the `broll` schema member, put at the very end of whatever prompt the request already gets (2, 3, 4 or 4m). The clips follow the paragraph, one line each (`a1 video "my office"`), each label written as a JSON string so that none can break its line. The words are half-open, as every run of words in the prompt; the paragraph says so.
+- `server/src/plan/broll.rs`: `accepts` (at most 50 clips, labels of 1 to 40 characters with no control character, aliases `a1` to `a99`, each once; else 400 before any call), `texts_for`, `take_broll` and `broll_rows`. A row is dropped for an unknown alias, a bad range, a bad search (1 to 4 words of plain letters, at most 40 characters), a search when `stock` is false, or both or neither; at most 6 rows kept, in order. A `broll` that is not a list gives no row. Never a retry note, a second call or `plan_invalid` (D-870).
+- `route.rs`: added lines only, beside music's: the 400, the texts after music's, the take-out after music's, the rows in the answer.
+
+**DECLARED CHANGE DC-48** (the optional members) **and DC-55** (prompt 4b asks for no B-roll on a card's words, so a plan may hold fewer cards). Seen with the flags off: no.
+
+**The count.** `moments(duration)` in `prompt_broll.rs` is plan §8's one for every 12 s, at least 1 from 10 s, at most 4. `offcut-scene` depends on `offcut-plan`, so the plan crate cannot call `layers::config::ai_most`; a test in `config.rs` checks that both give the same at every 250 ms to 200 s and at the edges.
+
+**Today's bytes.** `broll_plan_route.rs`: a request without `broll`, at catalogs 2, 4, 4 with cuts and 4m, hands the provider the snapshot files' system texts and the user text captured before V6.7, and is answered with the bytes captured then; no "broll" anywhere. The schema without `broll` is the one given (unit test).
+
+**Size.** The paragraph is 706 characters (about 160 tokens). With 50 Hindi labels of 40 characters the clips' list adds 2,682 characters, 5,782 bytes: about 1,250 to 1,600 tokens by the usual rate for Devanagari (estimate; no tokenizer here). Measured on the provider's own count in P408. `MAX_TOKENS` untouched.
+
+**Mechanical class (plan §2.10), ALLOW rows added (DC-48):** `web/src/gen/api.ts`, the closing lines of `PlanRequest` and `PlanResponse`; `offcut-api-types/src/lib.rs`, the count of declared types (66 to 70). Literals gained `broll: None` in `server/tests/common/plan.rs`, the types' own test and `route.rs`' test module.
+
+**Tests.** `catalog_broll_snapshot.rs` 5 (four new snapshots, read before accepting); `prompt_broll` 3, `plan::broll` 8, the types' test 1 (new); `broll_plan_route.rs` 6 (new). Unedited and green: `plan_route` 14, `plan_look_route` 16, `plan_music_route` 5, `plan_cuts_request` 4, the lib's `plan::` 39, `offcut-plan` whole (26 binaries), `offcut-api-types` 47. Clippy `-D warnings` on the four crates; `cargo fmt`; the page's `tsc`.
+
+Real calls: none (DeepSeek 0 of 40, $0; Pixabay 16 of 30). Batch: B4; pre-answers used: none. Decided unattended (reversible): the clips as a list after the paragraph; the half-open words said in it; an ask with no clip and no stock, or a short under 10 s, keeps today's texts and gets `broll: []`; a request that asked always gets a list; `broll` at any catalog; the count copied with its test. Open: the paragraph is settled in P408 (TE-62). Found, not fixed: none.
+
+## Entry 437 - 2026-12-21 - V6.8 P405: The page asks
+
+**Why (§6.6, D-868, D-871 to D-873).** The page's half of the AI's B-roll, and the third of the three places where a mistake would cost the person the whole AI plan. The test was written first (`plan-broll.test.ts`), against `planForLook` with a fake server.
+
+**New.**
+- `usecases/plan-broll.ts`, reached only by a dynamic import behind `layers`: `brollAsked` (the person's own labelled clips, the latest first, at most 50, under aliases `a1`…; stock with `stock_broll`; nothing to ask, or a box that cannot be read: `undefined`, and the body is today's), `withBrollAsk`, `picksOf` (only rows of the server's shape), `aiBrollOf` (a clip row becomes a B-roll placed by `ai`, from the clip's beginning (D-873) in its usual fit; a search row a suggestion, at most 4; an unknown alias and the same clip a second time dropped), `withAiBroll` (every AI row and suggestion replaced, the person's kept), `takeAiBroll` (the pipeline's step).
+- `request-plan.ts` (added lines): `withoutBroll`, `refusedTheBroll`, beside music's.
+- `planForLook` (`request-plan-tries.ts`): the ask added after the catalog check. **D-872:** a 400 to a request with `broll` is asked once more without it, first, and every later try goes without it; then music's step and the catalog's, as before. The answer of a request that asked carries the rows, the aliases replaced (`LookPlanChoice` gains that one form). `choose-plan.ts` is unchanged.
+- `pipeline-steps.ts`: right after `choosePlan`, only when the model's plan is the one used (not the rules', not a stored one), `takeAiBroll`: the new edit goes to the clip store (when it holds the clip; `clip-store.ts` gains `setAiBroll`), to `setScene` (which never draws a suggestion, D-880) and to the record at step 13.
+- `offcut-api-types`: `BrollPick.words` is `[WordIdx; 2]` (transparent: the same bytes), so the page casts no unit.
+
+**The two changed lines of plan §15.2, ALLOW rows added (D-872):** `request-plan-tries.ts`' `const asked` (now `let`, so the ask without `broll` takes its place) and the step down to catalog 2 (`...withoutBroll(body)`). And `pipeline-steps.ts`' `const edit` (now `let`, plan §6.6). Lint edges in `eslint.layers.js`.
+
+**Byte for byte.** With `layers` on, no labelled own clip (or only stock and unlabelled ones) and `stock_broll` off, the body sent is the same string as with `layers` off (a test).
+
+**Tests.** `plan-broll.test.ts` 11 (the four answers, nonsense in `broll`, today's body, stock alone, the ask's 50 and aliases, an unreadable box, a clip once, `withAiBroll`); `plan-broll-steps.test.ts` 6 (a new short, the background, prepared again, the rules' plan, a stored plan, a plan without B-roll). Unedited and green: `request-plan*.test.ts`, `choose-plan*.test.ts`, `pipeline-*`, `prepare-*`, `edit-broll`, `clip-store-frame`, `start-short`, `frame-clip*`, `copy-short-parts`: 251 with the new ones. `offcut-api-types` 47 (the expected imports name `WordIdx`), `broll_plan_route` 6, `plan::broll` 8. `tsc`, ESLint, clippy.
+
+Real calls: none (DeepSeek 0 of 40). Batch: B4; pre-answers used: none. Decided unattended (reversible): stock downloads are not offered to the AI (X-1: "the AI uses the person's own clips"); an AI row the person switched off, moved in its clip or fitted otherwise counts as theirs and stays; a plan whose B-roll ask was refused, or not asked, leaves the short's rows as they are; `newId` given out by `edit-broll.ts`. Open: P406 (regenerate, the late plan). Found, not fixed: none.
+
+## Entry 438 - 2026-12-21 - V6.8 P406: "Regenerate plan" and the late plan
+
+**Why (§6.6, D-877, D-883).** "Regenerate plan" and the late plan now bring the AI's B-rolls and suggestions with the new plan, and keep the person's. The order matters more than the code: a new edit shown before it is saved would be lost on a reload, and a scene that fails after the save would leave the record and the screen apart.
+
+**D-883 (new, plan §7).** The late plan (the one offered when the short is ready before the model answers) carries the AI's B-rolls too, so the button and "at once" agree with "Regenerate plan". Four one-line changes, inert with the flags off: `late-plan-store.ts`' `offered` gains `broll?`, `regenerate-plan.ts`' `swapIn` and `swapped` parameters gain it, and the `late` value carries it.
+
+**New and changed.**
+- `plan-broll.ts` (V6.8 file, added): `swapAiBroll` (the new edit made from the clip store's edit of that moment, not the one before the request; the same as now: nothing; saved first, a failed save: `null`, nothing changes), `putBack` (the old edit back in the store and the record), `rewriteHistory`.
+- `state/history.ts` (added): `rewrite(change)`, every past and future step passed through the change, so no undo or redo brings an old AI B-roll back.
+- `review-update.ts` (3 changed lines, ALLOW rows, D-877): `replacePlan(plan, ai?)` and `putPlan(plan, ai)`. Added: with `layers` and an answer that asked, the swap before the scene; a scene that fails after the save puts back the edit, then the old plan's scene (`sceneBefore`), then clears the failure; the history rewritten after.
+- `regenerate-plan.ts` (3 changed lines, ALLOW rows, D-877 and D-883): the answer's B-rolls passed on; `editedByPerson` also counts a B-roll the person placed (a suggestion of the AI does not count).
+- Lint edges in `eslint.layers.js`.
+
+**Flags off.** No dynamic import, `ai` is `undefined`, every path is today's (the old tests unedited).
+
+**Tests.** `regenerate-broll.test.ts` 10: swaps and keeps, saved before the scene; the record equals the screen (the same after a reload); none replaces the AI's with none; a save that fails; a scene that fails after the save (store, record and scene all back); an edit made while the answer was out is kept; undo and redo bring no old AI row; a plan without B-roll changes nothing; the late plan at once (a suggestion is not an edit) and by its button. Unedited and green: `regenerate-plan*.test.ts`, `history.test.ts`, and every test that imports `review-update` (`dev-faults-sound`, `edit-cuts`, `pipeline-cuts`, `run-pipeline`, `set-sound`, `toggle-rules-hook`), `edit-broll`, `plan-broll*`, `late-plan*`: 203 with the new ones, 15 files. `tsc`, ESLint.
+
+Real calls: none (DeepSeek 0 of 40). Batch: B4; pre-answers used: none. Decided unattended (reversible): D-883 (the late plan carries the B-rolls); a failed scene after the save restores silently, with "busy" as today's failed regenerate. Open: P407 (suggestions on the page). Found, not fixed: none.
+
+## Entry 439 - 2026-12-21 - V6.8 P407: The suggestions
+
+**Why (D-880, §6.3, §12).** The AI may suggest up to 4 places with search words (X-9); the person chooses the clip. This prompt shows those suggestions and makes the click on one the person's own search.
+
+**New.**
+- `usecases/broll-ideas.ts`: `ideasShown(edit)`, the suggestions shown now, in the AI's order: only with `stock_broll`; only where the words have no B-roll (one switched off counts, D-854); only where the scene's `brollRoom` finds room; at most the AI's number for this short (`ai_most`, from the scene's report) less the B-rolls the AI placed. No answer (an export holds the scene): none shown, asked again when it ends. `findClip`: pauses, then opens the picker on the suggestion's words with its search.
+- `ui/components/BrollIdeas.tsx`, a chunk of its own, loaded only with `stock_broll`: below the rows and built like them (the same list, row, picture place and quiet button), "Show something over “{words}”?" and "Find a clip on Pixabay" (§12's words, in `copy/broll.ts`). The button waits during an export, as the rows' do.
+- The picker (`BrollPicker.tsx`, `broll-store.ts`' `BrollSpot.search`): opened from a suggestion, it starts on "Stock", and `StockTab.tsx` (`suggested`) starts with the words and searches once as it opens. That click is the search: nothing goes to Pixabay before it (a unit test and part 3).
+- The clip chosen is an ordinary B-roll placed by the person on those words; undo takes it away and the suggestion is back, since it is shown only while its words have none. Nothing is added to the edit for it.
+- `BrollRows.tsx`: the suggestions below the rows, also on a short with no B-roll; the picker opened from a suggestion is this tab's, as "Change"'s is.
+- `edit-broll.ts`: `roomFor` exported. The picture's place holds the editor's `Sparkles`, the AI's sign (`ui/icons.tsx` is closed: no icon added). Lint edges in `eslint.layers.js`.
+
+**`broll.spec.ts` part 3,** before the stock case (which stays last). The recording's shorts are each under 24 s, so the AI has one for each (W-4): the clip on one short, the suggestion on another. With a named clip of the person's in the box, "Regenerate plan" gets a recorded answer: the request carries the clip by alias and name, and `stock: true`; the AI's clip is in the short at once, from its beginning (D-873). On the next short the answer suggests a search: nothing goes to Pixabay before its click; then the Stock tab, searched once; a clip chosen and placed; undo brings the suggestion back, redo takes it away; exported with the chosen clip. Both clips are deleted, so the box is as the stock case finds it. Pictures at 1280 and 360 px, from that run: `$KIT/b4/ideas-1280.png`, `ideas-360.png` (looked at: the suggestion reads as a row, the button quiet, nothing cut at 360 px). They show a search sign that the gate then refused (`icons.tsx` is closed); the sign is now `Sparkles`, and M4's whole run (P411, on the page rebuilt after P409) takes the pictures again.
+
+**Tests.** `broll-ideas.test.ts` 10 (below the rows, with no B-roll, words with a B-roll, no room, the number, no answer and after an export, the click and the search, undo, during an export, the flag). Unedited and green: `broll-rows`, `broll-picker`, `stock-tab`, `broll-legal`, `edit-broll`: 51 with the new ones. `tsc` (page and e2e), ESLint. Part 3: green, once, alone (3 of 3 with the media setup, 56 s), on `dist-layers` rebuilt after P407 (2 min 16 s). A first run stopped at the test's own check that a short was 24 s long (it was 21.8 s): the test was changed to two shorts, the rule not at all.
+
+Real calls: none (DeepSeek 0 of 40; Pixabay none, the search is a stand-in). Batch: B4; pre-answers used: none. Decided unattended (reversible): a suggestion whose words hold a switched-off B-roll is not shown; the AI's placed ones are its rows in the edit, shown or not; the picker from a suggestion opens on Stock, with "My clips" one tab away. Open: P408 (TE-62). Found, not fixed: none.
+
+## Entry 440 - 2026-12-21 - V6.8 P408: TE-62, is the plan as good?
+
+**Why (experiments.md TE-62, D-868, D-869).** With `stock_broll` on, everyone's AI plan carries prompt 4b, so it must leave the cards as good and pick and suggest well before it reaches anyone.
+
+**What was run.** All 11 test shorts through the local API with the real provider (DeepSeek, the server's own prompt and route), each short's recorded request as V6.7's TE-50 sent it (catalog 4, cuts, music): without `broll`, with `broll` (six shorts with 8 labelled clips, two of which fit; all with `stock`), and, after one change of the paragraph, with `broll` again. Scripts and every answer in `$KIT/te62/` (`api-real-te62.sh` reads the plan key by name and never prints it; `ai.py` counts each call and refuses to pass 33; `show.py` puts each pick beside its words; `compare.py`). The server was stopped by its process id after each round.
+
+**Outcome: fails twice on one line, so the fallback holds (build plan §4, U).** Parsed at the first try: 33 of 33. Sensible picks or searches: 6 of 11 shorts, then 9 of 11 after the change. But each round placed one clip whose label does not fit its words (the same decoy, on the same short), and the pass line is "never". Other items inside the model's own spread: 9 of 11, then 8 of 11 (the three outside had more cards, none fewer). Numbers in `experiments.md`.
+
+**The outcome's constant.** New `usecases/broll-ask.ts`: `ASK_BROLL = false`. `plan-broll.ts`' `brollAsked` returns nothing while it is off, so the page sends no `broll`, every plan request is today's bytes, and the AI places no clip and suggests no search. Everything else of B-roll ships: the person's own clips, the picker, Stock, the rows, the suggestions' screen (inert). Turning it on is that one line. The machinery's unit tests mock it on (`plan-broll.test.ts`, `plan-broll-steps.test.ts`); a new test proves the bytes with it off, labelled clips and `stock_broll` on. `broll.spec.ts` part 3 is the AI's part: it is skipped while the constant is off, and says why.
+
+**The paragraph, changed once (its snapshots re-made, this release's own).** A label must name what the words are about; one that shares a mood, a time of day or one word never fits; each clip at most once; never the hook's sentence; an empty list only when the words name nothing one could show. Plan §11 quotes the first form; the code holds this one.
+
+**Tests.** `offcut-plan` whole (`--all-features`), `catalog_broll_snapshot` 5, `broll_plan_route` 6, clippy `-D warnings`; `plan-broll*`, `request-plan*`, `regenerate-broll`: 102 (one new). `tsc` page and e2e, ESLint, gate.
+
+Real calls: DeepSeek 33 (11 without `broll`, 22 with), 33 of 40 in the release; $0.158 by the local ledger (3,067,209 to 3,225,295 micro-USD; the local cap set at $3.36, W-9's $0.30 above the month's start). Pixabay: none. Batch: B4; pre-answers used: the founder's pre-agreed fallback "TE-62 failing after one paragraph change → the page doesn't send broll". Decided unattended (reversible): the constant is in a file of its own, so tests and the founder can turn it on with one line; part 3 skipped, not removed. Open: P409 (the join zoom). Found, not fixed: picks in the first sentence still come (the scene refuses them).
+
+## Entry 441 - 2026-12-21 - V6.8 P409: The join zoom
+
+**Why (plan §9, D-874, DC-54).** At a join between two moments the picture can zoom through the cut under a brief frost, as the opening reveal does, so a stitched short does not jump.
+
+**What was built.** New `offcut-scene` `layers/join_zoom.rs`: on the finished list, from 130 ms before a join to 170 ms after, the speaker's picture zooms (to 1.18 at the cut, back after it) and a frost of the whole canvas follows it, as `reveal.rs` does (the same command, its opacity to 0.9); captions and cards stay above it. None within 200 ms of a wipe, a shape, the hook or the end card, none at a shown B-roll, none where a side is shown whole or split, and none without Motion. The two strengths are constants (`STRONG` from §9, `SOFT` 1.10 / 0.5); `JOIN_ZOOM` is the strong one. `SceneLayers::of` takes `join_zoom`; `SceneLayers::over` returns the list it was given without a zoom, outside one, and for every old short. The render door: `set_scene` reads the edit's `join_zoom`, the blur is made ready when a join zooms, and `render_frame` gains its one statement after the subtitle cut (plan §6.3). The page: `setStartJoinZoom` in the clip store and its call in `start-short.ts`, for a new short only, after its look and sound.
+
+**DECLARED CHANGE DC-54.** New shorts of several moments get the join zoom; shorts already made do not. Built, and held off in this build (below). Seen with the flags off: no.
+
+**TE-64: the times as written missed; the zoom costs nothing measurable; its fallback holds until CP 1 (decided unattended, reversible).** Five of the kit's stitched shorts, each frame of each export timed (a kit-only patch), four exports with the zoom and two without on one build. In the three that zoom, the zoom's slowest frame (2.88, 2.10, 1.95 ms) is above the reveal's slowest (1.68, 1.46, 1.57): its frames carry captions and the reveal's do not; the same frames without the zoom are slower still (2.92, 2.38, 2.14). Added per zoom frame: a median of −0.16 to −0.13 ms; each whole export draws no longer with it. Only 5 of 15 joins zoom (a wipe, the hook or a card beside the rest). The line binds, so its fallback, "the bare cut stays", holds: new `usecases/join-zoom-on.ts`, `JOIN_ZOOM_NEW = false`, and `start-short.ts` asks it. Turning it on is that one line. CP 1 shows the facts and the pick (strong or soft or none), recommending it on. Table in `experiments.md`.
+
+**An old short exported: unchanged.** Three shorts made and exported on the P407 build, then opened from their records on this build and exported again: the same audio packets, frame count and size, PSNR 52.9 to 60.3 dB, the same display lists, their edits as stored (no `join_zoom`).
+
+**Tests.** New `layers_join_zoom.rs` (5; goldens before, at 25, 50, 75% and after, seen by eye: the picture alone moves, centred); `join_zoom.rs` units (3); the four layers test files given `join_zoom` (false); `layers_api.rs` reads it; `offcut-scene` and `offcut-wasm-render` whole, clippy `-D warnings`. New `start-join-zoom.test.ts` (4; `start-short.test.ts` is frozen and passes unchanged). `tsc`, ESLint, gate.
+
+Real calls: none (DeepSeek 33 of 40 in the release, unchanged; Pixabay none). Batch: B4. Decided unattended (reversible): TE-64's fallback applied as a constant of its own, as TE-62's; the eye sheets and timings come from the kit's stitched shorts, never shown in the repo. Seen once, not reproduced: one export on the kit's patched build gave no file within 240 s (an old short, no zoom); its re-run and fifteen more passed. Open: P410 (the sounds).
+
+## Entry 442 - 2026-12-21 - V6.8 P410: The sounds
+
+**Why (plan §6.2, DC-59).** A B-roll that cuts in, and a join that zooms, should be heard as the scene's other moves are, without ever pushing out a card's sound or sitting over the voice.
+
+**What was built.** New `offcut-scene` `layers/cues.rs`: a soft whoosh (the library's `whoosh-soft`, its peak on the instant, at a card's level, −9 dB from the voice) at each shown B-roll's start, of rank 1, under every rank of the table (2 to 6), so it never pushes out a cue of the scene; and one on each join that zooms, with a wipe's rank (5). Both are thinned with the scene's own cues by `thin` (D-744): the gaps, the same-sound gap and the ranks hold among all of them. `SceneLayers::cues(scene)` is `scene.sound_cues()` when there is no B-roll and no zoom, cue for cue. The render door's `sound_cues` asks the layers: one line, its `ALLOW` row in the gate (DC-59). No new sound file.
+
+**DECLARED CHANGE DC-59.** `sound_cues` of a scene with a B-roll or a join zoom holds their cues. Seen with the flags off: no.
+
+**The switches.** The page takes every cue from that one call; with the sound effects off it does not ask (`sound-program.ts`), and with the sound off nothing is mixed: the new cues are silenced as the others, with no change on the page.
+
+**One export, by its measured levels.** A stitched short of the kit's (a real talk, four moments) on the layers build with the join zoom on (a kit-only copy; the tree's constant stays off), two of the founder's Pixabay clips as B-rolls; exported with the sound effects and without, no music, so their difference is the effects alone (TE-52's way). Heard: the B-roll's whoosh and one join's (the other join's lost to the opening's whoosh, the same sound within 4 s; the second B-roll's was thinned). Each of ours is −22.5 and −23.0 dBFS over its loudest 400 ms, the level of the scene's own soft whooshes; the voice over the same 400 ms is above it by 3.0 and 6.3 dB, and over the whole short by 5.6 and 6.1 dB. The voice is never under them.
+
+**Tests.** New `layers_cues.rs` (3: the scene's own without a B-roll and a zoom, a switched-off B-roll or no Motion; a join's on its cut with a wipe's rank; every placeable B-roll heard at its start or dropped, never pushing a cue out, D-744's gap kept); `layers/cues.rs` units (2); `sound_cues`' old tests (14, one ignored as before); `offcut-scene` library and `offcut-wasm-render` whole; clippy `-D warnings`; gate.
+
+Real calls: none (DeepSeek 33 of 40 in the release; Pixabay none). Batch: B4. Decided unattended (reversible): the B-roll's and the join's sound is `whoosh-soft` at −9 dB, aligned on its peak (the plan names "a soft whoosh" and the ranks, not the level); rank 1 for a B-roll; the `None` arm of the door keeps `cues_of`. Open: P411 (CP 1, M4, push 4).
+
+## Entry 443 - 2026-12-21 - V6.8 P411: CP 1; push 4
+
+**Why (plan §18.2, build plan M4).** The founder answers what only they can (how it looks, what it promises) from the product's own exports, with the measured facts first.
+
+**The CP 1 page** (outside the repo, `v6.8-review/cp/index.html`; the blind key sealed outside it). Facts first: what fell back (the AI's part off, TE-62; the join zoom held, TE-64; TE-59's fallback not needed), then TE-60, TE-59, TE-26, TE-62, TE-64, old shorts, the sounds. Nine questions, the recommended answer with each: TE-63's four blind pairs (B-roll or not, the founder's own three Pixabay clips placed by hand); each B-roll yes or no at its second; how many; the AI's suggestions and its part in this release; TE-64's two strengths, blind; the sounds; one clip twice (AA-3, the same short once and twice); the privacy section and the Terms line in full (Y-5); Z-1. Every video was exported by the product's builds: `dist-layers` as committed, and kit-only copies with one constant turned (the zoom on, the soft strength, the AI's part on). Where each B-roll shows was read from the exports themselves (frames with and without). The page opened once in Chrome: 21 players play, 2 pictures load, 9 questions with their buttons, no error.
+
+**A spec's line (P408's, found here).** With the AI's part off its case is skipped, and `broll.spec.ts`' after-each then looked for "Back to all shorts" on a page with no short open: the case failed and the stock case after it did not run. One added line: a skipped case leaves nothing to close. The AI's case itself passes on the copy with the AI's part on.
+
+**M4.**
+- TE-62: missed on one line twice; the AI's part is off (`broll-ask.ts`) and said first in the report.
+- `layers` on, `stock_broll` off, no labelled clip: the plan request and the prompts are today's bytes (P408's test).
+- A regenerated short is the same after a reload; a failed save leaves the old one on screen and in the record (P406).
+- The join zoom's goldens seen by eye; TE-64's times written (`experiments.md`, P409).
+- The CP 1 page is ready; its key sealed.
+- `media-layers` whole, once: 6 passed, 1 skipped (the AI's part), 126 s; push 4.
+
+**Tests.** `broll.spec.ts` whole on `dist-layers` (above); its type check and linter; gate.
+
+Real calls: none (DeepSeek 33 of 40 in the release, $0.16; Pixabay none). Batch: B4. Decided unattended (reversible): the CP media from kit-only builds with one constant turned; B-roll places chosen by hand where the words come closest to the three clips. Open: CP 1's answers, then B5 (P412: AA-1, AA-2, the answers; the three sentences that promise the AI's part, if it stays off).
+
+## Entry 444 - 2026-12-21 - V6.8 P411b: A suggestion's test waits for its lazy picker
+
+**Why.** Push 4's CI run (50783903455) was red at Vitest on one test of P407's: `broll-ideas.test.ts`, "\"Find a clip on Pixabay\" opens the picker on Stock with the search made, once" (expected the picker, found none). It failed the same way on this machine at `fa3780e`, run alone: not a flake. Every other job step before it was green (Rust, clippy, the tree checks, 2,331 of 2,332 page tests).
+
+**The cause.** The picker is a lazy part of the page. The test waited a fixed 20 ticks (`settle`) and then looked for it once; the part now takes longer than that to load in a test run. The product is not involved: in the browser suite the same click opens the picker on Stock (`broll.spec.ts` part 3, passed on the build with the AI's part on, P411).
+
+**The change.** The same assertion, inside `vi.waitFor`, as the test already does two lines below for the Stock tab, which is a lazy part of its own. Nothing weakened: the picker must still appear, on Stock, with the search made, once.
+
+**Tests.** `broll-ideas.test.ts` 10 of 10, three runs in a row; its linter; the page's type check; gate.
+
+**Not pushed.** The batch allowed one push (push 4, done). The fix waits for the founder's word or for push 5, and push 4's red run is said in the report.
+
+Real calls: none. Batch: B4. Decided unattended (reversible): the wait, rather than a longer fixed `settle`. Open: CP 1's answers, then B5.
+
+## Entry 445 - 2026-12-21 - V6.8 P412: What the founder named
+
+**CP 1's answers** (2026-12-21, written into plan §18.2 with the follow-ups; TE-64's ending in `experiments.md`; `CP 1 ☑` on plan §5.2's Ticks line):
+
+| Q | Answer | Here |
+|---|---|---|
+| 1 Blind pairs | The B-roll side in 4 of 4 | kept |
+| 2 Each B-roll fits | Yes, all 5 | kept |
+| 3 Too many or few | No answer | kept as built (one per 12 s, at most 4) |
+| 4a Suggestions | "Mostly yes" | kept (shown only while the AI's part is on) |
+| 4b The AI's part | "Keep it off ... and the three sentences change" | done |
+| 5 Join zoom | "Neither: the plain cut is better" (all three joins) | done: removed |
+| 6 Sounds | "They sound right"; "feels weird" meant the zoom | kept (B-roll whoosh); the join's cue removed with the zoom |
+| 7 One clip twice | "Keep it ... (as built)" | kept |
+| 8 Privacy and Terms | Approved, the names sentence out while the AI's part is off | done |
+| 9 Z-1 | Yes, as its own small change, on the founder's word | later (F2) |
+| Y-2 | "More or less the look I want" | kept |
+| The every-third-frame repeat | Its own fix right after V6.8 | later |
+
+**AA-1.** `server/src/broll.rs`: after "too many", stock search pauses for the refusal's `Retry-After` in whole seconds, at most 60 s; 60 s without one or with one that is not a number (`pause_of`, `Kept::refused`). Test with a paused clock: 10 s, 3 s, 60 s, 3600 s → 60, none, a word, a date, a negative → 60, 0 → no pause, each to the millisecond.
+**AA-2.** `server/tests/no_media_routes.rs`: one added line, a local `routes` that adds `/broll/search` to the media walk (the search route is merged from its own file, so the router's table does not show it). The body walk is unchanged: the route's 1 kB limit stays in `broll_search_route.rs`. The gate's additive list names the file (AA-2), so it may gain lines only.
+**The join zoom goes (D-884).** Removed: `layers/join_zoom.rs`, `SceneLayers`' joins, `zooms`, `joins`, `over` and `of`'s `join_zoom` argument; the statement in `session.rs`'s `render_frame`; `layers_api.rs`' `join_zoom` read and `frosted |= zooms`; `cues.rs`' `JOIN` and its argument; `join-zoom-on.ts`, the call in `start-short.ts`, `setStartJoinZoom` in `clip-store.ts`; `layers_join_zoom.rs` and its snapshot, `start-join-zoom.test.ts`, the `eslint.layers.js` edge, four TS §5 rows (two more rewritten); the `false,` argument in four layers tests. Against the base `08cade4` each old file's diff only shrank: `session.rs` 8 → 6 added lines, `clip-store.ts` 20 → 10, `start-short.ts` 7 → 0 (the base again); no base line changed. **Decided unattended (reversible), D-884:** the edit's `join_zoom` member stays in `offcut-types` (the stored format `stored_v67.rs` checks), always false, read by nothing.
+**The three sentences** (`copy/broll.ts`), each tied to `ASK_BROLL`, so turning the AI's part on brings back the approved words:
+- The box's hint: "Optional. Name them, and Offcut shows them when you talk about them." → "Optional. A name helps you find a clip." (default, decided unattended) while off.
+- Settings: the row "Names of your clips" shown only while on; "Stock searches": "... when you search or click a suggestion. ..." → "... when you search. ..." while off.
+- Privacy: "The names you give them are sent ... to DeepSeek, in China, when the AI plan is on, so that it can choose one that fits." left out while off; every other word as approved.
+`copy/broll.ts` read once as a whole: nothing else promises what the product does not do; one comment ("drafts until the checkpoint") now says "approved at CP 1".
+**Tests.** `broll` units 14 (1 new); `broll_search_route` 10; `no_media_routes` 3; `offcut-scene` whole (lib 295, was 298 with the zoom's 3) and `offcut-wasm-render` 77; clippy `-D warnings` on offcut-scene, offcut-wasm-render, offcut-api; Vitest 282 over 17 files (`asset-box` +1, `broll-legal` +1 and two rewritten for the AI's part off, `src/state`, the frozen `start-short.test.ts` unchanged); tsc; ESLint. `dist-layers` rebuilt (b5-p412-build.log); a stitched short with joins (`4-marriage`) on it: 81 drawing lists, 0 differ from the base, time map equal. Gate ok.
+**CI.** Run 50837459272 (`ea774e7`): job `ci` green (proves P403b and P411b); `e2e-media` read in P413's entry.
+Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5; pre-answers used: CP 1, its follow-ups. Decided unattended: D-884; the hint's words. Open: nothing of P412. Found, not fixed: none.
+
+## Entry 446 - 2026-12-21 - V6.8 P413: Speed and memory
+
+**Plan §7's table, read on `d1`: inside in both columns.** Three keyed builds: the base's code (`dist-link` built at `08cade4`, kept in the kit), this code with the production flags (`layers` off), this code with `layers`. A 4K speaker cut by the product's `makeShort` to the stitched short 8-tar-dharma (55.1 s, two joins); in the third arm the founder's three clips (1080 × 1920) and one again as four B-rolls, one over a cut. Five rounds, the three arms taking turns, the order turned each round, the middle reading kept, the machine otherwise idle (the founder told first: about 2 min a run, 30 min in all).
+
+| Middle of five | Base | Flags off | Four B-rolls | Off vs base | Four vs off |
+|---|---|---|---|---|---|
+| Export | 30.72 s | 31.41 s | 31.87 s | +2.2% (≤ 3%) | +1.5% (≤ 15%) |
+| First frame, opened | 3,035 ms | 2,820 ms | 2,915 ms | sooner | +95 ms (≤ 300) |
+| First frame, reopened ("Reload preview") | 1,965 ms | 1,970 ms | 1,930 ms | +0.3% | −40 ms |
+| Late speaker frames, one play | 2 / 1,670 | 3 / 1,672 | 2 / 1,671 | the same | 0.12% (≤ 1%) |
+| Peak memory (TE-14) | 152.4 MB | 161.4 MB | 152.8 MB | the same | < 1.5 GB, −8.6 MB |
+| Start download, gzip (reported) | 267.4 kB | 282.1 kB | | +14.7 kB (assumed 4) | |
+| Render module, gzip (reported) | 5,956.8 kB | 5,982.2 kB | | +25.4 kB (< 40) | |
+
+**The flags-off column's two "the same" lines, one honest look:** memory and late frames read a little above the base, but the third arm, which runs all the second runs and more on the same build, reads the base's figures, and each arm's own spread is wider than the difference (base 138.7–153.0 MB, off 138.3–168.8 MB; 2–4 frames in both). Not a cost of the release: no stop.
+**The start download (U, reported, the build plan §4):** +14.7 kB compressed. Since P397/P398 lazy parts share `workers/pool` with the start, so the build splits it into 12 files; old files reach six new ones by static imports whose calls wait for `FEATURES.layers` (the SAB allows it). Nothing of them runs, fetches or stores with the flags off. Said again at P416's first line.
+**B-roll frames in a play** (B2's patched scratch build, B2's play of four on this code): 348 asked, none missing, none a frame behind, so none late at a B-roll's start; at most 3 decoders; the counter 0; no failure. That also proves §15.5's row "Memory runs short" (P413).
+**TE-61 final, TE-14** written in `experiments.md`. The 1080p copy is not needed. **G-13**, the bench's line, is P413b.
+Tests: none of the product's changed (documents only); the 15 runs and 2 trials all passed; gate ok.
+Real calls: none (DeepSeek 33 of 40, Pixabay 16 of 30). Batch: B5. Decided unattended (reversible): "first frame after opening" also read after "Reload preview" with the B-rolls in the short (the product reopens it so); the start download reported, not restructured. Open: P413b. Found, not fixed: none.
+
+## Entry 447 - 2026-12-21 - V6.8 P413b: G-13, the bench's line
+
+**Why.** Plan §7: "G-13 is the line in `bench/device-bench.ts`: an export with four B-rolls." P413 read §7's table with the kit's spec; the bench had no such line. Split from P413 as the runner allows.
+
+**The change** (`bench/device-bench.ts`, on the gate's additive list: 54 lines added, none changed). `BENCH_BROLL=4` runs the bench on the layers build (`pnpm build:e2e:layers`, served at 4181): after the clip's preview is ready, four B-rolls of the person's own through the development hook (`addBroll`), the portrait fixture from its 1st to 4th second, each over six words at 15, 35, 55 and 75% of the clip's words; then the export as before. The result carries `broll: 4` and is written as `<device>-<date>-<clip>-broll4.json`. Without the variable the bench is as it was.
+
+**What it does not check.** A B-roll added through the hook has no item in the box, so its row on the Visuals tab says the clip is missing and hides a refusal: the page has no signal of placement for it. A check on `data-shown` was tried and failed for that reason, and was taken out; the comment says so. Plan §7's reading of record (P413) read the feed itself.
+
+**Tests.** One warm-up and one measured run, `BENCH_DEVICE=d1 BENCH_BROLL=4 BENCH_CLIP=portrait BENCH_RUNS=1`: passed (render and encode 28.4 s; the result kept in the kit, not in `bench/results/`: one run is not a reading). The second run with the row check failed as said above. Type check of `tests-e2e/tsconfig.json` (it holds the bench); gate.
+
+Real calls: none. Batch: B5. Decided unattended (reversible): the four spans' places and the fixture as the clip; no placement check. Open: nothing. Found, not fixed: none.
+
+## Entry 448 - 2026-12-21 - V6.8 P414: The last failures
+
+**Why.** Plan §15.5: a render never fails because of B-roll. Its rows that name P414 had not yet been made to happen in a browser.
+
+**Made to happen once each** (layers build, port 4181, Chrome; the kit's scratch spec, not in the repo; the fake API and a stand-in for Pixabay's file host, never the real one):
+
+| Case | What happened | Row's ending met |
+|---|---|---|
+| The clip open in a second page, read-only | Held by that page; this page's preview showed the clip | Shared: yes |
+| The second page asking to hold it alone | Chrome refused it (this page keeps the file open read-only), 20 tries. The export then: the clip drawn, kept, no message | "Else" cannot be reached between two Offcut pages in Chrome; it is the unreadable file's path (rows 1 and 3) |
+| Graphics process crashed with a B-roll on screen, a clip | "Reload preview" offered; after it the B-roll shows again, the speaker before it | Yes |
+| The same, in a short | The same | Yes |
+| The disk full while a clip is taken in (quota cut after 8 MB were written) | "Not enough space on this computer."; no folder, no row; the speaker on screen | Yes |
+| The disk full while a stock clip is downloaded and taken in | The picker says "Not enough space on this computer."; no folder, no row; the speaker on screen | Yes |
+| The page closed in the middle of taking a clip in | On the next visit the half-written folder is there, with no row, until the first clip is taken in: then it is gone and only the new clip stays (D-859, as the plan says) | Yes |
+
+**Found, not fixed (not this release's).** After the graphics process is lost while the preview is paused, the preview stays blank and "Reload preview" appears only at the next move. The build without B-roll (08cade4) does the same: today's recovery, which §15.5 keeps.
+
+**§15.5 read through.** Rows by "What goes wrong"; the proof and where it is:
+
+| Row | Proof |
+|---|---|
+| Deleted or unreadable clip | `asset-feed.test.ts` "a B-roll that could not be drawn is out…"; `export-brolls.test.ts` "a deleted clip: one line, not kept…", "a clip that is here and could not be opened…"; `broll.spec.ts` "exported without it…" |
+| Cannot be decoded | `asset.worker.test.ts` "this browser cannot decode…"; `export-brolls.test.ts` "a clip that is here and could not be opened" |
+| Decoder fails in the middle | `asset-feed.test.ts` "a decoder that fails in the middle…"; `export-brolls.test.ts` (one line, not kept) |
+| Slow | `asset-feed.test.ts` "the export waits 5 s once…", "on a slow disk has no frame until the file is open…" |
+| Encoder restarts the export | `with-assets.test.ts` (the feed rewinds with the speaker); `asset-feed.test.ts` "rewound by the export: what had failed stays failed…", added here: it had no test (the code kept it); it fails with `rewind` made to forget |
+| `render_broll` throws | `asset-feed.test.ts` "a B-roll that could not be drawn is out, and the next of the same file is not" |
+| Short closed with a B-roll open | `asset-feed.test.ts` "a frame held while paused, and the session closed", "the session closed while one is read…" |
+| Clip added while shorts are prepared or exported | Its own worker: `asset-protocol.test.ts` "hands the file over…"; `import-asset.test.ts` "several at once are taken one at a time" |
+| Open in another tab | This entry |
+| Graphics device lost | This entry |
+| Memory short | `asset-feed.test.ts` "another B-roll's file closes the one before: one at a time"; Entry 446 (three decoders at most, four B-rolls played) |
+| Disk full, page closed during an import | This entry; `import-asset.test.ts` "a page that goes away in the middle has written no row…"; `assets-repo.test.ts` "removes a folder without a row, once per visit…"; `asset.worker.test.ts` "that does not fit on the disk is said so…" |
+| Pixabay, our route or the key gone | `stock.test.ts` "that cannot be answered is unavailable…"; `broll.spec.ts` "the search is not available…" |
+| The AI's `broll` nonsense, or an older server | `plan-broll.test.ts` "a `broll` that is nonsense costs nothing…", "only `broll` refused (400)…" |
+| Saving fails during "Regenerate plan" | `regenerate-broll.test.ts` "a save that fails…", "a scene that fails after the save…" |
+| Words taken away by an edit | `broll-rows.test.ts` "says why one is not shown, and undo brings it back" |
+
+**Tests.** The scratch spec's seven cases, each once (all passed; the base's own run for the blank preview). `asset-feed.test.ts` whole (33 pass); ESLint and the type check of `web`. No product code changed.
+
+Real calls: none. Batch: B5. Decided unattended (reversible): the second page's "alone" case read as unreachable in Chrome, its ending taken from rows 1 and 3. Open: nothing. Found, not fixed: the blank paused preview after a lost graphics device (today's, above).
+
+## Entry 449 - 2026-12-21 - V6.8 P415: The audit before the merge
+
+**Why.** One fresh reader, who had seen none of the build, against plan §15.2, §15.4 and §15.5: `git diff 08cade4..HEAD`, the two frame loops and `putPlan` first. It was given the code and the plan's sections, not the builder's conclusions. It found nothing critical and nothing high. Each finding was checked in the code before it was believed.
+
+| # | Severity | Finding | Checked | Ending |
+|---|---|---|---|---|
+| M1 | Medium | A B-roll that failed while the preview was paused stayed failed into the next export: that export left it out, said a clip could not be opened, and was not kept, though the file could be read by then (`asset-feed.ts`, `begin`) | Real: `begin()` did not clear what failed; only the end of a play or an export did | Fixed: what failed while paused belongs to no play or export and is tried again at the next one's start. Test `asset-feed.test.ts` "failed while paused, then an export: that B-roll is read again", which fails without the fix |
+| M2 | Medium | "Regenerate plan": the AI's B-rolls saved, then the clip could not take the plan (an export started meanwhile), and it answered "busy" with the new B-rolls left in the store and the record (`review-update.ts`, `putPlan`) | Real, and dormant while the AI's part is off (no AI B-roll can exist, so nothing is swapped) | Fixed by added lines only: the edit before goes back, then "busy". Test `regenerate-broll.test.ts` "the clip cannot take the plan after the save…", which fails without the fix |
+| S1 | Small | The export's 5 s wait is per frame: a decoder slow but always under 5 s a frame never fails | Real reading of the code; the export never hangs and never fails | Left, listed |
+| S2 | Small | `broll_report` called without a guard in the two wrappers | Real; it throws only if the render module is already broken | Fixed: a report that cannot be read places none, and the loops get the very same session and source. Test `with-assets.test.ts` "a report that cannot be read (P415)", which fails without the fix |
+| S3 | Small | A stock clip listed at 120 s whose file is 120.4 s is downloaded and then refused as too long; a word that grows when made lower case can reach the server's 40 characters | Plausible; both end in a message, nothing kept | Left, listed |
+| S4 | Small | With the flags off the start download grows through static imports | Known (Entry 446, build plan §4: reported, never a stop) | Reported again at P416's first line |
+| S5 | Small | A file opened ahead while paused may answer during an export's first frames | Plausible, not reproduced; at most one frame shows the speaker | Left, listed |
+
+**What the reader found sound.** The two frame loops (only their two type lines; the paused draw makes exactly the old call without a B-roll), flags off (the drawn edit, the export's key, the plan body byte for byte, database version 6 only behind the flag, the word menu unchanged), the feed's frames and files on every path, a render that never fails, the import (its own worker, timers, the Web Lock, names never read), privacy (§15.4: no file name, words only on the person's search, the server logs neither words nor key), the server's route (body limit, limits per person, one file host), and the old Rust files (added lines only).
+
+**Tests.** `asset-feed.test.ts` (34), `with-assets.test.ts` (18), the render folder whole (16 files, 194); `regenerate-broll.test.ts` (11) and the tests of every file that imports `review-update.ts` (8 files, 125); each new test also run without its fix (fails). Type check and ESLint of `web`. `dist-layers` rebuilt (45 s); `broll.spec.ts` whole on `media-layers`: 6 passed, 1 skipped (the AI's own clip, off with the AI's part), 2.1 min.
+
+Real calls: none. Batch: B5. Decided unattended (reversible): S1, S3 and S5 left as small; S2 fixed as it costs one guard. Open: nothing above small. Found, not fixed: S1, S3, S5 (above).
+
+## Entry 450 - 2026-12-22 - V6.8 P416: Flags off is today's product (Milestone M5)
+
+**Why.** Plan §15.1, proven after the audit's last fix (P415, `df8fe7d`), against `$KIT/base/` (08cade4). No commit that changes code comes after this one.
+
+**The six lines** (this build: `df8fe7d`'s code; the base: the same builds made at 08cade4):
+
+| # | Line | Result |
+|---|---|---|
+| 1 | The built files and sizes | `pnpm build` and `check-hosts`: ok, 57 files, one outside host (the asset host the header names; no Pixabay address with the flags off). The render module: 5,956,760 → 5,982,152 bytes compressed, **+25.4 kB, under 40 kB**; an export kept from before the deploy is made once more, as after every release that changes it. The core module: unchanged. **The start download** (the flags-off test build's first page, gzip -9): 2 files, 281.8 kB → 13 files, 296.8 kB, **+15.0 kB, reported** (the build plan §4: "reported, never a stop"; Entry 446): old files reach new ones through imports whose calls wait for `layers`, and one of them, `broll-store`, loads at the start. Nothing of it runs, fetches or stores with the flags off |
+| 2 | The drawing lists | The 11 test shorts and 3 clips, every tenth frame, value for value: **14 of 14 equal, 2,111 lists, every time map equal** |
+| 3 | The two exports | Sound: **equal sample for sample**, both. Picture, after decoding: the same frame counts (1,853 and 806); 27 and 11 frames differ from the base's export. **The base differs from itself as much:** a second export on the base build differs from its first in 13 and 7 frames, because the browser's H.264 encoder is not byte-stable (V6.1's reading, `flags-identity.spec.ts`). Against the base: PSNR average 86.1 dB, lowest 61.6 dB (clip); 111.1 dB, lowest 91.5 dB (short); this project's "the same file" is at least 40 dB. With every drawing list equal, equal |
+| 4 | The request's bytes | The plan request of the portrait clip and the 11 shorts' requests: **the same bytes**. With `layers` on, `stock_broll` off and no labelled clip: `plan-broll.test.ts` (P405, P408), green |
+| 5 | Databases and private folders | After a clip, its plan and an export, on both builds: database `offcut` at version 3; folders `clips`, `exports`, `models`, `sound`: **equal**, no `assets` |
+| 6 | `layers-off.spec.ts`; old tests | **New:** `web/tests-e2e/layers-off.spec.ts`, joined to `FLAG_SUITES` (one line added in `playwright.config.ts`; its TS §5 row): on the flags build, a clip, its Visuals and Captions tabs, Settings and both legal documents: no B-roll part asked for (the parts only `layers` loads, by file name), no request to our search or Pixabay, no word-menu row, no box, no legal section, the database below version 6, no `assets` folder. **Green** (1 test, 1.4 min with setup); and **red on the layers build**, at "Add B-roll here", as it must be. **Not edited:** of the files that existed, four changed: `server/tests/common/plan.rs` and `features.test.ts` (the mechanical class), `landing.spec.ts` (DC-49's two lines, and CI-1, approved by the founder 2026-12-21, Entry 435), `no_media_routes.rs` (AA-2's one line, the founder's answer, Entry 445). Their being green: the suites below, and push 5's CI |
+
+**The older media suites, once, one after another** (`dist-look` and `dist-sound` built at this commit, 38 s and 37 s; `dist-flags` 38 s):
+
+| Suite | Result |
+|---|---|
+| The flags build's long specs (`route-long`, `long-resume`, `long-shorts-resume`, `long-to-shorts`) | 21 passed, 6.4 min |
+| The look suite (`media-look`) | 39 passed, 1 skipped, **1 failed**: `look-identity.spec.ts:277`, the render cache key against `dist-vision`, which was **stale** (built 2026-12-16, an older render module; the key follows that file). `dist-vision` rebuilt at this commit (60 s); the case **passed** (3.5 min) |
+| The sound suite (`media-sound`) | 8 passed, **1 failed**: `sound-identity.spec.ts:266` read `music` on in `dist-look`. **Not this release's:** the Link release (`8f6702d`) gave `dist-link`'s preview server port 4179, the port this spec swaps its two builds on; with `dist-link` built, the config's server holds 4179 and the spec reads `dist-link`. Twice the same. With `dist-link` set aside for one run: **passed** (2.3 min). Found, not fixed (a frozen spec, and the Link release's port); recorded for the founder |
+| The link suite (`media-link`) | 8 passed, 2.3 min |
+
+Counts above leave out the two setup cases of each run.
+
+**M5.**
+- [x] G-13, TE-61 and TE-14 inside plan §7 (Entries 446, 447).
+- [x] Every row of §15.5 made to happen once and ended as its row says (Entry 448).
+- [x] The audit has no open fault above "small" (Entry 449).
+- [x] §15.1's six lines, each with its result, on the commit after the last fix (this entry).
+
+Real calls: none. Batch: B5. Decided unattended (reversible): line 3 read against the base's own repeat (the encoder), not frame-exact; line 1's start download reported (build plan §4). Open: nothing. Found, not fixed: the port clash of `sound-identity.spec.ts` with `dist-link` (the Link release's; the sound suite passes without `dist-link`).
+
+## Entry 451 - 2026-12-22 - V6.8 P417: Copy-back, the sheets, push 5 (Milestone M6)
+
+**Why.** Plan §20: what was built goes back into the specs, and Setup's five notes ("the plan binds until P417 copies it back") go. No code.
+
+**Copied back (plan §20, each row):**
+- **TS §47.6:** marked not built (Y-3); the design kept for later.
+- **TS §48:** its heading, lost since v1.5 (`aef4a1a` merged it into §47.6's last line), restored; an "As built in V6.8" part: a B-roll is a row of the edit; `SceneLayers` beside the scene; the renderer, the scene and the two loops untouched; the clips' limits as built; what was not built (the second slot, the compositor, handles, transitions, layouts, the op log, the strip of frames, notes, a B-roll's sound, stock placed by the AI, the Settings switch, the quality check); the AI's part built and off; what V6.11 still has to build in the renderer.
+- **TS §49:** as built: no op log in V6.8; V6.9's `PlaceAsset` writes `EditState.broll`; the stored tag that leaves room for a time.
+- **TS §5, §7:** `layers-off.spec.ts`' row (P416); §7 names `net/stock.ts` as built.
+- **TS §22.1, §24, §25:** the route's pause after a 429 as built (AA-1); P-17 without a switch, with `server/src/broll.rs`, `net/stock.ts` and its proofs as built.
+- **TS §23.1, §43.4:** `EditState`'s three members; the `assets` store (structure 6) and its row; the folder written by `asset.worker`; no op log in V6.8.
+- **TS §53.1:** the release's experiments point to `docs/v6.8/experiments.md`.
+- **PS §8, §12.7, §12.12, §12.16:** the slider; the two rows of "What leaves your device" as built; B-roll as built in plain words, what is off and what was left out and why; the quality check not built.
+- **BP §0, §8A.8:** the row and the section as built.
+
+**The sheets.** `$KIT/close.md` (outside the repository): the Close step by step: the merge with everything off; `layers` added to `OFFCUT_FEATURES_ON` (its value before and after, word for word) and `deploy-web` re-run; live check 1 (your clip placed by hand and exported, an old short unchanged, "Regenerate plan" and a reload), **without** "the AI's own pick" (the AI's part is off, CP 1 Q4b) and "a join's zoom" (rejected, CP 1 Q5); `PIXABAY_API_KEY` on Render's `offcut-api`, then `stock_broll`; live check 2 (a search, a clip, an export, Settings and both legal documents), **without** "a suggestion clicked" (suggestions are the AI's part); the roll-back, fastest first (plan §15.6); the tag at the founder's word.
+
+**The exit checklist (plan §19):** ticked where proven; "a join zoom" in the verifier's line: not applicable (rejected at CP 1, D-884); the verifier's 11 of 11 with an own and a stock B-roll stands from Entry 433. Open: push 5's CI run, and the founder's Close.
+
+**M6.**
+- [ ] CI green on the last push: push 5's run, read after the push (the batch report; recorded by the Close's entry). The media suites of §14.3 green on this computer: Entry 450.
+- [x] CP 1 answered and built; the privacy section approved (Entry 445).
+- [x] The copy-back done; the deploy and roll-back sheets written; `cargo deny check` clean (advisories, bans, licenses, sources ok).
+
+**Tests.** None (no code): the gate; `cargo deny check`; gitleaks over `9fb1eb8..HEAD` before the push.
+
+Real calls: none (DeepSeek 33 of 40, $0.16 of $0.30; Pixabay 16 searches of 30). Batch: B5. Decided unattended (reversible): M6's CI line left open until push 5's run is read, rather than ticked ahead of it; the lost §48 heading restored. Open: push 5's CI; the Close. Found, not fixed: none.
+
+## Entry 452 - 2026-12-22 - V6.8 QT1: A film saved in pieces is taken in
+
+**Why.** Quality tuning, round 1 (`$KIT/qt/qt-a-findings.md`, fault 1; the founder's answer to Q5: "Make them work"). 5 of the 20 clips chosen from Pixabay were refused after the whole download: they are fragmented MP4s (the index in parts, one before each piece of the picture), which `offcut-mp4` refuses (a closed crate, untouched). By their ids these are Pixabay's newer clips; many screen recorders write the same kind.
+
+**What changed.**
+- New `web/src/workers/asset-index.ts` (its TS §5 row): `giveOneIndex` gives the stored copy one ordinary index. The new index is written after the end of the file; the old one's box is renamed and lengthened, so that everything from it to the old end is plain data. **Eight bytes change and no byte of the picture moves.** Only the picture's track is in the new index: a B-roll has no sound (D-856).
+- `asset.worker.ts` calls it after the copy is stored and before it is described; an ordinary film is only looked at (its boxes' heads), never written. The item's size counts the new index.
+- `broll.spec.ts`: the stock clip its file host answers is now saved in pieces, so the whole way (searched, taken, placed, exported) is walked with such a file.
+- D-885 in the plan (§2.6).
+
+**What it leaves as it was, and is refused as before:** a film cut off in the middle, one with frames in its first index as well (ffmpeg's `frag_keyframe` without `empty_moov`), one with more than 20,000 frames, one whose boxes do not add up. No failure of the rewriting can lose a file: the eight bytes are written last, and an item without a row is swept.
+
+**Proof on real files (a throwaway run, nothing kept in the repository).** The five refused Pixabay clips and the two of the founder's own that had the same form: refused before, read after, 1 to 11 ms each; **every decoded picture the same as the original's** (ffmpeg's checksum of each frame), the times the same from the first frame on. The same for eight forms made with ffmpeg: with sound before or after the picture, data counted from the piece or in a row, a piece for every frame, negative offsets, CMAF, a varying frame rate, MOV.
+
+**Tests.** `asset-index.test.ts` (new, 15: films built byte by byte, read by the real render module: every frame's bytes, time and key mark; ten kinds left untouched; a full disk); `asset.worker.test.ts` (15, 1 new, which fails without the call). Type checks (`web`, `tests-e2e`), ESLint. `broll.spec.ts` in the browser: once, after the last fix of this round.
+
+Real calls: none (Pixabay 42 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): D-885's number and form (the index at the end, the picture's track alone). Open: the browser's run. Found, not fixed: none.
+
+## Entry 453 - 2026-12-22 - V6.8 QT2: The search starts with the word that was clicked
+
+**Why.** Quality tuning, round 1 (fault 2; the founder's answer to Q6: "The new way: the clicked word and its neighbours"). The stock search box started with the whole part of the sentence, cut at 40 characters. Of 16 real searches with such words 4 found nothing that fits, and the clicked word itself could be the one cut off; 7 of 7 with one to three plain words found something.
+
+**What changed.**
+- New `web/src/usecases/search-start.ts` (its TS §5 row): the clicked word and the words of meaning right beside it, at most three and never over 40 characters; the words after it are taken first (in English the thing named comes last), then those before; never over a comma or a full stop. A click on a small word takes the nearest that says something, first to the right. The captions' own words are used (a corrected word as it was corrected, a hidden one not at all). The list of small words is English; a word in another script stands alone.
+- `edit-broll.ts` (`brollHere`), `broll-store.ts` (`BrollSpot.clicked`), `BrollPicker.tsx`, `StockTab.tsx`: the clicked word is handed on. Where it gives no start the box has the sentence's part, as before; so it has for "Change" on a row, where no word is clicked. A suggestion of the AI's (off) keeps its own words.
+- `eslint.layers.js`: the new file's two imports. D-886 in the plan (§2.6), §10 point 1.
+
+Nothing else moves: the picker's title, the B-roll's place and its length still come from the sentence's part, and nothing is sent before Enter or "Search".
+
+**Read on real speech (a throwaway run).** The start for every word of the 12 test shorts was printed and read: the 13 places of round 1's page give exactly the words the page showed for them.
+
+**Tests.** `search-start.test.ts` (new, 16), `stock-tab.test.ts` (2 new: with a start, and without one), `edit-broll.test.ts` (the clicked word is handed on), `broll-picker.test.ts`, `broll-ideas.test.ts`, `stock.test.ts`: green. Taken out, `stock-tab.test.ts`' first new case fails. Type check, ESLint.
+
+Real calls: none (Pixabay 42 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): the list of small words; "Change" stays as it was; three words, those after the clicked one first. Open: the browser's run, after the last fix. Found, not fixed: none.
+
+## Entry 454 - 2026-12-22 - V6.8 QT3: Filmed clips only
+
+**Why.** Quality tuning, round 1 (fault 3; the founder's answer to Q7: "Filmed clips only"). By count about 110 of 275 results were not filmed: cartoon figures, sale signs, green screens with a "Subscribe" button; for "shopping cart" 10 of 12.
+
+**What changed.** `server/src/broll.rs`: every search asks Pixabay for `video_type=film`, beside `safesearch=true` (D-881). One line. D-887 in the plan (§2.6). An answer kept from before a deploy cannot mix in: the 24-hour cache lives in the process.
+
+**What the person loses:** nothing drawn or animated can be found any more. A clip its maker filed wrongly can still come.
+
+**Tests.** `broll_search_route.rs` (10; "a search is asked as agreed" names every field that is sent, so it fails without the line): green. `cargo fmt`, clippy of `offcut-api`.
+
+Real calls: none here. The real searches that show what it does are made once, with the server's other two fixes in (Entry 456). Batch: QT-B. ALLOW patterns: none. Decided unattended: nothing. Open: those searches. Found, not fixed: none.
+
+## Entry 455 - 2026-12-22 - V6.8 QT4: A lost search is asked again
+
+**Why.** Quality tuning, round 1 (fault 4; the founder's answers to Q9 "Approve both" and Q10). 3 of 26 searches got no answer (two after 8 s, one a 500) and the same words worked right after. And from B3 (TE-26): a guard in front of Pixabay refuses a second search that comes within about 10 s, with `Retry-After: 10`; a person who changes a word and searches again met "not available".
+
+**What changed.**
+- `server/src/broll.rs`: a lost answer (nothing in 5 s, a broken connection, a 5xx) is asked for once more, at once. A search that meets a pause of at most 10 s, its own refusal's or another's, waits for its end and is then sent, once. At most three tries, about 25 s at the longest; an answer usually comes in under a second. A longer pause, a 4xx and an unreadable answer end it as before. **In a pause nothing is asked** (AA-1 stands), and a person who closes the picker ends the waiting too. One try had 8 s, now 5.
+- `net/api-client.ts`: the page waits 27 s for this one call (10 before); it still sends it once.
+- `copy/broll.ts`, `StockTab.tsx`: the founder's two sentences. "The search got no answer. Press Search again. Your own clips work." And for a stock clip that is itself at fault (unreadable, HDR, over 4K, too long): "This clip can't be used here. Choose another one." A full disk or a full box keep their own words, as another clip would not help. A person's own file keeps its words.
+- D-888 in the plan (§2.6), §6.5, §10's table. `broll.spec.ts`: QT1's test clip renamed, so that it cannot be mistaken for the export of the same name.
+
+**Tests.** `broll_search_route.rs` (11, 1 new: seven rows of failures against how often Pixabay is asked, what the person is told and how long it takes; its first row fails without the change), the unit tests of `broll.rs`; `net/stock.test.ts` (1 new: an answer after 25 s arrives; fails at 10 s), `stock-tab.test.ts` (the sentences), `stock.test.ts`, `api-client.test.ts`. `cargo fmt`, clippy, both type checks, ESLint.
+
+Real calls: none here (Entry 456). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): the waiting for a short pause (the listed fix was the second try alone; without the wait that try itself could meet the guard); 5 s a try; which refusals are the clip's fault. Open: nothing. Found, not fixed: many people searching in the same ten seconds would still meet the guard, as all share our server's address: to be measured from Render before `stock_broll` goes on, as planned.
+
+## Entry 456 - 2026-12-22 - V6.8 QT5: Twelve results that can be used
+
+**Why.** Quality tuning, round 1 (fault 6; the founder's answer to Q10). A search asked Pixabay for 12 clips and then left out what cannot be used, so some answers had 11 though more exist; and a clip wider than 4K, or a little over two minutes, was offered and then refused when it was chosen.
+
+**What changed.**
+- `server/src/broll.rs`: 30 are asked for, the first 12 that can be used are passed on. A version wider than 3840 px is passed over for the clip's next smaller one; a clip Pixabay calls 120 s is left out, as it names whole seconds. D-889 in the plan (§2.6).
+- **A correction to QT4, found by the real searches below.** A search that met Pixabay's guard waited the 10 s it asks for, asked again after 10.06 s, and was refused again. It now waits 2 s more (`WAIT_MORE`); the pause itself is as it was. The page waits 30 s for the call (27 before). D-888, §6.5 and §10's table say so.
+
+**Real searches, with the server's three fixes in (QT3, QT4, QT5).** Nine, through our own server:
+
+| | |
+|---|---|
+| shopping cart, camera lens, city night, gym workout, handshake, kitchen | 12 results each, 0.36 to 0.80 s |
+| money, 1 s after another search, waiting exactly 10 s | refused twice, 503 after 10.2 s |
+| the same, waiting 12 s | 12 results after 12.6 s |
+| running shoes, 1 s after another search | 12 results after 12.5 s |
+
+Looked at: the pictures of three answers. 35 of 36 are filmed ("shopping cart": 12 of 12, where it was 2 of 12); one, of money, is drawn and filed wrongly by its maker.
+
+**Tests.** `broll.rs`' unit tests (a clip wider than 4K, one of 120 s), `broll_search_route.rs` (11: 30 are asked for; the waits with the 2 s in them), `net/stock.test.ts` (an answer after 28 s arrives). `cargo fmt`, clippy, type check, ESLint.
+
+Real calls: Pixabay 12 (54 of 60), DeepSeek none (47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): 30; 2 s, from one failure without it and two successes with it. Open: nothing. Found, not fixed: a person who searches again within ten seconds waits about 12 s, and sees only "Searching" meanwhile.
+
+## Entry 457 - 2026-12-22 - V6.8 QT6: No flash of the speaker at the very end
+
+**Why.** Quality tuning, round 1 (fault 5; the founder's answer to Q10). A B-roll ends with its last word, and a short runs on a little after its last word. With a B-roll on the last words the speaker came back for the last 0.1 s (seen in one of the seven shorts).
+
+**What changed.** `crates/offcut-scene/src/layers/`: a B-roll placed by hand that would end 0.5 s or less before the latest end (the end card, or the short's end) goes on to it (`place.rs`, `to_the_end`; the number, `Rules::to_end`, in `config.rs`). It stays as it was where a join, a moment, a shape, a wipe or another B-roll stands in between, where its clip has no more, and where it would pass the longest (8 s). The AI's keep their 1.5 s. The place shown before a clip is chosen and the B-roll's own follow the same rule. D-890 in the plan (§2.6; its range D-830 to D-889 is used up, so the range now ends at D-890), §8's table.
+
+**Seen.** The short that showed it, exported again from the same choices: the B-roll ran to 55.5 s of 55.6 s; now to the last picture. The other six shorts of round 1, exported again: every B-roll starts and ends on the same picture as before, with the same length, brightness and sound.
+
+**Tests.** `layers/tests.rs` (19, 1 new: 500 ms and 501 ms before the end, and each thing that stops it). One older expectation of this release's own moved with the rule: words that end 0.1 s before the end now give a B-roll to the end. `layers_goldens`, `layers_lists`, `layers_cues`, `layers_on_scene`: green, unchanged. `cargo fmt`, clippy. **`broll.spec.ts` whole, on `dist-layers` built with QT1 to QT6: 6 passed, 1 skipped** (2.1 min); its stock clip is a film in pieces (QT1). The five Pixabay clips refused in round 1, taken in by the product, placed and exported: all five play.
+
+Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended: nothing (0.5 s was in the list the founder approved). Open: nothing. Found, not fixed: none.
+
+## Entry 458 - 2026-12-22 - V6.8 QT7: What the audit of the tuning found
+
+**Why.** Quality tuning, round 3: a fresh reader audited QT1 to QT6 against the plan's §15.2, §15.4, §15.5, §8 and D-885 to D-890. **No critical and no high fault; one medium, six small.**
+
+**Fixed.**
+- **Medium (QT2's):** the search box dropped a Hindi word's last vowel sign ("पानी", water, began as "पान", another word), and an English word between Hindi ones pulled its neighbours in. `usecases/search-start.ts`: the signs count as part of the word, and a word in another script is no neighbour, as D-886 meant. Hindi only as the example: every script with such signs.
+- **Small (QT1's), two guards in `workers/asset-index.ts`:** two films in pieces joined end to end are left alone and refused, as before QT1 (the second one's pieces would have been read with the first one's index); a film whose other tracks claim frames without end is left after 200,000, where it could have kept the worker busy for a very long time.
+
+**Left, listed for the founder.**
+- A film in pieces of more than 20,000 frames (6 minutes at 60 fps) is refused with "Offcut can't read this video" and not with "2 minutes at most": as before QT1.
+- "The search got no answer. Press Search again." stands also where pressing again does not help at once (offline, signed out, our own limit): the founder's approved sentence and the plan's §10.
+- People who wait for the same pause ask again at the same instant: with the measuring from Render, before `stock_broll` goes on (Entry 455).
+- Entry 455 names 25 s and 27 s; Entry 456 corrects them to 27 s and 30 s.
+
+**Found sound by the reader:** the index's box sizes, tables, 32-bit places, memory and a failure half way; the server's waits, limits, log and cache; the placing rule and that nothing assumes the old end; privacy; and that nothing of the round reaches a person while the flags are off.
+
+**Tests.** `search-start.test.ts` (4 new cases), `asset-index.test.ts` (2 new cases): each fails without its fix. `asset.worker.test.ts`, `stock-tab.test.ts`: green. Type check, ESLint.
+
+Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-C. ALLOW patterns: none. Decided unattended (reversible): the two small guards fixed, the four points above left. Open: nothing. Found, not fixed: as listed.
+
+## Entry 459 - 2026-12-22 - V6.8 QT-end: The quality tuning, proven
+
+**Why.** The founder had seen B-roll of their own clips only, never a clip found on Pixabay inside a real short. Three rounds: seven shorts with 15 stock clips made by the product and judged by the founder (round 1), what was approved built (round 2, QT1 to QT6), proven (round 3). No code changes in this commit; none comes after QT7 (`fb58bb6`).
+
+**The answers.** All seven shorts would be posted as they are. All 15 stock clips fit. Small files (1280x720) are sharp enough. The whoosh stays. No answer to one question (what a new B-roll starts with): it stays as built, the short filled.
+
+**The same shorts again, from the same choices, on the final build.** Against round 1's files, frame by frame after decoding: sound equal in all seven, sample for sample; picture equal in five; short 3 differs in its last 3 pictures only (the B-roll instead of the speaker, QT6); short 6 differs in 119 pictures, by a fault that is older than this release (below). Every B-roll starts and ends where it did, but for short 3's last. The five Pixabay clips refused in round 1 are taken in, placed and exported.
+
+**Flags off is today's product,** plan §15.1 again, at QT7's code, against 08cade4:
+
+| # | Line | Result |
+|---|---|---|
+| 1 | Built files | `pnpm build`, `check-hosts`: ok, 59 files, no Pixabay address. Render module +25.3 kB compressed (under 40). Start download 297.2 kB (Entry 450: 296.8) |
+| 2 | Drawing lists | 14 of 14 equal, 2,111 lists, every time map equal |
+| 3 | Two exports | Sound equal, both. The clip's picture: identical. The short's: lowest 90.5 dB (the encoder's own variation, Entry 450) |
+| 4 | The plan request | The same bytes, the portrait clip and the 11 shorts |
+| 5 | Databases, folders | Equal |
+| 6 | `layers-off.spec.ts` | Green on the flags build; red on the layers build, at "Add B-roll here", as it must be |
+
+**Not run, and why.** The speed arms (P413): nothing of the draw, the feed or the two loops changed; QT6 only moves an end by up to 0.5 s, and seven exports gave the same pictures. The older media suites (long, look, sound, link; Entry 450): no fix touched a file they use with the flags off, and line 2 and 3 are equal. The lab's analysis: on short 3 alone, as the others are the files it read in round 1.
+
+**Found, not fixed: the second export of a short can lose its big emoji. Older than V6.8, and live today.** Short 6's round 1 file has no light bulb at 16 to 20 s; its first export has it. Made to happen again with every B-roll switch off (the live flags): export, toggle any plan item, export again. The drawing list still names the picture, so the scene is right and the drawing loses it; no error is shown. One of the seven shorts. The renderer is closed in this release: its own task, after the Close, with its notes and its reproduction in the kit (`qt/emoji-second-export.md`).
+
+**Copied back.** TS §22.1 (the route's waits, filmed clips, 30 and 12) and §48 (one index for a film in pieces, the first words, the end); PS §12.12; BP §8A.8. `$KIT/close.md`: push 6; live check 2 uses the new first words, and searches twice in a row, to see Pixabay's guard from Render. PR #37's text.
+
+**Checks.** `cargo deny check`, gitleaks over 45129c3..HEAD: clean.
+
+Real calls, all rounds: Pixabay 54 of 60 searches; DeepSeek 47 of 55 calls, about $0.22 of $0.40 (none since round 1). Batch: QT-C. ALLOW patterns: none. Decided unattended (reversible): the lab on one short. Open: push 6's CI run (the batch report); the founder's last page. Found, not fixed: the emoji above; the panel "What we changed" shows the short exported before until the open one is exported (older).

@@ -4,6 +4,7 @@ pub mod account;
 pub mod analytics;
 pub mod auth;
 pub mod billing;
+pub mod broll;
 pub mod errors;
 pub mod plan;
 pub mod shorts;
@@ -14,6 +15,7 @@ pub use account::*;
 pub use analytics::*;
 pub use auth::*;
 pub use billing::*;
+pub use broll::*;
 pub use errors::*;
 pub use plan::*;
 pub use shorts::*;
@@ -65,6 +67,11 @@ mod typescript {
         v.visit::<PlanResponse>();
         // V6.7 (D-748): the music ask of `PlanRequest.music`.
         v.visit::<MusicAsk>();
+        // V6.8 (P404, D-868, D-871): the B-roll ask of `PlanRequest.broll` and the rows of `PlanResponse.broll`.
+        v.visit::<BrollAsk>();
+        v.visit::<BrollClip>();
+        v.visit::<BrollClipKind>();
+        v.visit::<BrollPick>();
         v.visit::<HeroVariant>();
         v.visit::<CheckResult>();
         v.visit::<GpuVendor>();
@@ -107,6 +114,10 @@ mod typescript {
         v.visit::<ShortsResponse>();
         v.visit::<ShortsAllowanceRequest>();
         v.visit::<ShortsAllowanceResponse>();
+        // V6.8 (P401, D-863): the stock search.
+        v.visit::<BrollSearchRequest>();
+        v.visit::<BrollSearchResponse>();
+        v.visit::<StockClip>();
     }
 
     struct Declarations<'a>(&'a mut String, &'a Config);
@@ -227,7 +238,8 @@ mod typescript {
         // V6.4's route adds three (P254; its request is `offcut-types`').
         // V6.4's events add seven prop enums (P266, D-592; F-13 as the founder added it in B7, Q4).
         // V6.7 adds `MusicAsk` (P331, D-748; D-769's mechanical class).
-        assert_eq!(names.len(), 66);
+        // V6.8 adds `BrollAsk`, `BrollClip`, `BrollClipKind` and `BrollPick` (P404, DC-48; the mechanical class).
+        assert_eq!(names.len(), 70);
         for name in names.into_iter().filter(|name| *name != "EventDoc") {
             let declarations = ts.matches(&format!("\nexport type {name} = ")).count();
             assert_eq!(declarations, 1, "{name} is declared {declarations} times");
@@ -259,6 +271,8 @@ mod typescript {
             "UnixSecs",
             "UnsupportedReason",
             "VideoCodec",
+            // V6.8 (P405, D-871): `BrollPick.words`.
+            "WordIdx",
             "WordRange",
         ];
         assert_eq!(imports, expected);

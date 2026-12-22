@@ -38,6 +38,9 @@ import long from "../styles/long.module.css";
 const LinkBox = FEATURES.link_source ? lazy(() => import("../components/LinkBox").then((file) => ({ default: file.LinkBox }))) : null;
 const LinkResume = FEATURES.link_source ? lazy(() => import("../components/LinkResume").then((file) => ({ default: file.LinkResume }))) : null;
 
+// V6.8 (P397, D-856): the box of the person's own clips, a chunk of its own, which no build without the flag asks for.
+const AssetBox = FEATURES.layers ? lazy(() => import("../components/AssetBox").then((file) => ({ default: file.AssetBox }))) : null;
+
 type Card = { title: string; body: string; action: string };
 
 function errorCard(code: string): Card | undefined {
@@ -259,6 +262,11 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
         {LinkBox === null ? null : (
           <Suspense fallback={null}>
             <LinkBox onSignIn={() => setSigningIn(true)} onClip={() => void navigate(appPath)} />
+          </Suspense>
+        )}
+        {AssetBox === null ? null : (
+          <Suspense fallback={null}>
+            <AssetBox />
           </Suspense>
         )}
       </>

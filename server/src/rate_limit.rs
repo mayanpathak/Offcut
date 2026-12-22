@@ -59,6 +59,10 @@ pub enum RouteGroup {
     /// V6.4 (D-580): `POST /shorts/allowance`, per user, in its handler (the gate asks it
     /// once a source; assumption).
     ShortsAllowance,
+    /// V6.8 (v6.8implementation §6.5): `POST /broll/search`, per user, in its handler: a
+    /// minute's searches and a day's, as a group holds one limit (DC-52).
+    BrollSearchMinute,
+    BrollSearchDay,
 }
 
 /// `capacity` requests per `window`.
@@ -100,6 +104,8 @@ impl RouteGroup {
             Self::PlanIp | Self::PlanUser => per(10, MINUTE),
             Self::ShortsUser => per(6, MINUTE),
             Self::ShortsAllowance => per(30, MINUTE),
+            Self::BrollSearchMinute => per(20, MINUTE),
+            Self::BrollSearchDay => per(200, DAY),
         }
     }
 }

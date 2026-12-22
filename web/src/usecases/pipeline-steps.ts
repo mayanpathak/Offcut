@@ -287,7 +287,7 @@ async function prepared(
   //        is first read as music goes on with its music off.
   const speech = opened ? undefined : await measureSpeech(clipId, transcript, prosody, clipInfo.duration, out48, p.edit);
   const musicAsk = speech?.ask;
-  const edit = speech?.edit ?? p.edit;
+  let edit = speech?.edit ?? p.edit;
   // 11b. V6.2 (D-467): with `ai_plan` on, the plan is asked for now and
   //      awaited at step 12. With it off, nothing of the plan runs.
   //      V6.3 (F-8): with the cuts path on, the request asks for cuts.
@@ -343,6 +343,14 @@ async function prepared(
       cuts ? async (model) => answered(await pool.render.backfillRulesCuts({ model, rules }), run.stage, signal) : undefined,
       ...(quiet ? [{ background: true }] : []),
     );
+    // V6.8 (P405, §6.6, D-868): only when the model's plan is the one used (not the rules', not a stored
+    // one), its B-rolls and suggestions replace the AI's of a short prepared before; the person's stay.
+    // The same edit goes to the clip store, to `setScene` and to the record (13b). Never costs the plan.
+    if (FEATURES.layers && plan !== rules && "choice" in started) {
+      const before = edit;
+      const choice = started.choice;
+      edit = await import("./plan-broll").then((m) => m.takeAiBroll(clipId, before, choice)).catch(() => before);
+    }
   }
   // V6.7 part T (P359, F8b): the rules' plan of a short with the look carries its title as the hook.
   if (p.short !== undefined) {

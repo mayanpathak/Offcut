@@ -54,6 +54,17 @@ export type FeatureFlags = {
    * link enters the long path). Off: nothing of it is fetched, computed, written or offered (D-783).
    */
   readonly link_source: boolean;
+  /**
+   * V6.8: B-roll from the person's own clips, by hand and by the AI, the zoom where two moments join, and
+   * their sounds (docs/v6.8/v6.8implementation.md D-840). It needs `music` (the sounds). Off: nothing of it is
+   * fetched, computed, written or offered, and a stored B-roll is not drawn.
+   */
+  readonly layers: boolean;
+  /**
+   * V6.8: the picker's "Stock" tab, a search of Pixabay a person makes, and the AI's suggested words (D-841).
+   * It needs `layers`, and can be turned off alone.
+   */
+  readonly stock_broll: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -72,6 +83,8 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   finished_look: false,
   music: false,
   link_source: false,
+  layers: false,
+  stock_broll: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -120,6 +133,13 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
   if (value("link_source") && !(value("long_video") && value("director"))) {
     throw new Error("link_source needs long_video and director (D-782)");
   }
+  // V6.8 (D-840, D-841): the B-roll's sounds are the sound release's, and stock is a tab of the B-roll's picker.
+  if (value("layers") && !value("music")) {
+    throw new Error("layers needs music: a build that turns layers on must have music on (D-840)");
+  }
+  if (value("stock_broll") && !value("layers")) {
+    throw new Error("stock_broll needs layers: a build that turns stock_broll on must have layers on (D-841)");
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -133,6 +153,8 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     finished_look: value("finished_look"),
     music: value("music"),
     link_source: value("link_source"),
+    layers: value("layers"),
+    stock_broll: value("stock_broll"),
   };
 }
 

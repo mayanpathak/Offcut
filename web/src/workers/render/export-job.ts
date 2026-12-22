@@ -35,6 +35,10 @@ import { runExport } from "./export-loop";
 import { OpfsSink } from "./opfs-sink";
 import { previewProfile } from "./preview-job";
 import type { VideoSource } from "./video-source";
+// V6.8 (P391, D-838): the frames of the B-roll on screen.
+import type { AssetFeed } from "./asset-feed";
+// V6.8 (P392): what the loop is given while the scene has a B-roll.
+import { forExport, missingBrolls } from "./with-assets";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
 
@@ -95,6 +99,10 @@ export type WorkerState = {
   staged(thrown: unknown, stage: FailureStage): WorkerFailure;
   /** The profile of a verified token: only the worker file reads the keys (INV-9, D-27 c). */
   exportProfile(entitlementToken: string): ExportProfile;
+  /** V6.8 (P391, D-838): the B-roll's frames; absent on a build without `layers`. */
+  feed?: AssetFeed;
+  /** V6.8 (P391, plan §6.4): how many of the worker's calls have not ended; with `feed`. */
+  running?(): number;
 };
 
 /** What one export has got to: read when it fails, and when it is tidied up after. */
@@ -137,9 +145,11 @@ async function writeExport(
 
   const started = performance.now();
   let encoded = started;
+  // V6.8 (P392, D-838): the session and the source themselves, unless the scene has a B-roll that can be shown.
+  const given = await forExport(session, state.source, w.feed, () => ctx.isCancelled());
   const result = await runExport({
-    session,
-    source: state.source,
+    session: given.session,
+    source: given.source,
     profile,
     prog48: p.prog48,
     ...(p.right !== undefined && { right: p.right }),
@@ -162,6 +172,8 @@ async function writeExport(
   if ("cancelled" in result) {
     return CANCELLED;
   }
+  // V6.8 (P392): read before the frames are closed, which forgets it.
+  const missing = missingBrolls(w.feed);
   // Every frame the export obtained must be closed by now (INV-11, D-45).
   if (!w.closeFrames(state)) {
     throw new WorkerFailure("E_INTERNAL", "FrameLeak", "render_encode");
@@ -179,6 +191,8 @@ async function writeExport(
   return {
     opfsPath: final,
     summary,
+    // V6.8 (P392, `ExportedBrolls`): how many B-rolls gave way to the speaker; absent for none.
+    ...missing,
     stageTimings: [
       { stage: "render_encode", durationMs: Math.round(encoded - started) as DurMs },
       { stage: "mux", durationMs: Math.round(muxed - encoded) as DurMs },

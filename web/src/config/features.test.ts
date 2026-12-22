@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -27,6 +27,8 @@ describe("feature flags", () => {
       finished_look: false,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -41,6 +43,8 @@ describe("feature flags", () => {
       finished_look: false,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -59,6 +63,8 @@ describe("feature flags", () => {
       finished_look: false,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -82,6 +88,8 @@ describe("feature flags", () => {
       finished_look: false,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
   });
@@ -103,6 +111,8 @@ describe("feature flags", () => {
       finished_look: false,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
   });
@@ -124,6 +134,8 @@ describe("feature flags", () => {
       finished_look: false,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
     expect(() => featureFlags("director", undefined)).toThrow("director needs cuts");
@@ -151,6 +163,8 @@ describe("feature flags", () => {
       finished_look: false,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
     expect(() => featureFlags("vision", "vision")).toThrow("both name vision");
@@ -173,6 +187,8 @@ describe("feature flags", () => {
       finished_look: true,
       music: false,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
     expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision", undefined).finished_look).toBe(false);
@@ -197,6 +213,8 @@ describe("feature flags", () => {
       finished_look: true,
       music: true,
       link_source: false,
+      layers: false,
+      stock_broll: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with finished_look turned off by name.
     expect(() => featureFlags("music", undefined)).toThrow("music needs finished_look");
@@ -222,6 +240,25 @@ describe("feature flags", () => {
     expect(() => featureFlags("cuts,director,link_source", "long_video")).toThrow("link_source needs long_video and director (D-782)");
     expect(() => featureFlags("long_video,link_source", "director")).toThrow("link_source needs long_video and director (D-782)");
     expect(() => featureFlags("link_source", "link_source")).toThrow("both name link_source");
+  });
+
+  // V6.8 (D-840, D-841, D-844): `layers` and `stock_broll` join, off; `build:e2e:layers` is the link build's list plus both.
+  it("V6.8: layers is a name a build can turn on with music, and stock_broll with layers; either without its base stops", () => {
+    const link = "long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look,music,link_source";
+    expect(DEFAULTS.layers).toBe(false);
+    expect(DEFAULTS.stock_broll).toBe(false);
+    expect(featureFlags(link, undefined)).toMatchObject({ layers: false, stock_broll: false });
+    expect(featureFlags(`${link},layers`, undefined)).toEqual({ ...featureFlags(link, undefined), layers: true });
+    expect(featureFlags(`${link},layers,stock_broll`, undefined)).toEqual({ ...featureFlags(link, undefined), layers: true, stock_broll: true });
+    expect(featureFlags("finished_look,music,layers", undefined)).toEqual({ ...DEFAULTS, finished_look: true, music: true, layers: true });
+    expect(() => featureFlags("layers", undefined)).toThrow("layers needs music");
+    expect(() => featureFlags("finished_look,layers", undefined)).toThrow("layers needs music");
+    expect(() => featureFlags("finished_look,layers", "music")).toThrow("layers needs music");
+    expect(() => featureFlags(`${link},stock_broll`, undefined)).toThrow("stock_broll needs layers");
+    expect(() => featureFlags(`${link},stock_broll`, "layers")).toThrow("stock_broll needs layers");
+    expect(() => featureFlags("layers", "layers")).toThrow("both name layers");
+    // Stock alone can be turned off again: the roll-back's first step.
+    expect(featureFlags(`${link},layers`, "stock_broll")).toEqual(featureFlags(`${link},layers`, undefined));
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {

@@ -298,7 +298,7 @@ test("every request of a session goes to the page's own origin or to the asset h
   const csp = response?.headers()["content-security-policy"] ?? "";
   const allowed = new Set([new URL(baseURL ?? "").origin, ...(csp.match(/https?:\/\/[^\s;]+/g) ?? [])]);
   // The Link release (DC-41): then the Offcut Helper's three addresses on the person's own computer, and no other.
-  expect([...allowed].slice(2)).toEqual([...HELPER_ORIGINS]);
+  expect([...allowed].slice(2)).toEqual([...HELPER_ORIGINS, "https://cdn.pixabay.com"]); // V6.8, DC-49: and the stock clips' host
 
   const network = urls.filter((url) => /^https?:/.test(url));
   expect(network.length).toBeGreaterThan(3);
@@ -333,8 +333,12 @@ test("@smoke the page is isolated and the WASM bundle compiles under the CSP", a
   const script = await page.locator("script[type=module][src]").first().getAttribute("src");
   expect(script).toMatch(/^\/assets\/.+\.js$/);
   const wasm = await page.evaluate(async (scriptUrl) => {
-    const source = await (await fetch(scriptUrl)).text();
-    const path = /\/assets\/[\w-]+\.wasm/.exec(source)?.[0];
+    // P403b (CI-1): the name may sit in a script the first one imports statically, one level down.
+    const first = await (await fetch(scriptUrl)).text();
+    const base = new URL(scriptUrl, location.href);
+    const imported = [...first.matchAll(/from"\.\/([\w-]+\.js)"/g)].map((match) => new URL(match[1] ?? "", base).href);
+    const sources = [first, ...(await Promise.all(imported.map(async (url) => (await fetch(url)).text())))];
+    const path = sources.map((source) => /\/assets\/[\w-]+\.wasm/.exec(source)?.[0]).find((name) => name !== undefined);
     if (path === undefined) {
       return { path, status: 0, type: null, compiled: false };
     }
@@ -592,7 +596,7 @@ test("L-6: every clip loads from the asset host under the isolation headers, and
   const csp = response?.headers()["content-security-policy"] ?? "";
   // The policy names the asset host in more than one directive: one host.
   const assetHosts = [...new Set((csp.match(/https?:\/\/[^\s;]+/g) ?? []).map((host) => new URL(host).origin))];
-  expect(assetHosts.slice(1)).toEqual([...HELPER_ORIGINS]); // DC-41: the helper, on the person's own computer
+  expect(assetHosts.slice(1)).toEqual([...HELPER_ORIGINS, "https://cdn.pixabay.com"]); // DC-41: the helper, on the person's own computer; DC-49: the stock clips' host
 
   const videos = page.locator("[data-clip] video");
   await expect(videos).toHaveCount(CLIP_SLOTS);

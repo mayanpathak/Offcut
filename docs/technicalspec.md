@@ -311,6 +311,7 @@ offcut/
 │   │   │   ├── frame_path.rs          [ONLY] (V6.5) FramePath (none, from_stored, cx_at, layout_at, zone_at), FrameKey, FrameLayout, FaceZone (v6.5implementation §6, D-632)
 │   │   │   ├── vision.rs              (V6.5) NormRect, FaceBox, FaceSample, ShotKind, and V6.5's limits (generated as VISION_LIMITS); as built in v6.5implementation §6 (§46.3's Shot, FacePos and ShotSummary are not built)
 │   │   │   ├── assets.rs              (V6.2) IconId, EmojiId, the bundle's closed names (v6.2 D-447); (V6.8) AssetId, AssetMeta, AssetRef
+│   │   │   ├── broll.rs               (V6.8, P387) Broll (its id checked on read), BrollAt (a tag with one value, words), AssetRef, BrollFit, PlacedBy, BrollIdea; with `join_zoom`, left out of `EditState`'s JSON while empty (v6.8implementation D-845, D-880, DC-46, DC-56)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) PlanOp, ChatReply
 │   │   │   ├── creator.rs             (V6.10) CreatorMemory, CreatorMemorySummary
 │   │   │   ├── ids.rs                 [ONLY] id newtypes
@@ -341,6 +342,7 @@ offcut/
 │   │       ├── cut_key.rs             (V6.3) CutKey: every kind, KeepGap none, checked on read, ordered as strings (v6.3 D-540)
 │   │       ├── shorts_types.rs        (V6.4) the Director's types: serde round trips, SentenceRange refused empty or reversed on read, ShortSpec serializes, the limits against V6.3's, only offcut-plan/src/shorts.rs calls ShortSpec::from_validated (INV-25)
 │   │       ├── stored_compat.rs        (V6.6b, P296) fixtures/stored/v651/: each record reads into the types and writes back with the same members, order and values; the edits' `look` is none and never written; the plans are catalog 2 (v6.6bimplementation §15.3); (V6.7, P331b) and fixtures/stored/v66b/'s four the same way, the edit's `sound` none and never written (v6.7implementation D-771)
+│   │       ├── stored_v67.rs           (V6.8, P387) fixtures/stored/v67/: V6.7's six records read into the types and write back with the same members, order and values, with no B-roll, suggestion or join zoom; the three stand after every older member (v6.8implementation §15.3, DC-46)
 │   │       └── frame_path.rs          (V6.5) FramePath cannot hold a wrong value; cx_at eases and holds up to a cut; the stored form (v6.5implementation D-632)
 │   ├── offcut-mp4/
 │   │   ├── Cargo.toml
@@ -502,6 +504,7 @@ offcut/
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
 │   │   │   ├── shorts_request.rs      (V6.4) shorts_request_of, sentence_energy: the one builder of POST /shorts' body (D-572, D-602)
 │   │   │   ├── prompt_music.rs        (V6.7, P347) prompt 4m (feature "prompt"): system_prompt_v4m = system_prompt_v4 + the music paragraph + the library table; output_schema_v4m = prompt 4's with music { energy, tracks 1..3 unique ids }; signals_block (v6.7 D-749, §11)
+│   │   │   ├── prompt_broll.rs        (V6.8, P404) prompt 4b: moments (the AI's count, outside the feature, checked against offcut-scene's ai_most); system_prompt_v4b and output_schema_v4b put one paragraph, the clips' list and a `broll` member at the very end of any prompt (v6.8 D-869, §11)
 │   │   │   ├── signals.rs             (V6.7, P346) SignalWord, speech_signals (pace over speaking time, pause, emphasis and pitch shares, the loudness range clamped), mood_by_rules, rules_track (FNV-1a of the clip id), music_of, the band words (v6.7 D-746, D-747, §8, tuned by TE-50)
 │   │   │   ├── music_library.rs       (V6.7, P332) MUSIC_LIBRARY = 1, LibraryTrack (id, energy, label, the brief in at most 120 characters), library(version), music_library_ids: what the model and the rules read (v6.7implementation D-732, §10)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) effective_plan, validate_ops (§49.2)
@@ -514,6 +517,7 @@ offcut/
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── catalog_music_snapshot.rs  (V6.7, P347) prompt 4m's five snapshots (system_prompt@v4m, output_schema@v4m, each with -cuts; user_message@v4m, the signals block); prompt 4's are not touched (v6.7 D-749)
+│   │       ├── catalog_broll_snapshot.rs  (V6.8, P404) prompt 4b's four snapshots over prompt 4m (system_prompt@v4b, output_schema@v4b, each with -cuts); the other prompts' snapshots are not touched (v6.8 D-869)
 │   │       ├── catalog_look_snapshot.rs   (V6.6b) prompt 4's four snapshots (system_prompt@v4, output_schema@v4, each with -cuts); before catalog 4's first row, prompt 4 is prompt 2 but for the catalog number (D-665)
 │   │       ├── validate.rs            one case per rule
 │   │       ├── validate_v62.rs        (V6.2) the five kinds, the extras, V-3, V-9, D-452, D-453, DC-7 (v6.2implementation §13.1)
@@ -565,6 +569,13 @@ offcut/
 │   │   │   ├── safe_area.rs           [ONLY] logical canvas and safe-area constants
 │   │   │   ├── fonts.rs               font registry (embedded bytes)
 │   │   │   ├── images.rs              (V6.2) ImageSet::embedded(): the bundle's PNGs by ImageKey; ImageKey::of_emoji, of_icon (v6.2implementation D-471)
+│   │   │   ├── layers/mod.rs          (V6.8, P388) SceneLayers: an edit's B-rolls over a finished scene; placed, refused and why, the one on screen at an instant, the next, the room for one (v6.8implementation §6.2)
+│   │   │   ├── layers/broll.rs        (V6.8, P389) the frame of a B-roll: the speaker's own list with only its pictures replaced, filling the frame or whole over its own blur, with the camera's 5% drift; the fit when nobody chose (D-846 to D-848)
+│   │   │   ├── layers/cues.rs         (V6.8, P410) the layers' sounds (DC-59): a soft whoosh at a B-roll's start, of the lowest rank; thinned with the scene's own; the scene's own without a B-roll (the join zoom's cue went with the zoom, P412)
+│   │   │   ├── layers/config.rs       (V6.8, P388) every number of v6.8implementation §8 and §9, the AI's column and the person's (D-851)
+│   │   │   ├── layers/place.rs        (V6.8, P388) where a B-roll stands: its words through the time map, then the window, the joins, what is on screen and the others; Refusal (D-845, D-848 to D-852); pure
+│   │   │   ├── layers/screen.rs       (V6.8, P388) when each item that placement keeps clear of is on screen, asked of the item itself (D-849)
+│   │   │   ├── layers/tests.rs        (V6.8, P388) §8's table row by row, every refusal, 400 seeded screens
 │   │   │   │                          (V6.6b, P309) `BIG_BASE`, `EMOJI_BIG_PX`, `ImageKey::of_big_emoji`, `ImageSet::embedded_big()` (the 48 big emoji, a set apart: `embedded()` is still the 72) and `ImageSet::with` (v6.6b D-679)
 │   │   │   ├── captions.rs            caption chunking and line layout; (V6.2) punch words: chunk_punched, PUNCH_SCALE (v6.2implementation D-482)
 │   │   │   ├── readability.rs         [ONLY] break costs, CLAUSE_STARTERS, BINDERS, MIN_CHUNK_MS (D-167, D-168)
@@ -623,6 +634,11 @@ offcut/
 │   │   └── tests/
 │   │       ├── display_list_snapshots.rs
 │   │       ├── layout_safe_area.rs
+│   │       ├── layers_goldens.rs      (V6.8, P389) the frame of a B-roll: both fits, the drift, and every later command equal to the speaker's on a plain, a moved, a whole, a split and a covered shot
+│   │       ├── layers_cues.rs         (V6.8, P410) the cues with the layers: the scene's own without a B-roll; a B-roll's at its start, never pushing out a cue of the scene
+│   │       ├── layers_lists.rs        (V6.8, P389) every list with a B-roll is one the renderer draws: each kind of the look, on each kind of shot, on glass and without, in both fits
+│   │       ├── layers_on_scene.rs     (V6.8, P388) placement against the drawn frames: each kind of the look drawn with and without its item, and no B-roll where they differ
+│   │       ├── layers_room.rs         (V6.8, P388) TE-59, run by name on the kit's records outside the repository: the room for B-roll in 11 real shorts
 │   │       ├── framing.rs
 │   │       ├── framed.rs              (V6.5) build_scene_framed: with no path the scene of build_scene for every snapshot case; a path moves only Video.src (still, eased, a jump at a cut key, on the recording's clock, the offset, a portrait clip) (D-633, DC-9)
 │   │       ├── frame_layout.rs        (V6.5) the stage for 16:9, 4:3, 2:1 and 1:1: every picture on the canvas, none overlapping, the caption block in the safe area, the window at most MAX_UPSCALE; no stage for Single, a portrait frame, an empty part (D-637)
@@ -663,6 +679,7 @@ offcut/
 │   │       ├── image_bundle.rs        (V6.2) the manifest equals EmojiId and IconId; each file 160 px RGBA with its SHA-256; keys distinct; licences (D-447, D-470)
 │   │       ├── common/inputs.rs       each kind's written input and instants: the snapshots' and the goldens' scenes
 │   │       ├── common/labeled.rs      the labeled set's files as scene inputs; six of them, for parity.rs, scene_cache.rs, determinism.rs, layout_safe_area.rs
+│   │       ├── common/layers.rs       (V6.8, P389) those shots and a B-roll as test inputs, for layers_goldens.rs and layers_lists.rs
 │   │       ├── common/model.rs        (V6.2) a model's plan of given items, validated, for a case (P200)
 │   │       ├── common/hook.rs         (V6.2) a model's plan with the hook and extras.hook, validated, for a case (P205)
 │   │       ├── common/all_kinds.rs    (V6.2) the reference transcript with all five kinds and Motion on, for determinism.rs, parity.rs and the snapshots (P206)
@@ -717,6 +734,7 @@ offcut/
 │   │       ├── billing.rs
 │   │       ├── usage.rs
 │   │       ├── transcribe.rs          (cloud transcription) TranscribeResponse, CloudWord, HealthResponse
+│   │       ├── broll.rs               (V6.8, P401) BrollSearchRequest, StockClip, BrollSearchResponse; at most 40 characters asked and 12 clips given (DC-52)
 │   │       ├── plan.rs                (V6.2) PlanRequest, PlanWord, PlanResponse (v6.2implementation §7.1)
 │   │       ├── shorts.rs              (V6.4) ShortsResponse, ShortsAllowanceRequest, ShortsAllowanceResponse; re-exports offcut-types' ShortsRequest, ShortsSentence, SHORTS_WANT, SHORTS_MAX_SENTENCES (D-573; defined there for offcut-plan, TS §7); not yet in api.ts (P254)
 │   │       ├── analytics.rs           [ONLY] analytics allowlist: event names and prop types
@@ -742,6 +760,7 @@ offcut/
 │           ├── scene_api.rs           set_scene (validate + build), source_at, summary; rules_plan (v4implementation D-150); (V6.5, P284) hit: `{ kind: "picture" }` in a Fit or a Split frame, the caption block on screen (D-640); V6.7 P359: under a look, with_rules_hook after validation and with_hook_off_eyes after the opening; P359b: with_hook_panel after it; P361: `textTop` read on its own (`text_crop::TextInput`), taken under a look only
 │           ├── cuts_api.rs            (V6.3) build_time_map (D-551), validate_clip's entry; the session's joins and join_points (D-533, v6.3implementation §10); V6.7 P358: openAtSpeech, the map opened (the open reported as the lead cut, none when the lead is restored) before its hold
 │           ├── heard_api.rs           (V6.3) heard_transcript: the transcript as the voice has it, for the page's cuts path (P236a)
+│           ├── layers_api.rs          (V6.8, P387, P390) the B-rolls of a session: read from `set_scene`'s edit and placed on its scene; broll_at, next_broll, broll_room, broll_report, render_broll; describe_asset (a person's clip, without a session); and `highlighted`, moved unchanged from scene_api.rs, which is at its line limit (v6.8implementation §6.3)
 │           ├── look_api.rs            (V6.6b, P295) the worker's inputs' optional `catalog` (absent: catalog 2): `validate_at`, `valid_on_clip_at`; a stored plan stamped 4 is read at either catalog (v6.6bimplementation D-664, D-691); (P321f) `validate_on_map_at`: `validate_at` then the moment's rule on the scene's map, for `set_scene` and its kept list; V6.7 P362 (F7): `years_for_look` reads the numbers `numbers_look` joins first
 │           ├── detect_api.rs          detect, redetect_sentence
 │           ├── profile_api.rs         export_profile_from_token, preview_profile (v2implementation D-53); export_profile_720_from_token (V6.6b QT20)
@@ -768,6 +787,7 @@ offcut/
 │   │   ├── client_ip.rs               [ONLY] client IP derivation
 │   │   ├── rate_limit.rs              token buckets
 │   │   ├── link_limits.rs             (Link, P380) LINK_SOURCE_ENABLED and the two limits it chooses: 45 minutes and 35 windows, or 90 and 69 (linkimplementation D-812)
+│   │   ├── broll.rs                   (V6.8, P401) POST /broll/search: the key read once at boot, the words' rule, the file chosen for a clip (D-866), the cache by a hash for 24 hours, the pause (v6.8implementation §6.5, D-843, D-863, D-881)
 │   │   ├── log.rs                     [ONLY] tracing setup and redaction
 │   │   ├── auth/
 │   │   │   ├── mod.rs                 handlers
@@ -813,6 +833,7 @@ offcut/
 │   │   │   ├── parse.rs               (V6.2) the model's answer to an EditPlan, item by item; the server sets format, catalog, source
 │   │   │   ├── route.rs               POST /plan
 │   │   │   ├── music.rs               (V6.7, P348) accepts (music only at catalog 4 with MUSIC_LIBRARY), texts_for (prompt 4m + the signals block), take_music and the lenient music_answer: the music answer in the same call (v6.7 D-750)
+│   │   │   ├── broll.rs               (V6.8, P404) accepts (50 clips, labels of 40 characters, aliases a1..a99, else 400), texts_for (prompt 4b), take_broll and the lenient broll_rows: a wrong row dropped, at most 6, never a retry (v6.8 D-868 to D-871)
 │   │   │   ├── shorts.rs              POST /shorts
 │   │   │   ├── shorts_route.rs        (V6.4) POST /shorts and /shorts/allowance: checks before the provider, X-Offcut-Source, the 70 s deadline and one retry, counts-only log (D-579, D-580)
 │   │   │   ├── shorts_quota.rs        (V6.4) long videos a month as ai_shorts_grants rows, D-599's keyed hash, the grant under the person's row lock (D-580, D-599)
@@ -863,6 +884,8 @@ offcut/
 │       ├── link_limits.rs             (Link, P380) the setting off: the limits and /healthz's body of before, byte for byte (DC-44)
 │       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
+│       ├── broll_search_route.rs      (V6.8, P401) POST /broll/search against a stand-in for Pixabay: who may ask, both limits, the day's cache, another host dropped, the pause after "too many", no key, media and large bodies, no word and no key in any log line
+│       ├── broll_plan_route.rs        (V6.8, P404) POST /plan with broll: without it today's bytes handed and answered; prompt 4b at the very end; every kind of bad row dropped; nonsense never costs the plan or a second call; the limits are 400 before any call; a label in no log line
 │       ├── groq_adapter.rs            (cloud transcription) the adapter, from fixtures/groq/, against a local mock
 │       ├── fixtures/groq/             real Groq responses for the reference clip's audio, request ids replaced
 │       ├── fixtures/deepinfra/        (V6.7 TP1, D-776) DeepInfra's real response for the reference clip's audio, as received
@@ -881,6 +904,7 @@ offcut/
 │   ├── eslint.config.js               boundaries + restricted globals (§7)
 │   ├── eslint.sound.js                (V6.7, P342) the sound use-cases' boundary edges, spread into eslint.config.js' layer policies (which is at the line limit)
 │   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
+│   ├── eslint.layers.js               (V6.8, P396) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -923,6 +947,7 @@ offcut/
 │   │   │   ├── link.test.ts
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
 │   │   │   ├── privacy-link.test.ts
+│   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
 │   │   │   ├── cuts.ts                (V6.3) the cuts' words, held by messages.ts as `messages.cuts`: "What we changed"'s line (P236), the cuts list's (P237) (v6.3implementation §13)
 │   │   │   ├── shorts.ts              (V6.4) the list of shorts' words, `shortsCopy` (v6.4implementation §13): the replace line at the gate (D-581), the empty list (P258)
@@ -932,6 +957,8 @@ offcut/
 │   │   │   ├── http.ts                [ONLY] fetch to the app origin (/api/v1)
 │   │   │   ├── http.test.ts
 │   │   │   ├── asset-fetch.ts         [ONLY] fetch to the asset CDN
+│   │   │   ├── stock.ts               [ONLY] fetch to Pixabay's file host (V6.8, P402; v6.8implementation D-864, DC-49): a search's small pictures and the one clip a person chose, counted as it comes
+│   │   │   ├── stock.test.ts
 │   │   │   ├── api-client.ts          typed route functions
 │   │   │   ├── helper-types.ts        (Link release, docs/link §6.1) the Offcut Helper's contract v1 as types and readers; the 30 codes with their actions
 │   │   │   ├── helper-types.test.ts
@@ -963,6 +990,7 @@ offcut/
 │   │   │   ├── source-store.ts        (V6.1) the long job's state
 │   │   │   ├── link-store.ts          (Link release, docs/link D-791) the flow of one pasted link: its table of states and what each holds; the remembered quality (`localStorage`, a height and nothing else)
 │   │   │   ├── link-store.test.ts
+│   │   │   ├── broll-store.ts         (V6.8, P396) the person's box of clips on screen: the rows, what waits to be taken in, and each refusal
 │   │   │   ├── shorts-store.ts        (V6.4) the list of shorts: the rows in list order, the queue's state, the open short (v6.4implementation P256); (V6.5, P286) a row's `posterDrawn`, never stored: its poster's file was drawn again and the card reads it again
 │   │   │   ├── vision-store.ts        (V6.5, P286; D-647) whether the face model and its runtime are being fetched for the first time (the one-line note)
 │   │   │   ├── shorts-store.test.ts   (V6.4) list order, one row replaced, another source's refused, the clear
@@ -1027,6 +1055,25 @@ offcut/
 │   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
+│   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
+│   │   │   ├── import-asset.test.ts
+│   │   │   ├── search-start.ts        (V6.8, QT2; v6.8implementation D-886) what the stock search box starts with: the clicked word and the words of meaning right beside it, three at most
+│   │   │   ├── search-start.test.ts
+│   │   │   ├── stock.ts               (V6.8, P403; v6.8implementation §10, D-863 to D-867) a person's search on the Stock tab: the words offered from the clicked ones, the search, the small pictures kept in memory, the chosen clip's download with its progress, then into the box through `import-asset.ts`
+│   │   │   ├── stock.test.ts
+│   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit
+│   │   │   ├── broll-ideas.ts         (V6.8, P407; v6.8implementation D-880) which of the AI's suggestions are shown (words without B-roll, room, the AI's number less its placed ones) and "Find a clip on Pixabay": the picker on Stock with the search made
+│   │   │   ├── edit-broll.test.ts
+│   │   │   ├── plan-broll.ts          (V6.8, P405; v6.8implementation §6.6, D-868, D-871 to D-873, D-880) the B-roll ask on the AI plan's request: the person's own labelled clips under aliases, stock with `stock_broll`; the answer's rows to the AI's B-rolls and suggestions; withAiBroll keeps the person's rows; reached by a dynamic import behind `layers`
+│   │   │   ├── broll-ask.ts           (V6.8, P408; experiments.md TE-62) `ASK_BROLL`: whether the page asks the AI for B-roll; off in this release, as TE-62 failed twice
+│   │   │   ├── plan-broll.test.ts     (P405) planForLook against a fake server: all accepted, `broll` refused, `broll` and music refused, the catalog too; today's body without a labelled clip
+│   │   │   ├── plan-broll-steps.test.ts  (P405) the pipeline after choosePlan: a new short, one in the background, one prepared again, the rules' plan, a stored plan
+│   │   │   ├── regenerate-broll.test.ts  (P406) "Regenerate plan" and the late plan with the AI's B-rolls: swaps and keeps, saved before the scene, a failed save, a failed scene after the save, an edit made meanwhile, undo, at once and by the button
+│   │   │   ├── export-brolls.ts       (V6.8, P399; v6.8implementation §6.4, D-861, D-882) an export that showed the speaker instead of a B-roll: one line, and it is not kept
+│   │   │   ├── export-brolls.test.ts
+│   │   │   ├── own-assets.ts          (V6.8, P399; v6.8implementation D-862) the box and the account: whether there are clips, for the line by "Sign out"; their removal with the account, the files whatever the flag
+│   │   │   ├── own-assets.test.ts
+│   │   │   ├── asset-box.ts           (V6.8, P397; v6.8implementation D-856 to D-862) what a person does with the box: it is read, files are added or cancelled, an item is named, an item is deleted with the kept exports that show it
 │   │   │   ├── link-event.ts  (Link release, docs/link DC-45) how a pasted link ended, as one event of codes and buckets, sent once per link
 │   │   │   ├── link-page.ts           (Link release) the link box's own questions: does it work on this system, may a failure be tried again, where is the setup file
 │   │   │   ├── link-page.test.ts
@@ -1090,6 +1137,7 @@ offcut/
 │   │   │   ├── set-enhance.test.ts    (V6.2) undo and redo swap the voice; remembered; flags off ignore the memory; a failed swap restores
 │   │   │   ├── look-defaults.ts       (V6.6b) `effectiveLook(flags, stored)`: without `finished_look` no look is drawn, whatever a record holds; `drawnEdit` applies it at every `setScene` and in the export's cache key (v6.6b D-673)
 │   │   │   ├── look-defaults.test.ts  (V6.6b) flag off: none, and the edit is V6.5.1's byte for byte; flag on: the stored look; an edit without a look is the same object
+│   │   │   ├── drawn-edit-layers.test.ts  (V6.8, P391) `withDrawnLayers`: without `layers` no B-roll and no join zoom are handed on, the AI's suggestions never; none of them: the same object
 │   │   │   ├── set-look.ts            (V6.6b, P313) the Style tab's switch "Progress bar" (F-2): a review change (one undo step) made with `withProgressBar`, measured as `offcut:look:progress_bar`, remembered under `lookDefault` once shown; `resetLook` for settings' "Back to recommended"; nothing without `finished_look`
 │   │   │   ├── set-look.test.ts       (V6.6b, P313) one step of the history; undo and redo; remembered on and off; a refused change not remembered; Back to recommended forgets; flag off: nothing switched, remembered or forgotten
 │   │   │   ├── sound-defaults.ts      (V6.7, P342) SOUND_NONE; isSilent (neither switch on: the identity path); effectiveSound(flags, stored): none without `music`, whatever a record holds (v6.7 D-726, D-757)
@@ -1193,6 +1241,8 @@ offcut/
 │   │   │   ├── shorts-repo.test.ts    (V6.4) 1, 2 and 3 → 4 keep every record; the clip, long and plan paths still open 1, 2 and 3; `VersionError`; the rows, the newer-schemaVersion rule
 │   │   │   ├── music-tracks-repo.ts   (V6.7, P352) the `musicTracks` store at structure version 5, the only caller of `openMusicDb`: put, get, list (oldest first), clear; four fields per row, never a name (v6.7 D-762)
 │   │   │   ├── music-tracks-repo.test.ts  (V6.7, P352) 1 and 4 → 5 keep every record; a build without `music` opens 1 to 4 only and never makes the store (M9); older openers on 5, a database at 6; no name stored; a newer build's row; only the repository opens 5 and only `import-music.ts` and `own-music.ts` call it
+│   │   │   ├── assets-repo.ts            (V6.8, P395) the `assets` store of structure version 6 (v6.8implementation D-859, DC-50): one row per clip or picture of the person's own, never a file's name; the only caller of `openAssetsDb`; `whileHeld` (an item's Web Lock), `cleanUp` (folders without a row, once per visit)
+│   │   │   ├── assets-repo.test.ts       (V6.8, P395) an older database upgrades unharmed, a build without the flag never makes the store, a roll-back opens it as it is; the clean-up spares a folder that is held
 │   │   │   ├── shorts-repo-stale.test.ts  (V6.5) markPosterStale: the row marked in one read-write transaction, nothing written for no row or a newer build's (D-644)
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
@@ -1223,6 +1273,12 @@ offcut/
 │   │   │   ├── link-store-loop.test.ts
 │   │   │   ├── link-protocol.ts       (Link release, D-797) its two messages, and `storeLinkFile`, which makes it and ends it
 │   │   │   ├── link-protocol.test.ts
+│   │   │   ├── asset-protocol.ts      (V6.8, P396) the messages of one item taken in, the cancel, and the time a file that was written has to prove itself
+│   │   │   ├── asset-protocol.test.ts
+│   │   │   ├── asset.worker.ts        (V6.8, P396) takes one item in: copies it, reads its size, rotation, length and colours, decodes the first frame, draws the thumbnail; a picture is drawn again upright on white
+│   │   │   ├── asset.worker.test.ts
+│   │   │   ├── asset-index.ts         (V6.8, QT1) a film saved in pieces (a fragmented MP4) gets the one index `offcut-mp4` reads, after the end of the stored copy; its picture is not touched (D-885)
+│   │   │   ├── asset-index.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
@@ -1287,6 +1343,11 @@ offcut/
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
 │   │   │   ├── render/export-job-sound.ts   (V6.7, P344) `exportClipSound` and `exportClipSound720` (D-759): `exportClip` with a stereo program, the right channel in the second audio plane
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
+│   │   │   ├── render/asset-feed.ts         (V6.8, P391) the frames of the B-roll on screen: one of the person's files open at a time; `now` for the preview, `wait` (5 s at most) for the export, `null` (the speaker) for every failure; `countCalls`, the worker's calls that run (v6.8implementation §6.4, D-838)
+│   │   │   ├── render/asset-feed.test.ts    (V6.8, P391) the count of open frames at 0 after every ending; every failure is `null`, never a throw; which frame; opening ahead; the count of the calls
+│   │   │   ├── render/with-assets.ts        (V6.8, P392) what the two loops are given in the place of the session and the source while a scene has a B-roll; without one, the very same two objects (D-838)
+│   │   │   ├── render/preview-broll.test.ts  (V6.8, P393) a B-roll on a paused preview: the still, the frame that comes late, and when its draw is dropped (v6.8implementation §6.4)
+│   │   │   ├── render/with-assets.test.ts   (V6.8, P392) each row of v6.8implementation §6.4's table; no B-roll: the same objects; a restart; what fails is the speaker
 │   │   │   ├── render/preview-loop.ts
 │   │   │   ├── render/export-loop.ts
 │   │   │   ├── render/export-loop.test.ts   the loop with fake WebCodecs: frames, program time, restarts (v5implementation D-219)
@@ -1335,6 +1396,8 @@ offcut/
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
+│   │       │   ├── use-blob-url.ts    (V6.8, P397) an address for a picture or a clip held in memory, released with the component that shows it
+│   │       │   ├── use-broll-report.ts    (V6.8, P399; v6.8implementation D-852) what the scene makes of the open short's B-rolls, asked after every change; whether one hides the speaker now
 │   │       │   └── use-shortcuts.ts   the keyboard shortcuts (D-185)
 │   │       ├── layout/
 │   │       │   ├── EditorLayout.tsx   top bar, stage, side panel, live region (D-178)
@@ -1416,6 +1479,19 @@ offcut/
 │   │       │   ├── LinkBox.tsx            (Link release, docs/link D-790) "Or paste a YouTube link", under the long page's drop zone; a chunk of its own
 │   │       │   ├── LinkCards.tsx          (Link release) the helper's five cards, the video's details with Start, the download
 │   │       │   ├── link-box.test.ts
+│   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
+│   │       │   ├── asset-box.test.ts
+│   │       │   ├── BrollPicker.tsx        (V6.8, P398; v6.8implementation §1.4, §12) the picker, a modal dialog: "My clips" (the box), then "Where should it start?" with the clip playing in the short's shape, the fit, Add or Done; a chunk of its own
+│   │       │   ├── broll-picker.test.ts
+│   │       │   ├── StockTab.tsx           (V6.8, P403; v6.8implementation §10, §12) the picker's "Stock" tab, with `stock_broll`: the words, Enter or Search, up to twelve results with their length, "From Pixabay", a download with Cancel; a chunk of its own, the only one that holds Pixabay's host
+│   │       │   ├── stock-tab.test.ts
+│   │       │   ├── BrollRows.tsx          (V6.8, P399; v6.8implementation §12, D-854) the Visuals tab's rows of B-roll: go there, switch, Change, fit, Remove, and why one is not shown; a chunk of its own
+│   │       │   ├── BrollIdeas.tsx         (V6.8, P407; v6.8implementation D-880, §12) the AI's suggestions below the rows, with `stock_broll`: "Show something over …?" and "Find a clip on Pixabay"; a chunk of its own
+│   │       │   ├── BrollNotes.tsx         (V6.8, P399; v6.8implementation D-862, D-882) two single lines: under a batch on the list of shorts, and by "Sign out"
+│   │       │   ├── BrollLegal.tsx         (V6.8, P403; v6.8implementation §12, DC-60) the added rows of "What leaves your device", the Privacy Policy's section and the Terms' line, with their date; a chunk of its own
+│   │       │   ├── broll-legal.test.ts
+│   │       │   ├── broll-rows.test.ts
+│   │       │   ├── broll-ideas.test.ts    (P407) when a suggestion is shown, how many, the click that is the search, undo, an export, the flag
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
 │   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
@@ -1434,6 +1510,7 @@ offcut/
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
 │   │           ├── link.module.css        (Link release) the link box and its cards
+│   │           ├── broll.module.css       (V6.8, P397) the box of clips, the picker and the B-roll rows
 │   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)
 │   │           ├── panel.module.css       the side panel and its tabs
 │   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows
@@ -1515,6 +1592,8 @@ offcut/
 │       ├── link-off.spec.ts  (Link release, project media-flags) with link_source off: no box, no file of it, no request to this computer
 │       ├── link-privacy.spec.ts  (Link release, project media-link) the pasted link, the video's ID, title and channel: in no request but the helper's, and in no store of the browser afterwards
 │       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
+│       ├── broll.spec.ts               (V6.8, P400, P403; v6.8implementation §13) B-roll by hand from end to end on every flag (project `media-layers`): added, placed, seen, off, on, undone, reloaded, exported with its frames read, deleted; with the mouse, the keyboard alone, and at 360 px
+│       ├── layers-off.spec.ts          (V6.8, P416; v6.8implementation §15.1 line 6) with `layers` and `stock_broll` off (project `media-flags`): no B-roll part asked for, no search, no row, no box, no legal section, no database version 6, no `assets` folder
 │       ├── vision-pass.spec.ts        (V6.5)
 │       ├── music-import.spec.ts       (V6.7)
 │       ├── join_transition.spec.ts    (V6.8)
@@ -1544,6 +1623,7 @@ offcut/
 │   ├── plans/look-a01.json            (V6.6b, P295) the plan the e2e fake answers a catalog-4 request with: derived from web/tests-e2e/fixtures/plan/speech_60s_portrait.json, stamped 4; each kind's prompt adds its item (v6.6bimplementation D-693); held by offcut-plan's tests/look_fixture.rs
 │   ├── stored/v651/                    (V6.6b, P296) seven records exactly as V6.5.1's own build stored them (a clip's record, edit and plan; a short's record, edit, plan and row), with a README; frozen (v6.6bimplementation §15.3); held by offcut-types' tests/stored_compat.rs and look-identity.spec.ts
 │   ├── stored/v66b/                    (V6.7, P331b) four records exactly as V6.6b's own look build stored them (a clip's record, edit with a look and catalog-4 plan; a short's record), with a README; frozen (v6.7implementation D-771, §15.3); held by offcut-types' tests/stored_compat.rs
+│   ├── stored/v67/                     (V6.8, Setup) six records exactly as V6.7's own code stored them (a clip's record, its untouched edit, the same edit with a look, a sound and word edits, its plan with the music answer; a short's record; a long source's record), with a README; frozen (v6.8implementation §15.3); held by offcut-types' tests/stored_v67.rs from P387
 │   └── golden/                        PNG goldens per style x event kind; 16 at 540x960 from a synthetic source (v4implementation D-135); (V6.2) image_basic, the bundle's images (v6.2implementation §9.1); motion_mid, the camera drift (§10.1); punch_snap, punch_push, the plan's zoom (D-478); glow_style, the Glow style (D-479, D-480); emphasis_colour, emphasis_underline, emphasis_highlight, Bold (D-481); punch_word, Clean (D-482); emoji_under, Bold at Middle, and icon_pop, Clean at Bottom (D-483); hook_short, hook_long, Clean (D-484); (V6.5) fit_plain, split_plain, the second path with the plain fill (v6.5implementation D-638); fit_blur, split_blur, the blurred fill (D-639); stage_fit_16x9, stage_split_16x9, stage_fit_2x1, stage_split_2x1, the scene's stage for a shot shown whole or split (D-637)
 ├── corpus/
 │   ├── manifest.json                  clip id, sha256, tags (vfr, rotated, noisy, accent)
@@ -1567,6 +1647,7 @@ offcut/
 │   ├── v66b-gate.sh                   (V6.6b) every prompt's gate in one run, from `v651-gate.sh` with the base `d4db530` and the branch `v6.6b-build`: plan §2.9's frozen list (V6.5's proofs added), the locked folders (the server apart from `plan/route.rs` and `plan/parse.rs`, the Director, `offcut-entitlement`, `offcut-dsp`, `offcut-detect`), the mechanical class (each file of the kit's `mechanical.md` differs from the base by added lines only, F-3), no golden or snapshot of the base changed, the additive list, `web/dist-look/` ignored
 │   ├── v67-gate.sh                    (V6.7) every prompt's gate in one run, from `v66b-gate.sh` with the base `f254865` and the branch `v6.7-build` (D-722, D-770): V6.6b's frozen list plus its `@v4`/`@v4-cuts` snapshots, `program_held.rs` and `offcut-dsp/src/limiter.rs`; the locks rewritten (`offcut-dsp`: new `src/` files only by name, `lib.rs`/`program.rs`/`Cargo.toml` lines added only; `server/`: `plan/route.rs`, `plan/mod.rs`, `tests/common/plan.rs` lines added only, `plan/parse.rs`, one new source file `plan/music.rs`); check 6 reads `docs/v6.7/goldens-changed.md` (V6.5.1's goldens and tests never change); the additive list with D-769's mechanical class; `web/dist-sound/` ignored
 │   ├── link-gate.sh                   (Link release) every prompt's gate in one run, from `v67-gate.sh` with the base `7a0727b` and the branch `link-build` (docs/link D-815): three lists, frozen (every golden, snapshot, fixture, spec and test of the base), additive (lines added only, a removed line by an `ALLOW` pattern) and closed (every other file of the base; six crates gain no file)
+│   ├── v68-gate.sh                   (V6.8) every prompt's gate in one run, from `link-gate.sh` with the base `08cade4` and the branch `v6.8-build` (v6.8implementation D-834, §15.2): the additive list is the plan's first table; eight closed crates gain no file, `offcut-scene` only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the Pixabay key in the key check
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -1711,7 +1792,7 @@ everything ─► gen (types only)
 | A crate imports a crate above it in the diagram | Cargo rejects cycles; `scripts/check-file-tree.mjs` checks declared dependencies against this section |
 | `ui` imports `workers`, `net`, `persistence`, `wasm`, `models`, `analytics` | `eslint-plugin-boundaries` element rules in `web/eslint.config.js` |
 | `state` imports anything except `gen` | same |
-| `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon`, `RTCPeerConnection` outside `net/http.ts`, `net/asset-fetch.ts`, `wasm/load-core.ts`, `wasm/load-render.ts`, and from V6.8 `net/stock-fetch.ts` (v1.4, §24.1 row 4) | ESLint `no-restricted-globals` / `no-restricted-properties` with per-file overrides; runtime backstop: CSP `connect-src` (§24.3); proof: `privacy-network.spec.ts` |
+| `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon`, `RTCPeerConnection` outside `net/http.ts`, `net/asset-fetch.ts`, `wasm/load-core.ts`, `wasm/load-render.ts`, and from V6.8 `net/stock.ts` (v1.4, §24.1 row 4; as built, planned as `net/stock-fetch.ts`) | ESLint `no-restricted-globals` / `no-restricted-properties` with per-file overrides; runtime backstop: CSP `connect-src` (§24.3); proof: `privacy-network.spec.ts` |
 | `import.meta.env` outside `config/env.ts` | ESLint `no-restricted-syntax` |
 | String literals of user-facing sentences outside `copy/messages.ts` | ESLint `react/jsx-no-literals` (allowing punctuation) in `ui/` |
 | Editing `web/src/gen/*` by hand | `scripts/check-gen-clean.sh` regenerates and fails on diff |
@@ -3572,7 +3653,7 @@ All routes are under `/api/v1`, JSON only, `Cache-Control: no-store`. Default bo
 | `POST /transcribe` (cloud transcription release) | bearer | One clip's compressed sound (`audio/ogg`, Opus, mono, at most 92 s) to its words with times, from the transcription provider; checks before the body is read; never stored or logged (P-16) | **1 MiB** (DC-14) | 20 per 24 h per user; 60/h per IP; a global audio budget of 7,000 s an hour and 27,000 s a day (`transcribe/budget.rs`). **v1.4, windows of a long source** (header `X-Offcut-Window: <index>/<total>`, §43.6): instead of the 20, `LONG_AUDIO_PER_USER_DAY = 3 h` of audio per user per 24 h, and 200/h per IP (assumptions; the founder sets them). **(The Link release, D-828)** With `LINK_SOURCE_ENABLED=true` a person has 210 windows per 24 h, three videos of 90 minutes. A client that marks clips as windows gains at most that budget. The global budget's values come from `TRANSCRIBE_BUDGET_HOUR_S` and `TRANSCRIBE_BUDGET_DAY_S`, defaulting to the values above, so the Dev tier raises them without a code change (§52). **(V6.1, as built: D-411, D-412.)** `0 ≤ index < total ≤ MAX_SOURCE_WINDOWS = 35`; a malformed header is 400 before the body is read. A request with the header is counted by `TranscribeWindowUser` (120 windows per 24 h, at most 3 hours of 90 s windows) and `TranscribeWindowIp` (200/h); one without it by `TranscribeUser` and `TranscribeIp` as before. The IP check moved from the route's layer into the handler, at the same place (before the body is read; an unauthenticated request still spends the address's token), so the header chooses the group. The log line gains `window: true/false`, never the index. `config::transcribe_budget()` reads the two budget variables apart from `Config`; `budget.rs`' constants stay the defaults | None; each success counts against the budget |
 | `POST /plan` (v1.2, V6.2) | bearer optional; **(V6.2, as built: D-494) bearer required, a request without one is 401 before its body is read** | Edit plan: forward the transcript to the AI provider, return `PlanResponse` (§40.7); body never stored or logged | 64 kB | 10/min per IP; plan quotas of §40.7 | None; each success counts once against the quota |
 | `POST /shorts` (v1.3, V6.4) | bearer | Director: sentences → `ShortsPlan` (§45.3); body never stored or logged | **256 kB** (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26) | 6/min per user | A repeat for the same prefix in a month uses no new grant |
-| `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min per user; 90 per 60 s for the whole server | Cached 24 h by query hash |
+| `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min and 200 a day per user, in its handler (V6.8, DC-52); after a 429 of Pixabay nothing is asked for as long as its `Retry-After` says, at most 60 s, and 60 s without one (as built, AA-1); a lost answer is asked for once more, and a search waits, once, for a pause of at most 10 s and 2 s more, so an answer may take about 27 s (QT4, D-888); filmed clips only, 30 asked for and the first 12 that can be used passed on (QT3, QT5, D-887, D-889); no limit for the whole server yet (v6.8implementation §6.5) | Cached 24 h by query hash |
 | `POST /chat-edit` (v1.3, V6.9) | bearer | Chat: message and context → `ChatReply` (§49.3); body never stored or logged | 64 kB | 30/min per user | none |
 | `POST /account/delete` | bearer | Delete account (§22.7) | 0 | 3/h per user | Idempotent |
 | `GET /account/export` | bearer | `AccountExport` JSON | none | 6/h per user | n/a |
@@ -3753,7 +3834,7 @@ Every property is an enum, a boolean or a bounded integer. No variant has a `Str
 | `clips` | `clipId` | `{ clipId, createdAt, lastOpenedAt, clipInfo, sourceBytes, sourceHashPrefix }` (no file name, no path) |
 | `transcripts` | `clipId` | `{ transcript, prosody }` |
 | `events` | `clipId` | `DetectedEvent[]`. No writer and no repo file in V3: on a restore the events are recomputed by `detect` from the stored transcript and prosody, which gives the same events and ids (INV-7), and toggles live in `EditState.event_overrides`, keyed by `EventId` (v3implementation D-82). V7 gives the store a writer or removes it here and from `schema.ts` through a version-2 migration |
-| `edits` | `clipId` | `{ editState }` |
+| `edits` | `clipId` | `{ editState }`. (V6.8, as built) `EditState` gains three members, each left out of the record while empty or false (DC-46), so a record of before V6.8 reads and writes as it did: `broll` (the B-rolls, §48 as built), `broll_ideas` (the AI's suggestions, never drawn) and `join_zoom` (kept in the format, always false: the join zoom was rejected at CP 1) |
 | `renderCache` | cache key (hex) | `{ clipId, exportId, opfsPath, bytes, createdAt, summary }` (a hit skips the worker, so the summary comes from the row, v5implementation D-226). Only `persistence/render-cache-repo.ts` writes it |
 | `entitlement` | `"current"` | `{ token, storedAt }` |
 | `receiptOutbox` | `exportId` | `{ exportId, enqueuedAt, attempts, plan, sub }` (V6, D-267: the plan it was exported under and the account it belongs to; `flushOutbox` sends only the signed-in account's rows) |
@@ -3871,7 +3952,7 @@ CREATE TABLE platform_waitlist (
 | 1 | App origin (`APP_ORIGIN`, Vercel) | `GET` static files; `/api/v1/*` | Only via `net/http.ts` and the two WASM loaders |
 | 2 | Asset origin (host of `VITE_ASSET_BASE_URL`) | `GET`/`HEAD` model files, demo video, sample clip | No credentials, no query string, no request body; only via `net/asset-fetch.ts` and the demo `<video>` element |
 | 3 | Merchant hosted checkout / portal | Top-level navigation to a URL returned by the API | Never fetched, framed or scripted |
-| 4 | `cdn.pixabay.com` (v1.4, V6.8, flag `stock_broll`) | `GET` of one stock video file the person or the plan chose, and of search thumbnails | Only via `net/stock-fetch.ts` (the fifth file allowed to fetch, §7), called by `usecases/resolve-stock.ts` and the search panel; no credentials, no body; only while the stock switch is on (§48.6) |
+| 4 | `cdn.pixabay.com` (v1.4, V6.8, flag `stock_broll`, DC-49) | `GET` of the one stock video the person chose, and of the small pictures of their search | Only via `net/stock.ts` (v6.8implementation D-864): the whole file, at most 40 MB counted as it comes, no credentials, no referrer, no header of ours, a redirect refused; nothing before a person searches (D-867). The CSP and `check-hosts.mjs` hold the same host |
 | 5 | `http://127.0.0.1:38917`, `:41873`, `:46391` (the Link release, DC-41, flag `link_source`) | The Offcut Helper **on the person's own computer**: a pasted link's details, its captions, its download, the file (§43.10) | Only via `net/helper-client.ts` (JSON) and `workers/link.worker.ts` (the file); no credentials; the header `X-Offcut-Helper`; first asked when a link is pasted, never before. `config/helper-hosts.ts` is the only place that names them, the CSP and `check-hosts.mjs` hold the same three |
 
 Nothing else: no font CDN, no analytics vendor, no error tracker, no tag manager, no third-party script (PS §17). `config/allowlist-hosts.ts` lists hosts 1 and 2, and from V6.8 host 4 (v1.4), and is the only such list; `scripts/check-hosts.mjs` fails the build when the bundle contains any other `http(s)://` host literal.
@@ -3947,7 +4028,7 @@ In-memory token buckets keyed by (route group, key), at most 50,000 keys with le
 | P-15 | (v1.3; v1.4) No pixel of a source or an asset, and no audio sample of an asset, leaves the browser; a source's sound leaves only as P-1's windows; vision reaches the AI only as enums and indexes (INV-28); chat text, sentence text and asset labels leave only in the AI request bodies, only with the AI switch on, and the server neither stores nor logs them | Types of `ShotLine`, `AssetLine`, `ChatEditRequest`; one use-case per route | `privacy-network.spec.ts` (long path, chat, assets); `log_redaction.rs` | The settings table lists each |
 | P-14 | The server never stores or logs a plan request's transcript, and forwards it only to the configured AI provider (v1.2) | `/plan` handler holds the body in memory only; no DB write of `PlanRequest`; `log.rs` logs no body; one provider adapter selected by config | `log_redaction.rs` (marker words in a plan request); a grep test that no `sqlx` query in `server/src/plan/` writes text | Settings names the provider and its data-use terms (TE-15) |
 | P-16 | (cloud transcription release) The server never stores or logs a clip's sound or the words returned for it, and forwards the sound only to the configured transcription provider, whose retention is switched off (Zero Data Retention) | `transcribe/` names no database; `route.rs` logs a kind, a length bucket and the status; `groq.rs` never reads an error body | `log_redaction.rs` (marker word and marker bytes); `transcribe_route.rs` (no `sqlx` under `transcribe/`) | The Privacy Policy's "Cloud captions"; the settings table |
-| P-17 | (v1.4, V6.8) A stock search query leaves only in `POST /broll/search`, only while the stock switch is on; the server forwards it only to Pixabay, never stores or logs it, and caches results by its hash. Stock video comes from `cdn.pixabay.com` straight to the browser, and nothing goes back | `server/src/broll/` names no database; the cache key type is a hash; `net/stock-fetch.ts` is the one caller of host 4 | `broll_search_route.rs`; `log_redaction.rs` (marker word in a query); `stock-broll.spec.ts` (switch off: no search, no CDN request); `privacy-network.spec.ts` | Settings lists the switch, Pixabay and what is sent; "From Pixabay" on each stock asset |
+| P-17 | (v1.4, V6.8) A stock search query leaves only in `POST /broll/search`, only when the person searches (as built: there is no switch, v6.8implementation D-867); the server forwards it only to Pixabay, never stores or logs it, and caches results by its hash. Stock video comes from `cdn.pixabay.com` straight to the browser, and nothing goes back | `server/src/broll.rs` names no database; the cache key type is a hash; `net/stock.ts` is the one caller of host 4 (as built) | `broll_search_route.rs`; as built: `broll.spec.ts` (nothing asked before Enter; the words go to the search and nowhere else); `layers-off.spec.ts` (flags off: no search, no request to the host); `privacy-network.spec.ts` | Settings lists Pixabay and what is sent (as built, no switch); "From Pixabay" on each stock asset |
 | P-6 | The model stays in the browser and is verified (PS §10 J4, §17) | Bundled manifest hashes; OPFS-only cache adapter | `download.test.ts`; `model-download.spec.ts` | Settings shows model version, cache size |
 | P-7 | "Clear local data" removes clips, transcripts and render cache (PS §20.1) | §23.3 | `clear-local-data.spec.ts` | Settings button |
 | P-8 | Account deletion removes server records within 30 days (PS §17) | §22.7 (immediate) | `account_delete.rs` | Account page |
@@ -5422,7 +5503,7 @@ The `File` is posted to `media.worker` (a structured clone of the reference; its
 | `sources/<sourceId>/pcm16.f32` | 16 kHz mono, whole duration: about 173 MB for 45 minutes | `media.worker`, in windows |
 | `sources/<sourceId>/thumbs/<n>.jpg` | Poster frames, one per short, at most 360 px wide | `render.worker` |
 | `clips/<clipId>/parts/<k>.mp4` (V6.3) | One part of a short, remuxed from the source without re-encoding, with its handles (§44.8) | `media.worker` |
-| `assets/<assetId>/source` (V6.8) | A user's B-roll or image, or a downloaded stock clip (§48.6) | `media.worker` |
+| `assets/<assetId>/source` (V6.8) | A user's B-roll or image, or a downloaded stock clip (§48.6); a picture is the redrawn copy | `asset.worker` (as built) |
 | `clips/<clipId>/matte.mp4` (V6.11) | Person matte of one short | `render.worker` |
 
 A short's `out48.f32` and `prog48.f32` live in `clips/<clipId>/` exactly as a clip's do. A short has no `clips/<clipId>/source`; its parts take its place.
@@ -5437,8 +5518,8 @@ A short's `out48.f32` and `prog48.f32` live in `clips/<clipId>/` exactly as a cl
 | `sourceTranscripts` | `[sourceId, window]` | `{ words }` of one cloud window, the checkpoint |
 | `masterTranscripts` | `sourceId` | `{ transcript, shotSummary }` |
 | `shorts` | `[sourceId, shortId]` | `{ spec: ShortSpec, clipId, state }`. **(V6.4, as built: D-581, P256.)** `ShortRow { sourceId, shortId, spec, clipId, state, kept, deleted, posterPath?, failure? }`, created by upgrade 4 (`SHORTS_STRUCTURE_VERSION = 4`, `SHORT_STORES`); only `persistence/shorts-repo.ts` opens it (put, list by source in list order, `updateState`, `removeBySource`). *(Was: `{ spec, clipId, state }`.)* |
-| `plans` | `clipId` | `{ plan, opLog }`, V6.2 (§40.8) with the op log of V6.8 and V6.9 (§49) |
-| `assets` | `assetId` | V6.8 |
+| `plans` | `clipId` | `{ plan, opLog }`, V6.2 (§40.8) with the op log of V6.9 (§49; as built, V6.8 has none) |
+| `assets` | `assetId` | V6.8, structure 6 (`ASSETS_STRUCTURE_VERSION`), made and opened only by `assets-repo.ts` and only with `layers` on: `{ id, picture, width, height, rotation, duration, bytes, label, thumb, addedAt, origin? }`, no file name; the row is written after the file |
 | `creatorMemory` | `"current"` | V6.10 |
 | `queue` | `queueIndex` | V6.10 |
 
@@ -6282,6 +6363,8 @@ pub struct EnhanceReport { pub noise_floor: DbBucket, pub voice_tuned: bool, pub
 
 ### 47.6 The quality check (v1.5, V6.8)
 
+**As built in V6.8 (P417): not built.** The founder's answer Y-3 (v6.8implementation §18.1): no quality check in this release. Its counting code and TE-65 were cut (v6.8implementation §13): nobody would see a result, and Offcut Lab measures finished shorts. `AddItem` and the op log were not built either (§49). What follows is the design, kept for a later release.
+
 **Model: the benchmark becomes a check that every prepared short runs before the person sees it. Rules fix what they can; nothing blocks an export; CI runs the same check over the corpus so a release that makes shorts worse fails.**
 
 `offcut-scene/src/quality.rs`: `check(scene: &Scene, speech: &SpeechActivity) -> QualityReport`, pure.
@@ -6295,7 +6378,21 @@ pub struct EnhanceReport { pub noise_floor: DbBucket, pub voice_tuned: bool, pub
 | Q-5 | No caption, card or item in the platforms' UI zones | Guaranteed by `safe_area.rs`; the check proves it |
 
 - **Fixes are ordinary items.** A rules fix is written as `PlanOp::AddItem` with `origin: QualityFix` in `EditState.plan_ops` (V6.8 builds `AddItem` beside `PlaceAsset` and `RemoveAsset`, §49.2), so it shows in the review, can be switched off and undoes like any item, and passes `validate`.
-- **CI.** `quality_corpus.rs` prepares the corpus's reference shorts (rules plans, and fixed model plans stored as fixtures) and fails if any rule's failure count rises above the last release's recorded count.: B-roll, Asset Box, Transitions, Split Layout (V6.8)
+- **CI.** `quality_corpus.rs` prepares the corpus's reference shorts (rules plans, and fixed model plans stored as fixtures) and fails if any rule's failure count rises above the last release's recorded count.
+
+## 48. Layers: B-roll, Asset Box, Transitions, Split Layout (V6.8)
+
+**As built in V6.8 (P417; v6.8implementation §2, §6, D-836 to D-884; flags `layers` and `stock_broll`).** Much less than below, and none of it in the renderer:
+
+- **A B-roll is a row of the short's edit,** `EditState.broll` (`offcut-types/src/broll.rs`): the words it covers, `at: { kind: "words", start, end }` (a tag with one value, which leaves room for §49.5's time on the source); the clip (`AssetRef`: its id, whether it is a picture, its size, rotation and length, and where in it the B-roll starts); `fit` (`Cover`, or `Whole`: the whole picture over its own blur, the default for a picture wider than tall); `by` (the AI or the person); `off`. One list gives undo, saving, reload, the scene, the export and the export's key with nothing new. The AI's suggestions are a second list, `EditState.broll_ideas` (words and a search), never drawn. `EditState.join_zoom` stays in the stored format, always false (D-884).
+- **The scene is not touched.** `SceneLayers` (`offcut-scene/src/layers/`) is made beside the finished scene: `place.rs` places each B-roll on its words through the time map and names what it refuses; every number is in `config.rs`; `cues.rs` adds one whoosh where a B-roll appears, while Sound effects is on.
+- **The renderer is not touched** (`offcut-render` closed). During a B-roll the picture is only the B-roll, full-screen: `render_broll` in `offcut-wasm-render` hands `Renderer::render` the B-roll's frame and the speaker's own list at that instant with its pictures taken out, so captions and cards stand where they stood. The speaker's frame is decoded too, so nothing seeks when the B-roll ends.
+- **The two frame loops keep every statement.** When the scene holds a B-roll, the job hands them a stand-in (`workers/render/with-assets.ts`); the B-roll's frames come from `asset-feed.ts`: one file open at a time, at most three decoders. A B-roll that cannot be shown is the speaker, and the page says so once (§15.5 of the plan).
+- **Clips** are taken in by a worker of their own (`asset.worker.ts`) into `assets/<id>/source` and the `assets` store (structure 6, §43.4); §48.5's limits as built: 2 minutes, 1 GB and 3840 px for a video, with or without sound; 20 MB for a picture, redrawn once at most 3840 px, upright, on white; 50 items and 10 GB. A label of 40 characters, no note. **An MP4 written in fragments** (some of Pixabay's newer clips and some phones' and recorders') is given one ordinary index when it is stored (`workers/asset-index.ts`, QT1, D-885): the pictures' bytes stay as they are, a file with one index already is not touched, and `offcut-mp4` stays closed.
+- **The stock search's first words** are the clicked word and its neighbours (`usecases/search-start.ts`, at most three; QT2, D-886), sent only when the person searches. A B-roll placed by hand that would end 0.5 s or less before the end card or the short's end goes on to it (QT6, D-890).
+- **Not built:** `VideoSlot`, `VideoSources` and the compositor's second path (§48.1, §48.2); handles and join transitions (§48.3; a join zoom was built and rejected blind at CP 1, D-884); layouts (§48.4); the op log and `PlaceAsset`, `RemoveAsset` (§49: V6.9's); the strip of frames (a slider under the playing clip does it); notes; a B-roll's own sound (never played); `resolve-stock.ts`, stock placed by the plan (Pixabay's terms allow no download the person did not choose, X-1); the Settings switch (nothing is sent before a person searches, D-867); the quality check (§47.6).
+- **The AI's part is built and off** (`ASK_BROLL`, TE-62; CP 1): the plan request's optional `broll` (the person's labelled clips under aliases, and stock suggestions), prompt 4b, and the lenient answer. The request is today's, byte for byte, while it is off.
+- **What V6.11 still has to build in the renderer:** anything that is not one full-screen picture (picture in picture, a split, a matte, a transition that shows two sources) needs §48.1 and §48.2's second source in one list; V6.8's way covers only a full-screen B-roll.
 
 **Model: a frame's display list may hold several `Video` commands from several sources, drawn in list order with Vello runs between them. Assets are the person's own files stored locally and labelled by them, or (v1.4) stock clips from Pixabay downloaded into the same local store. The plan places them by pointing at words; the person can place one by hand on a word (v1.4), and from V6.9 chat can. Rejected: a timeline for placing them (PS §8 principle 3), a second compositor (one list, one renderer), other stock providers at launch (read 2026-10-29: Pexels had paused new keys, Coverr's free API is non-commercial, Mixkit has no API), generated B-roll. v1.3 rejected stock too (the founder's decision of 2026-11-02); the founder reversed that on 2026-11-08, and §48.6 answers its three reasons: the licence, a server search route, a new browser host.**
 
@@ -6397,6 +6494,8 @@ download  client → GET video_url on cdn.pixabay.com → assets/<assetId>/sourc
 ---
 
 ## 49. Chat Editing (V6.9)
+
+**As built in V6.8 (P417).** V6.8 built no op log: a B-roll is a row of `EditState.broll`, and undo works on whole edits (v6.8implementation D-837). The op log, its validator, `PlaceAsset` and `RemoveAsset` are V6.9's to build (§49.1, §49.2); its `PlaceAsset` writes a row of `EditState.broll`, so a B-roll placed by chat is the same as one placed by hand. A B-roll's stored place, `at: { kind: "words", start, end }`, is a tag with one value today, which leaves room for §49.5's time on the source without converting a stored short (D-845).
 
 **Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation the model writes contains a timestamp or a shown number (v1.8: the person's own operations may anchor on the source's clock, §49.5). Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
 
@@ -6644,6 +6743,8 @@ All are assumptions, set by TE-15 and §39.3. Counted only on success. `FREE_PLA
 ## 53. New Experiments, Invariants and Reads (v1.3)
 
 ### 53.1 Technical experiments
+
+(V6.8, as built) The release's experiments, TE-14 re-read, TE-26 and TE-60 to TE-64, with their methods and results: `docs/v6.8/experiments.md`.
 
 | ID | Question | Method | Pass | When | If it fails |
 |---|---|---|---|---|---|

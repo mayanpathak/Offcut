@@ -227,6 +227,10 @@ export type FrameRead = { path: string; startsAt: number; fromMs: number; toMs: 
 export type FramedClip = { keys: FrameKey[]; outcome: "ok" | "partial" | "none"; ms: number; samples: number; found: number[] };
 
 import type { FaceSample } from "../gen/domain";
+// V6.8 (P391): what a stored file is, for the development hook.
+import type { AssetRef } from "../gen/domain";
+// V6.8 (P393): where a B-roll stands.
+import type { BrollAt, BrollFit, PlacedBy } from "../gen/domain";
 
 /** V6.5 (P280a; P281's tables, TE-39): a pass's answer with the samples its path was built from. Numbers only; development builds. */
 export type DumpedClip = FramedClip & { dump: FaceSample[] };
@@ -508,6 +512,19 @@ export interface RenderWorkerApi {
    */
   devFrameList(p: { atMs: number }): Promise<unknown>;
   /**
+   * V6.8 (P391): what the file stored as the item `id` is, as an edit names it, from its start.
+   * A development build's only; a production build refuses it.
+   */
+  devDescribeAsset(p: { id: string; picture: boolean }): Promise<AssetRef>;
+  /** V6.8 (P394): opening a B-roll's file takes `ms` longer from now on. A development build's only. */
+  devSlowAssets(p: { ms: number }): Promise<void>;
+  /** V6.8 (P393, §6.3): where a B-roll for those words would stand in the open short, or why not. Also during a play. */
+  brollRoom(p: { words: readonly Word[]; at: BrollAt }): Promise<BrollRoom | null>;
+  /** V6.8 (P393, §6.3): what of the open short's B-rolls is placed, and what is refused and why. */
+  brollReport(): Promise<BrollReport | null>;
+  /** V6.8 (P398, D-861): closes the file of a B-roll that is open, so that a clip the person deletes can go. */
+  brollLetGo(): Promise<void>;
+  /**
    * V6.4 (D-602, P254, DECLARED CHANGE, additive): the body of `POST /shorts`
    * for the master transcript, each sentence's energy and pause from the whole
    * source's `silence` (`sourceSilence`'s). Called only with the AI switch on
@@ -654,3 +671,14 @@ export type StageTiming = { stage: PipelineStage; durationMs: DurMs };
  * worker reads no feature flag). Absent is `{ opus: false }`.
  */
 export type AudioAccept = { opus: boolean };
+
+/** V6.8 (P392, plan §6.4): what an export's answer holds besides when B-rolls gave way to the speaker: how many. */
+export type ExportedBrolls = { brollsMissing?: number };
+/** V6.8 (P393, plan §8): why a B-roll is not shown. */
+export type BrollRefusal = "too_short" | "too_early" | "over_visual" | "at_join" | "too_many" | "not_played";
+export type BrollRoom = { span: OutSpan } | { refused: BrollRefusal };
+export type BrollReport = {
+  placed: { id: string; span: OutSpan; fit: BrollFit; by: PlacedBy }[];
+  refused: { id: string; why: BrollRefusal }[];
+  ai_most: number;
+};

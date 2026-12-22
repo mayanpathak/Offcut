@@ -241,8 +241,8 @@ class Writer {
 }
 
 type ExportArgs = {
-  session: RenderSession;
-  source: VideoSource;
+  session: Pick<RenderSession, "frame_count" | "source_at" | "render_frame">;
+  source: Pick<VideoSource, "frameAtBlocking" | "rewind">;
   profile: ExportProfile;
   prog48: Float32Array;
   /** V6.7 (P344, D-759): the stereo program's right channel, as long as `prog48` (its left); absent, the mono program in both planes as before. */

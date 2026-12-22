@@ -54,3 +54,5 @@ web/dist-look/
 web/dist-sound/
 # The e2e build with `link_source` on (docs/link D-782, DC-42). Never committed, never deployed.
 web/dist-link/
+# The e2e build with `layers` and `stock_broll` on (v6.8implementation D-844). Never committed, never deployed.
+web/dist-layers/

@@ -8,9 +8,14 @@
 
 import { type ExportProfile, LIMITS, type OutMs, type Px, type StyleId } from "../../gen/domain";
 import type { CaptionMirror, ClockSync, Hit, PreviewStats, VideoMirror } from "../protocol";
+// V6.8 (P393): the B-rolls of the open short, for the page.
+import type { BrollReport, BrollRoom, RenderWorkerApi } from "../protocol";
+import type { ShownBroll } from "../../wasm/load-render";
 import { WorkerFailure } from "../rpc-worker";
 import type { Session, WorkerState } from "./export-job";
 import { recorded, runPreview } from "./preview-loop";
+// V6.8 (P393, D-838): the B-roll on screen.
+import { drawLateBroll, drawPaused, forPreview, stoppedIn } from "./with-assets";
 
 /** Over this mean cost of drawing a frame, the preview draws at 360 x 640 (D-149). */
 const DOWNSCALE_MEAN_MS = 28;
@@ -27,6 +32,8 @@ let previewLoop: Promise<unknown> | undefined;
 let position = 0 as OutMs;
 /** What drawing the last frames cost, in milliseconds, for the fallback. */
 let costs: number[] = [];
+/** V6.8 (P393): the paused picture whose B-roll is still being read: for this position of this scene, and no other. */
+let late: { readonly at: OutMs; readonly scene: unknown } | undefined;
 
 /**
  * The program time that sounds now: where the audio was when the page last
@@ -110,10 +117,45 @@ export async function drawStill(w: WorkerState): Promise<void> {
     // now, so that the first still finds it (§15.3). Decoded only when the
     // canvas came, it took 600 ms of the first frame on D1 (Prompt 124).
     state.source.prefetch(recorded(pos));
+    // V6.8 (P393): and the B-roll's, if there is one.
+    awaitBroll(w, stoppedIn(state.session, w.feed, position));
     return;
   }
   const frame = await state.source.frameAtBlocking(recorded(pos));
-  state.session.render_frame(frame, position);
+  awaitBroll(w, drawPaused(state.session, w.feed, frame, position));
+}
+
+/**
+ * V6.8 (P393, plan §6.4): reads the frame of the B-roll that the paused
+ * picture should show. `drawLate` draws it when it has come. `null`: the
+ * picture is as it should be.
+ */
+function awaitBroll(w: WorkerState, missing: ShownBroll | null): void {
+  late = undefined;
+  if (missing !== null) {
+    late = { at: position, scene: w.scene() };
+    w.feed?.ask(missing, () => {
+      drawLate(w);
+    });
+  }
+}
+
+/**
+ * V6.8 (P393, plan §6.4): the B-roll on a paused preview, once its frame is
+ * there: tried when the frame comes, and when no call runs any more. While a
+ * call runs it waits for that: an export may have its own canvas on the
+ * session. When the position or the scene is another, it is dropped. Looked at
+ * and drawn in one step, and it never throws.
+ */
+export function drawLate(w: WorkerState): void {
+  const state = w.open();
+  if (late === undefined || previewLoop !== undefined || w.feed === undefined || w.running?.() !== 0) {
+    return;
+  }
+  const dropped = state === undefined || w.previewCanvas() === undefined || late.at !== position || late.scene !== w.scene();
+  if (dropped || drawLateBroll(state.session, w.feed, position)) {
+    late = undefined;
+  }
 }
 
 /**
@@ -130,9 +172,11 @@ export async function previewPlay(p: { clock: ClockSync }, w: WorkerState): Prom
   clock = p.clock;
   stopPreview = false;
   costs = [];
+  // V6.8 (P393): the session and the source themselves, unless the scene has a B-roll.
+  const given = forPreview(state.session, state.source, w.feed);
   const loop = runPreview(
-    state.session,
-    state.source,
+    given.session,
+    given.source,
     previewTime,
     () => stopPreview,
     (tn, costMs) => {
@@ -157,6 +201,8 @@ export async function previewPlay(p: { clock: ClockSync }, w: WorkerState): Prom
   if (stoppedAt !== null) {
     state.source.prefetch(recorded(stoppedAt));
   }
+  // V6.8 (P393): and the B-roll's; a play that stopped before its frame came shows it then.
+  awaitBroll(w, stoppedIn(state.session, w.feed, position));
   return { ...stats, downscaled: state.downscaled === true };
 }
 
@@ -205,6 +251,20 @@ export async function hitTest(p: { at: OutMs; x: number; y: number }, w: WorkerS
     return Promise.resolve({ kind: "video" });
   }
   return Promise.resolve(state.session.hit(frameTime(state, p.at), p.x, p.y) ?? { kind: "video" });
+}
+
+/** V6.8 (P393, plan §6.3): where a B-roll for those words would stand, or why not; `null` without a short, and never an error. */
+export async function brollRoom(p: Parameters<RenderWorkerApi["brollRoom"]>[0], w: WorkerState): Promise<BrollRoom | null> {
+  try {
+    return await Promise.resolve(w.open()?.session.broll_room(p.words, p.at) ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** V6.8 (P393, plan §6.3): what is placed, what is refused and why; `null` without a short. */
+export async function brollReport(w: WorkerState): Promise<BrollReport | null> {
+  return Promise.resolve(w.open()?.session.broll_report() ?? null);
 }
 
 /** The caption of the frame that shows `at`, as it is drawn: what development builds of the page mirror (D-155). */
@@ -335,4 +395,5 @@ export function previewForget(): void {
   clock = undefined;
   position = 0 as OutMs;
   costs = [];
+  late = undefined;
 }

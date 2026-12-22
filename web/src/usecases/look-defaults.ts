@@ -40,6 +40,7 @@ export function effectiveLook(flags: Pick<FeatureFlags, "finished_look">, stored
  * changes nothing. The clip's own edit, and its record, keep what they hold.
  */
 export function drawnEdit(edit: EditState, flags: Pick<FeatureFlags, "finished_look"> = FEATURES): EditState {
+  edit = withDrawnLayers(edit);
   if (edit.look === undefined) {
     return edit;
   }
@@ -49,6 +50,26 @@ export function drawnEdit(edit: EditState, flags: Pick<FeatureFlags, "finished_l
   }
   const drawn: EditState = { ...edit };
   delete drawn.look;
+  return drawn;
+}
+
+/**
+ * V6.8 (P391, D-854, D-855, D-880): `edit` with what this build draws of its
+ * layers: the AI's suggestions never (they are no picture, and do not change
+ * an export's key), the B-rolls and the join zoom only with `layers`, whatever
+ * a record holds. An edit with none of them is returned as it is, the same object.
+ */
+export function withDrawnLayers(edit: EditState, flags: Pick<FeatureFlags, "layers"> = FEATURES): EditState {
+  const hidden = flags.layers ? edit.broll_ideas : (edit.broll_ideas ?? edit.broll ?? edit.join_zoom);
+  if (hidden === undefined) {
+    return edit;
+  }
+  const drawn: EditState = { ...edit };
+  delete drawn.broll_ideas;
+  if (!flags.layers) {
+    delete drawn.broll;
+    delete drawn.join_zoom;
+  }
   return drawn;
 }
 

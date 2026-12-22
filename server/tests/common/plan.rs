@@ -88,6 +88,7 @@ pub fn request() -> PlanRequest {
         sentences: vec![range(0, 5), range(5, 8)],
         cuts: false,
         music: None,
+        broll: None,
     }
 }
 

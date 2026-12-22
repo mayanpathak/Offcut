@@ -25,6 +25,8 @@ import type { ErrorCode } from "../gen/domain";
 // V6.4 (D-579, D-580): the Director's route.
 import type { ShortsAllowanceRequest, ShortsAllowanceResponse, ShortsResponse } from "../gen/api";
 import type { ShortsRequest } from "../gen/domain";
+// V6.8 (v6.8implementation D-863): the stock search.
+import type { BrollSearchResponse } from "../gen/api";
 import { http, type HttpRequest, type HttpResult } from "./http";
 
 /** Inside the 30 s the server honours a rotated token: a later retry would read as reuse (D-297). */
@@ -267,6 +269,14 @@ export function requestShorts(body: ShortsRequest, source: string, signal: Abort
 /** V6.4 (D-580): `POST /shorts/allowance`: what is left this month and whether this source is counted. No AI. */
 export function shortsAllowance(req: ShortsAllowanceRequest, signal: AbortSignal): Promise<HttpResult<ShortsAllowanceResponse>> {
   return authed<ShortsAllowanceResponse>({ method: "POST", path: "/shorts/allowance", body: req, retry: "none", signal });
+}
+
+/** V6.8 (D-888): our server may ask Pixabay again and wait out a pause of 10 s, and 2 s more, before it answers: at most 27 s in all. */
+export const SEARCH_TIMEOUT_MS = 30_000;
+
+/** V6.8 (D-863): `POST /broll/search`: at most 12 stock clips for a person's words, once, after they asked. */
+export function searchStock(query: string, signal: AbortSignal): Promise<HttpResult<BrollSearchResponse>> {
+  return authed<BrollSearchResponse>({ method: "POST", path: "/broll/search", body: { query }, retry: "none", attemptTimeoutMs: SEARCH_TIMEOUT_MS, signal });
 }
 
 /** `POST /auth/logout`. It answers 204 for any cookie. */
