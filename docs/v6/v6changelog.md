@@ -12746,3 +12746,26 @@ Real calls: none here. The real searches that show what it does are made once, w
 **Tests.** `broll_search_route.rs` (11, 1 new: seven rows of failures against how often Pixabay is asked, what the person is told and how long it takes; its first row fails without the change), the unit tests of `broll.rs`; `net/stock.test.ts` (1 new: an answer after 25 s arrives; fails at 10 s), `stock-tab.test.ts` (the sentences), `stock.test.ts`, `api-client.test.ts`. `cargo fmt`, clippy, both type checks, ESLint.
 
 Real calls: none here (Entry 456). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): the waiting for a short pause (the listed fix was the second try alone; without the wait that try itself could meet the guard); 5 s a try; which refusals are the clip's fault. Open: nothing. Found, not fixed: many people searching in the same ten seconds would still meet the guard, as all share our server's address: to be measured from Render before `stock_broll` goes on, as planned.
+
+## Entry 456 - 2026-12-22 - V6.8 QT5: Twelve results that can be used
+
+**Why.** Quality tuning, round 1 (fault 6; the founder's answer to Q10). A search asked Pixabay for 12 clips and then left out what cannot be used, so some answers had 11 though more exist; and a clip wider than 4K, or a little over two minutes, was offered and then refused when it was chosen.
+
+**What changed.**
+- `server/src/broll.rs`: 30 are asked for, the first 12 that can be used are passed on. A version wider than 3840 px is passed over for the clip's next smaller one; a clip Pixabay calls 120 s is left out, as it names whole seconds. D-889 in the plan (§2.6).
+- **A correction to QT4, found by the real searches below.** A search that met Pixabay's guard waited the 10 s it asks for, asked again after 10.06 s, and was refused again. It now waits 2 s more (`WAIT_MORE`); the pause itself is as it was. The page waits 30 s for the call (27 before). D-888, §6.5 and §10's table say so.
+
+**Real searches, with the server's three fixes in (QT3, QT4, QT5).** Nine, through our own server:
+
+| | |
+|---|---|
+| shopping cart, camera lens, city night, gym workout, handshake, kitchen | 12 results each, 0.36 to 0.80 s |
+| money, 1 s after another search, waiting exactly 10 s | refused twice, 503 after 10.2 s |
+| the same, waiting 12 s | 12 results after 12.6 s |
+| running shoes, 1 s after another search | 12 results after 12.5 s |
+
+Looked at: the pictures of three answers. 35 of 36 are filmed ("shopping cart": 12 of 12, where it was 2 of 12); one, of money, is drawn and filed wrongly by its maker.
+
+**Tests.** `broll.rs`' unit tests (a clip wider than 4K, one of 120 s), `broll_search_route.rs` (11: 30 are asked for; the waits with the 2 s in them), `net/stock.test.ts` (an answer after 28 s arrives). `cargo fmt`, clippy, type check, ESLint.
+
+Real calls: Pixabay 12 (54 of 60), DeepSeek none (47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): 30; 2 s, from one failure without it and two successes with it. Open: nothing. Found, not fixed: a person who searches again within ten seconds waits about 12 s, and sees only "Searching" meanwhile.

@@ -30,9 +30,9 @@ it("a search is waited for as long as our server may try again (QT4, D-888), and
   try {
     connectAuth({ accessToken: () => "access", refreshed: () => undefined, sessionExpired: () => undefined });
     // The server's longest: a lost answer, a refusal, the pause it asks for, and the last try.
-    fetched.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('{"results":[]}')), 25_000)));
+    fetched.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('{"results":[]}')), 28_000)));
     const asked = searchStock("city", signal());
-    await vi.advanceTimersByTimeAsync(25_500);
+    await vi.advanceTimersByTimeAsync(28_500);
     expect(await asked).toMatchObject({ ok: true, data: { results: [] } });
     expect(fetched).toHaveBeenCalledTimes(1);
   } finally {

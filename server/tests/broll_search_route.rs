@@ -196,7 +196,7 @@ async fn a_search_is_asked_as_agreed_once_a_day_and_for_everyone() {
     let wanted = [
         ("key", KEY),
         ("q", "city at night"),
-        ("per_page", "12"),
+        ("per_page", "30"),
         ("safesearch", "true"),
         ("video_type", "film"),
     ];
@@ -368,7 +368,8 @@ async fn a_failure_of_pixabays_is_503_is_not_kept_and_is_followed_nowhere() {
     );
 }
 
-/// D-888: what the person is told after Pixabay failed so, and how often it was asked.
+/// D-888: what the person is told after Pixabay failed so, how often it was asked, and how
+/// many seconds it took: a pause of 1 s and the 2 s more.
 #[tokio::test]
 async fn what_was_lost_is_asked_for_once_more_and_a_short_pause_is_waited_out() {
     let case = case().await;
@@ -379,9 +380,9 @@ async fn what_was_lost_is_asked_for_once_more_and_a_short_pause_is_waited_out() 
         (&[(500, None)], found, 2, 0),
         (&[(503, None), (500, None)], nothing, 2, 0),
         (&[(400, None)], nothing, 1, 0),
-        (&[(429, Some(1))], found, 2, 1),
-        (&[(500, None), (429, Some(1))], found, 3, 1),
-        (&[(429, Some(1)), (429, Some(1))], nothing, 2, 1),
+        (&[(429, Some(1))], found, 2, 3),
+        (&[(500, None), (429, Some(1))], found, 3, 3),
+        (&[(429, Some(1)), (429, Some(1))], nothing, 2, 3),
         // Longer than a person is kept waiting: the last row, as the pause goes on.
         (&[(429, Some(11))], nothing, 1, 0),
     ];

@@ -55,6 +55,8 @@ const FILES_AT: &str = "https://cdn.pixabay.com/";
 const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(5);
 /// A search waits for a pause that ends within this; Pixabay's own is 10 s (D-888).
 const WAIT_MOST: Duration = Duration::from_secs(10);
+/// And this much longer: asked after exactly its 10 s, Pixabay refused again (read 2026-12-22).
+const WAIT_MORE: Duration = Duration::from_secs(2);
 /// Asked at most this often for one search: the first, one after a lost answer, one after a pause.
 const MOST_TRIES: usize = 3;
 /// After "too many", nothing is asked for as long as its `Retry-After` says,
@@ -68,8 +70,13 @@ const KEEP_MOST: usize = 500;
 const SHORT_SIDE: u32 = 1_080;
 /// And never larger than this; the page counts again, as the size is approximate.
 const MOST_BYTES: u64 = 40_000_000;
-/// A longer clip is refused when it is taken in (D-856), so it is not offered.
-const MOST_SECONDS: u32 = 120;
+/// A longer clip is refused when it is taken in (D-856), so it is not offered. Pixabay names whole
+/// seconds: one it calls 120 may be a little over them (D-889).
+const MOST_SECONDS: u32 = 119;
+/// So is a version with a longer side than this.
+const LONGEST_SIDE: u32 = 3_840;
+/// Asked for this many, so that 12 are left when some cannot be offered (D-889).
+const ASKED_FOR: usize = 30;
 
 /// Why there are no clips. Holds no text of Pixabay's and no address.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -173,7 +180,7 @@ impl Stock {
                     return Err(Unavailable);
                 }
                 waited = true;
-                tokio::time::sleep(pause).await;
+                tokio::time::sleep(pause + WAIT_MORE).await;
                 // Another's search was refused meanwhile: not a second wait.
                 if !self.pause_left().is_zero() {
                     return Err(Unavailable);
@@ -199,7 +206,7 @@ impl Stock {
 
     /// One search at Pixabay.
     async fn ask(&self, words: &str) -> Result<Vec<StockClip>, Failed> {
-        let most = BROLL_MAX_RESULTS.to_string();
+        let most = ASKED_FOR.to_string();
         let sent = self
             .client
             .get(&self.url)
@@ -296,6 +303,7 @@ impl File {
     fn fits(&self) -> bool {
         self.url.starts_with(FILES_AT)
             && self.short_side() > 0
+            && self.width.max(self.height) <= LONGEST_SIDE
             && (1..=MOST_BYTES).contains(&self.size)
     }
 }
@@ -515,6 +523,12 @@ mod tests {
             file(1280, 720, 9_000_000, "medium"),
         );
         assert_eq!(old.video_url, format!("{FILES_AT}large.mp4"));
+        // Wider than 4K, which is refused when it is taken in: the next smaller.
+        let wide = chosen(
+            file(4096, 2160, 30_000_000, "large"),
+            file(1280, 720, 9_000_000, "medium"),
+        );
+        assert_eq!(wide.video_url, format!("{FILES_AT}medium.mp4"));
         // Too heavy at 1080 px: the next smaller.
         let heavy = chosen(
             file(3840, 2160, 90_000_000, "large"),
@@ -541,7 +555,7 @@ mod tests {
         let mut no_thumb = good();
         no_thumb["thumbnail"] = json!("https://evil.example/t.jpg");
         assert!(one(hit(missing(), no_thumb, missing(), missing())).is_none());
-        for duration in [json!(0), json!(121), json!("12"), Value::Null] {
+        for duration in [json!(0), json!(120), json!("12"), Value::Null] {
             let mut long = hit(missing(), good(), missing(), missing());
             long["duration"] = duration;
             assert!(one(long).is_none());
