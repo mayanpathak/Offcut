@@ -73,13 +73,15 @@ const SHORTS = {
 
 const scratch = mkdtempSync(path.join(tmpdir(), "offcut-broll-"));
 const CLIP = path.join(scratch, "clip.mp4");
+/** The same film saved in pieces, as Pixabay's newer clips are (QT1, D-885): what its file host answers here. */
+const STOCK_CLIP = path.join(scratch, "stock.mp4");
 const PICTURE = path.join(scratch, "clip.jpg");
 
 /** Pixabay's file host, as `net/stock.ts` names it. */
 const STOCK_AT = "https://cdn.pixabay.com/";
 const MARKER = "zebrawort at night";
 const stockClip = (id: number): object => ({
-  id, duration_ms: 9_000, width: 1280, height: 720, bytes: statSync(CLIP).size, thumb_url: `${STOCK_AT}${String(id)}.jpg`, video_url: `${STOCK_AT}${String(id)}.mp4`,
+  id, duration_ms: 9_000, width: 1280, height: 720, bytes: statSync(STOCK_CLIP).size, thumb_url: `${STOCK_AT}${String(id)}.jpg`, video_url: `${STOCK_AT}${String(id)}.mp4`,
 });
 
 test.beforeAll(() => {
@@ -88,6 +90,7 @@ test.beforeAll(() => {
     "-v", "error", "-nostdin", "-y", ...colour("0x00c000", START_MS / 1_000), ...colour("magenta", 6),
     "-filter_complex", "concat=n=2:v=1:a=0", "-c:v", "libx264", "-pix_fmt", "yuv420p", CLIP,
   ]);
+  execFileSync("ffmpeg", ["-v", "error", "-nostdin", "-y", "-i", CLIP, "-c", "copy", "-movflags", "frag_keyframe+empty_moov+default_base_moof", STOCK_CLIP]);
   execFileSync("ffmpeg", ["-v", "error", "-nostdin", "-y", "-i", CLIP, "-frames:v", "1", "-vf", "scale=320:-2", PICTURE]);
 });
 test.afterAll(() => {
@@ -444,7 +447,7 @@ test.describe("by hand, from end to end", () => {
     await page.route(`${STOCK_AT}**`, (route) =>
       route.fulfill({
         headers: { "access-control-allow-origin": "*" },
-        ...(route.request().url().endsWith(".jpg") ? { contentType: "image/jpeg", body: readFileSync(PICTURE) } : { contentType: "video/mp4", body: readFileSync(CLIP) }),
+        ...(route.request().url().endsWith(".jpg") ? { contentType: "image/jpeg", body: readFileSync(PICTURE) } : { contentType: "video/mp4", body: readFileSync(STOCK_CLIP) }),
       }),
     );
     const toPixabay = (): string[] => asked.filter((url) => url.endsWith("/broll/search") || url.startsWith(STOCK_AT));
@@ -579,7 +582,7 @@ test.describe("by hand, from end to end", () => {
       if (route.request().url().endsWith(".jpg")) {
         return route.fulfill({ headers, contentType: "image/jpeg", body: readFileSync(PICTURE) });
       }
-      return video === "cut" ? route.abort("connectionreset") : video === "hang" ? undefined : route.fulfill({ headers, contentType: "video/mp4", body: readFileSync(CLIP) });
+      return video === "cut" ? route.abort("connectionreset") : video === "hang" ? undefined : route.fulfill({ headers, contentType: "video/mp4", body: readFileSync(STOCK_CLIP) });
     });
 
     // The first walk's short (these cases run in order): its row, whose clip is gone, is removed.

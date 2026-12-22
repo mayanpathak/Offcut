@@ -8,6 +8,7 @@
 import type { DurMs, Rotation, TimeMs } from "../gen/domain";
 import { fileHandle, OpfsError, paths } from "../persistence/opfs";
 import { type AssetDetail, loadRender } from "../wasm/load-render";
+import { giveOneIndex } from "./asset-index";
 import type { AssetWorkerAnswer, AssetWorkerRequest, TakeAsk, TakenAsset, TakeRefusal, TakeResult } from "./asset-protocol";
 import { closeVideo, LONGEST_SIDE, openVideo } from "./render/asset-feed";
 import { WorkerFailure } from "./rpc-worker";
@@ -59,6 +60,19 @@ async function store(id: string, file: Blob): Promise<void> {
       at += piece.value.length;
     }
     handle.flush();
+  } finally {
+    handle.close();
+  }
+}
+
+/** QT1 (D-885): a film saved in pieces becomes one the app reads. How large the stored copy is now. */
+async function indexed(id: string): Promise<number> {
+  const handle = await (await fileHandle(paths.assetSource(id), { create: false })).createSyncAccessHandle();
+  try {
+    if (giveOneIndex(handle)) {
+      handle.flush();
+    }
+    return handle.getSize();
   } finally {
     handle.close();
   }
@@ -127,6 +141,7 @@ async function firstPicture(id: string, detail: AssetDetail): Promise<Blob> {
 
 async function takeVideo({ id, file }: TakeAsk): Promise<TakenAsset> {
   await store(id, file);
+  const bytes = await indexed(id);
   scope.postMessage({ type: "written" });
   const detail = await describe(id);
   goOn();
@@ -146,7 +161,7 @@ async function takeVideo({ id, file }: TakeAsk): Promise<TakenAsset> {
     throw new Refused("unreadable");
   }
   const thumb = await firstPicture(id, detail);
-  return { picture: false, width, height, rotation, duration, bytes: file.size, thumb };
+  return { picture: false, width, height, rotation, duration, bytes, thumb };
 }
 
 /** A picture is redrawn once, and only that copy is kept: upright, on white, at most `LONGEST_SIDE` (D-857). */

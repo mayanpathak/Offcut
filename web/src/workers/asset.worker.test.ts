@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   stored: new Map<string, number>(),
   open: 0,
   writes: undefined as ((length: number) => number) | undefined,
+  inPieces: false,
   describe: undefined as object | undefined,
   supported: true,
   frame: { displayWidth: 1920, displayHeight: 1080, colorSpace: { transfer: "bt709" } },
@@ -32,11 +33,21 @@ vi.mock("../persistence/opfs", async (original) => ({
             m.stored.set(path, (m.stored.get(path) ?? 0) + wrote);
             return wrote;
           },
+          getSize: () => m.stored.get(path) ?? 0,
+          read: () => 0,
           flush: () => undefined,
           close: () => (m.open -= 1),
         });
       },
     }),
+}));
+vi.mock("./asset-index", () => ({
+  giveOneIndex: (file: { getSize: () => number; write: (piece: Uint8Array) => number }) => {
+    if (m.inPieces) {
+      file.write(new Uint8Array(500));
+    }
+    return m.inPieces;
+  },
 }));
 vi.mock("../wasm/load-render", () => ({
   loadRender: () =>
@@ -100,7 +111,7 @@ beforeEach(() => {
   m.stored.clear();
   m.canvases.length = 0;
   posted.length = 0;
-  Object.assign(m, { open: 0, sources: 0, writes: undefined, describe: DETAIL, supported: true, frame: { displayWidth: 1920, displayHeight: 1080, colorSpace: { transfer: "bt709" } }, decode: undefined });
+  Object.assign(m, { open: 0, sources: 0, writes: undefined, inPieces: false, describe: DETAIL, supported: true, frame: { displayWidth: 1920, displayHeight: 1080, colorSpace: { transfer: "bt709" } }, decode: undefined });
 });
 
 function nothingOpen(): void {
@@ -114,6 +125,13 @@ describe("a video", () => {
     expect([...m.stored]).toEqual([["assets/0123456789abcdef/source", 3_000]]);
     expect(posted).toEqual([{ type: "written" }]);
     expect(m.canvases.map(({ width, height }) => [width, height])).toEqual([[320, 180]]);
+    nothingOpen();
+  });
+
+  it("saved in pieces gets its one index before it is described, and is counted with it (QT1)", async () => {
+    m.inPieces = true;
+    expect(await take(VIDEO)).toHaveProperty("taken.bytes", 3_500);
+    expect([...m.stored.values()]).toEqual([3_500]);
     nothingOpen();
   });
 

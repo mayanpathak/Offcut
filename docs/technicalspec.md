@@ -1275,6 +1275,8 @@ offcut/
 │   │   │   ├── asset-protocol.test.ts
 │   │   │   ├── asset.worker.ts        (V6.8, P396) takes one item in: copies it, reads its size, rotation, length and colours, decodes the first frame, draws the thumbnail; a picture is drawn again upright on white
 │   │   │   ├── asset.worker.test.ts
+│   │   │   ├── asset-index.ts         (V6.8, QT1) a film saved in pieces (a fragmented MP4) gets the one index `offcut-mp4` reads, after the end of the stored copy; its picture is not touched (D-885)
+│   │   │   ├── asset-index.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle

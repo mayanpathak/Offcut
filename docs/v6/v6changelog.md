@@ -12685,3 +12685,21 @@ Real calls: none. Batch: B5. Decided unattended (reversible): line 3 read agains
 **Tests.** None (no code): the gate; `cargo deny check`; gitleaks over `9fb1eb8..HEAD` before the push.
 
 Real calls: none (DeepSeek 33 of 40, $0.16 of $0.30; Pixabay 16 searches of 30). Batch: B5. Decided unattended (reversible): M6's CI line left open until push 5's run is read, rather than ticked ahead of it; the lost §48 heading restored. Open: push 5's CI; the Close. Found, not fixed: none.
+
+## Entry 452 - 2026-12-22 - V6.8 QT1: A film saved in pieces is taken in
+
+**Why.** Quality tuning, round 1 (`$KIT/qt/qt-a-findings.md`, fault 1; the founder's answer to Q5: "Make them work"). 5 of the 20 clips chosen from Pixabay were refused after the whole download: they are fragmented MP4s (the index in parts, one before each piece of the picture), which `offcut-mp4` refuses (a closed crate, untouched). By their ids these are Pixabay's newer clips; many screen recorders write the same kind.
+
+**What changed.**
+- New `web/src/workers/asset-index.ts` (its TS §5 row): `giveOneIndex` gives the stored copy one ordinary index. The new index is written after the end of the file; the old one's box is renamed and lengthened, so that everything from it to the old end is plain data. **Eight bytes change and no byte of the picture moves.** Only the picture's track is in the new index: a B-roll has no sound (D-856).
+- `asset.worker.ts` calls it after the copy is stored and before it is described; an ordinary film is only looked at (its boxes' heads), never written. The item's size counts the new index.
+- `broll.spec.ts`: the stock clip its file host answers is now saved in pieces, so the whole way (searched, taken, placed, exported) is walked with such a file.
+- D-885 in the plan (§2.6).
+
+**What it leaves as it was, and is refused as before:** a film cut off in the middle, one with frames in its first index as well (ffmpeg's `frag_keyframe` without `empty_moov`), one with more than 20,000 frames, one whose boxes do not add up. No failure of the rewriting can lose a file: the eight bytes are written last, and an item without a row is swept.
+
+**Proof on real files (a throwaway run, nothing kept in the repository).** The five refused Pixabay clips and the two of the founder's own that had the same form: refused before, read after, 1 to 11 ms each; **every decoded picture the same as the original's** (ffmpeg's checksum of each frame), the times the same from the first frame on. The same for eight forms made with ffmpeg: with sound before or after the picture, data counted from the piece or in a row, a piece for every frame, negative offsets, CMAF, a varying frame rate, MOV.
+
+**Tests.** `asset-index.test.ts` (new, 15: films built byte by byte, read by the real render module: every frame's bytes, time and key mark; ten kinds left untouched; a full disk); `asset.worker.test.ts` (15, 1 new, which fails without the call). Type checks (`web`, `tests-e2e`), ESLint. `broll.spec.ts` in the browser: once, after the last fix of this round.
+
+Real calls: none (Pixabay 42 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): D-885's number and form (the index at the end, the picture's track alone). Open: the browser's run. Found, not fixed: none.
