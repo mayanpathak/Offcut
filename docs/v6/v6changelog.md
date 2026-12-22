@@ -12830,3 +12830,46 @@ Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-C. ALLOW patte
 **Checks.** `cargo deny check`, gitleaks over 45129c3..HEAD: clean.
 
 Real calls, all rounds: Pixabay 54 of 60 searches; DeepSeek 47 of 55 calls, about $0.22 of $0.40 (none since round 1). Batch: QT-C. ALLOW patterns: none. Decided unattended (reversible): the lab on one short. Open: push 6's CI run (the batch report); the founder's last page. Found, not fixed: the emoji above; the panel "What we changed" shows the short exported before until the open one is exported (older).
+
+## Entry 460 - 2026-12-23 - V6.8 closed: merged, live with `layers` and `stock_broll` on, tagged `v6.8`
+
+**Session:** the V6.8 Close, the founder at the keyboard. They merged, set `layers`, and put the key on Render. The rest they gave to the agent: "Take control of the Chrome browser that is open right now and do everything yourself", then, asked whether it should add `stock_broll` and run the stock check, "done go ahead".
+
+**What V6.8 shipped (Entries 413 to 459).**
+- **`layers`, on:** a person adds their own clips and pictures and places one by hand on a word as a full-screen B-roll, with a soft whoosh. It is a row of the short's edit: change, whole picture, remove, undo. "Regenerate plan" keeps it.
+- **`stock_broll`, on:** a Pixabay search through our server that starts with the clicked word; 12 filmed clips; a clip is downloaded only when the person chooses it, and is marked "From Pixabay".
+- The reload fix, live before it (PR #36 and #38, Entry 413).
+- The Settings row "Stock searches", the Privacy Policy's "Your clips and stock video", the Terms' "Your clips and pictures".
+- **Built and off:** the AI's part (`ASK_BROLL`): placing the person's named clips, suggesting stock words. **Built and rejected at CP 1:** the join zoom, removed.
+- With the flags off the product is the one before (Entries 450 and 459).
+
+**The Close, step by step.**
+1. Push 6's CI run 51136850043 on `79e5f0a` green. The founder merged PR #37: `main` = `c8863ea`, the same tree as `79e5f0a`.
+2. The `main` run 51163300662 green: changes, ci, e2e-media, deploy-api, deploy-web. Live with both flags off: `/healthz` names `c8863ea`, `check-headers.mjs` ok, the header names `cdn.pixabay.com`, the other eleven flags on.
+3. The founder added `layers`; `deploy-web` re-run green; read on the built page.
+4. **Live check 1, passed,** in the founder's own signed-in Chrome. An old short opens and plays, no B-roll in it. On another: a clip placed on a word; the preview shows it 4.1 s without a gap (243 frames read); the export holds it from 16.80 to 20.87 s (122 frames). The whoosh: the same short exported without the B-roll differs in sound at 16.7 to 16.9 s (-15 dB); elsewhere the difference is -42 dB or less. Undo, redo; "Regenerate plan" changed the AI's items and kept the B-roll; after a reload it is there and plays.
+5. The founder put `PIXABAY_API_KEY` on Render. `stock_broll` added to `OFFCUT_FEATURES_ON` by the agent, at their word; `deploy-web` re-run green; all 13 flags read on.
+6. **Live check 2, passed.** The box held "India". 12 clips in 0.7 s. Two searches back to back: 0.7 s, then 12.5 s, 12 clips each, no error. A stock clip placed over its words (1.45 s) and exported (6.00 to 7.47 s). The table in Settings, the policy and the terms read.
+7. The annotated tag `v6.8` ("V6.8: B-roll, your clips and free stock video") is on `c8863ea` and pushed.
+
+**Pixabay's guard, first read from Render (open since Entry 455):** as on this computer. One search about every ten seconds for our whole server; a second one inside that time waits about 12 s and is answered. One person was measured, not a crowd. By the simulation in the kit it bears about 100 active users, about 200 with some 3% of searches failing. The founder: fine for launch, watch, then decide. The first remedy is a waiting line on our server, before any paid provider.
+
+**Not run, and why.**
+- **The AI's own pick, and a suggestion clicked:** that part is off. **A join's zoom:** removed.
+- **The founder's own clip in live check 1:** the browser tool may not read their clips folder, so the clip was the repository's generated `footage.mp4`. Their own clips were exported on the test build (Y-2, CP 1).
+- **An old short against its earlier file, frame by frame, live:** no earlier export of it was at hand. The equality was proven locally (Entry 459).
+- Naming a clip, cancelling a download, and many people searching at once: not tried live.
+
+**Known as V6.8 closes. None is this release's code.**
+- The second export of a short can lose its big emoji (Entry 459). The founder: later.
+- Every third frame can stutter, in today's frame loops: its own fix, next.
+- **Found in live check 1:** on the Visuals tab the page itself scrolls into an empty area (1,540 px in a 674 px window; the Captions tab: 674). The hidden labels of "Text for your post" (`.srOnly` in `panel.module.css`, V6.2) have no positioned box inside the panel. No effect on a video. Its own small fix.
+- F2, the policy's line on DeepSeek (Z-1), waits for the founder's word.
+
+**Next.** The stutter fix, then the helper's version that passes exact word times. The founding release can start (plan §21).
+
+**Roll-back.** Fastest first, never an older build: `stock_broll` out of `OFFCUT_FEATURES_ON` and `deploy-web` re-run; the key off Render (the search answers "not available"); `layers` out, and the site is the product before V6.8, with the B-rolls kept in storage. No server database changed (plan §15.6).
+
+**Changed in this commit:** this entry; the plan's ticks and §19; the build plan's M6; `BP` §0's row. No code.
+
+**Tests.** None run: no code changed. `bash scripts/v68-gate.sh`: `gate: ok`. Real calls in the Close: Pixabay 3 searches and 1 download; the live site's DeepSeek 1 ("Regenerate plan"). Batch: Close. ALLOW patterns: none. Decided unattended: the stand-in clip.
