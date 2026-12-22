@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { connectAuth, searchStock } from "./api-client";
 import { fetchStock, STOCK_VIDEO_BYTES } from "./stock";
 
 const VIDEO = "https://cdn.pixabay.com/video/2020/01/01/1-2_medium.mp4";
@@ -22,6 +23,22 @@ function body(sizes: readonly number[], then: (c: ReadableStreamDefaultControlle
 }
 const gives = (sizes: readonly number[], then?: Parameters<typeof body>[1]): void =>
   void fetched.mockResolvedValue(new Response(body(sizes, then), { headers: { "Content-Type": "video/mp4" } }));
+
+it("a search is waited for as long as our server may try again (QT4, D-888), and is sent once", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("navigator", { onLine: true });
+  try {
+    connectAuth({ accessToken: () => "access", refreshed: () => undefined, sessionExpired: () => undefined });
+    // The server's longest: a lost answer, a refusal, the pause it asks for, and the last try.
+    fetched.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('{"results":[]}')), 25_000)));
+    const asked = searchStock("city", signal());
+    await vi.advanceTimersByTimeAsync(25_500);
+    expect(await asked).toMatchObject({ ok: true, data: { results: [] } });
+    expect(fetched).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 /** A file of the repo as text (as `config/helper-hosts.test.ts` reads one). */
 async function text(path: string): Promise<string> {

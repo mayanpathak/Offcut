@@ -8,6 +8,10 @@
 //! many" nothing is asked for as long as the refusal says, at most a minute
 //! (AA-1).
 //!
+//! **What went wrong is tried again here** (D-888): an answer that was lost is
+//! asked for once more at once, and a person whose search met a short pause
+//! waits for its end instead of being told that there is nothing.
+//!
 //! **What is never written down:** the words, and the key. The key is part of
 //! the address Pixabay is asked at, so neither that address nor an error of the
 //! HTTP client, whose text holds it, is ever logged or returned: only the kind
@@ -47,8 +51,12 @@ const SEARCH_URL: &str = "https://pixabay.com/api/videos/";
 /// The only addresses a person's browser is given.
 const FILES_AT: &str = "https://cdn.pixabay.com/";
 
-/// Pixabay's whole answer has this long; a person waits for it.
-const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(8);
+/// One answer of Pixabay's has this long: it comes in under a second, or not at all.
+const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(5);
+/// A search waits for a pause that ends within this; Pixabay's own is 10 s (D-888).
+const WAIT_MOST: Duration = Duration::from_secs(10);
+/// Asked at most this often for one search: the first, one after a lost answer, one after a pause.
+const MOST_TRIES: usize = 3;
 /// After "too many", nothing is asked for as long as its `Retry-After` says,
 /// at most this long, and this long when it says nothing that can be read (AA-1).
 const PAUSE: Duration = Duration::from_mins(1);
@@ -66,6 +74,17 @@ const MOST_SECONDS: u32 = 120;
 /// Why there are no clips. Holds no text of Pixabay's and no address.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Unavailable;
+
+/// How one try failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Failed {
+    /// No answer in time, a broken connection, or a fault of Pixabay's own.
+    Lost,
+    /// "Too many": a pause has begun.
+    TooMany,
+    /// Asked again it would say the same.
+    Refused,
+}
 
 /// Answers by a hash of their words. The oldest goes first.
 #[derive(Default)]
@@ -93,8 +112,10 @@ impl Kept {
         self.answers.insert(key, (now, clips));
     }
 
-    fn paused(&self, now: Instant) -> bool {
-        self.paused_until.is_some_and(|until| now < until)
+    /// How long nothing may be asked yet; zero: it may.
+    fn pause_left(&self, now: Instant) -> Duration {
+        self.paused_until
+            .map_or(Duration::ZERO, |until| until.saturating_duration_since(now))
     }
 
     /// "Too many" came at `now`: nothing is asked for `pause`.
@@ -141,23 +162,43 @@ impl Stock {
     /// At most 12 clips for `words`, from what is kept, or else from Pixabay.
     async fn search(&self, words: &str) -> Result<Arc<Vec<StockClip>>, Unavailable> {
         let key: [u8; 32] = Sha256::digest(words.as_bytes()).into();
-        {
-            let kept = self.kept();
-            let now = Instant::now();
-            if let Some(clips) = kept.get(&key, now) {
-                return Ok(clips);
+        if let Some(clips) = self.kept().get(&key, Instant::now()) {
+            return Ok(clips);
+        }
+        let (mut lost, mut waited) = (false, false);
+        for _ in 0..MOST_TRIES {
+            let pause = self.pause_left();
+            if !pause.is_zero() {
+                if waited || pause > WAIT_MOST {
+                    return Err(Unavailable);
+                }
+                waited = true;
+                tokio::time::sleep(pause).await;
+                // Another's search was refused meanwhile: not a second wait.
+                if !self.pause_left().is_zero() {
+                    return Err(Unavailable);
+                }
             }
-            if kept.paused(now) {
-                return Err(Unavailable);
+            match self.ask(words).await {
+                Ok(clips) => {
+                    let clips = Arc::new(clips);
+                    self.kept().put(key, clips.clone(), Instant::now());
+                    return Ok(clips);
+                }
+                Err(Failed::Lost) if !lost => lost = true,
+                Err(Failed::TooMany) => {}
+                Err(Failed::Lost | Failed::Refused) => return Err(Unavailable),
             }
         }
-        let clips = Arc::new(self.ask(words).await?);
-        self.kept().put(key, clips.clone(), Instant::now());
-        Ok(clips)
+        Err(Unavailable)
+    }
+
+    fn pause_left(&self) -> Duration {
+        self.kept().pause_left(Instant::now())
     }
 
     /// One search at Pixabay.
-    async fn ask(&self, words: &str) -> Result<Vec<StockClip>, Unavailable> {
+    async fn ask(&self, words: &str) -> Result<Vec<StockClip>, Failed> {
         let most = BROLL_MAX_RESULTS.to_string();
         let sent = self
             .client
@@ -173,19 +214,25 @@ impl Stock {
             ])
             .send()
             .await;
-        let response = sent.map_err(|error| failed(kind_of(&error), 0))?;
+        let response = sent.map_err(|error| failed(kind_of(&error), 0, Failed::Lost))?;
         let status = response.status();
         if status == StatusCode::TOO_MANY_REQUESTS {
             let pause = pause_of(response.headers());
             self.kept().refused(Instant::now(), pause);
+            return Err(failed("refused", status.as_u16(), Failed::TooMany));
         }
         if !status.is_success() {
             // The body is dropped unread: it is plain text, and may quote what was asked.
-            return Err(failed("refused", status.as_u16()));
+            let how = if status.is_server_error() {
+                Failed::Lost
+            } else {
+                Failed::Refused
+            };
+            return Err(failed("refused", status.as_u16(), how));
         }
         let body = response.bytes().await;
-        let body = body.map_err(|error| failed(kind_of(&error), status.as_u16()))?;
-        clips_of(&body).ok_or_else(|| failed("parse", status.as_u16()))
+        let body = body.map_err(|error| failed(kind_of(&error), status.as_u16(), Failed::Lost))?;
+        clips_of(&body).ok_or_else(|| failed("parse", status.as_u16(), Failed::Refused))
     }
 
     fn kept(&self) -> MutexGuard<'_, Kept> {
@@ -203,9 +250,9 @@ fn kind_of(error: &reqwest::Error) -> &'static str {
     }
 }
 
-fn failed(kind: &'static str, status: u16) -> Unavailable {
+fn failed(kind: &'static str, status: u16, how: Failed) -> Failed {
     tracing::warn!(kind, status, "stock search failed");
-    Unavailable
+    how
 }
 
 /// The part of Pixabay's answer that is used; everything else is ignored.
@@ -553,17 +600,26 @@ mod tests {
         for (said, pause) in cases {
             let mut kept = Kept::default();
             let start = Instant::now();
-            assert!(!kept.paused(start));
+            assert!(kept.pause_left(start).is_zero());
             kept.refused(start, pause_of(&refusal(said)));
-            assert!(kept.paused(start), "{said:?}");
+            assert_eq!(kept.pause_left(start), pause, "{said:?}");
             tokio::time::advance(pause - Duration::from_millis(1)).await;
-            assert!(kept.paused(Instant::now()), "{said:?}: still paused");
+            assert!(
+                !kept.pause_left(Instant::now()).is_zero(),
+                "{said:?}: still paused"
+            );
             tokio::time::advance(Duration::from_millis(1)).await;
-            assert!(!kept.paused(Instant::now()), "{said:?}: asks again");
+            assert!(
+                kept.pause_left(Instant::now()).is_zero(),
+                "{said:?}: asks again"
+            );
         }
         let mut kept = Kept::default();
         kept.refused(Instant::now(), pause_of(&refusal(Some("0"))));
-        assert!(!kept.paused(Instant::now()), "0 s: no pause at all");
+        assert!(
+            kept.pause_left(Instant::now()).is_zero(),
+            "0 s: no pause at all"
+        );
     }
 
     #[test]

@@ -74,7 +74,7 @@ const SHORTS = {
 const scratch = mkdtempSync(path.join(tmpdir(), "offcut-broll-"));
 const CLIP = path.join(scratch, "clip.mp4");
 /** The same film saved in pieces, as Pixabay's newer clips are (QT1, D-885): what its file host answers here. */
-const STOCK_CLIP = path.join(scratch, "stock.mp4");
+const STOCK_CLIP = path.join(scratch, "in-pieces.mp4");
 const PICTURE = path.join(scratch, "clip.jpg");
 
 /** Pixabay's file host, as `net/stock.ts` names it. */

@@ -16,7 +16,7 @@
 
 mod common;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::io::Write;
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -70,16 +70,28 @@ static LOG: LazyLock<Captured> = LazyLock::new(|| {
 });
 static TURN: Turn<()> = Turn::const_new(());
 
+/// A status, and its `Retry-After`.
+type Failure = (u16, Option<u32>);
+
 /// What the stand-in was asked, and what it answers.
 #[derive(Default)]
 struct Pixabay {
     asked: Mutex<Vec<HashMap<String, String>>>,
     answer: Mutex<(u16, String)>,
+    /// Answers that come before `answer`, each once.
+    first: Mutex<VecDeque<Failure>>,
 }
 
 impl Pixabay {
     fn answers(&self, status: u16, body: impl Into<String>) {
         *self.answer.lock().unwrap() = (status, body.into());
+    }
+
+    /// Each of `failures` once, then a clip.
+    fn fails_first(&self, failures: &[Failure]) {
+        self.asked.lock().unwrap().clear();
+        *self.first.lock().unwrap() = failures.iter().copied().collect();
+        self.answers(200, hits(&[CDN]));
     }
 
     fn asked(&self) -> usize {
@@ -92,6 +104,15 @@ async fn searched(
     Query(asked): Query<HashMap<String, String>>,
 ) -> Response {
     pixabay.asked.lock().unwrap().push(asked);
+    let first = pixabay.first.lock().unwrap().pop_front();
+    if let Some((status, retry_after)) = first {
+        let status = Status::from_u16(status).unwrap();
+        let after = retry_after.map(|seconds| [("retry-after", seconds.to_string())]);
+        return match after {
+            Some(after) => (status, after, "no").into_response(),
+            None => (status, "no").into_response(),
+        };
+    }
     let (status, body) = pixabay.answer.lock().unwrap().clone();
     let status = Status::from_u16(status).unwrap();
     let elsewhere = [("location", "/elsewhere")];
@@ -345,6 +366,36 @@ async fn a_failure_of_pixabays_is_503_is_not_kept_and_is_followed_nowhere() {
             .results,
         vec![]
     );
+}
+
+/// D-888: what the person is told after Pixabay failed so, and how often it was asked.
+#[tokio::test]
+async fn what_was_lost_is_asked_for_once_more_and_a_short_pause_is_waited_out() {
+    let case = case().await;
+    let (_, token) = person(&case.app).await;
+    let found = StatusCode::OK;
+    let nothing = StatusCode::SERVICE_UNAVAILABLE;
+    let rows: [(&[Failure], _, _, _); 7] = [
+        (&[(500, None)], found, 2, 0),
+        (&[(503, None), (500, None)], nothing, 2, 0),
+        (&[(400, None)], nothing, 1, 0),
+        (&[(429, Some(1))], found, 2, 1),
+        (&[(500, None), (429, Some(1))], found, 3, 1),
+        (&[(429, Some(1)), (429, Some(1))], nothing, 2, 1),
+        // Longer than a person is kept waiting: the last row, as the pause goes on.
+        (&[(429, Some(11))], nothing, 1, 0),
+    ];
+    for (n, (failures, told, asked, waited)) in rows.into_iter().enumerate() {
+        // The pause that the row before ended with.
+        tokio::time::sleep(std::time::Duration::from_millis(1_050)).await;
+        case.pixabay.fails_first(failures);
+        let began = tokio::time::Instant::now();
+        let response = case.search(&token, &format!("city {n}")).await;
+        assert_eq!(response.status(), told, "{failures:?}");
+        assert_eq!(case.pixabay.asked(), asked, "{failures:?}");
+        assert!(began.elapsed().as_secs() >= waited, "{failures:?}");
+        assert!(began.elapsed().as_secs() <= waited + 1, "{failures:?}");
+    }
 }
 
 #[tokio::test]

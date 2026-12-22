@@ -12732,3 +12732,17 @@ Real calls: none (Pixabay 42 of 60, DeepSeek 47 of 55). Batch: QT-B. ALLOW patte
 **Tests.** `broll_search_route.rs` (10; "a search is asked as agreed" names every field that is sent, so it fails without the line): green. `cargo fmt`, clippy of `offcut-api`.
 
 Real calls: none here. The real searches that show what it does are made once, with the server's other two fixes in (Entry 456). Batch: QT-B. ALLOW patterns: none. Decided unattended: nothing. Open: those searches. Found, not fixed: none.
+
+## Entry 455 - 2026-12-22 - V6.8 QT4: A lost search is asked again
+
+**Why.** Quality tuning, round 1 (fault 4; the founder's answers to Q9 "Approve both" and Q10). 3 of 26 searches got no answer (two after 8 s, one a 500) and the same words worked right after. And from B3 (TE-26): a guard in front of Pixabay refuses a second search that comes within about 10 s, with `Retry-After: 10`; a person who changes a word and searches again met "not available".
+
+**What changed.**
+- `server/src/broll.rs`: a lost answer (nothing in 5 s, a broken connection, a 5xx) is asked for once more, at once. A search that meets a pause of at most 10 s, its own refusal's or another's, waits for its end and is then sent, once. At most three tries, about 25 s at the longest; an answer usually comes in under a second. A longer pause, a 4xx and an unreadable answer end it as before. **In a pause nothing is asked** (AA-1 stands), and a person who closes the picker ends the waiting too. One try had 8 s, now 5.
+- `net/api-client.ts`: the page waits 27 s for this one call (10 before); it still sends it once.
+- `copy/broll.ts`, `StockTab.tsx`: the founder's two sentences. "The search got no answer. Press Search again. Your own clips work." And for a stock clip that is itself at fault (unreadable, HDR, over 4K, too long): "This clip can't be used here. Choose another one." A full disk or a full box keep their own words, as another clip would not help. A person's own file keeps its words.
+- D-888 in the plan (§2.6), §6.5, §10's table. `broll.spec.ts`: QT1's test clip renamed, so that it cannot be mistaken for the export of the same name.
+
+**Tests.** `broll_search_route.rs` (11, 1 new: seven rows of failures against how often Pixabay is asked, what the person is told and how long it takes; its first row fails without the change), the unit tests of `broll.rs`; `net/stock.test.ts` (1 new: an answer after 25 s arrives; fails at 10 s), `stock-tab.test.ts` (the sentences), `stock.test.ts`, `api-client.test.ts`. `cargo fmt`, clippy, both type checks, ESLint.
+
+Real calls: none here (Entry 456). Batch: QT-B. ALLOW patterns: none. Decided unattended (reversible): the waiting for a short pause (the listed fix was the second try alone; without the wait that try itself could meet the guard); 5 s a try; which refusals are the clip's fault. Open: nothing. Found, not fixed: many people searching in the same ten seconds would still meet the guard, as all share our server's address: to be measured from Render before `stock_broll` goes on, as planned.

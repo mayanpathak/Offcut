@@ -271,9 +271,12 @@ export function shortsAllowance(req: ShortsAllowanceRequest, signal: AbortSignal
   return authed<ShortsAllowanceResponse>({ method: "POST", path: "/shorts/allowance", body: req, retry: "none", signal });
 }
 
+/** V6.8 (D-888): our server may ask Pixabay again and wait out a pause of 10 s before it answers: at most 25 s in all. */
+export const SEARCH_TIMEOUT_MS = 27_000;
+
 /** V6.8 (D-863): `POST /broll/search`: at most 12 stock clips for a person's words, once, after they asked. */
 export function searchStock(query: string, signal: AbortSignal): Promise<HttpResult<BrollSearchResponse>> {
-  return authed<BrollSearchResponse>({ method: "POST", path: "/broll/search", body: { query }, retry: "none", signal });
+  return authed<BrollSearchResponse>({ method: "POST", path: "/broll/search", body: { query }, retry: "none", attemptTimeoutMs: SEARCH_TIMEOUT_MS, signal });
 }
 
 /** `POST /auth/logout`. It answers 204 for any cookie. */

@@ -94,12 +94,14 @@ export const broll = {
     getting: "Getting the clip",
     percent: (share: number): string => `${String(share)}%`,
     cancel: "Cancel",
-    unavailable: "Stock clips are not available right now. Your own clips work.",
+    unavailable: "The search got no answer. Press Search again. Your own clips work.",
     nothing: "Nothing found. Try simpler words.",
     failed: {
       cut_off: "The clip did not come through. Choose it again.",
       too_large: "This clip is too large. Choose another one.",
     },
+    /** QT4 (round 1, Q9): the clip itself is at fault, and another one helps. */
+    unusable: "This clip can't be used here. Choose another one.",
   },
   /** P407 (D-880): one of the AI's suggestions, below the rows, with `stock_broll`. */
   ideas: {

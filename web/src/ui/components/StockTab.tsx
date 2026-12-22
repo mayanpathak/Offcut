@@ -10,7 +10,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { broll } from "../../copy/broll";
 import type { WordIdx } from "../../gen/domain";
-import type { BoxItem } from "../../state/broll-store";
+import type { AssetRefusal, BoxItem } from "../../state/broll-store";
 import { startOf } from "../../usecases/search-start";
 import { findStock, SEARCH_CHARS, searchWords, type StockClip, type StockFound, stockPicture, takeStock } from "../../usecases/stock";
 import { Button } from "../primitives/Button";
@@ -19,6 +19,9 @@ import styles from "../styles/broll.module.css";
 import { ItemPicture } from "./AssetBox";
 
 const copy = broll.stock;
+
+/** Refusals another clip does not meet (QT4): the box's own words for them. Of any other the clip is the cause. */
+const NOT_THE_CLIP: readonly AssetRefusal[] = ["no_room", "box_full", "box_heavy", "failed"];
 
 /** A result: its small picture, fetched when it is shown, and its length. */
 function Result({ clip, nth, busy, onChoose }: { clip: StockClip; nth: number; busy: boolean; onChoose: () => void }) {
@@ -113,7 +116,7 @@ export function StockTab({ words, onChoose, suggested, clicked }: StockTabProps)
     if ("item" in result) {
       onChoose(result.item);
     } else if ("refused" in result) {
-      setProblem(broll.box.refused[result.refused]);
+      setProblem(NOT_THE_CLIP.includes(result.refused) ? broll.box.refused[result.refused] : copy.unusable);
     } else if ("failed" in result) {
       setProblem(copy.failed[result.failed]);
     }

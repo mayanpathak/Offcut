@@ -149,7 +149,7 @@ describe("the Stock tab", () => {
     await enter();
     expect(find("stock-line")?.textContent).toBe("Nothing found. Try simpler words.");
     await click(find("stock-search"));
-    expect(find("stock-line")?.textContent).toBe("Stock clips are not available right now. Your own clips work.");
+    expect(find("stock-line")?.textContent).toBe("The search got no answer. Press Search again. Your own clips work.");
     expect(find("stock-from")).toBeNull();
   });
 
@@ -203,6 +203,13 @@ describe("the Stock tab", () => {
     stock.takeStock.mockResolvedValueOnce({ refused: "no_room" });
     await click(all("stock-result")[0]);
     expect(find("stock-problem")?.textContent).toBe("Not enough space on this computer.");
+
+    // The clip's own fault, whichever it is: another one helps (QT4).
+    for (const refused of ["unreadable", "hdr", "too_long", "too_many_pixels"] as const) {
+      stock.takeStock.mockResolvedValueOnce({ refused });
+      await click(all("stock-result")[0]);
+      expect(find("stock-problem")?.textContent).toBe("This clip can't be used here. Choose another one.");
+    }
 
     await click(all("stock-result")[0]);
     expect(find("stock-problem")).toBeNull();
