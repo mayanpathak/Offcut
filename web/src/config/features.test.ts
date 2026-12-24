@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false, shorts_control: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -29,6 +29,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -45,6 +46,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -65,6 +67,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -90,6 +93,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
   });
@@ -113,6 +117,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
   });
@@ -136,6 +141,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
     expect(() => featureFlags("director", undefined)).toThrow("director needs cuts");
@@ -165,6 +171,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
     expect(() => featureFlags("vision", "vision")).toThrow("both name vision");
@@ -189,6 +196,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
     expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision", undefined).finished_look).toBe(false);
@@ -215,6 +223,7 @@ describe("feature flags", () => {
       link_source: false,
       layers: false,
       stock_broll: false,
+      shorts_control: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with finished_look turned off by name.
     expect(() => featureFlags("music", undefined)).toThrow("music needs finished_look");
@@ -259,6 +268,23 @@ describe("feature flags", () => {
     expect(() => featureFlags("layers", "layers")).toThrow("both name layers");
     // Stock alone can be turned off again: the roll-back's first step.
     expect(featureFlags(`${link},layers`, "stock_broll")).toEqual(featureFlags(`${link},layers`, undefined));
+  });
+
+  // V6.9 (D-922): `shorts_control` joins, off; `build:e2e:control` is the layers build's list plus it.
+  it("V6.9: shorts_control is a name a build can turn on with long_video and director, and stops without either", () => {
+    const layers = "long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look,music,link_source,layers,stock_broll";
+    expect(DEFAULTS.shorts_control).toBe(false);
+    expect(featureFlags(layers, undefined).shorts_control).toBe(false);
+    expect(featureFlags(`${layers},shorts_control`, undefined)).toEqual({ ...featureFlags(layers, undefined), shorts_control: true });
+    expect(featureFlags("long_video,cuts,director,shorts_control", undefined)).toEqual({ ...DEFAULTS, long_video: true, cuts: true, director: true, shorts_control: true });
+    expect(() => featureFlags("shorts_control", undefined)).toThrow("shorts_control needs long_video and director (D-922)");
+    expect(() => featureFlags("cuts,director,shorts_control", undefined)).toThrow("shorts_control needs long_video and director (D-922)");
+    expect(() => featureFlags("long_video,shorts_control", undefined)).toThrow("shorts_control needs long_video and director (D-922)");
+    expect(() => featureFlags("cuts,director,shorts_control", "long_video")).toThrow("shorts_control needs long_video and director (D-922)");
+    expect(() => featureFlags("long_video,cuts,shorts_control", "director")).toThrow("shorts_control needs long_video and director (D-922)");
+    expect(() => featureFlags("shorts_control", "shorts_control")).toThrow("both name shorts_control");
+    // Named off, it is off and the layers build's flags stay.
+    expect(featureFlags(layers, "shorts_control")).toEqual(featureFlags(layers, undefined));
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {

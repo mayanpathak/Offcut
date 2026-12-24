@@ -12906,3 +12906,28 @@ Real calls, all rounds: Pixabay 54 of 60 searches; DeepSeek 47 of 55 calls, abou
 - [x] `cargo sqlx --version` answers (0.9.0); `cargo deny check` clean (advisories, bans, licenses, sources ok).
 
 **Tests.** None of the product's: no code changed. `bash scripts/v69-gate.sh`: `gate: ok`. Real calls: none; the ledger did not move. Batch: B1; pre-answer used: push 1 "Push if public then" (the repository was PUBLIC at the pre-flight). ALLOW patterns: none. **Decided unattended (reversible):** the note under PS §11; the key switch as a file in the kit. Open: nothing. Found, not fixed: `.env.deploy` names the two keys only, not the transcription provider's address or its model's name; B3 needs them from the founder's answer. No push.
+
+## Entry 462 - 2026-12-24 - V6.9 P418: the flag `shorts_control` and the test build
+
+**What changed.** The release's one flag exists, default off, and a keyed test build with it on can be made and served.
+- `web/src/config/features.ts` (added lines only): the member `shorts_control` with its doc comment, its default `false`, its place in the built object, and the rule **"shorts_control needs long_video and director (D-922)"**: a build that names it without either stops, as `link_source` does.
+- `web/src/config/features.test.ts`: one new case (on with its two bases; off by default; stops without `long_video`, without `director`, with either named off; a name in both lists; named off it leaves the layers build's flags). 9 whole-object literals each gain the line `shorts_control: false,`.
+- `package.json` (added lines): `build:e2e:control` = the layers line plus `shorts_control`, into `web/dist-control/`; `e2e:media:control`.
+- `web/playwright.config.ts` (added lines): `CONTROL_URL` (port 4182), `CONTROL_BUILT`, the project `media-control` (`control.spec.ts` only; `control-off.spec.ts` is ignored by it), and its preview server, started only where `dist-control/index.html` exists.
+- Outside the repo: `$KIT/harness/build-keyed-control.sh`, from the layers one (the kit's path only).
+
+**The mechanical class (plan §15.2), quoted.** `features.test.ts`, the one literal that lists every flag:
+- Before: `expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false });`
+- After: the same line ending `..., layers: false, stock_broll: false, shorts_control: false });`
+
+**ALLOW pattern added (1):** `web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$`, D-922. No other line of any file was removed or changed.
+
+**The build, run once.** `bash $KIT/harness/build-keyed-control.sh <repo> build:e2e:control p418-control`: exit 0 in 2 min 36 s on d1 (05:44:41 to 05:47:17; the render module's compile is most of it). The built flags object read from the bundle (`web/dist-control/assets/render.worker-*.js`; the chunk `features-*.js` beside it holds the defaults, `shorts_control` false), every flag: `cloud_transcribe`, `long_video`, `high_res`, `ai_plan`, `motion`, `cuts`, `opus_audio`, `director`, `vision`, `finished_look`, `music`, `link_source`, `layers`, `stock_broll`, `shorts_control`: **all 15 true.** The key's variable is not left in the environment.
+
+**The flag-off build, written into `$KIT/handoff.md`.** `bash $KIT/harness/build-keyed-control.sh /c/Users/Mayan/Desktop/sh2clips/offcut build:e2e:layers <log name>`: the 13 flags that are on in production and `shorts_control` off, into `web/dist-layers/`, served on port 4181 (`pnpm exec vite preview --port 4181 --strictPort --outDir dist-layers`, in `web/`). It is today's product built from this tree; P438, P442 and P455 use it.
+
+**Differences from the plan.** None. No DC line. No new file in the repo, so no TS §5 row.
+
+**Tests, once.** `features.test.ts`: 13 passed (12 before, 1 new). The web type check (`tsc --noEmit`), the tests' type check (`-p tests-e2e/tsconfig.json`) and `eslint .`: clean. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: any browser suite (no spec exists for the control yet; `media-control` has no file to match until P442).
+
+**Real calls:** none. **Batch:** B1; pre-answers used: none in this prompt. **Decided unattended (reversible):** the flag-off build is the layers build (production's flags), not the bare `build:e2e`: it is the one that equals today's product. **Open:** nothing. **Found, not fixed:** nothing.

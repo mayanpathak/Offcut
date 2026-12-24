@@ -34,6 +34,10 @@ const LINK_BUILT = existsSync(fileURLToPath(new URL("dist-link/index.html", impo
 // into dist-layers/, port 4181. Its server starts only where that build exists, as the link build's does.
 const LAYERS_URL = "http://localhost:4181";
 const LAYERS_BUILT = existsSync(fileURLToPath(new URL("dist-layers/index.html", import.meta.url)));
+// V6.9 (v6.9implementation D-922): the layers build's flags and `shorts_control`, `pnpm build:e2e:control`
+// into dist-control/, port 4182. Its server starts only where that build exists, as the layers build's does.
+const CONTROL_URL = "http://localhost:4182";
+const CONTROL_BUILT = existsSync(fileURLToPath(new URL("dist-control/index.html", import.meta.url)));
 
 // The media suites take a clip through the pipeline in a real Chrome. They
 // need a build made with the test key (v2implementation D-24), and the model
@@ -202,6 +206,19 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: LAYERS_URL },
     },
+    // `pnpm e2e:media:control` (V6.9, D-922): the control's spec against dist-control/, on a development
+    // machine only: CI has no graphics card and builds no control build. Only `control.spec.ts`:
+    // `control-off.spec.ts` proves the flag off, so it is not one of this project's.
+    {
+      name: "media-control",
+      testMatch: "control.spec.ts",
+      testIgnore: "control-off.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: CONTROL_URL },
+    },
     // `pnpm screens`, on D1 only: the eight states at the two reference widths
     // for the design reviews (v4implementation D-191). CI names its projects
     // and never runs this one; the pictures stay in test-results/.
@@ -294,6 +311,15 @@ export default defineConfig({
             {
               command: "pnpm exec vite preview --port 4181 --strictPort --outDir dist-layers",
               url: LAYERS_URL,
+              reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(CONTROL_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4182 --strictPort --outDir dist-control",
+              url: CONTROL_URL,
               reuseExistingServer: !process.env.CI,
             },
           ]
