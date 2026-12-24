@@ -75,6 +75,9 @@ import { open_part_demuxer, type PartDemuxer as ModulePartDemuxer } from "./pkg/
 // V6.8 (P390): what a person's clip is.
 import { describe_asset } from "./pkg/render/offcut_render";
 import { shorts_from_rules, shorts_request_of, validate_shorts } from "./pkg/render/offcut_render";
+// V6.9 (P433, plan §6.3): the doors of a wish.
+import { shorts_request_asked, validate_shorts_asked } from "./pkg/render/offcut_render";
+import type { SentenceRange, ShortsWish } from "../gen/domain";
 // V6.7 (P332, D-732): the library's ids, for the page's manifest to match.
 import { music_library_ids } from "./pkg/render/offcut_render";
 // V6.7 (P346, D-746, D-751): the speech signals and the suggestion.
@@ -368,6 +371,10 @@ export type RenderApi = {
   validateShorts(input: ShortsInput & { plan: ShortsPlan }, silence: Float32Array): ShortsCheckValue;
   /** V6.4 (P250): the list without AI, for `validateShorts` like any plan. */
   shortsFromRules(input: ShortsInput, silence: Float32Array): ShortsPlan;
+  /** V6.9 (D-925): the request for `asked.part` of `master`, and the master's index of each of its sentences. */
+  shortsRequestAsked(input: { master: Transcript; asked: AskedValue }, silence: Float32Array): AskedRequestValue;
+  /** V6.9 (D-926, plan §6.2): what is kept of `input.plan`, the answer to a wish; never topped up. */
+  validateShortsAsked(input: AskedValidateValue, silence: Float32Array): AskedCheckValue;
   /** V6.7 (P332, D-732): the ids of the library this code ships, in its order. */
   musicLibraryIds(): string[];
   /** V6.7 (P346, D-746): `offcut_plan::speech_signals` of the words over `durationMs`. */
@@ -378,6 +385,20 @@ export type RenderApi = {
 
 /** V6.4: what the Director's entries read beside the profile: the master transcript, its events, the source's length. */
 export type ShortsInput = { transcript: Transcript; events: readonly DetectedEvent[]; duration: DurMs };
+
+/** V6.9 (P433): `offcut_plan::Asked`, as `protocol-control.ts` gives it to the page. */
+export type AskedValue = { part?: SentenceRange; want: number; wish?: ShortsWish; have: readonly Span[]; first_id: number };
+
+/** V6.9: `shortsRequestAsked`'s answer. */
+export type AskedRequestValue = { request: ShortsRequest; map: number[] };
+
+/** V6.9: what `validateShortsAsked` reads beside the profile. */
+export type AskedValidateValue = { plan: ShortsPlan; map: readonly number[]; transcript: Transcript; asked: AskedValue };
+
+/** V6.9: `validateShortsAsked`'s answer: the shorts kept, the drops, one entry for each short left out; or refused (S-1). */
+export type AskedCheckValue =
+  | { shorts: ShortSpec[]; dropped: DroppedShort[]; left_out: ("length" | "have")[] }
+  | { refused: "Format" };
 
 /** V6.4: `validateShorts`' answer: the shorts kept and the drafted ones dropped, or the whole plan refused (S-1). */
 export type ShortsCheckValue = { shorts: ShortSpec[]; dropped: DroppedShort[] } | { refused: "Format" };
@@ -432,6 +453,8 @@ const api: RenderApi = {
   validateShorts: (input, silence) =>
     validate_shorts({ ...input, events: [...input.events] }, silence) as ShortsCheckValue,
   shortsFromRules: (input, silence) => shorts_from_rules({ ...input, events: [...input.events] }, silence) as ShortsPlan,
+  shortsRequestAsked: (input, silence) => shorts_request_asked(input, silence) as AskedRequestValue,
+  validateShortsAsked: (input, silence) => validate_shorts_asked(input, silence) as AskedCheckValue,
   musicLibraryIds: () => music_library_ids() as string[],
   speechSignals: (words, durationMs, loudnessRangeLu) =>
     speech_signals([...words], durationMs, loudnessRangeLu ?? undefined) as SpeechSignals,

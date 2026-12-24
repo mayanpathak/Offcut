@@ -13258,3 +13258,30 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Tests, once.** `plan::meter` unit 7, `meter_on` 27, clippy; `gate: ok`. The server was stopped by its process id; its log (counts only) holds none of the topic words.
 
 **Batch:** B3; pre-answers used: the keys (yes), the credit (yes, $1.67 read), the two names (added by the founder; the key beside them is the open point). **Open / owed:** one real transcription (P443 needs the right key in `.env.deploy`); production's two prices on the deploy sheet. **Found, not fixed:** nothing in the product.
+
+## Entry 478 - 2026-12-24 - V6.9 P433: The rules of a wish
+
+**What exists now.** One file makes the request for a part of the video and says what is kept of an answer when the person asked for something; two doors bring both to the page. Nothing is on screen and nothing calls them yet.
+
+- New `crates/offcut-plan/src/shorts_asked.rs` (362 lines above its tests): `Asked`, `AskedRequest`, `AskedShorts`, `LeftOut`, `shorts_request_asked`, `validate_asked`, and the bands of plan §8.2 as named constants (`BAND_ANY` 15 to 90 s, `BAND_UNDER_30` 15 to 33 s, `BAND_30_TO_60` 27 to 66 s, `BAND_60_TO_90` 54 to 90 s, `ABOUT_SLACK_PERMILLE` 200, `HAVE_SHARE_MAX_PERMILLE` 200, `SUMMARY_MAX_PARTS` 6), with `kept_band`.
+- `shorts_request_asked` calls today's `shorts_request_of` on the whole master and keeps the part's sentences, so each sentence's energy and pause are the whole video's and `duration` stays the whole video's. `map` leads each kept sentence back to the master's index, past a sentence that holds no word. The wish's `have` is filled here: for each place the person has, in the order given (the newest first), the run of the request's sentences whose middle lies inside it, at most 60.
+- `validate_asked`, plan §6.2's six steps: (1) every range moves through `map`, and a short `map` cannot carry is dropped as `OutsideTranscript`; (2) `validate_shorts` with the least 0, at most 10, the longest length the top of the length asked, 4 parts (a summary 6): its top-up closure is never called; (3) a short under the lower end is left out; (4) a short sharing more than 20% of its own time with one place the person has is left out; (5) the first `want`; (6) ids from `first_id`. The validator's drops keep their index in the answer as the AI gave it.
+- **`validate_shorts` and `shorts.rs` have no changed line:** the config's members are public, so the Stop of this prompt did not arise. The text of INV-25's constructor is in no new file (`offcut-types --test shorts_types` green).
+- `offcut-types`: `ShortSpec::with_id` (one method, D-928).
+- New `crates/offcut-wasm-render/src/asked_api.rs`: the doors `shorts_request_asked` and `validate_shorts_asked`, each one object in and one out, with the silence profile; a refused format answers `{ refused: "Format" }` as today's door does.
+- The worker: two handlers and their two rows in `render.worker.ts` (611 lines); new `web/src/workers/protocol-control.ts` with the types; `protocol.ts` gains the import, the two method lines under one comment and the re-export (684 to 690 lines); `wasm/load-render.ts` the two calls and their types.
+- `docs/technicalspec.md` §5: three rows.
+
+**The render module after `pnpm build:wasm`.** 10,202,875 to 10,245,049 bytes; compressed (gzip -9) 5,982,409 to 5,996,100: **13,691 bytes more**, of G-14's 25 kB (an assumption) for the whole release. P436 adds the third door.
+
+**Decided unattended (reversible).**
+- **Both doors take the silence profile.** The prompt names it for the second; the first needs it too, because a sentence's energy is worked out from it (as today's request door does).
+- **The source's length for the validator is the profile's** (its windows of 10 ms), which is also the request's `duration`: `validate_asked`'s signature in the plan has no length.
+- **A sentence is "already used" when its middle lies in a place the person has**; a place gives one range, and the same range is written once.
+- **Step 4 compares with one place at a time,** not the sum over all places (D-926: "with one the person already has").
+- **The shorts cut by step 5 are in no list:** they are neither dropped nor left out; the note counts only length and place.
+- The loader's call types are written beside the calls (`wasm/` may not import from `workers/`, the linter's rule), as today's `ShortsInput` is in both files.
+
+**Tests, once.** `offcut-plan --lib shorts_asked` 13 (the part and `map`, also past a wordless sentence; the wish's `have` and its cap; each step; the count left out for length with step 2's drops; no top-up; lengthened inside the length asked, kept as it was when it would pass it; each band at both edges and a measured short one second each way; a place owned, at exactly a fifth and one millisecond more; the first `want`; ids from `first_id`; the rules' batch with no wish; a summary of six parts; the page's object read); `offcut-wasm-render --lib asked_api` 1; `offcut-types --test shorts_types` 7; the old `--test shorts` 29, unedited; `render.worker.test.ts` 20; clippy for the three crates, the type check and the linter clean; `gate: ok`.
+
+**Batch:** B3; pre-answers used: none. **Open:** nothing. **Found, not fixed:** nothing.

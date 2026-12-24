@@ -26,6 +26,8 @@ pub mod shorts_prompt;
 // V6.9 (P431, D-920): the Director's prompt with a wish (@w1).
 #[cfg(feature = "prompt")]
 pub mod shorts_prompt_wish;
+// V6.9 (D-925, D-926, P433): the rules of a wish.
+pub mod shorts_asked;
 pub mod shorts_request;
 pub mod shorts_rules;
 pub mod signals;
@@ -49,6 +51,9 @@ pub use music_library::{LibraryTrack, MUSIC_LIBRARY, library};
 pub use part_edges::{last_part_span, part_span, start_after_first_word};
 pub use shorts::{
     FINISH_MAX, SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts,
+};
+pub use shorts_asked::{
+    Asked, AskedRequest, AskedShorts, LeftOut, kept_band, shorts_request_asked, validate_asked,
 };
 pub use shorts_request::{sentence_energy, shorts_request_of};
 pub use shorts_rules::{

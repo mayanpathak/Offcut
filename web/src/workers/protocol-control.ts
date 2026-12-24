@@ -1,0 +1,44 @@
+// V6.9 (v6.9implementation §6.3, P433): the types of the control's worker
+// entries. `protocol.ts` is near its size limit, so it holds one method line
+// for each door and re-exports these; the page reads them from there.
+
+import type {
+  DroppedShort,
+  SentenceRange,
+  ShortSpec,
+  ShortsPlan,
+  ShortsRequest,
+  ShortsWish,
+  Span,
+  Transcript,
+} from "../gen/domain";
+
+/**
+ * What the person asked for, as the rules read it (`offcut_plan::Asked`).
+ * `part` is of the master's sentences (left out: the whole video); `have` is
+ * the source time of every short the person has, the newest first; `first_id`
+ * is the id after the highest stored row's (D-928). The wish's own `have` is
+ * filled by `shortsRequestAsked`, never by the page.
+ */
+export type Asked = { part?: SentenceRange; want: number; wish?: ShortsWish; have: Span[]; first_id: number };
+
+/** The request for the part, and `map[i]`: the master's index of the request's sentence `i` (D-925). */
+export type AskedRequest = { request: ShortsRequest; map: number[] };
+
+/** Why a short that passed the validator is not in the list: counted for the note, never a text. */
+export type LeftOut = "length" | "have";
+
+/** What is kept of an answer to a wish (plan §6.2), or the whole answer refused (S-1). */
+export type AskedCheck = { shorts: ShortSpec[]; dropped: DroppedShort[]; left_out: LeftOut[] } | { refused: "Format" };
+
+/** `shortsRequestAsked`'s input: the master transcript, what was asked, and the whole source's `silence`. */
+export type AskedRequestInput = { master: Transcript; asked: Asked; silence: Float32Array };
+
+/** `validateShortsAsked`'s input: the answer, the request's `map`, the master transcript, what was asked, `silence`. */
+export type AskedValidateInput = {
+  plan: ShortsPlan;
+  map: number[];
+  transcript: Transcript;
+  asked: Asked;
+  silence: Float32Array;
+};

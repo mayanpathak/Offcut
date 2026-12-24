@@ -4,6 +4,8 @@
 //! no product rule and does not branch on a domain value beyond decoding an
 //! argument and mapping an error to a code (TS §2).
 
+// V6.9 (P433, plan §6.3): the doors of a wish, beside `shorts_api.rs`.
+mod asked_api;
 mod check_api;
 // V6.3 (D-533, P224): the cut entries, beside `scene_api.rs`.
 mod cuts_api;

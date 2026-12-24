@@ -33,6 +33,8 @@ import type { AppliedCut, AssemblyCheck, BuiltTimeMap, ClipCheck, ShortMedia } f
 // V6.4 (D-602, P254): the Director's entries.
 import type { ShortsPlan, ShortsRequest } from "../gen/domain";
 import type { ShortsCheck, ShortsInput } from "./protocol";
+// V6.9 (P433, plan §6.3): the doors of a wish.
+import type { AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput } from "./protocol-control";
 // V6.5 (P277, D-633): the keys of a clip's path.
 import type { FrameKey } from "../gen/domain";
 // V6.4 (D-587, P264): a short's removed parts.
@@ -452,6 +454,17 @@ const shortsFromRules = (p: ShortsInput): Promise<ShortsPlan> => {
   return stateless((api) => api.shortsFromRules(input, silence));
 };
 
+// V6.9 (P433, D-925, D-926): the request for a part of the video, and what is kept of an answer to a wish.
+const shortsRequestAsked = (p: AskedRequestInput): Promise<AskedRequest> => {
+  const { silence, ...input } = p;
+  return stateless((api) => api.shortsRequestAsked(input, silence));
+};
+
+const validateShortsAsked = (p: AskedValidateInput): Promise<AskedCheck> => {
+  const { silence, ...input } = p;
+  return stateless((api) => api.validateShortsAsked(input, silence));
+};
+
 // V6.7 (P332, D-732): the library's ids as the render module holds them (`protocol-sound.ts`).
 const musicLibraryIds = (): Promise<string[]> => stateless((api) => api.musicLibraryIds());
 // V6.7 (P346, D-746, D-751): the speech signals and the suggestion, stateless (`protocol-sound.ts`).
@@ -567,6 +580,8 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortsRequestOf,
   validateShorts,
   shortsFromRules,
+  shortsRequestAsked,
+  validateShortsAsked,
   sourceEvents,
   musicLibraryIds,
   speechSignals,

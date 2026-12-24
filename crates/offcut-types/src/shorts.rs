@@ -162,6 +162,14 @@ impl ShortSpec {
         }
     }
 
+    /// (V6.9, D-928) This short under another id: a new short's id is the
+    /// one after the highest stored row's, known only when it is added to a
+    /// list. Nothing else of a validated short can be changed.
+    #[must_use]
+    pub fn with_id(self, id: ShortId) -> ShortSpec {
+        ShortSpec { id, ..self }
+    }
+
     pub fn id(&self) -> ShortId {
         self.id
     }
