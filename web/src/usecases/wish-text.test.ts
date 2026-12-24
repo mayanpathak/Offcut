@@ -11,9 +11,9 @@ const min = (m: number, s = 0): number => (m * 60 + s) * 1000;
 const about = (seconds: number): WishLength => ({ kind: "about", seconds });
 
 describe("readWish: what the card offers", () => {
-  it("offers neither the summary nor the hand picker yet", () => {
+  it("offers the hand picker (P447), and the summary not yet", () => {
     expect(ASK_SUMMARY).toBe(false);
-    expect(PICK_MYSELF).toBe(false);
+    expect(PICK_MYSELF).toBe(true);
   });
 });
 

@@ -6,7 +6,10 @@
 // browser (`content-visibility`, `picker.module.css`); no list library. **Keyboard:** the list is one stop of
 // Tab; Up and Down move by sentence, Left and Right by word; Enter marks the first and the last word; Tab leaves.
 // The search box holds its own state, so typing in it does not draw the transcript again.
-// "Make this short" is drawn and disabled until P447. Loaded by `lazy()` only.
+// **P447:** "Make this short" hands the pick to `pickShort` (a later batch; no request leaves the device). A
+// refusal of the door is shown here, in §12's words; a title with a number nobody said in the pick is refused
+// before the button. Once the row is stored the picker closes and the list's block says where the batch stands.
+// Loaded by `lazy()` only.
 
 import { type KeyboardEvent, memo, type MouseEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -25,8 +28,10 @@ import {
   searchable,
   sentenceOf,
   shownSeconds,
+  titleNumberSaid,
   wordAt,
 } from "../../usecases/find-words";
+import { type PickRefused, pickShort } from "../../usecases/pick-short";
 import { readClock } from "../../usecases/wish-text";
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
@@ -162,9 +167,9 @@ function Search({ words, onGo }: { words: readonly Word[]; onGo: (word: number) 
   );
 }
 
-type PickerProps = { transcript: Transcript; durationMs: number; onClose: () => void };
+type PickerProps = { transcript: Transcript; durationMs: number; held: boolean; onClose: () => void };
 
-function Picker({ transcript, durationMs, onClose }: PickerProps) {
+function Picker({ transcript, durationMs, held, onClose }: PickerProps) {
   const base = useId();
   const heading = useId();
   const words = transcript.words;
@@ -176,6 +181,9 @@ function Picker({ transcript, durationMs, onClose }: PickerProps) {
   const [toText, setToText] = useState("");
   const [outside, setOutside] = useState(false);
   const [title, setTitle] = useState("");
+  /** P447: the pick is with the door; and what the door said of the last one, if it refused. */
+  const [busy, setBusy] = useState(false);
+  const [door, setDoor] = useState<PickRefused>();
   const moved = useRef(false);
 
   const active = cursor.w === null ? `${base}-s${String(cursor.s)}` : `${base}-w${String(cursor.w)}`;
@@ -196,6 +204,7 @@ function Picker({ transcript, durationMs, onClose }: PickerProps) {
     const next = markWord(marks, word);
     setMarks(next);
     setOutside(false);
+    setDoor(undefined);
     const first = next.first === null ? undefined : words[next.first];
     const last = next.last === null ? undefined : words[next.last];
     setFromText(first === undefined ? "" : clockText(first.start_ms));
@@ -207,6 +216,7 @@ function Picker({ transcript, durationMs, onClose }: PickerProps) {
     (edge === "from" ? setFromText : setToText)(text);
     const ms = text.includes(":") ? readClock(text) : null;
     if (ms === null) return;
+    setDoor(undefined);
     const word = wordAt(words, ms, edge, durationMs);
     if (word === undefined) {
       setOutside(true);
@@ -261,7 +271,18 @@ function Picker({ transcript, durationMs, onClose }: PickerProps) {
 
   const whole = marks.first !== null && marks.last !== null;
   const length = marks.first !== null && marks.last !== null ? pickLength(words, marks.first, marks.last) : 0;
-  const refused = outside ? "outside" : marks.first !== null && marks.last !== null ? pickRefusal(words, marks.first, marks.last) : undefined;
+  const refused = outside ? "outside" : marks.first !== null && marks.last !== null ? (pickRefusal(words, marks.first, marks.last) ?? door) : undefined;
+  const numberSaid = marks.first === null || marks.last === null || titleNumberSaid(words, marks.first, marks.last, title);
+  const make = (): void => {
+    if (marks.first === null || marks.last === null) return;
+    setBusy(true);
+    setDoor(undefined);
+    void pickShort({ first: marks.first, last: marks.last }, title).then((said) => {
+      setBusy(false);
+      if (said === "made") onClose();
+      else if (said !== "held") setDoor(said);
+    });
+  };
   const firstRow = marks.first === null ? -1 : sentenceOf(starts, marks.first);
   const lastRow = marks.last === null ? -1 : sentenceOf(starts, marks.last);
 
@@ -352,8 +373,13 @@ function Picker({ transcript, durationMs, onClose }: PickerProps) {
           data-testid="picker-title"
         />
       </label>
+      {numberSaid ? null : (
+        <p className={control.problem} role="alert" data-testid="picker-title-number">
+          {pickerCopy.titleNumber}
+        </p>
+      )}
       <div className={control.actions}>
-        <Button variant="primary" disabled data-testid="picker-make">
+        <Button variant="primary" busy={busy} disabled={!whole || refused !== undefined || !numberSaid || held || busy} onClick={make} data-testid="picker-make">
           {pickerCopy.make}
         </Button>
         <Button variant="secondary" onClick={onClose} data-testid="picker-close">
@@ -364,9 +390,12 @@ function Picker({ transcript, durationMs, onClose }: PickerProps) {
   );
 }
 
-/** The picker of the source the page holds. Without a transcript there is nothing to pick from. */
-export function TranscriptPicker({ onClose }: { onClose: () => void }) {
+/**
+ * The picker of the source the page holds. Without a transcript there is nothing to pick from. `held`: a later
+ * batch cannot start now (D-938; the list's block says why), so "Make this short" waits.
+ */
+export function TranscriptPicker({ held, onClose }: { held: boolean; onClose: () => void }) {
   const transcript = useSourceStore((state) => state.transcript);
   const durationMs = useSourceStore((state) => state.info?.duration ?? 0);
-  return transcript === null ? null : <Picker transcript={transcript} durationMs={durationMs} onClose={onClose} />;
+  return transcript === null ? null : <Picker transcript={transcript} durationMs={durationMs} held={held} onClose={onClose} />;
 }

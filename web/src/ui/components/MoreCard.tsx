@@ -8,12 +8,12 @@
 // batch runs the block says where it stands, and that it waits while the queue ends the short in hand.
 // **P445 (D-929):** new shorts that wait for the original video ask for it here ("Choose the video"); another
 // file is refused in words; shown again after a reload, rows a batch left waiting ask for the file by themselves.
-// "Pick a short yourself" opens the picker (P446, `TranscriptPicker.tsx`, by `lazy()`); the button is alive only
-// while `PICK_MYSELF` is true, which P447 sets. Loaded by `lazy()` only.
+// "Pick a short yourself" opens the picker (P446, `TranscriptPicker.tsx`, by `lazy()`; alive since P447 set
+// `PICK_MYSELF`); it stays while its own batch waits for the door, so a refusal is shown where the pick was made. Loaded by `lazy()` only.
 
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 
-import { listNote, meterCopy, moreCard, wishCard } from "../../copy/control";
+import { listNote, meterCopy, moreCard, pickerCopy, wishCard } from "../../copy/control";
 import { messages } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
 import { meterHolds, type MeterState } from "../../state/meter-store";
@@ -32,6 +32,15 @@ import { Tell, useNoAsk } from "./WishCard";
 
 /** P446: the picker, fetched when "Pick a short yourself" is pressed. */
 const TranscriptPicker = lazy(() => import("./TranscriptPicker").then((file) => ({ default: file.TranscriptPicker })));
+
+/** P447 (D-932): the `why` line of a short picked by hand, for `ShortCard.tsx` (by `lazy()`, so the words stay the control's). */
+export function PickedWhy() {
+  return (
+    <p className={control.pickedWhy} data-testid="short-picked">
+      {pickerCopy.onCard}
+    </p>
+  );
+}
 
 /** What a source with no entry shows in the card: nothing is written until a click or a key. */
 const FIRST = newDraft();
@@ -91,7 +100,9 @@ export function MoreCard() {
   const clip = useClipStore((state) => state.status);
   const phase = useMoreStore((state) => state.phase);
   const waits = useMoreStore((state) => state.waits);
-  const lines = note === null ? [] : noteLines(note);
+  // P447: "No shorts yet. Pick one…" is said only while the list has none: a pick leaves the note as it was.
+  const hasShort = useShortsStore((state) => state.rows.some((row) => !row.deleted));
+  const lines = note === null || (note.why === "picking" && hasShort) ? [] : noteLines(note);
   // P442: the note's words on what was used need the meter; it is read when the list is first shown, and again
   // when the sign-in changes (after a reload the list is drawn before the session is back).
   const meter = useMeter();
@@ -237,9 +248,10 @@ export function MoreCard() {
           </div>
         </section>
       ) : null}
-      {picking && !runs ? (
+      {picking ? (
         <Suspense fallback={null}>
           <TranscriptPicker
+            held={block !== null}
             onClose={() => {
               setPicking(false);
             }}

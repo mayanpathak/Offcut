@@ -29,6 +29,8 @@ import styles from "../styles/panel.module.css";
 import { CutsSection } from "./CutsSection";
 // V6.6b (Entry 303): with the finished look, the late plan's line and the toast's reasons.
 import { RegeneratePlanLook } from "./LatePlan";
+// V6.9 (P447, D-932): "Improve with AI" on a hand-picked short, for a build without the finished look.
+import { useImprove } from "./LatePlan";
 // V6.7 QT14 (item 19): the row of the hook title the scene adds to a short planned by the rules.
 import { RulesHookRow } from "./RulesHookRow";
 
@@ -76,6 +78,8 @@ function RegeneratePlan() {
   const ready = useClipStore((state) => state.status === "ready");
   const locked = usePreviewStore((state) => state.status === "locked");
   const [busy, setBusy] = useState(false);
+  // V6.9 (P447, D-932)
+  const improve = useImprove();
   if (!FEATURES.ai_plan || !switchOn) {
     return null;
   }
@@ -103,8 +107,13 @@ function RegeneratePlan() {
           });
         }}
       >
-        {copy.regenerate}
+        {improve?.label ?? copy.regenerate}
       </Button>
+      {improve === null ? null : (
+        <p className={styles.note} data-testid="improve-hint">
+          {improve.hint}
+        </p>
+      )}
     </div>
   );
 }

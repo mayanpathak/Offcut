@@ -173,3 +173,20 @@ export function shownSeconds(ms: number): number {
   if (ms < PICK_LIMITS.MIN_MS) return Math.floor(ms / 1000);
   return ms > PICK_LIMITS.MAX_MS ? Math.ceil(ms / 1000) : Math.round(ms / 1000);
 }
+
+/** The runs of ASCII digits in a text: "$10,000" holds "10" and "000". */
+function digitRuns(text: string): string[] {
+  return text.split(/[^0-9]+/u).filter((run) => run !== "");
+}
+
+/**
+ * P447 (§8.4 "The title"): a title cannot hold a number the speaker does not say. The door's own rule
+ * (`title_of`, S-7), read the same way: every run of digits in the title is a run of digits of a picked
+ * word. The door would put the short's first words in place of such a title; the picker says so before.
+ */
+export function titleNumberSaid(words: readonly Word[], first: number, last: number, title: string): boolean {
+  const typed = digitRuns(title);
+  if (typed.length === 0) return true;
+  const said = new Set(words.slice(Math.max(0, first), Math.max(0, last + 1)).flatMap((word) => digitRuns(word.text)));
+  return typed.every((run) => said.has(run));
+}

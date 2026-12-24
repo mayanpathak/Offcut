@@ -15,6 +15,7 @@ import type {
   Span,
   TimeMs,
   Transcript,
+  WordIdx,
   WordRange,
 } from "../gen/domain";
 
@@ -42,6 +43,14 @@ export function sentenceRange(start: number, end: number): SentenceRange {
  */
 export function haveSpans(parts: readonly SourceSpan[]): Span[] {
   return parts.map((part) => ({ start: Number(part.start) as TimeMs, end: Number(part.end) as TimeMs }));
+}
+
+/**
+ * P447 (D-931): the picked words of the master as the door takes them, half-open (a cast to a unit type is
+ * this folder's only).
+ */
+export function wordRange(start: number, end: number): WordRange {
+  return { start: start as WordIdx, end: end as WordIdx };
 }
 
 /** The request for the part, and `map[i]`: the master's index of the request's sentence `i` (D-925). */

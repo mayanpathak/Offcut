@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Word } from "../gen/domain";
-import { clockText, findWords, markWord, PICK_LIMITS, pickLength, pickRefusal, plainWord, searchable, sentenceOf, shownSeconds, wordAt } from "./find-words";
+import { clockText, findWords, markWord, PICK_LIMITS, pickLength, pickRefusal, plainWord, searchable, sentenceOf, shownSeconds, titleNumberSaid, wordAt } from "./find-words";
 
 /** Words 400 ms long, 100 ms apart, from `startMs`. */
 function spoken(text: string, startMs = 0): Word[] {
@@ -197,5 +197,27 @@ describe("markWord, searchable and shownSeconds", () => {
     expect(shownSeconds(42_600)).toBe(43);
     expect(shownSeconds(90_000)).toBe(90);
     expect(shownSeconds(90_400)).toBe(91);
+  });
+});
+
+describe("titleNumberSaid (P447)", () => {
+  const said = spoken("we made $10,000 in 30 days and then 5 more");
+  //                    0  1    2       3  4  5    6   7    8 9
+
+  it("a title without a number is always fine", () => {
+    expect(titleNumberSaid(said, 0, 9, "How we did it")).toBe(true);
+    expect(titleNumberSaid(said, 0, 9, "")).toBe(true);
+  });
+
+  it("every run of digits must be a run of digits of a picked word", () => {
+    expect(titleNumberSaid(said, 0, 9, "10,000 in 30 days")).toBe(true);
+    expect(titleNumberSaid(said, 0, 9, "10000 in 30 days")).toBe(false);
+    expect(titleNumberSaid(said, 0, 9, "The 7 rules")).toBe(false);
+    expect(titleNumberSaid(said, 0, 9, "30 days, 5 more, 99 problems")).toBe(false);
+  });
+
+  it("a number said outside the pick is not said in the short", () => {
+    expect(titleNumberSaid(said, 0, 3, "30 days")).toBe(false);
+    expect(titleNumberSaid(said, 3, 5, "30 days")).toBe(true);
   });
 });

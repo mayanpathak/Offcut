@@ -9,7 +9,7 @@ import { WISH_COUNT_MAX, WISH_COUNT_MIN, type WishDraft, type WishLabelKey } fro
 
 /** What the card offers (plan §1.5): the summary short until TE-72 passes (P448), the hand picker until P447. */
 export const ASK_SUMMARY = false;
-export const PICK_MYSELF = false;
+export const PICK_MYSELF = true;
 
 /** `words` is what the label was read from, as typed. `capped`: more than the most was asked. `under`: an upper bound was typed. */
 export type WishLabel =

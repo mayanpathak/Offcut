@@ -34,6 +34,16 @@ export function controlPolicies(to, fromFile) {
         { to: to("workers", "protocol-control.ts"), dependency: { specifiers: ["haveSpans"] } },
       ],
     },
+    // P447 (D-931, D-932): a hand-picked short is a later batch (its gate and order are `ask-more.ts`'), with the
+    // marker record of `rules-plan.ts`; the picked words get their unit type where a cast to one is allowed.
+    {
+      from: fromFile("usecases", "pick-short.ts"),
+      allow: [
+        { to: to("usecases", "ask-more.ts"), dependency: { specifiers: ["answer", "laterBatch"] } },
+        { to: to("usecases", "rules-plan.ts"), dependency: { specifiers: ["markRulesPlan", "unmarkRulesPlan"] } },
+        { to: to("workers", "protocol-control.ts"), dependency: { specifiers: ["wordRange"] } },
+      ],
+    },
     // P440 (D-930, D-939): the first request's three branches, reached by a dynamic import under the flag.
     { from: fromFile("usecases", "direct-source.ts"), allow: { to: to("usecases", "ask-shorts.ts") } },
   ];

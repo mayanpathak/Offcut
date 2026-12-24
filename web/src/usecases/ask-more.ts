@@ -106,7 +106,8 @@ export type Batch = {
 /** What a maker made: the shorts to add (none: only the note), and whether an AI request was answered for them. */
 export type Made = {
   shorts: ShortSpec[];
-  note: AskNote;
+  /** What the list says of the batch. Left out by a pick (P447): the last request's note stays as it is. */
+  note?: AskNote;
   /** An answered request: its ask id is spent. Otherwise the entry keeps the id for the same request asked again. */
   request: boolean;
   /** A short picked by hand (D-934). */
@@ -136,7 +137,7 @@ let lastBatch: string | undefined;
 /** A worker's call cancelled under it: the batch reads its own signal. */
 class CallCancelled extends Error {}
 
-async function answer<T extends object>(call: Promise<T | Cancelled>): Promise<T> {
+export async function answer<T extends object>(call: Promise<T | Cancelled>): Promise<T> {
   const result = await call;
   if ("cancelled" in result) {
     throw new CallCancelled("Cancelled");
@@ -261,7 +262,7 @@ async function fileFor(record: SourceRecord): Promise<Blob | undefined> {
  * of every row still `queued`, and the source's music bed (D-938: with music
  * on the queue starts only once the bed is read). The phase it ends in.
  */
-async function cut(mine: Running, record: SourceRecord, note: AskNote): Promise<MorePhase> {
+async function cut(mine: Running, record: SourceRecord, note: AskNote | undefined): Promise<MorePhase> {
   const signal = mine.controller.signal;
   const file = await fileFor(record);
   if (signal.aborted) {
@@ -288,7 +289,7 @@ async function cut(mine: Running, record: SourceRecord, note: AskNote): Promise<
     return failed("copy");
   }
   await sourceBedRead(record, signal);
-  return signal.aborted ? IDLE : { kind: "done", note };
+  return signal.aborted ? IDLE : { kind: "done", ...(note === undefined ? {} : { note }) };
 }
 
 /** The batch has ended: a cancel in flight first (it removes rows and stops the media worker), then the phase, then the queue. */
@@ -305,6 +306,9 @@ async function finish(mine: Running, end: MorePhase): Promise<void> {
 }
 
 function saveNote(sourceId: SourceId, made: Made): void {
+  if (made.note === undefined) {
+    return;
+  }
   if (made.request) {
     // The shorts are stored: the request's id is spent, and the entry keeps the list's note.
     storedWish(sourceId, made.note);
@@ -366,7 +370,7 @@ export async function laterBatch(first: "asking" | "copying", make: (batch: Batc
     }
     if (made.shorts.length === 0) {
       saveNote(sourceId, made);
-      end = { kind: "done", note: made.note };
+      end = made.note === undefined ? IDLE : { kind: "done", note: made.note };
       return;
     }
     const batch = newAskId();
@@ -389,7 +393,15 @@ export async function laterBatch(first: "asking" | "copying", make: (batch: Batc
     for (const row of mine.rows) {
       useShortsStore.getState().putRow(row);
     }
-    await made.stored?.(mine.rows);
+    try {
+      await made.stored?.(mine.rows);
+    } catch {
+      // P447: what the batch keeps beside its rows could not be stored (a pick's marker): the rows are taken back.
+      await sweep(sourceId, mine.rows, made.undo);
+      mine.rows = [];
+      end = failed("copy");
+      return;
+    }
     saveNote(sourceId, made);
     if (signal.aborted) {
       return;

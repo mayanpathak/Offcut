@@ -6,10 +6,23 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pickerCopy } from "../../copy/control";
 import type { SourceInfo, Transcript, Word } from "../../gen/domain";
+
+// P447: the pick itself is `pick-short.test.ts`'; here what the picker hands over, and what it shows of the answer.
+const pick = vi.hoisted(() => ({ calls: [] as unknown[][], says: "made", tell: undefined as ((said: string) => void) | undefined, wait: false }));
+vi.mock("../../usecases/pick-short", () => ({
+  pickShort: (...given: unknown[]) => {
+    pick.calls.push(given);
+    return pick.wait
+      ? new Promise<string>((resolve) => {
+          pick.tell = resolve;
+        })
+      : Promise.resolve(pick.says);
+  },
+}));
 
 const { TranscriptPicker } = await import("./TranscriptPicker");
 const { useSourceStore } = await import("../../state/source-store");
@@ -72,11 +85,12 @@ async function clickWord(index: number, perSentence: number): Promise<void> {
   await click(word(index));
 }
 
-async function show(transcript: Transcript, durationMs = 600_000): Promise<void> {
+async function show(transcript: Transcript, durationMs = 600_000, held = false): Promise<void> {
   useSourceStore.setState({ transcript, info: { duration: durationMs } as unknown as SourceInfo });
   await act(async () => {
     root.render(
       createElement(TranscriptPicker, {
+        held,
         onClose: () => {
           closed += 1;
         },
@@ -93,6 +107,10 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
   closed = 0;
+  pick.calls = [];
+  pick.says = "made";
+  pick.tell = undefined;
+  pick.wait = false;
 });
 afterEach(() => {
   act(() => {
@@ -106,7 +124,7 @@ describe("the picker (P446)", () => {
   it("draws nothing without a transcript", async () => {
     useSourceStore.setState({ transcript: null, info: null });
     await act(async () => {
-      root.render(createElement(TranscriptPicker, { onClose: () => undefined }));
+      root.render(createElement(TranscriptPicker, { held: false, onClose: () => undefined }));
       await Promise.resolve();
     });
     expect(find("picker")).toBeNull();
@@ -283,5 +301,90 @@ describe("the picker (P446)", () => {
     expect((need("picker-title") as HTMLInputElement).maxLength).toBe(60);
     await click(need("picker-close"));
     expect(closed).toBe(1);
+  });
+});
+
+describe("'Make this short' (P447)", () => {
+  const make = (): HTMLButtonElement => need("picker-make") as HTMLButtonElement;
+
+  it("is alive only for a whole pick that is not refused", async () => {
+    await show(talk(30, 10));
+    expect(make().disabled).toBe(true);
+    await clickWord(23, 10);
+    expect(make().disabled).toBe(true);
+    await clickWord(87, 10);
+    expect(make().disabled).toBe(false);
+    await clickWord(20, 10);
+    await clickWord(22, 10);
+    expect(need("picker-refused").getAttribute("data-why")).toBe("too_few_words");
+    expect(make().disabled).toBe(true);
+    expect(pick.calls).toEqual([]);
+  });
+
+  it("hands the two words and the title over, and closes once the short is stored", async () => {
+    await show(talk(30, 10));
+    await clickWord(23, 10);
+    await clickWord(87, 10);
+    await type("picker-title", "My own title");
+    await click(make());
+    expect(pick.calls).toEqual([[{ first: 23, last: 87 }, "My own title"]]);
+    expect(closed).toBe(1);
+  });
+
+  it("while the door has the pick the button waits; a refusal of the door is shown here, in its words", async () => {
+    pick.wait = true;
+    await show(talk(30, 10));
+    await clickWord(23, 10);
+    await clickWord(87, 10);
+    await click(make());
+    expect(make().disabled).toBe(true);
+    expect(closed).toBe(0);
+    await act(async () => {
+      pick.tell?.("too_long");
+      await Promise.resolve();
+    });
+    expect(closed).toBe(0);
+    expect(need("picker-refused").getAttribute("data-why")).toBe("too_long");
+    expect(need("picker-refused").textContent).toBe(pickerCopy.refused.too_long);
+    expect(make().disabled).toBe(true);
+    // Another pick takes the door's word away.
+    await clickWord(40, 10);
+    expect(find("picker-refused")).toBeNull();
+  });
+
+  it("a batch that did not come to the door leaves the picker as it was", async () => {
+    pick.says = "held";
+    await show(talk(30, 10));
+    await clickWord(23, 10);
+    await clickWord(87, 10);
+    await click(make());
+    expect(closed).toBe(0);
+    expect(find("picker-refused")).toBeNull();
+    expect(make().disabled).toBe(false);
+  });
+
+  it("is held back while a later batch cannot start", async () => {
+    await show(talk(30, 10), 600_000, true);
+    await clickWord(23, 10);
+    await clickWord(87, 10);
+    expect(make().disabled).toBe(true);
+  });
+
+  it("a title with a number nobody said in the pick is refused before the button", async () => {
+    const said = (index: number): string => (index === 30 ? "$10,000" : `w${String(index)}`);
+    await show(talk(30, 10, said));
+    await clickWord(23, 10);
+    await clickWord(87, 10);
+    await type("picker-title", "How I made 500");
+    expect(need("picker-title-number").textContent).toBe(pickerCopy.titleNumber);
+    expect(make().disabled).toBe(true);
+    // A number that was said, in the same digits.
+    await type("picker-title", "How I made 10,000");
+    expect(find("picker-title-number")).toBeNull();
+    expect(make().disabled).toBe(false);
+    // Before a pick nothing was said yet, so nothing is claimed.
+    await clickWord(40, 10);
+    await type("picker-title", "500 things");
+    expect(find("picker-title-number")).toBeNull();
   });
 });

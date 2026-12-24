@@ -72,9 +72,9 @@ test("the card, the wait, a reload, one request with a wish, and the counter", a
   await expect(card).toHaveAttribute("data-place", "transcribing", { timeout: patient(300_000) });
   await expect(page.getByTestId("source-transcript")).toHaveCount(0);
   await expect(page.getByTestId("wish-way-best").locator("input")).toBeChecked();
-  // Way 3, "I will pick them myself", is not offered until the picker exists (`PICK_MYSELF`).
+  // Way 3, "I will pick them myself", is offered since the picker exists (P447, `PICK_MYSELF`).
   await expect(page.getByTestId("wish-way-tell")).toHaveCount(1);
-  await expect(page.getByTestId("wish-way-pick")).toHaveCount(0);
+  await expect(page.getByTestId("wish-way-pick")).toHaveCount(1);
   await expect(counter).toHaveText(meterCopy.counter(LIMIT - USED, LIMIT));
   await expect(page.getByTestId("wish-uses")).toHaveText(meterCopy.uses);
 

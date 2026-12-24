@@ -26,14 +26,14 @@ export type MoreFailure = "copy" | "no_room" | "file";
 /**
  * P444 (§6.4, D-927): where a later batch stands ("Ask for more shorts", "Best moments without AI", a pick).
  * `asking`: the AI answers. `need_file`: `rows` new shorts wait for the original video. `copying`: their parts
- * are cut from it. `done`: with what the batch brought. `failed`: its rows stay, for "Try again" or "Cancel".
+ * are cut from it. `done`: with what the batch brought (a pick brings no note). `failed`: its rows stay, for "Try again" or "Cancel".
  */
 export type MorePhase =
   | { kind: "idle" }
   | { kind: "asking" }
   | { kind: "need_file"; rows: number }
   | { kind: "copying" }
-  | { kind: "done"; note: AskNote }
+  | { kind: "done"; note?: AskNote }
   | { kind: "failed"; why: MoreFailure };
 
 export type MoreState = {

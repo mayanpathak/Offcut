@@ -184,3 +184,16 @@
   border: 1px solid var(--border);
   border-radius: var(--r-card);
 }
+
+/* P447 (D-932): "Picked by you", in a short card's why line (`PickedWhy`, fetched by `ShortCard.tsx`). A picked
+   short has no reason of the AI's, so the card's own why line is empty and stands aside. */
+.pickedWhy {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+
+p:empty:has(+ .pickedWhy) {
+  display: none;
+}

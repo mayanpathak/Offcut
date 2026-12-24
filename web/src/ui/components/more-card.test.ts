@@ -59,6 +59,11 @@ vi.mock("./SourceTranscript", () => ({ SourceTranscript: () => null }));
 vi.mock("./ExportShortsBar", () => ({ ExportShortsBar: () => null }));
 vi.mock("./FirstRunNote", () => ({ FirstRunNote: () => null }));
 vi.mock("./ShortCard", () => ({ ShortCard: () => null }));
+// P447: the picker itself is `transcript-picker.test.ts`'; here that the block opens it, holds it back and closes it.
+vi.mock("./TranscriptPicker", () => ({
+  TranscriptPicker: ({ held, onClose }: { held: boolean; onClose: () => void }) =>
+    createElement("div", { "data-testid": "picker-stub", "data-held": String(held) }, createElement("button", { "data-testid": "picker-stub-close", onClick: onClose })),
+}));
 // P442: the meter's numbers are set in its store here; the block's own read asks no server.
 const meterReads = vi.hoisted(() => ({ count: 0 }));
 vi.mock("../../usecases/read-meter", () => ({
@@ -219,15 +224,64 @@ describe("what the list says (P441)", () => {
 describe("the list's buttons (P441)", () => {
   const buttons = (): [string, boolean][] => [...host.querySelectorAll("button")].map((button) => [button.textContent, button.disabled]);
 
-  it("three on a list with no short: asking and the rules' batch alive (P444), the picker drawn and disabled until P447", async () => {
+  it("three on a list with no short, all alive: asking and the rules' batch (P444), the picker (P447)", async () => {
     stored(note({ asked: 0, got: 0, why: "picking" }));
     await draw();
     expect(buttons()).toEqual([
       ["Ask for more shorts", false],
-      ["Pick a short yourself", true],
+      ["Pick a short yourself", false],
       ["Best moments without AI", false],
     ]);
     expect(find("more-why")).toBeNull();
+  });
+
+  const press = (id: string): Promise<void> => act(() => Promise.resolve(find(id)?.click()));
+
+  it("'Pick a short yourself' opens the picker, and 'Ask for more shorts' puts the card in its place (P447)", async () => {
+    stored(null);
+    await draw();
+    await press("more-pick");
+    await act(() => Promise.resolve());
+    expect(find("picker-stub")?.getAttribute("data-held")).toBe("false");
+    expect((find("more-pick") as HTMLButtonElement).disabled).toBe(true);
+    await press("more-ask");
+    expect(find("picker-stub")).toBeNull();
+    expect(find("more-form")).not.toBeNull();
+    await press("more-pick");
+    await act(() => Promise.resolve());
+    expect(find("more-form")).toBeNull();
+    // The picker's own "Cancel".
+    await press("picker-stub-close");
+    expect(find("picker-stub")).toBeNull();
+  });
+
+  it("'No shorts yet. Pick one…' is said only while the list has none: after a pick it is gone (P447)", async () => {
+    stored(note({ asked: 0, got: 0, why: "picking" }));
+    await draw();
+    expect(lines()).toEqual(["No shorts yet. Pick one from the transcript, or ask for some."]);
+    await act(() => Promise.resolve(useShortsStore.setState({ rows: [{ ...row("rules"), picked: true }] })));
+    expect(find("list-note")).toBeNull();
+  });
+
+  it("the picker stays while its batch runs, held back, so a refusal is shown where the pick was made (P447)", async () => {
+    stored(null);
+    await draw();
+    await press("more-pick");
+    await act(() => Promise.resolve());
+    await act(() => {
+      useMoreStore.setState({ phase: { kind: "copying" } });
+      return Promise.resolve();
+    });
+    expect(find("picker-stub")?.getAttribute("data-held")).toBe("true");
+    expect(find("more-status")).not.toBeNull();
+  });
+
+  it("the picker is held back like every later batch: not opened while a short is open (D-938)", async () => {
+    stored(null);
+    useShortsStore.setState({ open: 0 });
+    await draw();
+    expect((find("more-pick") as HTMLButtonElement).disabled).toBe(true);
+    expect(find("more-why")?.textContent).toBe(moreCard.blocked.open);
   });
 
   it("a hand-picked short is the person's, not one the rules chose", async () => {

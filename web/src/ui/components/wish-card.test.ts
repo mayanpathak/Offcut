@@ -239,11 +239,15 @@ describe("the wish card, filled (P439)", () => {
     expect(find("wish-way-best")?.textContent).not.toContain(wishCard.ways.best.auto);
   });
 
-  it("way 3 is not offered (PICK_MYSELF is false)", async () => {
+  it("way 3 is offered since the picker exists (P447): 'Go to the transcript', and no request is used", async () => {
     await draw("transcribing");
-    expect(find("wish-way-pick")).toBeNull();
-    expect(host.textContent).not.toContain(wishCard.ways.pick.name);
-    expect(host.querySelectorAll('input[type="radio"]')).toHaveLength(2);
+    expect(find("wish-way-pick")?.textContent).toContain(wishCard.ways.pick.name);
+    expect(host.querySelectorAll('input[type="radio"]')).toHaveLength(3);
+    const radio = find("wish-way-pick")?.querySelector("input");
+    await act(() => Promise.resolve(radio?.click()));
+    expect(find("wish-make")?.textContent).toBe(wishCard.pick);
+    expect(host.textContent).toContain(wishCard.pickHint);
+    expect(find("wish-tell")).toBeNull();
   });
 
   it("'Tell us what you want' shows the controls: From, To, How many, How long with five choices, About, the line", async () => {

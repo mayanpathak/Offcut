@@ -110,6 +110,12 @@ ALLOW=(
   'web/src/ui/pages/ShortsPage.tsx|^          \{messages\.long\.stage\.copyingNote\}$'  # D-929
   # P444 (D-955): "Preparing the rest when you go back to all shorts." is not said while a later batch has paused the queue.
   'web/src/ui/pages/ShortsPage.tsx|^      \{lines\.paused \? <p className=\{long\.hint\}>\{shortsCopy\.paused\}</p> : null\}$'  # D-955
+  # P447 (D-932): a row marked `picked` is the person's pick, not the rules': "Picked by you" in the why line, no "Picked without AI".
+  'web/src/ui/components/ShortCard.tsx|^    rules: row\.spec\.source\.kind === "rules",$'  # D-932
+  # P447 (D-932): the Regenerate button reads "Improve with AI" on a picked short whose stored plan is still the rules' marker.
+  'web/src/ui/components/LatePlan.tsx|^          \{copy\.regenerate\}$'  # D-932
+  # P447 (D-932): the same label, on the button a build without the finished look draws.
+  'web/src/ui/components/PlanItemList.tsx|^        \{copy\.regenerate\}$'  # D-932
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

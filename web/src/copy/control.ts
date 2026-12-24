@@ -177,5 +177,14 @@ export const pickerCopy = {
     outside: "That place is outside the video.",
   },
   titleBox: "Title (optional)",
+  /** P447: the door would put the short's first words in place of such a title; the picker says so before. */
+  titleNumber: "A title can't hold a number you didn't say.",
   make: "Make this short",
+  /** P447 (D-932): the `why` line of a short picked by hand. */
+  onCard: "Picked by you",
+  /** P447 (D-932, AB-10): the editor's button on a picked short whose plan is still the rules'. */
+  improve: "Improve with AI",
+  improveHint: "Adds emoji, zooms and a hook.",
+  /** Said only while the meter is on. */
+  improveUses: "Uses 1 AI styling.",
 } as const;
