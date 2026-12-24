@@ -5,6 +5,9 @@
 // `director` on, the month's long video above Start; with none left, V6's
 // offers and "Pick shorts without AI" in its place.
 
+import { lazy, Suspense } from "react"; // V6.9 (P442)
+
+import { FEATURES } from "../../config/features"; // V6.9 (P442)
 import { messages } from "../../copy/messages";
 import { shortsCopy } from "../../copy/shorts";
 import { useSourceStore } from "../../state/source-store";
@@ -14,6 +17,9 @@ import { AllowanceOffers, AllowanceText } from "./AllowanceLine";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
+
+// V6.9 (P442, D-935): with the meter on, the plan's line on the month's requests; a chunk of its own, which no build without the flag asks for.
+const GateMeterLine = FEATURES.shorts_control ? lazy(() => import("./MeterLine").then((file) => ({ default: file.GateMeterLine }))) : null;
 
 export function SourceGate({ onSignIn }: { onSignIn: () => void }) {
   const gate = useSourceStore((state) => state.gate);
@@ -62,6 +68,11 @@ export function SourceGate({ onSignIn }: { onSignIn: () => void }) {
             </p>
           )}
           <AllowanceText line={allowance} />
+          {GateMeterLine === null ? null : (
+            <Suspense fallback={null}>
+              <GateMeterLine />
+            </Suspense>
+          )}
           {noneLeft ? <AllowanceOffers /> : null}
           <div className={styles.cardActions}>
             {/* F-12 A: with none left the work goes on with the rules' pick, which uses no grant. */}

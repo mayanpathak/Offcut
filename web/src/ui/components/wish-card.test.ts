@@ -46,6 +46,8 @@ vi.mock("../../usecases/import-link", () => ({
   linkLimitMs: () => Promise.resolve(45 * 60_000),
 }));
 vi.mock("../../usecases/link-page", () => ({ linksWorkHere: () => true, canRetry: () => true, findSetup: () => Promise.resolve(null) }));
+// P442: the meter's numbers are set in its store here; the card's own read asks no server.
+vi.mock("../../usecases/read-meter", () => ({ readMeter: () => Promise.resolve(null) }));
 
 const { WishCard } = await import("./WishCard");
 const { SourceTranscript } = await import("./SourceTranscript");
@@ -53,6 +55,7 @@ const { useSourceStore } = await import("../../state/source-store");
 const wish = await import("../../state/wish-store");
 const { useAuthStore } = await import("../../state/auth-store");
 const { usePlanStore } = await import("../../state/plan-store");
+const { useMeterStore } = await import("../../state/meter-store");
 
 const S1 = "s1" as NonNullable<ReturnType<typeof useSourceStore.getState>["sourceId"]>;
 const TRANSCRIPT = { words: [], sentences: [] } as unknown as Transcript;
@@ -74,6 +77,7 @@ beforeEach(() => {
   world.features.ai_plan = true;
   useAuthStore.setState({ status: "signed_in", email: "a@example.invalid", accessToken: "token" });
   usePlanStore.setState({ switchOn: true });
+  useMeterStore.setState({ on: null, usage: null, unused: null });
   world.made = 0;
   world.allowanceRead = 0;
   localStorage.clear();
@@ -455,6 +459,74 @@ describe("what cannot work is not offered (P440)", () => {
     await act(() => Promise.resolve(window.dispatchEvent(new Event("online"))));
     expect(find("wish-no-ask")).toBeNull();
     onLine.mockRestore();
+  });
+});
+
+describe("the month's meter on the card (P442)", () => {
+  const radio = (way: string): HTMLInputElement | null => find(`wish-way-${way}`)?.querySelector("input") ?? null;
+  const usage = (used: number, limit: number, stopped = false) => ({ requests: { used, limit }, styling: { used: 0, limit: 300 }, stopped });
+  const meter = (state: Partial<ReturnType<typeof useMeterStore.getState>>): Promise<void> => act(() => Promise.resolve(useMeterStore.setState(state)));
+
+  it("with the meter off or its numbers not read: no counter, no hint, and nothing held back", async () => {
+    await draw("transcribing");
+    expect(find("meter-line")).toBeNull();
+    expect(find("wish-uses")).toBeNull();
+    await meter({ on: true, usage: null });
+    expect(find("meter-line")).toBeNull();
+    expect(find("wish-uses")).toBeNull();
+    expect(radio("tell")?.disabled).toBe(false);
+    expect(find("wish-make")?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("with a request left: the counter beside the button, and that it uses one", async () => {
+    await draw("transcribing");
+    await meter({ on: true, usage: usage(3, 100) });
+    expect(find("meter-line")?.textContent).toBe("97 of 100 requests left this month");
+    expect(find("wish-uses")?.textContent).toBe("This uses 1 of your requests.");
+    // Way 1 is one request too; a wish is one as well.
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "tell" })));
+    expect(find("wish-uses")?.textContent).toBe("This uses 1 of your requests.");
+  });
+
+  it("with a topic, the card says before the click that the request is used even when the video never talks about it", async () => {
+    await draw("transcribing");
+    await meter({ on: true, usage: usage(3, 100) });
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "tell" })));
+    expect(find("wish-topic-used")).toBeNull();
+    await act(() => Promise.resolve(wish.editWish(S1, { topic: "pricing" })));
+    expect(find("wish-topic-used")?.textContent).toBe("If the video never talks about it, the request is still used.");
+    // What the line was read for is no topic; what is left of it is.
+    await act(() => Promise.resolve(wish.editWish(S1, { topic: "", text: "5 shorts" })));
+    expect(find("wish-topic-used")).toBeNull();
+    await act(() => Promise.resolve(wish.editWish(S1, { text: "5 shorts about hiring" })));
+    expect(find("wish-topic-used")).not.toBeNull();
+    // With the meter off the line speaks of something nobody has.
+    await meter({ on: false, usage: null });
+    expect(find("wish-topic-used")).toBeNull();
+  });
+
+  it.each([
+    ["no request left", usage(100, 100), "limit"],
+    ["more used than the month now allows", usage(41, 3), "limit"],
+    ["the money stop", usage(5, 100, true), "stopped"],
+  ])("%s: the words, no hint, way 2 not offered, and way 1 still goes", async (_name, numbers, state) => {
+    await draw("waiting");
+    await meter({ on: true, usage: numbers });
+    expect(find("meter-line")?.getAttribute("data-state")).toBe(state);
+    expect(find("wish-uses")).toBeNull();
+    expect(radio("tell")?.disabled).toBe(true);
+    expect(radio("best")?.disabled).toBe(false);
+    expect(find("wish-make")?.hasAttribute("disabled")).toBe(false);
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "tell" })));
+    expect(find("wish-make")?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("with the AI switched off no request would leave, so none is said to be used", async () => {
+    usePlanStore.setState({ switchOn: false });
+    await draw("transcribing");
+    await meter({ on: true, usage: usage(3, 100) });
+    expect(find("meter-line")).not.toBeNull();
+    expect(find("wish-uses")).toBeNull();
   });
 });
 

@@ -29,6 +29,14 @@ export type FakeApi = {
    * arrived, in order: empty when no request for shorts reached the fake.
    */
   shortsSources: string[];
+  /**
+   * V6.9 (P442, D-912): what every `POST /shorts` that arrived asked, in
+   * order: its `X-Offcut-Ask` (`""` when it carried none), and the `want` and
+   * the `wish` of its body (a request of today's shape has no `wish`).
+   */
+  shortsAsks: FakeAsk[];
+  /** V6.9 (P442, D-935): the month's numbers as `GET /ai/usage` answers them now; `undefined` without the option `meter`. */
+  usage(): FakeUsage | undefined;
   /** V6.4 (P255): how `POST /shorts` and its allowance answer from now on; `undefined`: 404. */
   setShorts(shorts: FakeShorts | undefined): void;
 };
@@ -77,6 +85,11 @@ export type FakeSession = {
 /** What the routes of the account read and change. Two pages given one `account` are two tabs of one browser. */
 export type FakeAccount = { session: FakeSession | null; receipts: Set<string> };
 
+/** V6.9 (P442): one `POST /shorts` as the fake read it. */
+export type FakeAsk = { ask: string; want: unknown; wish: unknown };
+/** V6.9 (P442): the body of `GET /ai/usage` (`AiUsageResponse`). */
+export type FakeUsage = { requests: { used: number; limit: number }; styling: { used: number; limit: number }; stopped: boolean };
+
 /** What a route answers instead of its success. */
 export type FakeFailure = { status: number; code: string; retryAfterSecs?: number };
 
@@ -113,6 +126,14 @@ export type FakeApiOptions = {
   musicAnswer?: unknown;
   /** V6.4 (P255): how `POST /shorts` and its allowance answer. Absent by default: 404, as before. */
   shorts?: FakeShorts;
+  /**
+   * V6.9 (P442, D-935): a server with the meter on. `/healthz` says
+   * `ai_meter`, `GET /ai/usage` answers these numbers, and every answered
+   * `POST /shorts` uses one request: once for each ask id, and every time for a
+   * request without one, as the server's own id does. Absent by default: an
+   * older server, `/ai/usage` is 404, and nothing is counted.
+   */
+  meter?: { requests: { used: number; limit: number }; styling?: { used: number; limit: number }; stopped?: boolean };
   /** Signed in from the start. The default is nobody: `/auth/refresh` answers 401 (v6implementation §15.4). */
   session?: FakeSession;
   /** Another page's `api.account`, in place of a new one. */
@@ -282,6 +303,13 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
   let planFailed = 0;
   let shorts = options.shorts;
   const shortsSources: string[] = [];
+  // V6.9 (P442): the meter's numbers, and the ask ids that were counted.
+  const usage: FakeUsage | undefined =
+    options.meter === undefined
+      ? undefined
+      : { requests: { ...options.meter.requests }, styling: { ...(options.meter.styling ?? { used: 0, limit: 300 }) }, stopped: options.meter.stopped ?? false };
+  const shortsAsks: FakeAsk[] = [];
+  const countedAsks = new Set<string>();
 
   await page.route(`**${API_PREFIX}/**`, async (route) => {
     const request = route.request();
@@ -300,6 +328,17 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
       await route.fulfill(
         answer.json === undefined ? { status: answer.status } : { status: answer.status, contentType: JSON_TYPE, body: JSON.stringify(answer.json) },
       );
+    } else if (usage !== undefined && path === "/healthz") {
+      // V6.9 (P442): a server with `AI_METER_ENABLED` on says so; the branch below is the body without it.
+      await wait(options.healthz?.delayMs ?? 0);
+      const cloud = options.healthz?.cloudTranscribe === true ? ',"cloud_transcribe":true' : "";
+      await route.fulfill({ status: 200, contentType: JSON_TYPE, body: `{"ok":true,"version":"fake"${cloud},"ai_meter":true}` });
+    } else if (usage !== undefined && path === "/ai/usage") {
+      if (request.headers().authorization !== `Bearer ${FAKE_ACCESS_TOKEN}`) {
+        await route.fulfill({ status: 401, contentType: JSON_TYPE, body: JSON.stringify({ code: "unauthorized", retry_after_secs: null }) });
+      } else {
+        await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(usage) });
+      }
     } else if (path === "/healthz") {
       await wait(options.healthz?.delayMs ?? 0);
       const cloud = options.healthz?.cloudTranscribe === true ? ',"cloud_transcribe":true' : "";
@@ -350,6 +389,8 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
       const answering = shorts;
       if (path === "/shorts") {
         shortsSources.push(request.headers()["x-offcut-source"] ?? "");
+        const asked = typeof body === "object" && body !== null ? (body as { want?: unknown; wish?: unknown }) : {};
+        shortsAsks.push({ ask: request.headers()["x-offcut-ask"] ?? "", want: asked.want, wish: asked.wish });
       }
       if (request.headers().authorization !== `Bearer ${FAKE_ACCESS_TOKEN}`) {
         await route.fulfill({ status: 401, contentType: JSON_TYPE, body: JSON.stringify({ code: "unauthorized", retry_after_secs: null }) });
@@ -361,6 +402,14 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
         await route.fulfill({ status: failure.status, contentType: JSON_TYPE, body: JSON.stringify(failure.json) });
       } else {
         await wait(answering.delayMs ?? 0);
+        // V6.9 (P442, D-912): an answered request uses one; the same ask id a second time does not.
+        const ask = request.headers()["x-offcut-ask"] ?? "";
+        if (usage !== undefined && !countedAsks.has(ask)) {
+          usage.requests.used += 1;
+          if (ask !== "") {
+            countedAsks.add(ask);
+          }
+        }
         // The page may have stopped waiting (its own timer, a cancel).
         await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(answering.response) }).catch(() => undefined);
       }
@@ -397,12 +446,15 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
       requests.length = 0;
       transcribeBodies.length = 0;
       shortsSources.length = 0;
+      shortsAsks.length = 0;
     },
     transcribeBodies,
     setPlan: (next) => {
       plan = next;
     },
     shortsSources,
+    shortsAsks,
+    usage: () => (usage === undefined ? undefined : structuredClone(usage)),
     setShorts: (next) => {
       shorts = next;
     },

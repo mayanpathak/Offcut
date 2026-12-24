@@ -13,7 +13,7 @@ export function controlPolicies(to, fromFile) {
       allow: [
         { to: to("usecases", "request-shorts.ts"), dependency: { specifiers: ["bodyBytes", "gateAllowance", "prefixHashOf"] } },
         { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["reasonNotToAsk"] } },
-        { to: to("usecases", "read-meter.ts"), dependency: { specifiers: ["meterOn"] } },
+        { to: to("usecases", "read-meter.ts"), dependency: { specifiers: ["meterOn", "readMeter"] } },
         { to: to("usecases", "wish-text.ts"), dependency: { specifiers: ["wishRest"] } },
         // The part's sentences get their unit type where a cast to one is allowed: in workers/.
         { to: to("workers", "protocol-control.ts"), dependency: { specifiers: ["sentenceRange"] } },

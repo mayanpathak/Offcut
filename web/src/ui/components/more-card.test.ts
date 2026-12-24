@@ -30,12 +30,21 @@ vi.mock("./SourceTranscript", () => ({ SourceTranscript: () => null }));
 vi.mock("./ExportShortsBar", () => ({ ExportShortsBar: () => null }));
 vi.mock("./FirstRunNote", () => ({ FirstRunNote: () => null }));
 vi.mock("./ShortCard", () => ({ ShortCard: () => null }));
+// P442: the meter's numbers are set in its store here; the block's own read asks no server.
+const meterReads = vi.hoisted(() => ({ count: 0 }));
+vi.mock("../../usecases/read-meter", () => ({
+  readMeter: () => {
+    meterReads.count += 1;
+    return Promise.resolve(null);
+  },
+}));
 
 const { MoreCard, noteText } = await import("./MoreCard");
 const { LongPage } = await import("../pages/LongPage");
 const { useSourceStore } = await import("../../state/source-store");
 const { useShortsStore } = await import("../../state/shorts-store");
 const wish = await import("../../state/wish-store");
+const { useMeterStore } = await import("../../state/meter-store");
 
 const S1 = "s1" as NonNullable<ReturnType<typeof useSourceStore.getState>["sourceId"]>;
 let host: HTMLElement;
@@ -62,6 +71,8 @@ beforeEach(() => {
   wish.useWishStore.setState({ sourceId: null, saved: null, waiting: null });
   useSourceStore.setState({ status: "shorts_ready", sourceId: S1 });
   useShortsStore.setState({ rows: [] });
+  useMeterStore.setState({ on: null, usage: null, unused: null });
+  meterReads.count = 0;
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -123,13 +134,45 @@ describe("what the list says (P441)", () => {
     expect(lines()).toEqual(['This video does not talk about "sailing".']);
   });
 
-  it("'This request was used.' and 'Nothing was used.' are not said yet (P442)", async () => {
+  it("without the meter nothing is said of what was used", async () => {
     stored(note({ got: 0, topic: "sailing" }));
     await draw();
+    expect(meterReads.count).toBe(1);
     expect(host.textContent).not.toContain(listNote.used);
     stored(note({ got: 0, why: "unreachable" }));
     await draw();
     expect(host.textContent).not.toMatch(/was used/u);
+    // The meter on, and whether the count moved not known: still nothing.
+    await act(() => Promise.resolve(useMeterStore.setState({ on: true, unused: null })));
+    expect(host.textContent).not.toMatch(/was used/u);
+  });
+
+  it("P442: with the meter on, an answer with nothing in it says that the request was used", async () => {
+    useMeterStore.setState({ on: true });
+    stored(note({ got: 0, topic: "sailing" }));
+    await draw();
+    expect(lines()).toEqual(['This video does not talk about "sailing". This request was used.']);
+    stored(note({ got: 0 }));
+    await draw();
+    expect(lines()).toEqual(["Nothing in this video fits what you asked. This request was used."]);
+  });
+
+  it("P442 (D-930): 'Nothing was used.' only when the count was read and did not move", async () => {
+    stored(note({ got: 0, why: "unreachable" }));
+    useMeterStore.setState({ on: true, unused: true });
+    await draw();
+    expect(lines()).toEqual(["The AI could not be reached. Nothing was used."]);
+    await act(() => Promise.resolve(useMeterStore.setState({ unused: false })));
+    expect(lines()).toEqual(["The AI could not be reached."]);
+  });
+
+  it("P442: the limit's note holds the month's number, and at the money stop says that the AI is paused", async () => {
+    stored(note({ got: 0, why: "limit" }));
+    useMeterStore.setState({ on: true, usage: { requests: { used: 100, limit: 100 }, styling: { used: 0, limit: 300 }, stopped: false } });
+    await draw();
+    expect(lines()).toEqual(["You have used this month's 100 requests. They come back on the 1st. You can still pick shorts yourself, or get the best moments without AI."]);
+    await act(() => Promise.resolve(useMeterStore.setState({ usage: { requests: { used: 2, limit: 100 }, styling: { used: 0, limit: 300 }, stopped: true } })));
+    expect(lines()).toEqual(["The AI is paused for this account until the 1st. You can still pick shorts yourself, edit and export."]);
   });
 });
 

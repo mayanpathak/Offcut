@@ -7,17 +7,19 @@
 
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
-import { wishCard } from "../../copy/control";
+import { meterCopy, wishCard } from "../../copy/control";
 import { messages } from "../../copy/messages";
 import { WISH_LIMITS, type WishLength } from "../../gen/domain";
 import { useAuthStore } from "../../state/auth-store";
 import { useLinkStore } from "../../state/link-store";
+import { meterHolds, useMeterStore } from "../../state/meter-store";
 import { usePlanStore } from "../../state/plan-store";
 import { useSourceStore } from "../../state/source-store";
 import { askWish, editWish, newDraft, shownWish, touchWish, useWishStore, WISH_COUNT_MAX, WISH_COUNT_MIN, WISH_COUNT_START, type WishDraft } from "../../state/wish-store";
 import { makeShortsFrom } from "../../usecases/continue-source";
 import { reasonNotToAsk } from "../../usecases/request-plan";
-import { holdsBack, PICK_MYSELF, readClock, readWish, shownLabels, type WishLabel } from "../../usecases/wish-text";
+import { holdsBack, PICK_MYSELF, readClock, readWish, shownLabels, type WishLabel, wishRest } from "../../usecases/wish-text";
+import { MeterLine } from "./MeterLine";
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
 
@@ -295,6 +297,12 @@ export function WishCard({ place }: WishCardProps) {
   const ways = useId();
   const held = holdsBack(draft, durationMs);
   const noAsk = useNoAsk();
+  // P442 (D-935, AB-17): the month's numbers, when the meter is on and they were read (`MeterLine` reads them).
+  // With no request left, or at the money stop, way 2 cannot work either; way 1 still gives the rules' list.
+  const usage = useMeterStore((state) => state.usage);
+  const held2 = noAsk !== undefined || meterHolds(usage);
+  const counted = usage !== null && !meterHolds(usage) && noAsk === undefined;
+  const about = draft.way === "tell" && (draft.topic.trim() !== "" || wishRest(draft, durationMs).trim() !== "");
   // Any click or key inside the card (D-923). It is heard as the event comes up from the control, in the same turn
   // of React as the control's own change. Heard on the way down (a capture handler, or a listener of the page's
   // own), the card would be drawn again in the middle of a click, and a radio button so drawn does not change.
@@ -334,7 +342,7 @@ export function WishCard({ place }: WishCardProps) {
       </h3>
       <div className={control.ways} role="radiogroup" aria-labelledby={heading}>
         {way("best", best.name, draft.touched ? best.detail(WISH_COUNT_START) : `${best.detail(WISH_COUNT_START)} · ${best.auto}`)}
-        {way("tell", wishCard.ways.tell.name, null, noAsk !== undefined)}
+        {way("tell", wishCard.ways.tell.name, null, held2)}
         {noAsk === undefined ? null : (
           <p className={control.line} data-testid="wish-no-ask" data-why={noAsk}>
             {wishCard.cannotAsk[noAsk]}
@@ -343,6 +351,11 @@ export function WishCard({ place }: WishCardProps) {
         {PICK_MYSELF ? way("pick", wishCard.ways.pick.name, wishCard.ways.pick.detail) : null}
       </div>
       {draft.way === "tell" ? <Tell sourceId={sourceId} draft={draft} durationMs={durationMs} tooShort={held === "part"} /> : null}
+      {counted && about ? (
+        <p className={control.line} data-testid="wish-topic-used">
+          {meterCopy.topicUsed}
+        </p>
+      ) : null}
       {place === "waiting" ? (
         <p className={control.line} role="status" data-testid="wish-waiting">
           {wishCard.waiting}
@@ -351,13 +364,19 @@ export function WishCard({ place }: WishCardProps) {
       <div className={control.actions}>
         <Button
           variant="primary"
-          disabled={held !== null || (asked && place !== "waiting") || (draft.way === "tell" && noAsk !== undefined)}
+          disabled={held !== null || (asked && place !== "waiting") || (draft.way === "tell" && held2)}
           onClick={make}
           data-testid="wish-make"
         >
           {draft.way === "pick" ? wishCard.pick : wishCard.make}
         </Button>
         {draft.way === "pick" ? <span className={control.line}>{wishCard.pickHint}</span> : null}
+        {counted && draft.way !== "pick" ? (
+          <span className={control.line} data-testid="wish-uses">
+            {meterCopy.uses}
+          </span>
+        ) : null}
+        <MeterLine />
       </div>
     </section>
   );

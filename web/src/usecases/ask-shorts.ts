@@ -15,13 +15,14 @@ import type { DroppedShort, SentenceRange, ShortSpec, ShortsPlan, ShortsWish, Tr
 import { SHORTS_FORMAT, SHORTS_LIMITS, WISH_LIMITS } from "../gen/domain";
 import { requestShorts } from "../net/api-client";
 import type { SourceRecord } from "../persistence/schema";
+import { setUnused } from "../state/meter-store";
 import type { AskNote } from "../state/more-store";
 import { usePlanStore } from "../state/plan-store";
 import { askIdFor, savedWish, type WishDraft } from "../state/wish-store";
 import { type Cancelled, pool } from "../workers/pool";
 import type { Asked } from "../workers/protocol";
 import { sentenceRange } from "../workers/protocol-control";
-import { meterOn } from "./read-meter";
+import { meterOn, readMeter } from "./read-meter";
 import { reasonNotToAsk } from "./request-plan";
 import { bodyBytes, gateAllowance, prefixHashOf } from "./request-shorts";
 import { wishRest } from "./wish-text";
@@ -92,6 +93,22 @@ function isAnswer(data: unknown): data is { plan: ShortsPlan } {
 }
 
 /**
+ * P442 (D-930): after a request that was sent with the meter on, the count is
+ * read again, so the counter is the server's. When the request failed:
+ * whether the count stayed where `before` had it. Only then may the page say
+ * that nothing was used; with either number missing it says nothing.
+ */
+async function counted(metered: boolean, before: number | null, failed: boolean): Promise<void> {
+  if (!metered) {
+    return;
+  }
+  const after = await readMeter();
+  if (failed) {
+    setUnused(before === null || after === null ? null : after.requests.used === before);
+  }
+}
+
+/**
  * One request for `draft`. With a reason not to ask, at once and with no
  * request. A cancel by the caller reads as not answered (the caller reads its
  * own signal). Never rejects.
@@ -103,6 +120,8 @@ export async function askShorts(record: SourceRecord, master: Transcript, draft:
 
   const switchOn = usePlanStore.getState().switchOn;
   const notAsked = reasonNotToAsk(switchOn);
+  // What the last request left is not this one's.
+  setUnused(null);
   if (notAsked !== undefined) {
     return none(notAsked);
   }
@@ -135,17 +154,22 @@ export async function askShorts(record: SourceRecord, master: Transcript, draft:
     // The id is this body's (D-912): a retry with the same body sends it again, another body has a new one.
     const id = askIdFor(record.sourceId, await prefixHashOf(JSON.stringify(request)), askId);
     const ask = (await meterOn()) ? id : undefined;
+    // P442 (D-930): the count before the request, read now, so that a failure can be said to have used nothing.
+    const before = ask === undefined ? null : ((await readMeter())?.requests.used ?? null);
     if (signal.aborted) {
       return none("unreachable");
     }
     const sent = await requestShorts(request, source, signal, ask);
     if (!sent.ok) {
+      await counted(ask !== undefined, before, true);
       return none(whyOf(sent));
     }
     if (!isAnswer(sent.data)) {
+      await counted(ask !== undefined, before, true);
       return none("unreachable");
     }
     const check = await answer(pool.render.validateShortsAsked({ plan: sent.data.plan, map, transcript: master, asked, silence }));
+    await counted(ask !== undefined, before, "refused" in check);
     if ("refused" in check) {
       return none("unreachable");
     }

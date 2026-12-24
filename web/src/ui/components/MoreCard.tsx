@@ -5,21 +5,31 @@
 // **The buttons are drawn and disabled until their prompts:** "Ask for more shorts" and "Best moments without
 // AI" come alive in P444, "Pick a short yourself" in P447. Loaded by `lazy()` only.
 
-import { listNote, wishCard } from "../../copy/control";
+import { listNote, meterCopy, wishCard } from "../../copy/control";
+import type { MeterState } from "../../state/meter-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { shownWish, useWishStore } from "../../state/wish-store";
 import { type NoteLine, noteLines } from "../../usecases/ask-note";
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
+import { useMeter } from "./MeterLine";
 
-/** One line's words. */
-export function noteText(line: NoteLine): string {
+/** What the note's words need of the meter; without it nothing is said of what was used. */
+type Meter = Pick<MeterState, "on" | "usage" | "unused">;
+const NO_METER: Meter = { on: null, usage: null, unused: null };
+
+/**
+ * One line's words. P442 (D-930): "This request was used." ends a "none" line only while the meter is on;
+ * "Nothing was used." ends "The AI could not be reached." only when the count was read and did not move; at
+ * the money stop the limit's line says that the AI is paused.
+ */
+export function noteText(line: NoteLine, meter: Meter = NO_METER): string {
   switch (line.key) {
     case "fewer":
       return listNote.fewer(line.asked, line.got, line.topic);
     case "none":
-      return listNote.none(line.topic);
+      return meter.on === true ? `${listNote.none(line.topic)} ${listNote.used}` : listNote.none(line.topic);
     case "left_length":
       return listNote.leftLength(line.count);
     case "left_have":
@@ -27,11 +37,11 @@ export function noteText(line: NoteLine): string {
     case "picking":
       return listNote.picking;
     case "unreachable":
-      return listNote.unreachable;
+      return meter.unused === true ? `${listNote.unreachable} ${meterCopy.nothingUsed}` : listNote.unreachable;
     case "too_large":
       return listNote.tooLarge;
     case "limit":
-      return listNote.limit(null);
+      return meter.usage?.stopped === true ? meterCopy.stopped : listNote.limit(meter.usage?.requests.limit ?? null);
     case "off":
     case "signed_out":
     case "offline":
@@ -45,6 +55,9 @@ export function MoreCard() {
   // D-939: "Best moments without AI" is offered only while the list holds no short the rules chose.
   const rulesChose = useShortsStore((state) => state.rows.some((row) => !row.deleted && row.spec.source.kind === "rules"));
   const lines = note === null ? [] : noteLines(note);
+  // P442: the note's words on what was used need the meter; it is read when the list is first shown, and again
+  // when the sign-in changes (after a reload the list is drawn before the session is back).
+  const meter = useMeter();
   const { buttons } = listNote;
 
   return (
@@ -53,7 +66,7 @@ export function MoreCard() {
         <div className={control.note} role="status" aria-label={listNote.heading} data-testid="list-note" data-why={note.why}>
           {lines.map((line) => (
             <p key={line.key} className={control.line} data-key={line.key}>
-              {noteText(line)}
+              {noteText(line, meter)}
             </p>
           ))}
         </div>

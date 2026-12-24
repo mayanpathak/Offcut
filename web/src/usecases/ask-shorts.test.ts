@@ -23,16 +23,25 @@ type World = {
   stages: string[];
   tracked: { name: string; props?: Record<string, unknown> }[];
   bodyFill: string;
+  /** P442: what each read of the month's count answers in turn; `null` is a read that failed. */
+  counts: (number | null)[];
 };
 const w = vi.hoisted(
-  (): World => ({ meter: false, calls: [], sent: [], answer: undefined, allowance: undefined, asked: [], check: undefined, rows: [], stages: [], tracked: [], bodyFill: "" }),
+  (): World => ({ meter: false, calls: [], sent: [], answer: undefined, allowance: undefined, asked: [], check: undefined, rows: [], stages: [], tracked: [], bodyFill: "", counts: [] }),
 );
 
 vi.mock("../config/features", async (actual) => {
   const real = await actual<typeof import("../config/features")>();
   return { ...real, FEATURES: { ...real.FEATURES, ai_plan: true, long_video: true, director: true, shorts_control: true } };
 });
-vi.mock("./read-meter", () => ({ meterOn: () => Promise.resolve(w.meter) }));
+vi.mock("./read-meter", () => ({
+  meterOn: () => Promise.resolve(w.meter),
+  readMeter: () => {
+    w.calls.push("GET /ai/usage");
+    const used = w.counts.shift() ?? null;
+    return Promise.resolve(used === null ? null : { requests: { used, limit: 100 }, styling: { used: 0, limit: 300 }, stopped: false });
+  },
+}));
 vi.mock("../net/api-client", () => ({
   SHORTS_CLIENT_TIMEOUT_MS: 110_000,
   shortsAllowance: () => {
@@ -100,6 +109,7 @@ const { askShorts, partSentences } = await import("./ask-shorts");
 const { useAuthStore } = await import("../state/auth-store");
 const { usePlanStore } = await import("../state/plan-store");
 const wish = await import("../state/wish-store");
+const { useMeterStore } = await import("../state/meter-store");
 
 function kept(kind: string, n: number): unknown[] {
   return Array.from({ length: n }, (_, id) => ({ id, title: "T", style: "hook", why: "W", assembly: {}, ranges: [], source: { kind } }));
@@ -146,6 +156,8 @@ beforeEach(() => {
   w.stages.length = 0;
   w.tracked.length = 0;
   w.bodyFill = "";
+  w.counts = [];
+  useMeterStore.setState({ on: null, usage: null, unused: null });
   w.answer = OK;
   w.allowance = { ok: true, status: 200, data: { long_videos_remaining: 2, this_source_granted: false } };
   w.check = { shorts: kept("model", 2), dropped: [], left_out: ["length", "have", "length"] };
@@ -397,6 +409,89 @@ describe("the ask id (P440, D-912)", () => {
     expect(w.rows).toEqual([]);
     expect(w.stages).toEqual([]);
     expect(draft().asked).toBe(true);
+  });
+});
+
+describe("what a request used (P442, D-930)", () => {
+  const draft = () => {
+    const saved = wish.savedWish("s1");
+    if (saved === null) throw new Error("no entry");
+    return saved;
+  };
+  const ask = () => askShorts(RECORD, MASTER, draft().draft, draft().askId ?? "", signal());
+  const unused = () => useMeterStore.getState().unused;
+  const reads = () => w.calls.filter((call) => call === "GET /ai/usage").length;
+
+  it("with the meter off the count is never read and nothing is said of it", async () => {
+    asked();
+    w.answer = failed("E_API_5XX");
+    await ask();
+    expect(reads()).toBe(0);
+    expect(unused()).toBeNull();
+  });
+
+  it("the count is read before the request leaves and again after its answer", async () => {
+    w.meter = true;
+    w.counts = [4, 5];
+    asked();
+    const outcome = await ask();
+    expect(outcome.answered).toBe(true);
+    expect(w.calls.filter((call) => call === "GET /ai/usage" || call === "POST /shorts")).toEqual(["GET /ai/usage", "POST /shorts", "GET /ai/usage"]);
+    // An answered request used one: nothing is said of "nothing used".
+    expect(unused()).toBeNull();
+  });
+
+  it.each([
+    ["the AI does not answer", () => failed("E_API_5XX", "plan_unavailable")],
+    ["the answer is not a plan", () => ({ ok: true, status: 200, data: {} })],
+  ])("%s and the count did not move: nothing was used", async (_name, answer) => {
+    w.meter = true;
+    w.counts = [4, 4];
+    asked();
+    w.answer = answer();
+    await ask();
+    expect(unused()).toBe(true);
+  });
+
+  it("a failed request the server counted all the same is not said to have used nothing", async () => {
+    w.meter = true;
+    w.counts = [4, 5];
+    asked();
+    w.answer = failed("E_NET_TIMEOUT");
+    await ask();
+    expect(unused()).toBe(false);
+  });
+
+  it("a plan the check refuses was answered by the AI: the count moved, and that is what is said", async () => {
+    w.meter = true;
+    w.counts = [4, 5];
+    asked();
+    w.check = { refused: "Format" };
+    await ask();
+    expect(unused()).toBe(false);
+  });
+
+  it.each([
+    ["before", [null, 4]],
+    ["after", [4, null]],
+  ])("a count that could not be read %s the request says nothing", async (_name, counts) => {
+    w.meter = true;
+    w.counts = [...counts];
+    asked();
+    w.answer = failed("E_API_5XX");
+    await ask();
+    expect(unused()).toBeNull();
+  });
+
+  it("a request that never left reads no count, and an older 'nothing was used' is taken back", async () => {
+    w.meter = true;
+    useMeterStore.setState({ unused: true });
+    usePlanStore.setState({ switchOn: false });
+    asked();
+    await ask();
+    expect(w.sent).toEqual([]);
+    expect(reads()).toBe(0);
+    expect(unused()).toBeNull();
   });
 });
 

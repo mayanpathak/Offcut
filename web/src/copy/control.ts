@@ -84,6 +84,31 @@ export const listNote = {
 } as const;
 
 /**
+ * P442 (plan §12: Counter; "The gate, with the meter on"; "The limit"; "The money stop"; "The AI cannot be
+ * asked"; D-935, AB-17, AB-20): the month's meter in words. Shown only with the meter on and its numbers read.
+ */
+export const meterCopy = {
+  counter: (left: number, limit: number): string => `${String(left)} of ${String(limit)} requests left this month`,
+  /** The second line of the account page: stylings beyond the shorts the requests brought. */
+  styling: (left: number, limit: number): string => `${String(left)} of ${String(limit)} AI stylings left this month`,
+  /** Beside "Make shorts", only with a request left. */
+  uses: "This uses 1 of your requests.",
+  /** Under the card's topic, before the click (AB-9). */
+  topicUsed: "If the video never talks about it, the request is still used.",
+  /** At the gate, in place of the month's long video. */
+  gate: (free: number, creator: number): string => `Free: ${String(free)} requests for shorts a month. Creator: ${String(creator)}.`,
+  limit: (requests: number): string =>
+    `You have used this month's ${String(requests)} requests. They come back on the 1st. You can still pick shorts yourself, or get the best moments without AI.`,
+  /** The money stop (D-951): not that the requests are used. */
+  stopped: "The AI is paused for this account until the 1st. You can still pick shorts yourself, edit and export.",
+  /** After a request that failed, only when the count was read and did not move (D-930). */
+  nothingUsed: "Nothing was used.",
+} as const;
+
+/** The plan's two numbers in the gate's sentence (D-914); the counter itself shows the server's. */
+export const METER_REQUESTS = { free: 3, creator: 100 } as const;
+
+/**
  * P441 (plan §12 "What leaves the device", §15.4; DC-70): the rows the settings page's list and the Privacy
  * Policy gain with the control. Drafts: the founder approves the words at CP 1, before the flag goes on.
  */
