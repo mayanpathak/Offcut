@@ -13745,3 +13745,34 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: **$0.2495 of $0.75**.
 
 **Batch:** B5; pre-answers used: none. **Open:** M5, the six hand-picked shorts with the Lab's measure, the CP 1 page and push 5 (P450). **Found, not fixed:** none new.
+
+## Entry 495 - 2026-12-25 - V6.9 P450: The CP 1 page; push 5. Milestone M5
+
+**What changed.** Documents only: no line of the page, of the server or of a crate. Six shorts were picked by hand in the picker of `dist-control`, exported and measured; the CP 1 page was written outside the repo, from the product's own build's exports; the key is sealed in the kit. `experiments.md` gains the six picks' readings under the pick's trial; plan §5.2 ticks B5 and M5.
+
+**The six hand-picked shorts.** Two on each of the kit's L08, L03 and L13, each from the middle word of one sentence to the middle word of another (22, 37, 25, 52, 25 and 57 s), made in the picker itself by the kit's driver against the repo's fake API (no server, no key, no paid call), then kept and exported. **Offcut Lab counts a clipped word at 8 of their 12 edges** (three soft, one clean); the pick's trial had 6 of 8, the rules' own shorts 3 of 8. The exported span is the picked span to within 41 ms. It is the trial's picture on three speakers, and it is the founder's ear that decides: the page plays the first and the last three seconds of each.
+
+**Found, and put before the founder (not changed).** While a hand-picked short is made no request for shorts and no styling request leaves the page. **One request does follow it:** the page's queued analytics hold one event, `source_stage_timing` ("preparing shorts", a time bucket, the browser's anonymous id), which today's code sends after every preparation of shorts. It says nothing of the pick. Entry 494's "no request to the server of any kind" is true as `control.spec.ts` counts it, from the click until the short is ready; it does not flush the analytics after. Plan §12's row says "Never" for a short picked by hand, so CP 1 asks: stop that event for a hand-picked short (recommended, a small change in B6), keep it, or change the row's words.
+
+**The CP 1 page** (`C:/Users/Mayan/v6.9-review/cp/index.html`; its builder and its check are in the kit). The measured facts first, and **TE-70's failed length line leads** (29 of 41 inside the length asked, 70.7%, the line 85%; what a person gets is fewer shorts, never a wrong one). Then CP 0's answer and TE-67; TE-69's table for every way of paying (no line crossed: a full request $0.061, the heaviest honest person $8.06); TE-72; the two trials; the tests; the spend; what is owed; what was found and not fixed. It says that TE-70 and TE-72 ran on the kit's videos. **Then 10 questions, clickable, the recommended answer first** where one exists: (1) the 21 topic shorts, blind: for each, which of its video's topics it is about (the key holds which was asked); (2) what ships, the length line having failed; (3) each hand-picked short: does it start and end cleanly, and O-3; (4) each summary: would you post it; (5) is the card clear, with its screenshots and how to get the running app; (6) is the picker usable; (7) 100 requests or a lever, O-2, and the yearly sale with an affiliate; (8) the free plan: O-1, O-4, O-5; (9) the money stop, O-6; (10) the privacy rows in full, "DeepSeek" or "DeepSeek, in China", the words not in plan §12 (Entries 484, 486, 487, 489 to 491, 493), and the timing event above. **The page was opened once in Chrome by the kit's check: 52 of 52 players play, 7 of 7 pictures load, each question has its buttons.** The key (which file is which request, topic and video) is `$KIT/cp-key.json`.
+
+**Milestone M5.**
+
+| Line | Result |
+|---|---|
+| `control.spec.ts` is green, whole: "Ask for more" adds rows and keeps the old ones; a hand-picked short is made with no request to the server; both survive a reload | Yes: 5 passed in P449 (Entry 494), on the `dist-control` that stands. Not run again: nothing it reads changed. With the timing event above said plainly |
+| The same at 360 px wide, and by keyboard | Yes: its fourth and fifth walk |
+| `control-off.spec.ts` is green | Yes: 1 passed on `dist-flags` built from P449's tree |
+| TE-72 has its five summaries exported, inside its $0.07 | Yes: five files, $0.0324 |
+| The CP 1 page is ready, its players were checked and its key is sealed in `$KIT/cp-key.json` | Yes: 52 of 52 play |
+| `gate: ok`; `cargo deny check` clean; push 5 | `gate: ok`; advisories, bans, licenses and sources ok; the push follows this commit if the repository is public then |
+
+**Decided unattended (reversible).** The topic question is blind (the founder chooses the topic; the key holds what was asked), so that the topic beside a file does not lead the answer. The six picks are on the kit's videos (the founder's folder is not there), two a video, the spans chosen before any result; a first span on L13 was refused by the picker as too short and a longer one was taken. The eight shorts kept from the length requests are on the page to look at, not asked about (their lengths are measured). The summary's question has no recommended answer, nor have the listening ones. The running app is started on the founder's word, not left running: a request there is a real call. One question more than the plan's list: the timing event.
+
+**Words not in plan §12, for CP 1.** None new in the product. The fallback's line "The AI may miss places" is offered in Q2 as the plan words it.
+
+**Tests.** None new in the repo. The kit's check of the page, above. `cargo deny check`. The gate.
+
+**Real calls.** None. The release: **$0.2495 of $0.75** (TE-69 $0.1155, TE-70 $0.0994, TE-72 $0.0324, transcription about $0.0022). **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B5, its last prompt; pre-answers used: push 5 follows B1's answer ("push if public then"). **Open:** CP 1's answers, before B6's P451. **Found, not fixed:** the timing event after a pick (above, asked at CP 1); the exports of the six picks are 23 to 61 MB for 22 to 57 s (the known size).

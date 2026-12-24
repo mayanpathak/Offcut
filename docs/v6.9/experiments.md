@@ -292,6 +292,21 @@ Clipped words at the edges: the picks 6 of 8, the rules' shorts 3 of 8.
 - **What rests on the answer.** P436 (the rules of a pick) and the picker's prompts. The Lab cannot say whether a start in running speech, which the person chose, is acceptable: that is the founder's ear.
 - **The founder's answer (2026-12-24, asked at the (S) with the question tool): "Any word, as built."** D-931 stands as written and P436 is built on it. The reading stays as it is: the second line fails by the Lab's count and is accepted by the founder. CP 1 gets one listening question on a hand-picked short that starts and ends in the middle of a sentence.
 
+**P450 (2026-12-25): six shorts picked in the real picker, for CP 1.** Made on `dist-control` in the picker itself (the kit's `zz-p450-picks.spec.ts`; the repo's fake API, so no server, no key and no paid call), two on each of the kit's L08, L03 and L13, each from the middle word of a sentence of six words or more to the middle word of another, then kept and exported. The Lab's reading, as in the trial above:
+
+| Short | Video | Length | Start: the Lab's class, level removed | End: the Lab's class, level removed |
+|---|---|---|---|---|
+| 1 | L08 | 22 s | clipped, -13 dB | clipped, -16 dB |
+| 2 | L08 | 37 s | soft, -41 dB | clipped, -22 dB |
+| 3 | L03 | 25 s | clipped, -31 dB | soft, -45 dB |
+| 4 | L03 | 52 s | clean | clipped, -30 dB |
+| 5 | L13 | 25 s | clipped, -25 dB | clipped, -23 dB |
+| 6 | L13 | 57 s | soft, -39 dB | clipped, -20 dB |
+
+**Clipped words at the edges: 8 of 12** (three soft, one clean); the trial's four picks had 6 of 8. The speech line was -38.1, -41.0 and -36.8 dB on the three videos. Each export's source span, as the Lab finds it, is the picked span to within 41 ms at either edge (L08's 40 ms at the start was read in the trial too, on the same video). It is the trial's picture on three speakers: an edge in the middle of a sentence stands in running speech. Whether that is acceptable is the founder's ear: CP 1's Q3 plays the first and the last three seconds of each.
+
+**Requests while a pick is made.** The fake counted every request from the click on "Pick a short yourself" until the short was ready, the page's queued analytics sent at the end: **no `/shorts`, no `/plan`, nothing but one `POST /events`** holding one event, `source_stage_timing` (`stage: "preparing_shorts"`, a time bucket, `resumed: false`) with the browser's anonymous id. It is today's event, sent after every preparation of shorts (`prepare-shorts.ts`), and says nothing of the pick. The row of plan §12 says "Never" for a short picked by hand, so CP 1's Q10 asks what to do with it. Nothing was changed.
+
 ---
 
 ## G-14 — The speed line (P446 first reading of the picker; P452 final)
