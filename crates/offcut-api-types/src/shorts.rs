@@ -77,6 +77,7 @@ mod tests {
                 },
             ],
             want: SHORTS_WANT,
+            wish: None,
         }
     }
 

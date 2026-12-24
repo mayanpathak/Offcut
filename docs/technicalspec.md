@@ -318,6 +318,7 @@ offcut/
 │   │   │   ├── limits.rs              [ONLY] every PS limit as a typed constant
 │   │   │   ├── look.rs                (V6.6b) Look: the finished look's switches of one clip (progress bar, reveal, glass); `none()` is left out of `EditState`'s JSON (v6.6b D-673, DC-29)
 │   │   │   ├── sound.rs               (V6.7) Sound (none, defaults), TrackRef, MusicTrackId and OwnTrackId (checked on read), SoundBed, SpeechSignals, MusicAnswer (1 to 3 different ids), SuggestedBy, MusicSuggestion, CueSound, Align, SoundCue; `Sound::none()` is left out of `EditState`'s JSON (v6.7 D-748, DC-35)
+│   │   │   ├── wish.rs                (V6.9, P430) ShortsWish, WishKind, WishLength (four wire names), the five WISH_ limits, check_wish; ShortsRequest.wish, left out when absent (v6.9implementation D-920, §6.1)
 │   │   │   ├── media.rs               ProbeInfo, ClipInfo, RejectReason, Orientation, Rotation
 │   │   │   ├── transcript.rs          Word, Sentence, Transcript, NormalizedSpan, Quantity, Unit
 │   │   │   ├── events.rs              EventKind, EventParams, DetectedEvent

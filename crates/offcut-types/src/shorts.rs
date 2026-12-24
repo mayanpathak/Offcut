@@ -251,4 +251,10 @@ pub struct ShortsRequest {
     pub duration: DurMs,
     pub sentences: Vec<ShortsSentence>,
     pub want: u8,
+    /// V6.9 (D-920): the wish, left out of the body when absent, so a request
+    /// without one is today's bytes; `deny_unknown_fields` still refuses any
+    /// other member.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub wish: Option<crate::wish::ShortsWish>,
 }

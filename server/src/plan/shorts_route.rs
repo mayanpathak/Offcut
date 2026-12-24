@@ -441,6 +441,7 @@ mod tests {
                 },
             ],
             want: 8,
+            wish: None,
         }
     }
 

@@ -13186,3 +13186,22 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 - From Entry 473: a video refused at window 0 can still have window 1 transcribed.
 
 **Real calls:** none. **Batch:** B2 (after its push); decided unattended: nothing. Not pushed: it goes with push 3.
+
+## Entry 475 - 2026-12-24 - V6.9 P430: the wish on the wire, the types
+
+**What changed.** A `/shorts` request can carry a wish; without one every byte is today's.
+- New `crates/offcut-types/src/wish.rs` (plan §6.1, D-920): the five limits (`WISH_TOPIC_MAX_CHARS` 120, `WISH_TEXT_MAX_CHARS` 300, `WISH_HAVE_MAX` 60, `WISH_ABOUT_MIN_S` 15, `WISH_ABOUT_MAX_S` 90), `WishKind` (`moments`, `summary`), `WishLength` with its four wire names written out (`under_30`, `from_30_to_60`, `from_60_to_90`, `about` with `seconds`), `ShortsWish` (`deny_unknown_fields`; `topic`, `text` and `length` left out when absent, `have` when empty). `check_wish` is the one check: the two lengths counted in characters, no control character in the typing, "about" inside 15 to 90, at most 60 places; it answers `WishRefused` by its kind. `limits_ts` writes `WISH_LIMITS` for the generated types (test builds only, as the other limit writers).
+- `ShortsRequest` gains `wish: Option<ShortsWish>`, left out when absent (`offcut-types/src/shorts.rs`, six added lines).
+- The four literals gain `wish: None`, one added line each: `offcut-plan/src/shorts_request.rs`, the inline test of `offcut-api-types/src/shorts.rs`, the inline test of `server/src/plan/shorts_route.rs`, `server/tests/common/shorts.rs` (the mechanical class of plan §15.2).
+- `offcut-types/src/lib.rs`: the module, its re-export, three `visit` lines with their comment and one call for the limits: 680 lines become 687. `pnpm gen:types`: `web/src/gen/domain.ts` gains `WishKind`, `WishLength`, `ShortsWish`, `WISH_LIMITS`, and `wish?` on `ShortsRequest`.
+- TS §5: the row for `wish.rs`.
+
+**Differences from the plan.** None. The check's error type `WishRefused` is the plan's "one function that checks a wish" with a name for each refusal, so the server (P431) can answer 400 for any of them and the tests can tell them apart; it is not serialized and not generated.
+
+**`ALLOW` rows added: 1.** `web/src/gen/domain.ts`: the generated `ShortsRequest` line, which gains `wish?` (the mechanical class; D-920).
+
+**Tests, once.** `offcut-types --lib` 142 passed (7 new in `wish.rs`: a request without a wish is today's bytes, with the expected string written out by hand from a made-up request; a wish is one member after `want`; a round trip; the four wire names; an unknown member refused; each limit refuses once, at both edges; the limits' text). `offcut-api-types` `shorts` 3; `offcut-plan --test shorts_request` 4; the server's inline `plan::shorts_route` 4 and `--test shorts_route` 9; clippy for the four crates; the web type check; `gate: ok`.
+
+**Found, not fixed.** `server/tests/shorts_route.rs`, `two_concurrent_last_requests_one_passes`, is sensitive to this computer's load: both requests must pass the quota check inside the fake provider's 400 ms. With this prompt's change it failed twice and passed twice; at the previous commit (`4dcad31`, the change stashed) it failed once and passed once; alone it passed three times of three. Pre-existing, the test is frozen and unedited. It passed in M2's whole run and in CI.
+
+**Real calls:** none; the running total is $0 of $0.75. **Batch:** B3; pre-answers used: none in this prompt (the founder's three answers of B3's pre-flight are in the kit: the keys yes, the credit yes, the two transcription names added by the founder before P432); decided unattended: nothing. **Open:** the server reads the wish in P431.

@@ -34,6 +34,7 @@ pub fn request() -> ShortsRequest {
             sentence("That is why it worked.", 6_500, 8_000, 500),
         ],
         want: 8,
+        wish: None,
     }
 }
 

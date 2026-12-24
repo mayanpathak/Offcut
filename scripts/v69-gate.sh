@@ -31,6 +31,8 @@ ALLOW=(
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
   # P422, the mechanical class (plan 15.2): the generated type's closing line, after which `ai_meter` is added
   'web/src/gen/api.ts|^link_source\?: boolean, \};$'  # D-911
+  # P430, the mechanical class (plan 15.2): the generated ShortsRequest's one line, which gains `wish?`
+  'web/src/gen/domain.ts|^export type ShortsRequest = \{ duration: DurMs, sentences: Array<ShortsSentence>, want: number, \};$'  # D-920
   # P428, the mechanical class: the error codes' count test, 19 become 20 with audio_quota, and the generated union
   'crates/offcut-api-types/src/errors.rs|^    const CODES: \[&str; 19\] = \[$'  # D-921
   'crates/offcut-api-types/src/errors.rs|^            ApiErrorCode::Internal => 18,$'  # D-921
