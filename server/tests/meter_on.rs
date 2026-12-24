@@ -201,6 +201,64 @@ async fn an_answer_of_25_shorts_brings_10() {
     assert_eq!(month(&app, user).await.included, 10);
 }
 
+/// The shared request with a wish for `want` shorts (P431, D-920).
+fn wishing(want: u8) -> ShortsRequest {
+    let mut body = request();
+    body.want = want;
+    body.wish = Some(offcut_types::ShortsWish {
+        kind: offcut_types::WishKind::Moments,
+        topic: Some("the proof".to_owned()),
+        text: None,
+        length: None,
+        have: Vec::new(),
+    });
+    body
+}
+
+#[tokio::test]
+async fn an_answer_of_25_shorts_with_a_wish_for_3_brings_3() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    app.plan.answers.lock().unwrap().push_back(Ok(answer(25)));
+    let response = post(&app, &token, Some(&hash(3)), &wishing(3)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let list: ShortsResponse = response.json().await.unwrap();
+    assert_eq!(list.plan.shorts.len(), 3);
+    let asks = month(&app, user).await;
+    assert_eq!((asks.used, asks.included), (1, 3));
+    // The wish is part of what was asked: the same id with another wish is refused.
+    let other = post(&app, &token, Some(&hash(3)), &wishing(4)).await;
+    assert_eq!(
+        code(other).await,
+        (StatusCode::BAD_REQUEST, ApiErrorCode::BadRequest)
+    );
+}
+
+#[tokio::test]
+async fn an_empty_list_with_a_wish_is_an_answer_and_uses_a_request() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    let empty = || Ok("{\"shorts\": []}".to_owned());
+    app.plan.answers.lock().unwrap().push_back(empty());
+    let response = post(&app, &token, Some(&hash(4)), &wishing(5)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let list: ShortsResponse = response.json().await.unwrap();
+    assert!(list.plan.shorts.is_empty());
+    assert_eq!(calls_to_the_ai(&app), 1, "no retry");
+    let asks = month(&app, user).await;
+    assert_eq!((asks.used, asks.included), (1, 0), "counted (AB-9)");
+    // Without a wish it stays a failure, and a failure uses no request.
+    app.plan.answers.lock().unwrap().extend([empty(), empty()]);
+    let failed = post(&app, &token, Some(&hash(5)), &request()).await;
+    assert_eq!(
+        code(failed).await,
+        (StatusCode::BAD_GATEWAY, ApiErrorCode::PlanInvalid)
+    );
+    assert_eq!(month(&app, user).await.used, 1);
+}
+
 /// The count after an answer, as the route asks for it: ids and requests are
 /// one byte repeated.
 async fn count_now(app: &TestApp, user: UserId, ask: u8, what: u8) -> meter::Counted {

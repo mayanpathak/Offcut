@@ -372,9 +372,12 @@ pub async fn may_ask(
     }
 }
 
-/// The answer cut to the most one request brings; how many are left in it.
-pub fn cut<T>(shorts: &mut Vec<T>) -> i32 {
-    shorts.truncate(usize::try_from(ASK_SHORTS_MAX).unwrap_or(0));
+/// The answer cut to the most one request brings: at most `ASK_SHORTS_MAX`,
+/// and at most `asked`, the request's `want`, when it had a wish (D-915); how
+/// many are left in it.
+pub fn cut<T>(shorts: &mut Vec<T>, asked: Option<u8>) -> i32 {
+    let most = usize::try_from(ASK_SHORTS_MAX).unwrap_or(0);
+    shorts.truncate(asked.map_or(most, |want| most.min(usize::from(want))));
     i32::try_from(shorts.len()).unwrap_or(ASK_SHORTS_MAX)
 }
 
@@ -487,8 +490,15 @@ mod tests {
     #[test]
     fn an_answer_is_cut_to_ten_shorts() {
         let mut shorts: Vec<u8> = vec![0; 25];
-        assert_eq!((cut(&mut shorts), shorts.len()), (10, 10));
+        assert_eq!((cut(&mut shorts, None), shorts.len()), (10, 10));
         let mut shorts: Vec<u8> = vec![0; 3];
-        assert_eq!((cut(&mut shorts), shorts.len()), (3, 3));
+        assert_eq!((cut(&mut shorts, None), shorts.len()), (3, 3));
+        // With a wish: at most the number asked, and never more than ten.
+        let mut shorts: Vec<u8> = vec![0; 25];
+        assert_eq!((cut(&mut shorts, Some(3)), shorts.len()), (3, 3));
+        let mut shorts: Vec<u8> = vec![0; 25];
+        assert_eq!((cut(&mut shorts, Some(200)), shorts.len()), (10, 10));
+        let mut shorts: Vec<u8> = vec![0; 2];
+        assert_eq!((cut(&mut shorts, Some(3)), shorts.len()), (2, 2));
     }
 }

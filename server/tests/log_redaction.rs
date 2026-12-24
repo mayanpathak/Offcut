@@ -340,6 +340,36 @@ async fn no_flow_writes_a_secret_or_a_person_to_the_log() {
     assert_eq!(response.status(), StatusCode::OK);
     assert!(response.text().await.unwrap().contains(shorts_title));
 
+    // V6.9 (D-920, plan 15.4): the wish. The typed topic and text reach the
+    // model and no log line, also when the wish is refused.
+    let wish_topic = "markerwishtopic";
+    let wish_text = "markerwishtext";
+    markers.push(("a wish's topic", wish_topic.to_owned()));
+    markers.push(("a wish's text", wish_text.to_owned()));
+    let mut wish_request = shorts_common::request();
+    wish_request.want = 2;
+    wish_request.wish = Some(offcut_types::ShortsWish {
+        kind: offcut_types::WishKind::Moments,
+        topic: Some(format!("about {wish_topic}")),
+        text: Some(format!("only the {wish_text} moments")),
+        length: None,
+        have: Vec::new(),
+    });
+    app.plan
+        .answers
+        .lock()
+        .unwrap()
+        .push_back(Ok(shorts_common::answer(1)));
+    let response =
+        shorts_common::post_shorts(&app, Some(&access), Some(&shorts_source), &wish_request).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let sent = app.plan.received.lock().unwrap().last().unwrap().1.clone();
+    assert!(sent.contains(wish_topic) && sent.contains(wish_text));
+    wish_request.want = 0;
+    let response =
+        shorts_common::post_shorts(&app, Some(&access), Some(&shorts_source), &wish_request).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
     // Deleting the account.
     app.billing.fail.store(false, Ordering::SeqCst);
     let request = app.client.post(url("/account/delete")).bearer_auth(&access);

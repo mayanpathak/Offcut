@@ -502,6 +502,7 @@ offcut/
 │   │   │   ├── validate_cuts.rs       [ONLY constructor of ValidCut] (V6.3) V-7, validate_clip (v6.3implementation §7.2, D-543, D-544)
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
+│   │   │   ├── shorts_prompt_wish.rs  (V6.9, P431) the Director's prompt with a wish, @w1: one fixed system text built from shorts_prompt.rs's pieces, WANT and the wish's lines after the sentences (feature "prompt"; v6.9implementation D-920, §11)
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
 │   │   │   ├── shorts_request.rs      (V6.4) shorts_request_of, sentence_energy: the one builder of POST /shorts' body (D-572, D-602)
 │   │   │   ├── prompt_music.rs        (V6.7, P347) prompt 4m (feature "prompt"): system_prompt_v4m = system_prompt_v4 + the music paragraph + the library table; output_schema_v4m = prompt 4's with music { energy, tracks 1..3 unique ids }; signals_block (v6.7 D-749, §11)
@@ -538,6 +539,7 @@ offcut/
 │   │       ├── common/talk.rs         (V6.4) a synthetic talk (letter-only words sounding exactly over their times) for shorts.rs and shorts_rules.rs (#[path])
 │   │       ├── shorts.rs              one case per rule S-1 to S-10
 │   │       ├── shorts_prompt_snapshot.rs
+│   │       ├── shorts_wish_snapshot.rs       (V6.9, P431) @w1's system text and its user message on the reference clip, pinned beside today's
 │   │       ├── shorts_rules.rs
 │   │       ├── shorts_request.rs      (V6.4) the request builder on a fixture; the size proof at 256 kB (2,000 sentences / 11,250 words; 1,000 / 9,000 of 9 characters), bytes per sentence printed (D-574)
 │   │       ├── plan_ops.rs            each op: apply, refuse, undo
@@ -892,6 +894,7 @@ offcut/
 │       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
 │       ├── meter_on.rs                (V6.9, P422) the meter on: healthz and every count of the meter; its own binary, every test's first line installs the switch
 │       ├── meter_log.rs               (V6.9, P424) the meter on: the ask id is in no log line, also when its count cannot be written; its own binary, one test
+│       ├── shorts_wish_route.rs       (V6.9, P431) POST /shorts with a wish, meter off: @w1 to the provider, the wish's checks, an empty list is an answer, a summary refused (D-920)
 │       ├── meter_off.rs               (V6.9, P425) the meter unset: the ask header is not read and nothing is written to the two new tables
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
 │       ├── broll_search_route.rs      (V6.8, P401) POST /broll/search against a stand-in for Pixabay: who may ask, both limits, the day's cache, another host dropped, the pause after "too many", no key, media and large bodies, no word and no key in any log line

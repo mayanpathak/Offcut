@@ -23,6 +23,9 @@ pub mod shorts;
 // V6.7 (P346, D-746, D-747): the speech signals, the rules' mood and track.
 #[cfg(feature = "prompt")]
 pub mod shorts_prompt;
+// V6.9 (P431, D-920): the Director's prompt with a wish (@w1).
+#[cfg(feature = "prompt")]
+pub mod shorts_prompt_wish;
 pub mod shorts_request;
 pub mod shorts_rules;
 pub mod signals;

@@ -16,8 +16,10 @@ use offcut_api_types::{
     ShortsResponse,
 };
 use offcut_plan::shorts_prompt::{shorts_output_schema, shorts_system_prompt, shorts_user_message};
+use offcut_plan::shorts_prompt_wish::{shorts_wish_system_prompt, shorts_wish_user_message};
 use offcut_types::UserId;
 use offcut_types::{DurMs, PlanSource, SHORTS_BODY_LIMIT};
+use offcut_types::{WishKind, check_wish};
 use time::OffsetDateTime;
 use tokio::time::Instant;
 
@@ -28,6 +30,7 @@ use crate::entitlement::issue::plan_now;
 use crate::error::{AppError, json_rejection};
 use crate::plan::meter;
 use crate::plan::provider::{PlanProviderError, ProviderOutput, ProviderRequest, Usage};
+use crate::plan::shorts_parse::is_empty_list;
 use crate::plan::shorts_parse::{ParsedShorts, parse_shorts};
 use crate::plan::shorts_quota::{self, Granted};
 use crate::rate_limit::{RateKey, RouteGroup, limit};
@@ -105,6 +108,18 @@ pub fn sentences_ok(body: &ShortsRequest) -> bool {
     })
 }
 
+/// V6.9 (D-920): with a wish, `want` is 1 to 10 and the wish passes its own
+/// check (`offcut-types/src/wish.rs`); the kind `summary` is refused until it
+/// is built. Without a wish nothing more is checked, as today.
+fn wish_ok(r: &ShortsRequest) -> bool {
+    let Some(wish) = &r.wish else {
+        return true;
+    };
+    (1..=meter::ASK_SHORTS_MAX).contains(&i32::from(r.want))
+        && wish.kind == WishKind::Moments
+        && check_wish(wish).is_ok()
+}
+
 /// What the log line says of a request that reached the provider.
 #[derive(Default)]
 struct Calls {
@@ -173,6 +188,11 @@ pub async fn shorts(
         refused("bad_request");
         return Err(AppError::BadRequest);
     }
+    // V6.9 (D-920): a wish has its own checks, before anything is counted or asked.
+    if !wish_ok(&body) {
+        refused("bad_wish");
+        return Err(AppError::BadRequest);
+    }
     let sentences = body.sentences.len();
     let asking = match ask {
         Some(Ok(ask)) => Some(meter::Asking::new(auth.user, ask, &client_hash, &body)?),
@@ -225,6 +245,14 @@ pub async fn shorts(
     // 6. The provider; the parse; its one retry with the error appended.
     let user_text = shorts_user_message(&body);
     let (system, schema) = (shorts_system_prompt(), shorts_output_schema());
+    // V6.9 (D-920): a wish reaches the Director as the variant @w1; the schema is today's.
+    let (user_text, system) = match &body.wish {
+        Some(wish) => (
+            shorts_wish_user_message(&body, wish),
+            shorts_wish_system_prompt(),
+        ),
+        None => (user_text, system),
+    };
     let deadline = started + SHORTS_DEADLINE;
     let mut calls = Calls::default();
     let mut note = String::new();
@@ -243,6 +271,11 @@ pub async fn shorts(
             provider: plan_state.provider_id.to_owned(),
             model: output.model,
         };
+        // V6.9 (D-920, AB-9): with a wish an empty list is an answer, and it is
+        // counted. Asked before the parser, which keeps every line.
+        if body.wish.is_some() && is_empty_list(&output.text) {
+            break ParsedShorts::empty(source);
+        }
         match parse_shorts(&output.text, source) {
             Ok(parsed) => break parsed,
             Err(failure)
@@ -262,7 +295,10 @@ pub async fn shorts(
 
     // V6.9 (D-915): with the meter on the list is cut before anything counts it.
     let mut parsed = parsed;
-    let brought = asking.as_ref().map(|_| meter::cut(&mut parsed.plan.shorts));
+    let asked = body.wish.as_ref().map(|_| body.want);
+    let brought = asking
+        .as_ref()
+        .map(|_| meter::cut(&mut parsed.plan.shorts, asked));
 
     // 7. The answer fits (checked before the grant is written).
     let size = serde_json::to_vec(&parsed.plan).map_or(usize::MAX, |bytes| bytes.len());
