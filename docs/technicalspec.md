@@ -955,6 +955,7 @@ offcut/
 │   │   │   ├── transcription.ts       (cloud transcription) the card, the processing line and the two toasts (cloudimplementation D-380)
 │   │   │   ├── long.ts                (V6.1) the long page's words, REJECT_HDR and the two E_SOURCE_* (v6.1implementation §10.5, D-426)
 │   │   │   ├── meter.ts               (V6.9, P429) the meter's words, loaded with the flag off too: the hours of video's failure card (D-917)
+│   │   │   ├── control.ts             (V6.9, P438; v6.9implementation §12) the words of the control over which shorts a long video gives; loaded only with `shorts_control` on
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
@@ -1025,7 +1026,8 @@ offcut/
 │   │   │   ├── cloud-store.ts         (cloud transcription) what /healthz said, and this device's choice
 │   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on); V6.7 P358: openAtSpeechOf(isShort, look) (P362b: `look` is the clip's drawn look, `effectiveLook`, so a short of V6.5.1's records opens as built); V6.7 P359: useCatalog2Store read by short-hook.ts
 │   │   │   ├── late-plan-store.ts     (V6.6b, Entry 303) where the AI plan asked for again after a clip opened on the built-in plan stands (trying, failed, ready, offered), for the Visuals panel; nothing kept
-│   │   │   ├── wish-store.ts          (V6.9, P437) the types of a wish on the device: WishDraft (the card's state), SavedWish (one source's entry: the draft, the ask id, the hash of its body, asked, the last note), the count's three limits; the store is P438's (v6.9implementation §6.4, D-937)
+│   │   │   ├── wish-store.ts          (V6.9, P437, P438; v6.9implementation §6.4, D-923, D-937) the wish of one long video, kept on the device per source (`localStorage`, `offcut.wish.<source id>`), outside the source's record: WishDraft, SavedWish, the count's limits; the entry made in `startSource()`, read back by `restoreSource()`; `goesOnByItself` (no entry means wait); a link's waiting draft in memory only; a write that fails removes the entry and keeps the draft in memory; loaded only with `shorts_control` on
+│   │   │   ├── wish-store.test.ts
 │   │   │   ├── more-store.ts          (V6.9, P437) AskNote: what one request for shorts gave back, as numbers and one reason; the store of a later batch is P444's (v6.9implementation §6.4, D-939)
 │   │   │   ├── entitlement-store.ts
 │   │   │   ├── entitlement-store.test.ts
@@ -1080,6 +1082,8 @@ offcut/
 │   │   │   ├── search-start.test.ts
 │   │   │   ├── wish-text.ts           (V6.9, P437; v6.9implementation D-924, §8.3) readWish: the free-text line of a wish read on the device (the count, the length, the part, "summary"), the rest is the topic text; labels are keys with numbers; ASK_SUMMARY and PICK_MYSELF (both false)
 │   │   │   ├── wish-text.test.ts
+│   │   │   ├── wish-wait.test.ts      (V6.9, P438; D-923) the one rule in its two places with `shorts_control` on: the job's own step after the transcript (`run-source-pipeline.ts`) and the restore after a reload (`continue-source.ts`); no entry means wait in both
+│   │   │   ├── wish-start.test.ts     (V6.9, P438; D-937) `startSource()` makes the source's wish before the job starts: untouched for a dropped file, the link's waiting draft for that link's file
 │   │   │   ├── stock.ts               (V6.8, P403; v6.8implementation §10, D-863 to D-867) a person's search on the Stock tab: the words offered from the clicked ones, the search, the small pictures kept in memory, the chosen clip's download with its progress, then into the box through `import-asset.ts`
 │   │   │   ├── stock.test.ts
 │   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit
@@ -1521,6 +1525,9 @@ offcut/
 │   │       │   ├── broll-rows.test.ts
 │   │       │   ├── broll-ideas.test.ts    (P407) when a suggestion is shown, how many, the click that is the search, undo, an export, the flag
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
+│   │       │   ├── WishCard.tsx           (V6.9, P438; D-923) the wish card: its title, the waiting line and "Make shorts" (the shell; P439 fills it); a click or a key inside it makes the draft touched; loaded by `lazy()` only
+│   │       │   ├── WishCardSlot.tsx       (V6.9, P438; §15.1 point 1) where an old screen shows the wish card: `lazy()` and its Suspense, and nothing else of the control
+│   │       │   ├── wish-card.test.ts
 │   │       │   ├── link-resume.test.ts
 │   │       │   ├── PartsList.tsx          (V6.4) a short's parts at the top of the Cuts tab: role, length, first words, Remove part / Restore part (v6.4implementation §12, D-587, P264)
 │   │       │   ├── parts-list.test.ts     (V6.4) a part's row: label, words or Removed, the button, the last part's reason
@@ -1539,6 +1546,7 @@ offcut/
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
 │   │           ├── link.module.css        (Link release) the link box and its cards
 │   │           ├── broll.module.css       (V6.8, P397) the box of clips, the picker and the B-roll rows
+│   │           ├── control.module.css     (V6.9, P438) the wish card and what stands on it
 │   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)
 │   │           ├── panel.module.css       the side panel and its tabs
 │   │           ├── cuts.module.css        (V6.3) the Cuts tab's rows

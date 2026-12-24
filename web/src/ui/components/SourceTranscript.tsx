@@ -15,6 +15,7 @@ import { AllowanceOffers, AllowanceText } from "./AllowanceLine";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
+import { WishCardSlot } from "./WishCardSlot";
 
 export function SourceTranscript() {
   const transcript = useSourceStore((state) => state.transcript);
@@ -23,7 +24,8 @@ export function SourceTranscript() {
   const allowance = useSourceStore((state) => state.allowance);
   const copy = messages.long.done;
   const heading = useId();
-  const offered = FEATURES.director && transcribed;
+  // V6.9 (D-923): with the control on, the card's "Make shorts" is the one, and this screen reads no allowance line.
+  const offered = FEATURES.director && transcribed && !FEATURES.shorts_control;
   const noneLeft = offered && allowance?.kind === "none";
   useEffect(() => {
     if (offered) {
@@ -56,6 +58,7 @@ export function SourceTranscript() {
       <p className={long.hint}>{copy.next}</p>
       {offered ? <AllowanceText line={allowance} /> : null}
       {noneLeft ? <AllowanceOffers /> : null}
+      {FEATURES.shorts_control && FEATURES.director && transcribed ? <WishCardSlot place="waiting" /> : null}
       <div className={styles.cardActions}>
         {offered ? (
           <Button
@@ -71,6 +74,11 @@ export function SourceTranscript() {
         <Button
           variant="secondary"
           onClick={() => {
+            const waiting = useSourceStore.getState().sourceId;
+            if (FEATURES.shorts_control && transcribed && waiting !== null) {
+              // V6.9 (D-937): the wish is kept as touched and not asked, so the next visit shows the card and waits.
+              void import("../../state/wish-store").then((wish) => wish.startOverWish(waiting)).catch(() => undefined);
+            }
             useSourceStore.getState().clear();
           }}
         >

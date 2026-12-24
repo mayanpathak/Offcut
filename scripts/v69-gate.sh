@@ -92,6 +92,10 @@ ALLOW=(
   'web/src/workers/render/export-loop.test.ts|^      return \{ file: 0, us: frameOfFileAt\(t < 1_000 \? t : t \+ 3_000\) \};$'  # D-954
   'web/src/workers/render/export-loop.test.ts|^    // Every held frame is the frame shown at 999 ms \(the sample at 966,657 µs\), one object, drawn again\.$'  # D-954
   'web/src/workers/render/export-loop.test.ts|^    expect\(heldFrame\?\.timestamp\)\.toBe\(frameOfFileAt\(999\)\);$'  # D-954
+  # P438 (D-923): the one rule of the wait in its two places, and the transcript screen's own button and line.
+  'web/src/usecases/run-source-pipeline.ts|^    if \(!signal\.aborted && store\(\)\.status === "transcribed" && directs\(record\)\) \{$'  # D-923
+  'web/src/usecases/continue-source.ts|^  if \(FEATURES\.director && \(newest\.stage !== "transcribed" \|\| directs\(newest\)\)\) \{$'  # D-923
+  'web/src/ui/components/SourceTranscript.tsx|^  const offered = FEATURES\.director && transcribed;$'  # D-923
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

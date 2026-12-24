@@ -383,7 +383,16 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
     }
     await transcribe(current, signal);
     // The mark is the job's, as it was started (the record given to this run).
-    if (!signal.aborted && store().status === "transcribed" && directs(record)) {
+    // V6.9 (D-923): with the control on, the job goes on by itself only when the wish in memory is "Best moments"
+    // and untouched, or "Make shorts" was pressed. No entry means wait. The rule never reads the record.
+    let waits = false;
+    if (FEATURES.shorts_control) {
+      waits = await import("../state/wish-store").then(
+        (wish) => !wish.goesOnByItself(wish.savedWish(record.sourceId)),
+        () => true,
+      );
+    }
+    if (!signal.aborted && store().status === "transcribed" && directs(record) && !waits) {
       store().send("direct");
     }
   }
@@ -421,6 +430,10 @@ export async function cancelSource(): Promise<void> {
     // V6.4 (D-581): its shorts too (D-415's "nothing of it is left").
     await removeShortsOf(sourceId, { rows: FEATURES.director, release: releaseClipIfOpen }).catch(() => undefined);
     await sources.removeSource(sourceId).catch(() => undefined);
+    if (FEATURES.shorts_control) {
+      // V6.9 (D-937): the source is deleted, and its wish with it.
+      await import("../state/wish-store").then((wish) => wish.removeWish(sourceId)).catch(() => undefined);
+    }
   }
   useShortsStore.getState().clear();
 }

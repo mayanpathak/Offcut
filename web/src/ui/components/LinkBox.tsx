@@ -5,6 +5,7 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { FEATURES } from "../../config/features";
 import { linkCopy, linkFailures } from "../../copy/link";
 import { SOURCE_LIMITS } from "../../gen/domain";
 import { useAuthStore } from "../../state/auth-store";
@@ -51,6 +52,14 @@ export function LinkBox({ onSignIn, onClip, works = linksWorkHere() }: LinkBoxPr
       useLinkStore.getState().patch({ check: null });
     }
   }, [signedIn, check]);
+
+  // V6.9 (D-937): a link that ends without a source (it failed, was cancelled or was reset), and a new link, have no
+  // waiting wish: the next video never takes another one's.
+  useEffect(() => {
+    if (FEATURES.shorts_control && (status === "idle" || status === "failed" || status === "finding")) {
+      void import("../../state/wish-store").then((wish) => wish.clearWaitingWish()).catch(() => undefined);
+    }
+  }, [status]);
 
   const again = failure !== null && canRetry(failure.code);
   // A link that cannot work leaves the field, for another one.
