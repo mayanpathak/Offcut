@@ -31,6 +31,9 @@ ALLOW=(
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
   # P422, the mechanical class (plan 15.2): the generated type's closing line, after which `ai_meter` is added
   'web/src/gen/api.ts|^link_source\?: boolean, \};$'  # D-911
+  # P426, /plan: the comparison and the "remaining" number by the switch (plan 15.2's row for route.rs)
+  'server/src/plan/route.rs|^    if !quota::allows\(tier, used\) \{$'  # D-915
+  'server/src/plan/route.rs|^        plans_remaining: quota::remaining\(tier, used\),$'  # D-915
   # P425, the two helpers gain the person, and `charge` becomes `charge_for` (plan 15.2's rows for both routes)
   'server/src/plan/shorts_route.rs|^        let output = call\(&state, &mut calls, month, deadline, sentences, request\)\.await\?;$'  # D-918
   'server/src/plan/shorts_route.rs|^            state\.plan\.cap\.charge\(&state\.db, month, usage\)\.await\?;$'  # D-918

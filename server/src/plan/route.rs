@@ -213,7 +213,14 @@ pub async fn plan(
     }
     let tier = plan_now(&state.db, auth.user, now).await?;
     let used = ai_usage::count(&state.db, auth.user, month, AiKind::Plan).await?;
-    if !quota::allows(tier, used) {
+    // V6.9 (D-915, D-951): with the meter on the styling line, beyond the
+    // shorts the requests brought, and the money stop.
+    let allowed = if meter::enabled() {
+        meter::may_style(&state.db, auth.user, month, tier, used).await
+    } else {
+        quota::allows(tier, used)
+    };
+    if !allowed {
         refused("quota");
         return Err(AppError::PlanQuota);
     }
@@ -323,7 +330,8 @@ pub async fn plan(
     called("ok", &calls, Some(&parsed));
     Ok(Json(PlanResponse {
         plan: parsed.plan,
-        plans_remaining: quota::remaining(tier, used),
+        // V6.9 (D-915): with the meter on the usage route counts, not this.
+        plans_remaining: quota::remaining(tier, used).filter(|_| !meter::enabled()),
         // V6.7 (P348, D-750): the music answer, `None` (left out) for a request without `music`.
         music: music_held,
         // V6.8 (P404, D-870): the rows kept, `None` (left out) for a request without `broll`.

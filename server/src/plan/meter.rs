@@ -14,6 +14,7 @@ use time::Date;
 
 use crate::config::ConfigError;
 use crate::db::ai_asks::{self, AskRow};
+use crate::db::ai_user_spend;
 use crate::error::{AppError, db_error_kind};
 use crate::plan::provider::{ProviderRequest, Usage};
 use crate::plan::shorts_route::hash_of;
@@ -29,6 +30,11 @@ pub const REQUESTS: (i64, i64) = (3, 100);
 /// The most shorts one request brings (D-915).
 pub const ASK_SHORTS_MAX: i32 = 10;
 
+/// Stylings a month beyond the shorts the requests brought: Free, paid (D-915).
+pub const STYLING_BASE: (i64, i64) = (40, 300);
+/// A person's money stop for a month, in micro-dollars: Free, paid (D-951;
+/// assumptions, shown at CP 1).
+pub const SPEND_STOP_MICRO_USD: (i64, i64) = (1_500_000, 20_000_000);
 /// A call's output cap, for `/plan` and for `/shorts`: the numbers of
 /// `deepseek.rs` (`MAX_TOKENS`, `SHORTS_MAX_TOKENS`), which a frozen test pins.
 pub const OUT_CAP_TOKENS: (u32, u32) = (8_000, 32_000);
@@ -243,7 +249,52 @@ pub(crate) fn failed(step: &'static str, error: &sqlx::Error) {
     tracing::warn!(step, kind = db_error_kind(error), "meter");
 }
 
-/// Before the AI. A read that fails is logged and the call is allowed.
+/// Whether one more styling is allowed after `plans` this month, of which
+/// `included` shorts came with the month's requests (D-915).
+pub fn allows_styling(plan: Plan, plans: i32, included: i64) -> bool {
+    i64::from(plans) < of_plan(plan, STYLING_BASE).saturating_add(included)
+}
+
+/// The shorts this month's requests brought.
+pub async fn included(pool: &PgPool, user: UserId, month: Date) -> Result<i64, sqlx::Error> {
+    let rows = ai_asks::month(pool, user, month).await?;
+    Ok(rows.iter().map(|row| i64::from(row.shorts)).sum())
+}
+
+/// Whether a month's cost is still under the person's money stop (D-951).
+pub fn under_stop(plan: Plan, micro_usd: i64) -> bool {
+    micro_usd < of_plan(plan, SPEND_STOP_MICRO_USD)
+}
+
+/// Whether the money stop is on for this person. A read that fails is logged
+/// and the stop is taken as off.
+pub async fn stopped(pool: &PgPool, user: UserId, month: Date, plan: Plan) -> bool {
+    match ai_user_spend::month(pool, user, month).await {
+        Ok(row) => !under_stop(plan, row.micro_usd),
+        Err(error) => {
+            failed("spend_read", &error);
+            false
+        }
+    }
+}
+
+/// Before `/plan`'s AI: under the money stop and on the styling line. A read
+/// that fails is logged and the call is allowed.
+pub async fn may_style(pool: &PgPool, user: UserId, month: Date, plan: Plan, plans: i32) -> bool {
+    if stopped(pool, user, month, plan).await {
+        return false;
+    }
+    match included(pool, user, month).await {
+        Ok(included) => allows_styling(plan, plans, included),
+        Err(error) => {
+            failed("included_read", &error);
+            true
+        }
+    }
+}
+
+/// Before `/shorts`' AI: under the money stop, then on the requests' line. A
+/// read that fails is logged and the call is allowed.
 pub async fn may_ask(
     pool: &PgPool,
     user: UserId,
@@ -251,6 +302,9 @@ pub async fn may_ask(
     plan: Plan,
     asking: &Asking,
 ) -> Allowed {
+    if stopped(pool, user, month, plan).await {
+        return Allowed::Quota;
+    }
     match asks(pool, user, month, &asking.ask, &asking.what).await {
         Ok(asks) => allows_ask(plan, &asks),
         Err(error) => {
@@ -339,6 +393,20 @@ mod tests {
         assert_eq!((usage.input_tokens, usage.output_tokens), (10, 8_000));
         let usage = deposit_usage(&"s".repeat(10), &schema, &"u".repeat(18), 32_000);
         assert_eq!((usage.input_tokens, usage.output_tokens), (11, 32_000));
+    }
+
+    #[test]
+    fn the_styling_line_grows_by_the_included_shorts_and_the_stop_by_the_plan() {
+        assert!(allows_styling(Plan::Free, 39, 0));
+        assert!(!allows_styling(Plan::Free, 40, 0), "the 41st");
+        assert!(allows_styling(Plan::Free, 49, 10));
+        assert!(!allows_styling(Plan::Free, 50, 10));
+        assert!(allows_styling(Plan::Creator, 299, 0));
+        assert!(!allows_styling(Plan::Creator, 300, 0), "the 301st");
+        assert!(under_stop(Plan::Free, 1_499_999));
+        assert!(!under_stop(Plan::Free, 1_500_000));
+        assert!(under_stop(Plan::Creator, 19_999_999));
+        assert!(!under_stop(Plan::Creator, 20_000_000));
     }
 
     #[test]

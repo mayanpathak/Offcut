@@ -12,7 +12,7 @@ mod common;
 #[path = "common/shorts.rs"]
 mod shorts_common;
 
-use common::plan::{self, make_creator, person, spent};
+use common::plan::{self, make_creator, person, seed_plans, spent};
 use common::{FAKE_USAGE, TestApp, plan_settings};
 use offcut_api::db::ai_usage::month_of;
 use offcut_api::db::ai_user_spend::{self, SpendRow};
@@ -349,4 +349,108 @@ async fn a_ledger_that_cannot_be_written_fails_no_request() {
     let statuses = failing(&app, &token, || PlanProviderError::Unavailable).await;
     assert_eq!(statuses, [StatusCode::BAD_GATEWAY; 2]);
     assert_eq!(spend(&app, user).await, SpendRow::default());
+}
+
+/// `POST /plan`'s status and, when answered, its `plans_remaining`.
+async fn style(app: &TestApp, token: &str) -> (StatusCode, Value) {
+    let response = plan::post(app, Some(token), &plan::request()).await;
+    let status = response.status();
+    let body: Value = response.json().await.unwrap();
+    (status, body)
+}
+
+/// A request of this month that brought `shorts` shorts.
+async fn seed_included(app: &TestApp, user: UserId, shorts: i32) {
+    sqlx::query(
+        "INSERT INTO ai_asks (user_id, month, ask, what, shorts)
+         VALUES ($1, $2, '\\x01'::bytea, '\\x02'::bytea, $3)",
+    )
+    .bind(user.get())
+    .bind(this_month())
+    .bind(shorts)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+}
+
+async fn seed_cost(app: &TestApp, user: UserId, micro_usd: i64) {
+    sqlx::query(
+        "INSERT INTO ai_user_spend (user_id, month, micro_usd) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, month) DO UPDATE SET micro_usd = EXCLUDED.micro_usd",
+    )
+    .bind(user.get())
+    .bind(this_month())
+    .bind(micro_usd)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn the_styling_line_is_40_and_300_beyond_the_shorts_the_requests_brought() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    for (paid, base) in [(false, 40), (true, 300)] {
+        for included in [0, 10] {
+            let (user, token) = person(&app).await;
+            if paid {
+                make_creator(&app, user).await;
+            }
+            if included > 0 {
+                seed_included(&app, user, included).await;
+            }
+            let last = base + included - 1;
+            seed_plans(&app, user, this_month(), last).await;
+            let (status, body) = style(&app, &token).await;
+            assert_eq!(status, StatusCode::OK, "{paid} {included}");
+            assert_eq!(body["plans_remaining"], Value::Null);
+            let (status, body) = style(&app, &token).await;
+            assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{paid} {included}");
+            assert_eq!(body["code"], "plan_quota");
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_money_stop_answers_each_route_with_its_own_quota_code() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    for (paid, stop) in [(false, 1_500_000), (true, 20_000_000)] {
+        let (user, token) = person(&app).await;
+        if paid {
+            make_creator(&app, user).await;
+        }
+        seed_cost(&app, user, stop).await;
+        let asked = calls_to_the_ai(&app);
+        let shorts = post(&app, &token, None, &request()).await;
+        assert_eq!(
+            code(shorts).await,
+            (StatusCode::TOO_MANY_REQUESTS, ApiErrorCode::ShortsQuota)
+        );
+        let styled = plan::post(&app, Some(&token), &plan::request()).await;
+        assert_eq!(
+            code(styled).await,
+            (StatusCode::TOO_MANY_REQUESTS, ApiErrorCode::PlanQuota)
+        );
+        assert_eq!(calls_to_the_ai(&app), asked, "nothing asked past the stop");
+
+        seed_cost(&app, user, stop - 1).await;
+        assert_eq!(style(&app, &token).await.0, StatusCode::OK);
+    }
+}
+
+#[tokio::test]
+async fn a_read_that_fails_allows_the_call() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    seed_plans(&app, user, this_month(), 40).await;
+    for statement in [
+        "ALTER TABLE ai_asks RENAME COLUMN shorts TO gone",
+        "ALTER TABLE ai_user_spend RENAME COLUMN micro_usd TO gone",
+    ] {
+        sqlx::query(statement).execute(&app.pool).await.unwrap();
+    }
+    assert_eq!(style(&app, &token).await.0, StatusCode::OK);
+    answered(&app, &token, None, 1).await;
 }

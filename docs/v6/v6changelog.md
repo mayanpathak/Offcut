@@ -13089,3 +13089,19 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Tests, once.** `meter_on` 13 (5 new): tokens and cost after a list and a styling equal the global ledger; a timed-out call keeps exactly its deposit; a refused one leaves none; a deposit whose write failed takes nothing away; a ledger that cannot be written fails no request. `meter_off` 1 (new): no row in the two tables, a malformed ask id not even read. `meter_log` 1; unedited `ai_cap` 3, `plan_route` 14, `shorts_route` 9; `plan::` unit tests (with `spend.rs`'s two). 3 new `.sqlx` files; offline check, clippy, `gate: ok`.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two differences. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 470 - 2026-12-24 - V6.9 P426: the styling line and the money stop (DC-63, D-915, D-951)
+
+**What changed, all only with the meter on.** `/plan` is allowed while the month's plans are under the base (Free 40, paid 300) plus the shorts this month's requests brought, and `plans_remaining` is `null`. A person whose month's cost has reached the money stop (Free $1.50, paid $20) is answered `plan_quota` on `/plan` and `shorts_quota` on `/shorts`, before the AI. A read of the person's rows that fails is logged and the call allowed. `meter.rs`: `STYLING_BASE`, `SPEND_STOP_MICRO_USD`, `allows_styling`, `included`, `under_stop`, `stopped` (P427's answer), `may_style`; `may_ask` asks the stop first. No new query.
+
+**DC-63** (the styling line and the stop).
+
+**Gate rows.** Two, in `plan/route.rs` (D-915): `if !quota::allows(tier, used) {` and `plans_remaining: quota::remaining(tier, used),`.
+
+**Differences from the plan:** none.
+
+**Tests, once.** `meter_on` 16 (3 new): the 41st and the 301st beyond the included shorts refused, with 0 and with 10 included; the stop on each route at its number and not one under, with the AI not asked; a column renamed in the test's database allows the call. `plan::meter` unit 5 (1 new). Unedited `plan_route` 14, `ai_quota` 4; `meter_log` 1. Clippy, `gate: ok`.
+
+**Push 1's CI run (51532455557), ended during this prompt:** every job green on the first attempt, the media suites too.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** nothing. **Found, not fixed:** nothing.
