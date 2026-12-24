@@ -31,6 +31,8 @@ ALLOW=(
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
   # P422, the mechanical class (plan 15.2): the generated type's closing line, after which `ai_meter` is added
   'web/src/gen/api.ts|^link_source\?: boolean, \};$'  # D-911
+  # P427, the mechanical class: the count of the types that cross the API gains AiLine and AiUsageResponse
+  'crates/offcut-api-types/src/lib.rs|^        assert_eq!\(names\.len\(\), 70\);$'  # D-919
   # P426, /plan: the comparison and the "remaining" number by the switch (plan 15.2's row for route.rs)
   'server/src/plan/route.rs|^    if !quota::allows\(tier, used\) \{$'  # D-915
   'server/src/plan/route.rs|^        plans_remaining: quota::remaining\(tier, used\),$'  # D-915

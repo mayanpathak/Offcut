@@ -735,6 +735,7 @@ offcut/
 │   │       ├── usage.rs
 │   │       ├── transcribe.rs          (cloud transcription) TranscribeResponse, CloudWord, HealthResponse
 │   │       ├── broll.rs               (V6.8, P401) BrollSearchRequest, StockClip, BrollSearchResponse; at most 40 characters asked and 12 clips given (DC-52)
+│   │       ├── meter.rs               (V6.9, P427) AiLine, AiUsageResponse: the counters of GET /ai/usage; unknown members not refused (D-919)
 │   │       ├── plan.rs                (V6.2) PlanRequest, PlanWord, PlanResponse (v6.2implementation §7.1)
 │   │       ├── shorts.rs              (V6.4) ShortsResponse, ShortsAllowanceRequest, ShortsAllowanceResponse; re-exports offcut-types' ShortsRequest, ShortsSentence, SHORTS_WANT, SHORTS_MAX_SENTENCES (D-573; defined there for offcut-plan, TS §7); not yet in api.ts (P254)
 │   │       ├── analytics.rs           [ONLY] analytics allowlist: event names and prop types
@@ -840,6 +841,7 @@ offcut/
 │   │   │   ├── shorts_quota.rs        (V6.4) long videos a month as ai_shorts_grants rows, D-599's keyed hash, the grant under the person's row lock (D-580, D-599)
 │   │   │   ├── shorts_parse.rs        (V6.4) the model's answer to a ShortsPlan, short by short; the server sets format and source
 │   │   │   ├── meter.rs               (V6.9, P422) AI_METER_ENABLED and, with it on, the limits of one person's month (v6.9implementation D-911, §6.5)
+│   │   │   ├── meter_route.rs         (V6.9, P427) GET /ai/usage: the two counters and `stopped`; registered only with the meter on (D-919)
 │   │   │   ├── chat.rs                POST /chat-edit
 │   │   │   ├── quota.rs               ai_usage, grants, in-memory anonymous bucket
 │   │   │   └── spend.rs               [ONLY] AI_MONTHLY_CAP_USD and ai_spend
@@ -3665,6 +3667,7 @@ All routes are under `/api/v1`, JSON only, `Cache-Control: no-store`. Default bo
 | `POST /plan` (v1.2, V6.2) | bearer optional; **(V6.2, as built: D-494) bearer required, a request without one is 401 before its body is read** | Edit plan: forward the transcript to the AI provider, return `PlanResponse` (§40.7); body never stored or logged | 64 kB | 10/min per IP; plan quotas of §40.7 | None; each success counts once against the quota |
 | `POST /shorts` (v1.3, V6.4) | bearer | Director: sentences → `ShortsPlan` (§45.3); body never stored or logged | **256 kB** (DC-15, v1.4; was 160 kB, AQ-4 2026-11-26) | 6/min per user | A repeat for the same prefix in a month uses no new grant |
 | `POST /broll/search` (v1.4, V6.8) | bearer | Stock B-roll search: one query → at most 12 Pixabay results (§48.6); the query is never stored or logged; the cache is keyed by its hash | 1 kB | 20/min and 200 a day per user, in its handler (V6.8, DC-52); after a 429 of Pixabay nothing is asked for as long as its `Retry-After` says, at most 60 s, and 60 s without one (as built, AA-1); a lost answer is asked for once more, and a search waits, once, for a pause of at most 10 s and 2 s more, so an answer may take about 27 s (QT4, D-888); filmed clips only, 30 asked for and the first 12 that can be used passed on (QT3, QT5, D-887, D-889); no limit for the whole server yet (v6.8implementation §6.5) | Cached 24 h by query hash |
+| `GET /ai/usage` (v1.5, V6.9) | bearer | The person's requests and stylings of the month and whether the money stop is on (`AiUsageResponse`, D-919); in the router only while `AI_METER_ENABLED` is on, else 404 to anyone | none | 60/min per user, in its handler | n/a |
 | `POST /chat-edit` (v1.3, V6.9) | bearer | Chat: message and context → `ChatReply` (§49.3); body never stored or logged | 64 kB | 30/min per user | none |
 | `POST /account/delete` | bearer | Delete account (§22.7) | 0 | 3/h per user | Idempotent |
 | `GET /account/export` | bearer | `AccountExport` JSON | none | 6/h per user | n/a |

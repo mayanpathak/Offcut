@@ -13105,3 +13105,15 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Push 1's CI run (51532455557), ended during this prompt:** every job green on the first attempt, the media suites too.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 471 - 2026-12-24 - V6.9 P427: the counters' route (D-919)
+
+**What changed.** `GET /api/v1/ai/usage` (`plan/meter_route.rs`, new): sign-in needed; `requests` `{used, limit}` (3 or 100), `styling` `{used, limit}` (40 or 300, `used = min(base, max(0, plans − included))`, so a request's own shorts never show), and `stopped`. Rate group `AiUsage`, 60 a minute per person. `router.rs` adds it after the chain ends, inside `if plan::meter::enabled()`; no line of the chain changed. With the meter off the path is 404 to anyone. `offcut-api-types/src/meter.rs` (new): `AiLine`, `AiUsageResponse` (unknown members not refused); `pnpm gen:types`. TS §22.1 and §5 rows.
+
+**Gate rows.** One (the mechanical class): `assert_eq!(names.len(), 70);` in `offcut-api-types/src/lib.rs`, now 72.
+
+**Differences from the plan:** none.
+
+**Tests, once.** `meter_on` 18 (2 new): 401 without a bearer; the two lines with 10 included and 12 stylings; `stopped` past the stop; the paid limits; the 61st request of a minute refused. `meter_off` 2 (1 new): 404 with and without a bearer. `meter_route` unit 1 (new, in the `plan::meter` filter: 6). Unedited `rate_limit` 3, `no_media_routes` 3, `rate_limit` unit 14; `offcut-api-types` 47 (+1 ignored). No new query. Clippy, `tsc` of `web`, `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** the page reads the route in P442. **Found, not fixed:** nothing.

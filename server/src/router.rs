@@ -116,6 +116,14 @@ pub fn build(state: AppState) -> Router {
             post(account::delete::delete_account).layer(body(0)),
         )
         .route("/account/export", get(account::export::export_account));
+    // V6.9 (D-919): the two counters, in the table only while the meter is on,
+    // so with it off the path meets the fallback as before. Limited per user in
+    // its handler.
+    let api = if plan::meter::enabled() {
+        api.route("/ai/usage", get(plan::meter_route::usage))
+    } else {
+        api
+    };
 
     let app = Router::new()
         .nest("/api/v1", api)

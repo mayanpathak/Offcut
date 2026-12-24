@@ -63,6 +63,8 @@ pub enum RouteGroup {
     /// minute's searches and a day's, as a group holds one limit (DC-52).
     BrollSearchMinute,
     BrollSearchDay,
+    /// V6.9 (D-919): `GET /ai/usage`, per user, in its handler.
+    AiUsage,
 }
 
 /// `capacity` requests per `window`.
@@ -106,6 +108,7 @@ impl RouteGroup {
             Self::ShortsAllowance => per(30, MINUTE),
             Self::BrollSearchMinute => per(20, MINUTE),
             Self::BrollSearchDay => per(200, DAY),
+            Self::AiUsage => per(60, MINUTE),
         }
     }
 }

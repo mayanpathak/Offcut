@@ -42,7 +42,7 @@ pub const OUT_CAP_TOKENS: (u32, u32) = (8_000, 32_000);
 pub const DEPOSIT_BYTES_PER_TOKEN_X10: u32 = 29;
 
 /// The plan's half of a (Free, paid) pair.
-fn of_plan<T>(plan: Plan, (free, paid): (T, T)) -> T {
+pub(crate) fn of_plan<T>(plan: Plan, (free, paid): (T, T)) -> T {
     match plan {
         Plan::Free => free,
         Plan::Creator => paid,

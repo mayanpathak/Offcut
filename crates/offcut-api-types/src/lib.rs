@@ -6,6 +6,7 @@ pub mod auth;
 pub mod billing;
 pub mod broll;
 pub mod errors;
+pub mod meter;
 pub mod plan;
 pub mod shorts;
 pub mod transcribe;
@@ -17,6 +18,7 @@ pub use auth::*;
 pub use billing::*;
 pub use broll::*;
 pub use errors::*;
+pub use meter::*;
 pub use plan::*;
 pub use shorts::*;
 pub use transcribe::*;
@@ -117,6 +119,9 @@ mod typescript {
         // V6.8 (P401, D-863): the stock search.
         v.visit::<BrollSearchRequest>();
         v.visit::<BrollSearchResponse>();
+        // V6.9 (P427, D-919): the counters of `GET /ai/usage`.
+        v.visit::<AiLine>();
+        v.visit::<AiUsageResponse>();
         v.visit::<StockClip>();
     }
 
@@ -229,6 +234,7 @@ mod typescript {
             include_str!("analytics.rs"),
             include_str!("errors.rs"),
             include_str!("shorts.rs"),
+            include_str!("meter.rs"),
         ];
         let names: Vec<&str> = sources.iter().flat_map(|s| declared_names(s)).collect();
         // 45 types cross the API (the cloud transcription release adds four, V6.2's
@@ -239,7 +245,8 @@ mod typescript {
         // V6.4's events add seven prop enums (P266, D-592; F-13 as the founder added it in B7, Q4).
         // V6.7 adds `MusicAsk` (P331, D-748; D-769's mechanical class).
         // V6.8 adds `BrollAsk`, `BrollClip`, `BrollClipKind` and `BrollPick` (P404, DC-48; the mechanical class).
-        assert_eq!(names.len(), 70);
+        // V6.9 adds `AiLine` and `AiUsageResponse` (P427, D-919; the mechanical class).
+        assert_eq!(names.len(), 72);
         for name in names.into_iter().filter(|name| *name != "EventDoc") {
             let declarations = ts.matches(&format!("\nexport type {name} = ")).count();
             assert_eq!(declarations, 1, "{name} is declared {declarations} times");

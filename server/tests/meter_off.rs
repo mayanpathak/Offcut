@@ -48,3 +48,20 @@ async fn a_list_and_a_styling_write_nothing_in_the_meters_tables() {
         assert_eq!(rows(&app, table).await, 0, "{table}");
     }
 }
+
+#[tokio::test]
+async fn the_counters_route_is_not_there_with_the_meter_off() {
+    let app = TestApp::spawn().await;
+    let (_, token) = person(&app).await;
+    let url = format!("{}/ai/usage", app.base_url);
+    let anonymous = app.client.get(&url).send().await.unwrap();
+    assert_eq!(anonymous.status(), StatusCode::NOT_FOUND);
+    let signed_in = app
+        .client
+        .get(&url)
+        .bearer_auth(&token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(signed_in.status(), StatusCode::NOT_FOUND);
+}

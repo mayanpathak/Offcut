@@ -376,6 +376,25 @@ query: string, };
 export type BrollSearchResponse = { results: Array<StockClip>, };
 
 /**
+ * One line of a month: what is used of it.
+ */
+export type AiLine = { used: number, limit: number, };
+
+export type AiUsageResponse = {
+/**
+ * Requests for shorts.
+ */
+requests: AiLine,
+/**
+ * Stylings beyond the shorts the requests brought.
+ */
+styling: AiLine,
+/**
+ * Whether the money stop is on for this person (D-951).
+ */
+stopped: boolean, };
+
+/**
  * One clip: the file the server chose for it, as Pixabay describes it.
  */
 export type StockClip = { id: number, duration_ms: number, width: number, height: number,

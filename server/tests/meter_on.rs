@@ -19,6 +19,7 @@ use offcut_api::db::ai_user_spend::{self, SpendRow};
 use offcut_api::plan::meter;
 use offcut_api::plan::provider::PlanProviderError;
 use offcut_api::plan::spend::SpendCap;
+use offcut_api::rate_limit::RouteGroup;
 use offcut_api_types::{ApiError, ApiErrorCode, ShortsRequest, ShortsResponse};
 use offcut_plan::shorts_prompt::shorts_output_schema;
 use offcut_types::UserId;
@@ -453,4 +454,62 @@ async fn a_read_that_fails_allows_the_call() {
     }
     assert_eq!(style(&app, &token).await.0, StatusCode::OK);
     answered(&app, &token, None, 1).await;
+}
+
+/// `GET /ai/usage` with a bearer (when given).
+async fn usage(app: &TestApp, token: Option<&str>) -> Response {
+    let mut request = app.client.get(format!("{}/ai/usage", app.base_url));
+    if let Some(token) = token {
+        request = request.bearer_auth(token);
+    }
+    request.send().await.unwrap()
+}
+
+async fn counters(app: &TestApp, token: &str) -> Value {
+    let response = usage(app, Some(token)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    response.json().await.unwrap()
+}
+
+#[tokio::test]
+async fn the_counters_need_a_sign_in_and_give_the_two_lines() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    assert_eq!(usage(&app, None).await.status(), StatusCode::UNAUTHORIZED);
+    let (user, token) = person(&app).await;
+    let line = |used: u32, limit: u32| json!({ "used": used, "limit": limit });
+    assert_eq!(
+        counters(&app, &token).await,
+        json!({ "requests": line(0, 3), "styling": line(0, 40), "stopped": false })
+    );
+    // A request that brought 10 shorts, and 12 stylings: 2 are beyond them.
+    seed_included(&app, user, 10).await;
+    seed_plans(&app, user, this_month(), 12).await;
+    assert_eq!(
+        counters(&app, &token).await,
+        json!({ "requests": line(1, 3), "styling": line(2, 40), "stopped": false })
+    );
+    seed_cost(&app, user, 1_500_000).await;
+    assert_eq!(counters(&app, &token).await["stopped"], json!(true));
+
+    make_creator(&app, user).await;
+    assert_eq!(
+        counters(&app, &token).await,
+        json!({ "requests": line(1, 100), "styling": line(2, 300), "stopped": false })
+    );
+}
+
+#[tokio::test]
+async fn the_counters_route_holds_one_person_to_60_a_minute() {
+    meter::install(true);
+    assert_eq!(RouteGroup::AiUsage.limit().capacity, 60);
+    let app = TestApp::spawn().await;
+    let (_, token) = person(&app).await;
+    let mut refused = 0;
+    for _ in 0..66 {
+        if usage(&app, Some(&token)).await.status() == StatusCode::TOO_MANY_REQUESTS {
+            refused += 1;
+        }
+    }
+    assert!(refused > 0, "no 429 in 66 requests");
 }
