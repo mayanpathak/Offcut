@@ -13044,3 +13044,22 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Push 1's CI run (51532455557), read at B2's start:** `ci` green, page tests 2,385 in 191 files, Rust 2,547 passed and 0 failed (10 ignored), as computed by hand.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none (the pre-flight had no question); decided unattended: none. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 467 - 2026-12-24 - V6.9 P423: the third migration (DC-71, D-912, D-918)
+
+**What changed.** `server/migrations/0003_ai_meter.sql` (new), copied from plan §6.5: `ai_asks` and `ai_user_spend`, both gone with the account by their foreign keys. **Written once: a later change is a `0004`.** `db/ai_asks.rs`: the row, a month's read, `counted` (an id's first answer is one request, its first repeat free, each one after that one more) and the export's requests by month. `db/ai_user_spend.rs`: the row (zeros with no row), a month's read and the export's minutes of video (a part minute counts as one; a month without video is left out). `db/mod.rs`: both tables join `USER_TABLES`. The account's export gains `ai_requests` `[{month, count}]` and `ai_video_minutes` `[{month, minutes}]`, each left out while empty: no dollars, no tokens, no id, no hash. Deletion needed no line.
+
+**DC-71.** The database gains two tables. `migration_rollback.rs` (not the mechanical class), before → after:
+- `assert_eq!(versions(&app).await, [1, 2]);` → `[1, 2, 3]` (twice)
+- `// §14.4's step: forget version 2, keep its tables. V6.1 then boots.` → `forget versions 2 and 3, keep their tables`
+- `DELETE FROM _sqlx_migrations WHERE version = 2` → `WHERE version IN (2, 3)`
+- `// Forward again: 0002 runs a second time over its own tables.` → `0002 and 0003 run … over their own tables`
+- `VALUES (3, 'a later release', …` → `VALUES (4, …`; `[1, 2, 3]` → `[1, 2, 3, 4]`
+
+**Gate rows.** Six `ALLOW` rows for `migration_rollback.rs`, each citing DC-71. The seed rows and match arms of `account_export.rs` and `account_delete.rs` are added lines only (the mechanical class); each gains one new test.
+
+**Differences from the plan:** none.
+
+**Tests, once.** `account_export` 8 (1 new), `account_delete` 10 (1 new), `migration_rollback` 2 (changed as above); `db::` unit tests 6 (2 new); the local database migrated to version 3; `cargo sqlx prepare` (4 new `.sqlx` files), the offline check after a touch, green; clippy `-D warnings` clean; `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two export lists' names; a part minute counts as one. **Open:** nothing. **Found, not fixed:** nothing.

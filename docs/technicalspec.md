@@ -775,6 +775,7 @@ offcut/
 │   ├── .sqlx/                         sqlx offline query cache (generated, committed)
 │   ├── migrations/
 │   │   ├── 0002_ai_usage.sql          (V6.2) ai_usage, ai_shorts_grants, ai_spend (§52)
+│   │   ├── 0003_ai_meter.sql          (V6.9, P423) ai_asks, ai_user_spend (v6.9implementation DC-71, §6.5)
 │   │   └── 0001_init.sql
 │   ├── src/
 │   │   ├── main.rs
@@ -853,6 +854,8 @@ offcut/
 │   │       ├── analytics_events.rs
 │   │       ├── ai_usage.rs            (V6.2) ai_usage: a success counted, the month read; the export's AI rows (§52, D-461)
 │   │       ├── ai_spend.rs            (V6.2) ai_spend: add a call's cost, read the month's total (§52, D-463)
+│   │       ├── ai_asks.rs             (V6.9, P423) ai_asks: one row for each id an answered /shorts call counted under, its month's read, what it counts, and the export's requests by month (D-912)
+│   │       ├── ai_user_spend.rs       (V6.9, P423) ai_user_spend: one person's month of calls, tokens, cost and video time; the export's minutes, never the dollars (D-918)
 │   │       └── platform_waitlist.rs
 │   └── tests/
 │       ├── common/mod.rs              test app, fake Mailer, fake BillingProvider

@@ -7,7 +7,10 @@ use offcut_api_types::AccountExport;
 use serde::Serialize;
 
 use crate::auth::extract::AuthUser;
+use crate::db::ai_asks::ExportedAiRequests;
 use crate::db::ai_usage::ExportedAiUsage;
+use crate::db::ai_user_spend::ExportedAiVideo;
+use crate::db::{ai_asks, ai_user_spend};
 use crate::db::{ai_usage, sessions, subscriptions, usage_receipts, users};
 use crate::error::AppError;
 use crate::rate_limit::{RateKey, RouteGroup, limit};
@@ -26,6 +29,12 @@ pub struct Export {
     /// The months of the long-video grants (V6.4), never their hashes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     ai_shorts_grant_months: Vec<String>,
+    /// V6.9 (D-918): the requests for shorts by month, never an id.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ai_requests: Vec<ExportedAiRequests>,
+    /// V6.9 (D-918): the minutes of video by month; not the dollars, not the tokens.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ai_video_minutes: Vec<ExportedAiVideo>,
 }
 
 pub async fn export_account(
@@ -45,5 +54,7 @@ pub async fn export_account(
         },
         ai_usage: ai_usage::exported(&state.db, auth.user).await?,
         ai_shorts_grant_months: ai_usage::exported_grant_months(&state.db, auth.user).await?,
+        ai_requests: ai_asks::exported(&state.db, auth.user).await?,
+        ai_video_minutes: ai_user_spend::exported(&state.db, auth.user).await?,
     }))
 }

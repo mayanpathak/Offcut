@@ -146,6 +146,7 @@ async fn a_row_of_every_listed_table_appears_in_the_export() {
     receipt(&app, EMAIL, Uuid::now_v7(), "1 hour", "free").await;
     // V6.2 (D-440 (6), S-10): an AI plan counted and a long-video grant.
     ai_rows(&app, EMAIL).await;
+    meter_rows(&app, EMAIL).await;
 
     let export: Value = get_export(&app, &access).await.json().await.unwrap();
     for table in USER_TABLES {
@@ -161,6 +162,12 @@ async fn a_row_of_every_listed_table_appears_in_the_export() {
                 .as_array()
                 .is_some_and(|rows| !rows.is_empty()),
             "ai_shorts_grants" => export["ai_shorts_grant_months"]
+                .as_array()
+                .is_some_and(|rows| !rows.is_empty()),
+            "ai_asks" => export["ai_requests"]
+                .as_array()
+                .is_some_and(|rows| !rows.is_empty()),
+            "ai_user_spend" => export["ai_video_minutes"]
                 .as_array()
                 .is_some_and(|rows| !rows.is_empty()),
             other => panic!("the export does not know the table {other}"),
@@ -270,4 +277,66 @@ async fn the_ai_rows_are_exported_by_month_and_never_the_grants_hash() {
     // The V6 fields still read as `AccountExport`.
     let typed: AccountExport = serde_json::from_str(&text).unwrap();
     assert_eq!(typed.user.email, EMAIL);
+}
+
+/// V6.9: two ids of the month, the second answered three times (three requests
+/// in all), and a month's row with its cost, tokens and 150 s of video.
+async fn meter_rows(app: &TestApp, email: &str) {
+    let id: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email_normalized = $1")
+        .bind(email)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    let month = ai_usage::month_of(OffsetDateTime::now_utc());
+    for (ask, calls) in [(0xAB_u8, 1_i32), (0xCD, 3)] {
+        sqlx::query(
+            "INSERT INTO ai_asks (user_id, month, ask, what, calls, shorts)
+             VALUES ($1, $2, $3, $4, $5, 8)",
+        )
+        .bind(id)
+        .bind(month)
+        .bind(vec![ask; 32])
+        .bind(vec![0xEF_u8; 32])
+        .bind(calls)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO ai_user_spend (user_id, month, micro_usd, calls, input_tokens,
+           cached_tokens, output_tokens, audio_ms)
+         VALUES ($1, $2, 987654, 4, 876543, 765432, 654321, 150000)",
+    )
+    .bind(id)
+    .bind(month)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+}
+
+/// V6.9 (DC-71, D-918): the meter's counts are exported by month, with no
+/// dollars, tokens, ids or hashes.
+#[tokio::test]
+async fn the_meters_counts_are_exported_and_never_its_dollars() {
+    let app = TestApp::spawn().await;
+    let (access, _) = signed_in(&app, EMAIL).await;
+    meter_rows(&app, EMAIL).await;
+
+    let text = get_export(&app, &access).await.text().await.unwrap();
+    for hidden in [
+        "hash", "usd", "token", "987654", "876543", "765432", "654321",
+    ] {
+        assert!(!text.contains(hidden), "{hidden} in {text}");
+    }
+    let export: Value = serde_json::from_str(&text).unwrap();
+    let month = OffsetDateTime::now_utc();
+    let month = format!("{:04}-{:02}", month.year(), u8::from(month.month()));
+    assert_eq!(
+        export["ai_requests"],
+        json!([{ "month": month, "count": 3 }])
+    );
+    assert_eq!(
+        export["ai_video_minutes"],
+        json!([{ "month": month, "minutes": 3 }])
+    );
 }
