@@ -1080,7 +1080,7 @@ offcut/
 │   │   │   ├── import-asset.test.ts
 │   │   │   ├── search-start.ts        (V6.8, QT2; v6.8implementation D-886) what the stock search box starts with: the clicked word and the words of meaning right beside it, three at most
 │   │   │   ├── search-start.test.ts
-│   │   │   ├── wish-text.ts           (V6.9, P437; v6.9implementation D-924, §8.3) readWish: the free-text line of a wish read on the device (the count, the length, the part, "summary"), the rest is the topic text; labels are keys with numbers; ASK_SUMMARY and PICK_MYSELF (both false)
+│   │   │   ├── wish-text.ts           (V6.9, P437, P439; v6.9implementation D-924, §8.1, §8.3) readWish: the free-text line of a wish read on the device (the count, the length, the part, "summary"), the rest is the topic text; labels are keys with numbers; `shownLabels` (the labels with the draft's own numbers), `wishRest`, `readClock`, `holdsBack` and `partFloorMs` (what the card does not let through); ASK_SUMMARY and PICK_MYSELF (both false)
 │   │   │   ├── wish-text.test.ts
 │   │   │   ├── wish-wait.test.ts      (V6.9, P438; D-923) the one rule in its two places with `shorts_control` on: the job's own step after the transcript (`run-source-pipeline.ts`) and the restore after a reload (`continue-source.ts`); no entry means wait in both
 │   │   │   ├── wish-start.test.ts     (V6.9, P438; D-937) `startSource()` makes the source's wish before the job starts: untouched for a dropped file, the link's waiting draft for that link's file
@@ -1525,7 +1525,7 @@ offcut/
 │   │       │   ├── broll-rows.test.ts
 │   │       │   ├── broll-ideas.test.ts    (P407) when a suggestion is shown, how many, the click that is the search, undo, an export, the flag
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
-│   │       │   ├── WishCard.tsx           (V6.9, P438; D-923) the wish card: its title, the waiting line and "Make shorts" (the shell; P439 fills it); a click or a key inside it makes the draft touched; loaded by `lazy()` only
+│   │       │   ├── WishCard.tsx           (V6.9, P438, P439; v6.9implementation §1.4, §8.1, §12, D-923, D-924) the wish card: way 1 "Best moments" (chosen already), way 2 "Tell us what you want" (From, To, How many, How long with five choices, About, the line to type in with its labels and their ✕), way 3 only while `PICK_MYSELF` is true; "Make shorts"; a click or a key inside it makes the draft touched (heard in the bubble phase, in the same turn as the control's change); the limits of §8.1 hold the button back; loaded by `lazy()` only
 │   │       │   ├── WishCardSlot.tsx       (V6.9, P438; §15.1 point 1) where an old screen shows the wish card: `lazy()` and its Suspense, and nothing else of the control
 │   │       │   ├── wish-card.test.ts
 │   │       │   ├── link-resume.test.ts

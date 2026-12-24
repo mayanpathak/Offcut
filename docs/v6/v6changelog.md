@@ -13444,3 +13444,33 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: $0.1155 of $0.75.
 
 **Batch:** B4; pre-answers used: none. **Open:** the by-hand check (P439); words for "asked, waiting for the transcript" (CP 1, if the founder wants any). **Found, not fixed:** nothing.
+
+## Entry 484 - 2026-12-24 - V6.9 P439: The card
+
+**What changed.** With `shorts_control` on, the card now stands while the video is read and transcribed (`SourceProgress.tsx`), while a link's video downloads (`LinkBox.tsx`) and on the waiting screen (`SourceTranscript.tsx`, P438), and a person can fill a wish on it. Nothing is sent by it: the request with a wish is P440's.
+
+- `WishCard.tsx` (the card, 329 lines). **Way 1, "Best moments"**, is chosen already: "8 shorts, chosen for you · Starts by itself when the transcript is ready." The last sentence shows only while the draft is untouched, since after a click or a key nothing starts by itself. **Way 2, "Tell us what you want"**, shows From, To (times as m:ss, h:mm:ss or whole minutes; an empty box is the video's start or its end), How many (1 to 10, starting at 8), How long (Any, Under 30 s, 30 to 60 s, 60 to 90 s, Exact with a box of seconds kept inside 15 to 90), About (120 characters) and the line to type in (300). **Way 3** is drawn only while `PICK_MYSELF` is true (it is false), with "Go to the transcript" and "No request is used." The summary's choice is P448's.
+- **The line** runs `readWish` as the person types; what was read fills the controls and shows as labels above the button, each with a ✕. A label shows the draft's own numbers, so a control changed after the typing is what the label says and what will be asked. A label taken away puts its control back and leaves its words in the topic text; the kind stays unread while the person types on, and an emptied line starts again.
+- **The limits of §8.1 on the card:** a part under 60 seconds, or under an exact length asked, shows "Choose a longer part…" and disables the button; a count outside 1 to 10 and a text over its limit disable it too (the controls cannot produce them; an entry on the device could).
+- `wish-text.ts` gains `shownLabels`, `wishRest` (the topic text of the line, for P440), `readClock`, `partFloorMs`, `holdsBack`. `wish-store.ts`: `WishDraft` gains `unread`, the kinds whose label the person took away. `copy/control.ts`: every word of the card. `control.module.css`: the card's styles from the editor's tokens.
+- Keyboard and labels: every control has its `<label>`; the ways are one group of radio buttons named by the title (arrows move between them); Tab goes way, From, To, How many, How long, About, the line, the button; the ✕ of a label says "Remove: 5 shorts".
+
+**A fault the browser found, fixed here.** In the first build a click on "Tell us what you want" did not select it. The card heard clicks in the capture phase; React runs capture handlers and a control's own change as two dispatches, drew the card again between them, and the radio button so drawn lost its change. The card now hears the click and the key as the event comes up, in the same turn as the control's change. Unit tests cannot see this (they batch the drawing); `control.spec.ts` (P442) clicks the way in a real browser.
+
+**The byte comparison (once, on `dist-control` of this tree): passes.** The baseline's own spec (`long_12min.mp4`, the fake transcription, the card untouched) sent a `/shorts` body of 18,888 bytes equal to `$KIT/base/layers/shorts-request.json` (`cmp`; the same SHA-256, `faed6d25…`), started by itself, and reached its six cards in 16.2 s (the baseline: 16.19 s); IndexedDB `offcut` at version 6.
+
+**The by-hand check owed from P438 (plan §15.3): passes.** On `dist-control`, behind one origin: a card touched while the video was read; the page waited on the transcript screen with no `/shorts` request and without the old button; a reload came back waiting with the draft (way 2, 2:00 to 8:00) and one entry on the device. Then the same origin served **the flag-off build of this tree** (`build:e2e:layers`): after a reload it showed no card, sent one `/shorts` request with no wish in it, asked for the file to copy the parts, as today's restore does, and with the file gave its list of six. A second case: "Make shorts" pressed while the video was worked on only saved, and the job went on by itself when the transcript was ready (one request).
+
+**Screenshots** (`$KIT/b4/`, twelve): untouched; way 2 empty; the controls filled; Exact; the line with its three labels; a count above 10; a part too short; waiting; waiting after a reload; the flag-off build asking for the file; its list; asked while the video is worked on.
+
+**Differences from the plan.** `WishDraft.unread` is not in §6.4: it is how a removed label stays removed over a reload and from one screen to the next. How many is a list of 1 to 10, not a number box, so no count out of range can be typed. No changed line: `SourceProgress.tsx` and `LinkBox.tsx` gain lines only (the link box returns the progress and the card before its `switch`), so no D-number and no `ALLOW` row.
+
+**Words not in plan §12, for CP 1:** "Seconds" (the name of the box beside Exact, read by screen readers), "Understood" (the name of the labels' list, read by screen readers), the labels themselves ("5 shorts", "10 shorts, the most in one request", "About 40 s", "Under 45 s", "2:00 to 8:00", "Summary") and "Remove: …" on a ✕.
+
+**Decided unattended (reversible).** The sentence "Starts by itself…" hides once the card is touched. "If the video never talks about it, the request is still used." is not shown yet: it speaks of requests, so it comes with the counter in P442, with the meter on.
+
+**Tests.** `wish-card.test.ts` 29 (11 of P438; 18 new: the ways, the controls and their limits, the line and its labels, a label removed, what the card holds back, the two new places with the flag on and off) · `wish-text.test.ts` 88 (22 new: `readClock`, `holdsBack` in its cases, `shownLabels`, `wishRest`) · `wish-store.test.ts` 20, `wish-wait.test.ts` 15, `wish-start.test.ts` 6, unedited by this prompt but for the draft's new field. Unedited and green: every test under `ui/components` and `ui/pages` (27 files with the above, 296 tests). `pnpm exec tsc -b` 0; eslint on the touched files clean. `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none. **Open:** the topic's line (P442). **Found, not fixed:** nothing.

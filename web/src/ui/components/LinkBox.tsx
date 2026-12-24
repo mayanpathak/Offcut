@@ -16,6 +16,7 @@ import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/link.module.css";
 import { AbsentCards, AllowCard, DetailsCard, UpdateCard, WorkCard } from "./LinkCards";
+import { WishCardSlot } from "./WishCardSlot";
 
 export type LinkBoxProps = {
   onSignIn: () => void;
@@ -68,6 +69,16 @@ export function LinkBox({ onSignIn, onClip, works = linksWorkHere() }: LinkBoxPr
       setText("");
     }
   }, [status, again]);
+
+  // V6.9 (D-923, D-937): while a link's video downloads, the card asks what the person wants; its draft waits in memory.
+  if (FEATURES.shorts_control && (status === "downloading" || status === "storing" || status === "handing")) {
+    return (
+      <>
+        <WorkCard status={status} />
+        <WishCardSlot place="downloading" />
+      </>
+    );
+  }
 
   switch (status) {
     case "absent":

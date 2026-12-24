@@ -9,11 +9,15 @@ import { create } from "zustand";
 import type { WishKind, WishLength } from "../gen/domain";
 import type { AskNote } from "./more-store";
 
+/** What the free-text line can be read for (`usecases/wish-text.ts`): each is one label on the card. */
+export type WishLabelKey = "count" | "length" | "part" | "summary";
+
 /**
  * The card's state. `way` is the choice at its head: "best" is today's list, "tell" a wish, "pick" by hand.
  * `part` is in the source's own milliseconds, `count` is 1 to 10 and starts at 8, `length` `null` is "Any".
- * `topic` is the topic box and `text` the free-text line, both as typed. `touched` is false until a click or
- * a key inside the card.
+ * `topic` is the topic box and `text` the free-text line, both as typed. `unread` names the kinds whose label
+ * the person took away: the line is not read for them, and their words stay in the topic text. `touched` is
+ * false until a click or a key inside the card.
  */
 export type WishDraft = {
   way: "best" | "tell" | "pick";
@@ -23,6 +27,7 @@ export type WishDraft = {
   length: WishLength | null;
   topic: string;
   text: string;
+  unread: WishLabelKey[];
   touched: boolean;
 };
 
@@ -41,7 +46,7 @@ export const WISH_COUNT_START = 8;
 /** One entry a source: `offcut.wish.<source id>`. */
 export const WISH_KEY = "offcut.wish.";
 
-export const newDraft = (): WishDraft => ({ way: "best", kind: "moments", part: null, count: WISH_COUNT_START, length: null, topic: "", text: "", touched: false });
+export const newDraft = (): WishDraft => ({ way: "best", kind: "moments", part: null, count: WISH_COUNT_START, length: null, topic: "", text: "", unread: [], touched: false });
 
 const untouched = (): SavedWish => ({ draft: newDraft(), askId: null, askedBody: null, asked: false, note: null });
 
@@ -88,6 +93,7 @@ function isSaved(value: unknown): value is SavedWish {
     (draft.length === null || isRecord(draft.length)) &&
     typeof draft.topic === "string" &&
     typeof draft.text === "string" &&
+    Array.isArray(draft.unread) &&
     typeof draft.touched === "boolean"
   );
 }

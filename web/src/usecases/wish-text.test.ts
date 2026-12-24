@@ -241,3 +241,99 @@ describe("readWish: a kind left in the text", () => {
     expect(read.rest).toBe("5 shorts about the move");
   });
 });
+
+// P439: what the card asks of the parser.
+const { holdsBack, partFloorMs, readClock, shownLabels, wishRest } = await import("./wish-text");
+const { newDraft } = await import("../state/wish-store");
+const tell = (change: Partial<ReturnType<typeof newDraft>> = {}): ReturnType<typeof newDraft> => ({ ...newDraft(), way: "tell", ...change });
+
+describe("readClock: a time typed in a box", () => {
+  it.each([
+    ["12:30", min(12, 30)],
+    ["1:05:00", min(65)],
+    ["90:00", min(90)],
+    ["7", min(7)],
+    [" 0:45 ", 45_000],
+  ])("%s", (text, ms) => {
+    expect(readClock(text)).toBe(ms);
+  });
+
+  it.each(["", "abc", "12:", "12:3", "10:75", "1:2:3", "-5"])("is none: %s", (text) => {
+    expect(readClock(text)).toBeNull();
+  });
+});
+
+describe("holdsBack: what the card does not let through (plan §8.1)", () => {
+  it("lets a wish with nothing chosen through, and every other way", () => {
+    expect(holdsBack(tell(), VIDEO)).toBeNull();
+    expect(holdsBack({ ...newDraft(), count: 99 }, VIDEO)).toBeNull();
+    expect(holdsBack({ ...newDraft(), way: "pick" }, VIDEO)).toBeNull();
+  });
+
+  it("a part too short: under 60 seconds", () => {
+    expect(holdsBack(tell({ part: { fromMs: min(10), toMs: min(10, 59) } }), VIDEO)).toBe("part");
+    expect(holdsBack(tell({ part: { fromMs: min(10), toMs: min(11) } }), VIDEO)).toBeNull();
+  });
+
+  it("a part too short: shorter than the exact length asked", () => {
+    const part = { fromMs: min(10), toMs: min(11, 10) };
+    expect(partFloorMs(about(75))).toBe(75_000);
+    expect(partFloorMs({ kind: "from_60_to_90" })).toBe(60_000);
+    expect(partFloorMs(null)).toBe(60_000);
+    expect(holdsBack(tell({ part, length: about(75) }), VIDEO)).toBe("part");
+    expect(holdsBack(tell({ part, length: about(70) }), VIDEO)).toBeNull();
+  });
+
+  it("a part turned round, and a part that the video's end cuts under a minute", () => {
+    expect(holdsBack(tell({ part: { fromMs: min(20), toMs: min(10) } }), VIDEO)).toBe("part");
+    expect(holdsBack(tell({ part: { fromMs: VIDEO - 30_000, toMs: VIDEO + min(5) } }), VIDEO)).toBe("part");
+  });
+
+  it("a count out of range", () => {
+    for (const count of [0, 11, -1, 2.5, Number.NaN]) {
+      expect(holdsBack(tell({ count }), VIDEO)).toBe("count");
+    }
+    expect(holdsBack(tell({ count: 1 }), VIDEO)).toBeNull();
+    expect(holdsBack(tell({ count: 10 }), VIDEO)).toBeNull();
+  });
+
+  it("a text too long: the topic over 120 characters, the line over 300", () => {
+    expect(holdsBack(tell({ topic: "a".repeat(120) }), VIDEO)).toBeNull();
+    expect(holdsBack(tell({ topic: "a".repeat(121) }), VIDEO)).toBe("topic");
+    expect(holdsBack(tell({ text: "a".repeat(300) }), VIDEO)).toBeNull();
+    expect(holdsBack(tell({ text: "a".repeat(301) }), VIDEO)).toBe("text");
+  });
+});
+
+describe("shownLabels and wishRest: the line beside the controls", () => {
+  const typed = (text: string, change: Partial<ReturnType<typeof newDraft>> = {}): ReturnType<typeof newDraft> => tell({ text, ...readWish(text, VIDEO).changes, ...change });
+
+  it("shows what the line was read as", () => {
+    const draft = typed("12 shorts under 45 seconds from 10:00 to 25:00 about the launch");
+    expect(shownLabels(draft, VIDEO)).toEqual([
+      { key: "part", words: "from 10:00 to 25:00", fromMs: min(10), toMs: min(25) },
+      { key: "length", words: "under 45 seconds", length: about(37), under: 45 },
+      { key: "count", words: "12 shorts", count: 10, capped: true },
+    ]);
+    expect(wishRest(draft, VIDEO)).toBe("about the launch");
+  });
+
+  it("a control changed after the typing is what the label says", () => {
+    const draft = typed("12 shorts under 45 seconds", { count: 3, length: { kind: "from_30_to_60" } });
+    expect(shownLabels(draft, VIDEO)).toEqual([
+      { key: "length", words: "under 45 seconds", length: { kind: "from_30_to_60" }, under: null },
+      { key: "count", words: "12 shorts", count: 3, capped: false },
+    ]);
+  });
+
+  it("a kind the controls put back to nothing has no label", () => {
+    const draft = typed("under 30 seconds in the first half", { length: null, part: null });
+    expect(shownLabels(draft, VIDEO)).toEqual([]);
+  });
+
+  it("a label taken away gives its words back to the topic text", () => {
+    const draft = typed("5 shorts about the move", { unread: ["count"], count: 8 });
+    expect(shownLabels(draft, VIDEO)).toEqual([]);
+    expect(wishRest(draft, VIDEO)).toBe("5 shorts about the move");
+  });
+});

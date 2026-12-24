@@ -18,6 +18,7 @@ import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import { DropZone } from "./DropZone";
 import { FirstRunNote } from "./FirstRunNote";
+import { WishCardSlot } from "./WishCardSlot";
 
 /** A stage's share, 0 to 100. */
 function percentOf(p: Progress | null): number {
@@ -129,6 +130,8 @@ export function SourceProgress({ onSignIn }: { onSignIn: () => void }) {
           {copy.paused[paused.reason]}
         </p>
       ) : null}
+      {/* V6.9 (D-923, AB-3): while the video is read and transcribed, the card asks what the person wants. */}
+      {FEATURES.shorts_control && (working || status === "paused") ? <WishCardSlot place={transcribing ? "transcribing" : "reading"} /> : null}
       <div className={styles.cardActions}>
         {status === "paused" ? (
           <Button

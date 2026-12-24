@@ -5,7 +5,7 @@
 // English. Pure: no store, no worker, no network.
 
 import { WISH_LIMITS, type WishLength } from "../gen/domain";
-import { WISH_COUNT_MAX, type WishDraft } from "../state/wish-store";
+import { WISH_COUNT_MAX, WISH_COUNT_MIN, type WishDraft, type WishLabelKey } from "../state/wish-store";
 
 /** What the card offers (plan §1.5): the summary short until TE-72 passes (P448), the hand picker until P447. */
 export const ASK_SUMMARY = false;
@@ -18,7 +18,7 @@ export type WishLabel =
   | { key: "part"; words: string; fromMs: number; toMs: number }
   | { key: "summary"; words: string };
 
-export type WishLabelKey = WishLabel["key"];
+export type { WishLabelKey };
 
 /** `summary`: whether the summary's rows are read (`ASK_SUMMARY` when left out). `skip`: kinds left in the text, as a label taken away is. */
 export type ReadOptions = { summary?: boolean; skip?: readonly WishLabelKey[] };
@@ -235,4 +235,60 @@ export function readWish(text: string, durationMs: number, options: ReadOptions 
   });
 
   return { changes, rest: labels.length === 0 ? text.trim() : restOf(left), labels };
+}
+
+/** A time typed on the card: "12:30", "1:05:00", or whole minutes ("12"). `null` when it is none. */
+export function readClock(text: string): number | null {
+  const typed = text.trim();
+  if (/^\d{1,3}$/u.test(typed)) return Number.parseInt(typed, 10) * 60_000;
+  return new RegExp(`^${CLOCK}$`, "u").test(typed) ? clockMs(typed) : null;
+}
+
+/** The line's topic text for a draft: what is sent as the wish's `text`. */
+export function wishRest(draft: WishDraft, durationMs: number): string {
+  return readWish(draft.text, durationMs, { skip: draft.unread }).rest;
+}
+
+const sameLength = (a: WishLength, b: WishLength): boolean => a.kind === b.kind && (a.kind !== "about" || (b.kind === "about" && a.seconds === b.seconds));
+
+/**
+ * The labels the card shows: the kinds the line was read for, with the draft's own numbers, so that a control
+ * changed after the typing is what the label says, and what is asked. A kind the controls put back to nothing
+ * ("Any", the whole video) has no label.
+ */
+export function shownLabels(draft: WishDraft, durationMs: number): WishLabel[] {
+  const shown: WishLabel[] = [];
+  for (const label of readWish(draft.text, durationMs, { skip: draft.unread }).labels) {
+    if (label.key === "count") {
+      shown.push(label.count === draft.count ? label : { ...label, count: draft.count, capped: false });
+    } else if (label.key === "length" && draft.length !== null) {
+      shown.push(sameLength(label.length, draft.length) ? label : { ...label, length: draft.length, under: null });
+    } else if (label.key === "part" && draft.part !== null) {
+      shown.push({ ...label, ...draft.part });
+    } else if (label.key === "summary" && draft.kind === "summary") {
+      shown.push(label);
+    }
+  }
+  return shown;
+}
+
+/** Plan §8.1: a part is at least 60 seconds, and at least the length asked (an exact length over a minute). */
+const PART_MIN_MS = 60_000;
+export function partFloorMs(length: WishLength | null): number {
+  return Math.max(PART_MIN_MS, length?.kind === "about" ? length.seconds * 1000 : 0);
+}
+
+export type HeldBack = "part" | "count" | "topic" | "text";
+
+/** What keeps a wish from being asked (plan §8.1), or `null`. Only "Tell us what you want" has limits to keep. */
+export function holdsBack(draft: WishDraft, durationMs: number): HeldBack | null {
+  if (draft.way !== "tell") return null;
+  if (!Number.isInteger(draft.count) || draft.count < WISH_COUNT_MIN || draft.count > WISH_COUNT_MAX) return "count";
+  if ([...draft.topic].length > WISH_LIMITS.WISH_TOPIC_MAX_CHARS) return "topic";
+  if ([...draft.text].length > WISH_LIMITS.WISH_TEXT_MAX_CHARS) return "text";
+  if (draft.part !== null) {
+    const end = durationMs > 0 ? Math.min(draft.part.toMs, durationMs) : draft.part.toMs;
+    if (draft.part.fromMs < 0 || end - draft.part.fromMs < partFloorMs(draft.length)) return "part";
+  }
+  return null;
 }
