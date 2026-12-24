@@ -1025,6 +1025,8 @@ offcut/
 │   │   │   ├── cloud-store.ts         (cloud transcription) what /healthz said, and this device's choice
 │   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on); V6.7 P358: openAtSpeechOf(isShort, look) (P362b: `look` is the clip's drawn look, `effectiveLook`, so a short of V6.5.1's records opens as built); V6.7 P359: useCatalog2Store read by short-hook.ts
 │   │   │   ├── late-plan-store.ts     (V6.6b, Entry 303) where the AI plan asked for again after a clip opened on the built-in plan stands (trying, failed, ready, offered), for the Visuals panel; nothing kept
+│   │   │   ├── wish-store.ts          (V6.9, P437) the types of a wish on the device: WishDraft (the card's state), SavedWish (one source's entry: the draft, the ask id, the hash of its body, asked, the last note), the count's three limits; the store is P438's (v6.9implementation §6.4, D-937)
+│   │   │   ├── more-store.ts          (V6.9, P437) AskNote: what one request for shorts gave back, as numbers and one reason; the store of a later batch is P444's (v6.9implementation §6.4, D-939)
 │   │   │   ├── entitlement-store.ts
 │   │   │   ├── entitlement-store.test.ts
 │   │   │   ├── ui-store.ts            selected tab, follow switch, editing word, toasts, save state (v4implementation §17)
@@ -1076,6 +1078,8 @@ offcut/
 │   │   │   ├── import-asset.test.ts
 │   │   │   ├── search-start.ts        (V6.8, QT2; v6.8implementation D-886) what the stock search box starts with: the clicked word and the words of meaning right beside it, three at most
 │   │   │   ├── search-start.test.ts
+│   │   │   ├── wish-text.ts           (V6.9, P437; v6.9implementation D-924, §8.3) readWish: the free-text line of a wish read on the device (the count, the length, the part, "summary"), the rest is the topic text; labels are keys with numbers; ASK_SUMMARY and PICK_MYSELF (both false)
+│   │   │   ├── wish-text.test.ts
 │   │   │   ├── stock.ts               (V6.8, P403; v6.8implementation §10, D-863 to D-867) a person's search on the Stock tab: the words offered from the clicked ones, the search, the small pictures kept in memory, the chosen clip's download with its progress, then into the box through `import-asset.ts`
 │   │   │   ├── stock.test.ts
 │   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit

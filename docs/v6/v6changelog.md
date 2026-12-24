@@ -13386,3 +13386,35 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None in this prompt. The release: $0.1155 of $0.75 (all TE-69).
 
 **Batch:** B3; pre-answers used: none; the (S) answer above. **Open:** the real transcription call of TE-69 is owed (the key in `.env.deploy` is refused by the provider); CP 1 gets a listening question on a hand-picked short's mid-sentence edges. **Found, not fixed:** the two points of Entry 480.
+
+## Entry 482 - 2026-12-24 - V6.9 P437: The free-text line
+
+**What changed.** The first prompt of B4, and the first page code of the control. Nothing is shown yet and no old file changed.
+
+- `web/src/usecases/wish-text.ts` (new, 229 lines): `readWish(text, durationMs, options?)` gives `{ changes, rest, labels }`. Pure: no store, no worker, no network, no `copy`. It reads, in this order, "summary" (only while offered), the part, the length, the count; each span read is closed in a working copy of the text, so nothing matches across it and a label's words are the typed ones. What is left is `rest`, the topic text: as written when nothing was read; otherwise with the gaps closed and no comma or "and" left hanging where a label stood.
+- A label is a key with its numbers and the words it was read from (`count` with `capped`; `length` with the `WishLength` and `under`; `part` with its two times; `summary`). No sentence is made here: the card words them in P439 and can give a label's words back.
+- The two constants of what the card offers: `ASK_SUMMARY = false`, `PICK_MYSELF = false`.
+- `web/src/state/wish-store.ts` (new): the types `WishDraft` and `SavedWish` as plan §6.4 writes them (`kind` is the generated `WishKind`), and the count's three limits of §8.1 (`WISH_COUNT_MIN` 1, `WISH_COUNT_MAX` 10, `WISH_COUNT_START` 8). `web/src/state/more-store.ts` (new): the type `AskNote`. The stores are P438's and P444's.
+- `docs/technicalspec.md` §5: four rows.
+
+**How each row of §8.3 is read.**
+
+| Row | Reading |
+|---|---|
+| The count | digits or a number word before "short(s)" or "clip(s)", "more" allowed between; the words that ask ("give me", "make", "I want" …) go with it; 0 is not a count; above 10 is 10 with `capped: true` |
+| An upper length | "under 30 s" is the choice Under 30 s; "under a minute" is 30 to 60 s; any other bound N under 90 is the exact length floor(N / 1.2), so that the longest short kept (N plus 20%, §8.2) does not pass what was typed ("less than 45 s": about 37; "max 20 sec": about 16). The label carries `under: N` |
+| The length | 15-30, 30-60 and 60-90 are the three choices; another range is the exact length at its middle; "about a minute" 60, "45-second" 45, "half a minute" 30; an exact length is kept inside 15 to 90 |
+| A part between two times | m:ss or h:mm:ss; an end past the video ends with the video; a start at or past the end, a part turned round and a time such as 10:75 are left in the text |
+| A part by its place | "first N minutes", "before T" from 0; "last N minutes", "first half", "second half", "after T" need the video's length and are left in the text while it is 0 |
+| The summary | read only while `ASK_SUMMARY` is true (the option `summary` lets the test read it) |
+| Everything else | the topic text |
+
+**Differences from the plan.** `readWish` has a third, optional parameter `{ summary?, skip? }`: `summary` so that the summary's rows have their test while the constant is false; `skip` names kinds left in the text, which is how P439 gives a removed label's words back to the topic. The count's limits were put into `wish-store.ts` now (the parser needs the 10, and `state/` cannot import a use case). No DC line. No `ALLOW` row. No D-number.
+
+**Decided unattended (reversible).** (1) "under N seconds" as above: §8.3 says "the nearest length choice, or exact"; the exact length is set under the bound, since N itself would keep shorts up to 20% over it. (2) "under 90 seconds" and more is left in the text (today's limits already give it; the AI reads the words); a bound under 18 s too (nothing of 15 s or more fits). (3) One label of a kind: a second count or part stays in the topic text. (4) A part wholly past the video's end is left in the text, with no label of its own.
+
+**Tests.** `wish-text.test.ts`: 66 of 66 (every row of §8.3; a sentence with nothing readable is all topic; two readable things in one sentence; two parts; a time past the video's end; the cap; a skipped kind). `pnpm exec tsc -b` 0; eslint on the four files clean. `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none in this prompt (B4's three answers are in the kit: the founder adds the three videos and replaces the transcription key before P443; credit above $0.40). Push 3's CI run 51587529582 was read at the batch's start: green on its first attempt. **Open:** nothing. **Found, not fixed:** nothing.
