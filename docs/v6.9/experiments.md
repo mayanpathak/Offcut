@@ -190,15 +190,19 @@ Length: of , inside  (%). "Not there":  of 3; claimed wrongly for a topic that i
 
 | Case | What happened | Passes |
 |---|---|---|
-| Asked for during the first copy | | |
-| Started while the framing pass runs | | |
-| A real door called while the first list prepares ("Busy" count) | | |
-| Three rows to `ready`; old rows equal | | |
-| The ids and the posters | | |
-| A cancel during the copy | | |
-| A reload in the middle | | |
+| Asked for during the first copy | Asked while the source was `copying_parts`: the batch did not start (D-938's rule, kept by the hook), and the rows stayed 0, 1, 2 | yes |
+| Started while the framing pass runs | Run 3, on a ready list shown again after a reload: the batch started 6 ms after a framing job (`frameClipLook`) was asked of the vision worker. The pause took 0 ms: it does not wait for the framing. The copy ran beside the open job: 3 copied, none failed, no "Busy". The framing job was stopped 1.5 s later, when the queue started again, and the framing went on once the rows were ready (four more jobs, each answered) | yes |
+| A real door called while the first list prepares ("Busy" count) | After the pause, with short 0 just prepared and two more of the first list still to prepare: `sourceSilence`, `sourceEvents`, `shortsFromRules` and P433's `validateShortsAsked` all answered. "Busy": 0 counted by the hook, and 0 in the answers of all 394 worker jobs of run 2 (219 in run 3) | yes |
+| Three rows to `ready`; old rows equal | The rules drafted 5; the new door left 2 out as places already owned and kept 3. Rows 3, 4, 5 were copied (3 of 3, in 0.15 s) by `copySourceShorts` and prepared by the queue that exists; none failed. In run 2 all 12 rows ended `ready` (the first 3 and three batches of 3). The first list's rows (id, clip, spec) were equal before and after | yes |
+| The ids and the posters | 3, 4, 5 after the highest stored id 2. The ids of the cancelled batch (6, 7, 8) came back in the next one and held nothing old; then 9, 10, 11. Every ready row has its poster file (12 of 12), and the page shows 12 ready cards | yes |
+| A cancel during the copy | Cancelled at the moment the first row of the batch was copied, in D-938's order (rows, posters and folders, then the media worker). Left: no row in the database or the store, no poster, no folder. **Found:** the folder of the row whose copy was in flight could not be removed at first (the storage refuses a folder with an open file; one file stayed). It was removed once the media worker had stopped. So a cancel removes the folders once more after the worker stops | yes, with the second removal |
+| A reload in the middle | Reloaded at the moment the first of three rows added to a **ready** list was copied (6 copied; 7 and 8 queued). The page showed the ready list again and started nothing by itself (today's `continue-source.ts`). The hook called `resumeShorts()`: row 6 was prepared (ready, with its poster); 7 and 8 stayed `queued` and nothing was copied for them. **Noted:** row 7's folder held one file, left by the copy the reload interrupted; the next batch, with the file chosen again, copied 7 and 8 over it and both became ready | yes |
 
-The pause before a later batch took  s,  s and  s with a short in hand.
+The pause before a later batch took 11.8 s, 10.7 s and 8.5 s with a short in hand (run 2; 11.7 s and 9.4 s in run 1). On this video a short takes about 10 s to prepare on d1, and the pause waits for the rest of the short in hand; with nothing in hand it took 0 ms.
+
+**As read (P434, 2026-12-24).** Three runs of the real product (`dist-control` with a throwaway hook, the local API with the meter off, behind the proxy) on the kit's video L08 (17:27). `/transcribe`, `/shorts` and `/plan` were answered in the browser (the stored master, the kit's recorded answer, and 503 so that the rules' plan is used): no call reached a provider. Run 1 passed cases A to C and then missed the reload: a copy takes about 0.1 s a short here, faster than a driver outside the page can see. The hook was changed to act inside the page at the moment a row is copied; run 2 then passed every case in 2.8 minutes, and run 3 was added for the framing case, which no batch of run 2 had overlapped. The hook, the drivers and the three runs' logs are in `$KIT/trial-rows/`.
+
+**What the later prompts take from it.** (1) A cancel removes the batch's folders again after the media worker has stopped. (2) A row left `queued` by a reload can hold a file of an interrupted copy; the next copy writes over it. (3) A copy of three shorts takes well under a second, so "it waits" on the card is the pause (about 10 s here, up to a short's whole preparation), not the copy. (4) After a reload of a ready list, rows that are `copied` need the one line of plan §6.4 (`resumeShorts()`); without it they stay as they are.
 
 ---
 

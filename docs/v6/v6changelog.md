@@ -13285,3 +13285,37 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Tests, once.** `offcut-plan --lib shorts_asked` 13 (the part and `map`, also past a wordless sentence; the wish's `have` and its cap; each step; the count left out for length with step 2's drops; no top-up; lengthened inside the length asked, kept as it was when it would pass it; each band at both edges and a measured short one second each way; a place owned, at exactly a fifth and one millisecond more; the first `want`; ids from `first_id`; the rules' batch with no wish; a summary of six parts; the page's object read); `offcut-wasm-render --lib asked_api` 1; `offcut-types --test shorts_types` 7; the old `--test shorts` 29, unedited; `render.worker.test.ts` 20; clippy for the three crates, the type check and the linter clean; `gate: ok`.
 
 **Batch:** B3; pre-answers used: none. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 479 - 2026-12-24 - V6.9 P434: Trial: rows added to a ready list (documents only)
+
+**The question.** "Ask for more" rests on one idea (plan D-927, D-938): rows added to a ready list as `queued` are copied and prepared by the code that exists, and no worker is asked twice. A trial that can stop the release; nothing is committed but the reading.
+
+**The answer: it holds. Every line of "Passes when" passes.** The reading is in `docs/v6.9/experiments.md`, "Trial: added rows".
+
+| Line | Result |
+|---|---|
+| During the first copy the batch does not start | passes: asked at `copying_parts`, not started, rows unchanged |
+| The three rows reach `ready`, none `failed` | passes: rows 3, 4, 5 from the rules through P433's new door (5 drafted, 2 left out as places owned), copied 3 of 3, prepared by today's queue; 12 of 12 rows ready at the end of run 2 |
+| The hook counts no "Busy" | passes: 0 by the hook; 0 in the answers of all 394 worker jobs of run 2 and 219 of run 3 |
+| The old rows are equal before and after | passes: id, clip and spec equal |
+| The ids follow the highest stored id | passes: 3, 4, 5; a cancelled batch's ids came back and held nothing old; then 9, 10, 11 |
+| After a reload, copied rows are prepared and queued rows stay `queued` with nothing copied | passes: reloaded at the moment the first of three rows on a ready list was copied; after the hook's `resumeShorts()` that row was prepared, the two queued rows stayed queued |
+| A cancel during the copy leaves no row, poster or folder | passes, with a second removal (below) |
+
+**The pause** (`pauseShorts()` with a short in hand): 11.8 s, 10.7 s and 8.5 s. It waits for the rest of the short in hand (about 10 s a short on this video on d1; the plan allows up to about two minutes). With nothing in hand: 0 ms.
+
+**Found, for the prompts that build this (none changes the plan).**
+1. **A cancel must remove the batch's folders once more after the media worker has stopped.** In D-938's order (rows, posters, folders, then the worker) the folder of the row being copied cannot be removed at first: the storage refuses a folder with an open file, and one file stayed. After the worker stopped, the removal went through.
+2. A row left `queued` by a reload can hold one file of the copy the reload interrupted. The next copy of that row wrote over it and the row became ready.
+3. A copy of three shorts takes 0.15 to 0.6 s here. What a person waits for is the pause, not the copy.
+4. `pauseShorts()` does not wait for the framing of stored shorts (0 ms), as D-938 says; the framing job in flight was stopped when the queue started again, and the framing went on afterwards. The copy ran beside it with no refusal.
+
+**How it ran.** A throwaway hook (`zz-rows-trial.ts`) on `dist-control`, reached by one scratch import line in `LongPage.tsx`; both removed from the tree before the gate, kept in `$KIT/trial-rows/` with the drivers and three runs' logs. The real product behind the local proxy, the local API with the meter off and no key read (a new kit script, `stack/api-trial.sh`); `/transcribe`, `/shorts` and `/plan` answered in the browser: **no real call, $0.** The kit's video L08 (17:27). Run 1 passed three cases and missed the reload: a copy is faster than a driver outside the page can see. The hook was changed to act inside the page at the moment a row is copied (one rebuild, 39 s); run 2 passed everything in 2.8 minutes; run 3 (2.7 minutes) started a batch 6 ms after a framing job was asked, which no batch of run 2 had overlapped.
+
+**Decided unattended (reversible).** The reload was tried on a **ready** list, the case plan §1A names as the gap (a list still preparing goes on by itself after a reload). The rules' batch was used once (the new door on real data); the other batches took places chosen by the driver, because the rules make at most five shorts. `$KIT/stack/stack.sh` still names an older kit and was not used: the API and the proxy were started by their own lines, and their process ids are recorded.
+
+**State left behind.** `web/dist-control` still holds the hook: B4 rebuilds it before `control.spec.ts`. The API (8080) and the proxy (4180) stay up for P435 and are stopped after it by their process ids.
+
+**Tests.** None of the product's: no product file changed. `git status`: documents only; `gate: ok`.
+
+**Batch:** B3; pre-answers used: none. **Open:** nothing. **Found, not fixed:** the four points above, for P44x.
