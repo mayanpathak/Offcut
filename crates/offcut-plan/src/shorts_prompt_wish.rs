@@ -56,7 +56,22 @@ each short must be. HAVE lists sentences that are already used: use none of \
 them.";
 
 /// What the length rule gains: today's aim stands, and a `LENGTH` line replaces it.
-const LENGTH_LINE_WINS: &str = "When a LENGTH line is present, it replaces the aim.";
+///
+/// **Revised once, in P443, after TE-70's first round** (27 of 41 shorts inside
+/// the length asked; the line is 85%): the AI miscounted, so the text now says
+/// how a short is counted, to aim for the middle of the range, what "about"
+/// means, and that a short that cannot fit is not returned. `@w1` had not been
+/// released, so the version stays and its snapshot file is rewritten.
+const LENGTH_LINE_WINS: &str = "\
+When a LENGTH line is present, it replaces the aim: every short must last \
+inside it. \"about\" and a number means within one fifth of that number, and \
+never over 90 seconds. Aim for the middle of the LENGTH line, so that a small \
+miscount still fits. Count every short before you return it: for each of its \
+runs, the start of the last sentence plus that sentence's length, minus the \
+start of the first sentence; a short of several runs is their sum. When the \
+count is outside the LENGTH line, or under 20 seconds when there is none, add \
+or leave out whole sentences until it fits; a short that cannot fit is not \
+returned.";
 
 /// The count rule with a wish: fewer, or none, is a correct answer (AB-9).
 const COUNT: &str = "\

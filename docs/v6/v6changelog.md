@@ -13557,3 +13557,39 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: $0.1155 of $0.75.
 
 **Batch:** B4; pre-answers used: none. **Open:** the "Ask for more" card's counter (P444); the limit in the browser (P449). **Found, not fixed:** nothing.
+## Entry 488 - 2026-12-25 - V6.9 P443: TE-70: does the AI obey?; push 4; Milestone M4
+
+**What changed.** One sentence of the wish prompt `@w1`, with its snapshot; one assertion of `control.spec.ts`; TE-70's result in `docs/v6.9/experiments.md`; the tick `B4 ☑ M4 ☑`. No page code and no wasm changed, so `dist-control` and the flag-off build are P442's.
+
+**TE-70, measured on 28 real requests through the card** (19, then 9 asked again after the revision; `dist-control` against the kit's server with the meter on; the AI's styling off, so no `/plan` call was paid). Full table: `experiments.md`, TE-70.
+
+- **"Not there": right in 3 of 3; claimed for a topic that is there: 0 of 10.** Passes.
+- **Length: 29 of the 41 shorts returned are inside the length asked (70.7%). The line is 85%: it fails, also after the one revision** (the first round: 27 of 41, 65.9%). Seven were outside the length; five shared sentences with another short of the same answer (counted as outside, the stricter way; with only the seven it is 82.9%, still under).
+- **Started inside the part asked: 6 of 6 kept shorts.** Never more than the count asked. **Every kept short is inside the length asked (29 of 29):** what the AI gets wrong is left out, so a person gets fewer shorts, not wrong ones (30 asked on a topic, 21 kept; 12 asked by length, 8 kept; two length requests kept none).
+- **The agent's reading, not a mark:** on topic 29 of the 32 shorts returned on a topic. The founder's mark is CP 1's.
+- 29 shorts exported for CP 1 into `$KIT/te70/shorts/`, named by request.
+
+**The one revision (P443's step 6).** `LENGTH_LINE_WINS` in `crates/offcut-plan/src/shorts_prompt_wish.rs`: after "When a LENGTH line is present, it replaces the aim" the text now says that every short must last inside the line, that "about" a number is within one fifth of it and never over 90 seconds, to aim for the middle, how a short is counted from the sentence lines, and that a short that cannot fit is not returned. The system text is still one fixed text for every wish; the user message is unchanged. It repaired "30 to 60" in a part (3 of 4 to 4 of 4) and the 90-second short (63 s to 79 s); it did not repair the third short of 8 to 14 s on a topic, "60 to 90" (95 s both times) or the 40-second short. The AI does not count seconds reliably.
+
+**`control.spec.ts`:** way 2 is offered and way 3 is not (`wish-way-pick` has no element), for M4's line 8.
+
+**Milestone M4.**
+
+- [x] Flag on: an untouched card sends today's request bytes. `dist-control`, the kit's driver: 18,888 bytes, sha `faed6d25…`, `cmp` equal to the base's stored request.
+- [x] A wish with a part, a count and a length comes back as shorts that start inside the part, at most the count, inside the band. TE-70, real answers: 6 of 6 kept shorts started inside the part; no request kept more than asked; 29 of 29 kept shorts inside their band. **Not every short the AI returns is inside the band (the length line above): those are left out and the card says how many.**
+- [x] With the AI switch off, signed out or offline, no request leaves. `ask-shorts.test.ts` (P440), three cases each way; not run again, its inputs did not change.
+- [x] The counter shows the server's numbers. Against the real server: "95 of 100 requests left" before the first request, one less after each, 67 after the last; and `control.spec.ts` on the fake's numbers.
+- [x] A reload while waiting comes back waiting; "Start over", then a return, waits. `control.spec.ts` (the reload, in the browser); `wish-wait.test.ts` and `wish-store.test.ts` (P439) for the return.
+- [x] The first path of `control.spec.ts` is green on `dist-control`. `media-control` whole, once: 3 passed (1.5 min).
+- [x] The files of a flag-off build hold no marker string of `control.ts`: **as a page can load them.** P442's check on `dist-layers` (unchanged since): 24 marker strings; of 49 files a flag-off page can reach, none holds one. **Difference from the line's words:** the control's nine chunks are in every build's folder, because the flag is read at run time; each is reached only by an import under `FEATURES.shorts_control`.
+- [x] Way 3 is not offered (`PICK_MYSELF` is false). The spec's new assertion, in the browser.
+- [x] TE-70 has its readings, inside its $0.35 ($0.0994 by the ledger), and its shorts are exported for CP 1. **Its length line fails (U).**
+- [x] `gate: ok`; `cargo deny check` clean (advisories, bans, licenses, sources ok); push 4: see the batch report (the repository's visibility is read at the push).
+
+**Decided unattended (reversible).** (1) **TE-70 still fails its length line after the one revision: the build goes on and CP 1 leads with it** (the build plan §4). (2) The founder's three videos were not in their folder at P443's start: the kit's L03, L08 and L13 were used, the topics chosen by the agent; CP 1 says so, and the same requests on the founder's videos are owed. (3) The version stays `@w1` and its snapshot file is rewritten, not added beside: nothing of `@w1` was released, and the plan and P448 name it. (4) Round 2 asked again the nine requests that had a short outside the length; the "not there" requests and the faultless ones keep their first readings. (5) The typed lines were written "one N-second short about …": without "one" the count stays 8 (plan §8.3). No D-number was needed; no `ALLOW` row.
+
+**Tests.** `shorts_wish_snapshot` 2 (the system text's file rewritten once, then green without rewriting) · `shorts_prompt_wish` unit 6 · `cargo clippy -p offcut-plan --all-targets` clean · the server built (`SQLX_OFFLINE`) · `tsc -p tests-e2e` 0 · eslint clean on the spec · `media-control` 3 passed · the byte comparison equal. The server's route tests were not run: none pins the text, and every server test runs in P454.
+
+**Real calls.** TE-70: **$0.0994 by the ledger** (3,398,173 to 3,497,533 micro-USD; round 1 $0.0690, round 2 $0.0304); the provider's balance read $1.57 before and $1.55 after. Transcription: P432's owed 10 minutes were sent with the founder's new key (8 windows, each answered; about $0.0022); TE-70 used stored transcripts. **The release: $0.2171 of $0.75.** Owed: TE-70's requests on the founder's own videos.
+
+**Batch:** B4; pre-answers used: "I add them before P443" (the videos: not there, so (2) above), "I replace it before P443" (the key: replaced, the owed call made), "Yes, above $0.40" (the credit). **Open:** CP 1 leads with the length line (P450). **Found, not fixed:** a typed "a 90-second short about …" asks for 8 shorts; a kept short's file is 30 to 45 MB.

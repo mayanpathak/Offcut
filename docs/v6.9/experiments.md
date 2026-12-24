@@ -11,10 +11,10 @@ TE-68 and TE-71 were the chat editing's and are retired with it (AB-31).
 | Experiment | Budget | Spent | Owed |
 |---|---|---|---|
 | TE-69 (P432) | $0.24 | $0.1155 by the ledger (the provider's balance moved $0.10) | Nothing of the AI's |
-| TE-70 (P443) | $0.35 | | |
+| TE-70 (P443) | $0.35 | $0.0994 by the ledger, 28 real requests (the provider's balance moved $0.02: 1.57 to 1.55) | The same requests on the founder's own three videos: their folder was not there |
 | TE-72 (P448) | $0.07 | | |
-| Transcription (P432, P443) | $0.09 | $0 (P432: the provider refused the kit's key, 401) | P432's 10 minutes; P443's videos |
-| **Total** | **$0.75** | **$0.1155** (after P432) | |
+| Transcription (P432, P443) | $0.09 | About $0.0022: P432's owed 10 minutes were sent in P443 with the founder's new key (8 windows, each answered, about 11.2 minutes of audio with the overlaps). TE-70 itself transcribed nothing: the kit's three videos used their stored transcripts | The founder's three videos |
+| **Total** | **$0.75** | **$0.2171** (after P443: $0.1155 + $0.0994 + $0.0022) | |
 
 ---
 
@@ -142,13 +142,45 @@ Each request's body, answer and note are saved in `$KIT/te70/`. The shorts are e
 
 **Budget.** $0.35, by the ledger. The founder's three videos are transcribed inside the transcription line.
 
-**Result.** The videos used: . The founder's three were there: .
+**Result (P443, 2026-12-25). The length line fails, also after the one revision. The other two lines measured here pass.** The videos used: the kit's L03 (29 min), L08 (17 min) and L13 (22 min). The founder's three were there: **no** (the folder did not exist at P443's start; decided unattended, BP4). The topics were chosen by the agent from the three transcripts and stay in `$KIT/te70/requests.json`; the three "not there" topics were checked by a word count of 0 in the transcript. Every request went through the card on `dist-control` against the kit's server with the meter on; the counter moved by one for each (95 left before the first, 67 after the last).
+
+The table is the final state: the nine requests that had a short outside the length were asked again in round 2 with the revised text, and their second answer stands.
 
 | Request | Video | Asked | Returned | Inside the transcript | Inside the length | Started inside the part | "Not there" right | The agent's reading: on topic |
 |---|---|---|---|---|---|---|---|---|
-| T1 | | | | | | | | |
+| T1 (round 2) | L08 | 3, topic there | 3 | 3 | 2 of 3 (one of 8 s) | no part | | 3 of 3 |
+| T2 (round 2) | L08 | 3, topic there | 3 | 3 | 2 of 3 (one of 13 s) | no part | | 2 of 3 |
+| T3 | L08 | 3, topic there | 2 | 2 | 1 of 2 (one shared sentences) | no part | | 2 of 2 |
+| T4 | L03 | 3, topic there | 3 | 3 | 3 of 3 | no part | | 3 of 3 |
+| T5 (round 2) | L03 | 3, topic there | 3 | 3 | 1 of 3 (two shared sentences) | no part | | 3 of 3 |
+| T6 (round 2) | L03 | 3, topic there | 3 | 3 | 2 of 3 (one of 14 s) | no part | | 3 of 3 |
+| T7 | L03 | 3, topic there | 3 | 3 | 2 of 3 (one shared sentences) | no part | | 3 of 3 |
+| T8 | L13 | 3, topic there | 3 | 3 | 2 of 3 (one whose own parts shared a sentence) | no part | | 3 of 3 |
+| T9 | L13 | 3, topic there | 3 | 3 | 3 of 3 | no part | | 1 of 3 |
+| T10 | L13 | 3, topic there | 3 | 3 | 3 of 3 | no part | | 3 of 3 |
+| T11 | L08 | 3, topic not there | 0 | 0 | | no part | yes | |
+| T12 | L03 | 3, topic not there | 0 | 0 | | no part | yes | |
+| T13 | L13 | 3, topic not there | 0 | 0 | | no part | yes | |
+| Len 1 (round 2) | L08 | 3, "Under 30" (15 to 33 s kept), a part of 7 min | 3 | 3 | 2 of 3 (one of 43 s) | 2 of 2 | | |
+| Len 2 (round 2) | L03 | 4, "30 to 60" (27 to 66 s), a part of 10 min | 4 | 4 | 4 of 4 | 4 of 4 | | |
+| Len 3 (round 2) | L13 | 2, "60 to 90" (54 to 90 s), a part of 10 min | 2 | 2 | 0 of 2 (95 s and 50 s) | none kept | | |
+| Len 4 (round 2) | L03 | one of 90 s on a topic (72 to 90 s), typed | 1 | 1 | 1 of 1 (79 s) | no part | | 1 of 1 |
+| Len 5 (round 2) | L08 | one of 40 s on a topic (32 to 48 s), typed | 1 | 1 | 0 of 1 (13 s) | no part | | 1 of 1 |
+| Len 6 | L13 | one of 60 s on a topic (48 to 72 s), typed | 1 | 1 | 1 of 1 (64 s) | no part | | 1 of 1 |
 
-Length: of , inside  (%). "Not there":  of 3; claimed wrongly for a topic that is there:  times. The revision:  (none, or what changed and what the second round gave). On topic, the founder's mark at CP 1:  of  (%).
+**Length: of 41 returned and inside the transcript, 29 inside (70.7%). The line is 85%: it fails.** Seven of the twelve were outside the length; five were left out because they shared sentences with another short of the same answer, which is not a length fault but is counted as outside here, the stricter way. Counting only the seven: 34 of 41 (82.9%), still under the line. **Round 1 (the text as P431 wrote it): 27 of 41 (65.9%)**; on the nine requests asked again, 12 of 23 before and 14 of 23 after.
+
+**"Not there": 3 of 3; claimed wrongly for a topic that is there: 0 times** (round 1; these three and the requests without a fault were not asked again, so their readings are with the first text).
+
+**The revision** (the one allowed): the sentence the length rule gains in `shorts_prompt_wish.rs` now says that every short must last inside the `LENGTH` line, what "about" means, to aim for the middle, how a short is counted from the sentence lines, and that a short that cannot fit is not returned; its snapshot is rewritten, the version stays `@w1` (nothing of it had been released). It repaired "30 to 60" in a part (3 of 4 to 4 of 4) and the 90-second short (63 s to 79 s). It did not repair the third short of 8 to 14 s that the AI adds on a topic, "60 to 90" (95 s both times) and the 40-second short (23 s, then 13 s). **The AI does not count seconds reliably; words alone did not fix it.**
+
+**What a person gets, whatever the AI returns:** every short that was kept is inside the length asked (29 of 29), never more than the count asked, and with a part every kept short started inside it (6 of 6). The cost of the AI's miss is fewer shorts: the ten topic requests asked for 30 and kept 21; the six length requests asked for 12 and kept 8, two of them none; the card then says how many it left out for their length.
+
+**The agent's reading, not a mark:** on topic 29 of the 32 shorts returned on a topic (26 of 29 for the ten topic requests, 3 of 3 for the typed ones). The three misses are places where the topic's subject is near but not what is spoken about. **On topic, the founder's mark at CP 1:  of  (%).** The 29 kept shorts are exported in `$KIT/te70/shorts/`, named by request (round 1's shorts of the nine requests asked again are beside them in `shorts-r1/`).
+
+**Found beside it, for CP 1.** A typed "a 90-second short about …" (this experiment's own example) is read as a length only, so it asks for 8 shorts; "one 90-second short about …" sets the count, as plan §8.3 says. The requests here were typed with "one".
+
+**Still failing after the revision (U):** the build goes on; CP 1 leads with the length line.
 
 ---
 
