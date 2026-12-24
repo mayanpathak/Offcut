@@ -13226,3 +13226,35 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Server test files edited.** `log_redaction.rs` (the mechanical class: marker words, added lines only). `meter_on.rs` is this release's.
 
 **Real calls:** none; the running total is $0 of $0.75. **Batch:** B3; pre-answers used: none; decided unattended: nothing. **Open:** TE-70 (P443) reads whether the AI obeys `@w1`; the summary's `@w1s` is P448's. **Found, not fixed:** nothing new.
+
+## Entry 477 - 2026-12-24 - V6.9 P432: TE-69, what each call costs; the first margin report
+
+**What was measured.** 19 real calls through the kit's server with the meter on (`AI_METER_ENABLED=true`, `LINK_SOURCE_ENABLED=true`; `healthz` said `ai_meter`). The two prices it holds, printed first: **0.28 and 0.42 USD per million tokens.** The founder's answer of B3's pre-flight, quoted: "May the kit's local server read the AI key and the transcription provider's values by name from .env.deploy, inside its own process only and never printed ... ?" - "Yes (Recommended)".
+
+| Call | Tokens in (cached) | Out | Ledger |
+|---|---|---|---|
+| `/shorts`, 10 min, default / a topic | 5,921 (768) / 6,087 (0) | 796 / 214 | $0.0020 / $0.0018 |
+| `/shorts`, 45 min, default / a topic / a second topic | 30,172 (768) / 30,337 (896) / 30,336 (30,080) | 735 / 248 / 230 | $0.0088 / $0.0086 / $0.0086 |
+| `/shorts`, 90 min, default / a topic | 56,312 (768) / 56,477 (896) | 853 / 317 | $0.0161 / $0.0159 |
+| `/plan`, 12 stylings | 11,601 to 15,715 (9,728 on 11) | 1,017 to 3,299 | $0.0037 to $0.0058, mean $0.0045 |
+
+**Neither line of the pass is crossed:** a full request (90 minutes and its 10 stylings) is $0.061 (to $0.074), not over $0.10; the person who uses every request is $6.15 (to $7.58) and the heaviest honest use $8.06 (to $9.75), not over $10. The 90-minute body (1,280 sentences, 188 kB) was sent whole.
+
+**Real calls, with the running total (the local ledger).** Before: 3,282,683 micro-USD. After s10-default 1,993; s10-topic 3,788; four stylings 23,479; the three 45-minute requests 49,426; four stylings 66,070; s90-default 82,196; s90-topic 98,143; four stylings **115,490: $0.1155 of TE-69's $0.24**. The provider's balance: $1.67 before, $1.57 after (shown to the cent; it settled about six minutes after the last call): **$0.10**, so the ledger counts about 1.15 times the provider. Refused at no cost: four stylings (the kit's first account is over the styling line, see below) and one transcription window (401). **The release's total: $0.1155 of $0.75.**
+
+**What changed in the repo.**
+- New `docs/v6.9/margins.md`, first version, in plan §7.4's order: the two prices; each call's cost with the cached tokens, by the ledger and against the balance; the four people of §7.3; what is kept on each way of paying; the Haiku 5.5 column (list price read on this day from the provider's own page: $0.10 in, $0.50 out per million tokens up to 100,000 tokens of prompt; arithmetic only); the levers; the two money-stop values ($20 and $1.50 stand); the one query on `ai_user_spend`, tried on the local database, with the note on a dropped call.
+- `experiments.md`: TE-69's table and "As read (P432)"; the spend table.
+- `server/src/plan/meter.rs`: `DEPOSIT_BYTES_PER_TOKEN_X10` 29 becomes **27**, with its unit test (the 90-minute reading as a case). An "As read (P432)" note in plan §6.5.
+
+**Decided unattended (reversible).**
+- **The bytes a token read under 2.9** (2.79 at 45 and 90 minutes): the constant is 2.7 (the build plan §4's row).
+- **The 10-minute body is the first ten minutes of a recorded body, not a fresh transcript.** The transcription provider answered 401: `.env.deploy` now names the provider's address and model (the founder added them), and they are one provider's, but its `TRANSCRIBE_API_KEY` has the beginning of another provider's key (checked by pattern; no value was read or printed). The build plan §4's row for a provider that cannot be reached: the real call is owed. For a count of tokens the cut body serves.
+- **A fresh kit account for the stylings.** `n1-creator@offcut.test` holds 692 stylings of earlier releases in this month, so with the meter on `/plan` answers its quota code: the meter working. `te69-creator@offcut.test` was made a Creator in the local database by the kit's own script.
+- **The yearly sale with an affiliate** is shown at the same third of the price as the monthly ($4 a month, $7.36 kept), marked as an assumption for CP 1.
+
+**Found, worth the founder's eye.** The plan's guess that Haiku 5.5 would cost four and a half times today's provider was made from an older model's price. At the list price read today it is about half of what the ledger counts for today's provider. Arithmetic on a price list only: nothing was called, and quality was not read.
+
+**Tests, once.** `plan::meter` unit 7, `meter_on` 27, clippy; `gate: ok`. The server was stopped by its process id; its log (counts only) holds none of the topic words.
+
+**Batch:** B3; pre-answers used: the keys (yes), the credit (yes, $1.67 read), the two names (added by the founder; the key beside them is the open point). **Open / owed:** one real transcription (P443 needs the right key in `.env.deploy`); production's two prices on the deploy sheet. **Found, not fixed:** nothing in the product.

@@ -10,11 +10,11 @@ TE-68 and TE-71 were the chat editing's and are retired with it (AB-31).
 
 | Experiment | Budget | Spent | Owed |
 |---|---|---|---|
-| TE-69 (P432) | $0.24 | | |
+| TE-69 (P432) | $0.24 | $0.1155 by the ledger (the provider's balance moved $0.10) | Nothing of the AI's |
 | TE-70 (P443) | $0.35 | | |
 | TE-72 (P448) | $0.07 | | |
-| Transcription (P432, P443) | $0.09 | | |
-| **Total** | **$0.75** | | |
+| Transcription (P432, P443) | $0.09 | $0 (P432: the provider refused the kit's key, 401) | P432's 10 minutes; P443's videos |
+| **Total** | **$0.75** | **$0.1155** (after P432) | |
 
 ---
 
@@ -94,20 +94,30 @@ What did not move between the arms, on all 14 exports: the time map, the cuts ap
 
 **Budget.** $0.24, by the ledger. At it the experiment stops and writes "real calls owed".
 
-**Result.** The two prices the kit's server holds:  and  USD per million tokens. Haiku 5.5's list price on :  in,  out.
+**Result (P432, 2026-12-24).** The two prices the kit's server holds: **0.28 and 0.42** USD per million tokens (in, out). Haiku 5.5's list price on 2026-12-24, from the provider's own page: **$0.10 in, $0.50 out** per million tokens for prompts up to 100,000 tokens ($0.50 and $2.50 above that; every call here is under it).
 
 | Call | Tokens in | Of them cached | Tokens out | Cost by the ledger | Bytes a token |
 |---|---|---|---|---|---|
-| `/shorts`, 10 min, default | | | | | |
-| `/shorts`, 10 min, a topic | | | | | |
-| `/shorts`, 45 min, default | | | | | |
-| `/shorts`, 45 min, a topic | | | | | |
-| `/shorts`, 45 min, a second topic | | | | | |
-| `/shorts`, 90 min, default | | | | | |
-| `/shorts`, 90 min, a topic | | | | | |
-| `/plan`, one short (the middle of 12) | | | | | |
+| `/shorts`, 10 min, default | 5,921 | 768 | 796 | $0.0020 | 3.02 |
+| `/shorts`, 10 min, a topic | 6,087 | 0 | 214 | $0.0018 | 3.06 |
+| `/shorts`, 45 min, default | 30,172 | 768 | 735 | $0.0088 | 2.79 |
+| `/shorts`, 45 min, a topic | 30,337 | 896 | 248 | $0.0086 | 2.80 |
+| `/shorts`, 45 min, a second topic | 30,336 | 30,080 | 230 | $0.0086 | 2.80 |
+| `/shorts`, 90 min, default | 56,312 | 768 | 853 | $0.0161 | 2.79 |
+| `/shorts`, 90 min, a topic | 56,477 | 896 | 317 | $0.0159 | 2.80 |
+| `/plan`, one short (the middle of 12) | 12,656 | 9,728 | 1,731 | $0.0043 | 3.30 (2.96 to 3.45) |
 
-The ledger moved by $ ; the provider's balance by $ ; so the ledger counts  times the provider. The deposit's constant: 2.9 kept, or set to . `docs/v6.9/margins.md` holds the four people of plan §7.3 with these numbers.
+The ledger moved by $0.1155 (19 answered calls: 7 requests, $0.0618; 12 stylings, $0.0537); the provider's balance by $0.10 ($1.67 to $1.57, shown to the cent, settled about six minutes after the last call); so the ledger counts about 1.15 times the provider (1.05 to 1.3 by the cent's rounding). The deposit's constant: 2.9 was above the lowest reading (2.79), so `DEPOSIT_BYTES_PER_TOKEN_X10` is set to 27 (2.7), with its test. `docs/v6.9/margins.md` holds the four people of plan §7.3 with these numbers.
+
+**The pass line's two questions.** A full request (a 90-minute video and its 10 stylings) costs $0.061 by the mean styling and $0.074 by the dearest: **not over $0.10.** The person who uses every request costs $6.15 (to $7.58), and the heaviest honest use $8.06 (to $9.75): **not over $10.** CP 1 does not have to lead with either. The 90-minute request was sent whole (1,280 sentences, 188 kB) and answered in 3 to 6 seconds.
+
+**As read (P432).**
+- **The bodies.** 45 minutes: two recorded bodies joined and cut at 45:00 (689 sentences, 99 kB). 90 minutes: four joined and cut at 90:00. **10 minutes: the first ten minutes of one recorded body** (114 sentences, 17 kB), not a fresh transcript: the transcription provider answered 401 to the kit's key (the key in `.env.deploy` is another provider's than the address beside it), at no cost. By the build plan's row for a provider that cannot be reached, the call is owed; for a token count the cut body serves as well.
+- **A topic** is the most frequent long word of the body, chosen by the script and never written here; "a second topic" is the second most frequent.
+- **The stylings** are the 11 recorded `/plan` bodies of the test shorts and one of a replay folder, each sent once.
+- **The kit's first account could not style:** it holds 692 stylings of earlier releases in this month, over the styling line with the meter on (300 and the requests' own shorts), so `/plan` answered its quota code four times, at no cost. A fresh Creator account made in the local database sent the rest. This is the meter working, not a fault.
+- **Bytes a token** are read from the deposit the server wrote while each call ran (the call's own bytes ÷ 2.9), against the provider's count of input tokens.
+- **Cached tokens:** the second topic request on the same 45-minute video had 99% of its input cached; a first request of a video has only the system text cached (768 to 896 tokens).
 
 ---
 

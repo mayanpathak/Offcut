@@ -50,8 +50,12 @@ const WINDOW_STEP_MS: i64 = (CLOUD_WINDOW_S - CLOUD_OVERLAP_S) as i64 * 1_000;
 /// A call's output cap, for `/plan` and for `/shorts`: the numbers of
 /// `deepseek.rs` (`MAX_TOKENS`, `SHORTS_MAX_TOKENS`), which a frozen test pins.
 pub const OUT_CAP_TOKENS: (u32, u32) = (8_000, 32_000);
-/// The bytes of text a deposit counts as one input token, times ten: 2.9.
-pub const DEPOSIT_BYTES_PER_TOKEN_X10: u32 = 29;
+/// The bytes of text a deposit counts as one input token, times ten: 2.7.
+/// TE-69 (P432) read 2.79 to 2.80 bytes a token on `/shorts` requests of 45
+/// and 90 minutes (3.02 to 3.06 at 10 minutes, 2.96 to 3.45 on `/plan`), so
+/// the planned 2.9 would have left a long request's deposit under its real
+/// input. Set under the lowest reading: a deposit is never less than the call.
+pub const DEPOSIT_BYTES_PER_TOKEN_X10: u32 = 27;
 
 /// The plan's half of a (Free, paid) pair.
 pub(crate) fn of_plan<T>(plan: Plan, (free, paid): (T, T)) -> T {
@@ -447,13 +451,18 @@ mod tests {
     }
 
     #[test]
-    fn a_deposit_counts_every_byte_at_2_9_a_token_and_the_whole_output_cap() {
-        // 10 + 2 (the schema `{}`) + 17 bytes = 29, so 10 tokens; one more byte, 11.
+    fn a_deposit_counts_every_byte_at_2_7_a_token_and_the_whole_output_cap() {
+        // 10 + 2 (the schema `{}`) + 15 bytes = 27, so 10 tokens; one more byte, 11.
         let schema = serde_json::json!({});
-        let usage = deposit_usage(&"s".repeat(10), &schema, &"u".repeat(17), 8_000);
+        let usage = deposit_usage(&"s".repeat(10), &schema, &"u".repeat(15), 8_000);
         assert_eq!((usage.input_tokens, usage.output_tokens), (10, 8_000));
-        let usage = deposit_usage(&"s".repeat(10), &schema, &"u".repeat(18), 32_000);
+        let usage = deposit_usage(&"s".repeat(10), &schema, &"u".repeat(16), 32_000);
         assert_eq!((usage.input_tokens, usage.output_tokens), (11, 32_000));
+        // TE-69's lowest reading: a 90-minute request of 157,252 bytes was 56,312 tokens.
+        // At 2.7 the deposit counts more tokens than the call had.
+        let usage = deposit_usage(&"s".repeat(157_250), &schema, "", 32_000);
+        assert_eq!(usage.input_tokens, 58_242);
+        assert!(usage.input_tokens > 56_312);
     }
 
     #[test]
