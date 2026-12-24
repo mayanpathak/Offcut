@@ -502,6 +502,7 @@ offcut/
 │   │   │   ├── validate_cuts.rs       [ONLY constructor of ValidCut] (V6.3) V-7, validate_clip (v6.3implementation §7.2, D-543, D-544)
 │   │   │   ├── shorts.rs              [ONLY constructor of ShortSpec] (V6.4) rules S-1 to S-10 (§45.5)
 │   │   │   ├── shorts_asked.rs        (V6.9, P433) the rules of a wish: Asked, shorts_request_asked (the part's sentences and map), validate_asked in six steps around validate_shorts (never topped up; the length asked, the places owned, the first want, ids from first_id), the bands of the length asked as constants (v6.9implementation D-925, D-926, D-928, §6.2, §8.2)
+│   │   │   ├── shorts_pick.rs         (V6.9, P436) the rules of a pick: Pick, PickRefused, pick_short (the pick grows by a neighbour with the same middle; 15 to 90 s and 5 words on the word times; the edges by last_part_span on a one-sentence copy, held between the neighbours' middles; over 90 s pulled in, under 15 s the word times); the spec is made by shorts.rs's spec_from_pick (v6.9implementation D-931, §6.2, §8.4)
 │   │   │   ├── shorts_prompt.rs       (V6.4) the Director's prompt and schema (feature "prompt")
 │   │   │   ├── shorts_prompt_wish.rs  (V6.9, P431) the Director's prompt with a wish, @w1: one fixed system text built from shorts_prompt.rs's pieces, WANT and the wish's lines after the sentences (feature "prompt"; v6.9implementation D-920, §11)
 │   │   │   ├── shorts_rules.rs        (V6.4) shorts_from_rules: the offline list (§45.6)
@@ -772,7 +773,7 @@ offcut/
 │           ├── check_api.rs           (V6.2) check_source, draw_image_check: TE-30's frame for a development build's check (D-474)
 │           ├── part_api.rs            (V6.3) PartDemuxer: a short's other part files, demuxed for the video decoder (D-514)
 │           ├── shorts_api.rs          (V6.4) shorts_request_of, validate_shorts (with the rules' top-up), shorts_from_rules: the Director's stateless entries (D-602, P254)
-│           ├── asked_api.rs           (V6.9, P433) shorts_request_asked, validate_shorts_asked: the doors of a wish, each one object in and one out, with the silence profile (v6.9implementation §6.3)
+│           ├── asked_api.rs           (V6.9, P433, P436) shorts_request_asked, validate_shorts_asked: the doors of a wish; pick_short: the door of a pick (a short's spec, or the reason by name); each one object in and one out, with the silence profile (v6.9implementation §6.3)
 │           ├── sound_api.rs           (V6.7, P332) music_library_ids: the library's ids for the page's manifest to match; later the cue list (P339) and the choice of track (P346) (v6.7implementation D-732)
 │           └── mux_api.rs             Mp4MuxerHandle
 ├── server/
@@ -1284,7 +1285,7 @@ offcut/
 │   │   ├── workers/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
-│   │   │   ├── protocol-control.ts    (V6.9, P433) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3)
+│   │   │   ├── protocol-control.ts    (V6.9, P433, P436) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3)
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
 │   │   │   ├── link.worker.ts         (Link release, docs/link D-797) the download worker: [ONLY] fetch of the helper's file, written in place through a sync access handle

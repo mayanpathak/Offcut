@@ -77,6 +77,9 @@ import { describe_asset } from "./pkg/render/offcut_render";
 import { shorts_from_rules, shorts_request_of, validate_shorts } from "./pkg/render/offcut_render";
 // V6.9 (P433, plan §6.3): the doors of a wish.
 import { shorts_request_asked, validate_shorts_asked } from "./pkg/render/offcut_render";
+// V6.9 (P436, D-931): the door of a pick.
+import { pick_short } from "./pkg/render/offcut_render";
+import type { WordRange } from "../gen/domain";
 import type { SentenceRange, ShortsWish } from "../gen/domain";
 // V6.7 (P332, D-732): the library's ids, for the page's manifest to match.
 import { music_library_ids } from "./pkg/render/offcut_render";
@@ -375,6 +378,8 @@ export type RenderApi = {
   shortsRequestAsked(input: { master: Transcript; asked: AskedValue }, silence: Float32Array): AskedRequestValue;
   /** V6.9 (D-926, plan §6.2): what is kept of `input.plan`, the answer to a wish; never topped up. */
   validateShortsAsked(input: AskedValidateValue, silence: Float32Array): AskedCheckValue;
+  /** V6.9 (D-931, plan §6.2): the short of the picked words, or why there is none. No request leaves the device. */
+  pickShort(input: PickValue, silence: Float32Array): PickCheckValue;
   /** V6.7 (P332, D-732): the ids of the library this code ships, in its order. */
   musicLibraryIds(): string[];
   /** V6.7 (P346, D-746): `offcut_plan::speech_signals` of the words over `durationMs`. */
@@ -399,6 +404,12 @@ export type AskedValidateValue = { plan: ShortsPlan; map: readonly number[]; tra
 export type AskedCheckValue =
   | { shorts: ShortSpec[]; dropped: DroppedShort[]; left_out: ("length" | "have")[] }
   | { refused: "Format" };
+
+/** V6.9 (P436): what `pickShort` reads beside the profile; the words are half-open, of the master. */
+export type PickValue = { transcript: Transcript; pick: { words: WordRange; title?: string; id: number }; duration: DurMs };
+
+/** V6.9: `pickShort`'s answer (`offcut_plan::PickRefused` by name). */
+export type PickCheckValue = { short: ShortSpec } | { refused: "too_short" | "too_long" | "too_few_words" | "outside" };
 
 /** V6.4: `validateShorts`' answer: the shorts kept and the drafted ones dropped, or the whole plan refused (S-1). */
 export type ShortsCheckValue = { shorts: ShortSpec[]; dropped: DroppedShort[] } | { refused: "Format" };
@@ -455,6 +466,7 @@ const api: RenderApi = {
   shortsFromRules: (input, silence) => shorts_from_rules({ ...input, events: [...input.events] }, silence) as ShortsPlan,
   shortsRequestAsked: (input, silence) => shorts_request_asked(input, silence) as AskedRequestValue,
   validateShortsAsked: (input, silence) => validate_shorts_asked(input, silence) as AskedCheckValue,
+  pickShort: (input, silence) => pick_short(input, silence) as PickCheckValue,
   musicLibraryIds: () => music_library_ids() as string[],
   speechSignals: (words, durationMs, loudnessRangeLu) =>
     speech_signals([...words], durationMs, loudnessRangeLu ?? undefined) as SpeechSignals,

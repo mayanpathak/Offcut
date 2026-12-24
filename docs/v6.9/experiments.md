@@ -252,6 +252,7 @@ Clipped words at the edges: the picks 6 of 8, the rules' shorts 3 of 8.
 - **A finding beside the trial (today's code, this one video, cause not looked for).** The sound profile the product places edges by runs 40 ms ahead of the audio the export copies: a rise the profile has at +30 ms is at +70 ms in the audio, at each of three edges read. This video's picture starts 40 ms after its sound. So an edge the rules put into a short quiet dip lands 40 ms before it (pick 4's start: a dip of 10 ms, missed). With the two on one clock the picks' count would be an estimated 5 of 8, not 6; the trial would fail all the same. Nothing was changed for it.
 - **To listen.** `C:/Users/Mayan/v6.9-review/pick-trial/index.html` plays the first and the last three seconds of all eight. The test's copy, the profile, the transcript, the eight exports and the Lab's output are in `$KIT/trial-pick/`.
 - **What rests on the answer.** P436 (the rules of a pick) and the picker's prompts. The Lab cannot say whether a start in running speech, which the person chose, is acceptable: that is the founder's ear.
+- **The founder's answer (2026-12-24, asked at the (S) with the question tool): "Any word, as built."** D-931 stands as written and P436 is built on it. The reading stays as it is: the second line fails by the Lab's count and is accepted by the founder. CP 1 gets one listening question on a hand-picked short that starts and ends in the middle of a sentence.
 
 ---
 

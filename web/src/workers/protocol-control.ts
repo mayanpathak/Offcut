@@ -4,6 +4,7 @@
 
 import type {
   DroppedShort,
+  DurMs,
   SentenceRange,
   ShortSpec,
   ShortsPlan,
@@ -11,6 +12,7 @@ import type {
   ShortsWish,
   Span,
   Transcript,
+  WordRange,
 } from "../gen/domain";
 
 /**
@@ -40,5 +42,23 @@ export type AskedValidateInput = {
   map: number[];
   transcript: Transcript;
   asked: Asked;
+  silence: Float32Array;
+};
+
+/** V6.9 (P436, D-931): why a pick makes no short (`offcut_plan::PickRefused`). The picker shows it; never a text. */
+export type PickRefused = "too_short" | "too_long" | "too_few_words" | "outside";
+
+/** The short of the picked words, or why there is none (plan §6.2). No request leaves the device for it. */
+export type PickCheck = { short: ShortSpec } | { refused: PickRefused };
+
+/**
+ * `pickShort`'s input: the master transcript; the picked words (half-open, of
+ * the master) with the typed title (left out or empty: the short's first
+ * words) and the short's id (D-928); the source's length; `silence`.
+ */
+export type PickInput = {
+  transcript: Transcript;
+  pick: { words: WordRange; title?: string; id: number };
+  duration: DurMs;
   silence: Float32Array;
 };

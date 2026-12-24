@@ -13350,3 +13350,39 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Tests.** None of the product's: no product file changed. `git status`: documents only; `gate: ok`.
 
 **Batch:** B3; pre-answers used: none. **Open:** the (S) above. **Found, not fixed:** the two points above.
+
+## Entry 481 - 2026-12-24 - V6.9 P436: The rules of a pick; push 3. Milestone M3
+
+**What changed.** One function turns picked words into a short's spec, or says why not, and a door brings it to the page (plan D-931, §6.2, §6.3, §8.4). Nothing on screen; with the flag off nothing calls it.
+
+- **New `crates/offcut-plan/src/shorts_pick.rs`** (207 lines above its tests): `Pick { words, title, id }`, `PickRefused { TooShort, TooLong, TooFewWords, Outside }` (on the wire `too_short` and so on), `pick_short(t, pick, profile, source)`, the constants `PICK_MIN` (15 s), `PICK_MAX` (90 s), `PICK_MIN_WORDS` (5). In the plan's order: the pick grows by a neighbour whose middle is the same millisecond; 15 to 90 s and 5 words are checked on the word times; the edges are placed by `last_part_span` on a copy with the whole word list and one sentence, then held between the middles of the two words they stand between, the end at most the source's length; over 90,000 ms pulled in at both ends (half each, the rest where one end has less to give); under 15,000 ms set to the word times. `None` from `last_part_span` is `Outside`. `part_edges.rs` is not edited.
+- **`shorts.rs` gains `spec_from_pick` only** (613 to 637 lines): one `body` part, the style `Story` (the list's default), `why` empty, the source `Rules`, `ranges` the sentences that cover the words; the title through today's `title_of` (the typed one, or the first words when it is empty, over 60 characters, or holds a number not spoken). The constructor's name is in no new file (INV-25's test, 7 of 7).
+- **The door `pick_short`** in `asked_api.rs`: `{ transcript, pick, duration }` and the silence profile in; `{ short }` or `{ refused }` out. Its handler and row in `render.worker.ts` (619 lines), its types in `protocol-control.ts` (`PickInput`, `PickCheck`, `PickRefused`), one method line and one re-export line in `protocol.ts` (692), the call's types in `load-render.ts` (486). `docs/technicalspec.md` §5: one row added, two brought up to date.
+- `pnpm build:wasm`: the render module 10,245,049 to 10,251,806 bytes; compressed (gzip -9) 5,996,100 to **5,998,792 (+2,692)**. Since the base: +16,383 of G-14's 25 kB.
+
+**The founder's answer at P435's (S)** (2026-12-24, question tool): **"Any word, as built."** So this prompt is built as written. It is added to the trial's reading in `experiments.md`.
+
+**On the kit's real video** (a throwaway test, removed): the trial's six picks through the real `pick_short` give the trial's six spans to the millisecond, with exactly the picked words in 6 of 6.
+
+**Differences from the plan (decided unattended, reversible).**
+1. `spec_from_pick` takes the checked span as a ready `Assembly` of one `body` part, not as a span: the plan gives its return as `ShortSpec`, and making an assembly can fail. `pick_short` makes it and names a failure `Outside`.
+2. The hold between the neighbours' middles is applied once more after the length rule. It changes nothing unless a word time lies past a neighbour's middle (heavily overlapping word times); then the words win over the 15 s, since D-931's promise is the words.
+3. A pick with too few words that is also too short is `TooShort` (the length is checked first, as the plan lists them).
+4. A typed title that the rules would replace is replaced by the first words, as plan §6.2 says; the picker's warning is P446's.
+
+**Tests, once.** `offcut-plan --lib shorts_pick` 12: middle to middle keeps exactly those words (with the part, the style, the reason, the source, the sentence range, the title); touching words; words that overlap by 200 ms; a 40 ms word at each edge; the source's first word and its last; a word of zero length on a neighbour's middle (the pick grows on both sides); the end never passes the source's length; 89.94 s by its words is made at exactly 90,000 ms (placed 50 ms over, 25 off each end) and one word more is `TooLong`; 15.0 s by its words placed at 14,920 ms is set to the word times; the hold's arithmetic in five cases; each refusal once (too short, too long, too few words, outside four ways, no profile), the wire names; the typed title's four cases. `offcut-wasm-render --lib asked_api` 2 (the pick through its door: a short, a reason, an unknown field). Unedited: `offcut-plan --test shorts` 29, `--test shorts_prompt_snapshot` 3, `--test shorts_wish_snapshot` 2, `--lib shorts_asked` 13, `offcut-types --test shorts_types` 7, `render.worker.test.ts` 20. `cargo clippy -p offcut-plan -p offcut-wasm-render --all-targets` clean; `tsc -b` 0; eslint on the four page files clean; `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**Milestone M3.**
+
+| Line | Result |
+|---|---|
+| A request without a wish gives the provider today's two strings; a wish reaches it as `@w1` | **passes**: the old snapshot unchanged (`shorts_prompt_snapshot` 3 of 3, unedited); `shorts_wish_snapshot` 2 of 2 |
+| Every step of `validate_asked` and every case of a pick has its green test; the constructor's name in no new file | **passes**: 13 and 12; INV-25's test 7 of 7 |
+| TE-69's table from real calls, inside its $0.24; the two prices and the bytes a token printed; `docs/v6.9/margins.md` exists | **passes**: 19 real calls, $0.1155 by the ledger (P432, Entry 477); the transcription call is owed |
+| The rows' trial (P434) has a reading | **passes**: every line (Entry 479) |
+| The pick's trial (P435) has a reading | **read; its second line failed and stopped the chain; the founder answered "Any word, as built" and the release goes on** (Entry 480): the words 6 of 6; clipped words at the edges, the picks 6 of 8, the rules' shorts 3 of 8 |
+| `gate: ok`; `cargo deny check` clean; push 3 | **passes**: `gate: ok`; deny clean; the repository was PUBLIC at the push; push 2's CI run 51544150690 was green |
+
+**Real calls.** None in this prompt. The release: $0.1155 of $0.75 (all TE-69).
+
+**Batch:** B3; pre-answers used: none; the (S) answer above. **Open:** the real transcription call of TE-69 is owed (the key in `.env.deploy` is refused by the provider); CP 1 gets a listening question on a hand-picked short's mid-sentence edges. **Found, not fixed:** the two points of Entry 480.

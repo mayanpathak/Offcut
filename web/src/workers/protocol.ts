@@ -42,7 +42,7 @@ import type { SourceMs } from "../gen/domain";
 // V6.4 (D-602, P254): the Director's types.
 import type { DroppedShort, ShortSpec, ShortsPlan, ShortsRequest } from "../gen/domain";
 // V6.9 (P433, plan §6.3): the control's doors; their types are in `protocol-control.ts`.
-import type { AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput } from "./protocol-control";
+import type { AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput, PickCheck, PickInput } from "./protocol-control";
 // V6.5 (v6.5implementation §6): a face the vision worker found.
 import type { FaceBox, FrameKey } from "../gen/domain";
 // V6.6b (P308, D-678): the styles a thumbnails call names.
@@ -52,6 +52,7 @@ import type { VideoCodec } from "../gen/domain";
 
 export type { FailureStage } from "../gen/domain";
 export type { Asked, AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput, LeftOut } from "./protocol-control";
+export type { PickCheck, PickInput, PickRefused } from "./protocol-control";
 
 // --- Envelope (TS §14.1) -----------------------------------------------------
 
@@ -546,6 +547,7 @@ export interface RenderWorkerApi {
   /** V6.9 (P433, D-925, D-926): the request for a part of the video, and what is kept of an answer to a wish. Stateless. */
   shortsRequestAsked(p: AskedRequestInput): Promise<AskedRequest>;
   validateShortsAsked(p: AskedValidateInput): Promise<AskedCheck>;
+  pickShort(p: PickInput): Promise<PickCheck>; // V6.9 (P436, D-931): the short of picked words, or why not. Stateless.
   /**
    * V6.4 (P258, the founder's B5 Q2; D-576 as read; DECLARED CHANGE, additive):
    * the detector's events on the master transcript with a neutral prosody

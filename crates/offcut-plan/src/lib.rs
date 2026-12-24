@@ -28,6 +28,8 @@ pub mod shorts_prompt;
 pub mod shorts_prompt_wish;
 // V6.9 (D-925, D-926, P433): the rules of a wish.
 pub mod shorts_asked;
+// V6.9 (D-931, P436): the rules of a pick.
+pub mod shorts_pick;
 pub mod shorts_request;
 pub mod shorts_rules;
 pub mod signals;
@@ -55,6 +57,7 @@ pub use shorts::{
 pub use shorts_asked::{
     Asked, AskedRequest, AskedShorts, LeftOut, kept_band, shorts_request_asked, validate_asked,
 };
+pub use shorts_pick::{PICK_MAX, PICK_MIN, PICK_MIN_WORDS, Pick, PickRefused, pick_short};
 pub use shorts_request::{sentence_energy, shorts_request_of};
 pub use shorts_rules::{
     RULES_MAX_SHORTS, RULES_RUN_MAX, RULES_RUN_MIN, RULES_WHY, rules_top_up, shorts_from_rules,

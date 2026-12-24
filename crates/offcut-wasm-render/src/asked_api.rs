@@ -2,12 +2,14 @@
 //! for the render worker. `shorts_request_asked` is the request for a part
 //! of the video, with the list that leads its sentences back to the master's;
 //! `validate_shorts_asked` is what is kept of an answer when the person asked
-//! for something (`offcut_plan::shorts_asked`). Each takes one object and
-//! answers one, and the whole source's silence profile (one value per 10 ms),
-//! as the doors of `shorts_api.rs` do. Stateless.
+//! for something (`offcut_plan::shorts_asked`). `pick_short` (D-931, P436)
+//! is the short of picked words, or why there is none
+//! (`offcut_plan::shorts_pick`); no request leaves the device for it. Each
+//! takes one object and answers one, and the whole source's silence profile
+//! (one value per 10 ms), as the doors of `shorts_api.rs` do. Stateless.
 
-use offcut_plan::{Asked, AskedShorts, ShortsRejected};
-use offcut_types::{SentenceIdx, ShortsPlan, SilenceProfile, Transcript};
+use offcut_plan::{Asked, AskedShorts, Pick, PickRefused, ShortsRejected};
+use offcut_types::{DurMs, SentenceIdx, ShortSpec, ShortsPlan, SilenceProfile, Transcript};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -40,6 +42,32 @@ struct ValidateInput {
 enum AskedCheck {
     Kept(AskedShorts),
     Refused { refused: &'static str },
+}
+
+/// What `pick_short` takes beside the profile: the master transcript, the
+/// picked words with the typed title and the short's id, and the source's
+/// length.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PickInput {
+    transcript: Transcript,
+    pick: Pick,
+    duration: DurMs,
+}
+
+/// What `pick_short` answers: the short's spec, or why there is none.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+enum PickCheck {
+    Made { short: ShortSpec },
+    Refused { refused: PickRefused },
+}
+
+fn picked(input: &PickInput, profile: &SilenceProfile) -> PickCheck {
+    match offcut_plan::pick_short(&input.transcript, &input.pick, profile, input.duration) {
+        Ok(short) => PickCheck::Made { short },
+        Err(refused) => PickCheck::Refused { refused },
+    }
 }
 
 fn profile_of(silence: &[f32]) -> SilenceProfile {
@@ -82,6 +110,15 @@ pub fn shorts_request_asked(input: JsValue, silence: &[f32]) -> Result<JsValue, 
 pub fn validate_shorts_asked(input: JsValue, silence: &[f32]) -> Result<JsValue, JsValue> {
     let input: ValidateInput = from_js(input, "ValidateShortsAskedInput")?;
     to_js(&check(input, &profile_of(silence)))
+}
+
+/// `input` is `{ transcript, pick: { words: { start, end }, title?, id },
+/// duration }`, the words half-open in the master: `{ short: ShortSpec }`, or
+/// `{ refused: "too_short" | "too_long" | "too_few_words" | "outside" }`.
+#[wasm_bindgen]
+pub fn pick_short(input: JsValue, silence: &[f32]) -> Result<JsValue, JsValue> {
+    let input: PickInput = from_js(input, "PickShortInput")?;
+    to_js(&picked(&input, &profile_of(silence)))
 }
 
 #[cfg(test)]
@@ -183,5 +220,49 @@ mod tests {
             check(wrong, &profile),
             AskedCheck::Refused { refused: "Format" }
         );
+    }
+
+    #[test]
+    fn a_pick_goes_through_its_door_as_a_short_or_as_a_reason() {
+        let (t, profile) = talk(40);
+        // Words 4..44: from the middle of sentence 0 to the middle of sentence 5, 20.4 s.
+        let input = |pick: serde_json::Value| -> PickInput {
+            serde_json::from_value(serde_json::json!({
+                "transcript": t, "pick": pick, "duration": 200_000,
+            }))
+            .unwrap()
+        };
+        let made = input(serde_json::json!({
+            "words": { "start": 4, "end": 44 }, "title": "My pick", "id": 9,
+        }));
+        let PickCheck::Made { short } = picked(&made, &profile) else {
+            panic!("refused");
+        };
+        assert_eq!(short.id().get(), 9);
+        assert_eq!(short.title().as_str(), "My pick");
+        assert_eq!(short.assembly().parts().len(), 1);
+        // The span holds the middles of exactly the 40 picked words.
+        let span = short.assembly().parts()[0].src;
+        let inside = |w: &&Word| {
+            let middle = (w.start_ms.get() + w.end_ms.get()) / 2;
+            span.start.get() <= middle && middle < span.end.get()
+        };
+        let held: Vec<&Word> = t.words.iter().filter(inside).collect();
+        assert_eq!(held.len(), 40);
+        assert_eq!(held[0].text, t.words[4].text);
+        assert_eq!(held[39].text, t.words[43].text);
+        let wire = serde_json::to_value(PickCheck::Made { short }).unwrap();
+        assert_eq!(wire["short"]["id"], 9);
+
+        // No title, and four words: refused by name.
+        let few = input(serde_json::json!({ "words": { "start": 4, "end": 8 }, "id": 9 }));
+        let wire = serde_json::to_value(picked(&few, &profile)).unwrap();
+        assert_eq!(wire, serde_json::json!({ "refused": "too_short" }));
+        // A field the door does not know is an error of the caller.
+        let unknown = serde_json::from_value::<PickInput>(serde_json::json!({
+            "transcript": t, "pick": { "words": { "start": 4, "end": 44 }, "id": 9, "style": "x" },
+            "duration": 200_000,
+        }));
+        assert!(unknown.is_err());
     }
 }

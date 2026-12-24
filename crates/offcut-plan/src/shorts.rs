@@ -611,3 +611,27 @@ fn spec_of(id: u32, c: Candidate, source: PlanSource, t: &Transcript) -> ShortSp
         source,
     )
 }
+
+/// (V6.9, D-931, INV-25) The `ShortSpec` of a hand-picked short: the one
+/// place beside `spec_of` that makes a spec. `assembly` is the checked span
+/// as one `body` part; the style is the list's default, the reason empty (the
+/// page writes "Picked by you"), the source `Rules`. The title is the typed
+/// one, or the first words where S-7 would replace it (`title_of`).
+pub(crate) fn spec_from_pick(
+    id: ShortId,
+    title: Option<&str>,
+    said: &[&Word],
+    assembly: Assembly,
+    range: SentenceRange,
+) -> ShortSpec {
+    let title = title_of(Label::new(title.unwrap_or_default().to_owned()), said);
+    ShortSpec::from_validated(
+        id,
+        title,
+        offcut_types::ShortStyle::Story,
+        Label::new(String::new()),
+        assembly,
+        vec![range],
+        PlanSource::Rules,
+    )
+}
