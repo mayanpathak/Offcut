@@ -13,6 +13,8 @@ import type { BrollReport, BrollRoom, RenderWorkerApi } from "../protocol";
 import type { ShownBroll } from "../../wasm/load-render";
 import { WorkerFailure } from "../rpc-worker";
 import type { Session, WorkerState } from "./export-job";
+// V6.9 (D-908): a still, a thumbnail and a poster ask the source as the loops do.
+import { lateOf } from "./late-us";
 import { recorded, runPreview } from "./preview-loop";
 // V6.8 (P393, D-838): the B-roll on screen.
 import { drawLateBroll, drawPaused, forPreview, stoppedIn } from "./with-assets";
@@ -116,12 +118,12 @@ export async function drawStill(w: WorkerState): Promise<void> {
     // The scene is set before the page has a canvas: its frame is decoded
     // now, so that the first still finds it (§15.3). Decoded only when the
     // canvas came, it took 600 ms of the first frame on D1 (Prompt 124).
-    state.source.prefetch(recorded(pos));
+    state.source.prefetch(recorded(pos), lateOf(pos, position));
     // V6.8 (P393): and the B-roll's, if there is one.
     awaitBroll(w, stoppedIn(state.session, w.feed, position));
     return;
   }
-  const frame = await state.source.frameAtBlocking(recorded(pos));
+  const frame = await state.source.frameAtBlocking(recorded(pos), lateOf(pos, position));
   awaitBroll(w, drawPaused(state.session, w.feed, frame, position));
 }
 
@@ -199,7 +201,7 @@ export async function previewPlay(p: { clock: ClockSync }, w: WorkerState): Prom
   // A play or a seek that follows finds the frames of where this one stopped decoded.
   const stoppedAt = state.session.source_at(position);
   if (stoppedAt !== null) {
-    state.source.prefetch(recorded(stoppedAt));
+    state.source.prefetch(recorded(stoppedAt), lateOf(stoppedAt, position));
   }
   // V6.8 (P393): and the B-roll's; a play that stopped before its frame came shows it then.
   awaitBroll(w, stoppedIn(state.session, w.feed, position));
@@ -313,7 +315,7 @@ export async function styleThumbnails(
   if (pos === null) {
     throw new WorkerFailure("E_INTERNAL", "NoScene");
   }
-  const frame = await state.source.frameAtBlocking(recorded(pos));
+  const frame = await state.source.frameAtBlocking(recorded(pos), lateOf(pos, t));
   const profile = { ...previewProfile(state), width: p.width as Px, height: p.height as Px };
   const canvas = new OffscreenCanvas(p.width, p.height);
   const bitmaps: ImageBitmap[] = [];
@@ -365,7 +367,7 @@ export async function drawPoster(p: { atMs: number; width: number }, w: WorkerSt
   if (pos === null) {
     throw new WorkerFailure("E_INTERNAL", "NoScene");
   }
-  const frame = await state.source.frameAtBlocking(recorded(pos));
+  const frame = await state.source.frameAtBlocking(recorded(pos), lateOf(pos, t));
   const shape = previewProfile(state);
   const width = Math.max(2, Math.round(p.width / 2) * 2);
   const height = Math.max(2, Math.round((width * shape.height) / shape.width / 2) * 2);

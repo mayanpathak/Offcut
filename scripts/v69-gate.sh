@@ -29,6 +29,31 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 ALLOW=(
   # P418, the mechanical class (plan 15.2): the one literal that lists every flag gains the new one
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
+  # P421, the stutter fix (plan 15.2's stutter row): the three calls of the source take lateUs, and every call site hands it on
+  'web/src/workers/render/video-source.ts|^  frameAt\(t: TimeMs\): VideoFrame \| null \{$'  # D-908
+  'web/src/workers/render/video-source.ts|^    const tUs = this\.#locate\(t\);$'  # D-908
+  'web/src/workers/render/video-source.ts|^  async frameAtBlocking\(t: TimeMs\): Promise<VideoFrame> \{$'  # D-908
+  'web/src/workers/render/video-source.ts|^      const tUs = this\.#locate\(t\);$'  # D-908
+  'web/src/workers/render/video-source.ts|^  prefetch\(from: TimeMs\): void \{$'  # D-908
+  'web/src/workers/render/video-source.ts|^      this\.#ask\(this\.#locate\(from\), PREVIEW_QUEUE\);$'  # D-908
+  'web/src/workers/render/video-source.ts|^  #locate\(t: TimeMs\): number \{$'  # D-908
+  'web/src/workers/render/video-source.ts|^      return position\.at \* 1000;$'  # D-908
+  'web/src/workers/render/export-loop.ts|^      const frame = await timed\(clock, "decode", \(\) => a\.source\.frameAtBlocking\(recorded\(pos\)\)\);$'  # D-908
+  'web/src/workers/render/preview-loop.ts|^      const decoded = source\.frameAt\(recorded\(pos\)\);$'  # D-908
+  'web/src/workers/render/preview-job.ts|^    state\.source\.prefetch\(recorded\(pos\)\);$'  # D-908
+  'web/src/workers/render/preview-job.ts|^  const frame = await state\.source\.frameAtBlocking\(recorded\(pos\)\);$'  # D-908
+  'web/src/workers/render/preview-job.ts|^    state\.source\.prefetch\(recorded\(stoppedAt\)\);$'  # D-908
+  'web/src/workers/render/with-assets.ts|^      frameAtBlocking: async \(at: TimeMs\) => \{$'  # D-908
+  'web/src/workers/render/with-assets.ts|^        const frame = await source\.frameAtBlocking\(at\);$'  # D-908
+  'web/vite.config.ts|^const RENDERER_FILES = \["src/wasm/pkg/render/offcut_render_bg\.wasm", "src/workers/render/export-loop\.ts", "src/workers/render/encoders\.ts"\];$'  # D-908
+  # P421, the frames' class, by the founder's answer at P420's stop (D-954): the three expectations of "the export
+  # on part files" that held the stutter's own frames, their comment, and the helper only they used
+  'web/src/workers/render/export-loop.test.ts|^/\*\* The frame a file holds at time `atMs` inside it: the latest sample at or before\. \*/$'  # D-954
+  'web/src/workers/render/export-loop.test.ts|^const frameOfFileAt = \(atMs: number\) => Math\.floor\(\(atMs \* 1000\) / FILE_FRAME_US\) \* FILE_FRAME_US;$'  # D-954
+  'web/src/workers/render/export-loop.test.ts|^      return \{ file: Number\(at\.path\), us: frameOfFileAt\(at\.at\) \};$'  # D-954
+  'web/src/workers/render/export-loop.test.ts|^      return \{ file: 0, us: frameOfFileAt\(t < 1_000 \? t : t \+ 3_000\) \};$'  # D-954
+  'web/src/workers/render/export-loop.test.ts|^    // Every held frame is the frame shown at 999 ms \(the sample at 966,657 µs\), one object, drawn again\.$'  # D-954
+  'web/src/workers/render/export-loop.test.ts|^    expect\(heldFrame\?\.timestamp\)\.toBe\(frameOfFileAt\(999\)\);$'  # D-954
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -120,6 +145,7 @@ ADDITIVE=(
   # the fourth literal that builds a ShortsRequest; the seed rows and match
   # arms for the two new tables; the marker words; migration_rollback.rs:49-83
   web/src/config/features.test.ts server/tests/common/shorts.rs
+  web/src/workers/render/export-loop.test.ts
   server/tests/account_export.rs server/tests/account_delete.rs
   server/tests/log_redaction.rs server/tests/migration_rollback.rs
 )

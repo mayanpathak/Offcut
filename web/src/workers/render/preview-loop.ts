@@ -7,6 +7,8 @@
 import { type DurMs, LIMITS, type OutMs, type TimeMs } from "../../gen/domain";
 import type { RenderSession, SourcePos } from "../../wasm/load-render";
 import type { PreviewStats } from "../protocol";
+// V6.9 (D-908): the part of a millisecond the rounding below takes from a frame's time.
+import { lateOf } from "./late-us";
 import type { VideoSource } from "./video-source";
 
 /** The recording time a source position shows: a held one shows its frame still. */
@@ -69,7 +71,7 @@ export async function runPreview(
       if (pos === null) {
         break;
       }
-      const decoded = source.frameAt(recorded(pos));
+      const decoded = source.frameAt(recorded(pos), lateOf(pos, tn));
       if (decoded === null) {
         stats.late += 1;
       }

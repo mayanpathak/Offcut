@@ -60,6 +60,11 @@ export const PREVIEW_QUEUE = 6;
 /** The export keeps up to this many (TS §31). */
 const EXPORT_QUEUE = 8;
 /**
+ * V6.9 (D-908): added to a time asked for with `lateUs`, in microseconds. A file may round a frame's time up by a
+ * part of a millisecond; with this the frame that starts at the time asked for is still "at or before" it.
+ */
+const LATE_SLACK_US = 500;
+/**
  * V6.3 (TS §44.3, D-514; assumption, V6.3): the next run's decoder starts
  * this long before its join. Two joins closer than this start the second
  * run at the first swap (D-517's 1,500 ms density; TE-22 measures it).
@@ -131,8 +136,8 @@ export class VideoSource {
    * The latest decoded frame at or before `t`, or `null` while it is still
    * being decoded. Never waits. The frame stays this object's: do not close it.
    */
-  frameAt(t: TimeMs): VideoFrame | null {
-    const tUs = this.#locate(t);
+  frameAt(t: TimeMs, lateUs?: number): VideoFrame | null {
+    const tUs = this.#locate(t, lateUs);
     this.#ask(tUs, PREVIEW_QUEUE);
     this.#ahead(t);
     const frame = this.#take(tUs);
@@ -152,10 +157,10 @@ export class VideoSource {
    * the decoder; never returns the frame of an earlier time in its place. For
    * the export. The frame stays this object's: do not close it.
    */
-  async frameAtBlocking(t: TimeMs): Promise<VideoFrame> {
+  async frameAtBlocking(t: TimeMs, lateUs?: number): Promise<VideoFrame> {
     for (;;) {
       // The export waits for every frame: it starts no run ahead of a join.
-      const tUs = this.#locate(t);
+      const tUs = this.#locate(t, lateUs);
       this.#closeNext();
       this.#ask(tUs, EXPORT_QUEUE);
       if (this.#run.frames.drained || this.#run.queue.some((frame) => frame.timestamp > tUs)) {
@@ -178,12 +183,12 @@ export class VideoSource {
    * or a seek that follows finds its frames decoded. A failure is kept for
    * the next `frameAt` to throw.
    */
-  prefetch(from: TimeMs): void {
+  prefetch(from: TimeMs, lateUs?: number): void {
     if (this.#closed || this.#failed !== undefined) {
       return;
     }
     try {
-      this.#ask(this.#locate(from), PREVIEW_QUEUE);
+      this.#ask(this.#locate(from, lateUs), PREVIEW_QUEUE);
       this.#ahead(from);
     } catch (thrown) {
       this.#failed ??= asFailure(thrown);
@@ -333,7 +338,7 @@ export class VideoSource {
    * is past its join, and moves to another file when `t` is in one and no
    * run is ready there.
    */
-  #locate(t: TimeMs): number {
+  #locate(t: TimeMs, lateUs?: number): number {
     if (this.#closed) {
       throw decodeFailure("Closed");
     }
@@ -348,7 +353,8 @@ export class VideoSource {
       } else if (position.path !== this.#run.path) {
         this.#switchTo(position.path);
       }
-      return position.at * 1000;
+      // V6.9 (D-908): with `lateUs`, the output frame's exact time, and 500 µs for a file that rounds a frame's time up.
+      return lateUs === undefined ? position.at * 1000 : position.at * 1000 + lateUs + LATE_SLACK_US;
     } catch (thrown) {
       this.#failed ??= asFailure(thrown);
       throw this.#failed;

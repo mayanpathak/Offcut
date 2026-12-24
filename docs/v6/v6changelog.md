@@ -12991,3 +12991,38 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Tests, once.** The scratch spec 48 times (first run: 32 passed, 4 failed as said; second run: 12 of 12); the render worker's tests once with the patch (above), then the patch was taken out. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: anything else; no product code is in this commit.
 
 **Real calls:** none. **Batch:** B1; pre-answers used: none. **Decided unattended (reversible):** the three "As read" points. **Open:** the (S) question; P421 waits for its answer. **Found, not fixed (in both arms, not from the fix):** a paused seek through the scrub bar lands one frame early for one frame in three; the first one or two frames of a play of a short that starts inside its file can show a frame up to a second and a half earlier; the same clip's exported sound is not byte-equal from run to run on the control build.
+
+## Entry 465 - 2026-12-24 - V6.9 P421: the stutter, fixed (DC-61, D-908, D-954); the baselines; CP 0; Milestone M1
+
+**DECLARED CHANGE DC-61.** Every preview and every export now shows the right frame of the speaker. On a 30 fps recording today's product shows every third frame twice and the next one never; with this commit each frame is shown once. **CP 0 answer pending:** a "no" reverts this one commit (`V6.9 P421r`).
+
+**The founder's answer at P420's stop (2026-12-24, by the question tool): "Yes, update the 3 tests".** Recorded as **D-954** (plan §2.2). In the frozen `web/src/workers/render/export-loop.test.ts` the three expectations that held the stutter's own frames ("a stitch", "a cut", "a held tail") now expect the frame at the output frame's exact time, and for the hold the sample asked for with 666 µs; the comment beside the third and the helper only they used change with them. Six removed lines, each an `ALLOW` row citing D-954; the file joins the gate's additive list. Nothing else in a frozen file changed; no golden, snapshot, fixture or spec was made again.
+
+**What changed.**
+- New `web/src/workers/render/late-us.ts`: `lateOf(pos, t)` gives the part of a millisecond the loops' rounding took from an output frame's time (0, 333 or 666 µs) for a moving position, and the constant 666 for a held one (the end card).
+- `video-source.ts`: `frameAt`, `frameAtBlocking` and `prefetch` take `lateUs` as a second, optional argument; `#locate` returns `position.at * 1000 + lateUs + 500` when it is given and today's value when it is not. **The B-roll feed passes nothing and is unchanged.**
+- Every place that asks the speaker's source takes its number from `lateOf`: `export-loop.ts` (1), `preview-loop.ts` (1), `preview-job.ts` (5: the prefetch, the paused still, the stop, the thumbnail, the poster), `with-assets.ts` (hands it on). 18 removed lines with the one of `vite.config.ts`, under 16 `ALLOW` rows citing D-908 (the same line occurs three times in `preview-job.ts`).
+- `vite.config.ts`: `video-source.ts` joins the files the export cache's version is made from, so no old export is handed back as a new one.
+- New tests: `late-us.test.ts` (7: the helper; and the real `VideoSource` over a made-up 30 fps file: a call that passes nothing gives today's 0, 0, 1, 3, 3, 4, 6; with `lateOf` every frame once over the offsets 0 to 99 ms, for a file that rounds its times down and one that rounds them up) and `export-loop.hold.test.ts` (2: a moving frame asks with 0, 333, 666 in turn; every frame of a hold asks with 666).
+- TS §5: rows for the three new files. `docs/v6.9/experiments.md`: TE-67's final column.
+
+**TE-67 on the built product** (a keyed control build of this tree with the probe; 24 of 24 runs passed): **all ten lines of plan §9 pass**, each as with the tried change. 30 fps: 0 repeats, 0 skips of 900 (today 300, 299). 29.97 fps, 88 s: 3, 0 (today 15, 12; forced 3, 0). The 9 joins: none stutters (today 5). End cards: one frame each (270, 270, 271). The white frames: output frames 60 and 299, as today. **The export's time, a second set of five runs an arm: today 16.43 s, built 16.28 s.**
+
+**Built and run once.** All eight `dist-*` folders built again through `$KIT/harness/build-keyed-control.sh` (each exit 0, 37 to 50 s). Then, on those folders: the three specs that look at single frames (`preview-sync`, `cuts_applied`, `stitched`): **5 passed**. The look suite: **42 passed, 1 skipped**. The sound suite (with `dist-link` aside, as V6.8 P416 found): **11 passed**. The link suite: **10 passed**. The layers suite: **6 passed, 1 skipped**. No failure, no re-run, nothing run at the base. Unit: the render worker's 15 files and `asset.worker.test.ts`, 166 passed; web `tsc --noEmit` and `eslint .` clean.
+
+**The baselines of plan §15.1, from this tree** (`$KIT/base/`, with its README): the drawing lists of every tenth frame of the 11 test shorts and 3 clips (14 cases, 2,111 lists; the 3 clips read twice, equal); two exports (a clip of 1,853 frames, a stitched short of 806); the `/plan` and the `/shorts` request's bodies (13,298 and 18,888 bytes); the 27 stored prompt snapshots with their checksums; the sizes (main bundle 746,024 bytes, 233,963 compressed; the render module 10,202,875, 5,982,418 compressed); IndexedDB `offcut` at version 6; the flag-off long page from Start to its list, five runs, the middle one 16.19 s.
+
+**The CP 0 page** (`C:/Users/Mayan/v6.9-review/cp0/index.html`, outside the repo): the same 10 seconds of a real 30 fps clip with a cut at 5 s, exported by today's build (kept before the rebuild) and by this tree's `dist-layers`, side by side at normal speed and at a quarter speed; under them the counts (frames standing still between moving ones: 69 of 300 before, 3 after, and those 3 are in the original video); one question, "Does the right one look right?", yes first. Opened once in Chrome: both players loaded and played (10.0 s and 40.0 s, 1080 × 960), no page error.
+
+**Milestone M1.**
+- [x] Every tab of the editor in a 674 px window is as tall as the window (P419: five tabs, 674 each).
+- [x] TE-67 passes every line of plan §9, in the preview and in the export.
+- [ ] **Not as written:** P420's search found one stored expectation that pins a source frame (three tests of one file). The founder decided (D-954); those three expectations changed and nothing else. No golden, snapshot, fixture or spec was made again.
+- [x] The three single-frame specs are green; the older media suites ran once on folders built after the fix.
+- [x] The export takes no longer than before the fix (16.28 s against 16.43 s).
+- [x] The baselines of plan §15.1 are in `$KIT/base/`, made from this tree.
+- [x] The CP 0 page is ready and its players were checked; `gate: ok`; `cargo deny check` clean (advisories, bans, licenses, sources ok); push 1 and the draft PR follow this commit, the repository being public.
+
+**Differences from the plan.** The frames' class was not empty (D-954, above). The first CP 0 export showed the person who does not move (the product's centre crop with the framing pass off), so the piece was cut again as a portrait on the one who gestures. The baselines' third clip was read in a second run: three pages at once filled the browser's storage.
+
+**Real calls:** none. **Batch:** B1; pre-answers used: "Push if public then"; the answer at P420's stop. **Decided unattended (reversible):** the CP 0 piece; the second run of one baseline. **Open:** CP 0. **Found, not fixed:** as Entry 464 (the scrub bar's one frame in three; a short's first played frames; the sound's bytes from run to run on the control build).

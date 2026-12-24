@@ -696,8 +696,13 @@ function sourceOver(files: ReturnType<typeof partFile>[], position: (t: number) 
   return new Source(first, CLIP_INFO, media);
 }
 
-/** The frame a file holds at time `atMs` inside it: the latest sample at or before. */
-const frameOfFileAt = (atMs: number) => Math.floor((atMs * 1000) / FILE_FRAME_US) * FILE_FRAME_US;
+// V6.9 (D-908, D-954): the export asks the source for an output frame's exact time, not for that time rounded
+// down to the millisecond. The founder allowed the three expectations below to change (P420's stop): before, they
+// held the frames of the stutter itself (samples 0, 0, 1, 3, 3, 4 for output frames 0 to 5).
+/** Output frame `n`'s exact time in the program, in µs. */
+const exactUs = (n: number) => Math.floor((n * 1_000_000) / 30);
+/** The frame a file holds at `us` inside it, asked as the source asks (500 µs of slack): the latest sample at or before. */
+const frameOfFileAtUs = (us: number) => Math.floor((us + 500) / FILE_FRAME_US) * FILE_FRAME_US;
 
 /** Exports `frames` through `video`, the scene answering `sourceAt`; what each output frame drew, and the stage times. */
 async function exportThrough(video: Source, frames: number, sourceAt?: (t: number) => Pos) {
@@ -761,7 +766,7 @@ describe("the export on part files (V6.3, P231)", () => {
     const expected = Array.from({ length: 90 }, (_, n) => {
       const t = Math.floor((n * 1000) / 30);
       const at = position(t);
-      return { file: Number(at.path), us: frameOfFileAt(at.at) };
+      return { file: Number(at.path), us: frameOfFileAtUs((at.at - t) * 1000 + exactUs(n)) };
     });
     expect(seen).toEqual(expected);
     // File 0 was read from its keyframe at 1 s, and each file only forward.
@@ -782,7 +787,7 @@ describe("the export on part files (V6.3, P231)", () => {
     expect(result).toEqual({ bytes: 1234 });
     const expected = Array.from({ length: 60 }, (_, n) => {
       const t = Math.floor((n * 1000) / 30);
-      return { file: 0, us: frameOfFileAt(t < 1_000 ? t : t + 3_000) };
+      return { file: 0, us: frameOfFileAtUs((t < 1_000 ? 0 : 3_000_000) + exactUs(n)) };
     });
     expect(seen).toEqual(expected);
     // Decoding started again at the keyframe of 4 s (sample 120); nothing deep in the cut was read.
@@ -833,11 +838,11 @@ describe("the export on part files (V6.3, P231)", () => {
       draw(frame, at);
     };
     const result = await runExport({ ...t.args, source: video });
-    // Every held frame is the frame shown at 999 ms (the sample at 966,657 µs), one object, drawn again.
+    // Every held frame is the frame asked for at 999 ms with the hold's 666 µs (the sample at 999,990 µs), one object, drawn again.
     const heldFrames = new Set(drawn.slice(30));
     expect(heldFrames.size).toBe(1);
     const [heldFrame] = [...heldFrames];
-    expect(heldFrame?.timestamp).toBe(frameOfFileAt(999));
+    expect(heldFrame?.timestamp).toBe(frameOfFileAtUs(999_000 + 666));
     // No sample was read while the hold was exported: no decode, no seek.
     expect(files[0]?.reads.length).toBe(readsAtHold);
     // The frame stays open through the hold and is closed once, when the source closes, as today.

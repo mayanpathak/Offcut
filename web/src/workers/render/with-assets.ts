@@ -109,9 +109,9 @@ export async function forExport(
       },
     },
     source: {
-      frameAtBlocking: async (at: TimeMs) => {
+      frameAtBlocking: async (at: TimeMs, lateUs?: number) => {
         const t = asked;
-        const frame = await source.frameAtBlocking(at);
+        const frame = await source.frameAtBlocking(at, lateUs);
         const shown = brollAt(session, t);
         held = shown === null ? undefined : { id: shown.id, frame: await feed.wait(shown) };
         return frame;

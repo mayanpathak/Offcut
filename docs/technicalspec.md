@@ -1331,6 +1331,8 @@ offcut/
 │   │   │   ├── restore-timing.test.ts  (V6.3) D-516: a restore's `buildTimeMap` and `assembleCuts` on a 90 s clip, on the real modules, within a bound
 │   │   │   ├── render/video-source.ts       demux + VideoDecoder + frame queue
 │   │   │   ├── render/video-source.test.ts  the decoder while a call holds the session (v5implementation D-240)
+│   │   │   ├── render/late-us.ts            lateOf: the part of a millisecond a frame asks the source with (v6.9implementation D-908)
+│   │   │   ├── render/late-us.test.ts       the helper, and a 30 fps file through the source over the offsets 0 to 99 ms (v6.9implementation D-908)
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
@@ -1351,6 +1353,7 @@ offcut/
 │   │   │   ├── render/preview-loop.ts
 │   │   │   ├── render/export-loop.ts
 │   │   │   ├── render/export-loop.test.ts   the loop with fake WebCodecs: frames, program time, restarts (v5implementation D-219)
+│   │   │   ├── render/export-loop.hold.test.ts  the loop's second argument to the source: every frame of a hold asks with 666 (v6.9implementation D-908)
 │   │   │   ├── render/poster.test.ts        (V6.4) `drawPoster` with a fake session: its own canvas, 360 px in the preview's shape, JPEG 0.8, nothing restored (D-586)
 │   │   │   ├── render/poster-title.test.ts  (V6.5, P288c) `drawPoster` sets the short's scene for a poster (`poster: true`) at the poster's profile
 │   │   │   ├── render/thumbnail-look.test.ts  (V6.6b, P312) `styleThumbnails` draws each style card with the look's reveal off (a card is not the short's opening), keeps the look's other switches, gives the preview its own scene back; an edit without a look is handed over as before

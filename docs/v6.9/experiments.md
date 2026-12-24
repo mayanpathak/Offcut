@@ -47,15 +47,15 @@ What must not move: the scene's time, the sound, the cut points, which file is r
 
 | Source | Today: repeats, skips | D-908 tried (P420) | The built product (P421) | Forced by the rates |
 |---|---|---|---|---|
-| 24 fps | 180, 0 (120 of 900 frames one frame early) | 180, 0 (every frame the right one) | | 180, 0 |
-| 25 fps | 150, 0 | 150, 0 | | 150, 0 |
-| 29.97 fps, 88 s (as read below) | 15, 12 | 3, 0 | | 3, 0 |
-| 30 fps | **300, 299** of 900 | **0, 0** | | 0, 0 |
-| 60 fps | 0, 898 (600 of 900 one frame early) | 0, 899 | | 0, 899 |
-| Variable rate | 184, 52 | 184, 52 | | 184, 52 |
-| 9 alignments (stutter in how many) | **5** (the offsets 0 and 67, as the plan's arithmetic said) | **0** | | 0 |
-| Three parts | 115, 112 of 345 | 0, 0 | | 0, 0 |
-| End card 1, 2, 3 (frames in the hold) | 1, 1, 1 (frames 269, 270, 271) | 1, 1, 1 (frames 270, 270, 271) | | 1 each |
+| 24 fps | 180, 0 (120 of 900 frames one frame early) | 180, 0 (every frame the right one) | 180, 0 | 180, 0 |
+| 25 fps | 150, 0 | 150, 0 | 150, 0 | 150, 0 |
+| 29.97 fps, 88 s (as read below) | 15, 12 | 3, 0 | 3, 0 | 3, 0 |
+| 30 fps | **300, 299** of 900 | **0, 0** | **0, 0** | 0, 0 |
+| 60 fps | 0, 898 (600 of 900 one frame early) | 0, 899 | 0, 899 | 0, 899 |
+| Variable rate | 184, 52 | 184, 52 | 184, 52 | 184, 52 |
+| 9 alignments (stutter in how many) | **5** (the offsets 0 and 67, as the plan's arithmetic said) | **0** | **0** | 0 |
+| Three parts | 115, 112 of 345 | 0, 0 | 0, 0 | 0, 0 |
+| End card 1, 2, 3 (frames in the hold) | 1, 1, 1 (frames 269, 270, 271) | 1, 1, 1 (frames 270, 270, 271) | 1, 1, 1 (frames 270, 270, 271) | 1 each |
 
 The numbers are the export's (every frame of the file read). The play of the preview gave the same picture on the frames it drew: 30 fps 127 repeats and 126 skips of 384 frames today, 0 and 0 of 386 with D-908; 29.97 fps 15 and 12 today, 3 and 0 with D-908; three parts 117 and 114 today, 0 and 0 with D-908.
 
@@ -74,9 +74,11 @@ The numbers are the export's (every frame of the file read). The play of the pre
 
 What did not move between the arms, on all 14 exports: the time map, the cuts applied, the program's length and the count of frames are equal. The sound's packets are byte-equal on 4; on the other 10 they differ, and they differ the same way between two runs of one arm on the same source (the same 30 s of speech gave three different sounds in today's arm alone), so the fix is not the cause.
 
+**The built product (P421): all ten lines pass, as with the tried change.** A keyed control build of the fixed tree with the same probe, every item once (24 of 24 runs passed): every exported frame is the same source frame as with the patch, the first frames after the joins, the holds (270, 270, 271) and the white frames (output frames 60 and 299) too. Every paused still is the export's frame. The export's time, a second set of five runs an arm taking turns with today's build: **today 16.43 s, the built product 16.28 s** (line 10: no longer).
+
 **As read (P420).** The clip page takes at most 90 s, so the 29.97 fps source is read over its first 88 s, not 100. A short takes at most 8 parts, so the nine joins are read on two shorts (5 and 4 joins). The end card's hold exists only where the cuts are on, so the three end-card shorts were read with them on. A paused seek through the scrub bar reaches two frames in three (its step is 33.33 ms and the value is rounded down to the frame grid, in both arms), so the stills cover those.
 
-**The search for a stored expectation that pins a source frame (P420): it found one place.** Three tests of the frozen `web/src/workers/render/export-loop.test.ts` ("the export on part files": a stitch, a cut, a held tail) drive the real export over the real `VideoSource` and expect, for every output frame, the frame at or before the time rounded down to the millisecond: today's stutter, written down as the expectation. With D-908 applied they are red (3 of 157 tests of the render worker; the other 154 green). **(S), plan §18.4: the founder decides.** Nothing else pins one: the list is in changelog Entry 464.
+**The search for a stored expectation that pins a source frame (P420): it found one place.** Three tests of the frozen `web/src/workers/render/export-loop.test.ts` ("the export on part files": a stitch, a cut, a held tail) drive the real export over the real `VideoSource` and expect, for every output frame, the frame at or before the time rounded down to the millisecond: today's stutter, written down as the expectation. With D-908 applied they are red (3 of 157 tests of the render worker; the other 154 green). **(S), plan §18.4: the founder decides.** Nothing else pins one: the list is in changelog Entry 464. **The founder's answer (2026-12-24, D-954):** the three expectations change to the frames the fix shows; P421 changed them, and nothing else in that file.
 
 ---
 
