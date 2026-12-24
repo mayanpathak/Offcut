@@ -220,14 +220,38 @@ The pause before a later batch took 11.8 s, 10.7 s and 8.5 s with a short in han
 
 | Span | Words picked | Words after the rebase | Equal | Placed span less the word times (ms): start, end |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
-| 6 | | | | |
+| 1 | 64 (words 244 to 307) | 64 | yes | +125, +45 |
+| 2 | 94 (words 789 to 882) | 94 | yes | +70, +230 |
+| 3 | 120 (words 1347 to 1466) | 120 | yes | -105, 0 |
+| 4 | 76 (words 1793 to 1868) | 76 | yes | +75, +85 |
+| 5 | 142 (words 2202 to 2343) | 142 | yes | +15, +15 |
+| 6 | 59 (words 2666 to 2724) | 59 | yes | +105, -5 |
 
-Clipped words at the edges: the picks  of 8, the rules' shorts  of 8.
+Clipped words at the edges: the picks 6 of 8, the rules' shorts 3 of 8.
+
+**As read (P435, 2026-12-24, d1). The first line passes: 6 of 6. The second line fails: 6 against 3. This is the (S) the plan names; the word-level pick waits for the founder's answer.**
+
+- **The set-up.** The kit's video L08 (17 min 27 s; a fast speaker: 216 words a minute inside the picks, the middle pause between two words 40 ms). The page ran from `dist-control` with the rows' trial's hook; `/shorts` answered 503, so the first list was the rules' own (five shorts, each one part). The product's own sound profile and its master transcript were written out by the hook, and the throwaway test placed the six spans on them (`last_part_span` on the copy with one sentence, then the clamp). The clamp was needed once: pick 2 does not hold exactly its words without it. No real call; $0.
+- **The eight exports.** Picks 1, 2, 4 and 6 (the four shortest, chosen before any result) went in as rows 5 to 8 by the hook (copied 4, failed 0, no "Busy"), were prepared and exported, with the rules' shorts 0 to 3 of the same list. Run time 9.5 minutes.
+- **The Lab's measure.** `analyze.py` with the source, `--no-screen`, the small model; 1.5 to 2.5 minutes an export. A clipped word is its `cut_clips_word` at a short's first or last edge: the source's level in the 10 ms the cut removed is above the speech level less 25 dB (here -38.1 dB), with at least 15 ms of continuous sound. "Soft" is its `cut_near_sound` (between -48.1 and -38.1 dB), which the trial does not count.
+
+| Short | Start: level removed, the Lab's class | End: level removed, the Lab's class |
+|---|---|---|
+| Pick 1 | -20 dB, clipped | -24 dB, clipped |
+| Pick 2 | -16 dB, clipped | -38 dB, soft |
+| Pick 4 | -33 dB, clipped | -38 dB, soft |
+| Pick 6 | -17 dB, clipped | -26 dB, clipped |
+| Rules' short 0 | -41 dB, soft | clean |
+| Rules' short 1 | clean | -38 dB, clipped (at the line: -38.0 against -38.1) |
+| Rules' short 2 | -13 dB, clipped | -40 dB, soft |
+| Rules' short 3 | -33 dB, clipped | -43 dB, soft |
+
+- **Checked against the audio itself** (the kit's `edge_audio.py` and `lag_by_time.py`, reading only): each export's sound sits at its placed start in the source to the millisecond, all the way through (correlation 0.7 to 0.9 under the music), and the source's level beside each edge is within 2 dB of the Lab's. The "cuts" the Lab reports inside picks 4 and 6 and rules' short 0 are pairs that add to zero in a one-part short: matching artifacts, no edge of the trial. Rules' short 1 has one real inner cut, a pause of 0.97 s its styling removed.
+- **Why the picks lose.** A pick that starts or ends in the middle of a sentence stands between two words the speaker does not separate. At five of the picks' six clipped edges the source is at speech level (-12 to -26 dB) for 100 ms on both sides: there is no quiet place between the two words' middles, wherever the edge is put. The words are exact; the sound of the neighbour word is cut. The rules' shorts start and end at sentence edges, where this speaker does pause. The export fades its first 10 ms in.
+- **The rules' own three.** Short 2 starts in loud sound (-13 dB) after its styling trimmed the lead; short 3 starts in a soft sound (-33 dB); short 1 ends at the line. They are today's behaviour, recorded, not changed.
+- **A finding beside the trial (today's code, this one video, cause not looked for).** The sound profile the product places edges by runs 40 ms ahead of the audio the export copies: a rise the profile has at +30 ms is at +70 ms in the audio, at each of three edges read. This video's picture starts 40 ms after its sound. So an edge the rules put into a short quiet dip lands 40 ms before it (pick 4's start: a dip of 10 ms, missed). With the two on one clock the picks' count would be an estimated 5 of 8, not 6; the trial would fail all the same. Nothing was changed for it.
+- **To listen.** `C:/Users/Mayan/v6.9-review/pick-trial/index.html` plays the first and the last three seconds of all eight. The test's copy, the profile, the transcript, the eight exports and the Lab's output are in `$KIT/trial-pick/`.
+- **What rests on the answer.** P436 (the rules of a pick) and the picker's prompts. The Lab cannot say whether a start in running speech, which the person chose, is acceptable: that is the founder's ear.
 
 ---
 

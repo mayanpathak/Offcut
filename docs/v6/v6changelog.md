@@ -13319,3 +13319,34 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Tests.** None of the product's: no product file changed. `git status`: documents only; `gate: ok`.
 
 **Batch:** B3; pre-answers used: none. **Open:** nothing. **Found, not fixed:** the four points above, for P44x.
+
+## Entry 480 - 2026-12-24 - V6.9 P435: Trial: a pick placed by the sound (documents only; the second line fails: (S))
+
+**The question.** A hand-picked short starts and ends on any word, its edges placed by the sound and then held between the middles of the words they stand between (plan D-931). Does it keep exactly the picked words, and does it start and end as cleanly as the rules' own shorts? A trial that can stop the release; nothing is committed but the reading.
+
+**The answer: the words hold, the edges do not.** The reading is in `docs/v6.9/experiments.md`, "Trial: a pick (P435)".
+
+| Line of "Passes when" | Result |
+|---|---|
+| 6 of 6 keep exactly the picked words after the rebase | **passes**: 64, 94, 120, 76, 142 and 59 words picked, the same words after. The clamp was needed once (pick 2) |
+| The Lab counts no more clipped words at the picks' 8 edges than at the rules' shorts' 8 | **fails: the picks 6 of 8, the rules' shorts 3 of 8** |
+
+**The Lab's numbers** (level of the source in the 10 ms the cut removed; clipped is above -38.1 dB here, with 15 ms of sound or more). Picks: 1 start -20, end -24; 2 start -16, end -38 (soft, not counted); 4 start -33, end -38 (soft); 6 start -17, end -26. Rules' shorts: 0 start -41 (soft), end clean; 1 start clean, end -38.0 (clipped, at the line); 2 start -13 (clipped), end -40 (soft); 3 start -33 (clipped), end -43 (soft).
+
+**Why.** A pick from the middle of a sentence stands between two words the speaker does not separate. At five of the six clipped edges the source is at speech level (-12 to -26 dB) for 100 ms on both sides: no quiet place exists between the two words' middles. The video is the kit's L08, a fast speaker (216 words a minute inside the picks, a middle pause of 40 ms), and the spans were put in mid-sentence on purpose, as the prompt says. The rules' shorts start and end at sentence edges.
+
+**Checked against the audio** (reading only; `edge_audio.py`, `lag_by_time.py` in the kit). Each export's sound sits at its placed start in the source to the millisecond; the levels beside each edge are within 2 dB of the Lab's. The "cuts" the Lab reports inside three one-part shorts add to zero: matching artifacts, not counted. No threshold and no script of the Lab was touched.
+
+**Found beside the trial, in today's code (recorded, not changed).**
+1. On this video the sound profile runs 40 ms ahead of the audio the export copies (read at three edges; the video's picture starts 40 ms after its sound; cause not looked for). An edge put into a short quiet dip lands 40 ms before it. On one clock the picks' count would be an estimated 5 of 8: the trial fails all the same.
+2. The rules' short 2 starts in loud sound (-13 dB) after its styling trimmed the lead.
+
+**How it ran.** The product from `dist-control` with P434's hook (no rebuild), the trial's API with the meter off and no key read; `/shorts` answered 503, so the first list was the rules' own five. The hook wrote out the product's sound profile and master; the throwaway test `zz_pick_trial.rs` placed six spans on them; picks 1, 2, 4 and 6 went in as rows 5 to 8 (copied 4, failed 0, no "Busy"), and were exported with the rules' shorts 0 to 3: 9.5 minutes. The Lab: about 15 minutes for the eight. $0; no real call. The test, the profile, the exports and the Lab's output are in `$KIT/trial-pick/`; the test is out of the tree. The API and the proxy were stopped by their process ids.
+
+**Decided unattended (reversible).** The four shortest picks were chosen before any result. The rules' own list stood in for "four of the rules' own shorts". `--no-screen` for the Lab (only the sound is asked). A page to listen to the eight was made outside the repo (`C:/Users/Mayan/v6.9-review/pick-trial/index.html`).
+
+**(S).** Build plan §4: "the pick's trial fails: stop; the word-level pick rests on it." P436 is not started. The question for the founder: is a start or an end in running speech, which the person chose, acceptable as it sounds, or does a pick keep to whole sentences, or does it leave this release?
+
+**Tests.** None of the product's: no product file changed. `git status`: documents only; `gate: ok`.
+
+**Batch:** B3; pre-answers used: none. **Open:** the (S) above. **Found, not fixed:** the two points above.
