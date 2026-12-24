@@ -37,6 +37,13 @@ export type FakeApi = {
   shortsAsks: FakeAsk[];
   /** V6.9 (P442, D-935): the month's numbers as `GET /ai/usage` answers them now; `undefined` without the option `meter`. */
   usage(): FakeUsage | undefined;
+  /**
+   * V6.9 (P449): the month's numbers changed on the server, as a request from
+   * another device or the money stop would change them. The page is not told:
+   * it learns it from its next `GET /ai/usage`, or from a refused request.
+   * Nothing happens without the option `meter`.
+   */
+  setUsage(next: { requests?: { used: number; limit: number }; stopped?: boolean }): void;
   /** V6.4 (P255): how `POST /shorts` and its allowance answer from now on; `undefined`: 404. */
   setShorts(shorts: FakeShorts | undefined): void;
 };
@@ -397,6 +404,11 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
       } else if (path === "/shorts/allowance") {
         const allowance = answering.allowance ?? { long_videos_remaining: null, this_source_granted: false };
         await route.fulfill({ status: 200, contentType: JSON_TYPE, body: JSON.stringify(allowance) });
+      } else if (usage !== undefined && (usage.stopped || usage.requests.used >= usage.requests.limit)) {
+        // V6.9 (P449, D-912, D-951): the month's requests are used, or the money stop holds: refused as
+        // `meter.rs` refuses (429 `shorts_quota`), before any answer, and nothing is counted.
+        const refusal = errorAnswer(429, "shorts_quota");
+        await route.fulfill({ status: refusal.status, contentType: JSON_TYPE, body: JSON.stringify(refusal.json) });
       } else if ("failure" in answering) {
         const failure = errorAnswer(answering.failure.status, answering.failure.code, answering.failure.retryAfterSecs);
         await route.fulfill({ status: failure.status, contentType: JSON_TYPE, body: JSON.stringify(failure.json) });
@@ -455,6 +467,12 @@ export async function installFakeApi(page: Page, options: FakeApiOptions = {}): 
     shortsSources,
     shortsAsks,
     usage: () => (usage === undefined ? undefined : structuredClone(usage)),
+    setUsage: (next) => {
+      if (usage !== undefined) {
+        usage.requests = { ...(next.requests ?? usage.requests) };
+        usage.stopped = next.stopped ?? usage.stopped;
+      }
+    },
     setShorts: (next) => {
       shorts = next;
     },
