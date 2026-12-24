@@ -8,9 +8,10 @@
 // batch runs the block says where it stands, and that it waits while the queue ends the short in hand.
 // **P445 (D-929):** new shorts that wait for the original video ask for it here ("Choose the video"); another
 // file is refused in words; shown again after a reload, rows a batch left waiting ask for the file by themselves.
-// "Pick a short yourself" is drawn and disabled until P447. Loaded by `lazy()` only.
+// "Pick a short yourself" opens the picker (P446, `TranscriptPicker.tsx`, by `lazy()`); the button is alive only
+// while `PICK_MYSELF` is true, which P447 sets. Loaded by `lazy()` only.
 
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 
 import { listNote, meterCopy, moreCard, wishCard } from "../../copy/control";
 import { messages } from "../../copy/messages";
@@ -22,12 +23,15 @@ import { useSourceStore } from "../../state/source-store";
 import { newDraft, shownWish, useWishStore } from "../../state/wish-store";
 import { askMore, cancelMore, giveFile, moreBlock, restoreMore, retryMore, rulesMore } from "../../usecases/ask-more";
 import { type NoteLine, noteLines } from "../../usecases/ask-note";
-import { holdsBack, wishRest } from "../../usecases/wish-text";
+import { holdsBack, PICK_MYSELF, wishRest } from "../../usecases/wish-text";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import control from "../styles/control.module.css";
 import { MeterLine, useMeter } from "./MeterLine";
 import { Tell, useNoAsk } from "./WishCard";
+
+/** P446: the picker, fetched when "Pick a short yourself" is pressed. */
+const TranscriptPicker = lazy(() => import("./TranscriptPicker").then((file) => ({ default: file.TranscriptPicker })));
 
 /** What a source with no entry shows in the card: nothing is written until a click or a key. */
 const FIRST = newDraft();
@@ -94,6 +98,7 @@ export function MoreCard() {
   const noAsk = useNoAsk();
   const heading = useId();
   const [form, setForm] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [different, setDifferent] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -232,11 +237,36 @@ export function MoreCard() {
           </div>
         </section>
       ) : null}
+      {picking && !runs ? (
+        <Suspense fallback={null}>
+          <TranscriptPicker
+            onClose={() => {
+              setPicking(false);
+            }}
+          />
+        </Suspense>
+      ) : null}
       <div className={control.actions}>
-        <Button variant="secondary" disabled={block !== null || cannotAsk || form} onClick={() => setForm(true)} data-testid="more-ask">
+        <Button
+          variant="secondary"
+          disabled={block !== null || cannotAsk || form}
+          onClick={() => {
+            setPicking(false);
+            setForm(true);
+          }}
+          data-testid="more-ask"
+        >
           {buttons.askMore}
         </Button>
-        <Button variant="secondary" disabled data-testid="more-pick">
+        <Button
+          variant="secondary"
+          disabled={!PICK_MYSELF || block !== null || picking}
+          onClick={() => {
+            setForm(false);
+            setPicking(true);
+          }}
+          data-testid="more-pick"
+        >
           {buttons.pick}
         </Button>
         {rulesChose ? null : (

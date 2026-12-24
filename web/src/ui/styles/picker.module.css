@@ -1,0 +1,133 @@
+/* V6.9 P446 (v6.9implementation §8.4): the picker. The transcript is one list of sentences; rows off screen are
+   skipped by the browser (`content-visibility`), so a 90-minute transcript opens without a list library. The
+   editor's tokens, and nothing new to the design system. */
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+
+.time {
+  inline-size: 6rem;
+}
+
+.length {
+  margin: 0;
+  min-block-size: calc(var(--sp-6) + var(--sp-1));
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+  font-variant-numeric: tabular-nums;
+}
+
+.places {
+  max-block-size: 9rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+
+.place {
+  display: block;
+  inline-size: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-13);
+  text-align: start;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.6rem;
+}
+
+.place:hover,
+.place:focus-visible {
+  outline: none;
+  background: var(--surface-2);
+}
+
+.hit {
+  background: none;
+  color: var(--text);
+  font-weight: var(--fw-600);
+}
+
+.list {
+  max-block-size: 22rem;
+  margin: 0;
+  padding: var(--sp-1);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.list:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.row {
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-control);
+  font-size: var(--fs-14);
+  line-height: var(--lh-body);
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.9rem;
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.inside {
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
+.clock {
+  flex: 0 0 3.6rem;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  min-inline-size: 0;
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-1);
+  min-inline-size: 0;
+}
+
+.word {
+  padding: 0 2px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.word:hover {
+  background: color-mix(in srgb, var(--brand) 24%, transparent);
+}
+
+.marked {
+  background: color-mix(in srgb, var(--brand) 30%, transparent);
+}
+
+.list:focus-visible .cursor {
+  box-shadow: var(--focus);
+}

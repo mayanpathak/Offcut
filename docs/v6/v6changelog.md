@@ -13641,3 +13641,34 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: $0.2171 of $0.75.
 
 **Batch:** B5; pre-answers used: none. **Open:** "Pick a short yourself" (P446, P447). **Found, not fixed:** a first run of the scratch spec hung on a line of its own (it read the file note on a ready list, where the page does not show it); stopped by its process id, the line removed, the second run passed in 48 s.
+
+## Entry 491 - 2026-12-25 - V6.9 P446: The picker
+
+**What changed.** With `shorts_control` on there is a picker: a person finds a place in the transcript by a word or a phrase, by a click on the first and the last word, or by two typed times, and sees its length before anything is made. Nothing of it calls a worker or the network. It is reached from "Pick a short yourself", which stays disabled until P447 sets `PICK_MYSELF`; "Make this short" is drawn and disabled until then.
+
+- `usecases/find-words.ts` (new, pure): `findWords` reads letters and digits only, in any case, from 2 characters; a phrase is words in a row, also over a sentence edge and over a word that is only a mark; at most 200 places. A transcript's words are read once (kept by the list itself), so a keystroke compares plain strings. `pickLength` is the last word's end less the first word's start, the number the door checks first; `pickRefusal` gives §12's refusals by it (15 to 90 s, both exact limits inside; 5 words). `wordAt` snaps a typed time to the nearest word edge (a start for "From", an end for "To"); a time past the video's end is no place. `markWord`, `sentenceOf`, `clockText`, `shownSeconds`, `PICK_LIMITS`.
+- `ui/components/TranscriptPicker.tsx` (new, by `lazy()` from `MoreCard.tsx`): rows are sentences, as text, with their times; a click on a sentence opens its words; **one click handler serves the whole list**; rows off screen are skipped by the browser (`content-visibility: auto` in the new `picker.module.css`); no list library. The first word, then the last, in either order; a third click starts a new pick. Two typed times (`m:ss`, `h:mm:ss`) do the same. The length shows as they choose; a refusal is an alert in §12's words. The search box holds its own state, so typing in it never draws the transcript again; a found place opens its sentence and marks nothing. The title box takes at most 60 characters.
+- **Keyboard:** the list is one stop of Tab (a tree: sentences, and words inside an open one); Up and Down move by sentence, Left and Right by word, also over a sentence's edge; Enter (or Space) marks the word, and on a sentence its first word to start a pick or its last word to end one; Tab leaves.
+- `MoreCard.tsx`: "Pick a short yourself" opens the picker; alive only while `PICK_MYSELF` is true and the gate of D-938 allows it. `copy/control.ts`: `pickerCopy` (§12's words).
+
+**The opening time, on a 90-minute transcript (d1; first reading for G-14).** The transcript: four of the kit's masters joined by `$KIT/tools/join-masters.py` and cut at 90:00: 4,412 sentences, 18,471 words. Measured on `dist-control` built from this tree with `PICK_MYSELF` set in the working tree for that build only (`$KIT/harness/zz-p446.spec.ts`; the constant is `false` in this commit), from the click on "Pick a short yourself" to the first frame after the list is in the page:
+
+| Reading | First open after a page load (fetches the picker's file) | Opened again |
+|---|---|---|
+| 1 | 271 ms | 84 ms |
+| 2 | 380 ms | 110 ms |
+| 3 | 374 ms | 80 ms |
+
+**The line of 500 ms holds** (the slowest reading 380 ms). All 4,412 rows are in the page; no word is drawn until a sentence is opened.
+
+**Typing in the search box.** 19 keys in the first run: 18 reached their frame in 11 to 41 ms, with no long task. **One reading was 838 ms** (the first key, typed at once after the picker was opened again). One honest look (`zz-p446d.spec.ts`, the same order, the parts timed): in 7 more probes of 3 keys each, at once after an open and seconds later, every key took 0.3 to 6 ms of work and reached its second frame in 19 to 55 ms; no long task. The 838 ms did not come back and has no cause in the picker that the look could find; it is recorded here, not explained. P452 reads G-14 again.
+
+**Decided unattended (reversible).** The word still being typed is found by its beginning ("mo" finds "money"), the words before it whole: without that, "from 2 characters" would find only two-letter words. A found place opens its sentence and marks nothing. A typed time needs its colon ("12" alone is not read). A typed end before the start empties the other box instead of refusing. The seconds shown never stand on the wrong side of a limit (14.6 s reads 14, 90.4 s reads 91). The title's rule about numbers is P447's, with the button.
+
+**Words not in plan §12, for CP 1.** "The first 200 places" (when the search stops at its limit); "0 places"; the picker's "Cancel" (today's word). The example "0:00" in the two time boxes.
+
+**Tests.** `find-words.test.ts` 22 (new) · `transcript-picker.test.ts` 14 (new) · `more-card.test.ts` 44 (unedited; the button is still disabled) · the web type check and the linter clean.
+
+**Real calls.** None. The release: $0.2171 of $0.75.
+
+**Batch:** B5; pre-answers used: none. **Open:** "Make this short", the marker, "Picked by you", "Improve with AI", `PICK_MYSELF` (P447). **Found, not fixed:** the kit's first master has very short sentences (about 3 words each), so a picker row is often one or two words there; the rows are the transcript's sentences, as the plan says.

@@ -156,3 +156,26 @@ export const controlLegal = {
     { data: "A search in the transcript; a short you pick by hand; its styling by the rules", leaves: "Never." },
   ],
 } as const;
+
+/** P446 (plan §12 "The picker"): a short picked by hand in the transcript. Nothing of it leaves the device. */
+export const pickerCopy = {
+  title: "Pick a short yourself",
+  help: "Click the first word, then the last word.",
+  search: "Find a word or a phrase",
+  places: (count: number): string => (count === 1 ? "1 place" : `${String(count)} places`),
+  /** The search stops at its limit; the count then says that these are the first. */
+  firstPlaces: (count: number): string => `The first ${String(count)} places`,
+  transcript: "The transcript",
+  from: "From",
+  to: "To",
+  timeExample: "0:00",
+  seconds: (seconds: number): string => `${String(seconds)} s`,
+  refused: {
+    too_short: "A short is at least 15 seconds.",
+    too_long: "A short is at most 90 seconds.",
+    too_few_words: "Pick at least 5 words.",
+    outside: "That place is outside the video.",
+  },
+  titleBox: "Title (optional)",
+  make: "Make this short",
+} as const;
