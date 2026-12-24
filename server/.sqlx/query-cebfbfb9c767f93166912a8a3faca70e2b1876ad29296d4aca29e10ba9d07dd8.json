@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_asks (user_id, month, ask, what, shorts) VALUES ($1, $2, $3, $4, $5)\n         ON CONFLICT (user_id, month, ask) DO UPDATE\n         SET calls = ai_asks.calls + 1, shorts = GREATEST(ai_asks.shorts, EXCLUDED.shorts)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Bytea",
+        "Bytea",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cebfbfb9c767f93166912a8a3faca70e2b1876ad29296d4aca29e10ba9d07dd8"
+}

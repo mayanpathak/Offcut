@@ -888,6 +888,7 @@ offcut/
 │       ├── link_limits.rs             (Link, P380) the setting off: the limits and /healthz's body of before, byte for byte (DC-44)
 │       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
 │       ├── meter_on.rs                (V6.9, P422) the meter on: healthz and every count of the meter; its own binary, every test's first line installs the switch
+│       ├── meter_log.rs               (V6.9, P424) the meter on: the ask id is in no log line, also when its count cannot be written; its own binary, one test
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
 │       ├── broll_search_route.rs      (V6.8, P401) POST /broll/search against a stand-in for Pixabay: who may ask, both limits, the day's cache, another host dropped, the pause after "too many", no key, media and large bodies, no word and no key in any log line
 │       ├── broll_plan_route.rs        (V6.8, P404) POST /plan with broll: without it today's bytes handed and answered; prompt 4b at the very end; every kind of bad row dropped; nonsense never costs the plan or a second call; the limits are 400 before any call; a label in no log line

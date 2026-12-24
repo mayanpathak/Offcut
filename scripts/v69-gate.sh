@@ -31,6 +31,8 @@ ALLOW=(
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
   # P422, the mechanical class (plan 15.2): the generated type's closing line, after which `ai_meter` is added
   'web/src/gen/api.ts|^link_source\?: boolean, \};$'  # D-911
+  # P424, /shorts: the video's grant decides only with the meter off, so its test follows the meter's in one chain
+  'server/src/plan/shorts_route.rs|^    if !shorts_quota::allows\(tier, standing\) \{$'  # D-912
   # P423, migration_rollback.rs:49-83 (not mechanical): the step back forgets versions 2 and 3, the made-up later version becomes 4
   'server/tests/migration_rollback.rs|^    assert_eq!\(versions\(&app\)\.await, \[1, 2\]\);$'  # DC-71
   'server/tests/migration_rollback.rs|^    // .+14\.4.s step: forget version 2, keep its tables\. V6\.1 then boots\.$'  # DC-71

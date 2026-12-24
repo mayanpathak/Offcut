@@ -13063,3 +13063,17 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Tests, once.** `account_export` 8 (1 new), `account_delete` 10 (1 new), `migration_rollback` 2 (changed as above); `db::` unit tests 6 (2 new); the local database migrated to version 3; `cargo sqlx prepare` (4 new `.sqlx` files), the offline check after a touch, green; clippy `-D warnings` clean; `gate: ok`.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two export lists' names; a part minute counts as one. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 468 - 2026-12-24 - V6.9 P424: requests, counted (DC-63, D-911 to D-915)
+
+**What changed, all only with the meter on.** `meter.rs`: `REQUESTS` (3, 100), `ASK_SHORTS_MAX` 10, `asks`, `allows_ask`, `count_ask` (one transaction: the person's row locked, the month and `what` read again, then the row). `/shorts` reads `x-offcut-ask` (64 lower-case hex, else 400; without it the server makes one, so the call always counts); `what` is SHA-256 of the person, the source header and the body as the server writes it again. Before the AI the month's requests decide in place of the video's grant: over the line `shorts_quota`, the id with another request 400. After the answer the list is cut to 10 shorts, then counted; `long_videos_remaining` is `null` and no grant is written. `/shorts/allowance` answers `{null, false}`. `db/ai_asks.rs` gains the lock and the write, and its month's read takes a transaction.
+
+**DC-63** (the requests' part): with the meter on the unit is one answered request, not a long video.
+
+**Gate rows.** One: `shorts_route.rs`, `if !shorts_quota::allows(tier, standing) {` (D-912), now the `else` of the meter's test.
+
+**Differences from the plan.** (1) The video's grant is still **read** with the meter on and decides nothing, so that today's lines stay (one changed line, not five). (2) A failed read of `ai_asks` before the AI is logged and the call allowed, as a failed count is (plan §15.5, SAB 6). Nothing in the meter's log lines names an id: a step and the error's kind.
+
+**Tests, once.** `meter_on` 8 (7 new): counted once, the first repeat free, the third counts; another request under an id 400 before the AI; no id counts, a bad id 400; Free's 4th and paid's 101st refused; 25 shorts bring 10; the allowance; a count that cannot be written still answers. `meter_log` 1 (new). `plan::meter` unit 3 (2 new). Unedited: `ai_quota` 4, `shorts_route` 9. `cargo sqlx prepare` (1 new file), offline check, clippy, `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two differences. **Open:** the cut to the asked number (`want`) is P431's. **Found, not fixed:** nothing.

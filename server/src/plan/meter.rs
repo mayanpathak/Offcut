@@ -6,10 +6,34 @@
 
 use std::sync::OnceLock;
 
+use axum::http::HeaderMap;
+use offcut_types::{Plan, UserId};
+use sha2::{Digest as _, Sha256};
+use sqlx::PgPool;
+use time::Date;
+
 use crate::config::ConfigError;
+use crate::db::ai_asks::{self, AskRow};
+use crate::error::{AppError, db_error_kind};
+use crate::plan::shorts_route::hash_of;
 
 /// The variable's name: optional, `true` or `false`.
 pub const AI_METER_ENABLED: &str = "AI_METER_ENABLED";
+/// The page's id of one request (D-912): 64 lower-case hex characters.
+pub const ASK_HEADER: &str = "x-offcut-ask";
+
+/// Requests for shorts a month: Free, paid (D-914).
+pub const REQUESTS: (i64, i64) = (3, 100);
+/// The most shorts one request brings (D-915).
+pub const ASK_SHORTS_MAX: i32 = 10;
+
+/// The plan's half of a (Free, paid) pair.
+fn of_plan<T>(plan: Plan, (free, paid): (T, T)) -> T {
+    match plan {
+        Plan::Free => free,
+        Plan::Creator => paid,
+    }
+}
 
 static ENABLED: OnceLock<bool> = OnceLock::new();
 
@@ -34,6 +58,187 @@ pub fn enabled_from(value: Option<&str>) -> Result<bool, ConfigError> {
     }
 }
 
+/// A month's requests as they stand for one id.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Asks {
+    /// Requests counted this month.
+    pub used: i64,
+    /// This id's row, if it has one.
+    pub this: Option<AskSeen>,
+    /// The shorts this month's requests brought (D-915).
+    pub included: i64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AskSeen {
+    pub calls: i32,
+    /// Whether it was made for what is asked now.
+    pub same: bool,
+}
+
+/// Whether a request may be answered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Allowed {
+    Yes,
+    Quota,
+    /// The id with another request: 400 (D-913).
+    Reused,
+}
+
+fn asks_of(rows: &[AskRow], ask: &[u8; 32], what: &[u8; 32]) -> Asks {
+    Asks {
+        used: rows.iter().map(|row| ai_asks::counted(row.calls)).sum(),
+        this: rows.iter().find(|row| row.ask == ask).map(|row| AskSeen {
+            calls: row.calls,
+            same: row.what == what,
+        }),
+        included: rows.iter().map(|row| i64::from(row.shorts)).sum(),
+    }
+}
+
+pub async fn asks(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    ask: &[u8; 32],
+    what: &[u8; 32],
+) -> Result<Asks, sqlx::Error> {
+    let rows = ai_asks::month(pool, user, month).await?;
+    Ok(asks_of(&rows, ask, what))
+}
+
+/// The id's first repeat is free; anything else needs a request left (D-913).
+pub fn allows_ask(plan: Plan, asks: &Asks) -> Allowed {
+    let left = asks.used < of_plan(plan, REQUESTS);
+    match asks.this {
+        Some(seen) if !seen.same => Allowed::Reused,
+        Some(seen) if seen.calls == 1 => Allowed::Yes,
+        Some(_) | None if left => Allowed::Yes,
+        Some(_) | None => Allowed::Quota,
+    }
+}
+
+/// How the count of an answered request came out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Counted {
+    New,
+    Repeat,
+    /// None was left, or the id holds another request: the answer is withheld.
+    Refused,
+    /// The account is gone.
+    Gone,
+}
+
+/// Counts an answered request in one transaction: the person's row locked, the
+/// month read again (`what` compared again too), then the row written.
+pub async fn count_ask(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    ask: &[u8; 32],
+    what: &[u8; 32],
+    shorts: i32,
+    plan: Plan,
+) -> Result<Counted, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    if !ai_asks::lock_person(&mut *tx, user).await? {
+        return Ok(Counted::Gone);
+    }
+    let asks = asks_of(&ai_asks::month(&mut *tx, user, month).await?, ask, what);
+    if allows_ask(plan, &asks) != Allowed::Yes {
+        return Ok(Counted::Refused);
+    }
+    ai_asks::add(&mut *tx, user, month, ask, what, shorts).await?;
+    tx.commit().await?;
+    Ok(if asks.this.is_some() {
+        Counted::Repeat
+    } else {
+        Counted::New
+    })
+}
+
+/// The id a request came under, or one of the server's own without a header,
+/// so that such a call always counts.
+pub fn ask_of(headers: &HeaderMap) -> Result<[u8; 32], AppError> {
+    let Some(value) = headers.get(ASK_HEADER) else {
+        let mut ask = [0u8; 32];
+        getrandom::fill(&mut ask).map_err(|_| AppError::Internal)?;
+        return Ok(ask);
+    };
+    let text = value.to_str().map_err(|_| AppError::BadRequest)?;
+    hash_of(text).map_err(|_| AppError::BadRequest)
+}
+
+/// One `/shorts` call as the meter sees it.
+pub struct Asking {
+    pub ask: [u8; 32],
+    /// SHA-256 of the person, the source header and the body as the server
+    /// writes it again.
+    pub what: [u8; 32],
+}
+
+impl Asking {
+    pub fn new(
+        user: UserId,
+        ask: [u8; 32],
+        source: &[u8; 32],
+        body: &impl serde::Serialize,
+    ) -> Result<Asking, AppError> {
+        let body = serde_json::to_vec(body).map_err(|_| AppError::Internal)?;
+        let mut hasher = Sha256::new();
+        hasher.update(user.get().as_bytes());
+        hasher.update(source);
+        hasher.update(&body);
+        let what = hasher.finalize().into();
+        Ok(Asking { ask, what })
+    }
+}
+
+/// A read or write of the meter that failed: its kind, never an id or a text.
+fn failed(step: &'static str, error: &sqlx::Error) {
+    tracing::warn!(step, kind = db_error_kind(error), "meter");
+}
+
+/// Before the AI. A read that fails is logged and the call is allowed.
+pub async fn may_ask(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    plan: Plan,
+    asking: &Asking,
+) -> Allowed {
+    match asks(pool, user, month, &asking.ask, &asking.what).await {
+        Ok(asks) => allows_ask(plan, &asks),
+        Err(error) => {
+            failed("asks_read", &error);
+            Allowed::Yes
+        }
+    }
+}
+
+/// The answer cut to the most one request brings; how many are left in it.
+pub fn cut<T>(shorts: &mut Vec<T>) -> i32 {
+    shorts.truncate(usize::try_from(ASK_SHORTS_MAX).unwrap_or(0));
+    i32::try_from(shorts.len()).unwrap_or(ASK_SHORTS_MAX)
+}
+
+/// After the answer. `None`: the count could not be written; it is logged and
+/// the answer is sent.
+pub async fn count(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    plan: Plan,
+    asking: &Asking,
+    shorts: i32,
+) -> Option<Counted> {
+    let Asking { ask, what } = asking;
+    count_ask(pool, user, month, ask, what, shorts, plan)
+        .await
+        .inspect_err(|error| failed("ask_count", error))
+        .ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,5 +255,43 @@ mod tests {
         }
         // Nothing in this binary installs a value.
         assert!(!enabled());
+    }
+
+    #[test]
+    fn a_first_repeat_is_free_and_another_request_under_an_id_is_refused() {
+        let asks = |used, this| Asks {
+            used,
+            this,
+            included: 0,
+        };
+        let seen = |calls, same| Some(AskSeen { calls, same });
+        assert_eq!(allows_ask(Plan::Free, &asks(2, None)), Allowed::Yes);
+        assert_eq!(allows_ask(Plan::Free, &asks(3, None)), Allowed::Quota);
+        assert_eq!(
+            allows_ask(Plan::Free, &asks(3, seen(1, true))),
+            Allowed::Yes
+        );
+        assert_eq!(
+            allows_ask(Plan::Free, &asks(3, seen(2, true))),
+            Allowed::Quota
+        );
+        assert_eq!(
+            allows_ask(Plan::Free, &asks(2, seen(2, true))),
+            Allowed::Yes
+        );
+        assert_eq!(
+            allows_ask(Plan::Free, &asks(0, seen(1, false))),
+            Allowed::Reused
+        );
+        assert_eq!(allows_ask(Plan::Creator, &asks(99, None)), Allowed::Yes);
+        assert_eq!(allows_ask(Plan::Creator, &asks(100, None)), Allowed::Quota);
+    }
+
+    #[test]
+    fn an_answer_is_cut_to_ten_shorts() {
+        let mut shorts: Vec<u8> = vec![0; 25];
+        assert_eq!((cut(&mut shorts), shorts.len()), (10, 10));
+        let mut shorts: Vec<u8> = vec![0; 3];
+        assert_eq!((cut(&mut shorts), shorts.len()), (3, 3));
     }
 }

@@ -25,6 +25,7 @@ use crate::db::ai_usage;
 use crate::db::users;
 use crate::entitlement::issue::plan_now;
 use crate::error::{AppError, json_rejection};
+use crate::plan::meter;
 use crate::plan::provider::{PlanProviderError, ProviderOutput, ProviderRequest, Usage};
 use crate::plan::shorts_parse::{ParsedShorts, parse_shorts};
 use crate::plan::shorts_quota::{self, Granted};
@@ -153,6 +154,8 @@ pub async fn shorts(
     let auth = AuthUser::from_request_parts(&mut parts, &state).await?;
     limit(&state, RouteGroup::ShortsUser, RateKey::User(auth.user))?;
     let source = source_of(&parts.headers);
+    // V6.9 (D-912): the request's id, read only with the meter on.
+    let ask = meter::enabled().then(|| meter::ask_of(&parts.headers));
 
     // 2. The body: at most 256 kB (the route's layer), JSON, no unknown field.
     let request = Request::from_parts(parts, body);
@@ -170,6 +173,14 @@ pub async fn shorts(
         return Err(AppError::BadRequest);
     }
     let sentences = body.sentences.len();
+    let asking = match ask {
+        Some(Ok(ask)) => Some(meter::Asking::new(auth.user, ask, &client_hash, &body)?),
+        Some(Err(error)) => {
+            refused("bad_ask");
+            return Err(error);
+        }
+        None => None,
+    };
 
     // 4. The person, still there, and their month's long videos.
     if !users::exists(&state.db, auth.user).await? {
@@ -180,7 +191,21 @@ pub async fn shorts(
     let tier = plan_now(&state.db, auth.user, now).await?;
     let key = shorts_quota::grant_key(auth.user, &client_hash, body.duration);
     let standing = shorts_quota::standing(&state.db, auth.user, month, &key).await?;
-    if !shorts_quota::allows(tier, standing) {
+    // V6.9 (D-912): with the meter on the month's requests decide, not the
+    // video's grant.
+    if let Some(asking) = &asking {
+        match meter::may_ask(&state.db, auth.user, month, tier, asking).await {
+            meter::Allowed::Yes => {}
+            meter::Allowed::Quota => {
+                refused("quota");
+                return Err(AppError::ShortsQuota);
+            }
+            meter::Allowed::Reused => {
+                refused("reused");
+                return Err(AppError::BadRequest);
+            }
+        }
+    } else if !shorts_quota::allows(tier, standing) {
         refused("quota");
         return Err(AppError::ShortsQuota);
     }
@@ -230,11 +255,32 @@ pub async fn shorts(
         }
     };
 
+    // V6.9 (D-915): with the meter on the list is cut before anything counts it.
+    let mut parsed = parsed;
+    let brought = asking.as_ref().map(|_| meter::cut(&mut parsed.plan.shorts));
+
     // 7. The answer fits (checked before the grant is written).
     let size = serde_json::to_vec(&parsed.plan).map_or(usize::MAX, |bytes| bytes.len());
     if size.saturating_add(RESPONSE_WRAPPER) > MAX_SHORTS_RESPONSE {
         called("too_large", sentences, &calls, Some(&parsed));
         return Err(AppError::PlanInvalid);
+    }
+
+    // V6.9 (D-912): with the meter on the request is counted, not the video.
+    if let (Some(asking), Some(brought)) = (&asking, brought) {
+        match meter::count(&state.db, auth.user, month, tier, asking, brought).await {
+            Some(meter::Counted::Refused) => {
+                called("quota_race", sentences, &calls, Some(&parsed));
+                return Err(AppError::ShortsQuota);
+            }
+            Some(meter::Counted::Gone) => return Err(AppError::Unauthorized),
+            Some(meter::Counted::New | meter::Counted::Repeat) | None => {}
+        }
+        called("ok", sentences, &calls, Some(&parsed));
+        return Ok(Json(ShortsResponse {
+            plan: parsed.plan,
+            long_videos_remaining: None,
+        }));
     }
 
     // 8. The grant, on success only (D-599).
@@ -329,6 +375,13 @@ pub async fn allowance(
     }
     if !users::exists(&state.db, auth.user).await? {
         return Err(AppError::Unauthorized);
+    }
+    // V6.9 (D-912): with the meter on a video is not what is counted.
+    if meter::enabled() {
+        return Ok(Json(ShortsAllowanceResponse {
+            long_videos_remaining: None,
+            this_source_granted: false,
+        }));
     }
     let now = OffsetDateTime::now_utc();
     let month = ai_usage::month_of(now);
