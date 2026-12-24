@@ -106,7 +106,12 @@ cloud_transcribe: boolean,
  * minutes are taken (`LINK_SOURCE_ENABLED`). Left out of the body while
  * `false`, so the body is then the one of before, byte for byte.
  */
-link_source?: boolean, };
+link_source?: boolean,
+/**
+ * V6.9 (D-911, DC-65): whether the month's limits are the meter's
+ * (`AI_METER_ENABLED`). Left out of the body while `false`.
+ */
+ai_meter?: boolean, };
 
 /**
  * One word of the transcript, with how it was said.

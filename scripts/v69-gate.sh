@@ -29,6 +29,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 ALLOW=(
   # P418, the mechanical class (plan 15.2): the one literal that lists every flag gains the new one
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
+  # P422, the mechanical class (plan 15.2): the generated type's closing line, after which `ai_meter` is added
+  'web/src/gen/api.ts|^link_source\?: boolean, \};$'  # D-911
   # P421, the stutter fix (plan 15.2's stutter row): the three calls of the source take lateUs, and every call site hands it on
   'web/src/workers/render/video-source.ts|^  frameAt\(t: TimeMs\): VideoFrame \| null \{$'  # D-908
   'web/src/workers/render/video-source.ts|^    const tUs = this\.#locate\(t\);$'  # D-908

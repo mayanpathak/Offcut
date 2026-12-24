@@ -838,6 +838,7 @@ offcut/
 │   │   │   ├── shorts_route.rs        (V6.4) POST /shorts and /shorts/allowance: checks before the provider, X-Offcut-Source, the 70 s deadline and one retry, counts-only log (D-579, D-580)
 │   │   │   ├── shorts_quota.rs        (V6.4) long videos a month as ai_shorts_grants rows, D-599's keyed hash, the grant under the person's row lock (D-580, D-599)
 │   │   │   ├── shorts_parse.rs        (V6.4) the model's answer to a ShortsPlan, short by short; the server sets format and source
+│   │   │   ├── meter.rs               (V6.9, P422) AI_METER_ENABLED and, with it on, the limits of one person's month (v6.9implementation D-911, §6.5)
 │   │   │   ├── chat.rs                POST /chat-edit
 │   │   │   ├── quota.rs               ai_usage, grants, in-memory anonymous bucket
 │   │   │   └── spend.rs               [ONLY] AI_MONTHLY_CAP_USD and ai_spend
@@ -883,6 +884,7 @@ offcut/
 │       ├── transcribe_route.rs        (cloud transcription) POST /transcribe on a fake provider
 │       ├── link_limits.rs             (Link, P380) the setting off: the limits and /healthz's body of before, byte for byte (DC-44)
 │       ├── link_limits_on.rs          (Link, P380) the setting on: 90 minutes and 69 windows taken, one more refused; its own binary, the setting is read once
+│       ├── meter_on.rs                (V6.9, P422) the meter on: healthz and every count of the meter; its own binary, every test's first line installs the switch
 │       ├── transcribe_window_log.rs   (V6.1) the log line says window: true or false, never the index; one test per binary (v6.1implementation D-411)
 │       ├── broll_search_route.rs      (V6.8, P401) POST /broll/search against a stand-in for Pixabay: who may ask, both limits, the day's cache, another host dropped, the pause after "too many", no key, media and large bodies, no word and no key in any log line
 │       ├── broll_plan_route.rs        (V6.8, P404) POST /plan with broll: without it today's bytes handed and answered; prompt 4b at the very end; every kind of bad row dropped; nonsense never costs the plan or a second call; the limits are 400 before any call; a label in no log line

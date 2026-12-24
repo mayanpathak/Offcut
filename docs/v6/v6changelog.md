@@ -13026,3 +13026,21 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Differences from the plan.** The frames' class was not empty (D-954, above). The first CP 0 export showed the person who does not move (the product's centre crop with the framing pass off), so the piece was cut again as a portrait on the one who gestures. The baselines' third clip was read in a second run: three pages at once filled the browser's storage.
 
 **Real calls:** none. **Batch:** B1; pre-answers used: "Push if public then"; the answer at P420's stop. **Decided unattended (reversible):** the CP 0 piece; the second run of one baseline. **Open:** CP 0. **Found, not fixed:** as Entry 464 (the scrub bar's one frame in three; a short's first played frames; the sound's bytes from run to run on the control build).
+
+## Entry 466 - 2026-12-24 - V6.9 P422: the switch `AI_METER_ENABLED` (DC-65, D-911); CP 0 answered: yes
+
+**What changed.** `server/src/plan/meter.rs` (new): `enabled()`, `install(on)` (only the first call in a process counts) and `enabled_from(value)`; unset, empty or `false` is off, `true` is on, anything else stops the boot naming the variable. `main.rs` reads it once, beside the link switch. `render.yaml` names the variable without a value. `GET /healthz` gains `ai_meter: true` only while it is on. Nothing else asks the switch yet.
+
+**CP 0: yes** (the founder, by the question tool, 2026-12-24, after B1): the stutter fix (`169a94f`) stays, nothing is reverted. `CP 0 ☑` is ticked in plan §5.2.
+
+**DC-65.** `HealthResponse` gains `ai_meter`, left out while `false`, so the body with the meter off is today's byte for byte.
+
+**Gate rows.** One `ALLOW` row added (the mechanical class): the closing line of the generated `HealthResponse` in `web/src/gen/api.ts`, `link_source?: boolean, };`, now `link_source?: boolean,` with `ai_meter?: boolean, };` after it (D-911).
+
+**Differences from the plan:** none. No `meter_off.rs` yet: `link_limits.rs`'s test of the health body, unedited, already proves the off state.
+
+**Tests, once.** `meter_on` 1 (new); `plan::meter` 1 (new, unit); unedited `link_limits` 2, `link_limits_on` 2, `notify_me` 9; `offcut-api-types` 47 (+1 ignored); `cargo clippy -p offcut-api -p offcut-api-types --all-targets -- -D warnings` clean; `tsc` of `web` clean; `pnpm gen:types`; `gate: ok`.
+
+**Push 1's CI run (51532455557), read at B2's start:** `ci` green, page tests 2,385 in 191 files, Rust 2,547 passed and 0 failed (10 ignored), as computed by hand.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none (the pre-flight had no question); decided unattended: none. **Open:** nothing. **Found, not fixed:** nothing.

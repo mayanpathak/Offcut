@@ -152,6 +152,8 @@ async fn healthz(State(state): State<AppState>) -> Json<HealthResponse> {
         cloud_transcribe: state.transcriber.enabled(),
         // Link release (D-812, DC-44): left out of the body while it is off.
         link_source: crate::link_limits::enabled(),
+        // V6.9 (D-911, DC-65): left out of the body while the meter is off.
+        ai_meter: crate::plan::meter::enabled(),
     })
 }
 
