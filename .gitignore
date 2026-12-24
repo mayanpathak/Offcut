@@ -56,3 +56,5 @@ web/dist-sound/
 web/dist-link/
 # The e2e build with `layers` and `stock_broll` on (v6.8implementation D-844). Never committed, never deployed.
 web/dist-layers/
+# The e2e build with `shorts_control` on (v6.9implementation D-922). Never committed, never deployed.
+web/dist-control/

@@ -539,6 +539,8 @@ This list may be large; that is acceptable. It exists to make the P0 capabilitie
 
 ## 11. Monetization
 
+> Where `docs/v6.9/v6.9implementation.md` refines this section, the plan binds until P456 copies it back.
+
 **Why the cost structure allows this pricing.** Real cost of goods per export is near zero because compute runs on the user's machine (the model is downloaded once from a CDN; static asset egress is the only per-user variable cost, and object storage with free egress can host it: *general-market knowledge, re-verify*). Real recurring costs are: merchant-of-record fees (about 5% + $0.50 per transaction, A-9, taken out of each sale, never paid up front) and the founder's support time (the real scarce resource). Fixed infrastructure is $0/month (A-10): everything runs on free tiers.
 
 | Plan | Price | Included at MVP | Adds later (P1) |

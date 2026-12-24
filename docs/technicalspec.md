@@ -1648,6 +1648,7 @@ offcut/
 │   ├── v67-gate.sh                    (V6.7) every prompt's gate in one run, from `v66b-gate.sh` with the base `f254865` and the branch `v6.7-build` (D-722, D-770): V6.6b's frozen list plus its `@v4`/`@v4-cuts` snapshots, `program_held.rs` and `offcut-dsp/src/limiter.rs`; the locks rewritten (`offcut-dsp`: new `src/` files only by name, `lib.rs`/`program.rs`/`Cargo.toml` lines added only; `server/`: `plan/route.rs`, `plan/mod.rs`, `tests/common/plan.rs` lines added only, `plan/parse.rs`, one new source file `plan/music.rs`); check 6 reads `docs/v6.7/goldens-changed.md` (V6.5.1's goldens and tests never change); the additive list with D-769's mechanical class; `web/dist-sound/` ignored
 │   ├── link-gate.sh                   (Link release) every prompt's gate in one run, from `v67-gate.sh` with the base `7a0727b` and the branch `link-build` (docs/link D-815): three lists, frozen (every golden, snapshot, fixture, spec and test of the base), additive (lines added only, a removed line by an `ALLOW` pattern) and closed (every other file of the base; six crates gain no file)
 │   ├── v68-gate.sh                   (V6.8) every prompt's gate in one run, from `link-gate.sh` with the base `08cade4` and the branch `v6.8-build` (v6.8implementation D-834, §15.2): the additive list is the plan's first table; eight closed crates gain no file, `offcut-scene` only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the Pixabay key in the key check
+│   ├── v69-gate.sh                   (V6.9) every prompt's gate in one run, from `v68-gate.sh` with the base `389cdac` and the branch `v6.9-build` (v6.9implementation D-904, §15.2): the additive list is the plan's first table, then the files only its second table or the mechanical class names; nine closed crates gain no file (`offcut-scene` is closed now), `offcut-plan` only `src/shorts_asked.rs`, `src/shorts_pick.rs`, `src/shorts_prompt_wish.rs`, tests and snapshots; `web/dist-control/` in its private lists and its ignore check; the V6.9 runner's first line searched for
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -5776,6 +5777,8 @@ impl SourceMedia {
 
 ## 45. The Director: From a Long Video to a List of Shorts (V6.4)
 
+> Where `docs/v6.9/v6.9implementation.md` refines this section, the plan binds until P456 copies it back.
+
 > **As built (V6.4, P271, 2026-11-28).** The plan's refinements of this section (v6.4implementation D-569 to D-603 and §21) are written into §45.1 to §45.9 below, each changed promise with its "Was" note. The note of 2026-11-26 that let the plan bind here is removed: this section binds. *(Was: "Where `docs/v6.4/v6.4implementation.md` refines this section, the plan binds until P271 copies it back.")*
 
 **Model: one LLM request per source reads the master transcript by sentence and returns a `ShortsPlan`: which sentences make each short, in what order, and why. A validator checks it like a plan. Each accepted short becomes a virtual clip, then gets its own ordinary `/plan`. If the service fails, local rules produce a smaller list, so no job dead-ends. Rejected: one giant call that also writes every short's visuals (a word-level body is several times the route's limit, 400 kB or more for 45 minutes, and a failed part loses everything), word-level selection (allows the mid-sentence cuts users complain about in other tools), a virality score (unverifiable; `why` is shown instead).**
@@ -6495,6 +6498,8 @@ download  client → GET video_url on cdn.pixabay.com → assets/<assetId>/sourc
 
 ## 49. Chat Editing (V6.9)
 
+> Where `docs/v6.9/v6.9implementation.md` refines this section, the plan binds until P456 copies it back.
+
 **As built in V6.8 (P417).** V6.8 built no op log: a B-roll is a row of `EditState.broll`, and undo works on whole edits (v6.8implementation D-837). The op log, its validator, `PlaceAsset` and `RemoveAsset` are V6.9's to build (§49.1, §49.2); its `PlaceAsset` writes a row of `EditState.broll`, so a B-roll placed by chat is the same as one placed by hand. A B-roll's stored place, `at: { kind: "words", start, end }`, is a tag with one value today, which leaves room for §49.5's time on the source without converting a stored short (D-845).
 
 **Model: chat is a typed client over the plan. The model reads the request and returns a list of closed operations; the client validates and applies them locally; the preview updates at once. No operation the model writes contains a timestamp or a shown number (v1.8: the person's own operations may anchor on the source's clock, §49.5). Rejected: the model returning a whole new plan (a small request could silently change everything), free-form scripts (unverifiable), a server-side edit state (P-1).**
@@ -6680,6 +6685,8 @@ A short whose own matte confidence is low (a mean alpha in the uncertain band ab
 ---
 
 ## 52. AI Provider, Cost and the Spend Cap (V6.2)
+
+> Where `docs/v6.9/v6.9implementation.md` refines this section, the plan binds until P456 copies it back.
 
 **The founder's decision of 2026-11-02 changes PS A-3 for AI only:** a paid AI provider is allowed with a monthly spending cap. Hosting, database, email and storage stay on free tiers.
 

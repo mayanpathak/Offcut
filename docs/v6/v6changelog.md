@@ -12873,3 +12873,36 @@ Real calls, all rounds: Pixabay 54 of 60 searches; DeepSeek 47 of 55 calls, abou
 **Changed in this commit:** this entry; the plan's ticks and §19; the build plan's M6; `BP` §0's row. No code.
 
 **Tests.** None run: no code changed. `bash scripts/v68-gate.sh`: `gate: ok`. Real calls in the Close: Pixabay 3 searches and 1 download; the live site's DeepSeek 1 ("Regenerate plan"). Batch: Close. ALLOW patterns: none. Decided unattended: the stand-in clip.
+
+## Entry 461 - 2026-12-24 - V6.9 opened: the documents, the gate, the kit (Setup, Milestone M0)
+
+**V6.9 is control over which shorts a long video gives, the limits with a margin report, and two fixes** (the stutter, the scroll). Branch `v6.9-build`, from `389cdac` (V6.8's closing entry; it goes up with push 1). The plan is `docs/v6.9/v6.9implementation.md` (draft 5, final, three audits), with `v6.9buildplan.md`, `coding-promptsv6.9.md` (Setup, P418 to P456, Close) and `experiments.md` (TE-67 to TE-72): six batches, then the Close. One flag, `shorts_control`; one server switch, `AI_METER_ENABLED`.
+
+**The founder's requirements (plan §1.6) bind every prompt:** nothing that works is compromised (flag off and meter off is today's product plus the two fixes); slow and safe; test only what is written, once; nothing before its base; speed does not get worse and a failure falls back to today's behaviour; new files and added lines only; nothing the plan does not name; fewer AI calls; real spend at most $0.75.
+
+**In:** the two fixes (D-908, D-910); the meter (requests Free 3 and paid 100, the styling line 40 and 300, 50 hours of video, a money stop per person); the wish on `/shorts` (controls or one typed line); "Ask for more"; a short picked by hand with no AI call; the summary short; the margin report. **Out: chat editing, cut by the founder (AB-31).** Typed words only choose clips; no edit by words is built. D-916, D-940 to D-950, D-953, DC-67 to DC-69, TE-68 and TE-71 are retired.
+
+**Declared changes, named:** DC-61 the right frame of the speaker in every preview and export · DC-62 the Visuals tab's scroll · DC-63 the limits · DC-64 the long page's words · DC-65 `healthz` gains `ai_meter` · DC-66 error codes 19 to 20 · DC-70 the privacy page gains the typed wish · DC-71 migration 0003 · DC-72 the specs rewritten as built at the copy-back.
+
+**The gate, `scripts/v69-gate.sh`** (D-904; from `v68-gate.sh`; its TS §5 row): `BASE=389cdac`, branch `v6.9-build`, `ALLOW` empty.
+- **Additive, 67 files** of plan §15.2's first table, in its order (types 6, plan and wasm 5, server 13, worker 8, page data 6, steps 7, screens 14, build 8: `web/src/gen/*.ts` is `api.ts` and `domain.ts`), **then 6 that only the second table or the mechanical class names:** `features.test.ts`, `server/tests/common/shorts.rs` (the fourth literal of §6.1), `account_export.rs`, `account_delete.rs`, `log_redaction.rs`, `migration_rollback.rs`. 73 in all, every one present at the base.
+- **Frozen:** every fixture, test, spec and snapshot of the base. **Closed:** every other file under `crates/`, `server/`, `web/src/`, `web/tests-e2e/`, `scripts/`, `.github/`, and the dependency files.
+- **Nine closed crates gain no file:** `offcut-scene` joined them, its exception is gone. `offcut-plan` gains only `src/shorts_asked.rs`, `src/shorts_pick.rs`, `src/shorts_prompt_wish.rs`, tests and snapshots.
+- `web/dist-control/` in the private list and the ignore check (`.gitignore` gains it); the gate's own name in the study check's exemptions; the V6.9 runner's first line searched for whole, the gate exempting itself.
+- **Each list proven once by a scratch change, then undone (`$KIT/harness/gate-proof.sh`): 17 of 17,** the tree as before. A changed line of an additive file and of a named test fail, an added line passes; a test, a spec, a snapshot and a fixture fail as frozen; `offcut-scene/src/lib.rs`, `review-update.ts`, `clip-store.ts`, `Cargo.toml` and `v68-gate.sh` fail as closed; a new file in `offcut-scene/src/layers/` and one in `offcut-plan/src/` outside the three names fail, `shorts_asked.rs` does not; the runner's line under another name and a `zz-` file fail.
+
+**The kit, `C:/Users/Mayan/v6.9-review/kit/`** (outside the repo): `base.txt`; from V6.8's kit the harness scripts, the stack's scripts, gitleaks, `replay/` whole, `te50/` (`inputs.json` holds 11) and the two scripts of `base/`. New: `stack/api-meter.sh` (the meter and the link switch exported by the script, prices 0.28 and 0.42, a cap of this month's ledger at Setup, 3,282,683 micro-USD, plus $0.80 = $4.08; **placeholder keys: it reads a key by name only if B3's pre-flight answer creates `keys-allowed.txt`**; not started), `stack/make-creator.sh` (run: the kit's account is a Creator, monthly, active, 30 days), `tools/make-inventory.py`, `inventory.md`.
+
+**The inventory's three lines.** The kit holds 14 labelled long videos, all on this computer, all between 17 and 30 minutes, each with its master transcript; 12 have a recorded `/shorts` request body; `replay/` has two folders with `/shorts` and `/plan` bodies and answers. **10 minutes:** nothing is that short; P432 makes it inside the transcription line. **45 and 90 minutes:** no video or transcript that long; both are recorded request bodies joined by P432's script. **Missing:** a real video over 45 minutes.
+
+**Spec notes (no content moved):** TS §45, §49, §52 and PS §11 each say that the plan binds until P456 copies it back. **As read (Setup):** the plan's "PS §12" is PS §11 (Monetization), where the plan table is; PS §12 is the flagship deep dive. The note is under §11, and the plan's DC-72 says so.
+
+**The floor, without a local run:** `main`'s last full CI run 51163300662 (`c8863ea`, green): Rust 2,547 tests passed; the page's unit tests 2,375 in 189 files; the browser suites 59 passed and 1 skipped, the media job 26 passed and 1 skipped, then 37, then 1.
+
+**Milestone M0.**
+- [x] `v6.9-build` exists, from `389cdac`; `gate: ok` on the tree; each of the gate's lists proven by a scratch change (17 of 17).
+- [x] `$KIT` exists and `inventory.md` lists what it really holds.
+- [x] The kit's account is a Creator in the local database.
+- [x] `cargo sqlx --version` answers (0.9.0); `cargo deny check` clean (advisories, bans, licenses, sources ok).
+
+**Tests.** None of the product's: no code changed. `bash scripts/v69-gate.sh`: `gate: ok`. Real calls: none; the ledger did not move. Batch: B1; pre-answer used: push 1 "Push if public then" (the repository was PUBLIC at the pre-flight). ALLOW patterns: none. **Decided unattended (reversible):** the note under PS §11; the key switch as a file in the kit. Open: nothing. Found, not fixed: `.env.deploy` names the two keys only, not the transcription provider's address or its model's name; B3 needs them from the founder's answer. No push.
