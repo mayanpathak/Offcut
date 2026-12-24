@@ -35,6 +35,8 @@ export type HttpRequest = {
    * (64 lower-case hex), sent as `X-Offcut-Source` with `POST /shorts`.
    */
   source?: string;
+  /** V6.9 (D-912): the page's id of one request for shorts (64 lower-case hex), sent as `X-Offcut-Ask` only while the meter is on. */
+  ask?: string;
   /** How long one attempt may take. The default is `API_TIMEOUT_MS`. */
   attemptTimeoutMs?: number;
   /** `"cold-start"` keeps trying while the API may be waking; `"none"` makes one attempt. */
@@ -220,6 +222,9 @@ export function createHttp(deps: HttpDeps): { request<T>(req: HttpRequest): Prom
     }
     if (req.source !== undefined) {
       headers["X-Offcut-Source"] = req.source;
+    }
+    if (req.ask !== undefined) {
+      headers["X-Offcut-Ask"] = req.ask;
     }
     if (Object.keys(headers).length > 0) {
       init.headers = headers;

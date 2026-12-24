@@ -5,15 +5,18 @@
 // read shows as labels. Any click or key inside the card makes the draft touched, and then nothing starts and
 // nothing is sent until "Make shorts". Every word is `copy/control.ts`'. Loaded by `lazy()` only.
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { wishCard } from "../../copy/control";
 import { messages } from "../../copy/messages";
 import { WISH_LIMITS, type WishLength } from "../../gen/domain";
+import { useAuthStore } from "../../state/auth-store";
 import { useLinkStore } from "../../state/link-store";
+import { usePlanStore } from "../../state/plan-store";
 import { useSourceStore } from "../../state/source-store";
 import { askWish, editWish, newDraft, shownWish, touchWish, useWishStore, WISH_COUNT_MAX, WISH_COUNT_MIN, WISH_COUNT_START, type WishDraft } from "../../state/wish-store";
 import { makeShortsFrom } from "../../usecases/continue-source";
+import { reasonNotToAsk } from "../../usecases/request-plan";
 import { holdsBack, PICK_MYSELF, readClock, readWish, shownLabels, type WishLabel } from "../../usecases/wish-text";
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
@@ -260,6 +263,27 @@ function Tell({ sourceId, draft, durationMs, tooShort }: TellProps) {
   );
 }
 
+function onNetwork(change: () => void): () => void {
+  window.addEventListener("online", change);
+  window.addEventListener("offline", change);
+  return () => {
+    window.removeEventListener("online", change);
+    window.removeEventListener("offline", change);
+  };
+}
+
+/**
+ * P440 (§6.4): why the AI cannot be asked now (its switch in Settings, nobody signed in, offline), as the request
+ * itself will read it; `undefined` when it can. The card does not offer what cannot work.
+ */
+function useNoAsk(): ReturnType<typeof reasonNotToAsk> {
+  const switchOn = usePlanStore((state) => state.switchOn);
+  // Read so that the card is drawn again when either changes; `reasonNotToAsk` reads them itself.
+  useAuthStore((state) => state.status);
+  useSyncExternalStore(onNetwork, () => navigator.onLine);
+  return reasonNotToAsk(switchOn);
+}
+
 export function WishCard({ place }: WishCardProps) {
   const current = useSourceStore((state) => state.sourceId);
   const sourceId = place === "downloading" ? null : current;
@@ -270,6 +294,7 @@ export function WishCard({ place }: WishCardProps) {
   const heading = useId();
   const ways = useId();
   const held = holdsBack(draft, durationMs);
+  const noAsk = useNoAsk();
   // Any click or key inside the card (D-923). It is heard as the event comes up from the control, in the same turn
   // of React as the control's own change. Heard on the way down (a capture handler, or a listener of the page's
   // own), the card would be drawn again in the middle of a click, and a radio button so drawn does not change.
@@ -283,9 +308,9 @@ export function WishCard({ place }: WishCardProps) {
       void makeShortsFrom();
     }
   };
-  const way = (name: WishDraft["way"], title: string, detail: string | null) => (
+  const way = (name: WishDraft["way"], title: string, detail: string | null, off = false) => (
     <label className={control.way} data-testid={`wish-way-${name}`}>
-      <input type="radio" name={ways} checked={draft.way === name} onChange={() => editWish(sourceId, { way: name })} />
+      <input type="radio" name={ways} checked={draft.way === name} disabled={off} onChange={() => editWish(sourceId, { way: name })} />
       <span>
         <span className={control.wayName}>{title}</span>
         {detail === null ? null : <span className={control.wayDetail}> · {detail}</span>}
@@ -309,7 +334,12 @@ export function WishCard({ place }: WishCardProps) {
       </h3>
       <div className={control.ways} role="radiogroup" aria-labelledby={heading}>
         {way("best", best.name, draft.touched ? best.detail(WISH_COUNT_START) : `${best.detail(WISH_COUNT_START)} · ${best.auto}`)}
-        {way("tell", wishCard.ways.tell.name, null)}
+        {way("tell", wishCard.ways.tell.name, null, noAsk !== undefined)}
+        {noAsk === undefined ? null : (
+          <p className={control.line} data-testid="wish-no-ask" data-why={noAsk}>
+            {wishCard.cannotAsk[noAsk]}
+          </p>
+        )}
         {PICK_MYSELF ? way("pick", wishCard.ways.pick.name, wishCard.ways.pick.detail) : null}
       </div>
       {draft.way === "tell" ? <Tell sourceId={sourceId} draft={draft} durationMs={durationMs} tooShort={held === "part"} /> : null}
@@ -319,7 +349,12 @@ export function WishCard({ place }: WishCardProps) {
         </p>
       ) : null}
       <div className={control.actions}>
-        <Button variant="primary" disabled={held !== null || (asked && place !== "waiting")} onClick={make} data-testid="wish-make">
+        <Button
+          variant="primary"
+          disabled={held !== null || (asked && place !== "waiting") || (draft.way === "tell" && noAsk !== undefined)}
+          onClick={make}
+          data-testid="wish-make"
+        >
           {draft.way === "pick" ? wishCard.pick : wishCard.make}
         </Button>
         {draft.way === "pick" ? <span className={control.line}>{wishCard.pickHint}</span> : null}

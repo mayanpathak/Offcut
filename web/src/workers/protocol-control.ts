@@ -5,6 +5,7 @@
 import type {
   DroppedShort,
   DurMs,
+  SentenceIdx,
   SentenceRange,
   ShortSpec,
   ShortsPlan,
@@ -23,6 +24,15 @@ import type {
  * filled by `shortsRequestAsked`, never by the page.
  */
 export type Asked = { part?: SentenceRange; want: number; wish?: ShortsWish; have: Span[]; first_id: number };
+
+/**
+ * P440: two places in `master.sentences`, as the page counts them, as the
+ * half-open range `Asked.part` is. The one place that makes them a
+ * `SentenceIdx` for a wish (a cast to a unit type is this folder's only).
+ */
+export function sentenceRange(start: number, end: number): SentenceRange {
+  return { start: start as SentenceIdx, end: end as SentenceIdx };
+}
 
 /** The request for the part, and `map[i]`: the master's index of the request's sentence `i` (D-925). */
 export type AskedRequest = { request: ShortsRequest; map: number[] };

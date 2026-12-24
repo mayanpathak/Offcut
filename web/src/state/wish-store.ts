@@ -210,6 +210,24 @@ export function storedWish(sourceId: string, note: AskNote | null): void {
   change(sourceId, (saved) => ({ ...saved, asked: false, askId: null, askedBody: null, note }));
 }
 
+/**
+ * P440 (D-912, plan §6.4 "The ask id"): the id of the request about to leave. The saved one while the body is the
+ * one it was made for (`bodyHash`; `null` for a request with no wish, whose body is the video's own), so a retry
+ * sends it again; a body that is not the same gets a new one. Kept with the hash. With no entry: `given`, or a new one.
+ */
+export function askIdFor(sourceId: string, bodyHash: string | null, given?: string): string {
+  const saved = savedWish(sourceId);
+  if (saved === null) {
+    return given ?? newAskId();
+  }
+  const same = saved.askId !== null && (saved.askedBody === null || saved.askedBody === bodyHash);
+  const askId = same && saved.askId !== null ? saved.askId : newAskId();
+  if (askId !== saved.askId || saved.askedBody !== bodyHash) {
+    keep(sourceId, { ...saved, askId, askedBody: bodyHash });
+  }
+  return askId;
+}
+
 /** A link ended without a source (it failed, was cancelled or was reset): its waiting draft goes. */
 export function clearWaitingWish(): void {
   if (useWishStore.getState().waiting !== null) {

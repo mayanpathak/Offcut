@@ -254,12 +254,14 @@ export const SHORTS_CLIENT_TIMEOUT_MS = 110_000;
  * shorts back (not yet validated). One attempt, as `requestPlan`; `source`
  * is the client's hash of the source's prefix (D-599). A 401 refreshes once.
  */
-export function requestShorts(body: ShortsRequest, source: string, signal: AbortSignal): Promise<HttpResult<ShortsResponse>> {
+export function requestShorts(body: ShortsRequest, source: string, signal: AbortSignal, ask?: string): Promise<HttpResult<ShortsResponse>> {
   return authed<ShortsResponse>({
     method: "POST",
     path: "/shorts",
     body,
     source,
+    // V6.9 (D-912): the request's own id, given only while the meter is on; without it the request is as before.
+    ...(ask === undefined ? {} : { ask }),
     retry: "none",
     attemptTimeoutMs: SHORTS_CLIENT_TIMEOUT_MS,
     signal,

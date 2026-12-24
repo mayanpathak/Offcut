@@ -39,6 +39,12 @@ export const wishCard = {
     cross: "✕",
   },
   partTooShort: "Choose a longer part: it must be at least as long as one short.",
+  /** P440 (§12, "Way 2 cannot work"): one line under way 2, which is then not offered. */
+  cannotAsk: {
+    off: "The AI is switched off in Settings. Turn it on to ask for specific shorts.",
+    signed_out: "Sign in to ask for specific shorts.",
+    offline: "You are offline.",
+  },
   /** On the waiting screen: the transcript is there and nothing starts by itself. */
   waiting: "The transcript is ready. Tell us what you want, or press Make shorts.",
   make: "Make shorts",

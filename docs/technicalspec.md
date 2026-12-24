@@ -920,7 +920,8 @@ offcut/
 │   ├── eslint.config.js               boundaries + restricted globals (§7)
 │   ├── eslint.sound.js                (V6.7, P342) the sound use-cases' boundary edges, spread into eslint.config.js' layer policies (which is at the line limit)
 │   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
-│   ├── eslint.layers.js               (V6.8, P396) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line
+│   ├── eslint.layers.js               (V6.8, P396; V6.9, P440) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line; from V6.9 it also hands on eslint.control.js' edges
+│   ├── eslint.control.js              (V6.9, P440; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -974,6 +975,7 @@ offcut/
 │   │   ├── net/
 │   │   │   ├── http.ts                [ONLY] fetch to the app origin (/api/v1)
 │   │   │   ├── http.test.ts
+│   │   │   ├── http-ask.test.ts       (V6.9, P440; D-912) `X-Offcut-Ask` is sent only when a request is given its id; without one the headers are today's
 │   │   │   ├── asset-fetch.ts         [ONLY] fetch to the asset CDN
 │   │   │   ├── stock.ts               [ONLY] fetch to Pixabay's file host (V6.8, P402; v6.8implementation D-864, DC-49): a search's small pictures and the one clip a person chose, counted as it comes
 │   │   │   ├── stock.test.ts
@@ -1026,7 +1028,7 @@ offcut/
 │   │   │   ├── cloud-store.ts         (cloud transcription) what /healthz said, and this device's choice
 │   │   │   ├── plan-store.ts          (V6.2) the settings switch "AI edit plan" for the page (default on); V6.7 P358: openAtSpeechOf(isShort, look) (P362b: `look` is the clip's drawn look, `effectiveLook`, so a short of V6.5.1's records opens as built); V6.7 P359: useCatalog2Store read by short-hook.ts
 │   │   │   ├── late-plan-store.ts     (V6.6b, Entry 303) where the AI plan asked for again after a clip opened on the built-in plan stands (trying, failed, ready, offered), for the Visuals panel; nothing kept
-│   │   │   ├── wish-store.ts          (V6.9, P437, P438; v6.9implementation §6.4, D-923, D-937) the wish of one long video, kept on the device per source (`localStorage`, `offcut.wish.<source id>`), outside the source's record: WishDraft, SavedWish, the count's limits; the entry made in `startSource()`, read back by `restoreSource()`; `goesOnByItself` (no entry means wait); a link's waiting draft in memory only; a write that fails removes the entry and keeps the draft in memory; loaded only with `shorts_control` on
+│   │   │   ├── wish-store.ts          (V6.9, P437, P438, P440; v6.9implementation §6.4, D-912, D-923, D-937) the wish of one long video, kept on the device per source (`localStorage`, `offcut.wish.<source id>`), outside the source's record: WishDraft, SavedWish, the count's limits; the entry made in `startSource()`, read back by `restoreSource()`; `goesOnByItself` (no entry means wait); `askIdFor`: the ask id of the request about to leave, the saved one while the body is the one it was made for, kept with the body's hash; a link's waiting draft in memory only; a write that fails removes the entry and keeps the draft in memory; loaded only with `shorts_control` on
 │   │   │   ├── wish-store.test.ts
 │   │   │   ├── more-store.ts          (V6.9, P437) AskNote: what one request for shorts gave back, as numbers and one reason; the store of a later batch is P444's (v6.9implementation §6.4, D-939)
 │   │   │   ├── entitlement-store.ts
@@ -1084,6 +1086,10 @@ offcut/
 │   │   │   ├── wish-text.test.ts
 │   │   │   ├── wish-wait.test.ts      (V6.9, P438; D-923) the one rule in its two places with `shorts_control` on: the job's own step after the transcript (`run-source-pipeline.ts`) and the restore after a reload (`continue-source.ts`); no entry means wait in both
 │   │   │   ├── wish-start.test.ts     (V6.9, P438; D-937) `startSource()` makes the source's wish before the job starts: untouched for a dropped file, the link's waiting draft for that link's file
+│   │   │   ├── ask-shorts.ts          (V6.9, P440; v6.9implementation §6.4, D-912, D-930, D-939) a request for shorts with a wish: `reasonNotToAsk` first (AI switch off, signed out, offline: nothing built, nothing sent); the part's times as whole sentences of the master (`partSentences`: the ones that start inside it); the door `shortsRequestAsked`; a body over 256 kB never sent; the allowance (no AI); its own send through `api-client.ts` with the source's hash and, only while the meter is on, the ask id (the same id for the same body, `askIdFor`); its own check and the door `validateShortsAsked`; returns the shorts and the note's numbers, writes no row, throws and logs nothing. `firstAsk`: what a source's first request is by its saved wish (today's, a wish, or "I will pick them myself"). Reached only by `await import()` from `direct-source.ts` with `shorts_control` on
+│   │   │   ├── ask-shorts.test.ts     (V6.9, P440) the first request through `directSource` with the control on: untouched is today's request; a wish takes the asked path; pick myself and an unanswered wish end on an empty ready list with the reason; switch off, signed out, offline: no request; the ask id stays with its body
+│   │   │   ├── read-meter.ts          (V6.9, P440; D-911, D-912) what the page knows of the meter: `meterOn`, whether `/healthz` says `ai_meter` (asked once a page load; no answer reads as off and is asked again)
+│   │   │   ├── read-meter.test.ts
 │   │   │   ├── stock.ts               (V6.8, P403; v6.8implementation §10, D-863 to D-867) a person's search on the Stock tab: the words offered from the clicked ones, the search, the small pictures kept in memory, the chosen clip's download with its progress, then into the box through `import-asset.ts`
 │   │   │   ├── stock.test.ts
 │   │   │   ├── edit-broll.ts          (V6.8, P398; v6.8implementation D-845, D-852 to D-854) the person's B-rolls: which words a click on one means, their room asked before the picker opens, and add, change, fit, switch and remove, each one ordinary change of the edit
@@ -1293,7 +1299,7 @@ offcut/
 │   │   ├── workers/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
-│   │   │   ├── protocol-control.ts    (V6.9, P433, P436) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3)
+│   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
 │   │   │   ├── link.worker.ts         (Link release, docs/link D-797) the download worker: [ONLY] fetch of the helper's file, written in place through a sync access handle
@@ -1525,7 +1531,7 @@ offcut/
 │   │       │   ├── broll-rows.test.ts
 │   │       │   ├── broll-ideas.test.ts    (P407) when a suggestion is shown, how many, the click that is the search, undo, an export, the flag
 │   │       │   ├── LinkResume.tsx         (Link release, D-801) draws nothing but the card for a stored video that is gone
-│   │       │   ├── WishCard.tsx           (V6.9, P438, P439; v6.9implementation §1.4, §8.1, §12, D-923, D-924) the wish card: way 1 "Best moments" (chosen already), way 2 "Tell us what you want" (From, To, How many, How long with five choices, About, the line to type in with its labels and their ✕), way 3 only while `PICK_MYSELF` is true; "Make shorts"; a click or a key inside it makes the draft touched (heard in the bubble phase, in the same turn as the control's change); the limits of §8.1 hold the button back; loaded by `lazy()` only
+│   │       │   ├── WishCard.tsx           (V6.9, P438, P439, P440; v6.9implementation §1.4, §6.4, §8.1, §12, D-923, D-924) the wish card: way 1 "Best moments" (chosen already), way 2 "Tell us what you want" (From, To, How many, How long with five choices, About, the line to type in with its labels and their ✕), way 3 only while `PICK_MYSELF` is true; "Make shorts"; a click or a key inside it makes the draft touched (heard in the bubble phase, in the same turn as the control's change); the limits of §8.1 hold the button back; when the AI cannot be asked (its switch off, signed out, offline: `reasonNotToAsk`) way 2 is disabled with one line of why; loaded by `lazy()` only
 │   │       │   ├── WishCardSlot.tsx       (V6.9, P438; §15.1 point 1) where an old screen shows the wish card: `lazy()` and its Suspense, and nothing else of the control
 │   │       │   ├── wish-card.test.ts
 │   │       │   ├── link-resume.test.ts

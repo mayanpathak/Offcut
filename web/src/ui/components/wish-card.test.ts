@@ -10,14 +10,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wishCard } from "../../copy/control";
 import type { Transcript } from "../../gen/domain";
 
-const world = vi.hoisted(() => ({ features: { director: true, shorts_control: true }, made: 0, allowanceRead: 0 }));
+const world = vi.hoisted(() => ({ features: { director: true, shorts_control: true, ai_plan: true }, made: 0, allowanceRead: 0 }));
 vi.mock("../../config/features", async (actual) => {
   const real = await actual<typeof import("../../config/features")>();
   return {
     ...real,
     FEATURES: Object.defineProperties(
       { ...real.FEATURES },
-      { director: { get: () => world.features.director }, shorts_control: { get: () => world.features.shorts_control } },
+      {
+        director: { get: () => world.features.director },
+        shorts_control: { get: () => world.features.shorts_control },
+        ai_plan: { get: () => world.features.ai_plan },
+      },
     ),
   };
 });
@@ -47,6 +51,8 @@ const { WishCard } = await import("./WishCard");
 const { SourceTranscript } = await import("./SourceTranscript");
 const { useSourceStore } = await import("../../state/source-store");
 const wish = await import("../../state/wish-store");
+const { useAuthStore } = await import("../../state/auth-store");
+const { usePlanStore } = await import("../../state/plan-store");
 
 const S1 = "s1" as NonNullable<ReturnType<typeof useSourceStore.getState>["sourceId"]>;
 const TRANSCRIPT = { words: [], sentences: [] } as unknown as Transcript;
@@ -65,6 +71,9 @@ const drawScreen = async (): Promise<void> => {
 beforeEach(() => {
   world.features.director = true;
   world.features.shorts_control = true;
+  world.features.ai_plan = true;
+  useAuthStore.setState({ status: "signed_in", email: "a@example.invalid", accessToken: "token" });
+  usePlanStore.setState({ switchOn: true });
   world.made = 0;
   world.allowanceRead = 0;
   localStorage.clear();
@@ -398,6 +407,54 @@ describe("the wish card, filled (P439)", () => {
     const html = host.innerHTML.replaceAll(/value="[^"]*"/gu, "");
     expect(html).not.toContain("a-secret-topic");
     expect(html).not.toContain("the-secret-line");
+  });
+});
+
+describe("what cannot work is not offered (P440)", () => {
+  const radio = (way: string): HTMLInputElement | null => find(`wish-way-${way}`)?.querySelector("input") ?? null;
+
+  it("with the AI to ask, way 2 is offered and there is no line", async () => {
+    await draw("transcribing");
+    expect(radio("tell")?.disabled).toBe(false);
+    expect(find("wish-no-ask")).toBeNull();
+  });
+
+  it.each([
+    ["the AI switch off", "off"],
+    ["nobody signed in", "signed_out"],
+    ["offline", "offline"],
+  ] as const)("%s: way 2 is disabled with one line of why, and way 1 still goes", async (_name, why) => {
+    if (why === "off") usePlanStore.setState({ switchOn: false });
+    if (why === "signed_out") useAuthStore.setState({ status: "anonymous", email: null, accessToken: null });
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(why !== "offline");
+    await draw("transcribing");
+    expect(radio("tell")?.disabled).toBe(true);
+    expect(radio("best")?.disabled).toBe(false);
+    expect(find("wish-no-ask")?.textContent).toBe(wishCard.cannotAsk[why]);
+    expect(find("wish-make")?.hasAttribute("disabled")).toBe(false);
+    onLine.mockRestore();
+  });
+
+  it("a wish already chosen cannot be asked for then: the button is held back until the AI can be asked", async () => {
+    await draw("waiting");
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "tell" })));
+    expect(find("wish-make")?.hasAttribute("disabled")).toBe(false);
+    await act(() => Promise.resolve(usePlanStore.setState({ switchOn: false })));
+    expect(find("wish-no-ask")?.textContent).toBe(wishCard.cannotAsk.off);
+    expect(find("wish-make")?.hasAttribute("disabled")).toBe(true);
+    await act(() => Promise.resolve(usePlanStore.setState({ switchOn: true })));
+    expect(find("wish-make")?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("going offline and back is seen without a reload", async () => {
+    await draw("transcribing");
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await act(() => Promise.resolve(window.dispatchEvent(new Event("offline"))));
+    expect(find("wish-no-ask")?.textContent).toBe(wishCard.cannotAsk.offline);
+    onLine.mockReturnValue(true);
+    await act(() => Promise.resolve(window.dispatchEvent(new Event("online"))));
+    expect(find("wish-no-ask")).toBeNull();
+    onLine.mockRestore();
   });
 });
 

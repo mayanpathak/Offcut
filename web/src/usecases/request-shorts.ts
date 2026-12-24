@@ -44,6 +44,8 @@ export type ShortsAsk = {
   /** The settings switch (`usePlanStore`), as `/plan` reads it. */
   switchOn: boolean;
   signal: AbortSignal;
+  /** V6.9 (D-912): the request's id, handed on as `X-Offcut-Ask`; given only while the meter is on. */
+  askId?: string;
 };
 
 /** The API's own answers, by their code (D-579). */
@@ -138,7 +140,7 @@ async function asked(ask: ShortsAsk, render: ShortsRender): Promise<ShortsChoice
     if (allowance.ok && allowance.data.long_videos_remaining === 0 && !allowance.data.this_source_granted) {
       return "quota";
     }
-    const sent = await Promise.race([requestShorts(body, source, signal), timedOut]);
+    const sent = await Promise.race([requestShorts(body, source, signal, ask.askId), timedOut]);
     if (sent === "timeout") {
       return "timeout";
     }

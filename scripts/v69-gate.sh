@@ -96,6 +96,12 @@ ALLOW=(
   'web/src/usecases/run-source-pipeline.ts|^    if \(!signal\.aborted && store\(\)\.status === "transcribed" && directs\(record\)\) \{$'  # D-923
   'web/src/usecases/continue-source.ts|^  if \(FEATURES\.director && \(newest\.stage !== "transcribed" \|\| directs\(newest\)\)\) \{$'  # D-923
   'web/src/ui/components/SourceTranscript.tsx|^  const offered = FEATURES\.director && transcribed;$'  # D-923
+  # P440 (D-912): the ask id handed on: `requestShorts` gains a last, optional parameter, and `asked` gives it.
+  'web/src/net/api-client.ts|^export function requestShorts\(body: ShortsRequest, source: string, signal: AbortSignal\): Promise<HttpResult<ShortsResponse>> \{$'  # D-912
+  'web/src/usecases/request-shorts.ts|^    const sent = await Promise\.race\(\[requestShorts\(body, source, signal\), timedOut\]\);$'  # D-912
+  # P440 (D-930, D-939; plan §6.4): the first request's branches: a wish goes to `askShorts` and to the asked check.
+  'web/src/usecases/direct-source.ts|^    choice = await shortsFor\($'  # D-930
+  'web/src/usecases/direct-source.ts|^  let check = await checked\(input, choice\.plan\);$'  # D-939
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
