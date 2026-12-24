@@ -20,6 +20,8 @@ export const wishCard = {
   to: "To",
   count: "How many",
   length: "How long",
+  /** P448 (D-936): the choice of one summary short, offered only while `ASK_SUMMARY` is true. */
+  summary: { name: "One summary short", detail: "The whole video in one short, 45 to 90 seconds." },
   lengths: { any: "Any", under_30: "Under 30 s", from_30_to_60: "30 to 60 s", from_60_to_90: "60 to 90 s", about: "Exact" },
   /** The box beside "Exact". */
   exactSeconds: "Seconds",

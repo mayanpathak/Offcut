@@ -12,9 +12,9 @@ TE-68 and TE-71 were the chat editing's and are retired with it (AB-31).
 |---|---|---|---|
 | TE-69 (P432) | $0.24 | $0.1155 by the ledger (the provider's balance moved $0.10) | Nothing of the AI's |
 | TE-70 (P443) | $0.35 | $0.0994 by the ledger, 28 real requests (the provider's balance moved $0.02: 1.57 to 1.55) | The same requests on the founder's own three videos: their folder was not there |
-| TE-72 (P448) | $0.07 | | |
+| TE-72 (P448) | $0.07 | $0.0324 by the ledger, 9 real requests (5 in the first round, 4 asked again after the one change of the text) | The same on the founder's own videos: their folder was not there. "Would post" is the founder's, at CP 1 |
 | Transcription (P432, P443) | $0.09 | About $0.0022: P432's owed 10 minutes were sent in P443 with the founder's new key (8 windows, each answered, about 11.2 minutes of audio with the overlaps). TE-70 itself transcribed nothing: the kit's three videos used their stored transcripts | The founder's three videos |
-| **Total** | **$0.75** | **$0.2171** (after P443: $0.1155 + $0.0994 + $0.0022) | |
+| **Total** | **$0.75** | **$0.2495** (after P448: $0.1155 + $0.0994 + $0.0324 + $0.0022) | |
 
 ---
 
@@ -196,15 +196,21 @@ The table is the final state: the nine requests that had a short outside the len
 
 **Budget.** $0.07.
 
-**Result.**
+**Result (P448, 2026-12-25).** Five summaries from five of the kit's videos (the founder's folder was not there), each asked through the wish card on a test build that offers the summary (`ASK_SUMMARY` true in the working tree only), on the kit's server with the meter on. Three were asked by the card's choice, two by typing ("summary", "the whole video in one short"): both were read on the device and showed the label "Summary". The transcripts were the stored ones (no transcription paid); the AI's styling was off (the rules styled each short). The files are `$KIT/te72/summary-1.mp4` to `summary-5.mp4`; each request's body, answer and note are in `$KIT/te72/req/`.
 
-| Summary | Video's length | Parts | Length | Inside 45 to 90 s | The founder would post |
-|---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
-| 4 | | | | | |
-| 5 | | | | | |
+| Summary | Video's length | Parts | Length as kept (the exported file) | Inside 45 to 90 s | Each part a run of whole sentences | The founder would post |
+|---|---|---|---|---|---|---|
+| 1 (L08) | 17:27 | 4 | 60.1 s (60.2 s) | yes | yes | CP 1 |
+| 2 (L03) | 29:28 | 6 | 80.0 s (75.5 s) | yes | yes | CP 1 |
+| 3 (L13) | 22:28 | 5 | 71.8 s (71.0 s) | yes | yes | CP 1 |
+| 4 (L06) | 24:45 | 5 | 55.1 s (55.1 s) | yes | yes | CP 1 |
+| 5 (L07) | 20:17 | 6 | 69.0 s (69.0 s) | yes | yes | CP 1 |
+
+**What is measured: 5 of 5 are one short inside the band, of 4 to 6 parts, each part a run of whole sentences.** The exported file is a little shorter where the rules shortened pauses. Each request cost $0.0030 to $0.0049.
+
+**The first round failed, and the text was changed once (the prompt's own allowance).** With the first text (the rule and the `LENGTH` line both said 45 to 90 s) **1 of 5 came back inside the band** (summary 2, 80.0 s). The AI's other four, by the transcript's own times: 93.8 s, 97.0 s and 93.2 s (over 90 s, dropped by the validator) and 40.8 s (under 45 s, left out); each was one short of 4 to 6 parts. The person saw an empty list each time, and the request was counted. **The change:** the summary's rule names no number any more, and its `LENGTH` line says **55 to 75 s**, less than the 45 to 90 s that is kept, as §8.2's rows already do for the other lengths. The four that failed were asked again (a call already answered inside the band was not made again): 60.1, 71.8, 55.1 and 69.0 s, all kept. The version stays `@w1s` (not released); its snapshot files hold the changed text.
+
+**What this does not say.** Whether a summary is worth posting: that is the founder's, at CP 1, and `ASK_SUMMARY` stays false until then (at least 3 of 5). Five requests are few: TE-70's length line failed at 29 of 41 with the same AI, so a summary left out for its length will still happen, and it costs the person one request.
 
 ---
 

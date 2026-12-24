@@ -18,7 +18,7 @@ import { useSourceStore } from "../../state/source-store";
 import { askWish, editWish, newDraft, shownWish, touchWish, useWishStore, WISH_COUNT_MAX, WISH_COUNT_MIN, WISH_COUNT_START, type WishDraft } from "../../state/wish-store";
 import { makeShortsFrom } from "../../usecases/continue-source";
 import { reasonNotToAsk } from "../../usecases/request-plan";
-import { holdsBack, PICK_MYSELF, readClock, readWish, shownLabels, type WishLabel, wishRest } from "../../usecases/wish-text";
+import { ASK_SUMMARY, holdsBack, PICK_MYSELF, readClock, readWish, shownLabels, type WishLabel, wishRest } from "../../usecases/wish-text";
 import { MeterLine } from "./MeterLine";
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
@@ -104,6 +104,13 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
     editWish(sourceId, { text, unread, ...readWish(text, durationMs, { skip: unread }).changes });
   };
   const choice: LengthChoice = draft.length === null ? "any" : draft.length.kind;
+  // P448 (D-936): a summary is one short of 45 to 90 s, so "How many" and "How long" are not asked.
+  const summary = ASK_SUMMARY && draft.kind === "summary";
+  /** Unticked, the line is no longer read for "summary", as when its label is taken away. */
+  const chooseSummary = (chosen: boolean): void => {
+    const unread = draft.unread.filter((key) => key !== "summary");
+    editWish(sourceId, chosen ? { kind: "summary", unread } : { kind: "moments", unread: [...unread, "summary"] });
+  };
   const line = (
     <div className={`${control.field} ${control.wide}`}>
       {first === undefined ? (
@@ -167,7 +174,16 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
           data-testid="wish-to"
         />
       </div>
-      <div className={control.field}>
+      {ASK_SUMMARY ? (
+        <label className={`${control.way} ${control.wide}`} data-testid="wish-summary">
+          <input type="checkbox" checked={summary} onChange={(event) => chooseSummary(event.target.checked)} />
+          <span>
+            <span className={control.wayName}>{wishCard.summary.name}</span>
+            <span className={control.wayDetail}> · {wishCard.summary.detail}</span>
+          </span>
+        </label>
+      ) : null}
+      <div className={control.field} hidden={summary}>
         <label className={control.label} htmlFor={`${id}-count`}>
           {wishCard.count}
         </label>
@@ -185,7 +201,7 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
           ))}
         </select>
       </div>
-      <div className={control.field}>
+      <div className={control.field} hidden={summary}>
         <label className={control.label} htmlFor={`${id}-length`}>
           {wishCard.length}
         </label>

@@ -16,7 +16,7 @@ use offcut_api_types::{
     ShortsResponse,
 };
 use offcut_plan::shorts_prompt::{shorts_output_schema, shorts_system_prompt, shorts_user_message};
-use offcut_plan::shorts_prompt_wish::{shorts_wish_system_prompt, shorts_wish_user_message};
+use offcut_plan::shorts_prompt_wish::shorts_prompt_of;
 use offcut_types::UserId;
 use offcut_types::{DurMs, PlanSource, SHORTS_BODY_LIMIT};
 use offcut_types::{WishKind, check_wish};
@@ -109,15 +109,17 @@ pub fn sentences_ok(body: &ShortsRequest) -> bool {
 }
 
 /// V6.9 (D-920): with a wish, `want` is 1 to 10 and the wish passes its own
-/// check (`offcut-types/src/wish.rs`); the kind `summary` is refused until it
-/// is built. Without a wish nothing more is checked, as today.
+/// check (`offcut-types/src/wish.rs`). A summary is one short (D-936): its
+/// `want` is 1. Without a wish nothing more is checked, as today.
 fn wish_ok(r: &ShortsRequest) -> bool {
     let Some(wish) = &r.wish else {
         return true;
     };
-    (1..=meter::ASK_SHORTS_MAX).contains(&i32::from(r.want))
-        && wish.kind == WishKind::Moments
-        && check_wish(wish).is_ok()
+    let most = match wish.kind {
+        WishKind::Moments => meter::ASK_SHORTS_MAX,
+        WishKind::Summary => 1,
+    };
+    (1..=most).contains(&i32::from(r.want)) && check_wish(wish).is_ok()
 }
 
 /// What the log line says of a request that reached the provider.
@@ -245,13 +247,14 @@ pub async fn shorts(
     // 6. The provider; the parse; its one retry with the error appended.
     let user_text = shorts_user_message(&body);
     let (system, schema) = (shorts_system_prompt(), shorts_output_schema());
-    // V6.9 (D-920): a wish reaches the Director as the variant @w1; the schema is today's.
-    let (user_text, system) = match &body.wish {
-        Some(wish) => (
-            shorts_wish_user_message(&body, wish),
-            shorts_wish_system_prompt(),
-        ),
-        None => (user_text, system),
+    // V6.9 (D-920, D-936): a wish reaches the Director as the variant @w1 with
+    // today's schema, a summary as @w1s with its own.
+    let (user_text, system, schema) = match &body.wish {
+        Some(_) => {
+            let asked = shorts_prompt_of(&body);
+            (asked.user, asked.system, asked.schema)
+        }
+        None => (user_text, system, schema),
     };
     let deadline = started + SHORTS_DEADLINE;
     let mut calls = Calls::default();

@@ -9,9 +9,9 @@
 //! wish reaches the provider as `@w1` and a request without one as today's
 //! two strings; `want` 0 and 11 are refused with a wish; an empty list is an
 //! answer with a wish and a failure without; a list whose shorts all fail to
-//! read stays a failure with its retry; the kind `summary` is refused; the
-//! wish's own check refuses. The meter's ceiling with a wish is in
-//! `meter_on.rs`.
+//! read stays a failure with its retry; the kind `summary` is answered as
+//! `@w1s` (P448) and refused for more than one short; the wish's own check
+//! refuses. The meter's ceiling with a wish is in `meter_on.rs`.
 
 mod common;
 #[path = "common/shorts.rs"]
@@ -21,7 +21,10 @@ use common::TestApp;
 use common::plan::{person, spent, this_month};
 use offcut_api_types::{ApiError, ApiErrorCode, ShortsRequest, ShortsResponse};
 use offcut_plan::shorts_prompt::{shorts_system_prompt, shorts_user_message};
-use offcut_plan::shorts_prompt_wish::{shorts_wish_system_prompt, shorts_wish_user_message};
+use offcut_plan::shorts_prompt_wish::{
+    shorts_summary_system_prompt, shorts_summary_user_message, shorts_wish_system_prompt,
+    shorts_wish_user_message,
+};
 use offcut_types::{SentenceIdx, SentenceRange, ShortsWish, WishKind, WishLength};
 use reqwest::StatusCode;
 use serde_json::json;
@@ -92,6 +95,51 @@ async fn a_wish_reaches_the_provider_as_w1_and_no_wish_as_todays_two_strings() {
     assert_ne!(received[0].0, received[1].0);
 }
 
+/// P448 (D-936): a wish of the kind `summary` is answered as `@w1s`, and a
+/// short of six parts comes back as the AI wrote it.
+#[tokio::test]
+async fn a_summary_is_answered_as_w1s() {
+    let app = TestApp::spawn().await;
+    let (_, token) = person(&app).await;
+    let wish = ShortsWish {
+        kind: WishKind::Summary,
+        topic: Some("the proof".to_owned()),
+        // A length in the wish is not the summary's: its line is always 55-75.
+        length: Some(WishLength::Under30),
+        ..moments()
+    };
+    let mut body = asking(1, wish.clone());
+    let last = body.sentences[2].clone();
+    for _ in 0..3 {
+        body.sentences.push(last.clone());
+    }
+    let parts: Vec<String> = (0..6)
+        .map(|i| format!("{{\"start\": {i}, \"end\": {}, \"role\": \"body\"}}", i + 1))
+        .collect();
+    let six = format!(
+        "{{\"shorts\": [{{\"title\": \"The whole of it\", \"style\": \"explainer\", \"why\": \"The claim, its points and the end.\", \"parts\": [{}]}}]}}",
+        parts.join(", ")
+    );
+
+    app.plan.answers.lock().unwrap().push_back(Ok(six));
+    let response = post_shorts(&app, Some(&token), Some(&hash(1)), &body).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let list: ShortsResponse = response.json().await.unwrap();
+    assert_eq!(list.plan.shorts.len(), 1);
+    assert_eq!(list.plan.shorts[0].parts.len(), 6);
+
+    let received = app.plan.received.lock().unwrap().clone();
+    assert_eq!(received.len(), 1);
+    assert_eq!(received[0].0, shorts_summary_system_prompt());
+    assert_ne!(received[0].0, shorts_wish_system_prompt());
+    assert_eq!(received[0].1, shorts_summary_user_message(&body, &wish));
+    assert!(
+        received[0]
+            .1
+            .ends_with("WANT 1\nTOPIC \"the proof\"\nLENGTH 55-75\n")
+    );
+}
+
 #[tokio::test]
 async fn a_wish_is_checked_before_the_provider_and_before_anything_is_counted() {
     let app = TestApp::spawn().await;
@@ -104,9 +152,9 @@ async fn a_wish_is_checked_before_the_provider_and_before_anything_is_counted() 
         ("want 0", asking(0, moments())),
         ("want 11", asking(11, moments())),
         (
-            "a summary, until it is built",
+            "a summary of two shorts",
             asking(
-                1,
+                2,
                 ShortsWish {
                     kind: WishKind::Summary,
                     ..moments()

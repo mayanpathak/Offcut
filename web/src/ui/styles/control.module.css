@@ -72,6 +72,11 @@
   min-width: 0;
 }
 
+/* P448: "How many" and "How long" while one summary short is chosen. */
+.field[hidden] {
+  display: none;
+}
+
 .fieldRow {
   display: flex;
   gap: var(--sp-2);

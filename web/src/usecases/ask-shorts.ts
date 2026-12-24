@@ -132,7 +132,10 @@ export async function askShorts(
   later?: LaterAsk,
 ): Promise<AskOutcome> {
   const topic = clipped(draft.topic, WISH_LIMITS.WISH_TOPIC_MAX_CHARS);
-  const numbers = { asked: draft.count, got: 0, leftOutLength: 0, leftOutHave: 0, topic: topic === "" ? null : topic };
+  // P448 (D-936): a summary is one short, and its length is its own (45 to 90 s): the card's two are not sent.
+  const summary = draft.kind === "summary";
+  const want = summary ? 1 : draft.count;
+  const numbers = { asked: want, got: 0, leftOutLength: 0, leftOutHave: 0, topic: topic === "" ? null : topic };
   const none = (why: AskNote["why"]): AskOutcome => ({ answered: false, note: { ...numbers, why } });
 
   const switchOn = usePlanStore.getState().switchOn;
@@ -155,9 +158,9 @@ export async function askShorts(
       kind: draft.kind,
       ...(topic === "" ? {} : { topic }),
       ...(text === "" ? {} : { text }),
-      ...(draft.length === null ? {} : { length: draft.length }),
+      ...(draft.length === null || summary ? {} : { length: draft.length }),
     };
-    const asked: Asked = { ...(part === undefined ? {} : { part }), want: draft.count, wish, have: later?.have ?? [], first_id: later?.firstId ?? 0 };
+    const asked: Asked = { ...(part === undefined ? {} : { part }), want, wish, have: later?.have ?? [], first_id: later?.firstId ?? 0 };
     const { request, map } = await answer(pool.render.shortsRequestAsked({ master, asked, silence }));
     if (bodyBytes(request) > SHORTS_LIMITS.SHORTS_BODY_LIMIT) {
       return none("too_large");

@@ -13,21 +13,38 @@
 //! (`shorts_output_schema`), unchanged: it already allows an empty list.
 //! Snapshot-tested (`tests/shorts_wish_snapshot.rs`). Behind the feature
 //! `prompt`, so the render bundle carries none of it (D-122).
+//!
+//! (P448, D-936) A wish of the kind `summary` has the variant `@w1s`: `@w1`
+//! with the count rule and "up to 4 runs" replaced by the summary's two
+//! texts, a `LENGTH` line that is always the summary's own band, and a
+//! schema of its own (6 parts). [`shorts_wish_prompt`] gives the three
+//! strings of a request with a wish, by its kind.
 
 use std::fmt::Write as _;
 
 use offcut_types::{
-    MAX_SHORT_DURATION, MIN_SHORT_DURATION, SentenceRange, ShortsRequest, ShortsWish, WishLength,
+    MAX_SHORT_DURATION, MIN_SHORT_DURATION, SentenceRange, ShortsRequest, ShortsWish, WishKind,
+    WishLength,
 };
+use serde_json::{Value, json};
 
-use crate::shorts_prompt::{PREAMBLE, ROLES, STYLES, clock, rules, seconds};
+use crate::shorts_asked::SUMMARY_MAX_PARTS;
+use crate::shorts_prompt::{
+    PREAMBLE, ROLES, STYLES, clock, rules, seconds, shorts_output_schema, shorts_system_prompt,
+    shorts_user_message,
+};
 
 /// The version of the Director's prompt with a wish (§11): a change to the
 /// system text or the user message needs a new version and new snapshot files.
 pub const SHORTS_WISH_PROMPT_VERSION: &str = "w1";
 
+/// The version of the summary's prompt (D-936): the same rule as `@w1`'s.
+pub const SHORTS_SUMMARY_PROMPT_VERSION: &str = "w1s";
+
 /// The place of the length rule in today's `rules()` (2nd of 12).
 const LENGTH_RULE: usize = 1;
+/// The place of "up to 4 runs" (3rd of 12), which the summary replaces.
+const RUNS_RULE: usize = 2;
 /// The place of the count rule (10th of 12).
 const COUNT_RULE: usize = 9;
 
@@ -78,6 +95,32 @@ const COUNT: &str = "\
 Return at most WANT shorts, best first. Return fewer, or none, when the \
 video does not have them: an empty list is a correct answer.";
 
+/// The summary's "runs" rule: six, not four, and each is a part of the whole.
+const SUMMARY_RUNS: &str = "\
+The short may join up to 6 runs of sentences from anywhere in the video, \
+each run one part of the whole. Do not join sentences whose meaning changes \
+when moved. Do not create a claim the speaker did not make.";
+
+/// The summary's count rule (§11, "The summary").
+///
+/// **Revised once, in P448, after TE-72's first round** (1 of 5 summaries
+/// inside 45 to 90 s: three came back at 93 to 97 s, one at 41 s). The rule
+/// named the band itself and the AI aimed at its top. Now the rule names no
+/// number: the `LENGTH` line does, and it says less than is kept
+/// ([`SUMMARY_SAID_S`]), as §8.2's rows do. `@w1s` had not been released, so
+/// the version stays and its snapshot files are rewritten.
+const SUMMARY: &str = "\
+Return one short that tells the whole video: the opening claim, the two to \
+four points that carry it, and the conclusion. Each part is a whole thought \
+that is understood without the parts left out. At most 6 parts. In all it \
+lasts what the LENGTH line says: count it as the rule above says, and when \
+it is over, take shorter runs or fewer points. Return an empty list when the \
+video cannot be told this way: an empty list is a correct answer.";
+
+/// What the summary's `LENGTH` line says, in seconds: inside the band that is
+/// kept (45 to 90 s, `BAND_SUMMARY`), with room on both sides for a miscount.
+pub const SUMMARY_SAID_S: (u32, u32) = (55, 75);
+
 /// Today's rules with the two of a wish in their places.
 fn wish_rules() -> Vec<String> {
     let mut rules = rules();
@@ -91,18 +134,55 @@ fn wish_rules() -> Vec<String> {
     rules
 }
 
-/// The system prompt of `@w1`: the same text for every wish.
-pub fn shorts_wish_system_prompt() -> String {
+/// `@w1`'s rules with the summary's two in their places.
+fn summary_rules() -> Vec<String> {
+    let mut rules = wish_rules();
+    if let Some(runs) = rules.get_mut(RUNS_RULE) {
+        *runs = SUMMARY_RUNS.to_owned();
+    }
+    if let Some(count) = rules.get_mut(COUNT_RULE) {
+        *count = SUMMARY.to_owned();
+    }
+    rules
+}
+
+/// The system text around `rules`: the same pieces for `@w1` and `@w1s`.
+fn system_prompt(rules: Vec<String>) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
         "{PREAMBLE}\n\n{TRANSCRIPT_FORMAT}\n\n{WISH}\n\n{STYLES}\n\n{ROLES}"
     );
     out.push_str("\nRules:\n");
-    for rule in wish_rules() {
+    for rule in rules {
         let _ = writeln!(out, "- {rule}");
     }
     out
+}
+
+/// The system prompt of `@w1`: the same text for every wish.
+pub fn shorts_wish_system_prompt() -> String {
+    system_prompt(wish_rules())
+}
+
+/// The system prompt of `@w1s`: the same text for every summary.
+pub fn shorts_summary_system_prompt() -> String {
+    system_prompt(summary_rules())
+}
+
+/// The schema of `@w1s`: today's, with one short of up to 6 parts allowed
+/// where a moment has 4. Built from today's, so the two cannot drift apart.
+pub fn shorts_summary_output_schema() -> Value {
+    let mut schema = shorts_output_schema();
+    if let Some(parts) = schema.pointer_mut("/properties/shorts/items/properties/parts") {
+        parts["maxItems"] = json!(SUMMARY_MAX_PARTS);
+    }
+    schema
+}
+
+/// The summary's `LENGTH` line: its own (D-936), whatever the wish names.
+fn summary_length() -> String {
+    format!("{}-{}", SUMMARY_SAID_S.0, SUMMARY_SAID_S.1)
 }
 
 /// The `LENGTH` line's value: what §8.2 says to the AI for each choice.
@@ -138,6 +218,46 @@ fn quoted(typed: &str) -> String {
 /// writes them, then `WANT` and one line for each part of the wish that is
 /// present.
 pub fn shorts_wish_user_message(r: &ShortsRequest, wish: &ShortsWish) -> String {
+    user_message(r, wish, wish.length.map(length_asked))
+}
+
+/// The user message of `@w1s`: `@w1`'s, with the `LENGTH` line always the
+/// summary's own, so the rule that tells the AI to count its short applies.
+pub fn shorts_summary_user_message(r: &ShortsRequest, wish: &ShortsWish) -> String {
+    user_message(r, wish, Some(summary_length()))
+}
+
+/// The three strings a request is sent with.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DirectorPrompt {
+    pub system: String,
+    pub user: String,
+    pub schema: Value,
+}
+
+/// What `/shorts` sends: today's three strings without a wish, `@w1` with a
+/// wish for moments, `@w1s` with a wish for a summary.
+pub fn shorts_prompt_of(r: &ShortsRequest) -> DirectorPrompt {
+    match &r.wish {
+        None => DirectorPrompt {
+            system: shorts_system_prompt(),
+            user: shorts_user_message(r),
+            schema: shorts_output_schema(),
+        },
+        Some(wish) if wish.kind == WishKind::Summary => DirectorPrompt {
+            system: shorts_summary_system_prompt(),
+            user: shorts_summary_user_message(r, wish),
+            schema: shorts_summary_output_schema(),
+        },
+        Some(wish) => DirectorPrompt {
+            system: shorts_wish_system_prompt(),
+            user: shorts_wish_user_message(r, wish),
+            schema: shorts_output_schema(),
+        },
+    }
+}
+
+fn user_message(r: &ShortsRequest, wish: &ShortsWish, length: Option<String>) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "DURATION {}", clock(r.duration.get()));
     for (i, s) in r.sentences.iter().enumerate() {
@@ -159,8 +279,8 @@ pub fn shorts_wish_user_message(r: &ShortsRequest, wish: &ShortsWish) -> String 
     if let Some(text) = &wish.text {
         let _ = writeln!(out, "TEXT {}", quoted(text));
     }
-    if let Some(length) = wish.length {
-        let _ = writeln!(out, "LENGTH {}", length_asked(length));
+    if let Some(length) = length {
+        let _ = writeln!(out, "LENGTH {length}");
     }
     if !wish.have.is_empty() {
         let places: Vec<String> = wish.have.iter().copied().map(place).collect();
@@ -171,10 +291,10 @@ pub fn shorts_wish_user_message(r: &ShortsRequest, wish: &ShortsWish) -> String 
 
 #[cfg(test)]
 mod tests {
-    use offcut_types::{DurMs, SentenceIdx, ShortsSentence, SourceMs, WishKind};
+    use offcut_types::{DurMs, SentenceIdx, ShortsSentence, SourceMs};
 
     use super::*;
-    use crate::shorts_prompt::{shorts_system_prompt, shorts_user_message};
+    use crate::shorts_asked::BAND_SUMMARY;
 
     fn request() -> ShortsRequest {
         let sentence =
@@ -232,6 +352,104 @@ mod tests {
             "Return the 5 to 10 best shorts, best first, as many as WANT asks when the video has \
              them; fewer good ones are better than weak ones."
         );
+        // The third place, which only the summary replaces.
+        assert_eq!(
+            today[RUNS_RULE],
+            "A short may join up to 4 runs of sentences from anywhere in the video when that \
+             makes one complete point: a claim from minute 3 with its proof from minute 8. Do \
+             not join sentences whose meaning changes when moved. Do not create a claim the \
+             speaker did not make."
+        );
+    }
+
+    #[test]
+    fn the_summarys_system_text_is_w1s_but_for_two_rules() {
+        let (asked, summary) = (shorts_wish_system_prompt(), shorts_summary_system_prompt());
+        let asked: Vec<&str> = asked.lines().collect();
+        let summary: Vec<&str> = summary.lines().collect();
+        assert_eq!(asked.len(), summary.len());
+        let rules_from = asked.len() - 12;
+        for (i, (old, new)) in asked.iter().zip(&summary).enumerate() {
+            match i.checked_sub(rules_from) {
+                Some(RUNS_RULE) => assert_eq!(*new, format!("- {SUMMARY_RUNS}")),
+                Some(COUNT_RULE) => assert_eq!(*new, format!("- {SUMMARY}")),
+                _ => assert_eq!(new, old, "line {i}"),
+            }
+        }
+        // What the two texts say is what the rules keep (`shorts_asked.rs`): six
+        // parts, and a length said with room inside the band that is kept.
+        assert_eq!((SUMMARY_MAX_PARTS, summary_length().as_str()), (6, "55-75"));
+        assert!(SUMMARY_RUNS.contains("up to 6 runs") && !summary.concat().contains("up to 4"));
+        assert!(SUMMARY.contains("At most 6 parts. In all it lasts what the LENGTH line says"));
+        let (kept_low, kept_high) = (
+            BAND_SUMMARY.shortest.get() / 1000,
+            BAND_SUMMARY.longest.get() / 1000,
+        );
+        assert!(kept_low + 10 <= SUMMARY_SAID_S.0 && SUMMARY_SAID_S.1 + 15 <= kept_high);
+        assert_eq!(
+            shorts_summary_system_prompt(),
+            shorts_summary_system_prompt()
+        );
+    }
+
+    #[test]
+    fn the_summarys_schema_is_todays_but_for_the_parts_of_a_short() {
+        let (mut today, summary) = (shorts_output_schema(), shorts_summary_output_schema());
+        let place = "/properties/shorts/items/properties/parts/maxItems";
+        assert_eq!(today.pointer(place), Some(&json!(4)));
+        assert_eq!(summary.pointer(place), Some(&json!(6)));
+        *today.pointer_mut(place).unwrap() = json!(6);
+        assert_eq!(today, summary);
+    }
+
+    #[test]
+    fn the_summarys_message_always_names_its_own_length() {
+        let mut r = request();
+        r.want = 1;
+        let mut asked = wish();
+        asked.kind = WishKind::Summary;
+        let message = shorts_summary_user_message(&r, &asked);
+        assert!(message.ends_with("WANT 1\nLENGTH 55-75\n"));
+        // Up to WANT it is `@w1`'s message, so the sentences are the shared beginning.
+        let moments = shorts_wish_user_message(&r, &wish());
+        assert_eq!(
+            message.strip_suffix("LENGTH 55-75\n"),
+            Some(moments.as_str())
+        );
+        // A length in the wish does not change it; the typing has its lines as in `@w1`.
+        asked.length = Some(WishLength::Under30);
+        asked.topic = Some("pricing".to_owned());
+        asked.have = vec![range(2, 3)];
+        let message = shorts_summary_user_message(&r, &asked);
+        assert!(message.ends_with("WANT 1\nTOPIC \"pricing\"\nLENGTH 55-75\nHAVE [2]\n"));
+    }
+
+    #[test]
+    fn a_request_is_sent_with_the_three_strings_of_its_kind() {
+        let mut r = request();
+        let today = shorts_prompt_of(&r);
+        assert_eq!(today.system, shorts_system_prompt());
+        assert_eq!(today.user, shorts_user_message(&r));
+        assert_eq!(today.schema, shorts_output_schema());
+
+        r.wish = Some(wish());
+        let asked = shorts_prompt_of(&r);
+        assert_eq!(asked.system, shorts_wish_system_prompt());
+        assert_eq!(asked.user, shorts_wish_user_message(&r, &wish()));
+        assert_eq!(asked.schema, shorts_output_schema());
+
+        let summary = ShortsWish {
+            kind: WishKind::Summary,
+            ..wish()
+        };
+        r.want = 1;
+        r.wish = Some(summary.clone());
+        let told = shorts_prompt_of(&r);
+        assert_eq!(told.system, shorts_summary_system_prompt());
+        assert_eq!(told.user, shorts_summary_user_message(&r, &summary));
+        assert_eq!(told.schema, shorts_summary_output_schema());
+        assert_ne!(told.system, asked.system);
+        assert_ne!(told.schema, asked.schema);
     }
 
     #[test]

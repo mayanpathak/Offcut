@@ -53,6 +53,11 @@ pub const HAVE_SHARE_MAX_PERMILLE: u64 = 200;
 pub const ASKED_MAX_SHORTS: u32 = MAX_SHORTS_PER_SOURCE;
 /// §6.2, step 2: a summary may hold this many parts (a moment: `MAX_DIRECTOR_PARTS`).
 pub const SUMMARY_MAX_PARTS: u32 = 6;
+/// D-936: a summary is kept from 45 to 90 s, whatever length the wish names.
+pub const BAND_SUMMARY: Band = Band {
+    shortest: DurMs::new(45_000),
+    longest: DurMs::new(90_000),
+};
 
 /// One window of the profile: 10 ms.
 const PROFILE_WINDOW_MS: u32 = 10;
@@ -226,7 +231,12 @@ pub fn validate_asked(
     asked: &Asked,
 ) -> Result<AskedShorts, ShortsRejected> {
     let wish = asked.wish.as_ref();
-    let band = kept_band(wish.and_then(|w| w.length.as_ref()));
+    let summary = wish.is_some_and(|w| w.kind == WishKind::Summary);
+    let band = if summary {
+        BAND_SUMMARY
+    } else {
+        kept_band(wish.and_then(|w| w.length.as_ref()))
+    };
     let (format, source) = (plan.format, plan.source);
 
     // Step 1: the answer's sentences are the request's; the validator reads the master's.
@@ -248,7 +258,6 @@ pub fn validate_asked(
 
     // Step 2: today's validator, never topped up.
     let windows = u32::try_from(profile.rms_db_10ms.len()).unwrap_or(u32::MAX);
-    let summary = wish.is_some_and(|w| w.kind == WishKind::Summary);
     let cfg = ShortsConfig {
         min_shorts: 0,
         max_shorts: ASKED_MAX_SHORTS,
@@ -911,19 +920,75 @@ mod tests {
         assert_eq!(got.left_out, [LeftOut::Have]);
 
         // Six parts: a moment has at most four, a summary six.
-        let six = || parts(&[(0, 2), (5, 7), (10, 12), (15, 17), (20, 22), (25, 27)]);
+        let six = || parts(&[(0, 3), (5, 8), (10, 13), (15, 18), (20, 23), (25, 28)]);
         let moments = kept(&t, &profile, vec![six()], &asked(8, None));
         assert_eq!(moments.dropped[0].reason, DropShortReason::TooManyParts);
-        let summary = Asked {
-            wish: Some(ShortsWish {
-                kind: WishKind::Summary,
-                ..wish(None)
-            }),
-            ..asked(1, None)
-        };
-        let got = kept(&t, &profile, vec![six()], &summary);
+        let got = kept(&t, &profile, vec![six()], &summary(None));
         assert_eq!(got.shorts.len(), 1);
         assert_eq!(got.shorts[0].assembly().parts().len(), 6);
+        // Seven parts are too many for a summary too.
+        let seven = parts(&[
+            (0, 3),
+            (5, 8),
+            (10, 13),
+            (15, 18),
+            (20, 23),
+            (25, 28),
+            (30, 33),
+        ]);
+        let got = kept(&t, &profile, vec![seven], &summary(None));
+        assert!(got.shorts.is_empty());
+        assert_eq!(got.dropped[0].reason, DropShortReason::TooManyParts);
+    }
+
+    /// A wish of the kind `summary` for one short.
+    fn summary(length: Option<WishLength>) -> Asked {
+        Asked {
+            wish: Some(ShortsWish {
+                kind: WishKind::Summary,
+                ..wish(length)
+            }),
+            ..asked(1, None)
+        }
+    }
+
+    #[test]
+    fn a_summary_is_kept_from_45_to_90_seconds_whatever_length_the_wish_names() {
+        assert_eq!(BAND_SUMMARY.shortest.get(), 45_000);
+        assert_eq!(BAND_SUMMARY.longest.get(), 90_000);
+        let (t, profile) = standard(60, &[]);
+        let seconds = |got: &AskedShorts| got.shorts[0].assembly().duration().get() / 1000;
+
+        // Eleven sentences are about 41 s: a moment of that length is kept, a summary is left out.
+        let short = || parts(&[(0, 4), (10, 14), (20, 23)]);
+        let moments = kept(&t, &profile, vec![short()], &asked(1, None));
+        assert!((38..45).contains(&seconds(&moments)));
+        let got = kept(&t, &profile, vec![short()], &summary(None));
+        assert!(got.shorts.is_empty());
+        assert_eq!(got.left_out, [LeftOut::Length]);
+
+        // Thirteen sentences are inside the band.
+        let inside = || parts(&[(0, 5), (10, 14), (20, 24)]);
+        let got = kept(&t, &profile, vec![inside()], &summary(None));
+        assert_eq!(got.shorts.len(), 1);
+        assert!((45..=90).contains(&seconds(&got)));
+
+        // The band is the summary's own: "Under 30 s" in the wish neither drops it nor keeps a short one.
+        let under = summary(Some(WishLength::Under30));
+        assert_eq!(kept(&t, &profile, vec![inside()], &under).shorts.len(), 1);
+        assert!(kept(&t, &profile, vec![short()], &under).shorts.is_empty());
+        let brief = parts(&[(0, 3), (10, 13)]);
+        assert!(kept(&t, &profile, vec![brief], &under).shorts.is_empty());
+
+        // Over 90 s it is dropped by the validator, as every short is.
+        let long = parts(&[(0, 9), (10, 19), (20, 29)]);
+        let got = kept(&t, &profile, vec![long], &summary(None));
+        assert!(got.shorts.is_empty());
+        assert_eq!(got.left_out, [LeftOut::Length]);
+
+        // And the first `want` is kept: a summary is one short.
+        let two = vec![inside(), parts(&[(30, 35), (40, 44), (50, 54)])];
+        assert_eq!(kept(&t, &profile, two, &summary(None)).shorts.len(), 1);
     }
 
     #[test]

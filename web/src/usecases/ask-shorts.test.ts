@@ -247,6 +247,18 @@ describe("the first request with the control on (P440)", () => {
     expect(w.asked[0]).toMatchObject({ wish: { kind: "moments", text: "about hiring" } });
   });
 
+  it("a summary asks for one short, and the card's count and length are not sent (P448, D-936)", async () => {
+    asked({ kind: "summary", count: 5, length: { kind: "under_30" }, topic: "pricing" });
+    w.check = { shorts: kept("model", 1), dropped: [], left_out: [] };
+    const outcome = await directSource(RECORD, MASTER, signal());
+    expect(w.calls).toEqual(["shortsRequestAsked", "allowance", "POST /shorts", "validateShortsAsked 4,5,6"]);
+    expect(w.asked[0]).toEqual({ want: 1, wish: { kind: "summary", topic: "pricing" }, have: [], first_id: 0 });
+    expect(w.sent[0]?.body).toMatchObject({ want: 1, wish: { kind: "summary", topic: "pricing" } });
+    expect(outcome.kind).toBe("directed");
+    expect(w.rows.map((row) => row.state)).toEqual(["queued"]);
+    expect(note()).toEqual({ asked: 1, got: 1, leftOutLength: 0, leftOutHave: 0, topic: "pricing", why: "answered" });
+  });
+
   it("an answer with no short the check keeps is an empty ready list, answered", async () => {
     asked({ topic: "sailing" });
     w.check = { shorts: [], dropped: [], left_out: [] };
