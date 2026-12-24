@@ -40,10 +40,12 @@ export type MoreState = {
   phase: MorePhase;
   /** The batch waits for the short that is being prepared to end (D-938): the card says so. */
   waits: boolean;
+  /** P445 (D-929): the video a person chose again in this visit, once it was checked against that source. Memory only, as a dropped file is. */
+  given: { sourceId: string; file: File } | null;
 };
 
 /** A later batch runs beside the source's machine (D-927): this is all it keeps, and none of it is stored. */
-export const useMoreStore = create<MoreState>(() => ({ phase: { kind: "idle" }, waits: false }));
+export const useMoreStore = create<MoreState>(() => ({ phase: { kind: "idle" }, waits: false, given: null }));
 
 /** Whether a later batch has the workers or the list's new rows: no other one starts, and the page holds back what would meet it. */
 export function moreRuns(phase: MorePhase): boolean {

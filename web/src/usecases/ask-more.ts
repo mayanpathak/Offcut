@@ -10,12 +10,22 @@
 // answers and pauses it again before it validates and copies. A cancel
 // removes the new rows first (the list, the database, their posters and clip
 // folders), then stops the media worker, then removes the folders once more
-// (the storage refuses a folder with a file the copy still holds). Nothing
-// here is logged: the wish and the ask id are in no log line. Reached only by
-// `await import()` or `lazy()` with `shorts_control` on.
+// (the storage refuses a folder with a file the copy still holds). **The
+// original video (D-929, P445):** the file still in hand in the same visit,
+// if its size is the record's; else a link's stored file, which this file
+// reads from the link's folder itself, with no question; else the card asks
+// for it (`need_file`), and the file given is checked here by its size and
+// first bytes (this file's own copy of that check: the functions of a waiting
+// source send an event the ready list does not allow). After a reload, rows
+// still `queued` ask for the file and are copied again over whatever an
+// interrupted copy left. Nothing here is logged: the wish and the ask id are
+// in no log line. Reached only by `await import()` or `lazy()` with
+// `shorts_control` on.
 
 import type { DetectedEvent, ShortId, ShortSpec, Span, Transcript } from "../gen/domain";
 import { WISH_LIMITS } from "../gen/domain";
+import * as clipsRepo from "../persistence/clips-repo";
+import * as linkFolder from "../persistence/link-opfs";
 import * as opfs from "../persistence/opfs";
 import type { ShortRow, SourceId, SourceRecord } from "../persistence/schema";
 import * as shortsRepo from "../persistence/shorts-repo";
@@ -203,13 +213,47 @@ async function sweep(sourceId: SourceId, rows: readonly ListedShort[], undo: Mad
 }
 
 /**
- * D-929: the original video for a later batch: the file still in hand in the
- * same visit, if its size is the record's. Without one the batch's rows wait
- * (`need_file`).
+ * P445 (D-929): whether `file` is the source's video: its size, and the hash
+ * of its first bytes (D-81), as the record has them. This file's own copy of
+ * the check. A file that cannot be read is not the same file.
  */
-function fileFor(record: SourceRecord): Promise<Blob | undefined> {
+async function sameFile(file: Blob, record: Pick<SourceRecord, "sourceBytes" | "sourceHashPrefix">): Promise<boolean> {
+  if (file.size !== record.sourceBytes) {
+    return false;
+  }
+  try {
+    return (await clipsRepo.hashPrefix(file)) === record.sourceHashPrefix;
+  } catch {
+    return false;
+  }
+}
+
+/** A pasted link's stored video, when the folder holds this source's (its hash is the record's) and the file is whole. */
+async function linkFile(record: SourceRecord): Promise<File | undefined> {
+  try {
+    const meta = await linkFolder.readMeta();
+    return meta?.hashPrefix === record.sourceHashPrefix ? await linkFolder.videoFile() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * D-929: the original video for a later batch: the file still in hand in the
+ * same visit, if its size is the record's; else the one the person chose
+ * again; else a link's stored file, with no question. Without one the batch's
+ * rows wait (`need_file`).
+ */
+async function fileFor(record: SourceRecord): Promise<Blob | undefined> {
   const file = fileInHand();
-  return Promise.resolve(file !== undefined && file.size === record.sourceBytes ? file : undefined);
+  if (file !== undefined && file.size === record.sourceBytes) {
+    return file;
+  }
+  const given = useMoreStore.getState().given;
+  if (given?.sourceId === record.sourceId) {
+    return given.file;
+  }
+  return linkFile(record);
 }
 
 /**
@@ -423,6 +467,8 @@ async function cutLeft(before?: (sourceId: SourceId) => Promise<void>): Promise<
     }
     await before?.(sourceId);
     mine.rows = leftRows(sourceId);
+    // A row left `queued` can hold one file of a copy a reload interrupted: it is never trusted (P434).
+    await removeFolders(mine.rows);
     end = mine.rows.length === 0 ? IDLE : await cut(mine, record, savedWish(sourceId)?.note ?? quiet(mine.rows.length));
   } catch {
     end = failed("copy");
@@ -446,6 +492,52 @@ export async function retryMore(): Promise<void> {
       }
     }
   });
+}
+
+/**
+ * P445 (D-929, §12 "The file again", "A different file"): the video chosen
+ * while a batch's rows wait for it. Checked by its size and first bytes;
+ * `different`: another file, refused, and the rows go on waiting. The same
+ * file: the rows are cut, in the order of every later batch.
+ */
+export async function giveFile(file: File): Promise<"taken" | "different" | "ignored"> {
+  const sourceId = useSourceStore.getState().sourceId;
+  if (sourceId === null || useMoreStore.getState().phase.kind !== "need_file") {
+    return "ignored";
+  }
+  const record = await sources.get(sourceId).catch(() => undefined);
+  if (record === undefined) {
+    return "ignored";
+  }
+  if (!(await sameFile(file, record))) {
+    return "different";
+  }
+  useMoreStore.setState({ given: { sourceId, file } });
+  await cutLeft();
+  return "taken";
+}
+
+/**
+ * P445 (§6.4): a ready list shown with rows of a later batch still `queued`,
+ * which only a reload in the middle of a batch leaves. They ask for the
+ * file: with one this file finds by itself (a link's stored video) the copy
+ * goes on at once, else the card asks. Rows already copied are prepared by
+ * the restore's own line. Called when the card is first shown.
+ */
+export async function restoreMore(): Promise<void> {
+  const { sourceId, status } = useSourceStore.getState();
+  if (sourceId === null || running !== undefined || useMoreStore.getState().phase.kind !== "idle") {
+    return;
+  }
+  const left = (status === "preparing_shorts" || status === "shorts_ready" ? leftRows(sourceId) : []).length;
+  if (left === 0) {
+    return;
+  }
+  setPhase({ kind: "need_file", rows: left });
+  const record = await sources.get(sourceId).catch(() => undefined);
+  if (record !== undefined && (await fileFor(record)) !== undefined) {
+    await cutLeft();
+  }
 }
 
 /**

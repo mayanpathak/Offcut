@@ -6,9 +6,11 @@
 // card's controls under it, the counter. **"Best moments without AI"** is a later batch made by the rules. Both
 // are held back, with one line of why, while a later batch could meet another job at a worker (D-938). While a
 // batch runs the block says where it stands, and that it waits while the queue ends the short in hand.
+// **P445 (D-929):** new shorts that wait for the original video ask for it here ("Choose the video"); another
+// file is refused in words; shown again after a reload, rows a batch left waiting ask for the file by themselves.
 // "Pick a short yourself" is drawn and disabled until P447. Loaded by `lazy()` only.
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { listNote, meterCopy, moreCard, wishCard } from "../../copy/control";
 import { messages } from "../../copy/messages";
@@ -18,7 +20,7 @@ import { moreRuns, useMoreStore } from "../../state/more-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { newDraft, shownWish, useWishStore } from "../../state/wish-store";
-import { askMore, cancelMore, moreBlock, retryMore, rulesMore } from "../../usecases/ask-more";
+import { askMore, cancelMore, giveFile, moreBlock, restoreMore, retryMore, rulesMore } from "../../usecases/ask-more";
 import { type NoteLine, noteLines } from "../../usecases/ask-note";
 import { holdsBack, wishRest } from "../../usecases/wish-text";
 import { Button } from "../primitives/Button";
@@ -93,7 +95,14 @@ export function MoreCard() {
   const heading = useId();
   const [form, setForm] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [different, setDifferent] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const { buttons } = listNote;
+
+  // P445 (§6.4): shown after a reload in the middle of a later batch: its rows that are still queued ask for the file.
+  useEffect(() => {
+    void restoreMore();
+  }, [sourceId, status]);
 
   // D-938: what holds a later batch back now, and the one line of why. A batch of this card says where it stands instead.
   const runs = moreRuns(phase);
@@ -113,6 +122,7 @@ export function MoreCard() {
   }
 
   const cancel = (): void => {
+    setDifferent(false);
     setCancelling(true);
     void cancelMore().finally(() => {
       setCancelling(false);
@@ -148,6 +158,31 @@ export function MoreCard() {
           <p className={control.line} role="status" data-testid="more-file">
             {moreCard.fileAgain}
           </p>
+          {different ? (
+            <p className={control.problem} role="alert" data-testid="more-file-different">
+              {moreCard.differentFile}
+            </p>
+          ) : null}
+          <input
+            ref={picker}
+            type="file"
+            accept="video/*"
+            hidden
+            aria-label={moreCard.chooseVideo}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file !== undefined) {
+                void giveFile(file).then((taken) => {
+                  setDifferent(taken === "different");
+                });
+              }
+            }}
+            data-testid="more-file-input"
+          />
+          <Button variant="primary" disabled={block !== null && block !== "making"} onClick={() => picker.current?.click()} data-testid="more-file-choose">
+            {moreCard.chooseVideo}
+          </Button>
           {cancelButton}
         </div>
       ) : null}

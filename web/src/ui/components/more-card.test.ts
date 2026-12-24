@@ -26,7 +26,7 @@ vi.mock("../../config/features", async (actual) => {
 vi.mock("../../usecases/import-source", () => ({ dropSource: vi.fn(), recheckGate: vi.fn(), takeHandOff: () => undefined }));
 vi.mock("../../usecases/run-source-pipeline", () => ({ cancelSource: vi.fn() }));
 // P444: the batches themselves are `ask-more.test.ts`'; here the real gate, and what the block calls.
-const more = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+const more = vi.hoisted(() => ({ calls: [] as unknown[][], restored: 0, given: "taken" }));
 vi.mock("../../usecases/ask-more", async (actual) => {
   const real = await actual<typeof import("../../usecases/ask-more")>();
   const call =
@@ -35,7 +35,21 @@ vi.mock("../../usecases/ask-more", async (actual) => {
       more.calls.push([name, ...given]);
       return Promise.resolve();
     };
-  return { moreBlock: real.moreBlock, askMore: call("askMore"), rulesMore: call("rulesMore"), cancelMore: call("cancelMore"), retryMore: call("retryMore") };
+  return {
+    moreBlock: real.moreBlock,
+    askMore: call("askMore"),
+    rulesMore: call("rulesMore"),
+    cancelMore: call("cancelMore"),
+    retryMore: call("retryMore"),
+    restoreMore: () => {
+      more.restored += 1;
+      return Promise.resolve();
+    },
+    giveFile: (file: File) => {
+      more.calls.push(["giveFile", file.name]);
+      return Promise.resolve(more.given);
+    },
+  };
 });
 vi.mock("../../usecases/continue-source", () => ({ continueSource: vi.fn(), resumeSource: vi.fn() }));
 vi.mock("../../usecases/open-short", () => ({ openShortFromList: vi.fn() }));
@@ -91,11 +105,13 @@ beforeEach(() => {
   useSourceStore.setState({ status: "shorts_ready", sourceId: S1 });
   useShortsStore.setState({ rows: [], open: null, exporting: null, later: false });
   useMeterStore.setState({ on: null, usage: null, unused: null });
-  useMoreStore.setState({ phase: { kind: "idle" }, waits: false });
+  useMoreStore.setState({ phase: { kind: "idle" }, waits: false, given: null });
   useClipStore.setState({ status: "idle" });
   useAuthStore.setState({ status: "signed_in", email: "a@example.invalid", accessToken: "token" });
   usePlanStore.setState({ switchOn: true });
   more.calls.length = 0;
+  more.restored = 0;
+  more.given = "taken";
   meterReads.count = 0;
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -355,12 +371,46 @@ describe("the 'Ask for more' card (P444)", () => {
     expect(more.calls).toEqual([["retryMore"], ["cancelMore"]]);
   });
 
-  it("new shorts that wait for the original video say so, and can be cancelled", async () => {
+  it("new shorts that wait for the original video say so, with 'Choose the video' and 'Cancel' (P445)", async () => {
     stored(null);
     useMoreStore.setState({ phase: { kind: "need_file", rows: 2 } });
     await draw();
     expect(find("more-file")?.textContent).toBe("To cut new shorts, Offcut needs the original video again.");
+    expect(find("more-file-choose")?.textContent).toBe("Choose the video");
     expect(find("more-cancel")).not.toBeNull();
+    expect(find("more-file-different")).toBeNull();
+  });
+
+  const choose = (name: string): Promise<void> =>
+    act(async () => {
+      const input = find("more-file-input");
+      if (input instanceof HTMLInputElement) {
+        Object.defineProperty(input, "files", { configurable: true, value: [new File(["x"], name, { type: "video/mp4" })] });
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      await Promise.resolve();
+    });
+
+  it("P445: the video chosen is handed to the batch; a different file is refused in words, until the right one comes", async () => {
+    stored(null);
+    useMoreStore.setState({ phase: { kind: "need_file", rows: 2 } });
+    await draw();
+    more.given = "different";
+    await choose("other.mp4");
+    expect(find("more-file-different")?.textContent).toBe("That is a different file. Choose the same video.");
+    more.given = "taken";
+    await choose("same.mp4");
+    expect(find("more-file-different")).toBeNull();
+    expect(more.calls).toEqual([
+      ["giveFile", "other.mp4"],
+      ["giveFile", "same.mp4"],
+    ]);
+  });
+
+  it("P445: shown again, the block looks for rows a reload left waiting", async () => {
+    stored(null);
+    await draw();
+    expect(more.restored).toBe(1);
   });
 
   it("the rules' batch with nothing new says that the list has these moments", async () => {

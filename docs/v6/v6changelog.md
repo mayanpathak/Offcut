@@ -13620,3 +13620,24 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: $0.2171 of $0.75.
 
 **Batch:** B5; pre-answers used: none (no question was the founder's). **Open:** the file after a reload, a link's stored file, a different file refused (P445); "Pick a short yourself" (P447). **Found, not fixed:** in a browser run on the fake API each short's `/plan` request is answered 404 by the preview (the fake has no plan configured), as before this prompt.
+
+## Entry 490 - 2026-12-25 - V6.9 P445: Ask for more: the file again
+
+**What changed.** With `shorts_control` on, a later batch gets the original video also after a reload: a link's stored file by itself, a dropped file by asking for it and checking it. With the flag off nothing of it is reached.
+
+- `usecases/ask-more.ts`: the file for a later batch (D-929) is, in this order, the file the page still has in hand, the one the person gave again, a link's stored file; each only with the source's stored size. `linkFile` reads the link's folder itself (`readMeta`, `videoFile`): the stored first bytes must be the source's. `sameFile` is this file's **own copy** of the check of size and first bytes (`clipsRepo.hashPrefix`); the existing check of a waiting source is not called, because it sends an event the ready list does not allow. `giveFile` answers `taken`, `different` or `ignored`: a different file changes nothing, a rightful one is kept in the store's memory and the copy runs. `restoreMore`: after a reload, rows a batch left `queued` put the card into `need_file`, and when a file is there (a link's) the copy runs with no question.
+- **A short is never cut into a folder a stopped copy left:** `cutLeft` removes the clip folders of the rows it is about to cut, before the copy (also on "Try again").
+- `state/more-store.ts`: `given` (the source and the file given again; in memory only, never stored). `MoreCard.tsx`: in `need_file` the words, "Choose the video" (a hidden file input), "That is a different file. Choose the same video." as an alert, "Cancel"; the card asks `restoreMore` when it is shown and when the source's status changes.
+- Rows `copied` or `preparing` after a reload are prepared by P444's one line in `continue-source.ts`; nothing changed there.
+
+**In the browser, once (`$KIT/harness/zz-p445.spec.ts` on `dist-control` of this tree, the repo's fake API; result and three screenshots in `$KIT/b5/`).** A ready list of six; "Ask for more shorts" answered with three; the page reloaded itself at the moment the copy started. After the reload: the six as they were, rows 6 to 8 `queued`, the card asking "To cut new shorts, Offcut needs the original video again."; no second request. Another video given: refused in words, nothing changed. The same video given: copied in 0.2 s, the three prepared, all nine ready, no failed short, no "Busy". One more reload: nothing asked, nothing copied. One request to the server in all.
+
+**Decided unattended (reversible).** The file given again is not kept past a reload (the browser gives no lasting hold on a dropped file), so each reload in the middle asks once more. A cancel while the card waits for the file is P444's cancel: only the new rows, their posters and folders. A file is accepted by size and first bytes, as a waiting source's is.
+
+**Words not in plan §12, for CP 1.** "Choose the video" (the button under "To cut new shorts, Offcut needs the original video again.").
+
+**Tests.** `ask-more.test.ts` 26 (9 new: a link's file taken by itself, a dropped file asked for, the same file by size and first bytes, another refused with nothing changed, a reload in the middle, a cancel while waiting; 1 changed: "Try again" now removes the left folder first) · `more-restore.test.ts` 5 (new: the real `continue-source.ts`; a row left `copied` or `preparing` starts the queue, a ready list or queued rows start nothing, flag off not reached) · `more-card.test.ts` 44 (2 new, 1 rewritten) · the web type check and the linter clean.
+
+**Real calls.** None. The release: $0.2171 of $0.75.
+
+**Batch:** B5; pre-answers used: none. **Open:** "Pick a short yourself" (P446, P447). **Found, not fixed:** a first run of the scratch spec hung on a line of its own (it read the file note on a ready list, where the page does not show it); stopped by its process id, the line removed, the second run passed in 48 s.

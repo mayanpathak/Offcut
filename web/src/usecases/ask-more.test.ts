@@ -1,7 +1,9 @@
 // V6.9 P444 (plan §6.4 "Later batches", D-927, D-928, D-938, D-939; §14.1's row, the lines that need no second
 // file): a later batch on a ready list, through the real `ask-more.ts` and the real stores, with a fake database
 // of rows, fake workers and a fake queue. **The fake workers answer "Busy" when the queue is not paused,** so
-// every test also proves that no worker is asked while the queue could be using it. Every sentence is made up.
+// every test also proves that no worker is asked while the queue could be using it. P445: the file again (a
+// reload with queued rows asks for it; a different file is refused; a link's stored file is taken by itself).
+// Every sentence is made up.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +22,10 @@ type World = {
   paused: boolean;
   /** The short in hand: `pauseShorts` resolves when this does. */
   inHand: Promise<void> | undefined;
-  file: { size: number } | undefined;
+  file: { size: number; hash?: string } | undefined;
+  /** P445: the link's folder: what its `meta.json` says, and its stored video. */
+  linkMeta: { hashPrefix: string } | undefined;
+  linkVideo: { size: number } | undefined;
   copy: { kind: string; copied?: number; failed?: number; neededBytes?: number; detail?: string };
   /** The copy waits here, when set: a cancel can meet it in flight. The AI's answer waits at `aiGate`. */
   copyGate: Promise<void> | undefined;
@@ -39,6 +44,8 @@ const w = vi.hoisted(
     paused: false,
     inHand: undefined,
     file: undefined,
+    linkMeta: undefined,
+    linkVideo: undefined,
     copy: { kind: "copied", copied: 0, failed: 0 },
     copyGate: undefined,
     aiGate: undefined,
@@ -95,6 +102,13 @@ vi.mock("../persistence/opfs", () => ({
     w.calls.push(`remove ${path}`);
     return Promise.resolve();
   },
+}));
+vi.mock("../persistence/clips-repo", () => ({
+  hashPrefix: (file: { hash?: string }) => (file.hash === undefined ? Promise.reject(new Error("NotReadableError")) : Promise.resolve(file.hash)),
+}));
+vi.mock("../persistence/link-opfs", () => ({
+  readMeta: () => Promise.resolve(w.linkMeta),
+  videoFile: () => Promise.resolve(w.linkVideo),
 }));
 vi.mock("../workers/pool", () => ({
   pool: {
@@ -179,7 +193,7 @@ vi.mock("./ask-shorts", () => ({
   },
 }));
 
-const { askMore, cancelMore, haveOf, moreBlock, retryMore, rulesMore } = await import("./ask-more");
+const { askMore, cancelMore, giveFile, haveOf, moreBlock, restoreMore, retryMore, rulesMore } = await import("./ask-more");
 const { useMoreStore } = await import("../state/more-store");
 const { useShortsStore } = await import("../state/shorts-store");
 const { useSourceStore } = await import("../state/source-store");
@@ -220,6 +234,8 @@ beforeEach(() => {
     paused: false,
     inHand: undefined,
     file: { size: 1000 },
+    linkMeta: undefined,
+    linkVideo: undefined,
     copy: { kind: "copied", copied: 0, failed: 0 },
     copyGate: undefined,
     aiGate: undefined,
@@ -232,7 +248,7 @@ beforeEach(() => {
   });
   useShortsStore.getState().clear();
   useShortsStore.getState().setLater(false);
-  useMoreStore.setState({ phase: { kind: "idle" }, waits: false });
+  useMoreStore.setState({ phase: { kind: "idle" }, waits: false, given: null });
   useSourceStore.setState({ status: "idle", sourceId: null, transcript: null });
   useClipStore.setState({ status: "idle" });
   makeWish(SOURCE, false);
@@ -449,7 +465,8 @@ describe("the copy of a later batch", () => {
     w.copy = { kind: "copied", failed: 0 };
     w.calls = [];
     await retryMore();
-    expect(w.calls).toEqual(["pause asked", "paused", "copy", "bed", "resume"]);
+    // P445: what a copy left in a short's folder is never trusted: the folder goes before the short is cut again.
+    expect(w.calls).toEqual(["pause asked", "paused", "remove clips/new-1", "copy", "bed", "resume"]);
     // The first list's own failed short is not this batch's: it stays as it was.
     expect(useShortsStore.getState().rows.map((row) => row.state)).toEqual(["ready", "failed", "copied"]);
     expect(phase().kind).toBe("done");
@@ -586,5 +603,107 @@ describe("the rules' batch (D-939)", () => {
     const have = haveOf(many);
     expect(have).toHaveLength(60);
     expect(have[0]).toEqual({ start: 68 * 30_000, end: 68 * 30_000 + 20_000 });
+  });
+});
+
+describe("the file again (P445, D-929)", () => {
+  /** A ready list as a reload in the middle of a later batch leaves it: the first two shorts, and two new rows still queued. */
+  const reloaded = (): ShortRow[] => {
+    const rows = [old(0, 10), old(1, 40), old(2, 200, { state: "queued", ask: "batch", clipId: "new-a" as never }), old(3, 300, { state: "queued", ask: "batch", clipId: "new-b" as never })];
+    w.file = undefined;
+    ready(rows);
+    return rows;
+  };
+  const same = { size: 1000, hash: "ab" } as unknown as File;
+
+  it("a reload with queued rows asks for the file, and calls no worker", async () => {
+    reloaded();
+    await restoreMore();
+    expect(phase()).toEqual({ kind: "need_file", rows: 2 });
+    expect(w.calls).toEqual([]);
+    expect(useShortsStore.getState().later).toBe(false);
+  });
+
+  it("nothing is asked on a list with no row of a later batch, or while the first list is still being copied", async () => {
+    w.file = undefined;
+    ready([old(0, 10), old(1, 40, { state: "copied" })]);
+    await restoreMore();
+    ready([old(0, 10, { state: "queued" }), old(1, 40, { state: "queued" })]);
+    useSourceStore.setState({ status: "copying_parts" });
+    await restoreMore();
+    expect(phase()).toEqual({ kind: "idle" });
+    expect(w.calls).toEqual([]);
+  });
+
+  it("the same video given again: the queued rows are copied over whatever an interrupted copy left, in the batch's order", async () => {
+    reloaded();
+    await restoreMore();
+    expect(await giveFile(same)).toBe("taken");
+    expect(w.calls).toEqual(["pause asked", "paused", "remove clips/new-a", "remove clips/new-b", "copy", "bed", "resume"]);
+    expect(useShortsStore.getState().rows.map((row) => row.state)).toEqual(["ready", "ready", "copied", "copied"]);
+    expect(phase().kind).toBe("done");
+    expect(busy()).toEqual([]);
+  });
+
+  it("a different file is refused, and the rows go on waiting", async () => {
+    reloaded();
+    await restoreMore();
+    for (const other of [{ size: 999, hash: "ab" }, { size: 1000, hash: "cd" }, { size: 1000 }]) {
+      expect(await giveFile(other as unknown as File)).toBe("different");
+    }
+    expect(phase()).toEqual({ kind: "need_file", rows: 2 });
+    expect(w.calls).toEqual([]);
+    expect(w.disk.slice(2).map((row) => row.state)).toEqual(["queued", "queued"]);
+  });
+
+  it("a file given when no row waits is ignored", async () => {
+    ready([old(0, 10)]);
+    expect(await giveFile(same)).toBe("ignored");
+    expect(w.calls).toEqual([]);
+  });
+
+  it("a cancel while waiting for the file removes only the new rows", async () => {
+    const rows = reloaded();
+    await restoreMore();
+    await cancelMore();
+    expect(w.disk).toEqual(rows.slice(0, 2));
+    expect(ids(useShortsStore.getState().rows)).toEqual([0, 1]);
+    expect(w.removed).toEqual(["sources/source-1/thumbs/2.jpg", "sources/source-1/thumbs/3.jpg", "clips/new-a", "clips/new-b"]);
+    expect(w.calls).not.toContain("cancel media");
+    expect(phase()).toEqual({ kind: "idle" });
+  });
+
+  it("a link's stored file is taken by itself after a reload, with no question", async () => {
+    reloaded();
+    w.linkMeta = { hashPrefix: "ab" };
+    w.linkVideo = { size: 1000 };
+    await restoreMore();
+    expect(w.calls).toEqual(["pause asked", "paused", "remove clips/new-a", "remove clips/new-b", "copy", "bed", "resume"]);
+    expect(phase().kind).toBe("done");
+  });
+
+  it("and in the same visit, when the link's file is not in hand", async () => {
+    w.outcome = { answered: true, shorts: [spec(0, 200)], note: note({ asked: 1, got: 1 }) };
+    w.file = undefined;
+    w.linkMeta = { hashPrefix: "ab" };
+    w.linkVideo = { size: 1000 };
+    ready([old(0, 10)]);
+    await askMore(draft());
+    expect(phase().kind).toBe("done");
+    expect(w.calls).toContain("copy");
+  });
+
+  it("the link folder of another video, or one that is not whole, is not this source's file: the card asks", async () => {
+    reloaded();
+    w.linkMeta = { hashPrefix: "zz" };
+    w.linkVideo = { size: 1000 };
+    await restoreMore();
+    expect(phase()).toEqual({ kind: "need_file", rows: 2 });
+    useMoreStore.setState({ phase: { kind: "idle" } });
+    w.linkMeta = { hashPrefix: "ab" };
+    w.linkVideo = undefined;
+    await restoreMore();
+    expect(phase()).toEqual({ kind: "need_file", rows: 2 });
+    expect(w.calls).toEqual([]);
   });
 });
