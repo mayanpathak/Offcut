@@ -8,11 +8,14 @@
 
 use std::sync::Mutex;
 
+use offcut_types::UserId;
 use sqlx::PgPool;
 use time::Date;
 
 use crate::config::PlanSettings;
 use crate::db::ai_spend;
+use crate::db::ai_user_spend;
+use crate::plan::meter;
 use crate::plan::provider::Usage;
 
 /// The cap and the month whose 80% line has been logged. The month is held
@@ -62,6 +65,59 @@ impl SpendCap {
                 percent = total.saturating_mul(100) / self.cap_micro_usd.max(1),
                 "ai spend passed 80% of the monthly cap"
             );
+        }
+        Ok(())
+    }
+
+    /// V6.9 (D-918): a call's worst cost written to the person's month before
+    /// the provider is asked. With the meter on only, and best effort: what was
+    /// written comes back, 0 when it was not.
+    pub async fn deposit_for(
+        &self,
+        pool: &PgPool,
+        month: Date,
+        user: UserId,
+        micro_usd: i64,
+    ) -> i64 {
+        if !meter::enabled() {
+            return 0;
+        }
+        match ai_user_spend::deposit(pool, user, month, micro_usd).await {
+            Ok(()) => micro_usd,
+            Err(error) => {
+                meter::failed("deposit", &error);
+                0
+            }
+        }
+    }
+
+    /// A call the provider refused, or that never reached it, gives its
+    /// deposit back: the person's row only, never the global ledger.
+    pub async fn refund_for(&self, pool: &PgPool, month: Date, user: UserId, deposit: i64) {
+        if deposit == 0 {
+            return;
+        }
+        if let Err(error) = ai_user_spend::refund(pool, user, month, deposit).await {
+            meter::failed("refund", &error);
+        }
+    }
+
+    /// The global ledger as `charge` does; then, with the meter on, the call's
+    /// tokens and its cost less its deposit in the person's month, best effort.
+    pub async fn charge_for(
+        &self,
+        pool: &PgPool,
+        month: Date,
+        user: UserId,
+        usage: Usage,
+        deposit: i64,
+    ) -> Result<(), sqlx::Error> {
+        self.charge(pool, month, usage).await?;
+        if meter::enabled() {
+            let rest = self.cost(usage).saturating_sub(deposit);
+            if let Err(error) = ai_user_spend::charge(pool, user, month, usage, rest).await {
+                meter::failed("charge", &error);
+            }
         }
         Ok(())
     }

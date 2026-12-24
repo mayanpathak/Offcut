@@ -9,6 +9,7 @@ use sqlx::PgPool;
 use time::Date;
 
 use crate::db::ai_asks::month_text;
+use crate::plan::provider::Usage;
 
 /// One month of one person; all zero with no row.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -32,6 +33,75 @@ pub async fn month(pool: &PgPool, user: UserId, month: Date) -> Result<SpendRow,
     .fetch_optional(pool)
     .await?;
     Ok(row.unwrap_or_default())
+}
+
+/// A call's deposit: its worst cost added, and the call counted.
+pub async fn deposit(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    micro_usd: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO ai_user_spend (user_id, month, micro_usd, calls) VALUES ($1, $2, $3, 1)
+         ON CONFLICT (user_id, month) DO UPDATE
+         SET micro_usd = ai_user_spend.micro_usd + EXCLUDED.micro_usd,
+             calls = ai_user_spend.calls + 1",
+        user.get(),
+        month,
+        micro_usd,
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// An answered call: its tokens, and its cost less its deposit (negative for
+/// almost every call).
+pub async fn charge(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    usage: Usage,
+    micro_usd: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO ai_user_spend
+           (user_id, month, micro_usd, input_tokens, cached_tokens, output_tokens)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (user_id, month) DO UPDATE
+         SET micro_usd = ai_user_spend.micro_usd + EXCLUDED.micro_usd,
+             input_tokens = ai_user_spend.input_tokens + EXCLUDED.input_tokens,
+             cached_tokens = ai_user_spend.cached_tokens + EXCLUDED.cached_tokens,
+             output_tokens = ai_user_spend.output_tokens + EXCLUDED.output_tokens",
+        user.get(),
+        month,
+        micro_usd,
+        i64::from(usage.input_tokens),
+        i64::from(usage.cached_input_tokens),
+        i64::from(usage.output_tokens),
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// A refused call's deposit taken back.
+pub async fn refund(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    deposit: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE ai_user_spend SET micro_usd = micro_usd - $3 WHERE user_id = $1 AND month = $2",
+        user.get(),
+        month,
+        deposit,
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
 }
 
 /// One month's video time, as the export shows it, a part minute as a whole one.

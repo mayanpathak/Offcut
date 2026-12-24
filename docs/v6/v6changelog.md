@@ -13077,3 +13077,15 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Tests, once.** `meter_on` 8 (7 new): counted once, the first repeat free, the third counts; another request under an id 400 before the AI; no id counts, a bad id 400; Free's 4th and paid's 101st refused; 25 shorts bring 10; the allowance; a count that cannot be written still answers. `meter_log` 1 (new). `plan::meter` unit 3 (2 new). Unedited: `ai_quota` 4, `shorts_route` 9. `cargo sqlx prepare` (1 new file), offline check, clippy, `gate: ok`.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two differences. **Open:** the cut to the asked number (`want`) is P431's. **Found, not fixed:** nothing.
+
+## Entry 469 - 2026-12-24 - V6.9 P425: the ledger per person (D-918, D-951)
+
+**What changed, all only with the meter on.** Before every provider call of `/shorts` and `/plan` (a retry leaves its own) the call's worst cost is added to the person's month: the bytes of the system text, the schema as compact JSON and the user text at 2.9 bytes a token, plus the route's output cap, priced by `SpendCap::cost`. `spend.rs` gains `deposit_for` (what it wrote; 0 when it could not), `refund_for` (a refused call, `Unavailable`; the person's row only) and `charge_for` (the global ledger exactly as `charge`, then the person's tokens and the cost less the deposit). A call that timed out keeps its deposit. All of the person's row is best effort: a step and the error's kind are logged. `meter.rs`: `OUT_CAP_TOKENS`, `DEPOSIT_BYTES_PER_TOKEN_X10` 29, `deposit_usage`, `deposit`. `db/ai_user_spend.rs`: the three statements.
+
+**Gate rows.** Five: in `shorts_route.rs` the helper's call (it gains the user) and `charge` → `charge_for`; in `route.rs` its two calls and `charge` → `charge_for` (D-918).
+
+**Differences from the plan.** `deposit_usage` gives tokens, and the prices are applied by `SpendCap::cost`, so the cost formula is in one place. A refund takes the money back and leaves the count of calls.
+
+**Tests, once.** `meter_on` 13 (5 new): tokens and cost after a list and a styling equal the global ledger; a timed-out call keeps exactly its deposit; a refused one leaves none; a deposit whose write failed takes nothing away; a ledger that cannot be written fails no request. `meter_off` 1 (new): no row in the two tables, a malformed ask id not even read. `meter_log` 1; unedited `ai_cap` 3, `plan_route` 14, `shorts_route` 9; `plan::` unit tests (with `spend.rs`'s two). 3 new `.sqlx` files; offline check, clippy, `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two differences. **Open:** nothing. **Found, not fixed:** nothing.

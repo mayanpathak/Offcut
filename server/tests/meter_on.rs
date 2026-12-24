@@ -4,19 +4,23 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
-//! The server with `AI_METER_ENABLED` on (V6.9 D-911 to D-915, DC-63, DC-65):
-//! what is counted and what is refused. A binary of its own: the setting is the
-//! process's, and every test's first line sets it.
+//! The server with `AI_METER_ENABLED` on (V6.9 D-911 to D-918, DC-63, DC-65):
+//! what is counted, refused and written down. A binary of its own: the setting
+//! is the process's, and every test's first line sets it.
 
 mod common;
 #[path = "common/shorts.rs"]
 mod shorts_common;
 
-use common::TestApp;
-use common::plan::{make_creator, person};
+use common::plan::{self, make_creator, person, spent};
+use common::{FAKE_USAGE, TestApp, plan_settings};
 use offcut_api::db::ai_usage::month_of;
+use offcut_api::db::ai_user_spend::{self, SpendRow};
 use offcut_api::plan::meter;
+use offcut_api::plan::provider::PlanProviderError;
+use offcut_api::plan::spend::SpendCap;
 use offcut_api_types::{ApiError, ApiErrorCode, ShortsRequest, ShortsResponse};
+use offcut_plan::shorts_prompt::shorts_output_schema;
 use offcut_types::UserId;
 use reqwest::{Response, StatusCode};
 use serde_json::{Value, json};
@@ -221,4 +225,128 @@ async fn a_count_that_cannot_be_written_or_read_still_answers() {
         .unwrap();
     let list = answered(&app, &token, None, 2).await;
     assert_eq!(list.plan.shorts.len(), 2);
+}
+
+/// The person's month as the ledger per person holds it.
+async fn spend(app: &TestApp, user: UserId) -> SpendRow {
+    ai_user_spend::month(&app.pool, user, this_month())
+        .await
+        .unwrap()
+}
+
+/// Both routes' answers to a provider that fails in `error`'s way once each.
+async fn failing(app: &TestApp, token: &str, error: fn() -> PlanProviderError) -> [StatusCode; 2] {
+    app.plan.answers.lock().unwrap().push_back(Err(error()));
+    let shorts = post(app, token, None, &request()).await.status();
+    app.plan.answers.lock().unwrap().push_back(Err(error()));
+    let styling = plan::post(app, Some(token), &plan::request())
+        .await
+        .status();
+    [shorts, styling]
+}
+
+/// Makes writes to `ai_user_spend` fail where `when` holds of the new row.
+async fn break_writes(app: &TestApp, when: &str) {
+    for statement in [
+        "CREATE FUNCTION no_write() RETURNS trigger LANGUAGE plpgsql
+         AS $$ BEGIN RAISE EXCEPTION 'no write'; END $$"
+            .to_owned(),
+        format!(
+            "CREATE TRIGGER no_write BEFORE INSERT ON ai_user_spend
+             FOR EACH ROW WHEN ({when}) EXECUTE FUNCTION no_write()"
+        ),
+    ] {
+        sqlx::query(sqlx::AssertSqlSafe(statement))
+            .execute(&app.pool)
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn an_answered_call_leaves_its_tokens_and_its_cost_in_the_persons_month() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    let (input, output) = (
+        i64::from(FAKE_USAGE.input_tokens),
+        i64::from(FAKE_USAGE.output_tokens),
+    );
+    answered(&app, &token, None, 1).await;
+    let row = spend(&app, user).await;
+    assert_eq!(
+        (row.calls, row.input_tokens, row.output_tokens),
+        (1, input, output)
+    );
+    assert_eq!(row.cached_tokens, i64::from(FAKE_USAGE.cached_input_tokens));
+    // Its deposit taken back out: what the global ledger holds.
+    assert_eq!(row.micro_usd, spent(&app, this_month()).await);
+
+    let styled = plan::post(&app, Some(&token), &plan::request()).await;
+    assert_eq!(styled.status(), StatusCode::OK);
+    let row = spend(&app, user).await;
+    assert_eq!(
+        (row.calls, row.input_tokens, row.output_tokens),
+        (2, 2 * input, 2 * output)
+    );
+    assert_eq!(row.micro_usd, spent(&app, this_month()).await);
+}
+
+#[tokio::test]
+async fn a_call_that_timed_out_keeps_its_deposit() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    app.plan
+        .answers
+        .lock()
+        .unwrap()
+        .push_back(Err(PlanProviderError::Timeout));
+    let response = post(&app, &token, None, &request()).await;
+    assert_eq!(response.status(), StatusCode::GATEWAY_TIMEOUT);
+    let (system, text) = app.plan.received.lock().unwrap()[0].clone();
+    let worst = meter::deposit_usage(&system, &shorts_output_schema(), &text, 32_000);
+    let cost = SpendCap::new(&plan_settings(5_000_000)).cost(worst);
+    let row = spend(&app, user).await;
+    assert_eq!((row.micro_usd, row.calls, row.input_tokens), (cost, 1, 0));
+    assert!(cost > 32_000, "the output cap is in it: {cost}");
+    assert_eq!(spent(&app, this_month()).await, 0);
+}
+
+#[tokio::test]
+async fn a_refused_call_leaves_no_deposit() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    let statuses = failing(&app, &token, || PlanProviderError::Unavailable).await;
+    assert_eq!(statuses, [StatusCode::BAD_GATEWAY; 2]);
+    let row = spend(&app, user).await;
+    assert_eq!((row.micro_usd, row.calls), (0, 2));
+}
+
+#[tokio::test]
+async fn a_deposit_that_could_not_be_written_takes_nothing_away_later() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    // The deposit's row carries a call; the charge's does not.
+    break_writes(&app, "NEW.calls > 0").await;
+    answered(&app, &token, None, 1).await;
+    let row = spend(&app, user).await;
+    assert_eq!(row.calls, 0);
+    assert_eq!(row.micro_usd, spent(&app, this_month()).await);
+}
+
+#[tokio::test]
+async fn a_ledger_that_cannot_be_written_fails_no_request() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    break_writes(&app, "TRUE").await;
+    answered(&app, &token, None, 1).await;
+    let styled = plan::post(&app, Some(&token), &plan::request()).await;
+    assert_eq!(styled.status(), StatusCode::OK);
+    let statuses = failing(&app, &token, || PlanProviderError::Unavailable).await;
+    assert_eq!(statuses, [StatusCode::BAD_GATEWAY; 2]);
+    assert_eq!(spend(&app, user).await, SpendRow::default());
 }

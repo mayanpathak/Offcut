@@ -16,6 +16,7 @@ use offcut_api_types::{
     ShortsResponse,
 };
 use offcut_plan::shorts_prompt::{shorts_output_schema, shorts_system_prompt, shorts_user_message};
+use offcut_types::UserId;
 use offcut_types::{DurMs, PlanSource, SHORTS_BODY_LIMIT};
 use time::OffsetDateTime;
 use tokio::time::Instant;
@@ -233,7 +234,11 @@ pub async fn shorts(
             user: format!("{user_text}{note}"),
             schema: schema.clone(),
         };
-        let output = call(&state, &mut calls, month, deadline, sentences, request).await?;
+        let user = auth.user;
+        let output = call(
+            &state, &mut calls, month, deadline, sentences, request, user,
+        )
+        .await?;
         let source = PlanSource::Model {
             provider: plan_state.provider_id.to_owned(),
             model: output.model,
@@ -312,8 +317,12 @@ async fn call(
     deadline: Instant,
     sentences: usize,
     request: ProviderRequest,
+    user: UserId,
 ) -> Result<ProviderOutput, AppError> {
     let left = deadline.saturating_duration_since(Instant::now());
+    // V6.9 (D-918): with the meter on the call's worst cost is left first.
+    let out_cap = meter::OUT_CAP_TOKENS.1;
+    let deposit = meter::deposit(&state.plan.cap, &state.db, month, user, &request, out_cap).await;
     let started = Instant::now();
     let result = tokio::time::timeout(left, state.plan.provider.complete_shorts(request)).await;
     calls.provider_time += started.elapsed();
@@ -332,16 +341,25 @@ async fn call(
     match result {
         Ok(Ok(output)) => {
             let usage = charge(output.usage, calls);
-            state.plan.cap.charge(&state.db, month, usage).await?;
+            let cap = &state.plan.cap;
+            cap.charge_for(&state.db, month, user, usage, deposit)
+                .await?;
             Ok(output)
         }
         Ok(Err(PlanProviderError::Blocked(usage))) => {
             let usage = charge(usage, calls);
-            state.plan.cap.charge(&state.db, month, usage).await?;
+            let cap = &state.plan.cap;
+            cap.charge_for(&state.db, month, user, usage, deposit)
+                .await?;
             called("blocked", sentences, calls, None);
             Err(AppError::PlanUnavailable)
         }
         Ok(Err(PlanProviderError::Unavailable)) => {
+            state
+                .plan
+                .cap
+                .refund_for(&state.db, month, user, deposit)
+                .await;
             called("unavailable", sentences, calls, None);
             Err(AppError::PlanUnavailable)
         }

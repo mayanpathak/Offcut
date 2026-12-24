@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_user_spend SET micro_usd = micro_usd - $3 WHERE user_id = $1 AND month = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0e4f07691b7defcca7bef8f5f642b221570756b3531d6adec18a41d24f5bbee8"
+}

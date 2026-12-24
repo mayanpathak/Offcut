@@ -31,6 +31,12 @@ ALLOW=(
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
   # P422, the mechanical class (plan 15.2): the generated type's closing line, after which `ai_meter` is added
   'web/src/gen/api.ts|^link_source\?: boolean, \};$'  # D-911
+  # P425, the two helpers gain the person, and `charge` becomes `charge_for` (plan 15.2's rows for both routes)
+  'server/src/plan/shorts_route.rs|^        let output = call\(&state, &mut calls, month, deadline, sentences, request\)\.await\?;$'  # D-918
+  'server/src/plan/shorts_route.rs|^            state\.plan\.cap\.charge\(&state\.db, month, usage\)\.await\?;$'  # D-918
+  'server/src/plan/route.rs|^        let first = call\(&state, &mut calls, month, deadline, ask\(&note\)\)\.await;$'  # D-918
+  'server/src/plan/route.rs|^                call\(&state, &mut calls, month, deadline, ask\(&note\)\)\.await\?$'  # D-918
+  'server/src/plan/route.rs|^            state\.plan\.cap\.charge\(&state\.db, month, usage\)\.await\?;$'  # D-918
   # P424, /shorts: the video's grant decides only with the meter off, so its test follows the meter's in one chain
   'server/src/plan/shorts_route.rs|^    if !shorts_quota::allows\(tier, standing\) \{$'  # D-912
   # P423, migration_rollback.rs:49-83 (not mechanical): the step back forgets versions 2 and 3, the made-up later version becomes 4

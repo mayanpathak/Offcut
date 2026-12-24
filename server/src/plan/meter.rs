@@ -15,7 +15,9 @@ use time::Date;
 use crate::config::ConfigError;
 use crate::db::ai_asks::{self, AskRow};
 use crate::error::{AppError, db_error_kind};
+use crate::plan::provider::{ProviderRequest, Usage};
 use crate::plan::shorts_route::hash_of;
+use crate::plan::spend::SpendCap;
 
 /// The variable's name: optional, `true` or `false`.
 pub const AI_METER_ENABLED: &str = "AI_METER_ENABLED";
@@ -26,6 +28,12 @@ pub const ASK_HEADER: &str = "x-offcut-ask";
 pub const REQUESTS: (i64, i64) = (3, 100);
 /// The most shorts one request brings (D-915).
 pub const ASK_SHORTS_MAX: i32 = 10;
+
+/// A call's output cap, for `/plan` and for `/shorts`: the numbers of
+/// `deepseek.rs` (`MAX_TOKENS`, `SHORTS_MAX_TOKENS`), which a frozen test pins.
+pub const OUT_CAP_TOKENS: (u32, u32) = (8_000, 32_000);
+/// The bytes of text a deposit counts as one input token, times ten: 2.9.
+pub const DEPOSIT_BYTES_PER_TOKEN_X10: u32 = 29;
 
 /// The plan's half of a (Free, paid) pair.
 fn of_plan<T>(plan: Plan, (free, paid): (T, T)) -> T {
@@ -194,8 +202,44 @@ impl Asking {
     }
 }
 
+/// The most a call can use (D-951): its input by the length of the system
+/// text, the schema as compact JSON and the user text, and its output cap.
+pub fn deposit_usage(system: &str, schema: &serde_json::Value, user: &str, out_cap: u32) -> Usage {
+    let bytes = system.len() + schema.to_string().len() + user.len();
+    let tokens = (u64::try_from(bytes).unwrap_or(u64::MAX))
+        .saturating_mul(10)
+        .div_ceil(u64::from(DEPOSIT_BYTES_PER_TOKEN_X10));
+    Usage {
+        input_tokens: u32::try_from(tokens).unwrap_or(u32::MAX),
+        cached_input_tokens: 0,
+        output_tokens: out_cap,
+    }
+}
+
+/// Before a provider call (D-918): its worst cost written to the person's
+/// month. What was written: 0 with the meter off, or when the write failed.
+pub async fn deposit(
+    cap: &SpendCap,
+    pool: &PgPool,
+    month: Date,
+    user: UserId,
+    request: &ProviderRequest,
+    out_cap: u32,
+) -> i64 {
+    if !enabled() {
+        return 0;
+    }
+    let ProviderRequest {
+        system,
+        user: text,
+        schema,
+    } = request;
+    let worst = cap.cost(deposit_usage(system, schema, text, out_cap));
+    cap.deposit_for(pool, month, user, worst).await
+}
+
 /// A read or write of the meter that failed: its kind, never an id or a text.
-fn failed(step: &'static str, error: &sqlx::Error) {
+pub(crate) fn failed(step: &'static str, error: &sqlx::Error) {
     tracing::warn!(step, kind = db_error_kind(error), "meter");
 }
 
@@ -285,6 +329,16 @@ mod tests {
         );
         assert_eq!(allows_ask(Plan::Creator, &asks(99, None)), Allowed::Yes);
         assert_eq!(allows_ask(Plan::Creator, &asks(100, None)), Allowed::Quota);
+    }
+
+    #[test]
+    fn a_deposit_counts_every_byte_at_2_9_a_token_and_the_whole_output_cap() {
+        // 10 + 2 (the schema `{}`) + 17 bytes = 29, so 10 tokens; one more byte, 11.
+        let schema = serde_json::json!({});
+        let usage = deposit_usage(&"s".repeat(10), &schema, &"u".repeat(17), 8_000);
+        assert_eq!((usage.input_tokens, usage.output_tokens), (10, 8_000));
+        let usage = deposit_usage(&"s".repeat(10), &schema, &"u".repeat(18), 32_000);
+        assert_eq!((usage.input_tokens, usage.output_tokens), (11, 32_000));
     }
 
     #[test]
