@@ -13163,3 +13163,26 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Server test files edited since `389cdac`.** `account_export.rs`, `account_delete.rs`: the mechanical class (the seed rows and match arms for the two tables; a new test each), added lines only. `migration_rollback.rs`: DC-71, not mechanical (quoted in Entry 467). New: `meter_on.rs`, `meter_off.rs`, `meter_log.rs`.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** CP 1 asks Free's 5 hours. **Found, not fixed:** the page sends two windows at once, so a video refused at window 0 can still have window 1 transcribed and counted (80 s of sound) before the page stops it; the line plus the grace bounds it. Sending window 0 alone would slow every video's start, and the plan does not name it.
+
+## Entry 474 - 2026-12-24 - V6.9 P429b: the audit of B2 (the founder's ask; tests only)
+
+**Why.** The founder asked for a full second reading of B2 (P422 to P429) before B3. Every changed line from `169a94f` to `d0b9755` was read against plan §6.5, §7.1, §12, §15.2 and D-911 to D-921: `meter.rs`, the two database files, `spend.rs`, both AI routes, the transcription route, the counters' route, the router, the export, the generated types, the page's three places, the gate's rows, and all three meter test files.
+
+**Result.** No line of product code changes. The limits, the order of checks, the deposit, charge and refund, the hours and the page's failure card are as the plan writes them. The gate's rows each name one exact line.
+
+**What the audit added: five proofs that were missing** (test files of this release only).
+- `meter_on.rs`, `the_count_is_checked_again_under_the_lock`: `count_ask` asked directly. None left: refused, and no row written. The id with another request: refused. The first repeat is free at the limit, the answer after it is not. An account that is gone: `Gone`. Before, only the check before the AI was proven.
+- `meter_on.rs`, `two_answers_at_once_cannot_both_take_the_last_request`: two counts at the same instant with one request left, five times: one counts, one is refused. Tried against the code with the lock taken out: red both times. With the lock: green.
+- `meter_on.rs`, `a_withheld_answer_is_charged_and_its_deposit_taken_back_out`: the `Blocked` arm of both helpers, which P425 changed and no test reached.
+- `meter_log.rs`: the ask id is in no log line as a list of its bytes either, the way a debug print would write it.
+- `meter_off.rs`: with the meter off, a clip and a window of a long video write nothing (P429's off state; before, only `/shorts` and `/plan`).
+
+**Tests, once.** `meter_on` 25 (3 new), `meter_off` 2, `meter_log` 1; clippy; `gate: ok`. No query changed.
+
+**Found, not fixed** (inside the plan as written; each is small):
+- A first window that fails at the provider and is sent again is checked again, after the video's own later windows were counted. A video that fits with less than about 3 minutes to spare can then be refused though it passed. The server cannot tell one video from another.
+- `GET /ai/usage` gives `requests.used` as counted, also when it is over the limit (a paid month that became a free one). The page (P442) must show "0 left", never a number below zero.
+- A deposit's call stays in `calls` after a refund: the column counts calls started.
+- From Entry 473: a video refused at window 0 can still have window 1 transcribed.
+
+**Real calls:** none. **Batch:** B2 (after its push); decided unattended: nothing. Not pushed: it goes with push 3.

@@ -14,6 +14,7 @@ mod shorts_common;
 
 use common::plan::{self, make_creator, person, seed_plans, spent};
 use common::{FAKE_USAGE, TestApp, plan_settings};
+use offcut_api::db::ai_asks;
 use offcut_api::db::ai_usage::month_of;
 use offcut_api::db::ai_user_spend::{self, SpendRow};
 use offcut_api::plan::meter;
@@ -22,7 +23,7 @@ use offcut_api::plan::spend::SpendCap;
 use offcut_api::rate_limit::RouteGroup;
 use offcut_api_types::{ApiError, ApiErrorCode, ShortsRequest, ShortsResponse};
 use offcut_plan::shorts_prompt::shorts_output_schema;
-use offcut_types::UserId;
+use offcut_types::{Plan, UserId};
 use reqwest::{Response, StatusCode};
 use serde_json::{Value, json};
 use shorts_common::{allowance, answer, grants, hash, request};
@@ -200,6 +201,61 @@ async fn an_answer_of_25_shorts_brings_10() {
     assert_eq!(month(&app, user).await.included, 10);
 }
 
+/// The count after an answer, as the route asks for it: ids and requests are
+/// one byte repeated.
+async fn count_now(app: &TestApp, user: UserId, ask: u8, what: u8) -> meter::Counted {
+    let month = this_month();
+    meter::count_ask(
+        &app.pool,
+        user,
+        month,
+        &[ask; 32],
+        &[what; 32],
+        2,
+        Plan::Free,
+    )
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn the_count_is_checked_again_under_the_lock() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, _) = person(&app).await;
+    seed_asks(&app, user, 2).await;
+    assert_eq!(count_now(&app, user, 7, 1).await, meter::Counted::New);
+    // None is left: a call that passed the check before the AI is refused here,
+    // and leaves no row.
+    assert_eq!(count_now(&app, user, 8, 1).await, meter::Counted::Refused);
+    // The id's row holds another request.
+    assert_eq!(count_now(&app, user, 7, 9).await, meter::Counted::Refused);
+    // Its first repeat is free at the limit too; the answer after that is not.
+    assert_eq!(count_now(&app, user, 7, 1).await, meter::Counted::Repeat);
+    assert_eq!(count_now(&app, user, 7, 1).await, meter::Counted::Refused);
+    let rows = ai_asks::month(&app.pool, user, this_month()).await.unwrap();
+    assert_eq!(rows.len(), 3, "the refused id has no row");
+    assert_eq!(month(&app, user).await.used, 3);
+
+    let nobody = UserId::new(uuid::Uuid::nil());
+    assert_eq!(count_now(&app, nobody, 7, 1).await, meter::Counted::Gone);
+}
+
+#[tokio::test]
+async fn two_answers_at_once_cannot_both_take_the_last_request() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    for _ in 0..5 {
+        let (user, _) = person(&app).await;
+        seed_asks(&app, user, 2).await;
+        let (one, other) = tokio::join!(count_now(&app, user, 7, 1), count_now(&app, user, 8, 1));
+        let mut both = [one, other];
+        both.sort_by_key(|counted| *counted == meter::Counted::Refused);
+        assert_eq!(both, [meter::Counted::New, meter::Counted::Refused]);
+        assert_eq!(month(&app, user).await.used, 3);
+    }
+}
+
 #[tokio::test]
 async fn the_allowance_says_nothing_about_videos() {
     meter::install(true);
@@ -323,6 +379,21 @@ async fn a_refused_call_leaves_no_deposit() {
     assert_eq!(statuses, [StatusCode::BAD_GATEWAY; 2]);
     let row = spend(&app, user).await;
     assert_eq!((row.micro_usd, row.calls), (0, 2));
+}
+
+#[tokio::test]
+async fn a_withheld_answer_is_charged_and_its_deposit_taken_back_out() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    let statuses = failing(&app, &token, || PlanProviderError::Blocked(FAKE_USAGE)).await;
+    assert_eq!(statuses, [StatusCode::BAD_GATEWAY; 2]);
+    let row = spend(&app, user).await;
+    let input = i64::from(FAKE_USAGE.input_tokens);
+    assert_eq!((row.calls, row.input_tokens), (2, 2 * input));
+    // The provider billed both: the person's month holds what the global one does.
+    assert_eq!(row.micro_usd, spent(&app, this_month()).await);
+    assert!(row.micro_usd > 0);
 }
 
 #[tokio::test]

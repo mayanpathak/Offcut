@@ -98,4 +98,8 @@ async fn the_ask_id_is_in_no_log_line() {
     for id in [kept, unwritten] {
         assert!(!text.contains(&id[..16]), "{text}");
     }
+    // Nor as its bytes, the way a `{:?}` of the id would write them (0x5e, 0x7a).
+    for bytes in ["94, 94, 94", "122, 122, 122"] {
+        assert!(!text.contains(bytes), "{text}");
+    }
 }
