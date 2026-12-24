@@ -12959,3 +12959,35 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Tests, once.** The scratch spec twice (1 passed each, about 1.4 min); `dist-control` rebuilt once through `$KIT/harness/build-keyed-control.sh` (exit 0). No unit test covers a style sheet; the web linter does not read CSS. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: the older media suites (P421 runs them once, on folders built after both fixes).
 
 **Real calls:** none. **Batch:** B1; pre-answers used: none. **Decided unattended:** nothing. **Open:** the other `dist-*` folders still hold the old style sheet until P421 rebuilds them. **Found, not fixed:** nothing.
+
+## Entry 464 - 2026-12-24 - V6.9 P420: the stutter, measured (TE-67); one stored expectation pins today's frames (S)
+
+**Only readings are committed.** No product file changed. The tried fix is `$KIT/te67/d908.patch` (235 lines); the scratch spec, the worker's probe and the analyser are in `$KIT/te67/`.
+
+**How it was read.** Seven sources made with ffmpeg (24, 25, 29.97, 30 and 60 fps, a clip with the pause fixture's sound, and one with a phone recording's own variable frame times), each frame carrying its number as a 4 x 4 grid of green and magenta cells (13 bits and a 3-bit check; never drawn text). Two keyed control builds with a probe in the render worker, today's code and D-908 tried, each item run on both. For every output frame the number was read in a play of the preview, at paused stills, and from every frame of the exported file. 14 items an arm; the export's time five runs an arm, taking turns.
+
+**The readings (the export; the play agrees).**
+
+| Source | Today: repeats, skips | D-908 tried | Forced by the rates |
+|---|---|---|---|
+| 30 fps, 900 frames | 300, 299 | 0, 0 | 0, 0 |
+| 29.97 fps, 88 s | 15, 12 | 3, 0 | 3, 0 |
+| 24 / 25 / 60 fps | forced only, but 120 / 0 / 600 of 900 frames one frame early | forced only, every frame right | 180, 0 / 150, 0 / 0, 899 |
+| Variable rate | 184, 52, every frame right | the same | 184, 52 |
+| The 9 alignments after a join | 5 stutter (offsets 0 and 67) | 0 | 0 |
+| A short of three parts | 115, 112 of 345 | 0, 0 | 0, 0 |
+| Three end cards, frames in the hold | 1 each (269, 270, 271) | 1 each (270, 270, 271) | 1 each |
+
+**Plan §9's ten lines with D-908: all pass** (each line's sentence is in `docs/v6.9/experiments.md`). The export's time, the middle of five: today 16.82 s, with D-908 16.25 s. The white frames of the pause fixture: output frames 60 and 299 in both arms. Between the arms the map, the cuts, the length and the frame count are equal on all 14 exports. The sound's packets are equal on 4 and differ on 10, and they differ the same way between two runs of one arm, so not by the fix.
+
+**Two facts the founder should know.** (1) End card 1 holds frame 270, the first frame after its part's end (9,000 ms), where today it holds 269: the plan allows it (D-908, "it may be the frame after it"), and it happens when a part ends on a whole tenth of a second. (2) A part that starts a third of a millisecond before a frame now starts on that frame; today it starts on the frame before.
+
+**The search (step 5): one place pins a source frame. (S), plan §18.4.** `web/src/workers/render/export-loop.test.ts` (frozen), "the export on part files (V6.3, P231)": the tests "a stitch", "a cut" and "V6.6b (P315, D-686): a held tail" drive the real export over the real `VideoSource` on made-up 30 fps files and expect, at every output frame, the sample at or before `floor(n x 1000 / 30)` ms: the stuttering order itself (0, 0, 1, 3, 3, 4), and for the hold the sample at 966,657 µs. With the patch applied, `vitest run src/workers/render src/workers/asset.worker.test.ts`: 3 failed, 154 passed, and the three are these. No fix that shows each frame once can keep the first two green. **Nothing was edited; the founder decides.**
+
+**Opened and judged "does not pin":** `video-source.test.ts` and `asset-feed.test.ts` (they pass no `lateUs`, so they get today's value: green with the patch) · `cuts_applied.spec.ts`, `stitched.spec.ts`, `verify/verify_mp4.py` check 8 (white frames within one frame) · `preview-sync.spec.ts` (a seek shows the white frame; the drift and late limits are about time, not which frame) · `export-free`, `export-creator`, `timeline-preserved` (one run's bytes against another run's of the same build) · `flags-identity` (two exports of one build) · `look-furniture` (the hold's frames against each other; the reference is made by ffmpeg in the run) · `vision-*` (a poster against the preview of the same build) · `image-parity` and `fixtures/golden/` (66 pictures drawn from made-up frames, no video) · `fixtures/stored/`, `fixtures/plans`, `fixtures/labeled`, `fixtures/helper-contract-v1` (plans, edits and records: no frame) · the crates' tests (`frame_at` there is the scene at a program time; the crates are handed the source frame and never choose it).
+
+**Differences from the plan (As read, P420, under §2.2).** 29.97 fps over 88 s, not 100 (a clip is at most 90 s). The nine joins on two shorts (a short has at most 8 parts). The end cards read with the cuts on (the hold is built only there). The first run failed on those three items in both arms for these reasons; they were run again, 12 of 12 passed.
+
+**Tests, once.** The scratch spec 48 times (first run: 32 passed, 4 failed as said; second run: 12 of 12); the render worker's tests once with the patch (above), then the patch was taken out. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: anything else; no product code is in this commit.
+
+**Real calls:** none. **Batch:** B1; pre-answers used: none. **Decided unattended (reversible):** the three "As read" points. **Open:** the (S) question; P421 waits for its answer. **Found, not fixed (in both arms, not from the fix):** a paused seek through the scrub bar lands one frame early for one frame in three; the first one or two frames of a play of a short that starts inside its file can show a frame up to a second and a half earlier; the same clip's exported sound is not byte-equal from run to run on the control build.

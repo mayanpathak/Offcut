@@ -47,17 +47,36 @@ What must not move: the scene's time, the sound, the cut points, which file is r
 
 | Source | Today: repeats, skips | D-908 tried (P420) | The built product (P421) | Forced by the rates |
 |---|---|---|---|---|
-| 24 fps | | | | |
-| 25 fps | | | | |
-| 29.97 fps, 100 s | | | | 3, 0 |
-| 30 fps | | | | 0, 0 |
-| 60 fps | | | | |
-| Variable rate | | | | |
-| 9 alignments (stutter in how many) | | | | 0 |
-| Three parts | | | | |
-| End card 1, 2, 3 (frames in the hold) | | | | 1 each |
+| 24 fps | 180, 0 (120 of 900 frames one frame early) | 180, 0 (every frame the right one) | | 180, 0 |
+| 25 fps | 150, 0 | 150, 0 | | 150, 0 |
+| 29.97 fps, 88 s (as read below) | 15, 12 | 3, 0 | | 3, 0 |
+| 30 fps | **300, 299** of 900 | **0, 0** | | 0, 0 |
+| 60 fps | 0, 898 (600 of 900 one frame early) | 0, 899 | | 0, 899 |
+| Variable rate | 184, 52 | 184, 52 | | 184, 52 |
+| 9 alignments (stutter in how many) | **5** (the offsets 0 and 67, as the plan's arithmetic said) | **0** | | 0 |
+| Three parts | 115, 112 of 345 | 0, 0 | | 0, 0 |
+| End card 1, 2, 3 (frames in the hold) | 1, 1, 1 (frames 269, 270, 271) | 1, 1, 1 (frames 270, 270, 271) | | 1 each |
 
-Pass line, 1 to 10: . The export's time: today  s, with the fix  s. The search for a stored expectation that pins a source frame (P420): .
+The numbers are the export's (every frame of the file read). The play of the preview gave the same picture on the frames it drew: 30 fps 127 repeats and 126 skips of 384 frames today, 0 and 0 of 386 with D-908; 29.97 fps 15 and 12 today, 3 and 0 with D-908; three parts 117 and 114 today, 0 and 0 with D-908.
+
+**Pass line, 1 to 10, with D-908 tried (P420): all ten pass.**
+
+1. Pass. 24, 25, 30 and 60 fps: the export shows the right frame at every one of 900 output frames; repeats and skips are exactly what the rates force. The play: the same, but for one frame on the 24 fps source, the third frame of the play, drawn while the decoder caught up (the start of a play does this in both arms).
+2. Pass. 3 repeats, no skip, over 2,643 output frames.
+3. Pass. The export and the play show the right frame at every output frame, in both arms: today's code has no fault on this file.
+4. Pass. No repeat and no skip after any of the 9 joins, nor in the three-part short. Today 5 of the 9 stutter.
+5. Pass. Each hold is one source frame. End card 1 (the part ends at 9,000 ms) holds frame 270, the frame after the last moving one (269): the case the plan allows. End cards 2 and 3 hold their last moving frame.
+6. Pass. After the rules' cuts (the pause clip) and after 7 of the 9 joins the first frame is the frame of that place. After the 2 joins whose part starts a third of a millisecond before a frame (offset 33) the part starts on that frame, one later than the exact time gives: the one frame of slack. Today those two parts start one frame before it.
+7. Pass. Frame 0 on the seven whole clips; the first part's first frame on the shorts (600, 150, 0, 405).
+8. Pass. Every paused still read (35 to 134 a source) is the export's frame at the same output frame; one frame of the 29.97 fps export could not be read by the reader, in both arms.
+9. Pass. The pause fixture's two white frames are at output frames 60 and 299 in both arms.
+10. Pass. The export of the 30 s clip, the middle of five runs an arm, taking turns: **today 16.82 s, with D-908 16.25 s** (the runs spread 15.8 to 17.1 s and 16.1 to 16.5 s; the encoder is 12 of the 16 s).
+
+What did not move between the arms, on all 14 exports: the time map, the cuts applied, the program's length and the count of frames are equal. The sound's packets are byte-equal on 4; on the other 10 they differ, and they differ the same way between two runs of one arm on the same source (the same 30 s of speech gave three different sounds in today's arm alone), so the fix is not the cause.
+
+**As read (P420).** The clip page takes at most 90 s, so the 29.97 fps source is read over its first 88 s, not 100. A short takes at most 8 parts, so the nine joins are read on two shorts (5 and 4 joins). The end card's hold exists only where the cuts are on, so the three end-card shorts were read with them on. A paused seek through the scrub bar reaches two frames in three (its step is 33.33 ms and the value is rounded down to the frame grid, in both arms), so the stills cover those.
+
+**The search for a stored expectation that pins a source frame (P420): it found one place.** Three tests of the frozen `web/src/workers/render/export-loop.test.ts` ("the export on part files": a stitch, a cut, a held tail) drive the real export over the real `VideoSource` and expect, for every output frame, the frame at or before the time rounded down to the millisecond: today's stutter, written down as the expectation. With D-908 applied they are red (3 of 157 tests of the render worker; the other 154 green). **(S), plan §18.4: the founder decides.** Nothing else pins one: the list is in changelog Entry 464.
 
 ---
 
