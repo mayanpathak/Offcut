@@ -12931,3 +12931,31 @@ Real calls, all rounds: Pixabay 54 of 60 searches; DeepSeek 47 of 55 calls, abou
 **Tests, once.** `features.test.ts`: 13 passed (12 before, 1 new). The web type check (`tsc --noEmit`), the tests' type check (`-p tests-e2e/tsconfig.json`) and `eslint .`: clean. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: any browser suite (no spec exists for the control yet; `media-control` has no file to match until P442).
 
 **Real calls:** none. **Batch:** B1; pre-answers used: none in this prompt. **Decided unattended (reversible):** the flag-off build is the layers build (production's flags), not the bare `build:e2e`: it is the one that equals today's product. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 463 - 2026-12-24 - V6.9 P419: the scroll (DC-62)
+
+**DECLARED CHANGE DC-62.** The Visuals tab's page no longer scrolls into empty space.
+
+**What changed.** `web/src/ui/styles/panel.module.css`: `.extra` gains `position: relative`, with a one-line comment (D-910). Two added lines; no line changed or removed, so **no ALLOW row**. The hidden label inside each box of "Text for your post" (`.srOnly`, `position: absolute`) is now placed against its box, not against the page.
+
+**The reading (a scratch spec, `zz-scroll.spec.ts`, run once each way on `dist-control`, deleted; its copy is in `$KIT/harness/`).** A 60 s clip through the clip page, signed in, with a recorded plan that has the three text boxes; the window 1280 × 674; `document.documentElement.scrollHeight` on every tab of the editor (five on this build):
+
+| Tab | Before (`ae9196b`) | After | Window |
+|---|---|---|---|
+| Captions | 674 | 674 | 674 |
+| Style | 674 | 674 | 674 |
+| **Visuals** (3 text boxes shown) | **2,359** | **674** | 674 |
+| Framing | 674 | 674 | 674 |
+| Cuts | 674 | 674 | 674 |
+
+V6.8's close read 1,540 px on the live site for another clip; the height depends on how long the plan's list is.
+
+**One look at the Visuals tab, before and after** (`$KIT/base/scroll/`, four pictures and the two tables): the tab at its top, and scrolled to "Text for your post". No control moved: the scrolled pictures are equal pixel for pixel, the top ones differ by a rounding of a few pixels (PSNR 90.5 dB).
+
+**Stop and ask, not needed.** No other hidden label inside the scrolling box showed the fault: after the fix every tab is as tall as the window.
+
+**Differences from the plan.** The plan's "every tab" is five tabs here, not four: Cuts is the fifth, and is read too. The comment line is a second added line.
+
+**Tests, once.** The scratch spec twice (1 passed each, about 1.4 min); `dist-control` rebuilt once through `$KIT/harness/build-keyed-control.sh` (exit 0). No unit test covers a style sheet; the web linter does not read CSS. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: the older media suites (P421 runs them once, on folders built after both fixes).
+
+**Real calls:** none. **Batch:** B1; pre-answers used: none. **Decided unattended:** nothing. **Open:** the other `dist-*` folders still hold the old style sheet until P421 rebuilds them. **Found, not fixed:** nothing.

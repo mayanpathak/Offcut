@@ -329,6 +329,8 @@
 }
 
 .extra {
+  /* V6.9 (D-910, DC-62): the hidden label inside is placed against this box, not against the page. */
+  position: relative;
   padding: var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--sp-1);
