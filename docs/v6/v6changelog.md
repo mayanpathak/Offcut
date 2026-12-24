@@ -13502,3 +13502,30 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: $0.1155 of $0.75.
 
 **Batch:** B4; pre-answers used: none. **Open:** the words for a part where nothing is said (P441); "Nothing was used." (P442). **Found, not fixed:** nothing.
+
+## Entry 486 - 2026-12-24 - V6.9 P441: What the list says (DECLARED CHANGE DC-70)
+
+**What changed.** With `shorts_control` on, the list of shorts says honestly what the last request brought; a ready list with no short is a page a person can go on from; the settings page and the Privacy Policy name the typed wish. With the flag off no page shows anything new.
+
+- `usecases/ask-note.ts` (new): `noteLines(note)`, pure, gives the note's lines as keys with numbers and no words. Everything asked for came back: no line. Fewer: how many of how many (with the topic), then what was left out for its length, then what was left out as already there. None: that the video has nothing of it, with and without a topic, then the same two. Not answered: the one reason (not reached, too large, the limit, the AI off, signed out, offline). After "I will pick them myself": what to do next.
+- `MoreCard.tsx` (new, by `lazy()`): the block above the list. It words the lines from `copy/control.ts` and reads the note from the wish's entry, where `directSource` saves it (P440), so **the note is there after a reload**. Under it the list's three buttons, "Ask for more shorts", "Pick a short yourself" and, only while the list holds no short the rules chose, "Best moments without AI". **They are drawn and disabled until their prompts** (P444, P447).
+- `LongPage.tsx`, one changed line (`ALLOW` row, D-939): with the flag on, a ready list with no row shows the list page ("Your shorts", "0 shorts from your video", the note, the three buttons, "Start over"), not today's "No short could be made" screen. With the flag off the line reads as before.
+- `ShortsPage.tsx`, `LegalPage.tsx`, `WhatLeavesTable.tsx`: added lines only, each a `lazy()` under the flag and one block of JSX, as V6.8's B-roll rows are loaded.
+- `ControlLegal.tsx` (new, by `lazy()`; DC-70): plan §12's four rows, the same in both places: at the end of the settings page's table of what leaves the device, and as the section "Asking for specific shorts" at the end of the Privacy Policy with the date of its own change. The Terms and the refund page gain nothing.
+- `copy/control.ts`: `listNote` (the note's words and the buttons) and `controlLegal` (the four rows, the heading, the date).
+
+**Not said yet (P442).** "Nothing was used." after a request that failed, and "This request was used." after an answer with nothing in it: both speak of the month's requests, so both come with the counter, when the meter is on and the page has read whether the count moved (D-930). Plan §12 writes "This request was used." into the two "none" notes; here those notes end before it.
+
+**Differences from the plan.** The pure function has its own file, `ask-note.ts` (the plan's tree names none for it). `MoreCard.tsx` is made here as the list's block and gets its card in P444, as `WishCard.tsx` was made in P438 and filled in P439. The buttons are on every list with the flag on, not only on the empty one: §12 puts them on the list. The limit's words leave the number out until the page knows it (P442).
+
+**Words not in plan §12, for CP 1.** "You asked for 8. Here are 3." (fewer found with no topic; §12 has only the sentence with a topic) · the singular forms ("in 1 place, so here is 1", "1 was left out: it could not be cut…", "you already have those moments" for several) · "About this list" (the note's name for a screen reader) · the Privacy Policy section's heading "Asking for specific shorts" and "Last updated 24 December 2026." · the limit's sentence without its number. §12's row says "to DeepSeek"; the older rows of the page say "to DeepSeek, in China": the founder chooses at CP 1.
+
+**Decided unattended (reversible).** A part in which nothing is said (P440) reads "The AI could not be reached." on the list: `AskNote` has no reason of its own for it, and none is added here.
+
+**In a real browser (kit only, `dist-control` of this tree): 1 passed (35 s).** A wish whose request fails ends on the list page with `shorts_ready`, no empty screen, "The AI could not be reached." and the three buttons disabled. Then each note was written into the wish's entry on the device and the page reloaded, eleven times: every reload came back to the list with that note in the words of the unit test. The settings page shows the four rows inside its table; the Privacy Policy ends with the section. **Screenshots in `$KIT/b4/`:** `16` (the empty list), `17` to `27` (the notes: fewer on a topic, fewer, none on a topic, none, left out for length and as already there, too large, picking, the limit, AI off, signed out, offline), `28` (settings), `29` (privacy).
+
+**Tests.** `ask-note.test.ts` 12 · `more-card.test.ts` 21 (13 notes in words; the limit; nothing to say; after a reload; what is not said yet; the buttons; the empty list with the flag on and off) · `control-legal.test.ts` 5 · the unedited tests of the pages touched (`broll-legal`, `audio-quota-card`, `asset-box`, `short-card`, with `wish-card`): 63 in 5 files pass · `tsc -b` 0 · eslint clean · `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none. **Open:** the two sentences on what was used (P442); the buttons' life (P444, P447). **Found, not fixed:** nothing.

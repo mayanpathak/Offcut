@@ -243,7 +243,8 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
     content = <ShortsPage appPath={appPath} />;
   } else if (status === "shorts_ready") {
     // P263: the list replaces the transcript; with no short, the empty line.
-    content = shortRows.length === 0 ? <NoShorts /> : <ShortsPage appPath={appPath} />;
+    // V6.9 (P441, D-939): with the control on, a ready list with no short is the list page with its note and its buttons.
+    content = shortRows.length === 0 && !FEATURES.shorts_control ? <NoShorts /> : <ShortsPage appPath={appPath} />;
   } else {
     content = (
       <>

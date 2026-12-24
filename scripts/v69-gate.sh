@@ -102,6 +102,8 @@ ALLOW=(
   # P440 (D-930, D-939; plan §6.4): the first request's branches: a wish goes to `askShorts` and to the asked check.
   'web/src/usecases/direct-source.ts|^    choice = await shortsFor\($'  # D-930
   'web/src/usecases/direct-source.ts|^  let check = await checked\(input, choice\.plan\);$'  # D-939
+  # P441 (D-939): with the control on, a ready list with no short is the list page, not the empty screen.
+  'web/src/ui/pages/LongPage.tsx|^    content = shortRows\.length === 0 \? <NoShorts /> : <ShortsPage appPath=\{appPath\} />;$'  # D-939
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

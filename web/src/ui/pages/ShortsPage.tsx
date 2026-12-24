@@ -31,6 +31,9 @@ import { ExportShortsBar } from "../components/ExportShortsBar";
 // V6.8 (P399, v6.8implementation D-882): that a batch's shorts show the speaker instead of a clip; the editor's messages are not seen here.
 const BatchBrollLine = FEATURES.layers ? lazy(() => import("../components/BrollNotes").then((file) => ({ default: file.BatchBrollLine }))) : null;
 
+// V6.9 (P441, D-939): what the last request brought, and the list's buttons; a chunk of its own, which no build without the flag asks for.
+const MoreCard = FEATURES.shorts_control ? lazy(() => import("../components/MoreCard").then((file) => ({ default: file.MoreCard }))) : null;
+
 /** The lines above the list, from the source's stage and the queue (tested without a page). */
 export type PageLines = {
   /** The stage's line with its spinner, while working. */
@@ -109,6 +112,11 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       {BatchBrollLine === null ? null : (
         <Suspense fallback={null}>
           <BatchBrollLine />
+        </Suspense>
+      )}
+      {MoreCard === null ? null : (
+        <Suspense fallback={null}>
+          <MoreCard />
         </Suspense>
       )}
       <ul className={shorts.list} data-testid="shorts-list">

@@ -51,3 +51,52 @@ export const wishCard = {
   pick: "Go to the transcript",
   pickHint: "No request is used.",
 } as const;
+
+const places = (count: number): string => (count === 1 ? "1 place" : `${String(count)} places`);
+const here = (count: number): string => (count === 1 ? "here is 1" : `here are ${String(count)}`);
+
+/**
+ * P441 (plan §12, "The list of shorts"): what the list says after a request, and its buttons. The note's lines
+ * come from `noteLines` as keys with numbers; these are their words. `used` follows a "none" line only while the
+ * meter is on (P442), as "Nothing was used." does after a request that failed.
+ */
+export const listNote = {
+  /** The name of the note for a screen reader. */
+  heading: "About this list",
+  fewer: (asked: number, got: number, topic: string | null): string =>
+    topic === null
+      ? `You asked for ${String(asked)}. ${got === 1 ? "Here is 1" : `Here are ${String(got)}`}.`
+      : `You asked for ${String(asked)}. The video talks about "${topic}" in ${places(got)}, so ${here(got)}.`,
+  none: (topic: string | null): string => (topic === null ? "Nothing in this video fits what you asked." : `This video does not talk about "${topic}".`),
+  used: "This request was used.",
+  picking: "No shorts yet. Pick one from the transcript, or ask for some.",
+  leftLength: (count: number): string =>
+    count === 1
+      ? "1 was left out: it could not be cut to that length without stopping mid-thought."
+      : `${String(count)} were left out: they could not be cut to that length without stopping mid-thought.`,
+  leftHave: (count: number): string => (count === 1 ? "1 was left out: you already have that moment." : `${String(count)} were left out: you already have those moments.`),
+  unreachable: "The AI could not be reached.",
+  tooLarge: "This video is too long to ask about in one go. Choose a part of it.",
+  /** The month's requests, when the page knows the number (P442). */
+  limit: (requests: number | null): string =>
+    `You have used this month's ${requests === null ? "" : `${String(requests)} `}requests. They come back on the 1st. You can still pick shorts yourself, or get the best moments without AI.`,
+  buttons: { askMore: "Ask for more shorts", pick: "Pick a short yourself", rules: "Best moments without AI" },
+} as const;
+
+/**
+ * P441 (plan §12 "What leaves the device", §15.4; DC-70): the rows the settings page's list and the Privacy
+ * Policy gain with the control. Drafts: the founder approves the words at CP 1, before the flag goes on.
+ */
+export const controlLegal = {
+  heading: "Asking for specific shorts",
+  updated: "Last updated 24 December 2026.",
+  rows: [
+    {
+      data: 'What you type in "About" or in your own words',
+      leaves: 'With the transcript, to our server and to DeepSeek, when you press "Make shorts". Not stored, not logged.',
+    },
+    { data: 'What you choose or type on the card, before you press "Make shorts"', leaves: "Stays in this browser." },
+    { data: "How much AI you used this month, as numbers", leaves: "Kept with your account; the counts are in your export; deleted with the account." },
+    { data: "A search in the transcript; a short you pick by hand; its styling by the rules", leaves: "Never." },
+  ],
+} as const;

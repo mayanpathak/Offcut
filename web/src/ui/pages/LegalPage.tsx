@@ -12,6 +12,9 @@ import styles from "../styles/pages.module.css";
 // V6.8 (DC-60): the Terms' line and the Privacy Policy's section on the person's clips and stock video.
 const BrollLegal = FEATURES.layers ? lazy(() => import("../components/BrollLegal").then((file) => ({ default: file.BrollLegal }))) : null;
 
+// V6.9 (P441, DC-70): the Privacy Policy's section on asking for specific shorts.
+const ControlLegal = FEATURES.shorts_control ? lazy(() => import("../components/ControlLegal").then((file) => ({ default: file.ControlLegal }))) : null;
+
 function isLegalDoc(doc: string | undefined): doc is LegalDoc {
   return LEGAL_DOCS.some((known) => known === doc);
 }
@@ -41,6 +44,11 @@ export function LegalPage({ homePath }: { homePath: string }) {
         {BrollLegal === null ? null : (
           <Suspense fallback={null}>
             <BrollLegal doc={doc} />
+          </Suspense>
+        )}
+        {ControlLegal === null ? null : (
+          <Suspense fallback={null}>
+            <ControlLegal doc={doc} />
           </Suspense>
         )}
         <p className={styles.text}>

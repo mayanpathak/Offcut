@@ -12,6 +12,9 @@ import styles from "../styles/components.module.css";
 // V6.8 (DC-60): the names of the person's clips, and their stock searches.
 const BrollLeaves = FEATURES.layers ? lazy(() => import("./BrollLegal").then((file) => ({ default: file.BrollLeaves }))) : null;
 
+// V6.9 (P441, DC-70): the typed wish, the card's choices, the month's counts, and what never leaves.
+const ControlLeaves = FEATURES.shorts_control ? lazy(() => import("./ControlLegal").then((file) => ({ default: file.ControlLeaves }))) : null;
+
 export function WhatLeavesTable() {
   const copy = messages.settings;
   // V6.2 (P194, open item 35): with `ai_plan` on, the plan's row, after the sound's.
@@ -36,6 +39,11 @@ export function WhatLeavesTable() {
           {BrollLeaves === null ? null : (
             <Suspense fallback={null}>
               <BrollLeaves />
+            </Suspense>
+          )}
+          {ControlLeaves === null ? null : (
+            <Suspense fallback={null}>
+              <ControlLeaves />
             </Suspense>
           )}
         </tbody>
