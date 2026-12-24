@@ -13117,3 +13117,21 @@ V6.8's close read 1,540 px on the live site for another clip; the height depends
 **Tests, once.** `meter_on` 18 (2 new): 401 without a bearer; the two lines with 10 included and 12 stylings; `stopped` past the stop; the paid limits; the 61st request of a minute refused. `meter_off` 2 (1 new): 404 with and without a bearer. `meter_route` unit 1 (new, in the `plan::meter` filter: 6). Unedited `rate_limit` 3, `no_media_routes` 3, `rate_limit` unit 14; `offcut-api-types` 47 (+1 ignored). No new query. Clippy, `tsc` of `web`, `gate: ok`.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** the page reads the route in P442. **Found, not fixed:** nothing.
+
+## Entry 472 - 2026-12-24 - V6.9 P428: the new error code, `audio_quota` (DC-66, D-921)
+
+**What changed.** `ApiErrorCode` gains `AudioQuota` before `Internal` (19 codes become 20), `AppError::AudioQuota` answers 429 with it, the generated union and `net/http.ts`' complete list carry it. Nothing answers the code yet, and the page maps it to today's generic failure until P429.
+
+**Changed lines, before → after** (the mechanical class):
+- `errors.rs`: `const CODES: [&str; 19] = [` → `20`; `ApiErrorCode::Internal => 18,` → `ApiErrorCode::AudioQuota => 18,` and `ApiErrorCode::Internal => 19,`; `fn api_error_code_has_19_snake_case_members() {` → `_20_`.
+- `web/src/gen/api.ts`: `export type ApiErrorCode = … | "shorts_quota" | "internal";` → `… | "shorts_quota" | "audio_quota" | "internal";`
+
+Added lines only: the enum's member and the count's list in `errors.rs`; the variant, its arm and one mapping test in `error.rs`; `audio_quota: true,` in `http.ts`.
+
+**Gate rows.** Four (D-921): the three lines of `errors.rs` and the union of `api.ts`.
+
+**Differences from the plan:** none. `check-copy-codes.mjs` asked for nothing: it reads the page's `E_` codes, not the API's.
+
+**Tests, once.** `offcut-api-types` 47 (+1 ignored); `error::` unit 9 (1 new); the web type check, lint of `net/http.ts`, `net/` unit tests 122; `check-copy-codes` ok; clippy; `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** the words are P429's. **Found, not fixed:** nothing.

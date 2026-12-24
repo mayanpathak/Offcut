@@ -116,6 +116,8 @@ const API_ERROR_CODES: Record<ApiErrorCode, true> = {
   plan_invalid: true,
   // V6.4 (D-603): the month's long videos are used up.
   shorts_quota: true,
+  // V6.9 (D-917, D-921): the month's hours of video are used up.
+  audio_quota: true,
   internal: true,
 };
 

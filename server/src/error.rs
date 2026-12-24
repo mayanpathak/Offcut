@@ -38,6 +38,8 @@ pub enum AppError {
     PlanInvalid,
     /// V6.4 (D-603): the month's long videos are used up (429).
     ShortsQuota,
+    /// V6.9 (D-917): the month's hours of video are used up (429).
+    AudioQuota,
     Db(sqlx::Error),
     Internal,
 }
@@ -100,6 +102,11 @@ impl IntoResponse for AppError {
             Self::ShortsQuota => (
                 StatusCode::TOO_MANY_REQUESTS,
                 ApiErrorCode::ShortsQuota,
+                None,
+            ),
+            Self::AudioQuota => (
+                StatusCode::TOO_MANY_REQUESTS,
+                ApiErrorCode::AudioQuota,
                 None,
             ),
             Self::Db(error) => {
@@ -254,6 +261,18 @@ mod tests {
         assert_eq!(
             body,
             serde_json::json!({ "code": "shorts_quota", "retry_after_secs": null })
+        );
+    }
+
+    /// V6.9 (D-917): the hours of video, a quota code as the others are.
+    #[tokio::test]
+    async fn the_audio_quota_maps_to_429_audio_quota() {
+        let (got, retry_after, body) = parts(AppError::AudioQuota).await;
+        assert_eq!(got.as_u16(), 429);
+        assert_eq!(retry_after, None);
+        assert_eq!(
+            body,
+            serde_json::json!({ "code": "audio_quota", "retry_after_secs": null })
         );
     }
 

@@ -31,6 +31,11 @@ ALLOW=(
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$'  # D-922
   # P422, the mechanical class (plan 15.2): the generated type's closing line, after which `ai_meter` is added
   'web/src/gen/api.ts|^link_source\?: boolean, \};$'  # D-911
+  # P428, the mechanical class: the error codes' count test, 19 become 20 with audio_quota, and the generated union
+  'crates/offcut-api-types/src/errors.rs|^    const CODES: \[&str; 19\] = \[$'  # D-921
+  'crates/offcut-api-types/src/errors.rs|^            ApiErrorCode::Internal => 18,$'  # D-921
+  'crates/offcut-api-types/src/errors.rs|^    fn api_error_code_has_19_snake_case_members\(\) \{$'  # D-921
+  'web/src/gen/api.ts|^export type ApiErrorCode = .*"shorts_quota" \| "internal";$'  # D-921
   # P427, the mechanical class: the count of the types that cross the API gains AiLine and AiUsageResponse
   'crates/offcut-api-types/src/lib.rs|^        assert_eq!\(names\.len\(\), 70\);$'  # D-919
   # P426, /plan: the comparison and the "remaining" number by the switch (plan 15.2's row for route.rs)
