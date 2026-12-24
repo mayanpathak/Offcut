@@ -513,3 +513,113 @@ async fn the_counters_route_holds_one_person_to_60_a_minute() {
     }
     assert!(refused > 0, "no 429 in 66 requests");
 }
+
+/// 3 s of a 440 Hz tone, as `transcribe_route.rs` sends it.
+const TONE: &[u8] = include_bytes!("fixtures/ogg/ffmpeg_tone_3s.ogg");
+const HOUR_MS: i64 = 3_600_000;
+
+/// `POST /transcribe` with the tone: a window of a long source, or a clip.
+async fn hear(app: &TestApp, token: &str, window: Option<&str>) -> Response {
+    let mut request = app
+        .client
+        .post(format!("{}/transcribe", app.base_url))
+        .header("content-type", "audio/ogg")
+        .bearer_auth(token)
+        .body(TONE.to_vec());
+    if let Some(window) = window {
+        request = request.header("x-offcut-window", window);
+    }
+    request.send().await.unwrap()
+}
+
+async fn seed_audio(app: &TestApp, user: UserId, audio_ms: i64) {
+    sqlx::query(
+        "INSERT INTO ai_user_spend (user_id, month, audio_ms) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, month) DO UPDATE SET audio_ms = EXCLUDED.audio_ms",
+    )
+    .bind(user.get())
+    .bind(this_month())
+    .bind(audio_ms)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_video_that_does_not_fit_in_the_hours_is_refused_at_its_first_window() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    for (paid, hours) in [(false, 5), (true, 50)] {
+        let (user, token) = person(&app).await;
+        if paid {
+            make_creator(&app, user).await;
+        }
+        // Room for exactly 22 windows' steps of 80 s.
+        let used = hours * HOUR_MS - 22 * 80_000;
+        seed_audio(&app, user, used).await;
+        let longer = hear(&app, &token, Some("0/23")).await;
+        assert_eq!(
+            code(longer).await,
+            (StatusCode::TOO_MANY_REQUESTS, ApiErrorCode::AudioQuota),
+            "{paid}"
+        );
+        assert_eq!(spend(&app, user).await.audio_ms, used, "nothing added");
+        let fits = hear(&app, &token, Some("0/22")).await;
+        assert_eq!(fits.status(), StatusCode::OK, "{paid}");
+        // A later window of a video that passed is taken, over the line too.
+        seed_audio(&app, user, hours * HOUR_MS + 1).await;
+        let later = hear(&app, &token, Some("1/23")).await;
+        assert_eq!(later.status(), StatusCode::OK, "{paid}");
+    }
+}
+
+#[tokio::test]
+async fn a_window_past_the_backstop_is_refused_and_a_clip_never_is() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    seed_audio(&app, user, 7 * HOUR_MS + 1).await;
+    let window = hear(&app, &token, Some("1/34")).await;
+    assert_eq!(
+        code(window).await,
+        (StatusCode::TOO_MANY_REQUESTS, ApiErrorCode::AudioQuota)
+    );
+    let clip = hear(&app, &token, None).await;
+    assert_eq!(clip.status(), StatusCode::OK);
+    // Counted by its own length.
+    let added = spend(&app, user).await.audio_ms - (7 * HOUR_MS + 1);
+    assert!((2_900..=3_100).contains(&added), "{added}");
+}
+
+#[tokio::test]
+async fn a_window_counts_its_step_and_the_last_its_own_length() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (user, token) = person(&app).await;
+    assert_eq!(
+        hear(&app, &token, Some("0/2")).await.status(),
+        StatusCode::OK
+    );
+    assert_eq!(spend(&app, user).await.audio_ms, 80_000);
+    assert_eq!(
+        hear(&app, &token, Some("1/2")).await.status(),
+        StatusCode::OK
+    );
+    let last = spend(&app, user).await.audio_ms - 80_000;
+    assert!((2_900..=3_100).contains(&last), "{last}");
+}
+
+#[tokio::test]
+async fn a_database_error_transcribes_the_window() {
+    meter::install(true);
+    let app = TestApp::spawn().await;
+    let (_, token) = person(&app).await;
+    sqlx::query("ALTER TABLE ai_user_spend RENAME COLUMN audio_ms TO gone")
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        hear(&app, &token, Some("0/34")).await.status(),
+        StatusCode::OK
+    );
+}

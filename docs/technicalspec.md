@@ -947,6 +947,7 @@ offcut/
 │   │   │   ├── landing.ts             the landing page's and the prices' copy, imported by messages.ts (designimplementation D-321)
 │   │   │   ├── transcription.ts       (cloud transcription) the card, the processing line and the two toasts (cloudimplementation D-380)
 │   │   │   ├── long.ts                (V6.1) the long page's words, REJECT_HDR and the two E_SOURCE_* (v6.1implementation §10.5, D-426)
+│   │   │   ├── meter.ts               (V6.9, P429) the meter's words, loaded with the flag off too: the hours of video's failure card (D-917)
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
@@ -1096,6 +1097,7 @@ offcut/
 │   │   │   ├── captions-windows.ts   (Link release, docs/link D-803, D-805) YouTube's words in Offcut's own transcription windows: every window judged, then written, or none
 │   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
 │   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
+│   │   │   ├── run-source-pipeline.quota.test.ts  (V6.9, P429) no hours left for the video: a failure, not a pause
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
 │   │   │   ├── run-source-pipeline.ts  (V6.1, V6.4, V6.5) the long job, resumable; `upgradeShorts` (P287): the quiet upgrade of D-644 for a finished list shown again after a reload
 │   │   │   ├── direct-source.ts       (V6.4) the directing stage: the source's profile, the events, `request-shorts.ts`' choice, the check and top-up, the rows "queued", the stage `directed` (v6.4implementation §11.1, D-582, D-595)
@@ -1126,6 +1128,7 @@ offcut/
 │   │   │   ├── run-source-pipeline.test.ts
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)
 │   │   │   ├── transcribe-source.test.ts
+│   │   │   ├── transcribe-source.quota.test.ts  (V6.9, P429) `audio_quota` handed on, no window tried again
 │   │   │   ├── request-plan.ts        (V6.2) POST /plan and its fallbacks; the only use-case that builds a `PlanRequest`: the heard words, never the person's edits; off, signed out or offline send nothing; 20 s in all (v6.2implementation D-466, D-494, D-498)
 │   │   │   ├── request-plan.test.ts   (V6.2) each outcome; no request when off, signed out or offline; the body; the 20 s timer; never a throw
 │   │   │   ├── request-plan-look.test.ts   (V6.6b, P295) the catalog a build asks for (2, or 4 with `finished_look`); the body of before byte for byte with the flag off; the one downgrade on a 409 `plan_catalog`, never twice, inside the same 20 s (v6.6bimplementation D-691, D-692)
@@ -1493,6 +1496,7 @@ offcut/
 │   │       │   ├── link-box.test.ts
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
+│   │       │   ├── audio-quota-card.test.ts  (V6.9, P429) the hours of video's card: "Start over" only, with the flags off
 │   │       │   ├── BrollPicker.tsx        (V6.8, P398; v6.8implementation §1.4, §12) the picker, a modal dialog: "My clips" (the box), then "Where should it start?" with the clip playing in the short's shape, the fit, Add or Done; a chunk of its own
 │   │       │   ├── broll-picker.test.ts
 │   │       │   ├── StockTab.tsx           (V6.8, P403; v6.8implementation §10, §12) the picker's "Stock" tab, with `stock_broll`: the words, Enter or Search, up to twelve results with their length, "From Pixabay", a download with Cancel; a chunk of its own, the only one that holds Pixabay's host

@@ -104,6 +104,26 @@ pub async fn refund(
     Ok(())
 }
 
+/// A transcribed window's or clip's video time.
+pub async fn add_audio(
+    pool: &PgPool,
+    user: UserId,
+    month: Date,
+    audio_ms: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO ai_user_spend (user_id, month, audio_ms) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, month) DO UPDATE
+         SET audio_ms = ai_user_spend.audio_ms + EXCLUDED.audio_ms",
+        user.get(),
+        month,
+        audio_ms,
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// One month's video time, as the export shows it, a part minute as a whole one.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ExportedAiVideo {

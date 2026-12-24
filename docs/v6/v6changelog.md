@@ -13135,3 +13135,31 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Tests, once.** `offcut-api-types` 47 (+1 ignored); `error::` unit 9 (1 new); the web type check, lint of `net/http.ts`, `net/` unit tests 122; `check-copy-codes` ok; clippy; `gate: ok`.
 
 **Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** the words are P429's. **Found, not fixed:** nothing.
+
+## Entry 473 - 2026-12-24 - V6.9 P429: the hours of video; push 2. Milestone M2 (DC-63, D-917)
+
+**What changed, server, meter on only.** `AUDIO_HOURS` (5, 50) and `AUDIO_GRACE_MS` in `plan/meter.rs`. `POST /transcribe` checks a long video once, at window `0/<total>`, before any sound is read (the month's time plus `total × 80 s` must fit), else 429 `audio_quota`; any window is refused once the month is 2 hours over the line. A transcribed window adds 80 s, the last its own length; a single clip adds its own length and is never refused. Two reads and one add (`ai_user_spend::add_audio`), all best effort.
+
+**What changed, page, also with the flag off.** `transcribe-source.ts` hands `audio_quota` on without a retry; `run-source-pipeline.ts` turns it into the failure `AUDIO_QUOTA`; `LongPage.tsx` shows its card with "Start over" only. The words are in the new `copy/meter.ts`: the title "This video does not fit in this month's hours of video", under it "They start again on the 1st.".
+
+**As read (P429), in the plan too.** P-16's test (`transcribe_route.rs`) refuses a source under `transcribe/` that names the database. The reads and the add are in `meter.rs`, which takes the app's state; `route.rs` only asks it. The test is unedited. What is stored is the video time, a number.
+
+**Gate rows.** One (D-917): the reason type at `transcribe-source.ts`'s line 20. Everything else is added lines.
+
+**Differences from the plan:** the placing above. The plan's one sentence of words is a title and a line under it, the card's shape. A third new page test, `ui/components/audio-quota-card.test.ts`, draws the card: the layer rule keeps a use case's test from the page, and M2's line 6 speaks of the card.
+
+**Tests, once.** `meter_on` 22 (4 new: the refusal at the first window, the backstop and the clip, the steps, a database error), `meter_off` 2, `transcribe_route` 16; server unit tests for `meter` and `transcribe::route` 10; the two new files the plan names (1 each) with `transcribe-source.test.ts`, `run-source-pipeline.test.ts` and its link file: 59 in 5 files; `audio-quota-card.test.ts` 1; `asset-box.test.ts` 12 (it draws `LongPage`); web type check, lint of the changed page files, `check-copy-codes`, clippy, offline query check.
+
+**Milestone M2.**
+1. Meter off, every server test of the base green: pass (`cargo test -p offcut-api`, once, 6.5 minutes: 468 in 37 test programs, 0 failed, 0 ignored). Not one was edited outside §15.2's named classes (the list below).
+2. Meter off, the new path 404 with and without a bearer, no row after a `/shorts` and a `/plan` call: `meter_off.rs` 2, pass.
+3. Meter on, §7.1's counts: `meter_on.rs` 22, pass (the 4th and the 101st refused; a first repeat free; 25 shorts bring 10; the styling line; the money stop and `stopped`; a timed-out call keeps its deposit and a refused one does not; the hours).
+4. The ask id in no log line: `meter_log.rs`, pass.
+5. A failed write to the person's row fails no request: `a_ledger_that_cannot_be_written_fails_no_request`, `a_count_that_cannot_be_written_or_read_still_answers`, pass.
+6. Flag off, a video over the month's hours ends on the failure card with "Start over" only: the two new files the plan names (the reason, the failure) and `audio-quota-card.test.ts` (the card, one button), pass.
+7. `SQLX_OFFLINE=true cargo check -p offcut-api --all-targets` green with every new query's file in `server/.sqlx/`: pass.
+8. `gate: ok`, `cargo deny check`: advisories, bans, licences and sources ok. Push 2: after this commit.
+
+**Server test files edited since `389cdac`.** `account_export.rs`, `account_delete.rs`: the mechanical class (the seed rows and match arms for the two tables; a new test each), added lines only. `migration_rollback.rs`: DC-71, not mechanical (quoted in Entry 467). New: `meter_on.rs`, `meter_off.rs`, `meter_log.rs`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** CP 1 asks Free's 5 hours. **Found, not fixed:** the page sends two windows at once, so a video refused at window 0 can still have window 1 transcribed and counted (80 s of sound) before the page stops it; the line plus the grace bounds it. Sending window 0 alone would slow every video's start, and the plan does not name it.

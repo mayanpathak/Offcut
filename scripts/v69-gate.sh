@@ -49,6 +49,8 @@ ALLOW=(
   'server/src/plan/route.rs|^            state\.plan\.cap\.charge\(&state\.db, month, usage\)\.await\?;$'  # D-918
   # P424, /shorts: the video's grant decides only with the meter off, so its test follows the meter's in one chain
   'server/src/plan/shorts_route.rs|^    if !shorts_quota::allows\(tier, standing\) \{$'  # D-912
+  # P429, transcribe-source.ts:20: the reason type gains the hours of video
+  'web/src/usecases/transcribe-source.ts|^export type CloudPauseReason = "unavailable" \| "busy" \| "signed_out" \| "offline";$'  # D-917
   # P423, migration_rollback.rs:49-83 (not mechanical): the step back forgets versions 2 and 3, the made-up later version becomes 4
   'server/tests/migration_rollback.rs|^    assert_eq!\(versions\(&app\)\.await, \[1, 2\]\);$'  # DC-71
   'server/tests/migration_rollback.rs|^    // .+14\.4.s step: forget version 2, keep its tables\. V6\.1 then boots\.$'  # DC-71

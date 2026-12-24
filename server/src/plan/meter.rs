@@ -7,18 +7,21 @@
 use std::sync::OnceLock;
 
 use axum::http::HeaderMap;
-use offcut_types::{Plan, UserId};
+use offcut_types::{CLOUD_OVERLAP_S, CLOUD_WINDOW_S, Plan, UserId};
 use sha2::{Digest as _, Sha256};
 use sqlx::PgPool;
-use time::Date;
+use time::{Date, OffsetDateTime};
 
 use crate::config::ConfigError;
 use crate::db::ai_asks::{self, AskRow};
+use crate::db::ai_usage::month_of;
 use crate::db::ai_user_spend;
+use crate::entitlement::issue::plan_now;
 use crate::error::{AppError, db_error_kind};
 use crate::plan::provider::{ProviderRequest, Usage};
 use crate::plan::shorts_route::hash_of;
 use crate::plan::spend::SpendCap;
+use crate::state::AppState;
 
 /// The variable's name: optional, `true` or `false`.
 pub const AI_METER_ENABLED: &str = "AI_METER_ENABLED";
@@ -35,6 +38,15 @@ pub const STYLING_BASE: (i64, i64) = (40, 300);
 /// A person's money stop for a month, in micro-dollars: Free, paid (D-951;
 /// assumptions, shown at CP 1).
 pub const SPEND_STOP_MICRO_USD: (i64, i64) = (1_500_000, 20_000_000);
+/// Hours of video transcribed a month: Free (an assumption, asked at CP 1),
+/// paid (D-917).
+pub const AUDIO_HOURS: (i64, i64) = (5, 50);
+/// How far over the line a later window is still taken: the backstop for a
+/// page that skips the first window (D-917).
+pub const AUDIO_GRACE_MS: i64 = 7_200_000;
+/// What a window of a long source adds to its video's time, the last one
+/// apart: the step from one window to the next.
+const WINDOW_STEP_MS: i64 = (CLOUD_WINDOW_S - CLOUD_OVERLAP_S) as i64 * 1_000;
 /// A call's output cap, for `/plan` and for `/shorts`: the numbers of
 /// `deepseek.rs` (`MAX_TOKENS`, `SHORTS_MAX_TOKENS`), which a frozen test pins.
 pub const OUT_CAP_TOKENS: (u32, u32) = (8_000, 32_000);
@@ -205,6 +217,52 @@ impl Asking {
         hasher.update(&body);
         let what = hasher.finalize().into();
         Ok(Asking { ask, what })
+    }
+}
+
+/// Whether a window `(index, total)` may be transcribed after `used_ms` of
+/// video this month (D-917): the first only if the whole video fits, any one
+/// only while the month is within the backstop.
+pub fn allows_audio(plan: Plan, used_ms: i64, window: (u32, u32)) -> bool {
+    let line = of_plan(plan, AUDIO_HOURS) * 3_600_000;
+    let (index, total) = window;
+    let whole = i64::from(total) * WINDOW_STEP_MS;
+    used_ms <= line.saturating_add(AUDIO_GRACE_MS)
+        && (index > 0 || used_ms.saturating_add(whole) <= line)
+}
+
+/// The video time one transcribed request adds: a window the step to the next,
+/// the last one and a single clip their own length.
+pub fn video_ms(window: Option<(u32, u32)>, duration_ms: u32) -> i64 {
+    match window {
+        Some((index, total)) if index.saturating_add(1) < total => WINDOW_STEP_MS,
+        Some(_) | None => i64::from(duration_ms),
+    }
+}
+
+/// Before a window's sound is read. A read that fails is logged and the window
+/// is taken.
+pub async fn may_hear(state: &AppState, user: UserId, window: (u32, u32)) -> bool {
+    let pool = &state.db;
+    let now = OffsetDateTime::now_utc();
+    let Ok(plan) = plan_now(pool, user, now).await else {
+        tracing::warn!(step = "audio_plan", "meter");
+        return true;
+    };
+    match ai_user_spend::month(pool, user, month_of(now)).await {
+        Ok(row) => allows_audio(plan, row.audio_ms, window),
+        Err(error) => {
+            failed("audio_read", &error);
+            true
+        }
+    }
+}
+
+/// A transcribed request's video time added to the person's month, best effort.
+pub async fn heard(state: &AppState, user: UserId, video_ms: i64) {
+    let month = month_of(OffsetDateTime::now_utc());
+    if let Err(error) = ai_user_spend::add_audio(&state.db, user, month, video_ms).await {
+        failed("audio_add", &error);
     }
 }
 
@@ -407,6 +465,23 @@ mod tests {
         assert!(!under_stop(Plan::Free, 1_500_000));
         assert!(under_stop(Plan::Creator, 19_999_999));
         assert!(!under_stop(Plan::Creator, 20_000_000));
+    }
+
+    #[test]
+    fn a_video_is_checked_whole_at_its_first_window_and_counted_by_the_steps() {
+        const HOUR: i64 = 3_600_000;
+        // 45 windows are an hour of video.
+        assert!(allows_audio(Plan::Free, 4 * HOUR, (0, 45)));
+        assert!(!allows_audio(Plan::Free, 4 * HOUR + 1, (0, 45)));
+        assert!(allows_audio(Plan::Free, 4 * HOUR + 1, (1, 45)), "it passed");
+        assert!(allows_audio(Plan::Free, 7 * HOUR, (1, 45)));
+        assert!(!allows_audio(Plan::Free, 7 * HOUR + 1, (1, 45)), "backstop");
+        assert!(allows_audio(Plan::Creator, 49 * HOUR, (0, 45)));
+        assert!(!allows_audio(Plan::Creator, 49 * HOUR + 1, (0, 45)));
+        // A 90-minute video: 67 steps of 80 s and the last window's 40 s.
+        let total: i64 = (0..68).map(|i| video_ms(Some((i, 68)), 40_000)).sum();
+        assert_eq!(total, 5_400_000);
+        assert_eq!(video_ms(None, 61_000), 61_000);
     }
 
     #[test]

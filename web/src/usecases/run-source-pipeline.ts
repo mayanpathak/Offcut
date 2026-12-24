@@ -151,6 +151,11 @@ async function transcribe(record: SourceRecord, signal: AbortSignal): Promise<vo
     return;
   }
   if ("paused" in result) {
+    // V6.9 (D-917): a failure, not a pause: "Continue" would be refused again.
+    if (result.paused === "audio_quota") {
+      fail("AUDIO_QUOTA");
+      return;
+    }
     pause(result.paused, "transcribing");
     return;
   }
