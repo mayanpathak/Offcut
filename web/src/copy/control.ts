@@ -80,7 +80,38 @@ export const listNote = {
   /** The month's requests, when the page knows the number (P442). */
   limit: (requests: number | null): string =>
     `You have used this month's ${requests === null ? "" : `${String(requests)} `}requests. They come back on the 1st. You can still pick shorts yourself, or get the best moments without AI.`,
+  /** The rules' batch gave nothing new (P444). */
+  have: "You already have these moments.",
   buttons: { askMore: "Ask for more shorts", pick: "Pick a short yourself", rules: "Best moments without AI" },
+} as const;
+
+/**
+ * P444 (plan §12: the "Ask for more" card; "While something else runs"; "The file again"; "A later batch
+ * failed"; "In place of 'no longer needed'"; D-929, D-938): a later batch of shorts on a ready list.
+ */
+export const moreCard = {
+  title: "What else do you want from this video?",
+  lineExample: "a 90-second short about pricing",
+  /** Why a later batch cannot start now: one line under the buttons. */
+  blocked: {
+    open: "Close the short you have open first.",
+    exporting: "Wait until the export is done.",
+    making: "New shorts are being made.",
+    clip: "A clip is being worked on.",
+  },
+  /** The queue ends the short in hand before the batch calls a worker. */
+  waits: "Waiting for the short that is being made.",
+  fileAgain: "To cut new shorts, Offcut needs the original video again.",
+  chooseVideo: "Choose the video",
+  differentFile: "That is a different file. Choose the same video.",
+  failed: {
+    copy: "The new shorts could not be cut from the video.",
+    no_room: "There is not enough room on this device.",
+    file: "The video could not be read.",
+  },
+  tryAgain: "Try again",
+  /** DC-64: in place of "Your original video file is no longer needed." */
+  keepFile: "Keep the original video if you want more shorts later.",
 } as const;
 
 /**

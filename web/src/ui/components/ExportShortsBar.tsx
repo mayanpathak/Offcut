@@ -63,6 +63,8 @@ function Confirm({ batch }: { batch: ExportBatch }) {
 export function ExportShortsBar() {
   const rows = useShortsStore((s) => s.rows);
   const batch = useShortsStore((s) => s.exporting);
+  // V6.9 (D-938): while a later batch asks or copies, no export starts (never with `shorts_control` off).
+  const later = useShortsStore((s) => s.later === true);
   // Read so that the count left is drawn again when the entitlement changes.
   useEntitlementStore((s) => s.claims);
   useEntitlementStore((s) => s.outboxFree);
@@ -78,6 +80,7 @@ export function ExportShortsBar() {
         <Button
           variant="primary"
           data-testid="shorts-export-start"
+          disabled={later}
           onClick={() => {
             void beginExport();
           }}
@@ -90,6 +93,7 @@ export function ExportShortsBar() {
             variant="secondary"
             size="sm"
             data-testid="shorts-export-faster"
+            disabled={later}
             onClick={() => {
               void beginExport(undefined, true);
             }}

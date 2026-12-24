@@ -20,6 +20,7 @@ import { useSourceStore } from "../state/source-store";
 import { keepCopiedOnly } from "./copy-short-parts";
 import { gateAllowance } from "./request-shorts";
 import { directs, fileInHand, runSourcePipeline, upgradeShorts } from "./run-source-pipeline";
+import { resumeShorts } from "./run-source-pipeline"; // V6.9 (P444)
 
 function store() {
   return useSourceStore.getState();
@@ -104,6 +105,8 @@ async function restoreDirected(newest: SourceRecord): Promise<void> {
     store().send("restore_shorts_ready");
     // V6.5 (P287; D-644): the list is shown again: what its shorts are owed of framing goes on (off: nothing).
     upgradeShorts(newest.sourceId);
+    // V6.9 (D-938, §6.4): a later batch's shorts that were copied and not yet prepared start the queue again.
+    if (FEATURES.shorts_control && rows.some((row) => row.state === "copied" || row.state === "preparing")) void resumeShorts();
   }
 }
 

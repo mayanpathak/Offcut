@@ -211,6 +211,17 @@ export function storedWish(sourceId: string, note: AskNote | null): void {
 }
 
 /**
+ * P444 (§6.4 "The ask id"): a later request the AI did not answer leaves its note, and keeps its id with the body's
+ * hash, so the same request asked again sends the same id. With no entry nothing is written.
+ */
+export function notedWish(sourceId: string, note: AskNote | null): void {
+  const saved = savedWish(sourceId);
+  if (saved !== null) {
+    keep(sourceId, { ...saved, note });
+  }
+}
+
+/**
  * P440 (D-912, plan §6.4 "The ask id"): the id of the request about to leave. The saved one while the body is the
  * one it was made for (`bodyHash`; `null` for a request with no wish, whose body is the video's own), so a retry
  * sends it again; a body that is not the same gets a new one. Kept with the hash. With no entry: `given`, or a new one.

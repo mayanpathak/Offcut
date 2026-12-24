@@ -11,7 +11,9 @@ import type {
   ShortsPlan,
   ShortsRequest,
   ShortsWish,
+  SourceSpan,
   Span,
+  TimeMs,
   Transcript,
   WordRange,
 } from "../gen/domain";
@@ -32,6 +34,14 @@ export type Asked = { part?: SentenceRange; want: number; wish?: ShortsWish; hav
  */
 export function sentenceRange(start: number, end: number): SentenceRange {
   return { start: start as SentenceIdx, end: end as SentenceIdx };
+}
+
+/**
+ * P444 (D-926, §6.2): where the shorts the person has lie in the source, as `Asked.have` takes them: the same
+ * milliseconds, read as times (a cast to a unit type is this folder's only).
+ */
+export function haveSpans(parts: readonly SourceSpan[]): Span[] {
+  return parts.map((part) => ({ start: Number(part.start) as TimeMs, end: Number(part.end) as TimeMs }));
 }
 
 /** The request for the part, and `map[i]`: the master's index of the request's sentence `i` (D-925). */

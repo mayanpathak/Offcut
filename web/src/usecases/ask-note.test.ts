@@ -54,5 +54,10 @@ describe("noteLines (P441)", () => {
   it("after 'I will pick them myself': what to do next", () => {
     expect(noteLines(note({ asked: 0, got: 0, why: "picking" }))).toEqual([{ key: "picking" }]);
   });
+
+  it("P444: the rules' batch says only that the list has these moments, and nothing when it added some", () => {
+    expect(noteLines(note({ asked: 0, got: 0, rules: true }))).toEqual([{ key: "have" }]);
+    expect(noteLines(note({ asked: 3, got: 3, rules: true }))).toEqual([]);
+  });
 });
 

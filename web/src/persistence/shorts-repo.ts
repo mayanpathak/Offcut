@@ -41,6 +41,31 @@ export function put(row: ShortRow): Promise<void> {
   });
 }
 
+/**
+ * V6.9 (v6.9implementation D-928): the rows of a later batch, written after
+ * the highest row the source has: **the highest id is read and the rows are
+ * written in one transaction**, so two tabs never write over each other's
+ * rows. Each row's `shortId`, and its spec's `id`, become the next free ones
+ * in the order given; the rows as written are returned. With no row: from 0.
+ */
+export function putAfterHighest(id: SourceId, rows: readonly ShortRow[]): Promise<ShortRow[]> {
+  return guarded(async () => {
+    const db = await openShortsDb();
+    const tx = db.transaction(SHORT_STORES.shorts, "readwrite");
+    const keys = await tx.store.getAllKeys(sourceRange(id));
+    const highest = keys.reduce((most, key) => Math.max(most, key[1]), -1);
+    const written = rows.map((row, index): ShortRow => {
+      const shortId = highest + 1 + index;
+      return { ...row, sourceId: id, shortId, spec: { ...row.spec, id: shortId } };
+    });
+    for (const row of written) {
+      await tx.store.put({ schemaVersion: DB_VERSION, value: row }, [id, row.shortId]);
+    }
+    await tx.done;
+    return written;
+  });
+}
+
 /** The source's shorts in list order (by `shortId`); a row written by a newer build is absent, and removed. */
 export function listBySource(id: SourceId): Promise<ShortRow[]> {
   return guarded(async () => {

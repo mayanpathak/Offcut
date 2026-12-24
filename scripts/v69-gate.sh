@@ -104,6 +104,12 @@ ALLOW=(
   'web/src/usecases/direct-source.ts|^  let check = await checked\(input, choice\.plan\);$'  # D-939
   # P441 (D-939): with the control on, a ready list with no short is the list page, not the empty screen.
   'web/src/ui/pages/LongPage.tsx|^    content = shortRows\.length === 0 \? <NoShorts /> : <ShortsPage appPath=\{appPath\} />;$'  # D-939
+  # P444 (D-938): Open and "Start over" are held back also while a later batch asks or copies.
+  'web/src/ui/pages/ShortsPage.tsx|^  const busy = exporting !== null && exporting\.phase !== "confirm" && exporting\.phase !== "done";$'  # D-938
+  # P444 (D-929, DC-64): the file note chooses its words: with the control on, "Keep the original video if you want more shorts later."
+  'web/src/ui/pages/ShortsPage.tsx|^          \{messages\.long\.stage\.copyingNote\}$'  # D-929
+  # P444 (D-955): "Preparing the rest when you go back to all shorts." is not said while a later batch has paused the queue.
+  'web/src/ui/pages/ShortsPage.tsx|^      \{lines\.paused \? <p className=\{long\.hint\}>\{shortsCopy\.paused\}</p> : null\}$'  # D-955
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

@@ -19,6 +19,21 @@ export function controlPolicies(to, fromFile) {
         { to: to("workers", "protocol-control.ts"), dependency: { specifiers: ["sentenceRange"] } },
       ],
     },
+    // P444 (D-927, D-938): a later batch calls the request, the copying and the preparing that exist, in its own
+    // order: the queue paused before its first call to a worker and started again after the copy.
+    {
+      from: fromFile("usecases", "ask-more.ts"),
+      allow: [
+        { to: to("usecases", "ask-shorts.ts"), dependency: { specifiers: ["askShorts"] } },
+        { to: to("usecases", "copy-short-parts.ts"), dependency: { specifiers: ["copySourceShorts"] } },
+        { to: to("usecases", "import-clip.ts"), dependency: { specifiers: ["newClipId"] } },
+        { to: to("usecases", "prepare-shorts.ts"), dependency: { specifiers: ["pauseShorts", "shortsRunning"] } },
+        { to: to("usecases", "run-source-pipeline.ts"), dependency: { specifiers: ["fileInHand", "resumeShorts"] } },
+        { to: to("usecases", "source-bed.ts"), dependency: { specifiers: ["sourceBedRead"] } },
+        // The places a person has get their unit type where a cast to one is allowed: in workers/.
+        { to: to("workers", "protocol-control.ts"), dependency: { specifiers: ["haveSpans"] } },
+      ],
+    },
     // P440 (D-930, D-939): the first request's three branches, reached by a dynamic import under the flag.
     { from: fromFile("usecases", "direct-source.ts"), allow: { to: to("usecases", "ask-shorts.ts") } },
   ];

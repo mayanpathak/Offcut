@@ -33,6 +33,8 @@ const BatchBrollLine = FEATURES.layers ? lazy(() => import("../components/BrollN
 
 // V6.9 (P441, D-939): what the last request brought, and the list's buttons; a chunk of its own, which no build without the flag asks for.
 const MoreCard = FEATURES.shorts_control ? lazy(() => import("../components/MoreCard").then((file) => ({ default: file.MoreCard }))) : null;
+// V6.9 (P444, D-929, DC-64): with the control on, the original video is worth keeping; the words are the control's own chunk's.
+const KeepFileNote = FEATURES.shorts_control ? lazy(() => import("../components/MoreCard").then((file) => ({ default: file.KeepFileNote }))) : null;
 
 /** The lines above the list, from the source's stage and the queue (tested without a page). */
 export type PageLines = {
@@ -73,7 +75,9 @@ export function ShortsPage({ appPath }: { appPath: string }) {
 
   // V6.4 (P265): while "Export kept shorts" runs, the batch has the shorts: no Open, no Start over.
   const exporting = useShortsStore((state) => state.exporting);
-  const busy = exporting !== null && exporting.phase !== "confirm" && exporting.phase !== "done";
+  // V6.9 (D-938): and while a later batch asks or copies (never with `shorts_control` off).
+  const later = useShortsStore((state) => state.later === true);
+  const busy = later || (exporting !== null && exporting.phase !== "confirm" && exporting.phase !== "done");
 
   const open = (row: ListedShort): void => {
     if (busy) {
@@ -104,10 +108,10 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       {lines.keepOpen ? <p className={long.hint}>{messages.long.keepOpen}</p> : null}
       {lines.fileNote ? (
         <p className={long.hint} data-testid="shorts-file-note">
-          {messages.long.stage.copyingNote}
+          {KeepFileNote === null ? messages.long.stage.copyingNote : <Suspense fallback={null}><KeepFileNote /></Suspense>}
         </p>
       ) : null}
-      {lines.paused ? <p className={long.hint}>{shortsCopy.paused}</p> : null}
+      {lines.paused && !later ? <p className={long.hint}>{shortsCopy.paused}</p> : null}
       <ExportShortsBar />
       {BatchBrollLine === null ? null : (
         <Suspense fallback={null}>

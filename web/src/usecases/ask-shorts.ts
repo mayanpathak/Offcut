@@ -11,7 +11,7 @@
 // no row,** throws nothing, and logs nothing: the wish and the ask id are in
 // no log line. Reached only by `await import()` with `shorts_control` on.
 
-import type { DroppedShort, SentenceRange, ShortSpec, ShortsPlan, ShortsWish, Transcript } from "../gen/domain";
+import type { DroppedShort, SentenceRange, ShortSpec, ShortsPlan, ShortsWish, Span, Transcript } from "../gen/domain";
 import { SHORTS_FORMAT, SHORTS_LIMITS, WISH_LIMITS } from "../gen/domain";
 import { requestShorts } from "../net/api-client";
 import type { SourceRecord } from "../persistence/schema";
@@ -109,11 +109,28 @@ async function counted(metered: boolean, before: number | null, failed: boolean)
 }
 
 /**
+ * P444 (D-938): what a later batch adds to a request. `have`: where the
+ * shorts of the list lie, so the AI and the rules leave those places out;
+ * `firstId`: the id the kept shorts count from. `built` is called when the
+ * request is made and before anything is sent (the last call to a worker
+ * before the AI answers), and `answered` is awaited before the answer is
+ * validated: the caller lets the queue run in between, and pauses it again.
+ */
+export type LaterAsk = { have: Span[]; firstId: number; built: () => void; answered: () => Promise<void> };
+
+/**
  * One request for `draft`. With a reason not to ask, at once and with no
  * request. A cancel by the caller reads as not answered (the caller reads its
  * own signal). Never rejects.
  */
-export async function askShorts(record: SourceRecord, master: Transcript, draft: WishDraft, askId: string, signal: AbortSignal): Promise<AskOutcome> {
+export async function askShorts(
+  record: SourceRecord,
+  master: Transcript,
+  draft: WishDraft,
+  askId: string,
+  signal: AbortSignal,
+  later?: LaterAsk,
+): Promise<AskOutcome> {
   const topic = clipped(draft.topic, WISH_LIMITS.WISH_TOPIC_MAX_CHARS);
   const numbers = { asked: draft.count, got: 0, leftOutLength: 0, leftOutHave: 0, topic: topic === "" ? null : topic };
   const none = (why: AskNote["why"]): AskOutcome => ({ answered: false, note: { ...numbers, why } });
@@ -140,11 +157,12 @@ export async function askShorts(record: SourceRecord, master: Transcript, draft:
       ...(text === "" ? {} : { text }),
       ...(draft.length === null ? {} : { length: draft.length }),
     };
-    const asked: Asked = { ...(part === undefined ? {} : { part }), want: draft.count, wish, have: [], first_id: 0 };
+    const asked: Asked = { ...(part === undefined ? {} : { part }), want: draft.count, wish, have: later?.have ?? [], first_id: later?.firstId ?? 0 };
     const { request, map } = await answer(pool.render.shortsRequestAsked({ master, asked, silence }));
     if (bodyBytes(request) > SHORTS_LIMITS.SHORTS_BODY_LIMIT) {
       return none("too_large");
     }
+    later?.built();
     // No AI: none left and this video not counted is the limit, with no request. Unread: `/shorts` decides.
     const allowance = await gateAllowance(record.sourceHashPrefix, duration, switchOn);
     if (allowance?.kind === "none") {
@@ -168,6 +186,7 @@ export async function askShorts(record: SourceRecord, master: Transcript, draft:
       await counted(ask !== undefined, before, true);
       return none("unreachable");
     }
+    await later?.answered();
     const check = await answer(pool.render.validateShortsAsked({ plan: sent.data.plan, map, transcript: master, asked, silence }));
     await counted(ask !== undefined, before, "refused" in check);
     if ("refused" in check) {

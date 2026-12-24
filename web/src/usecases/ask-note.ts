@@ -14,6 +14,8 @@ export type NoteLine =
   | { key: "left_length"; count: number }
   | { key: "left_have"; count: number }
   | { key: "picking" }
+  /** P444: the rules' batch found nothing the list does not have. */
+  | { key: "have" }
   | { key: "unreachable" }
   | { key: "too_large" }
   | { key: "limit" }
@@ -35,6 +37,10 @@ export function noteLines(note: AskNote): NoteLine[] {
   }
   if (note.why !== "answered") {
     return [{ key: note.why }];
+  }
+  if (note.rules === true) {
+    // P444 (D-939): "Best moments without AI" as a later batch: nothing to say unless the list has them all.
+    return note.got === 0 ? [{ key: "have" }] : [];
   }
   if (note.got >= note.asked) {
     return [];

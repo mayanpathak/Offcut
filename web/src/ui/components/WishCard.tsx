@@ -70,10 +70,11 @@ function useDurationMs(place: WishCardProps["place"]): number {
   return info?.duration ?? 0;
 }
 
-type TellProps = { sourceId: string | null; draft: WishDraft; durationMs: number; tooShort: boolean };
+/** `first` (P444, the "Ask for more" card): the line to type in stands first, named by that card's title, with its own example. */
+type TellProps = { sourceId: string | null; draft: WishDraft; durationMs: number; tooShort: boolean; first?: { labelledBy: string; example: string } };
 
 /** Way 2's controls: From, To, How many, How long, About, and the line to type in with its labels. */
-function Tell({ sourceId, draft, durationMs, tooShort }: TellProps) {
+export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps) {
   const id = useId();
   const part = draft.part;
   // While a box is typed in it shows the typing as it is; when it is left, what the draft holds.
@@ -103,9 +104,31 @@ function Tell({ sourceId, draft, durationMs, tooShort }: TellProps) {
     editWish(sourceId, { text, unread, ...readWish(text, durationMs, { skip: unread }).changes });
   };
   const choice: LengthChoice = draft.length === null ? "any" : draft.length.kind;
+  const line = (
+    <div className={`${control.field} ${control.wide}`}>
+      {first === undefined ? (
+        <label className={control.label} htmlFor={`${id}-line`}>
+          {wishCard.line}
+        </label>
+      ) : null}
+      <input
+        id={`${id}-line`}
+        className={control.input}
+        type="text"
+        autoComplete="off"
+        maxLength={WISH_LIMITS.WISH_TEXT_MAX_CHARS}
+        placeholder={first?.example ?? wishCard.lineExample}
+        aria-labelledby={first?.labelledBy}
+        value={draft.text}
+        onChange={(event) => typeLine(event.target.value)}
+        data-testid="wish-line"
+      />
+    </div>
+  );
 
   return (
     <div className={control.controls} data-testid="wish-tell">
+      {first === undefined ? null : line}
       <div className={control.field}>
         <label className={control.label} htmlFor={`${id}-from`}>
           {wishCard.from}
@@ -222,22 +245,7 @@ function Tell({ sourceId, draft, durationMs, tooShort }: TellProps) {
           data-testid="wish-topic"
         />
       </div>
-      <div className={`${control.field} ${control.wide}`}>
-        <label className={control.label} htmlFor={`${id}-line`}>
-          {wishCard.line}
-        </label>
-        <input
-          id={`${id}-line`}
-          className={control.input}
-          type="text"
-          autoComplete="off"
-          maxLength={WISH_LIMITS.WISH_TEXT_MAX_CHARS}
-          placeholder={wishCard.lineExample}
-          value={draft.text}
-          onChange={(event) => typeLine(event.target.value)}
-          data-testid="wish-line"
-        />
-      </div>
+      {first === undefined ? line : null}
       {labels.length === 0 ? null : (
         <ul className={`${control.labels} ${control.wide}`} aria-label={wishCard.labels.heading} data-testid="wish-labels">
           {labels.map((label) => (
@@ -278,7 +286,7 @@ function onNetwork(change: () => void): () => void {
  * P440 (§6.4): why the AI cannot be asked now (its switch in Settings, nobody signed in, offline), as the request
  * itself will read it; `undefined` when it can. The card does not offer what cannot work.
  */
-function useNoAsk(): ReturnType<typeof reasonNotToAsk> {
+export function useNoAsk(): ReturnType<typeof reasonNotToAsk> {
   const switchOn = usePlanStore((state) => state.switchOn);
   // Read so that the card is drawn again when either changes; `reasonNotToAsk` reads them itself.
   useAuthStore((state) => state.status);

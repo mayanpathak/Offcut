@@ -495,6 +495,42 @@ describe("what a request used (P442, D-930)", () => {
   });
 });
 
+describe("a later batch's request (P444, D-938)", () => {
+  it("carries what the list has and the next id, and tells the batch when the queue may run and when it must pause", async () => {
+    wish.editWish("s1", { way: "tell", topic: "pricing", count: 2 });
+    const draft = wish.savedWish("s1")?.draft;
+    expect(draft).toBeDefined();
+    if (draft === undefined) return;
+    const have = [{ start: 60_000, end: 80_000 }] as never;
+    const outcome = await askShorts(RECORD, MASTER, draft, "a".repeat(64), signal(), {
+      have,
+      firstId: 5,
+      built: () => {
+        w.calls.push("built");
+      },
+      answered: () => {
+        w.calls.push("answered");
+        return Promise.resolve();
+      },
+    });
+    expect(outcome.answered).toBe(true);
+    expect(w.asked).toEqual([{ want: 2, wish: { kind: "moments", topic: "pricing" }, have, first_id: 5 }]);
+    // No worker is called between `built` and `answered`: only the allowance and the request leave in between.
+    expect(w.calls).toEqual(["shortsRequestAsked", "built", "allowance", "POST /shorts", "answered", "validateShortsAsked 4,5,6"]);
+  });
+
+  it("a request that is never sent never tells the batch that the queue may run", async () => {
+    wish.editWish("s1", { way: "tell" });
+    const draft = wish.savedWish("s1")?.draft;
+    if (draft === undefined) return;
+    w.bodyFill = "x".repeat(300_000);
+    const built = vi.fn();
+    const outcome = await askShorts(RECORD, MASTER, draft, "a".repeat(64), signal(), { have: [], firstId: 0, built, answered: () => Promise.resolve() });
+    expect(outcome.note.why).toBe("too_large");
+    expect(built).not.toHaveBeenCalled();
+  });
+});
+
 describe("partSentences (plan §8.1)", () => {
   it("takes the sentences that start inside the part", () => {
     expect(partSentences(MASTER, { fromMs: 120_000, toMs: 480_000 })).toEqual({ start: 2, end: 8 });
