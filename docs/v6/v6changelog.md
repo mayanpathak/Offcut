@@ -13941,3 +13941,36 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
 
 **Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** D-957; which small findings are fixed (the two with a one-line fix and a promise of the plan behind them) and which are left. **Open:** none above "small". **Found, not fixed:** the list above.
+
+## Entry 500 - 2026-12-25 - V6.9 P455: Flag off, meter off. Milestone M6
+
+**What was done.** No code, and no commit changed code after P454's (`f707925`). On that commit every build was made again (the eight keyed folders and `pnpm build`, each exit 0, `check-hosts` in it; the tree clean before and after), and plan §15.1's eight lines were read against the baselines P421 made from the tree after the stutter fix (`169a94f`). Then the four older media suites ran, once, one after another.
+
+**The eight lines.**
+
+| | Line | Result |
+|---|---|---|
+| 1 | The built files | **Holds.** Of the 44 sentences of `copy/control.ts` that a build holds, all are in one chunk, which a flag-off page neither loads (30 files) nor can reach by any lazy import outside the control's own (50 files). Not reachable: the chunks of `ControlLegal`, `MeterLine`, `MoreCard`, `TranscriptPicker`, `WishCard`, `ask-shorts`, `control`, `meter-store`, `read-meter`, `rules-plan`, `wish-store`, `wish-text`. Each of the ten lazy imports that lead to them stands under `FEATURES.shorts_control` in the source. Main bundle, compressed: production 230,718 to 232,920 bytes (+2,202); flag-off 233,963 to 236,153 (+2,190). Render module 5,982,418 to 5,998,905 (+16,487 of the 25 kB allowed); core module equal |
+| 2 | The drawing lists | **Equal.** 11 shorts and 3 clips, every tenth frame: 2,111 lists in 14 files, 0 differ, every time map equal. The base's own build, made again, also equal |
+| 3 | The two exports | **The clip: equal,** 1,853 frames and 5,931,008 sound samples, frame by frame and sample by sample (the files are the same size to the byte). **The stitched short: the sound equal sample by sample (2,580,480); the pictures equal but for the base's own run-to-run difference,** see below |
+| 4 | The requests' bytes and the prompts | **Equal.** 13 bodies, byte for byte (`/plan` 13,298 bytes, `/shorts` 18,888, eleven per-short bodies); 27 prompt snapshots, the same hashes |
+| 5 | Meter off, the server | **Holds.** Every server test on this code: 480 passed in 37 programs, 0 failed (P454's run, the same commit). The base's own tests are unedited outside §15.2's classes (the gate at every commit): added tests in `account_delete.rs`, `account_export.rs` and `log_redaction.rs`, one line in `common/shorts.rs`, the migration count in `migration_rollback.rs`. `meter_off.rs`: the new path answers 404 with and without a bearer, and no row is written to the new tables |
+| 6 | The databases | **Equal.** IndexedDB `offcut` opens at version 6, as the base |
+| 7 | `control-off.spec.ts` | **Green** (project `media-flags`: 3 passed) |
+| 8 | Meter on, flag off | **Holds,** against a fake whose `healthz` says `ai_meter`, on the flag-off build. The long page works: six shorts from one request of today's shape (no ask id, no wish), no read of `/ai/usage`, no count line, no wish kept. A Free person at 3 of 3: one request, refused, and the list is five shorts "Picked without AI". A video that does not fit in the month's hours: its card, with "Start over" only. The account page asks `/auth/refresh`, `/healthz` and `/me`, nothing new |
+
+**Line 3, said plainly.** In the stitched short (806 frames) the decoded pictures of base and this code differ in 23 frames, in two stretches (frames 283 to 299 and 414 to 419), each where the caption's highlight moves to a new word: a few pixels on the highlight's edge, by at most 34 levels of 255 in one stretch and 4 in the other; the mean difference of the worst frame is 0.006 of a level. To tell a build's difference from a run's, the same short was exported three times by each build. **The base differs from itself in exactly the same way:** base run 1 against base run 3, 23 frames, at most 34 levels; this code's run 1 against its run 2, 23 frames, at most 34 levels; base run 3 against this code's run 1, 7 frames, at most 4; base run 1 against this code's runs 2 and 3, 11 frames, at most 4. So two exports of one build fall into one of two pictures for those edge pixels, in V6.8's build as in this one, and neither build is tied to either. The frame order, the frame count and the sound are equal in every pair. This is today's behaviour, seen here for the first time because P421's baseline is one export; it is not from this release and nothing was changed for it.
+
+**The older suites, once, on this commit's builds.** All four green, with P421's own counts: look 42 passed and 1 skipped (35.2 min), sound 11 passed (15.9 min, with `dist-link` set aside as since V6.8), link 10 passed (2.5 min), layers 6 passed and 1 skipped (2.1 min). No failure, so nothing was run at the base and no flake was re-run. `control.spec.ts` ran whole on this commit in P454 (8 passed).
+
+**M6's four lines.** (1) G-14 holds (P452, Entry 497): the export 30.80 s against 30.82 s (+0.07%) for the clip and 13.90 s against 13.83 s for the short; the flag-off long page reaches its list in 15.74 s against 15.74 s; the picker opens on a 90-minute transcript in 320 to 399 ms. (2) Every row of §15.5 was made to happen once and ended as its row says (P453, Entry 498). (3) The audit has no open fault above "small" (P454, Entry 499). (4) §15.1's eight lines, above, on the commit after the last fix. **M6 is ticked** in plan §5.2.
+
+**Differences from the plan.** Line 3 says "equal, frame by frame"; for the short it holds up to the base's own difference between two runs, as written above. The kit's marker check (from P442) was refined twice, and both are said here so that the line is not softer than it reads: it now knows the three lazy imports of `LatePlan.tsx` (which stand under the flag in the source), and it sets aside, by name, two sentences that V6.8's own build already holds ("The video could not be read." and "Your original video file is no longer needed."): they are today's words, which `control.ts` repeats or names.
+
+**DC lines, `ALLOW` rows.** None.
+
+**Tests.** The eight lines above; the kit's scratch walk for line 8 (four walks, each passed; walk A a second time after its own file pattern was corrected: it had taken today's chunk `control-preview` for the control's). The four older suites: 69 passed, 2 skipped, 0 failed. No test of the repo was added or changed. `gate: ok`.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** line 3's reading of the short (the base's own run-to-run difference is not a difference of this release; reported, not a stop); the marker check's two refinements. **Open:** nothing. **Found, not fixed:** the short's few edge pixels that differ between two exports of the same build (V6.8's behaviour; not visible).
