@@ -26,7 +26,9 @@ use crate::db::ai_usage::{self, AiKind};
 use crate::db::users;
 use crate::entitlement::issue::plan_now;
 use crate::error::{AppError, json_rejection};
+use crate::plan::meter;
 use crate::plan::parse::{ParsedPlan, parse_plan_at};
+use offcut_types::UserId;
 // V6.7 (P348, D-750): the music answer in the same call.
 use crate::plan::music;
 // V6.8 (P404, D-868 to D-871): the B-roll ask in the same call.
@@ -211,7 +213,14 @@ pub async fn plan(
     }
     let tier = plan_now(&state.db, auth.user, now).await?;
     let used = ai_usage::count(&state.db, auth.user, month, AiKind::Plan).await?;
-    if !quota::allows(tier, used) {
+    // V6.9 (D-915, D-951): with the meter on the styling line, beyond the
+    // shorts the requests brought, and the money stop.
+    let allowed = if meter::enabled() {
+        meter::may_style(&state.db, auth.user, month, tier, used).await
+    } else {
+        quota::allows(tier, used)
+    };
+    if !allowed {
         refused("quota");
         return Err(AppError::PlanQuota);
     }
@@ -270,11 +279,12 @@ pub async fn plan(
             user: format!("{user_text}{note}"),
             schema: schema.clone(),
         };
-        let first = call(&state, &mut calls, month, deadline, ask(&note)).await;
+        let user = auth.user;
+        let first = call(&state, &mut calls, month, deadline, ask(&note), user).await;
         let output = match first {
             Err(AppError::PlanTimeout) if retries_timeout(body.catalog, &calls, deadline) => {
                 calls.retried = true;
-                call(&state, &mut calls, month, deadline, ask(&note)).await?
+                call(&state, &mut calls, month, deadline, ask(&note), user).await?
             }
             other => other?,
         };
@@ -320,7 +330,8 @@ pub async fn plan(
     called("ok", &calls, Some(&parsed));
     Ok(Json(PlanResponse {
         plan: parsed.plan,
-        plans_remaining: quota::remaining(tier, used),
+        // V6.9 (D-915): with the meter on the usage route counts, not this.
+        plans_remaining: quota::remaining(tier, used).filter(|_| !meter::enabled()),
         // V6.7 (P348, D-750): the music answer, `None` (left out) for a request without `music`.
         music: music_held,
         // V6.8 (P404, D-870): the rows kept, `None` (left out) for a request without `broll`.
@@ -372,8 +383,12 @@ async fn call(
     month: time::Date,
     deadline: Instant,
     request: ProviderRequest,
+    user: UserId,
 ) -> Result<ProviderOutput, AppError> {
     let left = deadline.saturating_duration_since(Instant::now());
+    // V6.9 (D-918): with the meter on the call's worst cost is left first.
+    let out_cap = meter::OUT_CAP_TOKENS.0;
+    let deposit = meter::deposit(&state.plan.cap, &state.db, month, user, &request, out_cap).await;
     let started = Instant::now();
     let result = tokio::time::timeout(left, state.plan.provider.complete(request)).await;
     calls.provider_time += started.elapsed();
@@ -392,16 +407,25 @@ async fn call(
     match result {
         Ok(Ok(output)) => {
             let usage = charge(output.usage, calls);
-            state.plan.cap.charge(&state.db, month, usage).await?;
+            let cap = &state.plan.cap;
+            cap.charge_for(&state.db, month, user, usage, deposit)
+                .await?;
             Ok(output)
         }
         Ok(Err(PlanProviderError::Blocked(usage))) => {
             let usage = charge(usage, calls);
-            state.plan.cap.charge(&state.db, month, usage).await?;
+            let cap = &state.plan.cap;
+            cap.charge_for(&state.db, month, user, usage, deposit)
+                .await?;
             called("blocked", calls, None);
             Err(AppError::PlanUnavailable)
         }
         Ok(Err(PlanProviderError::Unavailable)) => {
+            state
+                .plan
+                .cap
+                .refund_for(&state.db, month, user, deposit)
+                .await;
             called("unavailable", calls, None);
             Err(AppError::PlanUnavailable)
         }

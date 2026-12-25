@@ -31,6 +31,9 @@ import styles from "../styles/pages.module.css";
 const ClipsStayLine = FEATURES.layers ? lazy(() => import("../components/BrollNotes").then((file) => ({ default: file.ClipsStayLine }))) : null;
 
 /** An error's title and what to do, on one line. */
+// V6.9 (P442, D-935): the month's requests and stylings; a chunk of its own, which no build without the flag asks for.
+const AccountMeterLines = FEATURES.shorts_control ? lazy(() => import("../components/MeterLine").then((file) => ({ default: file.AccountMeterLines }))) : null;
+
 function errorText(code: ErrorCode): string {
   const copy: Partial<Record<ErrorCode, { title: string; action: string }>> = messages.errors;
   const words = copy[code];
@@ -197,6 +200,11 @@ function Plan({ me }: { me: MeResponse | null }) {
         <p className={styles.text} data-testid="account-plan-line">
           {now.plan === "free" ? messages.account.free(now.freeExportsRemaining, LIMITS.FREE_EXPORTS_PER_MONTH) : messages.account.creator}
         </p>
+      )}
+      {AccountMeterLines === null ? null : (
+        <Suspense fallback={null}>
+          <AccountMeterLines />
+        </Suspense>
       )}
       {subscription === null ? null : <SubscriptionLine subscription={subscription} />}
       {now?.plan === "free" && !isLive(subscription) ? (

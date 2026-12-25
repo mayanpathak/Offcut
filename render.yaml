@@ -96,5 +96,9 @@ services:
       # unset, the route answers 503. The founder sets it before `stock_broll` goes on.
       - key: PIXABAY_API_KEY
         sync: false
+      # V6.9 (v6.9implementation D-911): the month's limits of one person. Unset
+      # or false, every quota is today's. The founder sets it at the V6.9 Close.
+      - key: AI_METER_ENABLED
+        sync: false
       - key: TRUSTED_PROXY_HOPS
         sync: false

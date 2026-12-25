@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ask, what, calls, shorts FROM ai_asks WHERE user_id = $1 AND month = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ask",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "ai_asks",
+            "name": "ask"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "what",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "ai_asks",
+            "name": "what"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "calls",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ai_asks",
+            "name": "calls"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "shorts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ai_asks",
+            "name": "shorts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "98f656299690eb42f3f8cecd4bd30f25e545912941ff33810b791e499d3ca144"
+}

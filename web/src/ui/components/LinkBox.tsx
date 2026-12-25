@@ -5,6 +5,7 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { FEATURES } from "../../config/features";
 import { linkCopy, linkFailures } from "../../copy/link";
 import { SOURCE_LIMITS } from "../../gen/domain";
 import { useAuthStore } from "../../state/auth-store";
@@ -15,6 +16,7 @@ import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/link.module.css";
 import { AbsentCards, AllowCard, DetailsCard, UpdateCard, WorkCard } from "./LinkCards";
+import { WishCardSlot } from "./WishCardSlot";
 
 export type LinkBoxProps = {
   onSignIn: () => void;
@@ -52,6 +54,14 @@ export function LinkBox({ onSignIn, onClip, works = linksWorkHere() }: LinkBoxPr
     }
   }, [signedIn, check]);
 
+  // V6.9 (D-937): a link that ends without a source (it failed, was cancelled or was reset), and a new link, have no
+  // waiting wish: the next video never takes another one's.
+  useEffect(() => {
+    if (FEATURES.shorts_control && (status === "idle" || status === "failed" || status === "finding")) {
+      void import("../../state/wish-store").then((wish) => wish.clearWaitingWish()).catch(() => undefined);
+    }
+  }, [status]);
+
   const again = failure !== null && canRetry(failure.code);
   // A link that cannot work leaves the field, for another one.
   useEffect(() => {
@@ -59,6 +69,16 @@ export function LinkBox({ onSignIn, onClip, works = linksWorkHere() }: LinkBoxPr
       setText("");
     }
   }, [status, again]);
+
+  // V6.9 (D-923, D-937): while a link's video downloads, the card asks what the person wants; its draft waits in memory.
+  if (FEATURES.shorts_control && (status === "downloading" || status === "storing" || status === "handing")) {
+    return (
+      <>
+        <WorkCard status={status} />
+        <WishCardSlot place="downloading" />
+      </>
+    );
+  }
 
   switch (status) {
     case "absent":

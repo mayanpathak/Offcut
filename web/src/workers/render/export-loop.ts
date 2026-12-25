@@ -31,6 +31,8 @@ import {
   supportedConfigs,
 } from "./encoders";
 import type { OpfsSink } from "./opfs-sink";
+// V6.9 (D-908): the part of a millisecond the rounding below takes from a frame's time.
+import { lateOf } from "./late-us";
 import { recorded } from "./preview-loop";
 import { liveFrames, type VideoSource } from "./video-source";
 
@@ -407,7 +409,7 @@ async function attempt(a: ExportArgs, config: VideoEncoderConfig): Promise<Expor
       // in the file `to_source` and `SourceMedia::file_at` name, at the time
       // inside that file (§44.3). The frame stays the source's: it is not
       // closed here.
-      const frame = await timed(clock, "decode", () => a.source.frameAtBlocking(recorded(pos)));
+      const frame = await timed(clock, "decode", () => a.source.frameAtBlocking(recorded(pos), lateOf(pos, t)));
       await timed(clock, "draw", () => {
         a.session.render_frame(frame, t);
       });

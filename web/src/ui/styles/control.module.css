@@ -1,0 +1,204 @@
+/* V6.9 (v6.9implementation §12): the wish card and what stands on it. The editor's tokens, and nothing new to the
+   design system. */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  text-align: start;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-16);
+  font-weight: var(--fw-600);
+  line-height: var(--lh-tight);
+}
+
+.line {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.problem {
+  margin: 0;
+  color: var(--warn, var(--text));
+  font-size: var(--fs-13);
+}
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.way {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-14);
+  cursor: pointer;
+}
+
+.wayName {
+  font-weight: var(--fw-600);
+}
+
+.wayDetail {
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+/* The controls of "Tell us what you want": two columns that fold to one on a narrow screen. */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--sp-3);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+/* P448: "How many" and "How long" while one summary short is chosen. */
+.field[hidden] {
+  display: none;
+}
+
+.fieldRow {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.label {
+  font-size: var(--fs-13);
+  font-weight: var(--fw-600);
+}
+
+.input {
+  min-width: 0;
+  min-height: calc(var(--sp-6) + var(--sp-1));
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-14);
+}
+
+.input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.input::placeholder {
+  color: var(--text-2);
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.seconds {
+  flex: 0 0 5rem;
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  font-size: var(--fs-13);
+}
+
+.chipRemove {
+  min-width: var(--sp-5);
+  min-height: var(--sp-5);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipRemove:hover {
+  color: var(--text);
+}
+
+.chipRemove:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* P441: the block above the list of shorts: what the last request brought, then the list's buttons. */
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+
+/* P447 (D-932): "Picked by you", in a short card's why line (`PickedWhy`, fetched by `ShortCard.tsx`). A picked
+   short has no reason of the AI's, so the card's own why line is empty and stands aside. */
+.pickedWhy {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+
+p:empty:has(+ .pickedWhy) {
+  display: none;
+}

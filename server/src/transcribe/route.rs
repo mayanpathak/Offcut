@@ -18,6 +18,7 @@ use time::OffsetDateTime;
 use crate::auth::extract::AuthUser;
 use crate::client_ip::client_ip;
 use crate::error::AppError;
+use crate::plan::meter;
 use crate::rate_limit::{RateKey, RouteGroup, limit};
 use crate::router::media_type;
 use crate::state::AppState;
@@ -144,6 +145,16 @@ pub async fn transcribe(
         return Err(AppError::UnsupportedMediaType);
     }
 
+    // V6.9 (D-917): with the meter on a window is checked against the month's
+    // hours of video, before any sound is read. A single clip is not.
+    if meter::enabled()
+        && let Some(window) = window
+        && !meter::may_hear(&state, auth.user, window).await
+    {
+        logged("audio_quota", None);
+        return Err(AppError::AudioQuota);
+    }
+
     // 5. The body, now, and at most 1 MiB of it.
     let audio = axum::body::to_bytes(request.into_body(), MAX_AUDIO_BYTES)
         .await
@@ -170,6 +181,10 @@ pub async fn transcribe(
     match state.transcriber.transcribe(audio, info.duration_ms).await {
         Ok(transcript) => {
             logged("ok", Some(info.duration_ms));
+            if meter::enabled() {
+                let video_ms = meter::video_ms(window, info.duration_ms);
+                meter::heard(&state, auth.user, video_ms).await;
+            }
             Ok(Json(TranscribeResponse {
                 words: transcript.words,
                 duration_ms: transcript.duration_ms,

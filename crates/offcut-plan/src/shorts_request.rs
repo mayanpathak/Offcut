@@ -52,6 +52,7 @@ pub fn shorts_request_of(master: &Transcript, profile: &SilenceProfile) -> Short
         duration: DurMs::new(windows.saturating_mul(WINDOW_MS)),
         sentences,
         want: SHORTS_WANT,
+        wish: None,
     }
 }
 

@@ -116,6 +116,14 @@ pub fn build(state: AppState) -> Router {
             post(account::delete::delete_account).layer(body(0)),
         )
         .route("/account/export", get(account::export::export_account));
+    // V6.9 (D-919): the two counters, in the table only while the meter is on,
+    // so with it off the path meets the fallback as before. Limited per user in
+    // its handler.
+    let api = if plan::meter::enabled() {
+        api.route("/ai/usage", get(plan::meter_route::usage))
+    } else {
+        api
+    };
 
     let app = Router::new()
         .nest("/api/v1", api)
@@ -152,6 +160,8 @@ async fn healthz(State(state): State<AppState>) -> Json<HealthResponse> {
         cloud_transcribe: state.transcriber.enabled(),
         // Link release (D-812, DC-44): left out of the body while it is off.
         link_source: crate::link_limits::enabled(),
+        // V6.9 (D-911, DC-65): left out of the body while the meter is off.
+        ai_meter: crate::plan::meter::enabled(),
     })
 }
 

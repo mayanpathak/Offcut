@@ -4,8 +4,11 @@ use sqlx::PgPool;
 use sqlx::migrate::MigrateError;
 use sqlx::postgres::PgPoolOptions;
 
+// V6.9 (P423, D-912, D-918): the meter's two tables.
+pub mod ai_asks;
 pub mod ai_spend;
 pub mod ai_usage;
+pub mod ai_user_spend;
 pub mod analytics_events;
 pub mod magic_links;
 pub mod platform_waitlist;
@@ -24,6 +27,9 @@ pub const USER_TABLES: &[&str] = &[
     // V6.2 (TS §52, D-462): the AI plan's counts and the long path's grants.
     "ai_usage",
     "ai_shorts_grants",
+    // V6.9 (DC-71): the meter's requests and each person's month.
+    "ai_asks",
+    "ai_user_spend",
 ];
 
 /// The free database tier allows few connections (TS §22.9).

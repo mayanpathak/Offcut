@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from "react-router";
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { longErrors, longPageDuration, longStorageLowTitle } from "../../copy/long";
+import { audioQuotaCard } from "../../copy/meter"; // V6.9 (D-917)
 import { shortsCopy } from "../../copy/shorts";
 import { useShortsStore } from "../../state/shorts-store";
 import { useAuthStore } from "../../state/auth-store";
@@ -224,6 +225,9 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
     content = <SourceGate onSignIn={() => setSigningIn(true)} />;
   } else if (status === "rejected" && rejected !== null) {
     content = <Problem card={rejected === "REJECT_DURATION" ? longPageDuration : errorCard(rejected)} code={rejected} retry={false} />;
+  } else if (status === "failed" && failure?.code === "AUDIO_QUOTA") {
+    // V6.9 (D-917): "Start over" only, also with the flag off.
+    content = <Problem card={audioQuotaCard} code={failure.code} retry={false} />;
   } else if (status === "failed") {
     const code = failure?.code ?? "E_INTERNAL";
     content = <Problem card={errorCard(code)} code={code} retry={code !== "REJECT_NO_SPEECH"} />;
@@ -239,7 +243,8 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
     content = <ShortsPage appPath={appPath} />;
   } else if (status === "shorts_ready") {
     // P263: the list replaces the transcript; with no short, the empty line.
-    content = shortRows.length === 0 ? <NoShorts /> : <ShortsPage appPath={appPath} />;
+    // V6.9 (P441, D-939): with the control on, a ready list with no short is the list page with its note and its buttons.
+    content = shortRows.length === 0 && !FEATURES.shorts_control ? <NoShorts /> : <ShortsPage appPath={appPath} />;
   } else {
     content = (
       <>

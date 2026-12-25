@@ -16,7 +16,10 @@ use offcut_api_types::{
     ShortsResponse,
 };
 use offcut_plan::shorts_prompt::{shorts_output_schema, shorts_system_prompt, shorts_user_message};
+use offcut_plan::shorts_prompt_wish::shorts_prompt_of;
+use offcut_types::UserId;
 use offcut_types::{DurMs, PlanSource, SHORTS_BODY_LIMIT};
+use offcut_types::{WishKind, check_wish};
 use time::OffsetDateTime;
 use tokio::time::Instant;
 
@@ -25,7 +28,9 @@ use crate::db::ai_usage;
 use crate::db::users;
 use crate::entitlement::issue::plan_now;
 use crate::error::{AppError, json_rejection};
+use crate::plan::meter;
 use crate::plan::provider::{PlanProviderError, ProviderOutput, ProviderRequest, Usage};
+use crate::plan::shorts_parse::is_empty_list;
 use crate::plan::shorts_parse::{ParsedShorts, parse_shorts};
 use crate::plan::shorts_quota::{self, Granted};
 use crate::rate_limit::{RateKey, RouteGroup, limit};
@@ -103,6 +108,20 @@ pub fn sentences_ok(body: &ShortsRequest) -> bool {
     })
 }
 
+/// V6.9 (D-920): with a wish, `want` is 1 to 10 and the wish passes its own
+/// check (`offcut-types/src/wish.rs`). A summary is one short (D-936): its
+/// `want` is 1. Without a wish nothing more is checked, as today.
+fn wish_ok(r: &ShortsRequest) -> bool {
+    let Some(wish) = &r.wish else {
+        return true;
+    };
+    let most = match wish.kind {
+        WishKind::Moments => meter::ASK_SHORTS_MAX,
+        WishKind::Summary => 1,
+    };
+    (1..=most).contains(&i32::from(r.want)) && check_wish(wish).is_ok()
+}
+
 /// What the log line says of a request that reached the provider.
 #[derive(Default)]
 struct Calls {
@@ -153,6 +172,8 @@ pub async fn shorts(
     let auth = AuthUser::from_request_parts(&mut parts, &state).await?;
     limit(&state, RouteGroup::ShortsUser, RateKey::User(auth.user))?;
     let source = source_of(&parts.headers);
+    // V6.9 (D-912): the request's id, read only with the meter on.
+    let ask = meter::enabled().then(|| meter::ask_of(&parts.headers));
 
     // 2. The body: at most 256 kB (the route's layer), JSON, no unknown field.
     let request = Request::from_parts(parts, body);
@@ -169,7 +190,20 @@ pub async fn shorts(
         refused("bad_request");
         return Err(AppError::BadRequest);
     }
+    // V6.9 (D-920): a wish has its own checks, before anything is counted or asked.
+    if !wish_ok(&body) {
+        refused("bad_wish");
+        return Err(AppError::BadRequest);
+    }
     let sentences = body.sentences.len();
+    let asking = match ask {
+        Some(Ok(ask)) => Some(meter::Asking::new(auth.user, ask, &client_hash, &body)?),
+        Some(Err(error)) => {
+            refused("bad_ask");
+            return Err(error);
+        }
+        None => None,
+    };
 
     // 4. The person, still there, and their month's long videos.
     if !users::exists(&state.db, auth.user).await? {
@@ -180,7 +214,21 @@ pub async fn shorts(
     let tier = plan_now(&state.db, auth.user, now).await?;
     let key = shorts_quota::grant_key(auth.user, &client_hash, body.duration);
     let standing = shorts_quota::standing(&state.db, auth.user, month, &key).await?;
-    if !shorts_quota::allows(tier, standing) {
+    // V6.9 (D-912): with the meter on the month's requests decide, not the
+    // video's grant.
+    if let Some(asking) = &asking {
+        match meter::may_ask(&state.db, auth.user, month, tier, asking).await {
+            meter::Allowed::Yes => {}
+            meter::Allowed::Quota => {
+                refused("quota");
+                return Err(AppError::ShortsQuota);
+            }
+            meter::Allowed::Reused => {
+                refused("reused");
+                return Err(AppError::BadRequest);
+            }
+        }
+    } else if !shorts_quota::allows(tier, standing) {
         refused("quota");
         return Err(AppError::ShortsQuota);
     }
@@ -199,6 +247,15 @@ pub async fn shorts(
     // 6. The provider; the parse; its one retry with the error appended.
     let user_text = shorts_user_message(&body);
     let (system, schema) = (shorts_system_prompt(), shorts_output_schema());
+    // V6.9 (D-920, D-936): a wish reaches the Director as the variant @w1 with
+    // today's schema, a summary as @w1s with its own.
+    let (user_text, system, schema) = match &body.wish {
+        Some(_) => {
+            let asked = shorts_prompt_of(&body);
+            (asked.user, asked.system, asked.schema)
+        }
+        None => (user_text, system, schema),
+    };
     let deadline = started + SHORTS_DEADLINE;
     let mut calls = Calls::default();
     let mut note = String::new();
@@ -208,11 +265,20 @@ pub async fn shorts(
             user: format!("{user_text}{note}"),
             schema: schema.clone(),
         };
-        let output = call(&state, &mut calls, month, deadline, sentences, request).await?;
+        let user = auth.user;
+        let output = call(
+            &state, &mut calls, month, deadline, sentences, request, user,
+        )
+        .await?;
         let source = PlanSource::Model {
             provider: plan_state.provider_id.to_owned(),
             model: output.model,
         };
+        // V6.9 (D-920, AB-9): with a wish an empty list is an answer, and it is
+        // counted. Asked before the parser, which keeps every line.
+        if body.wish.is_some() && is_empty_list(&output.text) {
+            break ParsedShorts::empty(source);
+        }
         match parse_shorts(&output.text, source) {
             Ok(parsed) => break parsed,
             Err(failure)
@@ -230,11 +296,35 @@ pub async fn shorts(
         }
     };
 
+    // V6.9 (D-915): with the meter on the list is cut before anything counts it.
+    let mut parsed = parsed;
+    let asked = body.wish.as_ref().map(|_| body.want);
+    let brought = asking
+        .as_ref()
+        .map(|_| meter::cut(&mut parsed.plan.shorts, asked));
+
     // 7. The answer fits (checked before the grant is written).
     let size = serde_json::to_vec(&parsed.plan).map_or(usize::MAX, |bytes| bytes.len());
     if size.saturating_add(RESPONSE_WRAPPER) > MAX_SHORTS_RESPONSE {
         called("too_large", sentences, &calls, Some(&parsed));
         return Err(AppError::PlanInvalid);
+    }
+
+    // V6.9 (D-912): with the meter on the request is counted, not the video.
+    if let (Some(asking), Some(brought)) = (&asking, brought) {
+        match meter::count(&state.db, auth.user, month, tier, asking, brought).await {
+            Some(meter::Counted::Refused) => {
+                called("quota_race", sentences, &calls, Some(&parsed));
+                return Err(AppError::ShortsQuota);
+            }
+            Some(meter::Counted::Gone) => return Err(AppError::Unauthorized),
+            Some(meter::Counted::New | meter::Counted::Repeat) | None => {}
+        }
+        called("ok", sentences, &calls, Some(&parsed));
+        return Ok(Json(ShortsResponse {
+            plan: parsed.plan,
+            long_videos_remaining: None,
+        }));
     }
 
     // 8. The grant, on success only (D-599).
@@ -266,8 +356,12 @@ async fn call(
     deadline: Instant,
     sentences: usize,
     request: ProviderRequest,
+    user: UserId,
 ) -> Result<ProviderOutput, AppError> {
     let left = deadline.saturating_duration_since(Instant::now());
+    // V6.9 (D-918): with the meter on the call's worst cost is left first.
+    let out_cap = meter::OUT_CAP_TOKENS.1;
+    let deposit = meter::deposit(&state.plan.cap, &state.db, month, user, &request, out_cap).await;
     let started = Instant::now();
     let result = tokio::time::timeout(left, state.plan.provider.complete_shorts(request)).await;
     calls.provider_time += started.elapsed();
@@ -286,16 +380,25 @@ async fn call(
     match result {
         Ok(Ok(output)) => {
             let usage = charge(output.usage, calls);
-            state.plan.cap.charge(&state.db, month, usage).await?;
+            let cap = &state.plan.cap;
+            cap.charge_for(&state.db, month, user, usage, deposit)
+                .await?;
             Ok(output)
         }
         Ok(Err(PlanProviderError::Blocked(usage))) => {
             let usage = charge(usage, calls);
-            state.plan.cap.charge(&state.db, month, usage).await?;
+            let cap = &state.plan.cap;
+            cap.charge_for(&state.db, month, user, usage, deposit)
+                .await?;
             called("blocked", sentences, calls, None);
             Err(AppError::PlanUnavailable)
         }
         Ok(Err(PlanProviderError::Unavailable)) => {
+            state
+                .plan
+                .cap
+                .refund_for(&state.db, month, user, deposit)
+                .await;
             called("unavailable", sentences, calls, None);
             Err(AppError::PlanUnavailable)
         }
@@ -329,6 +432,13 @@ pub async fn allowance(
     }
     if !users::exists(&state.db, auth.user).await? {
         return Err(AppError::Unauthorized);
+    }
+    // V6.9 (D-912): with the meter on a video is not what is counted.
+    if meter::enabled() {
+        return Ok(Json(ShortsAllowanceResponse {
+            long_videos_remaining: None,
+            this_source_granted: false,
+        }));
     }
     let now = OffsetDateTime::now_utc();
     let month = ai_usage::month_of(now);
@@ -370,6 +480,7 @@ mod tests {
                 },
             ],
             want: 8,
+            wish: None,
         }
     }
 

@@ -61,6 +61,15 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
+    // V6.9 (D-911): the meter, optional, off by default.
+    let meter = std::env::var(offcut_api::plan::meter::AI_METER_ENABLED).ok();
+    match offcut_api::plan::meter::enabled_from(meter.as_deref()) {
+        Ok(on) => offcut_api::plan::meter::install(on),
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
+    }
     // V6.8 (D-843): the stock search's key, optional; without it the route answers 503.
     offcut_api::broll::install_from(|name| std::env::var(name).ok());
     // V6.2 (D-465): the AI plan's settings. Off by default; on without its key,

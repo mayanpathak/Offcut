@@ -23,7 +23,7 @@ const MOST_SHORTS: u32 = 10;
 /// The fewest it asks for.
 const FEWEST_SHORTS: u32 = 5;
 
-const PREAMBLE: &str = "\
+pub(crate) const PREAMBLE: &str = "\
 You choose the moments of a long talking video that make good short videos \
 for social media. You read its transcript, sentence by sentence, and you \
 answer with a list of shorts. Each short is made of whole sentences of the \
@@ -38,19 +38,19 @@ its length in seconds, its energy (how much louder it was said than the \
 speaker's average sentence, in standard deviations) and the pause before it \
 in seconds; then its text, as the speaker said it.";
 
-const STYLES: &str = "\
+pub(crate) const STYLES: &str = "\
 Styles: hook (a striking claim or question), story (something that \
 happened), listicle (a list of points), explainer (how or why something \
 works), quote (one strong line with its context), reaction (the speaker's \
 take on something), trivia (a surprising fact).";
 
-const ROLES: &str = "\
+pub(crate) const ROLES: &str = "\
 Roles of a part: hook (the opening that makes a viewer stay), setup (the \
 context), body (the point itself), payoff (the answer, the result or the \
 punchline), cta (an ask to the viewer; use it rarely).";
 
 /// The content rules (TS §45.4) and the lessons of V6.3's measured runs (§8.2).
-fn rules() -> Vec<String> {
+pub(crate) fn rules() -> Vec<String> {
     let (min_s, max_s) = (
         MIN_SHORT_DURATION.get() / 1000,
         MAX_SHORT_DURATION.get() / 1000,
@@ -88,13 +88,13 @@ pub fn shorts_system_prompt() -> String {
 }
 
 /// `ms` as minutes:seconds.
-fn clock(ms: u32) -> String {
+pub(crate) fn clock(ms: u32) -> String {
     let s = ms / 1000;
     format!("{}:{:02}", s / 60, s % 60)
 }
 
 /// `ms` as seconds with one decimal.
-fn seconds(ms: u32) -> String {
+pub(crate) fn seconds(ms: u32) -> String {
     format!("{}.{}", ms / 1000, (ms % 1000) / 100)
 }
 

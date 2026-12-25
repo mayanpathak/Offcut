@@ -690,7 +690,13 @@ pause_before: DurMs, };
  * The body of `POST /shorts`: one long source's sentences, in order; a
  * sentence's index is its place in `sentences`.
  */
-export type ShortsRequest = { duration: DurMs, sentences: Array<ShortsSentence>, want: number, };
+export type ShortsRequest = { duration: DurMs, sentences: Array<ShortsSentence>, want: number,
+/**
+ * V6.9 (D-920): the wish, left out of the body when absent, so a request
+ * without one is today's bytes; `deny_unknown_fields` still refuses any
+ * other member.
+ */
+wish?: ShortsWish, };
 
 /**
  * A rectangle in shares of the source's display frame: every value is in
@@ -943,6 +949,42 @@ export type PlacedBy = "ai" | "person";
  */
 export type BrollIdea = { at: BrollAt, search: string, };
 
+/**
+ * What is asked for: the best moments, or one summary short (refused by the
+ * server until the summary is built).
+ */
+export type WishKind = "moments" | "summary";
+
+/**
+ * The length asked. The four wire names are written out, so the page's
+ * fake, the prompt's snapshot and the server agree.
+ */
+export type WishLength = { "kind": "under_30" } | { "kind": "from_30_to_60" } | { "kind": "from_60_to_90" } | { "kind": "about", seconds: number, };
+
+/**
+ * The wish of one `/shorts` request. `topic` and `text` are the person's
+ * typing: checked here by [`check_wish`], and written into the prompt as
+ * JSON strings.
+ */
+export type ShortsWish = { kind: WishKind,
+/**
+ * The topic box; left out when absent.
+ */
+topic?: string,
+/**
+ * What the device could not read of the free-text line; left out when absent.
+ */
+text?: string,
+/**
+ * Left out when absent.
+ */
+length?: WishLength,
+/**
+ * Places the person already has shorts from, in the request's own
+ * indexes; left out when empty.
+ */
+have?: Array<SentenceRange>, };
+
 export const LIMITS = {
   MAX_CLIP_DURATION: 90000 as DurMs,
   MAX_FILE_SIZE: 500000000 as Bytes,
@@ -1084,4 +1126,12 @@ export const VISION_LIMITS = {
   CELL_COLS: 32,
   CELL_ROWS: 18,
   CELL_MAP_BYTES: 2880,
+} as const;
+
+export const WISH_LIMITS = {
+  WISH_TOPIC_MAX_CHARS: 120,
+  WISH_TEXT_MAX_CHARS: 300,
+  WISH_HAVE_MAX: 60,
+  WISH_ABOUT_MIN_S: 15,
+  WISH_ABOUT_MAX_S: 90,
 } as const;

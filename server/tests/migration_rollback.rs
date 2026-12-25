@@ -46,7 +46,7 @@ async fn v61_boots_after_the_rollback_step_and_v62_comes_back_with_its_rows() {
     let app = TestApp::spawn().await;
     let month = date!(2026 - 11 - 01);
     ai_spend::add(&app.pool, month, 1_234).await.unwrap();
-    assert_eq!(versions(&app).await, [1, 2]);
+    assert_eq!(versions(&app).await, [1, 2, 3]);
 
     // V6.1's binary on V6.2's database, as it is: refused.
     let v61 = v61_migrator().await;
@@ -55,16 +55,16 @@ async fn v61_boots_after_the_rollback_step_and_v62_comes_back_with_its_rows() {
         Err(MigrateError::VersionMissing(2))
     ));
 
-    // §14.4's step: forget version 2, keep its tables. V6.1 then boots.
-    sqlx::query("DELETE FROM _sqlx_migrations WHERE version = 2")
+    // §14.4's step: forget versions 2 and 3, keep their tables. V6.1 then boots.
+    sqlx::query("DELETE FROM _sqlx_migrations WHERE version IN (2, 3)")
         .execute(&app.pool)
         .await
         .unwrap();
     v61.run(&app.pool).await.unwrap();
 
-    // Forward again: 0002 runs a second time over its own tables.
+    // Forward again: 0002 and 0003 run a second time over their own tables.
     migrate(&app.pool).await.unwrap();
-    assert_eq!(versions(&app).await, [1, 2]);
+    assert_eq!(versions(&app).await, [1, 2, 3]);
     assert_eq!(ai_spend::total(&app.pool, month).await.unwrap(), 1_234);
 }
 
@@ -74,11 +74,11 @@ async fn a_version_this_build_does_not_know_is_ignored() {
     // A later release's migration, as V6.3 would record it.
     sqlx::query(
         "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
-         VALUES (3, 'a later release', TRUE, '\\x00', 0)",
+         VALUES (4, 'a later release', TRUE, '\\x00', 0)",
     )
     .execute(&app.pool)
     .await
     .unwrap();
     migrate(&app.pool).await.unwrap();
-    assert_eq!(versions(&app).await, [1, 2, 3]);
+    assert_eq!(versions(&app).await, [1, 2, 3, 4]);
 }

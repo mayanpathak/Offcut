@@ -27,6 +27,7 @@ pub mod timemap_error;
 pub mod transcript;
 pub mod units;
 pub mod vision;
+pub mod wish;
 
 pub use assembly::*;
 pub use assets::*;
@@ -55,6 +56,7 @@ pub use timemap_error::TimeMapError;
 pub use transcript::*;
 pub use units::*;
 pub use vision::*;
+pub use wish::*;
 
 #[cfg(test)]
 mod tests {
@@ -296,6 +298,10 @@ mod typescript {
         v.visit::<BrollFit>();
         v.visit::<PlacedBy>();
         v.visit::<BrollIdea>();
+        // V6.9: the wish (wish.rs, D-920), after every V6.8 type.
+        v.visit::<WishKind>();
+        v.visit::<WishLength>();
+        v.visit::<ShortsWish>();
     }
 
     struct Brands<'a>(&'a mut String, &'a Config);
@@ -399,6 +405,7 @@ mod typescript {
         source_ts(&mut out, &cfg);
         shorts_ts(&mut out, &cfg);
         vision_ts(&mut out);
+        wish::limits_ts(&mut out);
         without_trailing_spaces(&out)
     }
 

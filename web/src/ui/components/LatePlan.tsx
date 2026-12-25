@@ -7,11 +7,15 @@
 
 import { useEffect, useState } from "react";
 
+// V6.9 (P447, D-932): "Improve with AI" is offered only with `shorts_control` on.
+import { FEATURES } from "../../config/features";
 import { latePlanCopy } from "../../copy/look";
 import { messages } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
 import { useLatePlanStore } from "../../state/late-plan-store";
 import { usePreviewStore } from "../../state/preview-store";
+// V6.9 (P447): the open row's `picked`.
+import { useShortsStore } from "../../state/shorts-store";
 import { useUiStore } from "../../state/ui-store";
 import { type RegenerateOutcome, regeneratePlan, stopLatePlan, takeOfferedPlan, tryLatePlan } from "../../usecases/regenerate-plan";
 import { RefreshCw } from "../icons";
@@ -92,12 +96,48 @@ function LatePlanLine() {
   }
 }
 
+/** V6.9 (P447): the button's words on a hand-picked short, and the clip and plan they were read for. */
+type Improve = { label: string; hint: string; clipId: unknown; plan: unknown };
+
+/**
+ * V6.9 (P447, D-932, AB-10): on a hand-picked short whose stored plan is still the rules' marker the button
+ * reads "Improve with AI", with one line of what it does; it is today's `regeneratePlan`. `null`: today's label,
+ * also when the open row or the stored plan is not known (a reload inside the editor). The question and the
+ * words are the control's, reached by `await import()` and only with `shorts_control` on. Asked again when the
+ * clip's plan changes, so the label is today's once the AI's plan is in.
+ */
+export function useImprove(): Pick<Improve, "label" | "hint"> | null {
+  const clipId = useClipStore((state) => state.clipId);
+  const plan = useClipStore((state) => state.plan);
+  const picked = useShortsStore((state) => state.open !== null && state.rows.some((row) => row.shortId === state.open && row.picked === true));
+  const [improve, setImprove] = useState<Improve | null>(null);
+  useEffect(() => {
+    if (!FEATURES.shorts_control || !picked || clipId === undefined) {
+      return undefined;
+    }
+    let live = true;
+    void Promise.all([import("../../usecases/rules-plan"), import("../../copy/control"), import("../../state/meter-store")]).then(async ([rules, words, meter]) => {
+      const still = await rules.stillRulesPlan(clipId);
+      const uses = meter.useMeterStore.getState().on === true ? ` ${words.pickerCopy.improveUses}` : "";
+      if (live) {
+        setImprove(still ? { label: words.pickerCopy.improve, hint: `${words.pickerCopy.improveHint}${uses}`, clipId, plan } : null);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [picked, clipId, plan]);
+  return improve !== null && picked && improve.clipId === clipId && improve.plan === plan ? improve : null;
+}
+
 /** "Regenerate plan" with the finished look: the late plan's line above it, and its toast's reasons. */
 export function RegeneratePlanLook() {
   const ready = useClipStore((state) => state.status === "ready");
   const locked = usePreviewStore((state) => state.status === "locked");
   const [busy, setBusy] = useState(false);
   const copy = messages.plan;
+  // V6.9 (P447, D-932)
+  const improve = useImprove();
   return (
     <>
       <LatePlanLine />
@@ -120,9 +160,14 @@ export function RegeneratePlanLook() {
             });
           }}
         >
-          {copy.regenerate}
+          {improve?.label ?? copy.regenerate}
         </Button>
       </div>
+      {improve === null ? null : (
+        <p className={styles.note} data-testid="improve-hint">
+          {improve.hint}
+        </p>
+      )}
     </>
   );
 }

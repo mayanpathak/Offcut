@@ -42,6 +42,11 @@ pub struct HealthResponse {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub link_source: bool,
+    /// V6.9 (D-911, DC-65): whether the month's limits are the meter's
+    /// (`AI_METER_ENABLED`). Left out of the body while `false`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub ai_meter: bool,
 }
 
 #[cfg(test)]

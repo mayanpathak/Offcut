@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT micro_usd, calls, input_tokens, cached_tokens, output_tokens, audio_ms\n         FROM ai_user_spend WHERE user_id = $1 AND month = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "micro_usd",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_user_spend",
+            "name": "micro_usd"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "calls",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_user_spend",
+            "name": "calls"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "input_tokens",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_user_spend",
+            "name": "input_tokens"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "cached_tokens",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_user_spend",
+            "name": "cached_tokens"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "output_tokens",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_user_spend",
+            "name": "output_tokens"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "audio_ms",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_user_spend",
+            "name": "audio_ms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a40701f6d7a46d8cdd08e3c0800690f999045059416c6303df9c0c0d34f0cbfd"
+}

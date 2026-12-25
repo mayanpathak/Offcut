@@ -116,6 +116,25 @@ async fn rows_for(app: &TestApp, email: &str, status: &str) {
     .execute(&app.pool)
     .await
     .unwrap();
+    // V6.9 (DC-71): a counted request and the month's row.
+    sqlx::query(
+        "INSERT INTO ai_asks (user_id, month, ask, what)
+         SELECT id, date_trunc('month', now())::date, '\\x0304'::bytea, '\\x0506'::bytea FROM users
+         WHERE email_normalized = $1",
+    )
+    .bind(email)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO ai_user_spend (user_id, month, micro_usd, audio_ms)
+         SELECT id, date_trunc('month', now())::date, 5, 80000 FROM users
+         WHERE email_normalized = $1",
+    )
+    .bind(email)
+    .execute(&app.pool)
+    .await
+    .unwrap();
 }
 
 async fn rows_of_user(app: &TestApp, table: &str, email: &str) -> i64 {
@@ -302,4 +321,24 @@ async fn user_tables_names_every_table_with_a_user_id_column() {
     let mut listed: Vec<&str> = USER_TABLES.to_vec();
     listed.sort_unstable();
     assert_eq!(tables, listed);
+}
+
+/// V6.9 (DC-71): the meter's two tables go with the account.
+#[tokio::test]
+async fn the_meters_rows_are_gone_after_the_account_is_deleted() {
+    let app = TestApp::spawn().await;
+    let (access, _) = signed_in(&app, EMAIL).await;
+    rows_for(&app, EMAIL, "canceled").await;
+    for table in ["ai_asks", "ai_user_spend"] {
+        assert_eq!(rows_of_user(&app, table, EMAIL).await, 1, "{table}");
+    }
+
+    assert_eq!(
+        delete_account(&app, &access).await.status(),
+        StatusCode::NO_CONTENT
+    );
+    for table in ["ai_asks", "ai_user_spend"] {
+        let sql = format!("SELECT count(*) FROM {table}");
+        assert_eq!(count(&app, &sql).await, 0, "{table}");
+    }
 }

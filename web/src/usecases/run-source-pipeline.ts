@@ -151,6 +151,11 @@ async function transcribe(record: SourceRecord, signal: AbortSignal): Promise<vo
     return;
   }
   if ("paused" in result) {
+    // V6.9 (D-917): a failure, not a pause: "Continue" would be refused again.
+    if (result.paused === "audio_quota") {
+      fail("AUDIO_QUOTA");
+      return;
+    }
     pause(result.paused, "transcribing");
     return;
   }
@@ -313,6 +318,11 @@ export function upgradeShorts(sourceId: SourceId): void {
 /** V6.4 (D-584, P260): Try again on a failed short's card: prepared again by the queue. */
 export async function retryShortAt(shortId: ShortId): Promise<void> {
   if (await retryShort(shortId)) {
+    // V6.9 (P454, D-957; D-938): while a later batch asks or copies, the queue is paused for it: the short waits as
+    // "copied" and is prepared when the batch ends and starts the queue. `later` is never set with `shorts_control` off.
+    if (FEATURES.shorts_control && useShortsStore.getState().later === true) {
+      return;
+    }
     await resumeShorts();
   }
 }
@@ -378,7 +388,16 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
     }
     await transcribe(current, signal);
     // The mark is the job's, as it was started (the record given to this run).
-    if (!signal.aborted && store().status === "transcribed" && directs(record)) {
+    // V6.9 (D-923): with the control on, the job goes on by itself only when the wish in memory is "Best moments"
+    // and untouched, or "Make shorts" was pressed. No entry means wait. The rule never reads the record.
+    let waits = false;
+    if (FEATURES.shorts_control) {
+      waits = await import("../state/wish-store").then(
+        (wish) => !wish.goesOnByItself(wish.savedWish(record.sourceId)),
+        () => true,
+      );
+    }
+    if (!signal.aborted && store().status === "transcribed" && directs(record) && !waits) {
       store().send("direct");
     }
   }
@@ -416,6 +435,10 @@ export async function cancelSource(): Promise<void> {
     // V6.4 (D-581): its shorts too (D-415's "nothing of it is left").
     await removeShortsOf(sourceId, { rows: FEATURES.director, release: releaseClipIfOpen }).catch(() => undefined);
     await sources.removeSource(sourceId).catch(() => undefined);
+    if (FEATURES.shorts_control) {
+      // V6.9 (D-937): the source is deleted, and its wish with it.
+      await import("../state/wish-store").then((wish) => wish.removeWish(sourceId)).catch(() => undefined);
+    }
   }
   useShortsStore.getState().clear();
 }

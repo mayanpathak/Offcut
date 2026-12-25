@@ -6,7 +6,10 @@
 // not be copied cannot: the file is no longer needed, D-603).
 
 import { useEffect, useState } from "react";
+// V6.9 (P447, D-932): a hand-picked short's why line is the control's, fetched with it.
+import { lazy, Suspense } from "react";
 
+import { FEATURES } from "../../config/features";
 import { longErrors } from "../../copy/long";
 import { shortsCopy } from "../../copy/shorts";
 import type { ListedShort } from "../../state/shorts-store";
@@ -18,6 +21,9 @@ import { Spinner } from "../primitives/Spinner";
 import { Switch } from "../primitives/Switch";
 import styles from "../styles/shorts.module.css";
 
+/** V6.9 (P447, D-932): "Picked by you". With `shorts_control` off it is never fetched. */
+const PickedWhy = FEATURES.shorts_control ? lazy(() => import("./MoreCard").then((file) => ({ default: file.PickedWhy }))) : null;
+
 /** What a card shows, from its row alone (tested without a page). */
 export type CardView = {
   title: string;
@@ -27,6 +33,8 @@ export type CardView = {
   parts: string;
   /** The rules' pick (D-595): "Picked without AI". */
   rules: boolean;
+  /** V6.9 (D-932, D-934): picked by hand: "Picked by you" in the why line, and not the rules' label. */
+  picked?: true;
   phase: "preparing" | "ready" | "failed";
   /** A failed card's words, and whether Try again is offered. */
   failure?: { text: string; retry: boolean };
@@ -46,7 +54,8 @@ export function cardView(row: ListedShort): CardView {
     why: row.spec.why,
     length: shortsCopy.card.length(Math.max(1, Math.round(ms / 1000))),
     parts: shortsCopy.card.parts(parts.length),
-    rules: row.spec.source.kind === "rules",
+    rules: row.spec.source.kind === "rules" && row.picked !== true,
+    ...(row.picked === true && { picked: true as const }),
     phase,
     ...(phase === "failed" && {
       failure: partCopy ? { text: longErrors.E_SOURCE_PART_COPY.body, retry: false } : { text: shortsCopy.card.failed, retry: true },
@@ -110,6 +119,11 @@ export function ShortCard({ row, onOpen, opening }: { row: ListedShort; onOpen: 
           ) : null}
         </p>
         <p className={styles.why}>{view.why}</p>
+        {view.picked === true && PickedWhy !== null ? (
+          <Suspense fallback={null}>
+            <PickedWhy />
+          </Suspense>
+        ) : null}
         {view.phase === "preparing" ? (
           <p className={styles.state} role="status">
             {copy.preparing}

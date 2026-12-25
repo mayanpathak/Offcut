@@ -146,6 +146,34 @@ pub fn parse_shorts(text: &str, source: PlanSource) -> Result<ParsedShorts, Shor
     })
 }
 
+/// V6.9 (D-920): true only for one JSON object whose `shorts` is an empty
+/// list. The route asks it before the parser, and only for a request with a
+/// wish: there an empty list is an answer (AB-9). The parser keeps every
+/// line, so without a wish an empty list stays a failure with its retry.
+pub fn is_empty_list(text: &str) -> bool {
+    let Ok(Value::Object(fields)) = serde_json::from_str::<Value>(text) else {
+        return false;
+    };
+    let Some(Value::Array(shorts)) = fields.get("shorts") else {
+        return false;
+    };
+    shorts.is_empty()
+}
+
+impl ParsedShorts {
+    /// V6.9 (D-920): the answer of an empty list, with `source` and this build's format.
+    pub fn empty(source: PlanSource) -> Self {
+        Self {
+            plan: ShortsPlan {
+                format: SHORTS_FORMAT,
+                source,
+                shorts: Vec::new(),
+            },
+            shorts_skipped: 0,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,5 +243,47 @@ mod tests {
         let shown = format!("{failure:?}");
         assert!(!shown.contains("markermodeltext"), "{shown}");
         assert!(failure.retry_note().contains("list of shorts"));
+    }
+
+    // V6.9 (D-920): the question the route asks before the parser, with a wish.
+    #[test]
+    fn only_one_object_with_an_empty_shorts_list_is_an_empty_list() {
+        for text in [
+            "{\"shorts\": []}",
+            "{\"shorts\":[]}",
+            " {\"shorts\": [ ]}\n",
+            "{\"shorts\": [], \"note\": \"the video never discusses it\"}",
+        ] {
+            assert!(is_empty_list(text), "{text}");
+        }
+        for text in [
+            "",
+            "  ",
+            "not json",
+            "[]",
+            "[{\"shorts\": []}]",
+            "{}",
+            "{\"items\": []}",
+            "{\"shorts\": {}}",
+            "{\"shorts\": null}",
+            "{\"shorts\": [1]}",
+            "{\"shorts\": [{\"title\": \"t\", \"style\": \"meme\", \"why\": \"w\", \"parts\": []}]}",
+            "{\"shorts\": []} and more",
+        ] {
+            assert!(!is_empty_list(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn the_parser_still_refuses_an_empty_list_and_the_empty_answer_holds_nothing() {
+        assert_eq!(
+            parse_shorts("{\"shorts\": []}", model()).unwrap_err().kind,
+            ParseFailureKind::NotAPlan
+        );
+        let empty = ParsedShorts::empty(model());
+        assert_eq!(empty.plan.format, SHORTS_FORMAT);
+        assert_eq!(empty.plan.source, model());
+        assert!(empty.plan.shorts.is_empty());
+        assert_eq!(empty.shorts_skipped, 0);
     }
 }

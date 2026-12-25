@@ -289,6 +289,14 @@ export type ShortRow = {
    * of the row: no structure version.
    */
   posterStale?: boolean;
+  /**
+   * V6.9 (v6.9implementation D-934): the later batch that made the row ("Ask
+   * for more", the rules' batch, a pick), by an id made on this device. A row
+   * of the first list has none. An optional member: no structure version.
+   */
+  ask?: string;
+  /** V6.9 (D-932, D-934): picked by hand in the transcript. An optional member: no structure version. */
+  picked?: boolean;
 };
 
 /** Structure version 4: every store of version 3, and `shorts`, keyed by the source and the short. */

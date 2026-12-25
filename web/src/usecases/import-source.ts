@@ -52,6 +52,8 @@ export function takeHandOff(to: "clip" | "long"): File | undefined {
 
 /** The dropped file, held while the gate waits for Start. Memory only. */
 let pending: { file: File; info: SourceInfo; hash: string } | undefined;
+/** V6.9 (D-937): whether the file in hand came from a pasted link. Only then does its source take the link's waiting draft. */
+let fromLink = false;
 
 /** The one place of this file that makes a source's id. */
 export function newSourceId(): SourceId {
@@ -157,6 +159,7 @@ export async function dropSource(file: File, origin?: "link"): Promise<DropOutco
     return "handed_over";
   }
   pending = { file, info: routed.long, hash };
+  fromLink = origin === "link";
   // V6.4 (D-592, the founder's B7 Q8): a long video accepted, at the drop, as a clip's is.
   const accepted = routed.long;
   track({
@@ -234,6 +237,12 @@ export async function startSource(): Promise<void> {
     useSourceStore.getState().patch({ failure: { code: "E_STORAGE_IO" } });
     useSourceStore.getState().send("fail");
     return;
+  }
+  if (FEATURES.shorts_control) {
+    // V6.9 (D-923, D-937): the source's entry is made here, the one place, before its card can show: untouched, or
+    // the waiting draft of the link this file came from. Every other source's entry goes. Without it the job waits.
+    const link = fromLink;
+    await import("../state/wish-store").then((wish) => wish.makeWish(sourceId, link)).catch(() => undefined);
   }
   useSourceStore.getState().send("ungate");
   useSourceStore.getState().patch({ sourceId, gate: null, replaces: null, allowance: null });

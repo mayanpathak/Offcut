@@ -11,6 +11,7 @@
 // V6.4 adds `opus_audio` (v6.4implementation D-562, F-2), off by default.
 // V6.4 adds `director` (v6.4implementation §2.3, D-588), off by default; it needs `cuts`.
 // V6.5 adds `vision` (v6.5implementation §2.3, D-624), off by default; it needs no other flag.
+// V6.9 adds `shorts_control` (v6.9implementation D-922), off by default; it needs `long_video` and `director`.
 
 export type FeatureFlags = {
   /** The transcription card in the drop zone, and the cloud path of `run-pipeline.ts`. */
@@ -65,6 +66,12 @@ export type FeatureFlags = {
    * It needs `layers`, and can be turned off alone.
    */
   readonly stock_broll: boolean;
+  /**
+   * V6.9: control over which shorts a long video gives: the wish card, "Ask for more", the hand picker, and
+   * the page's counter of the month's limits (docs/v6.9/v6.9implementation.md D-922). It needs `long_video`
+   * and `director` (the control is on the long path). Off: nothing of it is fetched, computed, written or offered.
+   */
+  readonly shorts_control: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -85,6 +92,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   link_source: false,
   layers: false,
   stock_broll: false,
+  shorts_control: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -140,6 +148,10 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
   if (value("stock_broll") && !value("layers")) {
     throw new Error("stock_broll needs layers: a build that turns stock_broll on must have layers on (D-841)");
   }
+  // V6.9 (D-922): the control chooses the shorts of a long video, so a build without the long page, or without the Director, stops.
+  if (value("shorts_control") && !(value("long_video") && value("director"))) {
+    throw new Error("shorts_control needs long_video and director (D-922)");
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -155,6 +167,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     link_source: value("link_source"),
     layers: value("layers"),
     stock_broll: value("stock_broll"),
+    shorts_control: value("shorts_control"),
   };
 }
 

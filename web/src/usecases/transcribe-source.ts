@@ -17,7 +17,7 @@ import { pool } from "../workers/pool";
 import type { WindowWord } from "../workers/protocol";
 
 /** Why the windows stopped (D-410); `wake_lost` is the pipeline's own (D-418). */
-export type CloudPauseReason = "unavailable" | "busy" | "signed_out" | "offline";
+export type CloudPauseReason = "unavailable" | "busy" | "signed_out" | "offline" | "audio_quota";
 
 /** Windows sent at once (D-409, confirmed in Entry 23; see open item 24). */
 export const CLOUD_LONG_CONCURRENCY = 2;
@@ -123,6 +123,10 @@ async function classify(sent: Extract<Sent, { ok: false }>, deps: TranscribeSour
   }
   if (code.startsWith("E_AUTH")) {
     return { pause: "signed_out" };
+  }
+  // V6.9 (D-917): the month's hours of video. Handed on, never tried again.
+  if (api === "audio_quota") {
+    return { pause: "audio_quota" };
   }
   if (api === "transcribe_unavailable") {
     // The switch, the budget and the provider all answer 503: `/healthz` tells the switch apart.

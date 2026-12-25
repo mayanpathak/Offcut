@@ -12,6 +12,10 @@ pub mod deepseek;
 pub mod music;
 // V6.8 (P404, D-868 to D-871): the B-roll ask in the same call.
 pub mod broll;
+// V6.9 (P422, D-911): the month's limits of one person, behind `AI_METER_ENABLED`.
+pub mod meter;
+// V6.9 (P427, D-919): `GET /ai/usage`, registered only with the meter on.
+pub mod meter_route;
 pub mod parse;
 pub mod provider;
 pub mod quota;

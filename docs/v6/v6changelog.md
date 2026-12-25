@@ -12830,3 +12830,1182 @@ Real calls: none (Pixabay 54 of 60, DeepSeek 47 of 55). Batch: QT-C. ALLOW patte
 **Checks.** `cargo deny check`, gitleaks over 45129c3..HEAD: clean.
 
 Real calls, all rounds: Pixabay 54 of 60 searches; DeepSeek 47 of 55 calls, about $0.22 of $0.40 (none since round 1). Batch: QT-C. ALLOW patterns: none. Decided unattended (reversible): the lab on one short. Open: push 6's CI run (the batch report); the founder's last page. Found, not fixed: the emoji above; the panel "What we changed" shows the short exported before until the open one is exported (older).
+
+## Entry 460 - 2026-12-23 - V6.8 closed: merged, live with `layers` and `stock_broll` on, tagged `v6.8`
+
+**Session:** the V6.8 Close, the founder at the keyboard. They merged, set `layers`, and put the key on Render. The rest they gave to the agent: "Take control of the Chrome browser that is open right now and do everything yourself", then, asked whether it should add `stock_broll` and run the stock check, "done go ahead".
+
+**What V6.8 shipped (Entries 413 to 459).**
+- **`layers`, on:** a person adds their own clips and pictures and places one by hand on a word as a full-screen B-roll, with a soft whoosh. It is a row of the short's edit: change, whole picture, remove, undo. "Regenerate plan" keeps it.
+- **`stock_broll`, on:** a Pixabay search through our server that starts with the clicked word; 12 filmed clips; a clip is downloaded only when the person chooses it, and is marked "From Pixabay".
+- The reload fix, live before it (PR #36 and #38, Entry 413).
+- The Settings row "Stock searches", the Privacy Policy's "Your clips and stock video", the Terms' "Your clips and pictures".
+- **Built and off:** the AI's part (`ASK_BROLL`): placing the person's named clips, suggesting stock words. **Built and rejected at CP 1:** the join zoom, removed.
+- With the flags off the product is the one before (Entries 450 and 459).
+
+**The Close, step by step.**
+1. Push 6's CI run 51136850043 on `79e5f0a` green. The founder merged PR #37: `main` = `c8863ea`, the same tree as `79e5f0a`.
+2. The `main` run 51163300662 green: changes, ci, e2e-media, deploy-api, deploy-web. Live with both flags off: `/healthz` names `c8863ea`, `check-headers.mjs` ok, the header names `cdn.pixabay.com`, the other eleven flags on.
+3. The founder added `layers`; `deploy-web` re-run green; read on the built page.
+4. **Live check 1, passed,** in the founder's own signed-in Chrome. An old short opens and plays, no B-roll in it. On another: a clip placed on a word; the preview shows it 4.1 s without a gap (243 frames read); the export holds it from 16.80 to 20.87 s (122 frames). The whoosh: the same short exported without the B-roll differs in sound at 16.7 to 16.9 s (-15 dB); elsewhere the difference is -42 dB or less. Undo, redo; "Regenerate plan" changed the AI's items and kept the B-roll; after a reload it is there and plays.
+5. The founder put `PIXABAY_API_KEY` on Render. `stock_broll` added to `OFFCUT_FEATURES_ON` by the agent, at their word; `deploy-web` re-run green; all 13 flags read on.
+6. **Live check 2, passed.** The box held "India". 12 clips in 0.7 s. Two searches back to back: 0.7 s, then 12.5 s, 12 clips each, no error. A stock clip placed over its words (1.45 s) and exported (6.00 to 7.47 s). The table in Settings, the policy and the terms read.
+7. The annotated tag `v6.8` ("V6.8: B-roll, your clips and free stock video") is on `c8863ea` and pushed.
+
+**Pixabay's guard, first read from Render (open since Entry 455):** as on this computer. One search about every ten seconds for our whole server; a second one inside that time waits about 12 s and is answered. One person was measured, not a crowd. By the simulation in the kit it bears about 100 active users, about 200 with some 3% of searches failing. The founder: fine for launch, watch, then decide. The first remedy is a waiting line on our server, before any paid provider.
+
+**Not run, and why.**
+- **The AI's own pick, and a suggestion clicked:** that part is off. **A join's zoom:** removed.
+- **The founder's own clip in live check 1:** the browser tool may not read their clips folder, so the clip was the repository's generated `footage.mp4`. Their own clips were exported on the test build (Y-2, CP 1).
+- **An old short against its earlier file, frame by frame, live:** no earlier export of it was at hand. The equality was proven locally (Entry 459).
+- Naming a clip, cancelling a download, and many people searching at once: not tried live.
+
+**Known as V6.8 closes. None is this release's code.**
+- The second export of a short can lose its big emoji (Entry 459). The founder: later.
+- Every third frame can stutter, in today's frame loops: its own fix, next.
+- **Found in live check 1:** on the Visuals tab the page itself scrolls into an empty area (1,540 px in a 674 px window; the Captions tab: 674). The hidden labels of "Text for your post" (`.srOnly` in `panel.module.css`, V6.2) have no positioned box inside the panel. No effect on a video. Its own small fix.
+- F2, the policy's line on DeepSeek (Z-1), waits for the founder's word.
+
+**Next.** The stutter fix, then the helper's version that passes exact word times. The founding release can start (plan §21).
+
+**Roll-back.** Fastest first, never an older build: `stock_broll` out of `OFFCUT_FEATURES_ON` and `deploy-web` re-run; the key off Render (the search answers "not available"); `layers` out, and the site is the product before V6.8, with the B-rolls kept in storage. No server database changed (plan §15.6).
+
+**Changed in this commit:** this entry; the plan's ticks and §19; the build plan's M6; `BP` §0's row. No code.
+
+**Tests.** None run: no code changed. `bash scripts/v68-gate.sh`: `gate: ok`. Real calls in the Close: Pixabay 3 searches and 1 download; the live site's DeepSeek 1 ("Regenerate plan"). Batch: Close. ALLOW patterns: none. Decided unattended: the stand-in clip.
+
+## Entry 461 - 2026-12-24 - V6.9 opened: the documents, the gate, the kit (Setup, Milestone M0)
+
+**V6.9 is control over which shorts a long video gives, the limits with a margin report, and two fixes** (the stutter, the scroll). Branch `v6.9-build`, from `389cdac` (V6.8's closing entry; it goes up with push 1). The plan is `docs/v6.9/v6.9implementation.md` (draft 5, final, three audits), with `v6.9buildplan.md`, `coding-promptsv6.9.md` (Setup, P418 to P456, Close) and `experiments.md` (TE-67 to TE-72): six batches, then the Close. One flag, `shorts_control`; one server switch, `AI_METER_ENABLED`.
+
+**The founder's requirements (plan §1.6) bind every prompt:** nothing that works is compromised (flag off and meter off is today's product plus the two fixes); slow and safe; test only what is written, once; nothing before its base; speed does not get worse and a failure falls back to today's behaviour; new files and added lines only; nothing the plan does not name; fewer AI calls; real spend at most $0.75.
+
+**In:** the two fixes (D-908, D-910); the meter (requests Free 3 and paid 100, the styling line 40 and 300, 50 hours of video, a money stop per person); the wish on `/shorts` (controls or one typed line); "Ask for more"; a short picked by hand with no AI call; the summary short; the margin report. **Out: chat editing, cut by the founder (AB-31).** Typed words only choose clips; no edit by words is built. D-916, D-940 to D-950, D-953, DC-67 to DC-69, TE-68 and TE-71 are retired.
+
+**Declared changes, named:** DC-61 the right frame of the speaker in every preview and export · DC-62 the Visuals tab's scroll · DC-63 the limits · DC-64 the long page's words · DC-65 `healthz` gains `ai_meter` · DC-66 error codes 19 to 20 · DC-70 the privacy page gains the typed wish · DC-71 migration 0003 · DC-72 the specs rewritten as built at the copy-back.
+
+**The gate, `scripts/v69-gate.sh`** (D-904; from `v68-gate.sh`; its TS §5 row): `BASE=389cdac`, branch `v6.9-build`, `ALLOW` empty.
+- **Additive, 67 files** of plan §15.2's first table, in its order (types 6, plan and wasm 5, server 13, worker 8, page data 6, steps 7, screens 14, build 8: `web/src/gen/*.ts` is `api.ts` and `domain.ts`), **then 6 that only the second table or the mechanical class names:** `features.test.ts`, `server/tests/common/shorts.rs` (the fourth literal of §6.1), `account_export.rs`, `account_delete.rs`, `log_redaction.rs`, `migration_rollback.rs`. 73 in all, every one present at the base.
+- **Frozen:** every fixture, test, spec and snapshot of the base. **Closed:** every other file under `crates/`, `server/`, `web/src/`, `web/tests-e2e/`, `scripts/`, `.github/`, and the dependency files.
+- **Nine closed crates gain no file:** `offcut-scene` joined them, its exception is gone. `offcut-plan` gains only `src/shorts_asked.rs`, `src/shorts_pick.rs`, `src/shorts_prompt_wish.rs`, tests and snapshots.
+- `web/dist-control/` in the private list and the ignore check (`.gitignore` gains it); the gate's own name in the study check's exemptions; the V6.9 runner's first line searched for whole, the gate exempting itself.
+- **Each list proven once by a scratch change, then undone (`$KIT/harness/gate-proof.sh`): 17 of 17,** the tree as before. A changed line of an additive file and of a named test fail, an added line passes; a test, a spec, a snapshot and a fixture fail as frozen; `offcut-scene/src/lib.rs`, `review-update.ts`, `clip-store.ts`, `Cargo.toml` and `v68-gate.sh` fail as closed; a new file in `offcut-scene/src/layers/` and one in `offcut-plan/src/` outside the three names fail, `shorts_asked.rs` does not; the runner's line under another name and a `zz-` file fail.
+
+**The kit, `C:/Users/Mayan/v6.9-review/kit/`** (outside the repo): `base.txt`; from V6.8's kit the harness scripts, the stack's scripts, gitleaks, `replay/` whole, `te50/` (`inputs.json` holds 11) and the two scripts of `base/`. New: `stack/api-meter.sh` (the meter and the link switch exported by the script, prices 0.28 and 0.42, a cap of this month's ledger at Setup, 3,282,683 micro-USD, plus $0.80 = $4.08; **placeholder keys: it reads a key by name only if B3's pre-flight answer creates `keys-allowed.txt`**; not started), `stack/make-creator.sh` (run: the kit's account is a Creator, monthly, active, 30 days), `tools/make-inventory.py`, `inventory.md`.
+
+**The inventory's three lines.** The kit holds 14 labelled long videos, all on this computer, all between 17 and 30 minutes, each with its master transcript; 12 have a recorded `/shorts` request body; `replay/` has two folders with `/shorts` and `/plan` bodies and answers. **10 minutes:** nothing is that short; P432 makes it inside the transcription line. **45 and 90 minutes:** no video or transcript that long; both are recorded request bodies joined by P432's script. **Missing:** a real video over 45 minutes.
+
+**Spec notes (no content moved):** TS §45, §49, §52 and PS §11 each say that the plan binds until P456 copies it back. **As read (Setup):** the plan's "PS §12" is PS §11 (Monetization), where the plan table is; PS §12 is the flagship deep dive. The note is under §11, and the plan's DC-72 says so.
+
+**The floor, without a local run:** `main`'s last full CI run 51163300662 (`c8863ea`, green): Rust 2,547 tests passed; the page's unit tests 2,375 in 189 files; the browser suites 59 passed and 1 skipped, the media job 26 passed and 1 skipped, then 37, then 1.
+
+**Milestone M0.**
+- [x] `v6.9-build` exists, from `389cdac`; `gate: ok` on the tree; each of the gate's lists proven by a scratch change (17 of 17).
+- [x] `$KIT` exists and `inventory.md` lists what it really holds.
+- [x] The kit's account is a Creator in the local database.
+- [x] `cargo sqlx --version` answers (0.9.0); `cargo deny check` clean (advisories, bans, licenses, sources ok).
+
+**Tests.** None of the product's: no code changed. `bash scripts/v69-gate.sh`: `gate: ok`. Real calls: none; the ledger did not move. Batch: B1; pre-answer used: push 1 "Push if public then" (the repository was PUBLIC at the pre-flight). ALLOW patterns: none. **Decided unattended (reversible):** the note under PS §11; the key switch as a file in the kit. Open: nothing. Found, not fixed: `.env.deploy` names the two keys only, not the transcription provider's address or its model's name; B3 needs them from the founder's answer. No push.
+
+## Entry 462 - 2026-12-24 - V6.9 P418: the flag `shorts_control` and the test build
+
+**What changed.** The release's one flag exists, default off, and a keyed test build with it on can be made and served.
+- `web/src/config/features.ts` (added lines only): the member `shorts_control` with its doc comment, its default `false`, its place in the built object, and the rule **"shorts_control needs long_video and director (D-922)"**: a build that names it without either stops, as `link_source` does.
+- `web/src/config/features.test.ts`: one new case (on with its two bases; off by default; stops without `long_video`, without `director`, with either named off; a name in both lists; named off it leaves the layers build's flags). 9 whole-object literals each gain the line `shorts_control: false,`.
+- `package.json` (added lines): `build:e2e:control` = the layers line plus `shorts_control`, into `web/dist-control/`; `e2e:media:control`.
+- `web/playwright.config.ts` (added lines): `CONTROL_URL` (port 4182), `CONTROL_BUILT`, the project `media-control` (`control.spec.ts` only; `control-off.spec.ts` is ignored by it), and its preview server, started only where `dist-control/index.html` exists.
+- Outside the repo: `$KIT/harness/build-keyed-control.sh`, from the layers one (the kit's path only).
+
+**The mechanical class (plan §15.2), quoted.** `features.test.ts`, the one literal that lists every flag:
+- Before: `expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false });`
+- After: the same line ending `..., layers: false, stock_broll: false, shorts_control: false });`
+
+**ALLOW pattern added (1):** `web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* layers: false, stock_broll: false \}\);$`, D-922. No other line of any file was removed or changed.
+
+**The build, run once.** `bash $KIT/harness/build-keyed-control.sh <repo> build:e2e:control p418-control`: exit 0 in 2 min 36 s on d1 (05:44:41 to 05:47:17; the render module's compile is most of it). The built flags object read from the bundle (`web/dist-control/assets/render.worker-*.js`; the chunk `features-*.js` beside it holds the defaults, `shorts_control` false), every flag: `cloud_transcribe`, `long_video`, `high_res`, `ai_plan`, `motion`, `cuts`, `opus_audio`, `director`, `vision`, `finished_look`, `music`, `link_source`, `layers`, `stock_broll`, `shorts_control`: **all 15 true.** The key's variable is not left in the environment.
+
+**The flag-off build, written into `$KIT/handoff.md`.** `bash $KIT/harness/build-keyed-control.sh /c/Users/Mayan/Desktop/sh2clips/offcut build:e2e:layers <log name>`: the 13 flags that are on in production and `shorts_control` off, into `web/dist-layers/`, served on port 4181 (`pnpm exec vite preview --port 4181 --strictPort --outDir dist-layers`, in `web/`). It is today's product built from this tree; P438, P442 and P455 use it.
+
+**Differences from the plan.** None. No DC line. No new file in the repo, so no TS §5 row.
+
+**Tests, once.** `features.test.ts`: 13 passed (12 before, 1 new). The web type check (`tsc --noEmit`), the tests' type check (`-p tests-e2e/tsconfig.json`) and `eslint .`: clean. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: any browser suite (no spec exists for the control yet; `media-control` has no file to match until P442).
+
+**Real calls:** none. **Batch:** B1; pre-answers used: none in this prompt. **Decided unattended (reversible):** the flag-off build is the layers build (production's flags), not the bare `build:e2e`: it is the one that equals today's product. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 463 - 2026-12-24 - V6.9 P419: the scroll (DC-62)
+
+**DECLARED CHANGE DC-62.** The Visuals tab's page no longer scrolls into empty space.
+
+**What changed.** `web/src/ui/styles/panel.module.css`: `.extra` gains `position: relative`, with a one-line comment (D-910). Two added lines; no line changed or removed, so **no ALLOW row**. The hidden label inside each box of "Text for your post" (`.srOnly`, `position: absolute`) is now placed against its box, not against the page.
+
+**The reading (a scratch spec, `zz-scroll.spec.ts`, run once each way on `dist-control`, deleted; its copy is in `$KIT/harness/`).** A 60 s clip through the clip page, signed in, with a recorded plan that has the three text boxes; the window 1280 × 674; `document.documentElement.scrollHeight` on every tab of the editor (five on this build):
+
+| Tab | Before (`ae9196b`) | After | Window |
+|---|---|---|---|
+| Captions | 674 | 674 | 674 |
+| Style | 674 | 674 | 674 |
+| **Visuals** (3 text boxes shown) | **2,359** | **674** | 674 |
+| Framing | 674 | 674 | 674 |
+| Cuts | 674 | 674 | 674 |
+
+V6.8's close read 1,540 px on the live site for another clip; the height depends on how long the plan's list is.
+
+**One look at the Visuals tab, before and after** (`$KIT/base/scroll/`, four pictures and the two tables): the tab at its top, and scrolled to "Text for your post". No control moved: the scrolled pictures are equal pixel for pixel, the top ones differ by a rounding of a few pixels (PSNR 90.5 dB).
+
+**Stop and ask, not needed.** No other hidden label inside the scrolling box showed the fault: after the fix every tab is as tall as the window.
+
+**Differences from the plan.** The plan's "every tab" is five tabs here, not four: Cuts is the fifth, and is read too. The comment line is a second added line.
+
+**Tests, once.** The scratch spec twice (1 passed each, about 1.4 min); `dist-control` rebuilt once through `$KIT/harness/build-keyed-control.sh` (exit 0). No unit test covers a style sheet; the web linter does not read CSS. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: the older media suites (P421 runs them once, on folders built after both fixes).
+
+**Real calls:** none. **Batch:** B1; pre-answers used: none. **Decided unattended:** nothing. **Open:** the other `dist-*` folders still hold the old style sheet until P421 rebuilds them. **Found, not fixed:** nothing.
+
+## Entry 464 - 2026-12-24 - V6.9 P420: the stutter, measured (TE-67); one stored expectation pins today's frames (S)
+
+**Only readings are committed.** No product file changed. The tried fix is `$KIT/te67/d908.patch` (235 lines); the scratch spec, the worker's probe and the analyser are in `$KIT/te67/`.
+
+**How it was read.** Seven sources made with ffmpeg (24, 25, 29.97, 30 and 60 fps, a clip with the pause fixture's sound, and one with a phone recording's own variable frame times), each frame carrying its number as a 4 x 4 grid of green and magenta cells (13 bits and a 3-bit check; never drawn text). Two keyed control builds with a probe in the render worker, today's code and D-908 tried, each item run on both. For every output frame the number was read in a play of the preview, at paused stills, and from every frame of the exported file. 14 items an arm; the export's time five runs an arm, taking turns.
+
+**The readings (the export; the play agrees).**
+
+| Source | Today: repeats, skips | D-908 tried | Forced by the rates |
+|---|---|---|---|
+| 30 fps, 900 frames | 300, 299 | 0, 0 | 0, 0 |
+| 29.97 fps, 88 s | 15, 12 | 3, 0 | 3, 0 |
+| 24 / 25 / 60 fps | forced only, but 120 / 0 / 600 of 900 frames one frame early | forced only, every frame right | 180, 0 / 150, 0 / 0, 899 |
+| Variable rate | 184, 52, every frame right | the same | 184, 52 |
+| The 9 alignments after a join | 5 stutter (offsets 0 and 67) | 0 | 0 |
+| A short of three parts | 115, 112 of 345 | 0, 0 | 0, 0 |
+| Three end cards, frames in the hold | 1 each (269, 270, 271) | 1 each (270, 270, 271) | 1 each |
+
+**Plan §9's ten lines with D-908: all pass** (each line's sentence is in `docs/v6.9/experiments.md`). The export's time, the middle of five: today 16.82 s, with D-908 16.25 s. The white frames of the pause fixture: output frames 60 and 299 in both arms. Between the arms the map, the cuts, the length and the frame count are equal on all 14 exports. The sound's packets are equal on 4 and differ on 10, and they differ the same way between two runs of one arm, so not by the fix.
+
+**Two facts the founder should know.** (1) End card 1 holds frame 270, the first frame after its part's end (9,000 ms), where today it holds 269: the plan allows it (D-908, "it may be the frame after it"), and it happens when a part ends on a whole tenth of a second. (2) A part that starts a third of a millisecond before a frame now starts on that frame; today it starts on the frame before.
+
+**The search (step 5): one place pins a source frame. (S), plan §18.4.** `web/src/workers/render/export-loop.test.ts` (frozen), "the export on part files (V6.3, P231)": the tests "a stitch", "a cut" and "V6.6b (P315, D-686): a held tail" drive the real export over the real `VideoSource` on made-up 30 fps files and expect, at every output frame, the sample at or before `floor(n x 1000 / 30)` ms: the stuttering order itself (0, 0, 1, 3, 3, 4), and for the hold the sample at 966,657 µs. With the patch applied, `vitest run src/workers/render src/workers/asset.worker.test.ts`: 3 failed, 154 passed, and the three are these. No fix that shows each frame once can keep the first two green. **Nothing was edited; the founder decides.**
+
+**Opened and judged "does not pin":** `video-source.test.ts` and `asset-feed.test.ts` (they pass no `lateUs`, so they get today's value: green with the patch) · `cuts_applied.spec.ts`, `stitched.spec.ts`, `verify/verify_mp4.py` check 8 (white frames within one frame) · `preview-sync.spec.ts` (a seek shows the white frame; the drift and late limits are about time, not which frame) · `export-free`, `export-creator`, `timeline-preserved` (one run's bytes against another run's of the same build) · `flags-identity` (two exports of one build) · `look-furniture` (the hold's frames against each other; the reference is made by ffmpeg in the run) · `vision-*` (a poster against the preview of the same build) · `image-parity` and `fixtures/golden/` (66 pictures drawn from made-up frames, no video) · `fixtures/stored/`, `fixtures/plans`, `fixtures/labeled`, `fixtures/helper-contract-v1` (plans, edits and records: no frame) · the crates' tests (`frame_at` there is the scene at a program time; the crates are handed the source frame and never choose it).
+
+**Differences from the plan (As read, P420, under §2.2).** 29.97 fps over 88 s, not 100 (a clip is at most 90 s). The nine joins on two shorts (a short has at most 8 parts). The end cards read with the cuts on (the hold is built only there). The first run failed on those three items in both arms for these reasons; they were run again, 12 of 12 passed.
+
+**Tests, once.** The scratch spec 48 times (first run: 32 passed, 4 failed as said; second run: 12 of 12); the render worker's tests once with the patch (above), then the patch was taken out. `bash scripts/v69-gate.sh`: `gate: ok`. Not run: anything else; no product code is in this commit.
+
+**Real calls:** none. **Batch:** B1; pre-answers used: none. **Decided unattended (reversible):** the three "As read" points. **Open:** the (S) question; P421 waits for its answer. **Found, not fixed (in both arms, not from the fix):** a paused seek through the scrub bar lands one frame early for one frame in three; the first one or two frames of a play of a short that starts inside its file can show a frame up to a second and a half earlier; the same clip's exported sound is not byte-equal from run to run on the control build.
+
+## Entry 465 - 2026-12-24 - V6.9 P421: the stutter, fixed (DC-61, D-908, D-954); the baselines; CP 0; Milestone M1
+
+**DECLARED CHANGE DC-61.** Every preview and every export now shows the right frame of the speaker. On a 30 fps recording today's product shows every third frame twice and the next one never; with this commit each frame is shown once. **CP 0 answer pending:** a "no" reverts this one commit (`V6.9 P421r`).
+
+**The founder's answer at P420's stop (2026-12-24, by the question tool): "Yes, update the 3 tests".** Recorded as **D-954** (plan §2.2). In the frozen `web/src/workers/render/export-loop.test.ts` the three expectations that held the stutter's own frames ("a stitch", "a cut", "a held tail") now expect the frame at the output frame's exact time, and for the hold the sample asked for with 666 µs; the comment beside the third and the helper only they used change with them. Six removed lines, each an `ALLOW` row citing D-954; the file joins the gate's additive list. Nothing else in a frozen file changed; no golden, snapshot, fixture or spec was made again.
+
+**What changed.**
+- New `web/src/workers/render/late-us.ts`: `lateOf(pos, t)` gives the part of a millisecond the loops' rounding took from an output frame's time (0, 333 or 666 µs) for a moving position, and the constant 666 for a held one (the end card).
+- `video-source.ts`: `frameAt`, `frameAtBlocking` and `prefetch` take `lateUs` as a second, optional argument; `#locate` returns `position.at * 1000 + lateUs + 500` when it is given and today's value when it is not. **The B-roll feed passes nothing and is unchanged.**
+- Every place that asks the speaker's source takes its number from `lateOf`: `export-loop.ts` (1), `preview-loop.ts` (1), `preview-job.ts` (5: the prefetch, the paused still, the stop, the thumbnail, the poster), `with-assets.ts` (hands it on). 18 removed lines with the one of `vite.config.ts`, under 16 `ALLOW` rows citing D-908 (the same line occurs three times in `preview-job.ts`).
+- `vite.config.ts`: `video-source.ts` joins the files the export cache's version is made from, so no old export is handed back as a new one.
+- New tests: `late-us.test.ts` (7: the helper; and the real `VideoSource` over a made-up 30 fps file: a call that passes nothing gives today's 0, 0, 1, 3, 3, 4, 6; with `lateOf` every frame once over the offsets 0 to 99 ms, for a file that rounds its times down and one that rounds them up) and `export-loop.hold.test.ts` (2: a moving frame asks with 0, 333, 666 in turn; every frame of a hold asks with 666).
+- TS §5: rows for the three new files. `docs/v6.9/experiments.md`: TE-67's final column.
+
+**TE-67 on the built product** (a keyed control build of this tree with the probe; 24 of 24 runs passed): **all ten lines of plan §9 pass**, each as with the tried change. 30 fps: 0 repeats, 0 skips of 900 (today 300, 299). 29.97 fps, 88 s: 3, 0 (today 15, 12; forced 3, 0). The 9 joins: none stutters (today 5). End cards: one frame each (270, 270, 271). The white frames: output frames 60 and 299, as today. **The export's time, a second set of five runs an arm: today 16.43 s, built 16.28 s.**
+
+**Built and run once.** All eight `dist-*` folders built again through `$KIT/harness/build-keyed-control.sh` (each exit 0, 37 to 50 s). Then, on those folders: the three specs that look at single frames (`preview-sync`, `cuts_applied`, `stitched`): **5 passed**. The look suite: **42 passed, 1 skipped**. The sound suite (with `dist-link` aside, as V6.8 P416 found): **11 passed**. The link suite: **10 passed**. The layers suite: **6 passed, 1 skipped**. No failure, no re-run, nothing run at the base. Unit: the render worker's 15 files and `asset.worker.test.ts`, 166 passed; web `tsc --noEmit` and `eslint .` clean.
+
+**The baselines of plan §15.1, from this tree** (`$KIT/base/`, with its README): the drawing lists of every tenth frame of the 11 test shorts and 3 clips (14 cases, 2,111 lists; the 3 clips read twice, equal); two exports (a clip of 1,853 frames, a stitched short of 806); the `/plan` and the `/shorts` request's bodies (13,298 and 18,888 bytes); the 27 stored prompt snapshots with their checksums; the sizes (main bundle 746,024 bytes, 233,963 compressed; the render module 10,202,875, 5,982,418 compressed); IndexedDB `offcut` at version 6; the flag-off long page from Start to its list, five runs, the middle one 16.19 s.
+
+**The CP 0 page** (`C:/Users/Mayan/v6.9-review/cp0/index.html`, outside the repo): the same 10 seconds of a real 30 fps clip with a cut at 5 s, exported by today's build (kept before the rebuild) and by this tree's `dist-layers`, side by side at normal speed and at a quarter speed; under them the counts (frames standing still between moving ones: 69 of 300 before, 3 after, and those 3 are in the original video); one question, "Does the right one look right?", yes first. Opened once in Chrome: both players loaded and played (10.0 s and 40.0 s, 1080 × 960), no page error.
+
+**Milestone M1.**
+- [x] Every tab of the editor in a 674 px window is as tall as the window (P419: five tabs, 674 each).
+- [x] TE-67 passes every line of plan §9, in the preview and in the export.
+- [ ] **Not as written:** P420's search found one stored expectation that pins a source frame (three tests of one file). The founder decided (D-954); those three expectations changed and nothing else. No golden, snapshot, fixture or spec was made again.
+- [x] The three single-frame specs are green; the older media suites ran once on folders built after the fix.
+- [x] The export takes no longer than before the fix (16.28 s against 16.43 s).
+- [x] The baselines of plan §15.1 are in `$KIT/base/`, made from this tree.
+- [x] The CP 0 page is ready and its players were checked; `gate: ok`; `cargo deny check` clean (advisories, bans, licenses, sources ok); push 1 and the draft PR follow this commit, the repository being public.
+
+**Differences from the plan.** The frames' class was not empty (D-954, above). The first CP 0 export showed the person who does not move (the product's centre crop with the framing pass off), so the piece was cut again as a portrait on the one who gestures. The baselines' third clip was read in a second run: three pages at once filled the browser's storage.
+
+**Real calls:** none. **Batch:** B1; pre-answers used: "Push if public then"; the answer at P420's stop. **Decided unattended (reversible):** the CP 0 piece; the second run of one baseline. **Open:** CP 0. **Found, not fixed:** as Entry 464 (the scrub bar's one frame in three; a short's first played frames; the sound's bytes from run to run on the control build).
+
+## Entry 466 - 2026-12-24 - V6.9 P422: the switch `AI_METER_ENABLED` (DC-65, D-911); CP 0 answered: yes
+
+**What changed.** `server/src/plan/meter.rs` (new): `enabled()`, `install(on)` (only the first call in a process counts) and `enabled_from(value)`; unset, empty or `false` is off, `true` is on, anything else stops the boot naming the variable. `main.rs` reads it once, beside the link switch. `render.yaml` names the variable without a value. `GET /healthz` gains `ai_meter: true` only while it is on. Nothing else asks the switch yet.
+
+**CP 0: yes** (the founder, by the question tool, 2026-12-24, after B1): the stutter fix (`169a94f`) stays, nothing is reverted. `CP 0 ☑` is ticked in plan §5.2.
+
+**DC-65.** `HealthResponse` gains `ai_meter`, left out while `false`, so the body with the meter off is today's byte for byte.
+
+**Gate rows.** One `ALLOW` row added (the mechanical class): the closing line of the generated `HealthResponse` in `web/src/gen/api.ts`, `link_source?: boolean, };`, now `link_source?: boolean,` with `ai_meter?: boolean, };` after it (D-911).
+
+**Differences from the plan:** none. No `meter_off.rs` yet: `link_limits.rs`'s test of the health body, unedited, already proves the off state.
+
+**Tests, once.** `meter_on` 1 (new); `plan::meter` 1 (new, unit); unedited `link_limits` 2, `link_limits_on` 2, `notify_me` 9; `offcut-api-types` 47 (+1 ignored); `cargo clippy -p offcut-api -p offcut-api-types --all-targets -- -D warnings` clean; `tsc` of `web` clean; `pnpm gen:types`; `gate: ok`.
+
+**Push 1's CI run (51532455557), read at B2's start:** `ci` green, page tests 2,385 in 191 files, Rust 2,547 passed and 0 failed (10 ignored), as computed by hand.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none (the pre-flight had no question); decided unattended: none. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 467 - 2026-12-24 - V6.9 P423: the third migration (DC-71, D-912, D-918)
+
+**What changed.** `server/migrations/0003_ai_meter.sql` (new), copied from plan §6.5: `ai_asks` and `ai_user_spend`, both gone with the account by their foreign keys. **Written once: a later change is a `0004`.** `db/ai_asks.rs`: the row, a month's read, `counted` (an id's first answer is one request, its first repeat free, each one after that one more) and the export's requests by month. `db/ai_user_spend.rs`: the row (zeros with no row), a month's read and the export's minutes of video (a part minute counts as one; a month without video is left out). `db/mod.rs`: both tables join `USER_TABLES`. The account's export gains `ai_requests` `[{month, count}]` and `ai_video_minutes` `[{month, minutes}]`, each left out while empty: no dollars, no tokens, no id, no hash. Deletion needed no line.
+
+**DC-71.** The database gains two tables. `migration_rollback.rs` (not the mechanical class), before → after:
+- `assert_eq!(versions(&app).await, [1, 2]);` → `[1, 2, 3]` (twice)
+- `// §14.4's step: forget version 2, keep its tables. V6.1 then boots.` → `forget versions 2 and 3, keep their tables`
+- `DELETE FROM _sqlx_migrations WHERE version = 2` → `WHERE version IN (2, 3)`
+- `// Forward again: 0002 runs a second time over its own tables.` → `0002 and 0003 run … over their own tables`
+- `VALUES (3, 'a later release', …` → `VALUES (4, …`; `[1, 2, 3]` → `[1, 2, 3, 4]`
+
+**Gate rows.** Six `ALLOW` rows for `migration_rollback.rs`, each citing DC-71. The seed rows and match arms of `account_export.rs` and `account_delete.rs` are added lines only (the mechanical class); each gains one new test.
+
+**Differences from the plan:** none.
+
+**Tests, once.** `account_export` 8 (1 new), `account_delete` 10 (1 new), `migration_rollback` 2 (changed as above); `db::` unit tests 6 (2 new); the local database migrated to version 3; `cargo sqlx prepare` (4 new `.sqlx` files), the offline check after a touch, green; clippy `-D warnings` clean; `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two export lists' names; a part minute counts as one. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 468 - 2026-12-24 - V6.9 P424: requests, counted (DC-63, D-911 to D-915)
+
+**What changed, all only with the meter on.** `meter.rs`: `REQUESTS` (3, 100), `ASK_SHORTS_MAX` 10, `asks`, `allows_ask`, `count_ask` (one transaction: the person's row locked, the month and `what` read again, then the row). `/shorts` reads `x-offcut-ask` (64 lower-case hex, else 400; without it the server makes one, so the call always counts); `what` is SHA-256 of the person, the source header and the body as the server writes it again. Before the AI the month's requests decide in place of the video's grant: over the line `shorts_quota`, the id with another request 400. After the answer the list is cut to 10 shorts, then counted; `long_videos_remaining` is `null` and no grant is written. `/shorts/allowance` answers `{null, false}`. `db/ai_asks.rs` gains the lock and the write, and its month's read takes a transaction.
+
+**DC-63** (the requests' part): with the meter on the unit is one answered request, not a long video.
+
+**Gate rows.** One: `shorts_route.rs`, `if !shorts_quota::allows(tier, standing) {` (D-912), now the `else` of the meter's test.
+
+**Differences from the plan.** (1) The video's grant is still **read** with the meter on and decides nothing, so that today's lines stay (one changed line, not five). (2) A failed read of `ai_asks` before the AI is logged and the call allowed, as a failed count is (plan §15.5, SAB 6). Nothing in the meter's log lines names an id: a step and the error's kind.
+
+**Tests, once.** `meter_on` 8 (7 new): counted once, the first repeat free, the third counts; another request under an id 400 before the AI; no id counts, a bad id 400; Free's 4th and paid's 101st refused; 25 shorts bring 10; the allowance; a count that cannot be written still answers. `meter_log` 1 (new). `plan::meter` unit 3 (2 new). Unedited: `ai_quota` 4, `shorts_route` 9. `cargo sqlx prepare` (1 new file), offline check, clippy, `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two differences. **Open:** the cut to the asked number (`want`) is P431's. **Found, not fixed:** nothing.
+
+## Entry 469 - 2026-12-24 - V6.9 P425: the ledger per person (D-918, D-951)
+
+**What changed, all only with the meter on.** Before every provider call of `/shorts` and `/plan` (a retry leaves its own) the call's worst cost is added to the person's month: the bytes of the system text, the schema as compact JSON and the user text at 2.9 bytes a token, plus the route's output cap, priced by `SpendCap::cost`. `spend.rs` gains `deposit_for` (what it wrote; 0 when it could not), `refund_for` (a refused call, `Unavailable`; the person's row only) and `charge_for` (the global ledger exactly as `charge`, then the person's tokens and the cost less the deposit). A call that timed out keeps its deposit. All of the person's row is best effort: a step and the error's kind are logged. `meter.rs`: `OUT_CAP_TOKENS`, `DEPOSIT_BYTES_PER_TOKEN_X10` 29, `deposit_usage`, `deposit`. `db/ai_user_spend.rs`: the three statements.
+
+**Gate rows.** Five: in `shorts_route.rs` the helper's call (it gains the user) and `charge` → `charge_for`; in `route.rs` its two calls and `charge` → `charge_for` (D-918).
+
+**Differences from the plan.** `deposit_usage` gives tokens, and the prices are applied by `SpendCap::cost`, so the cost formula is in one place. A refund takes the money back and leaves the count of calls.
+
+**Tests, once.** `meter_on` 13 (5 new): tokens and cost after a list and a styling equal the global ledger; a timed-out call keeps exactly its deposit; a refused one leaves none; a deposit whose write failed takes nothing away; a ledger that cannot be written fails no request. `meter_off` 1 (new): no row in the two tables, a malformed ask id not even read. `meter_log` 1; unedited `ai_cap` 3, `plan_route` 14, `shorts_route` 9; `plan::` unit tests (with `spend.rs`'s two). 3 new `.sqlx` files; offline check, clippy, `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended (reversible): the two differences. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 470 - 2026-12-24 - V6.9 P426: the styling line and the money stop (DC-63, D-915, D-951)
+
+**What changed, all only with the meter on.** `/plan` is allowed while the month's plans are under the base (Free 40, paid 300) plus the shorts this month's requests brought, and `plans_remaining` is `null`. A person whose month's cost has reached the money stop (Free $1.50, paid $20) is answered `plan_quota` on `/plan` and `shorts_quota` on `/shorts`, before the AI. A read of the person's rows that fails is logged and the call allowed. `meter.rs`: `STYLING_BASE`, `SPEND_STOP_MICRO_USD`, `allows_styling`, `included`, `under_stop`, `stopped` (P427's answer), `may_style`; `may_ask` asks the stop first. No new query.
+
+**DC-63** (the styling line and the stop).
+
+**Gate rows.** Two, in `plan/route.rs` (D-915): `if !quota::allows(tier, used) {` and `plans_remaining: quota::remaining(tier, used),`.
+
+**Differences from the plan:** none.
+
+**Tests, once.** `meter_on` 16 (3 new): the 41st and the 301st beyond the included shorts refused, with 0 and with 10 included; the stop on each route at its number and not one under, with the AI not asked; a column renamed in the test's database allows the call. `plan::meter` unit 5 (1 new). Unedited `plan_route` 14, `ai_quota` 4; `meter_log` 1. Clippy, `gate: ok`.
+
+**Push 1's CI run (51532455557), ended during this prompt:** every job green on the first attempt, the media suites too.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 471 - 2026-12-24 - V6.9 P427: the counters' route (D-919)
+
+**What changed.** `GET /api/v1/ai/usage` (`plan/meter_route.rs`, new): sign-in needed; `requests` `{used, limit}` (3 or 100), `styling` `{used, limit}` (40 or 300, `used = min(base, max(0, plans − included))`, so a request's own shorts never show), and `stopped`. Rate group `AiUsage`, 60 a minute per person. `router.rs` adds it after the chain ends, inside `if plan::meter::enabled()`; no line of the chain changed. With the meter off the path is 404 to anyone. `offcut-api-types/src/meter.rs` (new): `AiLine`, `AiUsageResponse` (unknown members not refused); `pnpm gen:types`. TS §22.1 and §5 rows.
+
+**Gate rows.** One (the mechanical class): `assert_eq!(names.len(), 70);` in `offcut-api-types/src/lib.rs`, now 72.
+
+**Differences from the plan:** none.
+
+**Tests, once.** `meter_on` 18 (2 new): 401 without a bearer; the two lines with 10 included and 12 stylings; `stopped` past the stop; the paid limits; the 61st request of a minute refused. `meter_off` 2 (1 new): 404 with and without a bearer. `meter_route` unit 1 (new, in the `plan::meter` filter: 6). Unedited `rate_limit` 3, `no_media_routes` 3, `rate_limit` unit 14; `offcut-api-types` 47 (+1 ignored). No new query. Clippy, `tsc` of `web`, `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** the page reads the route in P442. **Found, not fixed:** nothing.
+
+## Entry 472 - 2026-12-24 - V6.9 P428: the new error code, `audio_quota` (DC-66, D-921)
+
+**What changed.** `ApiErrorCode` gains `AudioQuota` before `Internal` (19 codes become 20), `AppError::AudioQuota` answers 429 with it, the generated union and `net/http.ts`' complete list carry it. Nothing answers the code yet, and the page maps it to today's generic failure until P429.
+
+**Changed lines, before → after** (the mechanical class):
+- `errors.rs`: `const CODES: [&str; 19] = [` → `20`; `ApiErrorCode::Internal => 18,` → `ApiErrorCode::AudioQuota => 18,` and `ApiErrorCode::Internal => 19,`; `fn api_error_code_has_19_snake_case_members() {` → `_20_`.
+- `web/src/gen/api.ts`: `export type ApiErrorCode = … | "shorts_quota" | "internal";` → `… | "shorts_quota" | "audio_quota" | "internal";`
+
+Added lines only: the enum's member and the count's list in `errors.rs`; the variant, its arm and one mapping test in `error.rs`; `audio_quota: true,` in `http.ts`.
+
+**Gate rows.** Four (D-921): the three lines of `errors.rs` and the union of `api.ts`.
+
+**Differences from the plan:** none. `check-copy-codes.mjs` asked for nothing: it reads the page's `E_` codes, not the API's.
+
+**Tests, once.** `offcut-api-types` 47 (+1 ignored); `error::` unit 9 (1 new); the web type check, lint of `net/http.ts`, `net/` unit tests 122; `check-copy-codes` ok; clippy; `gate: ok`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** the words are P429's. **Found, not fixed:** nothing.
+
+## Entry 473 - 2026-12-24 - V6.9 P429: the hours of video; push 2. Milestone M2 (DC-63, D-917)
+
+**What changed, server, meter on only.** `AUDIO_HOURS` (5, 50) and `AUDIO_GRACE_MS` in `plan/meter.rs`. `POST /transcribe` checks a long video once, at window `0/<total>`, before any sound is read (the month's time plus `total × 80 s` must fit), else 429 `audio_quota`; any window is refused once the month is 2 hours over the line. A transcribed window adds 80 s, the last its own length; a single clip adds its own length and is never refused. Two reads and one add (`ai_user_spend::add_audio`), all best effort.
+
+**What changed, page, also with the flag off.** `transcribe-source.ts` hands `audio_quota` on without a retry; `run-source-pipeline.ts` turns it into the failure `AUDIO_QUOTA`; `LongPage.tsx` shows its card with "Start over" only. The words are in the new `copy/meter.ts`: the title "This video does not fit in this month's hours of video", under it "They start again on the 1st.".
+
+**As read (P429), in the plan too.** P-16's test (`transcribe_route.rs`) refuses a source under `transcribe/` that names the database. The reads and the add are in `meter.rs`, which takes the app's state; `route.rs` only asks it. The test is unedited. What is stored is the video time, a number.
+
+**Gate rows.** One (D-917): the reason type at `transcribe-source.ts`'s line 20. Everything else is added lines.
+
+**Differences from the plan:** the placing above. The plan's one sentence of words is a title and a line under it, the card's shape. A third new page test, `ui/components/audio-quota-card.test.ts`, draws the card: the layer rule keeps a use case's test from the page, and M2's line 6 speaks of the card.
+
+**Tests, once.** `meter_on` 22 (4 new: the refusal at the first window, the backstop and the clip, the steps, a database error), `meter_off` 2, `transcribe_route` 16; server unit tests for `meter` and `transcribe::route` 10; the two new files the plan names (1 each) with `transcribe-source.test.ts`, `run-source-pipeline.test.ts` and its link file: 59 in 5 files; `audio-quota-card.test.ts` 1; `asset-box.test.ts` 12 (it draws `LongPage`); web type check, lint of the changed page files, `check-copy-codes`, clippy, offline query check.
+
+**Milestone M2.**
+1. Meter off, every server test of the base green: pass (`cargo test -p offcut-api`, once, 6.5 minutes: 468 in 37 test programs, 0 failed, 0 ignored). Not one was edited outside §15.2's named classes (the list below).
+2. Meter off, the new path 404 with and without a bearer, no row after a `/shorts` and a `/plan` call: `meter_off.rs` 2, pass.
+3. Meter on, §7.1's counts: `meter_on.rs` 22, pass (the 4th and the 101st refused; a first repeat free; 25 shorts bring 10; the styling line; the money stop and `stopped`; a timed-out call keeps its deposit and a refused one does not; the hours).
+4. The ask id in no log line: `meter_log.rs`, pass.
+5. A failed write to the person's row fails no request: `a_ledger_that_cannot_be_written_fails_no_request`, `a_count_that_cannot_be_written_or_read_still_answers`, pass.
+6. Flag off, a video over the month's hours ends on the failure card with "Start over" only: the two new files the plan names (the reason, the failure) and `audio-quota-card.test.ts` (the card, one button), pass.
+7. `SQLX_OFFLINE=true cargo check -p offcut-api --all-targets` green with every new query's file in `server/.sqlx/`: pass.
+8. `gate: ok`, `cargo deny check`: advisories, bans, licences and sources ok. Push 2: after this commit.
+
+**Server test files edited since `389cdac`.** `account_export.rs`, `account_delete.rs`: the mechanical class (the seed rows and match arms for the two tables; a new test each), added lines only. `migration_rollback.rs`: DC-71, not mechanical (quoted in Entry 467). New: `meter_on.rs`, `meter_off.rs`, `meter_log.rs`.
+
+**Real calls:** none. **Batch:** B2; pre-answers used: none; decided unattended: none. **Open:** CP 1 asks Free's 5 hours. **Found, not fixed:** the page sends two windows at once, so a video refused at window 0 can still have window 1 transcribed and counted (80 s of sound) before the page stops it; the line plus the grace bounds it. Sending window 0 alone would slow every video's start, and the plan does not name it.
+
+## Entry 474 - 2026-12-24 - V6.9 P429b: the audit of B2 (the founder's ask; tests only)
+
+**Why.** The founder asked for a full second reading of B2 (P422 to P429) before B3. Every changed line from `169a94f` to `d0b9755` was read against plan §6.5, §7.1, §12, §15.2 and D-911 to D-921: `meter.rs`, the two database files, `spend.rs`, both AI routes, the transcription route, the counters' route, the router, the export, the generated types, the page's three places, the gate's rows, and all three meter test files.
+
+**Result.** No line of product code changes. The limits, the order of checks, the deposit, charge and refund, the hours and the page's failure card are as the plan writes them. The gate's rows each name one exact line.
+
+**What the audit added: five proofs that were missing** (test files of this release only).
+- `meter_on.rs`, `the_count_is_checked_again_under_the_lock`: `count_ask` asked directly. None left: refused, and no row written. The id with another request: refused. The first repeat is free at the limit, the answer after it is not. An account that is gone: `Gone`. Before, only the check before the AI was proven.
+- `meter_on.rs`, `two_answers_at_once_cannot_both_take_the_last_request`: two counts at the same instant with one request left, five times: one counts, one is refused. Tried against the code with the lock taken out: red both times. With the lock: green.
+- `meter_on.rs`, `a_withheld_answer_is_charged_and_its_deposit_taken_back_out`: the `Blocked` arm of both helpers, which P425 changed and no test reached.
+- `meter_log.rs`: the ask id is in no log line as a list of its bytes either, the way a debug print would write it.
+- `meter_off.rs`: with the meter off, a clip and a window of a long video write nothing (P429's off state; before, only `/shorts` and `/plan`).
+
+**Tests, once.** `meter_on` 25 (3 new), `meter_off` 2, `meter_log` 1; clippy; `gate: ok`. No query changed.
+
+**Found, not fixed** (inside the plan as written; each is small):
+- A first window that fails at the provider and is sent again is checked again, after the video's own later windows were counted. A video that fits with less than about 3 minutes to spare can then be refused though it passed. The server cannot tell one video from another.
+- `GET /ai/usage` gives `requests.used` as counted, also when it is over the limit (a paid month that became a free one). The page (P442) must show "0 left", never a number below zero.
+- A deposit's call stays in `calls` after a refund: the column counts calls started.
+- From Entry 473: a video refused at window 0 can still have window 1 transcribed.
+
+**Real calls:** none. **Batch:** B2 (after its push); decided unattended: nothing. Not pushed: it goes with push 3.
+
+## Entry 475 - 2026-12-24 - V6.9 P430: the wish on the wire, the types
+
+**What changed.** A `/shorts` request can carry a wish; without one every byte is today's.
+- New `crates/offcut-types/src/wish.rs` (plan §6.1, D-920): the five limits (`WISH_TOPIC_MAX_CHARS` 120, `WISH_TEXT_MAX_CHARS` 300, `WISH_HAVE_MAX` 60, `WISH_ABOUT_MIN_S` 15, `WISH_ABOUT_MAX_S` 90), `WishKind` (`moments`, `summary`), `WishLength` with its four wire names written out (`under_30`, `from_30_to_60`, `from_60_to_90`, `about` with `seconds`), `ShortsWish` (`deny_unknown_fields`; `topic`, `text` and `length` left out when absent, `have` when empty). `check_wish` is the one check: the two lengths counted in characters, no control character in the typing, "about" inside 15 to 90, at most 60 places; it answers `WishRefused` by its kind. `limits_ts` writes `WISH_LIMITS` for the generated types (test builds only, as the other limit writers).
+- `ShortsRequest` gains `wish: Option<ShortsWish>`, left out when absent (`offcut-types/src/shorts.rs`, six added lines).
+- The four literals gain `wish: None`, one added line each: `offcut-plan/src/shorts_request.rs`, the inline test of `offcut-api-types/src/shorts.rs`, the inline test of `server/src/plan/shorts_route.rs`, `server/tests/common/shorts.rs` (the mechanical class of plan §15.2).
+- `offcut-types/src/lib.rs`: the module, its re-export, three `visit` lines with their comment and one call for the limits: 680 lines become 687. `pnpm gen:types`: `web/src/gen/domain.ts` gains `WishKind`, `WishLength`, `ShortsWish`, `WISH_LIMITS`, and `wish?` on `ShortsRequest`.
+- TS §5: the row for `wish.rs`.
+
+**Differences from the plan.** None. The check's error type `WishRefused` is the plan's "one function that checks a wish" with a name for each refusal, so the server (P431) can answer 400 for any of them and the tests can tell them apart; it is not serialized and not generated.
+
+**`ALLOW` rows added: 1.** `web/src/gen/domain.ts`: the generated `ShortsRequest` line, which gains `wish?` (the mechanical class; D-920).
+
+**Tests, once.** `offcut-types --lib` 142 passed (7 new in `wish.rs`: a request without a wish is today's bytes, with the expected string written out by hand from a made-up request; a wish is one member after `want`; a round trip; the four wire names; an unknown member refused; each limit refuses once, at both edges; the limits' text). `offcut-api-types` `shorts` 3; `offcut-plan --test shorts_request` 4; the server's inline `plan::shorts_route` 4 and `--test shorts_route` 9; clippy for the four crates; the web type check; `gate: ok`.
+
+**Found, not fixed.** `server/tests/shorts_route.rs`, `two_concurrent_last_requests_one_passes`, is sensitive to this computer's load: both requests must pass the quota check inside the fake provider's 400 ms. With this prompt's change it failed twice and passed twice; at the previous commit (`4dcad31`, the change stashed) it failed once and passed once; alone it passed three times of three. Pre-existing, the test is frozen and unedited. It passed in M2's whole run and in CI.
+
+**Real calls:** none; the running total is $0 of $0.75. **Batch:** B3; pre-answers used: none in this prompt (the founder's three answers of B3's pre-flight are in the kit: the keys yes, the credit yes, the two transcription names added by the founder before P432); decided unattended: nothing. **Open:** the server reads the wish in P431.
+
+## Entry 476 - 2026-12-24 - V6.9 P431: the wish on the wire, the server
+
+**What changed.** The server accepts a wish, sends the Director the variant `@w1`, takes an empty list as an answer, and with the meter on holds a request's shorts to the number asked.
+- `crates/offcut-plan/src/shorts_prompt.rs`: six items become visible to the crate (`PREAMBLE`, `STYLES`, `ROLES`, `rules`, `clock`, `seconds`). No text changes: the three existing snapshot files are byte for byte the same and their test is green.
+- New `crates/offcut-plan/src/shorts_prompt_wish.rs`, behind the feature `prompt` (`SHORTS_WISH_PROMPT_VERSION = "w1"`). One fixed system text for every wish, built from today's pieces: its own description of the transcript (`WANT` and the wish's lines stand after the sentences), the wish's paragraph (plan §11's words), today's length rule with one sentence added ("When a LENGTH line is present, it replaces the aim."), and the count rule replaced ("Return at most WANT shorts ... an empty list is a correct answer."). The two rules are found by their place in `rules()` (2nd and 10th). The user message: `DURATION`, the sentences as today writes them, then `WANT` and one line for each part of the wish that is present: `TOPIC` and `TEXT` as JSON strings, `LENGTH 15-30`, `30-60`, `60-90` or `about N` (plan §8.2, "said to the AI"), `HAVE [12-19] [40]` (first to last sentence). The schema is today's.
+- New `crates/offcut-plan/tests/shorts_wish_snapshot.rs` with its two snapshot files (`shorts_wish_system_prompt@w1`, `shorts_wish_user_message@w1`), beside the old ones.
+- `server/src/plan/shorts_parse.rs`: `is_empty_list` (true only for one JSON object whose `shorts` is an empty list) and `ParsedShorts::empty`. The parser keeps every line.
+- `server/src/plan/shorts_route.rs`, added lines: `wish_ok` (with a wish, `want` 1 to 10, the kind `moments`, and `check_wish` passes; else 400, logged as the kind `bad_wish` alone); the prompt by the wish; the empty list asked before the parser and, with a wish, answered and counted (AB-9). A list whose shorts all fail to read stays a failure with its retry. A wish of the kind `summary` is refused with 400 until P448.
+- `server/src/plan/meter.rs`: `cut` takes the number asked; with a wish the answer is cut to `want`, and never to more than 10 (D-915). `count_ask` stores that number.
+- TS §5: three rows.
+
+**Differences from the plan.** The prompt's place of today's two strings (`shorts_route.rs:200-201` at the base) is not changed: three lines are added after it that take `@w1` when the request has a wish, so the two lines a request without a wish runs are untouched and need no `ALLOW` row. The plan's backticks around `TOPIC`, `TEXT`, `LENGTH` and `HAVE` are the plan's own marking; the prompt writes them plain, as today's prompt writes `WANT` and `DURATION`.
+
+**`ALLOW` rows added: 6**, all in `shorts_prompt.rs` and all citing plan §11: the six lines that gain `pub(crate)`. None for `shorts_route.rs`: no line of the base is removed or changed there in this prompt.
+
+**Tests, once.** `offcut-plan --features prompt`: the old snapshot test 3 (unchanged files), the new one 2, `shorts_prompt_wish` 6 unit tests (today's text at the 2nd and 10th place of `rules()`, which fails if it changes; the system text is today's but for the four places; the sentences are today's lines; each part of the wish has its line only when present; typed words are JSON strings and cannot add a line; two wishes on the same sentences share the whole beginning). Server: `plan::` unit 48 (`is_empty_list` 2 new, `cut` with a wish), new `shorts_wish_route` 4 (a wish reaches the provider as `@w1` and no wish as today's two strings; `want` 0 and 11, a summary, a topic of 121 characters, a line break and "about 14" refused before the provider with nothing counted, and without a wish `want` 0 and 11 still pass; an empty list is an answer with a wish and a failure without; a list whose shorts all fail to read is a failure with a wish too), `meter_on` 27 (2 new: 25 shorts with a wish for 3 bring 3 and the same id with another wish is refused; an empty list with a wish uses a request, AB-9), `log_redaction` 1 (marker words of the topic and the text, also for a refused wish), the unedited `shorts_route` 9. Clippy for both crates; `gate: ok`.
+
+**Server test files edited.** `log_redaction.rs` (the mechanical class: marker words, added lines only). `meter_on.rs` is this release's.
+
+**Real calls:** none; the running total is $0 of $0.75. **Batch:** B3; pre-answers used: none; decided unattended: nothing. **Open:** TE-70 (P443) reads whether the AI obeys `@w1`; the summary's `@w1s` is P448's. **Found, not fixed:** nothing new.
+
+## Entry 477 - 2026-12-24 - V6.9 P432: TE-69, what each call costs; the first margin report
+
+**What was measured.** 19 real calls through the kit's server with the meter on (`AI_METER_ENABLED=true`, `LINK_SOURCE_ENABLED=true`; `healthz` said `ai_meter`). The two prices it holds, printed first: **0.28 and 0.42 USD per million tokens.** The founder's answer of B3's pre-flight, quoted: "May the kit's local server read the AI key and the transcription provider's values by name from .env.deploy, inside its own process only and never printed ... ?" - "Yes (Recommended)".
+
+| Call | Tokens in (cached) | Out | Ledger |
+|---|---|---|---|
+| `/shorts`, 10 min, default / a topic | 5,921 (768) / 6,087 (0) | 796 / 214 | $0.0020 / $0.0018 |
+| `/shorts`, 45 min, default / a topic / a second topic | 30,172 (768) / 30,337 (896) / 30,336 (30,080) | 735 / 248 / 230 | $0.0088 / $0.0086 / $0.0086 |
+| `/shorts`, 90 min, default / a topic | 56,312 (768) / 56,477 (896) | 853 / 317 | $0.0161 / $0.0159 |
+| `/plan`, 12 stylings | 11,601 to 15,715 (9,728 on 11) | 1,017 to 3,299 | $0.0037 to $0.0058, mean $0.0045 |
+
+**Neither line of the pass is crossed:** a full request (90 minutes and its 10 stylings) is $0.061 (to $0.074), not over $0.10; the person who uses every request is $6.15 (to $7.58) and the heaviest honest use $8.06 (to $9.75), not over $10. The 90-minute body (1,280 sentences, 188 kB) was sent whole.
+
+**Real calls, with the running total (the local ledger).** Before: 3,282,683 micro-USD. After s10-default 1,993; s10-topic 3,788; four stylings 23,479; the three 45-minute requests 49,426; four stylings 66,070; s90-default 82,196; s90-topic 98,143; four stylings **115,490: $0.1155 of TE-69's $0.24**. The provider's balance: $1.67 before, $1.57 after (shown to the cent; it settled about six minutes after the last call): **$0.10**, so the ledger counts about 1.15 times the provider. Refused at no cost: four stylings (the kit's first account is over the styling line, see below) and one transcription window (401). **The release's total: $0.1155 of $0.75.**
+
+**What changed in the repo.**
+- New `docs/v6.9/margins.md`, first version, in plan §7.4's order: the two prices; each call's cost with the cached tokens, by the ledger and against the balance; the four people of §7.3; what is kept on each way of paying; the Haiku 5.5 column (list price read on this day from the provider's own page: $0.10 in, $0.50 out per million tokens up to 100,000 tokens of prompt; arithmetic only); the levers; the two money-stop values ($20 and $1.50 stand); the one query on `ai_user_spend`, tried on the local database, with the note on a dropped call.
+- `experiments.md`: TE-69's table and "As read (P432)"; the spend table.
+- `server/src/plan/meter.rs`: `DEPOSIT_BYTES_PER_TOKEN_X10` 29 becomes **27**, with its unit test (the 90-minute reading as a case). An "As read (P432)" note in plan §6.5.
+
+**Decided unattended (reversible).**
+- **The bytes a token read under 2.9** (2.79 at 45 and 90 minutes): the constant is 2.7 (the build plan §4's row).
+- **The 10-minute body is the first ten minutes of a recorded body, not a fresh transcript.** The transcription provider answered 401: `.env.deploy` now names the provider's address and model (the founder added them), and they are one provider's, but its `TRANSCRIBE_API_KEY` has the beginning of another provider's key (checked by pattern; no value was read or printed). The build plan §4's row for a provider that cannot be reached: the real call is owed. For a count of tokens the cut body serves.
+- **A fresh kit account for the stylings.** `n1-creator@offcut.test` holds 692 stylings of earlier releases in this month, so with the meter on `/plan` answers its quota code: the meter working. `te69-creator@offcut.test` was made a Creator in the local database by the kit's own script.
+- **The yearly sale with an affiliate** is shown at the same third of the price as the monthly ($4 a month, $7.36 kept), marked as an assumption for CP 1.
+
+**Found, worth the founder's eye.** The plan's guess that Haiku 5.5 would cost four and a half times today's provider was made from an older model's price. At the list price read today it is about half of what the ledger counts for today's provider. Arithmetic on a price list only: nothing was called, and quality was not read.
+
+**Tests, once.** `plan::meter` unit 7, `meter_on` 27, clippy; `gate: ok`. The server was stopped by its process id; its log (counts only) holds none of the topic words.
+
+**Batch:** B3; pre-answers used: the keys (yes), the credit (yes, $1.67 read), the two names (added by the founder; the key beside them is the open point). **Open / owed:** one real transcription (P443 needs the right key in `.env.deploy`); production's two prices on the deploy sheet. **Found, not fixed:** nothing in the product.
+
+## Entry 478 - 2026-12-24 - V6.9 P433: The rules of a wish
+
+**What exists now.** One file makes the request for a part of the video and says what is kept of an answer when the person asked for something; two doors bring both to the page. Nothing is on screen and nothing calls them yet.
+
+- New `crates/offcut-plan/src/shorts_asked.rs` (362 lines above its tests): `Asked`, `AskedRequest`, `AskedShorts`, `LeftOut`, `shorts_request_asked`, `validate_asked`, and the bands of plan §8.2 as named constants (`BAND_ANY` 15 to 90 s, `BAND_UNDER_30` 15 to 33 s, `BAND_30_TO_60` 27 to 66 s, `BAND_60_TO_90` 54 to 90 s, `ABOUT_SLACK_PERMILLE` 200, `HAVE_SHARE_MAX_PERMILLE` 200, `SUMMARY_MAX_PARTS` 6), with `kept_band`.
+- `shorts_request_asked` calls today's `shorts_request_of` on the whole master and keeps the part's sentences, so each sentence's energy and pause are the whole video's and `duration` stays the whole video's. `map` leads each kept sentence back to the master's index, past a sentence that holds no word. The wish's `have` is filled here: for each place the person has, in the order given (the newest first), the run of the request's sentences whose middle lies inside it, at most 60.
+- `validate_asked`, plan §6.2's six steps: (1) every range moves through `map`, and a short `map` cannot carry is dropped as `OutsideTranscript`; (2) `validate_shorts` with the least 0, at most 10, the longest length the top of the length asked, 4 parts (a summary 6): its top-up closure is never called; (3) a short under the lower end is left out; (4) a short sharing more than 20% of its own time with one place the person has is left out; (5) the first `want`; (6) ids from `first_id`. The validator's drops keep their index in the answer as the AI gave it.
+- **`validate_shorts` and `shorts.rs` have no changed line:** the config's members are public, so the Stop of this prompt did not arise. The text of INV-25's constructor is in no new file (`offcut-types --test shorts_types` green).
+- `offcut-types`: `ShortSpec::with_id` (one method, D-928).
+- New `crates/offcut-wasm-render/src/asked_api.rs`: the doors `shorts_request_asked` and `validate_shorts_asked`, each one object in and one out, with the silence profile; a refused format answers `{ refused: "Format" }` as today's door does.
+- The worker: two handlers and their two rows in `render.worker.ts` (611 lines); new `web/src/workers/protocol-control.ts` with the types; `protocol.ts` gains the import, the two method lines under one comment and the re-export (684 to 690 lines); `wasm/load-render.ts` the two calls and their types.
+- `docs/technicalspec.md` §5: three rows.
+
+**The render module after `pnpm build:wasm`.** 10,202,875 to 10,245,049 bytes; compressed (gzip -9) 5,982,409 to 5,996,100: **13,691 bytes more**, of G-14's 25 kB (an assumption) for the whole release. P436 adds the third door.
+
+**Decided unattended (reversible).**
+- **Both doors take the silence profile.** The prompt names it for the second; the first needs it too, because a sentence's energy is worked out from it (as today's request door does).
+- **The source's length for the validator is the profile's** (its windows of 10 ms), which is also the request's `duration`: `validate_asked`'s signature in the plan has no length.
+- **A sentence is "already used" when its middle lies in a place the person has**; a place gives one range, and the same range is written once.
+- **Step 4 compares with one place at a time,** not the sum over all places (D-926: "with one the person already has").
+- **The shorts cut by step 5 are in no list:** they are neither dropped nor left out; the note counts only length and place.
+- The loader's call types are written beside the calls (`wasm/` may not import from `workers/`, the linter's rule), as today's `ShortsInput` is in both files.
+
+**Tests, once.** `offcut-plan --lib shorts_asked` 13 (the part and `map`, also past a wordless sentence; the wish's `have` and its cap; each step; the count left out for length with step 2's drops; no top-up; lengthened inside the length asked, kept as it was when it would pass it; each band at both edges and a measured short one second each way; a place owned, at exactly a fifth and one millisecond more; the first `want`; ids from `first_id`; the rules' batch with no wish; a summary of six parts; the page's object read); `offcut-wasm-render --lib asked_api` 1; `offcut-types --test shorts_types` 7; the old `--test shorts` 29, unedited; `render.worker.test.ts` 20; clippy for the three crates, the type check and the linter clean; `gate: ok`.
+
+**Batch:** B3; pre-answers used: none. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 479 - 2026-12-24 - V6.9 P434: Trial: rows added to a ready list (documents only)
+
+**The question.** "Ask for more" rests on one idea (plan D-927, D-938): rows added to a ready list as `queued` are copied and prepared by the code that exists, and no worker is asked twice. A trial that can stop the release; nothing is committed but the reading.
+
+**The answer: it holds. Every line of "Passes when" passes.** The reading is in `docs/v6.9/experiments.md`, "Trial: added rows".
+
+| Line | Result |
+|---|---|
+| During the first copy the batch does not start | passes: asked at `copying_parts`, not started, rows unchanged |
+| The three rows reach `ready`, none `failed` | passes: rows 3, 4, 5 from the rules through P433's new door (5 drafted, 2 left out as places owned), copied 3 of 3, prepared by today's queue; 12 of 12 rows ready at the end of run 2 |
+| The hook counts no "Busy" | passes: 0 by the hook; 0 in the answers of all 394 worker jobs of run 2 and 219 of run 3 |
+| The old rows are equal before and after | passes: id, clip and spec equal |
+| The ids follow the highest stored id | passes: 3, 4, 5; a cancelled batch's ids came back and held nothing old; then 9, 10, 11 |
+| After a reload, copied rows are prepared and queued rows stay `queued` with nothing copied | passes: reloaded at the moment the first of three rows on a ready list was copied; after the hook's `resumeShorts()` that row was prepared, the two queued rows stayed queued |
+| A cancel during the copy leaves no row, poster or folder | passes, with a second removal (below) |
+
+**The pause** (`pauseShorts()` with a short in hand): 11.8 s, 10.7 s and 8.5 s. It waits for the rest of the short in hand (about 10 s a short on this video on d1; the plan allows up to about two minutes). With nothing in hand: 0 ms.
+
+**Found, for the prompts that build this (none changes the plan).**
+1. **A cancel must remove the batch's folders once more after the media worker has stopped.** In D-938's order (rows, posters, folders, then the worker) the folder of the row being copied cannot be removed at first: the storage refuses a folder with an open file, and one file stayed. After the worker stopped, the removal went through.
+2. A row left `queued` by a reload can hold one file of the copy the reload interrupted. The next copy of that row wrote over it and the row became ready.
+3. A copy of three shorts takes 0.15 to 0.6 s here. What a person waits for is the pause, not the copy.
+4. `pauseShorts()` does not wait for the framing of stored shorts (0 ms), as D-938 says; the framing job in flight was stopped when the queue started again, and the framing went on afterwards. The copy ran beside it with no refusal.
+
+**How it ran.** A throwaway hook (`zz-rows-trial.ts`) on `dist-control`, reached by one scratch import line in `LongPage.tsx`; both removed from the tree before the gate, kept in `$KIT/trial-rows/` with the drivers and three runs' logs. The real product behind the local proxy, the local API with the meter off and no key read (a new kit script, `stack/api-trial.sh`); `/transcribe`, `/shorts` and `/plan` answered in the browser: **no real call, $0.** The kit's video L08 (17:27). Run 1 passed three cases and missed the reload: a copy is faster than a driver outside the page can see. The hook was changed to act inside the page at the moment a row is copied (one rebuild, 39 s); run 2 passed everything in 2.8 minutes; run 3 (2.7 minutes) started a batch 6 ms after a framing job was asked, which no batch of run 2 had overlapped.
+
+**Decided unattended (reversible).** The reload was tried on a **ready** list, the case plan §1A names as the gap (a list still preparing goes on by itself after a reload). The rules' batch was used once (the new door on real data); the other batches took places chosen by the driver, because the rules make at most five shorts. `$KIT/stack/stack.sh` still names an older kit and was not used: the API and the proxy were started by their own lines, and their process ids are recorded.
+
+**State left behind.** `web/dist-control` still holds the hook: B4 rebuilds it before `control.spec.ts`. The API (8080) and the proxy (4180) stay up for P435 and are stopped after it by their process ids.
+
+**Tests.** None of the product's: no product file changed. `git status`: documents only; `gate: ok`.
+
+**Batch:** B3; pre-answers used: none. **Open:** nothing. **Found, not fixed:** the four points above, for P44x.
+
+## Entry 480 - 2026-12-24 - V6.9 P435: Trial: a pick placed by the sound (documents only; the second line fails: (S))
+
+**The question.** A hand-picked short starts and ends on any word, its edges placed by the sound and then held between the middles of the words they stand between (plan D-931). Does it keep exactly the picked words, and does it start and end as cleanly as the rules' own shorts? A trial that can stop the release; nothing is committed but the reading.
+
+**The answer: the words hold, the edges do not.** The reading is in `docs/v6.9/experiments.md`, "Trial: a pick (P435)".
+
+| Line of "Passes when" | Result |
+|---|---|
+| 6 of 6 keep exactly the picked words after the rebase | **passes**: 64, 94, 120, 76, 142 and 59 words picked, the same words after. The clamp was needed once (pick 2) |
+| The Lab counts no more clipped words at the picks' 8 edges than at the rules' shorts' 8 | **fails: the picks 6 of 8, the rules' shorts 3 of 8** |
+
+**The Lab's numbers** (level of the source in the 10 ms the cut removed; clipped is above -38.1 dB here, with 15 ms of sound or more). Picks: 1 start -20, end -24; 2 start -16, end -38 (soft, not counted); 4 start -33, end -38 (soft); 6 start -17, end -26. Rules' shorts: 0 start -41 (soft), end clean; 1 start clean, end -38.0 (clipped, at the line); 2 start -13 (clipped), end -40 (soft); 3 start -33 (clipped), end -43 (soft).
+
+**Why.** A pick from the middle of a sentence stands between two words the speaker does not separate. At five of the six clipped edges the source is at speech level (-12 to -26 dB) for 100 ms on both sides: no quiet place exists between the two words' middles. The video is the kit's L08, a fast speaker (216 words a minute inside the picks, a middle pause of 40 ms), and the spans were put in mid-sentence on purpose, as the prompt says. The rules' shorts start and end at sentence edges.
+
+**Checked against the audio** (reading only; `edge_audio.py`, `lag_by_time.py` in the kit). Each export's sound sits at its placed start in the source to the millisecond; the levels beside each edge are within 2 dB of the Lab's. The "cuts" the Lab reports inside three one-part shorts add to zero: matching artifacts, not counted. No threshold and no script of the Lab was touched.
+
+**Found beside the trial, in today's code (recorded, not changed).**
+1. On this video the sound profile runs 40 ms ahead of the audio the export copies (read at three edges; the video's picture starts 40 ms after its sound; cause not looked for). An edge put into a short quiet dip lands 40 ms before it. On one clock the picks' count would be an estimated 5 of 8: the trial fails all the same.
+2. The rules' short 2 starts in loud sound (-13 dB) after its styling trimmed the lead.
+
+**How it ran.** The product from `dist-control` with P434's hook (no rebuild), the trial's API with the meter off and no key read; `/shorts` answered 503, so the first list was the rules' own five. The hook wrote out the product's sound profile and master; the throwaway test `zz_pick_trial.rs` placed six spans on them; picks 1, 2, 4 and 6 went in as rows 5 to 8 (copied 4, failed 0, no "Busy"), and were exported with the rules' shorts 0 to 3: 9.5 minutes. The Lab: about 15 minutes for the eight. $0; no real call. The test, the profile, the exports and the Lab's output are in `$KIT/trial-pick/`; the test is out of the tree. The API and the proxy were stopped by their process ids.
+
+**Decided unattended (reversible).** The four shortest picks were chosen before any result. The rules' own list stood in for "four of the rules' own shorts". `--no-screen` for the Lab (only the sound is asked). A page to listen to the eight was made outside the repo (`C:/Users/Mayan/v6.9-review/pick-trial/index.html`).
+
+**(S).** Build plan §4: "the pick's trial fails: stop; the word-level pick rests on it." P436 is not started. The question for the founder: is a start or an end in running speech, which the person chose, acceptable as it sounds, or does a pick keep to whole sentences, or does it leave this release?
+
+**Tests.** None of the product's: no product file changed. `git status`: documents only; `gate: ok`.
+
+**Batch:** B3; pre-answers used: none. **Open:** the (S) above. **Found, not fixed:** the two points above.
+
+## Entry 481 - 2026-12-24 - V6.9 P436: The rules of a pick; push 3. Milestone M3
+
+**What changed.** One function turns picked words into a short's spec, or says why not, and a door brings it to the page (plan D-931, §6.2, §6.3, §8.4). Nothing on screen; with the flag off nothing calls it.
+
+- **New `crates/offcut-plan/src/shorts_pick.rs`** (207 lines above its tests): `Pick { words, title, id }`, `PickRefused { TooShort, TooLong, TooFewWords, Outside }` (on the wire `too_short` and so on), `pick_short(t, pick, profile, source)`, the constants `PICK_MIN` (15 s), `PICK_MAX` (90 s), `PICK_MIN_WORDS` (5). In the plan's order: the pick grows by a neighbour whose middle is the same millisecond; 15 to 90 s and 5 words are checked on the word times; the edges are placed by `last_part_span` on a copy with the whole word list and one sentence, then held between the middles of the two words they stand between, the end at most the source's length; over 90,000 ms pulled in at both ends (half each, the rest where one end has less to give); under 15,000 ms set to the word times. `None` from `last_part_span` is `Outside`. `part_edges.rs` is not edited.
+- **`shorts.rs` gains `spec_from_pick` only** (613 to 637 lines): one `body` part, the style `Story` (the list's default), `why` empty, the source `Rules`, `ranges` the sentences that cover the words; the title through today's `title_of` (the typed one, or the first words when it is empty, over 60 characters, or holds a number not spoken). The constructor's name is in no new file (INV-25's test, 7 of 7).
+- **The door `pick_short`** in `asked_api.rs`: `{ transcript, pick, duration }` and the silence profile in; `{ short }` or `{ refused }` out. Its handler and row in `render.worker.ts` (619 lines), its types in `protocol-control.ts` (`PickInput`, `PickCheck`, `PickRefused`), one method line and one re-export line in `protocol.ts` (692), the call's types in `load-render.ts` (486). `docs/technicalspec.md` §5: one row added, two brought up to date.
+- `pnpm build:wasm`: the render module 10,245,049 to 10,251,806 bytes; compressed (gzip -9) 5,996,100 to **5,998,792 (+2,692)**. Since the base: +16,383 of G-14's 25 kB.
+
+**The founder's answer at P435's (S)** (2026-12-24, question tool): **"Any word, as built."** So this prompt is built as written. It is added to the trial's reading in `experiments.md`.
+
+**On the kit's real video** (a throwaway test, removed): the trial's six picks through the real `pick_short` give the trial's six spans to the millisecond, with exactly the picked words in 6 of 6.
+
+**Differences from the plan (decided unattended, reversible).**
+1. `spec_from_pick` takes the checked span as a ready `Assembly` of one `body` part, not as a span: the plan gives its return as `ShortSpec`, and making an assembly can fail. `pick_short` makes it and names a failure `Outside`.
+2. The hold between the neighbours' middles is applied once more after the length rule. It changes nothing unless a word time lies past a neighbour's middle (heavily overlapping word times); then the words win over the 15 s, since D-931's promise is the words.
+3. A pick with too few words that is also too short is `TooShort` (the length is checked first, as the plan lists them).
+4. A typed title that the rules would replace is replaced by the first words, as plan §6.2 says; the picker's warning is P446's.
+
+**Tests, once.** `offcut-plan --lib shorts_pick` 12: middle to middle keeps exactly those words (with the part, the style, the reason, the source, the sentence range, the title); touching words; words that overlap by 200 ms; a 40 ms word at each edge; the source's first word and its last; a word of zero length on a neighbour's middle (the pick grows on both sides); the end never passes the source's length; 89.94 s by its words is made at exactly 90,000 ms (placed 50 ms over, 25 off each end) and one word more is `TooLong`; 15.0 s by its words placed at 14,920 ms is set to the word times; the hold's arithmetic in five cases; each refusal once (too short, too long, too few words, outside four ways, no profile), the wire names; the typed title's four cases. `offcut-wasm-render --lib asked_api` 2 (the pick through its door: a short, a reason, an unknown field). Unedited: `offcut-plan --test shorts` 29, `--test shorts_prompt_snapshot` 3, `--test shorts_wish_snapshot` 2, `--lib shorts_asked` 13, `offcut-types --test shorts_types` 7, `render.worker.test.ts` 20. `cargo clippy -p offcut-plan -p offcut-wasm-render --all-targets` clean; `tsc -b` 0; eslint on the four page files clean; `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**Milestone M3.**
+
+| Line | Result |
+|---|---|
+| A request without a wish gives the provider today's two strings; a wish reaches it as `@w1` | **passes**: the old snapshot unchanged (`shorts_prompt_snapshot` 3 of 3, unedited); `shorts_wish_snapshot` 2 of 2 |
+| Every step of `validate_asked` and every case of a pick has its green test; the constructor's name in no new file | **passes**: 13 and 12; INV-25's test 7 of 7 |
+| TE-69's table from real calls, inside its $0.24; the two prices and the bytes a token printed; `docs/v6.9/margins.md` exists | **passes**: 19 real calls, $0.1155 by the ledger (P432, Entry 477); the transcription call is owed |
+| The rows' trial (P434) has a reading | **passes**: every line (Entry 479) |
+| The pick's trial (P435) has a reading | **read; its second line failed and stopped the chain; the founder answered "Any word, as built" and the release goes on** (Entry 480): the words 6 of 6; clipped words at the edges, the picks 6 of 8, the rules' shorts 3 of 8 |
+| `gate: ok`; `cargo deny check` clean; push 3 | **passes**: `gate: ok`; deny clean; the repository was PUBLIC at the push; push 2's CI run 51544150690 was green |
+
+**Real calls.** None in this prompt. The release: $0.1155 of $0.75 (all TE-69).
+
+**Batch:** B3; pre-answers used: none; the (S) answer above. **Open:** the real transcription call of TE-69 is owed (the key in `.env.deploy` is refused by the provider); CP 1 gets a listening question on a hand-picked short's mid-sentence edges. **Found, not fixed:** the two points of Entry 480.
+
+## Entry 482 - 2026-12-24 - V6.9 P437: The free-text line
+
+**What changed.** The first prompt of B4, and the first page code of the control. Nothing is shown yet and no old file changed.
+
+- `web/src/usecases/wish-text.ts` (new, 229 lines): `readWish(text, durationMs, options?)` gives `{ changes, rest, labels }`. Pure: no store, no worker, no network, no `copy`. It reads, in this order, "summary" (only while offered), the part, the length, the count; each span read is closed in a working copy of the text, so nothing matches across it and a label's words are the typed ones. What is left is `rest`, the topic text: as written when nothing was read; otherwise with the gaps closed and no comma or "and" left hanging where a label stood.
+- A label is a key with its numbers and the words it was read from (`count` with `capped`; `length` with the `WishLength` and `under`; `part` with its two times; `summary`). No sentence is made here: the card words them in P439 and can give a label's words back.
+- The two constants of what the card offers: `ASK_SUMMARY = false`, `PICK_MYSELF = false`.
+- `web/src/state/wish-store.ts` (new): the types `WishDraft` and `SavedWish` as plan §6.4 writes them (`kind` is the generated `WishKind`), and the count's three limits of §8.1 (`WISH_COUNT_MIN` 1, `WISH_COUNT_MAX` 10, `WISH_COUNT_START` 8). `web/src/state/more-store.ts` (new): the type `AskNote`. The stores are P438's and P444's.
+- `docs/technicalspec.md` §5: four rows.
+
+**How each row of §8.3 is read.**
+
+| Row | Reading |
+|---|---|
+| The count | digits or a number word before "short(s)" or "clip(s)", "more" allowed between; the words that ask ("give me", "make", "I want" …) go with it; 0 is not a count; above 10 is 10 with `capped: true` |
+| An upper length | "under 30 s" is the choice Under 30 s; "under a minute" is 30 to 60 s; any other bound N under 90 is the exact length floor(N / 1.2), so that the longest short kept (N plus 20%, §8.2) does not pass what was typed ("less than 45 s": about 37; "max 20 sec": about 16). The label carries `under: N` |
+| The length | 15-30, 30-60 and 60-90 are the three choices; another range is the exact length at its middle; "about a minute" 60, "45-second" 45, "half a minute" 30; an exact length is kept inside 15 to 90 |
+| A part between two times | m:ss or h:mm:ss; an end past the video ends with the video; a start at or past the end, a part turned round and a time such as 10:75 are left in the text |
+| A part by its place | "first N minutes", "before T" from 0; "last N minutes", "first half", "second half", "after T" need the video's length and are left in the text while it is 0 |
+| The summary | read only while `ASK_SUMMARY` is true (the option `summary` lets the test read it) |
+| Everything else | the topic text |
+
+**Differences from the plan.** `readWish` has a third, optional parameter `{ summary?, skip? }`: `summary` so that the summary's rows have their test while the constant is false; `skip` names kinds left in the text, which is how P439 gives a removed label's words back to the topic. The count's limits were put into `wish-store.ts` now (the parser needs the 10, and `state/` cannot import a use case). No DC line. No `ALLOW` row. No D-number.
+
+**Decided unattended (reversible).** (1) "under N seconds" as above: §8.3 says "the nearest length choice, or exact"; the exact length is set under the bound, since N itself would keep shorts up to 20% over it. (2) "under 90 seconds" and more is left in the text (today's limits already give it; the AI reads the words); a bound under 18 s too (nothing of 15 s or more fits). (3) One label of a kind: a second count or part stays in the topic text. (4) A part wholly past the video's end is left in the text, with no label of its own.
+
+**Tests.** `wish-text.test.ts`: 66 of 66 (every row of §8.3; a sentence with nothing readable is all topic; two readable things in one sentence; two parts; a time past the video's end; the cap; a skipped kind). `pnpm exec tsc -b` 0; eslint on the four files clean. `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none in this prompt (B4's three answers are in the kit: the founder adds the three videos and replaces the transcription key before P443; credit above $0.40). Push 3's CI run 51587529582 was read at the batch's start: green on its first attempt. **Open:** nothing. **Found, not fixed:** nothing.
+
+## Entry 483 - 2026-12-24 - V6.9 P438: The wish's store and the wait
+
+**What changed.** With `shorts_control` on, the page now waits in `transcribed` unless the wish is "Best moments" and untouched, or "Make shorts" was pressed. With the flag off no statement runs differently: every old file reaches the new store by `await import()` inside `if (FEATURES.shorts_control)`.
+
+- `web/src/state/wish-store.ts` (the store, 222 lines): one entry a source in `localStorage` under `offcut.wish.<source id>`, written at every change. `goesOnByItself(saved | null)`: true for "best" and untouched, or `asked`; **`null` is false.** `makeWish` (the entry, untouched, or a link's waiting draft; every other source's entry removed), `restoreWish` (the device into memory), `savedWish` (memory only), `touchWish`, `editWish`, `askWish` (asked, a new ask id of 64 hex characters), `startOverWish` (touched, not asked), `storedWish` (not asked, the note kept), `clearWaitingWish`, `removeWish`. A write that fails removes the entry from the device and keeps the draft in memory. What is on the device and is not an entry is read as none.
+- `import-source.ts` (added lines only): the variable `fromLink`, set on the line after `pending = …`; `startSource()` makes the entry after the record is stored and before the job starts.
+- **The one rule, place 1:** `run-source-pipeline.ts`, the job's own step after the transcript, reads the wish in memory. **Place 2:** `continue-source.ts`, `restoreSource()`, fills the store from the device before either path and reads the same rule. Neither reads the record for it; the mark `direct` stays the condition it is today. `cancelSource()` removes a deleted source's entry (an added line).
+- `SourceTranscript.tsx`: with the flag on, no button and no allowance line of its own; the card stands above "Start over", which then saves the wish as touched and not asked before it clears the screen (added lines).
+- `LinkBox.tsx` (added lines): a link that failed, was cancelled or reset, and a new link, have no waiting draft.
+- New: `WishCard.tsx` (the shell: the title, the waiting line, "Make shorts"; a click or a key inside it makes the draft touched, heard in the capture phase), `copy/control.ts` (its first three strings, from plan §12), `ui/styles/control.module.css`, and `WishCardSlot.tsx` (below).
+- `docs/technicalspec.md` §5: nine rows, and the row of `wish-store.ts` rewritten.
+
+**`ALLOW` rows added (3, all D-923, all named in plan §15.2).** `run-source-pipeline.ts`: the condition after the transcript gains `&& !waits` · `continue-source.ts`: the restore's condition gains `&& !waits` · `SourceTranscript.tsx`: `offered` gains `&& !FEATURES.shorts_control`. No other line of an old file changed or went. No D-number was needed: the pipeline's step has one changed line.
+
+**Differences from the plan.** (1) `WishCardSlot.tsx` is not in plan §4: it holds `lazy()` and its `Suspense`, so that an old screen shows the card by one added import and one added line, and no import line of an old file changes. (2) `restoreSource()` is in `continue-source.ts`, not in `import-source.ts`; the fill from the device is there. (3) The link box also clears the waiting draft when a new link is looked for, so a link that ended as a clip leaves nothing for the next one. (4) `storedWish` and `removeWish` exist now; `directSource` calls the first in P440.
+
+**The by-hand check of point 8 is not run here: it runs in P439.** A source can be left waiting only by a click or a key inside the card while the video is worked on, and the card stands in those places from P439 on (in this commit it stands on the waiting screen only, which an untouched source never reaches). P439 builds `dist-control` once for its byte comparison; the same session leaves a source waiting and opens it with the flag-off build of this tree. Decided unattended (reversible): one build and one stack session instead of two. The flag-off path of the restore is today's statement, unchanged but for `&& !waits`, and `waits` is false with the flag off.
+
+**Decided unattended (reversible).** "Make shorts" pressed while the video is worked on disables the button until the transcript is ready (the plan has no words for that moment; CP 1 can ask for some). A click on the card's own button counts as a touch. Tab inside the card is a key, so it makes the draft touched, as D-923 writes it.
+
+**Tests.** New: `state/wish-store.test.ts` 20 (every line of plan §14.1's row: the draft survives a reload; the entry is made with the source and a card that shows never writes over it; `goesOnByItself` in its cases; no entry: waits; Start over, then a restore: waits; a failed write; a link's waiting draft; another video; stored shorts) · `usecases/wish-wait.test.ts` 15 (the rule in both places with the flag on: untouched starts by itself, AB-3; no entry waits in both; a reload while waiting comes back waiting; "Make shorts" pressed while transcribing; a deleted source) · `usecases/wish-start.test.ts` 6 (the entry before the job starts; a link's draft goes to its source; a dropped file never takes it; flag off: nothing made, nothing kept) · `ui/components/wish-card.test.ts` 11 (the shell; the transcript screen with the flag on and off; "Start over"). Unedited, green: `import-source.test.ts`, `import-source.link.test.ts`, `run-source-pipeline.test.ts`, `.link.test.ts`, `.quota.test.ts`, `resume-link.test.ts`, `link-box.test.ts`, `audio-quota-card.test.ts`, `asset-box.test.ts`: 96 in 9 files. `pnpm exec tsc -b` 0; eslint on the touched files clean. `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none. **Open:** the by-hand check (P439); words for "asked, waiting for the transcript" (CP 1, if the founder wants any). **Found, not fixed:** nothing.
+
+## Entry 484 - 2026-12-24 - V6.9 P439: The card
+
+**What changed.** With `shorts_control` on, the card now stands while the video is read and transcribed (`SourceProgress.tsx`), while a link's video downloads (`LinkBox.tsx`) and on the waiting screen (`SourceTranscript.tsx`, P438), and a person can fill a wish on it. Nothing is sent by it: the request with a wish is P440's.
+
+- `WishCard.tsx` (the card, 329 lines). **Way 1, "Best moments"**, is chosen already: "8 shorts, chosen for you · Starts by itself when the transcript is ready." The last sentence shows only while the draft is untouched, since after a click or a key nothing starts by itself. **Way 2, "Tell us what you want"**, shows From, To (times as m:ss, h:mm:ss or whole minutes; an empty box is the video's start or its end), How many (1 to 10, starting at 8), How long (Any, Under 30 s, 30 to 60 s, 60 to 90 s, Exact with a box of seconds kept inside 15 to 90), About (120 characters) and the line to type in (300). **Way 3** is drawn only while `PICK_MYSELF` is true (it is false), with "Go to the transcript" and "No request is used." The summary's choice is P448's.
+- **The line** runs `readWish` as the person types; what was read fills the controls and shows as labels above the button, each with a ✕. A label shows the draft's own numbers, so a control changed after the typing is what the label says and what will be asked. A label taken away puts its control back and leaves its words in the topic text; the kind stays unread while the person types on, and an emptied line starts again.
+- **The limits of §8.1 on the card:** a part under 60 seconds, or under an exact length asked, shows "Choose a longer part…" and disables the button; a count outside 1 to 10 and a text over its limit disable it too (the controls cannot produce them; an entry on the device could).
+- `wish-text.ts` gains `shownLabels`, `wishRest` (the topic text of the line, for P440), `readClock`, `partFloorMs`, `holdsBack`. `wish-store.ts`: `WishDraft` gains `unread`, the kinds whose label the person took away. `copy/control.ts`: every word of the card. `control.module.css`: the card's styles from the editor's tokens.
+- Keyboard and labels: every control has its `<label>`; the ways are one group of radio buttons named by the title (arrows move between them); Tab goes way, From, To, How many, How long, About, the line, the button; the ✕ of a label says "Remove: 5 shorts".
+
+**A fault the browser found, fixed here.** In the first build a click on "Tell us what you want" did not select it. The card heard clicks in the capture phase; React runs capture handlers and a control's own change as two dispatches, drew the card again between them, and the radio button so drawn lost its change. The card now hears the click and the key as the event comes up, in the same turn as the control's change. Unit tests cannot see this (they batch the drawing); `control.spec.ts` (P442) clicks the way in a real browser.
+
+**The byte comparison (once, on `dist-control` of this tree): passes.** The baseline's own spec (`long_12min.mp4`, the fake transcription, the card untouched) sent a `/shorts` body of 18,888 bytes equal to `$KIT/base/layers/shorts-request.json` (`cmp`; the same SHA-256, `faed6d25…`), started by itself, and reached its six cards in 16.2 s (the baseline: 16.19 s); IndexedDB `offcut` at version 6.
+
+**The by-hand check owed from P438 (plan §15.3): passes.** On `dist-control`, behind one origin: a card touched while the video was read; the page waited on the transcript screen with no `/shorts` request and without the old button; a reload came back waiting with the draft (way 2, 2:00 to 8:00) and one entry on the device. Then the same origin served **the flag-off build of this tree** (`build:e2e:layers`): after a reload it showed no card, sent one `/shorts` request with no wish in it, asked for the file to copy the parts, as today's restore does, and with the file gave its list of six. A second case: "Make shorts" pressed while the video was worked on only saved, and the job went on by itself when the transcript was ready (one request).
+
+**Screenshots** (`$KIT/b4/`, twelve): untouched; way 2 empty; the controls filled; Exact; the line with its three labels; a count above 10; a part too short; waiting; waiting after a reload; the flag-off build asking for the file; its list; asked while the video is worked on.
+
+**Differences from the plan.** `WishDraft.unread` is not in §6.4: it is how a removed label stays removed over a reload and from one screen to the next. How many is a list of 1 to 10, not a number box, so no count out of range can be typed. No changed line: `SourceProgress.tsx` and `LinkBox.tsx` gain lines only (the link box returns the progress and the card before its `switch`), so no D-number and no `ALLOW` row.
+
+**Words not in plan §12, for CP 1:** "Seconds" (the name of the box beside Exact, read by screen readers), "Understood" (the name of the labels' list, read by screen readers), the labels themselves ("5 shorts", "10 shorts, the most in one request", "About 40 s", "Under 45 s", "2:00 to 8:00", "Summary") and "Remove: …" on a ✕.
+
+**Decided unattended (reversible).** The sentence "Starts by itself…" hides once the card is touched. "If the video never talks about it, the request is still used." is not shown yet: it speaks of requests, so it comes with the counter in P442, with the meter on.
+
+**Tests.** `wish-card.test.ts` 29 (11 of P438; 18 new: the ways, the controls and their limits, the line and its labels, a label removed, what the card holds back, the two new places with the flag on and off) · `wish-text.test.ts` 88 (22 new: `readClock`, `holdsBack` in its cases, `shownLabels`, `wishRest`) · `wish-store.test.ts` 20, `wish-wait.test.ts` 15, `wish-start.test.ts` 6, unedited by this prompt but for the draft's new field. Unedited and green: every test under `ui/components` and `ui/pages` (27 files with the above, 296 tests). `pnpm exec tsc -b` 0; eslint on the touched files clean. `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none. **Open:** the topic's line (P442). **Found, not fixed:** nothing.
+
+## Entry 485 - 2026-12-24 - V6.9 P440: The first request with a wish
+
+**What changed.** With `shorts_control` on, a filled card becomes one `POST /shorts` with a wish; "I will pick them myself" and a wish the AI does not answer end on an empty ready list with the reason; with the AI switch off, nobody signed in or offline nothing is sent. With the flag off no statement runs differently.
+
+- `usecases/ask-shorts.ts` (new). `askShorts(record, master, draft, askId, signal)`: **`reasonNotToAsk` first** (with a reason nothing is built and nothing is sent); the part's times as whole sentences of the master (`partSentences`: the sentences that start inside the part, so no short of the part starts before it); the door `shortsRequestAsked`; a body over 256 kB with a wish is `too_large` and is never sent; the allowance (`gateAllowance`, no AI: none left and this video not counted is `limit` with no request); its own send through `api-client.ts` with the source's hash and, only while the meter is on, the ask id; its own check of the answer; the door `validateShortsAsked`. It returns the shorts and the note's numbers, **writes no row**, never rejects and logs nothing. `firstAsk` says what a source's first request is by its saved wish.
+- `usecases/read-meter.ts` (new): `meterOn()`, whether `/healthz` says `ai_meter`; asked once a page load, and only when a request will leave; an API that does not answer reads as off and is asked again.
+- **The ask id's life** (`wish-store.ts`, `askIdFor`): made when "Make shorts" is pressed, or when the job goes on by itself with the meter on; kept with a SHA-256 of the body it was made for; a retry with the same body (a reload while directing) sends it again, a body that is not the same gets a new one. It is cleared when the shorts are stored (`storedWish`, which also keeps the note for P441).
+- `net/http.ts` adds `X-Offcut-Ask` as `X-Offcut-Source` is added; `api-client.ts`: `requestShorts` gains a last, optional parameter; `request-shorts.ts`: `ShortsAsk.askId`, handed on in `asked` for a request without a wish.
+- `direct-source.ts`: with the flag on it asks `firstAsk` (reached by `await import()` under the flag). A wish's answer stands where `shortsFor`'s choice and the check stand, so the rows, the stage and the analytics event are written by the statements that write them today. A refused or unanswered wish is an empty list: never the rules' list, never `failed`. If the chunk itself cannot be fetched the stage runs as today.
+- The card (`WishCard.tsx`): when the AI cannot be asked (`reasonNotToAsk`: its switch off, signed out, offline) way 2 is disabled with one line of why from `copy/control.ts`, and a wish already chosen holds "Make shorts" back; way 1 gives the rules' list with today's words. Going offline and back is seen without a reload.
+- `web/eslint.control.js` (new), handed on by `eslint.layers.js` (two added lines): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, to `meterOn`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`.
+
+**Changed lines (four `ALLOW` rows).** `api-client.ts`, the signature of `requestShorts`; `request-shorts.ts`, the call in `asked` (both D-912). `direct-source.ts`: the call of `shortsFor` (D-930) and the line of the check (D-939). The plan names a third place there (`:136-141`, the fallback to the rules): it is not changed, because a wish's check is never undefined, so the fallback's condition is false for a wish as it stands. No fourth statement changed; no D-number was needed.
+
+**Differences from the plan.** Two lint edges the plan's list does not name, both this release's own files: `ask-shorts.ts` to `read-meter.ts` and to `wish-text.ts` (`wishRest`: what the device could not read of the line is the wish's `text`). `protocol-control.ts` gains `sentenceRange`: a cast to a unit type is allowed in `workers/` only, and `eslint.config.js` (closed) names the files that may make a `SentenceIdx`. `askShorts` reads the source's silence profile itself (its signature has none), so with a wish the profile is read twice; with no wish, once, as today.
+
+**Decided unattended (reversible).** (1) A part in which no sentence starts (music, silence) sends nothing and ends as "the AI could not be reached": the note's reasons in plan §6.4 have none for "nothing is said there", and a request would be used for nothing. Open for P441's words. (2) A request that was sent and refused by the check (`plan_invalid`, the format) reads as "not reached"; the server may have counted it, and P442's counter says whether it did (D-930). (3) "Make shorts" is held back while way 2 is chosen and the AI cannot be asked.
+
+**`vision-privacy.spec.ts`, once (the acceptance's line): 4 passed (2.5 min),** on `dist-flags` and `dist-vision` built from this tree through the kit's harness: a long job and a clip send the same `/shorts` and `/plan` bodies as before, to the same hosts, with no new request. A request without a wish has today's bytes.
+
+**In a real browser (kit only, `dist-control` of this tree, the repo's fake API, the real worker doors): 3 passed (1.3 min).** A wish of 3 shorts on a topic: one `/shorts` request with `want: 3` and `wish: { kind, topic }`, the source's hash, **no `X-Offcut-Ask` (the meter is off)**; three cards; the note 3 of 3; the ask id cleared once the shorts were stored. A part from 2:00 to 8:00 with "30 to 60 s": 70 of the video's 144 sentences were asked about, the first starting at 2:00.2 and the last at 7:58.4; 1 short kept, 3 left out for their length, by the note. A `/shorts` that answers 502: one request, no failure card, no short, the note's reason "not reached" (the screen is still today's empty one: the list page with its note is P441's). Results and three screenshots in `$KIT/b4/` (`p440-*.json`, `13` to `15`). A first run of this check hung on the check's own expectation and was stopped by its process id; the product was not at fault.
+
+**Tests.** `ask-shorts.test.ts` 30 (through `directSource` with the flag on, the real `request-shorts.ts`, wish store and auth store: untouched and no entry are today's request; the id with the meter on; a wish's asked path, its part, its wish and its note; nothing set; the line's read words not sent; an answer with nothing kept; pick myself; five ways of no answer; a refused plan; a body too large; the limit; an empty part; switch off, signed out, offline with and without a wish; a cancel; the ask id's three lines; `partSentences`) · `read-meter.test.ts` 3 · `wish-card.test.ts` 35 (6 new) · the unedited tests of `direct-source` 27, `request-shorts` 24, `api-client` 38, `http` 32, `wish-store` 22, `wish-wait` 15, `wish-start` 6, and `http-ask.test.ts` 2 (new: the header on the wire): 234 tests in 11 files pass · `tsc -b` 0 · eslint clean · `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none. **Open:** the words for a part where nothing is said (P441); "Nothing was used." (P442). **Found, not fixed:** nothing.
+
+## Entry 486 - 2026-12-24 - V6.9 P441: What the list says (DECLARED CHANGE DC-70)
+
+**What changed.** With `shorts_control` on, the list of shorts says honestly what the last request brought; a ready list with no short is a page a person can go on from; the settings page and the Privacy Policy name the typed wish. With the flag off no page shows anything new.
+
+- `usecases/ask-note.ts` (new): `noteLines(note)`, pure, gives the note's lines as keys with numbers and no words. Everything asked for came back: no line. Fewer: how many of how many (with the topic), then what was left out for its length, then what was left out as already there. None: that the video has nothing of it, with and without a topic, then the same two. Not answered: the one reason (not reached, too large, the limit, the AI off, signed out, offline). After "I will pick them myself": what to do next.
+- `MoreCard.tsx` (new, by `lazy()`): the block above the list. It words the lines from `copy/control.ts` and reads the note from the wish's entry, where `directSource` saves it (P440), so **the note is there after a reload**. Under it the list's three buttons, "Ask for more shorts", "Pick a short yourself" and, only while the list holds no short the rules chose, "Best moments without AI". **They are drawn and disabled until their prompts** (P444, P447).
+- `LongPage.tsx`, one changed line (`ALLOW` row, D-939): with the flag on, a ready list with no row shows the list page ("Your shorts", "0 shorts from your video", the note, the three buttons, "Start over"), not today's "No short could be made" screen. With the flag off the line reads as before.
+- `ShortsPage.tsx`, `LegalPage.tsx`, `WhatLeavesTable.tsx`: added lines only, each a `lazy()` under the flag and one block of JSX, as V6.8's B-roll rows are loaded.
+- `ControlLegal.tsx` (new, by `lazy()`; DC-70): plan §12's four rows, the same in both places: at the end of the settings page's table of what leaves the device, and as the section "Asking for specific shorts" at the end of the Privacy Policy with the date of its own change. The Terms and the refund page gain nothing.
+- `copy/control.ts`: `listNote` (the note's words and the buttons) and `controlLegal` (the four rows, the heading, the date).
+
+**Not said yet (P442).** "Nothing was used." after a request that failed, and "This request was used." after an answer with nothing in it: both speak of the month's requests, so both come with the counter, when the meter is on and the page has read whether the count moved (D-930). Plan §12 writes "This request was used." into the two "none" notes; here those notes end before it.
+
+**Differences from the plan.** The pure function has its own file, `ask-note.ts` (the plan's tree names none for it). `MoreCard.tsx` is made here as the list's block and gets its card in P444, as `WishCard.tsx` was made in P438 and filled in P439. The buttons are on every list with the flag on, not only on the empty one: §12 puts them on the list. The limit's words leave the number out until the page knows it (P442).
+
+**Words not in plan §12, for CP 1.** "You asked for 8. Here are 3." (fewer found with no topic; §12 has only the sentence with a topic) · the singular forms ("in 1 place, so here is 1", "1 was left out: it could not be cut…", "you already have those moments" for several) · "About this list" (the note's name for a screen reader) · the Privacy Policy section's heading "Asking for specific shorts" and "Last updated 24 December 2026." · the limit's sentence without its number. §12's row says "to DeepSeek"; the older rows of the page say "to DeepSeek, in China": the founder chooses at CP 1.
+
+**Decided unattended (reversible).** A part in which nothing is said (P440) reads "The AI could not be reached." on the list: `AskNote` has no reason of its own for it, and none is added here.
+
+**In a real browser (kit only, `dist-control` of this tree): 1 passed (35 s).** A wish whose request fails ends on the list page with `shorts_ready`, no empty screen, "The AI could not be reached." and the three buttons disabled. Then each note was written into the wish's entry on the device and the page reloaded, eleven times: every reload came back to the list with that note in the words of the unit test. The settings page shows the four rows inside its table; the Privacy Policy ends with the section. **Screenshots in `$KIT/b4/`:** `16` (the empty list), `17` to `27` (the notes: fewer on a topic, fewer, none on a topic, none, left out for length and as already there, too large, picking, the limit, AI off, signed out, offline), `28` (settings), `29` (privacy).
+
+**Tests.** `ask-note.test.ts` 12 · `more-card.test.ts` 21 (13 notes in words; the limit; nothing to say; after a reload; what is not said yet; the buttons; the empty list with the flag on and off) · `control-legal.test.ts` 5 · the unedited tests of the pages touched (`broll-legal`, `audio-quota-card`, `asset-box`, `short-card`, with `wish-card`): 63 in 5 files pass · `tsc -b` 0 · eslint clean · `gate: ok`.
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none. **Open:** the two sentences on what was used (P442); the buttons' life (P444, P447). **Found, not fixed:** nothing.
+
+## Entry 487 - 2026-12-24 - V6.9 P442: The counter and the limits' words (DECLARED CHANGE DC-64, the counter's part)
+
+**What changed.** With `shorts_control` on and the server's meter on, a person sees how many requests for shorts are left this month, is told the right thing at the limit and at the money stop, and is told honestly what a request used. With the meter off, or its numbers not read, none of it shows and nothing is blocked. With the flag off no page shows or fetches anything new.
+
+- `read-meter.ts`: `readMeter()` reads `GET /ai/usage` (new `getAiUsage()` in `api-client.ts`, added lines) only with the meter on and somebody signed in. A failed route or an odd body is "no numbers", never an error.
+- `state/meter-store.ts` (new): whether the server meters, the month's numbers, and whether the last failed request left the count where it was. `leftOf` is never below zero (a person over a lowered limit reads "0 left"); `meterHolds` is none left or the money stop.
+- `MeterLine.tsx` (new, by `lazy()`): on the wish card "97 of 100 requests left this month"; with none left plan §12's limit words; at `stopped` "The AI is paused for this account until the 1st…", not that the requests are used. `GateMeterLine`: "Free: 3 requests for shorts a month. Creator: 100." `AccountMeterLines`: the requests and the AI stylings. **The numbers are read when a line is first shown and again when the sign-in changes:** after a reload the card is drawn before the session is back, and the counter came back empty until this was added (found by the browser path's reload).
+- `WishCard.tsx`: the counter beside the button; "This uses 1 of your requests." only with the meter on and a request left (and not when the AI cannot be asked); with a topic, "If the video never talks about it, the request is still used." (AB-9) before the click; at the limit or the money stop way 2 is disabled and its button held back, and way 1 still goes: `/shorts` answers the limit and the rules pick, as today's page does at 0.
+- `MoreCard.tsx`: with the meter on, an answer with nothing in it ends "This request was used."; a failed request ends "Nothing was used." **only when the count was read before and after and did not move** (D-930); the limit's note holds the month's number, or the money stop's words.
+- `ask-shorts.ts`: with the meter on, the count is read before a request leaves and again after its answer, so the counter is the server's; after a failure the two are compared. Either number missing: nothing is said.
+- `SourceGate.tsx`, `AccountPage.tsx`: added lines only, each a `lazy()` under the flag and one block of JSX. With the meter on the server gives no long-video number, so the gate's two old lines are absent by today's own code and the new line stands in their place; with the meter off today's lines show.
+- `tests-e2e/helpers/fake-api.ts`, 52 added lines, none changed: the option `meter` (a `/healthz` that says `ai_meter`, `GET /ai/usage` with its bearer, one request used for each answered `/shorts`, once for each ask id), `shortsAsks` (the ask header, `want` and `wish` of every `/shorts`), `usage()`.
+- `tests-e2e/control.spec.ts` (new, project `media-control`), its first path, one walk: the card while the video is transcribed, untouched, with the counter and the hint; touched (way 2, 3 shorts, a made-up topic), it waits when the transcript is ready and no request leaves; a reload comes back waiting with the draft and the counter; "Make shorts" is one request with the wish, `want: 3` and a 64-character ask id, and the list holds 3; the fake's count is one higher; "Start over", a second video, its card untouched: it starts by itself with today's body (`want: 8`, no wish), an ask id of its own, six shorts, and the counter one lower.
+
+**The cheap flag-off check (plan §15.1 point 1): passed.** On the flag-off build of this tree (`build:e2e:layers`, `dist-layers`), by `$KIT/harness/flagoff-markers.py`. Markers: the 24 sentences of `copy/control.ts` of 24 characters or more. 78 files in the build, 64 text files searched (every `.js`, `.css`, `.html`, `.json`, `.mjs`, `.svg`, `.txt`, `.webmanifest`). **One file holds a marker: the chunk of `copy/control.ts` itself** (23 of the 24). The files a flag-off page loads at its start (index.html, its script and stylesheet, their static imports, the six workers): 30, none with a marker. The most a flag-off page can ever load (also every lazy import of every old page and part followed, 49 files): none with a marker. Out of reach are exactly nine script files, all this release's: the chunks of `ControlLegal`, `MeterLine`, `MoreCard`, `WishCard`, `ask-shorts`, `control`, `read-meter`, `wish-store`, `wish-text`. They are reached by seven lazy imports from the entry and from `LinkBox`'s chunk; in the source each stands under `FEATURES.shorts_control` (checked line by line). The lists are in `$KIT/b4/p442-flagoff-markers.json`.
+
+**Difference from the plan's words.** The plan's line reads "the files of a flag-off build hold no marker string". `FEATURES` is read at run time, so the bundler writes the control's chunks into every build (the plan says so in §15.1 point 1); the folder therefore holds one file with the words. What was proven is §15.1's own sentence: the new code is in files that no page loads with the flag off.
+
+**Decided unattended (reversible).** Way 2 is disabled at the limit and at the money stop, not only when the AI cannot be asked (a request that the server would refuse is not offered). The gate's meter line and the account page's lines show only with the flag on: their words are the control's (`copy/control.ts`). With the meter on and the flag off (the minutes between the two switches of the release, and of a roll-back) the gate shows neither today's long-video line nor the new one, so no wrong count; P455's line 8 judges that state. The fake's meter does not refuse at the limit yet: no path of this prompt meets it; the prompt that tests the limit in the browser adds it.
+
+**Words not in plan §12, for CP 1.** "97 of 100 AI stylings left this month" (the account page's second line).
+
+**Tests.** `meter-store.test.ts` 4 · `read-meter.test.ts` 9 · `meter-line.test.ts` 8 · `wish-card.test.ts` 42 (7 new) · `more-card.test.ts` 24 (3 new, 1 rewritten for the meter) · `ask-shorts.test.ts` 39 (9 new) · with the unedited `api-client` 38, `direct-source` 27, `asset-box` 12, `audio-quota-card` 1: **204 in 10 files pass** · `tsc -b` 0 · `tsc -p tests-e2e` 0 · eslint clean · **`media-control`: 3 passed (1.5 min)** on `dist-control` built from this tree (the first run failed on one wrong expectation of the spec itself: today's request carries `want: 8`; corrected, run again, green).
+
+**Real calls.** None. The release: $0.1155 of $0.75.
+
+**Batch:** B4; pre-answers used: none. **Open:** the "Ask for more" card's counter (P444); the limit in the browser (P449). **Found, not fixed:** nothing.
+## Entry 488 - 2026-12-25 - V6.9 P443: TE-70: does the AI obey?; push 4; Milestone M4
+
+**What changed.** One sentence of the wish prompt `@w1`, with its snapshot; one assertion of `control.spec.ts`; TE-70's result in `docs/v6.9/experiments.md`; the tick `B4 ☑ M4 ☑`. No page code and no wasm changed, so `dist-control` and the flag-off build are P442's.
+
+**TE-70, measured on 28 real requests through the card** (19, then 9 asked again after the revision; `dist-control` against the kit's server with the meter on; the AI's styling off, so no `/plan` call was paid). Full table: `experiments.md`, TE-70.
+
+- **"Not there": right in 3 of 3; claimed for a topic that is there: 0 of 10.** Passes.
+- **Length: 29 of the 41 shorts returned are inside the length asked (70.7%). The line is 85%: it fails, also after the one revision** (the first round: 27 of 41, 65.9%). Seven were outside the length; five shared sentences with another short of the same answer (counted as outside, the stricter way; with only the seven it is 82.9%, still under).
+- **Started inside the part asked: 6 of 6 kept shorts.** Never more than the count asked. **Every kept short is inside the length asked (29 of 29):** what the AI gets wrong is left out, so a person gets fewer shorts, not wrong ones (30 asked on a topic, 21 kept; 12 asked by length, 8 kept; two length requests kept none).
+- **The agent's reading, not a mark:** on topic 29 of the 32 shorts returned on a topic. The founder's mark is CP 1's.
+- 29 shorts exported for CP 1 into `$KIT/te70/shorts/`, named by request.
+
+**The one revision (P443's step 6).** `LENGTH_LINE_WINS` in `crates/offcut-plan/src/shorts_prompt_wish.rs`: after "When a LENGTH line is present, it replaces the aim" the text now says that every short must last inside the line, that "about" a number is within one fifth of it and never over 90 seconds, to aim for the middle, how a short is counted from the sentence lines, and that a short that cannot fit is not returned. The system text is still one fixed text for every wish; the user message is unchanged. It repaired "30 to 60" in a part (3 of 4 to 4 of 4) and the 90-second short (63 s to 79 s); it did not repair the third short of 8 to 14 s on a topic, "60 to 90" (95 s both times) or the 40-second short. The AI does not count seconds reliably.
+
+**`control.spec.ts`:** way 2 is offered and way 3 is not (`wish-way-pick` has no element), for M4's line 8.
+
+**Milestone M4.**
+
+- [x] Flag on: an untouched card sends today's request bytes. `dist-control`, the kit's driver: 18,888 bytes, sha `faed6d25…`, `cmp` equal to the base's stored request.
+- [x] A wish with a part, a count and a length comes back as shorts that start inside the part, at most the count, inside the band. TE-70, real answers: 6 of 6 kept shorts started inside the part; no request kept more than asked; 29 of 29 kept shorts inside their band. **Not every short the AI returns is inside the band (the length line above): those are left out and the card says how many.**
+- [x] With the AI switch off, signed out or offline, no request leaves. `ask-shorts.test.ts` (P440), three cases each way; not run again, its inputs did not change.
+- [x] The counter shows the server's numbers. Against the real server: "95 of 100 requests left" before the first request, one less after each, 67 after the last; and `control.spec.ts` on the fake's numbers.
+- [x] A reload while waiting comes back waiting; "Start over", then a return, waits. `control.spec.ts` (the reload, in the browser); `wish-wait.test.ts` and `wish-store.test.ts` (P439) for the return.
+- [x] The first path of `control.spec.ts` is green on `dist-control`. `media-control` whole, once: 3 passed (1.5 min).
+- [x] The files of a flag-off build hold no marker string of `control.ts`: **as a page can load them.** P442's check on `dist-layers` (unchanged since): 24 marker strings; of 49 files a flag-off page can reach, none holds one. **Difference from the line's words:** the control's nine chunks are in every build's folder, because the flag is read at run time; each is reached only by an import under `FEATURES.shorts_control`.
+- [x] Way 3 is not offered (`PICK_MYSELF` is false). The spec's new assertion, in the browser.
+- [x] TE-70 has its readings, inside its $0.35 ($0.0994 by the ledger), and its shorts are exported for CP 1. **Its length line fails (U).**
+- [x] `gate: ok`; `cargo deny check` clean (advisories, bans, licenses, sources ok); push 4: see the batch report (the repository's visibility is read at the push).
+
+**Decided unattended (reversible).** (1) **TE-70 still fails its length line after the one revision: the build goes on and CP 1 leads with it** (the build plan §4). (2) The founder's three videos were not in their folder at P443's start: the kit's L03, L08 and L13 were used, the topics chosen by the agent; CP 1 says so, and the same requests on the founder's videos are owed. (3) The version stays `@w1` and its snapshot file is rewritten, not added beside: nothing of `@w1` was released, and the plan and P448 name it. (4) Round 2 asked again the nine requests that had a short outside the length; the "not there" requests and the faultless ones keep their first readings. (5) The typed lines were written "one N-second short about …": without "one" the count stays 8 (plan §8.3). No D-number was needed; no `ALLOW` row.
+
+**Tests.** `shorts_wish_snapshot` 2 (the system text's file rewritten once, then green without rewriting) · `shorts_prompt_wish` unit 6 · `cargo clippy -p offcut-plan --all-targets` clean · the server built (`SQLX_OFFLINE`) · `tsc -p tests-e2e` 0 · eslint clean on the spec · `media-control` 3 passed · the byte comparison equal. The server's route tests were not run: none pins the text, and every server test runs in P454.
+
+**Real calls.** TE-70: **$0.0994 by the ledger** (3,398,173 to 3,497,533 micro-USD; round 1 $0.0690, round 2 $0.0304); the provider's balance read $1.57 before and $1.55 after. Transcription: P432's owed 10 minutes were sent with the founder's new key (8 windows, each answered; about $0.0022); TE-70 used stored transcripts. **The release: $0.2171 of $0.75.** Owed: TE-70's requests on the founder's own videos.
+
+**Batch:** B4; pre-answers used: "I add them before P443" (the videos: not there, so (2) above), "I replace it before P443" (the key: replaced, the owed call made), "Yes, above $0.40" (the credit). **Open:** CP 1 leads with the length line (P450). **Found, not fixed:** a typed "a 90-second short about …" asks for 8 shorts; a kept short's file is 30 to 45 MB.
+
+## Entry 489 - 2026-12-25 - V6.9 P444: Ask for more: the batch (DECLARED CHANGE DC-64, the file note)
+
+**What changed.** With `shorts_control` on, a ready list takes new shorts under the ones it has, and no worker is ever asked twice. "Ask for more shorts" opens a card (the line to type in first, the first card's controls under it, the counter); "Best moments without AI" is a later batch made by the rules. With the flag off none of it is reached, and the list page and the export bar are today's.
+
+- `usecases/ask-more.ts` (new): `moreBlock` is D-938's gate, pure (the first list's copy ended, no short open, no export, no other batch, no clip importing or updating; a queue that prepares is allowed). `laterBatch` is the one order every later batch has: **the queue paused before the batch's first call to a worker**; rows the page did not know loaded first; the maker; the rows written `queued` by `putAfterHighest` with the mark `ask`; the file in hand, if its size is the record's (else the phase `need_file`: P445 gives the file); `copySourceShorts`; the music bed (`sourceBedRead`); **`resumeShorts()` always, also after a copy that failed**. `askMore(draft)` lets the queue run while the AI answers and pauses it again before validating. `rulesMore()`: today's rules door, then `validateShortsAsked` with no wish, no part, the list's `have`, `first_id`, a `map` of each index to itself and `want` 10; nothing new is the note "You already have these moments" and no file is asked for. `retryMore()`, `cancelMore()`.
+- **A cancel** (the trial's order, P434): the batch's signal, so nothing more is written; the new rows out of the list and the database with their posters and clip folders; then `pool.cancel("media")`; then, once the copy has let go, the folders once more. The batch ends only after the cancel, and only then starts the queue.
+- `ask-shorts.ts`: `askShorts` takes an optional sixth argument (`have`, `firstId`, `built`, `answered`); without it every statement is P440's. No worker is called between `built` and `answered`.
+- `persistence/shorts-repo.ts`: `putAfterHighest` (the source's keys read and the rows written in one read-write transaction; row and spec take the next ids). `schema.ts` and `shorts-store.ts`: the optional marks `ask` and `picked` (D-934; no database version). `shorts-store.ts`: the optional `later` and `setLater` (D-955).
+- `more-store.ts`: `MorePhase`, `MoreFailure`, the small store (`phase`, `waits`), `moreRuns`; `AskNote` gains the optional `rules`. `wish-store.ts`: `notedWish` (a request the AI did not answer keeps its id for the same request asked again). `ask-note.ts`: the line `have`. `workers/protocol-control.ts`: `haveSpans`.
+- `MoreCard.tsx`: the card, the gate's one line of why, where a running batch stands ("Waiting for the short that is being made." only while a short is in hand), a failed batch's words with "Try again" and "Cancel", `KeepFileNote`. `WishCard.tsx` exports `Tell` (with the line first) and `useNoAsk`. `copy/control.ts`: `moreCard`, `listNote.have`.
+- `ShortsPage.tsx`: Open and "Start over" are held back while a later batch asks or copies; the file note's words are the control's with the flag on (DC-64); "Preparing the rest when you go back to all shorts." is not said while a batch has paused the queue (D-955). `ExportShortsBar.tsx`: added lines only: its two start buttons are disabled meanwhile. `continue-source.ts`: one import line and the one line of §6.4, behind the flag: after a reload of a ready list, a row `copied` or `preparing` calls `resumeShorts()`.
+- `eslint.control.js`: `ask-more.ts`' rules (six use-case edges and `haveSpans`).
+
+**`ALLOW` rows added (3, all `ShortsPage.tsx`).** `const busy = …` (D-938); `{messages.long.stage.copyingNote}` (D-929); `{lines.paused ? … : null}` (**D-955**, new, recorded in plan §2.2 under D-954).
+
+**In the browser, once (`$KIT/harness/zz-p444.spec.ts` on `dist-control` of this tree, the repo's fake API; result and six screenshots in `$KIT/b5/`).** The rules' batch pressed while the first list was still being prepared: it waited for the short in hand, copied and was done in 3.4 s; rows 6 and 7 stood under the six, and all eight became ready. "Ask for more shorts": one request with the 14 places the list had; rows 8 and 9, both ready. A cancel pressed inside the page at the moment the copy started: the ten rows and the ten clip folders were exactly as before. One more request after it: rows 10 and 11, ready. **No short failed and no worker answered "Busy".** "Start over" was disabled for as long as each batch asked or copied.
+
+**Decided unattended (reversible).** D-955, above. The mark `ask` is an id of the batch made on the device, not the id sent with the request. A deleted short is not a place the person "has" (so asking again may bring it back; plan §6.4's ask-id text reads the same way). The gate also holds while the Free confirm of an export is open. "Cancel" on a failed batch removes only its shorts that were not cut. The card's draft is the source's saved one, so it opens with the last wish. `AskNote.rules` and the note line `have` (the plan's type had no value for "You already have these moments").
+
+**Words not in plan §12, for CP 1.** While a batch runs the card uses today's stage lines ("Choosing shorts", "Keeping the chosen parts") and today's "Cancel"; the card's button is the first card's "Make shorts".
+
+**Tests.** `ask-more.test.ts` 17 (new; its fake workers answer "Busy" whenever the queue is not paused) · `shorts-repo-after.test.ts` 3 (new) · `more-card.test.ts` 42 (18 new, 1 rewritten: the buttons are alive) · `ask-shorts.test.ts` 41 (2 new) · `ask-note.test.ts` 13 (1 new) · unedited: `shorts-repo` and `shorts-repo-stale`, `shorts-store`, `copy-short-parts`, `run-source-pipeline`, `wish-store`, `wish-wait`, `wish-start`, `wish-text`, `wish-card`, `export-shorts-bar`, `short-card`, `asset-box`, `audio-quota-card`: **389 in 19 files, all green**; `tsc -b` 0; eslint clean; `check-file-tree` ok; `gate: ok`.
+
+**Real calls.** None. The release: $0.2171 of $0.75.
+
+**Batch:** B5; pre-answers used: none (no question was the founder's). **Open:** the file after a reload, a link's stored file, a different file refused (P445); "Pick a short yourself" (P447). **Found, not fixed:** in a browser run on the fake API each short's `/plan` request is answered 404 by the preview (the fake has no plan configured), as before this prompt.
+
+## Entry 490 - 2026-12-25 - V6.9 P445: Ask for more: the file again
+
+**What changed.** With `shorts_control` on, a later batch gets the original video also after a reload: a link's stored file by itself, a dropped file by asking for it and checking it. With the flag off nothing of it is reached.
+
+- `usecases/ask-more.ts`: the file for a later batch (D-929) is, in this order, the file the page still has in hand, the one the person gave again, a link's stored file; each only with the source's stored size. `linkFile` reads the link's folder itself (`readMeta`, `videoFile`): the stored first bytes must be the source's. `sameFile` is this file's **own copy** of the check of size and first bytes (`clipsRepo.hashPrefix`); the existing check of a waiting source is not called, because it sends an event the ready list does not allow. `giveFile` answers `taken`, `different` or `ignored`: a different file changes nothing, a rightful one is kept in the store's memory and the copy runs. `restoreMore`: after a reload, rows a batch left `queued` put the card into `need_file`, and when a file is there (a link's) the copy runs with no question.
+- **A short is never cut into a folder a stopped copy left:** `cutLeft` removes the clip folders of the rows it is about to cut, before the copy (also on "Try again").
+- `state/more-store.ts`: `given` (the source and the file given again; in memory only, never stored). `MoreCard.tsx`: in `need_file` the words, "Choose the video" (a hidden file input), "That is a different file. Choose the same video." as an alert, "Cancel"; the card asks `restoreMore` when it is shown and when the source's status changes.
+- Rows `copied` or `preparing` after a reload are prepared by P444's one line in `continue-source.ts`; nothing changed there.
+
+**In the browser, once (`$KIT/harness/zz-p445.spec.ts` on `dist-control` of this tree, the repo's fake API; result and three screenshots in `$KIT/b5/`).** A ready list of six; "Ask for more shorts" answered with three; the page reloaded itself at the moment the copy started. After the reload: the six as they were, rows 6 to 8 `queued`, the card asking "To cut new shorts, Offcut needs the original video again."; no second request. Another video given: refused in words, nothing changed. The same video given: copied in 0.2 s, the three prepared, all nine ready, no failed short, no "Busy". One more reload: nothing asked, nothing copied. One request to the server in all.
+
+**Decided unattended (reversible).** The file given again is not kept past a reload (the browser gives no lasting hold on a dropped file), so each reload in the middle asks once more. A cancel while the card waits for the file is P444's cancel: only the new rows, their posters and folders. A file is accepted by size and first bytes, as a waiting source's is.
+
+**Words not in plan §12, for CP 1.** "Choose the video" (the button under "To cut new shorts, Offcut needs the original video again.").
+
+**Tests.** `ask-more.test.ts` 26 (9 new: a link's file taken by itself, a dropped file asked for, the same file by size and first bytes, another refused with nothing changed, a reload in the middle, a cancel while waiting; 1 changed: "Try again" now removes the left folder first) · `more-restore.test.ts` 5 (new: the real `continue-source.ts`; a row left `copied` or `preparing` starts the queue, a ready list or queued rows start nothing, flag off not reached) · `more-card.test.ts` 44 (2 new, 1 rewritten) · the web type check and the linter clean.
+
+**Real calls.** None. The release: $0.2171 of $0.75.
+
+**Batch:** B5; pre-answers used: none. **Open:** "Pick a short yourself" (P446, P447). **Found, not fixed:** a first run of the scratch spec hung on a line of its own (it read the file note on a ready list, where the page does not show it); stopped by its process id, the line removed, the second run passed in 48 s.
+
+## Entry 491 - 2026-12-25 - V6.9 P446: The picker
+
+**What changed.** With `shorts_control` on there is a picker: a person finds a place in the transcript by a word or a phrase, by a click on the first and the last word, or by two typed times, and sees its length before anything is made. Nothing of it calls a worker or the network. It is reached from "Pick a short yourself", which stays disabled until P447 sets `PICK_MYSELF`; "Make this short" is drawn and disabled until then.
+
+- `usecases/find-words.ts` (new, pure): `findWords` reads letters and digits only, in any case, from 2 characters; a phrase is words in a row, also over a sentence edge and over a word that is only a mark; at most 200 places. A transcript's words are read once (kept by the list itself), so a keystroke compares plain strings. `pickLength` is the last word's end less the first word's start, the number the door checks first; `pickRefusal` gives §12's refusals by it (15 to 90 s, both exact limits inside; 5 words). `wordAt` snaps a typed time to the nearest word edge (a start for "From", an end for "To"); a time past the video's end is no place. `markWord`, `sentenceOf`, `clockText`, `shownSeconds`, `PICK_LIMITS`.
+- `ui/components/TranscriptPicker.tsx` (new, by `lazy()` from `MoreCard.tsx`): rows are sentences, as text, with their times; a click on a sentence opens its words; **one click handler serves the whole list**; rows off screen are skipped by the browser (`content-visibility: auto` in the new `picker.module.css`); no list library. The first word, then the last, in either order; a third click starts a new pick. Two typed times (`m:ss`, `h:mm:ss`) do the same. The length shows as they choose; a refusal is an alert in §12's words. The search box holds its own state, so typing in it never draws the transcript again; a found place opens its sentence and marks nothing. The title box takes at most 60 characters.
+- **Keyboard:** the list is one stop of Tab (a tree: sentences, and words inside an open one); Up and Down move by sentence, Left and Right by word, also over a sentence's edge; Enter (or Space) marks the word, and on a sentence its first word to start a pick or its last word to end one; Tab leaves.
+- `MoreCard.tsx`: "Pick a short yourself" opens the picker; alive only while `PICK_MYSELF` is true and the gate of D-938 allows it. `copy/control.ts`: `pickerCopy` (§12's words).
+
+**The opening time, on a 90-minute transcript (d1; first reading for G-14).** The transcript: four of the kit's masters joined by `$KIT/tools/join-masters.py` and cut at 90:00: 4,412 sentences, 18,471 words. Measured on `dist-control` built from this tree with `PICK_MYSELF` set in the working tree for that build only (`$KIT/harness/zz-p446.spec.ts`; the constant is `false` in this commit), from the click on "Pick a short yourself" to the first frame after the list is in the page:
+
+| Reading | First open after a page load (fetches the picker's file) | Opened again |
+|---|---|---|
+| 1 | 271 ms | 84 ms |
+| 2 | 380 ms | 110 ms |
+| 3 | 374 ms | 80 ms |
+
+**The line of 500 ms holds** (the slowest reading 380 ms). All 4,412 rows are in the page; no word is drawn until a sentence is opened.
+
+**Typing in the search box.** 19 keys in the first run: 18 reached their frame in 11 to 41 ms, with no long task. **One reading was 838 ms** (the first key, typed at once after the picker was opened again). One honest look (`zz-p446d.spec.ts`, the same order, the parts timed): in 7 more probes of 3 keys each, at once after an open and seconds later, every key took 0.3 to 6 ms of work and reached its second frame in 19 to 55 ms; no long task. The 838 ms did not come back and has no cause in the picker that the look could find; it is recorded here, not explained. P452 reads G-14 again.
+
+**Decided unattended (reversible).** The word still being typed is found by its beginning ("mo" finds "money"), the words before it whole: without that, "from 2 characters" would find only two-letter words. A found place opens its sentence and marks nothing. A typed time needs its colon ("12" alone is not read). A typed end before the start empties the other box instead of refusing. The seconds shown never stand on the wrong side of a limit (14.6 s reads 14, 90.4 s reads 91). The title's rule about numbers is P447's, with the button.
+
+**Words not in plan §12, for CP 1.** "The first 200 places" (when the search stops at its limit); "0 places"; the picker's "Cancel" (today's word). The example "0:00" in the two time boxes.
+
+**Tests.** `find-words.test.ts` 22 (new) · `transcript-picker.test.ts` 14 (new) · `more-card.test.ts` 44 (unedited; the button is still disabled) · the web type check and the linter clean.
+
+**Real calls.** None. The release: $0.2171 of $0.75.
+
+**Batch:** B5; pre-answers used: none. **Open:** "Make this short", the marker, "Picked by you", "Improve with AI", `PICK_MYSELF` (P447). **Found, not fixed:** the kit's first master has very short sentences (about 3 words each), so a picker row is often one or two words there; the rows are the transcript's sentences, as the plan says.
+
+## Entry 492 - 2026-12-25 - V6.9 P447: The hand-picked short
+
+**What changed.** With `shorts_control` on, "Make this short" makes a short with **no request to any server**: it is cut where the person picked, styled by the rules, says "Picked by you", and "Improve with AI" is one click in the editor. **`PICK_MYSELF` is now true:** the first card's way 3 ("I will pick them myself") and the list's "Pick a short yourself" are alive. With the flag off none of it is reached.
+
+- `usecases/pick-short.ts` (new): `pickShort(words, title)` is a later batch through `laterBatch` of `ask-more.ts`, so it has P444's gate and order: the queue paused before the first call to a worker; the door `pick_short` (edges placed by the sound, D-931); the row written `queued` with the mark `picked`, after the highest row; the marker record; then the file, the copy and the queue. **A refusal of the door is handed back** (`too_short`, `too_long`, `too_few_words`, `outside`) and nothing is written. It answers `made` as soon as the row and the marker are stored; the copy goes on by itself. Nothing in the file knows the network.
+- `usecases/rules-plan.ts` (new, D-932): the marker is a plan record for the clip with `source: "rules"` and an empty plan. Today's code then asks nothing: `choosePlan` finds a stored record of the rules and uses the fresh rules plan; `tryLatePlan` finds a record and does not ask. **No line of `pipeline-steps.ts`, `choose-plan.ts` or `regenerate-plan.ts` changed.** Written only while the plan store is in use (`ai_plan` on); `stillRulesPlan` says whether a clip's stored plan is still the marker; `unmarkRulesPlan` for a cancel.
+- `ask-more.ts`: a batch's note is optional (a pick is not a request: the list's note stays); a batch whose own record cannot be stored takes its rows back (a pick with no marker would ask the AI by itself when opened); `answer` is exported for the pick. `more-store.ts`: `done` may have no note. `workers/protocol-control.ts`: `wordRange`.
+- `TranscriptPicker.tsx`: "Make this short" is alive for a whole pick that is not refused; it waits while the door has the pick, shows the door's refusal in §12's words, and closes once the row is stored. **The title's rule:** a run of digits in the title that is not a run of digits of a picked word is refused before the button ("A title can't hold a number you didn't say."; `titleNumberSaid` in `find-words.ts` reads the door's own rule, `title_of`). `MoreCard.tsx`: the button is alive and held back like every later batch (D-938); the picker stays while its batch waits; "No shorts yet. Pick one…" is said only while the list has none.
+- `ShortCard.tsx` (added lines, one changed): a row marked `picked` shows "Picked by you" in its why line (`PickedWhy`, the control's, by `lazy()`), and not "Picked without AI".
+- `LatePlan.tsx` and `PlanItemList.tsx` (added lines, one changed each): `useImprove` reads the open row's `picked` and asks `stillRulesPlan` by `await import()`, only with `shorts_control` on. While both hold, the Regenerate button reads "Improve with AI" with the line "Adds emoji, zooms and a hook." ("Uses 1 AI styling." is added only while the meter is on). It is today's `regeneratePlan`. When either is not known, today's label; once the AI's plan is in, today's label again.
+- `eslint.control.js`: `pick-short.ts`' three rules. `control.spec.ts`: the line "way 3 is not offered" now reads that it is offered. `copy/control.ts`: `pickerCopy` gains the title's refusal, "Picked by you", "Improve with AI" and its line.
+
+**`ALLOW` rows added (3, all D-932, the lines plan §15.2 names).** `ShortCard.tsx`: `rules: row.spec.source.kind === "rules",` · `LatePlan.tsx`: `{copy.regenerate}` · `PlanItemList.tsx`: `{copy.regenerate}`.
+
+**In the browser, once (`$KIT/harness/zz-p447.spec.ts` on `dist-control` of this tree, the repo's fake API with the meter on; result and three screenshots in `$KIT/b5/`).** On a ready list of six: a pick from the 4th word of a 6-word sentence to the 4th word of a 7-word sentence, 37 s by the picker, with a typed title. "Make this short": **no request reached the server**; row 6 stood under the six, was prepared and ready, with the typed title, the rules' source and one place (204.2 s to 241.2 s: the sound-placed edges). Its card said "Picked by you" and had no "Picked without AI"; the same after a reload. Opened: **no `/plan` request in 8 s**; the button said "Improve with AI", the line "Adds emoji, zooms and a hook. Uses 1 AI styling." Pressed: **one `/plan` request.** No "Busy" in the console.
+
+**Decided unattended (reversible).** A pick leaves the list's note as it was. A marker that cannot be stored takes the pick back (the block says "The new shorts could not be cut from the video."). The picker closes when the row is stored, not when the copy ends; the block above the list says where the batch stands. "Uses 1 AI styling." is said only with the meter on. With `ai_plan` off no marker is written and the pick is made all the same (D-932's accepted case). The card's empty why line stands aside for "Picked by you" by a rule of the control's own stylesheet.
+
+**Words not in plan §12, for CP 1.** None: "Picked by you", "Improve with AI", "Adds emoji, zooms and a hook. Uses 1 AI styling." and "A title can't hold a number you didn't say." are §12's.
+
+**Tests.** `pick-short.test.ts` 16 (new; workers answer "Busy" while the queue is not paused, the network throws when touched) · `rules-plan.test.ts` 12 (new; against the unedited `choose-plan.ts` and `regenerate-plan.ts`) · `picked-parts.test.ts` 10 (new) · `transcript-picker.test.ts` 20 (6 new) · `find-words.test.ts` 25 (3 new) · `more-card.test.ts` 48 (4 new, 1 rewritten) · `wish-card.test.ts` and `wish-text.test.ts` (1 rewritten each: way 3 is offered) · unedited and green: `choose-plan`, `choose-plan-tries`, `regenerate-plan`, `regenerate-plan-late`, `regenerate-plan-music`, `short-card`, `late-plan`, `ask-more`, `more-restore`, `ask-shorts` · the web type check, the specs' type check and the linter clean.
+
+**Real calls.** None. The release: $0.2171 of $0.75.
+
+**Batch:** B5; pre-answers used: none. **Open:** the summary short and TE-72 (P448); the picker and the pick in `control.spec.ts` (P449). **Found, not fixed:** in a browser run on the fake API "Improve with AI" is answered 404 (the fake has no plan configured), so the button keeps its words there; the change back to today's label is in `picked-parts.test.ts`.
+
+## Entry 493 - 2026-12-25 - V6.9 P448: The summary short, and TE-72
+
+**What changed.** A wish of the kind `summary` is now answered: one short that tells the whole video, of at most 6 parts, kept when it lasts 45 to 90 s. **It is not offered: `ASK_SUMMARY` stays false in this commit** (D-936, AB-2), so no card shows the choice and the typed word "summary" is not read; the founder decides at CP 1 on the five exported summaries. With the flag off nothing of it is loaded.
+
+- `shorts_prompt_wish.rs`: the variant **`@w1s`** (`SHORTS_SUMMARY_PROMPT_VERSION`). It is `@w1` with two rules replaced by their place in `rules()`: "up to 4 runs" (3rd of 12) becomes "up to 6 runs … each run one part of the whole", and the count rule (10th) becomes the summary's text (the opening claim, the two to four points that carry it, the conclusion; each part a whole thought understood without the parts left out; at most 6 parts). Its user message is `@w1`'s with a `LENGTH` line that is **always there** and always the summary's own. **Its own schema:** today's with `parts.maxItems` 6, built from today's so the two cannot drift. `shorts_prompt_of(request)` gives the three strings of a request by its kind (none, moments, summary). The unit test now guards three places of today's `rules()`.
+- `shorts_route.rs` (added lines; only V6.9's own lines changed): P431's refusal of `summary` is gone; **a summary's `want` must be 1**, else 400 before the provider and before anything is counted; the prompt and the schema come from `shorts_prompt_of`.
+- `shorts_asked.rs`: `BAND_SUMMARY`, 45 to 90 s, whatever length the wish names; `max_parts` 6 was there since P433.
+- The page: `WishCard.tsx` shows, in way 2 and only while `ASK_SUMMARY` is true, a tick box "One summary short"; ticked, the draft's kind is `summary` and "How many" and "How long" are hidden (kept for when it is unticked); unticked, the line is no longer read for "summary", as when its label is taken away. `ask-shorts.ts`: a summary is sent with `want` 1 and without the card's length. §8.3's row was P439's and is read only while the constant is true.
+
+**TE-72 (`experiments.md`; the kit's videos, because the founder's folder was not there).** Five summaries from five videos through the wish card, on a test build with the constant true in the working tree only, the kit's server with the meter on, stored transcripts, the AI's styling off. **Measured: 5 of 5 are one short inside 45 to 90 s** (60.1, 80.0, 71.8, 55.1, 69.0 s; 4, 6, 5, 5, 6 parts; each part a run of whole sentences). The files: `$KIT/te72/summary-1.mp4` to `summary-5.mp4`. Three were asked by the tick box and two by typing ("summary", "the whole video in one short"): both showed the label "Summary".
+
+**The first round failed, and the text was changed once.** With the first text (45 to 90 s in the rule and in the `LENGTH` line) 1 of 5 came back inside the band; the AI's other four were 93.8, 97.0, 93.2 and 40.8 s, and the person got an empty list for a counted request. Now the rule names no number and the `LENGTH` line says 55 to 75 s (`SUMMARY_SAID_S`), less than what is kept, as §8.2's rows do. The four were asked again and all were kept. The version stays `@w1s` (never released); the snapshot files hold the changed text.
+
+**Decided unattended (reversible).** The kit's videos (L03, L06, L07, L08, L13). The one change of the text, above. Round 2 asked only the four that failed (a call answered inside the band is not made again), so summary 2 was made with the first text. A `LENGTH` line for every summary, so that `@w1`'s rule that tells the AI to count applies. A summary with `want` other than 1 is refused, not corrected. The schema's list of shorts keeps today's limit; `want` 1 and the rules' "first `want`" keep one. The choice is a tick box inside way 2, above "How many". `ASK_SUMMARY` stays false until the founder's "would post" for at least 3 of 5 (P451).
+
+**Words not in plan §12, for CP 1.** "One summary short" · "The whole video in one short, 45 to 90 seconds." (both shown only while the summary is offered).
+
+**Tests.** `offcut-plan`: `shorts_prompt_wish` 10 (4 new, 1 extended) and `shorts_asked` 14 (1 new, 1 rewritten: its six parts now last over 45 s) · `shorts_wish_snapshot.rs` 5 (3 new: `shorts_wish_system_prompt@w1s`, `shorts_wish_user_message@w1s`, `shorts_wish_output_schema@w1s`; `@w1`'s two files unchanged) · server `shorts_wish_route` 5 (1 new: a summary is answered as `@w1s` and its six parts come back; the refused case is now "a summary of two shorts") · the route's other binaries once: `shorts_route` 9, `meter_on` 27 · `cargo clippy --all-targets` on `offcut-plan` and `offcut-api`, `cargo fmt --check` · the page: `wish-card-summary.test.ts` 5 (new; the constant true in the test only), `ask-shorts.test.ts` (1 new), `wish-card.test.ts`, `wish-text.test.ts` (it still says `ASK_SUMMARY` is false), `more-card.test.ts`: 225 tests in 5 files · the web type check and the linter clean.
+
+**Real calls.** 9 requests for shorts on the kit's server: **$0.0324** by the local ledger (3,497,533 to 3,529,907 micro-USD; $0.0030 to $0.0049 a request), of TE-72's $0.07. No transcription, no styling call. The release: **$0.2495 of $0.75**. Owed: the same on the founder's own videos.
+
+**Batch:** B5; pre-answers used: none. **Open:** "would post" for each summary and the two new lines of words (CP 1, P450); the whole `control.spec.ts` (P449). **Found, not fixed:** the five exported files are 58 to 78 MB for 55 to 80 s (the known size of exports); with five requests the band held, but TE-70's failed length line is the same AI, so a summary left out for its length will still happen and costs one request.
+
+## Entry 494 - 2026-12-25 - V6.9 P449: The control, from end to end
+
+**What changed.** Tests only: no line of the page, of the server or of a crate. `control.spec.ts` (project `media-control`, on `dist-control`) now walks the whole control as a person meets it, and a new `control-off.spec.ts` (project `media-flags`, on `dist-flags`) proves that with `shorts_control` off nothing of it is asked for, shown or stored.
+
+- `control.spec.ts`, four new walks beside P442's one (5 in all):
+  1. **Ask for more, a reload in its copy, the limit, the rules, a pick.** Six shorts from an untouched card; "Ask for more shorts" with a topic gives three rows under the six; **the page is reloaded while the copy runs** and comes back to the same place (the six as they were, the three `queued`, the list's note, "Choose the video"; no second request, the count as it was); the same file again prepares the three under the old ones. **The limit:** it is reached on the server after the form has read the count; the server refuses (429 `shorts_quota`), nothing is counted, the list's note says the limit's words, no row changes, and "Ask for more shorts" is then held back. **"Best moments without AI" still works** there (no `/shorts` request), **and the picker**: a short picked by hand from the middle of one sentence to the middle of another is made with **no request to the server of any kind** (the fake counts every request; the list is empty). After a reload the shorts asked for and the one picked by hand are all there, the pick's card says so.
+  2. **The money stop:** the card and the list say that the AI is paused (not that the requests are used), way 2 and asking are held back, the untouched video still gives the rules' shorts with nothing counted, picking by hand is offered.
+  3. **360 px wide:** the list page with no short ("Pick shorts myself"): its note and its three buttons; the rules' shorts; a pick; one request from the form, counted once. At each step nothing is wider than the screen.
+  4. **By keyboard only:** the card (Tab, an arrow to way 2, the topic typed, Enter on "Make shorts"), then the picker (Tab to the transcript, Down and Enter for the first and the last word, the title, Enter on "Make this short"); no request for the pick.
+- `control-off.spec.ts` (new; its name is an added line in `FLAG_SUITES`): a long video to its list on the flags build, against a server of before the meter. The one `/shorts` request is today's (`duration`, `sentences`, `want` 8; no `wish`, an empty ask header); no `/ai/` request; the page's database is at version 4; no row has `ask` or `picked`; no `offcut.wish.` key is stored; on the list, an opened short, Settings, Account and the two legal pages no element of the control was ever in the page (an observer records them from the first script on); none of the control's parts was downloaded.
+- `helpers/fake-api.ts` (18 added lines, none changed): `setUsage`, which changes the meter on the fake's side without telling the page, and the refusal of a request for shorts at the limit or at the money stop as `meter.rs` gives it (429 `shorts_quota`, before any answer, nothing counted). A fake without a meter answers as before.
+
+**In the browser.** `dist-control` is the one built after P448 from that commit's tree (no page or wasm code changed since, so it was not built a third time); `dist-flags` was built again from this tree through the kit's keyed build before `control-off.spec.ts` ran.
+
+**Decided unattended (reversible).** The limit's refusal is met by setting the limit after the form is open: a form opened after the limit reads the count itself and holds the request back, so the server's refusal is only met by a page that has not read the new count (another device, another tab). The walk checks both: the refusal's words, then the held-back button. The 360 px walk starts from "Pick shorts myself" so that it also covers the empty list; it does not repeat the reload. The keyboard walk covers the card and the picker, as the prompt names them, not the form of "Ask for more shorts".
+
+**Words not in plan §12, for CP 1.** None new.
+
+**Tests.** `media-control`, whole, once: **5 passed** (7 with the two set-up checks; 5.0 min: 1.3 min, 50 s, 33 s, 1.4 min, 35 s) · `control-off.spec.ts` on `media-flags`, once: **1 passed** (41 s) · `tsc -p tests-e2e` · eslint on the three files · `check-file-tree` · the gate. Before the whole run each new walk was run alone in a scratch copy from the kit; two faults of the walks themselves were found there and corrected (the limit set before the form was opened, so the page held the request back and the click waited; clock times read as drawn, which is empty for the rows the browser does not draw on a narrow screen). A first whole run was stopped by its process id after the spec was edited while it ran; its results were not used.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**.
+
+**Batch:** B5; pre-answers used: none. **Open:** M5, the six hand-picked shorts with the Lab's measure, the CP 1 page and push 5 (P450). **Found, not fixed:** none new.
+
+## Entry 495 - 2026-12-25 - V6.9 P450: The CP 1 page; push 5. Milestone M5
+
+**What changed.** Documents only: no line of the page, of the server or of a crate. Six shorts were picked by hand in the picker of `dist-control`, exported and measured; the CP 1 page was written outside the repo, from the product's own build's exports; the key is sealed in the kit. `experiments.md` gains the six picks' readings under the pick's trial; plan §5.2 ticks B5 and M5.
+
+**The six hand-picked shorts.** Two on each of the kit's L08, L03 and L13, each from the middle word of one sentence to the middle word of another (22, 37, 25, 52, 25 and 57 s), made in the picker itself by the kit's driver against the repo's fake API (no server, no key, no paid call), then kept and exported. **Offcut Lab counts a clipped word at 8 of their 12 edges** (three soft, one clean); the pick's trial had 6 of 8, the rules' own shorts 3 of 8. The exported span is the picked span to within 41 ms. It is the trial's picture on three speakers, and it is the founder's ear that decides: the page plays the first and the last three seconds of each.
+
+**Found, and put before the founder (not changed).** While a hand-picked short is made no request for shorts and no styling request leaves the page. **One request does follow it:** the page's queued analytics hold one event, `source_stage_timing` ("preparing shorts", a time bucket, the browser's anonymous id), which today's code sends after every preparation of shorts. It says nothing of the pick. Entry 494's "no request to the server of any kind" is true as `control.spec.ts` counts it, from the click until the short is ready; it does not flush the analytics after. Plan §12's row says "Never" for a short picked by hand, so CP 1 asks: stop that event for a hand-picked short (recommended, a small change in B6), keep it, or change the row's words.
+
+**The CP 1 page** (`C:/Users/Mayan/v6.9-review/cp/index.html`; its builder and its check are in the kit). The measured facts first, and **TE-70's failed length line leads** (29 of 41 inside the length asked, 70.7%, the line 85%; what a person gets is fewer shorts, never a wrong one). Then CP 0's answer and TE-67; TE-69's table for every way of paying (no line crossed: a full request $0.061, the heaviest honest person $8.06); TE-72; the two trials; the tests; the spend; what is owed; what was found and not fixed. It says that TE-70 and TE-72 ran on the kit's videos. **Then 10 questions, clickable, the recommended answer first** where one exists: (1) the 21 topic shorts, blind: for each, which of its video's topics it is about (the key holds which was asked); (2) what ships, the length line having failed; (3) each hand-picked short: does it start and end cleanly, and O-3; (4) each summary: would you post it; (5) is the card clear, with its screenshots and how to get the running app; (6) is the picker usable; (7) 100 requests or a lever, O-2, and the yearly sale with an affiliate; (8) the free plan: O-1, O-4, O-5; (9) the money stop, O-6; (10) the privacy rows in full, "DeepSeek" or "DeepSeek, in China", the words not in plan §12 (Entries 484, 486, 487, 489 to 491, 493), and the timing event above. **The page was opened once in Chrome by the kit's check: 52 of 52 players play, 7 of 7 pictures load, each question has its buttons.** The key (which file is which request, topic and video) is `$KIT/cp-key.json`.
+
+**Milestone M5.**
+
+| Line | Result |
+|---|---|
+| `control.spec.ts` is green, whole: "Ask for more" adds rows and keeps the old ones; a hand-picked short is made with no request to the server; both survive a reload | Yes: 5 passed in P449 (Entry 494), on the `dist-control` that stands. Not run again: nothing it reads changed. With the timing event above said plainly |
+| The same at 360 px wide, and by keyboard | Yes: its fourth and fifth walk |
+| `control-off.spec.ts` is green | Yes: 1 passed on `dist-flags` built from P449's tree |
+| TE-72 has its five summaries exported, inside its $0.07 | Yes: five files, $0.0324 |
+| The CP 1 page is ready, its players were checked and its key is sealed in `$KIT/cp-key.json` | Yes: 52 of 52 play |
+| `gate: ok`; `cargo deny check` clean; push 5 | `gate: ok`; advisories, bans, licenses and sources ok; the push follows this commit if the repository is public then |
+
+**Decided unattended (reversible).** The topic question is blind (the founder chooses the topic; the key holds what was asked), so that the topic beside a file does not lead the answer. The six picks are on the kit's videos (the founder's folder is not there), two a video, the spans chosen before any result; a first span on L13 was refused by the picker as too short and a longer one was taken. The eight shorts kept from the length requests are on the page to look at, not asked about (their lengths are measured). The summary's question has no recommended answer, nor have the listening ones. The running app is started on the founder's word, not left running: a request there is a real call. One question more than the plan's list: the timing event.
+
+**Words not in plan §12, for CP 1.** None new in the product. The fallback's line "The AI may miss places" is offered in Q2 as the plan words it.
+
+**Tests.** None new in the repo. The kit's check of the page, above. `cargo deny check`. The gate.
+
+**Real calls.** None. The release: **$0.2495 of $0.75** (TE-69 $0.1155, TE-70 $0.0994, TE-72 $0.0324, transcription about $0.0022). **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B5, its last prompt; pre-answers used: push 5 follows B1's answer ("push if public then"). **Open:** CP 1's answers, before B6's P451. **Found, not fixed:** the timing event after a pick (above, asked at CP 1); the exports of the six picks are 23 to 61 MB for 22 to 57 s (the known size).
+
+---
+
+## Entry 496 - 2026-12-25 - V6.9 P451: What the founder named at CP 1
+
+**What changed.** CP 1 is answered in part and closed by the founder ("I won't answer all the remaining questions. I want to jump straight to B6"). The answers are written into plan §18.2 (a table, each with what P451 does) and §18.3 (a fourth column on O-1 to O-6), and `CP 1` is ticked in §5.2. Five changes are built, each small, each with its test. Where no answer was given, the plan's value is kept, and nothing is asked again.
+
+**Each answer.**
+
+| Answer | Ending |
+|---|---|
+| Q1, on topic (blind): 13 of the 21 shorts marked, 10 the asked topic (77%; the line is 80%), 8 not marked | Written into `experiments.md` (TE-70), in that neutral form. Nothing to build |
+| Q2: "Ship with a warning line" (TE-70's length line failed: 29 of 41, 70.7%) | **Done.** `wishCard.mayMiss`, "The AI may miss places.", the last line of way 2's controls (`Tell`), so on the card and in the "Ask for more" form, with the meter on or off. `@w1` is not revised |
+| Q3: shorts 1 to 3 "The end is not clean", heard as "Sentence stops unfinished" (the speech ends mid-thought, as picked; not the cut); 4 to 6 not answered | **Kept.** D-931 stands |
+| Q3g (O-3): not answered | **Kept:** 15 s, the plan's value |
+| Q4: yes, yes, not answered, yes, yes (4 of 5; the line is 3) | **Done.** `ASK_SUMMARY = true` (`wish-text.ts`). TE-72's column is filled |
+| Q5 (the card), Q6 (the picker): not answered | **Kept** as built, the plan's value |
+| Q7a: keep 100 requests, 10 shorts a request, 300 stylings | **Kept.** No constant changes |
+| Q7b (O-2): the price cards gain the AI limits when the plan is offered for sale | **Later**, not in V6.9 |
+| Q7c: the yearly sale's affiliate share, a third | **Done** in `margins.md` section 4: confirmed, no longer an assumption |
+| Q8a (O-1) 5 hours; Q8b (O-4) 40 stylings; Q8c (O-5) an untouched card starts by itself on Free too | **Kept.** No constant changes; the card already says "Starts by itself when the transcript is ready." and "This uses 1 of your requests." |
+| Q9 (O-6): Free $1.50; **paid $10, not $20** | **Done.** `SPEND_STOP_MICRO_USD = (1_500_000, 10_000_000)` in `meter.rs`, its unit test and `meter_on.rs`; D-951 and the plan's three other places that name the value; `margins.md` section 7 |
+| Q10a: the four privacy rows approved as written; Q10c: the small words approved, all | **Kept** |
+| Q10b: the first row names "to DeepSeek, in China" | **Done.** `controlLegal.rows[0].leaves`, plan §12's row; the rows' date is 25 December 2026 |
+| Q10d: stop the timing event when the shorts prepared were picked by hand | **Done** (D-956, below) |
+
+**The money stop at $10, said plainly** (`margins.md` section 7). It is now 1.24 times the mean heaviest honest month ($8.06) and 1.03 times the dearest ($9.75). A dropped call keeps its deposit, so a heavy honest month with failed calls can meet the stop: above the mean there is room for about 67 dropped 90-minute requests or about 260 dropped stylings; above the dearest, for about 8 or about 33. That person's AI is paused until the 1st; picking by hand, editing and exporting go on. The founder accepted this. The stop's words on the page name no dollar value (`meterCopy.stopped`): checked, not changed. `fake-api.ts` holds no value of the stop.
+
+**The summary, offered.** The tick box "One summary short · The whole video in one short, 45 to 90 seconds." stands in way 2 and in the "Ask for more" form; a typed "summary", "summarize", "recap" or "the whole video in one short" is read as the kind. **One line of words is new, and is the founder's to see:** with the summary chosen and the meter on, "If the AI cannot make one that fits, the request is still used." (`meterCopy.summaryUsed`), because a summary the AI makes too long or too short is left out, the list is empty with its note, and the request counts (TE-72's first round: 1 of 5). It stands where "If the video never talks about it, the request is still used." stands for a topic.
+
+**The timing event (D-956).** `prepare-shorts.ts`, a file plan §15.2 does not name, gains added lines only: one import and one early return. With `shorts_control` on, the queue does not make `source_stage_timing` for a short whose row is marked `picked`. It is decided per short: in one pass every other short is timed as today. With the flag off the condition is false before the mark is read. `control.spec.ts` now sends the page's queued analytics before each of its three counts of "no request at all" after a pick, so the count is whole.
+
+**The copy, read once as a whole** (`copy/control.ts`, 199 lines; `copy/meter.ts`, 9). Plain and short; no value of the money stop; "Not stored, not logged." and "Never." hold as tested. Nothing else changed.
+
+**Differences from the plan.** The warning line ends with a full stop, as every other sentence of the card does (the plan's fallback names it without one). `summaryUsed` is a sentence plan §12 did not have (added to §12). The timing event is stopped per short, not per pass of the queue (stricter, and nothing is held back to the pass's end).
+
+**DC lines.** None.
+
+**`ALLOW` rows.** None: no line of a base file is removed or changed. The gate's additive list gains `web/src/usecases/prepare-shorts.ts` (D-956).
+
+**Tests.** Page: 209 tests in the 7 changed or new files (`prepare-shorts-picked.test.ts` 4, new; `prepare-shorts.test.ts` 15, unedited; `wish-text.test.ts` 88; `wish-card.test.ts` 43; `wish-card-summary.test.ts` 6; `more-card.test.ts` 48; `control-legal.test.ts` 5), and the 7 unedited files that read the constant or the cards (`ask-shorts`, `ask-more`, `ask-note`, `pick-short`, `meter-line`, `picked-parts`, `transcript-picker`), green. Five tests that pinned "the summary is not offered" by the constant's old value were V6.9's own and are updated (`wish-text.test.ts`, `more-card.test.ts`). Server: `plan::meter` 7, `meter_on` 27, `meter_log` 1, `meter_off` 2; `cargo fmt --check` and `cargo clippy -p offcut-api --all-targets` clean. `tsc -b`, the specs' `tsc`, eslint on the touched files, `check-file-tree`: clean. Browser, `media-control` whole, once, on `dist-control` built from this tree (`p451-control.log`): the five walks of P449 passed (20.6 min in all: the new walk waited out its own timeout), each pick's count now made after the analytics were sent. The new sixth walk, the summary, failed there twice on the test's own side: its made-up answer held twelve sentences, under 45 s, so the page left the summary out with its note and "This request was used.", as built; then it read the stored row by a wrong name. The answer became the talk's sixteen sentences and the reading `spec.ranges`; the walk then passed alone (22.5 s; `p451-control-summary.log`). The spec runs whole again in P454.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos (their folder is not there).
+
+**Batch:** B6, its first prompt; pre-answers used: CP 1's answers (`$KIT/session-answers.md`, the three "CP 1" blocks), above all "paid $10", "Ship with a warning line", 4 of 5 summaries, "Stop that event"; no question was asked at B6's pre-flight. **Decided unattended (reversible):** D-956's form (per short; added lines in `prepare-shorts.ts`); the full stop on the warning line; the new sentence `summaryUsed`; the warning line is shown always in way 2 (not only once a topic or a length is chosen); the privacy rows' date moved to 25 December. **Open:** nothing of P451. `web/dist-flags` and `web/dist-layers` are older trees: P455 builds them again before its lines. **Found, not fixed:** the "Ask for more" card's example, "a 90-second short about pricing", is read as a length only and so asks for 8 shorts (known since TE-70; "one 90-second short about …" sets the count).
+
+---
+
+## Entry 497 - 2026-12-25 - V6.9 P452: Speed and size
+
+**What changed.** Documents only: `experiments.md` gains G-14's table. No line of the page, of the server or of a crate. No reading asked for a fix.
+
+**How it was read.** Two arms on d1, taking turns, the order turned each round, the machine otherwise idle (the founder was told first, with one trial round's time: 65 s). **The base** is a flag-off build (`build:e2e:layers`) of the tree after P421 (`169a94f`), built again for this reading in the clean working tree, checked out detached and put back: its files have the baselines' own names and sizes, byte for byte (`$KIT/base/sizes.txt`), so the arm is the baseline's. **This code** is the flag-off build of P451's tree. Every export and every long page ran in a fresh page. The middle of the runs is read. Drivers and results are in the kit (`harness/p452-*.sh`, `zz-p452-*.spec.ts`, `b6/g14/`).
+
+**G-14.**
+
+| Line | Base | This code | Inside |
+|---|---|---|---|
+| Export, a clip (60 s, 1,853 frames; five rounds) | 30.80 s | 30.82 s (+0.07%) | Yes |
+| Export, a stitched short (806 frames; fifteen rounds) | 13.90 s | 13.83 s (−0.5%) | Yes, after ten more rounds (below) |
+| Flag off: the long page to its list (five rounds) | 15.74 s | 15.74 s (−0.01%) | Yes |
+| The picker opens, 90 minutes (eleven page loads) | — | 320 to 399 ms the first time, the middle 379 ms; 77 to 117 ms again | Yes (500 ms) |
+| The longest task while typing in the search box | — | None over 50 ms; a key is on screen in 10 to 45 ms. In about the first second after the picker opens, frames are late: three keys typed at once waited about 0.3, 0.5 and 0.1 s | Reported (U) |
+| The main bundle, compressed | 230,718 bytes (`pnpm build`) | 232,849 (+2,131) | No line; reported |
+| The render module, compressed | 5,982,418 bytes | 5,998,905 (+16,487) | Yes (25 kB) |
+
+**The one honest look.** The short's first five rounds read 13.60 s against 13.93 s, +2.5%, outside the 1% line. Looked at once, as the prompt allows: (1) no line an export runs through changed since the base (the worker, the module's loader and the render crate's glue gained three functions an export never calls); (2) the clip, with 2.3 times the frames, read +0.07%; (3) one arm's own runs spread by 2%. Ten more rounds were run: this code was the faster by 1.1% in them, and over all fifteen the short reads −0.5%. **The export is not slower: no stop.**
+
+**The picker's first second (U).** The search's own work is 1 to 7 ms a key. The late frames belong to the open: the browser is still painting the 4,412 rows for about a second after the list is in the page, and a key typed in that second waits for its frame (304 to 367 ms, 454 to 495 ms, 88 to 113 ms, the same in three runs). Typed three seconds after the open, or typed again, every key shows in 10 to 45 ms. The opening's own line (the first frame with the list) is inside 500 ms. Build plan §4's row for the picker: reported with the measured numbers; the founder decides at the Close. Measured in a browser without a window; what a hand feels was not judged.
+
+**Thrown away.** The first try exported five times in one page an arm: only the first is an encode (a repeat hands back the file in under 0.1 s). Those numbers are in no table. The driver now opens a fresh page for every export.
+
+**Differences from the plan.** The short's export has fifteen rounds, not five (the honest look). The base's times were read again beside this code's, not taken from B1's notes (16.19 s for the long page then; 15.74 s now, on both arms).
+
+**DC lines, `ALLOW` rows.** None.
+
+**Tests.** No repo test new or run (no code changed). The four builds (`p452-arms-build.log`): all exit 0, the tree clean and on `v6.9-build` after them. `pnpm build` ran twice (the base's and this tree's), with `check-hosts`: ok. The gate.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** the picker's first second is reported, not changed (build plan §4); the base arm was built by a detached checkout of the clean tree, with no install and no second copy of the repo. **Open:** the founder's word on the picker's first second, at the Close. **Found, not fixed:** an exported file's size differs by up to 41 kB run to run on both arms (the known difference of the exported sound); the "longtask" reading of the browser never fired, also where a key waited 0.5 s, so "no long task" rests on the search's own 1 to 7 ms.
+
+---
+
+## Entry 498 - 2026-12-25 - V6.9 P453: The last failures
+
+**What changed.** Documents only: this entry. No line of the page, of the server or of a crate. The three failures were made to happen in the browser and each ended as plan §15.5 says; nothing asked for a fix.
+
+**How.** A kit driver (`$KIT/harness/zz-p453.spec.ts`, three walks, never in the repo) on `web/dist-control` (P451's tree; only documents changed since), with the fake API: no server, no key, no real call. Results: `$KIT/b6/p453/`.
+
+**1. The disk has no room for a later batch.** A list of six, prepared. Then the browser's answer about its room was replaced in the page (`navigator.storage.estimate`; the disk itself was not touched) and three more shorts were asked for. The request was answered (one request, the count +1), the three rows were written under the six as `queued`, and the copy did not start: the card said "There is not enough room on this device." with "Try again" and "Cancel"; the device held the same 35 files before and after, name for name; the six old rows were unchanged. "Try again" with still no room: the same words, no file, **no second request** (D-938). With room again, "Try again" cut and prepared the three: nine ready, still one request for them.
+
+**2. A second tab has the same list open.** Tab one deleted short 5; tab two, still showing it, switched "keep" on for it: the stored row holds both (`deleted` and `kept`). The other way round on short 4: the same. Each save writes its own field into the stored row (`updateState`: read, merge, write), so the later save wins in what it saves and nothing else is lost. After a reload both tabs showed the same six cards, 4 and 5 with "Restore". Six rows, ids and clips unchanged. As today: the line is the base's.
+
+**3. Two tabs each ask for more.** Both forms filled, both buttons pressed in the same moment. **(a)** One tab's request left and its three rows were written (6, 7, 8). The other tab's request **never left**: the two tabs read the source's sound in the same moment, the file opens for one reader at a time (`sourceSilence`, the base's line), so that tab sent nothing, used nothing, wrote nothing, and said "The AI could not be reached." (the same in three runs). **(b)** That tab, whose own list still had six rows and the next id 6, then asked again while the first tab's shorts were being prepared: its three rows were written as **9, 10, 11**. Twelve rows, ids 0 to 11, twelve different clips, two batches of three, the six titles each once, the first six unchanged; one request a tab. After a reload both tabs showed twelve prepared shorts. **No row was written over.**
+
+**Seen in walk 3, not changed (as today, reported).** There is no guard for one tab a list, today or now: when the second tab had written its rows it read the list again and its queue prepared the first tab's shorts 6, 7 and 8 too. Short 6, which the first tab had open, failed there with `E_STORAGE_IO` and showed "failed" in that tab until the reload; the first tab finished it a few seconds later and the stored row is `ready`. Shorts 7 and 8 were prepared twice, with the same result. Nothing was lost; a card that says "failed" in the tab that lost the file has "Try again". A first list opened in a second tab while it is prepared meets the same today. Read from the code and from the run; the base was not run beside it.
+
+**Plan §15.5, row by row: the proof and where it is.**
+
+| What goes wrong | Proof | Where |
+|---|---|---|
+| The card is never touched | "an untouched wish is today's request", "no entry at all runs as today too"; "an untouched card starts by itself (AB-3)". The bytes against the base: P455, line 4 | `ask-shorts.test.ts`, `wish-wait.test.ts` |
+| "I will pick them myself" | "no request, no row, an empty ready list"; the walk at 360 px (the empty list and its three buttons) | `ask-shorts.test.ts`; `control.spec.ts`, walk 4 |
+| The server is older, cannot be reached, or refuses the wish | "writes no row and keeps the entry asked"; "a plan the asked check refuses does not fall back to the rules"; "not answered (%s): the one reason, and no number"; the route's five tests | `ask-shorts.test.ts`, `ask-note.test.ts`, `server/tests/shorts_wish_route.rs` |
+| The AI answers nonsense, or a short outside the part or the length | The asked check's 14 tests; "left out for length and as already there, … each with its count" | `crates/offcut-plan/src/shorts_asked.rs`; `ask-note.test.ts` |
+| The AI finds nothing | "an answer with no short the check keeps is an empty ready list, answered"; "none, with and without a topic"; `an_empty_list_with_a_wish_is_an_answer_and_uses_a_request` | `ask-shorts.test.ts`, `ask-note.test.ts`, `server/tests/meter_on.rs` |
+| The limit is reached | The walk "ask for more, a reload in its copy, the limit, the rules and a short picked by hand"; "with none left: the limit's words"; "at the limit asking is disabled with the limit's words, and the rules' batch still works" | `control.spec.ts`, walk 2; `meter-line.test.ts`, `more-card.test.ts` |
+| The AI switch is off, or signed out, or offline | "when the AI cannot be asked, asking is disabled with the reason, and the rules' batch still works"; "going offline and back is seen without a reload"; "holds it back, each time with its reason" | `more-card.test.ts`, `wish-card.test.ts`, `ask-more.test.ts` |
+| More asked while the first list is being copied | "nothing starts while the first list is being copied, a short is open or an export runs" | `ask-more.test.ts` |
+| The usage route fails | "reads an API that does not answer as off, and asks again the next time"; "draws nothing without them"; `a_read_that_fails_allows_the_call` | `read-meter.test.ts`, `meter-line.test.ts`, `server/tests/meter_on.rs` |
+| A reload while waiting, asking, copying or preparing a later batch | "a reload while waiting comes back waiting" and its neighbours; "a reload with queued rows asks for the file, and calls no worker"; "a row left %s starts the queue again"; the walks' two reloads | `wish-wait.test.ts`, `ask-more.test.ts`, `more-restore.test.ts`; `control.spec.ts`, walks 1 and 2 |
+| More asked while a short is open or an export runs | The test of the row above the last; "holds Open, the export and Start over back while it asks and copies, and no longer after" | `ask-more.test.ts` |
+| Two tabs each ask for more | "reads the highest id and writes in one read-write transaction"; "takes the ids from the database, also when it holds rows the page did not know"; **this entry, 3** | `shorts-repo-after.test.ts`, `ask-more.test.ts`; `$KIT/b6/p453/p453c.json` |
+| The original file is gone, or another file is chosen | "without the file in hand, or with one of another size, the new rows wait for the file"; "a different file is refused, and the rows go on waiting"; "a cancel while waiting for the file removes only the new rows"; the walk's file question | `ask-more.test.ts`; `control.spec.ts`, walk 2 |
+| The disk has no room for a later batch | The copy's answer `storage_low` ends as `no_room`, with the queue started again; the words; **this entry, 1** | `ask-more.test.ts`, `more-card.test.ts`; `$KIT/b6/p453/p453.json` |
+| A hand-picked short is too short, too long, or outside the video | The door's 12 tests; "a refusal of the door (%s) is handed back, and nothing is written"; "a typed time outside the video is refused in words"; "a refusal of the door is shown here, in its words" | `crates/offcut-plan/src/shorts_pick.rs`; `pick-short.test.ts`, `transcript-picker.test.ts` |
+| The month's hours of video are used | `a_video_that_does_not_fit_in_the_hours_is_refused_at_its_first_window`, `a_window_past_the_backstop_is_refused_and_a_clip_never_is`; "hands `audio_quota` on and tries no window again"; "fails the source with AUDIO_QUOTA and pauses nothing"; the card. In a browser: P455, line 8 | `server/tests/meter_on.rs`; `transcribe-source.quota.test.ts`, `run-source-pipeline.quota.test.ts`, `audio-quota-card.test.ts` |
+| The meter's tables cannot be written | `a_ledger_that_cannot_be_written_fails_no_request`, `a_deposit_that_could_not_be_written_takes_nothing_away_later` | `server/tests/meter_on.rs` |
+| A person passes the money stop | `the_money_stop_answers_each_route_with_its_own_quota_code` (Free $1.50, paid $10 since P451); "at the money stop: the AI is paused, not that the requests are used"; the walk "the money stop: its own words, and the list still comes" | `server/tests/meter_on.rs`; `meter-line.test.ts`; `control.spec.ts`, walk 3 |
+| A second tab has the same list open | **This entry, 2** | `$KIT/b6/p453/p453.json`; the line is `shorts-repo.ts`, `updateState` |
+| The stutter fix shows a wrong frame at a join | TE-67 (P420 measured, P421 on the built product); the hold's two tests | `docs/v6.9/experiments.md`; `export-loop.hold.test.ts` |
+
+Every row has a proof. Two rest partly on a later prompt of this batch, and say so: the untouched card's bytes (P455, line 4) and the hours in a browser (P455, line 8).
+
+**Differences from the plan.** (1) §15.5 says of the full disk that "the room needed is said, as today". On screen the later batch says that there is not enough room and names no amount; today's first copy names none either (its title and "Free some disk space, then try again."; the amount goes to the failure's detail). "As today" holds; no words were added. (2) The second tab's save wins field by field, not row by row: the row is merged, as today.
+
+**DC lines, `ALLOW` rows.** None.
+
+**Tests.** The three walks, each once to its end: 1 and 2 passed on the first run; 3 was first written to give the file to the tab that "asks second" and failed in the test's own step (that tab's request had not left: what (a) describes); it was looked at with one diagnosis run, rewritten to (a) then (b), and passed, twice (the second run to watch short 6). No repo test new or run (no code changed). The gate.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** the two things seen with two tabs are today's and are reported, not changed (founder's requirement 7; no row of §15.5 fails). **Open:** none. **Found, not fixed:** two tabs pressing "Make shorts" in the same moment: one says "The AI could not be reached" though nothing was sent (a second press works); two tabs each prepare the same shorts, and one can show "failed" for a short the other finishes.
+
+---
+
+## Entry 499 - 2026-12-25 - V6.9 P454: The audit before the merge
+
+**What was done.** One fresh agent, which had seen none of the build, read the whole change (`git diff 389cdac`, about 17,000 added lines outside `docs/`) against plan §15.2, §15.4 and §15.5 and the SAB's rules. It was given the code and the plan, no conclusion, and was told not to open this changelog, `experiments.md` or the kit. It read only: no build, no test, no server. Its order was the prompt's: the money paths, the wait's rule in both places, the later batch, every place an old file reaches new code, the stutter fix's call sites. **No blocker and no high finding. Four medium, all in the later batch on the page; the rest small.** Each finding was then read in the code before it was believed. All four medium ones are real and are fixed, each with a test that fails without its fix. **None is open above "small".**
+
+**What it found clean.** The money paths on the server: counting is done under the lock on the person's row, the free repeat is the only answer not counted, a refund is never larger than its deposit, one month a request. With the meter off the header is not read, the route is not registered, no log line names the meter and nothing is written to the two tables. The typed wish and the ask id are in no log line. The wait's rule agrees in its two places in every state. Every added line in an old file is behind `shorts_control` or the meter's switch, is one of the two fixes, or does nothing; request bodies and headers with both switches off are the base's. All eight places that ask for the speaker's source frame pass the same late time they draw with.
+
+**The four medium findings, fixed (D-957).**
+
+| | What went wrong | The fix | Its test |
+|---|---|---|---|
+| M1 | A later batch could start while a short was being opened: `openShort` waits for the queue to let go of the short in hand (up to a short's preparation) before `open` is set, and D-938's gate saw nothing in that wait. The batch and the open then met on the workers ("Busy") | `ShortsPage` writes `opening` to the list's store from the press until the opening has ended, only with `shorts_control` on; `moreBlock` reads it as `open`; the card's three buttons say "Close the short you have open first." | `shorts-page-opening.test.ts` (new, 4); `ask-more.test.ts` (the gate, and "nothing starts while a short is being opened"); `more-card.test.ts` (one row) |
+| M2 | "Try again" on a failed short's card during a batch's copy lifted the batch's pause and started the queue under it; a new short whose copy met "Busy" ended failed with no retry | While `later` is set `retryShortAt` puts the short back to `copied` and stops: the batch's end starts the queue. Added lines in `run-source-pipeline.ts`; with the flag off the press is today's | `retry-short-later.test.ts` (new, 4) |
+| M3 | The first request's ask id was thrown away also when the page could not use the answer (`storedWish` for every outcome). A request the server had counted before its answer was lost was counted a second time when asked again from the empty list | `unansweredWish` (new, `wish-store.ts`): not asked any more, the note kept, **the id and the body's hash kept**. `direct-source.ts` calls it for a wish that was not answered; an answer, and "I will pick them myself", spend the id as before | `ask-shorts.test.ts` (2) |
+| M4 | What a batch left (rows that wait for the file, a failure) stayed in memory through "Start over" and held the next video's three buttons back until a Cancel or a reload | `ask-more.ts` remembers the source a phase belongs to; `restoreMore`, which the card calls when it is shown, puts a phase left by another source back to idle, with the given file | `ask-more.test.ts` (2) |
+
+**Small ones fixed with them.** A cancel that came while the new rows were being written removed none of them (they stayed `queued` and asked for the file after a reload): the batch now removes them (`ask-more.test.ts`, 1). A control character in the typed words (a pasted tab) made the server refuse the request and the page say "The AI could not be reached": it is sent as a space, as plan §6.1 asks of the page (`ask-shorts.test.ts`, 1).
+
+**Small ones left, listed.** (1) A cancel while a batch's rows wait leaves a pick's empty marker record; a cancel in the middle of a copy leaves the `clips` records of the rows already copied until the source is replaced. (2) A wish on a video of more than 2,000 sentences whose body is under 256 kB is refused by the server and shown as "could not be reached", not "choose a part"; today's request has the same gap (the page does not know the sentence limit). (3) A video that only just fits the month's hours can be refused if its first window is sent again after a later window was counted: by reasoning, not seen. (4) `late-us.ts` is not in `RENDERER_FILES` (`vite.config.ts`): a later change to it alone would not renew the render cache's key; nothing is wrong today (`video-source.ts`, which calls it, is in the list). For the next version. (5) By design, for the record: when the global ledger cannot be written the person's deposit stays whole (the careful side); with the meter on and the flag off a reload while directing counts a second request for the same video; when the meter's tables cannot be read or written only `AI_MONTHLY_CAP_USD` bounds the spend (rule 6 as written); the account's export reads the two tables with the meter off too. (6) Two tabs: Entry 498. (7) Same class as M2, in the base: the card's "Try again" is not held back during "Export kept shorts" either.
+
+**Differences from the plan.** None in what was promised. D-957 is in plan §2.2; `shorts-store.ts`, `ShortsPage.tsx`, `run-source-pipeline.ts` and `direct-source.ts` gained lines only (all four are in §15.2's list).
+
+**DC lines, `ALLOW` rows.** None.
+
+**Tests.** Page: the two new files and the changed tests, and the existing tests of every file touched: 376 in 21 files green; without the fixes exactly the ten new tests fail and the other 73 of their four files pass. `tsc -b` 0, `tsc -p tests-e2e` 0, eslint clean, `check-file-tree` ok (1,440 files). `dist-control` built again from this tree (exit 0); **`media-control` whole, once: 8 passed (5.4 min).** **Every server test, once: 480 in 37 programs, 0 failed** (the test that may flake, `two_concurrent_last_requests_one_passes`, passed the first time).** The gate.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** D-957; which small findings are fixed (the two with a one-line fix and a promise of the plan behind them) and which are left. **Open:** none above "small". **Found, not fixed:** the list above.
+
+## Entry 500 - 2026-12-25 - V6.9 P455: Flag off, meter off. Milestone M6
+
+**What was done.** No code, and no commit changed code after P454's (`f707925`). On that commit every build was made again (the eight keyed folders and `pnpm build`, each exit 0, `check-hosts` in it; the tree clean before and after), and plan §15.1's eight lines were read against the baselines P421 made from the tree after the stutter fix (`169a94f`). Then the four older media suites ran, once, one after another.
+
+**The eight lines.**
+
+| | Line | Result |
+|---|---|---|
+| 1 | The built files | **Holds.** Of the 44 sentences of `copy/control.ts` that a build holds, all are in one chunk, which a flag-off page neither loads (30 files) nor can reach by any lazy import outside the control's own (50 files). Not reachable: the chunks of `ControlLegal`, `MeterLine`, `MoreCard`, `TranscriptPicker`, `WishCard`, `ask-shorts`, `control`, `meter-store`, `read-meter`, `rules-plan`, `wish-store`, `wish-text`. Each of the ten lazy imports that lead to them stands under `FEATURES.shorts_control` in the source. Main bundle, compressed: production 230,718 to 232,920 bytes (+2,202); flag-off 233,963 to 236,153 (+2,190). Render module 5,982,418 to 5,998,905 (+16,487 of the 25 kB allowed); core module equal |
+| 2 | The drawing lists | **Equal.** 11 shorts and 3 clips, every tenth frame: 2,111 lists in 14 files, 0 differ, every time map equal. The base's own build, made again, also equal |
+| 3 | The two exports | **The clip: equal,** 1,853 frames and 5,931,008 sound samples, frame by frame and sample by sample (the files are the same size to the byte). **The stitched short: the sound equal sample by sample (2,580,480); the pictures equal but for the base's own run-to-run difference,** see below |
+| 4 | The requests' bytes and the prompts | **Equal.** 13 bodies, byte for byte (`/plan` 13,298 bytes, `/shorts` 18,888, eleven per-short bodies); 27 prompt snapshots, the same hashes |
+| 5 | Meter off, the server | **Holds.** Every server test on this code: 480 passed in 37 programs, 0 failed (P454's run, the same commit). The base's own tests are unedited outside §15.2's classes (the gate at every commit): added tests in `account_delete.rs`, `account_export.rs` and `log_redaction.rs`, one line in `common/shorts.rs`, the migration count in `migration_rollback.rs`. `meter_off.rs`: the new path answers 404 with and without a bearer, and no row is written to the new tables |
+| 6 | The databases | **Equal.** IndexedDB `offcut` opens at version 6, as the base |
+| 7 | `control-off.spec.ts` | **Green** (project `media-flags`: 3 passed) |
+| 8 | Meter on, flag off | **Holds,** against a fake whose `healthz` says `ai_meter`, on the flag-off build. The long page works: six shorts from one request of today's shape (no ask id, no wish), no read of `/ai/usage`, no count line, no wish kept. A Free person at 3 of 3: one request, refused, and the list is five shorts "Picked without AI". A video that does not fit in the month's hours: its card, with "Start over" only. The account page asks `/auth/refresh`, `/healthz` and `/me`, nothing new |
+
+**Line 3, said plainly.** In the stitched short (806 frames) the decoded pictures of base and this code differ in 23 frames, in two stretches (frames 283 to 299 and 414 to 419), each where the caption's highlight moves to a new word: a few pixels on the highlight's edge, by at most 34 levels of 255 in one stretch and 4 in the other; the mean difference of the worst frame is 0.006 of a level. To tell a build's difference from a run's, the same short was exported three times by each build. **The base differs from itself in exactly the same way:** base run 1 against base run 3, 23 frames, at most 34 levels; this code's run 1 against its run 2, 23 frames, at most 34 levels; base run 3 against this code's run 1, 7 frames, at most 4; base run 1 against this code's runs 2 and 3, 11 frames, at most 4. So two exports of one build fall into one of two pictures for those edge pixels, in V6.8's build as in this one, and neither build is tied to either. The frame order, the frame count and the sound are equal in every pair. This is today's behaviour, seen here for the first time because P421's baseline is one export; it is not from this release and nothing was changed for it.
+
+**The older suites, once, on this commit's builds.** All four green, with P421's own counts: look 42 passed and 1 skipped (35.2 min), sound 11 passed (15.9 min, with `dist-link` set aside as since V6.8), link 10 passed (2.5 min), layers 6 passed and 1 skipped (2.1 min). No failure, so nothing was run at the base and no flake was re-run. `control.spec.ts` ran whole on this commit in P454 (8 passed).
+
+**M6's four lines.** (1) G-14 holds (P452, Entry 497): the export 30.80 s against 30.82 s (+0.07%) for the clip and 13.90 s against 13.83 s for the short; the flag-off long page reaches its list in 15.74 s against 15.74 s; the picker opens on a 90-minute transcript in 320 to 399 ms. (2) Every row of §15.5 was made to happen once and ended as its row says (P453, Entry 498). (3) The audit has no open fault above "small" (P454, Entry 499). (4) §15.1's eight lines, above, on the commit after the last fix. **M6 is ticked** in plan §5.2.
+
+**Differences from the plan.** Line 3 says "equal, frame by frame"; for the short it holds up to the base's own difference between two runs, as written above. The kit's marker check (from P442) was refined twice, and both are said here so that the line is not softer than it reads: it now knows the three lazy imports of `LatePlan.tsx` (which stand under the flag in the source), and it sets aside, by name, two sentences that V6.8's own build already holds ("The video could not be read." and "Your original video file is no longer needed."): they are today's words, which `control.ts` repeats or names.
+
+**DC lines, `ALLOW` rows.** None.
+
+**Tests.** The eight lines above; the kit's scratch walk for line 8 (four walks, each passed; walk A a second time after its own file pattern was corrected: it had taken today's chunk `control-preview` for the control's). The four older suites: 69 passed, 2 skipped, 0 failed. No test of the repo was added or changed. `gate: ok`.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** line 3's reading of the short (the base's own run-to-run difference is not a difference of this release; reported, not a stop); the marker check's two refinements. **Open:** nothing. **Found, not fixed:** the short's few edge pixels that differ between two exports of the same build (V6.8's behaviour; not visible).
+
+## Entry 501 - 2026-12-25 - V6.9 P456: Copy-back, the sheets, the report; push 6. Milestone M7 (DECLARED CHANGE DC-72)
+
+**What was done.** No code. The plan's refinements of the three specs are written into them (plan §20, row by row), the four notes Setup left ("the plan binds until P456 copies it back") are replaced by "as built" notes that keep the old words as "Was", the margin report is final, the plan's exit checklist is read, and the Close's sheet is written in the kit. **DC-72:** from this commit the specs bind again for what V6.9 built; the plan stays as the record of how.
+
+**The copy-back, row by row (plan §20).**
+
+| Where | What is written |
+|---|---|
+| TS §49 | Marked **not built**: chat editing was cut by the founder (AB-31); no op log, route, panel, quota or event. The design is kept as written; it is left for the agent editor |
+| TS §52 | "V6.9, as built": the switch `AI_METER_ENABLED`; the table of the month's lines (requests 3 and 100, stylings 40 and 300, hours 5 and 50, the money stop $1.50 and $10); the unit and the ask id; the styling line with no label from the page; the hours and `audio_quota`; the ledger per person with its deposit, charge and refund; the route; the third migration; how the service's cap is sized; the ledger's two prices as P432 printed them (0.28 and 0.42) and what a call costs at them |
+| TS §45 | §45.1 the wish's types, `with_id`, INV-25 reread (a spec is made in `shorts.rs`, from a validated draft or a checked pick); §45.2 the optional `wish`, the part's own sentences, the ask header; §45.4 `@w1`, `@w1s`, the empty answer; §45.5 `validate_asked` and `pick_short`; a new §45.10 for the page: the wait, the card, the first request, the note, "Ask for more", the picker, the summary, the counter |
+| TS §22.1, §5 | The one new route's row was written in P427; `/chat-edit`'s row is marked not built. §5's rows for the new files were written by the prompts that made them (`check-file-tree`: ok) |
+| PS §11 (the plan's "PS §12") | The plan table: requests, stylings and hours on both plans; "unlimited long videos" and the soft ceilings removed, each with its "was"; "V6.9, as built" under it: the unit, the lines, the money stop, what happens at a limit, the measured costs |
+| PS §9.5, §10 L1 to L7 | A row for the control, the chat's row marked cut; one paragraph "V6.9, as built" after V6.4's, with the words on screen; L6 no longer promises chat. PS §12.7's table gains the row of what is typed to ask for shorts; §12.11 is marked not built |
+| BP §8A.9 | "V6.9 - Control (was: Chat editing)", with "As built"; the version table's row; the tests' and events' rows |
+| PS §13 | A pointer to `docs/v6.9/margins.md` |
+| TS P-1, P-14, §29, §7's edges | The wish sends typed text with the sentences, only at "Make shorts" and with the AI switch on; the server keeps a hash and numbers, never the words; `request-plan.ts` is no longer the one use-case that sends transcript text; the edges are `web/eslint.control.js`' |
+| TS P-5, P-15 | A long source can send more than one `POST /shorts`; the page reads `GET /ai/usage` with the meter on; `ask-shorts.ts` and `request-shorts.ts` both reach `/shorts`; a hand-picked short sends nothing |
+
+**`docs/v6.9/margins.md` is final:** the measured numbers as they were, the founder's decisions at CP 1 (the limits stay; the paid stop $10), what is paid and what is owed. **`experiments.md`** closes its spend table.
+
+**The Close's sheet** (`close.md` in the kit, outside the repository): the three values the founder reads on Render before the merge (the two `PLAN_PRICE_*` must read 0.28 and 0.42, because the stop, the deposit and each person's ledger are counted with them; how to size `AI_MONTHLY_CAP_USD`: the people who pay × $10 is the safe value, the typical month × the people the expected one); the merge with everything dark and live check 0; then the meter and the flag in one sitting, the server first; live check 1 step by step; the roll-back, fastest first (the flag off, then the meter, then the one commit of the stutter fix, then the merge); the tag at the founder's word. One fact the prompts did not have: the page's flags are the GitHub variable `OFFCUT_FEATURES_ON`, read when `deploy-web` builds, not a setting on the host.
+
+**M7's five lines.** (1) CI: push 6's run is read when it ends, and its result is in the batch report and at the start of the Close (push 5's run was green); the media suites of §14.3 are green on this computer (P455: look 42 and 1 skipped, sound 11, link 10, layers 6 and 1 skipped; `control.spec.ts` 8, P454). (2) CP 1 is answered and built (P451, Entry 496); the wish's privacy words were approved there with one change. (3) The copy-back is done; the deploy and roll-back sheet is written; `margins.md` is final with the founder's decision. (4) The spend is **$0.2495 of $0.75**; owed: TE-70 and TE-72 on the founder's own three videos. (5) `cargo deny check`: advisories, bans, licenses and sources ok. Push 6 follows this commit if the repository is public at that moment. **B6 and M7 are ticked** in plan §5.2; plan §19's checklist is read, and each box that waits for the Close says so.
+
+**Differences from the plan.** §20 names "PS §12" for the plan table; it is in PS §11. §20 names TS §29 for the one-sender rule; that rule is written in §7's edges and in P-1, so §29 gains one line that points to its proofs. Nothing else.
+
+**DC lines, `ALLOW` rows.** DC-72 (this copy-back). No `ALLOW` row.
+
+**Tests.** None to run: documents only. `node scripts/check-file-tree.mjs` through the gate; `gate: ok`; `cargo deny check` clean.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos (about $0.15).
+
+**Batch:** B6, its last prompt; pre-answers used: none. **Decided unattended (reversible):** where two of §20's rows are written (above). **Open, for the founder at the Close:** the picker's first second; the new sentence under "One summary short"; the two prices and the cap on Render. **Found, not fixed:** nothing new.

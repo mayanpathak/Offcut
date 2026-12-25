@@ -106,7 +106,12 @@ cloud_transcribe: boolean,
  * minutes are taken (`LINK_SOURCE_ENABLED`). Left out of the body while
  * `false`, so the body is then the one of before, byte for byte.
  */
-link_source?: boolean, };
+link_source?: boolean,
+/**
+ * V6.9 (D-911, DC-65): whether the month's limits are the meter's
+ * (`AI_METER_ENABLED`). Left out of the body while `false`.
+ */
+ai_meter?: boolean, };
 
 /**
  * One word of the transcript, with how it was said.
@@ -327,7 +332,7 @@ export type ApiError = { code: ApiErrorCode, retry_after_secs: number | null, };
  * `payload_too_large`, `rate_limited` and `internal`. The other seven are
  * defined now so V6 adds handlers, not enum members (D-3).
  */
-export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "unsupported_media_type" | "payload_too_large" | "rate_limited" | "link_invalid" | "link_expired" | "session_expired" | "email_unavailable" | "billing_unavailable" | "transcribe_unavailable" | "plan_quota" | "plan_catalog" | "plan_unavailable" | "plan_invalid" | "shorts_quota" | "internal";
+export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "unsupported_media_type" | "payload_too_large" | "rate_limited" | "link_invalid" | "link_expired" | "session_expired" | "email_unavailable" | "billing_unavailable" | "transcribe_unavailable" | "plan_quota" | "plan_catalog" | "plan_unavailable" | "plan_invalid" | "shorts_quota" | "audio_quota" | "internal";
 
 /**
  * The answer of `POST /shorts`: the model's shorts as the server read them,
@@ -369,6 +374,25 @@ export type BrollSearchRequest = {
 query: string, };
 
 export type BrollSearchResponse = { results: Array<StockClip>, };
+
+/**
+ * One line of a month: what is used of it.
+ */
+export type AiLine = { used: number, limit: number, };
+
+export type AiUsageResponse = {
+/**
+ * Requests for shorts.
+ */
+requests: AiLine,
+/**
+ * Stylings beyond the shorts the requests brought.
+ */
+styling: AiLine,
+/**
+ * Whether the money stop is on for this person (D-951).
+ */
+stopped: boolean, };
 
 /**
  * One clip: the file the server chose for it, as Pixabay describes it.

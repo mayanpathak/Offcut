@@ -24,6 +24,10 @@ export type ListedShort = {
   failure?: string;
   /** V6.5 (P286): when the poster's file was drawn again on this page (its path is the same): the card reads it again. Never stored. */
   posterDrawn?: number;
+  /** V6.9 (D-934): the later batch that made the row, by its id; a row of the first list has none. */
+  ask?: string;
+  /** V6.9 (D-932, D-934): picked by hand in the transcript. */
+  picked?: boolean;
 };
 
 /**
@@ -65,6 +69,12 @@ export type ShortsState = {
   open: ShortId | null;
   /** V6.4 (P265): the export of the kept shorts; `null` when none. */
   exporting: ExportBatch | null;
+  /** V6.9 (D-938): a later batch asks or copies, so Open, the export and "Start over" are held back. Absent: none runs. */
+  later?: boolean;
+  setLater(later: boolean): void;
+  /** V6.9 (P454, D-957): a short is being opened and still waits for the queue to let go of the one in hand, so no later batch starts. Absent: none is. */
+  opening?: boolean;
+  setOpening(opening: boolean): void;
   /** The list, as `shorts-repo.ts` gives it. */
   setRows(sourceId: SourceId, rows: readonly ListedShort[]): void;
   /** One row changed: replaced where its `shortId` is, added otherwise, the list kept in order. */
@@ -100,6 +110,12 @@ export const useShortsStore = create<ShortsState>()((set, get) => ({
   },
   setExporting(exporting) {
     set({ exporting });
+  },
+  setLater(later) {
+    set({ later });
+  },
+  setOpening(opening) {
+    set({ opening });
   },
   clear() {
     set({ ...EMPTY, rows: [] });

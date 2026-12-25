@@ -20,6 +20,7 @@ import { useSourceStore } from "../state/source-store";
 import { keepCopiedOnly } from "./copy-short-parts";
 import { gateAllowance } from "./request-shorts";
 import { directs, fileInHand, runSourcePipeline, upgradeShorts } from "./run-source-pipeline";
+import { resumeShorts } from "./run-source-pipeline"; // V6.9 (P444)
 
 function store() {
   return useSourceStore.getState();
@@ -43,10 +44,23 @@ export async function restoreSource(): Promise<void> {
   if (newest === undefined) {
     return;
   }
+  // V6.9 (D-923, D-937): the wish is read from the device before either path, so a reload has the draft too. A
+  // transcribed source goes on by itself only by the one rule; no entry (after "Start over", or a device that
+  // could not save) means wait.
+  let waits = false;
+  if (FEATURES.shorts_control) {
+    waits = await import("../state/wish-store").then(
+      (wish) => !wish.goesOnByItself(wish.restoreWish(newest.sourceId)),
+      () => true,
+    );
+    if (store().status !== "idle") {
+      return;
+    }
+  }
   // V6.4 (D-582, D-600): with `director` on, a source past `transcribed`, or one
   // a job started at the gate left there, goes on with the Director's stages.
   // DC-24 (P267): `directs` also holds the development hook `directorOff` back.
-  if (FEATURES.director && (newest.stage !== "transcribed" || directs(newest))) {
+  if (FEATURES.director && (newest.stage !== "transcribed" || (directs(newest) && !waits))) {
     if (newest.stage !== "extracting_audio" && newest.stage !== "transcribing") {
       await restoreDirected(newest);
       return;
@@ -91,6 +105,8 @@ async function restoreDirected(newest: SourceRecord): Promise<void> {
     store().send("restore_shorts_ready");
     // V6.5 (P287; D-644): the list is shown again: what its shorts are owed of framing goes on (off: nothing).
     upgradeShorts(newest.sourceId);
+    // V6.9 (D-938, §6.4): a later batch's shorts that were copied and not yet prepared start the queue again.
+    if (FEATURES.shorts_control && rows.some((row) => row.state === "copied" || row.state === "preparing")) void resumeShorts();
   }
 }
 

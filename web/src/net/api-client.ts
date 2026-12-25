@@ -27,6 +27,8 @@ import type { ShortsAllowanceRequest, ShortsAllowanceResponse, ShortsResponse } 
 import type { ShortsRequest } from "../gen/domain";
 // V6.8 (v6.8implementation D-863): the stock search.
 import type { BrollSearchResponse } from "../gen/api";
+// V6.9 (D-935)
+import type { AiUsageResponse } from "../gen/api";
 import { http, type HttpRequest, type HttpResult } from "./http";
 
 /** Inside the 30 s the server honours a rotated token: a later retry would read as reuse (D-297). */
@@ -254,12 +256,14 @@ export const SHORTS_CLIENT_TIMEOUT_MS = 110_000;
  * shorts back (not yet validated). One attempt, as `requestPlan`; `source`
  * is the client's hash of the source's prefix (D-599). A 401 refreshes once.
  */
-export function requestShorts(body: ShortsRequest, source: string, signal: AbortSignal): Promise<HttpResult<ShortsResponse>> {
+export function requestShorts(body: ShortsRequest, source: string, signal: AbortSignal, ask?: string): Promise<HttpResult<ShortsResponse>> {
   return authed<ShortsResponse>({
     method: "POST",
     path: "/shorts",
     body,
     source,
+    // V6.9 (D-912): the request's own id, given only while the meter is on; without it the request is as before.
+    ...(ask === undefined ? {} : { ask }),
     retry: "none",
     attemptTimeoutMs: SHORTS_CLIENT_TIMEOUT_MS,
     signal,
@@ -269,6 +273,11 @@ export function requestShorts(body: ShortsRequest, source: string, signal: Abort
 /** V6.4 (D-580): `POST /shorts/allowance`: what is left this month and whether this source is counted. No AI. */
 export function shortsAllowance(req: ShortsAllowanceRequest, signal: AbortSignal): Promise<HttpResult<ShortsAllowanceResponse>> {
   return authed<ShortsAllowanceResponse>({ method: "POST", path: "/shorts/allowance", body: req, retry: "none", signal });
+}
+
+/** V6.9 (D-935): `GET /ai/usage`: the month's requests and stylings, used and allowed. 404 while the meter is off. No AI. */
+export function getAiUsage(): Promise<HttpResult<AiUsageResponse>> {
+  return authed<AiUsageResponse>({ method: "GET", path: "/ai/usage", retry: "none" });
 }
 
 /** V6.8 (D-888): our server may ask Pixabay again and wait out a pause of 10 s, and 2 s more, before it answers: at most 27 s in all. */
