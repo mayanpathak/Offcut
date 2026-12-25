@@ -108,7 +108,7 @@ beforeEach(() => {
   localStorage.clear();
   wish.useWishStore.setState({ sourceId: null, saved: null, waiting: null });
   useSourceStore.setState({ status: "shorts_ready", sourceId: S1 });
-  useShortsStore.setState({ rows: [], open: null, exporting: null, later: false });
+  useShortsStore.setState({ rows: [], open: null, opening: false, exporting: null, later: false });
   useMeterStore.setState({ on: null, usage: null, unused: null });
   useMoreStore.setState({ phase: { kind: "idle" }, waits: false, given: null });
   useClipStore.setState({ status: "idle" });
@@ -374,6 +374,7 @@ describe("the 'Ask for more' card (P444)", () => {
 
   it.each([
     ["a short is open", () => useShortsStore.setState({ open: 2 }), moreCard.blocked.open],
+    ["a short is being opened and still waits for the queue (P454)", () => useShortsStore.setState({ opening: true }), moreCard.blocked.open],
     ["an export runs", () => useShortsStore.setState({ exporting: { phase: "running", shortIds: [0], skipped: 0, at: 1, done: 0, failed: [] } }), moreCard.blocked.exporting],
     ["the first list is being copied", () => useSourceStore.setState({ status: "copying_parts" }), moreCard.blocked.making],
     ["a clip is importing", () => useClipStore.setState({ status: "importing" }), moreCard.blocked.clip],

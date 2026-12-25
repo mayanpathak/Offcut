@@ -96,6 +96,7 @@ export function MoreCard() {
   // D-939: "Best moments without AI" is offered only while the list holds no short the rules chose (a pick is the person's).
   const rulesChose = useShortsStore((state) => state.rows.some((row) => !row.deleted && row.spec.source.kind === "rules" && row.picked !== true));
   const open = useShortsStore((state) => state.open);
+  const opening = useShortsStore((state) => state.opening === true);
   const exporting = useShortsStore((state) => state.exporting);
   const clip = useClipStore((state) => state.status);
   const phase = useMoreStore((state) => state.phase);
@@ -122,7 +123,7 @@ export function MoreCard() {
 
   // D-938: what holds a later batch back now, and the one line of why. A batch of this card says where it stands instead.
   const runs = moreRuns(phase);
-  const block = moreBlock({ status, open, exporting, clip, phase });
+  const block = moreBlock({ status, open, opening, exporting, clip, phase });
   const stopped = meterHolds(meter.usage);
   const cannotAsk = noAsk !== undefined || stopped;
   const held = holdsBack(draft, durationMs);

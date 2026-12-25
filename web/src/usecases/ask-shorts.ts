@@ -55,9 +55,12 @@ async function answer<T extends object>(call: Promise<T | Cancelled>): Promise<T
   return result;
 }
 
-/** At most `max` characters, counted as the server counts them. */
+/**
+ * At most `max` characters, counted as the server counts them. P454 (§6.1): a control character (a pasted tab)
+ * is sent as a space, since the server refuses the whole request for one.
+ */
 function clipped(text: string, max: number): string {
-  return Array.from(text.trim()).slice(0, max).join("");
+  return Array.from(text.replace(/\p{Cc}/gu, " ").trim()).slice(0, max).join("");
 }
 
 /**

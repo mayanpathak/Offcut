@@ -414,6 +414,41 @@ describe("the ask id (P440, D-912)", () => {
     expect(draft().askedBody).not.toBe(first);
   });
 
+  it("P454: a wish the AI did not answer keeps its id, and the same request asked again from the list sends it again", async () => {
+    w.meter = true;
+    asked({ topic: "pricing" });
+    const pressed = draft().askId;
+    w.answer = failed("E_API_5XX", "plan_unavailable");
+    const outcome = await directSource(RECORD, MASTER, signal());
+    expect(outcome.kind).toBe("empty");
+    // The list is there, empty, with the reason. The entry is not asked any more, and the id stays with its body.
+    expect(draft()).toMatchObject({ asked: false, askId: pressed, note: { why: "unreachable" } });
+    expect(draft().askedBody).toMatch(HEX64);
+    // "Ask for more shorts" with the same draft on the empty list: the same body, so the same id. A request the
+    // server had counted before the answer was lost is the free repeat, not a second request of the month.
+    w.answer = undefined;
+    await askShorts(RECORD, MASTER, draft().draft, draft().askId ?? "", signal(), { have: [], firstId: 0, built: () => undefined, answered: () => Promise.resolve() });
+    expect(w.sent.map((sent) => sent.ask)).toEqual([pressed, pressed]);
+  });
+
+  it("P454: 'I will pick them myself' and an answer with no short leave no id behind", async () => {
+    wish.editWish("s1", { way: "pick" });
+    wish.askWish("s1");
+    await directSource(RECORD, MASTER, signal());
+    expect(draft()).toMatchObject({ asked: false, askId: null, askedBody: null });
+    asked({ topic: "sailing" });
+    w.check = { shorts: [], dropped: [], left_out: [] };
+    await directSource(RECORD, MASTER, signal());
+    expect(draft()).toMatchObject({ asked: false, askId: null, askedBody: null, note: { why: "answered" } });
+  });
+
+  it("P454: a control character in the typed words is sent as a space, since the server refuses a request for one", async () => {
+    asked({ topic: "pri\tcing\u0007", text: "about\thiring" });
+    await directSource(RECORD, MASTER, signal());
+    expect(w.asked[0]).toMatchObject({ wish: { topic: "pri cing", text: "about hiring" } });
+    expect(JSON.stringify(w.sent[0]?.body)).not.toMatch(/\\t|\\u0007/u);
+  });
+
   it("writes no row and keeps the entry asked", async () => {
     asked();
     const outcome = await askShorts(RECORD, MASTER, draft().draft, draft().askId ?? "", signal());

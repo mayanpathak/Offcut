@@ -56,16 +56,17 @@ const failed = (why: MoreFailure): MorePhase => ({ kind: "failed", why });
 export type MoreBlock = "open" | "exporting" | "making" | "clip";
 
 /** What the gate reads: the source's status, the open short, the export, the clip store's status and the batch's own phase. */
-export type GateInput = { status: SourceStatus; open: ShortId | null; exporting: ExportBatch | null; clip: ClipStatus; phase: MorePhase };
+export type GateInput = { status: SourceStatus; open: ShortId | null; opening?: boolean; exporting: ExportBatch | null; clip: ClipStatus; phase: MorePhase };
 
 /**
  * D-938's gate, pure: `null` when a later batch may start. The first list's
  * copy must have ended (`preparing_shorts` or `shorts_ready`: a queue that is
  * preparing is allowed), no short may be open, no export may run, no other
- * batch, and no clip may be importing or updating.
+ * batch, and no clip may be importing or updating. P454 (D-957): a short
+ * that is being opened (`opening`: it waits for the queue) counts as open.
  */
 export function moreBlock(now: GateInput): MoreBlock | null {
-  if (now.open !== null) {
+  if (now.open !== null || now.opening === true) {
     return "open";
   }
   if (now.exporting !== null && now.exporting.phase !== "done") {
@@ -83,6 +84,7 @@ function blockedNow(again = false): MoreBlock | null {
   return moreBlock({
     status: useSourceStore.getState().status,
     open: shorts.open,
+    opening: shorts.opening === true,
     exporting: shorts.exporting,
     clip: useClipStore.getState().status,
     phase: again ? IDLE : useMoreStore.getState().phase,
@@ -145,8 +147,12 @@ export async function answer<T extends object>(call: Promise<T | Cancelled>): Pr
   return result;
 }
 
+/** P454 (D-957; D-927: a batch belongs to one source): the source whose batch left the phase; `null` while it is idle. */
+let phaseOf: SourceId | null = null;
+
 function setPhase(phase: MorePhase): void {
   useMoreStore.setState({ phase });
+  phaseOf = phase.kind === "idle" ? null : useSourceStore.getState().sourceId;
   // D-938: while a batch asks or copies, Open, "Export kept shorts" and "Start over" are held back.
   useShortsStore.getState().setLater(phase.kind === "asking" || phase.kind === "copying");
 }
@@ -388,7 +394,13 @@ export async function laterBatch(first: "asking" | "copying", make: (batch: Batc
       }),
     );
     mine.undo = made.undo;
-    mine.rows = await shortsRepo.putAfterHighest(sourceId, rows);
+    const written = await shortsRepo.putAfterHighest(sourceId, rows);
+    if (signal.aborted) {
+      // P454: a cancel that came while the rows were being written found none to remove: they go now.
+      await sweep(sourceId, written, made.undo);
+      return;
+    }
+    mine.rows = written;
     lastBatch = batch;
     for (const row of mine.rows) {
       useShortsStore.getState().putRow(row);
@@ -538,6 +550,13 @@ export async function giveFile(file: File): Promise<"taken" | "different" | "ign
  */
 export async function restoreMore(): Promise<void> {
   const { sourceId, status } = useSourceStore.getState();
+  if (running === undefined && phaseOf !== null && phaseOf !== sourceId) {
+    // P454 (D-957): what a batch of another video left (rows that wait, a failure, a note) is not this list's:
+    // after "Start over" and a new video the card starts idle, and holds nothing back.
+    lastBatch = undefined;
+    useMoreStore.setState({ given: null, waits: false });
+    setPhase(IDLE);
+  }
   if (sourceId === null || running !== undefined || useMoreStore.getState().phase.kind !== "idle") {
     return;
   }

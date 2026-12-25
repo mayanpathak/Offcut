@@ -84,6 +84,10 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       return;
     }
     setOpening(row.shortId);
+    if (FEATURES.shorts_control) {
+      // V6.9 (P454, D-957): from this press until the short is open, the gate of a later batch reads it as open.
+      useShortsStore.getState().setOpening(true);
+    }
     void openShortFromList(row.shortId)
       .then((outcome) => {
         if (outcome !== "ignored") {
@@ -92,6 +96,9 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       })
       .finally(() => {
         setOpening(null);
+        if (FEATURES.shorts_control) {
+          useShortsStore.getState().setOpening(false);
+        }
       });
   };
 

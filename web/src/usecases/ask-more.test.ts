@@ -36,6 +36,8 @@ type World = {
   later: LaterAsk | undefined;
   removed: string[];
   clips: number;
+  /** P454: the rows' write waits here, when set: a cancel can meet it in flight. */
+  putGate: Promise<void> | undefined;
 };
 const w = vi.hoisted(
   (): World => ({
@@ -55,6 +57,7 @@ const w = vi.hoisted(
     later: undefined,
     removed: [],
     clips: 0,
+    putGate: undefined,
   }),
 );
 
@@ -79,7 +82,7 @@ vi.mock("../persistence/shorts-repo", () => ({
     const written = rows.map((row, index) => ({ ...row, shortId: highest + 1 + index, spec: { ...row.spec, id: highest + 1 + index } }));
     w.disk.push(...written);
     w.calls.push(`putAfterHighest ${written.map((row) => String(row.shortId)).join(",")}`);
-    return Promise.resolve(written);
+    return (w.putGate ?? Promise.resolve()).then(() => written);
   },
   removeRow: (_id: string, shortId: number) => {
     w.disk = w.disk.filter((row) => row.shortId !== shortId);
@@ -245,9 +248,11 @@ beforeEach(() => {
     later: undefined,
     removed: [],
     clips: 0,
+    putGate: undefined,
   });
   useShortsStore.getState().clear();
   useShortsStore.getState().setLater(false);
+  useShortsStore.getState().setOpening(false);
   useMoreStore.setState({ phase: { kind: "idle" }, waits: false, given: null });
   useSourceStore.setState({ status: "idle", sourceId: null, transcript: null });
   useClipStore.setState({ status: "idle" });
@@ -267,6 +272,9 @@ describe("the gate (D-938)", () => {
   it("holds it back, each time with its reason", () => {
     expect(moreBlock({ ...free, status: "copying_parts" })).toBe("making");
     expect(moreBlock({ ...free, open: 3 })).toBe("open");
+    // P454: a short that is being opened, and still waits for the queue, is open to the gate.
+    expect(moreBlock({ ...free, opening: true })).toBe("open");
+    expect(moreBlock({ ...free, opening: false })).toBeNull();
     expect(moreBlock({ ...free, exporting: { phase: "running", shortIds: [0], skipped: 0, at: 1, done: 0, failed: [] } })).toBe("exporting");
     expect(moreBlock({ ...free, exporting: { phase: "confirm", shortIds: [0], skipped: 0, at: 1, done: 0, failed: [] } })).toBe("exporting");
     expect(moreBlock({ ...free, exporting: { phase: "done", shortIds: [0], skipped: 0, at: 1, done: 1, failed: [] } })).toBeNull();
@@ -291,6 +299,78 @@ describe("the gate (D-938)", () => {
     expect(w.calls).toEqual([]);
     expect(ids(w.disk)).toEqual([0]);
     expect(phase()).toEqual({ kind: "idle" });
+  });
+
+  it("P454: nothing starts while a short is being opened, from the press on Open to the open short", async () => {
+    w.outcome = { answered: true, shorts: [spec(0, 100)], note: note() };
+    ready([old(0, 10)]);
+    // The press: the short waits for the queue to let go of the one in hand, and `open` is not set yet.
+    useShortsStore.getState().setOpening(true);
+    await askMore(draft());
+    await rulesMore();
+    expect(w.calls).toEqual([]);
+    expect(ids(w.disk)).toEqual([0]);
+    expect(phase()).toEqual({ kind: "idle" });
+    // The opening ended without a short open (it failed, or was ignored): a batch may start again.
+    useShortsStore.getState().setOpening(false);
+    await askMore(draft());
+    expect(ids(w.disk)).toEqual([0, 1]);
+  });
+});
+
+describe("P454: what the audit found in a later batch", () => {
+  it("what a batch of another video left is not the next list's: the card starts idle and holds nothing back", async () => {
+    w.outcome = { answered: true, shorts: [spec(0, 200), spec(1, 300)], note: note() };
+    w.file = undefined;
+    ready([old(0, 10)]);
+    await askMore(draft());
+    expect(phase()).toEqual({ kind: "need_file", rows: 2 });
+    useMoreStore.setState({ given: { sourceId: SOURCE, file: new File(["x"], "old.mp4") } });
+
+    // "Start over", then another video with its own list, in the same visit.
+    const next = "source-2" as SourceId;
+    w.disk = [];
+    useShortsStore.getState().clear();
+    useShortsStore.getState().setRows(next, []);
+    useSourceStore.setState({ status: "shorts_ready", sourceId: next, transcript: MASTER });
+    w.calls.length = 0;
+    await restoreMore();
+    expect(phase()).toEqual({ kind: "idle" });
+    expect(useMoreStore.getState().given).toBeNull();
+    expect(useShortsStore.getState().later).toBe(false);
+    expect(moreBlock({ status: "shorts_ready", open: null, exporting: null, clip: "idle", phase: phase() })).toBeNull();
+    expect(w.calls).toEqual([]);
+  });
+
+  it("the same video shown again keeps what its own batch left", async () => {
+    w.outcome = { answered: true, shorts: [spec(0, 200)], note: note({ asked: 1, got: 1 }) };
+    w.file = undefined;
+    ready([old(0, 10)]);
+    await askMore(draft());
+    expect(phase()).toEqual({ kind: "need_file", rows: 1 });
+    await restoreMore();
+    expect(phase()).toEqual({ kind: "need_file", rows: 1 });
+  });
+
+  it("a cancel that comes while the new rows are being written removes them too", async () => {
+    w.outcome = { answered: true, shorts: [spec(0, 200), spec(1, 300)], note: note() };
+    let written = (): void => undefined;
+    w.putGate = new Promise<void>((resolve) => {
+      written = resolve;
+    });
+    ready([old(0, 10)]);
+    const batch = askMore(draft());
+    await vi.waitFor(() => {
+      expect(w.calls).toContain("putAfterHighest 1,2");
+    });
+    const cancel = cancelMore();
+    written();
+    await Promise.all([cancel, batch]);
+    expect(ids(w.disk)).toEqual([0]);
+    expect(ids(useShortsStore.getState().rows)).toEqual([0]);
+    expect(w.calls).not.toContain("copy");
+    expect(phase()).toEqual({ kind: "idle" });
+    expect(w.paused).toBe(false);
   });
 });
 

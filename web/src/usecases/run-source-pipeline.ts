@@ -318,6 +318,11 @@ export function upgradeShorts(sourceId: SourceId): void {
 /** V6.4 (D-584, P260): Try again on a failed short's card: prepared again by the queue. */
 export async function retryShortAt(shortId: ShortId): Promise<void> {
   if (await retryShort(shortId)) {
+    // V6.9 (P454, D-957; D-938): while a later batch asks or copies, the queue is paused for it: the short waits as
+    // "copied" and is prepared when the batch ends and starts the queue. `later` is never set with `shorts_control` off.
+    if (FEATURES.shorts_control && useShortsStore.getState().later === true) {
+      return;
+    }
     await resumeShorts();
   }
 }

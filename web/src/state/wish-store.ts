@@ -211,6 +211,15 @@ export function storedWish(sourceId: string, note: AskNote | null): void {
 }
 
 /**
+ * P454 (D-957; §6.4 "The ask id"): the first request ended with no answer the page could use (the list is empty,
+ * with the reason). Not asked any more, with the note; **the id and the body's hash stay**, so the same request
+ * asked again from the list sends the same id, and a request the server had already counted is not counted twice.
+ */
+export function unansweredWish(sourceId: string, note: AskNote | null): void {
+  change(sourceId, (saved) => ({ ...saved, asked: false, note }));
+}
+
+/**
  * P444 (§6.4 "The ask id"): a later request the AI did not answer leaves its note, and keeps its id with the body's
  * hash, so the same request asked again sends the same id. With no entry nothing is written.
  */

@@ -208,9 +208,15 @@ export async function directSource(record: SourceRecord, master: Transcript, sig
   if (FEATURES.shorts_control) {
     // V6.9 (§6.4): the shorts are stored: the wish's entry is not asked any more, and keeps the list's note.
     const note = wished?.note ?? null;
+    // P454 (D-957): a wish the AI did not answer keeps its id for the same request asked again; an answer spends it.
+    const unanswered = wished !== undefined && wished.note.why !== "answered" && wished.note.why !== "picking";
     await import("../state/wish-store").then(
       (wish) => {
-        wish.storedWish(record.sourceId, note);
+        if (unanswered) {
+          wish.unansweredWish(record.sourceId, note);
+        } else {
+          wish.storedWish(record.sourceId, note);
+        }
       },
       () => undefined,
     );
