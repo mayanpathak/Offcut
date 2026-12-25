@@ -509,6 +509,18 @@ describe("the month's meter on the card (P442)", () => {
     expect(find("wish-topic-used")).toBeNull();
   });
 
+  it("P451: way 2 says that the AI may miss places, with the meter on or off; the other ways do not", async () => {
+    await draw("transcribing");
+    expect(find("wish-may-miss")).toBeNull();
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "tell" })));
+    expect(find("wish-may-miss")?.textContent).toBe("The AI may miss places.");
+    expect(find("wish-tell")?.contains(find("wish-may-miss"))).toBe(true);
+    await meter({ on: true, usage: usage(3, 100) });
+    expect(find("wish-may-miss")?.textContent).toBe("The AI may miss places.");
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "pick" })));
+    expect(find("wish-may-miss")).toBeNull();
+  });
+
   it.each([
     ["no request left", usage(100, 100), "limit"],
     ["more used than the month now allows", usage(41, 3), "limit"],

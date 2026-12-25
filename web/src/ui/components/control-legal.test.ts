@@ -92,7 +92,8 @@ describe("what the pages say of the typed wish (P441)", () => {
   });
 
   it("the words are the plan's: the typed wish is not stored and not logged, and a pick never leaves", () => {
-    expect(controlLegal.rows[0].leaves).toBe('With the transcript, to our server and to DeepSeek, when you press "Make shorts". Not stored, not logged.');
+    // P451: the receiver is named with its country, as the founder chose at CP 1 and as the plan's words name it.
+    expect(controlLegal.rows[0].leaves).toBe('With the transcript, to our server and to DeepSeek, in China, when you press "Make shorts". Not stored, not logged.');
     expect(controlLegal.rows[1].leaves).toBe("Stays in this browser.");
     expect(controlLegal.rows[3].leaves).toBe("Never.");
   });

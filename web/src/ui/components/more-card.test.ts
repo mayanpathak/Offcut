@@ -327,7 +327,17 @@ describe("the 'Ask for more' card (P444)", () => {
     const form = find("more-form");
     expect(form?.querySelector("h3")?.textContent).toBe("What else do you want from this video?");
     const fields = [...(form?.querySelectorAll("input, select") ?? [])].map((field) => field.getAttribute("data-testid"));
-    expect(fields).toEqual(["wish-line", "wish-from", "wish-to", "wish-count", "wish-length", "wish-topic"]);
+    // P451: the summary's tick box (no test id of its own: its label holds it) stands above "How many".
+    expect(fields).toEqual(["wish-line", "wish-from", "wish-to", null, "wish-count", "wish-length", "wish-topic"]);
+    expect(find("wish-summary")?.querySelector("input")?.type).toBe("checkbox");
+    // P451: the form repeats way 2's controls, and with them the line that the AI may miss places.
+    expect(form?.contains(find("wish-may-miss"))).toBe(true);
+    expect(find("wish-may-miss")?.textContent).toBe("The AI may miss places.");
+    expect(find("more-summary-used")).toBeNull();
+    await act(() => Promise.resolve(find("wish-summary")?.querySelector("input")?.click()));
+    expect(find("more-summary-used")?.textContent).toBe(meterCopy.summaryUsed);
+    await act(() => Promise.resolve(find("wish-summary")?.querySelector("input")?.click()));
+    expect(find("more-summary-used")).toBeNull();
     const line = find("wish-line");
     expect(line?.getAttribute("placeholder")).toBe("a 90-second short about pricing");
     expect(line?.getAttribute("aria-labelledby")).toBe(form?.querySelector("h3")?.id);

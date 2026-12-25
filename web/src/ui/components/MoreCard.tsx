@@ -23,7 +23,7 @@ import { useSourceStore } from "../../state/source-store";
 import { newDraft, shownWish, useWishStore } from "../../state/wish-store";
 import { askMore, cancelMore, giveFile, moreBlock, restoreMore, retryMore, rulesMore } from "../../usecases/ask-more";
 import { type NoteLine, noteLines } from "../../usecases/ask-note";
-import { holdsBack, PICK_MYSELF, wishRest } from "../../usecases/wish-text";
+import { ASK_SUMMARY, holdsBack, PICK_MYSELF, wishRest } from "../../usecases/wish-text";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import control from "../styles/control.module.css";
@@ -222,6 +222,11 @@ export function MoreCard() {
           {counted && about ? (
             <p className={control.line} data-testid="more-topic-used">
               {meterCopy.topicUsed}
+            </p>
+          ) : null}
+          {counted && ASK_SUMMARY && draft.kind === "summary" ? (
+            <p className={control.line} data-testid="more-summary-used">
+              {meterCopy.summaryUsed}
             </p>
           ) : null}
           <div className={control.actions}>

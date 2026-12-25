@@ -192,6 +192,9 @@ ADDITIVE=(
   web/src/usecases/request-plan.ts web/src/usecases/run-source-pipeline.ts
   web/src/usecases/continue-source.ts web/src/usecases/transcribe-source.ts
   web/src/usecases/import-source.ts
+  # P451 (D-956; the founder at CP 1): a file plan 15.2 does not name gains added lines only: the queue's timing
+  # event is not made for a short picked by hand
+  web/src/usecases/prepare-shorts.ts
   # Page, screens
   web/src/ui/pages/LongPage.tsx web/src/ui/pages/ShortsPage.tsx web/src/ui/pages/AccountPage.tsx
   web/src/ui/pages/LegalPage.tsx web/src/ui/components/SourceGate.tsx

@@ -36,8 +36,9 @@ pub const ASK_SHORTS_MAX: i32 = 10;
 /// Stylings a month beyond the shorts the requests brought: Free, paid (D-915).
 pub const STYLING_BASE: (i64, i64) = (40, 300);
 /// A person's money stop for a month, in micro-dollars: Free, paid (D-951;
-/// assumptions, shown at CP 1).
-pub const SPEND_STOP_MICRO_USD: (i64, i64) = (1_500_000, 20_000_000);
+/// the founder's values at CP 1, O-6: Free $1.50, paid $10, not the plan's
+/// $20).
+pub const SPEND_STOP_MICRO_USD: (i64, i64) = (1_500_000, 10_000_000);
 /// Hours of video transcribed a month: Free (an assumption, asked at CP 1),
 /// paid (D-917).
 pub const AUDIO_HOURS: (i64, i64) = (5, 50);
@@ -475,8 +476,8 @@ mod tests {
         assert!(!allows_styling(Plan::Creator, 300, 0), "the 301st");
         assert!(under_stop(Plan::Free, 1_499_999));
         assert!(!under_stop(Plan::Free, 1_500_000));
-        assert!(under_stop(Plan::Creator, 19_999_999));
-        assert!(!under_stop(Plan::Creator, 20_000_000));
+        assert!(under_stop(Plan::Creator, 9_999_999));
+        assert!(!under_stop(Plan::Creator, 10_000_000), "$10 (CP 1, O-6)");
     }
 
     #[test]

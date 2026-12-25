@@ -24,6 +24,11 @@
 //   rules' shorts, a pick and a request, with nothing wider than the screen.
 //   By keyboard only: the card, then the picker.
 //
+// P451 (the founder's answers at CP 1):
+//   A pick's "no request at all" is counted after the page's queued analytics were sent: the queue's timing
+//   event is not made for a short picked by hand. The summary: way 2 says that the AI may miss places; the tick
+//   box with its words; one request for one short, of the kind `summary`.
+//
 // The words typed here are made up; no video's words are in this file.
 
 import { expect, type Page, test } from "@playwright/test";
@@ -342,6 +347,8 @@ test("ask for more, a reload in its copy, the limit, the rules and a short picke
   api.forget();
   await pickByHand(page, 200);
   const afterPick = await batchEnded(page);
+  // P451: what the page had queued for its analytics is sent before the count, so the count is whole.
+  await sendQueuedAnalytics(page);
   expect(api.requests).toEqual([]);
   expect(afterPick).toHaveLength(afterRules.length + 1);
   expect(brief(afterPick.slice(0, afterRules.length))).toEqual(brief(afterRules));
@@ -440,6 +447,7 @@ test("at 360 px wide: the empty list and its three buttons, the rules, a pick an
   await page.getByTestId("more-pick").scrollIntoViewIfNeeded();
   await pickByHand(page, 200);
   const picked = await batchEnded(page);
+  await sendQueuedAnalytics(page);
   expect(api.requests).toEqual([]);
   expect(picked).toHaveLength(ruled.length + 1);
   await pickedCard(page, picked);
@@ -525,7 +533,75 @@ test("by keyboard only: the card, then the picker", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("picker")).toHaveCount(0, { timeout: patient(300_000) });
   const rows = await batchEnded(page);
+  await sendQueuedAnalytics(page);
   expect(api.requests).toEqual([]);
   expect(rows).toHaveLength(six + 1);
   await pickedCard(page, rows);
+});
+
+// --- P451: the summary short, offered since the founder would post 4 of TE-72's 5 ---------------------------------
+
+/**
+ * The fake's answer to a summary: one short of four places across the video. Together they are the talk's sixteen
+ * sentences once, about a minute: inside the 45 to 90 s a summary is kept at (twelve sentences are under 45 s,
+ * and the page then leaves the summary out, with its note).
+ */
+const SUMMARY = {
+  plan: {
+    format: 1,
+    source: { kind: "model", provider: "deepseek", model: "deepseek-chat" },
+    shorts: [
+      {
+        title: "The whole of it, made up",
+        style: "story",
+        parts: [
+          { sentences: { start: sentenceAt(0, 0), end: sentenceAt(0, 4) }, role: "hook" },
+          { sentences: { start: sentenceAt(2, 4), end: sentenceAt(2, 8) }, role: "body" },
+          { sentences: { start: sentenceAt(4, 8), end: sentenceAt(4, 12) }, role: "body" },
+          { sentences: { start: sentenceAt(6, 12), end: sentenceAt(6, 16) }, role: "payoff" },
+        ],
+        why: "A made-up reason.",
+      },
+    ],
+  },
+  long_videos_remaining: 0,
+};
+
+test("the summary: way 2's warning line, the tick box, and one request for one short", async ({ page }) => {
+  test.setTimeout(patient(1_800_000));
+  const api = await openLong(page, { ...signedInCloud(1500), shorts: { response: SUMMARY }, meter: { requests: { used: USED, limit: LIMIT } } });
+
+  // 1. Way 2: the line that the AI may miss places, and the summary's choice with its two lines of words.
+  await start(page);
+  await page.getByTestId("wish-way-tell").locator("input").check();
+  await expect(page.getByTestId("wish-may-miss")).toHaveText(wishCard.mayMiss);
+  const choice = page.getByTestId("wish-summary");
+  await expect(choice).toHaveText(`${wishCard.summary.name} · ${wishCard.summary.detail}`);
+  await expect(page.getByTestId("wish-count")).toBeVisible();
+  await expect(page.getByTestId("wish-summary-used")).toHaveCount(0);
+
+  // 2. Chosen: "How many" and "How long" are not asked, and the card says that a summary that does not fit
+  //    still uses the request.
+  await choice.locator("input").check();
+  await expect(page.getByTestId("wish-count")).toBeHidden();
+  await expect(page.getByTestId("wish-length")).toBeHidden();
+  await expect(page.getByTestId("wish-summary-used")).toHaveText(meterCopy.summaryUsed);
+
+  // 3. The transcript is ready: the touched card waits. "Make shorts" is one request for one short of the kind
+  //    `summary`, with no length in it; the list holds that one short, of four parts, and the counter moved.
+  await expect(page.getByTestId("wish-waiting")).toBeVisible({ timeout: patient(900_000) });
+  expect(api.shortsAsks).toEqual([]);
+  await page.getByTestId("wish-make").click();
+  await list(page, 1);
+  expect(api.shortsAsks).toHaveLength(1);
+  const asked = api.shortsAsks[0];
+  expect(asked?.ask).toMatch(HEX64);
+  expect(asked?.want).toBe(1);
+  expect(asked?.wish).toEqual({ kind: "summary" });
+  await expect(page.getByTestId("list-note")).toHaveCount(0);
+  const rows = (await storedShorts(page)) as unknown as { spec: { title: string; ranges: unknown[] } }[];
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.spec.title).toBe("The whole of it, made up");
+  expect(rows[0]?.spec.ranges).toHaveLength(4);
+  expect(api.usage()?.requests.used).toBe(USED + 1);
 });

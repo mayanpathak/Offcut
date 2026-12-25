@@ -285,6 +285,9 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
           {wishCard.partTooShort}
         </p>
       ) : null}
+      <p className={`${control.line} ${control.wide}`} data-testid="wish-may-miss">
+        {wishCard.mayMiss}
+      </p>
     </div>
   );
 }
@@ -378,6 +381,11 @@ export function WishCard({ place }: WishCardProps) {
       {counted && about ? (
         <p className={control.line} data-testid="wish-topic-used">
           {meterCopy.topicUsed}
+        </p>
+      ) : null}
+      {counted && ASK_SUMMARY && draft.way === "tell" && draft.kind === "summary" ? (
+        <p className={control.line} data-testid="wish-summary-used">
+          {meterCopy.summaryUsed}
         </p>
       ) : null}
       {place === "waiting" ? (

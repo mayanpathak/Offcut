@@ -11,8 +11,8 @@ const min = (m: number, s = 0): number => (m * 60 + s) * 1000;
 const about = (seconds: number): WishLength => ({ kind: "about", seconds });
 
 describe("readWish: what the card offers", () => {
-  it("offers the hand picker (P447), and the summary not yet", () => {
-    expect(ASK_SUMMARY).toBe(false);
+  it("offers the hand picker (P447) and the summary short (P451: the founder would post 4 of 5)", () => {
+    expect(ASK_SUMMARY).toBe(true);
     expect(PICK_MYSELF).toBe(true);
   });
 });
@@ -170,20 +170,21 @@ describe("readWish: a part by its place (row 5)", () => {
 describe("readWish: the summary (row 6)", () => {
   const ROWS = ["summary", "summarize", "recap", "the whole video in one short"];
 
-  it.each(ROWS)("while it is offered: %s", (text) => {
-    const read = readWish(text, VIDEO, { summary: true });
-    expect(read.changes).toEqual({ kind: "summary" });
-    expect(read.labels).toEqual([{ key: "summary", words: text }]);
-    expect(read.rest).toBe("");
+  // P451: the summary is offered (`ASK_SUMMARY` is true), so the line is read for it when nothing else is said.
+  it.each(ROWS)("while it is offered, as it is: %s", (text) => {
+    for (const read of [readWish(text, VIDEO), readWish(text, VIDEO, { summary: true })]) {
+      expect(read.changes).toEqual({ kind: "summary" });
+      expect(read.labels).toEqual([{ key: "summary", words: text }]);
+      expect(read.rest).toBe("");
+    }
   });
 
-  it.each(ROWS.slice(0, 3))("is the topic while it is not offered: %s", (text) => {
-    expect(readWish(text, VIDEO)).toEqual({ changes: {}, rest: text, labels: [] });
-    expect(readWish(text, VIDEO, { summary: false }).changes).toEqual({});
+  it.each(ROWS.slice(0, 3))("is the topic where it is not offered: %s", (text) => {
+    expect(readWish(text, VIDEO, { summary: false })).toEqual({ changes: {}, rest: text, labels: [] });
   });
 
-  it("reads no kind while it is not offered", () => {
-    expect(readWish("the whole video in one short", VIDEO).changes.kind).toBeUndefined();
+  it("reads no kind where it is not offered", () => {
+    expect(readWish("the whole video in one short", VIDEO, { summary: false }).changes.kind).toBeUndefined();
   });
 });
 

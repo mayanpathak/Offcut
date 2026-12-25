@@ -176,7 +176,7 @@ The table is the final state: the nine requests that had a short outside the len
 
 **What a person gets, whatever the AI returns:** every short that was kept is inside the length asked (29 of 29), never more than the count asked, and with a part every kept short started inside it (6 of 6). The cost of the AI's miss is fewer shorts: the ten topic requests asked for 30 and kept 21; the six length requests asked for 12 and kept 8, two of them none; the card then says how many it left out for their length.
 
-**The agent's reading, not a mark:** on topic 29 of the 32 shorts returned on a topic (26 of 29 for the ten topic requests, 3 of 3 for the typed ones). The three misses are places where the topic's subject is near but not what is spoken about. **On topic, the founder's mark at CP 1:  of  (%).** The 29 kept shorts are exported in `$KIT/te70/shorts/`, named by request (round 1's shorts of the nine requests asked again are beside them in `shorts-r1/`).
+**The agent's reading, not a mark:** on topic 29 of the 32 shorts returned on a topic (26 of 29 for the ten topic requests, 3 of 3 for the typed ones). The three misses are places where the topic's subject is near but not what is spoken about. **On topic, the founder's mark at CP 1 (2026-12-25, blind, on the 21 shorts of the topic requests shown on the page): 10 of the 13 shorts marked are the asked topic (77%), under the 80% line on the part marked; 8 were not marked.** For the three others the founder chose "None of these". **What ships (the founder at CP 1, after the failed length line):** the control as built, with the line "The AI may miss places." under way 2's controls and in the "Ask for more" form (P451); `@w1` is not revised again. The 29 kept shorts are exported in `$KIT/te70/shorts/`, named by request (round 1's shorts of the nine requests asked again are beside them in `shorts-r1/`).
 
 **Found beside it, for CP 1.** A typed "a 90-second short about …" (this experiment's own example) is read as a length only, so it asks for 8 shorts; "one 90-second short about …" sets the count, as plan §8.3 says. The requests here were typed with "one".
 
@@ -200,11 +200,13 @@ The table is the final state: the nine requests that had a short outside the len
 
 | Summary | Video's length | Parts | Length as kept (the exported file) | Inside 45 to 90 s | Each part a run of whole sentences | The founder would post |
 |---|---|---|---|---|---|---|
-| 1 (L08) | 17:27 | 4 | 60.1 s (60.2 s) | yes | yes | CP 1 |
-| 2 (L03) | 29:28 | 6 | 80.0 s (75.5 s) | yes | yes | CP 1 |
-| 3 (L13) | 22:28 | 5 | 71.8 s (71.0 s) | yes | yes | CP 1 |
-| 4 (L06) | 24:45 | 5 | 55.1 s (55.1 s) | yes | yes | CP 1 |
-| 5 (L07) | 20:17 | 6 | 69.0 s (69.0 s) | yes | yes | CP 1 |
+| 1 (L08) | 17:27 | 4 | 60.1 s (60.2 s) | yes | yes | yes |
+| 2 (L03) | 29:28 | 6 | 80.0 s (75.5 s) | yes | yes | yes |
+| 3 (L13) | 22:28 | 5 | 71.8 s (71.0 s) | yes | yes | not answered |
+| 4 (L06) | 24:45 | 5 | 55.1 s (55.1 s) | yes | yes | yes |
+| 5 (L07) | 20:17 | 6 | 69.0 s (69.0 s) | yes | yes | yes |
+
+**The founder at CP 1 (2026-12-25): would post 4 of 5; one was not answered. The line is 3, so the summary is offered: `ASK_SUMMARY` is true since P451.** With it chosen and the meter on, the card says "If the AI cannot make one that fits, the request is still used."
 
 **What is measured: 5 of 5 are one short inside the band, of 4 to 6 parts, each part a run of whole sentences.** The exported file is a little shorter where the rules shortened pauses. Each request cost $0.0030 to $0.0049.
 

@@ -545,7 +545,7 @@ async fn the_styling_line_is_40_and_300_beyond_the_shorts_the_requests_brought()
 async fn the_money_stop_answers_each_route_with_its_own_quota_code() {
     meter::install(true);
     let app = TestApp::spawn().await;
-    for (paid, stop) in [(false, 1_500_000), (true, 20_000_000)] {
+    for (paid, stop) in [(false, 1_500_000), (true, 10_000_000)] {
         let (user, token) = person(&app).await;
         if paid {
             make_creator(&app, user).await;

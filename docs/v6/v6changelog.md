@@ -13776,3 +13776,48 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: **$0.2495 of $0.75** (TE-69 $0.1155, TE-70 $0.0994, TE-72 $0.0324, transcription about $0.0022). **Owed:** TE-70 and TE-72 on the founder's own three videos.
 
 **Batch:** B5, its last prompt; pre-answers used: push 5 follows B1's answer ("push if public then"). **Open:** CP 1's answers, before B6's P451. **Found, not fixed:** the timing event after a pick (above, asked at CP 1); the exports of the six picks are 23 to 61 MB for 22 to 57 s (the known size).
+
+---
+
+## Entry 496 - 2026-12-25 - V6.9 P451: What the founder named at CP 1
+
+**What changed.** CP 1 is answered in part and closed by the founder ("I won't answer all the remaining questions. I want to jump straight to B6"). The answers are written into plan §18.2 (a table, each with what P451 does) and §18.3 (a fourth column on O-1 to O-6), and `CP 1` is ticked in §5.2. Five changes are built, each small, each with its test. Where no answer was given, the plan's value is kept, and nothing is asked again.
+
+**Each answer.**
+
+| Answer | Ending |
+|---|---|
+| Q1, on topic (blind): 13 of the 21 shorts marked, 10 the asked topic (77%; the line is 80%), 8 not marked | Written into `experiments.md` (TE-70), in that neutral form. Nothing to build |
+| Q2: "Ship with a warning line" (TE-70's length line failed: 29 of 41, 70.7%) | **Done.** `wishCard.mayMiss`, "The AI may miss places.", the last line of way 2's controls (`Tell`), so on the card and in the "Ask for more" form, with the meter on or off. `@w1` is not revised |
+| Q3: shorts 1 to 3 "The end is not clean", heard as "Sentence stops unfinished" (the speech ends mid-thought, as picked; not the cut); 4 to 6 not answered | **Kept.** D-931 stands |
+| Q3g (O-3): not answered | **Kept:** 15 s, the plan's value |
+| Q4: yes, yes, not answered, yes, yes (4 of 5; the line is 3) | **Done.** `ASK_SUMMARY = true` (`wish-text.ts`). TE-72's column is filled |
+| Q5 (the card), Q6 (the picker): not answered | **Kept** as built, the plan's value |
+| Q7a: keep 100 requests, 10 shorts a request, 300 stylings | **Kept.** No constant changes |
+| Q7b (O-2): the price cards gain the AI limits when the plan is offered for sale | **Later**, not in V6.9 |
+| Q7c: the yearly sale's affiliate share, a third | **Done** in `margins.md` section 4: confirmed, no longer an assumption |
+| Q8a (O-1) 5 hours; Q8b (O-4) 40 stylings; Q8c (O-5) an untouched card starts by itself on Free too | **Kept.** No constant changes; the card already says "Starts by itself when the transcript is ready." and "This uses 1 of your requests." |
+| Q9 (O-6): Free $1.50; **paid $10, not $20** | **Done.** `SPEND_STOP_MICRO_USD = (1_500_000, 10_000_000)` in `meter.rs`, its unit test and `meter_on.rs`; D-951 and the plan's three other places that name the value; `margins.md` section 7 |
+| Q10a: the four privacy rows approved as written; Q10c: the small words approved, all | **Kept** |
+| Q10b: the first row names "to DeepSeek, in China" | **Done.** `controlLegal.rows[0].leaves`, plan §12's row; the rows' date is 25 December 2026 |
+| Q10d: stop the timing event when the shorts prepared were picked by hand | **Done** (D-956, below) |
+
+**The money stop at $10, said plainly** (`margins.md` section 7). It is now 1.24 times the mean heaviest honest month ($8.06) and 1.03 times the dearest ($9.75). A dropped call keeps its deposit, so a heavy honest month with failed calls can meet the stop: above the mean there is room for about 67 dropped 90-minute requests or about 260 dropped stylings; above the dearest, for about 8 or about 33. That person's AI is paused until the 1st; picking by hand, editing and exporting go on. The founder accepted this. The stop's words on the page name no dollar value (`meterCopy.stopped`): checked, not changed. `fake-api.ts` holds no value of the stop.
+
+**The summary, offered.** The tick box "One summary short · The whole video in one short, 45 to 90 seconds." stands in way 2 and in the "Ask for more" form; a typed "summary", "summarize", "recap" or "the whole video in one short" is read as the kind. **One line of words is new, and is the founder's to see:** with the summary chosen and the meter on, "If the AI cannot make one that fits, the request is still used." (`meterCopy.summaryUsed`), because a summary the AI makes too long or too short is left out, the list is empty with its note, and the request counts (TE-72's first round: 1 of 5). It stands where "If the video never talks about it, the request is still used." stands for a topic.
+
+**The timing event (D-956).** `prepare-shorts.ts`, a file plan §15.2 does not name, gains added lines only: one import and one early return. With `shorts_control` on, the queue does not make `source_stage_timing` for a short whose row is marked `picked`. It is decided per short: in one pass every other short is timed as today. With the flag off the condition is false before the mark is read. `control.spec.ts` now sends the page's queued analytics before each of its three counts of "no request at all" after a pick, so the count is whole.
+
+**The copy, read once as a whole** (`copy/control.ts`, 199 lines; `copy/meter.ts`, 9). Plain and short; no value of the money stop; "Not stored, not logged." and "Never." hold as tested. Nothing else changed.
+
+**Differences from the plan.** The warning line ends with a full stop, as every other sentence of the card does (the plan's fallback names it without one). `summaryUsed` is a sentence plan §12 did not have (added to §12). The timing event is stopped per short, not per pass of the queue (stricter, and nothing is held back to the pass's end).
+
+**DC lines.** None.
+
+**`ALLOW` rows.** None: no line of a base file is removed or changed. The gate's additive list gains `web/src/usecases/prepare-shorts.ts` (D-956).
+
+**Tests.** Page: 209 tests in the 7 changed or new files (`prepare-shorts-picked.test.ts` 4, new; `prepare-shorts.test.ts` 15, unedited; `wish-text.test.ts` 88; `wish-card.test.ts` 43; `wish-card-summary.test.ts` 6; `more-card.test.ts` 48; `control-legal.test.ts` 5), and the 7 unedited files that read the constant or the cards (`ask-shorts`, `ask-more`, `ask-note`, `pick-short`, `meter-line`, `picked-parts`, `transcript-picker`), green. Five tests that pinned "the summary is not offered" by the constant's old value were V6.9's own and are updated (`wish-text.test.ts`, `more-card.test.ts`). Server: `plan::meter` 7, `meter_on` 27, `meter_log` 1, `meter_off` 2; `cargo fmt --check` and `cargo clippy -p offcut-api --all-targets` clean. `tsc -b`, the specs' `tsc`, eslint on the touched files, `check-file-tree`: clean. Browser, `media-control` whole, once, on `dist-control` built from this tree (`p451-control.log`): the five walks of P449 passed (20.6 min in all: the new walk waited out its own timeout), each pick's count now made after the analytics were sent. The new sixth walk, the summary, failed there twice on the test's own side: its made-up answer held twelve sentences, under 45 s, so the page left the summary out with its note and "This request was used.", as built; then it read the stored row by a wrong name. The answer became the talk's sixteen sentences and the reading `spec.ranges`; the walk then passed alone (22.5 s; `p451-control-summary.log`). The spec runs whole again in P454.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos (their folder is not there).
+
+**Batch:** B6, its first prompt; pre-answers used: CP 1's answers (`$KIT/session-answers.md`, the three "CP 1" blocks), above all "paid $10", "Ship with a warning line", 4 of 5 summaries, "Stop that event"; no question was asked at B6's pre-flight. **Decided unattended (reversible):** D-956's form (per short; added lines in `prepare-shorts.ts`); the full stop on the warning line; the new sentence `summaryUsed`; the warning line is shown always in way 2 (not only once a topic or a length is chosen); the privacy rows' date moved to 25 December. **Open:** nothing of P451. `web/dist-flags` and `web/dist-layers` are older trees: P455 builds them again before its lines. **Found, not fixed:** the "Ask for more" card's example, "a 90-second short about pricing", is read as a length only and so asks for 8 shorts (known since TE-70; "one 90-second short about …" sets the count).

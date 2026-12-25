@@ -53,11 +53,11 @@ Not in these sums, and bounded by the money stop (plan §7.3's second table, unc
 
 ## 4. What is kept on each way of paying
 
-What a sale keeps after the merchant's fee (PS §13.6): $13.75 of a monthly $15; $11.36 a month of a yearly $144. With an affiliate's $5 of a monthly sale (the founding offer): $8.75. **Assumption for the yearly sale with an affiliate:** the same third of the price ($48 of $144, $4 a month), which leaves $7.36 a month; the founder confirms or changes it at CP 1.
+What a sale keeps after the merchant's fee (PS §13.6): $13.75 of a monthly $15; $11.36 a month of a yearly $144. With an affiliate's $5 of a monthly sale (the founding offer): $8.75. **The yearly sale with an affiliate:** the same third of the price ($48 of $144, $4 a month), which leaves $7.36 a month. The founder confirmed a third at CP 1 (2026-12-25).
 
 What is left after the AI's cost, a month (the mean; in brackets with every styling at the dearest):
 
-| Person | Monthly ($13.75) | Yearly ($11.36) | Monthly with an affiliate ($8.75) | Yearly with an affiliate ($7.36, assumption) |
+| Person | Monthly ($13.75) | Yearly ($11.36) | Monthly with an affiliate ($8.75) | Yearly with an affiliate ($7.36, confirmed at CP 1) |
 |---|---|---|---|---|
 | Typical ($1.00) | $12.75, 93% | $10.36, 91% | $7.75, 89% | $6.36, 86% |
 | Uses every request ($6.15) | $7.60, 55% ($6.17, 45%) | $5.21, 46% ($3.78, 33%) | $2.60, 30% ($1.17, 13%) | $1.21, 16% (−$0.22) |
@@ -96,14 +96,21 @@ The plan's own guess (§7.3, "about four and a half times DeepSeek's") was made 
 
 ## 7. The two money-stop values that follow
 
-Plan D-951 sets the stop at about twice the honest worst case for paid and about three times for Free.
+Plan D-951's draft set the stop at about twice the honest worst case for paid ($20) and about three times for Free. **At CP 1 (2026-12-25) the founder set the paid stop at $10** and kept Free's (P451: one constant in `meter.rs`).
 
-| | The honest worst case | The stop today | Reading |
+| | The honest worst case | The stop | Reading |
 |---|---|---|---|
-| Paid | $8.06 (to $9.75) | $20 | 2.5 times the mean worst case, 2.05 times the dearest: **it stands** |
-| Free | $0.42 (to $0.51) | $1.50 | 3.6 times the mean, 2.9 times the dearest: **it stands** |
+| Paid | $8.06 (to $9.75) | **$10** (the draft was $20) | 1.24 times the mean worst case, 1.03 times the dearest: **the founder's value** |
+| Free | $0.42 (to $0.51) | $1.50 | 3.6 times the mean, 2.9 times the dearest: **confirmed at CP 1** |
 
-A person's month counts every call at its deposit first (a 90-minute request: $0.029; a styling: about $0.0075), then at its real cost. A paid person's room above the heaviest honest month holds about 350 dropped 90-minute requests or about 1,400 dropped stylings.
+A person's month counts every call at its deposit first (a 90-minute request: $0.029; a styling: about $0.0075), then at its real cost. A call cut by the deadline or dropped by the page keeps its deposit.
+
+Said plainly, what the $10 stop means:
+
+- **The paid stop is now close to the heaviest honest month.** Above the mean heaviest month ($8.06) there is room for about $1.94: about 67 dropped 90-minute requests, or about 260 dropped stylings. Above the dearest ($9.75) there is room for $0.25: about 8 dropped requests, or about 33 dropped stylings.
+- **So a heavy honest month with failed calls can meet the stop.** That person's AI is then paused until the 1st; picking shorts by hand, editing and exporting go on. The founder accepted this at CP 1.
+- A typical person ($1.00 a month) and a person who uses every request at 8 shorts each ($6.15, to $7.58) stay well under it.
+- The most a paid account's AI calls can cost in a month is now about $10, not $20 (the calls in flight when the stop is reached are still paid; transcription is counted in hours, not here: 50 hours are about $0.60). That is less than the $13.75 a monthly sale keeps and the $11.36 a month a yearly one keeps.
 
 ## 8. Reading real people after launch
 
@@ -132,4 +139,10 @@ WHERE month = date_trunc('month', now())::date;
 
 - A real transcription call (the kit's `TRANSCRIBE_API_KEY` in `.env.deploy` is not the key of the provider its address names; the founder replaces one value). It is needed for TE-70 (P443).
 - Production's two prices and its cap, on the deploy sheet (P456).
-- The founder's decision on the limits and on the yearly sale with an affiliate, at CP 1.
+
+## 10. The founder's decisions at CP 1 (2026-12-25)
+
+- **The limits stay:** 100 requests a month, at most 10 shorts a request, 300 stylings beyond them (Free: 3 requests, 40 stylings, 5 hours of video). No lever of section 6 is pulled.
+- **The money stop:** Free $1.50; paid $10, not the draft's $20 (section 7).
+- **The yearly sale with an affiliate:** a third of the price (section 4).
+- **The price cards** gain the AI limits when the plan is offered for sale, not in V6.9.

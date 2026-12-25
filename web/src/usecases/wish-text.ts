@@ -7,8 +7,11 @@
 import { WISH_LIMITS, type WishLength } from "../gen/domain";
 import { WISH_COUNT_MAX, WISH_COUNT_MIN, type WishDraft, type WishLabelKey } from "../state/wish-store";
 
-/** What the card offers (plan §1.5): the summary short until TE-72 passes (P448), the hand picker until P447. */
-export const ASK_SUMMARY = false;
+/**
+ * What the card offers (plan §1.5): the summary short since the founder would post 4 of TE-72's 5 (CP 1, P451;
+ * the line was 3), the hand picker since P447.
+ */
+export const ASK_SUMMARY = true;
 export const PICK_MYSELF = true;
 
 /** `words` is what the label was read from, as typed. `capped`: more than the most was asked. `under`: an upper bound was typed. */

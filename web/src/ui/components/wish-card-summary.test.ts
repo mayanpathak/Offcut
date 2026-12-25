@@ -26,6 +26,7 @@ const { useSourceStore } = await import("../../state/source-store");
 const wish = await import("../../state/wish-store");
 const { useAuthStore } = await import("../../state/auth-store");
 const { usePlanStore } = await import("../../state/plan-store");
+const { useMeterStore } = await import("../../state/meter-store");
 
 const S1 = "s1" as NonNullable<ReturnType<typeof useSourceStore.getState>["sourceId"]>;
 let host: HTMLElement;
@@ -51,6 +52,7 @@ beforeEach(() => {
   usePlanStore.setState({ switchOn: true });
   localStorage.clear();
   wish.useWishStore.setState({ sourceId: null, saved: null, waiting: null });
+  useMeterStore.setState({ on: false, usage: null, unused: null });
   useSourceStore.setState({ status: "transcribing", sourceId: S1, transcript: null, info: null, allowance: null });
   host = document.createElement("div");
   document.body.append(host);
@@ -113,6 +115,21 @@ describe("the card's choice of one summary short (P448)", () => {
     expect(draft()).toMatchObject({ kind: "moments", unread: ["summary"] });
     await act(() => Promise.resolve(box().click()));
     expect(draft()).toMatchObject({ kind: "summary", unread: [] });
+  });
+
+  it("P451: chosen with the meter on, the card says before the click that a summary that does not fit still uses the request", async () => {
+    await tell();
+    await act(() => Promise.resolve(useMeterStore.setState({ on: true, usage: { requests: { used: 3, limit: 100 }, styling: { used: 0, limit: 300 }, stopped: false } })));
+    expect(find("wish-summary-used")).toBeNull();
+    await act(() => Promise.resolve(box().click()));
+    expect(find("wish-summary-used")?.textContent).toBe("If the AI cannot make one that fits, the request is still used.");
+    // Not while another way is chosen, not with the meter off, and not while the summary is not offered.
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "best" })));
+    expect(find("wish-summary-used")).toBeNull();
+    await act(() => Promise.resolve(wish.editWish(S1, { way: "tell" })));
+    expect(find("wish-summary-used")).not.toBeNull();
+    await act(() => Promise.resolve(useMeterStore.setState({ on: false, usage: null })));
+    expect(find("wish-summary-used")).toBeNull();
   });
 
   it("the label's ✕ puts the kind back, and the choice follows", async () => {

@@ -17,6 +17,7 @@
 
 import { msBucket, shortActionProps } from "../analytics/buckets";
 import { track } from "../analytics/client";
+import { FEATURES } from "../config/features";
 import type { ShortId } from "../gen/domain";
 import * as shortsRepo from "../persistence/shorts-repo";
 import type { SourceId } from "../persistence/schema";
@@ -93,6 +94,11 @@ async function prepareOne(row: ListedShort, signal: AbortSignal, whileOpen: Whil
   await letGo();
   if (signal.aborted) {
     return undefined;
+  }
+  // V6.9 P451 (D-956; the founder at CP 1): a short picked by hand sends nothing at all (plan §12, "What leaves
+  // the device": "Never"), so its preparation is not timed. With the flag off this is today's line below.
+  if (FEATURES.shorts_control && row.picked === true) {
+    return mark(preparing, change);
   }
   if (change.state !== "copied") {
     // D-598: the queue's own timing, once per short, instead of the clip's events.

@@ -20,8 +20,13 @@ export const wishCard = {
   to: "To",
   count: "How many",
   length: "How long",
-  /** P448 (D-936): the choice of one summary short, offered only while `ASK_SUMMARY` is true. */
+  /** P448 (D-936): the choice of one summary short, offered only while `ASK_SUMMARY` is true (it is, since P451). */
   summary: { name: "One summary short", detail: "The whole video in one short, 45 to 90 seconds." },
+  /**
+   * P451 (the founder at CP 1, Q2: TE-70's length line failed, and the control ships with this line): under way
+   * 2's controls and in the "Ask for more" form, where a topic and a length are chosen.
+   */
+  mayMiss: "The AI may miss places.",
   lengths: { any: "Any", under_30: "Under 30 s", from_30_to_60: "30 to 60 s", from_60_to_90: "60 to 90 s", about: "Exact" },
   /** The box beside "Exact". */
   exactSeconds: "Seconds",
@@ -128,6 +133,8 @@ export const meterCopy = {
   uses: "This uses 1 of your requests.",
   /** Under the card's topic, before the click (AB-9). */
   topicUsed: "If the video never talks about it, the request is still used.",
+  /** P451: with the summary chosen. A summary the AI makes too long or too short is left out, and the request counts. */
+  summaryUsed: "If the AI cannot make one that fits, the request is still used.",
   /** At the gate, in place of the month's long video. */
   gate: (free: number, creator: number): string => `Free: ${String(free)} requests for shorts a month. Creator: ${String(creator)}.`,
   limit: (requests: number): string =>
@@ -147,11 +154,11 @@ export const METER_REQUESTS = { free: 3, creator: 100 } as const;
  */
 export const controlLegal = {
   heading: "Asking for specific shorts",
-  updated: "Last updated 24 December 2026.",
+  updated: "Last updated 25 December 2026.",
   rows: [
     {
       data: 'What you type in "About" or in your own words',
-      leaves: 'With the transcript, to our server and to DeepSeek, when you press "Make shorts". Not stored, not logged.',
+      leaves: 'With the transcript, to our server and to DeepSeek, in China, when you press "Make shorts". Not stored, not logged.',
     },
     { data: 'What you choose or type on the card, before you press "Make shorts"', leaves: "Stays in this browser." },
     { data: "How much AI you used this month, as numbers", leaves: "Kept with your account; the counts are in your export; deleted with the account." },
