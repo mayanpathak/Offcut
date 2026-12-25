@@ -5,7 +5,7 @@
 // English. Pure: no store, no worker, no network.
 
 import { WISH_LIMITS, type WishLength } from "../gen/domain";
-import { WISH_COUNT_MAX, WISH_COUNT_MIN, type WishDraft, type WishLabelKey } from "../state/wish-store";
+import { newDraft, WISH_COUNT_MAX, WISH_COUNT_MIN, type WishDraft, type WishLabelKey } from "../state/wish-store";
 
 /**
  * What the card offers (plan §1.5): the summary short since the founder would post 4 of TE-72's 5 (CP 1, P451;
@@ -238,6 +238,32 @@ export function readWish(text: string, durationMs: number, options: ReadOptions 
   });
 
   return { changes, rest: labels.length === 0 ? text.trim() : restOf(left), labels };
+}
+
+/** The controls the line fills, and what each held before the line was first read for it. */
+const LINE_FIELDS = ["count", "length", "part", "kind"] as const;
+export type BeforeLine = Partial<Pick<WishDraft, (typeof LINE_FIELDS)[number]>>;
+
+/**
+ * P456b: the line typed in, one key at a time. What it says fills the controls; what it no longer says goes back
+ * to what the control held before (`before`, or a new draft's value), so that "3 s" on the way to "3 shorts" does
+ * not leave a length of 15 seconds. A control changed by hand since then stays as the person set it.
+ */
+export function typeLine(draft: WishDraft, typed: string, durationMs: number, before: BeforeLine): { patch: Partial<Omit<WishDraft, "touched">>; before: BeforeLine } {
+  const text = typed.slice(0, WISH_LIMITS.WISH_TEXT_MAX_CHARS);
+  const unread = text.trim() === "" ? [] : draft.unread;
+  const was = readWish(draft.text, durationMs, { skip: draft.unread }).changes;
+  const now = readWish(text, durationMs, { skip: unread }).changes;
+  const held: BeforeLine = { ...before };
+  const back: BeforeLine = {};
+  for (const field of LINE_FIELDS) {
+    if (field in now) {
+      if (!(field in was)) Object.assign(held, { [field]: draft[field] });
+    } else if (field in was && JSON.stringify(was[field]) === JSON.stringify(draft[field])) {
+      Object.assign(back, { [field]: (field in before ? before : newDraft())[field] });
+    }
+  }
+  return { patch: { text, unread, ...back, ...now }, before: held };
 }
 
 /** A time typed on the card: "12:30", "1:05:00", or whole minutes ("12"). `null` when it is none. */

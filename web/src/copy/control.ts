@@ -169,7 +169,7 @@ export const controlLegal = {
 /** P446 (plan §12 "The picker"): a short picked by hand in the transcript. Nothing of it leaves the device. */
 export const pickerCopy = {
   title: "Pick a short yourself",
-  help: "Click the first word, then the last word.",
+  help: "Click a sentence to open it, then click the first word. Do the same for the last word.",
   search: "Find a word or a phrase",
   places: (count: number): string => (count === 1 ? "1 place" : `${String(count)} places`),
   /** The search stops at its limit; the count then says that these are the first. */
