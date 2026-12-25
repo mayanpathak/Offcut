@@ -37,3 +37,17 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **As read (P457).** The phone's cable dropped once in the middle; `harness/phone.mjs` lays both links again before every use. The picture run on `dist-control` needs the public asset address in its environment; the kit's `screens.sh` sets it. Its list of states is in Entry 3.
 
 **Tests.** `features.test.ts` 14 passed (one new, 13 as before). The type check of the specs and the linter: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 3 - 2026-12-25 - P458: Phone mode (DECLARED CHANGE DC-73 begins)
+
+**What changed.** In a build with `phone` on, `main.tsx` asks `decidePhone()` before anything is drawn: the browser says "mobile" and "Android", and this visit carries no "denied" mark. Then the phone's boot is fetched and the app starts after it; if the boot does not load, `denyPhone()` runs and the app starts as today. The page also knows whether it is inside the Android package (display mode, referrer, or seen inside it earlier in the visit) and that no price is to be shown. The gate's first check lets such a phone pass, and no other check changes. New: `platform/phone.ts`, `state/phone-store.ts`, `usecases/start-phone.ts`, `ui/phone/boot.ts` (empty until P459), `web/eslint.phone.js`.
+
+**A computer** runs `decidePhone()`, which answers "no phone" without a request, and starts at once, as today; with the flag off not even that.
+
+**`ALLOW`:** `capability.ts`, the one line `notMobile` (D-988, D-1028).
+
+**Differences from the plan.** The gate's tests for a phone are in a file of their own, `capability-phone.test.ts`, because `capability.test.ts` is frozen. The seed of the test hook is read from P459 on, with the hook itself. `eslint.phone.js` holds no edge yet: the layers already allow what these files import.
+
+**On the built page** (`dist-phone`, `harness/emulated-boot.mjs`): a computer on `/app` and `/` asks for no phone file and looks as today; an emulated phone asks for `boot` once, passes the gate and reaches the editor's first picture; with the boot's file refused, the phone ends on today's "does not work on phones" page with no price and no error.
+
+**Tests.** 111 in 6 files, all passed (43 new: `main.test.ts` 7, `start-phone.test.ts` 8, `phone.test.ts` 15, `capability-phone.test.ts` 13; `capability.test.ts` unchanged and green). A source test holds that neither `main.tsx` nor the boot has a top-level `await`. The type check and the linter: clean. `gate: ok`. **Real calls:** none.

@@ -922,6 +922,7 @@ offcut/
 │   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
 │   ├── eslint.layers.js               (V6.8, P396; V6.9, P440) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line; from V6.9 it also hands on eslint.control.js' edges
 │   ├── eslint.control.js              (V6.9, P440, P442; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `readMeter`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
+│   ├── eslint.phone.js             (App, P458; docs/app Â§4) the lint edges of the phone's files (`phonePolicies`), handed on by `eslint.layers.js`; empty until a file needs one
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -932,6 +933,7 @@ offcut/
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
 │   │   ├── main.tsx
+│   │   ├── main.test.ts                (App, P458; docs/app D-1050) the start's order: today's at once on a computer, after the boot on a phone, after a boot that failed; no top-level `await` in `main.tsx` or the boot
 │   │   ├── App.tsx
 │   │   ├── routes.tsx
 │   │   ├── gen/
@@ -991,6 +993,9 @@ offcut/
 │   │   ├── platform/
 │   │   │   ├── capability.ts
 │   │   │   ├── capability.test.ts
+│   │   │   ├── capability-phone.test.ts    (App, P458; D-988) the gate's one changed line: a phone passes the first check and no other
+│   │   │   ├── phone.ts                    (App, P458; docs/app Â§6.2, D-1027, D-1051) what an Android phone is, whether the page is inside the app, `phoneAllowed` (the gate's one line) and `pricesHidden`; set once by `start-phone.ts`
+│   │   │   ├── phone.test.ts               (App, P458) `phone.ts`: the hints, each sign of the app, what is withdrawn and what is not
 │   │   │   ├── simd-probe.ts
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)
 │   │   │   ├── save-folder.ts         (V6.4) chooseFolder (showDirectoryPicker, feature-detected: Chrome and Edge, PS §9.3), saveInto; a cancel or refusal is no folder (v6.4implementation D-590, P265)
@@ -1031,6 +1036,7 @@ offcut/
 │   │   │   ├── wish-store.ts          (V6.9, P437, P438, P440; v6.9implementation §6.4, D-912, D-923, D-937) the wish of one long video, kept on the device per source (`localStorage`, `offcut.wish.<source id>`), outside the source's record: WishDraft, SavedWish, the count's limits; the entry made in `startSource()`, read back by `restoreSource()`; `goesOnByItself` (no entry means wait); `askIdFor`: the ask id of the request about to leave, the saved one while the body is the one it was made for, kept with the body's hash; a link's waiting draft in memory only; a write that fails removes the entry and keeps the draft in memory; loaded only with `shorts_control` on
 │   │   │   ├── wish-store.test.ts
 │   │   │   ├── meter-store.ts         (V6.9, P442; v6.9implementation §12, D-930, D-935) the month's meter as the page last read it: whether the server meters (`on`), the numbers of `GET /ai/usage` (`usage`, `null` without them), and whether the last failed request left the count where it was (`unused`; `null` when not known); `leftOf` (never below zero) and `meterHolds` (none left, or the money stop)
+│   │   │   ├── phone-store.ts              (App, P458; docs/app Â§6.2) `phoneState()`: a phone, inside the app; set once before the first render, off on a computer
 │   │   │   ├── meter-store.test.ts    (V6.9, P442) what is left is never below zero; the limit and the money stop hold; no numbers hold nothing back
 │   │   │   ├── more-store.ts          (V6.9, P437, P444, P445) AskNote: what one request for shorts gave back, as numbers and one reason; MorePhase, MoreFailure and the small store of a later batch (where it stands, whether it waits for the short in hand, the file the person gave again for a later batch: kept in memory only), nothing of the source's machine (v6.9implementation §6.4, D-927, D-939)
 │   │   │   ├── entitlement-store.ts
@@ -1054,6 +1060,8 @@ offcut/
 │   │   │       └── auth-machine.test.ts
 │   │   ├── usecases/
 │   │   │   ├── start-app.ts
+│   │   │   ├── start-phone.ts              (App, P458; docs/app Â§6.2, D-1027, D-1052) `decidePhone` before the first render, `denyPhone`, the marks of the visit, the phone's root
+│   │   │   ├── start-phone.test.ts         (App, P458) every mix of hint, platform, display mode and mark
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
@@ -1448,6 +1456,8 @@ offcut/
 │   │       │   └── landing/           the landing clips' WebP posters, one per slot, emitted hashed (designimplementation §9.4)
 │   │       ├── icons.tsx              inline SVG icons (D-181)
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
+│   │       ├── phone/                      (App; docs/app Â§4) the phone's own screens, fetched on a phone only
+│   │       │   └── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
 │   │       │   ├── use-blob-url.ts    (V6.8, P397) an address for a picture or a clip held in memory, released with the component that shows it

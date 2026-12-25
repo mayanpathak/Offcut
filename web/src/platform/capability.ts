@@ -11,6 +11,7 @@ import {
   videoConfigFor,
 } from "../workers/render/encoders";
 import { SIMD_PROBE_BYTES } from "./simd-probe";
+import { phoneAllowed } from "./phone";
 
 /** The props of the `capability_check` event; `state/capability-store.ts` names the same type. */
 type CapabilityReport = Extract<AnalyticsEvent, { name: "capability_check" }>["props"];
@@ -262,7 +263,7 @@ const MEMORY_UNREADABLE = "unreadable";
 export async function runCapabilityCheck(probe: PlatformProbe = browserProbe): Promise<CapabilityReport> {
   // Step one: start everything. Nothing is awaited and no timer runs yet.
   const started = {
-    notMobile: start(() => probe.mobileHint() !== true),
+    notMobile: start(() => probe.mobileHint() !== true || phoneAllowed()),
     webCodecs: start(() => probe.hasWebCodecs()),
     isolated: start(() => probe.isolated()),
     simd: start(() => probe.simdOk()),
