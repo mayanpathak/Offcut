@@ -5,7 +5,7 @@
 // read shows as labels. Any click or key inside the card makes the draft touched, and then nothing starts and
 // nothing is sent until "Make shorts". Every word is `copy/control.ts`'. Loaded by `lazy()` only.
 
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { meterCopy, wishCard } from "../../copy/control";
 import { messages } from "../../copy/messages";
@@ -18,7 +18,7 @@ import { useSourceStore } from "../../state/source-store";
 import { askWish, editWish, newDraft, shownWish, touchWish, useWishStore, WISH_COUNT_MAX, WISH_COUNT_MIN, WISH_COUNT_START, type WishDraft } from "../../state/wish-store";
 import { makeShortsFrom } from "../../usecases/continue-source";
 import { reasonNotToAsk } from "../../usecases/request-plan";
-import { ASK_SUMMARY, holdsBack, PICK_MYSELF, readClock, readWish, shownLabels, type WishLabel, wishRest } from "../../usecases/wish-text";
+import { ASK_SUMMARY, type BeforeLine, holdsBack, PICK_MYSELF, readClock, shownLabels, typeLine, type WishLabel, wishRest } from "../../usecases/wish-text";
 import { MeterLine } from "./MeterLine";
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
@@ -98,10 +98,12 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
       editWish(sourceId, { part: { fromMs, toMs } });
     }
   };
-  const typeLine = (typed: string): void => {
-    const text = typed.slice(0, WISH_LIMITS.WISH_TEXT_MAX_CHARS);
-    const unread = text.trim() === "" ? [] : draft.unread;
-    editWish(sourceId, { text, unread, ...readWish(text, durationMs, { skip: unread }).changes });
+  /** What the controls held before the line filled them: a word half typed, or taken out, gives them back. */
+  const before = useRef<BeforeLine>({});
+  const typeInLine = (typed: string): void => {
+    const read = typeLine(draft, typed, durationMs, before.current);
+    before.current = read.before;
+    editWish(sourceId, read.patch);
   };
   const choice: LengthChoice = draft.length === null ? "any" : draft.length.kind;
   // P448 (D-936): a summary is one short of 45 to 90 s, so "How many" and "How long" are not asked.
@@ -127,7 +129,7 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
         placeholder={first?.example ?? wishCard.lineExample}
         aria-labelledby={first?.labelledBy}
         value={draft.text}
-        onChange={(event) => typeLine(event.target.value)}
+        onChange={(event) => typeInLine(event.target.value)}
         data-testid="wish-line"
       />
     </div>

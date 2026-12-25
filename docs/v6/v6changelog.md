@@ -14009,3 +14009,22 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos (about $0.15).
 
 **Batch:** B6, its last prompt; pre-answers used: none. **Decided unattended (reversible):** where two of §20's rows are written (above). **Open, for the founder at the Close:** the picker's first second; the new sentence under "One summary short"; the two prices and the cap on Render. **Found, not fixed:** nothing new.
+
+## Entry 502 - 2026-12-25 - V6.9 P456b: The typed line gives back what it no longer says (D-958); the picker's help
+
+**Why.** Found in the Close's live check 1, on the live site with `shorts_control` on. Typing "3 shorts about ..." set "How long" to "Exact 15" by itself. The line is read at every key: on the way to "3 shorts" it says "3 s", which is three seconds, raised to the least of 15. When the word was finished nothing took that back, so the person would have been given 15-second shorts. Both forms had it, the card and "Ask for more": they share `Tell`. It could be seen in the control and nothing was counted wrongly. The founder: fix it now, the flag stays on.
+
+**What was done.**
+- `usecases/wish-text.ts`, new `typeLine()`: the line one key at a time. What it says fills the controls, as before. **What it no longer says goes back to what the control held before the line filled it**, or to a new draft's value when that is not known (after a reload). A control changed by hand since then stays as the person set it. It holds for the count, the length, the part and "summary".
+- `ui/components/WishCard.tsx`: the line's handler calls it, and keeps the earlier values in a ref. The reader itself (`readWish`) is unchanged, so what a finished line means is unchanged.
+- `copy/control.ts`: the picker's help said "Click the first word, then the last word.", but the first click only opens a sentence (plan §8.4). It says now: "Click a sentence to open it, then click the first word. Do the same for the last word." The founder's choice.
+
+**D-958.** What a typed line filled is taken back when the line stops saying it.
+
+**Known, not changed.** While the line still says a kind, more typing sets that control again, also when the person had changed it by hand in between ("3 shorts", the count set to 2, more typing: 3 again). As built in P439; the label and the control show it.
+
+**Tests.** `wish-card.test.ts`, 4 new, typed letter by letter: a count sets no length; what the person had chosen comes back, not nothing; words taken out give their control back and a hand-changed one stays; "a 45-second short" keeps its 45. The first three failed on the code before the fix. The five test files of the changed files: 210 passed. `tsc`, `eslint`: clean. `control.spec.ts` whole, on `dist-control` built from this tree: 6 walks and the setup passed (run in two halves side by side, 176 s). `gate: ok`.
+
+**Not run, and why.** The other media suites and every server test: nothing they read changed (the changed files load only behind `shorts_control`; no Rust). CI runs its own.
+
+**Real calls.** None in this prompt. **DC lines, `ALLOW` rows:** none. **Batch:** the Close, its step 4. **Decided unattended:** the earlier value is given back rather than the default, so that a length chosen first is not lost by typing a count.
