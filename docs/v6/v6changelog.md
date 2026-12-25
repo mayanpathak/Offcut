@@ -14028,3 +14028,62 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Not run, and why.** The other media suites and every server test: nothing they read changed (the changed files load only behind `shorts_control`; no Rust). CI runs its own.
 
 **Real calls.** None in this prompt. **DC lines, `ALLOW` rows:** none. **Batch:** the Close, its step 4. **Decided unattended:** the earlier value is given back rather than the default, so that a length chosen first is not lost by typing a count.
+
+## Entry 503 - 2026-12-25 - V6.9 closed: merged, live with the meter and `shorts_control` on, tagged `v6.9`
+
+**Session:** the V6.9 Close. The founder merged twice, set the meter on Render and the flag on GitHub, and gave the live checks to the agent, in their own signed-in Chrome ("Take control of my browser and check everything that you want to"; later "no you do it mate").
+
+**What V6.9 shipped (Entries 461 to 502).**
+- **Two fixes, live with the merge:** an exported video no longer stutters every third frame (D-908); the Visuals tab no longer scrolls into empty space.
+- **`shorts_control`, on:** the card while a long video transcribes, with "Best moments" already chosen; a wish by controls or in one typed line; "Ask for more shorts"; a short picked by hand with no AI call; one summary short.
+- **`AI_METER_ENABLED`, on:** requests 3 and 100 a month, stylings 40 and 300, hours 5 and 50, the money stop $1.50 and $10 per person; the two lines on the account page; three lists in the account export.
+- The privacy rows for what is typed, "to our server and to DeepSeek, in China".
+- Cut by the founder (AB-31) and not built: any edit by words.
+
+**The Close, step by step.**
+1. Before the merge: push 6's CI run 51720794928 green. On Render, read by the founder: the two prices 0.28 and 0.42, the values `margins.md` was made with; `AI_MONTHLY_CAP_USD` 50, kept.
+2. PR #39 merged: `main` = `29a8993`, the same tree as `9b18992`. Run 51768301356 green on its first attempt. Live with everything dark: `/healthz` names it, no `ai_meter`; `check-headers.mjs` ok; 13 flags on, `shorts_control` off.
+3. **Live check 0, passed.** The Visuals tab: 730 px in a 730 px window, on two old shorts. A numbered 30 fps clip exported: 823 frames, 808 read, 799 steps of one frame, 0 repeats, 0 skips (before the fix 300 and 299 in 900, TE-67). Two old shorts open with their plan, captions and visuals; one was exported.
+4. The meter, then the flag, the server first: `/healthz` says `ai_meter: true`; `deploy-web` re-run; the built page reads 14 flags on.
+5. **Live check 1,** on a 68-minute video's list, then on a new 18-minute video:
+
+| Point | What was seen |
+|---|---|
+| A topic, under 30 s, 3 asked | 2 shorts (17 and 28 s), both on the topic, the note says why; 100 to 99 |
+| One typed line, 2 asked | 2 added (68 and 45 s), one on the topic, one only near it; 98; the old rows and edits equal by hash |
+| Picked by hand | No request to our server; "Improve with AI": exactly one styling call |
+| A reload while it was choosing | The wish kept, the request counted once (97); it did not go on by itself (below) |
+| The card on a new video, on `806cd72` | "Best moments" chosen; a typed line for 3 shorts on a topic the video talks about, read right; pressed before the transcript was ready, held, and started by itself; 2 shorts (51 and 47 s), both on the topic by title and description, with "You asked for 3. Here are 2."; 96 |
+| Account and export | 96 of 100 requests, 196 of 300 stylings; the export holds 4 requests and 19 minutes of video |
+| Privacy page, Settings | The new rows read right |
+| The picker | Open in 0.85 s, no long task after it |
+
+6. **One bug found live and fixed** (Entry 502): typing "3 shorts" set the length to 15 seconds. The founder: fix it now, the flag stays on. PR #40 (run 51809359913 green) merged: `main` = `806cd72`, the same tree as `d984e81`. Its run 51815733793 was red once: e2e-media could not download the build (GitHub's network, `ENOTFOUND`), no test ran and nothing was deployed. The failed job was re-run once, and all five jobs are green. Read again live: the typed line is right, the header ok, 14 flags on.
+7. The annotated tag `v6.9` ("V6.9: Control over which shorts a long video gives") is on `806cd72`, the live commit, and pushed. The plan says "the merge commit": it is the second one, because the fix is part of what is live.
+
+**The founder's answers in the Close.** The picker's first second and the new sentences on the card: fine. The picker's help: changed (Entry 502). TE-70 and TE-72 on their own videos: live check 1 closes them if its topic and typed line read well. They are closed by that rule, with the readings above: of the 6 shorts by topic in the table, 5 were on it (two of them read by title and description only) and 1 near it. **No summary short was made live,** so TE-72 rests on the kit's five videos.
+
+**Not run, and why.**
+- **A reload during the copy of a batch, live:** not tried; `control.spec.ts` covers it.
+- **A limit reached, and the money stop, live:** they would need 100 requests or $10 of calls; `meter_on.rs` and `control.spec.ts` cover them.
+- **An old short against an earlier file, frame by frame, live:** no earlier export of the same plan existed. The equality was proven locally (Entry 500).
+- **The two shorts of the new video were not opened or exported.** The Free plan was not tried live.
+- **Local suites:** nothing changed after Entry 502.
+
+**Known as V6.9 closes.**
+- A reload while the shorts are being chosen: the page comes back with the wish but does not go on by itself and says nothing. "Make shorts" again finishes it, and the request is not counted twice (D-913).
+- While the typed line still says a kind, more typing sets that control again, also after a change by hand (Entry 502).
+- The picker takes two clicks for each end, as planned; the help says so.
+- A wish on a video of more than 2,000 sentences says "The AI could not be reached".
+- Two tabs on one video both prepare the same shorts (V6.8's behaviour).
+- A few edge pixels of the caption highlight differ between two exports of the same build (V6.8's behaviour, Entry 500).
+- The audit's small findings (Entry 499's list). The AI does not count seconds reliably, so a person can get fewer shorts than asked (TE-70).
+- `shorts_route.rs::two_concurrent_last_requests_one_passes` fails now and then under load.
+
+**Next.** The helper's version that passes exact word times, then V6.10, then V6.11.
+
+**Roll-back.** Fastest first, never an older build: `shorts_control` out of `OFFCUT_FEATURES_ON` and `deploy-web` re-run; then `AI_METER_ENABLED` off on Render. The two fixes stay. The database is not rolled back: its two new tables are left alone (plan §15.6).
+
+**Changed in this commit:** this entry; the plan's tick and §19; `BP` §0's row and §8A.9. No code.
+
+**Tests.** None run: no code changed. `bash scripts/v69-gate.sh`: `gate: ok`. **Real spend of the release: $0.2495 of $0.75.** Outside it, on the founder's own live account: 5 `/shorts` calls (4 counted), 9 stylings, 18.5 minutes transcribed. Batch: Close. `ALLOW` rows: none. Decided unattended: none.
