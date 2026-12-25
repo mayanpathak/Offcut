@@ -217,6 +217,8 @@ pub struct RenderSession {
     /// V6.8 (D-845, `layers_api.rs`): the B-rolls of the scene, placed;
     /// none for an edit without one and for a poster.
     pub(crate) layers: SceneLayers,
+    /// V6.10 (D-1117, `brand_api.rs`): the person's logo: its file, and its places in the scene.
+    pub(crate) logo: crate::brand_api::HeldLogo,
 }
 
 impl RenderSession {
@@ -255,6 +257,7 @@ impl RenderSession {
             big_images: false,
             text_top: None,
             layers: SceneLayers::none(),
+            logo: Default::default(),
         })
     }
 }
@@ -412,6 +415,8 @@ impl RenderSession {
                 .map_err(render_error)?;
             self.big_images = true;
         }
+        // V6.10 (D-1117): the person's logo, before a list that can name it.
+        self.logo.hand(renderer);
         let list = scene.frame_at(OutMs::new(t_out_ms));
         // V6.5 (P288c): a poster's list, for a scene set for a poster.
         let list = if self.poster {
@@ -424,6 +429,8 @@ impl RenderSession {
             Some(top) => crate::text_crop::above(list, top * self.clip.display_height.get() as f32),
             None => list,
         };
+        // V6.10 (D-1117): the logo, over the finished list.
+        let list = self.logo.over(list, OutMs::new(t_out_ms));
         let sources = VideoSources {
             main: (frame, self.clip.rotation),
         };

@@ -592,7 +592,7 @@ impl RenderSession {
             .ok()
             .and_then(|text| text.cut(looked));
         let layers = crate::layers_api::GivenLayers::of(&input); // V6.8 (D-845): the B-rolls, read on their own.
-        let brand = crate::brand_api::given(&input);
+        let brand = crate::brand_api::given(&input, &mut self.logo);
         let mut input: SceneInputValue = from_js(input, "SceneInput")?;
         (input.looked, input.brand) = (looked, brand);
         let offset = input.edit.crop_offset;

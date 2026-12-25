@@ -3,13 +3,24 @@
 //! (`drawnEdit`); it is read here, on its own, from the input of
 //! `set_scene`, and is gone for a Free export. `scene_of` takes the theme
 //! and the faces from `dress`.
+//!
+//! The person's logo is held here too (D-1117, D-1127): its file, which the
+//! worker hands over before the scene, and its places in the scene set. It is
+//! the last command of a finished list, in the three places that make one. A
+//! file that is missing or damaged never fails a frame: the short is drawn
+//! without it, and `logo_missing` says so.
 
 use offcut_plan::ValidPlan;
+use offcut_render::scene::brand::logo::{Corner, LOGO_KEY, Placed, place};
 use offcut_render::scene::brand::{self, BrandFont};
-use offcut_render::scene::{FontSet, Theme};
-use offcut_types::{EditState, EventParams, ListItem, ProfileKind, Quantity, Transcript};
+use offcut_render::scene::{DisplayList, FontSet, ImageKey, Scene, Theme};
+use offcut_render::{RenderError, Renderer};
+use offcut_types::{EditState, EventParams, ListItem, OutMs, ProfileKind, Quantity, Transcript};
 use serde::Deserialize;
 use wasm_bindgen::JsValue;
+use wasm_bindgen::prelude::wasm_bindgen;
+
+use crate::session::RenderSession;
 
 /// What is drawn of a person's brand: colours already made readable by the
 /// page (D-1111), and one of Offcut's own fonts.
@@ -21,6 +32,18 @@ pub(crate) struct Kit {
     second: Option<String>,
     #[serde(default)]
     font: Option<BrandFont>,
+    #[serde(default)]
+    logo: Option<LogoGiven>,
+}
+
+/// The logo of a kit: its file's hash, its size as it is drawn at 1080 wide,
+/// and the corner the person chose.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub(crate) struct LogoGiven {
+    sha16: String,
+    w: u32,
+    h: u32,
+    corner: Corner,
 }
 
 /// The members of `set_scene`'s input that are read here.
@@ -28,6 +51,9 @@ pub(crate) struct Kit {
 struct BrandGiven {
     edit: BrandMember,
     profile: KindMember,
+    /// Sent for a style card: the one instant it shows (D-1119).
+    #[serde(default, rename = "stillAt")]
+    still: Option<OutMs>,
 }
 
 #[derive(Deserialize)]
@@ -52,11 +78,108 @@ impl BrandGiven {
 }
 
 /// The kit `input` names, read on its own. No kit, one that cannot be read,
-/// or a Free profile: `None`, and the scene is Offcut's own.
-pub(crate) fn given(input: &JsValue) -> Option<Kit> {
-    serde_wasm_bindgen::from_value::<BrandGiven>(input.clone())
-        .ok()
-        .and_then(BrandGiven::kit)
+/// or a Free profile: `None`, and the scene is Offcut's own. What `logo` is
+/// to show is set by every scene, so a kit taken away takes its logo along.
+pub(crate) fn given(input: &JsValue, logo: &mut HeldLogo) -> Option<Kit> {
+    logo.read(serde_wasm_bindgen::from_value(input.clone()).ok())
+}
+
+/// The person's logo in a session: the file held, by its hash; whether the
+/// renderer has it; what the scene set asks for; and where it stands there.
+#[derive(Default)]
+pub(crate) struct HeldLogo {
+    sha16: String,
+    /// The file as stored; empty before one is given, and once it was found
+    /// damaged.
+    png: Vec<u8>,
+    handed: bool,
+    wanted: Option<LogoGiven>,
+    still: Option<OutMs>,
+    placed: Option<Placed>,
+}
+
+impl HeldLogo {
+    /// The kit of the scene `given`, whose logo is the one wanted from now on.
+    fn read(&mut self, given: Option<BrandGiven>) -> Option<Kit> {
+        self.still = given.as_ref().and_then(|given| given.still);
+        let kit = given.and_then(BrandGiven::kit);
+        self.wanted = kit.as_ref().and_then(|kit| kit.logo.clone());
+        kit
+    }
+
+    /// Whether the file held is the one the scene asks for.
+    fn is_wanted(&self) -> bool {
+        let held = |logo: &LogoGiven| logo.sha16 == self.sha16 && !self.png.is_empty();
+        self.wanted.as_ref().is_some_and(held)
+    }
+
+    /// Holds the file `png`. Another file than the one held stands nowhere
+    /// until a scene is set.
+    fn hold(&mut self, sha16: String, png: Vec<u8>) {
+        if sha16 != self.sha16 {
+            self.placed = None;
+        }
+        (self.sha16, self.png, self.handed) = (sha16, png, false);
+    }
+
+    /// The logo's places in `scene`, once it is whole (`keep_layers`); none
+    /// for a `poster` (D-1120), and none while the file wanted is not held.
+    pub(crate) fn place(&mut self, scene: Option<&Scene>, poster: bool) {
+        let held = self.is_wanted() && !poster;
+        self.placed = match (scene, &self.wanted) {
+            (Some(scene), Some(logo)) if held && logo.w > 0 && logo.h > 0 => {
+                Some(place(scene, (logo.w, logo.h), logo.corner, self.still))
+            }
+            _ => None,
+        };
+    }
+
+    /// `list`, finished, with the logo as its last command where it stands
+    /// at `t`.
+    pub(crate) fn over(&self, mut list: DisplayList, t: OutMs) -> DisplayList {
+        let logo = self.placed.as_ref().and_then(|placed| placed.at(t));
+        list.cmds.extend(logo);
+        list
+    }
+
+    /// Hands the file to the renderer, once, before a list that can name it.
+    pub(crate) fn hand(&mut self, renderer: &mut Renderer) {
+        self.hand_to(|key, png| renderer.set_own_image(key, png));
+    }
+
+    /// `hand`, to whatever `keep`s a picture. One it refuses is damaged: it
+    /// is let go, the frames are drawn without it, and `logo_missing` says so.
+    fn hand_to(&mut self, keep: impl FnOnce(ImageKey, &[u8]) -> Result<(), RenderError>) {
+        if self.placed.is_none() || self.handed {
+            return;
+        }
+        if keep(LOGO_KEY, &self.png).is_err() {
+            self.png = Vec::new();
+            self.placed = None;
+        }
+        self.handed = true;
+    }
+
+    /// The scene asks for a logo that is not held, or was found damaged.
+    fn missing(&self) -> bool {
+        self.wanted.is_some() && !self.is_wanted()
+    }
+}
+
+#[wasm_bindgen]
+impl RenderSession {
+    /// V6.10 (D-1117, §6.4): the file of the person's logo, before the scene
+    /// that asks for it (`edit.brand.logo.sha16`). It is held until another.
+    pub fn set_logo(&mut self, sha16: String, png: Vec<u8>) {
+        self.logo.hold(sha16, png);
+    }
+
+    /// V6.10 (D-1127): whether the scene asks for a logo that is not here or
+    /// cannot be read, so that its frames were drawn without it. Never on
+    /// Free, whose scenes ask for none.
+    pub fn logo_missing(&self) -> bool {
+        self.logo.missing()
+    }
 }
 
 /// The theme and the faces of the scene. Without a kit, the style's own and
@@ -246,6 +369,7 @@ mod tests {
             main: Some("#3ddc84".to_owned()),
             second: Some("#ffffff".to_owned()),
             font: Some(BrandFont::Slanted),
+            logo: None,
         };
         assert_eq!(kit(brand.clone(), "free"), None);
         assert_eq!(kit(brand.clone(), "creator"), Some(read.clone()));
@@ -459,5 +583,138 @@ mod tests {
                 "{params} {texts:?}"
             );
         }
+    }
+
+    /// The scene of a transcript, with nothing over it.
+    fn scene(t: &Transcript) -> Scene {
+        use offcut_render::scene::{SceneInput, build_scene};
+        use offcut_types::{BitsPerSec, ClipInfo, DurMs, ExportProfile, Px, TimeMap};
+        let edit = EditState::default();
+        let clip: ClipInfo = serde_json::from_value(json!({
+            "duration": 6_000, "display_width": 1080, "display_height": 1920, "rotation": "r0",
+            "orientation": "portrait", "is_vfr": false, "video_codec_string": "avc1.640028",
+            "audio_codec_string": "mp4a.40.2", "audio_sample_rate": 48_000, "audio_channels": 2,
+        }))
+        .unwrap();
+        build_scene(SceneInput {
+            transcript: t,
+            plan: &plan(t, &BTreeMap::new(), "", json!([])),
+            edit: &edit,
+            clip: &clip,
+            profile: &ExportProfile {
+                kind: ProfileKind::Creator,
+                width: Px::new(1080),
+                height: Px::new(1920),
+                watermark: false,
+                video_bitrate: BitsPerSec::new(8_000_000),
+                audio_bitrate: BitsPerSec::new(160_000),
+            },
+            time_map: &TimeMap::identity(DurMs::new(6_000)),
+            theme: &Theme::default_for(edit.style),
+            fonts: &FontSet::embedded(),
+        })
+        .unwrap()
+    }
+
+    const SHA: &str = "00ff00ff00ff00ff";
+
+    /// `set_scene`'s input, of `kind`, whose kit names the logo `sha` or none.
+    fn asks(sha: Option<&str>, kind: &str) -> Option<BrandGiven> {
+        let logo = sha.map(|sha| json!({ "sha16": sha, "w": 260, "h": 80, "corner": "top_right" }));
+        let brand = json!({ "main": "#3ddc84", "logo": logo });
+        let input = json!({ "edit": { "brand": brand }, "profile": { "kind": kind } });
+        serde_json::from_value(input).unwrap()
+    }
+
+    /// How many commands `logo` adds to an empty list at 3 s.
+    fn drawn(logo: &HeldLogo) -> usize {
+        let empty = DisplayList { cmds: Vec::new() };
+        logo.over(empty, OutMs::new(3_000)).cmds.len()
+    }
+
+    #[test]
+    fn the_logo_is_drawn_while_its_file_is_the_one_the_scene_asks_for() {
+        let scene = scene(&transcript("we made this in a week"));
+        let mut logo = HeldLogo::default();
+        // Asked for, not here: the frames are drawn without it, and it is said.
+        assert!(logo.read(asks(Some(SHA), "creator")).is_some());
+        logo.place(Some(&scene), false);
+        assert_eq!((drawn(&logo), logo.missing()), (0, true));
+        // Here before the next scene, handed over once.
+        logo.hold(SHA.to_owned(), vec![1, 2, 3]);
+        logo.read(asks(Some(SHA), "creator"));
+        logo.place(Some(&scene), false);
+        assert_eq!((drawn(&logo), logo.missing()), (1, false));
+        let mut calls = 0;
+        for _ in 0..3 {
+            logo.hand_to(|key, png| {
+                assert_eq!((key, png), (LOGO_KEY, [1, 2, 3].as_slice()));
+                calls += 1;
+                Ok(())
+            });
+        }
+        assert_eq!(calls, 1);
+        // A later scene with the same kit asks for no file again.
+        logo.read(asks(Some(SHA), "creator"));
+        logo.place(Some(&scene), false);
+        assert_eq!((drawn(&logo), logo.missing()), (1, false));
+        // Another file stands nowhere until a scene is set.
+        logo.hold("aa".to_owned(), vec![4]);
+        assert_eq!(drawn(&logo), 0);
+        assert!(logo.missing());
+        logo.read(asks(Some("aa"), "creator"));
+        logo.place(Some(&scene), false);
+        logo.hand_to(|_, png| {
+            assert_eq!(png, [4]);
+            calls += 1;
+            Ok(())
+        });
+        assert_eq!((drawn(&logo), logo.missing(), calls), (1, false, 2));
+    }
+
+    #[test]
+    fn a_kit_taken_away_free_and_a_poster_have_no_logo_and_miss_none() {
+        let scene = scene(&transcript("we made this in a week"));
+        let mut logo = HeldLogo::default();
+        logo.hold(SHA.to_owned(), vec![1]);
+        let mut after = |given: Option<BrandGiven>, poster: bool| {
+            logo.read(given);
+            logo.place(Some(&scene), poster);
+            (drawn(&logo), logo.missing())
+        };
+        assert_eq!(after(asks(Some(SHA), "creator"), false), (1, false));
+        assert_eq!(after(asks(Some(SHA), "free"), false), (0, false));
+        assert_eq!(after(asks(Some(SHA), "preview"), false), (1, false));
+        assert_eq!(after(asks(None, "creator"), false), (0, false));
+        assert_eq!(after(asks(Some(SHA), "preview"), true), (0, false));
+        assert_eq!(after(None, false), (0, false));
+        // Held all along: the kit back is the logo back.
+        assert_eq!(after(asks(Some(SHA), "creator"), false), (1, false));
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_draws_none_and_is_missing() {
+        let scene = scene(&transcript("we made this in a week"));
+        let mut logo = HeldLogo::default();
+        logo.hold(SHA.to_owned(), b"not a png".to_vec());
+        logo.read(asks(Some(SHA), "creator"));
+        logo.place(Some(&scene), false);
+        logo.hand_to(|_, _| Err(RenderError::Overlay));
+        assert_eq!((drawn(&logo), logo.missing()), (0, true));
+        // Nor in the scenes after it, and it is not decoded again.
+        logo.read(asks(Some(SHA), "creator"));
+        logo.place(Some(&scene), false);
+        logo.hand_to(|_, _| panic!("handed over again"));
+        assert_eq!((drawn(&logo), logo.missing()), (0, true));
+    }
+
+    #[test]
+    fn a_style_card_asks_for_its_own_instant() {
+        let mut logo = HeldLogo::default();
+        let input = json!({ "edit": {}, "profile": { "kind": "preview" }, "stillAt": 4_200 });
+        logo.read(serde_json::from_value(input).unwrap());
+        assert_eq!(logo.still, Some(OutMs::new(4_200)));
+        logo.read(asks(None, "preview"));
+        assert_eq!(logo.still, None);
     }
 }

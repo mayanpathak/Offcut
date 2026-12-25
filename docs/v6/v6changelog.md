@@ -14233,3 +14233,19 @@ Nothing calls it yet: P541 draws it. Two made-up logos in `fixtures/brand/`, one
 **Tests.** `brand_logo` 13, `brand::logo` 4; the scene's `layers_*` files 12 passed. Clippy, format: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: difference (1) (reversible). Open: nothing. Found, not fixed: nothing.
+
+## Entry 512 - 2026-12-26 - V6.10 P541: The logo, held and drawn in Rust; six pictures
+
+**What changed.** The renderer holds a person's own pictures beside the bundle's (`set_own_image`), so `set_images`, with its three callers, never drops one. A session holds the logo (`brand_api.rs`, `HeldLogo`): the file, the logo the scene asks for, and where it stands there. `set_logo` hands a file over; the scene set after it places it; `render_frame`, `render_broll` and `frame_list` put it last on the finished list. What a scene asks for is set by every `set_scene`, so a kit taken away takes its logo along, and the kit back brings it back without the file being given again.
+
+A file that is missing or damaged never fails a frame: the frame is drawn without it, and `logo_missing()` says so. A damaged one is decoded once and let go. On Free nothing is asked for and nothing is missing. A poster has none.
+
+The page sends no logo yet: that is P542. Without one, no list and no renderer call is other than before.
+
+**Six new golden pictures** (`fixtures/golden/brand_*.png`), each looked at: Clean with a logo and a card; Bold and Neon with both colours in one frame; the opening title in Heavy; captions at the top with the logo at the bottom left; the speaker in a circle with the logo. The 66 older ones are unchanged.
+
+**Differences from the plan.** `HeldLogo::hand` answers nothing where §6.1 has a `Result`: it can only fail on a damaged file, and that is not an error of the frame. **`ALLOW` rows:** 2, both named in plan §15.2 (D-1117).
+
+**Tests.** `offcut-render` 150 passed, 9 of them new (`brand_golden` 9: six pictures, three of the renderer); `offcut-wasm-render` 89, 4 new. Clippy, format: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

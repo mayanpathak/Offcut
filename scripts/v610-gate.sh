@@ -43,6 +43,9 @@ ALLOW=(
   'crates/offcut-wasm-render/src/scene_api.rs|^        let input = SceneInputValue \{ looked, \.\.input \};$'  # D-1115
   # P540: the logo's module asks how many commands are the speaker's picture (one word)
   'crates/offcut-scene/src/layers/broll.rs|^    fn pictures_at\(&self, t: OutMs\) -> usize \{$'  # D-1119
+  # P541: a picture is looked up among the person's own too; the listed frame goes through the logo's `over` (plan 15.2)
+  'crates/offcut-render/src/vello_backend.rs|^                    let data = self\.images\.get\(image\)\.ok_or\(RenderError::Unsupported\)\?;$'  # D-1117
+  'crates/offcut-wasm-render/src/look_api.rs|^            \.and_then\(\|scene\| to_plain\(&scene\.frame_at\(OutMs::new\(t_out_ms\)\)\)\.ok\(\)\)$'  # D-1117
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

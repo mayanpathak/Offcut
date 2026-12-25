@@ -232,7 +232,9 @@ impl RenderSession {
     pub fn frame_list(&self, t_out_ms: u32) -> JsValue {
         self.scene
             .as_ref()
-            .and_then(|scene| to_plain(&scene.frame_at(OutMs::new(t_out_ms))).ok())
+            .map(|scene| scene.frame_at(OutMs::new(t_out_ms)))
+            .map(|list| self.logo.over(list, OutMs::new(t_out_ms)))
+            .and_then(|list| to_plain(&list).ok())
             .unwrap_or(JsValue::NULL)
     }
 }
