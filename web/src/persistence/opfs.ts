@@ -82,6 +82,11 @@ export const paths = {
   assetSource: (id: string): string => `assets/${assetId(id)}/source`,
 };
 
+/** V6.10 (P542, D-1117): the person's logo, named by the first 16 hex digits of its file's SHA-256. */
+export function brandLogoPath(sha16: string): string {
+  return `brand/${assetId(sha16)}.png`;
+}
+
 function isNamed(error: unknown, name: string): boolean {
   return error instanceof DOMException && error.name === name;
 }

@@ -46,6 +46,9 @@ ALLOW=(
   # P541: a picture is looked up among the person's own too; the listed frame goes through the logo's `over` (plan 15.2)
   'crates/offcut-render/src/vello_backend.rs|^                    let data = self\.images\.get\(image\)\.ok_or\(RenderError::Unsupported\)\?;$'  # D-1117
   'crates/offcut-wasm-render/src/look_api.rs|^            \.and_then\(\|scene\| to_plain\(&scene\.frame_at\(OutMs::new\(t_out_ms\)\)\)\.ok\(\)\)$'  # D-1117
+  # P542: an export's answer may say the logo is missing; a style card's scene names its instant (plan 15.2)
+  'web/src/workers/protocol.ts|^export type ExportedBrolls = \{ brollsMissing\?: number \};$'  # D-1127
+  'web/src/workers/render/preview-job.ts|^      state\.session\.set_scene\(\{ \.\.\.scene, edit: \{ \.\.\.scene\.edit, style, \.\.\.look \}, profile \}\);$'  # D-1119
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

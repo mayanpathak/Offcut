@@ -248,6 +248,17 @@ export function brand(drawn: DrawnBrand | null): Promise<void> {
   return update((edit) => ({ ...edit }), "scene", null, undefined, () => true);
 }
 
+/** V6.10 (P542): `file`, a PNG as a kit's logo is stored, put on the device as it is; its name there and its size, for `brand`. */
+export async function brandLogo(file: Blob): Promise<{ sha16: string; w: number; h: number }> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+  const sha16 = Array.from(hash.subarray(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  await opfs.writePoster(opfs.brandLogoPath(sha16), file);
+  const picture = await createImageBitmap(file);
+  const size = { w: picture.width, h: picture.height };
+  picture.close();
+  return { sha16, ...size };
+}
+
 /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only, for the checkpoints. */
 export async function exportStages(): Promise<ExportStageTimes | null> {
   const result = await pool.render.devExportStages();

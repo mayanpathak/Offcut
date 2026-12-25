@@ -1412,6 +1412,8 @@ offcut/
 │   │   │   ├── render/with-assets.ts        (V6.8, P392) what the two loops are given in the place of the session and the source while a scene has a B-roll; without one, the very same two objects (D-838)
 │   │   │   ├── render/preview-broll.test.ts  (V6.8, P393) a B-roll on a paused preview: the still, the frame that comes late, and when its draw is dropped (v6.8implementation §6.4)
 │   │   │   ├── render/with-assets.test.ts   (V6.8, P392) each row of v6.8implementation §6.4's table; no B-roll: the same objects; a restart; what fails is the speaker
+│   │   │   ├── render/brand-logo.ts         (V6.10, P542; v6.10implementation §6.4, D-1117, D-1119, D-1127) the person's logo on its way to the session: `giveLogo` before a `set_scene` (never throws; a failed file is tried again; what was handed is remembered by session), `missingLogo` for an export's answer, `stillAt` for a style card, `forgetLogo` with the session
+│   │   │   ├── render/brand-logo.test.ts
 │   │   │   ├── render/preview-loop.ts
 │   │   │   ├── render/export-loop.ts
 │   │   │   ├── render/export-loop.test.ts   the loop with fake WebCodecs: frames, program time, restarts (v5implementation D-219)

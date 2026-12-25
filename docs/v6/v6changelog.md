@@ -14249,3 +14249,17 @@ The page sends no logo yet: that is P542. Without one, no list and no renderer c
 **Tests.** `offcut-render` 150 passed, 9 of them new (`brand_golden` 9: six pictures, three of the renderer); `offcut-wasm-render` 89, 4 new. Clippy, format: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 513 - 2026-12-26 - V6.10 P542: The logo's file to the worker; the export's answer
+
+**What changed.** The render worker reads the kit's logo from the device (`brand/<sha16>.png`) and hands it to the session before the scene that names it: before the preview's `set_scene`, and again before an export's own, so that a file the preview could not read gets another try. `giveLogo` never throws. A success is remembered only once the session has taken the file, and for that session; the bytes stay in the worker, so a file another tab removed does not end a batch's logo. An export's answer says `logoMissing` when its logo could not be drawn, read after its last frame (the page answers to it later, in B2). A style card's scene names its one instant (`stillAt`), only for a kit with a logo.
+
+`__offcutDev.brandLogo(file)` puts a logo's file on the device, only in builds that have the hooks. No screen sets a logo yet; without a kit no file is read and no scene has another member.
+
+**Tried in the browser** (`dist-brand`, a clip, the made-up wide logo): in the preview, in the style cards and in the exported file the logo is in its corner; it is not there while the opening title stands, and there from then to the end; a kit that names a file that is not on the device gives the clip without a logo and no error. The files are in the kit, not here.
+
+**Differences from the plan.** `brand-logo.ts` has a fourth function, `stillAt`, so that `preview-job.ts` changes by one line and does not read the kit itself. **`ALLOW` rows:** 2, both named in plan §15.2 (D-1119, D-1127).
+
+**Tests.** `brand-logo.test.ts` 7; with every test of `workers/render`, `opfs` and `export-brolls`: 163 passed in 16 files. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
