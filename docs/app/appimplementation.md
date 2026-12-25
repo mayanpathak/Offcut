@@ -4,7 +4,7 @@
 
 `TS`, `PS`, `BP` are the specs (`docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`). The record of this release is its own file, `docs/app/appchangelog.md` (**App CL**), from Entry 1, so that it never collides with `docs/v6/v6changelog.md` while V6.9 closes and V6.10 starts. Companion documents: `docs/app/appbuildplan.md`, `docs/app/coding-promptsapp.md`, `docs/app/experiments.md`, and the session runner outside the repo.
 
-Numbers this release owns: decisions **D-980 to D-1083** (all used; the build takes D-1084 to D-1099); the founder's answers **AP-1 to AP-21**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
+Numbers this release owns: decisions **D-980 to D-1084** (D-1084 taken in P460; the build takes D-1085 to D-1099); the founder's answers **AP-1 to AP-21**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
 
 How to read it:
 
@@ -369,6 +369,7 @@ Each is short, because the full text stands where the older sentence stood.
 - **D-1081. The wrapper never stops the build** (3C-07, 3C-08). A project that does not build, or an offline start that crashes, is owed and stands first in the report. The one yes for downloads names everything the first build fetches.
 - **D-1082. The way in for Google's reviewers is the founder's choice at the Close** (3C-09). Recommended: one small server change after the merge, a fixed sign-in for one review account. Refines D-1067. No file under `server/` changes in this release's own prompts.
 - **D-1083. Each milestone checks what exists** (3C-04, 3C-10, 3C-12 to 3C-22, 3B-13, 3B-14). M4, M5, M6 and M8 each walk their own part of §9; the older suites are named; the base is compared with itself before anything is judged; expected answers are recorded before a line is changed; CI runs because there is a pull request.
+- **D-1084. A phone that cannot encode upright Full HD exports at 720p** (the founder, 2026-12-25, at P460's stop; §18.4). The Galaxy M13's H.264 encoder takes 1920 x 1080 and 720 x 1280 and refuses 1080 x 1920 at every setting; the website's gate therefore refused the phone. On a phone only, where Full HD is refused, the gate asks once more at 720 x 1280; a yes lets the phone in, and every export of it uses the "Faster: 720p" profile, for Creator too. A phone that takes Full HD keeps it. A computer is asked nothing more and exports as before. Two changed lines beyond the first table B (`capability.ts`, `start-export.ts:539`). On such a phone "Faster: 720p" is not offered (it is what every export is), and the export screen says "720p" plainly (P478, P479). Refines D-1026 and D-1063.
 
 ---
 
@@ -410,6 +411,7 @@ web/public/.well-known/
 web/src/platform/
   phone.ts                    isAndroidPhone, shownAsApp, allowPhone, withdrawPhone, phoneAllowed,
                               hidePrices, pricesHidden, landingPricesHidden (§6.2)          (P458)
+  phone-encode.ts             orUpright720: the gate's answer about the encoder (D-1084) (P460)
   phone-share.ts              canShareFile, shareFile                    (P477)
 web/src/state/
   phone-store.ts              { phone, inApp } and its reader             (P458)
@@ -852,7 +854,7 @@ export function waitingFile(): File | null;
 export function letGoWaiting(): void;
 ```
 
-`start-export.ts`'s private `deliver()` (`:217`) gains one import (after `:43`) and one first line, `if (phoneTakes(file, name)) return;` (D-1030). The file then has 699 lines. That one line catches all five reused export starts, the stored hit, the 720p export and "Download again". The batch of kept shorts never calls `deliver()`: `canChooseFolder()` (`platform/save-folder.ts:20`, which has no other caller) gains the first line `if (phoneAllowed()) return false;`, so the batch waits on each short's own tap, and `PhoneExportShorts` shares or saves the waiting file through the two added functions.
+`start-export.ts`'s private `deliver()` (`:217`) gains one import (after `:43`) and one first line, `if (phoneTakes(file, name)) return;` (D-1030). The file then has 700 lines (D-1084). That one line catches all five reused export starts, the stored hit, the 720p export and "Download again". The batch of kept shorts never calls `deliver()`: `canChooseFolder()` (`platform/save-folder.ts:20`, which has no other caller) gains the first line `if (phoneAllowed()) return false;`, so the batch waits on each short's own tap, and `PhoneExportShorts` shares or saves the waiting file through the two added functions.
 
 ### 6.7 Awake
 
@@ -1532,7 +1534,7 @@ And one more picture, because the founder's rule is about the website a visitor 
 | `web/src/ui/components/BrollRows.tsx` (154) | in `Row`, a JSX block after `:86`; in `BrollRows()` before `:126` `if (!any) {` (after the last hook, `:114`) | the row's start and end (`span`, `:43`) with the timing button; the button in the empty tab | about 166 |
 | `web/src/usecases/start-checkout.ts` (44) | first line of the body, after `:18` | `if (pricesHidden()) return { ok: false, code: "E_BILLING_UNAVAILABLE" };` | 46 |
 | `web/src/usecases/open-billing-portal.ts` (18) | after `:11` | the same | 20 |
-| `web/src/usecases/start-export.ts` (697) | one import after `:43`; one first line after `:217` | `if (phoneTakes(file, name)) return;` | **699**: one line is left, and nothing else is added here |
+| `web/src/usecases/start-export.ts` (697) | one import after `:43`; one first line after `:217` | `if (phoneTakes(file, name)) return;` | **700** with D-1084's line: full, and nothing else is added here |
 | `web/src/usecases/export-delivery.ts` (71) | after `:71` | `waitingFile()` and `letGoWaiting()`: Share needs the file, which is private at `:28` | about 86 |
 | `web/src/platform/save-folder.ts` (58) | first line of `canChooseFolder()`, after `:20` | `if (phoneAllowed()) return false;` (D-1030) | 60 |
 | `web/src/usecases/run-pipeline.ts` (409) | the imports (`phoneState`, `holdAwake`, `WorkerCallError`); after `:255` `const mode = chooseMode();`; first line inside `:300` `if ("fallback" in cloud) {`; one line before `:385` `try {`; three lines after `:408` (the catch's `}`) | D-1031's two guards and the single clip's lock (§6.7) | about 421 |
@@ -1558,6 +1560,8 @@ And one more picture, because the founder's rule is about the website a visitor 
 |---|---|---|---|
 | `web/src/platform/capability.ts:265` (339 → 340 with the import) | `    notMobile: start(() => probe.mobileHint() !== true),` | `    notMobile: start(() => probe.mobileHint() !== true \|\| phoneAllowed()),` | D-988, D-1028 |
 | `web/src/platform/capability.ts:26`, only if TE-73 needs it | `export const PER_CHECK_TIMEOUT_MS = 2_000;` | a longer wait when `phoneAllowed()` | D-988 |
+| `web/src/platform/capability.ts:274` (341) | `    h264Encode: start(() => probe.h264Encode()),` | `    h264Encode: start(() => probe.h264Encode().then((fullHd) => orUpright720(fullHd))),` | D-1084 |
+| `web/src/usecases/start-export.ts:539` (698 with its import; 700 with P477's two lines) | `  const faster = FEATURES.finished_look === true && options.faster === true;` | `… && (options.faster === true \|\| upright720Only());` | D-1084 |
 | `web/src/config/features.test.ts:9` | `expect(DEFAULTS).toEqual({ cloud_transcribe: true, … shorts_control: false });` | the same with `, phone: false` | D-986 |
 | `web/src/usecases/import-clip.ts:198`, `:214` (357 → 358) | `flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: false },` (the same text twice; one regex) | `… hdr_ok: hdrOk() },` | D-1039 |
 | `web/src/usecases/import-source.ts:64` (251 → 252) | `  return { long_video: FEATURES.long_video, high_res: FEATURES.high_res, hdr_ok: false };` | `… hdr_ok: hdrOk() };` | D-1039 |
@@ -1738,6 +1742,7 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 | M0: the phone's Chrome does not give the engine a GPU device after all (the screenshots say it does) | Stop, with the reading and the choices | **S** |
 | M0: no script can attach to the phone's Chrome (D-1046) | Stop: the experiments cannot be driven | **S** |
 | TE-73: a capability check fails on the founder's phone that a longer wait does not cure, or the GPU's device does not open | Stop, with the reading and the choices | **S** |
+| (happened, P460) The founder's phone encodes no upright 1080p | Asked; the founder chose 720p on such a phone: D-1084 | settled |
 | TE-73: a check only misses its 2 seconds | The one changed line of `capability.ts:26`, in P460 | U |
 | TE-73: it works but slowly | The numbers go to CP A; the build goes on | U |
 | TE-79a: five minutes looks out of reach on this phone | The limit is set to 3 or 4 minutes before B9. If the estimate for 3 minutes is above the phone's total memory less 1 GB, or a 90-second run was killed: said first in B1's report and at CP A with the recommendation "move one video to 1.1"; without an answer B9 is built as planned and TE-79b decides | U |

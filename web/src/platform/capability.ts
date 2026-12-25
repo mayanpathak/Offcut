@@ -12,6 +12,7 @@ import {
 } from "../workers/render/encoders";
 import { SIMD_PROBE_BYTES } from "./simd-probe";
 import { phoneAllowed } from "./phone";
+import { orUpright720 } from "./phone-encode";
 
 /** The props of the `capability_check` event; `state/capability-store.ts` names the same type. */
 type CapabilityReport = Extract<AnalyticsEvent, { name: "capability_check" }>["props"];
@@ -271,7 +272,7 @@ export async function runCapabilityCheck(probe: PlatformProbe = browserProbe): P
     memoryGb: start<number | undefined | typeof MEMORY_UNREADABLE>(() => probe.deviceMemoryGb()),
     vendor: start(() => probe.gpuVendor()),
     h264Decode: start(() => probe.h264Decode()),
-    h264Encode: start(() => probe.h264Encode()),
+    h264Encode: start(() => probe.h264Encode().then((fullHd) => orUpright720(fullHd))),
     aacDecode: start(() => probe.aacDecode()),
     aacEncode: start(() => probe.aacEncode()),
     // Not a check: it only fills the report.

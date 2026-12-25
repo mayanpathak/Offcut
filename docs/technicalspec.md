@@ -997,6 +997,8 @@ offcut/
 │   │   │   ├── capability.test.ts
 │   │   │   ├── capability-phone.test.ts    (App, P458; D-988) the gate's one changed line: a phone passes the first check and no other
 │   │   │   ├── phone.ts                    (App, P458; docs/app Â§6.2, D-1027, D-1051) what an Android phone is, whether the page is inside the app, `phoneAllowed` (the gate's one line) and `pricesHidden`; set once by `start-phone.ts`
+│   │   │   ├── phone-encode.ts             the gate's answer about the encoder on a phone: 720 x 1280 where upright Full HD is refused (App, D-1084)
+│   │   │   ├── phone-encode.test.ts        who is asked, who is let in, who exports at 720p; the export start's one line
 │   │   │   ├── phone.test.ts               (App, P458) `phone.ts`: the hints, each sign of the app, what is withdrawn and what is not
 │   │   │   ├── simd-probe.ts
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)

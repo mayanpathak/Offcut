@@ -29,6 +29,9 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 ALLOW=(
   # P458: the gate lets an Android phone past its first check, and past no other (plan 15.2, table B)
   'web/src/platform/capability.ts|^    notMobile: start\(\(\) => probe\.mobileHint\(\) !== true\),$'  # D-988, D-1028
+  # P460: a phone whose encoder takes no upright Full HD is let in and exports at 720p (the founder, 2026-12-25)
+  'web/src/platform/capability.ts|^    h264Encode: start\(\(\) => probe\.h264Encode\(\)\),$'  # D-1084
+  'web/src/usecases/start-export.ts|^  const faster = FEATURES\.finished_look === true && options\.faster === true;$'  # D-1084
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false \}\);$'  # D-986
 )

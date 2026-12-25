@@ -16,7 +16,7 @@ The methods and the lines to hold, written before anything runs (D-1008), and la
 
 | Reading | Start 1 | Start 2 | Start 3 |
 |---|---|---|---|
-| Slowest check, ms | | | |
+| Slowest check, ms | 18 | 30 | 41 |
 
 | Stage | 30 s clip | 90 s clip |
 |---|---|---|
@@ -108,7 +108,7 @@ The local ledger is read before and after each. Estimates are the planner's, fro
 
 | Where | Calls | Spent |
 |---|---|---|
-| TE-73 | captions of one 90-second and one 30-second clip | |
+| TE-73 | captions of one 90-second and one 30-second clip | 30 s: $0.0038 with its plan |
 | TE-74 | captions of up to six short clips, once each, then replayed; the AI plan off | |
 | M3's, M4's, M5's walks | one recording each: captions and a plan | |
 | P510 | one long video: captions, the request for shorts, plans for its shorts | |
@@ -121,3 +121,20 @@ At the cap, or without credit: recorded answers, and "real calls owed".
 ## Results
 
 Written here by each prompt, under its test's heading.
+
+### TE-73 (P460; the 90-second clip follows in P460b)
+
+Samsung Galaxy M13 5G (SM-M136B), Android 14, Chrome 158.0.8127.125, 25 December 2026; battery 33.9 to 34.4 °C.
+
+**The eleven checks, three cold starts** (Chrome stopped between them, each of the browser's answers timed from inside the page). The slowest is the graphics adapter: 18, 30 and 41 ms. None comes near 2 seconds, so `PER_CHECK_TIMEOUT_MS` stays as it is. From the page's start to Home: 2.1, 1.2 and 0.9 s.
+
+**The ninth check fails as it was written.** The H.264 encoder, by its own answers and by real encodes:
+
+| Upright | Lying down |
+|---|---|
+| 1080 x 1920: refused, at every profile, level, mode and acceleration asked | 1920 x 1080: yes, about 34 pictures a second |
+| 1080 x 1440 and smaller: yes; 720 x 1280: about 52 pictures a second | |
+
+There is no H.264 encoder in software. **(S)**, asked at once; the founder's answer: such a phone exports at 720p (**D-1084**). With it all eleven checks pass on this phone.
+
+**The 30-second clip, first run** (captions and plan for real; the memory was read during the run, which slows it): ready after 18.7 s, of which captions about 4 s and the plan about 4 s; the export of its 27.6 seconds at 720 x 1280: 45.3 s of rendering, 53.2 s in all, about 18 pictures a second; the file 17.4 MB. Not yet read: the preview's pictures a second, and clean times without the memory reader.

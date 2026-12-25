@@ -67,3 +67,21 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **(phone)** The page gets past the gate's first check, and is refused at the ninth: "Your browser cannot encode H.264 video here." The phone's encoder takes no upright 1080p. P460 has the readings.
 
 **Tests.** 28 in the 4 files of the boot, the words, the start and the hook's seed, all passed (`phone-overlay.test.ts`, `phone-root.test.ts`, `start-phone.test.ts`, `main.test.ts`); the boundary's: the mark, one reload, and no reload where no mark can be kept. The type check and the linter: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 5 - 2026-12-26 - P460, first part: the engine runs on the phone, and a phone that takes no upright Full HD exports at 720p
+
+**What was found.** Everything Offcut needs is there on the founder's phone but one thing: its H.264 encoder refuses 1080 x 1920 at every setting (1920 x 1080 and 720 x 1280 it takes). The website's gate asks exactly that and refused the phone. This is a stop of §18.4; **the founder chose 720p on such a phone** (2026-12-25), over recording sideways and over stopping. The readings are in `experiments.md`.
+
+**What changed (D-1084).** On a phone only, where the gate's encoder check says no, it is asked once more at 720 x 1280 (`platform/phone-encode.ts`); a yes lets the phone in and every export of it takes the profile of "Faster: 720p", also for Creator and for several shorts. A phone that takes Full HD keeps it.
+
+**A computer** is asked nothing more, and exports as before; `capability.test.ts` and `start-export.test.ts` are unchanged and green.
+
+**`ALLOW`:** two lines beyond the first table B, both now in it: `capability.ts` `h264Encode`, `start-export.ts` `faster` (D-1084). `start-export.ts` has 698 lines, and 700 with P477's two: full.
+
+**Not needed:** the longer wait of `capability.ts:26`. The slowest check took 41 ms on a cold start.
+
+**For P478 and P479:** the export screen says "720p", and "Faster: 720p" is not offered on such a phone: `upright720Only()` in `platform/phone.ts`.
+
+**Owed to P460b:** the 90-second clip, the preview's pictures a second, TE-79a's memory readings. The founder needed the phone; the runs wait for it.
+
+**Tests.** 217 in the 6 files of the gate, the phone and the export, all passed (6 new, `phone-encode.test.ts`). The type check and the linter: clean. `gate: ok`. **Real calls:** the captions and the plan of one 30-second clip, $0.0038.

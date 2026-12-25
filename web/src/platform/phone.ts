@@ -58,3 +58,15 @@ export function pricesHidden(): boolean {
 export function landingPricesHidden(): boolean {
   return hidden && insideApp;
 }
+
+let upright720 = false;
+
+/** This phone's encoder takes no upright Full HD, and takes 720 x 1280 (D-1084). Called by the gate's check of the encoder. */
+export function limitTo720(): void {
+  upright720 = true;
+}
+
+/** Every export of this phone is 720 x 1280, whatever the account may have. Never true on a computer (D-1084). */
+export function upright720Only(): boolean {
+  return upright720;
+}
