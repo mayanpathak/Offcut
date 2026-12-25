@@ -14127,3 +14127,29 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Tests.** `features.test.ts`: 14 passed, 1 of them new. `tsc` of the page and of the browser tests, `eslint`: clean. The build: 3 min 35 s, exit 0; its key is unset afterwards. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 506 - 2026-12-26 - V6.10 P535: The picture store, cured; the baselines
+
+**DECLARED CHANGE DC-86.** A big emoji, an icon or a B-roll picture no longer vanishes for the rest of a session after a frame that has neither text nor picture. vello 0.11 frees its atlas when a render asks for nothing in it, and keeps believing its pictures are there. `Overlay::forget_uploads` marks every held picture as not sent after such a render, in `render` and in `render_mask`; the next use sends it again. This was the "second export loses the big emoji" of V6.8's tuning.
+
+**Seen first on today's code** (`tests/picture_store.rs`, one renderer, a list with a picture, a list of shapes, the first list again, twice over; the same with a mask between):
+
+```text
+the picture was lost after rounds [0, 1, 2, 3]
+the frame of mask 300: 16560 pixels differ
+test result: FAILED. 1 passed; 2 failed
+```
+
+With the cure: 3 passed, every pixel equal. No golden picture changed.
+
+**The baselines** (`$KIT/base/README.md`), from this tree with `brand_kit` off: the drawing lists of 11 shorts and 3 clips are **equal to V6.9's, 0 of them differ**; two exports made twice each: the clip's is the same file to the byte, the stitched short's differs in 111 of 806 frames at 52.4 dB or better (the encoder does not repeat itself; the sound is identical); two request bodies; 32 prompt snapshots with hashes; sizes: main 753,293 bytes (236,162 gz), core 1,118,261 (481,502), render 10,252,243 (5,998,371); IndexedDB version 6; the long page to its list 15.3 s, the page's start with a long video waiting 458 ms.
+
+**A run that was void, and why.** The first set of baselines came from another program's server: port 4190 was held by the Android session, and Playwright reuses a server it finds. It showed itself by a clip that could not load the speech model. Nothing of it was kept; the kit now refuses a server it did not start and uses a port of its own.
+
+**Differences from the plan.** None.
+
+**`ALLOW` rows:** 2 patterns (D-1106), for the last expressions of `render` and `render_mask`.
+
+**Tests.** `picture_store.rs` 3 passed. The renderer's others, unedited: `golden_frames` 67, `frost` 9, `image_draw` 3, `layered` 12, `mask` 8, `look_lists` 1, `stage` 7, unit 29: passed. Clippy of `offcut-render`: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

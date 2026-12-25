@@ -29,6 +29,9 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 ALLOW=(
   # P534, the mechanical class (DC-90): the one literal that lists every flag gains the new one
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* shorts_control: false \}\);$'  # D-1100
+  # P535: the last expressions of `render` and `render_mask` are kept in a `let` before the cure's call
+  'crates/offcut-render/src/vello_backend.rs|^        self\.renderer$'  # D-1106
+  'crates/offcut-render/src/vello_backend.rs|^            \.map_err\(\|_\| RenderError::Overlay\)$'  # D-1106
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

@@ -319,9 +319,22 @@ impl Overlay {
             height: self.height,
             antialiasing_method: vello::AaConfig::Area,
         };
-        self.renderer
+        let drawn = self
+            .renderer
             .render_to_texture(device, queue, &self.scene, &self.view, &params)
-            .map_err(|_| RenderError::Overlay)
+            .map_err(|_| RenderError::Overlay);
+        if self.scene.encoding().resources.patches.is_empty() {
+            self.forget_uploads();
+        }
+        drawn
+    }
+
+    /// V6.10 (D-1106, DC-86): every held picture is uploaded again on its next use. A render that
+    /// asks for no picture and no glyph frees vello's atlas, while its pictures stay marked as sent.
+    fn forget_uploads(&mut self) {
+        for image in self.images.values() {
+            self.renderer.mark_override_image_dirty(image);
+        }
     }
 }
 
@@ -375,9 +388,14 @@ impl Overlay {
             height: size.1,
             antialiasing_method: vello::AaConfig::Area,
         };
-        self.renderer
+        let drawn = self
+            .renderer
             .render_to_texture(device, queue, &scene, sheet, &params)
-            .map_err(|_| RenderError::Overlay)
+            .map_err(|_| RenderError::Overlay);
+        if scene.encoding().resources.patches.is_empty() {
+            self.forget_uploads();
+        }
+        drawn
     }
 }
 
