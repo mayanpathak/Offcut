@@ -16,6 +16,8 @@ TE-68 and TE-71 were the chat editing's and are retired with it (AB-31).
 | Transcription (P432, P443) | $0.09 | About $0.0022: P432's owed 10 minutes were sent in P443 with the founder's new key (8 windows, each answered, about 11.2 minutes of audio with the overlaps). TE-70 itself transcribed nothing: the kit's three videos used their stored transcripts | The founder's three videos |
 | **Total** | **$0.75** | **$0.2495** (after P448: $0.1155 + $0.0994 + $0.0324 + $0.0022) | |
 
+**As the build closes (P456, 2026-12-25).** The total is **$0.2495 of $0.75**; B6 (P451 to P456) made no real call. **Owed:** TE-70 and TE-72 on the founder's own three videos, about $0.15, which fits in the $0.5005 left; the live check after the two switches asks the same question on a video of the founder's. "Would post" was answered at CP 1: 4 of the 5 summaries.
+
 ---
 
 ## TE-67 — Does the fix show every frame once? (P420 measured; P421 on the built product)

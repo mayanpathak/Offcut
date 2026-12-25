@@ -13974,3 +13974,38 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
 
 **Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** line 3's reading of the short (the base's own run-to-run difference is not a difference of this release; reported, not a stop); the marker check's two refinements. **Open:** nothing. **Found, not fixed:** the short's few edge pixels that differ between two exports of the same build (V6.8's behaviour; not visible).
+
+## Entry 501 - 2026-12-25 - V6.9 P456: Copy-back, the sheets, the report; push 6. Milestone M7 (DECLARED CHANGE DC-72)
+
+**What was done.** No code. The plan's refinements of the three specs are written into them (plan §20, row by row), the four notes Setup left ("the plan binds until P456 copies it back") are replaced by "as built" notes that keep the old words as "Was", the margin report is final, the plan's exit checklist is read, and the Close's sheet is written in the kit. **DC-72:** from this commit the specs bind again for what V6.9 built; the plan stays as the record of how.
+
+**The copy-back, row by row (plan §20).**
+
+| Where | What is written |
+|---|---|
+| TS §49 | Marked **not built**: chat editing was cut by the founder (AB-31); no op log, route, panel, quota or event. The design is kept as written; it is left for the agent editor |
+| TS §52 | "V6.9, as built": the switch `AI_METER_ENABLED`; the table of the month's lines (requests 3 and 100, stylings 40 and 300, hours 5 and 50, the money stop $1.50 and $10); the unit and the ask id; the styling line with no label from the page; the hours and `audio_quota`; the ledger per person with its deposit, charge and refund; the route; the third migration; how the service's cap is sized; the ledger's two prices as P432 printed them (0.28 and 0.42) and what a call costs at them |
+| TS §45 | §45.1 the wish's types, `with_id`, INV-25 reread (a spec is made in `shorts.rs`, from a validated draft or a checked pick); §45.2 the optional `wish`, the part's own sentences, the ask header; §45.4 `@w1`, `@w1s`, the empty answer; §45.5 `validate_asked` and `pick_short`; a new §45.10 for the page: the wait, the card, the first request, the note, "Ask for more", the picker, the summary, the counter |
+| TS §22.1, §5 | The one new route's row was written in P427; `/chat-edit`'s row is marked not built. §5's rows for the new files were written by the prompts that made them (`check-file-tree`: ok) |
+| PS §11 (the plan's "PS §12") | The plan table: requests, stylings and hours on both plans; "unlimited long videos" and the soft ceilings removed, each with its "was"; "V6.9, as built" under it: the unit, the lines, the money stop, what happens at a limit, the measured costs |
+| PS §9.5, §10 L1 to L7 | A row for the control, the chat's row marked cut; one paragraph "V6.9, as built" after V6.4's, with the words on screen; L6 no longer promises chat. PS §12.7's table gains the row of what is typed to ask for shorts; §12.11 is marked not built |
+| BP §8A.9 | "V6.9 - Control (was: Chat editing)", with "As built"; the version table's row; the tests' and events' rows |
+| PS §13 | A pointer to `docs/v6.9/margins.md` |
+| TS P-1, P-14, §29, §7's edges | The wish sends typed text with the sentences, only at "Make shorts" and with the AI switch on; the server keeps a hash and numbers, never the words; `request-plan.ts` is no longer the one use-case that sends transcript text; the edges are `web/eslint.control.js`' |
+| TS P-5, P-15 | A long source can send more than one `POST /shorts`; the page reads `GET /ai/usage` with the meter on; `ask-shorts.ts` and `request-shorts.ts` both reach `/shorts`; a hand-picked short sends nothing |
+
+**`docs/v6.9/margins.md` is final:** the measured numbers as they were, the founder's decisions at CP 1 (the limits stay; the paid stop $10), what is paid and what is owed. **`experiments.md`** closes its spend table.
+
+**The Close's sheet** (`close.md` in the kit, outside the repository): the three values the founder reads on Render before the merge (the two `PLAN_PRICE_*` must read 0.28 and 0.42, because the stop, the deposit and each person's ledger are counted with them; how to size `AI_MONTHLY_CAP_USD`: the people who pay × $10 is the safe value, the typical month × the people the expected one); the merge with everything dark and live check 0; then the meter and the flag in one sitting, the server first; live check 1 step by step; the roll-back, fastest first (the flag off, then the meter, then the one commit of the stutter fix, then the merge); the tag at the founder's word. One fact the prompts did not have: the page's flags are the GitHub variable `OFFCUT_FEATURES_ON`, read when `deploy-web` builds, not a setting on the host.
+
+**M7's five lines.** (1) CI: push 6's run is read when it ends, and its result is in the batch report and at the start of the Close (push 5's run was green); the media suites of §14.3 are green on this computer (P455: look 42 and 1 skipped, sound 11, link 10, layers 6 and 1 skipped; `control.spec.ts` 8, P454). (2) CP 1 is answered and built (P451, Entry 496); the wish's privacy words were approved there with one change. (3) The copy-back is done; the deploy and roll-back sheet is written; `margins.md` is final with the founder's decision. (4) The spend is **$0.2495 of $0.75**; owed: TE-70 and TE-72 on the founder's own three videos. (5) `cargo deny check`: advisories, bans, licenses and sources ok. Push 6 follows this commit if the repository is public at that moment. **B6 and M7 are ticked** in plan §5.2; plan §19's checklist is read, and each box that waits for the Close says so.
+
+**Differences from the plan.** §20 names "PS §12" for the plan table; it is in PS §11. §20 names TS §29 for the one-sender rule; that rule is written in §7's edges and in P-1, so §29 gains one line that points to its proofs. Nothing else.
+
+**DC lines, `ALLOW` rows.** DC-72 (this copy-back). No `ALLOW` row.
+
+**Tests.** None to run: documents only. `node scripts/check-file-tree.mjs` through the gate; `gate: ok`; `cargo deny check` clean.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos (about $0.15).
+
+**Batch:** B6, its last prompt; pre-answers used: none. **Decided unattended (reversible):** where two of §20's rows are written (above). **Open, for the founder at the Close:** the picker's first second; the new sentence under "One summary short"; the two prices and the cap on Render. **Found, not fixed:** nothing new.

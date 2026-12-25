@@ -1,6 +1,6 @@
 # Offcut V6.9 — margins.md (the margin report)
 
-First version: P432, 2026-12-24, from TE-69's real calls (`experiments.md`). P456 closes it with the founder's decision on the limits. Numbers only: no video's words, no key, no person.
+First version: P432, 2026-12-24, from TE-69's real calls (`experiments.md`). **Final: P456, 2026-12-25,** with the founder's decisions on the limits at CP 1 (section 10) and the paid money stop at $10 (section 7). Numbers only: no video's words, no key, no person.
 
 **In one line.** At today's provider and the ledger's prices, a request for shorts on a 90-minute video costs **$0.016**, one styling **$0.0045**, and the heaviest honest person of a month **about $8.10** (up to $9.80 if every styling were the dearest one measured). Neither of the two lines the plan set is crossed: a full request stays under $0.10 and the person who uses every request under $10.
 
@@ -137,8 +137,12 @@ WHERE month = date_trunc('month', now())::date;
 
 ## 9. Owed
 
-- A real transcription call (the kit's `TRANSCRIBE_API_KEY` in `.env.deploy` is not the key of the provider its address names; the founder replaces one value). It is needed for TE-70 (P443).
-- Production's two prices and its cap, on the deploy sheet (P456).
+As the release closes its build (P456, 2026-12-25):
+
+- **Paid:** the real transcription call that P432 owed was made in P443 with the founder's new key (8 windows, about 11.2 minutes of audio, about $0.0022).
+- **Owed:** TE-70 and TE-72 on the founder's own three videos (about $0.15). They ran on the test videos; the folder of the founder's own was never there. The live check after the two switches asks the same question on a video of the founder's.
+- **For the founder at the Close:** production's two prices must read 0.28 and 0.42 for the tables of this report to hold, since the money stop, the deposit and each person's ledger are counted with them; and `AI_MONTHLY_CAP_USD` is sized as the people who pay × $10 for the safe value, or the typical month ($1.00) × the people for the expected one. Both are on the Close's sheet, which is kept outside the repository. Neither was read or changed by the build.
+- **The release's own spend:** $0.2495 of the $0.75 allowed (TE-69 $0.1155, TE-70 $0.0994, TE-72 $0.0324, transcription $0.0022). B6 made no real call.
 
 ## 10. The founder's decisions at CP 1 (2026-12-25)
 
