@@ -1,0 +1,189 @@
+# Offcut "App": appbuildplan.md (the build plan)
+
+How `docs/app/appimplementation.md` (the plan, draft 5, the final draft) is built: the batches, what each piece rests on, the milestones, and the stops agreed in advance. The prompts are in `docs/app/coding-promptsapp.md`. Written 2026-12-25, after the three audit rounds.
+
+---
+
+## 1. The whole release on one page
+
+| Day | Run | Prompts | Ends with | What the founder does |
+|---|---|---|---|---|
+| 1 | **B1** The phone, measured | Setup, P457 to P464 | M0, **M1**; push 1, the draft pull request, **the CP A page** | Before: the pre-flight round; the phone on the cable, Auto Blocker off; six clips. During: the phone sheet. After: **CP A**. About 2 hours of hands over about 4 hours |
+| 1 to 2 | **B2** The wrapper | P465 to P468 | **M2**; push 2 | The key script (5 minutes, their own terminal); one small merge; the Play account started |
+| 2 | **B3** A recording reaches the editor | P469 to P476 | The editor on the phone. No push | CP A's answers, if not given yet |
+| 2 to 3 | **B4** Export and share | P477 to P482 | **M3**; push 3 | The phone sheet (10 to 20 minutes) |
+| 3 | **B5** Every control | P483 to P490 | No push | Nothing |
+| 3 to 4 | **B6** Account, prices, words | P491 to P495 | **M4**; push 4 | The phone sheet |
+| 4 | **B7** B-roll in front | P496 to P502 | **M5**; push 5 | One clip of their own at the phone's best quality; the phone sheet |
+| 4 to 5 | **B8** The long video | P503 to P510 | **M6**; push 6 | One long video of their own; the phone sheet |
+| 5 | **B9** One video: the engine and the path | P511 to P518 | **M7** (P514); push 7 | Nothing |
+| 6 | **B10** One video: the plan and the export | P519 to P525 | **M8**; push 8 | One 5-minute recording of their own; the phone sheet (30 to 45 minutes) |
+| 7 | **B11** The app | P526 to P533 | **M9** (P532), **M10**; push 9, **the CP B page** | The signing script; the phone sheet; then **CP B** |
+| then | **Close** | | Live, tagged | CP B's answers, the merge, the variable, the Play Console sheet, the reviewers' way in, "tag" |
+
+77 prompts; Setup is counted apart. Since AP-22 nothing is filmed on the test phone: the files in `$KIT/clips/` stand in for every clip, long video and 5-minute recording named above. The next batch starts when the last one ends, also at night; a real-phone line that waits for the founder is "owed" and holds nothing.
+
+**What exists if the release stopped after a batch.** B1 to B3: nothing a person could use; the flag is off and the website is as it was. **B4: a useful product** in the phone's Chrome: a recording to a shared short. B6: every control. B7: B-roll in front. B8: long videos too. B9 holds the engine's 8 lines, proven in the same batch or taken out. B10: one video. B11: the package.
+
+**The pages the founder opens.** CP A: `C:/Users/Mayan/app-review/cpa/index.html`, also on the phone. CP B: `C:/Users/Mayan/app-review/cpb/index.html`. The phone sheets: `C:/Users/Mayan/app-review/sheets/b<n>.html`.
+
+---
+
+## 2. Why this order (the dependency table)
+
+| Piece | Rests on | So it comes |
+|---|---|---|
+| The folder made ready; the replaying proxy | The yes for `pnpm install` | Setup: nothing compiles and no phone gets an answer without them |
+| The flag, `dist-phone` | Nothing | First prompt: the phone needs a page to open |
+| Phone mode and `start()` | The flag | Before the boot: the boot is what they load |
+| The boot, the overlay's mechanism, the root | Phone mode | Before any phone screen; the built names are read from this build |
+| TE-73, TE-79a | The boot (the phone passes the gate) | Before anything is drawn: can this phone do it at all |
+| TE-74, TE-75, TE-76 | TE-73 | Day 1: each may change a design (HDR, the camera, saving) |
+| CP A | The numbers and the pictures | End of B1; the build does not wait for it |
+| The wrapper | The test address on the phone; the download yes | B2. Nothing of B3 to B10 rests on it, so it may be owed |
+| The sheet, back, the insets | The tokens | First of B3: every screen stands in them |
+| The way in | The sheet; sign-in's question | Before the work screen |
+| Phone video | TE-74 | Before M3's walk: the phone's own recordings are HEVC |
+| Save and Share | TE-76 | Before the export screen |
+| The transport's two rows | The editor's frame | B4, with the B-roll button's place kept free |
+| The word's sheet, the touch layer | The editor on the phone | B5 |
+| The price guards and the walk | Every screen so far | B6, and run again at M6 and M8 |
+| The picker's one mount | Phone rules for the picker | Before the button is put in the row |
+| Timings | The one mount | After it: they stand inside the picker |
+| The long path's frame | B3's work screen, B6's words | B8 |
+| The kept shorts | The export's hand-over (P477) | After it |
+| The engine's read door | Nothing of the page | First of B9 |
+| The caps | The read door's crate | Second |
+| **M7, the engine proven on computers** | The three engine prompts | **Before one line of the page is built on them** |
+| The choice | The way in; the long path's frame | After M7 |
+| The row, the preparation, the screens | The choice; `pick_one_video` | In that order |
+| Sections, pure, then asked | The row | B10 |
+| TE-79b | A real one video with a real plan | Before the five-minute screens: it sets the limit |
+| The package finished | CP A's icon; the key | B11 |
+| The audit, its fixes, **then** the proofs | Everything | The proofs prove what is merged |
+
+---
+
+## 3. Milestones
+
+A prompt marked "Milestone M<n>" ends by running that list and writing each line's result into its changelog entry. A red line with a row in §4 takes that row; any other red line stops the release. A line marked (phone) that waits for the founder's hands is "owed".
+
+**M0 (Setup)**
+
+- [x] `app-build` at Setup's commit, from `29a8993`; `gate: ok` on the unchanged tree; each of the gate's lists proven once by a scratch change that makes it fail; the key search shows that it read the sibling's `.env`.
+- [x] `pnpm install --frozen-lockfile` clean, `git status` shows no changed lock file; the type check and the wasm build answer; the same in `$KIT/base/tree`.
+- [x] The kit's proxy answers a recorded `/transcribe` and `/plan` to a plain `curl`, with no browser attached.
+- [x] (phone) The model, the chip and WebGPU are written (from the screenshots), the memory total added; a script reads a page in the phone's Chrome.
+- [ ] (phone, ticked after P457) The test address opens on the phone.
+
+**M1 (P464)**
+
+- [ ] TE-73, TE-74, TE-75, TE-76 and TE-79a each have their readings and their row of §16 taken, with the phone's model and Chrome's version beside them.
+- [ ] A computer on `dist-phone` reaches today's page; a source test holds that no top-level `await` exists in the entry or the boot.
+- [ ] §6.3's list of built names is fixed from a real build.
+- [ ] CP A's page opens on the computer and on the phone; its drawings are at the real sizes (two rows under the video, the sheet at 40%).
+- [ ] `gate: ok`; push 1; the draft pull request exists.
+
+**M2 (P468)**
+
+- [ ] (phone) The test app installs, opens the test build in Chrome with Samsung Internet as the default browser, and what `display-mode`, the referrer and the `mobile` hint say is written.
+- [ ] The merged manifest was read; nothing unplanned is in it.
+- [ ] The upload key exists outside the repo; its fingerprint is in `assetlinks.json` on `app-assetlinks`, with its pull request.
+- [ ] (phone, owed until the merge) The `release` app shows the live site full screen; after one online start it opens offline without a crash.
+- [ ] `gate: ok`; push 2.
+
+**M3 (P482)**
+
+- [ ] `phone.spec.ts`'s first path is green at 360 and 412 px.
+- [ ] (phone) Record → a short → Share, with no step that needs a computer; each step timed and photographed.
+- [ ] The screen stays on through the processing and the export, and may sleep after them, also after Cancel.
+- [ ] `gate: ok`; push 3.
+
+**M4 (P495)**
+
+- [ ] §9.1 to §9.3, §9.5, §9.7, the rows of §9.4 that are not B-roll, and the rows of §9.8 whose prompt is at or before P495: reached by touch at 360 px, or on §5.4's list with the reason.
+- [ ] The price source test and the drawn price walk are green; the landing page at a phone's size, not inside the app, equals the base's.
+- [ ] No banned word on any screen that exists.
+- [ ] (phone) The same table by hand.
+- [ ] `gate: ok`; push 4.
+
+**M5 (P502)**
+
+- [ ] The spec's B-roll path: add at the watched moment, set the timing, change it, remove it; a refusal shows inside the sheet and leaves no empty undo step.
+- [ ] §9.4's B-roll rows reached by touch.
+- [ ] (phone) A stock clip and the founder's own best-quality clip, added and re-timed, both in the exported short; `brollsMissing` = 0.
+- [ ] `gate: ok`; push 5.
+
+**M6 (P510)**
+
+- [ ] The spec's long path from the wish card to an opened short, the picker, the kept shorts one at a time.
+- [ ] §9.6 and the rest of §9.8 reached by touch; the price walk and the word scan again, over the long path.
+- [ ] A list, then a short clip, then Home: the Continue card is there. No file is taken while a job runs.
+- [ ] (phone) One real long video → the wish → a kept short exported, once through the real chooser.
+- [ ] `gate: ok`; push 6.
+
+**M7 (P514)**
+
+- [ ] Every "equal answers" test green, with its expected answers recorded on the unchanged line.
+- [ ] The tests and clippy of the six crates; only the two named test lines changed.
+- [ ] The eight older media suites green on their own rebuilt folders.
+- [ ] The base against itself once, then the base against this build on the three named clips: request bodies and engine answers equal.
+- [ ] The diff under `crates/` holds the added lines of table A, the 8 lines and the 2 test lines, and nothing else.
+
+**M8 (P525)**
+
+- [ ] The spec: a 4-minute recording from the choice to "ready", its sections answered from cut-up recorded plans; a reload at each stage; a failed preparation's card.
+- [ ] TE-79b: three runs, one through the real chooser; the limit set from them.
+- [ ] (phone) The founder's 5-minute recording → one video with the AI's plan through all of it → exported and saved.
+- [ ] The price walk and the word scan over its screens.
+- [ ] `gate: ok`; push 8. **Not green at the end of day 6: one video is hidden (AP-20).**
+
+**M9 (P532)**
+
+- [ ] After the audit's fixes: flag off = today (no phone file fetched; the pictures within the noise).
+- [ ] Flag on, on a computer that does not pretend to be a phone = today; the two sets of pictures lie in two folders.
+- [ ] A computer's requests and engine answers equal the base's; the older suites whose inputs changed since M7 are green.
+
+**M10 (P533)**
+
+- [ ] (phone) The test app passes the walk; G-15's table is written.
+- [ ] The signed bundle (or unsigned, the signing owed), the store kit, the founder's Console sheet and the CP B page exist.
+- [ ] The plan's §19, line by line; the copy-back done; real spend at or under $0.50 and every "real call owed" listed.
+- [ ] CI green on the last push; `gate: ok`; push 9.
+
+---
+
+## 4. Stops agreed in advance
+
+**The plan's §18.4 is the list, whole, and binds as written.** (U): decided unattended, reversible. (S): stops the chain. These rows are added here because they follow from the text and have no row there:
+
+| Situation | What the batch does | Mark |
+|---|---|---|
+| `pnpm install --frozen-lockfile` wants to change the lock file, or fails | One honest look for the cause; then stop: the packages must be the website's own | **S** |
+| P459's first build shows another phone file in a computer's start than §6.3 names | If the file does nothing on a computer: named in §6.3's table and taken out of the pattern, in the entry; if it does something: found and fixed in the prompt | U |
+| `E_MODEL_DOWNLOAD` turns out to be shown by another phone screen | The smallest other existing code nothing on the phone shows; written as "As read (P472)" | U |
+| `onClickCapture` cannot stop a reused button's own handler | The question is asked by the frame's own button beside the reused one, which is hidden by a rule | U |
+| The preview at "half" is judged too small at CP A | "Half" becomes 36%, or the sheet opens at "peek"; tokens only | U |
+| A line outside §15.2 must be **added** in an old file that §15.2 lists | A D-number (D-1084 on) in the plan and the entry first, when it does nothing on a computer | U |
+| A red milestone line with no row; a test that cannot be made green inside its prompt | Stop | **S** |
+| Two stops in one night with one cause | The report leads with the cause, not with the two prompts | U |
+
+---
+
+## 5. What each batch leaves for the next
+
+**B1:** `$KIT/base.txt`, `$KIT/base/tree`, the stack (`stack/up.sh`, `down.sh`, the replaying proxy), `harness/build-keyed-phone.sh`, `phone/` (every reading, one file a test, with the model and Chrome's version), the phone sheet's form, the CP A page.
+**B2:** `android/`, `harness/build-android.sh`, `keys/` (outside `$KIT`), the debug link file in the proxy, `app-assetlinks` with its pull request.
+**B3, B4:** the shell; `phone.spec.ts`; the first walk's times.
+**B5, B6:** the overlay; the price walk; the word scan as part of the spec.
+**B7:** TE-80's readings; **B8:** the long path's walk; a replayed long video with a phone's sizes.
+**B9:** M7's proof in `$KIT/m7/`; the wasm of this branch.
+**B10:** TE-79b in `$KIT/te79b/`, the limit, the cut-up section answers.
+**B11:** the bundle, the store kit, `$KIT/close.md`, the CP B page.
+**Close:** the tag `app`, the closing entry, the memory notes, the runner moved to `sh2clips/archive/`.
+
+---
+
+## 6. Ticks
+
+The Ticks line is in the plan, §5.2.

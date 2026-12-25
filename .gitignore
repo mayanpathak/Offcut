@@ -58,3 +58,14 @@ web/dist-link/
 web/dist-layers/
 # The e2e build with `shorts_control` on (v6.9implementation D-922). Never committed, never deployed.
 web/dist-control/
+# The e2e build with `phone` on (docs/app D-1007). Never committed, never deployed.
+web/dist-phone/
+# The Android app: built files, this computer's own paths, signing keys (docs/app §4, §15.7).
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
