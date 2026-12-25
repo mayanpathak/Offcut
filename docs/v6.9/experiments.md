@@ -323,12 +323,20 @@ Clipped words at the edges: the picks 6 of 8, the rules' shorts 3 of 8.
 
 **Result.**
 
+**P452, 2026-12-25, on d1.** The base arm is a flag-off build (`build:e2e:layers`) of the tree after P421, made again for this reading; its files and sizes are the baselines' own, byte for byte (`$KIT/base/sizes.txt`). This code is the flag-off build of P451's tree. The arms took turns, the order turned each round; every export and every long page ran in a fresh page; nothing else ran on the machine. The middle of the runs is read.
+
 | Line | Base | This code | Inside |
 |---|---|---|---|
-| Export, a clip | | | |
-| Export, a stitched short | | | |
-| Flag off: the long page to its list | | | |
-| The picker opens, 90 minutes | — | | |
-| The longest task while typing in the search box | — | | |
-| The main bundle, compressed | | | |
-| The render module, compressed | | | |
+| Export, a clip (60 s, 1,853 frames; five rounds) | 30.80 s | 30.82 s (+0.07%) | Yes |
+| Export, a stitched short (806 frames; fifteen rounds) | 13.90 s | 13.83 s (−0.5%) | Yes. The first five rounds alone read 13.60 s and 13.93 s (+2.5%); one arm's own runs spread by 2% (13.50 to 14.30 s), so ten more rounds were run: in those this code was the faster by 1.1% |
+| Flag off: the long page to its list (12 minutes, six cards; five rounds) | 15.74 s | 15.74 s (−0.01%) | Yes |
+| The picker opens, 90 minutes (4,412 sentences, 18,471 words; eleven page loads) | — | 320 to 399 ms the first time, the middle 379 ms; 77 to 117 ms again | Yes (the line is 500 ms) |
+| The longest task while typing in the search box | — | None over 50 ms. The search's own work is 1 to 7 ms a key, and a key is on screen in 10 to 45 ms (one of 66 ms). **In about the first second after the picker opens the page's frames are late** (the browser is still painting the long list): three keys typed at once after the open waited 304 to 367 ms, 454 to 495 ms and 88 to 113 ms for their frame, the same in each of three runs | Typing does not stutter; the first second after the open does. Reported (U): the founder decides at the Close |
+| The main bundle, compressed (gzip -9) | 230,718 bytes (`pnpm build`); 233,963 (the flag-off test build) | 232,849 (+2,131); 236,088 (+2,125) | No line. It is what the old files gained by added lines (the lazy doors to the control, the meter's words) |
+| The render module, compressed (gzip -9) | 5,982,418 bytes | 5,998,905 (+16,487) | Yes (the line is 25 kB): the three new doors (a wish's request, its check, a pick) |
+
+**The one honest look (the short's first five rounds).** No line an export runs through changed since the base: `git diff` of the worker, the module's loader and the render crate's glue shows only three new functions, which an export never calls. A slowdown of every frame would show on the clip, which has 2.3 times the frames and reads +0.07%. Ten more rounds settled it.
+
+**What did not work, and was thrown away.** The first try opened each item once on each arm and exported it five times in the same page: only the first export is an encode, a repeat comes back in under 0.1 s (the page hands back the file it has). Those readings are not in the table.
+
+**Not measured.** The picker's first second is seen in a browser without a window on d1; a person's hand takes longer than that to reach the search box, and what they would feel was not judged here.

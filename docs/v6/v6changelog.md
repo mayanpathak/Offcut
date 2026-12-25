@@ -13821,3 +13821,39 @@ Added lines only: the enum's member and the count's list in `errors.rs`; the var
 **Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos (their folder is not there).
 
 **Batch:** B6, its first prompt; pre-answers used: CP 1's answers (`$KIT/session-answers.md`, the three "CP 1" blocks), above all "paid $10", "Ship with a warning line", 4 of 5 summaries, "Stop that event"; no question was asked at B6's pre-flight. **Decided unattended (reversible):** D-956's form (per short; added lines in `prepare-shorts.ts`); the full stop on the warning line; the new sentence `summaryUsed`; the warning line is shown always in way 2 (not only once a topic or a length is chosen); the privacy rows' date moved to 25 December. **Open:** nothing of P451. `web/dist-flags` and `web/dist-layers` are older trees: P455 builds them again before its lines. **Found, not fixed:** the "Ask for more" card's example, "a 90-second short about pricing", is read as a length only and so asks for 8 shorts (known since TE-70; "one 90-second short about …" sets the count).
+
+---
+
+## Entry 497 - 2026-12-25 - V6.9 P452: Speed and size
+
+**What changed.** Documents only: `experiments.md` gains G-14's table. No line of the page, of the server or of a crate. No reading asked for a fix.
+
+**How it was read.** Two arms on d1, taking turns, the order turned each round, the machine otherwise idle (the founder was told first, with one trial round's time: 65 s). **The base** is a flag-off build (`build:e2e:layers`) of the tree after P421 (`169a94f`), built again for this reading in the clean working tree, checked out detached and put back: its files have the baselines' own names and sizes, byte for byte (`$KIT/base/sizes.txt`), so the arm is the baseline's. **This code** is the flag-off build of P451's tree. Every export and every long page ran in a fresh page. The middle of the runs is read. Drivers and results are in the kit (`harness/p452-*.sh`, `zz-p452-*.spec.ts`, `b6/g14/`).
+
+**G-14.**
+
+| Line | Base | This code | Inside |
+|---|---|---|---|
+| Export, a clip (60 s, 1,853 frames; five rounds) | 30.80 s | 30.82 s (+0.07%) | Yes |
+| Export, a stitched short (806 frames; fifteen rounds) | 13.90 s | 13.83 s (−0.5%) | Yes, after ten more rounds (below) |
+| Flag off: the long page to its list (five rounds) | 15.74 s | 15.74 s (−0.01%) | Yes |
+| The picker opens, 90 minutes (eleven page loads) | — | 320 to 399 ms the first time, the middle 379 ms; 77 to 117 ms again | Yes (500 ms) |
+| The longest task while typing in the search box | — | None over 50 ms; a key is on screen in 10 to 45 ms. In about the first second after the picker opens, frames are late: three keys typed at once waited about 0.3, 0.5 and 0.1 s | Reported (U) |
+| The main bundle, compressed | 230,718 bytes (`pnpm build`) | 232,849 (+2,131) | No line; reported |
+| The render module, compressed | 5,982,418 bytes | 5,998,905 (+16,487) | Yes (25 kB) |
+
+**The one honest look.** The short's first five rounds read 13.60 s against 13.93 s, +2.5%, outside the 1% line. Looked at once, as the prompt allows: (1) no line an export runs through changed since the base (the worker, the module's loader and the render crate's glue gained three functions an export never calls); (2) the clip, with 2.3 times the frames, read +0.07%; (3) one arm's own runs spread by 2%. Ten more rounds were run: this code was the faster by 1.1% in them, and over all fifteen the short reads −0.5%. **The export is not slower: no stop.**
+
+**The picker's first second (U).** The search's own work is 1 to 7 ms a key. The late frames belong to the open: the browser is still painting the 4,412 rows for about a second after the list is in the page, and a key typed in that second waits for its frame (304 to 367 ms, 454 to 495 ms, 88 to 113 ms, the same in three runs). Typed three seconds after the open, or typed again, every key shows in 10 to 45 ms. The opening's own line (the first frame with the list) is inside 500 ms. Build plan §4's row for the picker: reported with the measured numbers; the founder decides at the Close. Measured in a browser without a window; what a hand feels was not judged.
+
+**Thrown away.** The first try exported five times in one page an arm: only the first is an encode (a repeat hands back the file in under 0.1 s). Those numbers are in no table. The driver now opens a fresh page for every export.
+
+**Differences from the plan.** The short's export has fifteen rounds, not five (the honest look). The base's times were read again beside this code's, not taken from B1's notes (16.19 s for the long page then; 15.74 s now, on both arms).
+
+**DC lines, `ALLOW` rows.** None.
+
+**Tests.** No repo test new or run (no code changed). The four builds (`p452-arms-build.log`): all exit 0, the tree clean and on `v6.9-build` after them. `pnpm build` ran twice (the base's and this tree's), with `check-hosts`: ok. The gate.
+
+**Real calls.** None. The release: **$0.2495 of $0.75**. **Owed:** TE-70 and TE-72 on the founder's own three videos.
+
+**Batch:** B6; pre-answers used: none. **Decided unattended (reversible):** the picker's first second is reported, not changed (build plan §4); the base arm was built by a detached checkout of the clean tree, with no install and no second copy of the repo. **Open:** the founder's word on the picker's first second, at the Close. **Found, not fixed:** an exported file's size differs by up to 41 kB run to run on both arms (the known difference of the exported sound); the "longtask" reading of the browser never fired, also where a key waited 0.5 s, so "no long task" rests on the search's own 1 to 7 ms.
