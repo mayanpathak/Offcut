@@ -14203,3 +14203,17 @@ Nothing sends a kit yet: the page's side is P539.
 **Tests.** `offcut-wasm-render` 85 passed, 6 of them new; `edit.rs` 27 passed, 2 new: edits of V6.1, V6.3 and V6.9 are written back byte for byte. Clippy of the three crates: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 510 - 2026-12-26 - V6.10 P539: The door in the page: one place adds the kit
+
+**What changed.** `web/src/state/brand-store.ts` holds the kit as it is drawn and `brandedEdit`, which adds it to an edit, or takes it away when the short says `brand_off`; with nothing to do it returns the same object. `drawnEdit`, the one place every scene's edit passes, calls it first: one line, so the preview, the pictures and the exports all get it. In the export's key a **Free** edit goes in without the kit, because Free is drawn without it: a kit does not make a Free export be made again. `posterKey` is there for the pictures of the list (P545). `__offcutDev.brand(drawn)` sets a kit without a screen, only in builds that have the hooks, and leaves no step to undo.
+
+The store is empty at the start and nothing on a screen fills it: the product is as it was.
+
+**Tried in the browser** (`dist-brand`, a clip, four instants): a green and Narrow set through the hook appear in the caption, in its box, in a card's title and its line; the card's small text keeps Inter, as D-1113 says. The frame lists hold them; the instant with no words is unchanged; with the kit taken away the four lists equal the first ones exactly; the undo button does not move.
+
+**Differences from the plan.** None. **`ALLOW` rows:** none.
+
+**Tests.** 146 in the 5 files touched or named (`brand-store`, `render-cache-key`, `look-defaults`, `control-preview-reload`, `start-export`), the last three unedited; the keys of a fixed clip with no kit are the bytes the code gave before this prompt. Type check and linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

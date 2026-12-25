@@ -16,6 +16,8 @@ import { setCatalog2 } from "../state/plan-store";
 import { setHoldEnd } from "../state/plan-store";
 import { update } from "./review-update";
 import { withGlass } from "./look-defaults";
+// V6.10 (P539): the brand set without a screen.
+import { type DrawnBrand, useBrandStore } from "../state/brand-store";
 import { pool, whenFree } from "../workers/pool";
 import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
 // V6.4 (P245): the long path's sound on any file, for `opus-audio.spec.ts`.
@@ -235,6 +237,15 @@ export async function frameList(at: number): Promise<unknown> {
  */
 export function setGlass(on: boolean): Promise<void> {
   return update((edit) => withGlass(edit, on), "scene", null);
+}
+
+/**
+ * V6.10 (P539): the brand the shorts of this tab are drawn with, as the page would hand it over (`null` for none),
+ * and the open clip's scene set again with it, as a review change is. No step of the person's history is made.
+ */
+export function brand(drawn: DrawnBrand | null): Promise<void> {
+  useBrandStore.setState({ drawn });
+  return update((edit) => ({ ...edit }), "scene", null, undefined, () => true);
 }
 
 /** V6.3 (D-515, P231): the stage times of the last export, or `null`; local only, for the checkpoints. */
