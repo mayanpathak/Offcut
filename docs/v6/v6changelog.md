@@ -14169,3 +14169,21 @@ With the cure: 3 passed, every pixel equal. No golden picture changed.
 **Tests.** `brand-colors.test.ts` 8 passed; `brand_theme.rs` 6 passed; `styles_use_theme.rs` 1 and `display_list_snapshots.rs` 12, unedited, passed. Clippy of `offcut-scene`, `tsc`, `eslint`: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 508 - 2026-12-26 - V6.10 P537: The font, the letters it lacks, the titles too wide for it
+
+**What changed.** `brand::fonts`: a clone of the embedded set in which keys 4 and 1 hold Montserrat Black, Anton, Bangers or the italic serif (`FontSet::with_face`, the one new function of `fonts.rs`). `brand::build`: without a brand font `build_scene` once, as today; with one, the scene twice, and Offcut's own faces win when the brand's build failed or shows fewer visuals of any one kind. `brand::covers`: Latin-1 without U+00AD, U+00B5 and U+00FF, the 15 marks, and the emoji that `NotoEmoji-Variable.ttf` really holds (135 ranges read from the file). Nothing calls them yet.
+
+**What a font reaches, read on the lists.** The captions of Clean, Bold, Glow and Type; the opening title in all 11 styles; a card's heading and numbers ("3 reasons", "1 2 3", "3,000 hours", "72%", "12 hours", "VS", "Batching") and the end card's line. Not reached: the quote, the text moment, list items and labels, and every card of Tech.
+
+**How often a font gives way (for CP 1):** of 200 seeded plans, 90 with an opening title: **0 in Heavy, 0 in Narrow, 0 in Comic, 0 in Slanted.** It does happen: the title "Communication wins" does not fit in Heavy, and that short keeps Offcut's font with its title. "Why entrepreneurs quit" and "Take responsibility now" fit in all four.
+
+**How "built once" is counted:** by the calls themselves. `build` hands `build_scene` to an inner function, and a unit test gives that one a counting closure: one build without a font, two with one, and Offcut's own as the answer when the first fails or has lost its card.
+
+**Letters.** Each of the 203 covered characters and its upper case is in each of the four files. Not covered, so the whole short keeps Offcut's font: ₹, ł, Cyrillic, Devanagari, U+00AD, U+00FF, U+00B5, and also a loose accent, ★, → and a line break.
+
+**Differences from the plan.** The seeded plans run without a frame path and without the look: neither can take a visual away at the build. **DC lines.** None. **`ALLOW` rows:** none.
+
+**Tests.** `brand_font.rs` 8 passed (9 s); the count in `brand/mod.rs` 1 passed; `fonts.rs`' own 9, unedited, passed. Clippy of `offcut-scene`: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

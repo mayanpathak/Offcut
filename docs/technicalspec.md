@@ -659,6 +659,7 @@ offcut/
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
 │   │       ├── brand_theme.rs         (V6.10, P536) a kit's colours on the drawing lists of 11 styles: every text reads on what is flat under it; the second colour is on key words only; without a kit the lists are today's
+│   │       ├── brand_font.rs          (V6.10, P537) the brand's font: which texts it reaches in each style and on each card; every letter `covers` answers for is in each of the four faces; no visual is lost, with titles too wide for a face and over 200 seeded plans (the generator is sound_lists.rs's)
 │   │       ├── timemap_identity.rs    the scene on the identity map (S-1)
 │   │       ├── cut_map.rs             (V6.3) the scene on a cut map: removed words, pages at joins, a number split by a join, items, the summary (DC-5, D-542, v6.3implementation §10)
 │   │       ├── catalog_complete.rs    catalog kinds and drawn kinds are one set (INV-23)
