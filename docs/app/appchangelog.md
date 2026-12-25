@@ -85,3 +85,17 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Owed to P460b:** the 90-second clip, the preview's pictures a second, TE-79a's memory readings. The founder needed the phone; the runs wait for it.
 
 **Tests.** 217 in the 6 files of the gate, the phone and the export, all passed (6 new, `phone-encode.test.ts`). The type check and the linter: clean. `gate: ok`. **Real calls:** the captions and the plan of one 30-second clip, $0.0038.
+
+## Entry 6 - 2026-12-26 - P464, first part: the phone's sizes, and the CP A page
+
+**Out of order, on purpose.** The founder needed the phone, so the part of P464 that needs none was made before P460b to P463; the runs for those wait for the phone.
+
+**What changed.** `ui/styles/phone-tokens.css`: §7's numbers, each once, under `[data-device="phone"]`, loaded by the boot. No screen uses them yet. Movement stops under "reduce motion".
+
+**A computer** asks for no phone file: read on the built page (`/app` and `/`), where the boot is now two files, `boot-<8 letters>.js` and `.css`; §6.3's pattern already covers both.
+
+**CP A's page** (outside the repo, `app-review/cpa/`): six screens in look A and look B at 360 x 800, at the real sizes, looked at before the founder sees them; nothing in them is cut or runs off the side, and the page does not scroll sideways at 360 px. Three icons, four questions. The phone's numbers go in when they are measured.
+
+**The kit, for later prompts.** On the phone the page is now `http://localhost:4173`, led over the cable to the proxy on 4184: the asset host lets in 4173 and not 4184, which is why the first export had no music.
+
+**Tests.** 130 in the 9 files of the boot, the gate and the words, all passed. The type check, the linter, `cargo deny check`: clean. `gate: ok`. **Real calls:** none.

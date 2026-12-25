@@ -1,0 +1,54 @@
+/* App (docs/app §7, D-1080): the phone's sizes and spaces, each once. The boot loads this file, on a phone only, and
+   `PhoneRoot` writes data-device="phone" on <html> while a phone's own screen is shown. The colours are the dark
+   system's own (tokens.css); look A, "Studio", is what these numbers draw until the founder's answer at CP A. */
+
+[data-device="phone"] {
+  /* The smallest thing a finger must hit, and the space between two of them. */
+  --ph-tap: 48px;
+  --ph-gap: 8px;
+  --ph-side: 16px;
+
+  --ph-safe-top: env(safe-area-inset-top, 0px);
+  --ph-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* The bars. The safe areas come on top of these. */
+  --ph-appbar-h: 56px;
+  --ph-tabbar-h: 56px;
+  --ph-button-h: 48px;
+  --ph-action-pad: 12px;
+  --ph-row-h: 56px;
+
+  /* The video and what stands under it: two rows, the scrub bar and the buttons. */
+  --ph-transport-row-h: 48px;
+  --ph-transport-h: calc(2 * var(--ph-transport-row-h));
+  --ph-pinned-h: 96px;
+
+  /* A sheet: its handle, its half height, and its full one, up to under the app bar. */
+  --ph-handle-h: 20px;
+  --ph-sheet-peek: calc(var(--ph-handle-h) + var(--ph-tabbar-h) + var(--ph-safe-bottom));
+  --ph-sheet-half: 40dvh;
+  --ph-sheet-full: calc(100dvh - var(--ph-appbar-h) - var(--ph-safe-top));
+
+  /* Words. No field is under 16 px, or Android enlarges the page when it is touched. */
+  --ph-fs-body: 16px;
+  --ph-fs-dense: 15px;
+  --ph-fs-small: 13px;
+  --ph-fs-title: 20px;
+  --ph-fw-title: 600;
+
+  --ph-r-control: 10px;
+  --ph-r-card: 14px;
+  --ph-r-sheet: 20px;
+
+  --ph-thumb: 28px;
+
+  --ph-sheet-ms: 180ms;
+  --ph-press-ms: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-device="phone"] {
+    --ph-sheet-ms: 0.01ms;
+    --ph-press-ms: 0.01ms;
+  }
+}
