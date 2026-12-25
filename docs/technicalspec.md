@@ -778,6 +778,7 @@ offcut/
 │           ├── part_api.rs            (V6.3) PartDemuxer: a short's other part files, demuxed for the video decoder (D-514)
 │           ├── shorts_api.rs          (V6.4) shorts_request_of, validate_shorts (with the rules' top-up), shorts_from_rules: the Director's stateless entries (D-602, P254)
 │           ├── asked_api.rs           (V6.9, P433, P436) shorts_request_asked, validate_shorts_asked: the doors of a wish; pick_short: the door of a pick (a short's spec, or the reason by name); each one object in and one out, with the silence profile (v6.9implementation §6.3)
+│           ├── brand_api.rs           (V6.10, P538, P541; v6.10implementation §6.1) the person's brand, read from `set_scene`'s input on its own: `given` (none on Free, none when it cannot be read), `dress` (the theme and the faces), `texts_of` (every text that is drawn: a letter the brand's font lacks keeps Offcut's for the whole short)
 │           ├── sound_api.rs           (V6.7, P332) music_library_ids: the library's ids for the page's manifest to match; later the cue list (P339) and the choice of track (P346) (v6.7implementation D-732)
 │           └── mux_api.rs             Mp4MuxerHandle
 ├── server/

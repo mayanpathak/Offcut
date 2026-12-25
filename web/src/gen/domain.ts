@@ -365,7 +365,11 @@ broll_ideas?: Array<BrollIdea>,
 /**
  * V6.8 (D-855, DC-46): the short zoom at a short's joins.
  */
-join_zoom?: boolean, };
+join_zoom?: boolean,
+/**
+ * V6.10 (D-1125): this short is drawn without the person's brand. Left out while false.
+ */
+brand_off?: boolean, };
 
 /**
  * One stretch of the program, in program order.

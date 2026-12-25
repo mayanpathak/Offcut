@@ -14187,3 +14187,19 @@ With the cure: 3 passed, every pixel equal. No golden picture changed.
 **Tests.** `brand_font.rs` 8 passed (9 s); the count in `brand/mod.rs` 1 passed; `fonts.rs`' own 9, unedited, passed. Clippy of `offcut-scene`: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 509 - 2026-12-26 - V6.10 P538: The door in Rust: the kit read, never on Free
+
+**What changed.** `offcut-wasm-render/src/brand_api.rs` reads a kit from `set_scene`'s own input (`edit.brand`, `profile.kind`, nothing else). No kit, one that cannot be read, or a **Free** profile: none, and the scene is Offcut's own. `dress` gives the scene its theme and its faces: the colours through `hex`, the font only when it has every letter that is drawn. `texts_of` gathers those after the plan is validated: the words, the words typed over, the numbers written out, the hook, and every string of every kind, by a `match` that names all 21 kinds, so a new one does not compile until it is answered. `scene_of` builds through `brand::build`. `EditState.brand_off` ("without my brand"), left out while false; the TypeScript types regenerated.
+
+Nothing sends a kit yet: the page's side is P539.
+
+**Read in the tests.** A letter the font lacks keeps Offcut's font wherever it stands: a spoken word ("złoty"), a word typed over, only the hook, only a card's label, "50 thousand rupees" written as "₹50k", and "dollars" typed over with "rupees", where only the validated plan has the sign. The colours stay in every one.
+
+**The older page** (the build of P535, before this member existed): a short whose stored edit says `brand_off` was opened from the long page's list after a reload: it opens, every list of every tenth frame equals the one before (0 differ), a change of style is stored, and the member it does not know is kept. A single clip's edit is never read again after a reload; only a short's is.
+
+**Differences from the plan.** None. **`ALLOW` rows:** 7: the 6 lines of `scene_api.rs` that plan §15.2 names (D-1112, D-1113, D-1115), and the generated `domain.ts`, whose last member moved (D-1125). `scene_api.rs` ends at 700 counted lines.
+
+**Tests.** `offcut-wasm-render` 85 passed, 6 of them new; `edit.rs` 27 passed, 2 new: edits of V6.1, V6.3 and V6.9 are written back byte for byte. Clippy of the three crates: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

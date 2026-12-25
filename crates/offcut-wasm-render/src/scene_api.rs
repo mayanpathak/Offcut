@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use offcut_plan::{Dropped, PlanConfig, RejectReason, from_rules, validate};
 // The scene crate, through the renderer: this crate does not depend on it (D-61).
 use offcut_render::scene::safe_area::{CANVAS_HEIGHT, CANVAS_WIDTH};
-use offcut_render::scene::{FontSet, Hit, Rect, Rgba, Scene, SceneInput, Theme, build_scene};
+use offcut_render::scene::{Hit, Rect, Rgba, Scene, SceneInput, brand};
 // V6.2 (P209, DC-16): the video mirror.
 use offcut_render::scene::{CropRect, DrawCmd, VideoSlot};
 use offcut_types::Enhance;
@@ -89,6 +89,8 @@ struct SceneInputValue {
     /// V6.6b (QT23, Entry 310): whether the edit names a look (`LookGiven`), set by `set_scene`.
     #[serde(skip)]
     looked: bool,
+    #[serde(skip)]
+    brand: Option<crate::brand_api::Kit>, // V6.10 (D-1115): the person's brand, set by `set_scene`.
 }
 
 /// V6.6b (QT23, Entry 310): whether `set_scene`'s input names a look in its
@@ -455,8 +457,7 @@ fn scene_of(
     } else {
         plan
     };
-    let theme = Theme::default_for(edit.style);
-    let fonts = FontSet::embedded();
+    let (theme, fonts) = crate::brand_api::dress(&input.brand, &edit, &plan, &input.transcript);
     // V6.6b (Entry 305, known issue 5): at catalog 4 (the flag), a year in the captions is shown
     // as one ("1947"); without it, the transcript as it is. Validation above read it as it is.
     // QT23 (Entry 310): and only for an edit that names a look: a clip of before, or one started
@@ -468,7 +469,7 @@ fn scene_of(
         time_map: std::borrow::Cow::Borrowed(&input.time_map),
         applied_cuts: input.applied_cuts,
     };
-    let scene = build_scene(SceneInput {
+    let scene = brand::build(SceneInput {
         transcript: &input.transcript,
         plan: &plan,
         edit: &edit,
@@ -591,8 +592,9 @@ impl RenderSession {
             .ok()
             .and_then(|text| text.cut(looked));
         let layers = crate::layers_api::GivenLayers::of(&input); // V6.8 (D-845): the B-rolls, read on their own.
-        let input: SceneInputValue = from_js(input, "SceneInput")?;
-        let input = SceneInputValue { looked, ..input };
+        let brand = crate::brand_api::given(&input);
+        let mut input: SceneInputValue = from_js(input, "SceneInput")?;
+        (input.looked, input.brand) = (looked, brand);
         let offset = input.edit.crop_offset;
         // V6.6b (P302, D-680): glass is what makes a scene draw a frost.
         let glass = input.edit.look.glass;

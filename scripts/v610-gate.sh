@@ -32,6 +32,15 @@ ALLOW=(
   # P535: the last expressions of `render` and `render_mask` are kept in a `let` before the cure's call
   'crates/offcut-render/src/vello_backend.rs|^        self\.renderer$'  # D-1106
   'crates/offcut-render/src/vello_backend.rs|^            \.map_err\(\|_\| RenderError::Overlay\)$'  # D-1106
+  # P538: generated: `brand_off` follows the member that was the last
+  'web/src/gen/domain.ts|^join_zoom\?: boolean, \};$'  # D-1125
+  # P538: the scene's theme and faces come from `dress`, and `brand::build` builds it (plan 15.2)
+  'crates/offcut-wasm-render/src/scene_api.rs|^use offcut_render::scene::\{FontSet, Hit, Rect, Rgba, Scene, SceneInput, Theme, build_scene\};$'  # D-1115
+  'crates/offcut-wasm-render/src/scene_api.rs|^    let theme = Theme::default_for\(edit\.style\);$'  # D-1112
+  'crates/offcut-wasm-render/src/scene_api.rs|^    let fonts = FontSet::embedded\(\);$'  # D-1113
+  'crates/offcut-wasm-render/src/scene_api.rs|^    let scene = build_scene\(SceneInput \{$'  # D-1113
+  'crates/offcut-wasm-render/src/scene_api.rs|^        let input: SceneInputValue = from_js\(input, "SceneInput"\)\?;$'  # D-1115
+  'crates/offcut-wasm-render/src/scene_api.rs|^        let input = SceneInputValue \{ looked, \.\.input \};$'  # D-1115
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
