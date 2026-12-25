@@ -13,6 +13,8 @@ use crate::fonts::FontSet;
 use crate::theme::Theme;
 use crate::{Scene, SceneError, SceneInput, build_scene};
 
+pub mod logo;
+
 /// The brand's font, one of Offcut's own (AC-2). "Modern", the fifth of the
 /// form, is the absence of one: Inter, as today.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

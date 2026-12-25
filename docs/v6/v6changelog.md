@@ -14217,3 +14217,19 @@ The store is empty at the start and nothing on a screen fills it: the product is
 **Tests.** 146 in the 5 files touched or named (`brand-store`, `render-cache-key`, `look-defaults`, `control-preview-reload`, `start-export`), the last three unedited; the keys of a fixed clip with no kit are the bytes the code gave before this prompt. Type check and linter: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 511 - 2026-12-26 - V6.10 P540: Where the logo stands, and when it steps aside
+
+**What changed.** `offcut-scene/src/brand/logo.rs`. `place` gives the logo's rectangle (at most 260 × 96, its own shape, never enlarged; top left or top right; bottom left for the whole short when its captions are at the top) and the spans it is on screen. The spans are read from what the scene draws: every 250 ms the frame's list is looked at, and while anything reaches the logo's box or the 12 around it, the logo is not there. No kind of card is named. Three things may lie under it: the speaker's own picture, a wipe (all five), the end hold's dimming. It comes and goes in 200 ms, is not there in the opening title and the soft zoom, and does not come back for less than 1.5 s.
+
+Nothing calls it yet: P541 draws it. Two made-up logos in `fixtures/brand/`, one flat violet (#7a00ff) that is in no style.
+
+**Seen in the tests.** On an upright recording none of the nine cards tried reaches the corners: the logo is there from the first frame to the last, but for a title and a text moment. In a wide recording whose shot follows a face, captions and cards are moved off the face, and in some framings (eyes at 0.33 to 0.36 or at 0.50 of the height, not at 0.42) up into the corner: there it steps aside for them.
+
+**TE-84, first reading** (Rust, release, `d1`): 0.45 to 1.22 ms for made shorts of 23 to 71 s in 11 styles, 1.46 ms for 199 s, 0.008 ms for 11 style cards. The lines are 30 and 100 ms. The browser's reading, on the real test shorts, is P543's.
+
+**Differences from the plan.** (1) A span at the very start or end of a short that is too short for its fades is left out too, as one between two hidden spans is: otherwise the logo would blink there. (2) "A rectangle over 90% of the canvas hides it" has no line of its own: such a rectangle always reaches the box, and the text moment's test shows it. (3) TE-84's Rust reading is on made shorts: no release test has the test shorts' plans. **`ALLOW` rows:** 1: `pictures_at` is `pub(crate)` (D-1119).
+
+**Tests.** `brand_logo` 13, `brand::logo` 4; the scene's `layers_*` files 12 passed. Clippy, format: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: difference (1) (reversible). Open: nothing. Found, not fixed: nothing.

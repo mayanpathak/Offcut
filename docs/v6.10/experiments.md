@@ -81,7 +81,12 @@ Three experiments and one speed line, each with its question, method, material, 
 
 | Case | Length | Samples | Rust, ms | Browser: with, without, ms |
 |---|---|---|---|---|
-| | | | | |
+| A made short with the progress bar, one in each of the 11 styles | 22.6 to 71.2 s | 91 to 286 | 0.45 to 1.22 | P543 |
+| A made short, the longest clip's length | 75.4 s | 303 | 1.04 | P543 |
+| A made scene | 199.0 s | 400 | 1.46 | P543 |
+| The 11 style cards of a 60 s short | one instant each | 11 | 0.008 | P543 |
+
+**P540, `d1`, 2026-12-26:** about a thirtieth of the line; `LOGO_STEP_MS` stays 250. The shorts here are made ones, because a release test has no plan of the test shorts; the real ones are read in the browser (P543).
 
 ---
 

@@ -41,6 +41,8 @@ ALLOW=(
   'crates/offcut-wasm-render/src/scene_api.rs|^    let scene = build_scene\(SceneInput \{$'  # D-1113
   'crates/offcut-wasm-render/src/scene_api.rs|^        let input: SceneInputValue = from_js\(input, "SceneInput"\)\?;$'  # D-1115
   'crates/offcut-wasm-render/src/scene_api.rs|^        let input = SceneInputValue \{ looked, \.\.input \};$'  # D-1115
+  # P540: the logo's module asks how many commands are the speaker's picture (one word)
+  'crates/offcut-scene/src/layers/broll.rs|^    fn pictures_at\(&self, t: OutMs\) -> usize \{$'  # D-1119
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

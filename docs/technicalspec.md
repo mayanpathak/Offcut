@@ -601,6 +601,7 @@ offcut/
 │   │   │   ├── lockup.rs              (V6.2) the hook's lockup: 2 or 3 lines of their own sizes filling a width, the accent at 2x; pure (v6.2implementation D-484, §10.4)
 │   │   │   ├── easing.rs              Easing, ease(); (V6.2) CubicBezier, bezier(), STANDARD, OUT, IN_OUT (D-475)
 │   │   │   ├── brand/mod.rs           (V6.10, P536, P537; v6.10implementation §6.2) a brand kit as the scene takes it: `hex`, `theme` (two roles of a style's theme), `fonts` (two faces of the set), `covers` (the letters every brand font has), `build` (the scene with the brand's font, or with Offcut's own when that shows more)
+│   │   │   ├── brand/logo.rs          (V6.10, P540; v6.10implementation D-1117 to D-1120, §6.2, §7.4, §7.5) where the person's logo stands and when it steps aside, read from the scene's own drawing lists every 250 ms (400 looks at most): `place`, `Placed::at`, `LOGO_KEY` 3000; the speaker's picture, a wipe and the end hold's dimming may lie under it, anything else that reaches its box hides it
 │   │   │   ├── anim.rs                keyframe tracks evaluated at TimeMs
 │   │   │   ├── events/mod.rs
 │   │   │   ├── events/number_reveal.rs
@@ -660,6 +661,7 @@ offcut/
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
 │   │       ├── brand_theme.rs         (V6.10, P536) a kit's colours on the drawing lists of 11 styles: every text reads on what is flat under it; the second colour is on key words only; without a kit the lists are today's
 │   │       ├── brand_font.rs          (V6.10, P537) the brand's font: which texts it reaches in each style and on each card; every letter `covers` answers for is in each of the four faces; no visual is lost, with titles too wide for a face and over 200 seeded plans (the generator is sound_lists.rs's)
+│   │       ├── brand_logo.rs          (V6.10, P540) one case for each row of §7.4's table on built scenes: the title, the captions' places, cards, the text moment, the five wipes growing and leaving at 540 and 1080, the stages, the end hold, the progress bar at four widths, a still
 │   │       ├── timemap_identity.rs    the scene on the identity map (S-1)
 │   │       ├── cut_map.rs             (V6.3) the scene on a cut map: removed words, pages at joins, a number split by a join, items, the summary (DC-5, D-542, v6.3implementation §10)
 │   │       ├── catalog_complete.rs    catalog kinds and drawn kinds are one set (INV-23)
