@@ -14087,3 +14087,29 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Changed in this commit:** this entry; the plan's tick and §19; `BP` §0's row and §8A.9. No code.
 
 **Tests.** None run: no code changed. `bash scripts/v69-gate.sh`: `gate: ok`. **Real spend of the release: $0.2495 of $0.75.** Outside it, on the founder's own live account: 5 `/shorts` calls (4 counted), 9 stylings, 18.5 minutes transcribed. Batch: Close. `ALLOW` rows: none. Decided unattended: none.
+
+## Entry 504 - 2026-12-26 - V6.10 opened: the documents, the gate, the kit (Setup, milestone M0)
+
+**The release.** V6.10 puts a person's brand on every short: two colours, one of Offcut's five fonts, a small logo. One flag, `brand_kit`, off. Branch `v6.10-build` from `ad777c0` (V6.9's closing entry; `main` is `806cd72`, and the two differ in documents only). Documents: `docs/v6.10/` (the plan, draft 5; the build plan; the prompts; the experiments; the creator memory's design, which no prompt reads).
+
+**The requirements that bind** (plan §1.4): nothing that works is compromised; slow and safe; test only what is written, once; nothing before its base; no slower; new files rather than doctored ones; nothing that brings little; no more AI calls; no real AI call and no spend.
+
+**In:** the brand kit; four old faults (the vanishing big emoji, the switches after Regenerate, hand-picked shorts counted, the silent reload); the landing page says what is live. **Out:** the creator memory (after launch, D-1152), the queue of many videos (cut), any editing by words (AB-31).
+
+**Declared changes to come, with the flag off:** DC-86 (a picture no longer vanishes), DC-87 (hand-picked shorts send no `short_action`), DC-88 (a reload while more shorts are chosen says so), DC-89 (the landing page's lists), DC-90 (the flag list, generated types). None is in this commit.
+
+**The gate:** `scripts/v610-gate.sh`, from `v69-gate.sh`. Additive: plan §15.2's first table file by file, then the files only its second table or DC-90 names, then the tests that gain cases. Closed to new files: D-1103's seven crates, and `server/`, `offcut-plan`, `offcut-api-types`, `offcut-types`. New files in the scene, the renderer, the wasm crate and `fixtures/` only at the places of plan §4. The runner is found by its whole first line. `web/eslint.config.js` joined the closed files: it was held by its line count alone.
+
+**M0.**
+- [x] `v6.10-build` from `ad777c0`; `gate: ok`; each list proven by a scratch change that makes it fail: 25 of 25, the tree as before (`$KIT/harness/gate-proof.sh`; all the forbidden changes in one run, each with its own line).
+- [x] `$KIT` exists and `inventory.md` says what it holds.
+- [x] The kit's account is a Creator in the local database (read back: creator, active, monthly).
+- [x] `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**What the inventory lacks.** No recorded plan holds an end card, and no test short shows two people side by side for sure: P543 makes a plan and a framing for those two cases, as `experiments.md` allows. `corpus/long/INDEX.md` gives no numbers, so L01 to L14 are the folders in name order, as V6.9's inventory has them.
+
+**The floor, not run here:** `main`'s last full CI run, 51815733793, green: 729 Rust tests (1 ignored), 2,840 unit tests in 219 files, 59 light browser tests, 63 media tests (2 skipped).
+
+**Differences from the plan.** `offcut-types` was added to the crates that gain no file (no prompt gives it one).
+
+**Tests.** `gate: ok`. No code changed. `ALLOW` rows: none. Batch: B1; pre-answers used: all of B1's questions came answered with the start message. Decided unattended: none.

@@ -331,6 +331,8 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 
 ### 9.5 Feature table
 
+> **Where `docs/v6.10/v6.10implementation.md` refines this section, the plan binds until P564 copies it back.**
+
 | Feature | Priority | Why / journey link (§10) / promotion rule |
 |---|---|---|
 | Capability detection + unsupported page | P0 | J3. Without it, unsupported users fail silently and E-8 cannot be measured |

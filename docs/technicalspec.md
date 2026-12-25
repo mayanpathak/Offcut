@@ -1721,6 +1721,7 @@ offcut/
 │   ├── link-gate.sh                   (Link release) every prompt's gate in one run, from `v67-gate.sh` with the base `7a0727b` and the branch `link-build` (docs/link D-815): three lists, frozen (every golden, snapshot, fixture, spec and test of the base), additive (lines added only, a removed line by an `ALLOW` pattern) and closed (every other file of the base; six crates gain no file)
 │   ├── v68-gate.sh                   (V6.8) every prompt's gate in one run, from `link-gate.sh` with the base `08cade4` and the branch `v6.8-build` (v6.8implementation D-834, §15.2): the additive list is the plan's first table; eight closed crates gain no file, `offcut-scene` only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the Pixabay key in the key check
 │   ├── v69-gate.sh                   (V6.9) every prompt's gate in one run, from `v68-gate.sh` with the base `389cdac` and the branch `v6.9-build` (v6.9implementation D-904, §15.2): the additive list is the plan's first table, then the files only its second table or the mechanical class names; nine closed crates gain no file (`offcut-scene` is closed now), `offcut-plan` only `src/shorts_asked.rs`, `src/shorts_pick.rs`, `src/shorts_prompt_wish.rs`, tests and snapshots; `web/dist-control/` in its private lists and its ignore check; the V6.9 runner's first line searched for
+│   ├── v610-gate.sh                  (V6.10) every prompt's gate in one run, from `v69-gate.sh` with the base `ad777c0` and the branch `v6.10-build` (v6.10implementation §15.2): the additive list is the plan's first table, then the files only its second table or DC-90 names; the seven crates of D-1103, `server/`, `offcut-plan`, `offcut-api-types` and `offcut-types` gain no file; `offcut-scene`, `offcut-render`, `offcut-wasm-render` and `fixtures/` only at the places of plan §4; `web/dist-brand/` in its private lists and its ignore check; the V6.10 runner's first line searched for
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -6694,6 +6695,8 @@ pub enum Anchor { Words(WordRange), Source(SourceSpan) }   // serde-tagged; at l
 ---
 
 ## 50. Brand Kit, Creator Memory, Back-catalogue Queue (V6.10)
+
+> **Where `docs/v6.10/v6.10implementation.md` refines this section, the plan binds until P564 copies it back.**
 
 ### 50.1 Brand kit
 
