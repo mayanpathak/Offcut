@@ -27,6 +27,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 # that allows it, in the same commit. Plan section 15.2's table B names every
 # one that is known. Empty at the start of the release.
 ALLOW=(
+  # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
+  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false \}\);$'  # D-986
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

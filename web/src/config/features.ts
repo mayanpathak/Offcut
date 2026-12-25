@@ -72,6 +72,11 @@ export type FeatureFlags = {
    * and `director` (the control is on the long path). Off: nothing of it is fetched, computed, written or offered.
    */
   readonly shorts_control: boolean;
+  /**
+   * App: Offcut on an Android phone, in its own screens (docs/app/appimplementation.md D-986). It needs ten
+   * others, named in `PHONE_NEEDS`. Off, and on a computer: nothing of it is fetched, computed, written or offered.
+   */
+  readonly phone: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -93,7 +98,22 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   layers: false,
   stock_broll: false,
   shorts_control: false,
+  phone: false,
 });
+
+/** App (D-986): what the phone's screens are made of; a build with `phone` and without one of these stops. */
+const PHONE_NEEDS = [
+  "high_res",
+  "director",
+  "long_video",
+  "cuts",
+  "finished_look",
+  "music",
+  "cloud_transcribe",
+  "shorts_control",
+  "layers",
+  "stock_broll",
+] as const satisfies readonly (keyof FeatureFlags)[];
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
 
@@ -152,6 +172,11 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
   if (value("shorts_control") && !(value("long_video") && value("director"))) {
     throw new Error("shorts_control needs long_video and director (D-922)");
   }
+  // App (D-986): the phone's screens stand on ten flags; the first one missing is named.
+  const missing = value("phone") ? PHONE_NEEDS.find((name) => !value(name)) : undefined;
+  if (missing !== undefined) {
+    throw new Error(`phone needs ${missing}: a build that turns phone on must have ${missing} on (D-986)`);
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -168,6 +193,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     layers: value("layers"),
     stock_broll: value("stock_broll"),
     shorts_control: value("shorts_control"),
+    phone: value("phone"),
   };
 }
 

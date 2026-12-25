@@ -74,7 +74,7 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 - [x] `pnpm install --frozen-lockfile` clean, `git status` shows no changed lock file; the type check and the wasm build answer; the same in `$KIT/base/tree`.
 - [x] The kit's proxy answers a recorded `/transcribe` and `/plan` to a plain `curl`, with no browser attached.
 - [x] (phone) The model, the chip and WebGPU are written (from the screenshots), the memory total added; a script reads a page in the phone's Chrome.
-- [ ] (phone, ticked after P457) The test address opens on the phone.
+- [x] (phone, ticked after P457) The test address opens on the phone.
 
 **M1 (P464)**
 

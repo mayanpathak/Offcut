@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false, shorts_control: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false, shorts_control: false, phone: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -30,6 +30,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
       cloud_transcribe: false,
@@ -47,6 +48,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
   });
@@ -68,6 +70,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
     expect(featureFlags("motion", undefined)).toEqual({ ...DEFAULTS, motion: true });
@@ -94,6 +97,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
   });
@@ -118,6 +122,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
   });
@@ -142,6 +147,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
     expect(() => featureFlags("director", undefined)).toThrow("director needs cuts");
@@ -172,6 +178,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
     expect(() => featureFlags("vision", "vision")).toThrow("both name vision");
@@ -197,6 +204,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
     expect(featureFlags("long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision", undefined).finished_look).toBe(false);
@@ -224,6 +232,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      phone: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with finished_look turned off by name.
     expect(() => featureFlags("music", undefined)).toThrow("music needs finished_look");
@@ -285,6 +294,32 @@ describe("feature flags", () => {
     expect(() => featureFlags("shorts_control", "shorts_control")).toThrow("both name shorts_control");
     // Named off, it is off and the layers build's flags stay.
     expect(featureFlags(layers, "shorts_control")).toEqual(featureFlags(layers, undefined));
+  });
+
+  // App (D-986): `phone` joins, off; `build:e2e:phone` is the control build's list plus it, and each of its ten bases is needed.
+  it("App: phone is a name a build can turn on with its ten flags, and stops by the name of a missing one", () => {
+    const needed = ["high_res", "director", "long_video", "cuts", "finished_look", "music", "shorts_control", "layers", "stock_broll"];
+    const control = `${needed.join(",")},ai_plan,motion,opus_audio,vision,link_source`;
+    expect(DEFAULTS.phone).toBe(false);
+    expect(featureFlags(control, undefined).phone).toBe(false);
+    expect(featureFlags(`${control},phone`, undefined)).toEqual({ ...featureFlags(control, undefined), phone: true });
+    // The ten and nothing else: the plan, the motion, the opus sound, the vision and the link are not among them.
+    expect(featureFlags(`${needed.join(",")},phone`, undefined).phone).toBe(true);
+    // Without one of them, the rules of the older flags may speak first; where they are quiet, `phone` names it.
+    for (const name of ["high_res", "finished_look", "music", "shorts_control", "layers", "stock_broll"]) {
+      const rest = needed.filter((n) => n !== name && !(name === "finished_look" && ["music", "layers", "stock_broll"].includes(n)) && !(name === "music" && ["layers", "stock_broll"].includes(n)) && !(name === "layers" && n === "stock_broll"));
+      expect(() => featureFlags(`${rest.join(",")},phone`, undefined)).toThrow(`phone needs ${name}:`);
+    }
+    expect(() => featureFlags("high_res,phone", undefined)).toThrow("phone needs director:");
+    expect(() => featureFlags("high_res,cuts,director,phone", undefined)).toThrow("phone needs long_video:");
+    for (const name of ["cuts", "director", "long_video"]) {
+      expect(() => featureFlags(`${needed.filter((n) => n !== name).join(",")},phone`, undefined)).toThrow("needs");
+    }
+    // `cloud_transcribe` is on by default: only turned off by name can it be missing.
+    expect(() => featureFlags(`${control},phone`, "cloud_transcribe")).toThrow("phone needs cloud_transcribe:");
+    expect(() => featureFlags("phone", "phone")).toThrow("both name phone");
+    // Named off, it is off and the control build's flags stay: the roll-back.
+    expect(featureFlags(control, "phone")).toEqual(featureFlags(control, undefined));
   });
 
   it("stops the build on an unknown name or a name in both lists", () => {
