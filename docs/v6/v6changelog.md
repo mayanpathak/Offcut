@@ -14113,3 +14113,17 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Differences from the plan.** `offcut-types` was added to the crates that gain no file (no prompt gives it one).
 
 **Tests.** `gate: ok`. No code changed. `ALLOW` rows: none. Batch: B1; pre-answers used: all of B1's questions came answered with the start message. Decided unattended: none.
+
+## Entry 505 - 2026-12-26 - V6.10 P534: The flag and the test build
+
+**What changed.** `brand_kit` exists, off (D-1100). A build that turns it on without `finished_look` stops, with both names in the message, as `layers` does without `music`. `pnpm build:e2e:brand` makes `web/dist-brand/` (the control build's flags plus `brand_kit`); the test project `media-brand` (`brand.spec.ts`, written in P553) is served on port 4185, only where that build exists; `brand-off.spec.ts` (P553) joined `FLAG_SUITES` beside `control-off.spec.ts`. Nothing reads the flag yet.
+
+**The built flags, read in the bundle of `web/dist-brand/`:** all 16 on: `cloud_transcribe`, `long_video`, `high_res`, `ai_plan`, `motion`, `cuts`, `opus_audio`, `director`, `vision`, `finished_look`, `music`, `link_source`, `layers`, `stock_broll`, `shorts_control`, `brand_kit`. The defaults beside them say `brand_kit` off.
+
+**Differences from the plan.** None. `web/dist-control/` was not built; V6.9's own build of it was copied to `$KIT/base/dist-v69/` for P553.
+
+**DC lines.** DC-90 (the flag list of `features.test.ts`). **`ALLOW` rows:** 1, the one literal that lists every flag (D-1100).
+
+**Tests.** `features.test.ts`: 14 passed, 1 of them new. `tsc` of the page and of the browser tests, `eslint`: clean. The build: 3 min 35 s, exit 0; its key is unset afterwards. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

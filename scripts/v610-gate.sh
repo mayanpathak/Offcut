@@ -27,6 +27,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 # DC-number that allows it, in the same commit. Plan section 15.2's second
 # table names every one that is known. Empty at the start of the release.
 ALLOW=(
+  # P534, the mechanical class (DC-90): the one literal that lists every flag gains the new one
+  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* shorts_control: false \}\);$'  # D-1100
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
