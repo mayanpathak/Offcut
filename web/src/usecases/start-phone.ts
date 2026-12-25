@@ -4,6 +4,7 @@
 import type { ReactElement } from "react";
 import type { DataRouter } from "react-router";
 
+import { DEV_HOOKS } from "../config/env";
 import { browserProbe } from "../platform/capability";
 import { allowPhone, hidePrices, isAndroidPhone, shownAsApp, withdrawPhone } from "../platform/phone";
 import { PHONE_OFF, type PhoneState, setPhoneState } from "../state/phone-store";
@@ -58,7 +59,9 @@ export function decidePhone(): PhoneState {
   if (!isAndroidPhone({ mobile: browserProbe.mobileHint(), platform: browserProbe.platformHint() })) {
     return PHONE_OFF;
   }
-  const inApp = shownAsApp((query) => window.matchMedia(query).matches, document.referrer, marked(IN_APP_MARK));
+  // A test forces it before the page loads (`ui/dev-hooks.ts` keeps the seed); a production build has no such branch.
+  const seeded = DEV_HOOKS && window.__offcutDev?.phoneSeed?.inApp === true;
+  const inApp = shownAsApp((query) => window.matchMedia(query).matches, document.referrer, seeded || marked(IN_APP_MARK));
   if (inApp) {
     mark(IN_APP_MARK);
   }

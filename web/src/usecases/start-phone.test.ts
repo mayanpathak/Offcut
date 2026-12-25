@@ -30,6 +30,12 @@ describe("decidePhone", () => {
     expect(v.phoneState()).toEqual({ phone: true, inApp: false });
     expect([v.phoneAllowed(), v.pricesHidden(), v.landingPricesHidden()]).toEqual([true, true, false]);
   });
+  it("inside the app when a test says so before the page loads", async () => {
+    window.__offcutDev = { phoneSeed: { inApp: true } } as unknown as NonNullable<Window["__offcutDev"]>;
+    const v = await visit();
+    expect(v.decidePhone()).toEqual({ phone: true, inApp: true });
+    delete window.__offcutDev;
+  });
   it("inside the app, and still inside it when a later page of the visit gives no sign", async () => {
     const first = await visit("fullscreen");
     expect(first.decidePhone()).toEqual({ phone: true, inApp: true });

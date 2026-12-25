@@ -967,6 +967,8 @@ offcut/
 │   │   │   ├── link.ts                (Link release, docs/link §10, §11) the link box's words, its cards', and one sentence for each of the 34 reasons a link can fail (a code without one does not compile)
 │   │   │   ├── link.test.ts
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
+│   │   │   ├── phone-overlay.ts            (App, P459; docs/app §6.9, D-1036, D-1053) the words that are wrong on a phone, with their phone wording, and `layPhoneWords`, which the boot calls
+│   │   │   ├── phone-overlay.test.ts       (App, P459) the words laid over a copy of the copy: a string, a function, every entry, the three spread copies, no entry that would not be reached
 │   │   │   ├── privacy-link.test.ts
 │   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
@@ -1457,6 +1459,9 @@ offcut/
 │   │       ├── icons.tsx              inline SVG icons (D-181)
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
 │   │       ├── phone/                      (App; docs/app Â§4) the phone's own screens, fetched on a phone only
+│   │       │   ├── PhoneBoundary.tsx     (App, P459; D-1028, D-1052) a phone's screen that fails: the mark, then one reload
+│   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app
+│   │       │   ├── phone-root.test.ts    (App, P459) the page dressed and undressed by address, no landing page inside the app, the boundary's mark and its one reload
 │   │       │   └── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)

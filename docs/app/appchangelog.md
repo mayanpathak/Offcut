@@ -51,3 +51,19 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **On the built page** (`dist-phone`, `harness/emulated-boot.mjs`): a computer on `/app` and `/` asks for no phone file and looks as today; an emulated phone asks for `boot` once, passes the gate and reaches the editor's first picture; with the boot's file refused, the phone ends on today's "does not work on phones" page with no price and no error.
 
 **Tests.** 111 in 6 files, all passed (43 new: `main.test.ts` 7, `start-phone.test.ts` 8, `phone.test.ts` 15, `capability-phone.test.ts` 13; `capability.test.ts` unchanged and green). A source test holds that neither `main.tsx` nor the boot has a top-level `await`. The type check and the linter: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 4 - 2026-12-25 - P459: The boot
+
+**What changed.** On a phone the boot lays the phone's words over the copy and stores the phone's root, which `App()` returns instead of the router alone. `PhoneRoot` writes `data-device="phone"` on `<html>` and the phone's viewport while the address is not `/`, and takes both away there; inside the app `/`, and an address nobody knows, lead to `/app`, and the landing page is never drawn. `PhoneBoundary` catches a phone screen that does not load: it marks the visit and loads the page once more, and the visit is then no phone's (DC-73). `phone-overlay.ts` holds the mechanism (strings, functions, the three spread copies, the legal sections by heading) and its first three entries: the sent-link sentence, and the two "not supported" reasons of §12.6. The test builds' hook keeps what a test seeded (`phoneSeed`), and `handFile` takes a file a script fetched.
+
+**A computer** fetches none of it (read on the built page, `/app` and `/`); its page is today's.
+
+**Differences from the plan.** `PhoneBoundary` imports the mark's name and `mark()` from `start-phone.ts` besides React, so that the name is written once; that file is in every entry already. `handFile` takes the file, not its address: no file outside `net/` may fetch. The root is dressed in an insertion effect, before any screen below measures itself.
+
+**§6.3's list of built names:** one file so far, `boot`; the pattern stands (As read, P459).
+
+**Pictures of the base** (`screens-control`, from P457; the list promised in Entry 2): all of the editor's, sign-in, account and landing states draw on `dist-control`. The state it cannot draw: the plan's group ("V6.2, the plan: the visuals list…"), which the control build's late plan shows another way.
+
+**(phone)** The page gets past the gate's first check, and is refused at the ninth: "Your browser cannot encode H.264 video here." The phone's encoder takes no upright 1080p. P460 has the readings.
+
+**Tests.** 28 in the 4 files of the boot, the words, the start and the hook's seed, all passed (`phone-overlay.test.ts`, `phone-root.test.ts`, `start-phone.test.ts`, `main.test.ts`); the boundary's: the mark, one reload, and no reload where no mark can be kept. The type check and the linter: clean. `gate: ok`. **Real calls:** none.

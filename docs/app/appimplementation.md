@@ -641,7 +641,7 @@ Until B8 gives the long path its phone frame, a video over 90 seconds on the pho
 - **P532. The proofs, after the fixes. M9.** The base against itself first (the noise); `phone-off.spec.ts` whole; the two `screens` projects; the named older media suites again only where their inputs changed since P514; requests and engine answers against the base. A fix a proof asks for is made here and that one proof is run again.
 - **P533. The CP B page, copy-back, the report. Push 9. M10.**
 
-Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☐ · P460 ☐ · P461 ☐ · P462 ☐ · P463 ☐ · P464 ☐ · P465 ☐ · P466 ☐ · P467 ☐ · P468 ☐ · P469 ☐ · P470 ☐ · P471 ☐ · P472 ☐ · P473 ☐ · P474 ☐ · P475 ☐ · P476 ☐ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
+Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☐ · P461 ☐ · P462 ☐ · P463 ☐ · P464 ☐ · P465 ☐ · P466 ☐ · P467 ☐ · P468 ☐ · P469 ☐ · P470 ☐ · P471 ☐ · P472 ☐ · P473 ☐ · P474 ☐ · P475 ☐ · P476 ☐ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
 
 ### 5.3 Milestones (the lists are in `appbuildplan.md`)
 
@@ -779,7 +779,7 @@ export function PhoneRoot(props: { router: DataRouter }): ReactElement;   // typ
 /\/assets\/(boot|Phone(?!Boundary)[A-Z]\w*|BottomSheet|use-back|use-insets|phone-overlay|phone-words|phone-tokens|phone\.module|phone-intake|phone-signin-return|phone-share|broll-at-time|retime-broll|one-video|plan-sections)-[\w-]{8}\.(js|css)$/
 ```
 
-The exact names are read from the first phone build in P459 and the list is fixed then. A computer that does not pretend to be a phone fetches none of them. A few phone files are imported statically by old files; the build puts them into the entry's file or into a shared file that every computer fetches, and each does nothing on a computer:
+The exact names are read from the first phone build in P459 and the list is fixed then. **As read (P459, 2026-12-25):** the first build puts the boot, the words, the root and the boundary into one file, `boot-<8 letters>.js`; no other phone file exists yet, and a computer asks for none (`/app` and `/` read on the built page). The pattern stands as written; each later `lazy()` screen is its own `Phone…` file. `PhoneBoundary` leaves the boot's file for a shared one when the first page imports it (P471). A computer that does not pretend to be a phone fetches none of them. A few phone files are imported statically by old files; the build puts them into the entry's file or into a shared file that every computer fetches, and each does nothing on a computer:
 
 | Phone file | Imported statically by |
 |---|---|
