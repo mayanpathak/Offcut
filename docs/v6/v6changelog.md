@@ -14153,3 +14153,19 @@ With the cure: 3 passed, every pixel equal. No golden picture changed.
 **Tests.** `picture_store.rs` 3 passed. The renderer's others, unedited: `golden_frames` 67, `frost` 9, `image_draw` 3, `layered` 12, `mask` 8, `look_lists` 1, `stage` 7, unit 29: passed. Clippy of `offcut-render`: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 507 - 2026-12-26 - V6.10 P536: The colours: the rule and the theme
+
+**What changed.** `brand-colors.ts` turns a chosen colour into the drawn one by plan §7.1's four steps: a colour that reads at 5.5 : 1 on the dark panel stays exact, a darker one is made lighter in OKLCH until it does, a grey, black or near-white one becomes neutral. `fixtures/brand/colors.json` (25 rows, made by the function) equals the plan's table exactly (0 of 255 off in every channel; 1 was allowed). `offcut-scene/src/brand/mod.rs`: `hex` and `theme`: the main colour is the style's accent, the second the key word's, and without a second the main one takes both. Nothing calls either yet.
+
+**Read on the drawing lists** (11 styles, 12 colours, captions in every state and 11 cards and moments): 45,060 texts stand on a flat colour, 2,160 of them on the brand's own; the lowest contrast is **5.47 : 1** (4.5 needed), so 5.5 stays the rule's number. A word's drop shadow is stroked in its own colour and is no text; it is left out of the count.
+
+**As read, for CP 1.** While a key word is **said** it has the main colour; the second colour shows **after** it was said, as long as its page is still up. With one or two words on a page (Solo, Punch, Comic, Neon) that is about a tenth of a second, and only where the speaker pauses. The plan's table says "the key word" for the second colour without this. Nothing was changed: it is how today's styles use their second accent.
+
+**Differences from the plan.** None. `closeToWhite("#ffff00")` is true by the plan's formula (pure yellow is 1.07 : 1 with white): P548 looks at what the form then says.
+
+**DC lines.** None. **`ALLOW` rows:** none.
+
+**Tests.** `brand-colors.test.ts` 8 passed; `brand_theme.rs` 6 passed; `styles_use_theme.rs` 1 and `display_list_snapshots.rs` 12, unedited, passed. Clippy of `offcut-scene`, `tsc`, `eslint`: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

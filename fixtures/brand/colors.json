@@ -1,0 +1,31 @@
+{
+  "panel": "#101014",
+  "min_contrast": 5.5,
+  "colors": [
+    {"chosen":"#000000","drawn":"#ffffff","why":"neutral","from":"plan 7.1"},
+    {"chosen":"#ffffff","drawn":"#ffffff","why":"neutral","from":"plan 7.1"},
+    {"chosen":"#808080","drawn":"#ffffff","why":"neutral","from":"plan 7.1"},
+    {"chosen":"#6b7280","drawn":"#ffffff","why":"neutral","from":"plan 7.1"},
+    {"chosen":"#ffff00","drawn":"#ffff00","why":"exact","from":"plan 7.1"},
+    {"chosen":"#0a1f5c","drawn":"#6989d0","why":"lifted","from":"plan 7.1"},
+    {"chosen":"#0000ff","drawn":"#4f85ff","why":"lifted","from":"plan 7.1"},
+    {"chosen":"#ff0000","drawn":"#ff4333","why":"lifted","from":"plan 7.1"},
+    {"chosen":"#800000","drawn":"#de6555","why":"lifted","from":"plan 7.1"},
+    {"chosen":"#006400","drawn":"#499c44","why":"lifted","from":"plan 7.1"},
+    {"chosen":"#4b0082","drawn":"#a570e9","why":"lifted","from":"plan 7.1"},
+    {"chosen":"#5d4037","drawn":"#a48378","why":"lifted","from":"plan 7.1"},
+    {"chosen":"#fff8e7","drawn":"#ffffff","why":"neutral","from":"TE-82"},
+    {"chosen":"#ffd60a","drawn":"#ffd60a","why":"exact","from":"today's accents"},
+    {"chosen":"#ff5e3a","drawn":"#ff5e3a","why":"exact","from":"today's accents"},
+    {"chosen":"#3ddc84","drawn":"#3ddc84","why":"exact","from":"today's accents"},
+    {"chosen":"#ff4d4d","drawn":"#ff4d4d","why":"exact","from":"today's accents"},
+    {"chosen":"#ffe08a","drawn":"#ffe08a","why":"exact","from":"today's accents"},
+    {"chosen":"#00f0ff","drawn":"#00f0ff","why":"exact","from":"today's accents"},
+    {"chosen":"#ff3df2","drawn":"#ff3df2","why":"exact","from":"today's accents"},
+    {"chosen":"#ffd166","drawn":"#ffd166","why":"exact","from":"today's accents"},
+    {"chosen":"#000080","drawn":"#5085fd","why":"lifted","from":"near the edges of the rule"},
+    {"chosen":"#008080","drawn":"#309998","why":"lifted","from":"near the edges of the rule"},
+    {"chosen":"#111827","drawn":"#818b9e","why":"lifted","from":"near the edges of the rule"},
+    {"chosen":"#f5f5f4","drawn":"#ffffff","why":"neutral","from":"near the edges of the rule"}
+  ]
+}

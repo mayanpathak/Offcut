@@ -600,6 +600,7 @@ offcut/
 │   │   │   ├── layout.rs              text shaping through parley; (V6.2) cap_height (v6.2implementation D-483)
 │   │   │   ├── lockup.rs              (V6.2) the hook's lockup: 2 or 3 lines of their own sizes filling a width, the accent at 2x; pure (v6.2implementation D-484, §10.4)
 │   │   │   ├── easing.rs              Easing, ease(); (V6.2) CubicBezier, bezier(), STANDARD, OUT, IN_OUT (D-475)
+│   │   │   ├── brand/mod.rs           (V6.10, P536, P537; v6.10implementation §6.2) a brand kit as the scene takes it: `hex`, `theme` (two roles of a style's theme), `fonts` (two faces of the set), `covers` (the letters every brand font has), `build` (the scene with the brand's font, or with Offcut's own when that shows more)
 │   │   │   ├── anim.rs                keyframe tracks evaluated at TimeMs
 │   │   │   ├── events/mod.rs
 │   │   │   ├── events/number_reveal.rs
@@ -657,6 +658,7 @@ offcut/
 │   │       ├── staged_parity.rs       (V6.5.1) a Fit or a Split frame draws every text and visual of the Single frame, each picture zoomed by its scale (a Split's screen without the plan's zoom, V651-A6), the event zone above the captions and in a Split's screen, as large as in a Single frame, its words on one panel (D-637 as changed)
 │   │       ├── determinism.rs         (V6.2) and all five kinds; scene_timing_all_kinds, release only (§10.5)
 │   │       ├── styles_use_theme.rs    no colour literal outside theme.rs (D-136)
+│   │       ├── brand_theme.rs         (V6.10, P536) a kit's colours on the drawing lists of 11 styles: every text reads on what is flat under it; the second colour is on key words only; without a kit the lists are today's
 │   │       ├── timemap_identity.rs    the scene on the identity map (S-1)
 │   │       ├── cut_map.rs             (V6.3) the scene on a cut map: removed words, pages at joins, a number split by a join, items, the summary (DC-5, D-542, v6.3implementation §10)
 │   │       ├── catalog_complete.rs    catalog kinds and drawn kinds are one set (INV-23)
@@ -1131,6 +1133,8 @@ offcut/
 │   │   │   ├── judge-captions.test.ts
 │   │   │   ├── captions-windows.ts   (Link release, docs/link D-803, D-805) YouTube's words in Offcut's own transcription windows: every window judged, then written, or none
 │   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
+│   │   │   ├── brand-colors.ts       (V6.10, P536; v6.10implementation §7.1) the colour rule: `drawnColor` makes a dark colour lighter until it reads on the dark panel, a grey one near white; `closeToWhite`, `isHex`, `threeToSix`
+│   │   │   ├── brand-colors.test.ts  (V6.10, P536) fixtures/brand/colors.json row by row (the scene's test reads it too), the hue kept, what is no colour
 │   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── run-source-pipeline.quota.test.ts  (V6.9, P429) no hours left for the video: a failure, not a pause
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
