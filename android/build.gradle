@@ -1,0 +1,4 @@
+// The Android app (docs/app D-1003, D-1064): a thin package that opens the site full screen in Chrome. No code of the product is here.
+plugins {
+    id 'com.android.application' version '8.13.0' apply false
+}

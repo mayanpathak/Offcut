@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark: a short, cut in two (the first drawing of the look page; P526 finishes it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M40,26h28a8,8 0 0,1 8,8v14L32,66V34a8,8 0 0,1 8,-8z" />
+    <path android:fillAlpha="0.75" android:fillColor="#FFFFFF" android:pathData="M76,58v16a8,8 0 0,1 -8,8H40a8,8 0 0,1 -8,-6z" />
+</vector>

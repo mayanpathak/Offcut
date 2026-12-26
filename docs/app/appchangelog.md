@@ -183,3 +183,19 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Found, not fixed.** A long video in AV1 with HDR on a phone goes through the converter without this correction (rare: phones film HEVC). `E_INTERNAL` during an import is reported in many phone runs, in normal colour too, while the clip works; not looked into.
 
 **Tests.** `phone-hdr`, `frame-decoder-hdr`, `pool-phone`, `phone-hevc`, `phone-video`, `import-phone`, `asset.worker.phone`, `media.worker.phone` (all new); the existing tests of the files touched. **Real calls:** none, all answers replayed.
+
+## Entry 12 - 2026-12-26 - P465 and P466: The Android project, and the app on the phone
+
+**An app icon opens Offcut full screen** (the `debug` app, on the test build over the cable): no address bar, signed in as in Chrome, first picture 2.6 to 3.0 s after the tap.
+
+**The project (`android/`, new)** is written by hand after D-1064 and §6.10: one Java file of ours, two variants, no permission of ours. The Gradle wrapper is copied from a local project. `local.properties`, the built files and any key are ignored. The icon is CP A's first drawing; P526 finishes it.
+
+**Differences from the plan's list.** The library stops the app at its start unless `ManageDataLauncherActivity` is declared: added. Chrome is pinned by its certificate as well as by its name. The test app opens port 4173. The quotes in `asset_statements` are escaped, or Android drops them.
+
+**The merged manifest was read, in the built app.** No permission but the private one that was expected. The libraries' two shortcut activities are taken out. Beyond the plan's list they bring two parts of Android's own support libraries, `InitializationProvider` and `ProfileInstallReceiver` (faster starts; neither can be used by another app without Android's own DUMP permission), and the question which browsers are installed (`queries`). Left in: they ask for nothing and send nothing.
+
+**Fetched for the build (50, from Google's and Maven's servers):** `androidx.*` (activity, annotation, appcompat, browser 1.10.0, collection, core 1.17.0, cursoradapter, customview, drawerlayout, emoji2, fragment, lifecycle, loader, resourceinspection, startup, tracing, vectordrawable, viewpager), `com.google.androidbrowserhelper` 2.8.0, `com.google.guava`, `com.google.errorprone`, `org.jetbrains.kotlin` and `kotlinx`, `org.jspecify`, and Android's resource tool `aapt2` 8.13.0. Nothing was installed on the computer.
+
+**Another default browser (P466).** With Brave as the phone's default the app still opened in Chrome. **Decided unattended (reversible):** Brave stands in for Samsung Internet, which this phone does not offer. What the page is told about being inside an app is in `experiments.md` TE-77; `shownAsApp` needs no change.
+
+**Tests.** No code of the page changed. The build, the installed app and the readings are the proof; `gate: ok`. **Real calls:** none.

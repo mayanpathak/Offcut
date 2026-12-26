@@ -649,7 +649,7 @@ Until B8 gives the long path its phone frame, a video over 90 seconds on the pho
 - **P532. The proofs, after the fixes. M9.** The base against itself first (the noise); `phone-off.spec.ts` whole; the two `screens` projects; the named older media suites again only where their inputs changed since P514; requests and engine answers against the base. A fix a proof asks for is made here and that one proof is run again.
 - **P533. The CP B page, copy-back, the report. Push 9. M10.**
 
-Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☐ · P466 ☐ · P467 ☐ · P468 ☐ · P469 ☐ · P470 ☐ · P471 ☐ · P472 ☐ · P473 ☐ · P474 ☐ · P475 ☐ · P476 ☑ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
+Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☑ · P466 ☑ · P467 ☐ · P468 ☐ · P469 ☐ · P470 ☐ · P471 ☐ · P472 ☐ · P473 ☐ · P474 ☐ · P475 ☐ · P476 ☑ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
 
 ### 5.3 Milestones (the lists are in `appbuildplan.md`)
 
@@ -1004,6 +1004,8 @@ A key that does not exist in the copy file fails the type check. The copy object
 The build reads `android/app/build.gradle` and the manifests; there is no other record of the values.
 
 *As read (P465): the test app opens port 4173, not 4184. The address that serves the music and the models lets in 4173 only; the cable leads it to the proxy. The start address is a `resValue` of each variant, as `asset_statements` is, and every quote in that text is escaped: Android drops a plain one, and the link would then fail without a word.*
+
+*Two names more than below, also as read: version 2.8.0 of the library stops the app at its start unless its `ManageDataLauncherActivity` is declared (it opens Chrome's page for the site from Android's "Manage storage"), so the manifest has it, with `android:manageSpaceActivity`; and `…LAUNCHING_BROWSER_TOKEN` holds the fingerprint of Chrome's own public certificate, so that no other app of that name is opened. The libraries also merge in `androidx.startup.InitializationProvider`, `androidx.profileinstaller.ProfileInstallReceiver` and a `queries` part: left in.*
 
 | Value | `debug` | `release` |
 |---|---|---|

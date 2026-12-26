@@ -276,3 +276,22 @@ The same everywhere, so it does not drift: 2,048 samples at 48 kHz, the delay of
 | TE-76, sharing | handed over in 2 to 4 s and the apps opened. **Nobody checked that the videos arrived** |
 
 So Record needs no fallback line, a saved short is in the gallery, and the "same file again" check of the long path can trust a phone's chooser.
+
+### TE-77, part 1 (P465, P466; the `debug` app; Galaxy M13 5G, Android 14, Chrome 158, 26 December 2026)
+
+| Asked | Seen |
+|---|---|
+| Does the hand-written project build with this computer's tools | Yes, with Android Studio's Java 21; 50 files of libraries were fetched from Google's and Maven's servers |
+| A cold start, from the tap to the page's first picture | 2.99, 2.70 and 2.62 s |
+| The address bar on `localhost` | Gone: the page is 781 high on a screen of 854, the rest is Android's own two bars |
+| Another browser as the default | Opens in Chrome all the same, twice, 2.72 and 2.59 s. **Brave, not Samsung Internet:** this phone does not offer that one |
+| The sign-in made in Chrome | Is there in the app |
+
+| The page is told | First load | Reload | Another page | Back |
+|---|---|---|---|---|
+| `display-mode: standalone` | yes | yes | yes | yes |
+| `display-mode: fullscreen` | no | no | no | no |
+| `document.referrer` | `android-app://com.offcut.app.debug/` | not the app | not the app | not the app |
+| `userAgentData.mobile` | yes | yes | yes | yes |
+
+So `standalone` alone carries "inside the app" (D-1051), and `shownAsApp` stays as it is.
