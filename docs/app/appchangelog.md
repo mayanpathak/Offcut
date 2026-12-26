@@ -199,3 +199,17 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Another default browser (P466).** With Brave as the phone's default the app still opened in Chrome. **Decided unattended (reversible):** Brave stands in for Samsung Internet, which this phone does not offer. What the page is told about being inside an app is in `experiments.md` TE-77; `shownAsApp` needs no change.
 
 **Tests.** No code of the page changed. The build, the installed app and the readings are the proof; `gate: ok`. **Real calls:** none.
+
+## Entry 13 - 2026-12-26 - P467: The upload key, the signed app, the link file
+
+**The key.** The founder made it in their own terminal with the kit's script; it lies outside the repo, and nobody else has seen its password or read its file. The scripts are `make-key.sh` and `sign-release.sh` in the kit: both ask for the password without showing it, and it is in no log.
+
+**The signed app.** `com.offcut.app`, version 1.0.0 (code 1), for Android 12 and later, not debuggable. Its certificate is the key's (`apksigner` against the fingerprint `keytool` printed). Without the key the project builds an unsigned one.
+
+**The link file.** `web/public/.well-known/assetlinks.json` with the upload key's fingerprint only, and its row in the technical spec, on the branch `app-assetlinks` from `main`, with a pull request of its own (#43). Google's signing key is added after the first upload to Play (§11.3).
+
+**The merge was the founder's** (the same day): it deploys the server and the site, so not while a V6.10 merge or Close is running.
+
+**A fault of ours on the way.** The first signed app was built before Entry 12's `ManageDataLauncherActivity` was in the manifest, and closed itself at its start. It was signed again.
+
+**Tests.** No code of the page changed. The file parses, its fingerprint is the key's; `gate: ok`. **Real calls:** none.
