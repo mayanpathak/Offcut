@@ -393,3 +393,17 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Still the browser's own, found at the end:** the long video's wish card has two native drop-down lists (`WishCard.tsx`), and the B-roll picker is a native `<dialog>`; the first is B8's, the second B7's (P496). `/account` and `/auth/callback` are the website's until B6, the long pages until B8, the price in their sign-in boxes included.
 
 **Not pushed.** Seven prompts, `3078b08` to `3ac8488`, on this computer only. **Real calls in B3:** none.
+
+## Entry 25 - 2026-12-26 - B3 on the real phone: the panel cured, the rest confirmed
+
+The phone came back on the cable after Entry 24. What stood there as owed was run on it; the numbers are in `experiments.md`.
+
+**The panel stuttered over a playing video, and is cured** (D-1090, `use-rest.ts`). The first run: half of the frames 33 ms apart, 95 of 100 within 78. The cause is the engine's drawing, not the panel. The video now rests while the sheet moves and plays on by itself from the same place: half 11 ms, 95 of 100 within 22 to 33, which holds the line. About four slower frames are left at the finger's start.
+
+**A touched word was cut by the keyboard** (its field ended 6 px under it): one rule in `editor.module.css`, now 28 px above it. P481 brings the word's own sheet.
+
+**Seen on the phone, by real taps and Android's own back:** back while it works, without edits, with edits, on the question, with the keyboard up, on a native `<dialog>`, during an export ("Available when the export finishes"), and out of the app from Home. Signed out: a video chosen, the address typed, the link opened in Chrome, the app again: the video was there and ready 4 s later. Five tabs, playing, an export of a 27 s short in about 70 s. The memory lines hold; the peak of two clips in one page is 3,119 MB, at the edge of "about 3,100".
+
+**For later batches:** (1) an export of 90 s takes about 12% longer than in B2 (222 and 228 s against 197 and 203): B4 builds the export's screen and should look at what is drawn beside it. (2) An app that is killed within seconds of its start can be signed out: Chrome had not yet written the renewed session down, as far as the log shows (`auth/refresh` 401 from the sixth of ten kills on). A person who swipes the app away at once could meet it; the cure is on the server's side, which is closed here. (3) The styles' pictures stay empty while the video plays: they wait for the engine, as on the website.
+
+**Tests.** New: 5 (`use-rest`). `src/ui/phone`: 91 pass. Type check and linter clean; `gate: ok`. **Real calls:** none. **Still owed:** the screen locked during a 90-second export, a real HDR clip, the founder's five minutes.

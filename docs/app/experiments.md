@@ -332,3 +332,25 @@ So `standalone` alone carries "inside the app" (D-1051), and `shownAsApp` stays 
 | After the merge and the deploy, two cold starts | Full screen, no bar: the live "cannot run in this browser yet" page. Android calls the site's link "verified" |
 | A cold start in aeroplane mode, Chrome stopped too | Our icon and Chrome's own "You're offline", inside the app; no crash |
 | The network back | The page loads by itself, full screen |
+
+### B3 on the real phone (2026-12-26, evening; Galaxy M13 5G, 32-bit Chrome, the `debug` app)
+
+**The sheet over a playing video** (time between frames while it moves; the screen shows 90 a second; goal: half at most 17 ms, 95 of 100 at most 34):
+
+| | Half | 95 of 100 | Worst |
+|---|---|---|---|
+| The video plays on | 11.1 to 38.5 | 33 to 89 | 133 |
+| The video paused by hand | 11.1 | 16.7 | 27.8 |
+| The video rests by itself while the sheet moves (D-1090), three runs | 11.1 | 22.2 to 33.2 | 83 to 116 |
+
+The panel's own content, the video getting smaller and the canvas cost nothing that can be measured: the engine's drawing does. What is left is about four slower frames (33 to 83 ms) as the finger starts, while the engine's last pictures are drawn.
+
+**Memory, a 90-second clip:**
+
+| Check | B2 | B3 |
+|---|---|---|
+| 8 times to 9 s after Export | 0 crashes, peak to 3,022 MB | 0 crashes, peak 3,016 to 3,050 MB |
+| 3 exports after a reload | 3 of 3 | 3 of 3 |
+| 2 in the same page, back and the next one | both exported, peak 3,094 MB, 197 and 203 s | both exported, peak 3,119 MB, 222 and 228 s |
+
+**Ten cold starts,** from the tap to the page's first picture: 2.50 to 3.25 s, half at most 2.7; Home's content 0.6 to 1.1 s later. No address bar and no white flash; between our icon and Home about half a second of plain dark.

@@ -162,6 +162,11 @@
   animation: come var(--ph-close-ms) linear;
 }
 
+/* The page brings a touched field into sight as the keyboard comes: all of it, with its edge. */
+.panel input {
+  scroll-margin-block: var(--ph-group);
+}
+
 /* The tab above has said it already. */
 .panel:not([data-tab="framing"]) > section:first-child > h2 {
   position: absolute;

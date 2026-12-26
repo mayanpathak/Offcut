@@ -32,6 +32,7 @@ import styles from "./editor.module.css";
 import { PhoneAppBar } from "./PhoneAppBar";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
 import { PhoneUndo } from "./PhoneUndo";
+import { useRest } from "./use-rest";
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   captions: () => <CaptionEditor />,
@@ -72,6 +73,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
   const [detent, setDetent] = useState<Detent>("half");
   const video = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
+  const rest = useRest();
   const news = useNews();
   useEffect(() => {
     if (news !== "") {
@@ -91,6 +93,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
         onDetent={setDetent}
         label={phoneWords.editor.sheet}
         follower={video}
+        onMoving={rest}
         above={<div className={styles.under}><PreviewTransport /><PhoneUndo /></div>}
         header={
           <PhoneTabs

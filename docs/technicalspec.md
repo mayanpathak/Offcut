@@ -1505,6 +1505,8 @@ offcut/
 │   │       │   ├── use-back.test.ts      (App, P469) back, a tap, two at once, two quickly, strict mode, the router
 │   │       │   ├── use-insets.ts         (App, P469) the cut-out, the gesture bar and the keyboard, in px
 │   │       │   ├── use-leave.ts            (App, P475; D-991, D-1034) back from a clip: Home, the question, the list, or not while an export runs
+│   │       │   ├── use-rest.ts             (App, B3; D-1090) the video rests while the sheet moves, and plays on where it stopped
+│   │       │   ├── use-rest.test.ts        (App, B3; D-1090) rests once, plays on once, never starts what was not playing
 │   │       │   ├── use-leave.test.ts       (App, P475) with the browser's history and the real router, also twice quickly
 │   │       │   ├── PhoneEditorPage.tsx     (App, P471; §6.3) `/app` on a phone: Home, and the clip's screen over it
 │   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
