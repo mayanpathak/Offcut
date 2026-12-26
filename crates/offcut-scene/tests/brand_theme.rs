@@ -3,8 +3,10 @@
 //! `fixtures/brand/colors.json`, which the page's test reads too. In all 11
 //! styles, with captions in every state and with every card: a text reads
 //! at 4.5 : 1 or more on what is drawn under it, where that is a flat colour
-//! (its outline, a pill, a panel); the second colour is on key words only;
-//! without a kit the theme and the lists are today's.
+//! (its outline, a pill, a panel); the second colour is on key words, on the
+//! words the plan marks and on highlighted numbers, but not while they are
+//! said (D-1154), and nowhere else; without a kit the theme and the lists
+//! are today's.
 
 #![allow(
     clippy::unwrap_used,
@@ -31,6 +33,9 @@ mod labeled;
 #[path = "common/look.rs"]
 mod look;
 #[allow(dead_code)]
+#[path = "common/model.rs"]
+mod model;
+#[allow(dead_code)]
 #[path = "common/scenes.rs"]
 mod scenes;
 
@@ -38,14 +43,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use offcut_scene::brand::{hex, theme};
+use offcut_scene::motion::PILL_SLIDE_MS;
 use offcut_scene::styles::spec;
 use offcut_scene::theme::Role;
 use offcut_scene::{
     DisplayList, DrawCmd, FontSet, Rect, Rgba, Scene, SceneInput, Theme, build_scene,
 };
 use offcut_types::{
-    BitsPerSec, ClipInfo, DurMs, ExportProfile, Hz, Orientation, OutMs, ProfileKind, Px, Rotation,
-    StyleId, TimeMap,
+    BitsPerSec, ClipInfo, DurMs, EmphasisSize, EventId, EventKind, ExportProfile, Hz, ItemParams,
+    Orientation, OutMs, PlanItem, ProfileKind, Px, Rotation, StyleId, TimeMap, Treatment, WordIdx,
+    WordRange,
 };
 
 use scenes::Case;
@@ -270,11 +277,14 @@ fn only_the_two_accents_of_a_style_change() {
         assert_eq!(theme(style, None, Some(second)), own);
         let one = theme(style, Some(main), None);
         assert_eq!((one.accent, one.accent_alt), (main, main));
+        assert_eq!((own.marked, one.marked), (None, None));
         let two = theme(style, Some(main), Some(second));
         assert_eq!((two.accent, two.accent_alt), (main, second));
+        assert_eq!(two.marked, Some(second));
         let back = Theme {
             accent: own.accent,
             accent_alt: own.accent_alt,
+            marked: own.marked,
             ..two
         };
         assert_eq!(back, own);
@@ -340,81 +350,240 @@ fn every_text_reads_on_what_is_flat_under_it() {
     );
 }
 
-/// The texts whose command differs between two lists of one layout; anything
-/// but a glyph run that differs fails.
-fn recoloured(a: &DisplayList, b: &DisplayList, what: &str) -> BTreeSet<String> {
+/// The texts whose command differs between two lists of one layout, and how
+/// many flat shapes (a highlight's block, an underline) do; anything else
+/// that differs, or differs in more than its colour, fails.
+fn recoloured(a: &DisplayList, b: &DisplayList, what: &str) -> (BTreeSet<String>, usize) {
     assert_eq!(a.cmds.len(), b.cmds.len(), "{what}");
-    let mut texts = BTreeSet::new();
+    let (mut texts, mut shapes) = (BTreeSet::new(), 0);
     for (a, b) in a.cmds.iter().zip(&b.cmds) {
         if a == b {
             continue;
         }
-        let (
-            DrawCmd::GlyphRun {
-                font,
-                size,
-                glyphs,
-                transform,
-                text,
-                ..
-            },
-            DrawCmd::GlyphRun {
-                font: f,
-                size: s,
-                glyphs: g,
-                transform: m,
-                text: t,
-                ..
-            },
-        ) = (a, b)
-        else {
-            panic!("{what}: {} changed", boxes::describe(a));
-        };
-        // Its colours only: the same letters at the same place.
-        assert_eq!(
-            (font, size, glyphs, transform, text),
-            (f, s, g, m, t),
-            "{what}"
-        );
-        texts.insert(text.to_lowercase());
+        match (a, b) {
+            (
+                DrawCmd::GlyphRun {
+                    font,
+                    size,
+                    glyphs,
+                    transform,
+                    text,
+                    ..
+                },
+                DrawCmd::GlyphRun {
+                    font: f,
+                    size: s,
+                    glyphs: g,
+                    transform: m,
+                    text: t,
+                    ..
+                },
+            ) => {
+                // Its colours only: the same letters at the same place.
+                assert_eq!(
+                    (font, size, glyphs, transform, text),
+                    (f, s, g, m, t),
+                    "{what}"
+                );
+                texts.insert(text.trim().to_lowercase());
+            }
+            (
+                DrawCmd::FillRect { rect, radius, .. },
+                DrawCmd::FillRect {
+                    rect: r, radius: k, ..
+                },
+            ) => {
+                assert_eq!((rect, radius), (r, k), "{what}");
+                shapes += 1;
+            }
+            _ => panic!("{what}: {} changed", boxes::describe(a)),
+        }
     }
-    texts
+    (texts, shapes)
+}
+
+/// The caption words of `case` that may have the second colour: a key word,
+/// a word the plan marks, and a word that shows a number.
+fn may_be_second(case: &Case) -> BTreeSet<String> {
+    let said = |word: WordIdx| {
+        let word = &case.transcript.words[word.get() as usize];
+        word.text.to_lowercase()
+    };
+    let of_plan = case
+        .plan
+        .items()
+        .iter()
+        .filter(|item| matches!(item.kind, EventKind::Emphasis | EventKind::KeywordPop))
+        .map(|item| said(item.anchors.start));
+    let numbers = case.transcript.numbers.iter().flat_map(|number| {
+        let shown = number.quantity.display.to_lowercase();
+        (number.words.start.get()..number.words.end.get())
+            .map(|word| said(WordIdx::new(word)))
+            .chain([shown])
+    });
+    of_plan.chain(numbers).collect()
 }
 
 #[test]
-fn the_second_colour_is_on_key_words_only() {
+fn the_second_colour_is_on_key_words_marked_words_and_numbers_only() {
     let main = hex("#6989d0").unwrap();
     let [one, two] = ["#ffff00", "#3ddc84"].map(|c| hex(c).unwrap());
+    let mut shapes = 0;
     for style in STYLES {
         assert_eq!(spec(style).pop, Role::AccentAlt, "{style:?}");
         let mut popped = BTreeSet::new();
         for (case, map, at) in drawn_cases(style) {
             let scenes = [one, two].map(|s| build(&case, &map, &theme(style, Some(main), Some(s))));
-            let mut here = BTreeSet::new();
+            let allowed = may_be_second(&case);
             for t in &at {
                 let [a, b] = [0, 1].map(|i| scenes[i].frame_at(OutMs::new(*t)));
-                here.extend(recoloured(
-                    &a,
-                    &b,
-                    &format!("{style:?} {} at {t}", case.name),
-                ));
-            }
-            if case.name == KEY_WORD || case.name == "keyword_pop" {
-                popped.extend(here);
-            } else if case.name != "a01-scriptA" {
-                assert_eq!(here, BTreeSet::new(), "{style:?} {}", case.name);
+                let what = format!("{style:?} {} at {t}", case.name);
+                let (texts, marks) = recoloured(&a, &b, &what);
+                // A run may be a part of its word: its letters without the full stop.
+                assert!(
+                    texts
+                        .iter()
+                        .all(|text| allowed.iter().any(|word| word.contains(text.as_str()))),
+                    "{what}: {texts:?}, not of {allowed:?}"
+                );
+                // Only the case with an underline and a highlight has a shape in it.
+                assert!(marks == 0 || case.name == "a01-scriptA", "{what}: {marks}");
+                shapes += marks;
+                if case.name == KEY_WORD {
+                    popped.extend(texts);
+                }
             }
         }
         // "brutal", with the full stop of the sentence it ends.
-        let word = "brutal.";
         assert!(
-            !popped.is_empty(),
-            "{style:?}: the key word has the second colour"
+            !popped.is_empty() && popped.iter().all(|t| "brutal.".contains(t.as_str())),
+            "{style:?}: the key word has the second colour: {popped:?}"
         );
-        assert!(
-            popped.iter().all(|t| word.contains(t.trim())),
-            "{style:?}: {popped:?}"
-        );
+    }
+    // In some styles an instant falls on an underline or a block after its word was said; the
+    // test below looks at every one of them.
+    assert!(shapes > 0);
+}
+
+/// The marked word of a case below, and what marks it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Marked {
+    By(Treatment),
+    Number,
+}
+
+/// A sentence that ends on its marked word, "brutal", or on a number, so that
+/// the word stands on its page after it was said in every style; the word.
+fn marked_case(style: StyleId, marked: Marked) -> (Case, usize) {
+    let first = match marked {
+        Marked::By(_) => "The first week felt brutal.",
+        Marked::Number => "My whole street has 40.",
+    };
+    let case = scenes::written("marked", &[first, inputs::TAIL], BTreeMap::new(), |e, _| {
+        e.style = style;
+    });
+    let items = match marked {
+        Marked::By(treatment) => vec![PlanItem {
+            id: EventId::new(1),
+            kind: EventKind::Emphasis,
+            anchors: WordRange {
+                start: WordIdx::new(4),
+                end: WordIdx::new(5),
+            },
+            params: ItemParams::Emphasis {
+                word: WordIdx::new(4),
+                treatment,
+                size: EmphasisSize::Normal,
+            },
+            confidence: None,
+        }],
+        Marked::Number => Vec::new(),
+    };
+    let case = model::with_model_items(case, items);
+    (case, 4)
+}
+
+/// Whether anything in `list` is in `colour`, whatever its opacity.
+fn uses(list: &DisplayList, colour: Rgba) -> bool {
+    let is = |c: &Rgba| (c.r, c.g, c.b) == (colour.r, colour.g, colour.b);
+    list.cmds.iter().any(|cmd| match cmd {
+        DrawCmd::GlyphRun { fill, stroke, .. } => {
+            is(fill) || stroke.as_ref().is_some_and(|s| is(&s.color))
+        }
+        DrawCmd::FillRect { color, .. } | DrawCmd::FillPath { color, .. } => is(color),
+        DrawCmd::PushLayer { .. }
+        | DrawCmd::PopLayer
+        | DrawCmd::Video { .. }
+        | DrawCmd::Image { .. }
+        | DrawCmd::Backdrop { .. }
+        | DrawCmd::Frost { .. } => false,
+    })
+}
+
+/// D-1154, in every style and for each kind of mark: in the first colour while
+/// the word is said, in the second one after it; with one colour only, in that
+/// one; and without a brand never in the style's own second accent.
+#[test]
+fn a_marked_word_and_a_number_are_in_the_second_colour_but_not_while_they_are_said() {
+    let [main, second] = ["#6989d0", "#3ddc85"].map(|c| hex(c).unwrap());
+    let all = [
+        Marked::By(Treatment::Colour),
+        Marked::By(Treatment::Underline),
+        Marked::By(Treatment::Highlight),
+        Marked::Number,
+    ];
+    for style in STYLES {
+        for marked in all {
+            let (case, word) = marked_case(style, marked);
+            let what = format!("{style:?} {marked:?}");
+            let map = TimeMap::identity(DurMs::new(case.length));
+            let said = &case.transcript.words[word];
+            let (from, to) = (said.start_ms.get(), said.end_ms.get());
+            let next = case.transcript.words[word + 1].start_ms.get();
+            let scene = |theme: &Theme| build(&case, &map, theme);
+            let two = scene(&theme(style, Some(main), Some(second)));
+            let one = scene(&theme(style, Some(main), None));
+            let own = Theme::default_for(style);
+            let none = scene(&own);
+            let (mut during, mut after) = (0, 0);
+            for t in (from..next).step_by(20) {
+                let [two, one, none] =
+                    [&two, &one, &none].map(|scene| scene.frame_at(OutMs::new(t)));
+                assert!(!uses(&one, second), "{what} at {t}");
+                // Bold's orange, Neon's pink: key words only, as before.
+                if style != StyleId::Silk && own.accent_alt != own.accent {
+                    assert!(!uses(&none, own.accent_alt), "{what} at {t}: no brand");
+                }
+                if style == StyleId::Silk {
+                    // A stack page has no look for the spoken word: its key word and its
+                    // numbers have their colour from the first frame.
+                    let shown = !uses(&two, main);
+                    assert!(shown, "{what} at {t}");
+                    during += 1;
+                    after += u32::from(uses(&two, second) && uses(&one, main));
+                } else if t < to {
+                    // Clean's pill slides over the word before it is on it (`quiet`).
+                    let sliding = style == StyleId::Clean && t < from + PILL_SLIDE_MS;
+                    assert!(sliding || !uses(&two, second), "{what} at {t}: being said");
+                    // Solo's spoken word is white, with a line or a block in the first colour;
+                    // Type writes its word letter by letter, with none on its first frame.
+                    let letters = matches!(marked, Marked::Number | Marked::By(Treatment::Colour));
+                    let bare = style == StyleId::Solo || (style == StyleId::Type && t == from);
+                    let shown = !(letters && bare);
+                    assert_eq!(uses(&two, main), shown, "{what} at {t}: being said");
+                    during += 1;
+                } else if uses(&two, second) {
+                    assert!(!uses(&two, main), "{what} at {t}: after it");
+                    // The same frame in one colour, and without a brand.
+                    assert!(uses(&one, main) && uses(&none, own.accent), "{what} at {t}");
+                    after += 1;
+                } else {
+                    // The page has gone: nothing of the mark is left in any of them.
+                    assert!(!uses(&two, main) && !uses(&one, main), "{what} at {t}");
+                }
+            }
+            assert!(during > 3 && after > 3, "{what}: {during} {after}");
+        }
     }
 }
 

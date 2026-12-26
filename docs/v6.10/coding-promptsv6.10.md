@@ -431,7 +431,7 @@ git branch --show-current                    # v6.10-build, always
 
 **Do.**
 
-1. `takeLogo(file)` → `{ logo: StoredLogo, opaque: boolean }` or a reason: `"not_a_picture" | "too_large" | "svg" | "no_room"`. By the file's first bytes, not its name: PNG, JPEG, WebP. Over 5 MB (`LOGO_MAX_BYTES`) and SVG are refused before anything is decoded. Decoded by the browser; the empty edges trimmed (alpha under 8); scaled to fit 260 × 96, never enlarged; written as an RGBA PNG; `sha16` = the first 16 characters of its SHA-256. A picture that is empty after trimming: `"not_a_picture"`.
+1. `takeLogo(file)` → `{ logo: StoredLogo, opaque: boolean }` or a reason: `"not_a_picture" | "too_large" | "svg" | "no_room"`. By the file's first bytes, not its name: PNG, JPEG, WebP. Over 5 MB (`LOGO_MAX_BYTES`) and SVG are refused before anything is decoded. Decoded by the browser; the empty edges trimmed (alpha under 8); scaled to fit 200 × 72 (D-1153), never enlarged; written as an RGBA PNG; `sha16` = the first 16 characters of its SHA-256. A picture that is empty after trimming: `"not_a_picture"`.
 2. The new file is written before the kit names it. The old file stays (P551 sweeps).
 3. `copy/brand.ts`: every word of §10.1, §10.2, §10.3 and §14's first row, in groups; the `#` too.
 4. Tests with made pictures: each refusal; the trim; the scale of a wide, a square and a tall one; the smallest (1 × 1). The browser's drawing is faked where Node has none, and **once by hand in Chrome:** a JPEG and a PNG without transparency give a file that `decode` takes (the export of clip 1 shows the logo). If not: BP4's row.

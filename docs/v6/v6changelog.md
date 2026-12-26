@@ -14288,3 +14288,27 @@ The page sends no logo yet: that is P542. Without one, no list and no renderer c
 **Tests.** `brand-colors.test.ts` with `brand-store.test.ts` 13 passed; `brand_theme` 6 passed. Clippy, linter, format: clean.
 
 **Batch:** B1. Decided unattended (reversible): 5.5 became 6.5. Open: CP 1's answers.
+
+## Entry 515 - 2026-12-26 - V6.10 P543b: Checkpoint 1: the logo in the corner, the second colour on marked words and numbers
+
+**The founder's answers at CP 1** (plan §18.2 holds all nine). Two ask for a change; the other seven keep what was built: the logo steps aside at the right moments, `BRAND_MIN_CONTRAST` stays 6.5 and TE-82's missed line is accepted, Heavy on titles, Neon and Comic in the brand's colours.
+
+**1. The logo is smaller and truly in the corner (D-1153).** At most 200 × 72 of 1080 × 1920 (it was 260 × 96), 48 from the edges, top left or top right; a new brand starts at the top left. The low place for captions at the top is gone: at the new size no caption style reaches the corner, wherever the captions stand, and a test reads that for all eleven styles. **What this means for a person:** Offcut keeps the top 250 of 1920 free of its own things because the apps draw buttons there; the logo now stands in that area, so an app may cover it. CP 2 shows both places.
+
+**2. The second colour is on marked words and on numbers (D-1154, D-1155).** A word the plan marks, its underline or box, and a number (while numbers are highlighted) take the brand's second colour when there is one; the word being said keeps the main colour. With one colour, or none, nothing is other than before. `Theme.marked` holds it, `marked_color` answers it, and the four places that asked for a colour of such a word ask there.
+
+**Decided unattended (reversible): one line in `slide.rs` (D-1155).** The founder's yes named `theme.rs` and `captions_draw.rs`. The stacked page of Silk draws its words in `slide.rs`, and would have kept its marked word in the main colour. The line changes nothing without a second colour.
+
+**TE-81 again, on the three cases that differ most** (two clips and captions at the top), each exported with both corners: 6 files, 11,118 frames, none wrong; the logo is away 3.3% of the time. The other seven kinds of video by their lists only: away 3.3 to 10.4%; on the wide videos shown whole, where it was away about half the time, 10.4%.
+
+**With no brand set the lists of the 14 cases equal V6.9's:** 0 of 2,111 differ. The 66 older golden pictures and every snapshot are unchanged. Three of the brand's six pictures are made again and were looked at: `brand_clean_logo_card`, `brand_captions_top_logo`, `brand_shape_frame_logo`.
+
+**Not run again, on purpose:** TE-82 (the colour rule did not change) and TE-84 (the place is computed in the same way).
+
+**`ALLOW` rows:** 3, all named in plan §15.2 (D-1154, D-1155). `theme.rs`, `captions_draw.rs` and `slide.rs` join the additive list.
+
+**Tests.** `brand_logo` 13, `brand_theme` 7, `brand_golden` 11; the scene's other files that touch a colour or a place 131; its library 301; `offcut-wasm-render` 89; the page's two brand files 12. Clippy, format, type check, linter: clean. `gate: ok`.
+
+**CI of push 1:** run 51877375559 green. `model-download.spec.ts:213` passed only at its second try; it is not in the list of known flakes (its neighbour `:129` is). Recorded, not looked into.
+
+**Batch:** B2. Decided unattended: the `slide.rs` line. Open: CP 2's question on the corner. Found, not fixed: nothing.

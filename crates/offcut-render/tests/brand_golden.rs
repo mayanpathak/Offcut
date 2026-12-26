@@ -53,8 +53,8 @@ const GOLDEN_SSIM_MIN: f64 = 0.98;
 const WIDTH: u32 = 540;
 const HEIGHT: u32 = 960;
 /// The two made-up logos.
-const WIDE: (&str, (u32, u32)) = ("logo-wide", (260, 80));
-const SQUARE: (&str, (u32, u32)) = ("logo-square", (96, 96));
+const WIDE: (&str, (u32, u32)) = ("logo-wide", (200, 60));
+const SQUARE: (&str, (u32, u32)) = ("logo-square", (72, 72));
 /// A made-up brand: a green and a sky blue.
 const MAIN: &str = "#3ddc84";
 const SECOND: &str = "#7cc4ff";
@@ -292,7 +292,7 @@ fn brand_hook_heavy() {
     );
 }
 
-/// Captions at the top: the square logo at the bottom left.
+/// Captions at the top: the square logo in its corner, above them (D-1153).
 #[test]
 fn brand_captions_top_logo() {
     let mut case = inputs::case(&inputs::INPUTS[3], StyleId::Clean, BTreeMap::new());
@@ -341,14 +341,15 @@ fn whole() -> Rect {
     }
 }
 
-fn logo() -> DrawCmd {
+/// A logo in its corner, `(w, h)` as large as the frame has it.
+fn logo((w, h): (f32, f32)) -> DrawCmd {
     DrawCmd::Image {
         image: LOGO_KEY,
         rect: Rect {
-            x: 30.0,
-            y: 134.0,
-            w: 130.0,
-            h: 40.0,
+            x: 24.0,
+            y: 24.0,
+            w,
+            h,
         },
         opacity: 1.0,
     }
@@ -368,7 +369,7 @@ fn differing(a: &RgbaImage, b: &RgbaImage) -> usize {
 #[test]
 fn the_logo_stays_when_the_bundles_pictures_are_set_again_and_after_shapes_only() {
     let mut r = renderer(WIDE.0);
-    let (with, bare) = (cmds(vec![logo()]), cmds(Vec::new()));
+    let (with, bare) = (cmds(vec![logo((100.0, 30.0))]), cmds(Vec::new()));
     let first = draw(&mut r, &with);
     assert!(
         differing(&first, &draw(&mut r, &bare)) > 1_000,
@@ -395,7 +396,7 @@ fn the_logo_stays_when_the_bundles_pictures_are_set_again_and_after_shapes_only(
 #[test]
 fn another_file_takes_its_place_and_a_damaged_one_changes_nothing() {
     let mut r = renderer(WIDE.0);
-    let with = cmds(vec![logo()]);
+    let with = cmds(vec![logo((100.0, 30.0))]);
     let wide = draw(&mut r, &with);
     for damaged in [b"not a png".as_slice(), &logo_file(SQUARE.0)[..200]] {
         assert_eq!(
@@ -405,6 +406,7 @@ fn another_file_takes_its_place_and_a_damaged_one_changes_nothing() {
         assert_eq!(differing(&wide, &draw(&mut r, &with)), 0);
     }
     r.set_own_image(LOGO_KEY, &logo_file(SQUARE.0)).unwrap();
+    let with = cmds(vec![logo((36.0, 36.0))]);
     let square = draw(&mut r, &with);
     assert!(differing(&wide, &square) > 500, "the other file is drawn");
     let mut fresh = renderer(SQUARE.0);
@@ -417,7 +419,7 @@ fn a_list_that_names_a_logo_nobody_handed_over_is_refused() {
     let got = r.render_to_image(
         &pattern(1080, 1920),
         Rotation::R0,
-        &cmds(vec![logo()]),
+        &cmds(vec![logo((100.0, 30.0))]),
         &fonts(None),
     );
     assert!(matches!(got, Err(RenderError::Unsupported)));

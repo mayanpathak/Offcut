@@ -620,7 +620,7 @@ mod tests {
 
     /// `set_scene`'s input, of `kind`, whose kit names the logo `sha` or none.
     fn asks(sha: Option<&str>, kind: &str) -> Option<BrandGiven> {
-        let logo = sha.map(|sha| json!({ "sha16": sha, "w": 260, "h": 80, "corner": "top_right" }));
+        let logo = sha.map(|sha| json!({ "sha16": sha, "w": 200, "h": 60, "corner": "top_right" }));
         let brand = json!({ "main": "#3ddc84", "logo": logo });
         let input = json!({ "edit": { "brand": brand }, "profile": { "kind": kind } });
         serde_json::from_value(input).unwrap()

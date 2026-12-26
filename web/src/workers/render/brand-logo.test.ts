@@ -29,7 +29,7 @@ const A = "00112233445566aa";
 const B = "00112233445566bb";
 
 function withLogo(sha16: string): EditState {
-  return { style: "clean", brand: { main: "#3ddc84", logo: { sha16, w: 260, h: 80, corner: "top_left" } } } as unknown as EditState;
+  return { style: "clean", brand: { main: "#3ddc84", logo: { sha16, w: 200, h: 60, corner: "top_left" } } } as unknown as EditState;
 }
 
 /** A session that notes what it is given; `closed`, it throws as a freed one does. */

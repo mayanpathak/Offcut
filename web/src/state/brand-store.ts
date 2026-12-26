@@ -11,7 +11,7 @@ import type { EditState } from "../gen/domain";
 /** One of Offcut's own fonts; "modern" is today's. */
 export type BrandFont = "modern" | "heavy" | "narrow" | "comic" | "slanted";
 export type BrandCorner = "top_left" | "top_right";
-/** The stored PNG: its name (the first 16 hex digits of its SHA-256) and its size, at most 260 × 96. */
+/** The stored PNG: its name (the first 16 hex digits of its SHA-256) and its size, at most 200 × 72. */
 export type StoredLogo = { sha16: string; w: number; h: number };
 
 /** What the person set. Colours are "#rrggbb", lower case, exactly as chosen. */

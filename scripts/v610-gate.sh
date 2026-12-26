@@ -49,6 +49,10 @@ ALLOW=(
   # P542: an export's answer may say the logo is missing; a style card's scene names its instant (plan 15.2)
   'web/src/workers/protocol.ts|^export type ExportedBrolls = \{ brollsMissing\?: number \};$'  # D-1127
   'web/src/workers/render/preview-job.ts|^      state\.session\.set_scene\(\{ \.\.\.scene, edit: \{ \.\.\.scene\.edit, style, \.\.\.look \}, profile \}\);$'  # D-1119
+  # P543b, checkpoint 1: a marked word, its mark and a number ask for the brand's second colour (plan 15.2)
+  'crates/offcut-scene/src/captions_draw.rs|^                (fill: theme\.color\(role\)|quiet: theme\.color\(quiet\)),$'  # D-1154
+  'crates/offcut-scene/src/captions_draw.rs|^            color: theme\.color\(Role::Accent\),$'  # D-1154
+  'crates/offcut-scene/src/slide.rs|^        let fill = theme\.color\(fill_role\(style, false, key, word\.number, emphasis\.numbers\)\);$'  # D-1155
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -143,6 +147,9 @@ ADDITIVE=(
   web/src/usecases/open-short.ts web/src/copy/landing.ts
   web/src/ui/landing/ComingSoon.tsx web/src/net/asset-fetch.ts
   web/src/config/features.test.ts
+  # Checkpoint 1 opened these (D-1154, D-1155)
+  crates/offcut-scene/src/theme.rs crates/offcut-scene/src/captions_draw.rs
+  crates/offcut-scene/src/slide.rs
 )
 is_additive() {
   local file

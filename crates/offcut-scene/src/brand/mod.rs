@@ -54,7 +54,8 @@ pub fn hex(value: &str) -> Option<Rgba> {
 }
 
 /// The theme of `style` with the kit's colours: `main` is the accent,
-/// `second` the key word's colour, or `main` without one (AC-3). Without
+/// `second` the colour of key words, of the words the plan marks and of
+/// highlighted numbers (D-1154), or `main` without one (AC-3). Without
 /// `main` the style's own theme; a second colour alone changes nothing.
 pub fn theme(style: StyleId, main: Option<Rgba>, second: Option<Rgba>) -> Theme {
     let own = Theme::default_for(style);
@@ -62,6 +63,7 @@ pub fn theme(style: StyleId, main: Option<Rgba>, second: Option<Rgba>) -> Theme 
         Some(main) => Theme {
             accent: main,
             accent_alt: second.unwrap_or(main),
+            marked: second,
             ..own
         },
         None => own,

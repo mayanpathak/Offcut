@@ -5,6 +5,9 @@
 //! own picture reaches the logo's box the logo is not there. A new kind of
 //! card needs no rule here. Known by name are only three things that may lie
 //! under it: the speaker's picture, a wipe, and an end hold's dimming.
+//! Since checkpoint 1 (D-1153) the logo stands in the corner itself, above
+//! the 250 lp every card, title and caption keeps free, so of today's visuals
+//! only a text moment, which dims the whole picture, still reaches it.
 //! Everything is in output pixels.
 
 use offcut_types::OutMs;
@@ -14,21 +17,15 @@ use crate::Scene;
 use crate::display_list::{DrawCmd, ImageKey, Rect};
 use crate::events::EventTrack;
 use crate::reveal::REVEAL_MS;
+use crate::safe_area::CANVAS_WIDTH;
 use crate::zone_panel::extent;
 
 /// The logo's picture in the renderer, beside the bundle's (D-1117).
 pub const LOGO_KEY: ImageKey = ImageKey(3000);
-/// The most room a logo takes, in logical pixels.
-pub const LOGO_BOX: (f32, f32) = (260.0, 96.0);
-/// Its left edge at the left, its right edge at the right.
-const LEFT: f32 = 60.0;
-const RIGHT: f32 = 960.0;
-/// Its top edge in a top corner (the progress bar ends at 256), and its
-/// bottom edge where captions at the top send it down.
-const TOP: f32 = 268.0;
-const BOTTOM: f32 = 1_500.0;
-/// A caption block that begins above this has the top of the frame.
-const CAPTIONS_AT_TOP: f32 = 424.0;
+/// The most room a logo takes, in logical pixels (D-1153).
+pub const LOGO_BOX: (f32, f32) = (200.0, 72.0);
+/// Its distance from the frame's top and from the side it stands at.
+const EDGE: f32 = 48.0;
 
 /// How often the frame is looked at (TE-84), and how many times at most.
 pub const LOGO_STEP_MS: u32 = 250;
@@ -97,7 +94,12 @@ impl Placed {
 /// 1080 wide) in `scene`, and when it is there. With `still`, a picture of
 /// one instant: only that one is asked, and the logo is there or it is not.
 pub fn place(scene: &Scene, size: (u32, u32), corner: Corner, still: Option<OutMs>) -> Placed {
-    let rect = standing(scene, size, corner);
+    place_in(scene, standing(scene.scale, size, corner), still)
+}
+
+/// When a picture in `rect`, in output pixels, is there: the rule itself,
+/// wherever the logo stands. Its tests hand it a box that cards do reach.
+pub fn place_in(scene: &Scene, rect: Rect, still: Option<OutMs>) -> Placed {
     let end = scene.duration().get();
     let opening = opening(scene);
     let always = || vec![(OutMs::new(0), TO_THE_END)];
@@ -138,23 +140,19 @@ fn opening(scene: &Scene) -> u32 {
     title.max(if scene.reveals() { REVEAL_MS } else { 0 })
 }
 
-/// The logo's rectangle: its own shape inside `LOGO_BOX`, never enlarged.
-fn standing(scene: &Scene, size: (u32, u32), corner: Corner) -> Rect {
+/// The logo's rectangle in a frame `k` times the logical one: its own shape
+/// inside `LOGO_BOX`, never enlarged, `EDGE` from the corner's two sides.
+fn standing(k: f32, size: (u32, u32), corner: Corner) -> Rect {
     let (w, h) = (size.0 as f32, size.1 as f32);
     let fit = (LOGO_BOX.0 / w).min(LOGO_BOX.1 / h).min(1.0);
     let (w, h) = (w * fit, h * fit);
-    let (x, y) = if scene.caption_block().y < CAPTIONS_AT_TOP {
-        (LEFT, BOTTOM - h)
-    } else {
-        match corner {
-            Corner::TopLeft => (LEFT, TOP),
-            Corner::TopRight => (RIGHT - w, TOP),
-        }
+    let x = match corner {
+        Corner::TopLeft => EDGE,
+        Corner::TopRight => CANVAS_WIDTH - EDGE - w,
     };
-    let k = scene.scale;
     Rect {
         x: x * k,
-        y: y * k,
+        y: EDGE * k,
         w: w * k,
         h: h * k,
     }
@@ -340,10 +338,10 @@ mod tests {
     #[test]
     fn it_comes_and_goes_in_200_ms_and_is_whole_at_the_programs_ends() {
         let rect = Rect {
-            x: 60.0,
-            y: 268.0,
-            w: 96.0,
-            h: 96.0,
+            x: 48.0,
+            y: 48.0,
+            w: 72.0,
+            h: 72.0,
         };
         let placed = Placed {
             rect,
