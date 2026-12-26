@@ -353,6 +353,44 @@ describe("the wish card, filled (P439)", () => {
     expect(draft()?.unread).toEqual([]);
   });
 
+  /** As a person types it: one letter after the other, each one read. */
+  const typeByLetter = async (text: string): Promise<void> => {
+    const start = input("wish-line").value;
+    for (let end = 1; end <= text.length; end += 1) {
+      await type("wish-line", start + text.slice(0, end));
+    }
+  };
+
+  it("P456b: a count typed letter by letter sets no length ('3 s' on the way to '3 shorts' is not 3 seconds)", async () => {
+    await tell();
+    await typeByLetter("3 shorts about pricing");
+    expect(draft()).toMatchObject({ count: 3, length: null, text: "3 shorts about pricing" });
+    expect((find("wish-length") as HTMLSelectElement).value).toBe("any");
+  });
+
+  it("P456b: what a half-typed word changed goes back to what the person had chosen, not to nothing", async () => {
+    await tell();
+    await choose("wish-length", "under_30");
+    await typeByLetter("2 shorts about pricing");
+    expect(draft()).toMatchObject({ count: 2, length: { kind: "under_30" } });
+  });
+
+  it("P456b: words taken out of the line give their control back; one changed by hand since stays", async () => {
+    await tell();
+    await choose("wish-count", "6");
+    await typeByLetter("3 shorts under 30 seconds");
+    expect(draft()).toMatchObject({ count: 3, length: { kind: "under_30" } });
+    await choose("wish-length", "from_30_to_60");
+    await type("wish-line", "");
+    expect(draft()).toMatchObject({ count: 6, length: { kind: "from_30_to_60" }, text: "" });
+  });
+
+  it("P456b: a length that is meant stays, typed letter by letter", async () => {
+    await tell();
+    await typeByLetter("a 45-second short about pricing");
+    expect(draft()?.length).toEqual({ kind: "about", seconds: 45 });
+  });
+
   it("holds back a part too short: the words, and the button disabled", async () => {
     await tell();
     await type("wish-from", "10:00");

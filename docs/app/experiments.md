@@ -223,7 +223,7 @@ Files of the kit (AP-22), 8 bit, 4:2:0, no rotation, no colour tag beyond ordina
 
 **4K on this phone.** Asked in general, Chrome says it can decode 2160 x 3840 in both codecs; asked for the phone's own video hardware (`hardwareAcceleration: "prefer-hardware"`), it says no, and yes for 1440 x 2560 and 1080 x 1920. The second answer is the true one. So P476 asks the second question with the clip's own size before the captions are paid for, in phone mode only, and a no is answered with "Film in 1080p." **(U)**. The question is the same for an own clip as B-roll (P501).
 
-**HDR:** no clip; route C, as decided **(U)**.
+**HDR:** no clip then; settled since by AP-23 and P476 (below).
 
 ### TE-76, the sound's distance (P463)
 
@@ -234,3 +234,16 @@ A 40-second clip with a white flash and a click at the same instant every 5 seco
 | The click after the flash | 42.8 ms | 42.7 ms | 42.7 ms | 42.7 ms | 42.8 ms | 42.8 ms |
 
 The same everywhere, so it does not drift: 2,048 samples at 48 kHz, the delay of the phone's AAC encoder (Galaxy M13 5G, Chrome 158). It is 10 ms or more: listed at CP B, not corrected in version 1.
+
+### TE-75 and TE-76, with the founder's hands (2026-12-26; Galaxy M13 5G, Android 14, Chrome 158)
+
+| Test | Result |
+|---|---|
+| TE-75, the camera opened and left, ten times | 10 of 10 came back; the page was never loaded again |
+| TE-75, the same video chosen twice | the same size (46,225,710 bytes) and the same mark both times |
+| TE-75, locked for 90 s during the work | not loaded again, nothing lost; frozen while locked, finished after the unlock |
+| TE-75, locked for 90 s during an export | **owed**: the phone stayed on its lock screen |
+| TE-76, saving 20 MB and 45 MB | both in the gallery |
+| TE-76, sharing | handed over in 2 to 4 s and the apps opened. **Nobody checked that the videos arrived** |
+
+So Record needs no fallback line, a saved short is in the gallery, and the "same file again" check of the long path can trust a phone's chooser.

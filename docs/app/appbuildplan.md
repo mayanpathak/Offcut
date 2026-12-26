@@ -9,8 +9,8 @@ How `docs/app/appimplementation.md` (the plan, draft 5, the final draft) is buil
 | Day | Run | Prompts | Ends with | What the founder does |
 |---|---|---|---|---|
 | 1 | **B1** The phone, measured | Setup, P457 to P464 | M0, **M1**; push 1, the draft pull request, **the CP A page** | Before: the pre-flight round; the phone on the cable, Auto Blocker off; six clips. During: the phone sheet. After: **CP A**. About 2 hours of hands over about 4 hours |
-| 1 to 2 | **B2** The wrapper | P465 to P468 | **M2**; push 2 | The key script (5 minutes, their own terminal); one small merge; the Play account started |
-| 2 | **B3** A recording reaches the editor | P469 to P476 | The editor on the phone. No push | CP A's answers, if not given yet |
+| 1 to 2 | **B2** Phone video, the wrapper | P476 (moved forward, AP-23), P465 to P468 | **M2**; push 2 | The key script (5 minutes, their own terminal); one small merge; the Play account started |
+| 2 | **B3** A recording reaches the editor | P469 to P475 | The editor on the phone. No push | CP A's answers, if not given yet |
 | 2 to 3 | **B4** Export and share | P477 to P482 | **M3**; push 3 | The phone sheet (10 to 20 minutes) |
 | 3 | **B5** Every control | P483 to P490 | No push | Nothing |
 | 3 to 4 | **B6** Account, prices, words | P491 to P495 | **M4**; push 4 | The phone sheet |
@@ -78,7 +78,7 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M1 (P464)**
 
-- [ ] (owed: the founder's hands for TE-75's lock, camera and chooser, and TE-76's saves and shares; the rest is done) TE-73, TE-74, TE-75, TE-76 and TE-79a each have their readings and their row of §16 taken, with the phone's model and Chrome's version beside them.
+- [x] (done on 2026-12-26 with the founder's hands; still owed, holding nothing: the lock for 90 s during an export) TE-73, TE-74, TE-75, TE-76 and TE-79a each have their readings and their row of §16 taken, with the phone's model and Chrome's version beside them.
 - [x] A computer on `dist-phone` reaches today's page; a source test holds that no top-level `await` exists in the entry or the boot.
 - [x] §6.3's list of built names is fixed from a real build.
 - [x] CP A's page opens on the computer and on the phone; its drawings are at the real sizes (two rows under the video, the sheet at 40%).

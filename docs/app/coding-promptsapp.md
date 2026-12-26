@@ -1,6 +1,6 @@
 # Offcut "App": coding-promptsapp.md (Setup, Prompts 457 to 533, Close)
 
-Source documents: `docs/app/appimplementation.md` (the plan, draft 5, the final draft: **§n**; decisions **D-980 to D-1083**, D-1084 to D-1099 free; the founder's answers **AP-1 to AP-22**; declared changes **DC-73 to DC-85**), `docs/app/appbuildplan.md` (the build plan, **BPn**: batches **B1 to B11**, milestones **M0 to M10**, the stops) and `docs/app/experiments.md` (**TE-73 to TE-80**, G-15). `TS`, `PS`, `BP` are the specs; **App CL** is `docs/app/appchangelog.md` (Entry 1 is Setup's). Written 2026-12-25 against the code at `29a8993`. Every file and line the prompts name was opened by the three audit rounds (`reports/app-audit-1.md` to `-3.md`, outside the repo).
+Source documents: `docs/app/appimplementation.md` (the plan, draft 5, the final draft: **§n**; decisions **D-980 to D-1083**, D-1084 to D-1099 free; the founder's answers **AP-1 to AP-23**; declared changes **DC-73 to DC-85**), `docs/app/appbuildplan.md` (the build plan, **BPn**: batches **B1 to B11**, milestones **M0 to M10**, the stops) and `docs/app/experiments.md` (**TE-73 to TE-80**, G-15). `TS`, `PS`, `BP` are the specs; **App CL** is `docs/app/appchangelog.md` (Entry 1 is Setup's). Written 2026-12-25 against the code at `29a8993`. Every file and line the prompts name was opened by the three audit rounds (`reports/app-audit-1.md` to `-3.md`, outside the repo).
 
 **How to use.** The founder types `Run app B1` to `Run app B11`, then `Run app Close`; `continue` after a pause or a crash. `sh2clips/app-runner.md` (outside the repo, never staged) runs each batch:
 
@@ -444,13 +444,15 @@ This folder has no `.env`. A command that needs the local database reads its one
 
 ## P476: Phone video accepted
 
+**Moved to the start of B2 by the founder, 2026-12-26 (AP-23): HDR is accepted, with a conversion of our own.** The numbers that must hold, against the same clip in normal colour: skin within 8 levels, mid grey within 10, at most 2 points more pixels at 0 or 255, the export at most a quarter slower. The phone's video hardware is asked whether it plays the file before anything is paid for (D-1087).
+
 **Effort: High.** **Depends on:** P461, P471.
 
 **Objective.** The recording a phone makes is taken, and HDR follows one constant.
 
 **Read first.** Plan D-1001, D-1037, D-1039, D-1040, D-1058, §6.8, §10; the exact lines of §15.2 table B.
 
-**Do.** `phone-video.ts`; `workers/media/phone-hevc.ts` with the route's constant; the three `hdr_ok` places; `media.worker.ts:333`; `asset.worker.ts:129`, `:155`; the HDR card's phone words. **Route C until the founder's CP A answer is in `session-answers.md`; then one constant.**
+**Do.** `phone-video.ts`; `workers/media/phone-hevc.ts` with the route's constant; the three `hdr_ok` places; `media.worker.ts:333`; `asset.worker.ts:129`, `:155`; the HDR card's phone words. The constant says "accepted" (AP-23).
 
 **Acceptance.** Tests for each route: `hdrOk`, `hevcClipOk`, `hdrBrollOk`, all false on a computer; (phone) the founder's 1080p recording becomes an edited clip. The `import-clip` and `import-source` tests. `gate: ok`. No push.
 

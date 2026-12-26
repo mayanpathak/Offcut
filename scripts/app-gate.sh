@@ -9,9 +9,10 @@
 
 set -u
 
-# V6.9's merge on main, the commit app-build starts from: every file that
-# exists there is frozen, additive or closed.
-BASE=29a8993
+# main with V6.9 and its last fix (P456b), merged into app-build at B2's start;
+# app-build itself was made from 29a8993. Every file that exists there is
+# frozen, additive or closed.
+BASE=806cd72
 
 fails=0
 fail() {

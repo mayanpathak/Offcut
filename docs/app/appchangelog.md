@@ -153,3 +153,15 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **For the next prompts.** On a 32-bit phone the sound worker's 384 MB is enough for 90 seconds only: B9 raises it for 3 minutes (about 570 to 700 MB) and must find that much in one piece. B-rolls and one's own pictures (B7) must stay inside 64 MB in the render worker, or its limit is raised there.
 
 **Real calls in the whole batch:** $0.0166 of the $0.50.
+
+## Entry 10 - 2026-12-26 - B2's first step: main merged, the founder's answers, B1's hands-on results
+
+**`main` merged** (`806cd72`: V6.9's last fix, P456b, 6 files; no conflict). The gate compares with it from now on (`scripts/app-gate.sh`, `BASE`). The kit's comparison build is still of `29a8993`: M7 rebuilds it first.
+
+**AP-23:** the founder wants HDR video accepted in version 1, and takes look A. The plan's lines that said otherwise are corrected (D-1001, D-1039, DC-74, §6.8, §10, §18.4), and P476 moves from B3 to the start of B2.
+
+**TE-75 and TE-76** have the results of the founder's hands (`experiments.md`); P462 and P463 are ticked. Owed, holding nothing: the lock for 90 s during an export. Not claimed: that the shared videos arrived.
+
+**CI of push 1:** green.
+
+**Tests.** None: no code of ours. The gate was tried with a scratch change to a closed file and failed as it must; then `gate: ok`. **Real calls:** none.
