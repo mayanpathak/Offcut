@@ -9,6 +9,7 @@
 
 import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { phoneState } from "../../state/phone-store";
 import styles from "../styles/primitives.module.css";
 
 /** How long the pointer rests on a control before its tooltip shows (D-181). */
@@ -104,6 +105,13 @@ export function Tooltip({ content, children }: TooltipProps) {
       }}
       onBlur={() => {
         now(false);
+      }}
+      // App (docs/app D-1032): on a phone a tap on a control that is switched off says why. Every other control's name stays away.
+      onClick={(event) => {
+        const off = phoneState().phone && event.target instanceof Element ? event.target.closest('[aria-disabled="true"]') : null;
+        if (off !== null && event.currentTarget.contains(off)) {
+          now(!open);
+        }
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {

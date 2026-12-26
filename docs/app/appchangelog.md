@@ -285,3 +285,17 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **OWED, first when the phone is there:** the same measurement on the real phone (§5a's biggest unknown), and Android's back against a native `<dialog>`. The page for it is kept in the kit (`harness/sheet-lab/`, `b3-sheet-phone.mjs`) and is not in the repo.
 
 **Tests.** New: 21 (`spring` 6, `sheet-drag` 4, `use-back` 7, `sheets` 4); the tests of `ui/phone/`; type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 18 - 2026-12-26 - P470: The primitives by touch
+
+**Sizes** (blocks appended to `primitives.module.css` and `controls.module.css`, every selector under `[data-device="phone"]`). Buttons are 48 px high (56 for a screen's main ones), fully round and solid; a small one is drawn 40 high and takes 48; icon buttons 48; a switch's row 56, its track 52 x 32 with Compose's knob; choices 48; a slider has a thick track, a thin upright handle and 48 px for the finger. No hover colour stays after a tap.
+
+**The press** (`press.ts`, `phone-shell.css`): the tint grows from the finger from the moment it is down, the corner tightens, nothing shrinks. In a list that scrolls it waits 100 ms; a quick tap shows it all the same. It answers for every control on the page, so the reused panels have it without a line of their own. A long press opens no browser menu, but in fields.
+
+**Why a control is switched off** (D-1032): `Tooltip.tsx` gains one import and one `onClick` after its `onBlur`; a tap shows the reason, a second one takes it away. The name of a control that works is never pinned on the screen.
+
+**A computer sees nothing:** `phoneState()` is off there, the rules begin with the phone's mark, `press.ts` is fetched with the phone's root.
+
+**Tests.** New: 7 (`press` 4, `tooltip-touch` 3). The components' own tests, which draw these primitives, pass unchanged (281 in 29 files; one of them on a second run, see below). Type check and linter clean; `gate: ok`. How it looks is seen from P471 on, with the first screen. **Real calls:** none.
+
+**Found, not fixed:** `broll-ideas.test.ts` is unsteady on this computer: about one run in three fails, a different case each time, with this prompt's `Tooltip.tsx` and with the one before it (3 runs each, alone). It is a frozen test of the website's.

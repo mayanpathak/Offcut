@@ -4,12 +4,13 @@
 
 import "../styles/phone-shell.css";
 
-import { useInsertionEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import { useEffect, useInsertionEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import type { DataRouter } from "react-router";
 import { RouterProvider } from "react-router";
 
 import { phoneState } from "../../state/phone-store";
 import { PhoneBoundary } from "./PhoneBoundary";
+import { answerPresses } from "./press";
 
 const LANDING = "/";
 const HOME = "/app";
@@ -41,6 +42,7 @@ export function PhoneRoot({ router }: { router: DataRouter }) {
   const landing = path === LANDING;
   // Before any effect of the screens below, which measure themselves.
   useInsertionEffect(() => (landing ? undefined : dress()), [landing]);
+  useEffect(() => (landing ? undefined : answerPresses(document)), [landing]);
 
   // An address nobody knows leads to the landing page (`routes.tsx`), and so ends here as well.
   const away = landing && phoneState().inApp;

@@ -1482,6 +1482,9 @@ offcut/
 │   │       │   ├── ModalSheet.tsx        (App, P469) a sheet over a screen, for whatever asks or lists
 │   │       │   ├── PhoneAsk.tsx          (App, P469; D-1034) the four questions only a phone asks
 │   │       │   ├── phone.module.css      (App, P469) the phone's own screens
+│   │       │   ├── press.ts              (App, P470; D-1088) how a press is answered: a tint from the finger, on the reused controls too
+│   │       │   ├── press.test.ts         (App, P470)
+│   │       │   ├── tooltip-touch.test.ts  (App, P470; D-1032) why a control is switched off, by a tap
 │   │       │   ├── sheet-drag.ts         (App, P469) what moves a sheet: a finger, a spring, and which stop it goes to
 │   │       │   ├── sheet-drag.test.ts    (App, P469)
 │   │       │   ├── sheets.test.ts        (App, P469) focus, what lies under a sheet, the questions, the handle
