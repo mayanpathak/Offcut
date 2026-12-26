@@ -11,4 +11,13 @@ export interface ReadyShort {
   bytes: number;
 }
 
-export const useReadyStore = create<{ ready: ReadyShort | null }>(() => ({ ready: null }));
+interface ReadyState {
+  ready: ReadyShort | null;
+  /**
+   * P479: the edit the stored file shows, as text, once an export was handed over: while the clip still has it, the editor
+   * leads back to the file. A clip that was changed since is not the one in the file.
+   */
+  kept: string | null;
+}
+
+export const useReadyStore = create<ReadyState>(() => ({ ready: null, kept: null }));

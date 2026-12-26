@@ -1,21 +1,27 @@
 // App (docs/app §8.4, §9.1; plan §21): Export in the app bar. Copied from `ExportButton.tsx` (its blockers, its counter, the
-// two gates). The gates are the phone's own sheets, so no price is shown. Once it runs, `PhoneExport` has the screen.
+// two gates, where "Faster: 720p" stands). The gates are the phone's own sheets, so no price is shown. Once it runs, `PhoneExport` has the screen.
 
 import { useEffect, useState } from "react";
 
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { phoneWords } from "../../copy/phone-words";
 import { LIMITS } from "../../gen/domain";
+import { upright720Only } from "../../platform/phone";
 import { useAuthStore } from "../../state/auth-store";
 import { type BlockerCode, disablesExport, effectiveNow, forExport } from "../../state/blockers";
 import { useClipStore } from "../../state/clip-store";
 import { useEntitlementStore } from "../../state/entitlement-store";
 import { useExportStore } from "../../state/export-store";
-import { closeGate, confirmLastExport, startExport } from "../../usecases/start-export";
+import { useReadyStore } from "../../state/phone-ready-store";
+import { editNow } from "../../usecases/phone-deliver";
+import { closeGate, confirmLastExport, downloadAgain, startExport } from "../../usecases/start-export";
 import { exportRunning } from "../components/ExportProgress";
+import { FasterExport } from "../components/FasterExport";
 import { Button } from "../primitives/Button";
 import styles from "./editor.module.css";
-import { PhoneAsk } from "./PhoneAsk";
+import { PhoneAsk, PhoneTell } from "./PhoneAsk";
+import { ChevronIcon } from "./phone-icons";
 import { PhoneSignIn } from "./PhoneSignIn";
 
 const blockerText = (code: BlockerCode): string => messages.blockers[code];
@@ -32,6 +38,10 @@ export function useExportsLeft(): string | undefined {
     : undefined;
 }
 
+const MS_PER_SECOND = 1000;
+/** "1 January": the day after the month the token counts, which ends with its last second in UTC. */
+const comeBackOn = (periodEnd: number): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format((periodEnd + 1) * MS_PER_SECOND);
+
 export function PhoneExportButton() {
   const clipId = useClipStore((s) => s.clipId);
   const running = useExportStore((s) => exportRunning(s.status));
@@ -39,7 +49,7 @@ export function PhoneExportButton() {
   const signedIn = useAuthStore((s) => s.status === "signed_in");
   // Read so that the button is drawn again when what `forExport()` asks about changes.
   useClipStore((s) => s.status);
-  useEntitlementStore((s) => s.claims);
+  const claims = useEntitlementStore((s) => s.claims);
   useEntitlementStore((s) => s.outboxFree);
   const blocker = forExport();
   const held = blocker !== null && disablesExport(blocker) ? { disabled: true, disabledReason: blockerText(blocker) } : { disabled: clipId === undefined };
@@ -54,11 +64,13 @@ export function PhoneExportButton() {
   }, [gate, signedIn]);
   return (
     <>
+      {FEATURES.finished_look === true && !upright720Only() ? <FasterExport clipId={clipId} disabled={held.disabled || running || asked} /> : null}
       <Button variant="primary" size="sm" {...held} busy={running || asked} onClick={() => { if (clipId !== undefined) begin(() => startExport(clipId)); }} data-testid="export">
         {messages.export.button}
       </Button>
       <PhoneSignIn open={gate === "sign_in" && !signedIn} onClose={closeGate} />
       <PhoneAsk question="lastExport" open={gate === "confirm_last" && clipId !== undefined} onNo={closeGate} onYes={() => { if (clipId !== undefined) begin(() => confirmLastExport(clipId)); }} />
+      <PhoneTell open={gate === "upgrade"} title={phoneWords.usedUp.exports(LIMITS.FREE_EXPORTS_PER_MONTH)} body={claims === null ? "" : phoneWords.usedUp.comeBack(comeBackOn(claims.period_end))} close={phoneWords.usedUp.close} onClose={closeGate} />
     </>
   );
 }
@@ -70,5 +82,23 @@ export function ExportLine() {
     <div className={styles.line} role="status" data-testid="export-status">
       {stopped === undefined ? null : <p className={styles.lineWords}>{blockerText(stopped)}</p>}
     </div>
+  );
+}
+
+/** After "Done": back to the finished short, while its file is there and shows what the editor shows. */
+export function KeptShort() {
+  const done = useExportStore((s) => s.status === "done");
+  const waits = useReadyStore((s) => s.ready === null);
+  const kept = useReadyStore((s) => s.kept);
+  useClipStore((s) => s.edit);
+  useClipStore((s) => s.plan);
+  if (!done || !waits || kept === null || kept !== editNow()) {
+    return null;
+  }
+  return (
+    <button type="button" className={styles.kept} onClick={() => { void downloadAgain(); }} data-testid="export-kept">
+      <span><b>{phoneWords.exporting.ready}</b><span>{phoneWords.exporting.again}</span></span>
+      <ChevronIcon />
+    </button>
   );
 }

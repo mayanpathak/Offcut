@@ -453,3 +453,21 @@ The founder's answer in B4's pre-flight (AP-26). Until now back from an edited v
 **Decided unattended (reversible):** the words "Exporting your short", "Getting ready", "Making the video", "Finishing", "Saved", "The export stopped"; "Stop" in the question is the main button, as in every phone question.
 
 **Tests.** New: 13 (`phone-export`); `phone-editor` and `use-leave` follow the change. `src/ui/phone`, `phone-deliver` and `start-export` together 231 pass. In real Chrome as an emulated phone (`b4-shots.mjs export` and `states`): the whole way, back in each state, the shared and the saved file's name, a failure with Try again, a short too large to share. Type check and linter clean; `gate: ok`. **Real calls:** none. **Not seen yet on the real phone:** the phone was not on the cable.
+
+## Entry 29 - 2026-12-27 - P479: The export's other doors
+
+**Every start of an export ends on the one ready screen:** Export, the last free export's "Export it", "Faster: 720p", "Try again", and the file that is still kept.
+
+- **The last free export** was a sheet since P474; its words are §12.3c's and name no plan.
+- **No free export left** said nothing at all on a phone: the website opens its upgrade prompt there, which a phone never shows. Now a sheet: "You have used this month's 3 free exports", "They come back on 1 January." (§12.4; the day after the month the account's own token counts).
+- **"Faster: 720p"** stands beside Export, for Creator only as on the website, and never on a phone where every export already is 720p (D-1084).
+- **The kept file:** after "Done" a card in the editor, "Your short is ready", "Share or save it again.", leads back by `downloadAgain()`, without a new export and without spending a free one. It goes when the short is changed, because the file would then show the old one; an undo brings it back.
+- "Try again" came with P478's failed state.
+
+**A computer:** nothing. Phone files only.
+
+**Decided unattended (reversible):** the place of "Faster: 720p"; the words "Share or save it again."; the card goes after an edit.
+
+**Seen, not changed:** `start-export.ts` still counts "upgrade prompt shown" when the limit is met, on a phone too, where no such prompt is drawn. For the numbers later: leave phones out.
+
+**Tests.** New: 7 (`phone-doors.test.ts`): each of the five starts by its own button through the real `start-export.ts` to the ready screen, a second tap that starts nothing, who sees "Faster", the used-up limit without a price. In real Chrome as an emulated phone (`b4-shots.mjs doors`): the same. Type check and linter clean; `gate: ok`. **Real calls:** none.

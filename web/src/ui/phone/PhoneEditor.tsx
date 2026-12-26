@@ -27,6 +27,7 @@ import { TextExtrasPanel } from "../components/TextExtrasPanel";
 import { BottomSheet, type Detent } from "./BottomSheet";
 import styles from "./editor.module.css";
 import { PhoneAppBar } from "./PhoneAppBar";
+import { KeptShort } from "./PhoneExportButton";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
 import { PhoneUndo } from "./PhoneUndo";
 import { useRest } from "./use-rest";
@@ -39,13 +40,14 @@ const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   cuts: () => <><PartsList /><CutsList /></>,
 };
 
-/** What asks for a look: a preview or a change that failed, the late AI plan. An export has its own screen. */
+/** What asks for a look: a preview or a change that failed, the finished short, the late AI plan. */
 function Notices() {
   const failure = useClipStore((s) => s.failure);
   const during = useClipStore((s) => s.failureDuring);
   return (
     <div className={styles.notices}>
       {failure === undefined ? null : <ErrorPanel failure={failure} context={readyContext(failure, during)} testId="preview-failed" compact />}
+      <KeptShort />
       {FEATURES.finished_look ? <LatePlanTrigger /> : null}
     </div>
   );

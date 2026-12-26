@@ -1528,6 +1528,7 @@ offcut/
 │   │       │   ├── phone-editor.test.ts    (App, P474) one canvas through every tab, the notices, Export's gates
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
 │   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap
+│   │       │   ├── phone-doors.test.ts         (App, P479) the five starts of an export, each ends on the ready screen; the used-up limit
 │   │       │   ├── phone-signin.test.ts    (App, P472) typed letter by letter, not sent, sent, closed
 │   │       │   ├── SampleVideo.tsx         (App, P471; AP-25) the finished short a new person sees
 │   │       │   ├── ScreenLayer.tsx         (App, P471; D-1088) one screen, and how it slides in and out

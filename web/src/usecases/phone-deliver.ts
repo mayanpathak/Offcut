@@ -14,6 +14,12 @@ const REVOKE_AFTER_MS = 60_000;
 let held: File | undefined;
 let screens = 0;
 
+/** What the short is made of besides the source, to be compared with later. */
+export function editNow(): string {
+  const { clipId, edit, plan } = useClipStore.getState();
+  return JSON.stringify([clipId, edit, plan]);
+}
+
 /** `true`: the phone keeps the file, and its screen offers it. */
 export function phoneTakes(file: File, name: string): boolean {
   const { clipId } = useClipStore.getState();
@@ -22,7 +28,7 @@ export function phoneTakes(file: File, name: string): boolean {
   }
   // The file in the browser's storage has the storage's name; an app it is shared to shows the short's. Copies nothing.
   held = new File([file], name, { type: "video/mp4" });
-  useReadyStore.setState({ ready: { clipId, name, bytes: file.size } });
+  useReadyStore.setState({ ready: { clipId, name, bytes: file.size }, kept: editNow() });
   return true;
 }
 

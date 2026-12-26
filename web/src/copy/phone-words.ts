@@ -86,12 +86,21 @@ export const phoneWords = {
     look: "Saved. Look in your gallery.",
     tooLarge: "This short is too large to share from here. Save it, then share it from your gallery.",
     done: "Done",
+    /** In the editor after "Done": the way back to the file, while it is kept. */
+    again: "Share or save it again.",
     failed: "The export stopped",
     failedBody: "Start it again.",
   },
   sheet: {
     larger: "Show more of this panel",
     smaller: "Show more of the video",
+  },
+  /** §12.4: a limit that is used up, without a price or a pointer to a plan. */
+  usedUp: {
+    exports: (total: number): string => `You have used this month's ${String(total)} free exports`,
+    /** `day`: "1 January". */
+    comeBack: (day: string): string => `They come back on ${day}.`,
+    close: "Done",
   },
   /** §12.3c. */
   ask: {

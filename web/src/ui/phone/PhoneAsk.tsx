@@ -7,6 +7,19 @@ import { Button } from "../primitives/Button";
 import { ModalSheet } from "./ModalSheet";
 import styles from "./phone.module.css";
 
+/** Something to be told in the same place, with nothing to choose. */
+export function PhoneTell({ open, title, body, close, onClose }: { open: boolean; title: string; body: string; close: string; onClose: () => void }) {
+  return (
+    <ModalSheet open={open} onClose={onClose} label={title} data-testid="phone-tell">
+      <div className={styles.ask}>
+        <h2 className={styles.askTitle}>{title}</h2>
+        <p className={styles.askBody}>{body}</p>
+        <div className={styles.actions}><Button onClick={onClose} data-testid="tell-close">{close}</Button></div>
+      </div>
+    </ModalSheet>
+  );
+}
+
 export type Question = "startOver" | "stopExport" | "newPlan" | "lastExport";
 
 export function PhoneAsk({ question, open, onYes, onNo }: { question: Question; open: boolean; onYes: () => void; onNo: () => void }) {
