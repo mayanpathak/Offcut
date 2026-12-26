@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BrandKit } from "../state/brand-store";
-import { allLogos, readKit, removeKit, writeKit } from "./brand-repo";
+import { allLogos, changeKit, readKit, removeKit, writeKit } from "./brand-repo";
 import { metaGet, metaSet } from "./db";
 import { META_KEYS } from "./schema";
 
@@ -92,5 +92,23 @@ describe("the brand's record", () => {
     await metaSet(META_KEYS.brandKit, { v: 1, kits: { a: { font: 1 }, b: { ...PLAIN, more: true } } });
     expect(await readKit("a")).toBeNull();
     expect(await readKit("b")).toEqual(PLAIN);
+  });
+
+  it("P545: a change reads the record again just before it writes, and two at once end one after the other", async () => {
+    await writeKit("a", PLAIN);
+    const [first, second] = await Promise.all([
+      changeKit("a", (kit) => (kit === null ? null : { ...kit, main: "#112233" })),
+      changeKit("a", (kit) => (kit === null ? null : { ...kit, font: "heavy" })),
+    ]);
+    expect(first).toEqual({ ...PLAIN, main: "#112233" });
+    expect(second).toEqual({ ...PLAIN, main: "#112233", font: "heavy" });
+    expect(await readKit("a")).toEqual(second);
+  });
+
+  it("P545: a change that answers what it was given writes nothing", async () => {
+    await writeKit("a", PLAIN);
+    const before = meta.get(META_KEYS.brandKit);
+    expect(await changeKit("a", (kit) => kit)).toEqual(PLAIN);
+    expect(meta.get(META_KEYS.brandKit)).toBe(before);
   });
 });

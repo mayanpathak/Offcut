@@ -10,5 +10,9 @@ export function brandPolicies(to, fromFile) {
     // P544 (D-1148, D-1131): the start of the page, under the flag, by dynamic imports.
     { from: fromFile("usecases", "start-app.ts"), allow: [{ to: to("usecases", "device-account.ts") }, { to: to("usecases", "brand-account.ts") }] },
     { from: fromFile("usecases", "device-account.test.ts"), allow: { to: to("usecases", "start-app.ts") } },
+    // P545 (D-1123): the drawn kit is made in one place, and moves in the editor's own queue or between two shorts.
+    { from: fromFile("usecases", "device-account.ts", "apply-brand.ts"), allow: { to: to("usecases", "brand-colors.ts") } },
+    { from: fromFile("usecases", "apply-brand.ts"), allow: [{ to: to("usecases", "review-update.ts") }, { to: to("usecases", "run-source-pipeline.ts") }] },
+    { from: fromFile("usecases", "brand-account.ts", "dev-faults.ts"), allow: { to: to("usecases", "apply-brand.ts") } },
   ];
 }

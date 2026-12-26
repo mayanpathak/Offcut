@@ -1143,10 +1143,12 @@ offcut/
 │   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
 │   │   │   ├── brand-colors.ts       (V6.10, P536; v6.10implementation §7.1) the colour rule: `drawnColor` makes a dark colour lighter until it reads on the dark panel, a grey one near white; `closeToWhite`, `isHex`, `threeToSix`
 │   │   │   ├── brand-colors.test.ts  (V6.10, P536) fixtures/brand/colors.json row by row (the scene's test reads it too), the hue kept, what is no colour
-│   │   │   ├── device-account.ts     (V6.10, P544; v6.10implementation D-1148) the stored token's account and its brand, read from the device before the first short of a page: at most 2 s, never an error
+│   │   │   ├── device-account.ts     (V6.10, P544; v6.10implementation D-1148) the stored token's account and its brand, read from the device before the first short of a page: at most 2 s, never an error; drawn from then on while no clip is at work
 │   │   │   ├── device-account.test.ts
-│   │   │   ├── brand-account.ts      (V6.10, P544; D-1124, D-1130, D-1131) the brand follows the account: another one's own or none; an empty first moment of a page is no sign-out
+│   │   │   ├── brand-account.ts      (V6.10, P544, P545; D-1124, D-1130, D-1131) the brand follows the account: another one's own or none; an empty first moment of a page is no sign-out
 │   │   │   ├── brand-account.test.ts
+│   │   │   ├── apply-brand.ts        (V6.10, P545; §6.5, D-1123, D-1129, D-1147) the one place that moves the drawn brand: while no clip is at work, or as a change of the open short in the editor's own queue; never on a short of the background; the ways back after a failure and after a close; `brandSettled` for a click on Export
+│   │   │   ├── apply-brand.test.ts   (V6.10, P545) over the real change queue, the real queue of shorts, the real opening and the real batch
 │   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── run-source-pipeline.quota.test.ts  (V6.9, P429) no hours left for the video: a failure, not a pause
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
@@ -1312,7 +1314,7 @@ offcut/
 │   │   │   ├── shorts-repo-after.test.ts  (V6.9, P444) putAfterHighest: the ids follow the highest row of the source, row and spec alike, read and written in one read-write transaction (D-928)
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
-│   │   │   ├── brand-repo.ts          (V6.10, P544; D-1124, §6.6) the brand by account in the `meta` store (`brandKit`): read, written, removed; the logos any account's brand names
+│   │   │   ├── brand-repo.ts          (V6.10, P544, P545; D-1124, §6.6) the brand by account in the `meta` store (`brandKit`): read, changed from what the record holds at that moment, removed; the logos any account's brand names
 │   │   │   ├── brand-repo.test.ts
 │   │   │   ├── render-cache-repo.ts
 │   │   │   ├── render-cache-key.test.ts  (V6.5) the export cache's key has no member for a clip with no path; a path, and each other path, is another key (D-640)

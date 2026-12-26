@@ -1,7 +1,9 @@
 // V6.10 (v6.10implementation D-1111, §7.1): the one rule that turns the colour a person chose into the one
 // that is drawn. It lives here, not in the scene, because Settings shows "on your shorts" without loading the
 // render module; `fixtures/brand/colors.json` holds inputs and results, and the scene's test reads it too.
-// Pure, no import.
+// Pure; it imports types only.
+
+import type { BrandKit, DrawnBrand } from "../state/brand-store";
 
 /** The least contrast a drawn colour has with the dark panel. 5.5 in P536; TE-82 on real pictures raised it once (P543, §7.1). */
 export const BRAND_MIN_CONTRAST = 6.5;
@@ -132,4 +134,20 @@ export function drawnColor(hex: string): DrawnColor {
 /** Whether a drawn colour is too close to white for a coloured word to be told from the white ones (§7.1). */
 export function closeToWhite(hex: string): boolean {
   return contrast(hex, WHITE) < NEAR_WHITE;
+}
+
+/** What is drawn of a kit (§7.1): its colours as they are drawn, and only what changes something; `null` when nothing does. */
+export function drawnOf(kit: BrandKit | null): DrawnBrand | null {
+  if (kit === null) {
+    return null;
+  }
+  const { main, second, font, logo, logoOn, corner } = kit;
+  const drawn: DrawnBrand = {
+    ...(main !== undefined && { main: drawnColor(main).hex }),
+    // A second colour is drawn only beside a main one (§6.1).
+    ...(main !== undefined && second !== undefined && { second: drawnColor(second).hex }),
+    ...(font !== "modern" && { font }),
+    ...(logo !== undefined && logoOn && { logo: { ...logo, corner } }),
+  };
+  return Object.keys(drawn).length === 0 ? null : drawn;
 }

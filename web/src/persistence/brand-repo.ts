@@ -75,19 +75,41 @@ export async function readKit(sub: string): Promise<BrandKit | null> {
   return (await readAll()).get(sub) ?? null;
 }
 
-/** The record is read again just before it is written: another account's kit, set in another tab, stays. */
+/** The writes of this tab, one after the other: each reads what the one before it wrote. */
+let writes: Promise<unknown> = Promise.resolve();
+
+/**
+ * The kit of `sub`, changed by `change` from what the record holds at that moment, and written; `null`: none. The
+ * record is read again just before it is written, so a kit set in another tab, or another account's, stays. A
+ * `change` that answers what it was given writes nothing. Resolves with the kit the record holds then.
+ */
+export function changeKit(sub: string, change: (stored: BrandKit | null) => BrandKit | null): Promise<BrandKit | null> {
+  const write = writes.then(async () => {
+    const kits = await readAll();
+    const stored = kits.get(sub) ?? null;
+    const next = change(stored);
+    if (next === stored) {
+      return stored;
+    }
+    if (next === null) {
+      kits.delete(sub);
+    } else {
+      kits.set(sub, next);
+    }
+    await writeAll(kits);
+    return next;
+  });
+  writes = write.catch(() => undefined);
+  return write;
+}
+
 export async function writeKit(sub: string, kit: BrandKit): Promise<void> {
-  const kits = await readAll();
-  kits.set(sub, kit);
-  await writeAll(kits);
+  await changeKit(sub, () => kit);
 }
 
 /** With no kit of that account nothing is written. */
 export async function removeKit(sub: string): Promise<void> {
-  const kits = await readAll();
-  if (kits.delete(sub)) {
-    await writeAll(kits);
-  }
+  await changeKit(sub, () => null);
 }
 
 /** The names of the logo files that any account's kit holds, each once. */

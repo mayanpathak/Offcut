@@ -6,6 +6,7 @@
 import { readKit } from "../persistence/brand-repo";
 import { useBrandStore } from "../state/brand-store";
 import { useEntitlementStore } from "../state/entitlement-store";
+import { applyBrand } from "./apply-brand";
 
 const accountNow = (): string | null => useEntitlementStore.getState().claims?.sub ?? null;
 
@@ -15,6 +16,7 @@ async function take(sub: string): Promise<void> {
   const kit = await readKit(sub).catch(() => null);
   if (accountNow() === sub) {
     useBrandStore.setState({ sub, kit });
+    applyBrand();
   }
 }
 
@@ -26,6 +28,7 @@ function changed(before: string | null): void {
   }
   // Until the new one's kit is read there is none: never the other person's.
   useBrandStore.setState({ sub: null, kit: null });
+  applyBrand();
   if (now !== null) {
     void take(now);
   }
@@ -46,4 +49,6 @@ export function followAccount(): void {
   });
   // An account that was there before this began.
   changed(null);
+  // The kit `device-account.ts` read while a clip was already at work is still to be drawn; else this does nothing.
+  applyBrand();
 }

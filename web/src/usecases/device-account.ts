@@ -7,7 +7,9 @@
 import { readKit } from "../persistence/brand-repo";
 import * as entitlementRepo from "../persistence/entitlement-repo";
 import { useBrandStore } from "../state/brand-store";
+import { useClipStore } from "../state/clip-store";
 import { decodeClaims } from "../state/entitlement-store";
+import { drawnOf } from "./brand-colors";
 
 export const DEVICE_ACCOUNT_MS = 2000;
 
@@ -22,7 +24,10 @@ async function read(inTime: () => boolean): Promise<void> {
   const kit = await readKit(sub);
   // Too late, or the account was found another way meanwhile: this answer is not the newest.
   if (inTime() && useBrandStore.getState().sub === null) {
-    useBrandStore.setState({ sub, kit });
+    // No clip is at work yet, so the brand is drawn from here on. A clip dropped in this very moment takes it as a
+    // change of the kit does (`brand-account.ts` asks for one at its start).
+    const free = useClipStore.getState().status === "idle";
+    useBrandStore.setState({ sub, kit, ...(free && { drawn: drawnOf(kit), applied: kit }) });
   }
 }
 

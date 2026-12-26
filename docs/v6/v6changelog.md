@@ -14328,3 +14328,23 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 38 new in three files (`brand-repo`, `device-account`, `brand-account`), among them the order of the start with the flag on and off. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 517 - 2026-12-26 - V6.10 P545: A change of the kit reaches the open short
+
+**What changed.** `apply-brand.ts` is the one place that moves the drawn brand to what the person set. The scene in the worker and an export's key both read the drawn brand, so it moves only where neither is being made: while no clip is at work, or as a change of the open short, inside the editor's own queue. It waits 300 ms after the last movement of a control and 200 ms after one is left, and never begins while something is held pressed, so the press that leaves a field and lands on "Export" is not lost.
+
+**A short the list prepares is nobody's open short (D-1147).** The clip store holds it and says `ready`; a change made on it would stop the list. The brand then moves between two shorts, inside the stores' own notifications, because that moment lasts only a few reads.
+
+**The ways back.** A kit that cannot be drawn leaves the open short, the form and the record; the scene of before is set again, and the change's own card is taken away. A short closed while its change ran lets go of its session, and the list goes on.
+
+**No line in the queue's or the editor's files was needed.** `review-update.ts`, `prepare-shorts.ts` and `export-shorts.ts` are untouched, and so are their tests.
+
+**Differences from the plan.** `drawnOf` lives in `brand-colors.ts` (the start of a page needs it, without the editor's queue) and is exported here too. `brand-repo.ts` gains `changeKit`: the writes of a tab go one after another, each from what the record holds. A list is resumed after a close only when it had been turned away. "Could not be drawn" is said only when the kit that failed still stood in the form. Space and Enter held count as a press.
+
+**Read in the browser** (`dist-brand`, this computer): six shorts being prepared, the kit changed three times on the way: six cards ready, none failed. From a change to the new picture in the open short: 16 to 27 ms after the wait, seven times, so at most 330 ms after the last movement (G-16's line: 500 ms).
+
+**`ALLOW` rows:** none new.
+
+**Tests.** 20 new in `apply-brand.test.ts`, over the real change queue, queue of shorts, opening and batch: among them the kit changed three times while three shorts are prepared, and "Export kept shorts" pressed while the queue still works. 3 more in the brand's own files. `edit-cuts`, `toggle-rules-hook`, `set-sound`, `dev-faults-sound`, `open-at-speech`, `prepare-shorts`, `export-shorts`, `start-app`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.

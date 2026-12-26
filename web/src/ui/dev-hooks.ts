@@ -160,8 +160,8 @@ export type DevHooks = {
   frameList(at: number): Promise<unknown>;
   /** V6.6b (P304, D-673): the open clip's glass on or off, as one review change; no control sets it before P313. */
   setGlass(on: boolean): Promise<void>;
-  /** V6.10 (P539): the brand the shorts are drawn with, as the page would hand it over; the open clip is drawn again. `null`: none. */
-  brand(drawn: Parameters<typeof brand>[0]): Promise<void>;
+  /** V6.10 (P539, P545): the brand, as the form sets it; the open clip is drawn again. `null`: none. */
+  brand(kit: Parameters<typeof brand>[0]): Promise<void>;
   /** V6.10 (P542): a logo's PNG put on the device; its hash and size, for `brand`. */
   brandLogo: typeof brandLogo;
   /** V6.6b (P315, D-686): every map built from now on ends in the end card's hold, its program in silence. */

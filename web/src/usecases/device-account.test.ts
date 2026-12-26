@@ -52,6 +52,19 @@ describe("deviceAccount", () => {
     expect(m.token).toHaveBeenCalledTimes(1);
   });
 
+  it("P545: the kit is drawn from here on, but not under a clip that is already at work", async () => {
+    const drawn = { main: "#7294dc" };
+    const idle = await page();
+    await idle.deviceAccount();
+    expect(idle.brand().drawn).toEqual({ main: expect.stringMatching(/^#[0-9a-f]{6}$/) as string });
+    expect(idle.brand().applied).toEqual(KIT);
+    const busy = await page();
+    busy.useBrandStore.setState({ drawn });
+    (await import("../state/clip-store")).begin("one" as never, "user");
+    await busy.deviceAccount();
+    expect(busy.brand()).toMatchObject({ kit: KIT, drawn, applied: null });
+  });
+
   it("knows an account without a kit, whose token has run out long ago", async () => {
     m.kit.mockResolvedValue(null);
     const { deviceAccount, brand } = await page();

@@ -17,7 +17,7 @@ import { setHoldEnd } from "../state/plan-store";
 import { update } from "./review-update";
 import { withGlass } from "./look-defaults";
 // V6.10 (P539): the brand set without a screen.
-import { type DrawnBrand, useBrandStore } from "../state/brand-store";
+import { type BrandKit, useBrandStore } from "../state/brand-store";
 import { pool, whenFree } from "../workers/pool";
 import type { ExportStageTimes, ImageCheckResult, VideoMirror, WorkerKind } from "../workers/protocol";
 // V6.4 (P245): the long path's sound on any file, for `opus-audio.spec.ts`.
@@ -240,12 +240,14 @@ export function setGlass(on: boolean): Promise<void> {
 }
 
 /**
- * V6.10 (P539): the brand the shorts of this tab are drawn with, as the page would hand it over (`null` for none),
- * and the open clip's scene set again with it, as a review change is. No step of the person's history is made.
+ * V6.10 (P539, P545): the brand of this tab, as the form sets it (`null` for none), without the record of the
+ * device. Resolves when the open clip shows it; a short of the background takes it at its own moment.
  */
-export function brand(drawn: DrawnBrand | null): Promise<void> {
-  useBrandStore.setState({ drawn });
-  return update((edit) => ({ ...edit }), "scene", null, undefined, () => true);
+export async function brand(kit: BrandKit | null): Promise<void> {
+  const { applyBrand, brandSettled } = await import("./apply-brand");
+  useBrandStore.setState({ kit, notDrawn: false });
+  applyBrand("left");
+  await brandSettled();
 }
 
 /** V6.10 (P542): `file`, a PNG as a kit's logo is stored, put on the device as it is; its name there and its size, for `brand`. */
