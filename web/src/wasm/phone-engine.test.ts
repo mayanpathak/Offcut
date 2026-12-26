@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { boundMemories, engineMaxMb, forThisDevice, narrowBrowser, onPhone, PHONE_ENGINE_MAX_MB, PHONE_SOUND_MAX_MB, withMemoryMax } from "./phone-engine";
+import { boundMemories, engineMaxMb, forThisDevice, largestPiece, narrowBrowser, onPhone, PHONE_ENGINE_MAX_MB, PHONE_SOUND_MAX_MB, withMemoryMax } from "./phone-engine";
 
 const HEAD = [0, 97, 115, 109, 1, 0, 0, 0];
 const EXPORT_M = [7, 5, 1, 1, 109, 2, 0];
@@ -87,6 +87,27 @@ describe("the engines on a phone (D-1085)", () => {
     expect([...new Uint8Array(await got.arrayBuffer())]).toEqual([...withMemoryMax(engine(), PHONE_SOUND_MAX_MB)]);
   });
 
+  it("asks for the largest piece that is free, never less than the others' maximum", () => {
+    const Real = ArrayBuffer;
+    let free = 280;
+    vi.stubGlobal(
+      "ArrayBuffer",
+      class {
+        constructor(length: number) {
+          if (length > free * 2 ** 20) {
+            throw new RangeError("Array buffer allocation failed");
+          }
+          return new Real(8);
+        }
+      },
+    );
+    expect(largestPiece(384)).toBe(280);
+    free = 1000;
+    expect(largestPiece(384)).toBe(384);
+    free = 10;
+    expect(largestPiece(384)).toBe(PHONE_ENGINE_MAX_MB);
+  });
+
   it("does so however the file is cut into parts", async () => {
     narrow();
     const whole = engine();
@@ -106,6 +127,7 @@ describe("the engines on a phone (D-1085)", () => {
 
   it("bounds a memory made by script on a 32-bit phone, and only there", () => {
     const Real = WebAssembly.Memory;
+    const load = WebAssembly.instantiateStreaming;
     try {
       boundMemories(false);
       boundMemories(true);
@@ -118,6 +140,37 @@ describe("the engines on a phone (D-1085)", () => {
       expect(() => memory.grow(1)).toThrow(RangeError);
     } finally {
       WebAssembly.Memory = Real;
+      Object.assign(WebAssembly, { instantiateStreaming: load });
+    }
+  });
+
+  it("hands a file that the runtime loads to a 32-bit phone's browser without its address, so that no translation is kept", async () => {
+    const Real = WebAssembly.Memory;
+    const load = WebAssembly.instantiateStreaming;
+    const seen: Response[] = [];
+    const own = async (answer: Response | PromiseLike<Response>): Promise<string> => {
+      seen.push(await answer);
+      return "made";
+    };
+    try {
+      Object.assign(WebAssembly, { instantiateStreaming: own });
+      const file = new Response(engine());
+      Object.defineProperty(file, "url", { value: "https://a.test/ort.wasm" });
+      boundMemories(true);
+      await WebAssembly.instantiateStreaming(Promise.resolve(file));
+      expect(seen[0]).toBe(file);
+      narrow();
+      boundMemories(true);
+      expect(await WebAssembly.instantiateStreaming(Promise.resolve(file))).toBe("made");
+      expect(seen[1]?.url).toBe("");
+      expect(seen[1]?.headers.get("Content-Type")).toBe("application/wasm");
+      expect(new Uint8Array((await seen[1]?.arrayBuffer()) ?? [])).toEqual(engine());
+      const failed = new Response("no", { status: 503 });
+      await WebAssembly.instantiateStreaming(failed);
+      expect(seen[2]).toBe(failed);
+    } finally {
+      WebAssembly.Memory = Real;
+      Object.assign(WebAssembly, { instantiateStreaming: load });
     }
   });
 

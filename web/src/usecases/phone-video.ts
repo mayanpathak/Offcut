@@ -3,7 +3,8 @@
 
 import type { ClipInfo, RejectReason, SourceReject } from "../gen/domain";
 import { phoneState } from "../state/phone-store";
-import { HDR_ROUTE, type HdrRoute } from "../workers/media/phone-hevc";
+import { HDR_ROUTE, type HdrRoute, narrowBrowser } from "../workers/media/phone-hevc";
+import { pool } from "../workers/pool";
 
 /** HDR is taken: in phone mode only. */
 export function hdrOk(route: HdrRoute = HDR_ROUTE): boolean {
@@ -33,11 +34,31 @@ async function plays(picture: { codec: string; codedWidth: number; codedHeight: 
   }
 }
 
-/** Why this phone cannot play the video it was given, or `undefined`. */
-export async function phoneRefusal(file: Filmed): Promise<RejectReason | SourceReject | undefined> {
+/**
+ * On a 32-bit phone the sound engine is made before anything else (D-1085): a mix needs up to 310 MB of addresses in one
+ * piece, and once a page was loaded again there are 376 to 440 at its start, which the work on a video soon breaks up. So
+ * the phone's boot asks on `/app`, and a video that is taken asks again, for whoever came from another page.
+ * `mixVersion` only makes the engine. If it cannot be made now, the work makes it later, as everywhere else.
+ */
+export async function soundFirst(narrow: () => boolean = narrowBrowser): Promise<void> {
+  if (narrow()) {
+    await pool.audio.mixVersion().catch(() => undefined);
+  }
+}
+
+/** Why this phone cannot play the video it was given, or `undefined`: then its work begins, with the sound engine's room taken. */
+export async function phoneRefusal(file: Filmed, narrow: () => boolean = narrowBrowser): Promise<RejectReason | SourceReject | undefined> {
   if (!phoneState().phone) {
     return undefined;
   }
+  const refusal = await unplayable(file);
+  if (refusal === undefined) {
+    await soundFirst(narrow);
+  }
+  return refusal;
+}
+
+async function unplayable(file: Filmed): Promise<RejectReason | SourceReject | undefined> {
   const { video_codec_string: codec, display_width: width, display_height: height, rotation } = file;
   const large = Math.max(width, height) > FULL_HD;
   if (!large && !HEVC.test(codec)) {

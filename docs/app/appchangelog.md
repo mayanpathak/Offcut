@@ -213,3 +213,21 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **A fault of ours on the way.** The first signed app was built before Entry 12's `ManageDataLauncherActivity` was in the manifest, and closed itself at its start. It was signed again.
 
 **Tests.** No code of the page changed. The file parses, its fingerprint is the key's; `gate: ok`. **Real calls:** none.
+
+## Entry 14 - 2026-12-26 - P460c: The 90-second clip on a 32-bit phone: no crash, and an export after a reload
+
+**The first fault.** On the founder's 32-bit phone a 90-second clip crashed the page in about half the tries, about 30 seconds after it was chosen. It was there since B1; Entry 7's six clean videos were luck. Found while P476 was measured.
+
+**The cause.** Chrome keeps its own translation of the face detector's runtime between visits and starts from it the next time. At times that made it optimise a giant function of that file (its largest has 886,603 bytes); the work took over 600 MB of the page's 4 GB of addresses and did not end. Read from Chrome's memory trace, which outlives the page (`experiments.md` TE-73).
+
+**The cure** (`wasm/phone-engine.ts`, about 14 lines; D-1085, point 3). On a 32-bit phone the runtime's file is handed to Chrome without its address, as our two engines' files already are, so no translation is kept. No other file changed; a computer and a 64-bit phone load it as before.
+
+**The second fault, found while the first was checked.** With the page loaded again after a video, the next 90-second export failed in the sound step, every time it was tried. A mix takes up to 310 MB in one piece; by the time the sound engine was made, the piece had been broken up. Now the engine is made as soon as `/app` opens (the phone's boot and `usecases/phone-video.ts`, `soundFirst`) and asks for the largest piece there is, up to 384 MB. A step at the moment a video is taken was tried first and was too late: 2 of 4.
+
+**Measured on the phone.** The crash: 0 in 8 tries, against 6 in 12. The export after a reload: 3 of 3 got past the mix, against 0 of 3. Two full videos with a reload between them: both exported, in 190 and 206 s. **The price:** a 90-second clip is ready after about 32 s, not 23 to 26.
+
+**What stays narrow.** The clip measured is 80 seconds long after its cuts. A full 90 seconds without a cut would need about 350 MB by the same arithmetic, and has not been tried. Longer videos are B9's work, as before.
+
+**Decided unattended (reversible):** the founder chose the cures for this phone's memory in B1; these finish them, in our own phone-only files. No existing file changed.
+
+**Tests.** New: 2 in `phone-engine.test.ts`, 2 in `phone-video.test.ts`, 4 in `boot.test.ts`; the tests of `wasm/`, `workers/vision/`, `ui/phone/`, the imports and `main.test.ts` passed; type check and linter clean; `gate: ok`. **Real calls:** none.

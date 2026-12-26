@@ -18,6 +18,7 @@ export const PHONE_ORT_BUILD = "ort-wasm-simd-threaded";
 const WIDE_BYTES = 3 * 2 ** 30;
 const PAGES_PER_MB = 16;
 const MEMORY_SECTION = 5;
+const PIECE_STEP_MB = 8;
 
 type Hints = { userAgentData?: { mobile?: boolean; platform?: string } };
 
@@ -133,9 +134,26 @@ function naming(mb: number): TransformStream<Uint8Array<ArrayBuffer>, Uint8Array
   });
 }
 
+/**
+ * The largest piece of addresses that is free now, in steps, up to `most`. An engine whose maximum does not fit in one
+ * piece is given a far smaller one without a word, and cannot grow later: after a page was loaded again the largest piece
+ * was 344 MB (TE-73). The piece tried is given back at once.
+ */
+export function largestPiece(most: number): number {
+  for (let mb = most; mb > PHONE_ENGINE_MAX_MB; mb -= PIECE_STEP_MB) {
+    try {
+      new ArrayBuffer(mb * 2 ** 20).transfer(0);
+      return mb;
+    } catch {
+      continue;
+    }
+  }
+  return PHONE_ENGINE_MAX_MB;
+}
+
 /** The maximum for the script that asks, by its own address: the sound worker's, or anyone else's. */
 export function engineMaxMb(script: string = globalThis.location?.pathname ?? ""): number {
-  return script.includes("audio.worker") ? PHONE_SOUND_MAX_MB : PHONE_ENGINE_MAX_MB;
+  return script.includes("audio.worker") ? largestPiece(PHONE_SOUND_MAX_MB) : PHONE_ENGINE_MAX_MB;
 }
 
 /** An engine file's answer for this device: the very same promise everywhere but on a 32-bit phone. */
@@ -151,8 +169,19 @@ export function forThisDevice(answer: Promise<Response>, phone: boolean = onPhon
 }
 
 /**
+ * The same answer without its address. Chrome keeps its translation of an engine file that has one, and reads it back on
+ * the next visit; for the face detector's runtime that at times set off the optimising of a giant function (its largest has
+ * 886,603 bytes), which took over 600 MB of addresses and did not end before the page had none left (TE-73). Without an
+ * address nothing is kept.
+ */
+function notKept(answer: Response): Response {
+  return answer.ok && answer.body !== null ? new Response(answer.body, { headers: { "Content-Type": "application/wasm" } }) : answer;
+}
+
+/**
  * On a 32-bit phone, no memory made by script in this worker may ask for more than `PHONE_ENGINE_MAX_MB`: the face
- * detector's runtime makes its own, shared, with a maximum of 4 GB, and all of that is set aside. Anywhere else nothing happens.
+ * detector's runtime makes its own, shared, with a maximum of 4 GB, and all of that is set aside. And the file that the
+ * runtime loads by itself is not kept by Chrome (`notKept`). Anywhere else nothing happens.
  */
 export function boundMemories(phone: boolean = onPhone()): void {
   if (!phone || !narrowBrowser()) {
@@ -162,5 +191,9 @@ export function boundMemories(phone: boolean = onPhone()): void {
   WebAssembly.Memory = new Proxy(WebAssembly.Memory, {
     construct: (Real, [asked]: [WebAssembly.MemoryDescriptor]) =>
       new Real({ ...asked, maximum: Math.max(asked.initial, Math.min(asked.maximum ?? most, most)) }),
+  });
+  const load = WebAssembly.instantiateStreaming.bind(WebAssembly);
+  Object.assign(WebAssembly, {
+    instantiateStreaming: async (answer: Response | PromiseLike<Response>, imports?: WebAssembly.Imports) => load(notKept(await answer), imports),
   });
 }

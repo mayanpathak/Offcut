@@ -4,6 +4,9 @@
 
 import { onPhone } from "../../wasm/phone-engine";
 
+/** For the page's side, which may not read `wasm/` itself. */
+export { narrowBrowser } from "../../wasm/phone-engine";
+
 export type HdrRoute = "accepted" | "refused";
 /** The founder, 2026-12-26 (AP-23): "I want the HDR video to be accepted." */
 export const HDR_ROUTE: HdrRoute = "accepted";

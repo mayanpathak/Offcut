@@ -1066,7 +1066,7 @@ offcut/
 │   │   │   ├── start-app.ts
 │   │   │   ├── start-phone.ts              (App, P458; docs/app Â§6.2, D-1027, D-1052) `decidePhone` before the first render, `denyPhone`, the marks of the visit, the phone's root
 │   │   │   ├── start-phone.test.ts         (App, P458) every mix of hint, platform, display mode and mark
-│   │   │   ├── phone-video.ts              App (D-1039, D-1087): `hdrOk`; whether this phone's video hardware can play the file, asked before anything is paid for
+│   │   │   ├── phone-video.ts              App (D-1039, D-1087): `hdrOk`; whether this phone's video hardware can play the file, asked before anything is paid for; `soundFirst` makes the sound engine first on a 32-bit phone (D-1085)
 │   │   │   ├── phone-video.test.ts         (App, P476)
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
@@ -1327,7 +1327,7 @@ offcut/
 │   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
 │   │   │   ├── load-render.ts         [ONLY] instantiate offcut_render.wasm
-│   │   │   ├── phone-engine.ts             App (D-1085): on a 32-bit Android phone an engine file is given a maximum of memory; the name of the face detector's smaller runtime
+│   │   │   ├── phone-engine.ts             App (D-1085): on a 32-bit Android phone an engine file is given a maximum of memory; the name of the face detector's smaller runtime, whose translation Chrome does not keep there
 │   │   │   └── phone-engine.test.ts        App (D-1085): its tests
 │   │   ├── workers/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
@@ -1478,7 +1478,8 @@ offcut/
 │   │       │   ├── PhoneBoundary.tsx     (App, P459; D-1028, D-1052) a phone's screen that fails: the mark, then one reload
 │   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app
 │   │       │   ├── phone-root.test.ts    (App, P459) the page dressed and undressed by address, no landing page inside the app, the boundary's mark and its one reload
-│   │       │   └── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored
+│   │       │   ├── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored; on `/app` it has the sound engine made first (D-1085)
+│   │       │   └── boot.test.ts          (App, P460c; D-1085) the sound engine made at the start of `/app`, and on no other page
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
 │   │       │   ├── use-blob-url.ts    (V6.8, P397) an address for a picture or a clip held in memory, released with the component that shows it

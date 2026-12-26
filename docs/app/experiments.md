@@ -175,6 +175,33 @@ What was tried, by changing only what the kit's proxy serves:
 
 The times to ready include fetching the test clip over the cable. The margin is narrow in one place: after a new load the largest free piece was between 367 and 410 MB, and the sound worker used up to 310. A watched run of the sound worker read 310 MB in the export, where the first reading was 252.
 
+**The page still crashed, found in B2 (P460c).** The three-of-three above were luck. The 90-second clip, while it was prepared: on B1's exact build 2 crashes in 5 tries (2 clean, 1 cut short), on B2's build 6 in 12, about 30 seconds after the clip was handed over. Addresses climbed to 3.6 or 3.7 GB, where a good run stops at 3.0. HEVC clips never did it: their faces are not read, so the runtime is not loaded.
+
+What fills them was read from Chrome's own memory trace, which outlives the page:
+
+| | A good run | A crash |
+|---|---|---|
+| Held by Chrome's code compiler | about 110 MB at its peak | over 640 MB, still growing |
+| The same trace, function by function | function 11238 of the face detector's runtime, 886,603 bytes long, gets the quick translation only | the optimising of a very large function of this file begins 2 s after the clip is handed over and is never finished |
+
+The runtime's file is the only one that Chrome loaded from its own store of translations (the event says "Deserialize"), and Chrome writes that store again after every visit, so each visit starts from another state. The two engines' files are handed over without an address and are never stored. The trace does not name the optimised function; that it is 11238 is concluded from its size and its moment.
+
+**The cure:** the runtime's file is handed over without its address too. Eight tries of the same clip, each until 9 s into its export: none crashed, at most 3,022 MB.
+
+**A second fault behind it: an export after a reload.** A 90-second clip, the page loaded again, the clip once more: the second export failed in the sound step after 55 to 62 s. The sound engine asked for 384 MB in one piece, and Chrome gives a far smaller memory, without a word, when that piece is not there. It then cannot grow to the up to 310 MB that a mix takes. Each row is one Chrome, the page loaded again before every video but the first:
+
+| The sound engine | Exports after a reload that got past the mix |
+|---|---|
+| 384 MB, made when the work needs it (as in B1) | 0 of 3; and 0 of 2 in runs to the end |
+| 352 MB, the same | 0 of 1; the largest piece was 344 |
+| The largest piece there is, the same | 0 of 1; 280 of the 376 MB at the page's start were left |
+| The same, made when a video is taken | 2 of 4; it got 336 and 368 where it passed, 304 where one failed |
+| **The same, made when `/app` opens (as built)** | **3 of 3** |
+
+The build as it is, two 90-second videos to the end with a reload between them: both done, exported in 190 and 206 s, at most 3,066 MB. They were ready after 32 s, where B1's took 23 to 26: the price of no kept translation and of the sound engine's early start was not taken apart.
+
+B1's two exports after a reload passed, by the table above; why they did is not known.
+
 The two builds of the runtime gave the same outputs, byte for byte, for 24 pictures with a face. **(S)**, asked at once; the founder's answer: both, on phones only (**D-1085**).
 
 **The clips, with both changes** (answers replayed, no script holding the phone back but the reader of states; 29 to 30 °C):

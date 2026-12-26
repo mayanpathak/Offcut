@@ -4,6 +4,7 @@
 import "../styles/phone-tokens.css";
 
 import { layPhoneWords } from "../../copy/phone-overlay";
+import { soundFirst } from "../../usecases/phone-video";
 import { setPhoneRoot } from "../../usecases/start-phone";
 import { PhoneRoot } from "./PhoneRoot";
 
@@ -11,4 +12,7 @@ import { PhoneRoot } from "./PhoneRoot";
 export function bootPhone(): void {
   layPhoneWords();
   setPhoneRoot(PhoneRoot);
+  if (window.location.pathname.startsWith("/app")) {
+    void soundFirst();
+  }
 }
