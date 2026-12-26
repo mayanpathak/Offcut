@@ -411,3 +411,215 @@
   color: var(--text-2);
   font-size: var(--fs-13);
 }
+
+/* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
+
+/* The words flow as one text; the captions' times are the website's. */
+:global([data-device="phone"]) .transcript {
+  position: relative;
+  display: block;
+  order: -1;
+  font-size: var(--ph-fs-body);
+  line-height: 2rem;
+}
+
+:global([data-device="phone"]) .block {
+  position: static;
+  display: inline;
+  padding: 0;
+}
+
+:global([data-device="phone"]) .blockTime {
+  display: none;
+}
+
+:global([data-device="phone"]) .wordSlot {
+  margin-right: 0;
+}
+
+:global([data-device="phone"]) .word {
+  padding: 0 0.15em;
+  border-radius: var(--ph-r-inner);
+  line-height: 1.75rem;
+}
+
+:global([data-device="phone"]) .word:hover {
+  background: none;
+}
+
+:global([data-device="phone"]) :is(.spoken, .spoken:hover) {
+  background: var(--ph-how-far);
+  color: var(--ph-card);
+}
+
+:global([data-device="phone"]) .word:focus-visible {
+  background: var(--ph-fill);
+  box-shadow: none;
+}
+
+:global([data-device="phone"]) .wordField {
+  padding: 0 var(--ph-gap);
+  border-radius: var(--ph-r-inner);
+  background: var(--ph-fill);
+  font-size: max(16px, var(--ph-fs-body));
+}
+
+/* The last word's menu: beside its caption, on top of what follows, and open under its line. */
+:global([data-device="phone"]) .wordMore {
+  top: auto;
+  right: auto;
+  z-index: 1;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--ph-pill);
+  translate: none;
+}
+
+:global([data-device="phone"]) .wordMore button {
+  width: 32px;
+  height: 32px;
+}
+
+:global([data-device="phone"]) .wordMenu {
+  top: auto;
+  right: 0;
+  left: 0;
+  padding: var(--ph-gap) 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-pill);
+  box-shadow: none;
+}
+
+:global([data-device="phone"]) .menuItem {
+  min-height: var(--ph-tap);
+  padding: 0 var(--ph-side);
+  border-radius: 0;
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"]) .menuItem:is(:hover, :focus-visible):not(:disabled) {
+  background: none;
+}
+
+/* The styles in one row that is pushed sideways: the frame and its name. The chosen one has a ring, a little away. */
+:global([data-device="phone"]) .cards {
+  display: flex;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--ph-side));
+  padding: 4px var(--ph-side);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+:global([data-device="phone"]) .cards > li {
+  flex: none;
+  width: 76px;
+}
+
+:global([data-device="phone"]) :is(.styleCard, .styleCardOn),
+:global([data-device="phone"]) :is(.styleCard, .styleCardOn):hover:not([aria-disabled="true"]) {
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:global([data-device="phone"]) .styleCard .thumb {
+  width: 100%;
+  margin: 0 0 6px;
+  border-radius: var(--ph-r-inner);
+}
+
+:global([data-device="phone"]) .styleCardOn .thumb {
+  outline: 2px solid var(--ph-text);
+  outline-offset: 2px;
+}
+
+:global([data-device="phone"]) .styleName {
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-small);
+  font-weight: var(--ph-fw-button);
+  line-height: var(--ph-lh-small);
+}
+
+:global([data-device="phone"]) .styleCardOn .styleName {
+  color: var(--ph-text);
+}
+
+:global([data-device="phone"]) .styleLine {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Rows without lines between them, as tall as a finger needs. */
+:global([data-device="phone"]) .row {
+  min-height: var(--ph-row-h);
+  padding: 0;
+}
+
+:global([data-device="phone"]) .row + .row {
+  border-top: 0;
+}
+
+:global([data-device="phone"]) .rowIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ph-fill);
+  color: var(--ph-text);
+}
+
+:global([data-device="phone"]) .rowTime {
+  position: relative;
+  min-width: 36px;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) .rowTime::before {
+  position: absolute;
+  inset: calc((100% - var(--ph-tap)) / 2) -6px;
+  content: "";
+}
+
+:global([data-device="phone"]) .rowSwitch {
+  padding-left: 0;
+}
+
+:global([data-device="phone"]) :is(.note, .extraLabel, .soundTrack, .soundGroup, .soundMark) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* Solid instead of outlined. */
+:global([data-device="phone"]) .extra {
+  padding: var(--ph-gap) var(--ph-side) var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) .extraHead {
+  min-height: var(--ph-tap);
+}
+
+:global([data-device="phone"]) .extraText {
+  margin-top: 0;
+}
+
+:global([data-device="phone"]) .soundList {
+  gap: 0;
+  padding: var(--ph-gap) 0;
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) .soundGroup {
+  margin: var(--ph-gap) var(--ph-side) 0;
+}

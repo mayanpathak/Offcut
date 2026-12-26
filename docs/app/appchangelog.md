@@ -355,3 +355,19 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Decided unattended (reversible):** the bar in parts; "Try again" is not offered for a video that never came in; the second closed-over sentence, which §12.1 does not have.
 
 **Tests.** New: 15 (`phone-work` 7, the lock 5, `phone-intake` 1, `phone-home` 2). `run-pipeline.test.ts` passes unchanged. In real Chrome as an emulated phone (`b3-work.mjs`), at 360 and 412 px: working, Cancel, "Process again", done; a broken file; the connection gone and back. Nothing wider than the screen, nothing below 48 px; the lock is taken and let go of each time. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 22 - 2026-12-26 - P474: The editor's frame
+
+**`PhoneEditor.tsx`:** the video above, the two rows under it, one sheet with Captions, Style, Visuals, Framing, Cuts. The panels are today's components, unchanged. The video's canvas is mounted once and never moved: the sheet scales its box by `transform`; one test and one browser check hold that it is the same element after every tab and height. A reload of the preview still makes a new one (`key={canvas}`).
+
+**What the desktop's frame did besides drawing** is held here: the dark theme, the live region and the toasts (`PhoneSays`), the late AI plan's asking (`LatePlanTrigger`), the export's failure and outcome. A preview or a change that failed is said in the sheet, not over the small video, and the sheet comes up for it. `UpgradePrompt` is not mounted. The shortcuts and their sheet are left out.
+
+**Export** (`PhoneExportButton.tsx`): the button, its blockers, the two gates as sheets without a price, and today's progress on a card under the bar. A whole export runs to its file.
+
+**First round of looks** (appended blocks in `primitives`, `panel`, `cuts`, `preview`, `editor`, `components`, every selector under `[data-device="phone"]`): the captions flow as one text with the spoken word in a light pill, and their times are gone; the styles stand in one row that is pushed sideways; no small capitals, no lines between rows, no outlined boxes; a heading that repeats its tab is not drawn; second actions are grey pills; the toast is a snackbar. Words: "Saved", "Tap any word to fix it."
+
+**What still looks like a website, for B5:** *Captions:* a word is as tall as its line (28 px), its "⋯" floats over the next words and its menu opens inside the text (P481 brings the word's sheet); the keyboard's place is not looked after. *Style:* the music's list opens inside the panel. *Visuals:* a row has its time as a column of its own, and pickers for stock and own clips are the website's. *Framing:* little on it; the drag on the video needs a second touch (P484). *Cuts:* the time column. *Export:* a card over the video instead of a screen of its own (P478). "Faster: 720p" is not offered yet (P478).
+
+**Decided unattended (reversible):** the counter and the watermark's note stand under "Saved" ("2 of 3 left, with watermark") instead of a line under the video, which had no room; "Follow playback" stands under the text; the styles' one-line descriptions are read aloud only.
+
+**Tests.** New: 6 (`phone-editor`). In real Chrome as an emulated phone (`b3-editor.mjs`, `b3-edit.mjs`): five tabs at three heights at 360 x 740, 360 x 800 and 412 x 915, looked at one by one: nothing cut, nothing wider than the screen; playing goes on while the sheet is thrown; a word fixed letter by letter, hidden, given back; an export to its file; a Free account. The video is 184 x 326 px at the middle stop, 230 x 408 at the lowest. Type check and linter clean; `gate: ok`. **Real calls:** none. **OWED:** the sheet over a playing video, measured on the real phone.

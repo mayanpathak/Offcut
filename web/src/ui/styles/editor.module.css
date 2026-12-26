@@ -282,3 +282,14 @@ dialog.sheet:focus-visible {
     }
   }
 }
+
+/* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
+
+/* A snackbar: from edge to edge, over the panel's end. */
+:global([data-device="phone"]) .toasts {
+  right: var(--ph-side);
+  bottom: calc(var(--ph-side) + var(--ph-safe-bottom));
+  left: var(--ph-side);
+  align-items: stretch;
+  translate: none;
+}

@@ -494,3 +494,35 @@
   font-size: var(--ph-fs-second);
   line-height: var(--ph-lh-second);
 }
+
+/* A part of a panel: its title as words, not as small capitals. */
+:global([data-device="phone"]) .panelSection {
+  padding: 12px var(--ph-side);
+}
+
+:global([data-device="phone"]) .panelBody {
+  margin-top: 4px;
+}
+
+:global([data-device="phone"]) .panelTitle {
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global([data-device="phone"]) .toast {
+  max-width: none;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-pill);
+}
+
+:global([data-device="phone"]) .toastMessage {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

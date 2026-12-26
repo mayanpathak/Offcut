@@ -40,6 +40,8 @@
   --r-panel: 16px;
 
   --ph-page: #0e0e11;
+  /* Beside the video. */
+  --ph-stage: #000000;
   --ph-card: #18181a;
   --ph-modal: #232324;
   --ph-fill: #2e2e2f;

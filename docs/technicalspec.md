@@ -1510,12 +1510,18 @@ offcut/
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
 │   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed
 │   │       │   ├── PhoneSays.tsx           (App, P473; §9.8) the live region, the toasts and the sign-in they open, for the phone's screens
+│   │       │   ├── PhoneEditor.tsx         (App, P474; §8.4) the editor: the video above, two rows, the sheet with the five tabs and today's panels
+│   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
+│   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
+│   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
+│   │       │   ├── phone-editor.test.ts    (App, P474) one canvas through every tab, the notices, Export's gates
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
 │   │       │   ├── phone-signin.test.ts    (App, P472) typed letter by letter, not sent, sent, closed
 │   │       │   ├── SampleVideo.tsx         (App, P471; AP-25) the finished short a new person sees
 │   │       │   ├── ScreenLayer.tsx         (App, P471; D-1088) one screen, and how it slides in and out
 │   │       │   ├── home-card.ts            (App, P471) what the large card shows: what is really there
 │   │       │   ├── home.module.css         (App, P471) Home, and the screens' slide
+│   │       │   ├── editor.module.css       (App, P474) the phone's editor: its bar, the video's box, the tabs
 │   │       │   ├── work.module.css         (App, P473)
 │   │       │   ├── phone-home.test.ts      (App, P471)
 │   │       │   ├── phone-icons.tsx         (App, P471; D-1088) Material Symbols Rounded, as inline SVG

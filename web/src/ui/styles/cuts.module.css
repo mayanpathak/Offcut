@@ -53,3 +53,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
+
+:global([data-device="phone"]) .kind {
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-button);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"]) :is(.length, .words) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* A grey pill, as every second action. */
+:global([data-device="phone"]) .action button {
+  background: var(--ph-fill);
+}

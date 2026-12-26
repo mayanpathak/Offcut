@@ -1,0 +1,180 @@
+/* App (docs/app §7, §8.4, D-1088): the editor on a phone. Every number is a token of phone-tokens.css. */
+
+.editor {
+  position: relative;
+  height: 100%;
+  overflow: clip;
+  background: var(--ph-stage);
+}
+
+/* --- The bar ---------------------------------------------------------------- */
+
+.bar {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--ph-gap);
+  height: var(--ph-appbar-h);
+  padding: var(--ph-safe-top) var(--ph-side) 0 4px;
+  background: var(--ph-page);
+}
+
+.state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.left {
+  overflow: hidden;
+  color: var(--ph-text-3);
+  font-size: var(--ph-fs-small);
+  font-weight: var(--ph-fw-button);
+  line-height: var(--ph-lh-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Over the video's top edge, only while there is something to say. */
+.line {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--ph-appbar-h) + var(--ph-safe-top) + var(--ph-gap));
+  right: var(--ph-gap);
+  left: var(--ph-gap);
+}
+
+.line:empty {
+  display: none;
+}
+
+.lineWords {
+  margin: 0;
+  padding: 12px var(--ph-side);
+  border-radius: var(--ph-r-card);
+  background: var(--ph-modal);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* --- The video and its rows ------------------------------------------------- */
+
+/* Laid out once, at its size over the lowest stop; the sheet scales it from its top edge. */
+.video {
+  position: absolute;
+  top: calc(var(--ph-appbar-h) + var(--ph-safe-top));
+  left: calc(50% - var(--ph-preview-h) * 9 / 32);
+  width: calc(var(--ph-preview-h) * 9 / 16);
+  height: var(--ph-preview-h);
+  overflow: hidden;
+  border-radius: var(--ph-r-poster);
+  background: var(--ph-card);
+  transform-origin: 50% 0;
+}
+
+.under {
+  position: relative;
+  height: var(--ph-transport-h);
+  background: var(--ph-page);
+}
+
+/* --- The tabs --------------------------------------------------------------- */
+
+.tabs {
+  display: flex;
+  height: var(--ph-tabbar-h);
+  padding: 0 4px;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ph-text-2);
+  font: inherit;
+  font-size: var(--ph-fs-small);
+  font-weight: var(--ph-fw-button);
+  line-height: var(--ph-lh-small);
+  letter-spacing: 0.01em;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--ph-text);
+}
+
+.tabPill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ph-pill-w);
+  max-width: 100%;
+  height: var(--ph-pill-h);
+}
+
+.tabPill::before {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--ph-pill-h) / 2);
+  background: var(--ph-pill);
+  opacity: 0;
+  transform: scaleX(0.5);
+  transition:
+    transform var(--ph-st-ms) var(--ph-st),
+    opacity var(--ph-fade-ms) linear;
+  content: "";
+}
+
+.tab[aria-selected="true"] .tabPill::before {
+  opacity: 1;
+  transform: none;
+}
+
+.tabPill > svg {
+  position: relative;
+}
+
+/* --- What the sheet holds --------------------------------------------------- */
+
+.panel {
+  padding-bottom: calc(var(--ph-group) + var(--ph-safe-bottom));
+  animation: come var(--ph-close-ms) linear;
+}
+
+/* The tab above has said it already. */
+.panel:not([data-tab="framing"]) > section:first-child > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}
+
+.notices {
+  display: grid;
+  gap: var(--ph-gap);
+  padding: var(--ph-gap) var(--ph-side) 0;
+}
+
+.notices:empty {
+  display: none;
+}

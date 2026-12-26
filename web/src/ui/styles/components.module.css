@@ -578,3 +578,40 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
+
+/* The export's progress and what it brought: solid cards. */
+:global([data-device="phone"]) .pill {
+  width: auto;
+  padding: 12px 4px 12px var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) :is(.pillLine, .outcomeRows, .outcomeAsk, .outcomeThanks, .exportDone) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) .cardCompact {
+  align-items: stretch;
+  padding: var(--ph-side);
+  border: 0;
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) .exportDone {
+  color: var(--ph-text);
+}
+
+:global([data-device="phone"]) .outcome {
+  margin: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) .outcomeRow > svg {
+  color: var(--ph-text);
+}

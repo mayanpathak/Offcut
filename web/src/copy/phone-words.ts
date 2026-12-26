@@ -63,6 +63,12 @@ export const phoneWords = {
     sentAgain: "Sent again.",
     other: "Use another email",
   },
+  /** §12.3. */
+  editor: {
+    back: "Back",
+    sheet: "Edit your short",
+    left: (left: string): string => `${left}, with watermark`,
+  },
   sheet: {
     larger: "Show more of this panel",
     smaller: "Show more of the video",

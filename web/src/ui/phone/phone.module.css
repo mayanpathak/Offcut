@@ -9,6 +9,8 @@
   bottom: calc(-1 * var(--ph-sheet-under));
   left: 0;
   height: calc(var(--ph-sheet-full) + var(--ph-sheet-under));
+  /* Behind the surface's round corners: the colour of what stands on it. */
+  background: linear-gradient(var(--ph-page) var(--ph-r-card), transparent 0);
 }
 
 /* Stands on the sheet and moves with it. */

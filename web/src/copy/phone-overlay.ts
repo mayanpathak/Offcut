@@ -88,6 +88,12 @@ export const phoneOverlay: Overlay<typeof COPY> = {
     signIn: {
       sentBody: (email) => `We sent a sign-in link to ${email}. Open the link on this phone.`,
     },
+    editor: { saved: "Saved" },
+    captions: { hint: "Tap any word to fix it." },
+    blockers: {
+      B_UNSUPPORTED: "This phone cannot run Offcut, so it cannot take a video.",
+      B_STORAGE_LOW: "There is not enough room on this phone for this video. Free some space, then try again.",
+    },
     unsupported: {
       reasons: {
         UNSUPPORTED_LOW_MEMORY: "This phone has too little memory for Offcut.",
