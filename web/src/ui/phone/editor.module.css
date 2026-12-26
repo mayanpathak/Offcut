@@ -85,6 +85,14 @@
   background: var(--ph-page);
 }
 
+/* At the right end of the second row; the B-roll button comes beside them. */
+.undo {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  display: flex;
+}
+
 /* --- The tabs --------------------------------------------------------------- */
 
 .tabs {

@@ -371,3 +371,15 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Decided unattended (reversible):** the counter and the watermark's note stand under "Saved" ("2 of 3 left, with watermark") instead of a line under the video, which had no room; "Follow playback" stands under the text; the styles' one-line descriptions are read aloud only.
 
 **Tests.** New: 6 (`phone-editor`). In real Chrome as an emulated phone (`b3-editor.mjs`, `b3-edit.mjs`): five tabs at three heights at 360 x 740, 360 x 800 and 412 x 915, looked at one by one: nothing cut, nothing wider than the screen; playing goes on while the sheet is thrown; a word fixed letter by letter, hidden, given back; an export to its file; a Free account. The video is 184 x 326 px at the middle stop, 230 x 408 at the lowest. Type check and linter clean; `gate: ok`. **Real calls:** none. **OWED:** the sheet over a playing video, measured on the real phone.
+
+## Entry 23 - 2026-12-26 - P475: The app bar and "Start over?"
+
+**Back from a clip** (`use-leave.ts`), the same by the bar's arrow and by Android's back. Without edits: Home at once, the clip kept behind "Continue". With edits: "Start over?", and only a yes lets go of the clip. A short of a list: back to its list without a question, and it is let go of once, also when Android's back moved the router itself. While an export runs nobody leaves: the arrow is off with today's reason, Android's back says "Available when the export finishes". Back twice quickly closes the question and leaves the clip where it is.
+
+**Undo and redo** (`PhoneUndo.tsx`) stand in the row under the video. **Copied from `TopBar.tsx`** (plan §21), each file's head says what: `UndoRedo`, `SaveState`, the words of `StartOver` and `BackToShorts`, `backToShorts()`; the export's part came with P474. The control names `undo`, `redo`, `shorts-back` are the website's.
+
+**A thought for the founder, not built:** since Home keeps the clip behind "Continue", back could keep an edited clip too, and the question would not be needed.
+
+**Decided unattended (reversible):** the bar's arrow on a list's short goes one entry back instead of opening the list anew, so that Android's back from the list does not lead into an empty editor.
+
+**Tests.** New: 16 (`use-leave` 9, `phone-editor` 7: undo, redo, each blocker's line, the arrow). In real Chrome as an emulated phone (`b3-back.mjs`): back while it works, without edits by both ways, with edits, twice quickly, during an export, "Start over"; undo and redo of a word. **Not run in the browser:** the way back to a list, because the kit has no recorded answer for a long video and no real call is allowed; it is held by the test with the real router and the browser's history, and B8 walks it. Type check and linter clean; `gate: ok`. **Real calls:** none.

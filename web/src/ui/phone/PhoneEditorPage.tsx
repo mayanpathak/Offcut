@@ -8,20 +8,19 @@ import { useNavigate } from "react-router";
 import { useAuthStore } from "../../state/auth-store";
 import { useClipStore } from "../../state/clip-store";
 import { useIntakeStore } from "../../state/phone-intake-store";
-import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
-import { pause } from "../../usecases/control-preview";
 import { goOn, letGo, waitedFor, watchClip, wentOn } from "../../usecases/phone-intake";
 import { useStageView } from "../layout/Stage";
 import styles from "./home.module.css";
 import { IntakeSheets } from "./IntakeSheets";
+import { PhoneAsk } from "./PhoneAsk";
 import { PhoneEditor } from "./PhoneEditor";
 import { PhoneHome } from "./PhoneHome";
 import { PhoneSays } from "./PhoneSays";
 import { PhoneSignIn } from "./PhoneSignIn";
 import { PhoneWork } from "./PhoneWork";
 import { ScreenLayer } from "./ScreenLayer";
-import { useBack } from "./use-back";
+import { useLeave } from "./use-leave";
 
 export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string; longPath?: string }) {
   const navigate = useNavigate();
@@ -33,14 +32,7 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
   const fromList = useShortsStore((s) => s.open !== null);
   const atHome = view === "empty" || (away !== null && away === clipId);
 
-  const goHome = useCallback(() => {
-    if (usePreviewStore.getState().status === "playing") {
-      void pause();
-    }
-    useIntakeStore.setState({ away: useClipStore.getState().clipId ?? null });
-  }, []);
-  // A short of a list has the list behind it, by the router's own entry.
-  useBack(!atHome && !fromList, goHome);
+  const { leave, asking, answer } = useLeave({ atHome, edited: view === "ready", longPath });
 
   const goLong = useCallback(() => {
     if (longPath !== undefined) void navigate(longPath);
@@ -73,10 +65,11 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
       </ScreenLayer>
       {view === "empty" ? null : (
         <ScreenLayer shown={!atHome} side="right" keep>
-          {view === "ready" ? <PhoneEditor onBack={goHome} /> : <PhoneWork view={view} />}
+          {view === "ready" ? <PhoneEditor onBack={leave} toList={fromList} /> : <PhoneWork view={view} />}
         </ScreenLayer>
       )}
       <PhoneSays view={view} />
+      <PhoneAsk question="startOver" open={asking} onYes={() => { answer(true); }} onNo={() => { answer(false); }} />
       <IntakeSheets />
       <PhoneSignIn open={step === "sign_in" && !signedIn} onClose={letGo} />
     </div>

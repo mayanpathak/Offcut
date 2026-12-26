@@ -1504,6 +1504,8 @@ offcut/
 │   │       │   ├── use-back.ts           (App, P469; D-991, D-1034) one history entry for whatever is open
 │   │       │   ├── use-back.test.ts      (App, P469) back, a tap, two at once, two quickly, strict mode, the router
 │   │       │   ├── use-insets.ts         (App, P469) the cut-out, the gesture bar and the keyboard, in px
+│   │       │   ├── use-leave.ts            (App, P475; D-991, D-1034) back from a clip: Home, the question, the list, or not while an export runs
+│   │       │   ├── use-leave.test.ts       (App, P475) with the browser's history and the real router, also twice quickly
 │   │       │   ├── PhoneEditorPage.tsx     (App, P471; §6.3) `/app` on a phone: Home, and the clip's screen over it
 │   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
@@ -1514,6 +1516,7 @@ offcut/
 │   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
+│   │       │   ├── PhoneUndo.tsx           (App, P475; D-1088) undo and redo, in the row under the video
 │   │       │   ├── phone-editor.test.ts    (App, P474) one canvas through every tab, the notices, Export's gates
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
 │   │       │   ├── phone-signin.test.ts    (App, P472) typed letter by letter, not sent, sent, closed

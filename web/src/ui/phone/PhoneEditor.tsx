@@ -31,6 +31,7 @@ import { BottomSheet, type Detent } from "./BottomSheet";
 import styles from "./editor.module.css";
 import { PhoneAppBar } from "./PhoneAppBar";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
+import { PhoneUndo } from "./PhoneUndo";
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   captions: () => <CaptionEditor />,
@@ -64,7 +65,7 @@ function useNews(): string {
   return [failure, status, gate].filter(Boolean).join(" ");
 }
 
-export function PhoneEditor({ onBack }: { onBack: () => void }) {
+export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The clip is a short of a list, which back leads to. */ toList: boolean }) {
   const tab = useUiStore((s) => s.tab);
   const selectTab = useUiStore((s) => s.selectTab);
   const canvas = usePreviewStore((s) => s.canvas);
@@ -81,7 +82,7 @@ export function PhoneEditor({ onBack }: { onBack: () => void }) {
 
   return (
     <div className={styles.editor} data-testid="editor">
-      <PhoneAppBar onBack={onBack} />
+      <PhoneAppBar onBack={onBack} toList={toList} />
       <main className={styles.stage}>
         <div ref={video} className={styles.video}><PreviewPlayer key={canvas} /></div>
       </main>
@@ -90,7 +91,7 @@ export function PhoneEditor({ onBack }: { onBack: () => void }) {
         onDetent={setDetent}
         label={phoneWords.editor.sheet}
         follower={video}
-        above={<div className={styles.under}><PreviewTransport /></div>}
+        above={<div className={styles.under}><PreviewTransport /><PhoneUndo /></div>}
         header={
           <PhoneTabs
             selected={tab}

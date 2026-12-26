@@ -7,16 +7,18 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { messages } from "../../copy/messages";
 import { phoneWords } from "../../copy/phone-words";
+import { shortsCopy } from "../../copy/shorts";
 import { useAuthStore } from "../../state/auth-store";
 import { useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
+import { useHistoryStore } from "../../state/history";
 import { usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 
 interface Did { mounts: number; now: { plan: string; freeExportsRemaining: number } | null; blocker: string | null }
 const did = vi.hoisted(() => {
   const state: Did = { mounts: 0, now: null, blocker: null };
-  return Object.assign(state, { startExport: vi.fn(), closeGate: vi.fn(), confirmLastExport: vi.fn() });
+  return Object.assign(state, { stepHistory: vi.fn(), startExport: vi.fn(), closeGate: vi.fn(), confirmLastExport: vi.fn() });
 });
 const stand = vi.hoisted(() => (names: string[]) => Object.fromEntries(names.map((name) => [name, () => `[${name}]`])));
 vi.mock("../components/CaptionEditor", () => stand(["CaptionEditor"]));
@@ -35,6 +37,7 @@ vi.mock("../components/PreviewPlayer", async () => {
   const { useEffect } = await import("react");
   return { PreviewTransport: () => null, PreviewPlayer: () => { useEffect(() => { did.mounts += 1; }, []); return createElement("canvas"); } };
 });
+vi.mock("../components/ToastHost", () => ({ stepHistory: did.stepHistory }));
 vi.mock("../../usecases/start-export", () => ({ startExport: did.startExport, closeGate: did.closeGate, confirmLastExport: did.confirmLastExport }));
 vi.mock("../../state/blockers", async (real) => ({ ...(await real<object>()), forExport: () => did.blocker, effectiveNow: () => did.now }));
 vi.mock("../../config/features", () => ({ FEATURES: { cuts: true, motion: true, finished_look: true } }));
@@ -58,11 +61,13 @@ beforeEach(async () => {
   Object.assign(did, { mounts: 0, now: null, blocker: null });
   useClipStore.setState({ ...useClipStore.getInitialState(), status: "ready", clipId: "c" as never }, true);
   useExportStore.setState(useExportStore.getInitialState(), true);
+  usePreviewStore.setState(usePreviewStore.getInitialState(), true);
+  useHistoryStore.setState({ canUndo: false, canRedo: false });
   useUiStore.setState({ tab: "captions", save: "saved" });
   useAuthStore.setState({ status: "signed_in" });
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(document.getElementById("root") as HTMLElement);
-  act(() => { root.render(createElement(PhoneEditor, { onBack })); });
+  act(() => { root.render(createElement(PhoneEditor, { onBack, toList: false })); });
   await settle();
 });
 afterEach(async () => {
@@ -119,6 +124,34 @@ it("Export starts one; what stops it is said; its progress takes the line", asyn
   expect(did.startExport).toHaveBeenCalledOnce();
 });
 
+it.each(["B_PIPELINE_NOT_READY", "B_STORAGE_LOW", "B_NOT_SIGNED_IN", "B_ENTITLEMENT_EXPIRED", "B_NO_FREE_EXPORTS"] as const)("%s has its line under the bar", async (code) => {
+  await act(async () => { useExportStore.setState({ blocker: code }); await Promise.resolve(); });
+  expect(get("export-status")?.textContent).toBe(messages.blockers[code]);
+});
+
+it("undo and redo work while the history has a step, and not under an export", async () => {
+  const off = (id: string) => (get(id) as HTMLButtonElement | null)?.disabled === true || get(id)?.getAttribute("aria-disabled") === "true";
+  expect([off("undo"), off("redo")]).toEqual([true, true]);
+  await act(async () => { useHistoryStore.setState({ canUndo: true, canRedo: true }); await Promise.resolve(); });
+  await click(get("undo"));
+  await click(get("redo"));
+  expect(did.stepHistory.mock.calls).toEqual([["undo"], ["redo"]]);
+  await act(async () => { usePreviewStore.setState({ status: "locked" }); await Promise.resolve(); });
+  await click(get("undo"));
+  expect(did.stepHistory).toHaveBeenCalledTimes(2);
+  expect(off("undo")).toBe(true);
+});
+
+it("the bar's arrow waits for an export that runs, and names the list a short came from", async () => {
+  await act(async () => { useExportStore.setState({ status: "rendering" }); await Promise.resolve(); });
+  await click(get("editor-back"));
+  expect(onBack).not.toHaveBeenCalled();
+  await act(async () => { useExportStore.setState({ status: "idle" }); root.render(createElement(PhoneEditor, { onBack, toList: true })); await Promise.resolve(); });
+  expect(get("shorts-back")?.getAttribute("aria-label")).toBe(shortsCopy.back);
+  await click(get("shorts-back"));
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
 it("the last free export is asked for in a sheet, without a price", async () => {
   await act(async () => { useExportStore.setState({ gate: "confirm_last" }); await Promise.resolve(); });
   await settle();
@@ -134,7 +167,7 @@ it("on Free the bar says what is left and that the watermark is on; Creator sees
   expect(get("export-counter")).toBeNull();
   did.now = { plan: "free", freeExportsRemaining: 2 };
   await act(async () => { useUiStore.setState({ save: "saving" }); await Promise.resolve(); });
-  act(() => { root.render(createElement(PhoneEditor, { onBack })); });
+  act(() => { root.render(createElement(PhoneEditor, { onBack, toList: false })); });
   await settle();
   expect(text()).toContain(messages.editor.saving);
   await act(async () => { useUiStore.setState({ save: "saved" }); await Promise.resolve(); });
