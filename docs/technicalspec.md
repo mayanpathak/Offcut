@@ -966,6 +966,7 @@ offcut/
 │   │   │   ├── long.ts                (V6.1) the long page's words, REJECT_HDR and the two E_SOURCE_* (v6.1implementation §10.5, D-426)
 │   │   │   ├── meter.ts               (V6.9, P429) the meter's words, loaded with the flag off too: the hours of video's failure card (D-917)
 │   │   │   ├── control.ts             (V6.9, P438; v6.9implementation §12) the words of the control over which shorts a long video gives; loaded only with `shorts_control` on
+│   │   │   ├── brand.ts               (V6.10, P547; v6.10implementation §10.1 to §10.3, §14) the words of the person's brand; loaded only with `brand_kit` on
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
@@ -1151,6 +1152,8 @@ offcut/
 │   │   │   ├── apply-brand.test.ts   (V6.10, P545) over the real change queue, the real queue of shorts, the real opening and the real batch
 │   │   │   ├── set-brand.ts          (V6.10, P546; D-1125, §6.5) one change by the person: the form at once, the record beside it, back when it cannot be saved; "Remove my brand"; "Use my brand" on one short
 │   │   │   ├── set-brand.test.ts
+│   │   │   ├── brand-logo-intake.ts  (V6.10, P547; D-1126, §7.4) a PNG, JPEG or WebP made into the logo's one form (edges cut, at most 200 × 72, an RGBA PNG named by its hash), or why not
+│   │   │   ├── brand-logo-intake.test.ts
 │   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── run-source-pipeline.quota.test.ts  (V6.9, P429) no hours left for the video: a failure, not a pause
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)

@@ -14364,3 +14364,17 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 12 new in `set-brand.test.ts`: the form before the record, the failed save with and without a newer choice, another tab's change kept, another account meanwhile, the switch as one undo step, no member written by a switch left alone. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 519 - 2026-12-26 - V6.10 P547: A logo file taken in
+
+**What changed.** `brand-logo-intake.ts` makes a picture from the person's computer into the logo's one form, or says why not. A PNG, a JPEG or a WebP is told by its first bytes, never by its name. An SVG and a file over 5 MB are refused before anything is decoded. The browser opens the picture; its empty edges (alpha under 8) are cut off; it is scaled to fit 200 × 72, never enlarged; it is written as a PNG named by the first 16 digits of its SHA-256, before any kit names it. The answer also says whether the picture has no transparent place, because such a logo shows as a box.
+
+**`copy/brand.ts`** holds every word of the form, the switch, the export's lines and the privacy row, in groups, so that a page with the flag off loads none of them.
+
+**Read by hand in Chrome** (`dist-brand`): a JPEG, a PNG without transparency, a WebP and a PNG of 3,600 pixels with empty edges. All four are stored as 8-bit RGBA, 2.4 to 3.9 kB, the last at 200 × 60. The export of clip 1 was made with the JPEG's and with the opaque PNG's logo: both show it. The step held ready for a PNG written without alpha (build plan §4) is not needed.
+
+**Differences from the plan.** A fifth refusal, `"failed"`: the device does not take the file, and it is not for want of room. A picture larger than 2,000 pixels is searched for its edges at that size and scaled from its own pixels, so a large photo does not fill the memory. "A second colour helps." is a sentence of its own, because it shows only while there is no second colour.
+
+**Tests.** 27 new in `brand-logo-intake.test.ts`: every refusal, the trim, a wide, a square and a tall one, 1 × 1. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.
