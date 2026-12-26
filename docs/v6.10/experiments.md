@@ -132,13 +132,32 @@ The lines are in plan §13. This computer (`d1`), five runs an arm taking turns,
 
 | Line | Base | With the flag off | With a kit | Holds |
 |---|---|---|---|---|
-| Export, the flag off, and with a kit without a logo (1%) | | | | |
-| Export with a logo (2%), also on a short with long gaps between captions | | | | |
-| A scene set, the flag off (noise) | | | | |
-| A scene set with a brand font, 60 s (40 ms) | | | | |
-| A scene set with a logo, 60 s (30 ms) | | | | |
-| A colour to the new picture in the paused preview (500 ms) | | | | |
-| The 11 style cards with a logo (100 ms) | | | | |
-| 14 posters drawn again: the time, and how long a new video is answered "busy" | | | | |
-| The page's start with a long video waiting (50 ms) | | | | |
-| The render module, compressed (20 kB) | | | | |
+| Export, the flag off, and with a kit without a logo (1%): a 25 s short | 13.8 s | 13.7 s, -1.1% | 13.3 s, -3.8% | Yes |
+| The same: a 60 s clip | 29.8 s | 29.3 s, -1.7% | 29.6 s, -0.7% | Yes |
+| Export with a logo (2%): the short, the clip | 13.8 s, 29.8 s | | 13.5 s, -1.9%; 30.0 s, +0.8% | Yes |
+| The same on a short with long gaps between captions | 22.7 s | | without a logo 22.4 s, -1.3%; **with one 26.3 s, +16.1%** (the quickest runs: +9.9%) | **No**: 3.6 s more for a minute of video |
+| A scene set, the flag off (noise), 40 readings, the pages opened both ways round | 28.3 and 31.8 ms | 28.2 and 29.6 ms | | Yes |
+| A scene set with a brand font, 60 s (40 ms) | | | 13.0 ms; 3.7 with colours only: 9.3 more | Yes |
+| A scene set with a logo, 60 s (30 ms) | | | 6.4 ms: 2.7 more; font and logo 8.3 more (P543: 0.6 to 3.9) | Yes |
+| A colour to the new picture in the paused preview (500 ms) | | | 330 ms after the last movement at most, 16 to 27 of them the picture (P545) | Yes |
+| The 11 style cards with a logo (100 ms) | | | inside the runs' spread, 5.1 and -2.4 ms (P543) | Yes |
+| 14 posters drawn again: the time, and how long a new video is answered "busy" | | | 3.1 and 3.5 s; never: a clip dropped meanwhile is taken after 0.2 s (P552) | Reported |
+| The page's start with a long video waiting (50 ms), 30 readings | 518 ms | 531 ms | 526 ms: 8 more | Yes |
+| The render module, compressed (20 kB) | 5,998,371 B | the same file | 6,009,783 B: 11.4 kB more | Yes |
+
+**P561, `d1`, 2026-12-26, evening.** Before each export the run waited until the processor was at 12% or less, for the other sessions on this computer; during the exports it was at 25 to 74%, mostly this run's own work. One reading in a set of five was now and then disturbed (24 to 31 s where the others were 22); the middle one is not. A first try the same evening, beside another session's tests, was thrown away. The first ten readings of the scene said 26.5 against 31.9 ms, inside their own spread of 22 to 50; the 40 above settle it.
+
+**The line that does not hold** is the logo on a video that is mostly silence. Today's export does not draw at all on a frame with nothing over the video; a logo is over every frame, so none is left out. In that video captions stood on 5 of 40 places looked at, the logo on 40. It cannot be won back without keeping the drawn layer from one frame to the next, which is a change of the renderer that no person would see. On videos with captions a logo costs nothing measurable.
+
+### Every row of plan §15.4 made to happen (P561)
+
+In Chrome on `dist-brand`, with the fake API and made-up logos; the other rows were proven by the prompts the plan names.
+
+| Row | How | What the page did |
+|---|---|---|
+| The disk is full | The browser's room for the page set to 1 byte, then another logo and another colour | "There is no room on this device to keep the logo."; the old logo and its file stay; the colour, a few bytes, was kept. With room again both are kept |
+| The record is damaged | Written by hand in eight ways: a text, a number, no kits, a list, wrong members, a logo's name that is a path, a later version, nothing at all | The form is empty each time, no error, and a new colour is kept. Only a row that is `null` itself, which nothing writes, cannot be written over: the form says so |
+| A second tab changes the kit during a batch | Six files under way, another colour set in Settings of a second tab | The batch went on; all six files have the first colour and none of the second; looked at again, the list took the new one |
+| The computer sleeps while the pictures are drawn | The test browser's processes stopped for 20 s | Three of six before it, one at its edge, two after it; all six right |
+| The plan runs out between the preview and the export | Free on the server, the device's token past its time | The file is Free's: 720 × 1280, watermark, no colour and no logo in it; the line beside Export appears |
+| A tab left open with the old page | The old build's files replaced while a short was open in it, the brand set in a new tab | The old tab went on editing and exported as before; the next load is the new page, with the brand |

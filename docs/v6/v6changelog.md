@@ -14640,3 +14640,32 @@ The list stands in the section "Where Offcut is going.", first, above what is co
 **Tests.** 6 cases in `landing.test.ts` and 2 in `coming-soon.test.ts`, the flag off and on; 31 passed in `src/copy` and `src/ui/landing`. In Chrome: `landing.spec.ts` 32 of 32 and `landing-long.spec.ts` 8 of 8. Three of those cases need the plain build at port 4173, which another program on this computer holds; they ran on this run's own server under the same address (`zz-mapped.config.ts` in the kit). The page looked at with the flag off and on, at 390 and 1440 px; it has one theme, dark. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B3. Decided unattended: the list's place; the reader's text; the unused picture kept. Open: nothing. Found, not fixed: nothing.
+
+## Entry 533 - 2026-12-26 - V6.10 P561: Speed, and every failure made to happen
+
+**Nothing in the product changed.** Both tables are whole in `docs/v6.10/experiments.md`, G-16.
+
+**G-16, five runs an arm taking turns, the middle one, each export in a fresh page:**
+
+| Line | Measured | Holds |
+|---|---|---|
+| Export, the flag off (1%) | a short -1.1%, a 60 s clip -1.7% | yes |
+| Export with a brand, no logo (1%) | -3.8%, -0.7% | yes |
+| Export with a logo (2%) | -1.9%, +0.8% | yes |
+| The same, a video that is mostly silence (2%) | **+16.1%: 26.3 s instead of 22.7 s** | **no** |
+| A scene set, the flag off (noise), 40 readings twice | 28.2 against 28.3 ms; 29.6 against 31.8 | yes |
+| A scene set with a font (40 ms), with a logo (30 ms) | 9.3 and 2.7 ms more | yes |
+| A colour to the new picture (500 ms), the 11 cards (100 ms) | 330 ms (P545); inside the noise (P543) | yes |
+| 14 pictures of the list drawn again | 3.1 to 3.5 s; a new video is never told "busy" (P552) | reported |
+| The page's start (50 ms) | 8 ms more | yes |
+| The render module, compressed (20 kB) | 11.4 kB more | yes |
+
+**The one miss, decided unattended: it stays.** Today's export skips the drawing on frames with nothing over the video, and a logo is over every frame. It is not one of the two lines that stop the release (plan §13). Only a video with long silences and a logo is slower, by about 4 s a minute.
+
+**The failures of plan §15.4.** 21 rows; 15 were proven by the prompts the plan names, and the six nobody had seen in a browser were made to happen now: the disk full, the record damaged in eight ways, a second tab during a batch, 20 s of sleep in the middle of the pictures, a plan that runs out between preview and export, a tab left open with the old page. Each ended as the plan says, with no error on the page.
+
+**Found, not fixed:** a brand's record that is `null` itself cannot be written over, and the form says that it could not be saved. Nothing writes such a row; the shared reader of that store is the same for every record.
+
+**Tests.** No case added: nothing had to be mended. The runs are in the kit (`g16-run.sh`, `p561.sh`). `gate: ok`.
+
+**Batch:** B3. Decided unattended: the miss stays. Open: nothing.
