@@ -46,7 +46,7 @@ The methods and the lines to hold, written before anything runs (D-1008), and la
 | `short-1080p-hevc.mp4` | The same 45 s in HEVC, 8 bit | A phone that films HEVC (`media.worker.ts:333`) |
 | `short-4k-hevc.mp4` | 20 s, 2160 x 3840, HEVC, 35 Mbit/s | The highest quality; the own clip as B-roll (TE-80, M5) |
 
-There is no HDR clip: route C. A 20-minute video (TE-78) is still one of the kit's own.
+No clip here is HDR; two were made for P476 from a chart of known colours and a webcam frame (HLG and PQ, 10 bit, 1080 x 1920; `$KIT/clips/hdr/`), and a real one from a phone is owed. A 20-minute video (TE-78) is still one of the kit's own.
 
 **Clips (six), as first planned.** Filmed on the founder's phone at the settings as found: back camera 1080p 30, front camera 1080p 30, the highest quality it films, one of 95 to 120 seconds. Two HDR clips of about 20 seconds, one of a face and one of a bright window with a face, from a phone that films HDR, sent as files; beside each, if it can be had, the same scene with HDR off. Without them: route C.
 
@@ -224,6 +224,35 @@ Files of the kit (AP-22), 8 bit, 4:2:0, no rotation, no colour tag beyond ordina
 **4K on this phone.** Asked in general, Chrome says it can decode 2160 x 3840 in both codecs; asked for the phone's own video hardware (`hardwareAcceleration: "prefer-hardware"`), it says no, and yes for 1440 x 2560 and 1080 x 1920. The second answer is the true one. So P476 asks the second question with the clip's own size before the captions are paid for, in phone mode only, and a no is answered with "Film in 1080p." **(U)**. The question is the same for an own clip as B-roll (P501).
 
 **HDR:** no clip then; settled since by AP-23 and P476 (below).
+
+### TE-74, HDR (P476, AP-23; Galaxy M13 5G, Chrome 158, 26 December 2026)
+
+The clips are made ones: the same scene in normal colour, in HLG and in PQ. **A clip filmed by an HDR phone has not been tried: owed**, from the founder's father's phone.
+
+**Colour, in the exported file, against the same clip in normal colour** (levels of 255):
+
+| | Line | HLG | PQ |
+|---|---|---|---|
+| Skin, the largest difference | 8 | 3.2 | 0.7 |
+| Mid grey, the largest difference | 10 | 4.1 | 5.4 |
+| Pixels at 0 or 255 | at most 2 points more | 0.5%, against 0.4 to 0.5% | the same |
+
+On this computer: HLG 4.1 and 3.9, PQ 1.2 and 5.6. The still pictures side by side looked right to the agent's eye; the founder has the sheet.
+
+**Speed: a 12-second clip exported on the phone**, against the same clip in HEVC with normal colour (an H.264 clip also has its faces read, about 12 s, which HEVC never had: the two are not compared):
+
+| | Tap to file | The export itself |
+|---|---|---|
+| Normal colour | 21.7 s | 20.4 s |
+| HDR, not converted | 22.8 s | 21.6 s |
+| HDR, converted on a second graphics device (tried first) | 29.5 s | 28.2 s, 38% more: over the line of a quarter |
+| **HDR, converted inside the engine's own copy (as built)** | **20.8 s** | **19.6 s** |
+
+The last two gave the same picture, bit for bit.
+
+**The first picture** takes 1.0 to 1.2 s for HDR and 0.6 s for normal colour; right after Chrome was started 2.1 s and 1.7 s. An Export tapped in that time failed with "Busy" after 2 s: on a phone it now waits up to 8 s, and every such export got through.
+
+**An HDR clip of 84 seconds, twice in one page:** both exported, in 139 and 144 s, at most 3,193 MB of addresses.
 
 ### TE-76, the sound's distance (P463)
 

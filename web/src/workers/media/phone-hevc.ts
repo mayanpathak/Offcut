@@ -1,0 +1,19 @@
+// App (docs/app §6.8; D-1001, D-1039, D-1058, AP-23): which of a phone's own recordings the workers take. HEVC, HDR or not,
+// is taken on an Android phone, on a build with `phone` on; a computer keeps today's refusals. A worker knows by itself that
+// it is on a phone (D-1037), so no message carries it. HDR is made normal colour in `workers/render/phone-hdr.ts` (D-1086).
+
+import { onPhone } from "../../wasm/phone-engine";
+
+export type HdrRoute = "accepted" | "refused";
+/** The founder, 2026-12-26 (AP-23): "I want the HDR video to be accepted." */
+export const HDR_ROUTE: HdrRoute = "accepted";
+
+/** A short HEVC clip is taken. */
+export function hevcClipOk(): boolean {
+  return onPhone();
+}
+
+/** An HDR video of one's own is taken as B-roll. The route is a parameter so that a test can ask both. */
+export function hdrBrollOk(route: HdrRoute = HDR_ROUTE): boolean {
+  return onPhone() && route === "accepted";
+}

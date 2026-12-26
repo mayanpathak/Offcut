@@ -6,6 +6,7 @@
 
 import type { ClipInfo } from "../../gen/domain";
 import { WorkerFailure } from "../rpc-worker";
+import { expectHdr, hdrWait } from "./phone-hdr";
 import type { DemuxerHandle } from "./video-source";
 
 /** What the decoder of a clip had to be told of its colours (D-70): kept for later sources of the same clip. */
@@ -78,6 +79,7 @@ export class FrameDecoder {
     const description = demuxer.video_description();
     const colorSpace = toldColours.get(demuxer);
     this.#fullRange = demuxer.video_full_range();
+    expectHdr(info.video_codec_string);
     this.#config = {
       codec: info.video_codec_string,
       codedWidth: turned ? info.display_height : info.display_width,
@@ -142,6 +144,10 @@ export class FrameDecoder {
           this.#sink.release(frame);
           return;
         }
+        if (this.#waitsForHdr(frame)) {
+          this.#sink.release(frame);
+          return;
+        }
         this.#sink.keep(frame);
         this.#sink.wake();
       },
@@ -193,6 +199,26 @@ export class FrameDecoder {
     toldColours.set(this.#demuxer, colorSpace);
     this.#config = { ...this.#config, colorSpace };
     this.#sink.startAgain();
+    return true;
+  }
+
+  /**
+   * App (D-1086): the first HDR frame on a phone may come before the engine is ready to make it normal. Decoding then stops, and
+   * starts again at the time asked for last once it is. Never on a computer. Returns whether it stopped.
+   */
+  #waitsForHdr(frame: VideoFrame): boolean {
+    const ready = hdrWait(frame);
+    if (ready === undefined) {
+      return false;
+    }
+    this.#generation += 1;
+    const generation = this.#generation;
+    this.stop();
+    void ready.then(() => {
+      if (generation === this.#generation && !this.#closed) {
+        this.#sink.startAgain();
+      }
+    });
     return true;
   }
 

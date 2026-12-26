@@ -67,6 +67,25 @@ export const phoneOverlay: Overlay<typeof COPY> = {
         UNSUPPORTED_WEBGPU: "This phone's graphics are not supported yet.",
       },
     },
+    // P476 (D-1087): what this phone's own video hardware cannot play.
+    rejections: {
+      REJECT_RESOLUTION: {
+        title: "This video is too large for this phone",
+        body: "Film in 1080p.",
+        action: "",
+      },
+      REJECT_HEVC: {
+        title: "This phone cannot play this video",
+        body: "It was filmed in HEVC.",
+        action: "In your camera's settings, switch HEVC off and film again.",
+      },
+    },
+  },
+  longRejections: {
+    REJECT_HDR: {
+      title: "This phone cannot play this HDR video",
+      body: "In your camera's settings, switch HDR off and film again.",
+    },
   },
 };
 

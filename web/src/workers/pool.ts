@@ -17,6 +17,7 @@
 
 import { preloadCore } from "../wasm/load-core";
 import { preloadRender } from "../wasm/load-render";
+import { onPhone } from "../wasm/phone-engine";
 import asrWorkerUrl from "./asr.worker.ts?worker&url";
 import audioWorkerUrl from "./audio.worker.ts?worker&url";
 import mediaWorkerUrl from "./media.worker.ts?worker&url";
@@ -257,7 +258,8 @@ export const pool: {
 
 /** How often a call a worker refused as busy is asked again, and for how long at most. */
 const BUSY_RETRY_MS = 16;
-const BUSY_WAIT_MS = 2000;
+// App (P476): on a phone the first picture holds the render worker about 2 s right after Chrome was started.
+const BUSY_WAIT_MS = onPhone() ? 8000 : 2000;
 
 /**
  * Runs `call`, asked again while its worker refuses it as busy: a worker

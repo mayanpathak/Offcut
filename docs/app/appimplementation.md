@@ -4,7 +4,7 @@
 
 `TS`, `PS`, `BP` are the specs (`docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`). The record of this release is its own file, `docs/app/appchangelog.md` (**App CL**), from Entry 1, so that it never collides with `docs/v6/v6changelog.md` while V6.9 closes and V6.10 starts. Companion documents: `docs/app/appbuildplan.md`, `docs/app/coding-promptsapp.md`, `docs/app/experiments.md`, and the session runner outside the repo.
 
-Numbers this release owns: decisions **D-980 to D-1085** (D-1084 and D-1085 taken in P460; the build takes D-1086 to D-1099); the founder's answers **AP-1 to AP-21**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
+Numbers this release owns: decisions **D-980 to D-1087** (D-1084 and D-1085 taken in P460, D-1086 and D-1087 in P476; the build takes D-1088 to D-1099); the founder's answers **AP-1 to AP-23**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
 
 How to read it:
 
@@ -371,6 +371,8 @@ Each is short, because the full text stands where the older sentence stood.
 - **D-1083. Each milestone checks what exists** (3C-04, 3C-10, 3C-12 to 3C-22, 3B-13, 3B-14). M4, M5, M6 and M8 each walk their own part of §9; the older suites are named; the base is compared with itself before anything is judged; expected answers are recorded before a line is changed; CI runs because there is a pull request.
 - **D-1084. A phone that cannot encode upright Full HD exports at 720p** (the founder, 2026-12-25, at P460's stop; §18.4). The Galaxy M13's H.264 encoder takes 1920 x 1080 and 720 x 1280 and refuses 1080 x 1920 at every setting; the website's gate therefore refused the phone. On a phone only, where Full HD is refused, the gate asks once more at 720 x 1280; a yes lets the phone in, and every export of it uses the "Faster: 720p" profile, for Creator too. A phone that takes Full HD keeps it. A computer is asked nothing more and exports as before. Two changed lines beyond the first table B (`capability.ts`, `start-export.ts:539`). On such a phone "Faster: 720p" is not offered (it is what every export is), and the export screen says "720p" plainly (P478, P479). Refines D-1026 and D-1063.
 - **D-1085. The engines fit a 32-bit phone** (the founder, 2026-12-26, at P460's second stop; §18.4). The founder's phone runs a 32-bit Android, so its Chrome is 32-bit, and one page has 4 GB of addresses for everything, whatever memory the phone was sold with. As the website is, a 30-second clip took 3.6 GB of them: "Start over" crashed the page every time, and an export could fail in the sound step. Two causes, two cures, both in `wasm/phone-engine.ts`. **(1)** An engine file that names no maximum has 1 GB set aside per worker, and the face detector's runtime asks for 4 GB; on a 32-bit phone each is given a maximum while it is loaded: 384 MB for the sound worker's, 64 MB for every other, against 310 MB and 39 MB seen. **(2)** The face detector's runtime is the build that also holds the graphics part, 27 MB; on every Android phone the same package's processor-only build is loaded, 14 MB, with the same answers byte for byte. A computer gets the very same files and calls as before; a 64-bit phone gets only (2). Three changed lines (`load-core.ts`, `load-render.ts`, `vision-runtime.ts`), one added call in the last, and added lines in `vite.config.ts`, which copies the two files where `phone` is on. For B9: what bounds a longer video on such a phone is the mix, which needs about 3 MB for each second (`experiments.md` TE-79a). Refines D-1037 and D-1042.
+- **D-1086. HDR is made normal colour by us, while a frame is decoded** (P476, AP-23; for a phone only). Measured on this computer and on the Galaxy M13 with a chart of known colours: Chrome gives an HDR frame to the graphics card with the file's own values, turned to Rec. 709 primaries and pushed once through the sRGB curve, nothing cut off. So `workers/render/phone-hdr.ts` undoes that, then: the file's curve to light (HLG with its gamma at 1,000 nits, or PQ), normal white at 203 nits, Rec. 709 colours, a soft roll-off above 80% of white, a normal video's gamma. It is worked out once as a table of 49 steps a side and looked up. **Where:** the engine copies each decoded frame into a texture of its own by one browser call (`copyExternalImageToTexture`). On a phone the render worker's two browser calls pass by `phone-hdr.ts`: the one that makes the engine's device, so that it is known, and that copy; an HDR frame is drawn into the engine's texture in place of the copy. No Rust line changes, and there is no second device and no second frame (tried first: 20 ms a frame more on the M13, an export 40% longer). **Devices differ:** the M13's video hardware reads HDR with BT.601's matrix and drops the two lowest of its ten bits, this computer does neither. Told apart by measurement, once a worker: one known picture of 303 bytes is decoded and read. Added lines only in `render/frame-decoder.ts`, through which the preview, the export and B-roll all decode: a 10-bit file is announced when it is opened, and the first HDR frame waits until the engine is ready for it, by the restart D-70 already has. A frame in normal colour is copied by the browser's own call with the same arguments; on a computer neither call is touched. Where nothing can be made ready, the frame is shown as Chrome gives it. The asset worker has no engine: for an HDR B-roll on a phone it asks for a device itself, for the small picture (two lines), and ends with it. **And a longer wait** (`workers/pool.ts`, one line): right after Chrome was started the first picture holds the render worker for about 2 s on the M13, as long as a call waited for it, so an Export tapped at once could fail with "Busy". On a phone a call waits up to 8 s; on a computer 2 s as before.
+- **D-1087. The phone's video hardware is asked before anything is paid for** (P476; TE-74). `usecases/phone-video.ts`, `phoneRefusal`: `VideoDecoder.isConfigSupported` with `prefer-hardware` and the file's own stored size, on the clip path and the long path, after the file is probed and before the pipeline. 4K it cannot play: "Film in 1080p."; HDR it cannot play: "In your camera's settings, switch HDR off and film again."; HEVC it cannot play: the same with HEVC. H.264 up to Full HD is not asked (the gate did). A question that cannot be asked refuses nothing. Added lines in `import-clip.ts` and `import-source.ts`, which do nothing on a computer (build plan §4).
 
 ---
 
@@ -426,7 +428,7 @@ web/src/usecases/
   phone-deliver.ts            keep, save, share a finished short          (P477)
   phone-signin-return.ts      the refresh when the app comes forward      (P472)
   phone-intake.ts             Record / Choose: one way in                 (P471)
-  phone-video.ts              hdrOk() for the three import places         (P476)
+  phone-video.ts              hdrOk() for the three import places; phoneRefusal (D-1087)   (P476)
   broll-at-time.ts            the watched moment → its word and clause    (P497)
   retime-broll.ts             a placed B-roll's new range of words        (P499)
   one-video.ts                P513 the constant and its test (never above the engine's); P515 the choice; P516 the making
@@ -490,7 +492,7 @@ android/                      not a checked root; no TS §5 rows (P465; the rele
   .gitignore                  build/, .gradle/, local.properties, *.apk, *.aab, *.jks, *.keystore
   app/build.gradle            namespace and applicationId com.offcut.app; minSdk 31; compileSdk 36; targetSdk 36;
                               versionCode 1; versionName "1.0.0"; Java 8 source level;
-                              debug   { applicationIdSuffix ".debug"; launchUrl "http://localhost:4184/app" }
+                              debug   { applicationIdSuffix ".debug"; launchUrl "http://localhost:4173/app" }
                               release { launchUrl "https://offcut-one.vercel.app/app"; signingConfig from the environment; unsigned when it is missing }
                               dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
   app/src/main/AndroidManifest.xml
@@ -647,7 +649,7 @@ Until B8 gives the long path its phone frame, a video over 90 seconds on the pho
 - **P532. The proofs, after the fixes. M9.** The base against itself first (the noise); `phone-off.spec.ts` whole; the two `screens` projects; the named older media suites again only where their inputs changed since P514; requests and engine answers against the base. A fix a proof asks for is made here and that one proof is run again.
 - **P533. The CP B page, copy-back, the report. Push 9. M10.**
 
-Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☐ · P466 ☐ · P467 ☐ · P468 ☐ · P469 ☐ · P470 ☐ · P471 ☐ · P472 ☐ · P473 ☐ · P474 ☐ · P475 ☐ · P476 ☐ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
+Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☐ · P466 ☐ · P467 ☐ · P468 ☐ · P469 ☐ · P470 ☐ · P471 ☐ · P472 ☐ · P473 ☐ · P474 ☐ · P475 ☐ · P476 ☑ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
 
 ### 5.3 Milestones (the lists are in `appbuildplan.md`)
 
@@ -876,18 +878,25 @@ The words for a lost lock ("Paused while your computer slept.", `copy/long.ts:49
 *(AP-23: the constant says "accepted", and there is new picture code, D-1086. As built: P476's entry.)*
 
 ```ts
-// workers/media/phone-hevc.ts   (workers may import it; phone-video.ts reads it by a named policy; it declares its own userAgentData type)
-export type HdrRoute = "chrome" | "refuse";
-export const HDR_ROUTE: HdrRoute = "refuse";       // route C until the founder has answered CP A; then "chrome" (one constant)
-export function onPhone(): boolean;                // navigator.userAgentData: mobile and Android; works in a worker and in the page
-export function hevcClipOk(): boolean;             // onPhone()
-export function hdrBrollOk(): boolean;             // onPhone() and HDR_ROUTE is "chrome"
+// workers/media/phone-hevc.ts   (workers may import it; phone-video.ts reads it by a named policy)
+export type HdrRoute = "accepted" | "refused";
+export const HDR_ROUTE: HdrRoute = "accepted";     // AP-23
+export function hevcClipOk(): boolean;             // wasm/phone-engine.ts' onPhone(): mobile and Android, on a build with `phone`
+export function hdrBrollOk(route?: HdrRoute): boolean;
+
+// workers/render/phone-hdr.ts   (D-1086)
+export function expectHdr(codec: string): void;                          // a 10-bit file is opened: the engine is made ready for it
+export function hdrWait(frame: VideoFrame): Promise<void> | undefined;   // undefined unless this frame must wait for it
+export function watchEngine(): void;                                     // once, when the file is loaded: the two browser calls, on a phone
+export function standInEngine(codec: string): void;                      // the asset worker: a device where there is no engine
+export function normalPicture(frame: VideoFrame): VideoFrame | OffscreenCanvas;   // the asset worker's small picture
 
 // usecases/phone-video.ts
-export function hdrOk(): boolean;                  // phone mode and HDR_ROUTE is "chrome"
+export function hdrOk(route?: HdrRoute): boolean;                        // phone mode and HDR_ROUTE is "accepted"
+export function phoneRefusal(file: Filmed): Promise<RejectReason | SourceReject | undefined>;   // D-1087
 ```
 
-The three `hdr_ok: false` places become `hdr_ok: hdrOk()`. The HEVC refusal at `media.worker.ts:333` gains `&& !hevcClipOk()`; no other line of that file changes (694 → 695 with the import). The two HDR refusals of `asset.worker.ts` (`:129`, `:155`) each gain `&& !hdrBrollOk()`. No message gains a member (D-1037), and no new picture code is written (D-1039).
+The three `hdr_ok: false` places become `hdr_ok: hdrOk()`. The HEVC refusal at `media.worker.ts:333` gains `&& !hevcClipOk()` (694 → 695 with the import). The two HDR refusals of `asset.worker.ts` (`:129`, `:155`) each gain `&& !hdrBrollOk()`. No message gains a member (D-1037).
 
 ### 6.8a B-roll in front
 
@@ -994,10 +1003,12 @@ A key that does not exist in the copy file fails the type check. The copy object
 
 The build reads `android/app/build.gradle` and the manifests; there is no other record of the values.
 
+*As read (P465): the test app opens port 4173, not 4184. The address that serves the music and the models lets in 4173 only; the cable leads it to the proxy. The start address is a `resValue` of each variant, as `asset_statements` is, and every quote in that text is escaped: Android drops a plain one, and the link would then fail without a word.*
+
 | Value | `debug` | `release` |
 |---|---|---|
 | Package | `com.offcut.app.debug` | `com.offcut.app` |
-| Opens | `http://localhost:4184/app` (the kit's proxy) | `https://offcut-one.vercel.app/app` |
+| Opens | `http://localhost:4173/app` (the kit's proxy, over the cable) | `https://offcut-one.vercel.app/app` |
 | Signed with | this computer's debug key | the upload key (D-1064) |
 | Claims the live site's links (`autoVerify`) | no | yes |
 | minSdk / compileSdk / targetSdk | 31 / 36 / 36 | the same |
@@ -1579,6 +1590,9 @@ And one more picture, because the founder's rule is about the website a visitor 
 | `web/src/usecases/import-source.ts:64` (251 → 252) | `  return { long_video: FEATURES.long_video, high_res: FEATURES.high_res, hdr_ok: false };` | `… hdr_ok: hdrOk() };` | D-1039 |
 | `web/src/workers/media.worker.ts:333` (694 → 695) | `      if (d.probe(byteSize(handle)).video?.codec === "hevc") {` | `… === "hevc" && !hevcClipOk()) {` | D-1039, D-1037 |
 | `web/src/workers/asset.worker.ts:129`, `:155` (227 → 228) | `    if (HDR_TRANSFERS.includes(String(frame.colorSpace.transfer))) {` and `  if (detail.is_hdr) {` | each gains `&& !hdrBrollOk()` | D-1040 |
+| `web/src/workers/asset.worker.ts:142` | `    return await drawn(frame, fitted(width, height, THUMB_PX), THUMB_QUALITY, rotation);` | `… drawn(normalPicture(frame), …)`, and two added lines: the import, `standInEngine` before `firstPicture` | D-1086 |
+| `web/src/workers/pool.ts:260` (one import added) | `const BUSY_WAIT_MS = 2000;` | `const BUSY_WAIT_MS = onPhone() ? 8000 : 2000;` **(U)**: the file was in neither table | D-1086 |
+| `web/src/workers/render/frame-decoder.ts` (238 → 264), added lines only | nothing removed | the import, `expectHdr` in the constructor, the wait in the decoder's output, `#waitsForHdr` | D-1086 (AP-23) |
 | `web/src/usecases/run-source-pipeline.ts:193` | `  const outcome = await directSource(record, master, signal);` | `  const outcome = one === "not_one" ? await directSource(record, master, signal) : one;` (`one` is `"not_one"` on a computer) | D-1041, D-1071 |
 | **Engine 1:** `crates/offcut-types/src/assembly.rs:306` | `Assembly::from_parts(parts, source_duration).map_err(D::Error::custom)` | `Assembly::with_limit(parts, source_duration, ONE_VIDEO_MAX).map_err(D::Error::custom)` | D-1017 |
 | **Engine 2:** `crates/offcut-plan/src/validate.rs:202` | `let mut kept = limit(checked, cfg, &mut dropped);` | `let mut kept = limit(checked, cfg, by_speech(t), &mut dropped);` | D-1017 |

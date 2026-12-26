@@ -17,10 +17,12 @@ import * as sources from "../persistence/sources-repo";
 import { useAuthStore } from "../state/auth-store";
 import { forSource } from "../state/blockers";
 import { settledAvailability } from "../state/cloud-store";
+import { phoneState } from "../state/phone-store";
 import { usePlanStore } from "../state/plan-store";
 import { useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import { releaseClipIfOpen } from "./cancel-job";
+import { hdrOk, phoneRefusal } from "./phone-video";
 import { gateAllowance } from "./request-shorts";
 import { runSourcePipeline } from "./run-source-pipeline";
 
@@ -61,7 +63,7 @@ export function newSourceId(): SourceId {
 }
 
 function flags(): RouteFlags {
-  return { long_video: FEATURES.long_video, high_res: FEATURES.high_res, hdr_ok: false };
+  return { long_video: FEATURES.long_video, high_res: FEATURES.high_res, hdr_ok: hdrOk() };
 }
 
 /** Bytes `pcm16.f32` takes for `durationMs` of sound, with the scratch room (D-420). */
@@ -157,6 +159,13 @@ export async function dropSource(file: File, origin?: "link"): Promise<DropOutco
     handOff(file, "clip");
     useSourceStore.getState().send("hand_over");
     return "handed_over";
+  }
+  // App (D-1087): what this phone's video hardware cannot play is refused here, before anything is paid for.
+  const refusal = phoneState().phone ? await phoneRefusal(routed.long) : undefined;
+  if (refusal !== undefined) {
+    useSourceStore.getState().patch({ rejected: refusal });
+    useSourceStore.getState().send("reject");
+    return "rejected";
   }
   pending = { file, info: routed.long, hash };
   fromLink = origin === "link";

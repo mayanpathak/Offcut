@@ -1066,6 +1066,8 @@ offcut/
 │   │   │   ├── start-app.ts
 │   │   │   ├── start-phone.ts              (App, P458; docs/app Â§6.2, D-1027, D-1052) `decidePhone` before the first render, `denyPhone`, the marks of the visit, the phone's root
 │   │   │   ├── start-phone.test.ts         (App, P458) every mix of hint, platform, display mode and mark
+│   │   │   ├── phone-video.ts              App (D-1039, D-1087): `hdrOk`; whether this phone's video hardware can play the file, asked before anything is paid for
+│   │   │   ├── phone-video.test.ts         (App, P476)
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
@@ -1090,6 +1092,7 @@ offcut/
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
+│   │   │   ├── import-phone.test.ts        (App, P476) both ways in, on a phone and on a computer
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
@@ -1341,11 +1344,13 @@ offcut/
 │   │   │   ├── asset-protocol.test.ts
 │   │   │   ├── asset.worker.ts        (V6.8, P396) takes one item in: copies it, reads its size, rotation, length and colours, decodes the first frame, draws the thumbnail; a picture is drawn again upright on white
 │   │   │   ├── asset.worker.test.ts
+│   │   │   ├── asset.worker.phone.test.ts  (App, P476) an HDR video as B-roll: the same
 │   │   │   ├── asset-index.ts         (V6.8, QT1) a film saved in pieces (a fragmented MP4) gets the one index `offcut-mp4` reads, after the end of the stored copy; its picture is not touched (D-885)
 │   │   │   ├── asset-index.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
+│   │   │   ├── pool-phone.test.ts        (App, P476) how long a call waits for a busy worker: longer on a phone, as before on a computer
 │   │   │   ├── vision.worker.ts       (V6.5, DC-25) the vision worker: warm (the model checked, the session made) and, in development builds, detect
 │   │   │   ├── vision/vision-runtime.ts  (V6.5, DC-27) the one other file that imports onnxruntime-web: one detector session on the processor, one thread, the copied /ort/ files
 │   │   │   ├── vision/phone-runtime.test.ts  App (D-1085): which runtime the face detector loads
@@ -1363,6 +1368,7 @@ offcut/
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
 │   │   │   ├── media.worker.link.test.ts  (Link release, P379) routeLinkFile through serveWorker on the real core module
+│   │   │   ├── media.worker.phone.test.ts  (App, P476) a short HEVC clip: taken on a phone, refused on a computer
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
 │   │   │   ├── media/import.ts
 │   │   │   ├── media/audio-decode.ts
@@ -1371,6 +1377,8 @@ offcut/
 │   │   │   ├── media/audio-region.ts  (V6.1) decodeAudioRegion, writeWholePcm16, the level histogram (§7.2, D-402 to D-404)
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
 │   │   │   ├── media/route-link.ts    (Link release, docs/link D-810) routeLinkFile: routeFile's own steps with the core's link route
+│   │   │   ├── media/phone-hevc.ts         App (D-1058, AP-23): HEVC and HDR recordings are taken on a phone; the one constant
+│   │   │   ├── media/phone-hevc.test.ts    (App, P476)
 │   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
 │   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── media/convert.ts       (V6.6b, QT29) convertSpan: a span of an AV1 or VP9 source decoded (VideoDecoder) and encoded as H.264 (VideoEncoder, hardware then software, High then Main then Baseline, at the coded size, a key frame every 2 s), then written by convert_range; canDecode; ConvertError (decode_unsupported, encode_unsupported, cancelled, codec)
@@ -1399,6 +1407,9 @@ offcut/
 │   │   │   ├── render/late-us.ts            lateOf: the part of a millisecond a frame asks the source with (v6.9implementation D-908)
 │   │   │   ├── render/late-us.test.ts       the helper, and a 30 fps file through the source over the offsets 0 to 99 ms (v6.9implementation D-908)
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
+│   │   │   ├── render/phone-hdr.ts         App (D-1086): an HDR frame on an Android phone made normal colour as the engine takes it in; how this device's hardware reads HDR, by one known picture
+│   │   │   ├── render/phone-hdr.test.ts    (App, P476) the arithmetic on known colours, the table, how a device is told apart; which copies are drawn in normal colour, and which stay the browser's own
+│   │   │   ├── render/frame-decoder-hdr.test.ts  (App, P476) the first HDR frame of a phone: decoding stops, starts again, shows that frame, leaves none open
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
 │   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)

@@ -37,6 +37,14 @@ ALLOW=(
   'web/src/wasm/load-core.ts|^  compiled \?\?= WebAssembly\.compileStreaming\(fetch\(coreWasmUrl\)\)\.catch\(\(error: unknown\) => \{$'  # D-1085
   'web/src/wasm/load-render.ts|^  compiled \?\?= WebAssembly\.compileStreaming\(fetch\(renderWasmUrl\)\)\.catch\(\(error: unknown\) => \{$'  # D-1085
   'web/src/workers/vision/vision-runtime.ts|^  const base = `\$\{origin\}/ort/\$\{ort\.env\.versions\.web\}/\$\{ORT_BUILD\}`;$'  # D-1085
+  # P476: a phone's own HEVC and HDR recordings are taken; HDR is made normal colour as it is decoded (the founder, 2026-12-26)
+  'web/src/usecases/import-clip.ts|^ +flags: \{ long_video: FEATURES\.long_video, high_res: true, hdr_ok: false \},$'  # D-1039
+  'web/src/usecases/import-source.ts|^  return \{ long_video: FEATURES\.long_video, high_res: FEATURES\.high_res, hdr_ok: false \};$'  # D-1039
+  'web/src/workers/media.worker.ts|^      if \(d\.probe\(byteSize\(handle\)\)\.video\?\.codec === "hevc"\) \{$'  # D-1039
+  'web/src/workers/asset.worker.ts|^    if \(HDR_TRANSFERS\.includes\(String\(frame\.colorSpace\.transfer\)\)\) \{$'  # D-1040
+  'web/src/workers/asset.worker.ts|^  if \(detail\.is_hdr\) \{$'  # D-1040
+  'web/src/workers/asset.worker.ts|^    return await drawn\(frame, fitted\(width, height, THUMB_PX\), THUMB_QUALITY, rotation\);$'  # D-1086
+  'web/src/workers/pool.ts|^const BUSY_WAIT_MS = 2000;$'  # D-1086
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false \}\);$'  # D-986
 )
@@ -129,6 +137,7 @@ ADDITIVE=(
   web/src/wasm/load-core.ts web/src/workers/vision/vision-runtime.ts web/vite.config.ts
   web/src/platform/capability.ts web/src/usecases/import-clip.ts web/src/usecases/import-source.ts
   web/src/workers/media.worker.ts web/src/workers/asset.worker.ts crates/offcut-scene/src/layers/place.rs
+  web/src/workers/render/frame-decoder.ts web/src/workers/pool.ts
   crates/offcut-types/tests/assembly.rs
 )
 is_additive() {

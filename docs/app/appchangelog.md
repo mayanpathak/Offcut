@@ -165,3 +165,21 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **CI of push 1:** green.
 
 **Tests.** None: no code of ours. The gate was tried with a scratch change to a closed file and failed as it must; then `gate: ok`. **Real calls:** none.
+
+## Entry 11 - 2026-12-26 - P476: Phone video accepted, HDR too
+
+**What a person gets (flag `phone`, on a phone only).** A clip in HEVC, as many phones film, is taken. So is HDR, and it comes out in normal colours. A clip the phone's own video hardware cannot play is refused before the captions are paid for, with "Film in 1080p." A computer is as before.
+
+**How HDR becomes normal colour (D-1086, new file `workers/render/phone-hdr.ts`).** Chrome gives an HDR picture to the graphics card with the right values under the wrong curve, so it looked washed out. The conversion is a table worked out once, and it is applied inside the engine's own copy of the picture into its texture. No line of Rust changed. `render/frame-decoder.ts` has added lines only: a 10-bit file is announced when it is opened, and its first picture waits until the table is ready. The M13 reads HDR with another matrix than this computer does and drops two bits; the phone is measured once with a known picture of 303 bytes, not guessed.
+
+**Tried and dropped:** converting on a second graphics device. Right colours, but 20 ms more a picture whatever its size: an export 38% longer, over the line of a quarter.
+
+**Also in this prompt.** The small picture of an HDR B-roll (`asset.worker.ts`, which has no engine, asks for a device itself). A phone waits up to 8 s for a busy worker, not 2 (`workers/pool.ts`, one line): right after Chrome is started the first picture takes about 2 s, and an Export tapped then failed. **Decided unattended (reversible):** `pool.ts` stood in neither of §15.2's tables; it has its row now.
+
+**Numbers** (`experiments.md` TE-74, HDR). Skin at most 3.2 levels off (line 8), grey 5.4 (line 10), no more burnt-out pixels, the export 19.6 s against 20.4 s in normal colour (line: a quarter more).
+
+**Owed, holds nothing:** a real clip from an HDR phone. The clips measured are made ones.
+
+**Found, not fixed.** A long video in AV1 with HDR on a phone goes through the converter without this correction (rare: phones film HEVC). `E_INTERNAL` during an import is reported in many phone runs, in normal colour too, while the clip works; not looked into.
+
+**Tests.** `phone-hdr`, `frame-decoder-hdr`, `pool-phone`, `phone-hevc`, `phone-video`, `import-phone`, `asset.worker.phone`, `media.worker.phone` (all new); the existing tests of the files touched. **Real calls:** none, all answers replayed.
