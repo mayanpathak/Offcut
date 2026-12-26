@@ -8,11 +8,15 @@ import { useEffect, useInsertionEffect, useLayoutEffect, useSyncExternalStore } 
 import type { DataRouter } from "react-router";
 import { RouterProvider } from "react-router";
 
+import { useAuthStore } from "../../state/auth-store";
 import { phoneState } from "../../state/phone-store";
+import { leaveCallback } from "../../usecases/phone-signin-return";
 import { PhoneBoundary } from "./PhoneBoundary";
 import { answerPresses } from "./press";
+import { tidyBack } from "./use-back";
 
 const LANDING = "/";
+const CALLBACK = "/auth/callback";
 const HOME = "/app";
 /** The page reaches under the cut-out and the gesture bar, and the keyboard makes it shorter instead of covering it. */
 const PHONE_VIEWPORT = "viewport-fit=cover, interactive-widget=resizes-content";
@@ -43,6 +47,14 @@ export function PhoneRoot({ router }: { router: DataRouter }) {
   // Before any effect of the screens below, which measure themselves.
   useInsertionEffect(() => (landing ? undefined : dress()), [landing]);
   useEffect(() => (landing ? undefined : answerPresses(document)), [landing]);
+
+  // What an earlier load of this window left open is closed.
+  useEffect(tidyBack, []);
+  const signedIn = useAuthStore((state) => state.status === "signed_in");
+  const back = path === CALLBACK && signedIn;
+  useEffect(() => {
+    if (back) void leaveCallback(() => void router.navigate(HOME, { replace: true }));
+  }, [back, router]);
 
   // An address nobody knows leads to the landing page (`routes.tsx`), and so ends here as well.
   const away = landing && phoneState().inApp;

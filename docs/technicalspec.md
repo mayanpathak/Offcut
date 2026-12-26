@@ -1074,9 +1074,15 @@ offcut/
 │   │   │   ├── phone-intake.ts         (App, P471; §6.5, D-992, D-1075, D-1089) the way in on a phone: held until signed in, a short one handed on, a hidden list brought back, the lost recording
 │   │   │   ├── phone-intake.test.ts    (App, P471) every refusal and every busy state, a list and then a short clip, nothing taken twice
 │   │   │   ├── phone-picture.ts        (App, P471) a chosen video's first picture, small
+│   │   │   ├── phone-marks.ts          (App, P472) what a phone's window remembers across a page that is loaded again
+│   │   │   ├── phone-waiting.ts        (App, P472; D-1089) the copy of a chosen video that lives through the sign-in: its size, its room, its day, one page at a time
+│   │   │   ├── phone-waiting.test.ts   (App, P472) two pages, a page closed in between, every way the copy goes
+│   │   │   ├── phone-signin-return.ts  (App, P472; D-995) the session asked for as the page comes forward; from the link's page to Home
+│   │   │   ├── phone-signin-return.test.ts  (App, P472)
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
+│   │   │   ├── run-pipeline.phone.test.ts  (App, P472; D-1031) captions from the cloud or not at all; the model's loader is never called
 │   │   │   ├── run-pipeline.test.ts
 │   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550); V6.7 P359: withShortHook before setPlan; V6.7 P358/P362b: openAtSpeech, and P359's short hook (`withShortHook`), for a short whose edit has the look (`effectiveLook`)
 │   │   │   ├── pipeline-cuts.test.ts  (V6.3) cuts in the pipeline: the flag on, the whole path off (F-10), F-11's merged plan, Regenerate; V6.7 P358/P362b: a short opens on its first word, and its rules plan takes its title as the hook, with the look only, not when its edit has none
@@ -1295,6 +1301,7 @@ offcut/
 │   │   │   ├── db.ts                  open + migrations
 │   │   │   ├── schema.ts              [ONLY] IndexedDB store names, keys, version
 │   │   │   ├── opfs.ts                [ONLY] OPFS path layout; (V6.7 P361) `clipText`
+│   │   │   ├── waiting-video.ts        (App, P472; D-1089) where the waiting copy lies, written in pieces
 │   │   │   ├── link-opfs.ts           (Link release, docs/link D-798) [ONLY] the `link/` folder: the one video that came from a link, its captions, its meta (six fields, nothing of the link)
 │   │   │   ├── link-opfs.test.ts
 │   │   │   ├── quota.ts
@@ -1500,6 +1507,8 @@ offcut/
 │   │       │   ├── PhoneEditorPage.tsx     (App, P471; §6.3) `/app` on a phone: Home, and the clip's screen over it
 │   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
+│   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
+│   │       │   ├── phone-signin.test.ts    (App, P472) typed letter by letter, not sent, sent, closed
 │   │       │   ├── SampleVideo.tsx         (App, P471; AP-25) the finished short a new person sees
 │   │       │   ├── ScreenLayer.tsx         (App, P471; D-1088) one screen, and how it slides in and out
 │   │       │   ├── home-card.ts            (App, P471) what the large card shows: what is really there

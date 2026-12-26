@@ -11,14 +11,14 @@ import { useIntakeStore } from "../../state/phone-intake-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { pause } from "../../usecases/control-preview";
-import { goOn, letGo } from "../../usecases/phone-intake";
-import { SignInDialog } from "../components/SignInDialog";
+import { goOn, letGo, waitedFor, wentOn } from "../../usecases/phone-intake";
 import { ToastHost } from "../components/ToastHost";
 import { EditorLayout } from "../layout/EditorLayout";
 import { useStageView } from "../layout/Stage";
 import styles from "./home.module.css";
 import { IntakeSheets } from "./IntakeSheets";
 import { PhoneHome } from "./PhoneHome";
+import { PhoneSignIn } from "./PhoneSignIn";
 import { ScreenLayer } from "./ScreenLayer";
 import { useBack } from "./use-back";
 
@@ -46,10 +46,11 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
   }, [navigate, longPath]);
   useEffect(() => {
     if (step === "long") {
-      letGo();
+      wentOn();
       goLong();
     }
   }, [step, goLong]);
+  useEffect(() => { void waitedFor(); }, []);
   // Signed in, here or by the mail's link: the video that waited goes on.
   useEffect(() => {
     if (step === "sign_in" && signedIn) void goOn();
@@ -73,7 +74,7 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
         </ScreenLayer>
       )}
       <IntakeSheets />
-      {step === "sign_in" && !signedIn ? <SignInDialog onClose={letGo} /> : null}
+      <PhoneSignIn open={step === "sign_in" && !signedIn} onClose={letGo} />
     </div>
   );
 }

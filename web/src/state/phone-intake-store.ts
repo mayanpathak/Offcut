@@ -5,10 +5,11 @@ import { create } from "zustand";
 
 /**
  * `opening`: the session, the captions service and the file are looked at. `sign_in`: it waits for the sign-in.
- * `no_captions`: the captions service cannot be reached, so nothing starts; the file is still held. `refused`: this video
+ * `again`: signed in, but the
+ * video was too large to be kept meanwhile. `no_captions`: the captions service cannot be reached, so nothing starts; the file is still held. `refused`: this video
  * cannot be taken, and `code` says why. `long`: it is a long one, and its own page goes on.
  */
-export type IntakeStep = "none" | "opening" | "sign_in" | "no_captions" | "refused" | "long";
+export type IntakeStep = "none" | "opening" | "sign_in" | "again" | "no_captions" | "refused" | "long";
 
 export type PhoneIntake = {
   step: IntakeStep;

@@ -26,6 +26,8 @@ import { useAuthStore } from "../state/auth-store";
 import { useCloudStore } from "../state/cloud-store";
 import { useModelStore } from "../state/model-store";
 import { pool } from "../workers/pool";
+import { WorkerCallError } from "../workers/pool"; // App (P472)
+import { phoneState } from "../state/phone-store"; // App (P472)
 import type { AppFailure } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
 // V6.5 (§11): the vision worker, warmed when a clip's run starts.
@@ -253,6 +255,10 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
 
   // 1b. Cloud or device, once for this run (D-368).
   const mode = chooseMode();
+  // App (D-1031): a phone never loads the speech model. Nothing has started yet: the clip ends here, with "Try again".
+  if (mode === "device" && phoneState().phone) {
+    throw new WorkerCallError({ code: "E_MODEL_DOWNLOAD", stage: "asr", retryable: true, detail: "CloudOnly" });
+  }
   clipStore.setAsrMode(mode);
 
   // 2. The model, beside the audio (C-3). The clip waits for it at step 6.
@@ -298,6 +304,11 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
       throw new RunCancelled();
     }
     if ("fallback" in cloud) {
+      if (phoneState().phone) {
+        // App (D-1031): nor after the cloud failed. The voice chain settles first, as on every path that throws (D-90).
+        await chain;
+        throw new WorkerCallError({ code: cloud.fallback === "limited" ? "E_API_RATE_LIMITED" : "E_MODEL_DOWNLOAD", stage: "asr", retryable: true, detail: "CloudOnly" });
+      }
       clipStore.cloudFellBack(cloud.fallback);
       model = modelReady();
       if (useModelStore.getState().status !== "ready") {

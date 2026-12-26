@@ -60,6 +60,18 @@ export const phoneOverlay: Overlay<typeof COPY> = {
   messages: {
     // An app that starts shows its colour, not a line on what it checks (§5a of B3; D-1088).
     capability: { checking: "" },
+    // D-1031: only the captions' failure has this code on a phone, which never downloads the model.
+    errors: {
+      E_MODEL_DOWNLOAD: {
+        title: "Offcut could not make captions",
+        body: "Check your connection and try again.",
+        action: "",
+      },
+    },
+    // The link opened in Chrome, beside the app: the video waits in the app.
+    callback: {
+      returnToTab: "Go back to the Offcut app. Your video is waiting there.",
+    },
     signIn: {
       sentBody: (email) => `We sent a sign-in link to ${email}. Open the link on this phone.`,
     },

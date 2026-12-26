@@ -7,17 +7,20 @@ import { checkHealth, refresh } from "../net/api-client";
 import * as sources from "../persistence/sources-repo";
 import { useAuthStore } from "../state/auth-store";
 import { forImport, forSource } from "../state/blockers";
-import { settledAvailability, setAvailability } from "../state/cloud-store";
+import { setChoice, settledAvailability, setAvailability } from "../state/cloud-store";
 import type { AuthStatus } from "../state/machines/auth-machine";
 import type { SourceStatus } from "../state/machines/source-machine";
 import { type PhoneIntake, useIntakeStore } from "../state/phone-intake-store";
+import { useClipStore } from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
 import { useSourceStore } from "../state/source-store";
 import { restoreSource } from "./continue-source";
 import { importClip, importSampleClip } from "./import-clip";
 import { dropSource, SOURCE_WAKE_WAIT_MS, takeHandOff } from "./import-source";
+import { marked, setMark, unmark } from "./phone-marks";
 import { firstPicture } from "./phone-picture";
-import { mark } from "./start-phone";
+import { dropWaiting, dropWhenRead, findWaiting, keepWaiting, takenWaiting } from "./phone-waiting";
+import { runPipeline } from "./run-pipeline";
 
 export type IntakeRefusal = "signed_out" | "busy" | "no_file" | "no_captions" | "refused";
 
@@ -62,6 +65,8 @@ async function session(): Promise<"signed_in" | "signed_out" | "unreachable"> {
 
 /** Captions come from the cloud only (D-1031). The page asks for it once, at its start; a phone may have been offline then. */
 async function captionsReachable(): Promise<boolean> {
+  // "On this device" may have been chosen in Chrome before: a phone has no such way (D-994).
+  setChoice("cloud");
   if ((await settledAvailability(SOURCE_WAKE_WAIT_MS)) === "available") {
     return true;
   }
@@ -97,7 +102,8 @@ export async function workIsKept(): Promise<boolean> {
 
 // --- The video ---------------------------------------------------------------
 
-type Held = { file: File } | "sample";
+/** `copied`: a copy of it lies in the browser's storage already. */
+type Held = { file: File; copied?: true } | "sample";
 let held: Held | undefined;
 /** One try at a time; a newer choice takes the place of an older one that still waits. */
 let turn = 0;
@@ -116,6 +122,10 @@ export async function goOn(): Promise<"clip" | "long" | IntakeRefusal> {
   }
   if (who === "signed_out") {
     say({ step: "sign_in" });
+    if (what !== "sample" && what.copied !== true) {
+      what.copied = true;
+      void keepWaiting(what.file, useIntakeStore.getState().picture);
+    }
     return "signed_out";
   }
   if (who === "unreachable" || !(await captionsReachable())) {
@@ -140,7 +150,9 @@ async function sample(): Promise<"clip"> {
 }
 
 async function hand(file: File): Promise<"clip" | "long" | "busy" | "refused"> {
-  hidden = hidden || listStands();
+  await takenWaiting();
+  // A list the start of the page has not read yet is hidden as well.
+  hidden = hidden || listStands() || (useSourceStore.getState().status === "idle" && (await workIsKept()));
   // A phone almost out of room would else be free to clear a person's shorts (D-1002). Nothing waits for the answer.
   void Promise.resolve(navigator.storage.persist()).catch(() => false);
   const outcome = await dropSource(file);
@@ -149,6 +161,7 @@ async function hand(file: File): Promise<"clip" | "long" | "busy" | "refused"> {
     say({ away: null });
     // Home says "opening" until the clip's own screen stands.
     if (short !== undefined) await importClip(short, "user");
+    void dropWaiting();
     say({ step: "none" });
     return "clip";
   }
@@ -156,6 +169,7 @@ async function hand(file: File): Promise<"clip" | "long" | "busy" | "refused"> {
     // A long one stands in the list's place, and its own gate says what it replaces.
     hidden = false;
     say({ step: "long" });
+    dropWhenRead();
     return "long";
   }
   if (outcome === "blocked") {
@@ -174,6 +188,7 @@ export async function takeVideo(file: File): Promise<"clip" | "long" | IntakeRef
     return "busy";
   }
   const mine = (turn += 1);
+  void dropWaiting();
   held = { file };
   say({ step: "opening", code: null, picture: null });
   const picture = await firstPicture(file);
@@ -194,10 +209,49 @@ export async function takeSample(): Promise<"clip" | "long" | IntakeRefusal> {
   return goOn();
 }
 
-/** The person changed their mind, read why it was refused, or is on the long video's own page. */
+/** The long video's own page has it. */
+export function wentOn(): void {
+  say({ step: "none" });
+}
+
+let looked = false;
+
+/** Once a page: the video that waited for the sign-in goes on by itself (D-1089); without a copy Home asks for it again. */
+export async function waitedFor(): Promise<void> {
+  if (looked) {
+    return;
+  }
+  looked = true;
+  const found = await findWaiting();
+  if (found === undefined || held !== undefined) {
+    return;
+  }
+  if (found === "not_kept") {
+    if ((await session()) === "signed_in" && held === undefined) say({ step: "again" });
+    return;
+  }
+  if (canTake() !== null) {
+    await dropWaiting();
+    return;
+  }
+  held = { file: found.file, copied: true };
+  say({ picture: found.picture });
+  await goOn();
+}
+
+/** "Try again" on a clip whose captions could not be made: the service is asked first, or it would fail for ever. */
+export async function workAgain(): Promise<void> {
+  await session();
+  await captionsReachable();
+  const { clipId } = useClipStore.getState();
+  if (clipId !== undefined) await runPipeline(clipId);
+}
+
+/** The person changed their mind, or read why it was refused. */
 export function letGo(): void {
   turn += 1;
   held = undefined;
+  void dropWaiting();
   const { step } = useIntakeStore.getState();
   if (step === "refused") {
     useSourceStore.getState().clear();
@@ -212,28 +266,19 @@ const CAMERA_MARK = "offcut.phone.camera";
 /** This very page opened the camera, so it is not the one that was closed. */
 let opened = false;
 
-/** `undefined` where the page has no storage: Home then cannot say where the recording is; it is in the gallery all the same. */
-function kept(): Storage | undefined {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Before the camera opens: Android may close this page while a person films. */
 export function recordingOpened(): void {
   opened = true;
-  mark(CAMERA_MARK);
+  setMark(CAMERA_MARK);
 }
 
 /** The camera gave its video, or was left without one. */
 export function recordingBack(): void {
   opened = false;
-  kept()?.removeItem(CAMERA_MARK);
+  unmark(CAMERA_MARK);
 }
 
 /** The camera was opened and the page closed meanwhile: the recording is in the gallery. */
 export function recordingLost(): boolean {
-  return !opened && (kept()?.getItem(CAMERA_MARK) ?? null) !== null;
+  return !opened && marked(CAMERA_MARK);
 }

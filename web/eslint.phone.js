@@ -17,7 +17,18 @@ export function phonePolicies(to, fromFile) {
         { to: to("usecases", "import-clip.ts"), dependency: { specifiers: ["importClip", "importSampleClip"] } },
         { to: to("usecases", "continue-source.ts"), dependency: { specifiers: ["restoreSource"] } },
         { to: to("usecases", "phone-picture.ts"), dependency: { specifiers: ["firstPicture"] } },
-        { to: to("usecases", "start-phone.ts"), dependency: { specifiers: ["mark"] } },
+        { to: to("usecases", "phone-marks.ts"), dependency: { specifiers: ["marked", "setMark", "unmark"] } },
+        // P472: the copy that lives through the sign-in, and "Try again" when the captions failed.
+        { to: to("usecases", "phone-waiting.ts"), dependency: { specifiers: ["dropWaiting", "dropWhenRead", "findWaiting", "keepWaiting", "takenWaiting"] } },
+        { to: to("usecases", "run-pipeline.ts"), dependency: { specifiers: ["runPipeline"] } },
+      ],
+    },
+    // P472: the way back from the mail's link asks whether another window has the video.
+    {
+      from: fromFile("usecases", "phone-signin-return.ts"),
+      allow: [
+        { to: to("usecases", "phone-marks.ts"), dependency: { specifiers: ["marked", "setMark", "unmark"] } },
+        { to: to("usecases", "phone-waiting.ts"), dependency: { specifiers: ["waitsElsewhere"] } },
       ],
     },
   ];

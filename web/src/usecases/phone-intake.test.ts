@@ -23,10 +23,13 @@ vi.mock("./import-clip", () => ({ importClip: old.importClip, importSampleClip: 
 vi.mock("./continue-source", () => ({ restoreSource: old.restoreSource }));
 vi.mock("../net/api-client", () => ({ refresh: old.refresh, checkHealth: old.checkHealth }));
 vi.mock("../persistence/sources-repo", () => ({ newest: old.newest }));
+const copy = vi.hoisted(() => ({ dropWaiting: vi.fn(), dropWhenRead: vi.fn(), findWaiting: vi.fn(), keepWaiting: vi.fn(), takenWaiting: vi.fn(), runPipeline: vi.fn() }));
+vi.mock("./phone-waiting", () => copy);
+vi.mock("./run-pipeline", () => ({ runPipeline: copy.runPipeline }));
 vi.mock("./phone-picture", () => ({ firstPicture: () => Promise.resolve(new Blob(["p"])) }));
-vi.mock("./start-phone", () => ({ mark: (name: string) => { sessionStorage.setItem(name, "1"); return true; } }));
 
-import { canTake, goOn, homeShown, letGo, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo } from "./phone-intake";
+
+import { canTake, goOn, homeShown, letGo, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workAgain } from "./phone-intake";
 
 const film = new File(["film"], "a.mp4", { type: "video/mp4" });
 const step = () => useIntakeStore.getState().step;
@@ -224,4 +227,74 @@ it("a recording is lost only when the page was closed while the camera was open"
   expect(recordingLost()).toBe(true);
   await takeVideo(film);
   expect(recordingLost()).toBe(false);
+});
+
+// --- P472: the video lives through the sign-in -------------------------------
+
+/** The page as it starts: the module anew, on the stores it reads. */
+async function start(found: unknown, status: "signed_in" | "anonymous") {
+  vi.resetModules();
+  const intake = await import("./phone-intake");
+  const [auth, cloud, able, seen] = await Promise.all([import("../state/auth-store"), import("../state/cloud-store"), import("../state/capability-store"), import("../state/phone-intake-store")]);
+  auth.useAuthStore.setState({ status });
+  cloud.useCloudStore.setState({ availability: "available" });
+  able.useCapabilityStore.setState({ status: "supported" });
+  copy.findWaiting.mockResolvedValue(found);
+  await intake.waitedFor();
+  return { intake, auth: auth.useAuthStore, step: () => seen.useIntakeStore.getState() };
+}
+
+it("keeps one copy while the sheet waits, and gives it up when the video is taken, another is chosen or the sheet is closed", async () => {
+  useAuthStore.setState({ status: "anonymous" });
+  await takeVideo(film);
+  expect(copy.keepWaiting).toHaveBeenCalledExactlyOnceWith(film, expect.any(Blob));
+  // Asked again without a session: it is copied already.
+  await goOn();
+  expect(copy.keepWaiting).toHaveBeenCalledOnce();
+  copy.dropWaiting.mockClear();
+  letGo();
+  expect(copy.dropWaiting).toHaveBeenCalledOnce();
+  await takeVideo(film);
+  copy.dropWaiting.mockClear();
+  useAuthStore.setState({ status: "signed_in" });
+  await goOn();
+  expect(copy.takenWaiting.mock.invocationCallOrder[0]).toBeLessThan(old.dropSource.mock.invocationCallOrder[0] ?? 0);
+  expect(copy.dropWaiting).toHaveBeenCalledOnce();
+});
+
+it("the next page goes on with it by itself, once", async () => {
+  const { intake, step } = await start({ file: film, picture: new Blob(["p"]) }, "signed_in");
+  expect(old.importClip).toHaveBeenCalledExactlyOnceWith(film, "user");
+  expect(step().picture).not.toBeNull();
+  await intake.waitedFor();
+  expect(copy.findWaiting).toHaveBeenCalledOnce();
+  expect(old.dropSource).toHaveBeenCalledOnce();
+});
+
+it("the next page without a session shows the sheet again and does not copy the copy", async () => {
+  const { step } = await start({ file: film, picture: null }, "anonymous");
+  expect(step().step).toBe("sign_in");
+  expect(copy.keepWaiting).not.toHaveBeenCalled();
+  expect(old.dropSource).not.toHaveBeenCalled();
+});
+
+it("without a copy it asks for the video again, but only a person who is signed in", async () => {
+  expect((await start("not_kept", "signed_in")).step().step).toBe("again");
+  expect((await start("not_kept", "anonymous")).step().step).toBe("none");
+  expect((await start(undefined, "signed_in")).step().step).toBe("none");
+});
+
+it("a long video's copy is given up only when it has been read", async () => {
+  old.dropSource.mockImplementation(old90.long);
+  await takeVideo(film);
+  expect(copy.dropWhenRead).toHaveBeenCalledOnce();
+});
+
+it("'Try again' asks the service first, then runs the clip that is here", async () => {
+  useCloudStore.setState({ availability: "unavailable", choice: "device" });
+  useClipStore.setState({ clipId: "c" as never });
+  old.checkHealth.mockResolvedValueOnce({ ok: true, data: { cloud_transcribe: true } });
+  copy.runPipeline.mockImplementation(() => { expect(useCloudStore.getState()).toMatchObject({ availability: "available", choice: "cloud" }); return Promise.resolve(); });
+  await workAgain();
+  expect(copy.runPipeline).toHaveBeenCalledExactlyOnceWith("c");
 });

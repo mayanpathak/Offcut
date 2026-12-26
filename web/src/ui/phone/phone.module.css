@@ -161,10 +161,94 @@
 }
 
 .actions {
+  /* A grey button on a sheet is one step lighter than on the page. */
+  --ph-fill: var(--ph-pill);
   --button-h: var(--ph-button-h);
   --button-r: var(--ph-r-button);
 
   display: grid;
   gap: var(--ph-gap);
   margin-top: var(--ph-group);
+}
+
+/* --- Signing in ------------------------------------------------------------- */
+
+.signHead {
+  display: flex;
+  align-items: center;
+  gap: var(--ph-side);
+}
+
+.signPicture {
+  flex: none;
+  width: 54px;
+  height: 96px;
+  border-radius: var(--ph-r-inner);
+  object-fit: cover;
+}
+
+.label {
+  display: block;
+  margin: var(--ph-side) 0 var(--ph-gap);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--ph-row-h);
+  padding: 0 var(--ph-side);
+  border: 2px solid transparent;
+  border-radius: var(--ph-r-field);
+  outline: none;
+  background: var(--ph-fill);
+  color: var(--ph-text);
+  font: inherit;
+  font-size: max(16px, var(--ph-fs-body));
+}
+
+.field:focus {
+  border-color: var(--ph-how-far);
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+/* The line keeps its place while it says nothing: the button under it never moves. */
+.said,
+.wrong {
+  min-height: var(--ph-lh-second);
+  margin: 4px 0 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.wrong {
+  color: var(--ph-text);
+}
+
+.actionsNear {
+  composes: actions;
+  margin-top: var(--ph-gap);
+}
+
+.small {
+  margin: var(--ph-side) 0 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* A finger's height around one line of words. */
+.quietLink {
+  display: inline-block;
+  margin: -14px 0;
+  padding: 14px 0;
+  color: var(--ph-text);
+  font-weight: var(--ph-fw-button);
+  text-decoration: none;
 }

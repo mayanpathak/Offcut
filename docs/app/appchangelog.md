@@ -317,3 +317,21 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Decided unattended (reversible):** (1) the sample is the site's clip of the caption styles, cropped to the short in it, because the hero's shows a drawn wide picture first. Both are drawings with a grey figure: the founder should pick a real finished short. (2) Words that are not in the plan's tables: `phoneWords.home`. (3) `canTake()` answers "busy" or nothing; "signed out" is said by `takeVideo` (D-1089).
 
 **Tests.** New: 37 (`phone-intake` 27, `phone-home` 10). Looked at on the emulated phone at three sizes: Home, opening, working, ready, back and forward, the same video twice, a five-minute video to its gate and back. Nothing wider than the screen, nothing under 48 px but in the old dialog. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 20 - 2026-12-26 - P472: Sign-in on the phone; never the model
+
+**The sheet** (`PhoneSignIn.tsx`): the video's picture, one field with the mail keyboard, "Email me a link", what is sent and what is not, with the link to the privacy page. After it: "Open the link on this phone.", "Send again", "Use another email" (the address stays in the field). No price. A link that was not sent says why in the sign-in's own words.
+
+**The video lives through it** (D-1089; `phone-waiting.ts`, `waiting-video.ts`). While the sheet waits a copy is written to the browser's own storage, in pieces, at most 500 MB and only with 300 MB to spare after it; its name is never kept. The page that comes back with a session finds it, shows the picture and goes on by itself, once. It goes when the video is taken, when another is chosen, when the sheet is closed, and at the next start after a day. Not copied: "You're signed in. Choose your video again."
+
+**One taker.** A page that has the video holds a lock. A link that opens in Chrome beside the app therefore takes nothing: its page stays and says "Go back to the Offcut app. Your video is waiting there."; the app notices the session as it comes forward (`phone-signin-return.ts`).
+
+**The link's page is no dead end:** in the window that asked for the link it goes one step back, so that no second Home stands behind the first; else it opens Home (`PhoneRoot.tsx`; `AuthCallbackPage.tsx` is untouched).
+
+**Never the model** (D-1031): two guards in `run-pipeline.ts`. No session, no service or "On this device" ends the clip before anything has started; a cloud failure ends it once the voice has settled. The code is `E_MODEL_DOWNLOAD` with the words "Offcut could not make captions. Check your connection and try again.", or `E_API_RATE_LIMITED`. *As read (P472):* no other phone screen shows the first code (its other places are the model's own download).
+
+**Found and mended on the way:** "Try again" would have failed for ever after a start without connection, because the page asks for the service once; `workAgain()` asks again first (P473 uses it). A choice of "On this device" made in Chrome before is set back to the cloud on a phone. A list that the page's start had not read yet when a short clip was chosen is brought back too.
+
+**Decided unattended (reversible):** the 300 MB of room; the lock; the step back; a long video's copy goes when its shorts have their parts, because a long video is read where it lies. After a page is loaded again in the middle of a long job, the person is asked for the file as on the website.
+
+**Tests.** New: 32 (`phone-waiting` 9, `phone-signin-return` 3, `phone-signin` 4, `run-pipeline.phone` 9, `phone-intake` 6 more, `phone-root` 1). `run-pipeline.test.ts` passes unchanged. **In real Chrome as an emulated phone, five ways** (`b3-signin.mjs`): the link in the same window; in a second window; the page closed in between; no room; the sheet closed. Each time one caption request at most, no speech model asked for, nothing left in storage. Type check and linter clean; `gate: ok`. **Real calls:** none. **OWED:** once on the real phone.

@@ -5,8 +5,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, type DataRouter, Navigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAuthStore } from "../../state/auth-store";
 import { PHONE_OFF, setPhoneState } from "../../state/phone-store";
 import { DENIED_MARK } from "../../usecases/start-phone";
+
+const leaveCallback = vi.hoisted(() => vi.fn((goHome: () => void) => { void goHome; }));
+vi.mock("../../usecases/phone-signin-return", () => ({ leaveCallback }));
+
 import { PhoneBoundary } from "./PhoneBoundary";
 import { PhoneRoot } from "./PhoneRoot";
 
@@ -25,6 +30,7 @@ const at = (path: string): DataRouter =>
       { path: "/", element: createElement(Landing) },
       { path: "/app", element: createElement("p", null, "editor") },
       { path: "/settings", element: createElement("p", null, "settings") },
+      { path: "/auth/callback", element: createElement("p", null, "signing in") },
       { path: "*", element: createElement(Navigate, { to: "/", replace: true }) },
     ],
     { initialEntries: [path] },
@@ -116,4 +122,17 @@ describe("PhoneBoundary", () => {
     await vi.waitFor(() => expect(host.textContent).toBe(""));
     expect(reload).not.toHaveBeenCalled();
   });
+});
+
+it("the link's page is no end of the road: signed in there, the person is sent on; anywhere else, or signed out, nothing moves", async () => {
+  useAuthStore.setState({ status: "anonymous" });
+  const router = at("/auth/callback");
+  await draw(router);
+  expect(leaveCallback).not.toHaveBeenCalled();
+  await act(async () => { useAuthStore.setState({ status: "signed_in" }); await Promise.resolve(); });
+  expect(leaveCallback).toHaveBeenCalledOnce();
+  await act(async () => { leaveCallback.mock.calls[0]?.[0](); await Promise.resolve(); });
+  expect(router.state.location.pathname).toBe("/app");
+  expect(leaveCallback).toHaveBeenCalledOnce();
+  useAuthStore.setState({ status: "unknown" });
 });

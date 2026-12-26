@@ -111,6 +111,14 @@ function listen(): void {
   }
 }
 
+/** A page that was loaded again may stand on an entry of the one before it: nothing is open, so it is taken away. */
+export function tidyBack(): void {
+  if (depth() > open.length) {
+    listen();
+    plan();
+  }
+}
+
 /**
  * One history entry while `isOpen`. `onBack` runs when a person goes back; it closes the thing (`isOpen` false) or, to
  * ask first, leaves it open. It does not run when the thing was closed by a tap.

@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { useBack } from "./use-back";
+import { tidyBack, useBack } from "./use-back";
 
 let root: Root;
 const wait = (ms = 60) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -153,4 +153,17 @@ it("the router neither moves nor draws the screen again, and its own back still 
   await back();
   expect(router.state.location.pathname).toBe("/app");
   router.dispose();
+});
+
+it("an entry of the page before this one, with nothing open, is taken away", async () => {
+  history.pushState({ offcutBack: 1 }, "");
+  tidyBack();
+  await wait();
+  expect((history.state as { offcutBack?: number } | null)?.offcutBack ?? 0).toBe(0);
+  // Nothing to tidy: nothing moves.
+  const back = vi.spyOn(history, "go");
+  tidyBack();
+  await wait();
+  expect(back).not.toHaveBeenCalled();
+  back.mockRestore();
 });

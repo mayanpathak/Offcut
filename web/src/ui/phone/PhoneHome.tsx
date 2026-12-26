@@ -42,6 +42,7 @@ function WaysIn() {
   const gallery = useRef<HTMLInputElement>(null);
   const [lost, setLost] = useState(recordingLost);
   const busy = useBusy();
+  const again = useIntakeStore((s) => s.step === "again");
   useEffect(() => {
     const field = camera.current;
     // The camera was left without a video. React knows this event only on a dialog.
@@ -56,6 +57,7 @@ function WaysIn() {
       void takeVideo(file);
     }
   };
+  const said = again ? words.chooseAgain : lost ? words.lost : undefined;
   const held = busy ? { disabled: true, disabledReason: words.busy } : {};
   return (
     <div className={styles.ways}>
@@ -68,7 +70,7 @@ function WaysIn() {
       <Button icon={<PictureIcon />} {...held} data-testid="choose" onClick={() => { if (canTake() === null) gallery.current?.click(); }}>
         {words.choose}
       </Button>
-      <p className={lost ? styles.lost : styles.limits} role={lost ? "status" : undefined}>{lost ? words.lost : words.limits}</p>
+      <p className={said === undefined ? styles.limits : styles.lost} role={said === undefined ? undefined : "status"}>{said ?? words.limits}</p>
     </div>
   );
 }

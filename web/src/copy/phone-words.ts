@@ -34,10 +34,24 @@ export const phoneWords = {
     another: "Choose another video",
     tryAgain: "Try again",
     notNow: "Not now",
+    chooseAgain: "You're signed in. Choose your video again.",
     noCaptions: {
       title: "Offcut could not make captions",
       body: "Check your connection and try again.",
     },
+  },
+  /** §12.2. */
+  signIn: {
+    title: "Sign in to start",
+    noPassword: "We email you a link. No password.",
+    captions: "Offcut sends the sound of your video to make captions. The video itself never leaves your phone.",
+    privacy: "How your data is handled",
+    send: "Email me a link",
+    sentTitle: "Check your email",
+    sent: (email: string): string => `We sent a link to ${email}. Open the link on this phone.`,
+    again: "Send again",
+    sentAgain: "Sent again.",
+    other: "Use another email",
   },
   sheet: {
     larger: "Show more of this panel",
