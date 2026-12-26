@@ -10,7 +10,7 @@ How `docs/app/appimplementation.md` (the plan, draft 5, the final draft) is buil
 |---|---|---|---|---|
 | 1 | **B1** The phone, measured | Setup, P457 to P464 | M0, **M1**; push 1, the draft pull request, **the CP A page** | Before: the pre-flight round; the phone on the cable, Auto Blocker off; six clips. During: the phone sheet. After: **CP A**. About 2 hours of hands over about 4 hours |
 | 1 to 2 | **B2** Phone video, the wrapper | P476 (moved forward, AP-23), P465 to P468 | **M2**; push 2 | The key script (5 minutes, their own terminal); one small merge; the Play account started |
-| 2 | **B3** A recording reaches the editor | P469 to P475 | The editor on the phone. No push | CP A's answers, if not given yet |
+| 2 | **B3** A recording reaches the editor | P469 to P475 | The editor on the phone. No push | Given: AP-23 to AP-25 |
 | 2 to 3 | **B4** Export and share | P477 to P482 | **M3**; push 3 | The phone sheet (10 to 20 minutes) |
 | 3 | **B5** Every control | P483 to P490 | No push | Nothing |
 | 3 to 4 | **B6** Account, prices, words | P491 to P495 | **M4**; push 4 | The phone sheet |

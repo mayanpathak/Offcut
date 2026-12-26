@@ -4,7 +4,7 @@
 
 `TS`, `PS`, `BP` are the specs (`docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`). The record of this release is its own file, `docs/app/appchangelog.md` (**App CL**), from Entry 1, so that it never collides with `docs/v6/v6changelog.md` while V6.9 closes and V6.10 starts. Companion documents: `docs/app/appbuildplan.md`, `docs/app/coding-promptsapp.md`, `docs/app/experiments.md`, and the session runner outside the repo.
 
-Numbers this release owns: decisions **D-980 to D-1087** (D-1084 and D-1085 taken in P460, D-1086 and D-1087 in P476; the build takes D-1088 to D-1099); the founder's answers **AP-1 to AP-23**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
+Numbers this release owns: decisions **D-980 to D-1089** (D-1084 and D-1085 taken in P460, D-1086 and D-1087 in P476, D-1088 and D-1089 at B3's start; the build takes D-1090 to D-1099); the founder's answers **AP-1 to AP-25**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
 
 How to read it:
 
@@ -373,6 +373,8 @@ Each is short, because the full text stands where the older sentence stood.
 - **D-1085. The engines fit a 32-bit phone** (the founder, 2026-12-26, at P460's second stop; §18.4). The founder's phone runs a 32-bit Android, so its Chrome is 32-bit, and one page has 4 GB of addresses for everything, whatever memory the phone was sold with. As the website is, a 30-second clip took 3.6 GB of them: "Start over" crashed the page every time, and an export could fail in the sound step. Two causes, two cures, both in `wasm/phone-engine.ts`. **(1)** An engine file that names no maximum has 1 GB set aside per worker, and the face detector's runtime asks for 4 GB; on a 32-bit phone each is given a maximum while it is loaded: 384 MB for the sound worker's, 64 MB for every other, against 310 MB and 39 MB seen. **(2)** The face detector's runtime is the build that also holds the graphics part, 27 MB; on every Android phone the same package's processor-only build is loaded, 14 MB, with the same answers byte for byte. **(3), found in B2 (P460c):** Chrome keeps its translation of an engine file that comes from an address, and starts from it at the next visit; for the face detector's runtime that at times set off the optimising of a giant function (its largest has 886,603 bytes), which took over 600 MB and did not end before the page had no addresses left: a 90-second clip crashed the page in about half the tries. On a 32-bit phone the runtime's file is now handed over without its address, as the two engines' files already are by (1), so nothing is kept. **(4), P460c:** the sound engine asks for the largest piece of addresses that is free, up to 384 MB, and is made as soon as `/app` opens (the phone's boot, `soundFirst`), before the work on a video breaks the piece up: without that, an export after a reload failed in the sound step. A computer gets the very same files and calls as before; a 64-bit phone gets only (2). Three changed lines (`load-core.ts`, `load-render.ts`, `vision-runtime.ts`), one added call in the last, and added lines in `vite.config.ts`, which copies the two files where `phone` is on. For B9: what bounds a longer video on such a phone is the mix, which needs about 3 MB for each second (`experiments.md` TE-79a). Refines D-1037 and D-1042.
 - **D-1086. HDR is made normal colour by us, while a frame is decoded** (P476, AP-23; for a phone only). Measured on this computer and on the Galaxy M13 with a chart of known colours: Chrome gives an HDR frame to the graphics card with the file's own values, turned to Rec. 709 primaries and pushed once through the sRGB curve, nothing cut off. So `workers/render/phone-hdr.ts` undoes that, then: the file's curve to light (HLG with its gamma at 1,000 nits, or PQ), normal white at 203 nits, Rec. 709 colours, a soft roll-off above 80% of white, a normal video's gamma. It is worked out once as a table of 49 steps a side and looked up. **Where:** the engine copies each decoded frame into a texture of its own by one browser call (`copyExternalImageToTexture`). On a phone the render worker's two browser calls pass by `phone-hdr.ts`: the one that makes the engine's device, so that it is known, and that copy; an HDR frame is drawn into the engine's texture in place of the copy. No Rust line changes, and there is no second device and no second frame (tried first: 20 ms a frame more on the M13, an export 40% longer). **Devices differ:** the M13's video hardware reads HDR with BT.601's matrix and drops the two lowest of its ten bits, this computer does neither. Told apart by measurement, once a worker: one known picture of 303 bytes is decoded and read. Added lines only in `render/frame-decoder.ts`, through which the preview, the export and B-roll all decode: a 10-bit file is announced when it is opened, and the first HDR frame waits until the engine is ready for it, by the restart D-70 already has. A frame in normal colour is copied by the browser's own call with the same arguments; on a computer neither call is touched. Where nothing can be made ready, the frame is shown as Chrome gives it. The asset worker has no engine: for an HDR B-roll on a phone it asks for a device itself, for the small picture (two lines), and ends with it. **And a longer wait** (`workers/pool.ts`, one line): right after Chrome was started the first picture holds the render worker for about 2 s on the M13, as long as a call waited for it, so an Export tapped at once could fail with "Busy". On a phone a call waits up to 8 s; on a computer 2 s as before.
 - **D-1087. The phone's video hardware is asked before anything is paid for** (P476; TE-74). `usecases/phone-video.ts`, `phoneRefusal`: `VideoDecoder.isConfigSupported` with `prefer-hardware` and the file's own stored size, on the clip path and the long path, after the file is probed and before the pipeline. 4K it cannot play: "Film in 1080p."; HDR it cannot play: "In your camera's settings, switch HDR off and film again."; HEVC it cannot play: the same with HEVC. H.264 up to Full HD is not asked (the gate did). A question that cannot be asked refuses nothing. Added lines in `import-clip.ts` and `import-source.ts`, which do nothing on a computer (build plan §4).
+- **D-1088. The look and the feel of a native app** (AP-24, AP-25; at B3's start). Where they differ, the values below take the place of the first draft's in §7; §7 holds the final ones, so nobody needs the research they came from. *Look:* neutral grey steps in place of thin outlines (page `#0E0E11`, card and editor panel `#18181A`, modal sheet `#232324`, control `#2E2E2F`, track and pill `#39393B`); the main button `#7C3AED` with a white label, one a screen, and violet almost nowhere else (what the website draws in the brand colour as "selected" or "how far" is off-white here); fully round buttons, 56 px for the main ones; Material Symbols Rounded as inline shapes in one file, outline for idle, filled for selected (Apache 2.0, a line in `web/LICENSES.md`; no package, no icon font). *Feel:* a sheet follows the finger and settles by a true spring that keeps the finger's speed, and can be caught while it moves; a press answers in the next frame with a 10% tint from the finger and a tighter corner, 100 ms later inside a scrolling list; nothing shrinks; screens slide 20% of the width and fade, back is the mirror, by `transform` and `opacity` only; never `startViewTransition`, blur, glow, confetti or a wavy bar; no vibration in B3. The preview is laid out once at its largest size and made smaller by `transform` on its wrapper as the sheet rises; the 96 px picture in the sheet's corner is not built. Undo and redo stand in the row under the video. The percent ring of §8.5 is not built: one bar, the true steps, a time only when it is known. All of it under `[data-device="phone"]`; `tokens.css` is not touched.
+- **D-1089. Sign-in comes after the choice of the video, and the video is not lost** (AP-25; at B3's start). It corrects D-994 (sign-in first), D-992's order, §6.5's `canTake()` and §8.1's "Signed out". A signed-out person may choose or record. The file is then held, Home shows its first picture, and the sign-in sheet opens over it. "Busy" is asked before the chooser and again before `dropSource`; "signed out" only at the second place. The mail's link loads the page again, so while the sheet waits the phone keeps a copy of the file in the browser's own storage (at most 500 MB and only with room to spare, one at a time, copied in pieces; deleted when it is taken, when another is chosen, when the sheet is closed, and at the next start if it is older than a day). After the sign-in the work starts by itself, once. Without a copy Home says "You're signed in. Choose your video again." **What does not change:** nothing is sent, transcribed or paid for before the sign-in; captions always come from the cloud.
 
 ---
 
@@ -1062,27 +1064,57 @@ The fingerprint is written exactly as `keytool` prints it (upper case, colons). 
 
 The app keeps Offcut's own dark look: the editor's dark tokens (`[data-theme="dark"]`), Inter, the brand colour. What changes is size, spacing and where things sit. Every number is a custom property in `phone-tokens.css`; a component never holds its own.
 
+**The table below was the first draft's. Rows marked "see D-1088" are replaced by the second table (the founder's "After" look, 2026-12-26).**
+
 | What | Value | Why |
 |---|---|---|
 | Widths designed for | 320 to 480 px, portrait | Phones; 360 and 412 are the two test sizes |
 | Smallest thing a finger must hit | 48 x 48 px | Android's own guidance |
 | Space between two tappable things | at least 8 px | |
 | App bar | 56 px, plus the top safe area | |
-| Tab bar (five tabs, icon and word) | 56 px | Words stay visible at 360 px; the existing icon-only rule at 480 px is switched off in phone mode |
-| Bottom action bar (one main button) | 48 px button, 12 px around, plus the bottom safe area | |
-| Body text | 16 px (15 px in dense lists) | No input below 16 px, or Android zooms the page |
-| Small text (times, counters) | 13 px, never less | |
-| Screen titles | 20 px, 600 weight | |
-| Corners | controls 10 px, cards 14 px, a sheet's top 20 px | A little rounder than the desktop's 6/10/16 |
+| Tab bar (five tabs, icon and word) | 56 px (see D-1088) | Words stay visible at 360 px; the existing icon-only rule at 480 px is switched off in phone mode |
+| Bottom action bar (one main button) | 48 px button (see D-1088), 12 px around, plus the bottom safe area | |
+| Body text | 16 px (15 px in dense lists; see D-1088) | No input below 16 px, or Android zooms the page |
+| Small text (times, counters) | 13 px, never less (see D-1088) | |
+| Screen titles | 20 px, 600 weight (see D-1088) | |
+| Corners | controls 10 px, cards 14 px, a sheet's top 20 px (see D-1088) | A little rounder than the desktop's 6/10/16 |
 | Side margins | 16 px | |
-| Sheet heights | peek: handle and tab bar only; half: 40% of the screen; full: to under the app bar | |
-| Transport | two rows of 48 px: the scrub bar over the full width; below it the buttons | One row leaves 6 px for the scrub bar at 360 px (audit 3) |
-| Preview at "half" | as tall as fits between the app bar and the transport's two rows, 9:16, centred | About 300 px tall on a 360 x 800 screen; at "peek" about 520 px |
-| Preview at "full" sheet | a small 9:16 picture, 96 px tall, pinned at the top right of the sheet | The person still sees what they change |
+| Sheet heights | peek: handle and tab bar only; half: 40% of the screen; full: to under the app bar (see D-1088) | |
+| Transport | two rows of 48 px: the scrub bar over the full width; below it the buttons (see D-1088: 88 px together) | One row leaves 6 px for the scrub bar at 360 px (audit 3) |
+| Preview at "half" | as tall as fits between the app bar and the transport's two rows, 9:16, centred | About 300 px tall on a 360 x 800 screen; at "peek" about 520 px (see D-1088) |
+| Preview at "full" sheet | a small 9:16 picture, 96 px tall, pinned at the top right of the sheet (see D-1088: not built) | The person still sees what they change |
 | Slider thumb | 28 px drawn, 48 px hit | Today's is 16 px |
 | Toasts | above the bottom bar, 16 px from the sides, at most two lines | Today's sit 24 px from the bottom edge, under a thumb |
-| Movement | 180 ms for a sheet, 120 ms for a press; none under "reduce motion" | |
-| Press feedback | a darker surface on touch, no hover styles | |
+| Movement | 180 ms for a sheet, 120 ms for a press; none under "reduce motion" (see D-1088) | |
+| Press feedback | a darker surface on touch, no hover styles (see D-1088: a lighter tint) | |
+
+**The final values (D-1088).** One CSS pixel is one Android dp.
+
+| What | Value |
+|---|---|
+| Greys, from the page up | page `#0E0E11`; card and editor panel `#18181A`; modal sheet, menu `#232324`; grey button, field `#2E2E2F`; track, tab pill `#39393B` |
+| Text | main `#F4F4F6`; second `#B8B8BD`; short facts only `#A3A3AD`; switched off: main at 38% |
+| Main button | `#7C3AED`, white label (5.70 to 1); pressed `#894EEF`; a rare violet word `#AD9DEA` |
+| Selected, how far, a switch that is on | off-white `#EDEDEF`; a selected tile: 2 px `#F4F4F6`, 2 px away |
+| Rim of a picture or card, only where needed | 1 px white at 8% |
+| Behind a modal sheet | flat black at 50% |
+| Words, size/line, weight | big moment 28/34 600; screen title 22/28 600; body, buttons, row titles 16/24 (400, 500); second lines 14/20; small 12/16 500, nothing smaller; `tabular-nums` on times and counts |
+| Spaces | 4, 8, 12, 16, 24, 32; the edge 16, in a group 8, between groups 24 |
+| Corners | modal sheet 28 at the top, card 16, picture in a card 8, a picture alone 12, chip 8 |
+| Main button's size | 56 high, corner 28 (12 while pressed), 24 at the sides, icon 24 |
+| Small button (Export) | 40 high in a 48 touch area, corner 20 (8 while pressed), 16 at the sides, 14/20 |
+| Icon button | 40 drawn, 48 touch, icon 24 |
+| Top bar | 64 on Home, 56 on the work screen and the editor; no line under it |
+| Tab row | 64 high; pill 56 x 32; icon 24; word 12/16 |
+| Under the video | 88: the scrub bar (4 high, handle 4 x 24, touch 48, 32 from each side) and the row of buttons |
+| Sheet stops | peek 31.5%, half 45.2%, full 67.1% of the page's height less the bar and the 88: 184, 264, 392 px on a page of 360 x 728 |
+| Preview | laid out once at the size it has at `peek` (225 x 400 there), then only scaled: 0.80 at `half`, 0.48 at `full` |
+| Row, field, switch, slider in panels | 56 (72 with two lines); 56 high, corner 12, 16 px text; track 52 x 32, thumb 16 off, 24 on, 28 pressed; track 16, handle 4 x 44 |
+| Springs, damping / stiffness | sheet 0.8 / 380 with the release speed; closing 1.0 / 3800 (150 ms); screen 1.0 / 400 (460 ms); colour and corners 1.0 / 1600 (240 ms); pill and switch 0.9 / 1400 (230 ms) |
+| A drag | starts after 8 px; the next stop after 56 px or faster than 125 px/s, the speed read over the last 80 ms |
+| A press | 10% of the content's colour, a circle from the finger: in over 75 ms, growing over 225, out over 150 |
+| Reduce motion | the fades stay, the movement goes |
+
 
 Rules that make it read as an app, each checked at CP A and CP B:
 
@@ -1103,11 +1135,12 @@ Two looks are drawn for CP A from the same numbers: **A, "Studio"**: near-black,
 Each screen names its file, what is on it, and what it is made from. "Reused" means the website's component, unchanged, inside the phone's frame.
 
 **8.1 Home** (`PhoneHome.tsx`, route `/app` with no clip, and `/app/long` idle)
-- App bar: the Offcut mark; the account button.
+- App bar: the Offcut mark; the account button. *(D-1088: 64 px, the word "Offcut", a filled person icon. Record and Choose are 56 px round buttons with an icon, the first violet, the second grey.)*
 - Two buttons, stacked, full width: **Record** (main) and **Choose a video**. Under them one line: "Up to 45 minutes. English, one speaker."
 - "Continue": a card for the video in work, if any (the long path's "Continue your video", or the clip in the editor).
 - The month's counter (reused `MeterLine` / the export counter), no price.
-- Signed out: the two buttons open the sign-in sheet first.
+- Signed out: ~~the two buttons open the sign-in sheet first~~ the choice comes first, then the sign-in sheet over Home with the video's first picture (D-1089).
+- *(AP-25)* Under the buttons one large card with the last short, its picture and "Continue"; for a new person one finished sample. No wall of past shorts.
 - After a recording that did not come back (Android closed the page while the camera was open): "Your recording is in your gallery. Tap Choose a video." (D-993).
 
 **8.2 Sign-in** (`PhoneSignIn.tsx`, a full sheet)
@@ -1115,10 +1148,11 @@ Each screen names its file, what is on it, and what it is made from. "Reused" me
 - One line on captions: "Offcut sends the sound of your video to make captions. The video itself never leaves your phone." with the link to the privacy page.
 
 **8.3 Work, single clip** (`PhoneWork.tsx`)
+- *(D-1088: the video's first picture stands at the place the editor's preview will have; one bar with the running step's name, then the list of steps. No ring.)*
 - The steps and their feed (reused `ProcessingCard` content), a large progress, "Keep Offcut open until it is done.", **Cancel**. After a cancel: "Process again", "Start over".
 
 **8.4 Editor** (`PhoneEditor.tsx`)
-- App bar (`PhoneAppBar.tsx`): back ("Back to all shorts" for a short from a list, else to Home with the phone's "Start over?" sheet, D-1034), the saved state as a small dot and word, undo, redo, **Export**.
+- App bar (`PhoneAppBar.tsx`): back ("Back to all shorts" for a short from a list, else to Home with the phone's "Start over?" sheet, D-1034), the saved state as a small dot and word, undo, redo, **Export**. *(D-1088: the saved state is a word only; undo and redo stand in the row under the video.)*
 - The preview (reused `PreviewPlayer`'s canvas) with `PhonePreviewTouch` over it. Tap: play or pause.
 - Transport (`PhoneTransport.tsx`), two rows. First: the scrub bar, the full width. Second: play, the time, one frame back and forward, and at the right end the **B-roll** button (`PhoneBrollButton.tsx`), in the brand's outline so it reads as the second action after Export.
 - The B-roll sheets: "Stock" or "My clips" (the existing picker, full height); then `PhoneBrollTiming.tsx`: the looping preview, "From [word] to [word]" with a stepper each, the length in seconds, "Where should the clip start?" and the fit, **Add**.
@@ -1573,6 +1607,7 @@ And one more picture, because the founder's rule is about the website a visitor 
 | `crates/offcut-types/src/assembly.rs` (515) | the import of `ONE_VIDEO_MAX`; after `from_parts` (`:192`); one comment line after `:300` | `with_limit`, about 32 lines; the comment that the length is the exception on read | about 548 |
 | `crates/offcut-plan/src/validate.rs` (616 above its tests) | one line after `:283` in `limit`'s signature; two helpers; one import | `per: u8,`; `by_speech`, `by_length`; `MAX_CLIP_DURATION` | about 630 above its tests |
 | `crates/offcut-scene/src/layers/config.rs` | after `:61` | `most_in_all(until)` | +6 |
+| `web/LICENSES.md` | at the end | the licence line of the phone's icons (D-1088, the founder's yes of 2026-12-26) | |
 | `docs/technicalspec.md` | §5 | the new files' rows. Not under a closed root: free | |
 
 #### Table B: lines that change (each an `ALLOW` row; each file also in `ADDITIVE`)
@@ -1733,6 +1768,8 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 | **AP-21** | The test phone is a Samsung Galaxy. Read from the founder's screenshots, 2026-12-25: a Galaxy M13 5G (model SM-M136B), Android 14, One UI 6.1, Chrome 158, ARM Mali graphics, WebGPU working in the page and in workers (D-1048). It has 6 GB of memory (3.5 GB in use when read) and about 41 GB of free storage |
 | **AP-22** | 2026-12-25, after the documents were written: both cameras of the test phone are damaged and foggy, so nothing is filmed on it. "We'll continue after that with those clips only": the founder's earlier webcam recordings, joined and cut into six files in `$KIT/clips/`. **Where the plan, the build plan, a prompt or an experiment asks for a clip, a long video or a 5-minute recording filmed by the founder on this phone, these files stand in, copied to the phone's gallery by `adb` and opened with "Choose a video"** (the table is in `experiments.md`, TE-74). The Record button is still built. Its round trip is tried with a few seconds of foggy video if the camera app still records at all; else that line is owed. No HDR clip exists: route C, HDR goes to 1.1. **Not proven by these files:** what a real phone's camera writes (HDR, a changing frame rate, the rotation mark). So one real recording from another phone is tried before the twelve testers get the app |
 | **AP-23** | 2026-12-26, after B1 and the screens of CP A: **"I want the HDR video to be accepted. Yes."** Many phones film in HDR, the founder's father's too. So HDR is taken in version 1, on a phone (this replaces route C, and AP-22's "HDR goes to 1.1"), and P476 is built in B2. If the colours cannot be brought within the line after honest work, HDR stays accepted all the same and the report says what is off. **Look A, Studio.** Not answered, so the recommendations stand (U): at most 3 minutes on a 32-bit phone, icon 1, Android's own message on a phone without Chrome. A real HDR clip from the father's phone comes later; until then it is owed and holds nothing |
+| **AP-24** | 2026-12-26, before B3: **"I don't want the users to feel like they're using a web app disguised as a mobile application. I want the look and feel to be like a native app that has been built like a Jetpack Compose using Java and Kotlin. … If we don't get that right, then the first impression would not be as good."** It binds every prompt from P469 on |
+| **AP-25** | 2026-12-26, after the research and the drawing: (1) the look is **"After"**: solid grey cards in place of thin outlined boxes, fully round buttons, filled icons; the rest of look A stays; (2) the main button is the **deeper violet `#7C3AED`**, and violet stands almost nowhere else; (3) **sign-in after the video is chosen**, with its picture showing, before any work starts; (4) **Home shows a large card with the last short, or for a new person one finished sample**, and no wall of past shorts. Worked in as D-1088 and D-1089 |
 
 ### 18.2 The checkpoints
 

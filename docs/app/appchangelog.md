@@ -251,3 +251,19 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **For the next prompts.** The bar comes back for installs from Play until Google's signing key is in the link file: the second small merge at the Close (§11.3).
 
 **Tests.** None: no code. **Real calls in the whole batch:** none; $0.0166 of the $0.50 so far.
+
+## Entry 16 - 2026-12-26 - B3's start: `main` merged, the gate's base moved, AP-24 and AP-25
+
+**CI of push 2** (run `51945453488`) was green.
+
+**`main` merged** (`7ca07f6`: the base of B2 plus the Android link file, 2 files, no conflict). The gate compares with it from now on (`scripts/app-gate.sh`, `BASE`; the kit's `base.txt` beside it). Proven: a scratch line in `web/src/copy/messages.ts` still makes it fail with "closed file changed"; the line was taken out again. **V6.10 is not on `main` yet.** A trial merge with it conflicts in seven files, so whoever merges second has that to do.
+
+**The founder's requirement for every screen from here on (AP-24):** the app must feel like a native Android app, never like a web app in disguise. **Their four answers (AP-25):** the "After" look, the deeper violet for the one main button, sign-in after the choice of the video, Home with the last short or one sample.
+
+**Written into the plan:** D-1088 (the look and the feel; §7 now holds the final values, its replaced rows are marked) and D-1089 (sign-in after the choice, and the video kept through it; corrects D-994, D-992's order, §6.5 and §8.1). A line each in §8.1, §8.3, §8.4.
+
+**The tokens.** `phone-tokens.css` has the new greys, sizes, corners and springs, for the phone's root and for the dark theme inside it, so that the reused panels take them by themselves. On a phone the brand's colour is off-white where the website shows "selected" or "how far", and violet only on the main button. The three heights of the editor's sheet are parts of the page's height, not fixed numbers. `tokens.css` is untouched: a computer sees nothing.
+
+**The gate's additive list** gains `web/LICENSES.md`, for the icons' licence line (D-1088).
+
+**Tests.** No code; `gate: ok`. **Real calls:** none.

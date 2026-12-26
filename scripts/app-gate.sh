@@ -9,10 +9,10 @@
 
 set -u
 
-# main with V6.9 and its last fix (P456b), merged into app-build at B2's start;
+# main with V6.9 and the app's link file (#43), merged into app-build at B3's start;
 # app-build itself was made from 29a8993. Every file that exists there is
 # frozen, additive or closed.
-BASE=806cd72
+BASE=7ca07f6
 
 fails=0
 fail() {
@@ -139,6 +139,8 @@ ADDITIVE=(
   web/src/workers/media.worker.ts web/src/workers/asset.worker.ts crates/offcut-scene/src/layers/place.rs
   web/src/workers/render/frame-decoder.ts web/src/workers/pool.ts
   crates/offcut-types/tests/assembly.rs
+  # The icons' licence line (D-1088)
+  web/LICENSES.md
 )
 is_additive() {
   local file

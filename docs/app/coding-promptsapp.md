@@ -1,6 +1,6 @@
 # Offcut "App": coding-promptsapp.md (Setup, Prompts 457 to 533, Close)
 
-Source documents: `docs/app/appimplementation.md` (the plan, draft 5, the final draft: **§n**; decisions **D-980 to D-1083**, D-1084 to D-1087 taken while building, D-1088 to D-1099 free; the founder's answers **AP-1 to AP-23**; declared changes **DC-73 to DC-85**), `docs/app/appbuildplan.md` (the build plan, **BPn**: batches **B1 to B11**, milestones **M0 to M10**, the stops) and `docs/app/experiments.md` (**TE-73 to TE-80**, G-15). `TS`, `PS`, `BP` are the specs; **App CL** is `docs/app/appchangelog.md` (Entry 1 is Setup's). Written 2026-12-25 against the code at `29a8993`. Every file and line the prompts name was opened by the three audit rounds (`reports/app-audit-1.md` to `-3.md`, outside the repo).
+Source documents: `docs/app/appimplementation.md` (the plan, draft 5, the final draft: **§n**; decisions **D-980 to D-1083**, D-1084 to D-1089 taken while building, D-1090 to D-1099 free; the founder's answers **AP-1 to AP-25**; declared changes **DC-73 to DC-85**), `docs/app/appbuildplan.md` (the build plan, **BPn**: batches **B1 to B11**, milestones **M0 to M10**, the stops) and `docs/app/experiments.md` (**TE-73 to TE-80**, G-15). `TS`, `PS`, `BP` are the specs; **App CL** is `docs/app/appchangelog.md` (Entry 1 is Setup's). Written 2026-12-25 against the code at `29a8993`. Every file and line the prompts name was opened by the three audit rounds (`reports/app-audit-1.md` to `-3.md`, outside the repo).
 
 **How to use.** The founder types `Run app B1` to `Run app B11`, then `Run app Close`; `continue` after a pause or a crash. `sh2clips/app-runner.md` (outside the repo, never staged) runs each batch:
 
@@ -27,7 +27,7 @@ export BENCH_DEVICE=d1 CARGO_INCREMENTAL=0
 KIT=/c/Users/Mayan/app-review/kit            # durable: handoff.md, session-answers.md, base/, stack/, harness/, phone/, logs/
 OLDKIT=/c/Users/Mayan/v6.9-review/kit        # read only: scripts and recorded answers are copied from it once, in Setup
 ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
-BASE=$(cat $KIT/base.txt)                    # 29a8993
+BASE=$(cat $KIT/base.txt)                    # 7ca07f6 since B3 (first 29a8993)
 git branch --show-current                    # app-build, always
 ```
 
@@ -442,7 +442,7 @@ This folder has no `.env`. A command that needs the local database reads its one
 
 ---
 
-## P476: Phone video accepted
+## P476: Phone video accepted (done in B2)
 
 **Moved to the start of B2 by the founder, 2026-12-26 (AP-23): HDR is accepted, with a conversion of our own.** The numbers that must hold, against the same clip in normal colour: skin within 8 levels, mid grey within 10, at most 2 points more pixels at 0 or 255, the export at most a quarter slower. The phone's video hardware is asked whether it plays the file before anything is paid for (D-1087).
 
