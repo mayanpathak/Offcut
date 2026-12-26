@@ -95,9 +95,9 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 **M3 (P482)**
 
 - [x] `phone.spec.ts`'s first path is green at 360 and 412 px. *(2026-12-27, three times, the last on the final build.)*
-- [ ] (phone) Record → a short → Share, with no step that needs a computer; each step timed and photographed. ***Owed: the Share itself, by the founder's hand.** Done on the phone by real taps, timed and photographed: a clip handed in by the kit, the short, Android's sheet opened and closed, Save. Record by its attributes only: the cameras are broken (AP-22).*
-- [ ] The screen stays on through the processing and the export, and may sleep after them, also after Cancel. ***Owed: the lock during the processing, and the export with the phone locked.** Read on the phone: held while it exports; gone after Cancel, at "ready" and in the standing editor.*
-- [ ] `gate: ok`; push 3. *(`gate: ok`. The memory check: no crash and every export done, but 3,155 and 3,145 MB at the most with two exports in one page, above the line of about 3,100; the founder is asked.)*
+- [x] (phone) Record → a short → Share, with no step that needs a computer; each step timed and photographed. *The founder shared the short to a chat of their own: it arrived and plays with sound and captions. The rest by real taps, timed and photographed: a clip handed in by the kit, the short, Android's sheet opened and closed, Save. Record by its attributes only: the cameras are broken (AP-22).*
+- [x] The screen stays on through the processing and the export, and may sleep after them, also after Cancel. *Read on the phone with no tool attached: held while the video is worked on and while it exports; gone after Cancel, at "ready" and in the standing editor. With the phone locked for 90 s the export went on, the longest pause 1.3 s.*
+- [ ] `gate: ok`; push 3. *(`gate: ok`. The memory check: no crash and every export done, but 3,155 and 3,145 MB at the most with two exports in one page, above the line of about 3,100; the founder accepts up to 3,200, 2026-12-27. On V6.10's engine: 0 of 8, 3 of 3, two in one page 3,173 MB.)*
 
 **M4 (P495)**
 

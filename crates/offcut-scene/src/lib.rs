@@ -6,6 +6,7 @@
 //! D-169), or moves a timestamp except through the time map (D-126).
 
 pub mod anim;
+pub mod brand;
 pub mod camera;
 pub mod captions;
 mod captions_draw;

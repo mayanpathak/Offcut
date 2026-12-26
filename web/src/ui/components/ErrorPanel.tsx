@@ -17,6 +17,7 @@ import { reloadPreview } from "../../usecases/control-preview";
 import { dismissClip } from "../../usecases/import-clip";
 import { undoFailedChange } from "../../usecases/review-update";
 import { runPipeline } from "../../usecases/run-pipeline";
+import { afterBrand } from "../../usecases/after-brand";
 import { dismissExport, startExport } from "../../usecases/start-export";
 import { AlertTriangle } from "../icons";
 import { Button } from "../primitives/Button";
@@ -101,7 +102,7 @@ function actionsFor(context: ErrorContext): { primary: Action | undefined; secon
             : {
                 label: messages.recovery.tryAgain,
                 run: () => {
-                  void startExport(clipId);
+                  afterBrand(() => void startExport(clipId));
                 },
               },
         secondary: { label: messages.recovery.close, run: dismissExport },

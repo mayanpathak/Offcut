@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Broll, EditState } from "../gen/domain";
+import { brandExport } from "../copy/brand";
+import { useBrandStore } from "../state/brand-store";
 import { useBrollStore } from "../state/broll-store";
 import { useClipStore } from "../state/clip-store";
 import { useEntitlementStore } from "../state/entitlement-store";
@@ -29,6 +31,10 @@ const m = vi.hoisted((): Fakes => ({
   boxFails: false,
   token: "",
 }));
+vi.mock("../config/features", async (original) => {
+  const real = await original<typeof import("../config/features")>();
+  return { ...real, FEATURES: { ...real.FEATURES, brand_kit: true } };
+});
 vi.mock("../analytics/client", () => ({ track: () => undefined }));
 vi.mock("../workers/pool", async () => {
   const rpc = await vi.importActual<typeof import("../workers/rpc")>("../workers/rpc");
@@ -160,5 +166,41 @@ describe("an export and its B-rolls", () => {
     useShortsStore.setState({ exporting: { phase: "done" } } as never);
     await exported(1, [row("a", "city")], []);
     expect(toasts()).toEqual(["1 clip is missing. You are shown instead."]);
+  });
+});
+
+describe("an export and the person's logo (V6.10, P549)", () => {
+  /** One export to its end, with this answer beside its file. */
+  async function without(answer: object, broll: Broll[] = []): Promise<void> {
+    await exported(undefined, broll, []);
+    m.kept = [];
+    useUiStore.setState({ toasts: [] });
+    m.answer = answer;
+    await startExport(CLIP, { deliver: () => Promise.resolve() });
+    await vi.waitFor(() => {
+      expect(exportStore.useExportStore.getState().status).toBe("done");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  it("a logo that is gone: said once, not kept, and the next export tries again", async () => {
+    await without({ logoMissing: true });
+    expect([toasts(), m.kept]).toEqual([[brandExport.noLogo], []]);
+    await exported(undefined, [], []);
+    expect(m.kept).toEqual(["key"]);
+  });
+
+  it("a B-roll and the logo missing in one file: both are said", async () => {
+    await without({ logoMissing: true, brollsMissing: 1 }, [row("a", "city")]);
+    expect(toasts().sort()).toEqual(["1 clip is missing. You are shown instead.", brandExport.noLogo].sort());
+    expect(m.kept).toEqual([]);
+  });
+
+  it("in a batch the list counts the files, and the editor says nothing", async () => {
+    useBrandStore.setState({ logosLost: 0 });
+    useShortsStore.setState({ exporting: { phase: "running" } } as never);
+    await without({ logoMissing: true });
+    await without({ logoMissing: true });
+    expect([useBrandStore.getState().logosLost, toasts(), m.kept]).toEqual([2, [], []]);
   });
 });

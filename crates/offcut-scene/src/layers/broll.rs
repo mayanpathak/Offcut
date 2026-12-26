@@ -81,7 +81,7 @@ impl Scene {
     /// How many of `frame_at(t)`'s first commands are the speaker's picture:
     /// the one video; or, of a shot shown whole or split, the fill, its
     /// pictures and the cover, as many as `pictures` makes for it.
-    fn pictures_at(&self, t: OutMs) -> usize {
+    pub(crate) fn pictures_at(&self, t: OutMs) -> usize {
         match self.video.stage_at(t) {
             Some(stage) => self.pictures(t, &stage).len(),
             None => 1,

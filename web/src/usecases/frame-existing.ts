@@ -23,12 +23,14 @@
 // call goes on with the shorts not yet done. With `vision` off it does
 // nothing at all.
 
+import { FEATURES } from "../config/features";
 import type { ClipId } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
 import type { SourceId } from "../persistence/schema";
 import { useClipStore } from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
+import { useSourceStore } from "../state/source-store";
 import { finishStored, visionOn } from "./frame-clip";
 import { shortsRunning, whileResting } from "./prepare-shorts";
 import { redrawPoster, stalePosters } from "./redraw-poster";
@@ -45,6 +47,10 @@ const left = new Set<ClipId>();
 /** Nobody is at work on `sourceId`'s list: it is the list shown, no short is open, the queue rests and no clip is in the editor. */
 function quiet(sourceId: SourceId): boolean {
   const shorts = useShortsStore.getState();
+  // V6.10 (P552, §6.5): and the video is still the one shown, so "Start over" ends every pass at the card in hand.
+  if (FEATURES.brand_kit && useSourceStore.getState().sourceId !== sourceId) {
+    return false;
+  }
   return shorts.sourceId === sourceId && shorts.open === null && !shortsRunning() && useClipStore.getState().status === "idle";
 }
 
@@ -106,6 +112,13 @@ export function finishFraming(sourceId: SourceId, signal: AbortSignal): Promise<
       running = undefined;
     });
   return running;
+}
+
+/** V6.10 (P552): once no pass is under way. */
+export async function framingDone(): Promise<void> {
+  while (running !== undefined) {
+    await running;
+  }
 }
 
 /** Tests only: the shorts given up on, forgotten. */

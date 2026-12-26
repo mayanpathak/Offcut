@@ -286,8 +286,8 @@ pub(crate) fn lay_out<'a>(
                 rect: scaled_about(rect, (moved, line.baseline), pop),
                 scale: line.scale * pop,
                 runs,
-                fill: theme.color(role),
-                quiet: theme.color(quiet),
+                fill: theme.marked_color(role, active),
+                quiet: theme.marked_color(quiet, false),
                 active,
                 baseline: line.baseline,
                 mark,
@@ -436,7 +436,7 @@ fn draw_marks(words: &[Drawn<'_>], style: &StyleSpec, theme: &Theme, out: &mut V
         out.push(DrawCmd::FillRect {
             rect,
             radius,
-            color: theme.color(Role::Accent),
+            color: theme.marked_color(Role::Accent, word.active),
         });
     }
 }

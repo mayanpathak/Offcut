@@ -531,3 +531,17 @@ And one seen in a picture: the scrub bar reached by a keyboard had two rings; it
 **A computer:** nothing. Read on the built page (`dist-phone`): `/`, `/app`, `/app/long` and the editor as before, one export downloaded as today, no ready screen, no wake lock; of the phone's files only the two small shared ones B3 named.
 
 **Tests.** New: 6 (`phone-export`). The page's whole unit run before the phone's three cures: 3,174 passed, none failed; the files changed after it were run again. `phone.spec.ts` once more on the last build. Type check and linter clean; `gate: ok`. **Real calls:** one transcript and one plan, $0.0039 by the ledger (3,549,786 to 3,553,636 micro-dollars).
+
+## Entry 34 - 2026-12-27 - B4: V6.10 merged, the gate's base moved
+
+**`main` merged** (`b328309`: V6.10, the brand kit, merged there in the night of this batch; AC-20 wanted it before the app). Seven files had a conflict, the seven a trial merge had named: `.gitignore`, `docs/technicalspec.md`, `package.json`, `web/eslint.layers.js`, `web/playwright.config.ts`, `web/src/config/features.ts` and its test. In each both sides had only added lines, and both stand, `main`'s first. Compared with `main`, the app changes one line of these files: the test's list of the defaults, which now ends in `brand_kit: false, phone: false`.
+
+**The gate** compares with `b328309` from now on, and its `ALLOW` row for that line follows V6.10's. V6.10's own gate file joins those that may name the study folder, because it looks for it. Proved on a scratch change to a frozen file: it fails, and is `ok` again without it.
+
+**`brand_kit` is off in `dist-phone`.** The kit's form in the Style tab, its line beside the export and its rows in Settings have no phone screen yet: B5 decides (a name that is off costs the phone nothing).
+
+**A computer:** V6.10's product, and nothing of the app. **Tests.** The engine was built in full. **Real calls:** none. The page's whole unit run: 3,483 passed, none failed; `phone.spec.ts`'s three green on the merged build; type checks and linter clean; `gate: ok`.
+
+**The founder held the app on this build** (03:30): the Share arrived in a chat of their own and plays with sound and captions; exporting, sharing and saving feel like an app; the export went on with the phone locked. **The preview's stutter still bothers them:** finding its real cause is B5's first step.
+
+**Two yeses for later:** the early "Stop" may be made quick in `cancel-job.ts`, for phones only (B5); the memory of two 90-second videos in one page may reach 3,200 MB.

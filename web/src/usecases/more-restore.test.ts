@@ -103,3 +103,21 @@ describe("a reload of a ready list with a later batch in it (P445)", () => {
     expect(world.passes).toBe(0);
   });
 });
+
+// V6.10 (P557, D-1108): the restore leaves what the block above the list reads: the wish, the list and the mark.
+describe("a reload while more shorts were being chosen (P557)", () => {
+  it("the list is there with the wish as it was, the mark is found, and nothing is asked or prepared", async () => {
+    const wish = await import("../state/wish-store");
+    const { cutAsk } = await import("./cut-ask");
+    wish.makeWish("s1", false);
+    wish.editWish("s1", { topic: "pricing", count: 2 });
+    const id = wish.askIdFor("s1", "hash");
+    wish.useWishStore.setState({ sourceId: null, saved: null });
+    sessionStorage.setItem("offcut.asking", JSON.stringify({ sourceId: "s1", at: 1 }));
+    await reload([row(0, "ready"), row(1, "ready")]);
+    expect(useSourceStore.getState().status).toBe("shorts_ready");
+    expect(wish.savedWish("s1")).toMatchObject({ askId: id, asked: false, draft: { topic: "pricing", count: 2 } });
+    expect(world.passes).toBe(0);
+    expect(cutAsk("s1")).toBe(true);
+  });
+});

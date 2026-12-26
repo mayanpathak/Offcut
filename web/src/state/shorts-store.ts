@@ -24,6 +24,8 @@ export type ListedShort = {
   failure?: string;
   /** V6.5 (P286): when the poster's file was drawn again on this page (its path is the same): the card reads it again. Never stored. */
   posterDrawn?: number;
+  /** V6.10 (D-1128): the brand the poster was drawn with; absent: none. */
+  posterBrand?: string;
   /** V6.9 (D-934): the later batch that made the row, by its id; a row of the first list has none. */
   ask?: string;
   /** V6.9 (D-932, D-934): picked by hand in the transcript. */

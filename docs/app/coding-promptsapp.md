@@ -27,7 +27,7 @@ export BENCH_DEVICE=d1 CARGO_INCREMENTAL=0
 KIT=/c/Users/Mayan/app-review/kit            # durable: handoff.md, session-answers.md, base/, stack/, harness/, phone/, logs/
 OLDKIT=/c/Users/Mayan/v6.9-review/kit        # read only: scripts and recorded answers are copied from it once, in Setup
 ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
-BASE=$(cat $KIT/base.txt)                    # 7ca07f6 since B3 (first 29a8993)
+BASE=$(cat $KIT/base.txt)                    # b328309 since B4 (7ca07f6 in B3, first 29a8993)
 git branch --show-current                    # app-build, always
 ```
 

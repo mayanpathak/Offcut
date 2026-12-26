@@ -165,6 +165,8 @@ impl RenderSession {
         // A B-roll shown whole stands over its own blur: the fill's passes
         // are made ready as for a shot shown whole (`needs_fill`).
         self.layered |= has_fill(&self.layers);
+        // V6.10 (D-1117): the scene is whole: where the person's logo stands in it.
+        self.logo.place(self.scene.as_ref(), self.poster);
     }
 }
 
@@ -234,6 +236,9 @@ impl RenderSession {
                 .map_err(render_error_value)?;
             self.big_images = true;
         }
+        // V6.10 (D-1117): the person's logo, as in `render_frame`.
+        self.logo.hand(renderer);
+        let list = self.logo.over(list, OutMs::new(t_out_ms));
         let sources = VideoSources {
             main: (frame, rotation),
         };

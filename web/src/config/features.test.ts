@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false, shorts_control: false, phone: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false, shorts_control: false, brand_kit: false, phone: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -30,6 +30,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
@@ -48,6 +49,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
@@ -70,6 +72,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
@@ -97,6 +100,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
@@ -122,6 +126,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
@@ -147,6 +152,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
@@ -178,6 +184,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
@@ -204,6 +211,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
@@ -232,6 +240,7 @@ describe("feature flags", () => {
       layers: false,
       stock_broll: false,
       shorts_control: false,
+      brand_kit: false,
       phone: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with finished_look turned off by name.
@@ -294,6 +303,20 @@ describe("feature flags", () => {
     expect(() => featureFlags("shorts_control", "shorts_control")).toThrow("both name shorts_control");
     // Named off, it is off and the layers build's flags stay.
     expect(featureFlags(layers, "shorts_control")).toEqual(featureFlags(layers, undefined));
+  });
+
+  // V6.10 (D-1100): `brand_kit` joins, off; `build:e2e:brand` is the control build's list plus it.
+  it("V6.10: brand_kit is a name a build can turn on with finished_look, and stops without it", () => {
+    const control = "long_video,high_res,ai_plan,motion,cuts,opus_audio,director,vision,finished_look,music,link_source,layers,stock_broll,shorts_control";
+    expect(DEFAULTS.brand_kit).toBe(false);
+    expect(featureFlags(control, undefined).brand_kit).toBe(false);
+    expect(featureFlags(`${control},brand_kit`, undefined)).toEqual({ ...featureFlags(control, undefined), brand_kit: true });
+    expect(featureFlags("finished_look,brand_kit", undefined)).toEqual({ ...DEFAULTS, finished_look: true, brand_kit: true });
+    expect(() => featureFlags("brand_kit", undefined)).toThrow("brand_kit needs finished_look");
+    expect(() => featureFlags("brand_kit", "finished_look")).toThrow("brand_kit needs finished_look");
+    expect(() => featureFlags("brand_kit", "brand_kit")).toThrow("both name brand_kit");
+    // Named off, it is off and the control build's flags stay.
+    expect(featureFlags(control, "brand_kit")).toEqual(featureFlags(control, undefined));
   });
 
   // App (D-986): `phone` joins, off; `build:e2e:phone` is the control build's list plus it, and each of its ten bases is needed.

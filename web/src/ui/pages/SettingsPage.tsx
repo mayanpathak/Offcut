@@ -5,7 +5,7 @@
 // V6.2 (P208, D-486): with `motion` on, "Back to recommended": the next clip
 // starts from the recommended Enhance settings again.
 
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
 
 import { FEATURES } from "../../config/features";
@@ -22,6 +22,9 @@ import { Button } from "../primitives/Button";
 import { WhatLeavesTable } from "../components/WhatLeavesTable";
 import { Switch } from "../primitives/Switch";
 import styles from "../styles/pages.module.css";
+
+// V6.10 (P550, D-1129): the person's brand, the same form as in the Style tab; "Use my brand" is only there.
+const BrandForm = FEATURES.brand_kit ? lazy(() => import("../components/BrandForm").then((file) => ({ default: file.BrandForm }))) : null;
 
 function AiPlanSetting() {
   const switchOn = usePlanStore((state) => state.switchOn);
@@ -75,6 +78,13 @@ export function SettingsPage({ homePath }: { homePath: string }) {
         <h1 className={styles.title}>{messages.settings.title}</h1>
         {FEATURES.ai_plan ? <AiPlanSetting /> : null}
         {FEATURES.motion ? <EnhanceSetting /> : null}
+        {BrandForm === null ? null : (
+          <Suspense fallback={null}>
+            <div className={styles.setting} data-testid="brand-setting">
+              <BrandForm place="settings" />
+            </div>
+          </Suspense>
+        )}
         <WhatLeavesTable />
       </section>
     </main>

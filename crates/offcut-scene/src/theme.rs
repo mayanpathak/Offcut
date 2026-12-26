@@ -63,6 +63,9 @@ pub struct Theme {
     pub serif_font: FontKey,
     pub script_font: FontKey,
     pub light_font: FontKey,
+    /// V6.10 (D-1154): a brand's second colour, for the words the plan marks
+    /// and the highlighted numbers. `None` in every style: they are in `accent`.
+    pub marked: Option<Rgba>,
 }
 
 const fn opaque(r: u8, g: u8, b: u8) -> Rgba {
@@ -143,6 +146,7 @@ fn clean() -> Theme {
         serif_font: FontSet::SERIF,
         script_font: FontSet::SCRIPT,
         light_font: FontSet::LIGHT,
+        marked: None,
     }
 }
 
@@ -264,6 +268,15 @@ impl Theme {
             Role::OnAccent => self.on_accent,
             Role::Shadow => self.shadow,
         }
+    }
+
+    /// The colour of a caption word in the role `r`, or of what marks it
+    /// (V6.10, D-1154): `color(r)`, but a mark or a number that is not being
+    /// `said` is in the brand's second colour, when there is one.
+    pub fn marked_color(&self, r: Role, said: bool) -> Rgba {
+        self.marked
+            .filter(|_| r == Role::Accent && !said)
+            .unwrap_or(self.color(r))
     }
 
     pub fn font(&self, r: FontRole) -> FontKey {

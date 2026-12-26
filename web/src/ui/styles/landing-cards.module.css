@@ -429,7 +429,7 @@
   font-size: 13px;
 }
 
-/* Ten cards in three columns: the last one takes the whole row. */
+/* Seven cards in three columns, or one alone: the last one takes the whole row. */
 @media (min-width: 1024px) {
   .soonGrid > li:last-child:nth-child(3n + 1) {
     grid-column: 1 / -1;

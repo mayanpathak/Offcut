@@ -12,7 +12,7 @@ set -u
 # main with V6.9 and the app's link file (#43), merged into app-build at B3's start;
 # app-build itself was made from 29a8993. Every file that exists there is
 # frozen, additive or closed.
-BASE=7ca07f6
+BASE=b328309
 
 fails=0
 fail() {
@@ -46,7 +46,7 @@ ALLOW=(
   'web/src/workers/asset.worker.ts|^    return await drawn\(frame, fitted\(width, height, THUMB_PX\), THUMB_QUALITY, rotation\);$'  # D-1086
   'web/src/workers/pool.ts|^const BUSY_WAIT_MS = 2000;$'  # D-1086
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
-  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false \}\);$'  # D-986
+  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false \}\);$'  # D-986
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -234,9 +234,9 @@ long=$(git ls-files --cached -- corpus/long || true)
 node scripts/check-file-tree.mjs > /dev/null 2>&1 || fail "check-file-tree.mjs: $(node scripts/check-file-tree.mjs 2>&1 | tail -n 1)"
 
 # 10. TS §53.4: the study folder is never named outside docs/ (V6.4 D-558).
-study=$(git grep -ilE 'tooscut|old_project_study_editor' -- . ':!docs' ':!scripts/v63-gate.sh' ':!scripts/v64-gate.sh' ':!scripts/v65-gate.sh' ':!scripts/v651-gate.sh' ':!scripts/v66b-gate.sh' ':!scripts/v67-gate.sh' ':!scripts/link-gate.sh' ':!scripts/v68-gate.sh' ':!scripts/v69-gate.sh' ':!scripts/app-gate.sh' || true)
+study=$(git grep -ilE 'tooscut|old_project_study_editor' -- . ':!docs' ':!scripts/v63-gate.sh' ':!scripts/v64-gate.sh' ':!scripts/v65-gate.sh' ':!scripts/v651-gate.sh' ':!scripts/v66b-gate.sh' ':!scripts/v67-gate.sh' ':!scripts/link-gate.sh' ':!scripts/v68-gate.sh' ':!scripts/v69-gate.sh' ':!scripts/v610-gate.sh' ':!scripts/app-gate.sh' || true)
 [ -z "$study" ] || fail "the study folder is named outside docs/: $study"
-study_new=$(git ls-files --others --exclude-standard | grep -v -e '^docs/' -e '^scripts/v6[345]-gate.sh$' -e '^scripts/v651-gate.sh$' -e '^scripts/v66b-gate.sh$' -e '^scripts/v67-gate.sh$' -e '^scripts/link-gate.sh$' -e '^scripts/v68-gate.sh$' -e '^scripts/v69-gate.sh$' -e '^scripts/app-gate.sh$' | xargs -r grep -ilE 'tooscut|old_project_study_editor' 2>/dev/null || true)
+study_new=$(git ls-files --others --exclude-standard | grep -v -e '^docs/' -e '^scripts/v6[345]-gate.sh$' -e '^scripts/v651-gate.sh$' -e '^scripts/v66b-gate.sh$' -e '^scripts/v67-gate.sh$' -e '^scripts/link-gate.sh$' -e '^scripts/v68-gate.sh$' -e '^scripts/v69-gate.sh$' -e '^scripts/v610-gate.sh$' -e '^scripts/app-gate.sh$' | xargs -r grep -ilE 'tooscut|old_project_study_editor' 2>/dev/null || true)
 [ -z "$study_new" ] || fail "the study folder is named in a new file outside docs/: $study_new"
 
 # 11. The Rust code is formatted (the SAB's "cargo fmt before every commit";

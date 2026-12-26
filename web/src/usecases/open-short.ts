@@ -108,7 +108,8 @@ export async function openShort(shortId: ShortId): Promise<OpenOutcome> {
 export async function openShortFromList(shortId: ShortId): Promise<OpenOutcome> {
   const outcome = await openShort(shortId);
   const row = useShortsStore.getState().rows.find((r) => r.shortId === shortId);
-  if (outcome === "opened" && row !== undefined) {
+  // V6.10 (P556, D-1107): a short picked by hand is not counted.
+  if (outcome === "opened" && row !== undefined && row.picked !== true) {
     track({ name: "short_action", props: shortActionProps("opened", row.spec) });
   }
   return outcome;

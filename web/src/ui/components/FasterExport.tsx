@@ -7,6 +7,7 @@ import { fasterCopy } from "../../copy/look";
 import type { ClipId } from "../../gen/domain";
 import { effectiveNow } from "../../state/blockers";
 import { useEntitlementStore } from "../../state/entitlement-store";
+import { afterBrand } from "../../usecases/after-brand";
 import { startExport } from "../../usecases/start-export";
 import { Button } from "../primitives/Button";
 
@@ -26,7 +27,7 @@ export function FasterExport({ clipId, disabled, disabledReason }: { clipId: Cli
       {...(disabled && disabledReason !== undefined ? { disabledReason } : {})}
       onClick={() => {
         if (clipId !== undefined) {
-          void startExport(clipId, { faster: true });
+          afterBrand(() => void startExport(clipId, { faster: true }));
         }
       }}
     >

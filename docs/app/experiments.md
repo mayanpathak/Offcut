@@ -374,6 +374,7 @@ The line to stay was 2 more a second in both rounds, or 26. Neither: dropped (D-
 
 | The screen is kept on by our page (read with no tool attached) | |
 |---|---|
+| The video is worked on | yes |
 | The editor, the video standing | no |
 | Exporting | yes |
 | After Cancel | no |
@@ -392,3 +393,9 @@ The line to stay was 2 more a second in both rounds, or 26. Neither: dropped (D-
 | 8 times to 9 s after Export | 0 crashes, peak 3,016 to 3,050 MB | 0 crashes, peak 3,008 to 3,061 MB |
 | 3 exports after a reload | 3 of 3 | 3 of 3 |
 | 2 in the same page, back and the next one | both exported, peak 3,119 MB, 222 and 228 s | both exported, twice over: 192 and 198 s, 194 and 200 s; **peak 3,155 and 3,145 MB, above the line of about 3,100** (the largest free piece the same, 240 MB) |
+
+The founder accepts up to 3,200 MB in the last row (2026-12-27).
+
+**An export of 90 s with the phone locked** (V6.10's engine, 90 s in the dark, unlocked by the founder): it went on by itself, the longest pause 1.3 s, the page not loaded again.
+
+**The same memory check on V6.10's engine** (after the merge, `brand_kit` off): 0 crashes of 8, peak 2,994 to 3,063 MB; 3 of 3 after a reload; two in one page both exported, 188 and 201 s, peak **3,173 MB**.

@@ -5,8 +5,10 @@
 // try again. An export of a batch on the list of shorts is told there, where
 // the editor's short messages are not seen.
 
+import { FEATURES } from "../config/features";
 import { broll } from "../copy/broll";
 import * as assetsRepo from "../persistence/assets-repo";
+import { useBrandStore } from "../state/brand-store";
 import { useBrollStore } from "../state/broll-store";
 import { useClipStore } from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
@@ -31,10 +33,27 @@ async function say(missing: number): Promise<void> {
   useUiStore.getState().pushToast({ id: "export-broll", message: lost > 0 ? broll.missing(lost) : broll.cannotOpen(missing) });
 }
 
-/** Whether every B-roll of the export is in its file; when not, it is said. */
-export function brollsWhole({ brollsMissing = 0 }: ExportedBrolls & { opfsPath: string }): boolean {
+/** V6.10 (P549, v6.10implementation D-1127): the file was made without the person's logo, because it could not be read. */
+async function sayNoLogo(): Promise<void> {
+  const batch = useShortsStore.getState().exporting?.phase;
+  if (batch === "running" || batch === "waiting") {
+    useBrandStore.setState(({ logosLost }) => ({ logosLost: logosLost + 1 }));
+    return;
+  }
+  if (FEATURES.brand_kit) {
+    // The brand's words are fetched only when there is a brand.
+    const { brandExport } = await import("../copy/brand");
+    useUiStore.getState().pushToast({ id: "export-logo", message: brandExport.noLogo });
+  }
+}
+
+/** Whether every B-roll of the export is in its file, and the logo; when not, it is said. */
+export function brollsWhole({ brollsMissing = 0, logoMissing }: ExportedBrolls & { opfsPath: string }): boolean {
+  if (logoMissing === true) {
+    void sayNoLogo();
+  }
   if (brollsMissing > 0) {
     void say(brollsMissing);
   }
-  return brollsMissing === 0;
+  return brollsMissing === 0 && logoMissing !== true;
 }

@@ -74,6 +74,8 @@ import { atCatalog } from "../wasm/look-catalog";
 // V6.7 part T (P361, F3): the clip's cut above its burnt-in subtitles, under the look only.
 import { LOOK_ON } from "../wasm/look-catalog";
 import { readTop } from "./render/text-top";
+// V6.10 (P542, D-1117): the person's logo, handed to the session before its scene.
+import { forgetLogo, giveLogo } from "./render/brand-logo";
 // V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
 import { AssetFeed, countCalls, describeStored, LAYERS_ON, slowFiles } from "./render/asset-feed";
 import { toAppFailure } from "./rpc";
@@ -328,6 +330,7 @@ async function setScene(p: {
     const textTop = LOOK_ON && openClip !== undefined ? await readTop(openClip) : undefined;
     const text = textTop === undefined ? {} : { textTop };
     const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed, ...text });
+    await giveLogo(state.session, p.edit);
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
     // V6.5 (P288, TE-38): the blurred fill's passes are made when a scene first has a shot shown
@@ -368,6 +371,7 @@ function closeSession(): void {
   openClip = undefined;
   previewCanvas = undefined;
   previewForget();
+  forgetLogo();
   if (state === undefined) {
     return;
   }

@@ -14028,3 +14028,734 @@ Every row has a proof. Two rest partly on a later prompt of this batch, and say 
 **Not run, and why.** The other media suites and every server test: nothing they read changed (the changed files load only behind `shorts_control`; no Rust). CI runs its own.
 
 **Real calls.** None in this prompt. **DC lines, `ALLOW` rows:** none. **Batch:** the Close, its step 4. **Decided unattended:** the earlier value is given back rather than the default, so that a length chosen first is not lost by typing a count.
+
+## Entry 503 - 2026-12-25 - V6.9 closed: merged, live with the meter and `shorts_control` on, tagged `v6.9`
+
+**Session:** the V6.9 Close. The founder merged twice, set the meter on Render and the flag on GitHub, and gave the live checks to the agent, in their own signed-in Chrome ("Take control of my browser and check everything that you want to"; later "no you do it mate").
+
+**What V6.9 shipped (Entries 461 to 502).**
+- **Two fixes, live with the merge:** an exported video no longer stutters every third frame (D-908); the Visuals tab no longer scrolls into empty space.
+- **`shorts_control`, on:** the card while a long video transcribes, with "Best moments" already chosen; a wish by controls or in one typed line; "Ask for more shorts"; a short picked by hand with no AI call; one summary short.
+- **`AI_METER_ENABLED`, on:** requests 3 and 100 a month, stylings 40 and 300, hours 5 and 50, the money stop $1.50 and $10 per person; the two lines on the account page; three lists in the account export.
+- The privacy rows for what is typed, "to our server and to DeepSeek, in China".
+- Cut by the founder (AB-31) and not built: any edit by words.
+
+**The Close, step by step.**
+1. Before the merge: push 6's CI run 51720794928 green. On Render, read by the founder: the two prices 0.28 and 0.42, the values `margins.md` was made with; `AI_MONTHLY_CAP_USD` 50, kept.
+2. PR #39 merged: `main` = `29a8993`, the same tree as `9b18992`. Run 51768301356 green on its first attempt. Live with everything dark: `/healthz` names it, no `ai_meter`; `check-headers.mjs` ok; 13 flags on, `shorts_control` off.
+3. **Live check 0, passed.** The Visuals tab: 730 px in a 730 px window, on two old shorts. A numbered 30 fps clip exported: 823 frames, 808 read, 799 steps of one frame, 0 repeats, 0 skips (before the fix 300 and 299 in 900, TE-67). Two old shorts open with their plan, captions and visuals; one was exported.
+4. The meter, then the flag, the server first: `/healthz` says `ai_meter: true`; `deploy-web` re-run; the built page reads 14 flags on.
+5. **Live check 1,** on a 68-minute video's list, then on a new 18-minute video:
+
+| Point | What was seen |
+|---|---|
+| A topic, under 30 s, 3 asked | 2 shorts (17 and 28 s), both on the topic, the note says why; 100 to 99 |
+| One typed line, 2 asked | 2 added (68 and 45 s), one on the topic, one only near it; 98; the old rows and edits equal by hash |
+| Picked by hand | No request to our server; "Improve with AI": exactly one styling call |
+| A reload while it was choosing | The wish kept, the request counted once (97); it did not go on by itself (below) |
+| The card on a new video, on `806cd72` | "Best moments" chosen; a typed line for 3 shorts on a topic the video talks about, read right; pressed before the transcript was ready, held, and started by itself; 2 shorts (51 and 47 s), both on the topic by title and description, with "You asked for 3. Here are 2."; 96 |
+| Account and export | 96 of 100 requests, 196 of 300 stylings; the export holds 4 requests and 19 minutes of video |
+| Privacy page, Settings | The new rows read right |
+| The picker | Open in 0.85 s, no long task after it |
+
+6. **One bug found live and fixed** (Entry 502): typing "3 shorts" set the length to 15 seconds. The founder: fix it now, the flag stays on. PR #40 (run 51809359913 green) merged: `main` = `806cd72`, the same tree as `d984e81`. Its run 51815733793 was red once: e2e-media could not download the build (GitHub's network, `ENOTFOUND`), no test ran and nothing was deployed. The failed job was re-run once, and all five jobs are green. Read again live: the typed line is right, the header ok, 14 flags on.
+7. The annotated tag `v6.9` ("V6.9: Control over which shorts a long video gives") is on `806cd72`, the live commit, and pushed. The plan says "the merge commit": it is the second one, because the fix is part of what is live.
+
+**The founder's answers in the Close.** The picker's first second and the new sentences on the card: fine. The picker's help: changed (Entry 502). TE-70 and TE-72 on their own videos: live check 1 closes them if its topic and typed line read well. They are closed by that rule, with the readings above: of the 6 shorts by topic in the table, 5 were on it (two of them read by title and description only) and 1 near it. **No summary short was made live,** so TE-72 rests on the kit's five videos.
+
+**Not run, and why.**
+- **A reload during the copy of a batch, live:** not tried; `control.spec.ts` covers it.
+- **A limit reached, and the money stop, live:** they would need 100 requests or $10 of calls; `meter_on.rs` and `control.spec.ts` cover them.
+- **An old short against an earlier file, frame by frame, live:** no earlier export of the same plan existed. The equality was proven locally (Entry 500).
+- **The two shorts of the new video were not opened or exported.** The Free plan was not tried live.
+- **Local suites:** nothing changed after Entry 502.
+
+**Known as V6.9 closes.**
+- A reload while the shorts are being chosen: the page comes back with the wish but does not go on by itself and says nothing. "Make shorts" again finishes it, and the request is not counted twice (D-913).
+- While the typed line still says a kind, more typing sets that control again, also after a change by hand (Entry 502).
+- The picker takes two clicks for each end, as planned; the help says so.
+- A wish on a video of more than 2,000 sentences says "The AI could not be reached".
+- Two tabs on one video both prepare the same shorts (V6.8's behaviour).
+- A few edge pixels of the caption highlight differ between two exports of the same build (V6.8's behaviour, Entry 500).
+- The audit's small findings (Entry 499's list). The AI does not count seconds reliably, so a person can get fewer shorts than asked (TE-70).
+- `shorts_route.rs::two_concurrent_last_requests_one_passes` fails now and then under load.
+
+**Next.** The helper's version that passes exact word times, then V6.10, then V6.11.
+
+**Roll-back.** Fastest first, never an older build: `shorts_control` out of `OFFCUT_FEATURES_ON` and `deploy-web` re-run; then `AI_METER_ENABLED` off on Render. The two fixes stay. The database is not rolled back: its two new tables are left alone (plan §15.6).
+
+**Changed in this commit:** this entry; the plan's tick and §19; `BP` §0's row and §8A.9. No code.
+
+**Tests.** None run: no code changed. `bash scripts/v69-gate.sh`: `gate: ok`. **Real spend of the release: $0.2495 of $0.75.** Outside it, on the founder's own live account: 5 `/shorts` calls (4 counted), 9 stylings, 18.5 minutes transcribed. Batch: Close. `ALLOW` rows: none. Decided unattended: none.
+
+## Entry 504 - 2026-12-26 - V6.10 opened: the documents, the gate, the kit (Setup, milestone M0)
+
+**The release.** V6.10 puts a person's brand on every short: two colours, one of Offcut's five fonts, a small logo. One flag, `brand_kit`, off. Branch `v6.10-build` from `ad777c0` (V6.9's closing entry; `main` is `806cd72`, and the two differ in documents only). Documents: `docs/v6.10/` (the plan, draft 5; the build plan; the prompts; the experiments; the creator memory's design, which no prompt reads).
+
+**The requirements that bind** (plan §1.4): nothing that works is compromised; slow and safe; test only what is written, once; nothing before its base; no slower; new files rather than doctored ones; nothing that brings little; no more AI calls; no real AI call and no spend.
+
+**In:** the brand kit; four old faults (the vanishing big emoji, the switches after Regenerate, hand-picked shorts counted, the silent reload); the landing page says what is live. **Out:** the creator memory (after launch, D-1152), the queue of many videos (cut), any editing by words (AB-31).
+
+**Declared changes to come, with the flag off:** DC-86 (a picture no longer vanishes), DC-87 (hand-picked shorts send no `short_action`), DC-88 (a reload while more shorts are chosen says so), DC-89 (the landing page's lists), DC-90 (the flag list, generated types). None is in this commit.
+
+**The gate:** `scripts/v610-gate.sh`, from `v69-gate.sh`. Additive: plan §15.2's first table file by file, then the files only its second table or DC-90 names, then the tests that gain cases. Closed to new files: D-1103's seven crates, and `server/`, `offcut-plan`, `offcut-api-types`, `offcut-types`. New files in the scene, the renderer, the wasm crate and `fixtures/` only at the places of plan §4. The runner is found by its whole first line. `web/eslint.config.js` joined the closed files: it was held by its line count alone.
+
+**M0.**
+- [x] `v6.10-build` from `ad777c0`; `gate: ok`; each list proven by a scratch change that makes it fail: 25 of 25, the tree as before (`$KIT/harness/gate-proof.sh`; all the forbidden changes in one run, each with its own line).
+- [x] `$KIT` exists and `inventory.md` says what it holds.
+- [x] The kit's account is a Creator in the local database (read back: creator, active, monthly).
+- [x] `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**What the inventory lacks.** No recorded plan holds an end card, and no test short shows two people side by side for sure: P543 makes a plan and a framing for those two cases, as `experiments.md` allows. `corpus/long/INDEX.md` gives no numbers, so L01 to L14 are the folders in name order, as V6.9's inventory has them.
+
+**The floor, not run here:** `main`'s last full CI run, 51815733793, green: 729 Rust tests (1 ignored), 2,840 unit tests in 219 files, 59 light browser tests, 63 media tests (2 skipped).
+
+**Differences from the plan.** `offcut-types` was added to the crates that gain no file (no prompt gives it one).
+
+**Tests.** `gate: ok`. No code changed. `ALLOW` rows: none. Batch: B1; pre-answers used: all of B1's questions came answered with the start message. Decided unattended: none.
+
+## Entry 505 - 2026-12-26 - V6.10 P534: The flag and the test build
+
+**What changed.** `brand_kit` exists, off (D-1100). A build that turns it on without `finished_look` stops, with both names in the message, as `layers` does without `music`. `pnpm build:e2e:brand` makes `web/dist-brand/` (the control build's flags plus `brand_kit`); the test project `media-brand` (`brand.spec.ts`, written in P553) is served on port 4185, only where that build exists; `brand-off.spec.ts` (P553) joined `FLAG_SUITES` beside `control-off.spec.ts`. Nothing reads the flag yet.
+
+**The built flags, read in the bundle of `web/dist-brand/`:** all 16 on: `cloud_transcribe`, `long_video`, `high_res`, `ai_plan`, `motion`, `cuts`, `opus_audio`, `director`, `vision`, `finished_look`, `music`, `link_source`, `layers`, `stock_broll`, `shorts_control`, `brand_kit`. The defaults beside them say `brand_kit` off.
+
+**Differences from the plan.** None. `web/dist-control/` was not built; V6.9's own build of it was copied to `$KIT/base/dist-v69/` for P553.
+
+**DC lines.** DC-90 (the flag list of `features.test.ts`). **`ALLOW` rows:** 1, the one literal that lists every flag (D-1100).
+
+**Tests.** `features.test.ts`: 14 passed, 1 of them new. `tsc` of the page and of the browser tests, `eslint`: clean. The build: 3 min 35 s, exit 0; its key is unset afterwards. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 506 - 2026-12-26 - V6.10 P535: The picture store, cured; the baselines
+
+**DECLARED CHANGE DC-86.** A big emoji, an icon or a B-roll picture no longer vanishes for the rest of a session after a frame that has neither text nor picture. vello 0.11 frees its atlas when a render asks for nothing in it, and keeps believing its pictures are there. `Overlay::forget_uploads` marks every held picture as not sent after such a render, in `render` and in `render_mask`; the next use sends it again. This was the "second export loses the big emoji" of V6.8's tuning.
+
+**Seen first on today's code** (`tests/picture_store.rs`, one renderer, a list with a picture, a list of shapes, the first list again, twice over; the same with a mask between):
+
+```text
+the picture was lost after rounds [0, 1, 2, 3]
+the frame of mask 300: 16560 pixels differ
+test result: FAILED. 1 passed; 2 failed
+```
+
+With the cure: 3 passed, every pixel equal. No golden picture changed.
+
+**The baselines** (`$KIT/base/README.md`), from this tree with `brand_kit` off: the drawing lists of 11 shorts and 3 clips are **equal to V6.9's, 0 of them differ**; two exports made twice each: the clip's is the same file to the byte, the stitched short's differs in 111 of 806 frames at 52.4 dB or better (the encoder does not repeat itself; the sound is identical); two request bodies; 32 prompt snapshots with hashes; sizes: main 753,293 bytes (236,162 gz), core 1,118,261 (481,502), render 10,252,243 (5,998,371); IndexedDB version 6; the long page to its list 15.3 s, the page's start with a long video waiting 458 ms.
+
+**A run that was void, and why.** The first set of baselines came from another program's server: port 4190 was held by the Android session, and Playwright reuses a server it finds. It showed itself by a clip that could not load the speech model. Nothing of it was kept; the kit now refuses a server it did not start and uses a port of its own.
+
+**Differences from the plan.** None.
+
+**`ALLOW` rows:** 2 patterns (D-1106), for the last expressions of `render` and `render_mask`.
+
+**Tests.** `picture_store.rs` 3 passed. The renderer's others, unedited: `golden_frames` 67, `frost` 9, `image_draw` 3, `layered` 12, `mask` 8, `look_lists` 1, `stage` 7, unit 29: passed. Clippy of `offcut-render`: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 507 - 2026-12-26 - V6.10 P536: The colours: the rule and the theme
+
+**What changed.** `brand-colors.ts` turns a chosen colour into the drawn one by plan §7.1's four steps: a colour that reads at 5.5 : 1 on the dark panel stays exact, a darker one is made lighter in OKLCH until it does, a grey, black or near-white one becomes neutral. `fixtures/brand/colors.json` (25 rows, made by the function) equals the plan's table exactly (0 of 255 off in every channel; 1 was allowed). `offcut-scene/src/brand/mod.rs`: `hex` and `theme`: the main colour is the style's accent, the second the key word's, and without a second the main one takes both. Nothing calls either yet.
+
+**Read on the drawing lists** (11 styles, 12 colours, captions in every state and 11 cards and moments): 45,060 texts stand on a flat colour, 2,160 of them on the brand's own; the lowest contrast is **5.47 : 1** (4.5 needed), so 5.5 stays the rule's number. A word's drop shadow is stroked in its own colour and is no text; it is left out of the count.
+
+**As read, for CP 1.** While a key word is **said** it has the main colour; the second colour shows **after** it was said, as long as its page is still up. With one or two words on a page (Solo, Punch, Comic, Neon) that is about a tenth of a second, and only where the speaker pauses. The plan's table says "the key word" for the second colour without this. Nothing was changed: it is how today's styles use their second accent.
+
+**Differences from the plan.** None. `closeToWhite("#ffff00")` is true by the plan's formula (pure yellow is 1.07 : 1 with white): P548 looks at what the form then says.
+
+**DC lines.** None. **`ALLOW` rows:** none.
+
+**Tests.** `brand-colors.test.ts` 8 passed; `brand_theme.rs` 6 passed; `styles_use_theme.rs` 1 and `display_list_snapshots.rs` 12, unedited, passed. Clippy of `offcut-scene`, `tsc`, `eslint`: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 508 - 2026-12-26 - V6.10 P537: The font, the letters it lacks, the titles too wide for it
+
+**What changed.** `brand::fonts`: a clone of the embedded set in which keys 4 and 1 hold Montserrat Black, Anton, Bangers or the italic serif (`FontSet::with_face`, the one new function of `fonts.rs`). `brand::build`: without a brand font `build_scene` once, as today; with one, the scene twice, and Offcut's own faces win when the brand's build failed or shows fewer visuals of any one kind. `brand::covers`: Latin-1 without U+00AD, U+00B5 and U+00FF, the 15 marks, and the emoji that `NotoEmoji-Variable.ttf` really holds (135 ranges read from the file). Nothing calls them yet.
+
+**What a font reaches, read on the lists.** The captions of Clean, Bold, Glow and Type; the opening title in all 11 styles; a card's heading and numbers ("3 reasons", "1 2 3", "3,000 hours", "72%", "12 hours", "VS", "Batching") and the end card's line. Not reached: the quote, the text moment, list items and labels, and every card of Tech.
+
+**How often a font gives way (for CP 1):** of 200 seeded plans, 90 with an opening title: **0 in Heavy, 0 in Narrow, 0 in Comic, 0 in Slanted.** It does happen: the title "Communication wins" does not fit in Heavy, and that short keeps Offcut's font with its title. "Why entrepreneurs quit" and "Take responsibility now" fit in all four.
+
+**How "built once" is counted:** by the calls themselves. `build` hands `build_scene` to an inner function, and a unit test gives that one a counting closure: one build without a font, two with one, and Offcut's own as the answer when the first fails or has lost its card.
+
+**Letters.** Each of the 203 covered characters and its upper case is in each of the four files. Not covered, so the whole short keeps Offcut's font: ₹, ł, Cyrillic, Devanagari, U+00AD, U+00FF, U+00B5, and also a loose accent, ★, → and a line break.
+
+**Differences from the plan.** The seeded plans run without a frame path and without the look: neither can take a visual away at the build. **DC lines.** None. **`ALLOW` rows:** none.
+
+**Tests.** `brand_font.rs` 8 passed (9 s); the count in `brand/mod.rs` 1 passed; `fonts.rs`' own 9, unedited, passed. Clippy of `offcut-scene`: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 509 - 2026-12-26 - V6.10 P538: The door in Rust: the kit read, never on Free
+
+**What changed.** `offcut-wasm-render/src/brand_api.rs` reads a kit from `set_scene`'s own input (`edit.brand`, `profile.kind`, nothing else). No kit, one that cannot be read, or a **Free** profile: none, and the scene is Offcut's own. `dress` gives the scene its theme and its faces: the colours through `hex`, the font only when it has every letter that is drawn. `texts_of` gathers those after the plan is validated: the words, the words typed over, the numbers written out, the hook, and every string of every kind, by a `match` that names all 21 kinds, so a new one does not compile until it is answered. `scene_of` builds through `brand::build`. `EditState.brand_off` ("without my brand"), left out while false; the TypeScript types regenerated.
+
+Nothing sends a kit yet: the page's side is P539.
+
+**Read in the tests.** A letter the font lacks keeps Offcut's font wherever it stands: a spoken word ("złoty"), a word typed over, only the hook, only a card's label, "50 thousand rupees" written as "₹50k", and "dollars" typed over with "rupees", where only the validated plan has the sign. The colours stay in every one.
+
+**The older page** (the build of P535, before this member existed): a short whose stored edit says `brand_off` was opened from the long page's list after a reload: it opens, every list of every tenth frame equals the one before (0 differ), a change of style is stored, and the member it does not know is kept. A single clip's edit is never read again after a reload; only a short's is.
+
+**Differences from the plan.** None. **`ALLOW` rows:** 7: the 6 lines of `scene_api.rs` that plan §15.2 names (D-1112, D-1113, D-1115), and the generated `domain.ts`, whose last member moved (D-1125). `scene_api.rs` ends at 700 counted lines.
+
+**Tests.** `offcut-wasm-render` 85 passed, 6 of them new; `edit.rs` 27 passed, 2 new: edits of V6.1, V6.3 and V6.9 are written back byte for byte. Clippy of the three crates: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 510 - 2026-12-26 - V6.10 P539: The door in the page: one place adds the kit
+
+**What changed.** `web/src/state/brand-store.ts` holds the kit as it is drawn and `brandedEdit`, which adds it to an edit, or takes it away when the short says `brand_off`; with nothing to do it returns the same object. `drawnEdit`, the one place every scene's edit passes, calls it first: one line, so the preview, the pictures and the exports all get it. In the export's key a **Free** edit goes in without the kit, because Free is drawn without it: a kit does not make a Free export be made again. `posterKey` is there for the pictures of the list (P545). `__offcutDev.brand(drawn)` sets a kit without a screen, only in builds that have the hooks, and leaves no step to undo.
+
+The store is empty at the start and nothing on a screen fills it: the product is as it was.
+
+**Tried in the browser** (`dist-brand`, a clip, four instants): a green and Narrow set through the hook appear in the caption, in its box, in a card's title and its line; the card's small text keeps Inter, as D-1113 says. The frame lists hold them; the instant with no words is unchanged; with the kit taken away the four lists equal the first ones exactly; the undo button does not move.
+
+**Differences from the plan.** None. **`ALLOW` rows:** none.
+
+**Tests.** 146 in the 5 files touched or named (`brand-store`, `render-cache-key`, `look-defaults`, `control-preview-reload`, `start-export`), the last three unedited; the keys of a fixed clip with no kit are the bytes the code gave before this prompt. Type check and linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 511 - 2026-12-26 - V6.10 P540: Where the logo stands, and when it steps aside
+
+**What changed.** `offcut-scene/src/brand/logo.rs`. `place` gives the logo's rectangle (at most 260 × 96, its own shape, never enlarged; top left or top right; bottom left for the whole short when its captions are at the top) and the spans it is on screen. The spans are read from what the scene draws: every 250 ms the frame's list is looked at, and while anything reaches the logo's box or the 12 around it, the logo is not there. No kind of card is named. Three things may lie under it: the speaker's own picture, a wipe (all five), the end hold's dimming. It comes and goes in 200 ms, is not there in the opening title and the soft zoom, and does not come back for less than 1.5 s.
+
+Nothing calls it yet: P541 draws it. Two made-up logos in `fixtures/brand/`, one flat violet (#7a00ff) that is in no style.
+
+**Seen in the tests.** On an upright recording none of the nine cards tried reaches the corners: the logo is there from the first frame to the last, but for a title and a text moment. In a wide recording whose shot follows a face, captions and cards are moved off the face, and in some framings (eyes at 0.33 to 0.36 or at 0.50 of the height, not at 0.42) up into the corner: there it steps aside for them.
+
+**TE-84, first reading** (Rust, release, `d1`): 0.45 to 1.22 ms for made shorts of 23 to 71 s in 11 styles, 1.46 ms for 199 s, 0.008 ms for 11 style cards. The lines are 30 and 100 ms. The browser's reading, on the real test shorts, is P543's.
+
+**Differences from the plan.** (1) A span at the very start or end of a short that is too short for its fades is left out too, as one between two hidden spans is: otherwise the logo would blink there. (2) "A rectangle over 90% of the canvas hides it" has no line of its own: such a rectangle always reaches the box, and the text moment's test shows it. (3) TE-84's Rust reading is on made shorts: no release test has the test shorts' plans. **`ALLOW` rows:** 1: `pictures_at` is `pub(crate)` (D-1119).
+
+**Tests.** `brand_logo` 13, `brand::logo` 4; the scene's `layers_*` files 12 passed. Clippy, format: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: difference (1) (reversible). Open: nothing. Found, not fixed: nothing.
+
+## Entry 512 - 2026-12-26 - V6.10 P541: The logo, held and drawn in Rust; six pictures
+
+**What changed.** The renderer holds a person's own pictures beside the bundle's (`set_own_image`), so `set_images`, with its three callers, never drops one. A session holds the logo (`brand_api.rs`, `HeldLogo`): the file, the logo the scene asks for, and where it stands there. `set_logo` hands a file over; the scene set after it places it; `render_frame`, `render_broll` and `frame_list` put it last on the finished list. What a scene asks for is set by every `set_scene`, so a kit taken away takes its logo along, and the kit back brings it back without the file being given again.
+
+A file that is missing or damaged never fails a frame: the frame is drawn without it, and `logo_missing()` says so. A damaged one is decoded once and let go. On Free nothing is asked for and nothing is missing. A poster has none.
+
+The page sends no logo yet: that is P542. Without one, no list and no renderer call is other than before.
+
+**Six new golden pictures** (`fixtures/golden/brand_*.png`), each looked at: Clean with a logo and a card; Bold and Neon with both colours in one frame; the opening title in Heavy; captions at the top with the logo at the bottom left; the speaker in a circle with the logo. The 66 older ones are unchanged.
+
+**Differences from the plan.** `HeldLogo::hand` answers nothing where §6.1 has a `Result`: it can only fail on a damaged file, and that is not an error of the frame. **`ALLOW` rows:** 2, both named in plan §15.2 (D-1117).
+
+**Tests.** `offcut-render` 150 passed, 9 of them new (`brand_golden` 9: six pictures, three of the renderer); `offcut-wasm-render` 89, 4 new. Clippy, format: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 513 - 2026-12-26 - V6.10 P542: The logo's file to the worker; the export's answer
+
+**What changed.** The render worker reads the kit's logo from the device (`brand/<sha16>.png`) and hands it to the session before the scene that names it: before the preview's `set_scene`, and again before an export's own, so that a file the preview could not read gets another try. `giveLogo` never throws. A success is remembered only once the session has taken the file, and for that session; the bytes stay in the worker, so a file another tab removed does not end a batch's logo. An export's answer says `logoMissing` when its logo could not be drawn, read after its last frame (the page answers to it later, in B2). A style card's scene names its one instant (`stillAt`), only for a kit with a logo.
+
+`__offcutDev.brandLogo(file)` puts a logo's file on the device, only in builds that have the hooks. No screen sets a logo yet; without a kit no file is read and no scene has another member.
+
+**Tried in the browser** (`dist-brand`, a clip, the made-up wide logo): in the preview, in the style cards and in the exported file the logo is in its corner; it is not there while the opening title stands, and there from then to the end; a kit that names a file that is not on the device gives the clip without a logo and no error. The files are in the kit, not here.
+
+**Differences from the plan.** `brand-logo.ts` has a fourth function, `stillAt`, so that `preview-job.ts` changes by one line and does not read the kit itself. **`ALLOW` rows:** 2, both named in plan §15.2 (D-1119, D-1127).
+
+**Tests.** `brand-logo.test.ts` 7; with every test of `workers/render`, `opfs` and `export-brolls`: 163 passed in 16 files. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 514 - 2026-12-26 - V6.10 P543: Real exports, once and twice; the CP 1 page (milestone M1)
+
+**What changed in the product.** One number: `BRAND_MIN_CONTRAST` is 6.5 (it was 5.5), so a dark colour is made a step lighter. `fixtures/brand/colors.json` is made again from the rule; the two tests that hold the number follow. The plan's own answer to TE-82's reading (U). No page reads the rule yet, so no build changes.
+
+**TE-81, the logo on real exports: passes.** Ten kinds of video, each exported twice in one page with the corner changed between: 20 files, 26,084 frames, each read and held against the drawing list. No frame is wrong; every fade goes one way. On the eleven test shorts the logo is away 2.8 to 9.9% of the time (the title, a text moment); on a wide video shown whole with cards about half, because the cards stand where it is.
+
+**TE-82, words in hard colours: lines 1 and 2 fail on the bright frame, line 3 holds.** 220 pictures at 5.5, and again at 6.5. On the dark frame every style passes. Over skin, Clean, Mono and Solo pass; Bold, Punch and Comic read against their outline only; Editorial, Type, Glow, Neon and Silk stay under the line, as they do in their own colours. No word is invisible to the eye. The raise helps a little everywhere and turns no verdict; CP 1 shows both numbers beside the exact colour.
+
+**TE-84, the cost in the browser: passes.** 0.6 to 3.9 ms more for a scene set (line 30), the 11 style cards inside the noise (line 100). A made scene of 180 s was not read there: the page takes clips of at most 90 s. In Rust 199 s cost 1.46 ms (P540).
+
+**Milestone M1.**
+
+- The picture store: the test fails without the cure and passes with it; the 66 older goldens unchanged (P534, P541).
+- The baselines of plan §15.1 are in the kit, from P535's tree.
+- TE-81: passes. TE-82: **the raised number, not the line**; asked at CP 1 (U). TE-84: passes.
+- A Free export with a kit against one without: 915 of 1,853 frames differ, the lowest 45.4 dB; two without a kit: 822, 45.4 dB. The encoder's noise, also in the logo's corner alone.
+- With no kit the lists of the 14 cases equal V6.9's: 0 of 2,111 differ.
+- The CP 1 page is ready, outside the repository: 9 questions, 3 finished shorts; its 8 players play, its 21 pictures load. `gate: ok`. `cargo deny check`, push 1 and the draft PR follow this commit.
+
+**Found, not fixed.** The second colour is on words the plan marks as `keyword_pop` and on Silk's script word only, and none of the eleven recorded plans has such a word, so it is seldom seen. It is as the plan has it (D-1112); asked at CP 1.
+
+**Tests.** `brand-colors.test.ts` with `brand-store.test.ts` 13 passed; `brand_theme` 6 passed. Clippy, linter, format: clean.
+
+**Batch:** B1. Decided unattended (reversible): 5.5 became 6.5. Open: CP 1's answers.
+
+## Entry 515 - 2026-12-26 - V6.10 P543b: Checkpoint 1: the logo in the corner, the second colour on marked words and numbers
+
+**The founder's answers at CP 1** (plan §18.2 holds all nine). Two ask for a change; the other seven keep what was built: the logo steps aside at the right moments, `BRAND_MIN_CONTRAST` stays 6.5 and TE-82's missed line is accepted, Heavy on titles, Neon and Comic in the brand's colours.
+
+**1. The logo is smaller and truly in the corner (D-1153).** At most 200 × 72 of 1080 × 1920 (it was 260 × 96), 48 from the edges, top left or top right; a new brand starts at the top left. The low place for captions at the top is gone: at the new size no caption style reaches the corner, wherever the captions stand, and a test reads that for all eleven styles. **What this means for a person:** Offcut keeps the top 250 of 1920 free of its own things because the apps draw buttons there; the logo now stands in that area, so an app may cover it. CP 2 shows both places.
+
+**2. The second colour is on marked words and on numbers (D-1154, D-1155).** A word the plan marks, its underline or box, and a number (while numbers are highlighted) take the brand's second colour when there is one; the word being said keeps the main colour. With one colour, or none, nothing is other than before. `Theme.marked` holds it, `marked_color` answers it, and the four places that asked for a colour of such a word ask there.
+
+**Decided unattended (reversible): one line in `slide.rs` (D-1155).** The founder's yes named `theme.rs` and `captions_draw.rs`. The stacked page of Silk draws its words in `slide.rs`, and would have kept its marked word in the main colour. The line changes nothing without a second colour.
+
+**TE-81 again, on the three cases that differ most** (two clips and captions at the top), each exported with both corners: 6 files, 11,118 frames, none wrong; the logo is away 3.3% of the time. The other seven kinds of video by their lists only: away 3.3 to 10.4%; on the wide videos shown whole, where it was away about half the time, 10.4%.
+
+**With no brand set the lists of the 14 cases equal V6.9's:** 0 of 2,111 differ. The 66 older golden pictures and every snapshot are unchanged. Three of the brand's six pictures are made again and were looked at: `brand_clean_logo_card`, `brand_captions_top_logo`, `brand_shape_frame_logo`.
+
+**Not run again, on purpose:** TE-82 (the colour rule did not change) and TE-84 (the place is computed in the same way).
+
+**`ALLOW` rows:** 3, all named in plan §15.2 (D-1154, D-1155). `theme.rs`, `captions_draw.rs` and `slide.rs` join the additive list.
+
+**Tests.** `brand_logo` 13, `brand_theme` 7, `brand_golden` 11; the scene's other files that touch a colour or a place 131; its library 301; `offcut-wasm-render` 89; the page's two brand files 12. Clippy, format, type check, linter: clean. `gate: ok`.
+
+**CI of push 1:** run 51877375559 green. `model-download.spec.ts:213` passed only at its second try; it is not in the list of known flakes (its neighbour `:129` is). Recorded, not looked into.
+
+**Batch:** B2. Decided unattended: the `slide.rs` line. Open: CP 2's question on the corner. Found, not fixed: nothing.
+
+## Entry 516 - 2026-12-26 - V6.10 P544: The kit kept on the device, by account
+
+**What changed.** The brand has its record on this device: `brandKit` in the `meta` store that exists, `{ v: 1, kits: { [account]: kit } }`. No new database version, so an older build opens the same database and ignores the key. What is not a kit reads as none, and a damaged kit takes no other account's down.
+
+`device-account.ts` answers whose brand this browser holds before the first short of a page: `start-app.ts` waits for it before it restores a long video, only with `brand_kit` on. It asks the device alone (the stored token's account, then that account's kit), waits at most 2 s, and never fails: a storage that does not answer is a person without a brand. `brand-account.ts` then follows the account: another one brings its own kit or none, never for a moment the other person's; signing out hides the kit and leaves the record. **The empty first moment of a page, before its token was read, is not a sign-out.**
+
+Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `start-app.ts` takes today's steps and loads neither file.
+
+`eslint.brand.js` is new: it holds every import edge this release adds, one row a prompt.
+
+**Differences from the plan.** None.
+
+**Tests.** 38 new in three files (`brand-repo`, `device-account`, `brand-account`), among them the order of the start with the flag on and off. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 517 - 2026-12-26 - V6.10 P545: A change of the kit reaches the open short
+
+**What changed.** `apply-brand.ts` is the one place that moves the drawn brand to what the person set. The scene in the worker and an export's key both read the drawn brand, so it moves only where neither is being made: while no clip is at work, or as a change of the open short, inside the editor's own queue. It waits 300 ms after the last movement of a control and 200 ms after one is left, and never begins while something is held pressed, so the press that leaves a field and lands on "Export" is not lost.
+
+**A short the list prepares is nobody's open short (D-1147).** The clip store holds it and says `ready`; a change made on it would stop the list. The brand then moves between two shorts, inside the stores' own notifications, because that moment lasts only a few reads.
+
+**The ways back.** A kit that cannot be drawn leaves the open short, the form and the record; the scene of before is set again, and the change's own card is taken away. A short closed while its change ran lets go of its session, and the list goes on.
+
+**No line in the queue's or the editor's files was needed.** `review-update.ts`, `prepare-shorts.ts` and `export-shorts.ts` are untouched, and so are their tests.
+
+**Differences from the plan.** `drawnOf` lives in `brand-colors.ts` (the start of a page needs it, without the editor's queue) and is exported here too. `brand-repo.ts` gains `changeKit`: the writes of a tab go one after another, each from what the record holds. A list is resumed after a close only when it had been turned away. "Could not be drawn" is said only when the kit that failed still stood in the form. Space and Enter held count as a press.
+
+**Read in the browser** (`dist-brand`, this computer): six shorts being prepared, the kit changed three times on the way: six cards ready, none failed. From a change to the new picture in the open short: 16 to 27 ms after the wait, seven times, so at most 330 ms after the last movement (G-16's line: 500 ms).
+
+**`ALLOW` rows:** none new.
+
+**Tests.** 20 new in `apply-brand.test.ts`, over the real change queue, queue of shorts, opening and batch: among them the kit changed three times while three shorts are prepared, and "Export kept shorts" pressed while the queue still works. 3 more in the brand's own files. `edit-cuts`, `toggle-rules-hook`, `set-sound`, `dev-faults-sound`, `open-at-speech`, `prepare-shorts`, `export-shorts`, `start-app`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.
+
+## Entry 518 - 2026-12-26 - V6.10 P546: One change by a person: saved, undone, "Use my brand"
+
+**What changed.** `set-brand.ts` holds the three things a person does. `setBrand` takes a change: the form shows it at once, `applyBrand` brings it to the shorts, and the device's record is written beside that, never waited for. The record is read again just before it is written, and the change is made on what it holds then, so what another tab set meanwhile stays, but for what this change is about.
+
+**A change that cannot be saved is taken back,** from the form and from the shorts, to what the device still holds. **Never over a newer choice:** if the person has moved on, the older failure says nothing and changes nothing. The answer says how it ended: saved, signed out, no room, or failed.
+
+**"Remove my brand"** is a change like any other, to a kit that sets nothing. The logo of a new kit starts at the top left (CP 1).
+
+**"Use my brand"** (D-1125) is a member of the short's own edit, `brand_off`, so it is a step of the history: undo and redo bring it back. It is written only when a person switches it off, so no short of today, and no short whose switch was never touched, gains a member. Asked for what it already is, it does nothing, and the history has no empty step.
+
+**Differences from the plan.** None.
+
+**Tests.** 12 new in `set-brand.test.ts`: the form before the record, the failed save with and without a newer choice, another tab's change kept, another account meanwhile, the switch as one undo step, no member written by a switch left alone. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 519 - 2026-12-26 - V6.10 P547: A logo file taken in
+
+**What changed.** `brand-logo-intake.ts` makes a picture from the person's computer into the logo's one form, or says why not. A PNG, a JPEG or a WebP is told by its first bytes, never by its name. An SVG and a file over 5 MB are refused before anything is decoded. The browser opens the picture; its empty edges (alpha under 8) are cut off; it is scaled to fit 200 × 72, never enlarged; it is written as a PNG named by the first 16 digits of its SHA-256, before any kit names it. The answer also says whether the picture has no transparent place, because such a logo shows as a box.
+
+**`copy/brand.ts`** holds every word of the form, the switch, the export's lines and the privacy row, in groups, so that a page with the flag off loads none of them.
+
+**Read by hand in Chrome** (`dist-brand`): a JPEG, a PNG without transparency, a WebP and a PNG of 3,600 pixels with empty edges. All four are stored as 8-bit RGBA, 2.4 to 3.9 kB, the last at 200 × 60. The export of clip 1 was made with the JPEG's and with the opaque PNG's logo: both show it. The step held ready for a PNG written without alpha (build plan §4) is not needed.
+
+**Differences from the plan.** A fifth refusal, `"failed"`: the device does not take the file, and it is not for want of room. A picture larger than 2,000 pixels is searched for its edges at that size and scaled from its own pixels, so a large photo does not fill the memory. "A second colour helps." is a sentence of its own, because it shows only while there is no second colour.
+
+**Tests.** 27 new in `brand-logo-intake.test.ts`: every refusal, the trim, a wide, a square and a tall one, 1 × 1. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.
+
+## Entry 520 - 2026-12-26 - V6.10 P548: The form: colours, font, "Use my brand"
+
+**What changed.** The Style tab has "Your brand" under "Highlight numbers", only with `brand_kit` on: a main colour, a second colour, one of five fonts, "Remove my brand". `StylePanel.tsx` loads it lazily, so a build with the flag off fetches none of it.
+
+**A colour is typed as a person types it.** Only six valid characters change anything; three count when the field is left; a wrong field is told when it is left, and keeps what was typed. A dark colour shows two squares, "Exact" and "On your shorts", with one line that says why. Each font's name is a small picture in its own face, drawn once by `brand_words.rs` (1.4 to 2.8 kB each), so the page loads no font for it.
+
+**"Use my brand" stands above the form, never in it,** and only with a brand that draws something: it is about one short, and the form is about all of them. The style cards are drawn again when the brand, or that switch, changes.
+
+**No press on an export button is lost (D-1129).** "Export", "Faster: 720p", "Try again", the last-export dialog and the list's buttons first wait for the brand's last change, at most 2 s (`after-brand.ts`). With the flag off they do at once what they did before.
+
+**Quiet states.** While whose brand it is has not been read, the form is empty and disabled, and asks nobody to sign in. While an export or a batch runs it is disabled, with today's words.
+
+**By hand in Chrome** (`dist-brand`): typed with the keyboard, no letter lost, the new picture under 0.4 s after the last key. The arrow keys and the space bar in the code field, on the fonts and on the colour button move nothing in the editor. A colour typed, and "Export" as the next press: the file has that colour. Screenshots at 360 px and at the panel's width looked at; no sideways scroll.
+
+**Differences from the plan.** The font is a radio group of pictures, not `SegmentedControl`, which takes text only (§10.1 allows either).
+
+**`ALLOW` rows:** 7, all named in plan §15.2 (D-1128, D-1129).
+
+**Tests.** 28 new in `brand-form.test.ts`. `style-cards.test.ts` and `export-shorts-bar.test.ts`: unedited, green. Clippy on `offcut-render`, format, type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the radio group. Open, for CP 2: by the plan's rule (contrast alone) pure yellow, `#ffff00`, is also told "This colour is close to white". Found, not fixed: nothing.
+
+## Entry 521 - 2026-12-26 - V6.10 P549: The form: the logo, its corner, "Remove", signed out; a logo that is gone
+
+**What changed.** The form has the logo: "Choose a picture", the kept logo on a dark and on a light square, "Change", "Remove", its corner, and "Show the logo". Each refusal has its own sentence, and the logo of before stays. A picture with no transparent place is told to show as a box. Of two files chosen one after the other the last one counts, whichever is read first; a picture read while another person signs in is nobody's logo.
+
+**Signed out, the form is one sentence and today's sign-in button.** Only when it is known: the first moment of a page, and an account whose brand this device holds while it is offline, are not signed out.
+
+**An export made without the logo says so, once, and is not kept (D-1127),** so the same short exported again tries again. In the editor it is a short message; in a batch the list counts the files, with a link to Settings, and starts at none with the next batch. A missing B-roll and a missing logo in one file are both said.
+
+**Differences from the plan.** A kept logo whose file can no longer be read shows "This file could not be read as a picture." in the form, and another can be chosen. After "Remove" on a colour the focus goes to its field, because the button is gone.
+
+**`ALLOW` rows:** 3, for `brollsWhole` and its type, named in plan §15.2 (D-1127).
+
+**Tests.** 17 new in `brand-logo-field.test.ts`, 3 cases added to `export-brolls.test.ts`. `short-card`, `shorts-page-opening`, `asset-box`, `audio-quota-card`, `export-shorts`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.
+
+## Entry 522 - 2026-12-26 - V6.10 P550: The form in Settings; the Free line; what leaves the device
+
+**What changed.** Settings has the same form as the Style tab, above "What leaves your device", with everything but "Use my brand", which is about one short.
+
+**On Free, with a brand that shows, "Your brand is exported on Creator."** stands under the counter beside Export, and in the export bar of the list. Not on Creator, not signed out, not without a brand, not on a short that does not use it. A plan that runs out while the page is open brings the line.
+
+**What leaves the device.** The table in Settings ends with "Your logo, colours and font": never. The Privacy Policy ends with a section in its own words, dated as the control's section is. Both load only with `brand_kit` on. The words are drafts until CP 2.
+
+**Differences from the plan.** The Privacy Policy's section has a date, as V6.9's has. On the list the line shows whenever a brand is drawn, also if every kept short has the brand switched off: the list does not hold that.
+
+**`ALLOW` rows:** 2, imports that gain `lazy` and `Suspense` (DC-90).
+
+**Tests.** 7 new in `brand-export-note.test.ts`, 4 in `brand-legal.test.ts`. `control-legal.test.ts` and `export-shorts-bar.test.ts`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the two differences above. Open: the words, for CP 2. Found, not fixed: nothing.
+
+## Entry 523 - 2026-12-26 - V6.10 P551: Whose kit it is: sign-out, deletion, a second tab, offline
+
+**What changed.** Deleting the account removes its brand from this browser, the record and the logo's file, **whatever the flag says**. Whose brand it is is asked while the token is still here. A logo that another account's brand names too stays. As own music's, a failure there does not undo a deletion.
+
+**A second tab.** When a tab is looked at again it reads the record, and takes what another tab set, never over what the person did here meanwhile. A batch that runs keeps its brand, and its logo, to its end: the worker holds the file's bytes.
+
+**Logo files that no brand names** go at the start of a page, after the account was read, and only then: one that was replaced may still be in another tab's export. A file younger than an hour is never taken, because another tab may be taking it in. Under a record of a newer Offcut nothing is taken. The page waits for none of it.
+
+**Offline.** With a token on the device that is still good the brand is there, is drawn, can be set, and an export may start. With an old one the brand is there, and the export asks to sign in, as today.
+
+**Differences from the plan.** The sweep stops at a record of another version, which the plan does not name.
+
+**`ALLOW` rows:** none.
+
+**Tests.** 1 case added to `account.test.ts`; 6 to `brand-account.test.ts`, 4 to `device-account.test.ts`, 3 to `brand-repo.test.ts`. The tests of `sign-out.ts` and `restore-session.ts`: unedited, green. That the worker keeps a logo another tab removed is `brand-logo.test.ts`'s since P542. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the sweep's stop. Open: nothing. Found, not fixed: nothing.
+
+## Entry 524 - 2026-12-26 - V6.10 P552: Shorts made earlier: their pictures
+
+**What changed.** When the brand's colours or font change, the pictures of the shorts already in the list are drawn again, quietly, one after the other, each once. A short's row remembers the brand its picture was drawn with (`posterBrand`); nothing is marked, so no mark can be lost. A picture has no logo in it, so setting or moving the logo draws nothing.
+
+**When.** The pass that exists (after the queue, after "Back to all shorts", when a list comes back) takes the pictures of another brand too. A change made while the list rests starts one more (`brand-posters.ts`), after a pass under way, with a stop signal of its own: a new video's "Cancel" stays that video's. Many changes during one pass give one more pass. "Start over" ends it at the picture in hand.
+
+**With the flag off** no row names a brand and no picture is drawn again. A build without `vision` keeps the older pictures.
+
+**In Chrome** (`dist-brand`), a list of 14 cards that came back after a reload, no short opened, a colour typed in Settings: all 14 pictures have it after 3.1 and 3.5 s from the last key, about 0.2 s each. The very first time took 17.7 s, because the same pass first finished reading the faces of nine shorts, which today's product does then too. A second reload drew none again. A new clip dropped while the pictures were being drawn was taken after 0.2 s and never told "still working" (G-16). The film gives six different shorts; the other eight cards were whole copies of them, made for this reading.
+
+**Differences from the plan.** None. `brand-account.test.ts` gives three modules made-up ones, because loading them all made its first test slow.
+
+**`ALLOW` rows:** 10, in the three files plan §15.2 names (D-1128).
+
+**Tests.** 8 cases in `brand-posters.test.ts`, 1 added to `redraw-poster.test.ts`. `frame-existing`, `prepare-shorts`, `shorts-repo`, `short-poster`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: nothing. Open: nothing. Found, not fixed: nothing.
+
+## Entry 525 - 2026-12-26 - V6.10 P553: The browser spec
+
+**What changed.** `brand.spec.ts` is the brand as a person uses it, on `dist-brand` with real workers and the fake API, in five walks. No code of the product changed.
+
+1. **One short.** Two colours typed letter by letter, a font, a JPEG as the logo, the corner. The preview's drawing list holds them, and the exported file shows them, the logo's box at its exact place and the second colour on a number or a marked word. "Use my brand" off, a step back, off, on. A colour typed and "Export" as the next press: the file has it. The logo's file taken away behind the page's back: the export is made without it and says so; with the file back, the next export has it.
+2. **The list.** Six shorts being prepared while the colour changes twice in Settings, then "Export kept shorts": no card failed, all six files have the last colour and nothing of the one before. The six pictures have it too, also after a reload, and a second reload draws none again.
+3. **Whose it is.** Signed out no form, another account an empty one, back it is there. No request of the walk holds the colour.
+4. **Free.** The preview has the brand, the line stands beside Export, and the file has no pixel of it.
+5. **The form at 360 px, by keyboard only,** from the first colour to "Remove my brand".
+
+`brand-off.spec.ts`: with the flag off, a list, a kept short, the Style tab, Settings, the account and both legal pages show nothing of the brand; no file of it is asked for; no record, no mark on a row, no folder; and no message to a worker names one.
+
+**Differences from the plan.** Five walks hold the plan's paths (a) to (h). The batch is saved into a folder, as Chrome offers it, because of the fault below.
+
+**`ALLOW` rows:** none. `fake-api.ts` gains lines only: an account may be another one than the test's.
+
+**Tests.** `brand-off.spec.ts`: 1 passed on V6.9's own build (55 s), 1 on today's `dist-control` (49 s). `brand.spec.ts` whole, project `media-brand`: 5 passed and the setup's 2, 4.4 minutes (the list 1.7, one short about 1.7, Free 0.7). Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the two differences above. Open: nothing. **Found, not fixed** (V6.4's, not the brand's): where no folder was chosen, "Download short n of m" starts the next export at once, and that clears the file the browser may still be copying; seen once in two runs, the download was cancelled. For the founder's list.
+
+## Entry 526 - 2026-12-26 - V6.10 P554: Checkpoint 2, milestone M2, push 2
+
+**What changed.** No code of the product. The page for checkpoint 2 is made, outside the repository, with 9 questions: the logo's corner, the second colour on marked words and numbers, the form, the two lines for a dark colour, what is said of a bright yellow, the privacy words in full, the landing page's words in full, "Memory" under "Coming soon", and the line on Free. It says how to open the local build; that was tried: a brand set, a clip dropped, a short exported, signed out and in again, and no request left the computer.
+
+**Milestone M2**
+
+| Line | Result |
+|---|---|
+| `brand.spec.ts`, whole | Green: 5 walks, 4.4 minutes (P553) |
+| The kit changed while the queue prepares: the queue goes on, no card fails, the batch has the new kit in every file | Green: six shorts, two changes, six files read (P553's second walk) |
+| Sign-out hides the kit, another account has its own, deletion removes it | Green: the first two in the browser (P553's third walk), the deletion in `brand-account.test.ts` and `brand-repo.test.ts` (P551) |
+| The form at 360 px and by keyboard | Green (P553's fifth walk) |
+| `brand-off.spec.ts` on V6.9's code | Green, and on today's flag-off build (P553) |
+| CP 1's answers are built | Done in P543b: the smaller logo in the corner, the second colour on marked words and numbers |
+| The CP 2 page | Ready: 16 pictures load, the copy button gives all 11 answers |
+| `gate: ok`, `cargo deny check` | Both clean |
+| Push 2 | With this commit; its CI run is in the pull request |
+
+**Differences from the plan.** None.
+
+**`ALLOW` rows:** none.
+
+**Tests.** None written: no code changed. **Not run:** the older media suites (P563's), a second local run of what CI runs.
+
+**Batch:** B2 ends here, with 22 of 32 prompts done. Decided unattended: nothing. Open: checkpoint 2's answers, above all the privacy words; without them P559 does not start. **Found, not fixed:** in the plain rules plan, a big number followed by a long word is too wide in the Heavy font, so the whole short keeps Modern, as D-1113 says; the form's sentence names only a title. For the next batch: name the big number too.
+
+## Entry 527 - 2026-12-26 - V6.10 P555: A new plan keeps the right switches
+
+**What changed.** A visual that a person switched off stays off after "Regenerate plan", a late plan or "Use the AI plan" only if the new plan has the same visual. Before, the switch stayed on a number: whatever stood under that number in the next plan came up off, and the visual the person had switched off came back.
+
+**Seen first on today's code** (`carry-overrides.test.ts`, 11 of its 14 editor cases red): item 5, a number, switched off; in the new plan item 5 is an emoji and the number is item 8. `AssertionError: expected { '5': false } to deeply equal { '8': false }`.
+
+**The rule** (`carried`, D-1109). A switch goes to the new visual of the same kind that shares the most words, each new one once; a title and an end card by their kind alone, the title that the scene adds to the rules' plan included. Every other switch goes. Words, cuts, parts and B-rolls are not touched.
+
+**In `putPlan`,** after the AI's B-rolls were swapped: the new edit is saved and set before the scene is built. On every way back the carry's edit goes first and the B-roll's after it, so that the oldest one is what stays. After a scene that failed the old scene is set again, also without a swap, and no error card is left. A plan that is refused, or whose edit cannot be saved, sets no scene. A clip left during the save gets its own edit back in its record, and the short opened meanwhile is not touched. At success every undo and redo step is carried the same way.
+
+**With the flag off** `putPlan` takes no other step: nothing is loaded, saved or rewritten.
+
+**Differences from the plan.** The line that reads `edit` with the clip did not have to change: the store holds the carried edit when it is read. So `review-update.ts` only gains lines.
+
+**`ALLOW` rows:** none.
+
+**Tests.** 21 cases in `carry-overrides.test.ts`, green; 1 added to `regenerate-plan.test.ts`, 2 to `regenerate-broll.test.ts`. With the tests of every file that uses the update queue: 251 passed in 16 files. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: nothing. Open: nothing. **Known, by the rule's own words:** only visuals with a switch are matched. If the new plan joins a switched-off visual and one beside it of the same kind into one, that one comes up off.
+
+## Entry 528 - 2026-12-26 - V6.10 P556: Hand-picked shorts are not counted
+
+**DECLARED CHANGE DC-87: live at the merge, with every flag as it is.** The privacy page says that a short picked by hand never leaves the browser. The five places that count what is done with a short (`short_action`: kept, deleted, opened, exported, a part removed) counted such a short like any other. Now each of them skips it. What was sent was the kind of action, the short's style and how many parts it has, never its words.
+
+**The page's row** now says what is counted: "Never. Once the short is in your list, editing and exporting it are counted like any other short." It stands in Settings and in the Privacy Policy. **These words are a draft until the founder has approved them at checkpoint 2** (P559).
+
+**Differences from the plan.** The guard in `edit-parts.ts` is a condition changed like the four others, not an added line: plan §15.2's first table calls it added.
+
+**`ALLOW` rows:** 6, all D-1107: the conditions in `prepare-shorts.ts` (one row for two), `export-shorts.ts`, `open-short.ts`, `edit-parts.ts`; the row in `copy/control.ts`; that row's words in `control-legal.test.ts`.
+
+**Tests.** `short-action-picked.test.ts`: the five places, each with a picked short, any other, and one whose record says "not picked"; each case also checks that the action itself happened. Red first for exactly the five picked ones (`expected [ { name: 'short_action', …(1) } ] to deeply equal []`), then 15 green. `prepare-shorts`, `export-shorts`, `open-short`, `edit-parts`: unedited, green. `control-legal.test.ts`: green with the row's new words. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: nothing. Open: the row's words. Found, not fixed: the section's date in the Privacy Policy ("Last updated 25 December 2026", `controlLegal.updated`) is V6.9's; its words change with the merge. For P559 and the sheet for the Close.
+
+## Entry 529 - 2026-12-26 - V6.10 P557: A reload while more shorts are being chosen says so
+
+**DECLARED CHANGE DC-88, first half: live at the merge, inside `shorts_control`.** After a reload in the middle of "Ask for more shorts" the form is open with the wish as it was, and one sentence stands over it: "The page was reloaded while new shorts were being chosen. Press Make shorts to go on." While requests are counted it adds: "The same request is not counted twice." Nothing is asked again by itself.
+
+**Seen first in the browser** (today's flag-off build, the fake server's answer 25 s away): after the reload the list stands there with its three buttons, the form is closed and nothing says that a request was cut off.
+
+**The mark** (`cut-ask.ts`; `offcut.asking` in `sessionStorage`, so it is this tab's and goes with it). It is set before the request leaves. It goes as soon as the new rows are written, because the request's id is spent then, and at every end without rows. After a reload it is read once, and only while no batch has begun on this page: a return from Settings during a running batch reads nothing. Rows still waiting for the video ask for it themselves, as before, and nothing is said. Sending or closing the form takes the mark. A storage that throws is no mark.
+
+**The request's id.** A form nobody had touched had no entry on the device, so its id was lost with the page. The entry is now made before the request.
+
+**In the browser after it:** the form open, the topic still in it, both sentences; "Make shorts" sends one request with the first one's id, and the server counts it once.
+
+**Differences from the plan.** The sentence's tests stand in a new file beside the card, `more-card-cut.test.ts`: a use case's test may not reach a component.
+
+**`ALLOW` rows:** 1, D-1108: the form's "Cancel" in `MoreCard.tsx`, one line that is now several.
+
+**Tests.** 19 in `cut-ask.test.ts`, 7 in `more-card-cut.test.ts`, 1 added to `more-restore.test.ts`. `more-card.test.ts` and `ask-more.test.ts`: unedited, green. The walk in the browser before and after, kept with the kit. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: the extra test file. Open: nothing. Found, not fixed: nothing.
+
+## Entry 530 - 2026-12-26 - V6.10 P558: A reload while the first shorts are being chosen
+
+**DECLARED CHANGE DC-88, second half: live at the merge, inside `shorts_control`.** A first request that a reload cut off now waits for the session before it decides whether the person is signed in.
+
+**The fault was made to happen first,** in Chrome on today's flag-off build, in the first try: the page reloaded while the AI chose the first shorts, the session's refresh answered after 8 s. One second after the reload, before the session was back, the list held `rules/queued` five times and the request had not been sent again: a signed-in person got the shorts of the rules, and the AI's answer was lost.
+
+**The cure** (`continue-source.ts`, `restoreDirected`). The page says "choosing" at once, as before. With a token on the device the request waits until the page knows whether the person is signed in: the refresh's own end ends the wait, whatever it is, and after 100 s it goes on in any case (the page after a sign-in link asks for no refresh). A device without a token, or whose storage cannot be read, does not wait. If the source was left meanwhile ("Start over", another video), nothing goes on.
+
+**In Chrome after it,** the same walk: the session back 8.3 s after the reload, the list 1.0 s later, six times `model/queued`, two requests with the same id, so the server counts one.
+
+**Differences from the plan.** None.
+
+**`ALLOW` rows:** none.
+
+**Tests.** 11 cases in `continue-source.test.ts`, 6 of them red before the cure (`expected [ 's1 unknown' ] to deeply equal []`). `run-source-pipeline.test.ts` and `wish-wait.test.ts`: unedited, green (with the restore's other tests 93 in 5 files). The walk is `zz-p557.spec.ts` in the kit. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: nothing. Open: nothing. **Known and left** (plan D-1108): after a reload while shorts are being prepared, one short may still get the rules' plan for the same reason; the late AI plan repairs it.
+
+## Entry 531 - 2026-12-26 - V6.10 P559: Checkpoint 2's changes
+
+The founder answered the page of checkpoint 2. Each answer, and what became of it:
+
+| Answer | What | |
+|---|---|---|
+| Q1 the logo in the corner, as built | nothing to change | kept |
+| Q1's note: why do the captions stand high? | V6.5's rule (D-642): in a close shot a caption at the bottom would lie on the mouth, so it goes above the eyes. The default place is the bottom | kept |
+| Q2 the second colour on marked words and numbers | nothing to change | kept |
+| Q3 the form is clear; colours by name too, at least the major ones | eight choices under each colour (D-1156) | done |
+| Q4 Settings | nothing to change | kept |
+| Q5 "close to white" for pale colours only | `PALE_CHROMA` | done |
+| Q6 the privacy words, all three | as approved, in the code already | kept |
+| Q7 the landing page's words, Q8 without "Memory" | P560 | next prompt |
+| Q9 the line on Free | nothing to change | kept |
+
+**Colours by name (D-1156).** Red, Orange, Yellow, Green, Teal, Blue, Purple, Pink: a small square and the name, under the picker and the code of each colour. A press counts at once. What is kept is the code, so nothing else had to learn about names. Black, white and grey are left out, because they are shown as white. On a computer they stand on one line, at 360 px on three.
+
+**Close to white (Q5).** The line was about light alone, so pure yellow got it. Now a colour must also be pale: an OKLCH chroma under 0.13. Measured: cream 0.02 to 0.09, the palest yellow 0.12, then nothing until aqua 0.155 and yellow 0.21. What is drawn is the same.
+
+**The font's sentence** names a big number too, as checkpoint 2's page said: "or with a title or a big number too wide for the font". All words of `copy/brand.ts` were read once as a whole; nothing else was changed.
+
+**Two dates.** The Privacy Policy's brand section and V6.9's section, whose fourth row P556 changed, both say "Last updated 27 December 2026." The sheet for the Close has them checked against the real day before the merge.
+
+**Differences from the plan.** The plan has this prompt change words only; D-1156 adds a control, inside this release's own files, because the founder's note asks for it. The plan's §7.1, §10.1, §18.2 and §18.3 have the answers.
+
+**`ALLOW` rows:** 1, D-1107: the date in `copy/control.ts`.
+
+**Tests.** 3 new and 1 changed case, red before: `expected [ '#ffff00', '#fff44f', '#ccff00' ] to deeply equal []`. The changed one is this release's own and asserted the old rule for yellow. 72 passed in 6 files. Type check, linter: clean. The form looked at in Chrome at 360 and 1440 px on the new `dist-brand`. `gate: ok`.
+
+**Batch:** B3. Decided unattended: the eight names and their codes; no typed names. Open: nothing. Found, not fixed: nothing.
+
+## Entry 532 - 2026-12-26 - V6.10 P560: The landing page says what is live
+
+**DECLARED CHANGE DC-89: live at the merge, for everybody.** Only the brand's own lines follow the flag.
+
+**What changed, in the words the founder approved at checkpoint 2:**
+
+- **"Also in Offcut today"**, a new list of seven: long videos, the edit plan, pauses, framing, the finished look, music, B-roll and layouts. They stood under "Coming soon" and are all live. "45 minutes, or 90 from a YouTube link" is `MAX_SOURCE_DURATION` and `MAX_LINK_SOURCE_DURATION`, not typed numbers.
+- **"Coming soon"** keeps "Brand kit" (while its flag is off) and "Text behind you, new backgrounds". Gone because cut: "Edit by asking", the back catalogue. Gone by the founder's answer: "Memory".
+- **Four lines that were no longer true:** the three styles (eleven), "the same length" (twice), "Nothing is cut".
+- **With the brand on:** "Your logo, colours and font" in Creator's list, "Every feature above, your brand in the preview" in Free's, and "Brand kit" is coming no more. A group with nothing in it is not drawn, so its heading "Next" goes too.
+- **The section's clip is gone:** it showed long videos as coming. Its poster picture stays in the repository, unused: the plan names no deleted file.
+
+The list stands in the section "Where Offcut is going.", first, above what is coming.
+
+**Differences from the plan.** With the flag on the brand's line is not in the live list as well (the prompt's step 2 says so): the founder approved that it "moves to Creator's list". The clip's text for a screen reader, "in the three styles", is now "in three styles", for the same reason as the line beside it. A second test file, `coming-soon.test.ts`, looks at the section as drawn.
+
+**`ALLOW` rows:** 14, all D-1146.
+
+**Tests.** 6 cases in `landing.test.ts` and 2 in `coming-soon.test.ts`, the flag off and on; 31 passed in `src/copy` and `src/ui/landing`. In Chrome: `landing.spec.ts` 32 of 32 and `landing-long.spec.ts` 8 of 8. Three of those cases need the plain build at port 4173, which another program on this computer holds; they ran on this run's own server under the same address (`zz-mapped.config.ts` in the kit). The page looked at with the flag off and on, at 390 and 1440 px; it has one theme, dark. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: the list's place; the reader's text; the unused picture kept. Open: nothing. Found, not fixed: nothing.
+
+## Entry 533 - 2026-12-26 - V6.10 P561: Speed, and every failure made to happen
+
+**Nothing in the product changed.** Both tables are whole in `docs/v6.10/experiments.md`, G-16.
+
+**G-16, five runs an arm taking turns, the middle one, each export in a fresh page:**
+
+| Line | Measured | Holds |
+|---|---|---|
+| Export, the flag off (1%) | a short -1.1%, a 60 s clip -1.7% | yes |
+| Export with a brand, no logo (1%) | -3.8%, -0.7% | yes |
+| Export with a logo (2%) | -1.9%, +0.8% | yes |
+| The same, a video that is mostly silence (2%) | **+16.1%: 26.3 s instead of 22.7 s** | **no** |
+| A scene set, the flag off (noise), 40 readings twice | 28.2 against 28.3 ms; 29.6 against 31.8 | yes |
+| A scene set with a font (40 ms), with a logo (30 ms) | 9.3 and 2.7 ms more | yes |
+| A colour to the new picture (500 ms), the 11 cards (100 ms) | 330 ms (P545); inside the noise (P543) | yes |
+| 14 pictures of the list drawn again | 3.1 to 3.5 s; a new video is never told "busy" (P552) | reported |
+| The page's start (50 ms) | 8 ms more | yes |
+| The render module, compressed (20 kB) | 11.4 kB more | yes |
+
+**The one miss, decided unattended: it stays.** Today's export skips the drawing on frames with nothing over the video, and a logo is over every frame. It is not one of the two lines that stop the release (plan §13). Only a video with long silences and a logo is slower, by about 4 s a minute.
+
+**The failures of plan §15.4.** 21 rows; 15 were proven by the prompts the plan names, and the six nobody had seen in a browser were made to happen now: the disk full, the record damaged in eight ways, a second tab during a batch, 20 s of sleep in the middle of the pictures, a plan that runs out between preview and export, a tab left open with the old page. Each ended as the plan says, with no error on the page.
+
+**Found, not fixed:** a brand's record that is `null` itself cannot be written over, and the form says that it could not be saved. Nothing writes such a row; the shared reader of that store is the same for every record.
+
+**Tests.** No case added: nothing had to be mended. The runs are in the kit (`g16-run.sh`, `p561.sh`). `gate: ok`.
+
+**Batch:** B3. Decided unattended: the miss stays. Open: nothing.
+
+## Entry 534 - 2026-12-26 - V6.10 P562: The audit before the merge
+
+A fresh reader, told nothing of what the builder thought, read the whole change `ad777c0..d11da21` against plan §6, §15.2 and §15.4. **No blocker; nothing that breaks a decision of the founder's.** Eleven findings, each checked in the code first:
+
+| # | Finding | Live | Ending |
+|---|---|---|---|
+| F1, moderate | A brand that was only **read** (a sign-in, another account, another tab) and whose one scene fails was "put back" as if it had just been chosen: the saved brand deleted, or one person's written into another's record | flag on | fixed |
+| F2, small | After a reload the first request waited for the session also when no request would leave: the AI switched off, or "I will pick them myself" | **at the merge** | fixed |
+| F3, small | A damaged logo stayed broken when the same picture was chosen again, until a reload | flag on | fixed |
+| F4, small | 5 MB says nothing about how many pixels a picture has | flag on | left: tried in Chrome, a flat 20,000 x 20,000 picture is read in 2.7 s |
+| F5, small | "Remove my brand" and its "Cancel" lost the keyboard's focus | flag on | fixed |
+| F6, very rare | "Reading your logo..." stayed when the account changed while a file was read | flag on | fixed |
+| F7, small | A press on Export right after a change is lost when that change takes more than 2 s to draw | flag on | left: it takes 16 to 27 ms here; the 2 s are the plan's (§6.5) |
+| T1 | The six golden pictures would have passed without the logo and in another colour | tests | fixed |
+| T2 | Nothing showed that `brand-off.spec.ts`' names match real files | tests | checked by hand: they are the names in `dist-brand` |
+| T3 | The cases missing under F1, F2, F3 | tests | written |
+| T4 | The brand's browser specs do not run in CI | tests | the plan's choice: CI has no graphics card |
+
+**F1, as it is now (`apply-brand.ts`).** Only a brand set in this tab by the person goes back, in the form and in the record, to what was drawn before it, or to what stood before their first change. One that was only read stays in both; it is not tried again on the short that is open, the form says that it could not be drawn, and it is drawn once that short is left. When the account changes, the earlier person's brand is nothing to go back to any more (`brand-account.ts`).
+
+**T1.** The likeness of a whole frame is 0.998 without the logo and 1.000 in another colour, against a limit of 0.98. Now the pixels far from the golden's are counted too: 0 in each of the six, at most 400 allowed, 956 without the logo, 3,896 in another colour. The pictures themselves are unchanged.
+
+**Tests.** 9 new and 3 changed cases, nine of them red without the cures; 135 passed in 8 files. `offcut-scene`, `offcut-render` and `offcut-wasm-render` whole, once: 869 passed, 5 ignored as before. `brand.spec.ts` whole on a new `dist-brand`: 5 of 5, 3.8 minutes. Type check, linters: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: F4 and F7 are left. Open: nothing above "small". Found, not fixed: F4, F7.
+
+## Entry 535 - 2026-12-27 - V6.10 P563: The flag off is today's product (M3)
+
+On `350fca4`, P562's commit; no commit after it changes code. Every test page built again from it, one after another, then the production build: `check-hosts: ok`, the one host there was.
+
+**Plan §15.1, with the flag off, against the base's own build and records:**
+
+| # | Line | Result |
+|---|---|---|
+| 1 | No sentence of `copy/brand.ts` in a file a page loads | **Holds.** 27 sentences looked for; only the brand's own lazy chunk holds them. Shown to fail once, by letting the check follow that chunk |
+| 2 | The drawing lists | **Equal,** every tenth frame of 11 shorts and 3 clips |
+| 3 | Two exports | **Equal.** The clip: 1,853 pictures and 5,931,008 sound samples, none differs. The stitched short: 114 of 806 pictures differ, at the lowest 52.4 dB, and the base's own second export differs in the same 114 by the same; the sound is equal |
+| 4 | The export key | **Equal.** The base's own test pins the key of a fixed clip to its value and is unchanged; an edit without a brand goes through as the same object. 124 cases in 3 files |
+| 5 | What is sent | **Equal.** 13 bodies byte for byte; the 32 prompt texts |
+| 6 | What is stored | **Equal.** `offcut` at version 6; the folders `clips` and `sources`; nothing of a brand |
+| 7 | The 66 golden pictures | **Unchanged and green** (run in P562, no code since); the brand's six are new files |
+| 8 | `brand-off.spec.ts` on `dist-control` | **Passes** |
+
+Line 1's check was mended on the way: the date "Last updated 27 December 2026." stands in V6.9's privacy section too, since P559, so a sentence that another file holds is not the brand's own.
+
+**The older suites, once, on this computer:**
+
+| Suite | Result | Time |
+|---|---|---|
+| Look | 40 passed, 1 skipped as before, 2 not tested: refused by a server that was not there. The two run again with it: passed | 31.7 min, 4.5 min |
+| Sound | 11 passed | 15.2 min |
+| Link | 10 passed | 2.2 min |
+| Layers | 6 passed, 1 skipped as before | 1.9 min |
+| Control | 8 passed | 5.1 min |
+
+The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-vision`: this run's script had not started the second build's server (4175). The counts include each suite's own setup.
+
+**Sizes, production, compressed:** the page's main file 234.2 kB, the render module 6,009.8 kB, 11.4 kB more than the base's; the third module is the same file.
+
+**M3:**
+
+- Regenerate, a late plan and "Use the AI plan" keep a switch only on the same visual: P555. The two reloads: P557, P558, P562 (F2). A short picked by hand: P556. Each has a test that failed before.
+- CP 1 and CP 2 answered and built; the privacy words approved (P559, P560).
+- G-16's first and third line hold; one other line does not and is reported (P561).
+- Every row of plan §15.4 has happened once (P561). The audit has nothing open above "small" (P562).
+- The eight lines above hold.
+
+**Batch:** B3. Decided unattended: nothing. Open: nothing. Found, not fixed: nothing.
+
+## Entry 536 - 2026-12-27 - V6.10 P564: Copy-back, the sheets, push 3 (M4)
+
+**Documents only.** Every row of plan §20:
+
+- **Technical spec:** §50 is the brand as built (one door in the page, one in wasm, the colour rule, the two faces, the logo, a change, the account) and the renderer's picture store with its cure; §41.2 has DC-86 to DC-90; §45.10 the reload in the middle of a request; §40.5 and §40.9 how the brand uses the seams; INV-9, §21.4, the store rows, the version maps, the analytics rows.
+- **Product spec:** the brand in the feature table, the plan table, §12.14 and the table of what leaves the device.
+- **Build plan:** §8A.10 as built, and its rows.
+- **The queue of many videos is marked cut and the creator memory "after launch"** wherever the three documents name them (the founder, 2026-12-26). The two notes that Setup left ("the plan binds until P564") are gone.
+
+**For the Android app (plan §21),** read against the real difference: nine files both sides change, each by a few added lines; every button that exports goes through `afterBrand`, so a button of the app's own must too.
+
+**The Close.** The founder has one sheet, outside the repository: what must be true first, the merge with the flag off, the check, the switch, the check again, the way back, the tag. A trial merge with today's `main` (one small commit of the app in it, which touches the technical spec) has no conflict.
+
+**The plan's exit checklist (§19):** all ticked but two, which come after this commit: this push's CI run, and the tag.
+
+**M4:** the older media suites green on this computer (Entry 535) · the copy-back done, the sheet written · no real AI call was made, no money spent, in the whole release · `cargo deny check` clean · push 3 follows this commit; its CI run is read to its end and written into the kit's hand-over and the closing entry.
+
+**Tests.** None to run. `gate: ok`.
+
+**Batch:** B3 is whole: 31 prompts and Setup, and P543b. Decided unattended: nothing. Open: the Close. For later, not from this release: with no folder chosen, a batch download can be cut off by the browser (V6.4).
