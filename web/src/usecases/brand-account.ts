@@ -26,8 +26,8 @@ function changed(before: string | null): void {
   if (now === before || now === useBrandStore.getState().sub) {
     return;
   }
-  // Until the new one's kit is read there is none: never the other person's.
-  useBrandStore.setState({ sub: null, kit: null });
+  // Until the new one's kit is read there is none: never the other person's, and none of theirs to go back to.
+  useBrandStore.setState({ sub: null, kit: null, applied: null });
   applyBrand();
   if (now !== null) {
     void take(now);

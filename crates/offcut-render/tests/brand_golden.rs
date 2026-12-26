@@ -50,6 +50,12 @@ use offcut_types::{
 use scenes::Case;
 
 const GOLDEN_SSIM_MIN: f64 = 0.98;
+/// The mean over a whole frame hardly moves for a small logo, or for a word in
+/// another colour: so many pixels may be far from the golden's, and no more
+/// (P562). The square logo alone has 1,296.
+const GOLDEN_FAR_MAX: usize = 400;
+/// "Far": one channel this much away.
+const FAR: u8 = 64;
 const WIDTH: u32 = 540;
 const HEIGHT: u32 = 960;
 /// The two made-up logos.
@@ -209,12 +215,13 @@ fn golden(name: &str, scene: &Scene, list: &DisplayList, logo: &str) {
     }
     let want = read_png(&path).unwrap_or_else(|| panic!("{name}: no {}", path.display()));
     let similarity = ssim::ssim(&want, &drawn);
-    println!("ssim {name} = {similarity:.4}");
-    if similarity < GOLDEN_SSIM_MIN {
+    let far = far_pixels(&want, &drawn);
+    println!("ssim {name} = {similarity:.4}, far pixels {far}");
+    if similarity < GOLDEN_SSIM_MIN || far > GOLDEN_FAR_MAX {
         let out = root().join("target/golden-out").join(format!("{name}.png"));
         write_png(&out, &drawn);
         panic!(
-            "{name}: ssim {similarity:.4}; what was drawn is in {}",
+            "{name}: ssim {similarity:.4}, far pixels {far}; what was drawn is in {}",
             out.display()
         );
     }
@@ -364,6 +371,40 @@ fn draw(renderer: &mut Renderer, list: &DisplayList) -> RgbaImage {
 fn differing(a: &RgbaImage, b: &RgbaImage) -> usize {
     let (a, b) = (a.data.as_chunks::<4>().0, b.data.as_chunks::<4>().0);
     a.iter().zip(b).filter(|(a, b)| a != b).count()
+}
+
+/// How many pixels of the two are far apart in one channel or more.
+fn far_pixels(a: &RgbaImage, b: &RgbaImage) -> usize {
+    let (a, b) = (a.data.as_chunks::<4>().0, b.data.as_chunks::<4>().0);
+    a.iter()
+        .zip(b)
+        .filter(|(a, b)| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > FAR))
+        .count()
+}
+
+/// The comparison itself: without its logo, or in another colour, a frame is
+/// not the golden's, though its likeness as a whole says it is.
+#[test]
+fn a_missing_logo_and_another_colour_are_seen() {
+    let mut case = inputs::case(&inputs::INPUTS[3], StyleId::Clean, BTreeMap::new());
+    case.edit.caption_position = CaptionPlacement::new(0.0).unwrap();
+    let scene = branded(&case, [Some(MAIN), None], None);
+    let mut r = renderer(SQUARE.0);
+    let mut drawn = |scene: &Scene, list: &DisplayList| {
+        r.render_to_image(&pattern(1080, 1920), Rotation::R0, list, scene.fonts())
+            .unwrap()
+    };
+    let list = with_logo(&scene, 1_500, SQUARE.1, Corner::TopRight);
+    let whole = drawn(&scene, &list);
+    let bare = drawn(&scene, &scene.frame_at(OutMs::new(1_500)));
+    let other = branded(&case, [Some(SECOND), None], None);
+    let list = with_logo(&other, 1_500, SQUARE.1, Corner::TopRight);
+    let other = drawn(&other, &list);
+    for (what, image) in [("no logo", bare), ("another colour", other)] {
+        let (like, far) = (ssim::ssim(&whole, &image), far_pixels(&whole, &image));
+        println!("{what}: ssim {like:.4}, far pixels {far}");
+        assert!(far > GOLDEN_FAR_MAX, "{what}: {far}");
+    }
 }
 
 #[test]

@@ -88,6 +88,13 @@ let owed = false;
 let changing = false;
 /** Goes up at every notification of the stores `place()` reads. */
 let seen = 0;
+/**
+ * The kit the person set last in this tab, and the one that stood before their changes. A kit that was only read
+ * (an account that signed in, another tab's) is not one: nobody chose it here, so nothing here may take it back.
+ */
+let chosen: { kit: BrandKit; before: BrandKit | null } | undefined;
+/** A kit that was only read, and the open clip whose scene failed with it: it waits until that clip is left. */
+let refused: { kit: BrandKit | null; clipId: string } | undefined;
 /** The list looked for its next short while the clip that closed was still there, and stopped. */
 let turnedAway = false;
 let stopWatching: (() => void)[] = [];
@@ -138,7 +145,7 @@ function look(): void {
     const { kit, drawn, applied } = useBrandStore.getState();
     const next = drawnOf(kit);
     const at = same(drawn, next) ? "drawn" : place();
-    if (at === "busy") {
+    if (at === "busy" || (typeof at === "object" && refused?.clipId === at.clipId && refused.kit === kit)) {
       watch();
     } else if (typeof at === "object") {
       changing = true;
@@ -147,8 +154,9 @@ function look(): void {
     } else {
       rest();
       if (at === "free" || !same(applied, kit)) {
-        useBrandStore.setState({ applied: kit, ...(at === "free" && { drawn: next }) });
+        useBrandStore.setState({ applied: kit, ...(at === "free" && { drawn: next }), ...(refused !== undefined && { notDrawn: false }) });
       }
+      refused = undefined;
       // Step 5: the pictures of the list, when it rests.
       void redrawPosters();
     }
@@ -176,16 +184,25 @@ async function letGoOf(clipId: string): Promise<void> {
   }
 }
 
-/** A kit that could not be drawn leaves the form and the record too, unless something newer stands there. */
-async function putBack(failed: BrandKit | null, before: BrandState): Promise<void> {
+/**
+ * A kit that could not be drawn leaves the form and the record too, unless something newer stands there. One that
+ * was only read stays in both: it is saved, and one scene that failed says little about it.
+ */
+async function putBack(failed: BrandKit | null, before: BrandState, clipId: string): Promise<void> {
   const { kit, sub } = useBrandStore.getState();
   if (sub !== before.sub || !same(kit, failed)) {
     return;
   }
-  useBrandStore.setState({ kit: before.applied, notDrawn: true });
+  if (kit === null || chosen?.kit !== kit) {
+    refused = { kit, clipId };
+    useBrandStore.setState({ notDrawn: kit !== null });
+    return;
+  }
+  const back = before.applied ?? chosen.before;
+  useBrandStore.setState({ kit: back, notDrawn: true });
   if (sub !== null) {
     // A record that cannot be written keeps the kit that failed: the next page tries it, and comes back here.
-    await changeKit(sub, (stored) => (same(stored, failed) ? before.applied : stored)).catch(() => undefined);
+    await changeKit(sub, (stored) => (same(stored, failed) ? back : stored)).catch(() => undefined);
   }
 }
 
@@ -235,10 +252,12 @@ async function ended(clipId: string, made: { kit: BrandKit | null; failure: unkn
   if (failure === undefined || failure === made.failure) {
     return;
   }
-  useBrandStore.setState({ drawn: before.drawn, applied: before.applied });
+  // Another person's brand is nothing to go back to.
+  const applied = useBrandStore.getState().sub === before.sub ? before.applied : null;
+  useBrandStore.setState({ drawn: drawnOf(applied), applied });
   // The scene of before, and this change's own card taken away.
   await undoFailedChange().catch(() => undefined);
-  await putBack(made.kit, before);
+  await putBack(made.kit, before, clipId);
 }
 
 // ── What the person holds pressed ────────────────────────────────────────────
@@ -300,9 +319,14 @@ if (typeof window !== "undefined") {
 
 /**
  * Moves the drawn brand to the one that is set, when its moment has come. "moving": 300 ms after the last call,
- * while a control moves. "left": 200 ms after it, when the control was left or a choice was made.
+ * while a control moves. "left": 200 ms after it, when the control was left or a choice was made. `set`: the person's
+ * own change in this tab, and what stood before it.
  */
-export function applyBrand(how: "moving" | "left" = "left"): void {
+export function applyBrand(how: "moving" | "left" = "left", set?: { kit: BrandKit; before: BrandKit | null }): void {
+  if (set !== undefined) {
+    // Several changes, one after the other: what stood before the first of them.
+    chosen = { kit: set.kit, before: chosen !== undefined && chosen.kit === set.before ? chosen.before : set.before };
+  }
   soon = true;
   later(how === "moving" ? MOVING_MS : LEFT_MS);
 }

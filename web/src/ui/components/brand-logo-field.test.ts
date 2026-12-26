@@ -154,6 +154,8 @@ describe("the logo", () => {
     });
     await answer(0, { logo: LOGO, opaque: false });
     expect([kit(), m.kits.size]).toEqual([null, 0]);
+    // And the form is ready for that person's own (P562).
+    expect([text().includes(copy.reading), (find("brand-logo-choose") as HTMLButtonElement).disabled]).toEqual([false, false]);
   });
 
   it("the corner, \"Show the logo\" and \"Remove\"", async () => {

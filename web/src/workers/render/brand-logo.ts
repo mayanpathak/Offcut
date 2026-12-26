@@ -60,9 +60,17 @@ export function stillAt(edit: EditState, at: OutMs): { stillAt?: OutMs } {
   return logoOf(edit) === undefined ? {} : { stillAt: at };
 }
 
-/** For an export's answer, read after its last frame: a damaged file is found only when it is drawn. */
+/**
+ * For an export's answer, read after its last frame: a damaged file is found only when it is drawn. Its bytes are
+ * let go: the same picture, chosen again, has the same name, and its file is a whole one then.
+ */
 export function missingLogo(session: LogoSession): Pick<ExportedBrolls, "logoMissing"> {
-  return session.logo_missing() ? { logoMissing: true } : {};
+  if (!session.logo_missing()) {
+    return {};
+  }
+  read = undefined;
+  handed = undefined;
+  return { logoMissing: true };
 }
 
 /** With the session: what was handed over, not the file read. */

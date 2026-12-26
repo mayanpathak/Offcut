@@ -27,25 +27,25 @@ export async function setBrand(change: (kit: BrandKit) => BrandKit, how: "moving
   }
   const mine = change(before ?? EMPTY_KIT);
   useBrandStore.setState({ kit: mine, notDrawn: false });
-  applyBrand(how);
-  /** The form shows `kit`, if nothing newer, and nobody else's, stands there. */
-  const show = (kit: BrandKit | null): void => {
+  applyBrand(how, { kit: mine, before });
+  /** The form shows `kit`, if nothing newer, and nobody else's, stands there. `saved`: it holds this change. */
+  const show = (kit: BrandKit | null, saved: boolean): void => {
     const now = useBrandStore.getState();
     if (now.kit === mine && now.sub === sub) {
       useBrandStore.setState({ kit });
-      applyBrand("left");
+      applyBrand("left", saved && kit !== null ? { kit, before: mine } : undefined);
     }
   };
   try {
     const written = await changeKit(sub, (stored) => change(stored ?? EMPTY_KIT));
     if (JSON.stringify(written) !== JSON.stringify(mine)) {
       // Another tab's change is in the record too.
-      show(written);
+      show(written, true);
     }
     return "saved";
   } catch (error) {
     // What the device still holds; when it cannot be read either, what the form showed before.
-    show(await readKit(sub).catch(() => before));
+    show(await readKit(sub).catch(() => before), false);
     return error instanceof DOMException && error.name === "QuotaExceededError" ? "no_room" : "failed";
   }
 }

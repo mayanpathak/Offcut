@@ -14669,3 +14669,29 @@ The list stands in the section "Where Offcut is going.", first, above what is co
 **Tests.** No case added: nothing had to be mended. The runs are in the kit (`g16-run.sh`, `p561.sh`). `gate: ok`.
 
 **Batch:** B3. Decided unattended: the miss stays. Open: nothing.
+
+## Entry 534 - 2026-12-26 - V6.10 P562: The audit before the merge
+
+A fresh reader, told nothing of what the builder thought, read the whole change `ad777c0..d11da21` against plan §6, §15.2 and §15.4. **No blocker; nothing that breaks a decision of the founder's.** Eleven findings, each checked in the code first:
+
+| # | Finding | Live | Ending |
+|---|---|---|---|
+| F1, moderate | A brand that was only **read** (a sign-in, another account, another tab) and whose one scene fails was "put back" as if it had just been chosen: the saved brand deleted, or one person's written into another's record | flag on | fixed |
+| F2, small | After a reload the first request waited for the session also when no request would leave: the AI switched off, or "I will pick them myself" | **at the merge** | fixed |
+| F3, small | A damaged logo stayed broken when the same picture was chosen again, until a reload | flag on | fixed |
+| F4, small | 5 MB says nothing about how many pixels a picture has | flag on | left: tried in Chrome, a flat 20,000 x 20,000 picture is read in 2.7 s |
+| F5, small | "Remove my brand" and its "Cancel" lost the keyboard's focus | flag on | fixed |
+| F6, very rare | "Reading your logo..." stayed when the account changed while a file was read | flag on | fixed |
+| F7, small | A press on Export right after a change is lost when that change takes more than 2 s to draw | flag on | left: it takes 16 to 27 ms here; the 2 s are the plan's (§6.5) |
+| T1 | The six golden pictures would have passed without the logo and in another colour | tests | fixed |
+| T2 | Nothing showed that `brand-off.spec.ts`' names match real files | tests | checked by hand: they are the names in `dist-brand` |
+| T3 | The cases missing under F1, F2, F3 | tests | written |
+| T4 | The brand's browser specs do not run in CI | tests | the plan's choice: CI has no graphics card |
+
+**F1, as it is now (`apply-brand.ts`).** Only a brand set in this tab by the person goes back, in the form and in the record, to what was drawn before it, or to what stood before their first change. One that was only read stays in both; it is not tried again on the short that is open, the form says that it could not be drawn, and it is drawn once that short is left. When the account changes, the earlier person's brand is nothing to go back to any more (`brand-account.ts`).
+
+**T1.** The likeness of a whole frame is 0.998 without the logo and 1.000 in another colour, against a limit of 0.98. Now the pixels far from the golden's are counted too: 0 in each of the six, at most 400 allowed, 956 without the logo, 3,896 in another colour. The pictures themselves are unchanged.
+
+**Tests.** 9 new and 3 changed cases, nine of them red without the cures; 135 passed in 8 files. `offcut-scene`, `offcut-render` and `offcut-wasm-render` whole, once: 869 passed, 5 ignored as before. `brand.spec.ts` whole on a new `dist-brand`: 5 of 5, 3.8 minutes. Type check, linters: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: F4 and F7 are left. Open: nothing above "small". Found, not fixed: F4, F7.

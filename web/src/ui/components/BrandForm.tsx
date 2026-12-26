@@ -3,7 +3,7 @@
 // Everything is kept as it is chosen, and there is nothing to press at the end. While an export or a batch runs it
 // is disabled, wherever it is shown. Loaded by `lazy()`, only with `brand_kit` on.
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { brandForm as copy } from "../../copy/brand";
 import { messages } from "../../copy/messages";
@@ -108,48 +108,48 @@ function SignedOut({ place }: Required<BrandFormProps>) {
   );
 }
 
-/** "Remove my brand", which asks once. */
+/** "Remove my brand", which asks once. The focus goes to the question, and back to the button after "Cancel". */
 function RemoveAll({ onRemove }: { onRemove: () => void }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
-      <Button
-        variant="ghost"
-        size="sm"
-        data-testid="brand-remove"
-        onClick={() => {
-          setAsking(true);
-        }}
-      >
-        {copy.removeAll.button}
-      </Button>
-    );
-  }
+  const [asking, setAsking] = useState<boolean>();
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Not at the start: nothing was pressed yet.
+    if (asking !== undefined) {
+      place.current?.querySelector<HTMLElement>(asking ? "[role=alertdialog]" : "button")?.focus();
+    }
+  }, [asking]);
   return (
-    <div className={styles.ask} role="alertdialog" aria-label={copy.removeAll.button} data-testid="brand-remove-ask">
-      <p className={styles.hint}>{copy.removeAll.ask}</p>
-      <div className={styles.askRow}>
+    <div ref={place}>
+      {asking === true ? (
+        <div className={styles.ask} role="alertdialog" tabIndex={-1} aria-label={copy.removeAll.ask} data-testid="brand-remove-ask">
+          <p className={styles.hint}>{copy.removeAll.ask}</p>
+          <div className={styles.askRow}>
+            <Button variant="danger" size="sm" data-testid="brand-remove-yes" onClick={onRemove}>
+              {copy.removeAll.yes}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setAsking(false);
+              }}
+            >
+              {copy.removeAll.no}
+            </Button>
+          </div>
+        </div>
+      ) : (
         <Button
-          variant="danger"
+          variant="ghost"
           size="sm"
-          data-testid="brand-remove-yes"
+          data-testid="brand-remove"
           onClick={() => {
-            setAsking(false);
-            onRemove();
+            setAsking(true);
           }}
         >
-          {copy.removeAll.yes}
+          {copy.removeAll.button}
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            setAsking(false);
-          }}
-        >
-          {copy.removeAll.no}
-        </Button>
-      </div>
+      )}
     </div>
   );
 }

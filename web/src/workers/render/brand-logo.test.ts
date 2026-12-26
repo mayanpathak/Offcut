@@ -133,6 +133,16 @@ describe("what goes with it", () => {
     expect(logo.missingLogo(s)).toEqual({ logoMissing: true });
   });
 
+  it("a damaged file is let go of: the same picture, chosen again, is read and handed over anew (P562)", async () => {
+    const s = session();
+    await logo.giveLogo(s, withLogo(A));
+    s.missing = true;
+    logo.missingLogo(s);
+    m.files.set(`brand/${A}.png`, new Uint8Array(9));
+    await logo.giveLogo(s, withLogo(A));
+    expect(s.given).toEqual([`${A}:3`, `${A}:9`]);
+  });
+
   it("a style card names its instant only for a kit with a logo", () => {
     const at = 4_200 as OutMs;
     expect(logo.stillAt(withLogo(A), at)).toEqual({ stillAt: 4_200 });

@@ -358,6 +358,17 @@ describe("the form", () => {
       await Promise.resolve();
     });
     expect([host.textContent?.includes(copy.removeAll.ask), kit()?.main]).toEqual([true, "#ff8877"]);
+    // The focus is on the question, and after "Cancel" on the button it came from (P562).
+    expect(document.activeElement).toBe(by("brand-remove-ask"));
+    await act(async () => {
+      [...host.querySelectorAll("button")].find((b) => b.textContent === copy.removeAll.no)?.click();
+      await Promise.resolve();
+    });
+    expect([document.activeElement, kit()?.main]).toEqual([by("brand-remove"), "#ff8877"]);
+    await act(async () => {
+      by("brand-remove").click();
+      await Promise.resolve();
+    });
     await act(async () => {
       by("brand-remove-yes").click();
       await Promise.resolve();

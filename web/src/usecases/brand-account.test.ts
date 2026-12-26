@@ -106,13 +106,15 @@ describe("followAccount", () => {
   });
 
   it("gives another account its own kit or none, and never shows it the first one's meanwhile", async () => {
-    const { brand, setToken, followAccount, settle } = await page();
+    const { brand, setToken, followAccount, settle, useBrandStore } = await page();
     followAccount();
     setToken(tokenOf("a"));
     await settle();
     m.hold = true;
+    useBrandStore.setState({ applied: OF_A });
     setToken(tokenOf("b"));
-    expect(brand()).toMatchObject({ sub: null, kit: null });
+    // Nor is the first one's a brand to go back to, should the second's not be drawn (P562).
+    expect(brand()).toMatchObject({ sub: null, kit: null, applied: null });
     m.waiting?.();
     await settle();
     expect(brand()).toMatchObject({ sub: "b", kit: OF_B });

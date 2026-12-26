@@ -72,10 +72,13 @@ export function BrandLogoField({ kit: { logo, logoOn, corner }, disabled, onChan
     setReading(true);
     const taken = await takeLogo(file);
     // Another file since, or another person: this one is nobody's logo.
-    if (mine !== last.current || useBrandStore.getState().sub !== sub) {
+    if (mine !== last.current) {
       return;
     }
     setReading(false);
+    if (useBrandStore.getState().sub !== sub) {
+      return;
+    }
     if ("refused" in taken) {
       setRefused(taken.refused);
       return;

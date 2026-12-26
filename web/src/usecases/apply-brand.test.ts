@@ -179,11 +179,19 @@ const pass = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 const scenes = () => m.scenes as Scene[];
 /** The person chooses `kit`, as `set-brand.ts` does. */
 function choose(kit: BrandKit | null, how: "moving" | "left" = "left"): void {
+  const before = brand().kit;
   useBrandStore.setState({ kit, notDrawn: false });
   if (brand().sub !== null) {
     m.record.set("a", kit);
   }
-  applyBrand(how);
+  applyBrand(how, kit === null ? undefined : { kit, before });
+}
+/** `kit` is read for `sub`, as `brand-account.ts` does: at a sign-in, or from another tab. */
+function read(sub: string, kit: BrandKit): void {
+  m.record.set(sub, kit);
+  // What comes off the device is never the object that was put there.
+  useBrandStore.setState({ sub, kit: { ...kit }, notDrawn: false });
+  applyBrand();
 }
 /** The first short of a finished list, open in the editor. */
 async function opened(rows: ListedShort[] = [row(1, "ready"), row(2, "ready")]): Promise<void> {
@@ -407,6 +415,76 @@ describe("a brand that cannot be drawn", () => {
     await pass(LEFT_MS);
     expect([brand().kit, brand().drawn, brand().notDrawn]).toEqual([null, null, false]);
     expect(m.record.get("a")).toEqual(RED);
+  });
+});
+
+describe("a brand that was only read, and cannot be drawn (P562)", () => {
+  it("signed in with a short open: it stays in the form and on the device, is not tried again and again, and is drawn once the short is left", async () => {
+    await opened();
+    m.fails = 1;
+    read("a", RED);
+    await pass(LEFT_MS);
+    expect([brand().kit, brand().drawn, brand().notDrawn]).toEqual([RED, null, true]);
+    expect(m.record.get("a")).toEqual(RED);
+    const tried = scenes().length;
+    await update((e) => ({ ...e }), "scene", null);
+    await pass(1_000);
+    expect(scenes()).toHaveLength(tried + 1);
+    expect(scenes().at(-1)?.brand).toBeUndefined();
+    await backToShorts();
+    await pass(LEFT_MS);
+    expect([brand().drawn, brand().notDrawn]).toEqual([drawnOf(RED), false]);
+  });
+
+  it("another person's: the brand of the one before is neither drawn, nor shown, nor written for them", async () => {
+    await opened();
+    choose(BLUE);
+    await pass(LEFT_MS);
+    useBrandStore.setState({ sub: null, kit: null, applied: null });
+    m.fails = 1;
+    read("b", RED);
+    await pass(LEFT_MS);
+    expect([brand().kit, brand().drawn]).toEqual([RED, null]);
+    expect([m.record.get("a"), m.record.get("b")]).toEqual([BLUE, RED]);
+    expect(scenes().at(-1)?.brand).toBeUndefined();
+  });
+
+  it("the person changes while a colour fails: nothing of the one before comes back", async () => {
+    await opened();
+    choose(BLUE);
+    await pass(LEFT_MS);
+    const go = held();
+    m.fails = 1;
+    choose(GREEN);
+    await pass(LEFT_MS);
+    useBrandStore.setState({ sub: null, kit: null, applied: null });
+    read("b", RED);
+    go();
+    await pass(LEFT_MS);
+    expect([brand().kit, brand().drawn, brand().applied]).toEqual([RED, drawnOf(RED), RED]);
+    expect(m.record.get("b")).toEqual(RED);
+  });
+
+  it("another tab's change is not taken back", async () => {
+    await opened();
+    choose(BLUE);
+    await pass(LEFT_MS);
+    m.fails = 1;
+    read("a", RED);
+    await pass(LEFT_MS);
+    expect([m.record.get("a"), brand().kit, brand().drawn]).toEqual([RED, RED, drawnOf(BLUE)]);
+  });
+
+  it("a colour chosen before the saved brand was ever drawn goes back to the saved one", async () => {
+    await opened();
+    read("a", BLUE);
+    choose(GREEN);
+    choose(RED);
+    m.fails = 1;
+    await pass(LEFT_MS);
+    expect([m.record.get("a"), brand().kit]).toEqual([BLUE, BLUE]);
+    await pass(LEFT_MS);
+    expect(brand().drawn).toEqual(drawnOf(BLUE));
   });
 });
 
