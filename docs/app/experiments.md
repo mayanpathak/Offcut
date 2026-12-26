@@ -354,3 +354,16 @@ The panel's own content, the video getting smaller and the canvas cost nothing t
 | 2 in the same page, back and the next one | both exported, peak 3,094 MB, 197 and 203 s | both exported, peak 3,119 MB, 222 and 228 s |
 
 **Ten cold starts,** from the tap to the page's first picture: 2.50 to 3.25 s, half at most 2.7; Home's content 0.6 to 1.1 s later. No address bar and no white flash; between our icon and Home about half a second of plain dark.
+
+### B4: the preview at 360 x 640 against 540 x 960 (2026-12-27, night; the same phone, `te73-30s`, 12 s a play)
+
+| In turn | Pictures a second | Late | The phone's skin |
+|---|---|---|---|
+| 540 x 960 | 25.3, 26.3 | 1, 7 | 39.8 C |
+| 360 x 640 | 25.3, 25.4 | 2, 14 | 40.0 C |
+| 540 x 960 | 25.1, 25.5 | 7, 9 | 40.2 C |
+| 360 x 640 | 25.6, 25.1 | 14, 0 | 40.3 to 40.5 C |
+
+The line to stay was 2 more a second in both rounds, or 26. Neither: dropped (D-1091). At "half" and at "peek" the two could not be told apart by eye on the emulated phone. 56% fewer pixels and the same speed: the engine's drawing size is not the limit.
+
+**Play after the editor appears:** the video could play after 0.70 to 0.76 s in three of four openings, and after 4.05 s in one, the first of a new build. A tap made at once was kept each time and played 0.25 to 0.3 s after that.

@@ -501,3 +501,13 @@ The founder's answer in B4's pre-flight (AP-26). Until now back from an edited v
 **A computer:** nothing. Phone files and tests only.
 
 **Tests.** Two more in `phone-transport` and `use-rest`. The spec's three, green twice in a row, about 75 s side by side. They need `VITE_ASSET_BASE_URL` in the environment, as every media suite does. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 32 - 2026-12-27 - B4a: The phone's smaller preview, tried and dropped
+
+**No code changes.** The founder allowed the phone's preview to be drawn at 360 x 640 in place of 540 x 960, if that was clearly smoother. Both builds were measured in turn on the real phone, old, new, old, new: 25.1 to 26.3 pictures a second before, 25.1 to 25.6 with the change. It is not smoother, so it is not in (D-1091; the numbers are in experiments.md).
+
+**What it tells:** the size the engine draws at does not limit this phone. B3's list of what else it is not stands in the kit's notes. Nothing else was guessed at in this batch.
+
+**The early tap on Play** (P480), measured in the same stretch: kept each time, and played when the video was there, 1.0 s after the editor appeared in three openings and 4.4 s in one.
+
+**A computer:** nothing. **Tests:** none; the page is the same. `gate: ok`. **Real calls:** none.
