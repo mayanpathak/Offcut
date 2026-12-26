@@ -27,6 +27,11 @@ vi.mock("../persistence/brand-repo", () => ({
   },
 }));
 
+// No short is open and no list is shown: what draws them is not loaded at each new page.
+vi.mock("./review-update", () => ({ update: vi.fn(), undoFailedChange: vi.fn() }));
+vi.mock("./run-source-pipeline", () => ({ resumeShorts: vi.fn() }));
+vi.mock("./brand-posters", () => ({ redrawPosters: () => Promise.resolve() }));
+
 const OF_A: BrandKit = { main: "#0a1f5c", font: "modern", logoOn: true, corner: "top_left" };
 const OF_B: BrandKit = { main: "#ff0000", font: "heavy", logoOn: true, corner: "top_right" };
 

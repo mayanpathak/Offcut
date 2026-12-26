@@ -18,6 +18,9 @@ export function brandPolicies(to, fromFile) {
     // P546 (§6.5): one change by the person.
     { from: fromFile("usecases", "set-brand.ts"), allow: [{ to: to("usecases", "apply-brand.ts") }, { to: to("usecases", "review-update.ts") }] },
     { from: fromFile("usecases", "brand-account.ts", "dev-faults.ts"), allow: { to: to("usecases", "apply-brand.ts") } },
+    // P552 (D-1128): the list's pictures, by the pass that exists.
+    { from: fromFile("usecases", "apply-brand.ts"), allow: { to: to("usecases", "brand-posters.ts") } },
+    { from: fromFile("usecases", "brand-posters.ts"), allow: [{ to: to("usecases", "frame-existing.ts") }, { to: to("usecases", "prepare-shorts.ts") }] },
     // P549 (D-1127): an export made without the logo says so, in the brand's own words.
     { from: fromFile("usecases", "export-brolls.ts", "export-brolls.test.ts"), allow: { to: to("copy", "brand.ts") } },
   ];

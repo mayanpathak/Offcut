@@ -88,7 +88,7 @@ export function listBySource(id: SourceId): Promise<ShortRow[]> {
 }
 
 /** What a row's card may change once the list is made: its state and the person's marks. */
-export type ShortRowChange = Partial<Pick<ShortRow, "state" | "kept" | "deleted" | "posterPath" | "failure">>;
+export type ShortRowChange = Partial<Pick<ShortRow, "state" | "kept" | "deleted" | "posterPath" | "posterBrand" | "failure">>;
 
 /** Merges `change` into the row; `undefined` (and nothing written) when there is no such row. */
 export function updateState(id: SourceId, shortId: ShortId, change: ShortRowChange): Promise<ShortRow | undefined> {
@@ -134,7 +134,7 @@ export function markPosterStale(id: SourceId, shortId: ShortId): Promise<boolean
  * the mark of `markPosterStale` is taken off and the poster's path kept, in
  * one transaction. `false`, and nothing written, when there is no such row.
  */
-export function posterRedrawn(id: SourceId, shortId: ShortId, posterPath: string): Promise<boolean> {
+export function posterRedrawn(id: SourceId, shortId: ShortId, posterPath: string, posterBrand?: string): Promise<boolean> {
   return guarded(async () => {
     const db = await openShortsDb();
     const tx = db.transaction(SHORT_STORES.shorts, "readwrite");
@@ -143,7 +143,8 @@ export function posterRedrawn(id: SourceId, shortId: ShortId, posterPath: string
       await tx.done;
       return false;
     }
-    const next: ShortRow = { ...stored.value, posterPath };
+    // V6.10 (D-1128): and the brand it was drawn with, when there is one to name.
+    const next: ShortRow = { ...stored.value, posterPath, ...(posterBrand !== undefined && { posterBrand }) };
     delete next.posterStale;
     await tx.store.put({ schemaVersion: stored.schemaVersion, value: next }, [id, shortId]);
     await tx.done;

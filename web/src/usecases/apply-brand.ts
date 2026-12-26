@@ -14,6 +14,7 @@ import { usePreviewStore } from "../state/preview-store";
 import { useShortsStore } from "../state/shorts-store";
 import { pool } from "../workers/pool";
 import { drawnOf } from "./brand-colors";
+import { redrawPosters } from "./brand-posters";
 import { undoFailedChange, update } from "./review-update";
 import { resumeShorts } from "./run-source-pipeline";
 
@@ -148,6 +149,8 @@ function look(): void {
       if (at === "free" || !same(applied, kit)) {
         useBrandStore.setState({ applied: kit, ...(at === "free" && { drawn: next }) });
       }
+      // Step 5: the pictures of the list, when it rests.
+      void redrawPosters();
     }
   }
   if (!ofTheOpenClip()) {

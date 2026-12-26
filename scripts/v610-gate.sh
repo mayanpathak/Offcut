@@ -68,6 +68,17 @@ ALLOW=(
   # P550, the mechanical class (DC-90): two files take `lazy` and `Suspense` from an import they have
   'web/src/ui/components/ExportButton.tsx|^import \{ useEffect \} from "react";$'  # DC-90
   'web/src/ui/pages/SettingsPage.tsx|^import \{ useState \} from "react";$'  # DC-90
+  # P552: a poster's brand beside its path, and a poster of another brand is one to draw again (plan 15.2)
+  'web/src/persistence/shorts-repo.ts|^export type ShortRowChange = Partial<Pick<ShortRow, .* \| "posterPath" \| "failure">>;$'  # D-1128
+  'web/src/persistence/shorts-repo.ts|^export function posterRedrawn\(id: SourceId, shortId: ShortId, posterPath: string\): Promise<boolean> \{$'  # D-1128
+  'web/src/persistence/shorts-repo.ts|^    const next: ShortRow = \{ \.\.\.stored\.value, posterPath \};$'  # D-1128
+  'web/src/usecases/short-poster.ts|^export async function drawShortPoster\(row: ListedShort\): Promise<\{ posterPath\?: string \}> \{$'  # D-1128
+  'web/src/usecases/short-poster.ts|^  return \{ posterPath: path \};$'  # D-1128
+  'web/src/usecases/redraw-poster.ts|^/\*\* The shorts of `sourceId` whose poster was drawn before their path came, by short\. .*\*/$'  # D-1128
+  'web/src/usecases/redraw-poster.ts|^  return new Set\(rows\.filter\(\(row\) => row\.posterStale === true && .*$'  # D-1128
+  'web/src/usecases/redraw-poster.ts|^      posterPath = \(await drawShortPoster\(row\)\)\.posterPath;$'  # D-1128
+  'web/src/usecases/redraw-poster.ts|^  await shortsRepo\.posterRedrawn\(row\.sourceId, row\.shortId, posterPath\)\.catch\(\(\) => undefined\);$'  # D-1128
+  'web/src/usecases/redraw-poster.ts|^    useShortsStore\.getState\(\)\.putRow\(\{ \.\.\.now, posterPath, posterDrawn: Date\.now\(\) \}\);$'  # D-1128
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

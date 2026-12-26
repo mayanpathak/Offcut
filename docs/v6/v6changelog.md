@@ -14450,3 +14450,21 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 1 case added to `account.test.ts`; 6 to `brand-account.test.ts`, 4 to `device-account.test.ts`, 3 to `brand-repo.test.ts`. The tests of `sign-out.ts` and `restore-session.ts`: unedited, green. That the worker keeps a logo another tab removed is `brand-logo.test.ts`'s since P542. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: the sweep's stop. Open: nothing. Found, not fixed: nothing.
+
+## Entry 524 - 2026-12-26 - V6.10 P552: Shorts made earlier: their pictures
+
+**What changed.** When the brand's colours or font change, the pictures of the shorts already in the list are drawn again, quietly, one after the other, each once. A short's row remembers the brand its picture was drawn with (`posterBrand`); nothing is marked, so no mark can be lost. A picture has no logo in it, so setting or moving the logo draws nothing.
+
+**When.** The pass that exists (after the queue, after "Back to all shorts", when a list comes back) takes the pictures of another brand too. A change made while the list rests starts one more (`brand-posters.ts`), after a pass under way, with a stop signal of its own: a new video's "Cancel" stays that video's. Many changes during one pass give one more pass. "Start over" ends it at the picture in hand.
+
+**With the flag off** no row names a brand and no picture is drawn again. A build without `vision` keeps the older pictures.
+
+**In Chrome** (`dist-brand`), a list of 14 cards that came back after a reload, no short opened, a colour typed in Settings: all 14 pictures have it after 3.1 and 3.5 s from the last key, about 0.2 s each. The very first time took 17.7 s, because the same pass first finished reading the faces of nine shorts, which today's product does then too. A second reload drew none again. A new clip dropped while the pictures were being drawn was taken after 0.2 s and never told "still working" (G-16). The film gives six different shorts; the other eight cards were whole copies of them, made for this reading.
+
+**Differences from the plan.** None. `brand-account.test.ts` gives three modules made-up ones, because loading them all made its first test slow.
+
+**`ALLOW` rows:** 10, in the three files plan §15.2 names (D-1128).
+
+**Tests.** 8 cases in `brand-posters.test.ts`, 1 added to `redraw-poster.test.ts`. `frame-existing`, `prepare-shorts`, `shorts-repo`, `short-poster`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: nothing. Open: nothing. Found, not fixed: nothing.

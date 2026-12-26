@@ -292,6 +292,12 @@ export type ShortRow = {
    */
   posterStale?: boolean;
   /**
+   * V6.10 (v6.10implementation D-1128): the brand the poster was drawn with,
+   * as `posterKey` gives it (its colours and font, never the logo). Absent
+   * reads as "", none. An optional member: no structure version.
+   */
+  posterBrand?: string;
+  /**
    * V6.9 (v6.9implementation D-934): the later batch that made the row ("Ask
    * for more", the rules' batch, a pick), by an id made on this device. A row
    * of the first list has none. An optional member: no structure version.
