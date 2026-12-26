@@ -11,6 +11,7 @@ import { soundCopy } from "../../copy/sound";
 import { useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
 import { NO_INTAKE, useIntakeStore } from "../../state/phone-intake-store";
+import { usePreviewStore } from "../../state/preview-store";
 import { PHONE_OFF, setPhoneState } from "../../state/phone-store";
 import { useReadyStore } from "../../state/phone-ready-store";
 import { letGoReady, phoneTakes } from "../../usecases/phone-deliver";
@@ -78,7 +79,7 @@ afterEach(async () => {
 it("working: what it does now, how far, and never back", async () => {
   await now({ status: "gating", exportId: "e" as never });
   expect([state(), get("export-stage")?.textContent]).toEqual(["working", words.preparing]);
-  expect((get("export-cancel") as HTMLButtonElement).disabled).toBe(true);
+  expect((get("export-cancel") as HTMLButtonElement).disabled).toBe(false);
   await now({ gettingMusic: true });
   expect(get("export-stage")?.textContent).toBe(soundCopy.export.gettingMusic);
   await now({ gettingMusic: false, status: "rendering", done: 40, total: 100 });
@@ -123,6 +124,43 @@ it.each([["Android's back", back], ["Cancel", () => press("export-cancel")]])("%
   expect(did.cancelJob).toHaveBeenCalledExactlyOnceWith("export");
 });
 
+it("back before the job has begun asks at once, and 'Stop' stops it the moment it can be stopped", async () => {
+  await now({ status: "gating" });
+  await wait();
+  await back();
+  expect(get("phone-ask")?.textContent).toContain(phoneWords.ask.stopExport.title);
+  await press("ask-yes");
+  expect([did.cancelJob.mock.calls.length, (get("export-cancel") as HTMLButtonElement).disabled, get("export-stage")?.textContent]).toEqual([0, true, words.stopping]);
+  await now({ status: "rendering", done: 0, total: 9 });
+  expect(did.cancelJob).toHaveBeenCalledExactlyOnceWith("export");
+});
+
+it.each([[0, "img"], [499, "img"], [500, "canvas"], [9000, "canvas"]])("the picture of a video that stands at %i ms: in the blurred opening the sharp first one (%s)", async (position, shown) => {
+  URL.createObjectURL = vi.fn(() => "blob:first");
+  URL.revokeObjectURL = vi.fn();
+  HTMLCanvasElement.prototype.getContext = vi.fn(function (this: HTMLCanvasElement) { return { canvas: this, drawImage: vi.fn(), getImageData: () => ({ data: [9, 9, 9, 255] }) }; }) as never;
+  const video = document.body.appendChild(document.createElement("canvas"));
+  video.dataset["testid"] = "preview-canvas";
+  usePreviewStore.setState({ position: position as never });
+  useIntakeStore.setState({ picture: new Blob(["first"]) });
+  await now({ status: "gating", exportId: "e" as never });
+  await wait();
+  const own = document.querySelector('[data-testid="phone-export"] canvas')?.hasAttribute("data-drawn");
+  expect([own, document.querySelector('[data-testid="phone-export"] img') !== null]).toEqual(shown === "canvas" ? [true, false] : [false, true]);
+  video.remove();
+});
+
+it("'Stop' said to an export that then fails by itself stops nothing later", async () => {
+  await now({ status: "gating" });
+  await press("export-cancel");
+  await wait();
+  await press("ask-yes");
+  await now(failed("E_ENCODE_VIDEO"));
+  expect(state()).toBe("failed");
+  await now({ status: "rendering", done: 1, total: 9 });
+  expect(did.cancelJob).not.toHaveBeenCalled();
+});
+
 it("a file that is being saved cannot be stopped: Cancel is off and back is quiet", async () => {
   await now({ status: "saving" });
   await wait();
@@ -143,10 +181,20 @@ it("ready: length and size, Share from the tap with the short's name, Save once,
   URL.revokeObjectURL = vi.fn();
   const saved: string[] = [];
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.download); });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const later = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); await Promise.resolve(); });
   await press("export-save");
   await press("export-save");
   expect(saved).toEqual([NAME]);
   expect(text()).toContain(words.look);
+  // Chrome's own window may have been cancelled: later, and not before, another copy can be asked for.
+  await later(4900);
+  expect(get("export-save")?.textContent).toBe(words.saved);
+  await later(200);
+  expect([get("export-save")?.textContent, text().includes(words.look)]).toEqual([words.saveAgain, true]);
+  await press("export-save");
+  expect([saved.length, get("export-save")?.textContent]).toEqual([2, words.saved]);
+  vi.useRealTimers();
   await press("export-finish");
   expect(document.getElementById("editor")).not.toBeNull();
   expect(useReadyStore.getState().ready).toBeNull();

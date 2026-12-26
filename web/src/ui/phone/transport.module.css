@@ -74,6 +74,11 @@
   transform: scale(2, 0.75);
 }
 
+/* One ring, on the line: not the page's own square one as well. */
+.scrub:focus-visible {
+  outline: none;
+}
+
 .scrub:focus-visible .line {
   outline: 2px solid var(--ph-text);
   outline-offset: 6px;

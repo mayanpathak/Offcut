@@ -367,3 +367,28 @@ The panel's own content, the video getting smaller and the canvas cost nothing t
 The line to stay was 2 more a second in both rounds, or 26. Neither: dropped (D-1091). At "half" and at "peek" the two could not be told apart by eye on the emulated phone. 56% fewer pixels and the same speed: the engine's drawing size is not the limit.
 
 **Play after the editor appears:** the video could play after 0.70 to 0.76 s in three of four openings, and after 4.05 s in one, the first of a new build. A tap made at once was kept each time and played 0.25 to 0.3 s after that.
+
+### B4: the export screen on the real phone (2026-12-27, night; Chrome, 32-bit, skin about 40 C)
+
+**The walk by real taps, with one real call** (`te73-30s`, 27.6 s of video; the clip was handed in by the kit, because the cameras are broken): from the clip to the editor 11.4 s; the first export's "Getting ready" up to 13 s, then 48 s from the first picture to "ready" (17.4 MB, 720p).
+
+| The screen is kept on by our page (read with no tool attached) | |
+|---|---|
+| The editor, the video standing | no |
+| Exporting | yes |
+| After Cancel | no |
+| Ready | no |
+
+| Asked for | Seen |
+|---|---|
+| Android's back while it exports | "Stop the export?" at once; "Stop" took 1.8 s while it draws, 6 to 10 s in the first seconds |
+| Share | Android's sheet opens; back closes it and the screen is as before |
+| Save | Chrome asks "Choose where to download"; accepted, the file is in Downloads; cancelled, "Save again" saves it |
+
+**Memory, a 90-second clip:**
+
+| Check | B3 | B4 |
+|---|---|---|
+| 8 times to 9 s after Export | 0 crashes, peak 3,016 to 3,050 MB | 0 crashes, peak 3,008 to 3,061 MB |
+| 3 exports after a reload | 3 of 3 | 3 of 3 |
+| 2 in the same page, back and the next one | both exported, peak 3,119 MB, 222 and 228 s | both exported, twice over: 192 and 198 s, 194 and 200 s; **peak 3,155 and 3,145 MB, above the line of about 3,100** (the largest free piece the same, 240 MB) |

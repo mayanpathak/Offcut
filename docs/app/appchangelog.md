@@ -511,3 +511,23 @@ The founder's answer in B4's pre-flight (AP-26). Until now back from an edited v
 **The early tap on Play** (P480), measured in the same stretch: kept each time, and played when the video was there, 1.0 s after the editor appeared in three openings and 4.4 s in one.
 
 **A computer:** nothing. **Tests:** none; the page is the same. `gate: ok`. **Real calls:** none.
+
+## Entry 33 - 2026-12-27 - P482: The export on the real phone
+
+**The whole way was walked on the test phone by real taps,** from Home to a file in the phone's own folder, once with a real call to the two providers. The times, the lock and the memory are in experiments.md. The clip was handed in by the kit: the phone's cameras are broken, so Record was checked by its attributes only (AP-22).
+
+**Three things only the real phone showed, cured in the phone's files:**
+
+- **Back did nothing for the first seconds of an export** (up to 13 s there, a moment on the emulated phone), and Cancel was off. Both ask at once now, and the screen says "Stopping" until the job has let go (D-1092).
+- **"Saved" stood there also when Chrome's own "Choose where to download" had been cancelled,** and could not be tapped again. After 5 s the button says "Save again" (D-1093).
+- **"Your short is ready" stood under a blurred picture** when the video had not been played: the short's own opening blur. The sharp first picture takes its place (D-1094).
+
+And one seen in a picture: the scrub bar reached by a keyboard had two rings; it has one.
+
+**Left as it is:** a "Stop" in the first seconds takes 6 to 10 s, because `cancelJob` cannot stop an export before it draws; that is a line in `cancel-job.ts`, a file outside §15.2. Chrome's question where to save, and its "File downloaded", are Chrome's.
+
+**Owed, the founder's hands:** one Share to a chat of their own, one unlock for the locked 90-second export, five minutes of holding the app.
+
+**A computer:** nothing. Read on the built page (`dist-phone`): `/`, `/app`, `/app/long` and the editor as before, one export downloaded as today, no ready screen, no wake lock; of the phone's files only the two small shared ones B3 named.
+
+**Tests.** New: 6 (`phone-export`). The page's whole unit run before the phone's three cures: 3,174 passed, none failed; the files changed after it were run again. `phone.spec.ts` once more on the last build. Type check and linter clean; `gate: ok`. **Real calls:** one transcript and one plan, $0.0039 by the ledger (3,549,786 to 3,553,636 micro-dollars).

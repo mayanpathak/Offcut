@@ -77,6 +77,8 @@ export const phoneWords = {
     preparing: "Getting ready",
     making: "Making the video",
     finishing: "Finishing",
+    /** After "Stop", until the job has let go: up to ten seconds in an export's beginning. */
+    stopping: "Stopping",
     /** D-1084: every export of such a phone. */
     size720: "720p",
     ready: "Your short is ready",
@@ -84,6 +86,8 @@ export const phoneWords = {
     share: "Share",
     save: "Save to phone",
     saved: "Saved",
+    /** A little after "Saved": Chrome may have asked where to save, and does not tell the page that it was cancelled. */
+    saveAgain: "Save again",
     /** TE-76: a saved short is in the phone's gallery. */
     look: "Saved. Look in your gallery.",
     tooLarge: "This short is too large to share from here. Save it, then share it from your gallery.",

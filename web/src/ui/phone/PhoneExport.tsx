@@ -17,7 +17,9 @@ import { holdAwake } from "../../platform/wake-lock";
 import { programLength, useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
 import { useIntakeStore } from "../../state/phone-intake-store";
+import { usePreviewStore } from "../../state/preview-store";
 import { type ReadyShort, useReadyStore } from "../../state/phone-ready-store";
+import type { ExportStatus } from "../../state/machines/export-machine";
 import { useShortsStore } from "../../state/shorts-store";
 import { cancelJob, failureShown } from "../../usecases/cancel-job";
 import { letGoReady, readyFile, readyScreen, saveToPhone } from "../../usecases/phone-deliver";
@@ -57,11 +59,15 @@ export function useExportView(): ExportView {
   return status === "done" && short !== null ? { state: "ready", short } : null;
 }
 
-/** The short as the editor showed it when Export was tapped: copied small from the video's own canvas. */
+/** The short's opening is a blur that clears (offcut-scene, `REVEAL_MS`), and a video never played stands in it. */
+const OPENING_MS = 500;
+
+/** The short as the editor showed it when Export was tapped: copied small from the video's own canvas; in its opening, the video's first picture instead, which is sharp. */
 function Picture() {
   const exportId = useExportStore((s) => s.exportId);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawn, setDrawn] = useState(false);
+  const [blurred, setBlurred] = useState(false);
   const first = useBlobUrl(useIntakeStore((s) => s.picture) ?? undefined);
   const fromList = useShortsStore((s) => s.open !== null);
   useLayoutEffect(() => {
@@ -71,6 +77,7 @@ function Picture() {
       return;
     }
     const { width, height } = pen.canvas;
+    setBlurred((usePreviewStore.getState().position ?? 0) < OPENING_MS);
     try {
       pen.drawImage(shown, 0, 0, width, height);
       // A canvas nothing was drawn on yet gives an empty picture.
@@ -79,10 +86,11 @@ function Picture() {
       setDrawn(false);
     }
   }, [exportId]);
+  const own = drawn && !(blurred && first !== undefined && !fromList);
   return (
     <div className={styles.picture}>
-      <canvas ref={canvas} width={360} height={640} aria-hidden="true" data-drawn={drawn ? "" : undefined} />
-      {drawn ? null : first === undefined || fromList ? <PictureIcon /> : <img src={first} alt="" />}
+      <canvas ref={canvas} width={360} height={640} aria-hidden="true" data-drawn={own ? "" : undefined} />
+      {own ? null : first === undefined || fromList ? <PictureIcon /> : <img src={first} alt="" />}
     </div>
   );
 }
@@ -136,7 +144,7 @@ function Working({ onCancel, stopping }: { onCancel: () => void; stopping: boole
   // Through a custom property: the page's rules allow no style attribute.
   useEffect(() => { bar.current?.style.setProperty("--far", String(percent / PERCENT)); }, [percent]);
   const begun = percent > 0 && !music;
-  const stage = status === "muxing" || status === "saving" ? words.finishing : music ? soundCopy.export.gettingMusic : begun ? words.making : words.preparing;
+  const stage = stopping ? words.stopping : status === "muxing" || status === "saving" ? words.finishing : music ? soundCopy.export.gettingMusic : begun ? words.making : words.preparing;
   return (
     <>
       <h1 className={styles.title}>{words.title}</h1>
@@ -147,17 +155,23 @@ function Working({ onCancel, stopping }: { onCancel: () => void; stopping: boole
       </div>
       <p className={styles.keep}>{phoneWords.work.keepOpen}</p>
       <div className={styles.foot}>
-        <Button variant="ghost" busy={stopping} disabled={stopping || !cancellable(status)} onClick={onCancel} data-testid="export-cancel">{messages.cancel.button}</Button>
+        <Button variant="ghost" busy={stopping} disabled={stopping || !stoppable(status)} onClick={onCancel} data-testid="export-cancel">{messages.cancel.button}</Button>
       </div>
     </>
   );
 }
 
-/** A file that is being saved is whole, and one that has not begun has nothing to stop (TS §12.2). */
+/** The job can be stopped now (TS §12.2). */
 const cancellable = (status: string): boolean => status === "rendering" || status === "muxing";
+
+/** The person may say "stop": only a file that is being saved is whole. On a phone the time before the job begins is long enough to change one's mind in, and a back that does nothing is not Android's: the answer waits for the job. */
+const stoppable = (status: ExportStatus): boolean => exportRunning(status) && status !== "saving";
 
 /** What could not be done stands in the website's list too; here it gets no tick. */
 const MISSED: readonly string[] = [soundCopy.export.voiceAlone, soundCopy.export.musicAlone, soundCopy.states.ownGone];
+
+/** "Saved", before the button can save another copy. */
+const SAVED_MS = 5000;
 
 function Ready({ short }: { short: ReadyShort }) {
   const summary = useExportStore((s) => s.summary);
@@ -167,6 +181,15 @@ function Ready({ short }: { short: ReadyShort }) {
   // Android would not take it: Save has its place, as for one that is too large.
   const [refused, setRefused] = useState(false);
   const sharing = useRef(false);
+  // Chrome may ask where to save, in a window of its own, and tells the page nothing of it (read on the phone: no focus
+  // event either). So "Saved" stands long enough that a second tap makes no second copy; then one can be asked for.
+  const [again, setAgain] = useState(false);
+  useEffect(() => {
+    if (!saved || again) return undefined;
+    const timer = window.setTimeout(() => { setAgain(true); }, SAVED_MS);
+    return () => { window.clearTimeout(timer); };
+  }, [saved, again]);
+  const done = saved && !again;
   const [canShare] = useState(() => { const file = readyFile(); return file !== undefined && canShareFile(file); });
   const shares = canShare && !refused;
   const rows = summary === undefined ? [] : summaryRows(summary, parts);
@@ -193,7 +216,7 @@ function Ready({ short }: { short: ReadyShort }) {
       {shares ? null : <p className={styles.large} data-testid="export-too-large">{words.tooLarge}</p>}
       <div className={styles.actions}>
         {shares ? <Button variant="primary" onClick={share} data-testid="export-share">{words.share}</Button> : null}
-        <Button variant={shares ? "secondary" : "primary"} disabled={saved} {...(saved && { icon: <CheckIcon /> })} onClick={() => { saveToPhone(); setSaved(true); }} data-testid="export-save">{saved ? words.saved : words.save}</Button>
+        <Button variant={shares ? "secondary" : "primary"} disabled={done} {...(done && { icon: <CheckIcon /> })} onClick={() => { saveToPhone(); setSaved(true); setAgain(false); }} data-testid="export-save">{done ? words.saved : saved ? words.saveAgain : words.save}</Button>
         <p className={styles.said} role="status">{saved ? words.look : ""}</p>
       </div>
       <section className={styles.changed} data-testid="export-outcome">
@@ -252,18 +275,23 @@ export function PhoneExport({ view, shown }: { view: Exclude<ExportView, null>; 
     return () => { awake.release(); };
   }, [running]);
   // A question that can no longer be kept goes by itself.
-  const ask = asking && cancellable(status);
-  useEffect(() => { if (asking && !cancellable(status)) setAsking(false); }, [asking, status]);
+  const ask = asking && stoppable(status);
+  useEffect(() => { if (asking && !stoppable(status)) setAsking(false); }, [asking, status]);
+  // "Stop" said before the job began stops it the moment it can be stopped.
+  useEffect(() => {
+    if (!stopping) return;
+    if (cancellable(status)) void cancelJob("export").finally(() => { setStopping(false); });
+    else if (!stoppable(status)) setStopping(false);
+  }, [stopping, status]);
 
   useBack(shown, () => {
     if (view.state === "ready") letGoReady();
     else if (view.state === "failed") dismissExport();
-    else if (cancellable(useExportStore.getState().status)) setAsking(true);
+    else if (!stopping && stoppable(useExportStore.getState().status)) setAsking(true);
   });
   const stop = (): void => {
     setAsking(false);
     setStopping(true);
-    void cancelJob("export").finally(() => { setStopping(false); });
   };
   let content: ReactNode;
   if (view.state === "working") content = <Working onCancel={() => { setAsking(true); }} stopping={stopping} />;
