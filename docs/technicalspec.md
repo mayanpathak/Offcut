@@ -930,6 +930,7 @@ offcut/
 │   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
 │   ├── eslint.layers.js               (V6.8, P396; V6.9, P440) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line; from V6.9 it also hands on eslint.control.js' edges
 │   ├── eslint.control.js              (V6.9, P440, P442; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `readMeter`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
+│   ├── eslint.brand.js                (V6.10, P544 on; v6.10implementation §15.2) the lint edges of the brand's files (`brandPolicies`), spread into the layer policies by eslint.layers.js, each added by its prompt
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -1142,6 +1143,10 @@ offcut/
 │   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
 │   │   │   ├── brand-colors.ts       (V6.10, P536; v6.10implementation §7.1) the colour rule: `drawnColor` makes a dark colour lighter until it reads on the dark panel, a grey one near white; `closeToWhite`, `isHex`, `threeToSix`
 │   │   │   ├── brand-colors.test.ts  (V6.10, P536) fixtures/brand/colors.json row by row (the scene's test reads it too), the hue kept, what is no colour
+│   │   │   ├── device-account.ts     (V6.10, P544; v6.10implementation D-1148) the stored token's account and its brand, read from the device before the first short of a page: at most 2 s, never an error
+│   │   │   ├── device-account.test.ts
+│   │   │   ├── brand-account.ts      (V6.10, P544; D-1124, D-1130, D-1131) the brand follows the account: another one's own or none; an empty first moment of a page is no sign-out
+│   │   │   ├── brand-account.test.ts
 │   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── run-source-pipeline.quota.test.ts  (V6.9, P429) no hours left for the video: a failure, not a pause
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
@@ -1307,6 +1312,8 @@ offcut/
 │   │   │   ├── shorts-repo-after.test.ts  (V6.9, P444) putAfterHighest: the ids follow the highest row of the source, row and spec alike, read and written in one read-write transaction (D-928)
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (V6.10)
+│   │   │   ├── brand-repo.ts          (V6.10, P544; D-1124, §6.6) the brand by account in the `meta` store (`brandKit`): read, written, removed; the logos any account's brand names
+│   │   │   ├── brand-repo.test.ts
 │   │   │   ├── render-cache-repo.ts
 │   │   │   ├── render-cache-key.test.ts  (V6.5) the export cache's key has no member for a clip with no path; a path, and each other path, is another key (D-640)
 │   │   │   ├── frame-store.ts         (V6.5) a clip's path as clips/<clipId>/frame.json: written under another name then moved, never for a clip that is gone; unreadable or another version is no path (D-643)

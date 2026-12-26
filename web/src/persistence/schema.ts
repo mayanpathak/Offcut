@@ -57,6 +57,8 @@ export const META_KEYS = {
   lookDefault: "lookDefault",
   /** V6.7 (F-2, P349b): the music and sound-effect switches' last state, the start of the next clip. */
   soundDefault: "soundDefault",
+  /** V6.10 (D-1124, P544): each account's brand, `{ v: 1, kits }` (`brand-repo.ts`). */
+  brandKit: "brandKit",
 } as const;
 
 /**

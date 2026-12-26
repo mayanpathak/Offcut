@@ -14312,3 +14312,19 @@ The page sends no logo yet: that is P542. Without one, no list and no renderer c
 **CI of push 1:** run 51877375559 green. `model-download.spec.ts:213` passed only at its second try; it is not in the list of known flakes (its neighbour `:129` is). Recorded, not looked into.
 
 **Batch:** B2. Decided unattended: the `slide.rs` line. Open: CP 2's question on the corner. Found, not fixed: nothing.
+
+## Entry 516 - 2026-12-26 - V6.10 P544: The kit kept on the device, by account
+
+**What changed.** The brand has its record on this device: `brandKit` in the `meta` store that exists, `{ v: 1, kits: { [account]: kit } }`. No new database version, so an older build opens the same database and ignores the key. What is not a kit reads as none, and a damaged kit takes no other account's down.
+
+`device-account.ts` answers whose brand this browser holds before the first short of a page: `start-app.ts` waits for it before it restores a long video, only with `brand_kit` on. It asks the device alone (the stored token's account, then that account's kit), waits at most 2 s, and never fails: a storage that does not answer is a person without a brand. `brand-account.ts` then follows the account: another one brings its own kit or none, never for a moment the other person's; signing out hides the kit and leaves the record. **The empty first moment of a page, before its token was read, is not a sign-out.**
+
+Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `start-app.ts` takes today's steps and loads neither file.
+
+`eslint.brand.js` is new: it holds every import edge this release adds, one row a prompt.
+
+**Differences from the plan.** None.
+
+**Tests.** 38 new in three files (`brand-repo`, `device-account`, `brand-account`), among them the order of the start with the flag on and off. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

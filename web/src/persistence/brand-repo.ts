@@ -1,0 +1,97 @@
+// V6.10 (P544, v6.10implementation D-1124, §6.6): the person's brand on this device, by account, in the `meta`
+// store under `brandKit` as `{ v: 1, kits: { [sub]: kit } }`. No new database version: an older build ignores the
+// key. Nothing here leaves the device. What is not a kit reads as none; a kit that is damaged takes no other down.
+// A read or a write that the storage refuses rejects: who calls says what that means.
+
+import type { BrandCorner, BrandFont, BrandKit, StoredLogo } from "../state/brand-store";
+import { metaGet, metaSet } from "./db";
+import { META_KEYS } from "./schema";
+
+const VERSION = 1;
+const COLOUR = /^#[0-9a-f]{6}$/;
+const SHA16 = /^[0-9a-f]{16}$/;
+const FONTS: readonly unknown[] = ["modern", "heavy", "narrow", "comic", "slanted"] satisfies BrandFont[];
+const CORNERS: readonly unknown[] = ["top_left", "top_right"] satisfies BrandCorner[];
+
+const isFont = (value: unknown): value is BrandFont => FONTS.includes(value);
+const isCorner = (value: unknown): value is BrandCorner => CORNERS.includes(value);
+const isColour = (value: unknown): value is string | undefined => value === undefined || (typeof value === "string" && COLOUR.test(value));
+const isSide = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0;
+
+function asLogo(value: unknown): StoredLogo | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const { sha16, w, h } = value as Record<string, unknown>;
+  return typeof sha16 === "string" && SHA16.test(sha16) && isSide(w) && isSide(h) ? { sha16, w, h } : null;
+}
+
+/** `value` as a kit, with a kit's own members only; `null` for what is not one. */
+function asKit(value: unknown): BrandKit | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const { main, second, font, logo, logoOn, corner } = value as Record<string, unknown>;
+  if (!isColour(main) || !isColour(second) || !isFont(font) || !isCorner(corner) || typeof logoOn !== "boolean") {
+    return null;
+  }
+  const mark = logo === undefined ? undefined : asLogo(logo);
+  if (mark === null) {
+    return null;
+  }
+  return {
+    ...(main === undefined ? {} : { main }),
+    ...(second === undefined ? {} : { second }),
+    font,
+    ...(mark === undefined ? {} : { logo: mark }),
+    logoOn,
+    corner,
+  };
+}
+
+/** Every account's kit in this browser. */
+async function readAll(): Promise<Map<string, BrandKit>> {
+  const stored = await metaGet<unknown>(META_KEYS.brandKit);
+  const kits = new Map<string, BrandKit>();
+  if (typeof stored !== "object" || stored === null) {
+    return kits;
+  }
+  const { v, kits: held } = stored as Record<string, unknown>;
+  if (v !== VERSION || typeof held !== "object" || held === null) {
+    return kits;
+  }
+  for (const [sub, value] of Object.entries(held)) {
+    const kit = asKit(value);
+    if (kit !== null) {
+      kits.set(sub, kit);
+    }
+  }
+  return kits;
+}
+
+const writeAll = (kits: ReadonlyMap<string, BrandKit>): Promise<void> => metaSet(META_KEYS.brandKit, { v: VERSION, kits: Object.fromEntries(kits) });
+
+export async function readKit(sub: string): Promise<BrandKit | null> {
+  return (await readAll()).get(sub) ?? null;
+}
+
+/** The record is read again just before it is written: another account's kit, set in another tab, stays. */
+export async function writeKit(sub: string, kit: BrandKit): Promise<void> {
+  const kits = await readAll();
+  kits.set(sub, kit);
+  await writeAll(kits);
+}
+
+/** With no kit of that account nothing is written. */
+export async function removeKit(sub: string): Promise<void> {
+  const kits = await readAll();
+  if (kits.delete(sub)) {
+    await writeAll(kits);
+  }
+}
+
+/** The names of the logo files that any account's kit holds, each once. */
+export async function allLogos(): Promise<string[]> {
+  const names = [...(await readAll()).values()].flatMap((kit) => (kit.logo === undefined ? [] : [kit.logo.sha16]));
+  return [...new Set(names)];
+}
