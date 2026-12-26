@@ -407,3 +407,17 @@ The phone came back on the cable after Entry 24. What stood there as owed was ru
 **For later batches:** (1) an export of 90 s takes about 12% longer than in B2 (222 and 228 s against 197 and 203): B4 builds the export's screen and should look at what is drawn beside it. (2) An app that is killed within seconds of its start can be signed out: Chrome had not yet written the renewed session down, as far as the log shows (`auth/refresh` 401 from the sixth of ten kills on). A person who swipes the app away at once could meet it; the cure is on the server's side, which is closed here. (3) The styles' pictures stay empty while the video plays: they wait for the engine, as on the website.
 
 **Tests.** New: 5 (`use-rest`). `src/ui/phone`: 91 pass. Type check and linter clean; `gate: ok`. **Real calls:** none. **Still owed:** the screen locked during a 90-second export, a real HDR clip, the founder's five minutes.
+
+## Entry 26 - 2026-12-27 - P475b: Back keeps the edits
+
+The founder's answer in B4's pre-flight (AP-26). Until now back from an edited video asked "Start over?" and a yes removed the edits.
+
+**Back** (`use-leave.ts`), by the arrow and by Android's back: always Home at once, with the clip and its edits kept behind "Continue". A list's short and an export that runs are as before.
+
+**Another video** (`PhoneHome.tsx`): Record and Choose ask "Start over?" when the clip behind "Continue" has edits. A yes opens the camera or the gallery and removes nothing: the old video goes only when a new one was really chosen. A list's short is not asked about, because it keeps its own edits.
+
+**Found on the way, cured:** when the next video was refused, Home's card showed that video's picture beside the old clip. The clip has its own picture back (`phone-intake.ts`).
+
+**A computer:** nothing. Phone files only; no `ALLOW` row.
+
+**Tests.** `src/ui/phone` and `phone-intake` together 129 pass, 4 of them new. In real Chrome as an emulated phone (`b4-shots.mjs keep`): back, Continue with the edit there, the question, back on the question, the chooser opened by the yes and left, another video taken. Type check and linter clean; `gate: ok`. **Real calls:** none. **`main`** is still `7ca07f6`: V6.10 is not merged, so nothing was merged into this branch at B4's start.

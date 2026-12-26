@@ -15,12 +15,10 @@ import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useUiStore } from "../../state/ui-store";
 
-const did = vi.hoisted(() => ({ pause: vi.fn(), dismissClip: vi.fn(), backToShorts: vi.fn() }));
+const did = vi.hoisted(() => ({ pause: vi.fn(), backToShorts: vi.fn() }));
 vi.mock("../../usecases/control-preview", () => ({ pause: did.pause }));
-vi.mock("../../usecases/import-clip", () => ({ dismissClip: did.dismissClip }));
 vi.mock("../../usecases/open-short", () => ({ backToShorts: did.backToShorts }));
 
-import { PhoneAsk } from "./PhoneAsk";
 import { useLeave } from "./use-leave";
 
 const LONG = "/app/long";
@@ -28,15 +26,12 @@ let root: Root;
 let router: ReturnType<typeof createBrowserRouter>;
 function Editor() {
   const atHome = useIntakeStore((s) => s.away !== null);
-  const { leave, asking, answer } = useLeave({ atHome, edited: true, longPath: LONG });
-  return createElement("div", null, createElement("button", { id: "arrow", onClick: leave }),
-    createElement(PhoneAsk, { question: "startOver", open: asking, onYes: () => { answer(true); }, onNo: () => { answer(false); } }));
+  const leave = useLeave({ atHome, longPath: LONG });
+  return createElement("button", { id: "arrow", onClick: leave });
 }
 const wait = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const back = async () => { window.history.back(); await wait(); };
 const arrow = async () => { await act(async () => { document.getElementById("arrow")?.click(); await Promise.resolve(); }); await wait(); };
-const asked = () => document.querySelector('[data-testid="phone-ask"]') !== null;
-const press = async (id: string) => { await act(async () => { document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.click(); await Promise.resolve(); }); await wait(); };
 const home = () => useIntakeStore.getState().away === "c";
 
 beforeEach(async () => {
@@ -65,40 +60,13 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it.each([["the arrow", arrow], ["Android's back", back]])("without edits, %s leads Home at once and keeps the clip", async (_, go) => {
+it.each([["the arrow", false, arrow], ["Android's back", false, back], ["the arrow", true, arrow], ["Android's back", true, back]])("%s leads Home at once and keeps the clip (edits: %s)", async (_, edits, go) => {
+  useHistoryStore.setState({ canUndo: edits });
   usePreviewStore.setState({ status: "playing" });
   await go();
   expect(home()).toBe(true);
   expect(did.pause).toHaveBeenCalledOnce();
-  expect(asked()).toBe(false);
-  expect(did.dismissClip).not.toHaveBeenCalled();
-  expect(window.location.pathname).toBe("/app");
-});
-
-it.each([["the arrow", arrow], ["Android's back", back]])("with edits, %s asks first; only a yes lets go of the clip", async (_, go) => {
-  useHistoryStore.setState({ canUndo: true });
-  await go();
-  expect(asked()).toBe(true);
-  expect(home()).toBe(false);
-  await press("ask-no");
-  await wait(250);
-  expect(asked()).toBe(false);
-  expect(did.dismissClip).not.toHaveBeenCalled();
-  await go();
-  await press("ask-yes");
-  expect(did.dismissClip).toHaveBeenCalledOnce();
-  expect(window.location.pathname).toBe("/app");
-});
-
-it("twice quickly, with edits: the question comes and goes, and the clip is still there", async () => {
-  useHistoryStore.setState({ canUndo: true });
-  window.history.back();
-  await wait(10);
-  window.history.back();
-  await wait(300);
-  expect(asked()).toBe(false);
-  expect(home()).toBe(false);
-  expect(did.dismissClip).not.toHaveBeenCalled();
+  expect(useHistoryStore.getState().canUndo).toBe(edits);
   expect(window.location.pathname).toBe("/app");
 });
 
@@ -120,6 +88,5 @@ it.each([["the arrow", arrow], ["Android's back", back]])("a short of a list: %s
   await go();
   expect(window.location.pathname).toBe(LONG);
   expect(document.getElementById("list")).not.toBeNull();
-  expect(asked()).toBe(false);
   expect(did.backToShorts).toHaveBeenCalledOnce();
 });

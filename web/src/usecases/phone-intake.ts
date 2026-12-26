@@ -105,6 +105,9 @@ export async function workIsKept(): Promise<boolean> {
 /** `copied`: a copy of it lies in the browser's storage already. */
 type Held = { file: File; copied?: true } | "sample";
 let held: Held | undefined;
+/** The open clip's own picture, while another video is on its way in: given back when that one is not taken (AP-26). */
+let clipPicture: Blob | null = null;
+const clipsOwnPicture = (): Partial<PhoneIntake> => (useClipStore.getState().status === "idle" ? {} : { picture: clipPicture });
 /** One try at a time; a newer choice takes the place of an older one that still waits. */
 let turn = 0;
 
@@ -190,6 +193,10 @@ export async function takeVideo(file: File): Promise<"clip" | "long" | IntakeRef
   const mine = (turn += 1);
   void dropWaiting();
   held = { file };
+  // A second choice while the first still waits: the picture that stands is not the clip's any more.
+  if (useIntakeStore.getState().step === "none") {
+    clipPicture = useIntakeStore.getState().picture;
+  }
   say({ step: "opening", code: null, picture: null });
   const picture = await firstPicture(file);
   if (mine !== turn) {
@@ -211,7 +218,7 @@ export async function takeSample(): Promise<"clip" | "long" | IntakeRefusal> {
 
 /** The long video's own page has it. */
 export function wentOn(): void {
-  say({ step: "none" });
+  say({ step: "none", ...clipsOwnPicture() });
 }
 
 let looked = false;
@@ -256,7 +263,7 @@ export function letGo(): void {
   if (step === "refused") {
     useSourceStore.getState().clear();
   }
-  say({ step: "none", code: null });
+  say({ step: "none", code: null, ...clipsOwnPicture() });
   void homeShown();
 }
 

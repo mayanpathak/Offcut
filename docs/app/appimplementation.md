@@ -4,7 +4,7 @@
 
 `TS`, `PS`, `BP` are the specs (`docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`). The record of this release is its own file, `docs/app/appchangelog.md` (**App CL**), from Entry 1, so that it never collides with `docs/v6/v6changelog.md` while V6.9 closes and V6.10 starts. Companion documents: `docs/app/appbuildplan.md`, `docs/app/coding-promptsapp.md`, `docs/app/experiments.md`, and the session runner outside the repo.
 
-Numbers this release owns: decisions **D-980 to D-1089** (D-1084 and D-1085 taken in P460, D-1086 and D-1087 in P476, D-1088 and D-1089 at B3's start, D-1090 in B3's phone test; the build takes D-1091 to D-1099); the founder's answers **AP-1 to AP-25**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
+Numbers this release owns: decisions **D-980 to D-1089** (D-1084 and D-1085 taken in P460, D-1086 and D-1087 in P476, D-1088 and D-1089 at B3's start, D-1090 in B3's phone test; the build takes D-1091 to D-1099); the founder's answers **AP-1 to AP-26**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
 
 How to read it:
 
@@ -652,7 +652,7 @@ Until B8 gives the long path its phone frame, a video over 90 seconds on the pho
 - **P532. The proofs, after the fixes. M9.** The base against itself first (the noise); `phone-off.spec.ts` whole; the two `screens` projects; the named older media suites again only where their inputs changed since P514; requests and engine answers against the base. A fix a proof asks for is made here and that one proof is run again.
 - **P533. The CP B page, copy-back, the report. Push 9. M10.**
 
-Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☑ · P466 ☑ · P467 ☑ · P468 ☑ · P469 ☑ · P470 ☑ · P471 ☑ · P472 ☑ · P473 ☑ · P474 ☑ · P475 ☑ · P476 ☑ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
+Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☑ · P466 ☑ · P467 ☑ · P468 ☑ · P469 ☑ · P470 ☑ · P471 ☑ · P472 ☑ · P473 ☑ · P474 ☑ · P475 ☑ · P475b ☑ · P476 ☑ · P477 ☐ · P478 ☐ · P479 ☐ · P480 ☐ · P481 ☐ · P482 ☐ · P483 ☐ · P484 ☐ · P485 ☐ · P486 ☐ · P487 ☐ · P488 ☐ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
 
 ### 5.3 Milestones (the lists are in `appbuildplan.md`)
 
@@ -1201,7 +1201,7 @@ M4, M5 and M6 walk this table, each its own part (§5.3). "Reused" = the same co
 | Mark and clip length | App bar title; the length is in the transport |
 | "Saved on this device" / "Saving…" | A dot and a word in the app bar |
 | Undo, Redo | App bar; also in the toast, as today |
-| Start over / Back to all shorts | The app bar's back, with the phone's "Start over?" sheet (D-1034) |
+| Start over / Back to all shorts | The app bar's back: Home, with the video and its edits kept; "Start over?" when another video is chosen (AP-26) |
 | Keyboard icon (shortcuts) | Not shown |
 | Account | Home's app bar (opens in the same window, not a new one) |
 | Export, its counter, its blockers | App bar button; the counter and a blocker's words on the line under the bar |
@@ -1461,7 +1461,7 @@ The app always opens Chrome (D-1006). A Chrome that is too old opens the "not su
 
 | Where | Words |
 |---|---|
-| Back from the editor ★ | "Start over?" · "Your edits to this video are removed." · "Start over" · "Keep editing" |
+| Another video over an edited one (AP-26) ★ | "Start over?" · "Your edits to this video are removed." · "Start over" · "Keep editing" |
 | Back during an export ★ | "Stop the export?" · "The export starts from the beginning next time." · "Stop" · "Keep going" |
 | One video could not be prepared ★ | "Offcut could not finish this video." · "Try again" · "Start over"; when the copy failed, "Choose the video again" in place of "Try again" |
 | "Regenerate plan" ★ | "Make a new plan?" · "The AI's choices are replaced. Your caption edits stay." · "Make a new plan" · "Cancel" |
@@ -1771,6 +1771,7 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 | **AP-23** | 2026-12-26, after B1 and the screens of CP A: **"I want the HDR video to be accepted. Yes."** Many phones film in HDR, the founder's father's too. So HDR is taken in version 1, on a phone (this replaces route C, and AP-22's "HDR goes to 1.1"), and P476 is built in B2. If the colours cannot be brought within the line after honest work, HDR stays accepted all the same and the report says what is off. **Look A, Studio.** Not answered, so the recommendations stand (U): at most 3 minutes on a 32-bit phone, icon 1, Android's own message on a phone without Chrome. A real HDR clip from the father's phone comes later; until then it is owed and holds nothing |
 | **AP-24** | 2026-12-26, before B3: **"I don't want the users to feel like they're using a web app disguised as a mobile application. I want the look and feel to be like a native app that has been built like a Jetpack Compose using Java and Kotlin. … If we don't get that right, then the first impression would not be as good."** It binds every prompt from P469 on |
 | **AP-25** | 2026-12-26, after the research and the drawing: (1) the look is **"After"**: solid grey cards in place of thin outlined boxes, fully round buttons, filled icons; the rest of look A stays; (2) the main button is the **deeper violet `#7C3AED`**, and violet stands almost nowhere else; (3) **sign-in after the video is chosen**, with its picture showing, before any work starts; (4) **Home shows a large card with the last short, or for a new person one finished sample**, and no wall of past shorts. Worked in as D-1088 and D-1089 |
+| **AP-26** | 2026-12-27, B4's pre-flight (question tool): **back from an edited video keeps the edits.** Back goes to Home, and Home shows "Continue" with the edited video. Only choosing or recording another video asks "Start over?", because that is what removes them; a yes opens the chooser, and the old video goes only when a new one was really chosen. It changes D-1034, §8.4, §9.1 and P475 |
 
 ### 18.2 The checkpoints
 

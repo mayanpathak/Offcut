@@ -13,7 +13,6 @@ import { goOn, letGo, waitedFor, watchClip, wentOn } from "../../usecases/phone-
 import { useStageView } from "../layout/Stage";
 import styles from "./home.module.css";
 import { IntakeSheets } from "./IntakeSheets";
-import { PhoneAsk } from "./PhoneAsk";
 import { PhoneEditor } from "./PhoneEditor";
 import { PhoneHome } from "./PhoneHome";
 import { PhoneSays } from "./PhoneSays";
@@ -32,7 +31,7 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
   const fromList = useShortsStore((s) => s.open !== null);
   const atHome = view === "empty" || (away !== null && away === clipId);
 
-  const { leave, asking, answer } = useLeave({ atHome, edited: view === "ready", longPath });
+  const leave = useLeave({ atHome, longPath });
 
   const goLong = useCallback(() => {
     if (longPath !== undefined) void navigate(longPath);
@@ -69,7 +68,6 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
         </ScreenLayer>
       )}
       <PhoneSays view={view} />
-      <PhoneAsk question="startOver" open={asking} onYes={() => { answer(true); }} onNo={() => { answer(false); }} />
       <IntakeSheets />
       <PhoneSignIn open={step === "sign_in" && !signedIn} onClose={letGo} />
     </div>

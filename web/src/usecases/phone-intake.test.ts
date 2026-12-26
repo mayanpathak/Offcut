@@ -72,6 +72,17 @@ it("hands a short video on to the clip editor itself, once, and asks the phone t
   expect(await goOn()).toBe("no_file");
 });
 
+it("a clip that is open keeps its own picture when the next video is not taken (AP-26)", async () => {
+  const own = new Blob(["own"]);
+  useClipStore.setState({ status: "ready" });
+  useIntakeStore.setState({ picture: own });
+  old.dropSource.mockImplementation(() => { useSourceStore.setState({ status: "rejected", rejected: "REJECT_RESOLUTION" as never }); return Promise.resolve("rejected"); });
+  expect(await takeVideo(film)).toBe("refused");
+  expect(useIntakeStore.getState().picture).not.toBe(own);
+  letGo();
+  expect(useIntakeStore.getState().picture).toBe(own);
+});
+
 it("leaves a long video at its gate and says so", async () => {
   old.dropSource.mockImplementation(old90.long);
   expect(await takeVideo(film)).toBe("long");

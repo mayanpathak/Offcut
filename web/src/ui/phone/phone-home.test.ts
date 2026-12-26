@@ -9,6 +9,7 @@ import { messages } from "../../copy/messages";
 import { phoneWords } from "../../copy/phone-words";
 import { useCapabilityStore } from "../../state/capability-store";
 import { useClipStore } from "../../state/clip-store";
+import { useHistoryStore } from "../../state/history";
 import { NO_INTAKE, useIntakeStore } from "../../state/phone-intake-store";
 import { type ListedShort, useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
@@ -43,7 +44,8 @@ beforeEach(() => {
   useCapabilityStore.setState({ status: "supported" });
   useClipStore.setState({ status: "idle" });
   useSourceStore.setState({ status: "idle", resumable: null });
-  useShortsStore.setState({ rows: [] });
+  useShortsStore.setState({ rows: [], open: null });
+  useHistoryStore.setState({ canUndo: false });
   useIntakeStore.setState(NO_INTAKE);
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(document.getElementById("root") as HTMLElement);
@@ -110,6 +112,34 @@ it("opens no chooser while a video is in work, and shows the work", async () => 
   expect(get("home-card")?.textContent).toContain(words.longWorking);
   await act(async () => { get("home-continue")?.click(); await Promise.resolve(); });
   expect(onContinue).toHaveBeenCalledWith("long");
+});
+
+it.each([["choose", "choose-input"], ["record", "record-input"]])("another video over an edited one asks first, and a yes only opens the chooser (%s)", async (button, field) => {
+  useClipStore.setState({ status: "ready" });
+  useHistoryStore.setState({ canUndo: true });
+  await home();
+  const click = vi.spyOn(get<HTMLInputElement>(field) as HTMLInputElement, "click").mockImplementation(() => undefined);
+  const tap = (id: string) => act(async () => { get(id)?.click(); await new Promise((r) => setTimeout(r, 10)); });
+  await tap(button);
+  expect(get("phone-ask")?.textContent).toContain(phoneWords.ask.startOver.body);
+  await tap("ask-no");
+  expect(click).not.toHaveBeenCalled();
+  expect(way.opened).not.toHaveBeenCalled();
+  await tap(button);
+  await tap("ask-yes");
+  expect(click).toHaveBeenCalledOnce();
+  expect(useClipStore.getState().status).toBe("ready");
+});
+
+it.each([["no edits", false, null], ["a list's short, which keeps its own", true, 3]])("asks nothing with %s", async (_, canUndo, open) => {
+  useClipStore.setState({ status: "ready" });
+  useHistoryStore.setState({ canUndo });
+  useShortsStore.setState({ open });
+  await home();
+  const click = vi.spyOn(get<HTMLInputElement>("choose-input") as HTMLInputElement, "click").mockImplementation(() => undefined);
+  await act(async () => { get("choose")?.click(); await Promise.resolve(); });
+  expect(click).toHaveBeenCalledOnce();
+  expect(get("phone-ask")).toBeNull();
 });
 
 it("a new person sees the sample; kept work keeps its place free instead", async () => {

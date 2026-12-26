@@ -7,6 +7,7 @@ import { FEATURES } from "../../config/features";
 import { phoneWords } from "../../copy/phone-words";
 import { programLength, useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
+import { useHistoryStore } from "../../state/history";
 import { useIntakeStore } from "../../state/phone-intake-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
@@ -18,6 +19,7 @@ import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import { homeCard } from "./home-card";
 import styles from "./home.module.css";
+import { PhoneAsk } from "./PhoneAsk";
 import { PersonIcon, PictureIcon, VideocamIcon } from "./phone-icons";
 import { SampleVideo } from "./SampleVideo";
 
@@ -42,6 +44,12 @@ function whatWasLost(): string | undefined {
   return recordingLost() ? words.lost : clip === "working" ? words.closedWorking : clip === "open" ? words.closedOpen : undefined;
 }
 
+/** The clip behind "Continue" has edits, which another video takes the place of (AP-26). A list's short keeps its own. */
+function editsWait(): boolean {
+  const { status } = useClipStore.getState();
+  return (status === "ready" || status === "updating") && useHistoryStore.getState().canUndo && useShortsStore.getState().open === null;
+}
+
 /** The two ways in. Each empties its field after a choice: the same video may be chosen twice. */
 function WaysIn() {
   const camera = useRef<HTMLInputElement>(null);
@@ -63,6 +71,21 @@ function WaysIn() {
       void takeVideo(file);
     }
   };
+  // Asked before the chooser opens. A yes lets go of nothing yet: only a video that was really chosen takes the old one's place.
+  const [asking, setAsking] = useState<"camera" | "gallery" | null>(null);
+  const openField = (which: "camera" | "gallery"): void => {
+    if (which === "camera") {
+      recordingOpened();
+      camera.current?.click();
+    } else {
+      gallery.current?.click();
+    }
+  };
+  const ask = (which: "camera" | "gallery"): void => {
+    if (canTake() !== null) return;
+    if (editsWait()) setAsking(which);
+    else openField(which);
+  };
   const said = again ? words.chooseAgain : before;
   const held = busy ? { disabled: true, disabledReason: words.busy } : {};
   return (
@@ -70,13 +93,14 @@ function WaysIn() {
       {/* No value for `capture`, and video types only, or Chrome passes the camera by (D-993). */}
       <input ref={camera} className={styles.file} type="file" accept="video/*" capture tabIndex={-1} aria-hidden="true" data-testid="record-input" onChange={(e) => { take(e.currentTarget); }} />
       <input ref={gallery} className={styles.file} type="file" accept="video/mp4,video/quicktime,.mp4,.mov" tabIndex={-1} aria-hidden="true" data-testid="choose-input" onChange={(e) => { take(e.currentTarget); }} />
-      <Button variant="primary" icon={<VideocamIcon />} {...held} data-testid="record" onClick={() => { if (canTake() === null) { recordingOpened(); camera.current?.click(); } }}>
+      <Button variant="primary" icon={<VideocamIcon />} {...held} data-testid="record" onClick={() => { ask("camera"); }}>
         {words.record}
       </Button>
-      <Button icon={<PictureIcon />} {...held} data-testid="choose" onClick={() => { if (canTake() === null) gallery.current?.click(); }}>
+      <Button icon={<PictureIcon />} {...held} data-testid="choose" onClick={() => { ask("gallery"); }}>
         {words.choose}
       </Button>
       <p className={said === undefined ? styles.limits : styles.lost} role={said === undefined ? undefined : "status"}>{said ?? words.limits}</p>
+      <PhoneAsk question="startOver" open={asking !== null} onNo={() => { setAsking(null); }} onYes={() => { setAsking(null); if (asking !== null) openField(asking); }} />
     </div>
   );
 }
