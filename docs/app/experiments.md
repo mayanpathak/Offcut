@@ -322,3 +322,13 @@ So Record needs no fallback line, a saved short is in the gallery, and the "same
 | `userAgentData.mobile` | yes | yes | yes | yes |
 
 So `standalone` alone carries "inside the app" (D-1051), and `shownAsApp` stays as it is.
+
+### TE-77, part 2 (P468; the `release` app on the live site; the same phone and day)
+
+| Asked | Seen |
+|---|---|
+| The live `/.well-known/assetlinks.json`, read by its body | `application/json`, the upload key's fingerprint and no other |
+| The `release` app before the merge | Opens, with Chrome's address bar on top |
+| After the merge and the deploy, two cold starts | Full screen, no bar: the live "cannot run in this browser yet" page. Android calls the site's link "verified" |
+| A cold start in aeroplane mode, Chrome stopped too | Our icon and Chrome's own "You're offline", inside the app; no crash |
+| The network back | The page loads by itself, full screen |

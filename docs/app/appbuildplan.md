@@ -86,11 +86,11 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M2 (P468)**
 
-- [ ] (phone) The test app installs, opens the test build in Chrome with Samsung Internet as the default browser, and what `display-mode`, the referrer and the `mobile` hint say is written.
-- [ ] The merged manifest was read; nothing unplanned is in it.
-- [ ] The upload key exists outside the repo; its fingerprint is in `assetlinks.json` on `app-assetlinks`, with its pull request.
-- [ ] (phone, owed until the merge) The `release` app shows the live site full screen; after one online start it opens offline without a crash.
-- [ ] `gate: ok`; push 2.
+- [x] (phone) The test app installs, opens the test build in Chrome with Samsung Internet as the default browser *(done with Brave: this phone does not offer Samsung Internet)*, and what `display-mode`, the referrer and the `mobile` hint say is written.
+- [x] The merged manifest was read; nothing unplanned is in it.
+- [x] The upload key exists outside the repo; its fingerprint is in `assetlinks.json` on `app-assetlinks`, with its pull request.
+- [x] (phone, owed until the merge) The `release` app shows the live site full screen; after one online start it opens offline without a crash.
+- [x] `gate: ok`; push 2.
 
 **M3 (P482)**
 

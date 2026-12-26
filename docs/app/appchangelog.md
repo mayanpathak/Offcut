@@ -231,3 +231,23 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Decided unattended (reversible):** the founder chose the cures for this phone's memory in B1; these finish them, in our own phone-only files. No existing file changed.
 
 **Tests.** New: 2 in `phone-engine.test.ts`, 2 in `phone-video.test.ts`, 4 in `boot.test.ts`; the tests of `wasm/`, `workers/vision/`, `ui/phone/`, the imports and `main.test.ts` passed; type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 15 - 2026-12-26 - P468: The signed app on the live site; Milestone M2, push 2
+
+**The real package opens the real site full screen.** The founder merged the link file (#43) and it is live; since then the address bar is gone. What the site shows there is still today's "cannot run in this browser yet", because `phone` is off. Without a network the app shows our icon and "You're offline", does not close itself, and loads the page once the network is back (`experiments.md` TE-77, part 2).
+
+**M2, line by line.**
+
+| Line | Result |
+|---|---|
+| The test app installs and opens the test build in Chrome with another browser as the default; what the page is told is written | Yes, with Brave: this phone does not offer Samsung Internet |
+| The merged manifest was read; nothing unplanned is in it | Read. Two parts of Android's support libraries and `ManageDataLauncherActivity` were not in the plan's list; they are now, with the reason |
+| The upload key exists outside the repo; its fingerprint is in the link file, with its pull request | Yes; merged |
+| The `release` app shows the live site full screen; after one online start it opens offline without a crash | Yes, both |
+| `gate: ok`; push 2 | `gate: ok` and `cargo deny check` clean; pushed with this commit |
+
+**Owed, holds nothing:** a real clip from an HDR phone (P476); the screen locked for 90 s during an export (P462).
+
+**For the next prompts.** The bar comes back for installs from Play until Google's signing key is in the link file: the second small merge at the Close (§11.3).
+
+**Tests.** None: no code. **Real calls in the whole batch:** none; $0.0166 of the $0.50 so far.
