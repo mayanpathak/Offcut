@@ -267,3 +267,21 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **The gate's additive list** gains `web/LICENSES.md`, for the icons' licence line (D-1088).
 
 **Tests.** No code; `gate: ok`. **Real calls:** none.
+
+## Entry 17 - 2026-12-26 - P469: The sheet
+
+**The editor's sheet** (`BottomSheet.tsx`): three heights, worked out from the page's height. A finger drags it by its handle and header; let go, it settles by a spring that keeps the finger's speed, and it can be caught on its way (`spring.ts`, `sheet-drag.ts`). Only `transform` moves. What stands above it, the video, is laid out once at its largest size and gets smaller along the same curve.
+
+**A sheet over a screen** (`ModalSheet.tsx`) for whatever asks or lists: up from the edge, pulled down or tapped away, closed by back; nothing under it can be reached meanwhile. **The four questions** (`PhoneAsk.tsx`) with §12.3c's words; beside them, a pull down and back mean the quiet answer.
+
+**Back** (`use-back.ts`): one history entry for whatever is open, one list for the page. The router is not told of our own steps, so it neither moves nor draws the screen again.
+
+**The page no longer behaves as one** (`phone-shell.css`): no pull-down reload (D-1035), no flash on a tap, no zoom by two fingers, no words selected by a long press but in fields, and the words follow the phone's text size up to 1.3.
+
+**Differences from the plan.** `BottomSheet` has three props more than §6.4 (`above`, `header`, `follower`), and sheets over a screen are a component of their own. The content scrolls at every height: a drag begins on the handle or the header only, so the two do not fight.
+
+**Measured on the emulated phone** (360 x 740, this computer, a 27-second clip playing behind the sheet, ten drags and throws, 504 frames): half of the gaps 16.7 ms, 95 of 100 at most 17.0, the worst 17.5. Each throw ended at the stop it should. A fault found by it: a frame with `overflow: hidden` can still be scrolled, and crept up by 65 px over ten drags; a phone's frame uses `clip`.
+
+**OWED, first when the phone is there:** the same measurement on the real phone (§5a's biggest unknown), and Android's back against a native `<dialog>`. The page for it is kept in the kit (`harness/sheet-lab/`, `b3-sheet-phone.mjs`) and is not in the repo.
+
+**Tests.** New: 21 (`spring` 6, `sheet-drag` 4, `use-back` 7, `sheets` 4); the tests of `ui/phone/`; type check and linter clean; `gate: ok`. **Real calls:** none.

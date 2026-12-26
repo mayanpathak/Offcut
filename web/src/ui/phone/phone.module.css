@@ -1,0 +1,167 @@
+/* App (docs/app §7, D-1088): the phone's own screens. Every number is a token of phone-tokens.css. Fetched on a phone
+   only, with the first screen that uses it. */
+
+/* --- The editor's sheet ----------------------------------------------------- */
+
+.sheet {
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--ph-sheet-under));
+  left: 0;
+  height: calc(var(--ph-sheet-full) + var(--ph-sheet-under));
+}
+
+/* Stands on the sheet and moves with it. */
+.sheetAbove {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+}
+
+.sheetBody {
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--ph-r-card) var(--ph-r-card) 0 0;
+  background: var(--ph-card);
+}
+
+/* The handle and the header are what a finger drags; the content scrolls. */
+.sheetGrip {
+  position: relative;
+  touch-action: none;
+}
+
+.sheetHandle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--ph-handle-h);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* A finger's height, reaching up over the edge a little. */
+.sheetHandle::before {
+  position: absolute;
+  inset: calc(var(--ph-handle-h) - var(--ph-tap) + 8px) 0 -8px;
+  content: "";
+}
+
+.sheetHandle::after,
+.gripBar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 32px;
+  height: 4px;
+  margin-left: -16px;
+  border-radius: 2px;
+  background: var(--ph-outline);
+  content: "";
+}
+
+.sheetContent {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* --- A sheet over a screen -------------------------------------------------- */
+
+.modalLayer {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background: none;
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+.modalLayer[data-leaving] {
+  pointer-events: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ph-scrim);
+}
+
+.modal {
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--ph-sheet-under));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  max-height: calc(100dvh - var(--ph-appbar-h) - var(--ph-safe-top) + var(--ph-sheet-under));
+  margin: 0 auto;
+  padding-bottom: calc(var(--ph-sheet-under) + var(--ph-safe-bottom));
+  border-radius: var(--ph-r-sheet) var(--ph-r-sheet) 0 0;
+  outline: none;
+  background: var(--ph-modal);
+  color: var(--ph-text);
+}
+
+.modalTall {
+  composes: modal;
+  height: calc(100dvh - var(--ph-appbar-h) - var(--ph-safe-top) + var(--ph-sheet-under));
+}
+
+.modal:focus-visible {
+  box-shadow: none;
+}
+
+.modalGrip {
+  position: relative;
+  flex: none;
+  height: 32px;
+  touch-action: none;
+}
+
+/* The strip a finger can take is a finger's height, over the first lines too. */
+.modalGrip::before {
+  position: absolute;
+  inset: 0 0 calc(32px - var(--ph-tap));
+  content: "";
+}
+
+.gripBar {
+  top: 12px;
+}
+
+.modalContent {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* --- A question ------------------------------------------------------------- */
+
+.ask {
+  padding: var(--ph-gap) var(--ph-side) var(--ph-side);
+}
+
+.askTitle {
+  margin: 0;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+  letter-spacing: -0.01em;
+}
+
+.askBody {
+  margin: var(--ph-gap) 0 0;
+  color: var(--ph-text-2);
+}
+
+.actions {
+  display: grid;
+  gap: var(--ph-gap);
+  margin-top: var(--ph-group);
+}

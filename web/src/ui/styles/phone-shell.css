@@ -1,0 +1,36 @@
+/* App (docs/app §7, D-1035, D-1088): what a web page does by itself and an app does not. Fetched with the phone's root,
+   on a phone only, and holds on every address it dresses. */
+
+html[data-device="phone"] {
+  /* Pulling down does not load the page again (D-1035); a browser takes this from the root element only. */
+  overscroll-behavior-y: contain;
+  background: var(--ph-page);
+  /* Sizes are in rem, so the words follow the phone's own text size. */
+  font-size: calc(100% * clamp(1, env(preferred-text-scale, 1), 1.3));
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-x pan-y;
+}
+
+html[data-device="phone"] body {
+  background: var(--ph-page);
+  scrollbar-width: none;
+}
+
+/* Nothing is selected by a long press but words a person writes or edits. */
+html[data-device="phone"] [data-theme="dark"] {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+html[data-device="phone"] :is(input, textarea, [contenteditable="true"], [data-editable]) {
+  user-select: text;
+}
+
+html[data-device="phone"] :is(button, [role="button"], a, label, summary) {
+  touch-action: manipulation;
+}
+
+html[data-device="phone"] :focus:not(:focus-visible) {
+  outline: none;
+}

@@ -2,6 +2,8 @@
 // `<html>`, where every phone style rule begins, and gives the page the phone's viewport, while the address is not the
 // landing page: a phone's ordinary Chrome draws that one as today. Inside the app there is no landing page.
 
+import "../styles/phone-shell.css";
+
 import { useInsertionEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import type { DataRouter } from "react-router";
 import { RouterProvider } from "react-router";

@@ -922,7 +922,7 @@ offcut/
 │   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
 │   ├── eslint.layers.js               (V6.8, P396; V6.9, P440) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line; from V6.9 it also hands on eslint.control.js' edges
 │   ├── eslint.control.js              (V6.9, P440, P442; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `readMeter`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
-│   ├── eslint.phone.js             (App, P458; docs/app Â§4) the lint edges of the phone's files (`phonePolicies`), handed on by `eslint.layers.js`; empty until a file needs one
+│   ├── eslint.phone.js             (App, P458; docs/app §4) the lint edges of the phone's files (`phonePolicies`), handed on by `eslint.layers.js`; empty until a file needs one
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -970,6 +970,7 @@ offcut/
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
 │   │   │   ├── phone-overlay.ts            (App, P459; docs/app §6.9, D-1036, D-1053) the words that are wrong on a phone, with their phone wording, and `layPhoneWords`, which the boot calls
 │   │   │   ├── phone-overlay.test.ts       (App, P459) the words laid over a copy of the copy: a string, a function, every entry, the three spread copies, no entry that would not be reached
+│   │   │   ├── phone-words.ts              (App, P469; docs/app §12) the words of the phone's own screens
 │   │   │   ├── privacy-link.test.ts
 │   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
@@ -1475,8 +1476,20 @@ offcut/
 │   │       │   └── landing/           the landing clips' WebP posters, one per slot, emitted hashed (designimplementation §9.4)
 │   │       ├── icons.tsx              inline SVG icons (D-181)
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
-│   │       ├── phone/                      (App; docs/app Â§4) the phone's own screens, fetched on a phone only
+│   │       ├── phone/                      (App; docs/app §4) the phone's own screens, fetched on a phone only
 │   │       │   ├── PhoneBoundary.tsx     (App, P459; D-1028, D-1052) a phone's screen that fails: the mark, then one reload
+│   │       │   ├── BottomSheet.tsx       (App, P469; §6.4, D-1088) the editor's sheet: three heights, dragged by a finger, settled by a spring; the video above gets smaller with it
+│   │       │   ├── ModalSheet.tsx        (App, P469) a sheet over a screen, for whatever asks or lists
+│   │       │   ├── PhoneAsk.tsx          (App, P469; D-1034) the four questions only a phone asks
+│   │       │   ├── phone.module.css      (App, P469) the phone's own screens
+│   │       │   ├── sheet-drag.ts         (App, P469) what moves a sheet: a finger, a spring, and which stop it goes to
+│   │       │   ├── sheet-drag.test.ts    (App, P469)
+│   │       │   ├── sheets.test.ts        (App, P469) focus, what lies under a sheet, the questions, the handle
+│   │       │   ├── spring.ts             (App, P469; D-1088) a spring worked out as a curve, and a finger's speed
+│   │       │   ├── spring.test.ts        (App, P469)
+│   │       │   ├── use-back.ts           (App, P469; D-991, D-1034) one history entry for whatever is open
+│   │       │   ├── use-back.test.ts      (App, P469) back, a tap, two at once, two quickly, strict mode, the router
+│   │       │   ├── use-insets.ts         (App, P469) the cut-out, the gesture bar and the keyboard, in px
 │   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app
 │   │       │   ├── phone-root.test.ts    (App, P459) the page dressed and undressed by address, no landing page inside the app, the boundary's mark and its one reload
 │   │       │   ├── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored; on `/app` it has the sound engine made first (D-1085)
@@ -1606,7 +1619,8 @@ offcut/
 │   │       │   └── NotifyMeForm.tsx
 │   │       └── styles/
 │   │           ├── tokens.css
-│   │           ├── phone-tokens.css            the phone's sizes under [data-device="phone"], loaded by its boot (App Â§7)
+│   │           ├── phone-tokens.css            the phone's sizes under [data-device="phone"], loaded by its boot (App §7)
+│   │           ├── phone-shell.css             (App, P469; D-1035) what a web page does by itself and an app does not
 │   │           ├── pages.module.css
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
