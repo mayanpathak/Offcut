@@ -1,0 +1,53 @@
+// App (docs/app §6.3, D-990, D-1051, D-1052): the root of a phone's page: the boundary and the router. It says "phone" on
+// `<html>`, where every phone style rule begins, and gives the page the phone's viewport, while the address is not the
+// landing page: a phone's ordinary Chrome draws that one as today. Inside the app there is no landing page.
+
+import { useInsertionEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import type { DataRouter } from "react-router";
+import { RouterProvider } from "react-router";
+
+import { phoneState } from "../../state/phone-store";
+import { PhoneBoundary } from "./PhoneBoundary";
+
+const LANDING = "/";
+const HOME = "/app";
+/** The page reaches under the cut-out and the gesture bar, and the keyboard makes it shorter instead of covering it. */
+const PHONE_VIEWPORT = "viewport-fit=cover, interactive-widget=resizes-content";
+
+/** Dresses the page as a phone's; the answer takes it all away again. */
+function dress(): () => void {
+  const html = document.documentElement;
+  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  const before = viewport?.content ?? "";
+  html.dataset["device"] = "phone";
+  if (viewport !== null) {
+    viewport.content = `${before}, ${PHONE_VIEWPORT}`;
+  }
+  return () => {
+    delete html.dataset["device"];
+    if (viewport !== null) {
+      viewport.content = before;
+    }
+  };
+}
+
+export function PhoneRoot({ router }: { router: DataRouter }) {
+  const path = useSyncExternalStore(
+    (changed) => router.subscribe(changed),
+    () => router.state.location.pathname,
+  );
+  const landing = path === LANDING;
+  // Before any effect of the screens below, which measure themselves.
+  useInsertionEffect(() => (landing ? undefined : dress()), [landing]);
+
+  // An address nobody knows leads to the landing page (`routes.tsx`), and so ends here as well.
+  const away = landing && phoneState().inApp;
+  useLayoutEffect(() => {
+    if (away) {
+      // In a microtask: the router may be in the middle of telling its listeners about this very move.
+      queueMicrotask(() => void router.navigate(HOME, { replace: true }));
+    }
+  }, [away, router]);
+
+  return <PhoneBoundary>{away ? null : <RouterProvider router={router} />}</PhoneBoundary>;
+}

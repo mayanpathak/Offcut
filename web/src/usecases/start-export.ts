@@ -40,6 +40,7 @@ import { holdReadForExport, readWholeForExport } from "./frame-clip";
 import { unreadAsPartial } from "./frame-unread";
 // V6.7 (P344b, D-759, D-760): the export's sound: its key, its stereo program, its entry.
 import { exportEntry, soundForExport, soundKeyOf } from "./export-sound";
+import { upright720Only } from "../platform/phone"; // App (D-1084): a phone whose encoder takes no upright Full HD.
 import { brollsWhole } from "./export-brolls"; // V6.8 (P399): one that could not show a B-roll says so, and is not kept.
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
@@ -536,7 +537,7 @@ export async function startExport(clipId: ClipId, options: { lastConfirmed?: boo
     return;
   }
   // V6.6b (QT21, known issue 3): "Faster: 720p", asked with the finished look only (the founder's Q6).
-  const faster = FEATURES.finished_look === true && options.faster === true;
+  const faster = FEATURES.finished_look === true && (options.faster === true || upright720Only());
   const handOver = faster && options.deliver === undefined ? deliver720 : options.deliver;
 
   // 3. The export stays in `gating` until step 9.

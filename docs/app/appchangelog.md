@@ -1,0 +1,253 @@
+# Offcut "App": changelog (App CL)
+
+One entry a prompt, in the same commit as the change. The plan: `appimplementation.md`; the prompts: `coding-promptsapp.md`.
+
+## Entry 1 - 2026-12-25 - Setup: the documents, the gate, the kit. Milestone M0
+
+**The release opened** on `app-build`, from `29a8993` (V6.9's merge on `main`). In: Offcut on an Android phone, as today's website inside a small Android package, with screens drawn for a phone; everything behind the build flag `phone`, off. Out, for 1.1: HDR, a longer video than 5 minutes, heavier effects; 16:9 after that. Declared changes DC-73 to DC-85 (plan §2.5) are named here and recorded by the prompt that makes each.
+
+**What changed.** The four documents; `scripts/app-gate.sh` from `v69-gate.sh`, with its TS §5 row; the `.gitignore` lines for `web/dist-phone/`, the Android project and signing files. Nothing under `web/src/`, `crates/` or `server/`: a computer sees nothing new.
+
+**Differences from the plan.**
+- **The package is `com.offcut.app`,** by the founder's answer at the pre-flight (the plan had `com.offcut.android`). Changed in every document before anything is built with it.
+- **The kit's phone script speaks to one tab, not through Playwright.** Playwright's attachment takes hold of every tab the founder has open and switches on focus emulation (D-1066 warns of it). `harness/phone.mjs` opens the DevTools socket of our own tab only. Decided unattended (reversible).
+- **The gate closes all of `web/`,** not only `web/src/` and `web/tests-e2e/`, because §15.2 names `index.html`, `vercel.json` and `eslint.config.js` as not touched; and it lets no new file into `server/`, and only §4's three into `crates/`.
+- The local API runs from a copy of its program in the kit, so that a build in V6.9's folder is never blocked by it.
+
+**Milestone M0.**
+- `gate: ok` on the unchanged tree. Each list proven once by scratch changes, then undone: a removed line in an added-lines-only file, a closed file, a frozen file, a new file under `crates/` and under `server/`, a `zz-` file, a key's pattern, a key's value (a made-up one), a missing key file, a signing file, the runner's text, a file outside TS §5.
+- `pnpm install --frozen-lockfile` clean in both folders, no lock file changed; the wasm build and the type check answer in both.
+- The kit's proxy answers a recorded `/transcribe` and `/plan` to a plain `curl`.
+- (phone) Samsung Galaxy M13 5G (SM-M136B), Android 14, Chrome 158.0.8127.125; ARM Valhall graphics, WebGPU in a page of ours, isolated; memory 5,764,192 kB in all, and the page is told 4 GB; storage quota 10.7 GB. A script reads a page in the phone's Chrome.
+- (phone) "The test address opens on the phone": after P457.
+
+**Real calls:** none. The ledger at the start: $3.529907 for the month; the kit's server stops at $0.50 above it.
+
+## Entry 2 - 2026-12-25 - P457: The flag, the test build, the Playwright projects
+
+**What changed.** `phone` in `features.ts`, off by default, with D-986's rule: a build that turns it on without one of its ten bases stops and names the first one missing. `build:e2e:phone` (the control build's flags and `phone`, into `web/dist-phone/`) and `e2e:media:phone`. In `playwright.config.ts`: `media-phone` (Playwright's own Android phone, touch, 360 x 740, port 4183) and the two picture projects `screens-phone` and `screens-control`. A computer sees nothing new.
+
+**`ALLOW`:** the one literal of `features.test.ts` that lists every flag (D-986).
+
+**Readings.**
+- The built page's flags: `dist-phone` has `phone` on with all the others; `dist-control` and the plain build have it off.
+- Playwright's emulated phone says `mobile: true` and "Android" in the page, in a worker and in a worker's worker: D-1037 holds as written, and nothing needs to be forced in the tests.
+- (phone) `http://localhost:4184/app` opens in the phone's Chrome and shows today's page, "Offcut does not work on phones and tablets yet.": **M0's last line.**
+
+**As read (P457).** The phone's cable dropped once in the middle; `harness/phone.mjs` lays both links again before every use. The picture run on `dist-control` needs the public asset address in its environment; the kit's `screens.sh` sets it. Its list of states is in Entry 3.
+
+**Tests.** `features.test.ts` 14 passed (one new, 13 as before). The type check of the specs and the linter: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 3 - 2026-12-25 - P458: Phone mode (DECLARED CHANGE DC-73 begins)
+
+**What changed.** In a build with `phone` on, `main.tsx` asks `decidePhone()` before anything is drawn: the browser says "mobile" and "Android", and this visit carries no "denied" mark. Then the phone's boot is fetched and the app starts after it; if the boot does not load, `denyPhone()` runs and the app starts as today. The page also knows whether it is inside the Android package (display mode, referrer, or seen inside it earlier in the visit) and that no price is to be shown. The gate's first check lets such a phone pass, and no other check changes. New: `platform/phone.ts`, `state/phone-store.ts`, `usecases/start-phone.ts`, `ui/phone/boot.ts` (empty until P459), `web/eslint.phone.js`.
+
+**A computer** runs `decidePhone()`, which answers "no phone" without a request, and starts at once, as today; with the flag off not even that.
+
+**`ALLOW`:** `capability.ts`, the one line `notMobile` (D-988, D-1028).
+
+**Differences from the plan.** The gate's tests for a phone are in a file of their own, `capability-phone.test.ts`, because `capability.test.ts` is frozen. The seed of the test hook is read from P459 on, with the hook itself. `eslint.phone.js` holds no edge yet: the layers already allow what these files import.
+
+**On the built page** (`dist-phone`, `harness/emulated-boot.mjs`): a computer on `/app` and `/` asks for no phone file and looks as today; an emulated phone asks for `boot` once, passes the gate and reaches the editor's first picture; with the boot's file refused, the phone ends on today's "does not work on phones" page with no price and no error.
+
+**Tests.** 111 in 6 files, all passed (43 new: `main.test.ts` 7, `start-phone.test.ts` 8, `phone.test.ts` 15, `capability-phone.test.ts` 13; `capability.test.ts` unchanged and green). A source test holds that neither `main.tsx` nor the boot has a top-level `await`. The type check and the linter: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 4 - 2026-12-25 - P459: The boot
+
+**What changed.** On a phone the boot lays the phone's words over the copy and stores the phone's root, which `App()` returns instead of the router alone. `PhoneRoot` writes `data-device="phone"` on `<html>` and the phone's viewport while the address is not `/`, and takes both away there; inside the app `/`, and an address nobody knows, lead to `/app`, and the landing page is never drawn. `PhoneBoundary` catches a phone screen that does not load: it marks the visit and loads the page once more, and the visit is then no phone's (DC-73). `phone-overlay.ts` holds the mechanism (strings, functions, the three spread copies, the legal sections by heading) and its first three entries: the sent-link sentence, and the two "not supported" reasons of §12.6. The test builds' hook keeps what a test seeded (`phoneSeed`), and `handFile` takes a file a script fetched.
+
+**A computer** fetches none of it (read on the built page, `/app` and `/`); its page is today's.
+
+**Differences from the plan.** `PhoneBoundary` imports the mark's name and `mark()` from `start-phone.ts` besides React, so that the name is written once; that file is in every entry already. `handFile` takes the file, not its address: no file outside `net/` may fetch. The root is dressed in an insertion effect, before any screen below measures itself.
+
+**§6.3's list of built names:** one file so far, `boot`; the pattern stands (As read, P459).
+
+**Pictures of the base** (`screens-control`, from P457; the list promised in Entry 2): all of the editor's, sign-in, account and landing states draw on `dist-control`. The state it cannot draw: the plan's group ("V6.2, the plan: the visuals list…"), which the control build's late plan shows another way.
+
+**(phone)** The page gets past the gate's first check, and is refused at the ninth: "Your browser cannot encode H.264 video here." The phone's encoder takes no upright 1080p. P460 has the readings.
+
+**Tests.** 28 in the 4 files of the boot, the words, the start and the hook's seed, all passed (`phone-overlay.test.ts`, `phone-root.test.ts`, `start-phone.test.ts`, `main.test.ts`); the boundary's: the mark, one reload, and no reload where no mark can be kept. The type check and the linter: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 5 - 2026-12-26 - P460, first part: the engine runs on the phone, and a phone that takes no upright Full HD exports at 720p
+
+**What was found.** Everything Offcut needs is there on the founder's phone but one thing: its H.264 encoder refuses 1080 x 1920 at every setting (1920 x 1080 and 720 x 1280 it takes). The website's gate asks exactly that and refused the phone. This is a stop of §18.4; **the founder chose 720p on such a phone** (2026-12-25), over recording sideways and over stopping. The readings are in `experiments.md`.
+
+**What changed (D-1084).** On a phone only, where the gate's encoder check says no, it is asked once more at 720 x 1280 (`platform/phone-encode.ts`); a yes lets the phone in and every export of it takes the profile of "Faster: 720p", also for Creator and for several shorts. A phone that takes Full HD keeps it.
+
+**A computer** is asked nothing more, and exports as before; `capability.test.ts` and `start-export.test.ts` are unchanged and green.
+
+**`ALLOW`:** two lines beyond the first table B, both now in it: `capability.ts` `h264Encode`, `start-export.ts` `faster` (D-1084). `start-export.ts` has 698 lines, and 700 with P477's two: full.
+
+**Not needed:** the longer wait of `capability.ts:26`. The slowest check took 41 ms on a cold start.
+
+**For P478 and P479:** the export screen says "720p", and "Faster: 720p" is not offered on such a phone: `upright720Only()` in `platform/phone.ts`.
+
+**Owed to P460b:** the 90-second clip, the preview's pictures a second, TE-79a's memory readings. The founder needed the phone; the runs wait for it.
+
+**Tests.** 217 in the 6 files of the gate, the phone and the export, all passed (6 new, `phone-encode.test.ts`). The type check and the linter: clean. `gate: ok`. **Real calls:** the captions and the plan of one 30-second clip, $0.0038.
+
+## Entry 6 - 2026-12-26 - P464, first part: the phone's sizes, and the CP A page
+
+**Out of order, on purpose.** The founder needed the phone, so the part of P464 that needs none was made before P460b to P463; the runs for those wait for the phone.
+
+**What changed.** `ui/styles/phone-tokens.css`: §7's numbers, each once, under `[data-device="phone"]`, loaded by the boot. No screen uses them yet. Movement stops under "reduce motion".
+
+**A computer** asks for no phone file: read on the built page (`/app` and `/`), where the boot is now two files, `boot-<8 letters>.js` and `.css`; §6.3's pattern already covers both.
+
+**CP A's page** (outside the repo, `app-review/cpa/`): six screens in look A and look B at 360 x 800, at the real sizes, looked at before the founder sees them; nothing in them is cut or runs off the side, and the page does not scroll sideways at 360 px. Three icons, four questions. The phone's numbers go in when they are measured.
+
+**The kit, for later prompts.** On the phone the page is now `http://localhost:4173`, led over the cable to the proxy on 4184: the asset host lets in 4173 and not 4184, which is why the first export had no music.
+
+**Tests.** 130 in the 9 files of the boot, the gate and the words, all passed. The type check, the linter, `cargo deny check`: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 7 - 2026-12-26 - P460b: the crash on a 32-bit phone, and the 90-second clip
+
+**Found.** The founder's phone runs a 32-bit Android. One page of its Chrome has 4 GB of addresses, whatever memory the phone has, and the website used 3.6 GB of them for a 30-second clip: "Start over" crashed the page every time, and two exports failed in the sound step. **(S)**, asked at once; the founder's answer: "Yes, both, phones only".
+
+**What changed (D-1085).** `wasm/phone-engine.ts`, new. (1) On a 32-bit phone every engine is given a maximum of memory while it is loaded: 384 MB for the sound worker, 64 MB for the others and for the face detector's runtime. Without one, Chrome sets 1 GB of addresses aside per worker. (2) On every Android phone the face detector runs on the runtime's processor-only build, 14 MB in place of 27, already in the installed package: no new dependency. Its answers are the same, byte for byte, on 24 pictures with a face.
+
+**A computer** makes the same calls and asks for the same files, read on the built page: `offcut_core`, `offcut_render` and the `asyncify` runtime, under their old names. With the flag off nothing of this is in use.
+
+**`ALLOW`:** three lines beyond the first table B, all now in it: `load-core.ts`, `load-render.ts` (their one `compileStreaming` line) and `vision-runtime.ts` (`base`). `vite.config.ts` gains lines only.
+
+**Two first forms of this were not enough.** With 256 MB for every engine a forced clean-up still crashed the page in 2 tries of 5. With 384 MB for the sound and 128 MB for the rest, a second 90-second clip crashed the page or failed in the sound step: Chrome's process keeps about 490 MB after a clip, and the sound worker no longer found its 384 MB in one piece. The other engines use 39 MB at most, so 64 MB each gives the room back.
+
+**Proved on the phone with this build:** three 90-second clips one after another in one page, and three more with the page loaded again between them, each exported at once: 6 of 6 done, at most 3,212 MB of the 4,096. A forced clean-up in every worker: 6 of 6 clean. **Not proved:** longer sessions than three clips, and any other phone.
+
+**Measured** (`experiments.md` TE-73, TE-79a): the 90-second clip is ready after 17 s and exported in 130 to 139 s, or 189 to 196 s when the export is begun at once; the preview is smooth. On a 32-bit phone the mix needs 3 to 4 MB a second in one piece: 5 minutes are out of reach as it is made today and 3 are doubtful. B9 works with 3 minutes there until TE-79b has run.
+
+**Tests.** 12 new (`phone-engine.test.ts` 10, `phone-runtime.test.ts` 2) and the existing ones of `wasm/` and `workers/vision/`, all passed. The type check and the linter: clean. `gate: ok`. **Real calls:** the 90-second clip's captions and plan, $0.0050.
+
+## Entry 8 - 2026-12-26 - P461 to P463, the parts without hands: phone video, leaving, the sound's distance
+
+**No code.** Readings only; the tables are in `experiments.md` (TE-74, TE-75, TE-76).
+
+**Phone video (P461).** With one line opened, HEVC at 1080 x 1920 is taken, plays and exports like H.264. The line was opened in what the kit's proxy serves, so no scratch build was made and the tree was never touched. HDR: no clip, route C.
+
+**For P476 and P501:** this phone cannot play 4K, and Chrome says it can unless it is asked for the phone's own video hardware. Asked that way, with the clip's size, before the captions are paid for, the refusal comes at once: "Film in 1080p." **Decided unattended (reversible).**
+
+**Leaving (P462).** Away for 30 s, 90 s and 6 minutes, during the work and during the export: Android freezes the page after about a minute, and everything goes on after the return. The page was never loaded again; no file was lost.
+
+**The sound (P463).** 42.7 ms after the picture in an export made on this phone, the same from start to end: the delay of the phone's own AAC encoder (2,048 samples). Over 10 ms, so CP B lists it; nothing is corrected in version 1 (D-1011).
+
+**Owed, for the founder's hands:** the lock for 90 s; the camera opened and left ten times; the chooser and Downloads; the same video chosen twice; saving and sharing the 20 MB and the 45 MB file.
+
+**Tests.** None: no code. **Real calls:** the captions and plans of two clips, $0.0077.
+
+## Entry 9 - 2026-12-26 - P464, second part: Milestone M1, push 1
+
+**No code.** CP A's page has its numbers and was opened on the founder's phone: nothing missing, no sideways scroll.
+
+**M1, line by line.**
+
+| Line | Result |
+|---|---|
+| TE-73, TE-74, TE-75, TE-76, TE-79a have their readings and their rows | TE-73, TE-74 and TE-79a: yes. TE-75 and TE-76: the parts without hands; **owed, for the founder's hands:** the locked screen, the camera ten times, the chooser, the same video twice, the saves and the shares. Until then their fallback rows of §16 stand |
+| A computer on `dist-phone` reaches today's page; the source test on top-level `await` | Yes: `/app` and `/` in Chrome, no phone file asked for, today's four engine files under their old names; `main.test.ts` holds the second |
+| §6.3's built names from a real build | Yes: `boot-<8 letters>.js` and `.css` |
+| CP A opens on the computer and on the phone, at the real sizes | Yes |
+| `gate: ok`; push 1; the draft pull request | `gate: ok` and `cargo deny check` clean; pushed with this commit, and the draft pull request opened from it |
+
+**CP A holds nothing back (U):** until the founder answers, look A, route C, 3 minutes at most on a 32-bit phone, icon 1.
+
+**For the next prompts.** On a 32-bit phone the sound worker's 384 MB is enough for 90 seconds only: B9 raises it for 3 minutes (about 570 to 700 MB) and must find that much in one piece. B-rolls and one's own pictures (B7) must stay inside 64 MB in the render worker, or its limit is raised there.
+
+**Real calls in the whole batch:** $0.0166 of the $0.50.
+
+## Entry 10 - 2026-12-26 - B2's first step: main merged, the founder's answers, B1's hands-on results
+
+**`main` merged** (`806cd72`: V6.9's last fix, P456b, 6 files; no conflict). The gate compares with it from now on (`scripts/app-gate.sh`, `BASE`). The kit's comparison build is still of `29a8993`: M7 rebuilds it first.
+
+**AP-23:** the founder wants HDR video accepted in version 1, and takes look A. The plan's lines that said otherwise are corrected (D-1001, D-1039, DC-74, §6.8, §10, §18.4), and P476 moves from B3 to the start of B2.
+
+**TE-75 and TE-76** have the results of the founder's hands (`experiments.md`); P462 and P463 are ticked. Owed, holding nothing: the lock for 90 s during an export. Not claimed: that the shared videos arrived.
+
+**CI of push 1:** green.
+
+**Tests.** None: no code of ours. The gate was tried with a scratch change to a closed file and failed as it must; then `gate: ok`. **Real calls:** none.
+
+## Entry 11 - 2026-12-26 - P476: Phone video accepted, HDR too
+
+**What a person gets (flag `phone`, on a phone only).** A clip in HEVC, as many phones film, is taken. So is HDR, and it comes out in normal colours. A clip the phone's own video hardware cannot play is refused before the captions are paid for, with "Film in 1080p." A computer is as before.
+
+**How HDR becomes normal colour (D-1086, new file `workers/render/phone-hdr.ts`).** Chrome gives an HDR picture to the graphics card with the right values under the wrong curve, so it looked washed out. The conversion is a table worked out once, and it is applied inside the engine's own copy of the picture into its texture. No line of Rust changed. `render/frame-decoder.ts` has added lines only: a 10-bit file is announced when it is opened, and its first picture waits until the table is ready. The M13 reads HDR with another matrix than this computer does and drops two bits; the phone is measured once with a known picture of 303 bytes, not guessed.
+
+**Tried and dropped:** converting on a second graphics device. Right colours, but 20 ms more a picture whatever its size: an export 38% longer, over the line of a quarter.
+
+**Also in this prompt.** The small picture of an HDR B-roll (`asset.worker.ts`, which has no engine, asks for a device itself). A phone waits up to 8 s for a busy worker, not 2 (`workers/pool.ts`, one line): right after Chrome is started the first picture takes about 2 s, and an Export tapped then failed. **Decided unattended (reversible):** `pool.ts` stood in neither of §15.2's tables; it has its row now.
+
+**Numbers** (`experiments.md` TE-74, HDR). Skin at most 3.2 levels off (line 8), grey 5.4 (line 10), no more burnt-out pixels, the export 19.6 s against 20.4 s in normal colour (line: a quarter more).
+
+**Owed, holds nothing:** a real clip from an HDR phone. The clips measured are made ones.
+
+**Found, not fixed.** A long video in AV1 with HDR on a phone goes through the converter without this correction (rare: phones film HEVC). `E_INTERNAL` during an import is reported in many phone runs, in normal colour too, while the clip works; not looked into.
+
+**Tests.** `phone-hdr`, `frame-decoder-hdr`, `pool-phone`, `phone-hevc`, `phone-video`, `import-phone`, `asset.worker.phone`, `media.worker.phone` (all new); the existing tests of the files touched. **Real calls:** none, all answers replayed.
+
+## Entry 12 - 2026-12-26 - P465 and P466: The Android project, and the app on the phone
+
+**An app icon opens Offcut full screen** (the `debug` app, on the test build over the cable): no address bar, signed in as in Chrome, first picture 2.6 to 3.0 s after the tap.
+
+**The project (`android/`, new)** is written by hand after D-1064 and §6.10: one Java file of ours, two variants, no permission of ours. The Gradle wrapper is copied from a local project. `local.properties`, the built files and any key are ignored. The icon is CP A's first drawing; P526 finishes it.
+
+**Differences from the plan's list.** The library stops the app at its start unless `ManageDataLauncherActivity` is declared: added. Chrome is pinned by its certificate as well as by its name. The test app opens port 4173. The quotes in `asset_statements` are escaped, or Android drops them.
+
+**The merged manifest was read, in the built app.** No permission but the private one that was expected. The libraries' two shortcut activities are taken out. Beyond the plan's list they bring two parts of Android's own support libraries, `InitializationProvider` and `ProfileInstallReceiver` (faster starts; neither can be used by another app without Android's own DUMP permission), and the question which browsers are installed (`queries`). Left in: they ask for nothing and send nothing.
+
+**Fetched for the build (50, from Google's and Maven's servers):** `androidx.*` (activity, annotation, appcompat, browser 1.10.0, collection, core 1.17.0, cursoradapter, customview, drawerlayout, emoji2, fragment, lifecycle, loader, resourceinspection, startup, tracing, vectordrawable, viewpager), `com.google.androidbrowserhelper` 2.8.0, `com.google.guava`, `com.google.errorprone`, `org.jetbrains.kotlin` and `kotlinx`, `org.jspecify`, and Android's resource tool `aapt2` 8.13.0. Nothing was installed on the computer.
+
+**Another default browser (P466).** With Brave as the phone's default the app still opened in Chrome. **Decided unattended (reversible):** Brave stands in for Samsung Internet, which this phone does not offer. What the page is told about being inside an app is in `experiments.md` TE-77; `shownAsApp` needs no change.
+
+**Tests.** No code of the page changed. The build, the installed app and the readings are the proof; `gate: ok`. **Real calls:** none.
+
+## Entry 13 - 2026-12-26 - P467: The upload key, the signed app, the link file
+
+**The key.** The founder made it in their own terminal with the kit's script; it lies outside the repo, and nobody else has seen its password or read its file. The scripts are `make-key.sh` and `sign-release.sh` in the kit: both ask for the password without showing it, and it is in no log.
+
+**The signed app.** `com.offcut.app`, version 1.0.0 (code 1), for Android 12 and later, not debuggable. Its certificate is the key's (`apksigner` against the fingerprint `keytool` printed). Without the key the project builds an unsigned one.
+
+**The link file.** `web/public/.well-known/assetlinks.json` with the upload key's fingerprint only, and its row in the technical spec, on the branch `app-assetlinks` from `main`, with a pull request of its own (#43). Google's signing key is added after the first upload to Play (§11.3).
+
+**The merge was the founder's** (the same day): it deploys the server and the site, so not while a V6.10 merge or Close is running.
+
+**A fault of ours on the way.** The first signed app was built before Entry 12's `ManageDataLauncherActivity` was in the manifest, and closed itself at its start. It was signed again.
+
+**Tests.** No code of the page changed. The file parses, its fingerprint is the key's; `gate: ok`. **Real calls:** none.
+
+## Entry 14 - 2026-12-26 - P460c: The 90-second clip on a 32-bit phone: no crash, and an export after a reload
+
+**The first fault.** On the founder's 32-bit phone a 90-second clip crashed the page in about half the tries, about 30 seconds after it was chosen. It was there since B1; Entry 7's six clean videos were luck. Found while P476 was measured.
+
+**The cause.** Chrome keeps its own translation of the face detector's runtime between visits and starts from it the next time. At times that made it optimise a giant function of that file (its largest has 886,603 bytes); the work took over 600 MB of the page's 4 GB of addresses and did not end. Read from Chrome's memory trace, which outlives the page (`experiments.md` TE-73).
+
+**The cure** (`wasm/phone-engine.ts`, about 14 lines; D-1085, point 3). On a 32-bit phone the runtime's file is handed to Chrome without its address, as our two engines' files already are, so no translation is kept. No other file changed; a computer and a 64-bit phone load it as before.
+
+**The second fault, found while the first was checked.** With the page loaded again after a video, the next 90-second export failed in the sound step, every time it was tried. A mix takes up to 310 MB in one piece; by the time the sound engine was made, the piece had been broken up. Now the engine is made as soon as `/app` opens (the phone's boot and `usecases/phone-video.ts`, `soundFirst`) and asks for the largest piece there is, up to 384 MB. A step at the moment a video is taken was tried first and was too late: 2 of 4.
+
+**Measured on the phone.** The crash: 0 in 8 tries, against 6 in 12. The export after a reload: 3 of 3 got past the mix, against 0 of 3. Two full videos with a reload between them: both exported, in 190 and 206 s. **The price:** a 90-second clip is ready after about 32 s, not 23 to 26.
+
+**What stays narrow.** The clip measured is 80 seconds long after its cuts. A full 90 seconds without a cut would need about 350 MB by the same arithmetic, and has not been tried. Longer videos are B9's work, as before.
+
+**Decided unattended (reversible):** the founder chose the cures for this phone's memory in B1; these finish them, in our own phone-only files. No existing file changed.
+
+**Tests.** New: 2 in `phone-engine.test.ts`, 2 in `phone-video.test.ts`, 4 in `boot.test.ts`; the tests of `wasm/`, `workers/vision/`, `ui/phone/`, the imports and `main.test.ts` passed; type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 15 - 2026-12-26 - P468: The signed app on the live site; Milestone M2, push 2
+
+**The real package opens the real site full screen.** The founder merged the link file (#43) and it is live; since then the address bar is gone. What the site shows there is still today's "cannot run in this browser yet", because `phone` is off. Without a network the app shows our icon and "You're offline", does not close itself, and loads the page once the network is back (`experiments.md` TE-77, part 2).
+
+**M2, line by line.**
+
+| Line | Result |
+|---|---|
+| The test app installs and opens the test build in Chrome with another browser as the default; what the page is told is written | Yes, with Brave: this phone does not offer Samsung Internet |
+| The merged manifest was read; nothing unplanned is in it | Read. Two parts of Android's support libraries and `ManageDataLauncherActivity` were not in the plan's list; they are now, with the reason |
+| The upload key exists outside the repo; its fingerprint is in the link file, with its pull request | Yes; merged |
+| The `release` app shows the live site full screen; after one online start it opens offline without a crash | Yes, both |
+| `gate: ok`; push 2 | `gate: ok` and `cargo deny check` clean; pushed with this commit |
+
+**Owed, holds nothing:** a real clip from an HDR phone (P476); the screen locked for 90 s during an export (P462).
+
+**For the next prompts.** The bar comes back for installs from Play until Google's signing key is in the link file: the second small merge at the Close (§11.3).
+
+**Tests.** None: no code. **Real calls in the whole batch:** none; $0.0166 of the $0.50 so far.

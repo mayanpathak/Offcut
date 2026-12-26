@@ -33,6 +33,7 @@ import { convertClip } from "./media/convert-clip";
 import type { ConvertibleVideo } from "../wasm/load-core";
 import { ConvertError } from "./media/convert";
 import { asConverted, conversionCodec, convertibleOf, convertPart, keepKind } from "./media/convert-source";
+import { hevcClipOk } from "./media/phone-hevc";
 // Link release (docs/link D-810): a file that came from a pasted link.
 import { routeLink } from "./media/route-link";
 
@@ -330,7 +331,7 @@ async function importAndRoute(
       // As read (P174): the render worker, frozen, configures its decoder with the `avcC`
       // only, so an HEVC clip could not be previewed or exported. HEVC stays refused on the
       // clip page (ON section 6, "H.264 up to 4K only"); the long page reads HEVC sources' sound.
-      if (d.probe(byteSize(handle)).video?.codec === "hevc") {
+      if (d.probe(byteSize(handle)).video?.codec === "hevc" && !hevcClipOk()) {
         return { rejected: "REJECT_HEVC" };
       }
       const routed = await routeOpened(core, d, byteSize(handle), "clip", p.flags, p.accept);

@@ -1,0 +1,67 @@
+// The package's values (docs/app/appimplementation.md, 6.10). There is no other record of them.
+plugins {
+    id 'com.android.application'
+}
+
+// What each variant opens, and the site it vouches for: the kit's proxy over the cable, or the live site.
+def testSite = 'http://localhost:4173'
+def liveSite = 'https://offcut-one.vercel.app'
+// Chrome reads this to know which site the app speaks for (Digital Asset Links); the site's own file answers it.
+// Android drops a plain quote from a text resource, so each one is escaped.
+def speaksFor = { String site ->
+    ('[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "web", "site": "' + site + '" } }]').replace('"', '\\"')
+}
+
+// The upload key, only in the founder's own terminal ($KIT/harness/sign-release.sh). Without it `release` is built unsigned.
+def keyFile = System.getenv('OFFCUT_UPLOAD_KEY')
+def keyWord = System.getenv('OFFCUT_UPLOAD_PASSWORD')
+def canSign = keyFile && keyWord
+
+android {
+    namespace 'com.offcut.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.offcut.app'
+        minSdk 31
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        if (canSign) {
+            upload {
+                storeFile file(keyFile)
+                storePassword keyWord
+                keyAlias 'upload'
+                keyPassword keyWord
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            resValue 'string', 'launch_url', testSite + '/app'
+            resValue 'string', 'asset_statements', speaksFor(testSite)
+        }
+        release {
+            minifyEnabled false
+            resValue 'string', 'launch_url', liveSite + '/app'
+            resValue 'string', 'asset_statements', speaksFor(liveSite)
+            if (canSign) {
+                signingConfig signingConfigs.upload
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

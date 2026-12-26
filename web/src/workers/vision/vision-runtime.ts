@@ -12,6 +12,8 @@
 
 import * as ort from "onnxruntime-web";
 
+import { boundMemories, onPhone, PHONE_ORT_BUILD } from "../../wasm/phone-engine";
+
 /** The WebAssembly build `vite.config.ts` copies; the speech runtime uses the same one. */
 const ORT_BUILD = "ort-wasm-simd-threaded.asyncify";
 const THREADS = 1;
@@ -20,7 +22,7 @@ let session: ort.InferenceSession | undefined;
 
 /** The addresses of the runtime's two files on this origin. */
 export function runtimeFiles(origin: string): { mjs: string; wasm: string } {
-  const base = `${origin}/ort/${ort.env.versions.web}/${ORT_BUILD}`;
+  const base = `${origin}/ort/${ort.env.versions.web}/${onPhone() ? PHONE_ORT_BUILD : ORT_BUILD}`;
   return { mjs: `${base}.mjs`, wasm: `${base}.wasm` };
 }
 
@@ -30,6 +32,7 @@ export async function openDetector(model: Uint8Array<ArrayBuffer>, origin: strin
   ort.env.wasm.wasmPaths = runtimeFiles(origin);
   ort.env.wasm.proxy = false;
   ort.env.wasm.numThreads = THREADS;
+  boundMemories();
   session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
 }
 

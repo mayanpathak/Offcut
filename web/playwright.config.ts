@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "@playwright/test";
+import { devices } from "@playwright/test";
 
 // Locally and on a pull request the suite runs against `vite preview`, which
 // serves the build with the production headers (D-15). After a deploy the
@@ -38,6 +39,10 @@ const LAYERS_BUILT = existsSync(fileURLToPath(new URL("dist-layers/index.html", 
 // into dist-control/, port 4182. Its server starts only where that build exists, as the layers build's does.
 const CONTROL_URL = "http://localhost:4182";
 const CONTROL_BUILT = existsSync(fileURLToPath(new URL("dist-control/index.html", import.meta.url)));
+// App (docs/app D-986, D-1007): the control build's flags and `phone`, `pnpm build:e2e:phone` into dist-phone/,
+// port 4183. Its server starts only where that build exists, as the control build's does.
+const PHONE_URL = "http://localhost:4183";
+const PHONE_BUILT = existsSync(fileURLToPath(new URL("dist-phone/index.html", import.meta.url)));
 
 // The media suites take a clip through the pipeline in a real Chrome. They
 // need a build made with the test key (v2implementation D-24), and the model
@@ -110,6 +115,9 @@ const MEDIA_CHROME_ARGS = (process.env.E2E_CHROME_ARGS ?? "").split(" ").filter(
 // A trace holds what the page showed: the lines of the feed, and frames of the
 // clip with its captions. No report of these suites may carry that (§22.5).
 const MEDIA_USE = { channel: "chrome", trace: "off", launchOptions: { args: MEDIA_CHROME_ARGS } } as const;
+
+// App (docs/app D-1007): Playwright's own Android phone, at the narrow width the plan holds to (§7).
+const ANDROID_PHONE = { ...devices["Pixel 7"], viewport: { width: 360, height: 740 }, screen: { width: 360, height: 740 } };
 
 export default defineConfig({
   testDir: "tests-e2e",
@@ -221,6 +229,19 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: CONTROL_URL },
     },
+    // `pnpm e2e:media:phone` (App, D-1007): the phone's spec against dist-phone/, on Playwright's own Android
+    // phone at the narrow width the plan holds to, on a development machine only. `phone-off.spec.ts` proves
+    // that a computer sees nothing, so it is not one of this project's.
+    {
+      name: "media-phone",
+      testMatch: "phone.spec.ts",
+      testIgnore: "phone-off.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, ...ANDROID_PHONE, baseURL: PHONE_URL },
+    },
     // `pnpm screens`, on D1 only: the eight states at the two reference widths
     // for the design reviews (v4implementation D-191). CI names its projects
     // and never runs this one; the pictures stay in test-results/.
@@ -232,6 +253,26 @@ export default defineConfig({
       fullyParallel: false,
       workers: 1,
       use: MEDIA_USE,
+    },
+    // App (docs/app §15.1, proof 2): the same states on two more builds, a computer in both. Each project is run
+    // on its own and its pictures are copied away before the next one: the spec writes to one folder.
+    {
+      name: "screens-phone",
+      testMatch: "screens.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: PHONE_URL },
+    },
+    {
+      name: "screens-control",
+      testMatch: "screens.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: CONTROL_URL },
     },
     {
       name: "bench",
@@ -322,6 +363,15 @@ export default defineConfig({
             {
               command: "pnpm exec vite preview --port 4182 --strictPort --outDir dist-control",
               url: CONTROL_URL,
+              reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(PHONE_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4183 --strictPort --outDir dist-phone",
+              url: PHONE_URL,
               reuseExistingServer: !process.env.CI,
             },
           ]

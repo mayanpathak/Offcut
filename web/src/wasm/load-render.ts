@@ -86,6 +86,7 @@ import { music_library_ids } from "./pkg/render/offcut_render";
 // V6.7 (P346, D-746, D-751): the speech signals and the suggestion.
 import { music_of, speech_signals } from "./pkg/render/offcut_render";
 import renderWasmUrl from "./pkg/render/offcut_render_bg.wasm?url";
+import { forThisDevice } from "./phone-engine";
 // V6.6b (P295, D-691): the catalog this build validates against.
 import { atCatalog } from "./look-catalog";
 
@@ -419,7 +420,7 @@ let loaded: Promise<RenderApi> | undefined;
 
 /** Fetches and compiles the module, once. A failed attempt is forgotten, so a later call tries again. */
 function compile(): Promise<WebAssembly.Module> {
-  compiled ??= WebAssembly.compileStreaming(fetch(renderWasmUrl)).catch((error: unknown) => {
+  compiled ??= WebAssembly.compileStreaming(forThisDevice(fetch(renderWasmUrl))).catch((error: unknown) => {
     compiled = undefined;
     throw error;
   });

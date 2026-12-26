@@ -20,10 +20,12 @@ import * as transcriptRepo from "../persistence/transcript-repo";
 import { forImport } from "../state/blockers";
 import * as clipStore from "../state/clip-store";
 import * as exportStore from "../state/export-store";
+import { phoneState } from "../state/phone-store";
 import { pool, WorkerCallError, whenReleased } from "../workers/pool";
 import type { AppFailure } from "../workers/protocol";
 import { signalFor } from "./cancel-job";
 import { handOff } from "./import-source";
+import { hdrOk, phoneRefusal } from "./phone-video";
 import { runPipeline, startTimer } from "./run-pipeline";
 
 // Where a clip's length falls, for `clip_accepted`.
@@ -195,7 +197,7 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
         {
           clipId,
           file,
-          flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: false },
+          flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: hdrOk() },
           accept: { opus: FEATURES.opus_audio },
         },
         {
@@ -211,7 +213,7 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
       probed = await pool.media.importAndRoute({
         clipId,
         file,
-        flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: false },
+        flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: hdrOk() },
         // V6.4 (D-562): the build's acceptance of Opus; the worker reads no flag.
         accept: { opus: FEATURES.opus_audio },
       });
@@ -240,6 +242,14 @@ export async function importClip(file: File, source: ClipSource): Promise<void> 
     // Only this import's signal asks for a cancel: one that comes otherwise has gone wrong.
     await importFailed(clipId, { code: "E_INTERNAL", stage: "import", retryable: false, detail: "Cancelled" });
     return;
+  }
+
+  // App (D-1087): what this phone's video hardware cannot play is refused here, before anything is paid for.
+  if (phoneState().phone && "ok" in probed) {
+    const refusal = await phoneRefusal(probed.ok);
+    if (refusal !== undefined) {
+      probed = { rejected: refusal };
+    }
   }
 
   // 8. A clip that cannot be used is not an error (TS §11.3). Its code alone is sent (D-97, INV-18).

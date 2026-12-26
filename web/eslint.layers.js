@@ -4,6 +4,7 @@
 
 import { controlPolicies } from "./eslint.control.js";
 import { LINK_FETCH_FILES as FETCH_FILES_BEFORE } from "./eslint.link.js";
+import { phonePolicies } from "./eslint.phone.js";
 import { soundPolicies as policiesBefore } from "./eslint.sound.js";
 
 /** P402 (D-864, DC-49): the one file that asks Pixabay's file host. */
@@ -15,6 +16,8 @@ export function soundPolicies(to, fromFile) {
     ...policiesBefore(to, fromFile),
     // V6.9 (§4): the control's edges are `eslint.control.js`'.
     ...controlPolicies(to, fromFile),
+    // App (docs/app §4): the phone's edges are `eslint.phone.js`'.
+    ...phonePolicies(to, fromFile),
     // P396 (D-879): taking a clip in runs a worker of its own.
     { from: fromFile("usecases", "import-asset.ts", "import-asset.test.ts"), allow: { to: to("workers", "asset-protocol.ts") } },
     // P397: the box on screen adds its files through the one door.

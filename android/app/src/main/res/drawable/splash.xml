@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark alone, on the splash's ground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#8B5CF6" android:pathData="M40,26h28a8,8 0 0,1 8,8v14L32,66V34a8,8 0 0,1 8,-8z" />
+    <path android:fillAlpha="0.75" android:fillColor="#8B5CF6" android:pathData="M76,58v16a8,8 0 0,1 -8,8H40a8,8 0 0,1 -8,-6z" />
+</vector>

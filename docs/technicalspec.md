@@ -922,6 +922,7 @@ offcut/
 │   ├── eslint.link.js                 (Link release, P370) the link files that call `fetch`, and the link use-cases' boundary edges, spread into eslint.config.js (which is at the line limit)
 │   ├── eslint.layers.js               (V6.8, P396; V6.9, P440) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line; from V6.9 it also hands on eslint.control.js' edges
 │   ├── eslint.control.js              (V6.9, P440, P442; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `readMeter`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
+│   ├── eslint.phone.js             (App, P458; docs/app Â§4) the lint edges of the phone's files (`phonePolicies`), handed on by `eslint.layers.js`; empty until a file needs one
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -933,6 +934,7 @@ offcut/
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
 │   │   ├── main.tsx
+│   │   ├── main.test.ts                (App, P458; docs/app D-1050) the start's order: today's at once on a computer, after the boot on a phone, after a boot that failed; no top-level `await` in `main.tsx` or the boot
 │   │   ├── App.tsx
 │   │   ├── routes.tsx
 │   │   ├── gen/
@@ -966,6 +968,8 @@ offcut/
 │   │   │   ├── link.ts                (Link release, docs/link §10, §11) the link box's words, its cards', and one sentence for each of the 34 reasons a link can fail (a code without one does not compile)
 │   │   │   ├── link.test.ts
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
+│   │   │   ├── phone-overlay.ts            (App, P459; docs/app §6.9, D-1036, D-1053) the words that are wrong on a phone, with their phone wording, and `layPhoneWords`, which the boot calls
+│   │   │   ├── phone-overlay.test.ts       (App, P459) the words laid over a copy of the copy: a string, a function, every entry, the three spread copies, no entry that would not be reached
 │   │   │   ├── privacy-link.test.ts
 │   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
@@ -992,6 +996,11 @@ offcut/
 │   │   ├── platform/
 │   │   │   ├── capability.ts
 │   │   │   ├── capability.test.ts
+│   │   │   ├── capability-phone.test.ts    (App, P458; D-988) the gate's one changed line: a phone passes the first check and no other
+│   │   │   ├── phone.ts                    (App, P458; docs/app Â§6.2, D-1027, D-1051) what an Android phone is, whether the page is inside the app, `phoneAllowed` (the gate's one line) and `pricesHidden`; set once by `start-phone.ts`
+│   │   │   ├── phone-encode.ts             the gate's answer about the encoder on a phone: 720 x 1280 where upright Full HD is refused (App, D-1084)
+│   │   │   ├── phone-encode.test.ts        who is asked, who is let in, who exports at 720p; the export start's one line
+│   │   │   ├── phone.test.ts               (App, P458) `phone.ts`: the hints, each sign of the app, what is withdrawn and what is not
 │   │   │   ├── simd-probe.ts
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)
 │   │   │   ├── save-folder.ts         (V6.4) chooseFolder (showDirectoryPicker, feature-detected: Chrome and Edge, PS §9.3), saveInto; a cancel or refusal is no folder (v6.4implementation D-590, P265)
@@ -1032,6 +1041,7 @@ offcut/
 │   │   │   ├── wish-store.ts          (V6.9, P437, P438, P440; v6.9implementation §6.4, D-912, D-923, D-937) the wish of one long video, kept on the device per source (`localStorage`, `offcut.wish.<source id>`), outside the source's record: WishDraft, SavedWish, the count's limits; the entry made in `startSource()`, read back by `restoreSource()`; `goesOnByItself` (no entry means wait); `askIdFor`: the ask id of the request about to leave, the saved one while the body is the one it was made for, kept with the body's hash; a link's waiting draft in memory only; a write that fails removes the entry and keeps the draft in memory; loaded only with `shorts_control` on
 │   │   │   ├── wish-store.test.ts
 │   │   │   ├── meter-store.ts         (V6.9, P442; v6.9implementation §12, D-930, D-935) the month's meter as the page last read it: whether the server meters (`on`), the numbers of `GET /ai/usage` (`usage`, `null` without them), and whether the last failed request left the count where it was (`unused`; `null` when not known); `leftOf` (never below zero) and `meterHolds` (none left, or the money stop)
+│   │   │   ├── phone-store.ts              (App, P458; docs/app Â§6.2) `phoneState()`: a phone, inside the app; set once before the first render, off on a computer
 │   │   │   ├── meter-store.test.ts    (V6.9, P442) what is left is never below zero; the limit and the money stop hold; no numbers hold nothing back
 │   │   │   ├── more-store.ts          (V6.9, P437, P444, P445) AskNote: what one request for shorts gave back, as numbers and one reason; MorePhase, MoreFailure and the small store of a later batch (where it stands, whether it waits for the short in hand, the file the person gave again for a later batch: kept in memory only), nothing of the source's machine (v6.9implementation §6.4, D-927, D-939)
 │   │   │   ├── entitlement-store.ts
@@ -1055,6 +1065,10 @@ offcut/
 │   │   │       └── auth-machine.test.ts
 │   │   ├── usecases/
 │   │   │   ├── start-app.ts
+│   │   │   ├── start-phone.ts              (App, P458; docs/app Â§6.2, D-1027, D-1052) `decidePhone` before the first render, `denyPhone`, the marks of the visit, the phone's root
+│   │   │   ├── start-phone.test.ts         (App, P458) every mix of hint, platform, display mode and mark
+│   │   │   ├── phone-video.ts              App (D-1039, D-1087): `hdrOk`; whether this phone's video hardware can play the file, asked before anything is paid for; `soundFirst` makes the sound engine first on a 32-bit phone (D-1085)
+│   │   │   ├── phone-video.test.ts         (App, P476)
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
@@ -1079,6 +1093,7 @@ offcut/
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
+│   │   │   ├── import-phone.test.ts        (App, P476) both ways in, on a phone and on a computer
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
@@ -1312,7 +1327,9 @@ offcut/
 │   │   │   │                          (V6.6b, QT29) convertibleVideo, convertPlan, newConvertedVideo, convertRange
 │   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
-│   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
+│   │   │   ├── load-render.ts         [ONLY] instantiate offcut_render.wasm
+│   │   │   ├── phone-engine.ts             App (D-1085): on a 32-bit Android phone an engine file is given a maximum of memory; the name of the face detector's smaller runtime, whose translation Chrome does not keep there
+│   │   │   └── phone-engine.test.ts        App (D-1085): its tests
 │   │   ├── workers/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
@@ -1328,13 +1345,16 @@ offcut/
 │   │   │   ├── asset-protocol.test.ts
 │   │   │   ├── asset.worker.ts        (V6.8, P396) takes one item in: copies it, reads its size, rotation, length and colours, decodes the first frame, draws the thumbnail; a picture is drawn again upright on white
 │   │   │   ├── asset.worker.test.ts
+│   │   │   ├── asset.worker.phone.test.ts  (App, P476) an HDR video as B-roll: the same
 │   │   │   ├── asset-index.ts         (V6.8, QT1) a film saved in pieces (a fragmented MP4) gets the one index `offcut-mp4` reads, after the end of the stored copy; its picture is not touched (D-885)
 │   │   │   ├── asset-index.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
+│   │   │   ├── pool-phone.test.ts        (App, P476) how long a call waits for a busy worker: longer on a phone, as before on a computer
 │   │   │   ├── vision.worker.ts       (V6.5, DC-25) the vision worker: warm (the model checked, the session made) and, in development builds, detect
 │   │   │   ├── vision/vision-runtime.ts  (V6.5, DC-27) the one other file that imports onnxruntime-web: one detector session on the processor, one thread, the copied /ort/ files
+│   │   │   ├── vision/phone-runtime.test.ts  App (D-1085): which runtime the face detector loads
 │   │   │   ├── vision/face-model.ts   (V6.5) the model's bytes, a same-origin GET, used only when their length and SHA-256 are the manifest's (INV-20)
 │   │   │   ├── vision/face-model.test.ts  (V6.5) one changed byte is refused; the manifest names the file in the build
 │   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs
@@ -1349,6 +1369,7 @@ offcut/
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
 │   │   │   ├── media.worker.link.test.ts  (Link release, P379) routeLinkFile through serveWorker on the real core module
+│   │   │   ├── media.worker.phone.test.ts  (App, P476) a short HEVC clip: taken on a phone, refused on a computer
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
 │   │   │   ├── media/import.ts
 │   │   │   ├── media/audio-decode.ts
@@ -1357,6 +1378,8 @@ offcut/
 │   │   │   ├── media/audio-region.ts  (V6.1) decodeAudioRegion, writeWholePcm16, the level histogram (§7.2, D-402 to D-404)
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
 │   │   │   ├── media/route-link.ts    (Link release, docs/link D-810) routeLinkFile: routeFile's own steps with the core's link route
+│   │   │   ├── media/phone-hevc.ts         App (D-1058, AP-23): HEVC and HDR recordings are taken on a phone; the one constant
+│   │   │   ├── media/phone-hevc.test.ts    (App, P476)
 │   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
 │   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── media/convert.ts       (V6.6b, QT29) convertSpan: a span of an AV1 or VP9 source decoded (VideoDecoder) and encoded as H.264 (VideoEncoder, hardware then software, High then Main then Baseline, at the coded size, a key frame every 2 s), then written by convert_range; canDecode; ConvertError (decode_unsupported, encode_unsupported, cancelled, codec)
@@ -1385,6 +1408,9 @@ offcut/
 │   │   │   ├── render/late-us.ts            lateOf: the part of a millisecond a frame asks the source with (v6.9implementation D-908)
 │   │   │   ├── render/late-us.test.ts       the helper, and a 30 fps file through the source over the offsets 0 to 99 ms (v6.9implementation D-908)
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
+│   │   │   ├── render/phone-hdr.ts         App (D-1086): an HDR frame on an Android phone made normal colour as the engine takes it in; how this device's hardware reads HDR, by one known picture
+│   │   │   ├── render/phone-hdr.test.ts    (App, P476) the arithmetic on known colours, the table, how a device is told apart; which copies are drawn in normal colour, and which stay the browser's own
+│   │   │   ├── render/frame-decoder-hdr.test.ts  (App, P476) the first HDR frame of a phone: decoding stops, starts again, shows that frame, leaves none open
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
 │   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)
@@ -1449,6 +1475,12 @@ offcut/
 │   │       │   └── landing/           the landing clips' WebP posters, one per slot, emitted hashed (designimplementation §9.4)
 │   │       ├── icons.tsx              inline SVG icons (D-181)
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
+│   │       ├── phone/                      (App; docs/app Â§4) the phone's own screens, fetched on a phone only
+│   │       │   ├── PhoneBoundary.tsx     (App, P459; D-1028, D-1052) a phone's screen that fails: the mark, then one reload
+│   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app
+│   │       │   ├── phone-root.test.ts    (App, P459) the page dressed and undressed by address, no landing page inside the app, the boundary's mark and its one reload
+│   │       │   ├── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored; on `/app` it has the sound engine made first (D-1085)
+│   │       │   └── boot.test.ts          (App, P460c; D-1085) the sound engine made at the start of `/app`, and on no other page
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
 │   │       │   ├── use-blob-url.ts    (V6.8, P397) an address for a picture or a clip held in memory, released with the component that shows it
@@ -1574,6 +1606,7 @@ offcut/
 │   │       │   └── NotifyMeForm.tsx
 │   │       └── styles/
 │   │           ├── tokens.css
+│   │           ├── phone-tokens.css            the phone's sizes under [data-device="phone"], loaded by its boot (App Â§7)
 │   │           ├── pages.module.css
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
@@ -1722,6 +1755,7 @@ offcut/
 │   ├── link-gate.sh                   (Link release) every prompt's gate in one run, from `v67-gate.sh` with the base `7a0727b` and the branch `link-build` (docs/link D-815): three lists, frozen (every golden, snapshot, fixture, spec and test of the base), additive (lines added only, a removed line by an `ALLOW` pattern) and closed (every other file of the base; six crates gain no file)
 │   ├── v68-gate.sh                   (V6.8) every prompt's gate in one run, from `link-gate.sh` with the base `08cade4` and the branch `v6.8-build` (v6.8implementation D-834, §15.2): the additive list is the plan's first table; eight closed crates gain no file, `offcut-scene` only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the Pixabay key in the key check
 │   ├── v69-gate.sh                   (V6.9) every prompt's gate in one run, from `v68-gate.sh` with the base `389cdac` and the branch `v6.9-build` (v6.9implementation D-904, §15.2): the additive list is the plan's first table, then the files only its second table or the mechanical class names; nine closed crates gain no file (`offcut-scene` is closed now), `offcut-plan` only `src/shorts_asked.rs`, `src/shorts_pick.rs`, `src/shorts_prompt_wish.rs`, tests and snapshots; `web/dist-control/` in its private lists and its ignore check; the V6.9 runner's first line searched for
+│   ├── app-gate.sh                   (App) every prompt's gate in one run, from `v69-gate.sh` with the base `29a8993` and the branch `app-build` (docs/app §15.2, §15.7): added lines only in table A's files, a changed line only by its `ALLOW` row, nothing under `server/`, no signing key or built app
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)

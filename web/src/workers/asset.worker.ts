@@ -10,7 +10,9 @@ import { fileHandle, OpfsError, paths } from "../persistence/opfs";
 import { type AssetDetail, loadRender } from "../wasm/load-render";
 import { giveOneIndex } from "./asset-index";
 import type { AssetWorkerAnswer, AssetWorkerRequest, TakeAsk, TakenAsset, TakeRefusal, TakeResult } from "./asset-protocol";
+import { hdrBrollOk } from "./media/phone-hevc";
 import { closeVideo, LONGEST_SIDE, openVideo } from "./render/asset-feed";
+import { normalPicture, standInEngine } from "./render/phone-hdr";
 import { WorkerFailure } from "./rpc-worker";
 
 /** The longest video taken in (D-856). */
@@ -126,14 +128,14 @@ async function firstPicture(id: string, detail: AssetDetail): Promise<Blob> {
   try {
     const frame = await video.source.frameAtBlocking(video.firstMs as TimeMs);
     // A file may be HDR and not say so where `describe_asset` reads it: the picture itself does.
-    if (HDR_TRANSFERS.includes(String(frame.colorSpace.transfer))) {
+    if (HDR_TRANSFERS.includes(String(frame.colorSpace.transfer)) && !hdrBrollOk()) {
       throw new Refused("hdr");
     }
     const [w, h] = turned(rotation) ? [frame.displayHeight, frame.displayWidth] : [frame.displayWidth, frame.displayHeight];
     if (Math.abs((w * height) / (h * width) - 1) > SHAPE_TOLERANCE) {
       throw new Refused("unreadable");
     }
-    return await drawn(frame, fitted(width, height, THUMB_PX), THUMB_QUALITY, rotation);
+    return await drawn(normalPicture(frame), fitted(width, height, THUMB_PX), THUMB_QUALITY, rotation);
   } finally {
     closeVideo(video);
   }
@@ -152,7 +154,7 @@ async function takeVideo({ id, file }: TakeAsk): Promise<TakenAsset> {
   if (Math.max(width, height) > LONGEST_SIDE) {
     throw new Refused("too_many_pixels");
   }
-  if (detail.is_hdr) {
+  if (detail.is_hdr && !hdrBrollOk()) {
     throw new Refused("hdr");
   }
   const [codedWidth, codedHeight] = turned(rotation) ? [height, width] : [width, height];
@@ -160,6 +162,7 @@ async function takeVideo({ id, file }: TakeAsk): Promise<TakenAsset> {
   if (supported !== true) {
     throw new Refused("unreadable");
   }
+  standInEngine(detail.video_codec_string);
   const thumb = await firstPicture(id, detail);
   return { picture: false, width, height, rotation, duration, bytes, thumb };
 }
