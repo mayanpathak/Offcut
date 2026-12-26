@@ -205,13 +205,13 @@ No clarifying questions were needed to write the spec; these assumptions are exp
 | A short built from several moments, in a sensible order | Possibly unique; hand-test it (E-12) | The Director's judgement (E-13) |
 | Clips that always start and end on whole sentences | Strong, and structural | Sentence segmentation |
 | Instant edits by chat or click, no re-render | Strong: 22-42 ms edit-to-preview today | The preview holding that on heavier scenes |
-| An unmetered back catalogue | Strong: credits make this expensive elsewhere | Overnight local runs surviving (TE-20) |
+| An unmetered back catalogue | Strong: credits make this expensive elsewhere | Overnight local runs surviving (TE-20) **(V6.10: the back-catalogue queue is cut and creator memory comes after launch; the founder, 2026-12-26.)** |
 | Visuals that follow what was said, and numbers that are never invented | Medium: good, and visible | Catalog quality |
 | Sharp face-tracked crops from the 4K master | Medium | 4K decode on real machines |
 | Privacy | Tiebreaker (H4, E-6) | |
 | Flat price for a weekly uploader | Weak: one video a week fits inside OpusClip's Starter | |
 
-**The moat to build is the creator's own history.** Creator memory (§12.14) makes each plan fit better the longer someone stays, and later, performance data can teach it what worked (§21 item 18). This is why it is launch scope.
+**The moat to build is the creator's own history** (after launch: the founder, 2026-12-26). Creator memory (§12.14) makes each plan fit better the longer someone stays, and later, performance data can teach it what worked (§21 item 18). This is why it is launch scope.
 
 ---
 
@@ -276,7 +276,7 @@ Both paths share everything after the short exists. There is no timeline, no pro
 | Three or more people on screen at once; finding speakers by voice | (f) a second tracking and diarization product. **v1.5 (founder, 2026-11-09): two people on screen are in (V6.5):** the frame follows whoever is speaking, found by matching faces to speech on the device, with a split screen when unsure (§12.10). *(v1.3: one speaker at launch.)* |
 | HDR video (the iPhone default) | Founder decision 2026-11-09 (v1.5): rejected with advice to record or export SDR. The browser's own HDR mapping crushed saturated colours in TE-21, and our own tone mapping is not worth its cost before launch (§21 item 22) |
 | Chapter markers, lower third | Founder decision 2026-11-02: moved post-launch; made for longer videos, rarely useful in a short (§21 item 15) |
-| Multi-brand, teams, shared styles | (d)(e) not needed by solo creators. One brand kit per account is **in** (V6.10) |
+| Multi-brand, teams, shared styles | (d)(e) not needed by solo creators. One brand kit per account is **built** (V6.10) |
 | Social scheduling, analytics integrations | (d) |
 | Public API, native desktop app | (d); native is P2 after the web product validates |
 | Pro ($29) and Studio plans | (a) nothing exclusive to sell yet; (d) team features |
@@ -331,7 +331,7 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 
 ### 9.5 Feature table
 
-> **Where `docs/v6.10/v6.10implementation.md` refines this section, the plan binds until P564 copies it back.**
+> **As built (V6.10, P564).** The brand kit's row below says what was built. Creator memory comes after launch; the back-catalogue queue is cut (the founder, 2026-12-26).
 
 | Feature | Priority | Why / journey link (§10) / promotion rule |
 |---|---|---|
@@ -364,7 +364,9 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 | **Founding release** (live payments, the founding offer) after a blind test against Submagic (E-16) | After V6.8 (v1.5; v1.3: after V6.6) | Founder, 2026-11-09: sell when every element of the benchmark exists |
 | **Control: the person says which shorts a long video gives.** A card while the video transcribes ("Best moments" already chosen; controls or one typed line for a topic, a count, a length, a part of the video or one summary short); "Ask for more shorts"; a short picked by hand in the transcript with no AI; the month's limits and their counter | P0 (V6.9). **Built (2026-12-25), behind the flag `shorts_control`; the limits behind the server's `AI_METER_ENABLED`** | §10, L1 to L7 as built in V6.9; §11. The founder's 31 answers of 2026-12-24 |
 | **Chat editing** | **Cut from V6.9 (the founder, 2026-12-24, AB-31): not built.** Left for the agent editor *(was: P0 (V6.9))* | §12.11. No timeline ever; ask in words |
-| Brand kit: logo, colours and fonts applied to every template (one kit per account; Creator plan). **Creator memory. Back-catalogue queue (Creator)** | P0 (V6.10) | §12.14, §12.13. Why people stay subscribed (founder) |
+| **Brand kit:** two colours, one of five fonts of Offcut's own, and a small logo in a top corner, on every caption style, card and title; a colour that is too dark is made lighter and both are shown; "Use my brand" off for one short; one brand per account, kept in this browser. Free sets it and sees it, Creator exports it | P0 (V6.10). **Built (2026-12-26), behind the flag `brand_kit`** | §12.14. The founder's answers of 2026-12-26 |
+| **Creator memory** | **After launch (the founder, 2026-12-26)** *(was: P0 (V6.10))* | §12.14 |
+| **Back-catalogue queue** | **Cut (the founder, 2026-12-26): not built** *(was: P0 (V6.10), Creator)* | §12.13 |
 | **Person mask:** text behind the speaker, background change, each gated on quality | P0 (V6.11), gated | §12.15. Founder decision 2026-11-02: both, at launch, if TE-25 passes; either can stay off |
 | **Quality pass** against the founder's benchmark (Submagic-made shorts and caption references, kept outside the public repository) | P0, after V6.11 (v1.4) | Founder, 2026-11-08: build every feature first, then inspect and improve against the benchmark (`buildplan.md` §8A.12) |
 | Safari/Firefox support | P1 | Promoted when E-8 shows > 25% of visitors blocked by browser |
@@ -422,7 +424,7 @@ This list may be large; that is acceptable. It exists to make the P0 capabilitie
 | Cuts and time map (program timeline) | High | A/V sync across cuts, click-free splices, every timestamp mapped once | Final-video quality (founder) | P0 (V6.3) |
 | Music mix + ducking | Medium | Mix bugs, loudness of the mix, licensing UX (TE-16) | Final-video quality | P0 (V6.7) |
 | Cards, furniture, transitions, kinetic presets, video masks | High | Golden-frame upkeep per item kind, layout bugs | The Submagic-class look | P0 (V6.6b, built) |
-| Brand kit (logo, colours, fonts) | Medium | User font files, logo images, theme coverage of every template | Retention | P0 (V6.10) |
+| Brand kit (logo, two colours, a font of Offcut's own) | Medium | Theme coverage of every template; the logo's place | Retention | P0 (V6.10), built |
 | Long source, windowed audio, resume | High | Big-file variety, disk, long jobs dying | The long path | P0 (V6.1) |
 | Assembly and rebased transcripts | Medium | Decoder jumps, sync across joins | Stitching, without touching the clip path | P0 (V6.3) |
 | Director: prompt, route, validator, rules fallback | High | Judgement quality; prompt upkeep | The product of the long path (E-13) | P0 (V6.4) |
@@ -432,7 +434,7 @@ This list may be large; that is acceptable. It exists to make the P0 capabilitie
 | Motion by rules, sound effects by rules, Enhance switches, quality check (v1.5) | Medium | Tuning against the benchmark; golden upkeep | The worst short is good, not only the best | P0 (V6.2, V6.7, V6.8) |
 | Multi-layer compositor, asset box | High | Decoder count, memory, golden upkeep | B-roll, joins, layouts | P0 (V6.8) |
 | Chat: ops, route, panel | Medium | Prompt upkeep; refusals | No timeline, ever | Cut from V6.9 (AB-31): not built *(was: P0 (V6.9))* |
-| Creator memory, queue | Medium | Long-running jobs, storage | Retention | P0 (V6.10) |
+| Creator memory; queue | Medium | Long-running jobs, storage | Retention | Memory: after launch. Queue: cut *(was: P0 (V6.10))* |
 | Person mask | High | Model, flicker, licence | Demos that spread; gated (TE-25) | P0 (V6.11), gated |
 | Cloud transcription | High | Consent, security, cost, privacy-claim integrity | Everyone signed in | **Built** (cloud transcription release): the card before every drop, P-1 revised, Zero Data Retention, a global budget under the free tier |
 | Local LLM producer of the plan | Very high | Download size, device variance | Offline plan, no provider dependency | P2 |
@@ -551,7 +553,7 @@ This list may be large; that is acceptable. It exists to make the P0 capabilitie
 | Plan | Price | Included at MVP | Adds later (P1) |
 |---|---|---|---|
 | **Free** | $0 | Full-length processing and preview; 3 exports/month (the quota resets on the UTC calendar month); 720×1280; small watermark; every caption preset, plan item, cut and music feature; AI edit plans up to the free plan quota (§12.8); **3 requests for shorts a month (V6.9; one request brings up to 10 shorts from a long video, all in preview), 40 AI stylings beyond them, and 5 hours of video transcribed; shorts picked by hand in the transcript have no limit** *(was, v1.3: 1 long video a month; 20 chat messages a month. Chat was not built, AB-31)* | Nothing planned; free stays this usable |
-| **Creator** | $15/month or $144/year ($12/month equivalent, 20% off) | Unlimited exports (soft fair-use ceiling 100/month: exports above it are logged, never blocked); 1080×1920; no watermark; everything in Free; the larger AI edit plan quota; **100 requests for shorts a month (V6.9; up to 10 shorts each), 300 AI stylings beyond their shorts, and 50 hours of video transcribed: hard lines, with no soft ceiling; shorts picked by hand have no limit** *(was, v1.3: unlimited long videos with a soft ceiling of 200 a month, blocked at 3×; chat, soft 1,000 a month. Chat was not built, AB-31)*; **the back-catalogue queue and the brand kit** (V6.10) | |
+| **Creator** | $15/month or $144/year ($12/month equivalent, 20% off) | Unlimited exports (soft fair-use ceiling 100/month: exports above it are logged, never blocked); 1080×1920; no watermark; everything in Free; the larger AI edit plan quota; **100 requests for shorts a month (V6.9; up to 10 shorts each), 300 AI stylings beyond their shorts, and 50 hours of video transcribed: hard lines, with no soft ceiling; shorts picked by hand have no limit** *(was, v1.3: unlimited long videos with a soft ceiling of 200 a month, blocked at 3×; chat, soft 1,000 a month. Chat was not built, AB-31)*; **the brand kit in the exported file** (V6.10; Free sets it and sees it) *(the back-catalogue queue was cut, 2026-12-26)* | |
 | **Pro** (not at MVP) | $29/month (planned) | Not sold at MVP | Three versions per recording; brand presets; priority support (P1, §21) |
 
 **On the landing page (design release, 2026-11-05).** The prices above are unchanged. Free has a "Start free" link into the app. Until the founding release turns on live payments (`technicalspec.md`, v6implementation D-303), Creator shows its price and "On sale soon", with no way to buy on the page.
@@ -644,10 +646,11 @@ A "What leaves your device" table, always visible:
 | Words you search for stock B-roll, typed or chosen by the plan (v1.4, V6.8; as built, the table says: "The search words, to our server and Pixabay, when you search. They may start as words from your video. Not stored." There is no switch) | **Yes, while "Stock B-roll (Pixabay)" is on:** to our server, which asks Pixabay and returns clips. We do not keep or log the words; the results are kept for a day under a scrambled key, as Pixabay requires. The stock clip you choose comes straight from Pixabay's servers to your browser |
 | Transcript text, word timings and per-word loudness/pitch scores (v1.2, from V6.2) | **Yes, while "AI edit plan" is on:** once per plan request, to our server, which forwards it to the AI provider named here and returns the plan. Neither we nor the provider keep it after the request (provider terms recorded by TE-15). Switch it off and nothing of the clip leaves |
 | Sentence text and timings of a long video, and shot categories like "talking head, face left" (v1.3, V6.4) | **Yes, while "AI edit plan" is on:** once per long video, to choose shorts. Same rules as above |
-| What you type to ask for specific shorts: "About", or your own words (V6.9; as built, the table says: "With the transcript, to our server and to DeepSeek, in China, when you press "Make shorts". Not stored, not logged.") | **Yes, when you press "Make shorts", while "AI edit plan" is on:** with the sentences of the part of the video you chose. What you choose or type on the card before that stays in this browser. A search in the transcript, a short you pick by hand and its styling by the rules never leave. How much AI you used this month is kept with your account as numbers, shown in your export and deleted with the account |
+| What you type to ask for specific shorts: "About", or your own words (V6.9; as built, the table says: "With the transcript, to our server and to DeepSeek, in China, when you press "Make shorts". Not stored, not logged.") | **Yes, when you press "Make shorts", while "AI edit plan" is on:** with the sentences of the part of the video you chose. What you choose or type on the card before that stays in this browser. A search in the transcript, a short you pick by hand and its styling by the rules never leave (V6.10: nor is such a short counted when it is made, kept or deleted; once it is in the list, editing and exporting it are counted like any other short). How much AI you used this month is kept with your account as numbers, shown in your export and deleted with the account |
 | What you type in chat, with that short's words (v1.3; **not built: chat was cut from V6.9, AB-31**) | **Yes, while "AI edit plan" is on:** per message. Same rules. Never used in analytics |
 | Labels and notes you type on your assets (v1.3, V6.8; as built: names only, no notes, and the row shows only while the AI's part is on, which is off) | **Yes, while "AI edit plan" is on:** in plan and chat requests, so it can place them. The assets themselves do not leave |
-| Creator memory: counts of which kinds of item and short you keep (v1.3, V6.10) | **Yes, while it is on:** as numbers in AI requests. No text. Switch it off or reset it in settings |
+| Your logo, colours and font (V6.10) | **Never.** They stay in this browser. Your logo is part of the videos you export |
+| Creator memory (v1.3; **not built: after launch, 2026-12-26**) | Would be: as numbers in AI requests. No text. Switch it off or reset it in settings |
 | Your email and plan status | Yes, to our servers |
 | Count of exports and of plan requests (no content) | Yes |
 | Anonymous usage events from an allowlist (e.g., stage timings, error codes) | Yes, and the list is shown on the page |
@@ -740,11 +743,17 @@ The user drops their own clips and images and labels them ("my office", "product
 
 Also in this release: dissolve, whip, slide and (v1.5) zoom transitions at the joins of a stitched short, each with a whoosh; B-roll moves gently like the speaker's shots; a split layout for screen recordings (screen above, face below); a full-frame layout over a blurred copy for footage.
 
-### 12.13 Back-catalogue queue (v1.3, V6.10, Creator)
+### 12.13 Back-catalogue queue (cut)
+
+**Cut (the founder, 2026-12-26): not built.** The text below is the old idea, kept for the record.
 
 Drop many videos, up to 50 in a session. They run one after another on this computer, with a running estimate. The videos are not uploaded (their sound is transcribed in the cloud, as for any long video, v1.4) and no minutes are counted; this is the clearest difference from credit-metered tools. A very long queue can meet the daily transcription budget; it then pauses and says so. It needs the tab open and the computer awake, and it says so. After a reload, finished videos stay and the rest are dropped again.
 
-### 12.14 Creator memory (v1.3, V6.10)
+### 12.14 Brand kit (V6.10); creator memory (after launch)
+
+**The brand kit, as built (V6.10, behind `brand_kit`).** In the Style tab and in Settings: a main colour (the picker, eight colours by name, or its six characters), a second one for marked words and numbers, one of five fonts, and a logo (PNG, JPEG or WebP, up to 5 MB) in the top left or top right corner. A dark colour is made lighter by itself so that words stay readable, and the form shows both. Every style wears it; styles with a font of their own keep it. The logo fades out while a card or big words need the place. Shorts already made change too, quietly, and one short can go without ("Use my brand"). It belongs to the account and stays in this browser. Free sets it and sees it in the preview; the exported file has it on Creator.
+
+**Creator memory: after launch (the founder, 2026-12-26); not built.** Its design is `docs/v6.10/creator-memory-later.md`. The text below is the older idea.
 
 Each edit teaches the next plan: which kinds of visual and short the creator keeps or removes, usual length, whether joined shorts survive, and preferred caption style. It is stored in this browser as counts, with no transcript text, and sent as numbers in AI requests. Settings shows it in plain words, with Reset and an off switch. It is the start of the moat (§7).
 
@@ -902,7 +911,7 @@ MRR at 3,000 is about **$42,750**. **This is a multi-year goal for a solo founde
 | Channel | Why it may work | Measure |
 |---|---|---|
 | Five free shorts from a creator's latest video, in exchange for a public before-and-after | Proof on their real audience | Replies, posts, signups per creator |
-| "Mine your back catalogue": the offer credits cannot match | The clearest difference | Creator-plan conversion |
+| "Mine your back catalogue": the offer credits cannot match | The clearest difference | Creator-plan conversion **(V6.10: the back-catalogue queue is cut and creator memory comes after launch; the founder, 2026-12-26.)** |
 | Affiliate deal for mid-size creators | Pays only on results; A-3 allows it | Paid users per affiliate |
 | The watermark on free exports | Each one is a public demo | `landing_view` from referrals |
 | Comparison pages (OpusClip, Submagic alternatives) | Searchers already want this | Search visits, conversion |
@@ -925,7 +934,7 @@ MRR at 3,000 is about **$42,750**. **This is a multi-year goal for a solo founde
 | CapCut or another free tool matches the feature | Keep the speech-driven visuals clearly better; track event keep rate; do not compete on price |
 | Browser/device failures (timeouts, crashes) | Error taxonomy with a "report this" button that sends only the allowlisted diagnostic; fix top 3 errors weekly |
 | Low usage versus price (posting once a month) | Offer a monthly-cancel flow with a Free downgrade, not friction |
-| YouTubers finish their back catalogue and need the product only weekly (v1.3) | Weekly value must stand alone: creator memory improves the fit; the annual plan is offered once the queue finishes |
+| YouTubers finish their back catalogue and need the product only weekly (v1.3) | Weekly value must stand alone: creator memory improves the fit; the annual plan is offered once the queue finishes **(V6.10: the back-catalogue queue is cut and creator memory comes after launch; the founder, 2026-12-26.)** |
 
 ---
 
@@ -1118,7 +1127,7 @@ The tech spec (`technicalspec.md`) is authoritative. Every high-complexity eleme
 - [ ] With cuts (v1.2), the same fixture under a fixed test plan exports at exactly the duration the time map states (within one video frame), no cut starts or ends inside a word, no click is audible at a splice (measured), and audio and video stay in sync on both sides of every cut.
 - [ ] Edit plan (v1.2): a plan that names a missing word, an unknown item, an over-limit text or a digit not in the transcript has that item dropped and the rest kept; a number on screen always equals the parsed transcript value; with the API unreachable, the clip is processed with the rules plan and exports.
 - [ ] Music (v1.2): with a music track, speech segments sit at least 12 dB above the music bed (TARGET, E-2 tunes it) and the mix measures at the loudness target within ±1 LU.
-- [ ] Brand kit (v1.2): a kit's colours, fonts and logo appear in every caption preset, card and furniture item (golden frames per template).
+- [x] Brand kit (V6.10): a kit's colours reach 11 caption styles, the cards and the big words, its font the styles that have none of their own, its logo every frame where it belongs (tests on the drawing lists of every style, six golden pictures, 20 exported files read frame by frame).
 - [ ] Preview plays audio and video in sync (drift ≤ 80 ms over 60 s, TARGET).
 - [ ] Export produces 1080×1920 H.264/AAC MP4 for Creator and 720×1280 with watermark for Free; plays in the common phone gallery apps and uploads to at least two target platforms in manual tests.
 - [ ] Free account: 3 exports per month enforced by the entitlement token; counter visible before each export.

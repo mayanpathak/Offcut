@@ -43,7 +43,7 @@
 | **Link** | (a named release, 2026-12) A YouTube link pasted on the long page becomes shorts, through the Offcut Helper on the person's own computer; videos from a link up to 1 hour 30 minutes | | | `docs/link/`; a real 86-minute link ends in exported shorts; flag off is V6.7's. **As built:** Setup and P367-P384 (with P384a-b) on `link-build` (2026-12-19), merged as `9fb1eb8`, live with `link_source` on, tagged `link` (V6 CL Entries 390-412); the captions shortcut built and off |
 | **V6.8** | Layers: B-roll (own and Pixabay stock, placed by the plan or by hand, v1.4), asset box, join transitions, split layout; (v1.5) the quality check. **As built:** full-screen B-roll from the person's own clips and Pixabay stock, placed by hand; the AI's part built and off; no transitions, layouts or quality check (CP 1, Y-3; §8A.8); merged as `c8863ea`, live with `layers` and `stock_broll` on, tagged `v6.8` (V6 CL Entries 413-460) | M1.19 | | Verifier 11/11 with B-roll; simple lists unchanged. **v1.5: E-16, then the founding release and first public demos after this** |
 | **V6.9** | Control (as built; was: Chat editing, cut by the founder on 2026-12-24, AB-31); merged as `29a8993` and `806cd72`, live with `shorts_control` and `AI_METER_ENABLED` on, tagged `v6.9` (V6 CL Entries 461-503) | M1.20 | | Flag off and meter off is V6.8's product plus the two fixes; a wish, "Ask for more" and a hand-picked short work from end to end; the meter's lines hold (`meter_on.rs`) |
-| **V6.10** | Brand kit, creator memory, back-catalogue queue | M1.15, M1.21 | | Golden matrix; memory changes the next prompt |
+| **V6.10** | Brand kit (as built, behind `brand_kit`; V6 CL from Entry 504) *(creator memory: after launch; back-catalogue queue: cut, the founder, 2026-12-26)* | M1.15 | | The brand's own tests and six golden pictures |
 | **V6.11** | Person mask: text behind speaker, background change | M1.22 | | TE-25 per effect. **M1.x gate**: every PS §9.5 V6.x row works, or the founder dropped it. **Feature freeze** |
 | **Quality pass** | (v1.4) Shorts compared with the founder's Submagic benchmark; presets, timing and catalog tuned (§8A.12) | E-15 | After V6.11; length set by the founder | Every difference fixed, tuned or knowingly accepted |
 | **V7** | Survive real life: restore and failure recovery | M2.1 | Week 6: 16-22 Nov | Reload, crash and quota cases recover |
@@ -1101,7 +1101,9 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ---
 
-### 8A.10 V6.10 - Brand kit, creator memory, queue (M1.15, M1.21)
+### 8A.10 V6.10 - Brand kit (M1.15)
+
+**As built (branch `v6.10-build` from `ad777c0`; the page's flag `brand_kit`; `docs/v6.10/`, V6 CL from Entry 504). Three batch runs and a Close: Setup and P534 to P564.** A person sets two colours, one of five fonts of Offcut's own and a logo, once, and every short wears them (TS §50.1). Beside it, live without the flag: a big emoji no longer vanishes after a frame without pictures (DC-86); a short picked by hand is not counted (DC-87); a reload while shorts are being chosen says so (DC-88); the landing page says what is live (DC-89). Behind the flag too: "Regenerate" gives a switch back only to the same visual (D-1109). No server change, no AI call, no spend. **Creator memory moved to after launch and the back-catalogue queue was cut (the founder, 2026-12-26):** the text below is the older plan.
 
 **Goal.** Reasons to stay. A logo, colours and fonts on everything; plans that fit better each week; a whole back catalogue processed without counting minutes. **Feature-complete except the gated effects.**
 
@@ -1442,7 +1444,7 @@ The founding offer has been live since the founding release of §8A.8 (founder's
 | V6.7 | `mix_ducking.rs`, `sound_cues.rs`, `sfx.rs`, `voice_tune.rs` (v1.5) | none | `music-import.spec.ts` |
 | V6.8 | `layers_goldens`, `handles.rs`, `plan_ops.rs` (v1.4), `broll_search_route.rs` (v1.4) | `resolve-stock.test.ts` (v1.4) | `join_transition.spec.ts`, `asset-box.spec.ts`, `stock-broll.spec.ts` (v1.4) |
 | V6.9 | As built (Control): `shorts_asked.rs`, `shorts_pick.rs`, `shorts_wish_snapshot`, `shorts_wish_route.rs`, `meter_on.rs`, `meter_log.rs`, `meter_off.rs` *(was, for chat, not built: `plan_ops.rs`, `chat_prompt_snapshot.rs`, `chat_route.rs`)* | The unit tests of each new file of the page | `control.spec.ts`, `control-off.spec.ts` *(was: `chat-edit.spec.ts`)* |
-| V6.10 | `creator_memory.rs`, brand-kit golden matrix | none | `queue.spec.ts` |
+| V6.10 | `brand_theme.rs`, `brand_font.rs`, `brand_logo.rs`, `brand_golden.rs`, `picture_store.rs` | none | `brand.spec.ts`, `brand-off.spec.ts` |
 | V6.11 | `matte_goldens` | none | `prepare-matte.spec.ts` |
 | V7 | none new | `receipt-outbox.test.ts` | `restore.spec.ts`, `clear-local-data.spec.ts`, `failure-recovery.spec.ts` |
 | V8 | none new | `events.types.test.ts`, `messages.test.ts`, `client.test.ts` | `privacy-network.spec.ts`, `settings-what-leaves.spec.ts`, `capability.spec.ts`, `unsupported.spec.ts` |
@@ -1492,7 +1494,7 @@ Weeks 1-10 are the calendar as first written; the v1.3 rows are by release.
 | V6.4 | `director_result`, `short_action` |
 | V6.5 | `vision_result`: not built in V6.5 (no analytics event was added; V6.6a's plan decides) |
 | V6.9 | `chat_edit`: not built (chat was cut, AB-31). V6.9 as built adds no event |
-| V6.10 | `queue_result` |
+| V6.10 | None (`queue_result` not built: the queue was cut) |
 | V7 | `local_data_cleared` |
 
 ## Appendix D. Open risks that the 0 USD rule leaves in place

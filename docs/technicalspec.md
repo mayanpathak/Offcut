@@ -313,7 +313,7 @@ offcut/
 │   │   │   ├── assets.rs              (V6.2) IconId, EmojiId, the bundle's closed names (v6.2 D-447); (V6.8) AssetId, AssetMeta, AssetRef
 │   │   │   ├── broll.rs               (V6.8, P387) Broll (its id checked on read), BrollAt (a tag with one value, words), AssetRef, BrollFit, PlacedBy, BrollIdea; with `join_zoom`, left out of `EditState`'s JSON while empty (v6.8implementation D-845, D-880, DC-46, DC-56)
 │   │   │   ├── plan_ops.rs            [ONLY] (V6.9) PlanOp, ChatReply
-│   │   │   ├── creator.rs             (V6.10) CreatorMemory, CreatorMemorySummary
+│   │   │   ├── creator.rs             (not built: the creator memory comes after launch) CreatorMemory, CreatorMemorySummary
 │   │   │   ├── ids.rs                 [ONLY] id newtypes
 │   │   │   ├── limits.rs              [ONLY] every PS limit as a typed constant
 │   │   │   ├── look.rs                (V6.6b) Look: the finished look's switches of one clip (progress bar, reveal, glass); `none()` is left out of `EditState`'s JSON (v6.6b D-673, DC-29)
@@ -1031,7 +1031,7 @@ offcut/
 │   │   │   ├── short-parts.ts         (V6.4) a short's parts from its assembly: spans, the parts list's rows, the removed parts as buildTimeMap takes them (v6.4implementation D-587, P264)
 │   │   │   ├── short-parts.test.ts    (V6.4) spans end to end, rows with word edits, removed parts, inside a removed part
 │   │   │   ├── chat-store.ts          (V6.9) the conversation of the open short
-│   │   │   ├── queue-store.ts         (V6.10) queued sources; holds File objects in memory only
+│   │   │   ├── queue-store.ts         (not built: the queue of videos was cut, §50.3)
 │   │   │   ├── preview-store.ts
 │   │   │   ├── stereo-reads.ts        (V6.7, P354b) the sound's reads of the render worker before a play takes it: `readingStereo` (the swap's reads under way), `stereoReadsDone` (a play waits for them, at most `STEREO_READS_WAIT_MS` 250 ms; never for the download or the mix) (v6.7 D-758, CP 1 Q10)
 │   │   │   ├── stereo-reads.test.ts   (V6.7, P354b) at once with none under way; when done; never past the bound; a later ask replaces an earlier, a failed read is done
@@ -1257,7 +1257,7 @@ offcut/
 │   │   │   ├── add-asset.ts           (V6.8)
 │   │   │   ├── remove-asset.ts        (V6.8)
 │   │   │   ├── send-chat-edit.ts      (V6.9) POST /chat-edit; validates and applies ops
-│   │   │   ├── manage-queue.ts        (V6.10)
+│   │   │   ├── manage-queue.ts        (not built: cut, §50.3)
 │   │   │   ├── prepare-matte.ts       (V6.11) §51.1
 │   │   │   ├── preview-interact.ts    (V4) hover and click hit tests, drag commits (D-183); (V6.5, P284) dragOf: a press on the picture of a Fit or a Split frame drags nothing (D-640)
 │   │   │   ├── preview-interact.test.ts  (V6.5) dragOf: the captions from a word or the block, the video from the crop, nothing from a picture (D-640)
@@ -1329,7 +1329,7 @@ offcut/
 │   │   │   ├── shorts-repo-stale.test.ts  (V6.5) markPosterStale: the row marked in one read-write transaction, nothing written for no row or a newer build's (D-644)
 │   │   │   ├── shorts-repo-after.test.ts  (V6.9, P444) putAfterHighest: the ids follow the highest row of the source, row and spec alike, read and written in one read-write transaction (D-928)
 │   │   │   ├── assets-repo.ts         (V6.8)
-│   │   │   ├── creator-memory-repo.ts (V6.10)
+│   │   │   ├── creator-memory-repo.ts (not built: after launch, §50.2)
 │   │   │   ├── brand-repo.ts          (V6.10, P544, P545; D-1124, §6.6) the brand by account in the `meta` store (`brandKit`): read, changed from what the record holds at that moment, removed with its logo; (P551) the sweep of logos that no brand names
 │   │   │   ├── brand-repo.test.ts
 │   │   │   ├── render-cache-repo.ts
@@ -1565,7 +1565,7 @@ offcut/
 │   │       │   ├── short-card.test.ts  (V6.4) the card's and the page's lines from the rows: length, parts, rules, preparing, failed, Try again, Open; Keep this tab open and the file's note (P263)
 │   │       │   ├── AssetBox.tsx       (V6.8)
 │   │       │   ├── ChatPanel.tsx      (V6.9)
-│   │       │   ├── QueuePanel.tsx     (V6.10)
+│   │       │   ├── QueuePanel.tsx     (not built: cut, §50.3)
 │   │       │   ├── ExportButton.tsx
 │   │       │   ├── FasterExport.tsx       (V6.6b, Entry 308) with `finished_look`, for a Creator: "Faster: 720p", the export's second choice (720 x 1280, the file named "-720p"; not remembered)
 │   │       │   ├── ExportProgress.tsx
@@ -1732,7 +1732,7 @@ offcut/
 │       ├── join_transition.spec.ts    (V6.8)
 │       ├── asset-box.spec.ts          (V6.8)
 │       ├── chat-edit.spec.ts          (V6.9)
-│       ├── queue.spec.ts              (V6.10)
+│       ├── queue.spec.ts              (not built: cut, §50.3)
 │       ├── prepare-matte.spec.ts      (V6.11)
 │       ├── settings-what-leaves.spec.ts
 │       └── clear-local-data.spec.ts
@@ -2489,7 +2489,7 @@ pub struct EditState {
                                                         // A V3 record has neither V4 field and reads with the defaults
 // v1.2 additions, each in the release that uses it (§40.10): item_overrides keyed by EventId (V4 reuses
 // event_overrides), cut_restores: BTreeSet<CutKey> and filler_cuts: bool (V6.3), music: Option<MusicChoice> (V6.7),
-// caption_preset (V6.6), brand_kit: bool (V6.10), plan_ops: Vec<PlanOp> (V6.9, §49.2). Each has #[serde(default)] (§41.3).
+// caption_preset (V6.6), brand_off: bool (V6.10, §50.1; true means this short is drawn without the person's brand; left out while false). Each has #[serde(default)] (§41.3).
 // Cuts are restored by the user; from V6.9 a user may also ask for one in chat (§49.2).
 
 // profile.rs
@@ -3568,7 +3568,7 @@ Count-up values at frame time `t` are `round(lerp(0, value, ease(t)))`, formatte
 
 **Contingency (PS §20.4, E-4, TE-3).** If Vello on WebGPU in a worker fails or render + encode exceeds 150 s on R1: implement `Canvas2dBackend` in `render.worker` (TypeScript) that draws `drawImage(videoFrame)` then the serialized `DisplayList` with `fillText`/`fillRect`. `offcut-scene` does not change. Separate goldens are recorded for that backend. Decision at M0 and M1.
 
-**Seams.** v1.2 builds them in V4 (§40.9 S-2 to S-5): plan input, `Video` command with per-frame crop (face tracking and punch-in zoom change only that command), `Image` command, font registry, theme roles, motion data, zone table. Brand kit (V6.10): a `Theme` plus user fonts plus a logo. Other aspect ratios: constants in `safe_area.rs`. The Canvas2D backend exists only as the contingency above; if it is ever built it draws `Video` commands with `drawImage` and a clip path.
+**Seams.** v1.2 builds them in V4 (§40.9 S-2 to S-5): plan input, `Video` command with per-frame crop (face tracking and punch-in zoom change only that command), `Image` command, font registry, theme roles, motion data, zone table. Brand kit (V6.10, as built, §50.1): two roles of the style's `Theme`, two faces of the `FontSet` replaced by others of Offcut's own, and the logo as the last command of a list. Other aspect ratios: constants in `safe_area.rs`. The Canvas2D backend exists only as the contingency above; if it is ever built it draws `Video` commands with `drawImage` and a clip path.
 
 ---
 
@@ -3752,7 +3752,7 @@ AAC priming: the first audio chunk's timestamp/duration and the encoder's report
 - **Encoder failure mid-export.** The export restarts from frame 0 with the next ladder entry; partial output is deleted. An audio encoder failure gets one more try on the same entry. `useTimeLeft` starts again when the frames fall back (v5implementation D-216 to D-238).
 - **GPU device lost.** `E_GPU_LOST`; the user retries; no partial resume.
 - **Encoder emits reordered frames.** The muxer writes composition offsets (`ctts`), read back on real B-frames by `mux_reorder.rs` through `ffprobe` and `ffmpeg`. D1's encoder never reorders; phone playback of such a file is V10's checklist.
-- **Render cache (S-9, as built in V5, §40.9).** Key = lower-case hex SHA-256, by `crypto.subtle` on the main thread, over a canonical JSON (sorted by key at every depth, `undefined` left out, arrays in their order) of ten inputs: source file hash prefix, `Transcript`, events, `EditState`, plan, `TimeMap`, theme (`"default"` until V6.10), music id (`null` until V6.7), the `ProfileKind` **of the token the worker verified** (never one the page read itself, INV-9) and `RENDERER_VERSION`, which `vite.config.ts` computes from `offcut_render_bg.wasm`, `export-loop.ts` and `encoders.ts` (16 hex; `"test"` where no bundler ran). One entry per clip: a miss deletes the row, then the file, then renders; so a hit is "the same edit as the last export", and undoing back to an earlier one misses until V7. An import clears the cache. A hit re-downloads the stored file under its original `ExportId`, renders nothing and sends no new receipt, `export_started` or `stage_timing`. A row without its file, one of another size or of a newer build is a miss; a failed lookup is a miss; a failed `put` is swallowed.
+- **Render cache (S-9, as built in V5, §40.9).** Key = lower-case hex SHA-256, by `crypto.subtle` on the main thread, over a canonical JSON (sorted by key at every depth, `undefined` left out, arrays in their order) of ten inputs: source file hash prefix, `Transcript`, events, `EditState`, plan, `TimeMap`, theme (`"default"`; V6.10 left it so: the brand is in the key as a member of the edit, `edit.brand`, §50.1), music id (`null` until V6.7), the `ProfileKind` **of the token the worker verified** (never one the page read itself, INV-9) and `RENDERER_VERSION`, which `vite.config.ts` computes from `offcut_render_bg.wasm`, `export-loop.ts` and `encoders.ts` (16 hex; `"test"` where no bundler ran). One entry per clip: a miss deletes the row, then the file, then renders; so a hit is "the same edit as the last export", and undoing back to an earlier one misses until V7. An import clears the cache. A hit re-downloads the stored file under its original `ExportId`, renders nothing and sends no new receipt, `export_started` or `stage_timing`. A row without its file, one of another size or of a newer build is a miss; a failed lookup is a miss; a failed `put` is swallowed.
 - **Download name.** `offcut-<yyyymmdd-hhmm>.mp4`; never derived from the source file name.
 
 **Acceptance.** Render + encode at most 90 s and mux at most 2 s for the reference clip on R1 (PS §20.2, E-4). `verify_mp4.py` passes on every export in `export-free.spec.ts`, `export-creator.spec.ts` and the corpus run (§27.2). Creator output is 1080x1920 without watermark; Free output is 720x1280 with watermark (PS §20.1). Manual at M2.5: plays in the default gallery apps on one Android and one iOS phone and uploads to at least two target platforms (PS §20.1).
@@ -4370,8 +4370,8 @@ Uses only the `ffprobe`/`ffmpeg` command-line tools and NumPy. It imports nothin
 | M1.11 | (V6.7) Music (the person's own track, v1.5), ducking, sound cues; (v1.5) synthesized sounds placed by rules, voice tuning | M1.10 | `mix_ducking.rs`, `music-import.spec.ts`, `sound_cues.rs`, `sfx.rs`, `voice_tune.rs`; verifier check 7 on a music export | none (v1.5: TE-16 closed) |
 | M1.19 | (V6.8) Layers, B-roll (own and Pixabay stock, placed by the plan or by hand, v1.4), asset box, join transitions (v1.5: zooms), split layout; (v1.5) the quality check | M1.13, M1.18 | `layers_goldens`, `handles.rs`, `join_transition.spec.ts`, `asset-box.spec.ts`, `plan_ops.rs` (`PlaceAsset`, `RemoveAsset`, `AddItem`), `quality.rs`, `quality_corpus.rs`, `broll_search_route.rs`, `resolve-stock.test.ts`, `stock-broll.spec.ts`; verifier 11/11 | TE-14 re-read, TE-26 |
 | M1.20 | (V6.9) Chat editing. **Not built (AB-31, §49); V6.9 as built is the control and the meter (§45.10, §52)** | M1.19 | `plan_ops.rs`, `chat_prompt_snapshot.rs`, `chat_route.rs`, `chat-edit.spec.ts`, `privacy-network.spec.ts` (chat) | E-14 instrumentation |
-| M1.15 | (V6.10) Brand kit | M1.14 | Golden matrix under a test kit; `profile.rs` brand-kit cases (INV-9) | none |
-| M1.21 | (V6.10) Creator memory, queue | M1.17 | `creator_memory.rs`, `queue.spec.ts` | none |
+| M1.15 | (V6.10) Brand kit. **Built, behind `brand_kit`** | M1.14 | `brand_theme.rs`, `brand_font.rs`, `brand_logo.rs`, `brand_golden.rs` (six pictures); `brand_api.rs`' cases for INV-9; `brand.spec.ts`, `brand-off.spec.ts` | none |
+| M1.21 | Creator memory, queue. **Not built in V6.10:** the memory comes after launch, the queue is cut (the founder, 2026-12-26) | M1.17 | none | none |
 | M1.22 | (V6.11) Person mask | M1.19 | `matte_goldens`, `prepare-matte.spec.ts`; verifier 11/11 | TE-24, TE-25. **M1.x gate: every PS §9.5 V6.x row works on dev machines** |
 | M2.1 | Persistence, restore, quota, clear data, failure recovery | M1.5 | `restore.spec.ts`, `clear-local-data.spec.ts`, `failure-recovery.spec.ts`, `receipt-outbox.test.ts` | none |
 | M2.2 | Privacy proof and settings | M1.7 | `privacy-network.spec.ts`, `settings-what-leaves.spec.ts`, `events.types.test.ts`, `messages.test.ts`, `client.test.ts`, `unsupported.spec.ts`, `capability.spec.ts` | E-8 continues |
@@ -4669,7 +4669,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | INV-6 | No `DetectedEvent` exists with confidence below its kind's threshold | `rules_table.rs`; assertion in `precision_recall.rs` |
 | INV-7 | Equal scene inputs and renderer version give byte-identical display lists for every frame | `offcut-scene/tests/determinism.rs` |
 | INV-8 | Every export has exactly `frame_count` frames at exactly 30 fps and passes the independent verifier | `verify_mp4.py` (3) in both export suites and the corpus run |
-| INV-9 | Output size, watermark and (v1.2, V6.10) whether the brand kit is applied to an export are functions of the verified entitlement token only, computed in `export_profile` | `offcut-entitlement/tests/profile.rs`; `export-free.spec.ts`; `export-creator.spec.ts` |
+| INV-9 | Output size, watermark and (v1.2, V6.10) whether the brand kit is applied to an export are functions of the verified entitlement token only, computed in `export_profile`. **As built (V6.10, D-1116):** `brand_api::given` drops the kit when the profile's kind is `Free`, before the scene is made; the page decides nothing | `offcut-entitlement/tests/profile.rs`; `export-free.spec.ts`; `export-creator.spec.ts`; `brand_api.rs`; `brand.spec.ts` (a Free file with nothing of the brand) |
 | INV-10 | `AUDIO_DURATION_PRESERVATION`. The audio enhancement chain does not change the duration of the recording: `out48.len() == pcm48.len()`, aligned within `ALIGN_TOLERANCE`; no sample is deleted or shifted because it is quiet. Only `program::assemble` produces another length, exactly `time_map.out_duration` at 48 kHz; with the identity map and no music it returns `out48` sample for sample (v1.2) | `duration_preserved.rs`; `program_identity.rs`; `timeline-preserved.spec.ts`; `verify_mp4.py` (5, 8) |
 | INV-11 | Every obtained `VideoFrame` is closed; the live-frame counter is 0 after preview stop and after export | Counter in every build; a non-zero count fails the call with `E_INTERNAL` (v2implementation D-45), exercised by `pipeline-preview.spec.ts` and `export-creator.spec.ts` |
 | INV-12 | The speech model's session and the render session never coexist (V6.5, DC-26: was "the ASR session"; the face detector's session, on the processor and a few megabytes, may exist beside the render session) | `run-pipeline.test.ts` (ordering of `unload` and `openSession`) |
@@ -5204,7 +5204,7 @@ pub enum DrawCmd {
 }
 pub enum VideoSlot { Main }                                // v1.3: V6.8 adds Asset, V6.11 adds Matte (§48.1)
 pub struct FontKey(u16);                                   // replaces the closed FontId enum (v2implementation D-29)
-pub struct FontSet { /* embedded fonts + user fonts */ }   // FontSet::embedded(); FontSet::with_user(fonts) in V6.10
+pub struct FontSet { /* embedded fonts + user fonts */ }   // FontSet::embedded(); V6.10 as built: with_face(key, from), two faces replaced by Offcut's own; with_user is not built
 pub struct Theme { pub text: Rgba, pub stroke: Rgba, pub accent: Rgba, pub accent_alt: Rgba, pub panel: Rgba,
                    pub backdrop: Rgba, pub display_font: FontKey, pub body_font: FontKey }
 // offcut-render (V4 contract)
@@ -5214,8 +5214,9 @@ impl Renderer {
 ```
 
 - **Video is a scene node.** Each frame's list contains the `Video { Main, … }` command; framing, crop offset, punch-in zoom, jump-cut zoom, face tracking (P1) and shapes all change that command, not the renderer.
-- **V4 implements:** one `Video` command per frame with any scale/translate `dst`, opacity 1.0, no mask; `Image` is in the type but returns `RenderError::Unsupported` until its first user (V6.2 icons if raster, else V6.10 logo); `mask` returns `Unsupported` until V6.6. Display lists and goldens use the new shape from V4, so V6.x adds drawing code, not contract changes.
+- **V4 implements:** one `Video` command per frame with any scale/translate `dst`, opacity 1.0, no mask; `Image` is in the type but returns `RenderError::Unsupported` until its first user (V6.2; V6.10's logo is an `Image` too); `mask` returns `Unsupported` until V6.6. Display lists and goldens use the new shape from V4, so V6.x adds drawing code, not contract changes.
 - **Styles are data on theme roles.** `StyleSpec` names theme roles, never `Rgba` literals (`styles_use_theme.rs`); `StyleSpec.motion: CaptionMotion { unit: Word | Glyph, enter: MotionPreset, stagger: DurMs, active: ActiveTreatment }` expresses Clean, Bold and Tech in V4, and V6.6's kinetic presets are more rows of data plus any new `MotionPreset` arm.
+- **Used by V6.10 (§50.1).** A person's brand is two roles of the style's theme (`accent`, `accent_alt`, read through `styles_use_theme.rs`' rule) and two faces: `FontKey` 1 and 4 answer with another of Offcut's own faces (`FontSet::with_face`), so no style, card or key was changed for it.
 - **Zones.** `safe_area.rs` holds a named zone table (`Top`, `Event`, `Caption`, `LowerThird`, `Full`) in place of the two constants; items claim zones through the catalog (V-6).
 
 **As built in V4** (§19.2 holds the full signatures):
@@ -5328,6 +5329,8 @@ ASR → audio chain → prosody → [AI plan on?] request-plan.ts: POST /plan (P
 
 **S-9 used (V6.7, as built: D-760).** The key's `musicId`, `null` since V5, now names the sound: `lib1:<id>:<sha8>` for a library track (the file's hash, so a swapped take is another key) or `own:<sha16>` for your own file. `start-export.ts`' `musicId: null,` line stays, and a line added after it overrides it only when the clip has sound. The key's inputs gain an optional `soundVersion`, `MIX_VERSION:<pack sha8>` (the mixer's version from the audio worker's `mixVersion()`), present for any sound that is not none, effects only included. With no sound, or without the flag, the key is V6.6b's; when the mixer's version cannot be read the export goes on uncached. An export that fell back to the voice alone is never cached.
 
+**S-3 to S-5 used (V6.10, as built: D-1110 to D-1121).** The brand reaches the scene as a `Theme` with two roles changed and a `FontSet` with two faces replaced (keys 1 and 4), decided after the plan is validated, because only then is every number written out; the logo is one `DrawCmd::Image` (`ImageKey(3000)`), the last of a list, from a picture of the person's that `Renderer::set_own_image` holds beside the bundle's.
+
 Nothing else is reserved, except the plan's wire format, fixed at `PLAN_FORMAT = 1` in V4 (D-119, D-163): from V6.2 a stored or sent plan is a contract, and fixing it once costs less than changing it. Each later variant (`ItemKind` codes 4+, `Cut` arms used, `VideoSlot` members, masks) is added by the release that draws or applies it.
 
 ### 40.10 The V6.x releases
@@ -5346,7 +5349,7 @@ v1.3 reorders them; §42 maps the old numbers. Each row's detail is in the secti
 | V6.7 Music and sound | Music import (the person's own track only, v1.5), ducking, mix loudness, music cue, sound cues; (v1.5) synthesized sound effects placed by rules, voice tuning. **As built ("Sound", flag `music`):** a bundled library of 11 tracks and 8 sounds (F-10); `mix_program` after `assemble*` (stereo, ducked, as loud as the voice); cues from what the scene draws; the track chosen by the AI in the same `/plan` call and by rules (F-1); sources that already have music get none (F-6); your own file; the Music and Sound effects rows; part T, eight fixes to the finished look. Voice tuning moves to a later release (F-5, DC-40) | §40.6, §47.1, §47 (part T) | `mix_ducking.rs`, `sfx.rs`, `voice_tune.rs`; verifier check 7 on a music export. **As built:** M0 to M10 green; TE-52 (CP 0's five shorts, 3 dB up) and verifier check 7 on stereo exports; `sound-identity`, `sound-export`, `sound-plan`, `sound-panel` and `look-findings` specs; the speed gate in three arms (P363); the safety audit (P364); CP 1 answered. M11, CP 2, the merge and the tag are the release's last steps |
 | V6.8 Layers | `VideoSlot`, multi-run compositor, asset box, B-roll (own and Pixabay stock, placed by the plan or by hand on a word, v1.4), join transitions (v1.5: zoom in and out), split and full layouts; (v1.5) the quality check | §48, §47.6 | Verifier 11/11 with B-roll and transitions; simple lists unchanged; the quality check over the corpus |
 | V6.9 Chat. **Not built (AB-31); as built: the control and the meter, §45.10 and §52** | `PlanOp`, `effective_plan`, `/chat-edit`, `ChatPanel` | §49 | Each op applies, refuses and undoes; privacy test covers chat; non-part ops within the edit budget |
-| V6.10 Brand, memory, queue | `BrandKit`, `CreatorMemory`, queue | §50 | Golden matrix under a kit; memory changes the next prompt; a queue of three finishes around a failure |
+| V6.10 Brand kit (as built) | `BrandKit`, `EditState.brand_off`, the logo; four older faults cured | §50.1 | The brand's own tests and six golden pictures; `brand.spec.ts`. *(Was also: `CreatorMemory`, now after launch; the queue, cut)* |
 | V6.11 Person mask | Matte pass, `Video.matte`, text behind, background | §51 | TE-25's gate, per effect; verifier 11/11 |
 
 ### 40.11 Still forbidden
@@ -5448,6 +5451,13 @@ A protected behaviour changes only here. Each row names what changes, when, what
 - **Existing tests changed** (D-769's mechanical class, each quoted in its entry): `features.test.ts`' `DEFAULTS` line and its eight flag objects (`music: false`); `offcut-api-types`' generator count 60 → 61; `server/tests/common/plan.rs` and `route.rs`' test body (`music: None`); the summary literals of `offcut-types` and `offcut-scene` (the three new `None` fields); `stored_compat.rs` gained lines only. Lines changed in additive files, each an `ALLOW` entry naming its decision: D-759's parameter lines of `writeExport` and `exportClip` and the four statements of `start-export.ts`' render, and `protocol.ts`' `runChain` argument (`keepSource?`, D-763).
 - **DC-39:** part T's eight fixes, each its own commit (§47); the V6.6b files above, listed with their reasons; no V6.5.1 golden or test changed. F8a moved the start of a short only where its first word was more than 150 ms in (in the audit, `long_12min`'s first two shorts by 0.1 and 0.2 s); a clip is never moved.
 
+**(V6.10, as built: v6.10implementation section 2.2, section 15.)** Four changes are live without the flag, each with a test that failed before:
+- **DC-86 (D-1106):** a picture is uploaded again after a frame that asked for none (§50.1, `picture_store.rs`).
+- **DC-87 (D-1107):** a short picked by hand sends no `short_action`; the privacy row says what is counted.
+- **DC-88 (D-1108):** a reload while shorts are being chosen (§45.10).
+- **DC-89 (D-1146):** the landing page's lists; the brand's line follows the flag.
+- **DC-90:** the mechanical class: the flag list in `features.test.ts`, the generated types, the test values that spell out an `EditState`.
+
 ### 41.3 How each release is made safe
 
 1. **Flag first.** New behaviour sits behind a flag in `web/src/config/features.ts` (`FeatureFlags`, read from a Vite `define`, never from the network). Flags: `cloud_transcribe` (built in the cloud transcription release, with `features.ts`; `OFFCUT_FEATURES_OFF` names the flags a build turns off), `high_res`, `long_video`, `ai_plan`, `motion` (v1.5, §47.2), `cuts`, `assembly`, `director`, `vision` (**V6.5, built:** framing, the layouts and text off the face, §46; default off; its own e2e build, `pnpm build:e2e:vision` into `dist-vision/`, served on a third port to the Playwright project `media-vision`, run on D1; it is not in `build:e2e:flags` nor in CI, which V6.6a's plan decides; production's `OFFCUT_FEATURES_ON` names it only after the merge's `main` run is green, because a build stops on a flag name the code does not define), `framing` and `speaker_framing` (v1.5, §46.6; **not built:** V6.5 put framing under `vision`, and following the speaker is not planned), `picture` (v1.5, §47.4), `finished_look`, `music`, `voice_tune` (v1.5, §47.1), `layers`, `stock_broll` (v1.4, §48.6), `chat`, `brand_kit`, `creator_memory`, `queue`, `person_mask`. Production turns a flag on only after that release's proofs pass on `main`. **(V6.1, as built: D-393, D-394.)** Each flag has a default, and the V6.x flags default to off: `DEFAULTS = { cloud_transcribe: true, long_video: false, high_res: false }`; a build turns flags on with `OFFCUT_FEATURES_ON` (a comma list) beside `OFFCUT_FEATURES_OFF`, and an unknown name, or a name in both, stops the build. So "every flag is on unless the build names it" (the cloud release) becomes "every flag takes its default unless the build names it". Two e2e builds: `pnpm build:e2e` (production's flags) into `dist/`, and `pnpm build:e2e:flags` (`long_video,high_res` on) into `dist-flags/`, served on a second port to the Playwright project `media-flags`, which runs `FLAG_SUITES`; CI builds and runs both. Production sets `OFFCUT_FEATURES_ON` in Vercel only to turn a flag on, after the release (the V6.1 plan's §12.3). **(V6.4, as built: D-562, D-588, §2.3.)** V6.4 adds **`opus_audio`** and **`director`**, both off by default; **there is no `assembly` flag** (none was built in V6.3; the `Assembly` is reached through `director`); **`director` requires `cuts`**: a build that turns `director` on without `cuts` stops ("director needs cuts", thrown where an unknown name throws). `build:e2e:flags` turns on `long_video,high_res,ai_plan,motion,cuts,opus_audio,director`. `opus_audio` goes on in production in the release that changes `REJECT_AUDIO_CODEC`'s words (AQ-1); `director` and `cuts` after the alpha and open item 35 (AQ-2), each at the founder's word. *(Was: the list above names an `assembly` flag, and nothing tied `director` to `cuts`.)* **`finished_look` (V6.6b, built):** the finished look of §47; default off; its own e2e build, `pnpm build:e2e:look` into `dist-look/` (every flag of `build:e2e:vision` and this one), served on a fourth port to the Playwright project `media-look` (the `look-*.spec.ts` files). With it a build asks `/plan` for catalog 4, offers the eleven styles and gives a new clip its `Look`. **Roll-back is the flag off** (a redeploy of the static build): stored catalog-4 plans lose their new kinds on reading, `Look` is ignored, a clip with a new style still draws with it. An older build is not redeployed over data made with the flag on. **`music` (V6.7, built):** the sound of §47.1; default off; **it needs `finished_look`**: a build that turns `music` on without it stops ("music needs finished_look"), thrown where `director` needs `cuts`. Off: no `Sound` is set or read (`effectiveSound` gives none whatever a record holds), nothing is fetched from `sound/`, no plan request carries `music`, no own file can be imported, and no speech signals, bed reading, `PlanRecord.music`, `soundBed` or `speechSignals` is computed or written. Its own e2e build, `pnpm build:e2e:sound` into `dist-sound/` (`build:e2e:look`'s list plus `music`), served on port 4178 to the Playwright project `media-sound` (the `sound-*.spec.ts` files), run on D1 and not in CI, as `dist-look`. Production's `OFFCUT_FEATURES_ON` names it only after the merge's `main` run is green. **Roll-back is the flag off** (a redeploy of the static build): a stored `Sound` is ignored and every clip plays and exports its voice as V6.6b did (proved in P364 on records written with `music` on). **`voice_tune` is not built in V6.7** (F-5, DC-40): the name stays reserved for the later release that tunes the voice.
@@ -5478,17 +5488,17 @@ The implementer stops, writes the question into the changelog's "Open items" and
 |---|---|---|
 | V6 | Accounts, entitlement token, `ai_usage`-ready account lists (S-10) | V6.2 quotas, V6.4 long-video grant, V6.10 brand gating |
 | Cloud transcription | `Transcriber`, `POST /transcribe`, `encodeForCloud`, `fromCloud`, `ogg-opus.ts`, `transcribe-cloud.ts`, the availability gate, `features.ts` | V6.1 windows of long sources, at most 90 s each |
-| V6.1 | `route_probe` with `Entry`, `SourceInfo`, the long page, reading in place, `pcm16` in `sources/`, cloud windows with checkpoints and pauses, the source machine, multi-manifest model manager | V6.4, V6.5, V6.10 queue, V6.11 |
+| V6.1 | `route_probe` with `Entry`, `SourceInfo`, the long page, reading in place, `pcm16` in `sources/`, cloud windows with checkpoints and pauses, the source machine, multi-manifest model manager | V6.4, V6.5, V6.11 |
 | V6.2 | `/plan`, provider trait, spend cap, plan store, catalog growth rule, `DrawCmd::Image`; (v1.5) `Enhance` and the Enhance panel, `MotionTrack`, `easing.rs`, the lockup layout of `HookTitle`, caption glow | Every release that adds a kind; V6.4 and V6.9 routes share the provider; every release that adds an Enhance row |
 | V6.3 | Non-identity `TimeMap`, `Assembly`, `SourcePos`, region audio, rebased transcripts, join handling; `remux_range` and `SourceMedia` (v1.4) | V6.4 shorts and their part copies, V6.8 transitions at joins |
-| V6.4 | Virtual clips, shorts list, batch export, `shorts_from_rules` | V6.5 framing per short, V6.9 chat over a short, V6.10 queue |
+| V6.4 | Virtual clips, shorts list, batch export, `shorts_from_rules` | V6.5 framing per short, V6.9 later batches and picks, V6.10 pictures of the list drawn again |
 | V6.5 | `ShotSummary`, `FramePath`, sampled-frame hand-off; (v1.5) face tracks, the speaker decision, `FrameLayout::Split`, `composite.rs`'s second path for several `Video { Main }` | V6.6a grade and face light, V6.8 split layout, V6.11 mask pass |
 | V6.6a (v1.5) | **Skipped (the founder, 2026-12-06).** Nothing is left by it: the blur pass is V6.5's; `Grade`, the colour statistics and camera matching do not exist | - |
 | V6.6b (v1.5; v1.3's V6.6) | **As built:** catalog 4 beside catalog 2 with `spec_at` and `PlanConfig::for_catalog` (a later catalog is added the same way); the card frame (`card.rs`) and its family files; `DrawCmd::Frost` and the masked video in the renderer's second path, with `path_of`; `Look` on the edit; `with_end_hold` and `assemble_held`; `Paging`, `keyword_font`, six fonts and seven presets; the keyed build `dist-look` and the project `media-look`; the property test of the lists | V6.7 (sounds land on each visual's entry), V6.8 layers and its `Whip`, V6.10 brand theme coverage, V6.11 matte |
 | V6.7 | Multi-source `assemble`, sound items; (v1.5) `sfx.rs` and the rules cues, `voice_tune`. **As built:** `mix_program` and its stages (`music_fit.rs`, `sound_place.rs`, `stereo_limit.rs`, `mix_config.rs` with `MIX_VERSION`), a stage after `assemble*` that takes any voice program; `Scene::sound_cues` and its table, where a new drawn kind adds one row; the library manifests (a track swapped by its manifest, a new id by `MUSIC_LIBRARY`); prompt 4m and the music answer beside the plan; `Sound` on the edit; the speech signals and the bed reading; your own file (structure 5); `soundProgramOn`, `swapBufferLive` and the export's right plane; the keyed build `dist-sound` and the project `media-sound`; the property tests `sound_lists.rs` and `mix_lengths.rs`. **Handed over** (v6.7 plan §21): the Hindi release (F-8: Hinglish captions in Roman script, the transcriber's language, the source's language detected); voice tuning (F-5, `voice_tune` as §47.1's "Was" writes it); the mixer ideas not built (a speech-band carve that follows the voice, up to 2% time-stretch for an exact ending, a reverb tail on the moment and the end card, the duck as a curve an editor could drag); bars measured on your own file, so it ends on its own ending; part T's open findings (F9, F10, F11, F8's two Director cases) | V6.8 B-roll's own sound and its cues, a whoosh on a join transition; V6.9 chat music ops and the "Edit videos" page |
 | V6.8 | `VideoSlot`, multi-run compositor, asset store, `SceneAssets`; `plan_ops` with `PlaceAsset` and `RemoveAsset`, the stock search route (v1.4); (v1.5) `AddItem` for quality fixes, the quality check | V6.9's other ops and chat, V6.11 background and matte; the founding release |
-| V6.9 | `PlanOp` log, `effective_plan`, op validation | V6.10 memory reads ops |
-| V6.10 | Theme from kit, `CreatorMemory`, queue | Launch |
+| V6.9 | `PlanOp` log, `effective_plan`, op validation: not built (chat was cut, AB-31) | - |
+| V6.10 | **As built:** a kit as theme roles and faces, `Renderer::set_own_image` (a picture of the person's own), the logo last in the list, `brandedEdit` as the one place an edit gets the brand; `CreatorMemory` after launch, the queue cut | V6.11 (a background stands under the logo); the Android app; launch |
 | V6.11 | Person matte, background layer | Launch; catalog additions after it |
 
 ---
@@ -5508,7 +5518,7 @@ On 2026-11-02 the founder set the order: **V6 first, then V6.1-V6.11, then V7-V1
 | V6.3 | Music and ducking; now also sound effects | **V6.7** | M1.11 |
 | none | Layers: B-roll, asset box, transitions at joins, split layout | **V6.8** | M1.19 |
 | none | Chat editing | **V6.9** | M1.20 |
-| V6.7 | Brand kit; now also creator memory and the back-catalogue queue | **V6.10** | M1.15, M1.21 |
+| V6.7 | Brand kit *(creator memory: after launch; the back-catalogue queue: cut, 2026-12-26)* | **V6.10** | M1.15 |
 | none | Person mask: text behind the speaker, background change | **V6.11** | M1.22 |
 
 **v1.5 (founder, 2026-11-09): the numbers stay.** Each addition of the Submagic benchmark goes into the release that already holds what it needs, and V6.6 is built as two releases, **V6.6a "Picture"** (blur, automatic colour and light) and **V6.6b "Graphics"** (v1.3's V6.6 parts A-E without the hook title, plus fonts and presets), tagged `v6.6a` and `v6.6b`. Code comments that say "V6.6" mean V6.6b unless they name colour or blur.
@@ -5608,7 +5618,7 @@ pub const MAX_SHORT_DURATION: DurMs    = DurMs::new(90_000);            // equal
 pub const MAX_PARTS_PER_SHORT: u32     = 4;                             // (assumption, E-12)
 pub const FREE_LONG_VIDEOS_PER_MONTH: u32 = 1;                          // PS §11
 pub const CREATOR_LONG_SOFT_PER_MONTH: u32 = 200;                       // (assumption, TE-15); logged above, blocked at 3×
-pub const MAX_QUEUED_SOURCES: u32      = 50;                            // (assumption, V6.10)
+// MAX_QUEUED_SOURCES: not built, the queue of videos was cut (2026-12-26, §50.3)
 ```
 
 **The long page has no file-size limit** (founder, 2026-11-08): nothing is copied whole, so a file's size costs reading time, not disk. Duration and resolution are its limits. v1.3's `MAX_SOURCE_FILE_SIZE` is not built. `MAX_CLIP_DURATION`, `MAX_LONG_SIDE` and `MAX_FILE_SIZE` stay in the file and rule the clip page exactly as in V5 while `high_res` is off (DC-3 for `high_res` on). The generated `LIMITS` the copy reads gains the new constants; `messages.ts` picks by page and flag.
@@ -5658,8 +5668,9 @@ A short's `out48.f32` and `prog48.f32` live in `clips/<clipId>/` exactly as a cl
 | `shorts` | `[sourceId, shortId]` | `{ spec: ShortSpec, clipId, state }`. **(V6.4, as built: D-581, P256.)** `ShortRow { sourceId, shortId, spec, clipId, state, kept, deleted, posterPath?, failure? }`, created by upgrade 4 (`SHORTS_STRUCTURE_VERSION = 4`, `SHORT_STORES`); only `persistence/shorts-repo.ts` opens it (put, list by source in list order, `updateState`, `removeBySource`). *(Was: `{ spec, clipId, state }`.)* |
 | `plans` | `clipId` | `{ plan, opLog }`, V6.2 (§40.8) with the op log of V6.9 (§49; as built, V6.8 has none) |
 | `assets` | `assetId` | V6.8, structure 6 (`ASSETS_STRUCTURE_VERSION`), made and opened only by `assets-repo.ts` and only with `layers` on: `{ id, picture, width, height, rotation, duration, bytes, label, thumb, addedAt, origin? }`, no file name; the row is written after the file |
-| `creatorMemory` | `"current"` | V6.10 |
-| `queue` | `queueIndex` | V6.10 |
+| `creatorMemory` | `"current"` | Not built: after launch (§50.2) |
+| `queue` | `queueIndex` | Not built: cut (§50.3) |
+| `meta`, key `brandKit` | - | **V6.10, as built (D-1124; `brand-repo.ts`):** `{ v: 1, kits: { [account]: BrandKit } }`; no new store, no upgrade of the structure. The logo is a file of its own, OPFS `brand/<sha16>.png`. `ShortRow` gains `posterBrand`, the colours and font its picture was drawn with |
 
 The `clips` record gains `sourceRef: Option<SourceId>`, `assembly: Option<Assembly>` and `media: Option<SourceMedia>` (§44.8), each default `None`, which reads as "this clip owns its file", so a V5 record is valid unchanged.
 
@@ -6115,6 +6126,7 @@ usecases/run-source-pipeline.ts   transcribed → directing → copying_parts �
 - **The summary (D-936).** A wish of the kind `summary`. Offered while `ASK_SUMMARY` (`wish-text.ts`) is true: true since CP 1 (2026-12-25; TE-72 5 of 5 inside 45 to 90 s after one change of the text).
 - **The counter (D-935; `usecases/read-meter.ts`, `state/meter-store.ts`, `ui/components/MeterLine.tsx`).** Read from `GET /ai/usage` only when `/healthz` says `ai_meter`: the requests left on the card and on "Ask for more", both lines on the account page. With the meter off, V6.8's lines show.
 - **Limits of a wish (v6.9implementation §8.1).** 1 to 10 shorts in one request; the part of the video at least 60 seconds and at least the length asked, snapped to whole sentences; at most 60 places the person already has.
+- **A reload in the middle of a request (V6.10, as built: D-1108, DC-88; live, no flag of its own).** While a later batch is asked for, `usecases/cut-ask.ts` keeps `offcut.asking` in `sessionStorage` (the source and the time; it goes with the tab). After a reload the form is open with the wish kept and says "The page was reloaded while new shorts were being chosen. Press Make shorts to go on."; the same wish keeps its ask id, so the server counts it once, and the form says that too when the meter is on. A first request that a reload cut off waits for the session before it asks again, if a request will leave at all (`usecases/continue-source.ts`, at most 100 s, `SESSION_WAIT_MS`): before, it was asked without one and answered by the rules.
 - **Chat editing is not part of this (AB-31, §49):** typed words only choose clips. A finished short is changed with the controls that exist.
 
 **Acceptance (V6.9).** `shorts_asked.rs`, `shorts_pick.rs`, `shorts_wish_snapshot` (offcut-plan); `shorts_wish_route.rs` (server); the page's unit tests of each new file; `control.spec.ts` on the keyed build `dist-control` (project `media-control`; this computer only: CI has no graphics card), and `control-off.spec.ts` on a flag-off build. The failures of v6.9implementation §15.5 were each made to happen once (P453, V6 CL Entry 498).
@@ -6755,15 +6767,33 @@ pub enum Anchor { Words(WordRange), Source(SourceSpan) }   // serde-tagged; at l
 
 ---
 
-## 50. Brand Kit, Creator Memory, Back-catalogue Queue (V6.10)
-
-> **Where `docs/v6.10/v6.10implementation.md` refines this section, the plan binds until P564 copies it back.**
+## 50. Brand Kit (V6.10); Creator Memory (after launch); the Queue (cut)
 
 ### 50.1 Brand kit
 
-As §40.10's old V6.7 row: `BrandKit` (logo via `DrawCmd::Image`, colours into `Theme`, user fonts into `FontSet`), one per account, in this browser; applied to an export only when the profile is Creator (INV-9). Its golden matrix now covers every kind of §47, plus each kinetic preset.
+**(V6.10, as built: `docs/v6.10/v6.10implementation.md` §6 to §10, D-1110 to D-1132, D-1147 to D-1156. Flag `brand_kit`, off by default. With it off nothing of the brand is loaded but `state/brand-store.ts`, whose `drawn` is then always `null`; proven in P563, V6 CL.)**
 
-### 50.2 Creator memory
+A person's brand is two colours, one of five fonts of Offcut's own, and a logo in a top corner; one per account, in this browser only.
+
+- **One door in the page (D-1122).** `brandedEdit` (`state/brand-store.ts`) adds the member `brand` to the edit on its way to the worker, called from `drawnEdit` alone, so the preview, the pictures of the list, the style cards and the export cannot disagree. A stored edit never holds it; it holds only `brand_off`. The export's cache key takes it in as a member of the edit; the theme's own value in the key stays `"default"`.
+- **One door in wasm.** `brand_api.rs`: `given` reads the kit from `set_scene`'s input on its own (none when it is damaged, **none when the profile is Free**, INV-9), `dress` gives the theme and the faces.
+- **The colour rule (`usecases/brand-colors.ts`, D-1111).** In OKLCH: a grey (chroma under 0.03) is drawn white; a colour with a contrast of at least 6.5 : 1 on the dark panel (`#101014`; 5.5 before TE-82) is drawn exactly; a darker one is made lighter until it has that, its hue kept. The form shows both. The main colour is the style's `accent`; the second is on the words marked by the plan and on numbers (D-1154).
+- **The font (D-1113, D-1114).** Two faces of the `FontSet` are replaced, keys 1 and 4; styles with a face of their own keep it. Modern is Offcut's own and changes nothing. Two safeguards, each for the whole short: a text with a letter the face lacks keeps Offcut's own (`covers`, asked of every drawn text after the plan is validated); a scene that loses a visual with the new face is built with the old one (`brand::build`).
+- **The logo (`brand/logo.rs`, D-1117 to D-1120, D-1153).** At most 200 × 72 in a 1080-wide picture, 48 from the edges, top left or top right; the last command of a list. Its places are read from the scene's own lists every 250 ms: it steps aside, with a fade of 200 ms, while a card, big words or a wipe need the place, and a stay shorter than 1.5 s is left out. A logo that cannot be read: the short without it, never an error, and the export says so and is not cached.
+- **A change (`usecases/set-brand.ts`, `apply-brand.ts`; D-1129, D-1147).** The form at once, the record beside it, the drawn brand after 300 ms (200 ms after a press) and only while no clip is at work; it is no step of undo. An export or a batch that has begun keeps the brand it began with. A kit that was set in this tab and cannot be drawn goes back to the one before; one that was only read (a sign-in, another tab) stays, and is drawn once the open short is left (P562). Then the pictures of the list are drawn again, one pass, when the list rests (`brand-posters.ts`, D-1128).
+- **The account (D-1124, D-1130, D-1148).** The record is by account; the device's own token names it before the first short of a page (`device-account.ts`, at most 2 s). Signed out: no brand. A change in another tab is read when this one is looked at again. Deleting the account removes it.
+- **Free** sets it and sees it; **Creator** exports it, by the token the worker verified.
+- **Not built, and not needed:** `FontSet::with_user` (no font of a person's own is taken), `EditState.brand_kit: bool` (`brand_off` says the opposite and is left out while false), a theme value of the kit's in the cache key.
+
+**Beside it, live without the flag:** the renderer's picture store is cured (below); a short picked by hand sends no `short_action` (D-1107); a reload while shorts are chosen says so (§45.10). **Behind the flag, though it is not the brand:** a new plan carries a visual's switch only to the same visual (`usecases/carry-overrides.ts`, D-1109).
+
+**The picture store (`vello_backend.rs`, D-1106, DC-86).** Vello keeps the pictures it has uploaded, and forgets them when a frame asks for none. After a `render_to_texture` whose encoded scene had no patch, `forget_uploads` marks every held picture as new, so the next frame uploads it again. Before, a big emoji could be missing after a frame of shapes only, above all in a second export.
+
+**Acceptance (V6.10, as built).** `brand_theme.rs`, `brand_font.rs`, `brand_logo.rs` (scene); `picture_store.rs`, `brand_golden.rs` with six pictures (renderer); the page's unit tests of each new file; `brand.spec.ts` on the keyed build `dist-brand` (project `media-brand`; this computer only) and `brand-off.spec.ts` on a flag-off build. The failures of v6.10implementation §15.4 were each made to happen once (P561).
+
+### 50.2 Creator memory (not built)
+
+**Not built in V6.10: after launch (the founder, 2026-12-26).** `docs/v6.10/creator-memory-later.md` replaces this draft when it is planned.
 
 The real switching cost: each edit a creator makes teaches the next plan.
 
@@ -6786,21 +6816,9 @@ pub struct CreatorMemorySummary { /* at most 1 kB: enums and small integers only
 - **Local means not synced.** A second browser starts fresh; sync is PS §21 item 17.
 - **Performance data** (views per short from platform APIs) is post-launch, PS §21 item 18. It is the longer-term moat and needs OAuth, which §36 excludes for now.
 
-### 50.3 Back-catalogue queue
+### 50.3 Back-catalogue queue (cut)
 
-```text
-ui/components/QueuePanel.tsx          drop up to MAX_QUEUED_SOURCES files; Creator only
-usecases/manage-queue.ts              one source at a time, through run-source-pipeline.ts
-state/queue-store.ts                  order, state, estimate; `File` objects live for the tab's life
-```
-
-- A queued `File` stays an in-memory reference, as every source does (v1.4, §43.3): nothing is copied whole, and each finished source keeps only its shorts' part copies (§44.8).
-- **A reload loses queued `File`s** (they cannot be persisted without a handle, P-11): the queue shows the finished ones and asks to drop the rest again.
-- Wake lock for the whole queue. A running estimate ("about 2 hours left on this computer"). No promise of background work with the tab closed.
-- Every source is transcribed in the cloud (§43.6), so a long queue meets the per-user and global audio budgets of §22.1: when one is reached the queue pauses with the reason, as a single source does.
-- Each source uses one Director call, counted toward `CREATOR_LONG_SOFT_PER_MONTH`.
-
-**Acceptance (V6.10).** `profile.rs` brand cases; golden matrix; `creator_memory.rs`; prompt snapshot with a fixed memory; `queue.spec.ts` (three small sources, one failing: the others finish; state correct after a reload).
+**Cut (the founder, 2026-12-26): not built, and nothing of it is prepared.** The queue of shorts that are prepared inside one video (§45.7) stays. *(Was: many videos dropped at once, one after the other, with an estimate; `QueuePanel.tsx`, `manage-queue.ts`, `queue-store.ts`, `MAX_QUEUED_SOURCES`, the store `queue`, the event `queue_result`, `queue.spec.ts`.)*
 
 ---
 
@@ -6989,7 +7007,7 @@ E-12 and E-13 are PS §19's. Their instrument is §45.9's analytics plus `script
 | INV-28 | No pixel or frame of a source or asset, and no audio of an asset, leaves the browser. A source's sound leaves only as compressed windows in `POST /transcribe` bodies (§43.6, P-1; v1.4). The vision signals sent are enums and sentence indexes **(V6.5, as built: nothing about the picture is sent at all; the pass's only requests are same-origin GETs of the model, the runtime's files and the worker's script)** | `privacy-network.spec.ts` (V8's); **(V6.5) `vision-privacy.spec.ts`:** a long job and a clip on the vision build, every request recorded, the bodies of `/shorts` and `/plan` equal to the flags build's; `ShotLine` type has no float coordinates or bytes (not built in V6.5) |
 | INV-29 | `plan_ops` are applied only through `effective_plan`, and the result only reaches the scene through `validate` | `plan_ops.rs`; INV-21's test |
 | INV-30 | AI spend never passes `AI_MONTHLY_CAP_USD` by more than one in-flight call per worker | `ai_cap.rs` |
-| INV-31 | `CreatorMemory` holds no text | Type-level test: no `String` reachable from it |
+| INV-31 | `CreatorMemory` holds no text. **Not built in V6.10: after launch** (§50.2) | Type-level test: no `String` reachable from it |
 | INV-32 | (v1.4) The renderer reads only local media: a `Stock` B-roll item reaches `validate` only after `resolve-stock.ts` has downloaded it into the asset store; a stock search query is neither stored nor logged on the server | `resolve-stock.test.ts`; `broll_search_route.rs`; `log_redaction.rs` |
 | INV-33 | (v1.5) Each Enhance switch, off, removes every effect of its stage, and `Enhance::v5()` gives V5's frames and samples. No measurement behind an enhancement (noise floor, colour statistics, face tracks, mouth activity) leaves the device | `enhance.rs` (each switch off equals the result with that stage absent); `flags_identity.spec.ts` (DC-16); `privacy-network.spec.ts` |
 
@@ -7079,8 +7097,8 @@ Clip budgets of §30 do not change. A 4K source is read separately and has no bu
 | `short_action` | V6.4 | `action`, `style`, `parts_bucket` |
 | `vision_result` | V6.5 | `shots_bucket`, `face_share_bucket`, `backend` |
 | `chat_edit` | V6.9 | `ops`, `refused`, `outcome`, `changed_parts: bool` |
-| `queue_result` | V6.10 | `done`, `failed`, `cancelled` |
-| `export_done` gains | V6.2-V6.11 | `from_short`, `items_kept`, `items_disabled`, `cuts_kept`, `cuts_restored`, `music_on`, `brand_kit_on`, `broll_items`, `framed: bool`, `chat_ops`; (v1.5) `enhance_off` (a list of `EnhanceRow`), `speaker: SpeakerChoice`, `quality_fixes` (a count) |
+| `queue_result` | Not built: the queue was cut (V6.10) | - |
+| `export_done` gains | V6.2-V6.11 | `from_short`, `items_kept`, `items_disabled`, `cuts_kept`, `cuts_restored`, `music_on`, `brand_kit_on` (V6.10: not sent, D-1105), `broll_items`, `framed: bool`, `chat_ops`; (v1.5) `enhance_off` (a list of `EnhanceRow`), `speaker: SpeakerChoice`, `quality_fixes` (a count) |
 
 No property holds text. The settings page's list is generated, so it stays exact (P-4).
 

@@ -14738,3 +14738,24 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 - The eight lines above hold.
 
 **Batch:** B3. Decided unattended: nothing. Open: nothing. Found, not fixed: nothing.
+
+## Entry 536 - 2026-12-27 - V6.10 P564: Copy-back, the sheets, push 3 (M4)
+
+**Documents only.** Every row of plan §20:
+
+- **Technical spec:** §50 is the brand as built (one door in the page, one in wasm, the colour rule, the two faces, the logo, a change, the account) and the renderer's picture store with its cure; §41.2 has DC-86 to DC-90; §45.10 the reload in the middle of a request; §40.5 and §40.9 how the brand uses the seams; INV-9, §21.4, the store rows, the version maps, the analytics rows.
+- **Product spec:** the brand in the feature table, the plan table, §12.14 and the table of what leaves the device.
+- **Build plan:** §8A.10 as built, and its rows.
+- **The queue of many videos is marked cut and the creator memory "after launch"** wherever the three documents name them (the founder, 2026-12-26). The two notes that Setup left ("the plan binds until P564") are gone.
+
+**For the Android app (plan §21),** read against the real difference: nine files both sides change, each by a few added lines; every button that exports goes through `afterBrand`, so a button of the app's own must too.
+
+**The Close.** The founder has one sheet, outside the repository: what must be true first, the merge with the flag off, the check, the switch, the check again, the way back, the tag. A trial merge with today's `main` (one small commit of the app in it, which touches the technical spec) has no conflict.
+
+**The plan's exit checklist (§19):** all ticked but two, which come after this commit: this push's CI run, and the tag.
+
+**M4:** the older media suites green on this computer (Entry 535) · the copy-back done, the sheet written · no real AI call was made, no money spent, in the whole release · `cargo deny check` clean · push 3 follows this commit; its CI run is read to its end and written into the kit's hand-over and the closing entry.
+
+**Tests.** None to run. `gate: ok`.
+
+**Batch:** B3 is whole: 31 prompts and Setup, and P543b. Decided unattended: nothing. Open: the Close. For later, not from this release: with no folder chosen, a batch download can be cut off by the browser (V6.4).
