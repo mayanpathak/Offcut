@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BrandKit } from "../state/brand-store";
-import { allLogos, changeKit, readKit, removeKit, writeKit } from "./brand-repo";
+import { allLogos, changeKit, readKit, removeBrand, removeKit, sweepLogos, writeKit } from "./brand-repo";
 import { metaGet, metaSet } from "./db";
 import { META_KEYS } from "./schema";
 
@@ -13,6 +13,15 @@ const meta = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("./db", () => ({
   metaGet: (key: string) => Promise.resolve(structuredClone(meta.get(key))),
   metaSet: (key: string, value: unknown) => Promise.resolve(void meta.set(key, structuredClone(value))),
+}));
+
+/** The files of `brand/`, by name, each with the time it was written. */
+const files = vi.hoisted(() => new Map<string, number>());
+vi.mock("./opfs", () => ({
+  brandLogoPath: (sha16: string) => `brand/${sha16}.png`,
+  list: (dir: string) => Promise.resolve(dir === "brand" ? [...files.keys()] : []),
+  getFile: (path: string) => Promise.resolve({ lastModified: files.get(path.replace("brand/", "")) }),
+  remove: (path: string) => Promise.resolve(void files.delete(path.replace("brand/", ""))),
 }));
 
 const FULL: BrandKit = {
@@ -27,6 +36,7 @@ const PLAIN: BrandKit = { font: "modern", logoOn: true, corner: "top_left" };
 
 beforeEach(() => {
   meta.clear();
+  files.clear();
 });
 
 describe("the brand's record", () => {
@@ -110,5 +120,40 @@ describe("the brand's record", () => {
     const before = meta.get(META_KEYS.brandKit);
     expect(await changeKit("a", (kit) => kit)).toEqual(PLAIN);
     expect(meta.get(META_KEYS.brandKit)).toBe(before);
+  });
+});
+
+describe("P551: the logo's file (D-1131)", () => {
+  const LOGO = "00ff00ff00ff00ff.png";
+  const HOUR = 60 * 60 * 1000;
+
+  it("goes with its account, but not while another account's kit names it", async () => {
+    files.set(LOGO, 0);
+    await writeKit("a", FULL);
+    await writeKit("b", { ...PLAIN, ...(FULL.logo === undefined ? {} : { logo: FULL.logo }) });
+    await removeBrand("a");
+    expect([await readKit("a"), [...files.keys()]]).toEqual([null, [LOGO]]);
+    await removeBrand("b");
+    expect([await allLogos(), [...files.keys()]]).toEqual([[], []]);
+    await expect(removeBrand("nobody")).resolves.toBeUndefined();
+  });
+
+  it("the sweep takes what no kit names, and never a file younger than an hour", async () => {
+    await writeKit("a", FULL);
+    files.set(LOGO, 0);
+    files.set("1111111111111111.png", Date.now() - HOUR - 1_000);
+    files.set("2222222222222222.png", Date.now() - HOUR + 60_000);
+    await sweepLogos();
+    expect([...files.keys()]).toEqual([LOGO, "2222222222222222.png"]);
+  });
+
+  it("the sweep without a record takes every old file; under a newer version's record it takes none", async () => {
+    files.set(LOGO, 0);
+    await metaSet(META_KEYS.brandKit, { v: 2, brands: [] });
+    await sweepLogos();
+    expect([...files.keys()]).toEqual([LOGO]);
+    meta.clear();
+    await sweepLogos();
+    expect([...files.keys()]).toEqual([]);
   });
 });

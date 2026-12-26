@@ -3,7 +3,7 @@
 // next sign-in. An expired session keeps its token (D-291), and so the kit. **The empty first moment of a page, in
 // which no token was read yet, is not a sign-out:** only an account that was there and is gone is one.
 
-import { readKit } from "../persistence/brand-repo";
+import { changeKit, readKit } from "../persistence/brand-repo";
 import { useBrandStore } from "../state/brand-store";
 import { useEntitlementStore } from "../state/entitlement-store";
 import { applyBrand } from "./apply-brand";
@@ -34,6 +34,22 @@ function changed(before: string | null): void {
   }
 }
 
+/** The tab is looked at again: a kit that another tab set meanwhile is this one's too (D-1131). */
+async function again(): Promise<void> {
+  const { sub, kit } = useBrandStore.getState();
+  if (document.visibilityState !== "visible" || sub === null) {
+    return;
+  }
+  // Asked after this tab's own writes, and nothing is written.
+  const stored = await changeKit(sub, (held) => held).catch(() => kit);
+  const now = useBrandStore.getState();
+  // Not over what the person did meanwhile; and the same kit is no change.
+  if (now.sub === sub && now.kit === kit && JSON.stringify(stored) !== JSON.stringify(kit)) {
+    useBrandStore.setState({ kit: stored, notDrawn: false });
+    applyBrand();
+  }
+}
+
 let following = false;
 
 /** From here on, for as long as the page lives. A second call changes nothing. */
@@ -47,6 +63,9 @@ export function followAccount(): void {
       changed(previous.claims?.sub ?? null);
     }
   });
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => void again());
+  }
   // An account that was there before this began.
   changed(null);
   // The kit `device-account.ts` read while a clip was already at work is still to be drawn; else this does nothing.

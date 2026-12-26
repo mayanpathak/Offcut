@@ -8,12 +8,13 @@ const m = vi.hoisted(() => ({
   flags: { brand_kit: true, long_video: true, ai_plan: false },
   token: vi.fn<() => Promise<unknown>>(),
   kit: vi.fn<(sub: string) => Promise<unknown>>(),
+  sweep: vi.fn<() => Promise<void>>(),
   order: [] as string[],
 }));
 
 vi.mock("../config/features", () => ({ FEATURES: m.flags }));
 vi.mock("../persistence/entitlement-repo", () => ({ get: m.token, put: vi.fn(), clear: vi.fn() }));
-vi.mock("../persistence/brand-repo", () => ({ readKit: m.kit }));
+vi.mock("../persistence/brand-repo", () => ({ readKit: m.kit, sweepLogos: m.sweep }));
 
 const KIT: BrandKit = { main: "#0a1f5c", font: "modern", logoOn: true, corner: "top_left" };
 
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.useRealTimers();
   m.token.mockReset().mockResolvedValue(tokenOf("a"));
   m.kit.mockReset().mockResolvedValue(KIT);
+  m.sweep.mockReset().mockResolvedValue(undefined);
   m.flags["brand_kit"] = true;
   m.flags["long_video"] = true;
   m.order.length = 0;
@@ -115,6 +117,28 @@ describe("deviceAccount", () => {
     answer(KIT);
     await vi.advanceTimersByTimeAsync(0);
     expect(brand()).toMatchObject({ sub: null, kit: null });
+  });
+
+  it.each([
+    ["an account and its kit", () => Promise.resolve(tokenOf("a"))],
+    ["nobody", () => Promise.resolve(undefined)],
+    ["a storage that refuses", () => Promise.reject(new Error("no storage"))],
+  ])("P551: after its read, once a page, the logos that no kit names are swept: %s", async (_, answer) => {
+    m.token.mockImplementation(answer);
+    m.sweep.mockRejectedValue(new Error("no storage"));
+    const { deviceAccount } = await page();
+    await deviceAccount();
+    await deviceAccount();
+    await vi.waitFor(() => {
+      expect(m.sweep).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("P551: the page does not wait for the sweep", async () => {
+    m.sweep.mockImplementation(never);
+    const { deviceAccount, brand } = await page();
+    await deviceAccount();
+    expect(brand().sub).toBe("a");
   });
 
   it("does not write over an account that was found meanwhile", async () => {

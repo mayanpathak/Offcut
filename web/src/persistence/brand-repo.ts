@@ -5,9 +5,14 @@
 
 import type { BrandCorner, BrandFont, BrandKit, StoredLogo } from "../state/brand-store";
 import { metaGet, metaSet } from "./db";
+import * as opfs from "./opfs";
 import { META_KEYS } from "./schema";
 
 const VERSION = 1;
+/** Where `opfs.brandLogoPath` puts the logos. */
+const LOGO_DIR = "brand";
+/** A logo file that no kit names yet may be one that another tab is taking in at this moment. */
+const LOGO_KEPT_MS = 60 * 60 * 1000;
 const COLOUR = /^#[0-9a-f]{6}$/;
 const SHA16 = /^[0-9a-f]{16}$/;
 const FONTS: readonly unknown[] = ["modern", "heavy", "narrow", "comic", "slanted"] satisfies BrandFont[];
@@ -116,4 +121,32 @@ export async function removeKit(sub: string): Promise<void> {
 export async function allLogos(): Promise<string[]> {
   const names = [...(await readAll()).values()].flatMap((kit) => (kit.logo === undefined ? [] : [kit.logo.sha16]));
   return [...new Set(names)];
+}
+
+/** The account is gone (D-1131): its kit, and its logo's file unless another account's kit names it too. */
+export async function removeBrand(sub: string): Promise<void> {
+  const logo = (await readKit(sub))?.logo?.sha16;
+  await removeKit(sub);
+  if (logo !== undefined && !(await allLogos()).includes(logo)) {
+    await opfs.remove(opfs.brandLogoPath(logo));
+  }
+}
+
+/**
+ * The logos that no kit names any more are removed, but one younger than an hour. At the start of a page only: a
+ * replaced logo stays until then, because another tab may still be exporting with it (D-1131).
+ */
+export async function sweepLogos(): Promise<void> {
+  const stored = await metaGet<{ v?: unknown }>(META_KEYS.brandKit);
+  if (stored !== undefined && stored.v !== VERSION) {
+    // Not this version's record: which files it names is not known here.
+    return;
+  }
+  const named = new Set(await allLogos());
+  for (const name of await opfs.list(LOGO_DIR)) {
+    const path = `${LOGO_DIR}/${name}`;
+    if (!named.has(name.replace(/\.png$/u, "")) && Date.now() - (await opfs.getFile(path)).lastModified >= LOGO_KEPT_MS) {
+      await opfs.remove(path);
+    }
+  }
 }

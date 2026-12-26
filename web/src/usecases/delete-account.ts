@@ -6,9 +6,12 @@
 import { track } from "../analytics/client";
 import type { ErrorCode } from "../gen/domain";
 import { deleteAccount as sendDelete } from "../net/api-client";
+// V6.10 (P551, D-1131): the person's brand goes with the account, whatever the flag says.
+import { removeBrand } from "../persistence/brand-repo";
 import * as entitlementRepo from "../persistence/entitlement-repo";
 import { accountDeleted } from "../state/auth-store";
 import { setToken } from "../state/entitlement-store";
+import { useEntitlementStore } from "../state/entitlement-store";
 import { removeOwnMusic } from "./own-music";
 // V6.8 (P399, D-862): your clips and pictures go with the account too.
 import { removeOwnAssets } from "./own-assets";
@@ -21,6 +24,8 @@ export async function deleteAccount(onWaking?: () => void): Promise<DeleteOutcom
   if (!result.ok) {
     return { ok: false, code: result.failure.code };
   }
+  // V6.10 (P551): whose brand it is, asked while the token is still here.
+  const sub = useEntitlementStore.getState().claims?.sub;
   accountDeleted();
   setToken(null);
   try {
@@ -32,5 +37,8 @@ export async function deleteAccount(onWaking?: () => void): Promise<DeleteOutcom
   // V6.7 (P353, D-762): your own music files go with the account. QT8: the kept files whatever the flag, the rows only with it.
   await removeOwnMusic().catch(() => undefined);
   await removeOwnAssets().catch(() => undefined);
+  if (sub !== undefined) {
+    await removeBrand(sub).catch(() => undefined);
+  }
   return { ok: true };
 }

@@ -14432,3 +14432,21 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 7 new in `brand-export-note.test.ts`, 4 in `brand-legal.test.ts`. `control-legal.test.ts` and `export-shorts-bar.test.ts`: unedited, green. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: the two differences above. Open: the words, for CP 2. Found, not fixed: nothing.
+
+## Entry 523 - 2026-12-26 - V6.10 P551: Whose kit it is: sign-out, deletion, a second tab, offline
+
+**What changed.** Deleting the account removes its brand from this browser, the record and the logo's file, **whatever the flag says**. Whose brand it is is asked while the token is still here. A logo that another account's brand names too stays. As own music's, a failure there does not undo a deletion.
+
+**A second tab.** When a tab is looked at again it reads the record, and takes what another tab set, never over what the person did here meanwhile. A batch that runs keeps its brand, and its logo, to its end: the worker holds the file's bytes.
+
+**Logo files that no brand names** go at the start of a page, after the account was read, and only then: one that was replaced may still be in another tab's export. A file younger than an hour is never taken, because another tab may be taking it in. Under a record of a newer Offcut nothing is taken. The page waits for none of it.
+
+**Offline.** With a token on the device that is still good the brand is there, is drawn, can be set, and an export may start. With an old one the brand is there, and the export asks to sign in, as today.
+
+**Differences from the plan.** The sweep stops at a record of another version, which the plan does not name.
+
+**`ALLOW` rows:** none.
+
+**Tests.** 1 case added to `account.test.ts`; 6 to `brand-account.test.ts`, 4 to `device-account.test.ts`, 3 to `brand-repo.test.ts`. The tests of `sign-out.ts` and `restore-session.ts`: unedited, green. That the worker keeps a logo another tab removed is `brand-logo.test.ts`'s since P542. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the sweep's stop. Open: nothing. Found, not fixed: nothing.

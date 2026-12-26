@@ -4,7 +4,7 @@
 // shorts after a reload would miss the brand by chance. It never holds the page for longer than `DEVICE_ACCOUNT_MS`
 // and never rejects: a storage that does not answer is a person without a brand, until `brand-account.ts` knows more.
 
-import { readKit } from "../persistence/brand-repo";
+import { readKit, sweepLogos } from "../persistence/brand-repo";
 import * as entitlementRepo from "../persistence/entitlement-repo";
 import { useBrandStore } from "../state/brand-store";
 import { useClipStore } from "../state/clip-store";
@@ -41,7 +41,11 @@ function withinTheLimit(): Promise<void> {
     };
     const timer = setTimeout(end, DEVICE_ACCOUNT_MS);
     // A storage that refuses holds no brand: the page starts as without one.
-    read(() => waiting).then(end, end);
+    void read(() => waiting)
+      .then(end, end)
+      // After it, and only in this first moment of the page: the logo files that no kit names. Nobody waits for it.
+      .then(sweepLogos)
+      .catch(() => undefined);
   });
 }
 
