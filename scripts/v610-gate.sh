@@ -61,6 +61,10 @@ ALLOW=(
   'web/src/ui/components/StylePanel.tsx|^import \{ useEffect, useRef \} from "react";$'  # D-1129
   'web/src/ui/components/StylePanel.tsx|^  const \{ word_edits, event_overrides, caption_position, crop_offset, highlight_numbers \} = edit;$'  # D-1128
   'web/src/ui/components/StylePanel.tsx|^  const shown = JSON\.stringify\(\[position, word_edits, .* highlight_numbers\]\);$'  # D-1128
+  # P549: `brollsWhole` answers for the logo too (plan 15.2)
+  'web/src/usecases/export-brolls.ts|^/\*\* Whether every B-roll of the export is in its file; when not, it is said\. \*/$'  # D-1127
+  'web/src/usecases/export-brolls.ts|^export function brollsWhole\(\{ brollsMissing = 0 \}: ExportedBrolls & \{ opfsPath: string \}\): boolean \{$'  # D-1127
+  'web/src/usecases/export-brolls.ts|^  return brollsMissing === 0;$'  # D-1127
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

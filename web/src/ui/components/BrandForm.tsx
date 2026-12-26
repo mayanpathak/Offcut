@@ -1,4 +1,4 @@
-// V6.10 (P548, v6.10implementation D-1129, D-1130, §10.1): the person's brand: two colours and a font. One form in
+// V6.10 (P548, v6.10implementation D-1129, D-1130, §10.1): the person's brand: two colours, a font and a logo. One form in
 // two places, the Style tab and Settings; it knows of no short, so "Use my brand" is not here (`BrandSwitch.tsx`).
 // Everything is kept as it is chosen, and there is nothing to press at the end. While an export or a batch runs it
 // is disabled, wherever it is shown. Loaded by `lazy()`, only with `brand_kit` on.
@@ -7,7 +7,9 @@ import { useId, useRef, useState } from "react";
 
 import { brandForm as copy } from "../../copy/brand";
 import { messages } from "../../copy/messages";
+import { useAuthStore } from "../../state/auth-store";
 import { type BrandFont, type BrandKit, useBrandStore } from "../../state/brand-store";
+import { useEntitlementStore } from "../../state/entitlement-store";
 import { useExportStore } from "../../state/export-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { type BrandSaved, clearBrand, EMPTY_KIT, setBrand } from "../../usecases/set-brand";
@@ -19,6 +21,8 @@ import slanted from "../assets/brand/slanted.png";
 import { Button } from "../primitives/Button";
 import styles from "../styles/brand.module.css";
 import { BrandColorField } from "./BrandColorField";
+import { BrandLogoField } from "./BrandLogoField";
+import { SignInDialog } from "./SignInDialog";
 
 /** Each font's name in its own face: the page itself loads none of them (`brand_words.rs` drew these). */
 const FONTS: readonly { font: BrandFont; picture: string }[] = [
@@ -67,6 +71,40 @@ function FontChoice({ value, onChoose }: { value: BrandFont; onChoose: (font: Br
       </p>
       <p className={styles.hint}>{copy.font.letters}</p>
     </div>
+  );
+}
+
+/** Nobody is signed in, and that is known: the first moment of a page is not a sign-out. */
+function useSignedOut(): boolean {
+  const known = useAuthStore((state) => state.status !== "unknown" && state.status !== "signed_in");
+  const nobody = useEntitlementStore((state) => state.claims === null);
+  const none = useBrandStore((state) => state.sub === null);
+  return known && nobody && none;
+}
+
+function SignedOut() {
+  const [asking, setAsking] = useState(false);
+  return (
+    <section className={styles.form} aria-label={copy.title} data-testid="brand-signed-out">
+      <p className={styles.hint}>{copy.signedOut.line}</p>
+      <div className={styles.askRow}>
+        <Button
+          onClick={() => {
+            setAsking(true);
+          }}
+        >
+          {copy.signedOut.button}
+        </Button>
+      </div>
+      {asking ? (
+        <SignInDialog
+          title={copy.signedOut.line}
+          onClose={() => {
+            setAsking(false);
+          }}
+        />
+      ) : null}
+    </section>
   );
 }
 
@@ -124,6 +162,10 @@ function useExporting(): boolean {
 }
 
 export function BrandForm() {
+  return useSignedOut() ? <SignedOut /> : <Form />;
+}
+
+function Form() {
   const kit = useBrandStore((state) => state.kit);
   // The first moment of a page: whose brand this is has not been read yet. A quiet empty form, never the last person's.
   const unread = useBrandStore((state) => state.sub === null);
@@ -190,6 +232,13 @@ export function BrandForm() {
           value={font}
           onChoose={(chosen) => {
             change((old) => ({ ...old, font: chosen }), "left");
+          }}
+        />
+        <BrandLogoField
+          kit={kit ?? EMPTY_KIT}
+          disabled={disabled}
+          onChange={(next) => {
+            change(next, "left");
           }}
         />
         {something ? (

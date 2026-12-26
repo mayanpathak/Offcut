@@ -14400,3 +14400,19 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 28 new in `brand-form.test.ts`. `style-cards.test.ts` and `export-shorts-bar.test.ts`: unedited, green. Clippy on `offcut-render`, format, type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: the radio group. Open, for CP 2: by the plan's rule (contrast alone) pure yellow, `#ffff00`, is also told "This colour is close to white". Found, not fixed: nothing.
+
+## Entry 521 - 2026-12-26 - V6.10 P549: The form: the logo, its corner, "Remove", signed out; a logo that is gone
+
+**What changed.** The form has the logo: "Choose a picture", the kept logo on a dark and on a light square, "Change", "Remove", its corner, and "Show the logo". Each refusal has its own sentence, and the logo of before stays. A picture with no transparent place is told to show as a box. Of two files chosen one after the other the last one counts, whichever is read first; a picture read while another person signs in is nobody's logo.
+
+**Signed out, the form is one sentence and today's sign-in button.** Only when it is known: the first moment of a page, and an account whose brand this device holds while it is offline, are not signed out.
+
+**An export made without the logo says so, once, and is not kept (D-1127),** so the same short exported again tries again. In the editor it is a short message; in a batch the list counts the files, with a link to Settings, and starts at none with the next batch. A missing B-roll and a missing logo in one file are both said.
+
+**Differences from the plan.** A kept logo whose file can no longer be read shows "This file could not be read as a picture." in the form, and another can be chosen. After "Remove" on a colour the focus goes to its field, because the button is gone.
+
+**`ALLOW` rows:** 3, for `brollsWhole` and its type, named in plan §15.2 (D-1127).
+
+**Tests.** 17 new in `brand-logo-field.test.ts`, 3 cases added to `export-brolls.test.ts`. `short-card`, `shorts-page-opening`, `asset-box`, `audio-quota-card`, `export-shorts`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.

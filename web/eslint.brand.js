@@ -18,5 +18,7 @@ export function brandPolicies(to, fromFile) {
     // P546 (§6.5): one change by the person.
     { from: fromFile("usecases", "set-brand.ts"), allow: [{ to: to("usecases", "apply-brand.ts") }, { to: to("usecases", "review-update.ts") }] },
     { from: fromFile("usecases", "brand-account.ts", "dev-faults.ts"), allow: { to: to("usecases", "apply-brand.ts") } },
+    // P549 (D-1127): an export made without the logo says so, in the brand's own words.
+    { from: fromFile("usecases", "export-brolls.ts", "export-brolls.test.ts"), allow: { to: to("copy", "brand.ts") } },
   ];
 }

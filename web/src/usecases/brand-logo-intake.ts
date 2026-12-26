@@ -148,5 +148,10 @@ async function openLogo(file: Blob): Promise<OpenedLogo> {
   };
 }
 
+/** The kept picture, for the form to show; `undefined` when its file cannot be read. */
+export function logoPicture(sha16: string): Promise<Blob | undefined> {
+  return opfs.getFile(opfs.brandLogoPath(sha16)).catch(() => undefined);
+}
+
 /** The page's: `file` as the person's logo, on this device, or why not. It never rejects. */
 export const takeLogo = createTakeLogo({ open: openLogo, write: opfs.writePoster });

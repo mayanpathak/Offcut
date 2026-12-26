@@ -258,6 +258,51 @@
   object-fit: contain;
 }
 
+/* --- The logo ------------------------------------------------------------- */
+
+.logos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* At most the size it has on a phone's screen: 200 x 72 of a 1080 wide video. */
+.logoDark,
+.logoLight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+
+.logoDark {
+  background: var(--bg);
+}
+
+.logoLight {
+  background: var(--text);
+}
+
+.logos img {
+  display: block;
+  height: var(--sp-5);
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.cornerRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.link {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 /* --- Remove my brand ------------------------------------------------------ */
 
 .fields > button {
@@ -275,6 +320,7 @@
 
 .askRow {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--sp-2);
 }

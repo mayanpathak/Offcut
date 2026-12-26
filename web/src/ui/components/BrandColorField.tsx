@@ -63,6 +63,7 @@ export type BrandColorFieldProps = {
 export function BrandColorField({ name, value, disabled, hint, secondHelps = false, onChange, "data-testid": testId }: BrandColorFieldProps) {
   const id = useId();
   const picker = useRef<HTMLInputElement>(null);
+  const code = useRef<HTMLInputElement>(null);
   /** What stands in the field while it is not the colour: being typed, or left wrong. */
   const [typed, setTyped] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
@@ -136,6 +137,7 @@ export function BrandColorField({ name, value, disabled, hint, secondHelps = fal
         <span className={styles.code} data-wrong={wrong ? "" : undefined}>
           <span aria-hidden="true">{copy.sign}</span>
           <input
+            ref={code}
             type="text"
             className={styles.codeInput}
             aria-label={copy.code(name)}
@@ -171,6 +173,8 @@ export function BrandColorField({ name, value, disabled, hint, secondHelps = fal
             onClick={() => {
               forget();
               onChange(undefined, "left");
+              // This button is gone in a moment.
+              code.current?.focus();
             }}
           >
             {copy.remove}
