@@ -383,3 +383,13 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Decided unattended (reversible):** the bar's arrow on a list's short goes one entry back instead of opening the list anew, so that Android's back from the list does not lead into an empty editor.
 
 **Tests.** New: 16 (`use-leave` 9, `phone-editor` 7: undo, redo, each blocker's line, the arrow). In real Chrome as an emulated phone (`b3-back.mjs`): back while it works, without edits by both ways, with edits, twice quickly, during an export, "Start over"; undo and redo of a word. **Not run in the browser:** the way back to a list, because the kit has no recorded answer for a long video and no real call is allowed; it is held by the test with the real router and the browser's history, and B8 walks it. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 24 - 2026-12-26 - B3's end: the closing checks, and what the real phone still owes
+
+**Run once after P475.** The page's whole unit run: 3110 passed, 4 failed (`asset-box` 2, by their 5 s limit, and `broll-ideas` 2); both are the website's tests, touched by nothing in B3, and run alone all 22 pass. `emulated-boot.mjs`: seven visits right, no errors, the landing page never drawn in the app. On a computer `/`, `/app`, `/app/long` and the editor look as before. A computer asks for no phone screen. It does load two small shared files whose names begin with "phone": `phone-store` (104 bytes, the answer to "is this a phone?" that the guards in the old files read) and `phone-q...` (2.3 kB, the website's own shorts words and `platform/phone.ts`, named so by the bundler). Home, the way back, the same video twice and the sign-in were walked again on the final build.
+
+**Owed, because the phone was not on the cable during B3; nothing below has been seen on a real phone:** (1) the sheet over a playing video (half of the gaps at most 17 ms, 95 of 100 at most 34) and Android's own back on a sheet and on a `<dialog>`; (2) a video chosen signed out, the sign-in by the link, the video still there; (3) the whole way with five tabs and an export; (4) the memory check of 32-bit Chrome, frame times, ten cold starts, the recording; (5) the founder's five minutes with the app. Older: the screen locked during a 90-second export, a real HDR clip.
+
+**Still the browser's own, found at the end:** the long video's wish card has two native drop-down lists (`WishCard.tsx`), and the B-roll picker is a native `<dialog>`; the first is B8's, the second B7's (P496). `/account` and `/auth/callback` are the website's until B6, the long pages until B8, the price in their sign-in boxes included.
+
+**Not pushed.** Seven prompts, `3078b08` to `3ac8488`, on this computer only. **Real calls in B3:** none.
