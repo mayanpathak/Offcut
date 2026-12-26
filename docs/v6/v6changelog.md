@@ -14468,3 +14468,23 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 8 cases in `brand-posters.test.ts`, 1 added to `redraw-poster.test.ts`. `frame-existing`, `prepare-shorts`, `shorts-repo`, `short-poster`: unedited, green. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: nothing. Open: nothing. Found, not fixed: nothing.
+
+## Entry 525 - 2026-12-26 - V6.10 P553: The browser spec
+
+**What changed.** `brand.spec.ts` is the brand as a person uses it, on `dist-brand` with real workers and the fake API, in five walks. No code of the product changed.
+
+1. **One short.** Two colours typed letter by letter, a font, a JPEG as the logo, the corner. The preview's drawing list holds them, and the exported file shows them, the logo's box at its exact place and the second colour on a number or a marked word. "Use my brand" off, a step back, off, on. A colour typed and "Export" as the next press: the file has it. The logo's file taken away behind the page's back: the export is made without it and says so; with the file back, the next export has it.
+2. **The list.** Six shorts being prepared while the colour changes twice in Settings, then "Export kept shorts": no card failed, all six files have the last colour and nothing of the one before. The six pictures have it too, also after a reload, and a second reload draws none again.
+3. **Whose it is.** Signed out no form, another account an empty one, back it is there. No request of the walk holds the colour.
+4. **Free.** The preview has the brand, the line stands beside Export, and the file has no pixel of it.
+5. **The form at 360 px, by keyboard only,** from the first colour to "Remove my brand".
+
+`brand-off.spec.ts`: with the flag off, a list, a kept short, the Style tab, Settings, the account and both legal pages show nothing of the brand; no file of it is asked for; no record, no mark on a row, no folder; and no message to a worker names one.
+
+**Differences from the plan.** Five walks hold the plan's paths (a) to (h). The batch is saved into a folder, as Chrome offers it, because of the fault below.
+
+**`ALLOW` rows:** none. `fake-api.ts` gains lines only: an account may be another one than the test's.
+
+**Tests.** `brand-off.spec.ts`: 1 passed on V6.9's own build (55 s), 1 on today's `dist-control` (49 s). `brand.spec.ts` whole, project `media-brand`: 5 passed and the setup's 2, 4.4 minutes (the list 1.7, one short about 1.7, Free 0.7). Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the two differences above. Open: nothing. **Found, not fixed** (V6.4's, not the brand's): where no folder was chosen, "Download short n of m" starts the next export at once, and that clears the file the browser may still be copying; seen once in two runs, the download was cancelled. For the founder's list.
