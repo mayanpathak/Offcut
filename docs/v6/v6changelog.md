@@ -14378,3 +14378,25 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 27 new in `brand-logo-intake.test.ts`: every refusal, the trim, a wide, a square and a tall one, 1 × 1. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.
+
+## Entry 520 - 2026-12-26 - V6.10 P548: The form: colours, font, "Use my brand"
+
+**What changed.** The Style tab has "Your brand" under "Highlight numbers", only with `brand_kit` on: a main colour, a second colour, one of five fonts, "Remove my brand". `StylePanel.tsx` loads it lazily, so a build with the flag off fetches none of it.
+
+**A colour is typed as a person types it.** Only six valid characters change anything; three count when the field is left; a wrong field is told when it is left, and keeps what was typed. A dark colour shows two squares, "Exact" and "On your shorts", with one line that says why. Each font's name is a small picture in its own face, drawn once by `brand_words.rs` (1.4 to 2.8 kB each), so the page loads no font for it.
+
+**"Use my brand" stands above the form, never in it,** and only with a brand that draws something: it is about one short, and the form is about all of them. The style cards are drawn again when the brand, or that switch, changes.
+
+**No press on an export button is lost (D-1129).** "Export", "Faster: 720p", "Try again", the last-export dialog and the list's buttons first wait for the brand's last change, at most 2 s (`after-brand.ts`). With the flag off they do at once what they did before.
+
+**Quiet states.** While whose brand it is has not been read, the form is empty and disabled, and asks nobody to sign in. While an export or a batch runs it is disabled, with today's words.
+
+**By hand in Chrome** (`dist-brand`): typed with the keyboard, no letter lost, the new picture under 0.4 s after the last key. The arrow keys and the space bar in the code field, on the fonts and on the colour button move nothing in the editor. A colour typed, and "Export" as the next press: the file has that colour. Screenshots at 360 px and at the panel's width looked at; no sideways scroll.
+
+**Differences from the plan.** The font is a radio group of pictures, not `SegmentedControl`, which takes text only (§10.1 allows either).
+
+**`ALLOW` rows:** 7, all named in plan §15.2 (D-1128, D-1129).
+
+**Tests.** 28 new in `brand-form.test.ts`. `style-cards.test.ts` and `export-shorts-bar.test.ts`: unedited, green. Clippy on `offcut-render`, format, type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the radio group. Open, for CP 2: by the plan's rule (contrast alone) pure yellow, `#ffff00`, is also told "This colour is close to white". Found, not fixed: nothing.

@@ -12,6 +12,7 @@ import { messages } from "../../copy/messages";
 import { useEntitlementStore } from "../../state/entitlement-store";
 import { type ExportBatch, useShortsStore } from "../../state/shorts-store";
 import { downloadWaiting } from "../../usecases/export-delivery";
+import { afterBrand } from "../../usecases/after-brand";
 import { beginExport, closeExport, confirmExport, exportsLeft, keptShorts, retryFailed } from "../../usecases/export-shorts";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
@@ -47,7 +48,7 @@ function Confirm({ batch }: { batch: ExportBatch }) {
         <Button
           variant="primary"
           onClick={() => {
-            void confirmExport();
+            afterBrand(() => void confirmExport());
           }}
         >
           {go}
@@ -82,7 +83,7 @@ export function ExportShortsBar() {
           data-testid="shorts-export-start"
           disabled={later}
           onClick={() => {
-            void beginExport();
+            afterBrand(() => void beginExport());
           }}
         >
           {copy.button(kept)}
@@ -95,7 +96,7 @@ export function ExportShortsBar() {
             data-testid="shorts-export-faster"
             disabled={later}
             onClick={() => {
-              void beginExport(undefined, true);
+              afterBrand(() => void beginExport(undefined, true));
             }}
           >
             {fasterCopy.button}
@@ -136,7 +137,7 @@ export function ExportShortsBar() {
           variant="primary"
           data-testid="shorts-export-retry"
           onClick={() => {
-            void retryFailed();
+            afterBrand(() => void retryFailed());
           }}
         >
           {shortsCopy.card.retry}

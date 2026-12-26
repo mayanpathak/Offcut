@@ -15,6 +15,7 @@ import { type BlockerCode, disablesExport, effectiveNow, forExport } from "../..
 import { useClipStore } from "../../state/clip-store";
 import { useEntitlementStore } from "../../state/entitlement-store";
 import { useExportStore } from "../../state/export-store";
+import { afterBrand } from "../../usecases/after-brand";
 import { closeGate, confirmLastExport, startExport } from "../../usecases/start-export";
 import { Download } from "../icons";
 import { Button } from "../primitives/Button";
@@ -95,7 +96,8 @@ export function ExportButton() {
         {...(disabled ? { disabledReason: blockerText(blocker) } : {})}
         onClick={() => {
           if (clipId !== undefined) {
-            void startExport(clipId);
+            // V6.10 (D-1129): a colour chosen a moment ago is in the file too.
+            afterBrand(() => void startExport(clipId));
           }
         }}
       >
@@ -107,7 +109,7 @@ export function ExportButton() {
       {gate === "confirm_last" && clipId !== undefined ? (
         <LastExportDialog
           onExport={() => {
-            void confirmLastExport(clipId);
+            afterBrand(() => void confirmLastExport(clipId));
           }}
         />
       ) : null}

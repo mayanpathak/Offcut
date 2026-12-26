@@ -1,0 +1,280 @@
+/* V6.10 (P548): the person's brand, in the Style tab and in Settings. Every
+   colour, size, space, radius and duration is a token of tokens.css; the
+   colours a person chose are fills of small drawings, never rules here. One
+   column at the panel's width and on a phone. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-600);
+  line-height: var(--lh-tight);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.title:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.plan {
+  flex: none;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-500);
+}
+
+.hint,
+.problem {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields:disabled {
+  opacity: 0.45;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.name {
+  color: var(--text);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-500);
+}
+
+/* --- A colour ------------------------------------------------------------- */
+
+.colourRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pick {
+  position: relative;
+  flex: none;
+  width: calc(var(--sp-6) + var(--sp-1));
+  height: calc(var(--sp-6) + var(--sp-1));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+
+.pick:has(:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+/* The browser's own picker, over the square that shows the colour. */
+.pickInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pickInput:disabled,
+.codeInput:disabled {
+  cursor: not-allowed;
+}
+
+.square {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.squareEmpty {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: calc(var(--sp-6) + var(--sp-1));
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-14);
+}
+
+.code:focus-within {
+  border-color: var(--brand);
+}
+
+.code[data-wrong] {
+  border-color: var(--danger);
+}
+
+.codeInput {
+  width: 9ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.textButton {
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.textButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.pair .square {
+  width: var(--sp-5);
+  height: var(--sp-5);
+  border-radius: var(--r-control);
+}
+
+.pair span + .square {
+  margin-left: var(--sp-2);
+}
+
+/* --- The font ------------------------------------------------------------- */
+
+.fonts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--sp-7) * 2), 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.font {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: calc(var(--sp-7) - var(--sp-1));
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.font:has(:checked) {
+  border-color: var(--text);
+  background: var(--surface-2);
+}
+
+.font:has(:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.fontInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* Drawn at twice this size (brand_words.rs). */
+.fontName {
+  display: block;
+  height: var(--sp-5);
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* --- Remove my brand ------------------------------------------------------ */
+
+.fields > button {
+  align-self: flex-start;
+}
+
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+
+.askRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

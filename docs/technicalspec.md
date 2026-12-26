@@ -719,6 +719,7 @@ offcut/
 │   │       ├── image_draw.rs          (V6.2) images read as pixels: exact at 1x and at half opacity, no dark fringe, a missing key Unsupported (D-472, §9.2)
 │   │       ├── picture_store.rs      (V6.10, P535) one renderer over several frames: a picture is there again after a frame of shapes only and after a mask, pixel for pixel, twice over (v6.10implementation D-1106, DC-86)
 │   │       ├── brand_golden.rs        (V6.10, P541; v6.10implementation D-1117, D-1121, §12) the person's brand in pixels: six golden pictures (`fixtures/golden/brand_*.png`), and the logo in the renderer: kept through `set_images` and through a frame of shapes only, replaced by another file, untouched by a damaged one
+│   │       ├── brand_words.rs         (V6.10, P548; v6.10implementation §10.1) `#[ignore]`: draws the five names of the brand's fonts for the form, each in its own face
 │   │       ├── frost.rs               (V6.6b, P302) a clear or an empty frost is the frame without it, byte for byte; a whole-canvas frost is V6.5's blurred fill within one step and far smoother than the frame; inside its rounded rectangle only; opacity and dim; two frosts, one blur; without the pass the plain panel, and nothing for a frost with no plain colour; the golden frost_rounded
 │   │       ├── mask.rs                (V6.6b, P322) a list without a mask is the same bytes before the mask's pass, with it and after a masked frame; under a circle every pixel inside is the unmasked video's and every pixel outside the fill's, the edge soft; the mask drawn once for a run of frames with one path; without the pass the unmasked list's bytes; a frost over a masked video is its plain panel; the golden mask_circle (D-683)
 │   │       ├── look_lists.rs          (V6.6b, P326) the property test of the look's lists (v6.6bimplementation §15.5): 200 seeded plans of catalog 4 over the labeled clips (every kind, a random style, Look and frame path), validated and built as the worker does; at 20 times a scene path_of accepts the frame's list
@@ -1154,6 +1155,7 @@ offcut/
 │   │   │   ├── set-brand.test.ts
 │   │   │   ├── brand-logo-intake.ts  (V6.10, P547; D-1126, §7.4) a PNG, JPEG or WebP made into the logo's one form (edges cut, at most 200 × 72, an RGBA PNG named by its hash), or why not
 │   │   │   ├── brand-logo-intake.test.ts
+│   │   │   ├── after-brand.ts        (V6.10, P548; D-1129) a press that exports waits for the brand's last change; with the flag off it does at once what it did before
 │   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── run-source-pipeline.quota.test.ts  (V6.9, P429) no hours left for the video: a failure, not a pause
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)
@@ -1473,6 +1475,12 @@ offcut/
 │   │       ├── assets/
 │   │       │   ├── inter-latin.woff2  the interface font, Latin subset of the scene's Inter, emitted hashed under /assets/ (v4implementation D-180)
 │   │       │   ├── jetbrains-mono-latin.woff2  the landing page's accent face: JetBrains Mono 700, Latin subset (designimplementation D-330)
+│   │       │   ├── brand/             (V6.10, P548) the five names of the brand's fonts, each in its own face, drawn by `brand_words.rs` at twice the size shown
+│   │       │   │   ├── modern.png
+│   │       │   │   ├── heavy.png
+│   │       │   │   ├── narrow.png
+│   │       │   │   ├── comic.png
+│   │       │   │   └── slanted.png
 │   │       │   └── landing/           the landing clips' WebP posters, one per slot, emitted hashed (designimplementation §9.4)
 │   │       ├── icons.tsx              inline SVG icons (D-181)
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
@@ -1563,6 +1571,10 @@ offcut/
 │   │       │   ├── link-box.test.ts
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
+│   │       │   ├── BrandForm.tsx          (V6.10, P548; v6.10implementation D-1129, §10.1) the person's brand: colours, font, "Remove my brand"; in the Style tab, loaded with `brand_kit` on
+│   │       │   ├── BrandColorField.tsx    (V6.10, P548) one colour: the picker, six characters, "Remove", and what the shorts show of it; only six valid characters change anything
+│   │       │   ├── BrandSwitch.tsx        (V6.10, P548; D-1125, §10.2) "Use my brand", for the open short, in the Style tab only
+│   │       │   ├── brand-form.test.ts     (V6.10, P548) typed letter by letter; every state; every press that exports, right after a change
 │   │       │   ├── audio-quota-card.test.ts  (V6.9, P429) the hours of video's card: "Start over" only, with the flags off
 │   │       │   ├── BrollPicker.tsx        (V6.8, P398; v6.8implementation §1.4, §12) the picker, a modal dialog: "My clips" (the box), then "Where should it start?" with the clip playing in the short's shape, the fit, Add or Done; a chunk of its own
 │   │       │   ├── broll-picker.test.ts
@@ -1607,6 +1619,7 @@ offcut/
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
 │   │           ├── link.module.css        (Link release) the link box and its cards
 │   │           ├── broll.module.css       (V6.8, P397) the box of clips, the picker and the B-roll rows
+│   │           ├── brand.module.css       (V6.10, P548) the brand's form
 │   │           ├── control.module.css     (V6.9, P438) the wish card and what stands on it
 │   │           ├── picker.module.css      (V6.9, P446) the picker: the transcript's list and its rows (`content-visibility: auto`), the opened words, the marked ones, the found places, the two time boxes
 │   │           ├── shorts.module.css      (V6.4) the list of shorts and its cards (P263)

@@ -53,6 +53,14 @@ ALLOW=(
   'crates/offcut-scene/src/captions_draw.rs|^                (fill: theme\.color\(role\)|quiet: theme\.color\(quiet\)),$'  # D-1154
   'crates/offcut-scene/src/captions_draw.rs|^            color: theme\.color\(Role::Accent\),$'  # D-1154
   'crates/offcut-scene/src/slide.rs|^        let fill = theme\.color\(fill_role\(style, false, key, word\.number, emphasis\.numbers\)\);$'  # D-1155
+  # P548: a press that exports waits for the brand's last change; the style cards are drawn again with the kit (plan 15.2)
+  'web/src/ui/components/ErrorPanel.tsx|^                  void startExport\(clipId\);$'  # D-1129
+  'web/src/ui/components/ExportButton.tsx|^            void (startExport|confirmLastExport)\(clipId\);$'  # D-1129
+  'web/src/ui/components/FasterExport.tsx|^          void startExport\(clipId, \{ faster: true \}\);$'  # D-1129
+  'web/src/ui/components/ExportShortsBar.tsx|^ +void (confirmExport|beginExport|retryFailed)\((undefined, true)?\);$'  # D-1129
+  'web/src/ui/components/StylePanel.tsx|^import \{ useEffect, useRef \} from "react";$'  # D-1129
+  'web/src/ui/components/StylePanel.tsx|^  const \{ word_edits, event_overrides, caption_position, crop_offset, highlight_numbers \} = edit;$'  # D-1128
+  'web/src/ui/components/StylePanel.tsx|^  const shown = JSON\.stringify\(\[position, word_edits, .* highlight_numbers\]\);$'  # D-1128
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
