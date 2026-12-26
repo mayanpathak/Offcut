@@ -14488,3 +14488,29 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** `brand-off.spec.ts`: 1 passed on V6.9's own build (55 s), 1 on today's `dist-control` (49 s). `brand.spec.ts` whole, project `media-brand`: 5 passed and the setup's 2, 4.4 minutes (the list 1.7, one short about 1.7, Free 0.7). Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: the two differences above. Open: nothing. **Found, not fixed** (V6.4's, not the brand's): where no folder was chosen, "Download short n of m" starts the next export at once, and that clears the file the browser may still be copying; seen once in two runs, the download was cancelled. For the founder's list.
+
+## Entry 526 - 2026-12-26 - V6.10 P554: Checkpoint 2, milestone M2, push 2
+
+**What changed.** No code of the product. The page for checkpoint 2 is made, outside the repository, with 9 questions: the logo's corner, the second colour on marked words and numbers, the form, the two lines for a dark colour, what is said of a bright yellow, the privacy words in full, the landing page's words in full, "Memory" under "Coming soon", and the line on Free. It says how to open the local build; that was tried: a brand set, a clip dropped, a short exported, signed out and in again, and no request left the computer.
+
+**Milestone M2**
+
+| Line | Result |
+|---|---|
+| `brand.spec.ts`, whole | Green: 5 walks, 4.4 minutes (P553) |
+| The kit changed while the queue prepares: the queue goes on, no card fails, the batch has the new kit in every file | Green: six shorts, two changes, six files read (P553's second walk) |
+| Sign-out hides the kit, another account has its own, deletion removes it | Green: the first two in the browser (P553's third walk), the deletion in `brand-account.test.ts` and `brand-repo.test.ts` (P551) |
+| The form at 360 px and by keyboard | Green (P553's fifth walk) |
+| `brand-off.spec.ts` on V6.9's code | Green, and on today's flag-off build (P553) |
+| CP 1's answers are built | Done in P543b: the smaller logo in the corner, the second colour on marked words and numbers |
+| The CP 2 page | Ready: 16 pictures load, the copy button gives all 11 answers |
+| `gate: ok`, `cargo deny check` | Both clean |
+| Push 2 | With this commit; its CI run is in the pull request |
+
+**Differences from the plan.** None.
+
+**`ALLOW` rows:** none.
+
+**Tests.** None written: no code changed. **Not run:** the older media suites (P563's), a second local run of what CI runs.
+
+**Batch:** B2 ends here, with 22 of 32 prompts done. Decided unattended: nothing. Open: checkpoint 2's answers, above all the privacy words; without them P559 does not start. **Found, not fixed:** in the plain rules plan, a big number followed by a long word is too wide in the Heavy font, so the whole short keeps Modern, as D-1113 says; the form's sentence names only a title. For the next batch: name the big number too.
