@@ -58,12 +58,29 @@ export function togglePlaying(): void {
   void follow();
 }
 
-/** Stands still, for one frame back or forward. */
+/** A tap has stopped it, and it has not come to a stop yet. */
+export const isStopping = (): boolean => usePlayStore.getState().wish === "pause" && status() === "playing";
+
+/**
+ * Stands still, for one frame back or forward. Resolves when it does: `pause()` answers at once when a pause is on its
+ * way already, and what is asked of a video that still plays is lost.
+ */
 export async function holdStill(): Promise<void> {
   usePlayStore.setState({ wish: null, resting: false });
-  if (status() === "playing") {
-    await pause();
+  if (status() !== "playing") {
+    return;
   }
+  usePlayStore.setState({ wish: "pause" });
+  const still = new Promise<void>((done) => {
+    const stop = usePreviewStore.subscribe((now) => {
+      if (now.status !== "playing") {
+        stop();
+        done();
+      }
+    });
+  });
+  void follow();
+  await still;
 }
 
 /** Whether it plays, as the person sees it. */

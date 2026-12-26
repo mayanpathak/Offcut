@@ -1,0 +1,70 @@
+// App (docs/app P481; §7, §12.4, §12.5): what every phone screen is held to, read from the page as it is drawn: nothing
+// wider than the screen, nothing to tap under 48 px, no word that belongs to a computer, no price. The words of the
+// person's own video are left out: they may say "click" or "$5".
+
+import type { Page } from "@playwright/test";
+
+/** Known to be smaller, each with the prompt that ends it. One that is never met again fails the spec: it must go. */
+export const SMALL_FOR_NOW = [
+  // The word itself is 28 px high, the button beside the chosen one 32: the word's own sheet takes the place of both.
+  { what: "a caption's word", selector: '[data-word], button[aria-label="Word options"]', until: "P483" },
+] as const;
+
+const WORDS = [
+  "drop", "drops", "dropped", "drag and drop", "click", "clicks", "clicked", "clicking", "your computer", "this computer", "this tab", "tabs",
+  "this browser", "in your browser", "your browser", "keyboard", "shortcut", "shortcuts", "press", "pressed", "pressing", "editor window",
+  "windows", "macos", "chrome or edge",
+];
+const OWN = '[data-word], [data-testid="caption-editor"], [data-testid="home-card"]';
+
+export type Faults = { wide: string[]; small: string[]; words: string[]; prices: string[]; excused: string[] };
+
+export function faultsOf(page: Page): Promise<Faults> {
+  return page.evaluate(
+    ({ words, own, excuses }) => {
+      const seen = (e: Element): boolean => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight && e.closest("[inert]") === null && getComputedStyle(e).visibility !== "hidden";
+      };
+      const name = (e: Element): string => `${e.getAttribute("data-testid") ?? e.getAttribute("aria-label") ?? e.textContent.trim().slice(0, 24)}`;
+      /** Whether something around it scrolls sideways: what is outside there is reached with the finger. */
+      const slides = (e: Element): boolean => { for (let p = e.parentElement; p !== null; p = p.parentElement) { if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
+
+      const wide = document.documentElement.scrollWidth > innerWidth ? ["the page"] : [];
+      for (const e of document.querySelectorAll("button, a, p, h1, h2, h3, span, label, input, img")) {
+        const r = e.getBoundingClientRect();
+        // One px is what assistive technology alone reads.
+        if (seen(e) && r.width > 1 && (r.right > innerWidth + 1 || r.left < -1) && !slides(e)) wide.push(name(e));
+      }
+
+      const small: string[] = [];
+      const excused = new Set<string>();
+      for (const e of document.querySelectorAll('button, a[href], select, input:not([type="file"]), [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="slider"]')) {
+        if (!seen(e) || e.getBoundingClientRect().width <= 1) continue;
+        // A field inside its label is hit through the label; a control may reach farther by its ::before.
+        const box = (e.closest("label") ?? e).getBoundingClientRect();
+        const more = getComputedStyle(e, "::before");
+        const px = (v: string): number => (more.content !== "none" && more.position === "absolute" ? Math.max(0, -Number.parseFloat(v) || 0) : 0);
+        const [w, h] = [box.width + px(more.left) + px(more.right), box.height + px(more.top) + px(more.bottom)];
+        if (w >= 47.5 && h >= 47.5) continue;
+        const excuse = excuses.find((one) => e.matches(one.selector));
+        if (excuse === undefined) small.push(`${name(e)} ${String(Math.round(w))}x${String(Math.round(h))}`);
+        else excused.add(excuse.what);
+      }
+
+      const said: string[] = [];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+        const at = n.parentElement;
+        if (at !== null && at.closest(`script, style, [inert], ${own}`) === null && at.getClientRects().length > 0) said.push(n.textContent ?? "");
+      }
+      for (const e of document.querySelectorAll("[aria-label], [placeholder], [title]")) {
+        if (e.closest(`[inert], ${own}`) === null) said.push(e.getAttribute("aria-label") ?? "", e.getAttribute("placeholder") ?? "", e.getAttribute("title") ?? "");
+      }
+      const text = said.filter((s) => s.trim() !== "");
+      const found = text.flatMap((s) => words.filter((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, "i").test(s)).map((w) => `"${w}" in "${s.trim().slice(0, 60)}"`));
+      return { wide, small: [...new Set(small)], words: found, prices: text.filter((s) => /[$€£₹]\s?\d|\d\s?(USD|EUR|INR)\b/.test(s)), excused: [...excused] };
+    },
+    { words: WORDS, own: OWN, excuses: SMALL_FOR_NOW.map(({ what, selector }) => ({ what, selector })) },
+  );
+}

@@ -5,7 +5,7 @@ import { useCallback, useRef } from "react";
 
 import { usePreviewStore } from "../../state/preview-store";
 import { pause, play } from "../../usecases/control-preview";
-import { usePlayStore } from "./use-play";
+import { isStopping, usePlayStore } from "./use-play";
 
 const status = () => usePreviewStore.getState().status;
 
@@ -16,7 +16,7 @@ export function useRest(): (moving: boolean) => void {
     const state = now.current;
     state.moving = moving;
     if (moving) {
-      if (state.resting === undefined && status() === "playing") {
+      if (state.resting === undefined && status() === "playing" && !isStopping()) {
         state.resting = pause();
         // To a person it plays on: the button does not change.
         usePlayStore.setState({ resting: true });

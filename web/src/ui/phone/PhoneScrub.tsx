@@ -7,6 +7,7 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } fr
 import { messages } from "../../copy/messages";
 import { scrub, seekDone, seekStart } from "../../usecases/control-preview";
 import styles from "./transport.module.css";
+import { holdStill, isStopping } from "./use-play";
 
 const FRAME_MS = 1000 / 30;
 const STEP_MS = 1000;
@@ -54,7 +55,7 @@ export function PhoneScrub({ position, length, off, onLive }: {
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
-    const now: Hold = { id: e.pointerId, still: seekStart(), at: place(e), asked: undefined };
+    const now: Hold = { id: e.pointerId, still: isStopping() ? holdStill().then(seekStart) : seekStart(), at: place(e), asked: undefined };
     hold.current = now;
     show(now.at);
     void ask(now);

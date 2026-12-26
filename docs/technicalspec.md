@@ -1703,6 +1703,7 @@ offcut/
 │       ├── helpers/fixtures.ts
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
+│       ├── helpers/phone.ts            (App, P481) the four checks every phone screen is held to
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
 │       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build; (P287) the stored rows and paths of a list, a file of the browser's storage, a long job started, every short framed, the posters settled, the poster run
@@ -1760,6 +1761,7 @@ offcut/
 │       ├── cuts_applied.spec.ts       (V6.3) the pause fixture cut: out_duration's frames, checks 3, 5, 8 against the map, a restored cut adds its span; the fake /plan's v3 Words cut (P238)
 │       ├── stitched.spec.ts           (V6.3) out-of-order parts: checks 1-11, each marker from its source time, captions across the joins (P238)
 │       ├── opus-audio.spec.ts         (V6.4) Opus on the real worker: a remux_range part over 20-40 s and a region from 30 s against the AAC twin, pcm16 from 30 s, a 12-minute source's pcm16 length and level (P245; P246 adds the rest)
+│       ├── phone.spec.ts               (App, P481) the first path on a phone at two sizes, from Home to the saved short; `media-phone`
 │       ├── long-to-shorts.spec.ts     (V6.4) long_12min.mp4 to six shorts: posters; two kept exported (11 checks each); opening equality (plan, TimeMap, prog48 hash); a part removed and exported shorter; a reload without the file; /shorts down, the AI switch off (no /shorts request), the Opus source, each to the list (P268)
 │       ├── link-source.spec.ts        (Link release, project media-link) at rest no request to the helper; a pasted link to the list of shorts under the production headers; the cards; a reload after the Director answered
 │       ├── link-off.spec.ts  (Link release, project media-flags) with link_source off: no box, no file of it, no request to this computer

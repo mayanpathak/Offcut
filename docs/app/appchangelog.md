@@ -487,3 +487,17 @@ The founder's answer in B4's pre-flight (AP-26). Until now back from an edited v
 **Decided unattended (reversible), by pictures of both** (`kit/pictures/b4/play-2-...` and `play-3-...`): seven things of 48 px do not fit at 360 px. The times went to the ends of the scrub bar. The other way, undo and redo in the app bar, collides there with "Faster: 720p" and the counter of free exports. At 360 px the row is now exactly full: five of 48 px and 72 for B-roll, 8 px apart.
 
 **Tests.** New: 11 (`phone-transport` 10, `use-rest` 1). In real Chrome as an emulated phone with touch (`b4-shots.mjs play`): the early tap shows Pause within 60 ms and plays when the video is there; the tap on the video, the scrub, the long press. Type check and linter clean; `gate: ok`. **Real calls:** none. **Not seen yet on the real phone.**
+
+## Entry 31 - 2026-12-27 - P481: The first path, tested
+
+**`web/tests-e2e/phone.spec.ts`** (project `media-phone`, on `dist-phone/`, a development machine only) walks the whole way as a person does, at 360 x 740 and at 412 x 915: Home signed out, a video from the gallery, the sign-in it asks for with the mail's link in another window, the work, Play tapped at once, a tap on the video, one frame, the five tabs to their ends, a word fixed letter by letter, the export, Share with a stand-in for Android's sheet, Save, Done, back Home. The API is the fake one, with a recorded transcript and plan.
+
+**Every screen on the way is held to four checks** (`helpers/phone.ts`): nothing wider than the screen, nothing to tap under 48 px, no word of §12.5, no price; the words of the person's own video are left out. A third test puts one fault of each kind on Home and sees each check find it.
+
+**One exception, by name, until P483:** a caption's word (28 px) and the button beside the chosen word (32 px). The spec fails when an exception is not met any more. "Go to 0:01", the second one expected, already reaches 48 px on every side.
+
+**Found by it, cured** (`use-play.ts`, P480's): a tap that stops the video and, before it stood still, a tap on "one frame" lost the second tap, because the website's `pause()` answers at once while one is on its way. The step now waits for the stop; so does the scrub bar, and the sheet no longer starts a video again that a tap was just stopping.
+
+**A computer:** nothing. Phone files and tests only.
+
+**Tests.** Two more in `phone-transport` and `use-rest`. The spec's three, green twice in a row, about 75 s side by side. They need `VITE_ASSET_BASE_URL` in the environment, as every media suite does. Type check and linter clean; `gate: ok`. **Real calls:** none.

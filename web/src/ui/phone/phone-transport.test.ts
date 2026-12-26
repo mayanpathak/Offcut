@@ -11,11 +11,13 @@ vi.mock("../../usecases/control-preview", async () => {
   const now = () => usePreviewStore.getState().status;
   const later = () => (v.isSlow ? new Promise<void>((r) => { v.slow.push(r); }) : Promise.resolve());
   let after = false;
-  const pause = async () => { v.said.push("pause"); await later(); if (now() === "playing") usePreviewStore.setState({ status: "paused" }); };
+  let stopping = false;
+  // As the real one: a second pause answers at once, while the first is on its way.
+  const pause = async () => { if (stopping || now() !== "playing") return; v.said.push("pause"); stopping = true; await later(); stopping = false; if (now() === "playing") usePreviewStore.setState({ status: "paused" }); };
   return {
     pause,
     play: async () => { v.said.push("play"); await later(); if (now() === "paused" || now() === "stopped") usePreviewStore.setState({ status: "playing", playedOnce: true }); },
-    stepFrame: (by: number) => { v.said.push(`step ${String(by)}`); return Promise.resolve(); },
+    stepFrame: (by: number) => { if (now() !== "playing") v.said.push(`step ${String(by)}`); return Promise.resolve(); },
     seekStart: async () => { v.said.push("take"); after = now() === "playing"; if (after) await pause(); if (now() === "paused") usePreviewStore.setState({ status: "seeking" }); },
     scrub: (ms: number) => { v.said.push(`to ${String(Math.round(ms))}`); usePreviewStore.setState({ position: ms as never }); return Promise.resolve(); },
     seekDone: () => { v.said.push("let go"); if (now() === "seeking") usePreviewStore.setState({ status: after ? "playing" : "paused" }); return Promise.resolve(); },
@@ -150,6 +152,26 @@ it("one tap is one frame, and a playing video stands still for it", async () => 
   await video({ status: "playing" });
   await tap("step-back");
   expect(v.said).toEqual(["pause", "step -1"]);
+});
+
+it("a step and a scrub right after the tap that stops it wait for the stop, and are not lost", async () => {
+  await video({ status: "playing" });
+  v.isSlow = true;
+  await finger("phone-video", "pointerdown", 50, 50);
+  await finger("phone-video", "pointerup", 50, 50);
+  await tap("step-forward");
+  expect([label(), v.said]).toEqual(["Play", ["pause"]]);
+  await answer();
+  expect(v.said).toEqual(["pause", "step 1"]);
+  await video({ status: "playing" });
+  await tap("play");
+  await finger("preview-scrub", "pointerdown", 30);
+  await answer();
+  await finger("preview-scrub", "pointerup", 30);
+  await tick();
+  expect(v.said.slice(2)).toEqual(["pause", "take", "to 3000", "let go"]);
+  // It was stopped by the person: the scrub does not start it.
+  expect(usePreviewStore.getState().status).toBe("paused");
 });
 
 it.each([["lifted", "pointerup", 10], ["off the button", "pointermove", 300]])("a long press repeats until the finger is %s, and its end is no tap", async (_, type, x) => {

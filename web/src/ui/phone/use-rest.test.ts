@@ -109,4 +109,13 @@ describe("what the button shows while the video rests by itself", () => {
     expect(did.said).toEqual(["pause"]);
     expect(usePlayStore.getState()).toEqual({ wish: null, resting: false });
   });
+
+  it("a video that a tap is stopping already does not play on after the sheet", async () => {
+    togglePlaying();
+    move(true);
+    await stop();
+    move(false);
+    await settle();
+    expect(did.said).toEqual(["pause"]);
+  });
 });

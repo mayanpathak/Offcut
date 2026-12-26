@@ -1,0 +1,174 @@
+// App (docs/app P481): the first path on a phone, as a person walks it: Home, a video chosen, the sign-in it asks for,
+// the work, the five tabs, play, a word fixed, the export to "Your short is ready", Share and Save. `pnpm
+// e2e:media:phone`, on dist-phone/ (real workers, the fake API with a recorded answer), on a development machine only.
+//
+// Every screen on the way is held to the four checks of `helpers/phone.ts`, and the checks to a screen that is wrong on
+// purpose. Later batches add their steps here, each a small function with a name.
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { expect, type Page, test } from "@playwright/test";
+
+import { phoneWords } from "../src/copy/phone-words";
+import type { TranscribeResponse } from "../src/gen/api";
+import { type FakeApi, installFakeApi } from "./helpers/fake-api";
+import { genFixture, patient, routeAssets } from "./helpers/fixtures";
+import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
+import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
+
+const CLIP = genFixture("speech/speech_60s_portrait.mp4");
+const ANSWER = JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures/cloud/speech_60s_portrait.json"), "utf8")) as TranscribeResponse;
+const SIZES = [[360, 740], [412, 915]] as const;
+const TABS = ["style", "visuals", "framing", "cuts", "captions"] as const;
+
+/** The app's page, as Android opens it. Nobody is signed in. */
+async function openHome(page: Page, [width, height]: readonly [number, number]): Promise<FakeApi> {
+  await page.setViewportSize({ width, height });
+  await page.addInitScript(() => {
+    window.__offcutDev ??= { phoneSeed: { inApp: true } } as unknown as NonNullable<Window["__offcutDev"]>;
+  });
+  const api = await installFakeApi(page, { healthz: { cloudTranscribe: true }, transcribe: { response: ANSWER }, plan: { response: PLAN_ANSWER, lookResponse: LOOK_PLAN_ANSWER } });
+  await routeAssets(page);
+  await page.goto("/app");
+  await expect(page.getByTestId("phone-home")).toBeVisible({ timeout: 30_000 });
+  return api;
+}
+
+/** The four checks, on what the screen shows now and, in a panel, farther down. `excused` gathers the known exceptions. */
+async function holds(page: Page, screen: string, excused: Set<string>): Promise<void> {
+  // What slides in has arrived.
+  await page.waitForTimeout(450);
+  const { excused: known, ...faults } = await faultsOf(page);
+  known.forEach((one) => excused.add(one));
+  expect.soft(faults, screen).toEqual({ wide: [], small: [], words: [], prices: [] });
+}
+
+/** A video from the gallery: signed out, the app asks for the sign-in and keeps the video. */
+async function chooseVideo(page: Page): Promise<void> {
+  await page.getByTestId("choose-input").setInputFiles(CLIP);
+  await expect(page.getByTestId("phone-sign-in")).toBeVisible();
+}
+
+/** The address, then the mail's link, opened as another window of the same browser. */
+async function signIn(page: Page, api: FakeApi): Promise<void> {
+  await page.getByTestId("sign-in-email").fill("someone@example.com");
+  await page.getByTestId("sign-in-send").click();
+  await expect(page.getByTestId("sign-in-sent")).toBeVisible();
+  const mail = await page.context().newPage();
+  await installFakeApi(mail, { account: api.account });
+  await mail.goto("/auth/callback?token=fake-good-link");
+  await expect(page.getByTestId("phone-sign-in")).toBeHidden({ timeout: 30_000 });
+  await mail.close();
+  await page.bringToFront();
+}
+
+async function waitForEditor(page: Page): Promise<void> {
+  await expect(page.getByTestId("editor").or(page.getByTestId("clip-failed"))).toBeVisible({ timeout: patient(240_000) });
+  await expect(page.getByTestId("editor"), "the clip was processed").toBeVisible();
+}
+
+const place = async (page: Page): Promise<number> => Number(await page.getByTestId("preview-scrub").getAttribute("aria-valuenow"));
+
+/** Play at once, before the video is there; a tap on the video stops it. */
+async function playsAndStops(page: Page): Promise<void> {
+  await page.getByTestId("play").tap();
+  await expect(page.getByTestId("play")).toHaveAccessibleName("Pause");
+  await expect.poll(() => place(page), { timeout: 60_000 }).toBeGreaterThan(500);
+  await page.getByTestId("phone-video").tap();
+  await expect(page.getByTestId("play")).toHaveAccessibleName("Play");
+  const at = await place(page);
+  await page.getByTestId("step-forward").tap();
+  await expect.poll(() => place(page)).toBeGreaterThan(at);
+}
+
+/** Typed letter by letter, as on the keyboard of a phone. */
+async function fixWord(page: Page): Promise<void> {
+  await page.locator('[data-word="1"]').first().tap();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("month", { delay: 30 });
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-word="1"]').first()).toHaveText(/^month/);
+}
+
+/** Share is Android's own: a stand-in writes down what it is given. */
+async function standInForShare(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { e2eShared: string[] };
+    w.e2eShared = [];
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: (data: ShareData) => {
+        w.e2eShared.push(...(data.files ?? []).map((file) => `${file.name} ${file.type} ${file.size > 0 ? "full" : "empty"}`));
+        return Promise.resolve();
+      },
+    });
+  });
+}
+
+async function exports(page: Page, excused: Set<string>): Promise<void> {
+  const screen = page.getByTestId("phone-export");
+  await page.getByTestId("export").tap();
+  await expect(screen).toHaveAttribute("data-state", "working");
+  await holds(page, "the export at work", excused);
+  await expect(screen).toHaveAttribute("data-state", "ready", { timeout: patient(300_000) });
+  await expect(page.getByTestId("export-ready")).toHaveText(phoneWords.exporting.ready);
+  await holds(page, "the short is ready", excused);
+}
+
+async function sharesAndSaves(page: Page): Promise<void> {
+  await page.getByTestId("export-share").tap();
+  const shared = await page.evaluate(() => (window as unknown as { e2eShared: string[] }).e2eShared);
+  expect(shared).toEqual([expect.stringMatching(/^offcut-\d{8}-\d{4}\.mp4 video\/mp4 full$/)]);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-save").tap()]);
+  expect(file.suggestedFilename()).toMatch(/^offcut-\d{8}-\d{4}\.mp4$/);
+  await expect(page.getByTestId("export-save")).toBeDisabled();
+}
+
+for (const size of SIZES) {
+  test(`from Home to a short in the gallery, ${size.join(" x ")}`, async ({ page }) => {
+    test.setTimeout(patient(600_000));
+    const excused = new Set<string>();
+    const api = await openHome(page, size);
+    await holds(page, "Home", excused);
+    await chooseVideo(page);
+    await holds(page, "the sign-in", excused);
+    await signIn(page, api);
+    await expect(page.getByTestId("processing")).toBeVisible({ timeout: 30_000 });
+    await holds(page, "the work", excused);
+    await waitForEditor(page);
+    await playsAndStops(page);
+    for (const tab of TABS) {
+      await page.locator(`#phone-tab-${tab}`).tap();
+      await holds(page, `the tab ${tab}`, excused);
+      await page.locator("#phone-tab-panel").evaluate((panel) => { panel.lastElementChild?.scrollIntoView({ block: "end" }); });
+      await holds(page, `the tab ${tab}, its end`, excused);
+    }
+    await page.locator("#phone-tab-panel").evaluate((panel) => { panel.scrollIntoView({ block: "start" }); });
+    await fixWord(page);
+    await standInForShare(page);
+    await exports(page, excused);
+    await sharesAndSaves(page);
+    await page.getByTestId("export-finish").tap();
+    await expect(page.getByTestId("export-kept")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId("home-continue")).toBeVisible();
+    await holds(page, "Home, with the video", excused);
+    expect([...excused].sort(), "an exception that is not met any more must go from the list").toEqual(SMALL_FOR_NOW.map(({ what }) => what).sort());
+  });
+}
+
+test("each of the four checks sees what it is for", async ({ page }) => {
+  await openHome(page, SIZES[0]);
+  expect(await faultsOf(page)).toEqual({ wide: [], small: [], words: [], prices: [], excused: [] });
+  const wrong = (html: string) => page.evaluate((inner) => { document.getElementById("wrong")?.remove(); const e = document.createElement("div"); e.id = "wrong"; e.innerHTML = inner; document.querySelector('[data-testid="phone-home"]')?.prepend(e); }, html);
+  await wrong('<p data-testid="far">.</p>');
+  await page.getByTestId("far").evaluate((e) => { e.style.width = "500px"; });
+  expect((await faultsOf(page)).wide).toContain("far");
+  await wrong('<button data-testid="tiny">.</button>');
+  expect((await faultsOf(page)).small).toEqual([expect.stringMatching(/^tiny /)]);
+  await wrong("<p>Click here on your computer</p>");
+  expect((await faultsOf(page)).words).toHaveLength(2);
+  await wrong("<p>Only $15 a month</p>");
+  expect((await faultsOf(page)).prices).toEqual(["Only $15 a month"]);
+});
