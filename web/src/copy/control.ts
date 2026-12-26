@@ -117,6 +117,9 @@ export const moreCard = {
     file: "The video could not be read.",
   },
   tryAgain: "Try again",
+  /** V6.10 (P557, D-1108): over the form after a reload in the middle of a request; the second only while requests are counted. */
+  cut: "The page was reloaded while new shorts were being chosen. Press Make shorts to go on.",
+  cutOnce: "The same request is not counted twice.",
   /** DC-64: in place of "Your original video file is no longer needed." */
   keepFile: "Keep the original video if you want more shorts later.",
 } as const;
@@ -154,7 +157,7 @@ export const METER_REQUESTS = { free: 3, creator: 100 } as const;
  */
 export const controlLegal = {
   heading: "Asking for specific shorts",
-  updated: "Last updated 25 December 2026.",
+  updated: "Last updated 27 December 2026.",
   rows: [
     {
       data: 'What you type in "About" or in your own words',
@@ -162,7 +165,11 @@ export const controlLegal = {
     },
     { data: 'What you choose or type on the card, before you press "Make shorts"', leaves: "Stays in this browser." },
     { data: "How much AI you used this month, as numbers", leaves: "Kept with your account; the counts are in your export; deleted with the account." },
-    { data: "A search in the transcript; a short you pick by hand; its styling by the rules", leaves: "Never." },
+    // V6.10 (P556, D-1107): what `review_action` and `export_done` do count.
+    {
+      data: "A search in the transcript; a short you pick by hand; its styling by the rules",
+      leaves: "Never. Once the short is in your list, editing and exporting it are counted like any other short.",
+    },
   ],
 } as const;
 

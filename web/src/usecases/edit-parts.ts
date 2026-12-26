@@ -42,7 +42,8 @@ export function removePart(index: number): Promise<void> {
   // V6.4 (D-592, TS §45.9): a part removed is counted with its short's style and parts.
   const { open, rows } = useShortsStore.getState();
   const row = rows.find((r) => r.shortId === open);
-  if (row !== undefined) {
+  // V6.10 (P556, D-1107): nor is a short picked by hand.
+  if (row !== undefined && row.picked !== true) {
     track({ name: "short_action", props: shortActionProps("part_deleted", row.spec) });
   }
   return update((edit) => withPartRemovals(edit, [...(edit.part_removals ?? []), index]), "scene", null);

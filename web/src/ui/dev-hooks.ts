@@ -40,6 +40,8 @@ import { partSound, sourcePcm16 } from "../usecases/dev-faults";
 import { newSourceId } from "../usecases/import-source";
 // V6.6b (P296, §15.1): the identity proof's two hooks.
 import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
+// V6.10 (P539): the brand, before its form.
+import { brand, brandLogo } from "../usecases/dev-faults";
 // V6.6b (P315, D-686): the end hold, before the end card's kind.
 import { holdEnd } from "../usecases/dev-faults";
 // V6.7 (P342, D-726): the open clip's sound, until B4's defaults.
@@ -158,6 +160,10 @@ export type DevHooks = {
   frameList(at: number): Promise<unknown>;
   /** V6.6b (P304, D-673): the open clip's glass on or off, as one review change; no control sets it before P313. */
   setGlass(on: boolean): Promise<void>;
+  /** V6.10 (P539, P545): the brand, as the form sets it; the open clip is drawn again. `null`: none. */
+  brand(kit: Parameters<typeof brand>[0]): Promise<void>;
+  /** V6.10 (P542): a logo's PNG put on the device; its hash and size, for `brand`. */
+  brandLogo: typeof brandLogo;
   /** V6.6b (P315, D-686): every map built from now on ends in the end card's hold, its program in silence. */
   holdEnd(): Promise<void>;
   /** V6.7 (P342, D-726): the open clip's sound (an explicit library track), as one review change; refused without the `music` flag. */
@@ -319,6 +325,8 @@ export function installDevHooks(): void {
     startAsCatalog2,
     frameList,
     setGlass,
+    brand,
+    brandLogo,
     holdEnd,
     setSound,
     soundCues: soundCuesNow,

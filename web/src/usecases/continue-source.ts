@@ -10,9 +10,12 @@
 
 import { FEATURES } from "../config/features";
 import * as clipsRepo from "../persistence/clips-repo";
+import * as entitlementRepo from "../persistence/entitlement-repo";
+import { getAiPlanSwitch } from "../persistence/prefs-repo";
 import type { SourceRecord } from "../persistence/schema";
 import * as shortsRepo from "../persistence/shorts-repo";
 import * as sources from "../persistence/sources-repo";
+import { useAuthStore } from "../state/auth-store";
 import { forSource } from "../state/blockers";
 import { usePlanStore } from "../state/plan-store";
 import { useShortsStore } from "../state/shorts-store";
@@ -78,6 +81,45 @@ export async function restoreSource(): Promise<void> {
   store().patch({ resumable: { sourceId: newest.sourceId, stage: newest.stage }, info: newest.sourceInfo });
 }
 
+/** V6.10 (P558, D-1108): the longest a restored request waits for the session: the page after a sign-in link asks for none. */
+const SESSION_WAIT_MS = 100_000;
+
+/** Whether a request will leave at all: not with the AI switched off, and not after "I will pick them myself". */
+async function asks(sourceId: SourceRecord["sourceId"]): Promise<boolean> {
+  const { savedWish } = await import("../state/wish-store");
+  return savedWish(sourceId)?.draft.way !== "pick" && (await getAiPlanSwitch());
+}
+
+/**
+ * V6.10 (P558, D-1108): resolves when the page knows whether the person is
+ * signed in. Nothing at the start waits for the refresh, and a request that
+ * leaves before it reads "signed out". A device with no token has nobody to
+ * wait for. The refresh's own end ends the wait, whatever it is.
+ */
+async function sessionKnown(sourceId: SourceRecord["sourceId"]): Promise<void> {
+  const known = (): boolean => useAuthStore.getState().status !== "unknown";
+  if (known() || !(await asks(sourceId)) || (await entitlementRepo.get().catch(() => undefined)) === undefined) {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer);
+      stop();
+      resolve();
+    };
+    const timer = setTimeout(done, SESSION_WAIT_MS);
+    const stop = useAuthStore.subscribe(() => {
+      if (known()) {
+        done();
+      }
+    });
+    // It came while the device was read.
+    if (known()) {
+      done();
+    }
+  });
+}
+
 /**
  * V6.4 (D-582): a reload of a director build's source past `transcribed`:
  * directing and preparing go on at once without the file; copying waits for
@@ -94,6 +136,13 @@ async function restoreDirected(newest: SourceRecord): Promise<void> {
   store().patch({ sourceId: newest.sourceId, info: newest.sourceInfo, transcript });
   if (newest.stage === "transcribed") {
     store().send("restore_directing");
+    // V6.10 (P558, D-1108): the session first; the source may have been left meanwhile ("Start over").
+    if (FEATURES.shorts_control) {
+      await sessionKnown(newest.sourceId);
+      if (store().status !== "directing" || store().sourceId !== newest.sourceId) {
+        return;
+      }
+    }
     await runSourcePipeline(newest, undefined);
   } else if (newest.stage === "directed") {
     store().send("restore_copying");

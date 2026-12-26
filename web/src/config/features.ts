@@ -72,6 +72,12 @@ export type FeatureFlags = {
    * and `director` (the control is on the long path). Off: nothing of it is fetched, computed, written or offered.
    */
   readonly shorts_control: boolean;
+  /**
+   * V6.10: a person's brand on every short: two colours, one of Offcut's five fonts, a small logo
+   * (docs/v6.10/v6.10implementation.md D-1100). It needs `finished_look` (the styles and cards it colours).
+   * Off: nothing of it is fetched, computed, written or offered, and a stored kit is not drawn.
+   */
+  readonly brand_kit: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -93,6 +99,7 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   layers: false,
   stock_broll: false,
   shorts_control: false,
+  brand_kit: false,
 });
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
@@ -152,6 +159,10 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
   if (value("shorts_control") && !(value("long_video") && value("director"))) {
     throw new Error("shorts_control needs long_video and director (D-922)");
   }
+  // V6.10 (D-1100): the kit colours what the finished look draws, so a build without the look stops.
+  if (value("brand_kit") && !value("finished_look")) {
+    throw new Error("brand_kit needs finished_look: a build that turns brand_kit on must have finished_look on (D-1100)");
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -168,6 +179,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     layers: value("layers"),
     stock_broll: value("stock_broll"),
     shorts_control: value("shorts_control"),
+    brand_kit: value("brand_kit"),
   };
 }
 

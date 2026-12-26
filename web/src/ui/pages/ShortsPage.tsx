@@ -31,6 +31,9 @@ import { ExportShortsBar } from "../components/ExportShortsBar";
 // V6.8 (P399, v6.8implementation D-882): that a batch's shorts show the speaker instead of a clip; the editor's messages are not seen here.
 const BatchBrollLine = FEATURES.layers ? lazy(() => import("../components/BrollNotes").then((file) => ({ default: file.BatchBrollLine }))) : null;
 
+// V6.10 (P549, D-1127): that a batch's files were made without the person's logo.
+const BatchLogoLine = FEATURES.brand_kit ? lazy(() => import("../components/BrandNotes").then((file) => ({ default: file.BatchLogoLine }))) : null;
+
 // V6.9 (P441, D-939): what the last request brought, and the list's buttons; a chunk of its own, which no build without the flag asks for.
 const MoreCard = FEATURES.shorts_control ? lazy(() => import("../components/MoreCard").then((file) => ({ default: file.MoreCard }))) : null;
 // V6.9 (P444, D-929, DC-64): with the control on, the original video is worth keeping; the words are the control's own chunk's.
@@ -123,6 +126,11 @@ export function ShortsPage({ appPath }: { appPath: string }) {
       {BatchBrollLine === null ? null : (
         <Suspense fallback={null}>
           <BatchBrollLine />
+        </Suspense>
+      )}
+      {BatchLogoLine === null ? null : (
+        <Suspense fallback={null}>
+          <BatchLogoLine />
         </Suspense>
       )}
       {MoreCard === null ? null : (

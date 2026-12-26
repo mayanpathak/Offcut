@@ -6,6 +6,8 @@
 
 // V6.9 (P433, plan §6.3): the doors of a wish, beside `shorts_api.rs`.
 mod asked_api;
+// V6.10 (P538, D-1115): the person's brand, read from the scene's input on its own.
+mod brand_api;
 mod check_api;
 // V6.3 (D-533, P224): the cut entries, beside `scene_api.rs`.
 mod cuts_api;

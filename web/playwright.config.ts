@@ -38,6 +38,10 @@ const LAYERS_BUILT = existsSync(fileURLToPath(new URL("dist-layers/index.html", 
 // into dist-control/, port 4182. Its server starts only where that build exists, as the layers build's does.
 const CONTROL_URL = "http://localhost:4182";
 const CONTROL_BUILT = existsSync(fileURLToPath(new URL("dist-control/index.html", import.meta.url)));
+// V6.10 (v6.10implementation D-1100): the control build's flags and `brand_kit`, `pnpm build:e2e:brand` into
+// dist-brand/, port 4185 (4183 and 4184 are the app's). Its server starts only where that build exists.
+const BRAND_URL = "http://localhost:4185";
+const BRAND_BUILT = existsSync(fileURLToPath(new URL("dist-brand/index.html", import.meta.url)));
 
 // The media suites take a clip through the pipeline in a real Chrome. They
 // need a build made with the test key (v2implementation D-24), and the model
@@ -97,6 +101,8 @@ const FLAG_SUITES = [
   "layers-off.spec.ts",
   // V6.9 (P449, plan 15.1 point 7): `shorts_control` off is today's page; on a development machine (no @no-gpu case).
   "control-off.spec.ts",
+  // V6.10 (P534, D-1100): the brand kit off is V6.9's page (written in P553); on a development machine.
+  "brand-off.spec.ts",
 ];
 const FLAGS_TAKE = /REJECT_RESOLUTION: rej_4k\.mp4 |REJECT_FILE_SIZE: a file over the size limit|start over: from a refusal/;
 // On a machine without a graphics processor a case may take this many times
@@ -221,6 +227,18 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: CONTROL_URL },
     },
+    // `pnpm e2e:media:brand` (V6.10, D-1100): the brand kit's spec against dist-brand/, on a development
+    // machine only, as the control's. `brand-off.spec.ts` proves the flag off, on the flags build.
+    {
+      name: "media-brand",
+      testMatch: "brand.spec.ts",
+      testIgnore: "brand-off.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: BRAND_URL },
+    },
     // `pnpm screens`, on D1 only: the eight states at the two reference widths
     // for the design reviews (v4implementation D-191). CI names its projects
     // and never runs this one; the pictures stay in test-results/.
@@ -322,6 +340,15 @@ export default defineConfig({
             {
               command: "pnpm exec vite preview --port 4182 --strictPort --outDir dist-control",
               url: CONTROL_URL,
+              reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(BRAND_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4185 --strictPort --outDir dist-brand",
+              url: BRAND_URL,
               reuseExistingServer: !process.env.CI,
             },
           ]

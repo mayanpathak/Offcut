@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SourceId } from "../persistence/schema";
+import { useBrandStore } from "../state/brand-store";
 import * as clipStore from "../state/clip-store";
 import { type ListedShort, useShortsStore } from "../state/shorts-store";
 
@@ -83,6 +84,21 @@ vi.mock("./short-poster", () => ({
     return Promise.resolve(m.drawn);
   },
 }));
+
+// V6.10 (P552): the brand; off, as every case below but its own has it.
+const flags = vi.hoisted(() => ({ brand_kit: false }));
+vi.mock("../config/features", async (original) => {
+  const real = await original<typeof import("../config/features")>();
+  return {
+    ...real,
+    FEATURES: {
+      ...real.FEATURES,
+      get brand_kit() {
+        return flags.brand_kit;
+      },
+    },
+  };
+});
 
 const { redrawPoster, stalePosters } = await import("./redraw-poster");
 
@@ -191,5 +207,28 @@ describe("stalePosters", () => {
     expect([...(await stalePosters(SOURCE))]).toEqual([0, 4]);
     m.listFails = true;
     expect([...(await stalePosters(SOURCE))]).toEqual([]);
+  });
+});
+
+describe("V6.10 (P552, D-1128): a poster drawn with another brand", () => {
+  const RED = '{"main":"#ff8877"}';
+  it("is stale too, only with the flag; a row that names none had none", async () => {
+    m.rows = [
+      { shortId: 0, state: "ready", deleted: false },
+      { shortId: 1, state: "ready", deleted: false, posterBrand: RED },
+      { shortId: 2, state: "ready", deleted: false, posterBrand: "" },
+      { shortId: 3, state: "copied", deleted: false },
+      { shortId: 4, state: "ready", deleted: true },
+    ];
+    useBrandStore.setState({ drawn: { main: "#ff8877" } });
+    expect([...(await stalePosters(SOURCE))]).toEqual([]);
+    flags.brand_kit = true;
+    expect([...(await stalePosters(SOURCE))]).toEqual([0, 2]);
+    // The logo is never in a poster.
+    useBrandStore.setState({ drawn: { main: "#ff8877", logo: { sha16: "00112233445566aa", w: 200, h: 60, corner: "top_left" } } });
+    expect([...(await stalePosters(SOURCE))]).toEqual([0, 2]);
+    useBrandStore.setState({ drawn: null });
+    expect([...(await stalePosters(SOURCE))]).toEqual([1]);
+    flags.brand_kit = false;
   });
 });

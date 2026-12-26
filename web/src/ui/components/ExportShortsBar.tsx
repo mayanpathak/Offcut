@@ -5,6 +5,8 @@
 // and the summary with "Try again" for the failed ones and, when Free left
 // some out, the upgrade prompt.
 
+import { lazy, Suspense } from "react";
+
 import { FEATURES } from "../../config/features";
 import { fasterCopy } from "../../copy/look";
 import { shortsCopy } from "../../copy/shorts";
@@ -12,6 +14,7 @@ import { messages } from "../../copy/messages";
 import { useEntitlementStore } from "../../state/entitlement-store";
 import { type ExportBatch, useShortsStore } from "../../state/shorts-store";
 import { downloadWaiting } from "../../usecases/export-delivery";
+import { afterBrand } from "../../usecases/after-brand";
 import { beginExport, closeExport, confirmExport, exportsLeft, keptShorts, retryFailed } from "../../usecases/export-shorts";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
@@ -19,6 +22,9 @@ import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import { GateDialog } from "./SignInDialog";
 import { UpgradePrompt } from "./UpgradePrompt";
+
+// V6.10 (P550, §10.3): on Free, that the brand is exported on Creator.
+const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
 /** The bar's line while a batch runs or after it (pure, for its test); `undefined` before. */
 export function batchLine(b: ExportBatch): string | undefined {
@@ -47,7 +53,7 @@ function Confirm({ batch }: { batch: ExportBatch }) {
         <Button
           variant="primary"
           onClick={() => {
-            void confirmExport();
+            afterBrand(() => void confirmExport());
           }}
         >
           {go}
@@ -82,7 +88,7 @@ export function ExportShortsBar() {
           data-testid="shorts-export-start"
           disabled={later}
           onClick={() => {
-            void beginExport();
+            afterBrand(() => void beginExport());
           }}
         >
           {copy.button(kept)}
@@ -95,7 +101,7 @@ export function ExportShortsBar() {
             data-testid="shorts-export-faster"
             disabled={later}
             onClick={() => {
-              void beginExport(undefined, true);
+              afterBrand(() => void beginExport(undefined, true));
             }}
           >
             {fasterCopy.button}
@@ -105,6 +111,11 @@ export function ExportShortsBar() {
           <p className={long.hint} data-testid="shorts-export-free">
             {copy.free(left)}
           </p>
+        )}
+        {BrandExportNote === null ? null : (
+          <Suspense fallback={null}>
+            <BrandExportNote list />
+          </Suspense>
         )}
         {batch?.phase === "confirm" ? <Confirm batch={batch} /> : null}
       </div>
@@ -136,7 +147,7 @@ export function ExportShortsBar() {
           variant="primary"
           data-testid="shorts-export-retry"
           onClick={() => {
-            void retryFailed();
+            afterBrand(() => void retryFailed());
           }}
         >
           {shortsCopy.card.retry}

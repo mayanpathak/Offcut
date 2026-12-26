@@ -11,11 +11,13 @@
 // so opening a short, or a new pass of the queue, stops it and waits for its
 // letting go: the session and the audio worker are never shared.
 
+import { FEATURES } from "../config/features";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as editsRepo from "../persistence/edits-repo";
 import * as shortsRepo from "../persistence/shorts-repo";
 import type { SourceId } from "../persistence/schema";
 import * as transcriptRepo from "../persistence/transcript-repo";
+import { posterKey, useBrandStore } from "../state/brand-store";
 import * as clipStore from "../state/clip-store";
 import { type ListedShort, useShortsStore } from "../state/shorts-store";
 import { pool } from "../workers/pool";
@@ -37,10 +39,18 @@ async function letGo(): Promise<void> {
   }
 }
 
-/** The shorts of `sourceId` whose poster was drawn before their path came, by short. None when the store cannot be read. */
+/** V6.10 (D-1128): the row's poster was drawn with another brand than today's. Never so with the flag off. */
+function otherBrand(row: { posterBrand?: string }): boolean {
+  return FEATURES.brand_kit && (row.posterBrand ?? "") !== posterKey(useBrandStore.getState().drawn);
+}
+
+/**
+ * The shorts of `sourceId` whose poster was drawn before their path came, or
+ * (V6.10) with another brand, by short. None when the store cannot be read.
+ */
 export async function stalePosters(sourceId: SourceId): Promise<Set<number>> {
   const rows = await shortsRepo.listBySource(sourceId).catch(() => []);
-  return new Set(rows.filter((row) => row.posterStale === true && row.state === "ready" && !row.deleted).map((row) => row.shortId));
+  return new Set(rows.filter((row) => (row.posterStale === true || otherBrand(row)) && row.state === "ready" && !row.deleted).map((row) => row.shortId));
 }
 
 /**
@@ -75,10 +85,11 @@ export async function redrawPoster(row: ListedShort, signal: AbortSignal): Promi
   clipStore.processing("probe_audio", false);
   const run: Run = { stage: "storage", sessionOpened: false, audioStarted: false };
   let posterPath: string | undefined;
+  let posterBrand: string | undefined;
   try {
     await loadPrepared(row.clipId, { clipInfo: record.clipInfo, short: { assembly: short.assembly, partFiles: short.partFiles }, transcript: stored.transcript, edit }, run, signal);
     if (!signal.aborted) {
-      posterPath = (await drawShortPoster(row)).posterPath;
+      ({ posterPath, posterBrand } = await drawShortPoster(row));
     }
   } catch {
     // A poster is nobody's failure: the card keeps the one it has.
@@ -88,11 +99,11 @@ export async function redrawPoster(row: ListedShort, signal: AbortSignal): Promi
   if (posterPath === undefined) {
     return false;
   }
-  await shortsRepo.posterRedrawn(row.sourceId, row.shortId, posterPath).catch(() => undefined);
+  await shortsRepo.posterRedrawn(row.sourceId, row.shortId, posterPath, posterBrand).catch(() => undefined);
   const now = useShortsStore.getState().rows.find((r) => r.shortId === row.shortId && r.sourceId === row.sourceId);
   if (now !== undefined) {
     // The file's path is the same: `posterDrawn` tells the card to read it again.
-    useShortsStore.getState().putRow({ ...now, posterPath, posterDrawn: Date.now() });
+    useShortsStore.getState().putRow({ ...now, posterPath, ...(posterBrand !== undefined && { posterBrand }), posterDrawn: Date.now() });
   }
   return true;
 }

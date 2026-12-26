@@ -111,6 +111,13 @@ async function run(options: StartOptions): Promise<void> {
     void modelManager.inspect();
   }
 
+  // V6.10 (P544, D-1148): whose brand this browser holds, before the first short is prepared or drawn. From the
+  //    device only, 2 s at most; what fails here is a page without a brand, never a page that does not start.
+  if (FEATURES.brand_kit) {
+    await import("./device-account").then((brand) => brand.deviceAccount()).catch(() => undefined);
+    void import("./brand-account").then((brand) => brand.followAccount()).catch(() => undefined);
+  }
+
   // 9. V6.1 (D-419): a long source a reload left. Only with `long_video` on, so a
   //    build with it off never opens the source stores (D-414).
   if (FEATURES.long_video && (reason === undefined || reason === null)) {

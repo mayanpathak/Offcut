@@ -15,6 +15,9 @@ const BrollLegal = FEATURES.layers ? lazy(() => import("../components/BrollLegal
 // V6.9 (P441, DC-70): the Privacy Policy's section on asking for specific shorts.
 const ControlLegal = FEATURES.shorts_control ? lazy(() => import("../components/ControlLegal").then((file) => ({ default: file.ControlLegal }))) : null;
 
+// V6.10 (P550): the Privacy Policy's section on the person's brand.
+const BrandLegal = FEATURES.brand_kit ? lazy(() => import("../components/BrandLegal").then((file) => ({ default: file.BrandLegal }))) : null;
+
 function isLegalDoc(doc: string | undefined): doc is LegalDoc {
   return LEGAL_DOCS.some((known) => known === doc);
 }
@@ -49,6 +52,11 @@ export function LegalPage({ homePath }: { homePath: string }) {
         {ControlLegal === null ? null : (
           <Suspense fallback={null}>
             <ControlLegal doc={doc} />
+          </Suspense>
+        )}
+        {BrandLegal === null ? null : (
+          <Suspense fallback={null}>
+            <BrandLegal doc={doc} />
           </Suspense>
         )}
         <p className={styles.text}>

@@ -39,6 +39,8 @@ import type { VideoSource } from "./video-source";
 import type { AssetFeed } from "./asset-feed";
 // V6.8 (P392): what the loop is given while the scene has a B-roll.
 import { forExport, missingBrolls } from "./with-assets";
+// V6.10 (P542, D-1117, D-1127): the person's logo.
+import { giveLogo, missingLogo } from "./brand-logo";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
 
@@ -133,6 +135,8 @@ async function writeExport(
   // The token is verified before anything is drawn or written (INV-9).
   const profile = w.exportProfile(p.entitlementToken);
 
+  // V6.10 (P542): the kit's logo, tried again when the preview could not read it.
+  await giveLogo(session, scene.edit);
   run.switched = true;
   session.set_scene({ ...scene, profile });
   const canvas = new OffscreenCanvas(profile.width, profile.height);
@@ -193,6 +197,8 @@ async function writeExport(
     summary,
     // V6.8 (P392, `ExportedBrolls`): how many B-rolls gave way to the speaker; absent for none.
     ...missing,
+    // V6.10 (P542, D-1127): the kit's logo could not be drawn; absent otherwise.
+    ...missingLogo(session),
     stageTimings: [
       { stage: "render_encode", durationMs: Math.round(encoded - started) as DurMs },
       { stage: "mux", durationMs: Math.round(muxed - encoded) as DurMs },

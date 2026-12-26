@@ -15,6 +15,7 @@ import { FEATURES } from "../config/features";
 import type { TimeMap, Transcript } from "../gen/domain";
 import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
+import { posterKey, useBrandStore } from "../state/brand-store";
 import * as clipStore from "../state/clip-store";
 import type { ListedShort } from "../state/shorts-store";
 import { pool } from "../workers/pool";
@@ -71,12 +72,14 @@ export async function posterUrl(path: string): Promise<string | undefined> {
  * ready with its session open. Resolves with the row's new `posterPath`, or
  * with nothing when the poster could not be made (the card shows none).
  */
-export async function drawShortPoster(row: ListedShort): Promise<{ posterPath?: string }> {
+export async function drawShortPoster(row: ListedShort): Promise<{ posterPath?: string; posterBrand?: string }> {
   const clip = clipStore.useClipStore.getState();
   if (clip.clipId !== row.clipId || clip.status !== "ready" || clip.transcript === undefined || clip.timeMap === undefined) {
     return {};
   }
   const { transcript, timeMap } = clip;
+  // V6.10 (D-1128): the brand of the scene in the worker; it does not move while a short of the list is at work.
+  const brand = FEATURES.brand_kit ? { posterBrand: posterKey(useBrandStore.getState().drawn) } : {};
   const found = await foundOf(row);
   const answer = await pool.render.drawPoster({ atMs: posterAtMs(transcript, timeMap, found), width: POSTER_WIDTH });
   if ("cancelled" in answer) {
@@ -84,5 +87,5 @@ export async function drawShortPoster(row: ListedShort): Promise<{ posterPath?: 
   }
   const path = opfs.paths.sourceThumb(row.sourceId, row.shortId);
   await opfs.writePoster(path, answer);
-  return { posterPath: path };
+  return { posterPath: path, ...brand };
 }

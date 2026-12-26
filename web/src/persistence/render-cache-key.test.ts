@@ -40,3 +40,24 @@ describe("the export cache's key and the path (P277)", () => {
     expect(await cacheKey({ ...BASE, frame: [key(0, 0.3, true)] })).toBe(keys[1]);
   });
 });
+
+// V6.10 (P539, D-1122): the person's brand, in the edit the key holds.
+describe("the export cache's key and the brand", () => {
+  const branded = (kind: string, brand?: object): CacheInputs =>
+    ({ ...BASE, profileKind: kind, edit: { ...BASE.edit, ...(brand === undefined ? {} : { brand }) } }) as unknown as CacheInputs;
+
+  it("on Creator each kit is another key; on Free every kit is the key of none", async () => {
+    const kits = [undefined, { main: "#6989d0" }, { main: "#6989d1" }, { main: "#6989d0", font: "heavy" }];
+    const creator = await Promise.all(kits.map((kit) => cacheKey(branded("creator", kit))));
+    const free = await Promise.all(kits.map((kit) => cacheKey(branded("free", kit))));
+    expect(new Set(creator).size).toBe(4);
+    expect(new Set(free).size).toBe(1);
+    expect(creator).not.toContain(free[0]);
+  });
+
+  it("with no kit the key of a fixed clip is the one of before, byte for byte", async () => {
+    // Read from the tree before P539 (V6.10's base): the inputs of `BASE`.
+    expect(await cacheKey(BASE)).toBe("e200b094281c21a2e92aeea42ee25eb1b43067a20988d607eb3bce1878689c2d");
+    expect(await cacheKey({ ...BASE, profileKind: "free" })).toBe("58189c698cc7f9aac48c7ac49ab09842da857e27a4030d167df1dedd947cb07f");
+  });
+});

@@ -206,7 +206,8 @@ fn standing<'a>(
             x += run.width;
         }
         let rest = word_box(line, placed);
-        let fill = theme.color(fill_role(style, false, key, word.number, emphasis.numbers));
+        let role = fill_role(style, false, key, word.number, emphasis.numbers);
+        let fill = theme.marked_color(role, false);
         lines.push(Standing {
             drawn: Drawn {
                 index: placed.word,

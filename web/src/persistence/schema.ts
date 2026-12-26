@@ -57,6 +57,8 @@ export const META_KEYS = {
   lookDefault: "lookDefault",
   /** V6.7 (F-2, P349b): the music and sound-effect switches' last state, the start of the next clip. */
   soundDefault: "soundDefault",
+  /** V6.10 (D-1124, P544): each account's brand, `{ v: 1, kits }` (`brand-repo.ts`). */
+  brandKit: "brandKit",
 } as const;
 
 /**
@@ -289,6 +291,12 @@ export type ShortRow = {
    * of the row: no structure version.
    */
   posterStale?: boolean;
+  /**
+   * V6.10 (v6.10implementation D-1128): the brand the poster was drawn with,
+   * as `posterKey` gives it (its colours and font, never the logo). Absent
+   * reads as "", none. An optional member: no structure version.
+   */
+  posterBrand?: string;
   /**
    * V6.9 (v6.9implementation D-934): the later batch that made the row ("Ask
    * for more", the rules' batch, a pick), by an id made on this device. A row

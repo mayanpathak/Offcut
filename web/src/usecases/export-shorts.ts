@@ -163,7 +163,8 @@ async function runBatch(confirmed: boolean): Promise<void> {
     if (outcome === "done") {
       done += 1;
       const row = useShortsStore.getState().rows.find((r) => r.shortId === shortId);
-      if (row !== undefined) {
+      // V6.10 (P556, D-1107): a short picked by hand is not counted.
+      if (row !== undefined && row.picked !== true) {
         track({ name: "short_action", props: shortActionProps("exported", row.spec) });
       }
     } else if (outcome === "limit") {

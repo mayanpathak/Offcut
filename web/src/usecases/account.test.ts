@@ -35,6 +35,14 @@ vi.mock("./own-music", () => ({
     return Promise.resolve();
   },
 }));
+// V6.10 (P551, D-1131): the person's brand goes too, whatever the flag says (these tests run with it off).
+const brand = vi.hoisted(() => ({ removed: [] as string[], fails: false }));
+vi.mock("../persistence/brand-repo", () => ({
+  removeBrand: (sub: string) => {
+    brand.removed.push(sub);
+    return brand.fails ? Promise.reject(new Error("no storage")) : Promise.resolve();
+  },
+}));
 vi.mock("../persistence/entitlement-repo", () => ({
   put: (token: string) => {
     if (m.failStorage) {
@@ -309,6 +317,19 @@ describe("deleteAccount (C-18)", () => {
     answers.set("POST /account/delete", [{ status: 204 }]);
     expect(await settled(deleteAccount())).toEqual({ ok: true });
     expect(ownMusic.removed).toBe(1);
+  });
+
+  it("V6.10 (P551, D-1131): deleted, the account's brand goes too, by the account of before; a failure removes nothing", async () => {
+    brand.removed = [];
+    signedIn();
+    setToken(tokenOf("free"));
+    answers.set("POST /account/delete", [failure(502, "billing_unavailable")]);
+    await settled(deleteAccount());
+    expect(brand.removed).toEqual([]);
+    brand.fails = true;
+    answers.set("POST /account/delete", [{ status: 204 }]);
+    expect(await settled(deleteAccount())).toEqual({ ok: true });
+    expect(brand.removed).toEqual(["u"]);
   });
 
   it("the state machine has the row: signed in, then anonymous", () => {

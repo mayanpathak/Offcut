@@ -5,16 +5,19 @@
 // count or a price comes from `LIMITS`, `PRICES_USD` or a named constant.
 //
 // Every claim is true on the day it ships (rule 2.4): what works today is
-// said plainly, and what comes after V6 carries "Coming soon", with no date.
+// said plainly, and what is not live carries "Coming soon", with no date. The
+// brand's lines follow its flag, so they change with the switch (V6.10, D-1146).
 
-import type { LIMITS } from "../gen/domain";
+import { FEATURES } from "../config/features";
+import { type LIMITS, SOURCE_LIMITS } from "../gen/domain";
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const TWO_DIGITS = 10;
 
-// The long path's planned limits (PS §20.2A), named for the "Coming soon" lines.
-const LONG_VIDEO_MINUTES = 20;
+// The long path's own limits: of a file, and of a video that came by a link.
+const LONG_VIDEO_MINUTES = SOURCE_LIMITS.MAX_SOURCE_DURATION / MS_PER_SECOND / SECONDS_PER_MINUTE;
+const LINK_VIDEO_MINUTES = SOURCE_LIMITS.MAX_LINK_SOURCE_DURATION / MS_PER_SECOND / SECONDS_PER_MINUTE;
 
 /** "00:07": a section's place on the page, written as a short's timecode (D-317). */
 function timecode(seconds: number): string {
@@ -87,7 +90,7 @@ export const landingCopy = {
   ],
   beforeAfter: {
     heading: "Raw take in. Finished short out.",
-    lead: "The same take, the same length: only better to watch.",
+    lead: "The same take, only better to watch.",
     steps: ["Transcribed in seconds", "Voice cleaned", "Captions and visuals added"],
   },
   features: {
@@ -96,7 +99,7 @@ export const landingCopy = {
     cards: {
       captions: {
         title: "Captions that follow your voice",
-        body: "Word by word, timed to your speech, written in seconds in the cloud or on your computer if you prefer. Three styles: Clean, Bold and Mono. Numbers can take the accent colour.",
+        body: "Word by word, timed to your speech, written in seconds in the cloud or on your computer if you prefer. Eleven styles, Clean, Bold and Mono among them. Numbers can take the accent colour.",
         chips: ["Clean", "Bold", "Mono"],
       },
       visuals: {
@@ -105,8 +108,8 @@ export const landingCopy = {
         chips: ["Big number", "List", "Before → after", "Emphasis"],
       },
       voice: {
-        title: "A cleaner voice, same length",
-        body: "Noise reduced, levels evened out and loudness set for phones. Nothing is cut, so your timing stays yours.",
+        title: "A cleaner voice",
+        body: "Noise reduced, levels evened out and loudness set for phones. Pauses can be trimmed, and every cut can be restored.",
         chips: [],
       },
       framing: {
@@ -168,35 +171,39 @@ export const landingCopy = {
     heading: "Where Offcut is going.",
     lead: "Built in the open, one release at a time.",
     chip: "Coming soon",
-    next: {
-      title: "Next",
+    /** What is live and has no card of its own above (DC-89). */
+    today: {
+      title: "Also in Offcut today",
       items: [
         {
           title: "Long videos",
-          line: `Up to ${String(LONG_VIDEO_MINUTES)} minutes and 4K, with transcription that carries on after a closed tab.`,
+          line: `Shorts from one long video, up to ${String(LONG_VIDEO_MINUTES)} minutes, or ${String(LINK_VIDEO_MINUTES)} from a YouTube link.`,
         },
-      ],
-    },
-    later: {
-      title: "On the way",
-      items: [
         {
           title: "An edit plan from your words",
-          line: "Emphasis, emoji, a hook title, a post caption and hashtags, planned from your transcript.",
+          line: "Emphasis, emoji, a title, a post caption and hashtags, planned from your transcript.",
         },
         { title: "Pauses trimmed", line: "Dead air shortened, never your words. Every cut is shown and can be restored." },
         { title: "Framing that follows you", line: "A speaker who moves stays in frame." },
         {
           title: "The finished look",
-          line: "Cards for quotes, comparisons, steps and checklists; a hook title, progress bar and end card; caption presets and shape transitions.",
+          line: "Cards for quotes, comparisons, steps and checklists; an opening title, a progress bar and an end card.",
         },
-        { title: "Music", line: "Your own track, lowered automatically under your voice, and sound cues." },
-        { title: "B-roll and layouts", line: "Your own B-roll placed for you, transitions at joins, screen-and-face layouts." },
-        { title: "Edit by asking", line: "Ask for a change in words. No timeline." },
+        { title: "Music", line: "Offcut's library or your own track, lowered by itself under your voice, and sound cues." },
         {
-          title: "Brand kit and memory",
-          line: "Your logo, colours and fonts on every short. Offcut remembers what you prefer, and works through your back catalogue.",
+          title: "B-roll and layouts",
+          line: "Your own pictures and clips, or free stock, placed where you say it, and screen-and-face layouts.",
         },
+      ],
+    },
+    /** With the brand live this is empty, and the page draws no such group: its line is in Creator's list then. */
+    next: {
+      title: "Next",
+      items: FEATURES.brand_kit ? [] : [{ title: "Brand kit", line: "Your logo, colours and font on every short." }],
+    },
+    later: {
+      title: "On the way",
+      items: [
         {
           title: "Text behind you, new backgrounds",
           line: "Text behind the speaker and background changes, released only if they meet our quality bar.",
@@ -212,11 +219,10 @@ export const landingCopy = {
   clipLabels: {
     hero: "A raw talking-head take becomes a vertical short with clean captions.",
     beforeAfter: "A landscape take on the left, the finished vertical short on the right.",
-    captionStyles: "The same caption in the three styles: Clean, Bold and Mono.",
+    captionStyles: "The same caption in three styles: Clean, Bold and Mono.",
     visuals: "A spoken number, a list and a before-and-after, each animated on screen.",
     howItWorks: "The Offcut editor: a clip dropped in, a word fixed, an MP4 downloaded.",
     privacy: "The video stays inside the browser.",
-    comingSoon: "The features that are coming, each marked Coming soon.",
   },
 };
 
@@ -233,12 +239,12 @@ export const pricingCopy = {
       `${String(limits.FREE_EXPORTS_PER_MONTH)} exports a month`,
       "720p, with a small watermark",
     ],
-    everything: "Every feature above",
+    everything: FEATURES.brand_kit ? "Every feature above, your brand in the preview" : "Every feature above",
   },
   creator: {
     name: "Creator",
     price: (monthlyUsd: number, annualUsd: number) => `$${String(monthlyUsd)}/month or $${String(annualUsd)}/year`,
-    features: ["Unlimited exports", "1080p, no watermark"],
+    features: ["Unlimited exports", "1080p, no watermark", ...(FEATURES.brand_kit ? ["Your logo, colours and font"] : [])],
     tag: "For regular posting",
     soon: "On sale soon",
   },
